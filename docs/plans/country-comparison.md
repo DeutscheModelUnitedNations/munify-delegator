@@ -1,6 +1,6 @@
 # Comparing countries (plan)
 
-Status: **decided, being built** (branch stacked on the country information PR). Builds on the country information
+Status: **built** (all five phases); how it works: `docs/architecture/country-information.md`. Builds on the country information
 (`docs/architecture/country-information.md`). Sources, licences and endpoints below are from
 desk research and are marked _verify_ where they must be checked before building on them.
 

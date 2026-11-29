@@ -11,23 +11,35 @@ independently, each in its own `<svelte:boundary>` with a skeleton and `LoadErro
 | Facts   | `CountryFacts`                     | world-countries (`#lib/countryStats/countryFacts`), bundled, no request           |
 | Figures | `CountryIndicatorStats`            | `countryIndicators` query → World Bank, cached by the server                      |
 
-## World Bank figures
+## Figures: catalogue, sources, cache
 
-- **Which indicators** is the app's choice: `COUNTRY_INDICATORS` in `#lib/countryStats/indicators.ts`
-  (code, icon, format). The API serves only these, so it is no open proxy. Labels are messages
-  (`countryIndicator…`) keyed by code in the component; formatting is `formatIndicator` (Intl,
-  locale-aware short scales, USD, percent).
-- **The server fetches** (`#api/handlers/countryIndicator/worldBank.ts`): the most recent non-null
-  value of the last ten years and its year, 8 s timeout. `{ value: null }` means "the World Bank has
-  none", `undefined` means "it did not answer usably".
-- **Cache** (`countryIndicatorService.ts`, `createFigureCache`): Redis (`world-bank:v1:<ALPHA3>:<code>`,
-  kept 180 days) when `REDIS_URL` is set, else process memory — the figures are public, nobody's
-  data. A figure is fresh for 7 days; after that it is fetched again on the next request. A failed
-  fetch serves the stale figure (or none) and is retried after 15 minutes, so an outage neither
-  empties the page nor sends every view to the World Bank. Concurrent requests for one figure share
-  one fetch. Bump the key's version when the entry shape changes.
-- **Who**: anybody signed in (`countryIndicatorPermissions.ts`); no abilities, no table, no pubsub
-  (the client reads with a one-shot `client.query`).
+- **Catalogue** (`#lib/countryStats/catalogue.ts`): every indicator with its source, topic group
+  (`governance`, `economy`, `society`, `climateSecurity`) and format; one fixed list for every
+  conference. The API serves only these codes, so it is no open proxy. Labels are messages keyed by
+  code (`indicatorLabels.ts`), formatting is `formatIndicator` (Intl: short scales, USD, percent,
+  ±governance estimates, 0–1 indices; a value rounding to zero shows no minus). The figure cards are
+  a few catalogue entries with an icon (`indicators.ts`, `indicatorCards.ts`).
+- **Sources** (`#api/handlers/countryIndicator/`), each answering a whole dataset (one indicator,
+  every country) in one request through `fetchSource.ts` (15 s timeout, a user agent naming the
+  project — the IMF answers Node's default `node` with 403):
+  - `worldBank.ts`: `country/all/indicator/<code>?mrnev=1` (WDI source 2, governance indicators
+    `GOV_WGI_*` source 3).
+  - `ourWorldInData.ts`: a chart's CSV (`grapher/<slug>.csv`) — UNDP's HDI, V-Dem's electoral
+    democracy index.
+  - `imf.ts`: DataMapper (`GGXWDG_NGDP`, government debt); only years up to last year, the current
+    one is still a projection.
+    Values older than ten years and aggregates are dropped; Kosovo (`XKX`, `OWID_KOS`, `UVK`) becomes
+    world-countries' `UNK`.
+- **Cache** (`datasetCache.ts`): Redis (`country-data:v1:<code>`, kept 180 days) when `REDIS_URL`
+  is set, else process memory — public data, nobody's. A dataset is fresh for 7 days, then fetched
+  again on the next request; a failed fetch serves the stale one (or none) and is retried after 15
+  minutes, so an outage neither empties the page nor sends every view to the source. Concurrent
+  requests for one dataset share one fetch. Bump the key's version when the entry shape changes.
+- **API**: `countryIndicators(alpha3Code)` (the cards) and `countryComparison(group, alpha3Codes)`:
+  per indicator of the group each country's figure, rank and median in the world and in its UN
+  regional group (`ranking.ts`; rank 1 is the highest value, neutral). Anybody signed in
+  (`countryIndicatorPermissions.ts`); no abilities, no table, no pubsub (one-shot `client.query`).
+  Classified visible for MCP.
 
 ## Globe
 
@@ -50,6 +62,22 @@ currencies (`Intl.DisplayNames`, falling back to the package's English names), d
 only — the package has no German ones), calling code (`callingCodeOf`: root + suffix for a single
 suffix, the root alone for shared plans like +1 and +7), TLD, ISO codes.
 
-## Next
+## Comparing countries
 
-Comparing countries: `docs/plans/country-comparison.md`.
+`CountryComparison` (decisions: `docs/plans/country-comparison.md`), below the figures
+(`CountryStats` with `comparison`) and, for non-state actor delegations, on its own in their
+section (`CountryComparisonSection`). A view switch and topic tabs; each view queries
+`countryComparison` itself:
+
+- `CompareWithCountry`: the own country next to one other; Germany preselected (France for
+  Germany), another pick remembered in the browser (`rememberedPartner`, read after mount so server
+  and browser render alike). Without an own country both are picked.
+- `CompareInCommittee`: one of the delegation's committees at a time (its role's committees, all
+  committees with nations when it sits in none), one indicator as a sorted bar list
+  (`committeeRanking`), the own country highlighted.
+- `CompareInWorld`: rank and median worldwide and in the UN regional group (`StandingPanel`).
+
+Positions sit on `PositionStrip`s **by rank, not value** (`stripPosition`), so every scale reads the
+same way and the median is the middle; no good/bad colours. Freedom House, RSF and TI are links
+only (`RankingLinks`): their licences do not let us show their figures. The topic tabs sit in a
+`w-0 min-w-full` wrapper, so they scroll on phones instead of widening the page.
