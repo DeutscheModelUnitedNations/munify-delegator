@@ -131,11 +131,16 @@ schemaBuilder.mutationFields((t) => ({
 				.validate(authorStatusSchema.nullish())
 		},
 		resolve: async (query, _root, args, ctx) => {
-			await assertCanUpdatePaper({ ctx, paperId: args.paperId, status: args.status });
+			const editedByUserId = await assertCanUpdatePaper({
+				ctx,
+				paperId: args.paperId,
+				status: args.status
+			});
 			await updatePaper({
 				paperId: args.paperId,
 				content: args.content,
 				status: args.status,
+				editedByUserId,
 				origin: ctx.requestUrl().origin
 			});
 

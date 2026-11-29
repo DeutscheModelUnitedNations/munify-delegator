@@ -40,14 +40,18 @@ export function registerPaperVersionAbilities() {
 		})
 	);
 
-	// Authors read every version of their own papers, drafts included.
+	// Authors read every version of their own papers, drafts included. Outside the paper team
+	// nobody reads who of the team edited a version (`editedByTeam` tells that one did): reviews
+	// may be anonymous, and the editor's id would give the reviewer away.
 	abilityBuilder.paperVersion
 		.allow('read')
 		.when(
-			liveWhere(({ ctx, facts }) =>
-				callerUserId(ctx)
-					? { paperId: idIn(facts.authoredPapers.map((paper) => paper.id)) }
-					: undefined
+			liveRule(({ ctx, facts }) =>
+				withoutEditor(
+					callerUserId(ctx)
+						? { paperId: idIn(facts.authoredPapers.map((paper) => paper.id)) }
+						: undefined
+				)
 			)
 		);
 
@@ -63,15 +67,15 @@ export function registerPaperVersionAbilities() {
 	// Supervisors of the delegation, and its delegates (the second rule), read the submitted
 	// versions of its submitted papers, never a draft - what they may read of the paper itself.
 	abilityBuilder.paperVersion.allow('read').when(
-		liveWhere((args) => {
+		liveRule((args) => {
 			const paper = submittedPaperOfSupervisedDelegation(args);
-			return hop(paper, (paper) => ({ status: { ne: 'DRAFT' as const }, paper }));
+			return withoutEditor(hop(paper, (paper) => ({ status: { ne: 'DRAFT' as const }, paper })));
 		})
 	);
 	abilityBuilder.paperVersion.allow('read').when(
-		liveWhere((args) => {
+		liveRule((args) => {
 			const paper = submittedPaperOfOwnDelegation(args);
-			return hop(paper, (paper) => ({ status: { ne: 'DRAFT' as const }, paper }));
+			return withoutEditor(hop(paper, (paper) => ({ status: { ne: 'DRAFT' as const }, paper })));
 		})
 	);
 
@@ -86,9 +90,14 @@ export function registerPaperVersionAbilities() {
 				paper,
 				RAW: isLatestSubmittedVersion
 			}));
-			return where && { where, columns: { status: false } };
+			return where && { where, columns: { status: false, editedByUserId: false } };
 		})
 	);
+}
+
+/** Grants `where` without the team member who edited a version. */
+function withoutEditor<W extends object>(where: W | undefined) {
+	return where && { where, columns: { editedByUserId: false } };
 }
 
 const laterVersion = alias(schema.paperVersion, 'later_version');

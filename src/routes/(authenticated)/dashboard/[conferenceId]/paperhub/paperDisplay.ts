@@ -9,6 +9,7 @@ import {
 import { editorContentStore, resolutionStore } from '#lib/components/paper/editor/editorStore';
 import { splitRole, type ConferenceRoleKind } from '#lib/helpers/conferenceRole';
 import { translatePaperType } from '#lib/utils/enumTranslations';
+import { m } from '#lib/paraglide/messages';
 import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 
 /** The role of a paper's delegation as the paper pages select it: a nation or a non-state actor. */
@@ -160,4 +161,22 @@ export function loadPaperIntoEditor({
 /** The editor content of the paper currently loaded, from the store matching its type. */
 export function currentEditorContent(type: PapertypeEnum) {
 	return type === 'WORKING_PAPER' ? resolutionStore.snapshot : get(editorContentStore);
+}
+
+/**
+ * How the paper history titles a version: saved by the author, or edited by someone of the team -
+ * by name where the reader may see it (the paper team), else only that it was the team.
+ */
+export function versionHeading(version: {
+	version: number;
+	editedByTeam: boolean;
+	editedBy?: { givenName: string; familyName: string } | null;
+}) {
+	const number = version.version.toString();
+	if (version.editedBy) {
+		const name = `${version.editedBy.givenName} ${version.editedBy.familyName}`;
+		return m.versionEditedBy({ version: number, name });
+	}
+	if (version.editedByTeam) return m.versionEditedByTeam({ version: number });
+	return m.versionSubmitted({ version: number });
 }

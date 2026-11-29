@@ -127,7 +127,7 @@ Mit dem Knopf **Delegierte\*n anschreiben** schreibst du der Person direkt, aus 
 
 ## Papiere bearbeiten und löschen {#editing-and-deleting}
 
-Mit **Bearbeiten** schaltest du auf einem Papier in den Bearbeitungsmodus und korrigierst den Text selbst. **Aktualisierung einreichen** speichert deine Fassung als neue Version. Der Status bleibt dabei, wie er ist, und es wird keine E-Mail fällig. Die Person, die das Papier geschrieben hat, sieht die neue Version in der Historie. **Viewer** schaltet zurück. Zitieren geht nur außerhalb des Bearbeitungsmodus.
+Mit **Bearbeiten** schaltest du auf einem Papier in den Bearbeitungsmodus und korrigierst den Text selbst. **Änderungen speichern** speichert deine Fassung als neue Version und bringt dich zurück zum Papier und zur Bewertung. Der Status bleibt dabei, wie er ist, und es wird keine E-Mail fällig. In der Historie steht die Version als **bearbeitet von** dir, mit dem Abzeichen **Bearbeitet** statt eines Status. Die Person, die das Papier geschrieben hat, liest dort nur, dass ein Teammitglied sie bearbeitet hat, nicht wer. **Viewer** schaltet ohne Speichern zurück. Zitieren geht nur außerhalb des Bearbeitungsmodus.
 
 Die Projektleitung kann jedes Papier löschen, auch eingereichte:
 

@@ -127,7 +127,7 @@ With the **Write to delegate** button you write to the person directly, from the
 
 ## Editing and deleting papers {#editing-and-deleting}
 
-With **Edit** you switch a paper into edit mode and correct the text yourself. **Resubmit Paper** saves your version as a new version. The status stays as it is, and no email becomes due. The person who wrote the paper sees the new version in the history. **Viewer** switches back. Quoting only works outside edit mode.
+With **Edit** you switch a paper into edit mode and correct the text yourself. **Save changes** saves your version as a new version and takes you back to the paper and the review. The status stays as it is, and no email becomes due. The history lists the version as **edited by** you, with the badge **Edited** instead of a status. The person who wrote the paper reads there only that a team member edited it, not who. **Viewer** switches back without saving. Quoting only works outside edit mode.
 
 Project management can delete any paper, submitted ones too:
 
