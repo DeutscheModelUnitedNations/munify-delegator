@@ -5317,6 +5317,12 @@ export type Paperversion = {
   content: JSON,
   contentHash: String,
   createdAt: DateTime,
+  editedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  editedByTeam: Boolean,
+  editedByUserId: ID | null,
   id: ID,
   paper: (p?: {
     orderBy?: PaperOrderInputArgument | null | undefined,
@@ -5338,13 +5344,15 @@ export type Paperversion = {
 export type PaperversionOrderInputArgument = {
   content?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
+  editedByTeam?: SortingParameter | null | undefined,
+  editedByUserId?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   paperId?: SortingParameter | null | undefined,
   status?: SortingParameter | null | undefined,
   version?: SortingParameter | null | undefined    
 };
 		
-export type PaperversionSearchFieldEnum = "id" | "paperId";
+export type PaperversionSearchFieldEnum = "editedByUserId" | "id" | "paperId";
 		
 export type PaperversionSearchInputArgument = {
   fields?: PaperversionSearchFieldEnum[] | undefined,
@@ -5357,6 +5365,9 @@ export type PaperversionWhereInputArgument = {
   OR?: PaperversionWhereInputArgument[] | undefined,
   content?: JSONWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
+  editedBy?: UserWhereInputArgument | null | undefined,
+  editedByTeam?: BooleanWhereInputArgument | null | undefined,
+  editedByUserId?: IDWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   paper?: PaperWhereInputArgument | null | undefined,
   paperId?: IDWhereInputArgument | null | undefined,

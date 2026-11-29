@@ -15,6 +15,7 @@
 	import { reviewSignature, translatePaperStatus } from '#lib/utils/enumTranslations';
 	import { getPaperStatusIcon } from '#lib/utils/enumIcons';
 	import { getStatusBadgeClass } from '../paperStatusHelpers';
+	import { versionHeading } from '../paperDisplay';
 	import { SvelteMap } from 'svelte/reactivity';
 
 	interface Props {
@@ -35,6 +36,9 @@
 				content: true,
 				createdAt: true,
 				status: true,
+				editedByTeam: true,
+				// none outside the paper team, which reads only `editedByTeam`
+				editedBy: { givenName: true, familyName: true },
 				reviews: {
 					id: true,
 					comments: true,
@@ -130,10 +134,13 @@
 	<!-- Version submission event -->
 	<div class="flex flex-wrap justify-between items-center gap-2">
 		<div class="flex items-center gap-2">
-			<i aria-hidden="true" class="ph-duotone ph-file-arrow-up text-secondary"></i>
-			<span class="font-semibold">
-				{m.versionSubmitted({ version: version.version.toString() })}
-			</span>
+			<i
+				aria-hidden="true"
+				class="ph-duotone {version.editedByTeam
+					? 'ph-note-pencil'
+					: 'ph-file-arrow-up'} text-secondary"
+			></i>
+			<span class="font-semibold">{versionHeading(version)}</span>
 			{#if stats}
 				<span class="text-xs font-mono">
 					<span class="text-success">+{stats.added}</span>
@@ -142,7 +149,13 @@
 			{/if}
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
-			{#if version.status}
+			{#if version.editedByTeam}
+				<!-- The team's edit kept the paper's status: not a second submission -->
+				<div class="badge badge-ghost badge-sm gap-1">
+					<i aria-hidden="true" class="ph-duotone ph-note-pencil text-xs"></i>
+					{m.paperVersionEdited()}
+				</div>
+			{:else if version.status}
 				{@render statusBadge(version.status)}
 			{/if}
 			{#if versions.length > 1}

@@ -19,7 +19,7 @@
 	import PaperContent from '../PaperContent.svelte';
 	import { createLoadedPaper } from '../loadedPaper.svelte';
 	import { conferenceHeaderInfo } from '../conferenceHeaderInfo';
-	import { paperSaveToastMessages } from '../paperSaving';
+	import { paperSaveToastMessages, reviewerEditToastMessages } from '../paperSaving';
 	import PaperActionBar from './PaperActionBar.svelte';
 	import { fetchPaperDetail, type PaperDetail } from './paperDetail';
 	import PaperExportButtons from './PaperExportButtons.svelte';
@@ -115,17 +115,28 @@
 	const saveFile = async (submit: boolean) => {
 		if (!paperData) return;
 
+		const reviewerEdit = reviewerEditMode;
 		const promise = client.mutate.updatePaper({
 			__args: {
 				paperId: paperData.id,
 				content: currentEditorContent(paperData.type),
 				// A reviewer's edit keeps the status; only the author drafts or submits
-				status: reviewerEditMode ? undefined : submit ? 'SUBMITTED' : 'DRAFT'
+				status: reviewerEdit ? undefined : submit ? 'SUBMITTED' : 'DRAFT'
 			},
 			id: true
 		});
-		toast.promise(promise, paperSaveToastMessages(submit));
-		await promise;
+		toast.promise(
+			promise,
+			reviewerEdit ? reviewerEditToastMessages() : paperSaveToastMessages(submit)
+		);
+		try {
+			await promise;
+		} catch {
+			// the toast told; a reviewer stays in the edit to try again
+			return;
+		}
+		// A reviewer's saved edit ends it: back to the paper and the review form
+		if (reviewerEdit) reviewerEditMode = false;
 	};
 
 	// Quote selection state for reviewers

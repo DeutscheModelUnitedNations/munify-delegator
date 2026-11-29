@@ -352,6 +352,8 @@ async function agendaItemCommitteeIn({
  * Refuses (NOT_FOUND) unless the caller may update the paper (the row's update ability: its
  * author, the paper team, a system admin). Only the author sets the status (FORBIDDEN otherwise):
  * the team edits the text and keeps the status, its verdicts go through reviews.
+ *
+ * Returns the caller's id when they edit someone else's paper (a reviewer's edit), else undefined.
  */
 export async function assertCanUpdatePaper({
 	ctx,
@@ -371,7 +373,9 @@ export async function assertCanUpdatePaper({
 			with: { authorParticipant: { columns: { userId: true } } }
 		})
 		.then(assertFindFirstExists);
-	if (status != null && paper.authorParticipant.userId !== caller) {
+	const isAuthor = paper.authorParticipant.userId === caller;
+	if (status != null && !isAuthor) {
 		throw apiError({ code: 'FORBIDDEN', message: m.paperStatusOnlyThroughReview() });
 	}
+	return isAuthor ? undefined : caller;
 }
