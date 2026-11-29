@@ -78,11 +78,11 @@ describe('loadCountryShapes', () => {
 
 describe('zoomForArea', () => {
 	test.each([
-		['Germany', 357_000, 3.5],
-		['Kenya', 580_000, 3.5],
-		['Brazil', 8_515_000, 1.8],
+		['Germany', 357_000, 2.5],
+		['Kenya', 580_000, 2.5],
+		['Brazil', 8_515_000, 1.5],
 		['Russia', 17_100_000, 1.5],
-		['Monaco', 2, 3.5]
+		['Monaco', 2, 2.5]
 	])('%s', (_name, area, zoom) => {
 		expect(zoomForArea(area)).toBeCloseTo(zoom, 1);
 	});

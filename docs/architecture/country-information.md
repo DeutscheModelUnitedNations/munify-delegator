@@ -37,7 +37,7 @@ independently, each in its own `<svelte:boundary>` with a skeleton and `LoadErro
   the country's and its neighbours' (`borders`) when the globe shows. A neighbour failing is left
   out; the country failing throws into the boundary's `LoadError`.
 - Country filled blue, neighbours gold with their name on hover; countries under 30 000 km² also get
-  a dot. Zoom from the area (`zoomForArea`, 1.5–3.5, so the globe stays round). A crosshair control
+  a dot. Zoom from the area (`zoomForArea`, 1.5–2.5, so the globe stays round). A crosshair control
   flies back to the country.
 - `CountryGlobeMap` takes everything as plain props: layers render in the map's children, where an
   awaited `$derived` read never renders (as `stats/widgets/AreaMap.svelte`).

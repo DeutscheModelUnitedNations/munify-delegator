@@ -8,7 +8,7 @@ export const COUNTRY_INDICATORS = [
 	{ code: 'NY.GDP.MKTP.CD', icon: 'chart-line-up', format: 'usdCompact' },
 	{ code: 'NY.GDP.PCAP.CD', icon: 'coins', format: 'usd' },
 	{ code: 'SP.DYN.LE00.IN', icon: 'heartbeat', format: 'decimal' },
-	{ code: 'SE.ADT.LITR.ZS', icon: 'graduation-cap', format: 'percent' },
+	{ code: 'SP.URB.TOTL.IN.ZS', icon: 'buildings', format: 'percent' },
 	{ code: 'SL.UEM.TOTL.ZS', icon: 'briefcase', format: 'percent' }
 ] as const;
 

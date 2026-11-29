@@ -1,6 +1,6 @@
 # Comparing countries (plan)
 
-Status: **brainstorm, nothing built yet.** Builds on the country information
+Status: **decided, being built** (branch stacked on the country information PR). Builds on the country information
 (`docs/architecture/country-information.md`). Sources, licences and endpoints below are from
 desk research and are marked _verify_ where they must be checked before building on them.
 
@@ -10,14 +10,20 @@ A delegate preparing a country should be able to put its numbers in context: _is
 much? how does my country stand next to the others in my committee?_ Supervisors see the same in
 their drawer.
 
-## Decisions so far
+## Decisions
 
-| Topic        | Decision                                                                                                                                                                                     |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compare with | **All four**: a freely chosen country, **Germany by default**, the **committee peers** (nations seated in the delegate's committees), and the **world / region** (rank, percentile, median). |
-| Data kinds   | **Governance & democracy** and **socio-economic & climate**. Not now: UN voting alignment, memberships/alliances.                                                                            |
-| Placement    | Inside the existing "Information on your country" section (and the supervisor drawer), below the World Bank figures.                                                                         |
-| Licence rule | Only data whose licence allows showing it in the app with attribution (CC BY, CC BY-SA, public domain, World Bank/IMF terms). Restrictive indices are links at most.                         |
+| Topic        | Decision                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Indicators   | **One fixed catalogue** in code, the same for every conference. Governance: WGI (rule of law, control of corruption, voice & accountability, government effectiveness, political stability), HDI, V-Dem democracy index. Economy & society: CO₂ per capita, renewable share, military spending % GDP, internet users, urban population, population growth, Gini, GDP growth, inflation, government debt (IMF). |
+| Rankings     | Freedom House, RSF press freedom, TI CPI: **links only**, per country, no numbers (licences).                                                                                                                                                                                                                                                                                                                  |
+| Layout       | **Tabs per topic group**: Governance · Economy · Society · Climate & security. Latest value with its year only, no history.                                                                                                                                                                                                                                                                                    |
+| Colouring    | **Neutral**: bars and dots show position only, never good/bad colours.                                                                                                                                                                                                                                                                                                                                         |
+| Country view | Own country **plus one other**. Germany preselected; another pick is remembered in the browser (`localStorage`, per-viewer convenience).                                                                                                                                                                                                                                                                       |
+| Committee    | **One committee at a time** (the delegation's committees); pick an indicator, see the committee's nations as a sorted bar list, own country highlighted.                                                                                                                                                                                                                                                       |
+| World/region | Rank and percentile among all countries and within the **UN regional group**, with both medians.                                                                                                                                                                                                                                                                                                               |
+| Base country | Always the assigned nation; no country browser. **NSA delegations** get the comparison too, picking both countries themselves.                                                                                                                                                                                                                                                                                 |
+| Audience     | Delegates and supervisors, where the country information is (dashboard section, supervisor drawer).                                                                                                                                                                                                                                                                                                            |
+| Delivery     | Own branch **stacked on** the country information PR, own draft PR; built in the phases below.                                                                                                                                                                                                                                                                                                                 |
 
 ## Candidate sources
 
@@ -78,16 +84,8 @@ Below the World Bank figures, a "Compare" card:
 
 ## Open questions
 
-1. Which indicators exactly — a short list per group (my suggestion: WGI rule of law, control of
-   corruption, voice & accountability; HDI; V-Dem electoral democracy; CO₂ per capita; renewable
-   share; military spending % GDP; internet users; Gini).
-2. Should the team be able to choose indicators per conference (e.g. climate figures for an
-   environment committee), or is one catalogue for everybody enough?
-3. Committee peers: all nations seated in any of the delegation's committees, or one committee at a
-   time (delegation members sit in different committees)?
-4. May we ask Freedom House / RSF / TI for permission, or stay with links?
-5. Should the comparison also be reachable outside one's own country (e.g. any country from the
-   committee list), which would make it a small country browser?
+- Network access for UNDP, Our World in Data and IMF from the build container (asked for when phase 5 starts).
+- Exact WGI codes after the 2024 revision, `mrnev` with `country/all` (_verify_ in phase 1).
 
 ## Phases
 

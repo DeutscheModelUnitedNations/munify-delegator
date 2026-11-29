@@ -45,6 +45,15 @@
 		]
 	});
 
+	// A compact attribution starts expanded and collapses only on the first move; on a card this
+	// small (and on phones) it would cover the map, so it starts as the ⓘ button
+	function collapseAttribution(loaded: MaplibreMap) {
+		loaded
+			.getContainer()
+			.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')
+			?.classList.remove('maplibregl-compact-show');
+	}
+
 	function recenter() {
 		map?.flyTo({ center: [center.lng, center.lat], zoom, bearing: 0, pitch: 0 });
 	}
@@ -58,6 +67,8 @@
 	center={[center.lng, center.lat]}
 	{zoom}
 	cooperativeGestures
+	attributionControl={{ compact: true }}
+	onload={collapseAttribution}
 >
 	<NavigationControl showCompass={false} />
 	<Control position="top-left">

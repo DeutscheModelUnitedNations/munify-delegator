@@ -84,12 +84,12 @@ export async function loadCountryShapes({
 }
 
 /**
- * A zoom at which the country takes about half a card of 400 px, leaving room for its neighbours:
- * at zoom z the world is 512·2^z px wide, about 40 000 km, so a country of width √area spans
- * 200 px at 2^z ≈ 10 000 / √area. Kept between a whole globe and a region, so the globe stays
- * round and even Monaco shows where it lies.
+ * A zoom at which the country takes about a third of a card of 400 px, leaving room for its
+ * neighbours: at zoom z the world is 512·2^z px wide, about 40 000 km, so a country of width √area
+ * spans 130 px at 2^z ≈ 6 500 / √area. Kept between a whole globe and 2.5, above which the
+ * globe's curve no longer shows, so even Monaco shows where it lies on a round globe.
  */
 export function zoomForArea(area: number): number {
-	const zoom = Math.log2(10_000 / Math.sqrt(Math.max(area, 1)));
-	return Math.min(3.5, Math.max(1.5, zoom));
+	const zoom = Math.log2(6_500 / Math.sqrt(Math.max(area, 1)));
+	return Math.min(2.5, Math.max(1.5, zoom));
 }

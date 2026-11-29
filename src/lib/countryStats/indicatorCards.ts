@@ -13,7 +13,7 @@ const labels: Record<CountryIndicatorCode, { title: () => string; desc: () => st
 		title: m.countryIndicatorLifeExpectancy,
 		desc: m.countryIndicatorLifeExpectancyDesc
 	},
-	'SE.ADT.LITR.ZS': { title: m.countryIndicatorLiteracy, desc: m.countryIndicatorLiteracyDesc },
+	'SP.URB.TOTL.IN.ZS': { title: m.countryIndicatorUrban, desc: m.countryIndicatorUrbanDesc },
 	'SL.UEM.TOTL.ZS': {
 		title: m.countryIndicatorUnemployment,
 		desc: m.countryIndicatorUnemploymentDesc
