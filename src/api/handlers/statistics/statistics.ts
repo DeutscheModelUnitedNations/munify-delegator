@@ -16,10 +16,12 @@ import {
 	registrationStatisticsOf,
 	registrationTimelineOf,
 	roleBasedOf,
+	roleWishesOf,
 	schoolStatsOf,
 	supervisorStatsOf,
 	waitingListOf
 } from './statisticsViews';
+import { rolePopularityOf } from './rolePopularity';
 import { statisticsRefreshedAt, statisticsRowsOf, type StatisticsRows } from './statisticsData';
 import { zipCoordinates } from './zipCoordinates';
 import {
@@ -28,9 +30,9 @@ import {
 	registeredType,
 	registrationTimelineEntry,
 	roleBasedStats,
-	rolePopularityEntry
+	rolePopularityEntry,
+	roleWishStats
 } from './registrationTypes';
-import { rolePopularityOf } from './rolePopularity';
 import {
 	addressesType,
 	ageStatsType,
@@ -134,6 +136,12 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 			resolve: async ({ rows, filter }) =>
 				roleBasedOf({ people: await rows.people(), delegations: await rows.delegations(), filter })
 		}),
+		roleWishes: t.field({
+			type: [roleWishStats],
+			description:
+				'The nations and non-state actors delegations the filter selects wished for, most first wishes first. Roles nobody wished for are left out.',
+			resolve: async ({ rows, filter }) => roleWishesOf({ wishes: await rows.roleWishes(), filter })
+		}),
 		rolePopularity: t.field({
 			type: [rolePopularityEntry],
 			description:
@@ -141,7 +149,7 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 			resolve: async ({ rows, filter }) => {
 				const [{ roles, committees }, wishes] = await Promise.all([
 					rows.popularityRoles(),
-					rows.rolePopularity()
+					rows.roleWishes()
 				]);
 				return rolePopularityOf({ roles, committees, wishes, filter }).map(
 					({ role, ...counts }) => ({

@@ -7,14 +7,14 @@ import {
 
 /**
  * How popular each nation and non-state actor is among the delegations' wishes
- * (`statistics_role_popularity`): how many delegations named it, at which rank, and a weighted
+ * (`statistics_role_wishes`, the view the 3D wish chart reads too): how many delegations named it, at which rank, and a weighted
  * popularity that lets a first wish count more than a later one.
  */
 
 /**
  * What a wish at `rank` (1 is the first wish) adds to a role's weighted popularity: 1 / rank, so a
- * first wish counts 1, a second 0.5, a third ⅓. Ranks below 1 never reach the database outside a
- * running swap and count nothing.
+ * first wish counts 1, a second 0.5, a third ⅓. The view numbers ranks from 1; anything below
+ * counts nothing.
  */
 export function rankWeight(rank: number) {
 	return rank >= 1 ? 1 / rank : 0;

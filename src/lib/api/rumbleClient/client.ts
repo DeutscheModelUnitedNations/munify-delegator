@@ -7169,6 +7169,7 @@ export type StatisticsResult = {
   registrationTimeline: () => StatisticsResultRegistrationTimeline[],
   roleBased: () => StatisticsResultRoleBased,
   rolePopularity: () => StatisticsResultRolePopularity[],
+  roleWishes: () => StatisticsResultRoleWishes[],
   schoolStats: () => StatisticsResultSchool[],
   supervisorStats: () => StatisticsResultSupervisorStats,
   waitingList: () => StatisticsResultWaitingList    
@@ -7387,6 +7388,22 @@ export type StatisticsResultRolePopularity = {
   secondChoice: Int,
   thirdChoice: Int,
   weightedPopularity: Float    
+};
+		
+export type StatisticsResultRoleWishRank = {
+  count: Int,
+  granted: Int,
+  rank: Int    
+};
+		
+export type StatisticsResultRoleWishes = {
+  byRank: () => StatisticsResultRoleWishRank[],
+  granted: Int,
+  kind: ConferencerolekindEnum,
+  name: String | null,
+  nationAlpha3Code: String | null,
+  roleId: ID,
+  total: Int    
 };
 		
 export type StatisticsResultSchool = {

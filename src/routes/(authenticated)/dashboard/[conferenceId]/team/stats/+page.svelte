@@ -5,11 +5,12 @@
 	import Filter from './widgets/Filter.svelte';
 	import DistributionChart from './widgets/DistributionChart.svelte';
 	import IndividualRoles from './widgets/IndividualRoles.svelte';
-	import RolePopularity from './widgets/RolePopularity.svelte';
 	import DietMatrix from './widgets/DietMatrix.svelte';
 	import GenderMatrix from './widgets/GenderMatrix.svelte';
 	import RoleStats from './widgets/RoleStats.svelte';
 	import CommitteeFillRates from './widgets/CommitteeFillRates.svelte';
+	import RoleWishes from './widgets/RoleWishes.svelte';
+	import RolePopularity from './widgets/RolePopularity.svelte';
 	import RegistrationTimeline from './widgets/RegistrationTimeline.svelte';
 	import NationalityChart from './widgets/NationalityChart.svelte';
 	import SchoolStats from './widgets/SchoolStats.svelte';
@@ -53,6 +54,8 @@
 	<DistributionChart conferenceId={params.conferenceId} />
 
 	<IndividualRoles conferenceId={params.conferenceId} />
+
+	<RoleWishes conferenceId={params.conferenceId} />
 
 	<RolePopularity conferenceId={params.conferenceId} />
 

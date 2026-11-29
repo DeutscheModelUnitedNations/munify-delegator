@@ -143,7 +143,7 @@ export {
 	statisticsSchools,
 	statisticsRegistrationDays,
 	statisticsRoleApplications,
-	statisticsRolePopularity,
+	statisticsRoleWishes,
 	statisticsAges,
 	statisticsAddresses,
 	statisticsParticipantStatus,
