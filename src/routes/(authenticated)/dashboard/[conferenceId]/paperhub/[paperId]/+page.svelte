@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { fetchMyPaperHubRoles } from '../myPaperHubRoles';
 	import { editorContentStore, resolutionStore } from '#lib/components/paper/editor/editorStore';
@@ -30,11 +31,17 @@
 
 	let { params }: PageProps = $props();
 
+	// The hub's boundary is keyed by pathname, so every paper gets its own page: read the route
+	// once. A reactive read made the old page refetch the next paper while it was being torn down,
+	// and that pending fetch held the new page on its skeleton (#544).
+	const paperId = untrack(() => params.paperId);
+	const conferenceId = untrack(() => params.conferenceId);
+
 	const [currentUser, paperData, myRoles] = $derived(
 		await Promise.all([
 			getCurrentUser(),
-			fetchPaperDetail(params.paperId),
-			fetchMyPaperHubRoles(params.conferenceId)
+			fetchPaperDetail(paperId),
+			fetchMyPaperHubRoles(conferenceId)
 		])
 	);
 
@@ -42,7 +49,7 @@
 	const answersInbox = $derived(
 		myRoles.isReviewer
 			? await fetchAnswersInbox({
-					conferenceId: params.conferenceId,
+					conferenceId,
 					userId: currentUser.sub,
 					cares: myRoles.caresForParticipants
 				})
@@ -69,21 +76,9 @@
 	let latestVersion = $derived(paperData?.versions.at(0));
 	let versionNumber = $derived(latestVersion?.version ?? 0);
 
-	// Watch the route param directly - it is guaranteed to change on navigation, while the loaded
-	// paper arrives a tick later.
-	$effect(() => {
-		const routePaperId = params.paperId;
-		if (routePaperId && routePaperId !== loaded.paperId) {
-			// Route changed - reset initialized to show loading state
-			// and wait for paperData to arrive
-			loaded.initialized = false;
-		}
-	});
-
 	// Initialize stores when paper data arrives
 	$effect(() => {
-		const routePaperId = params.paperId;
-		if (paperData && paperData.id === routePaperId) {
+		if (paperData) {
 			loaded.loadIfNew({ paper: paperData, latestContent: latestVersion?.content });
 		}
 	});
@@ -176,12 +171,12 @@
 		{#snippet actions()}
 			{#if baseViewMode === 'reviewer' && answersInbox && paper.authorParticipantId}
 				<WriteToDelegateButton
-					conferenceId={params.conferenceId}
+					{conferenceId}
 					participantId={paper.authorParticipantId}
 					paperId={paper.id}
 				/>
 			{/if}
-			<PaperExportButtons {paper} conferenceId={params.conferenceId} {resolutionHeaderData} />
+			<PaperExportButtons {paper} {conferenceId} {resolutionHeaderData} />
 		{/snippet}
 	</PaperHeaderCard>
 
@@ -220,7 +215,7 @@
 			{#key paper.id}
 				<PaperReviewSection
 					paperId={paper.id}
-					conferenceId={params.conferenceId}
+					{conferenceId}
 					currentStatus={paper.status}
 					latestVersion={versionNumber}
 					quoteToInsert={quoteToInsert ?? undefined}
@@ -254,7 +249,7 @@
 	{#if paperData && (myRoles.mayDeleteAnyPaper || (isAuthor && paperData.status === 'DRAFT'))}
 		<PaperDangerZone
 			paperId={paperData.id}
-			conferenceId={params.conferenceId}
+			{conferenceId}
 			confirmationText={deleteConfirmationExpected}
 		/>
 	{/if}
