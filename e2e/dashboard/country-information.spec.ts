@@ -114,7 +114,8 @@ test('a delegate sees their country, its figures, and gets them back after a fai
 		.last();
 	// Facts are bundled and show whatever the figures do
 	await expect(section.getByText('Nairobi')).toBeVisible({ timeout: 30_000 });
-	await expect(section.getByText('Tansania')).toBeVisible();
+	// a neighbour in the facts; the comparison's country picker lists it too, as an option
+	await expect(section.getByRole('listitem').filter({ hasText: 'Tansania' })).toBeVisible();
 	await expect(section.getByText('Ostafrika (Afrika)')).toBeVisible();
 
 	// The figures failed on their own: a retry, nothing else of the section lost
