@@ -39,32 +39,47 @@ export function yearWindow(now: number): { oldest: number; newest: number } {
 }
 
 /**
- * The response of a source, or undefined when it did not answer usably (timeout, network, HTTP
- * error), logged as a warning: an outage is expected, the cache serves what it had.
+ * What `read` makes of a source's response, or undefined when the source did not answer usably:
+ * timeout (also while the body arrives, which can stall after the headers), network, HTTP error,
+ * or an answer `read` does not recognise (it answers undefined). Logged as a warning: an outage
+ * is expected, the cache serves what it had rather than storing "no data" for a week.
  */
-export async function fetchSource({
+export async function fetchSource<T>({
 	url,
 	source,
-	indicator
+	indicator,
+	read
 }: {
 	url: string;
 	source: string;
 	indicator: string;
-}): Promise<Response | undefined> {
+	read: (response: Response) => Promise<T | undefined>;
+}): Promise<T | undefined> {
+	// A timer of our own rather than `AbortSignal.timeout`, so tests can move it with fake timers
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
 	try {
-		// A timer of our own rather than `AbortSignal.timeout`, so tests can move it with fake timers
-		const controller = new AbortController();
-		const timer = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
 		const response = await fetch(url, {
 			signal: controller.signal,
 			headers: { 'user-agent': SOURCE_USER_AGENT }
-		}).finally(() => clearTimeout(timer));
-		if (response.ok) return response;
-		logger.warn('A data source refused a dataset', { source, indicator, status: response.status });
-		return undefined;
+		});
+		if (!response.ok) {
+			logger.warn('A data source refused a dataset', {
+				source,
+				indicator,
+				status: response.status
+			});
+			return undefined;
+		}
+		const result = await read(response);
+		if (result === undefined)
+			logger.warn('A data source answered in an unknown shape', { source, indicator });
+		return result;
 	} catch (error) {
 		logger.warn('Fetching a dataset failed', { source, indicator, err: error });
 		return undefined;
+	} finally {
+		clearTimeout(timer);
 	}
 }
 

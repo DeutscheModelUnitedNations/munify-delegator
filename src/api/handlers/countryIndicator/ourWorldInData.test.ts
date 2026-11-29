@@ -37,8 +37,8 @@ describe('extractOwidDataset', () => {
 		});
 	});
 
-	test('answers nothing for a file that is no OWID chart', () => {
-		expect(extractOwidDataset({ csv: '<html>', window })).toEqual({});
+	test('fails for a file that is no OWID chart, so the cache keeps what it had', () => {
+		expect(extractOwidDataset({ csv: '<html>', window })).toBeUndefined();
 	});
 });
 

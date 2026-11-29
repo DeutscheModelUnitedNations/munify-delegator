@@ -19,13 +19,12 @@ export async function fetchImfDataset({
 		{ length: window.newest - window.oldest + 1 },
 		(_, i) => window.oldest + i
 	);
-	const response = await fetchSource({
+	return fetchSource({
 		url: `https://www.imf.org/external/datamapper/api/v1/${encodeURIComponent(indicator)}?periods=${years.join(',')}`,
 		source: 'IMF',
-		indicator
+		indicator,
+		read: async (response) => extractImfDataset({ data: await response.json(), indicator, window })
 	});
-	if (!response) return undefined;
-	return extractImfDataset({ data: await response.json(), indicator, window });
 }
 
 /**
@@ -47,11 +46,13 @@ export function extractImfDataset({
 	data: unknown;
 	indicator: string;
 	window: { oldest: number; newest: number };
-}): Dataset {
-	const dataset: Dataset = {};
+}): Dataset | undefined {
 	const parsed = imfResponse.safeParse(data);
 	const countries = parsed.success ? parsed.data.values?.[indicator] : undefined;
-	for (const [code, byYear] of Object.entries(countries ?? {})) {
+	// another shape, or not the indicator asked for: no answer, not "no data"
+	if (!countries) return undefined;
+	const dataset: Dataset = {};
+	for (const [code, byYear] of Object.entries(countries)) {
 		for (const [year, value] of Object.entries(byYear ?? {})) {
 			if (typeof value !== 'number') continue;
 			addFigure({ dataset, code, figure: { value, year: Number(year) }, window });

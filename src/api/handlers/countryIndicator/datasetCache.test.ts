@@ -64,6 +64,20 @@ describe('createDatasetCache', () => {
 		expect(fetchDataset).toHaveBeenCalledOnce();
 	});
 
+	test('keeps a dataset another instance stored while this one failed', async () => {
+		const store = memoryStore();
+		const { cache, answer } = setup({ store });
+		answer(undefined);
+		const pending = cache.dataset(population);
+		// the other instance writes a fresh dataset before this one's request fails
+		await store.set(
+			`country-data:v1:${population}`,
+			JSON.stringify({ values: kenya(9), refreshAt: 7 * DAY })
+		);
+		expect(await pending).toEqual(kenya(9));
+		expect(await cache.dataset(population)).toEqual(kenya(9));
+	});
+
 	test('sends one request for a dataset asked for twice at once', async () => {
 		const { cache, fetchDataset, answer } = setup();
 		answer(kenya(1));

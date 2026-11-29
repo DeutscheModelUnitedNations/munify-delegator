@@ -100,7 +100,11 @@ export function createDatasetCache({
 			await write(key, { values: fetched, refreshAt: now() + FRESH_MS });
 			return fetched;
 		}
-		const kept = cached?.values ?? {};
+		// Another instance sharing the cache may have stored a dataset meanwhile: keep that rather
+		// than overwriting it with this instance's older snapshot
+		const current = await read(key);
+		if (current && current.refreshAt > now()) return current.values;
+		const kept = (current ?? cached)?.values ?? {};
 		await write(key, { values: kept, refreshAt: now() + RETRY_MS });
 		return kept;
 	}

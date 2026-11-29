@@ -47,6 +47,7 @@
 
 	<LoadingBoundary
 		what="the World Bank figures"
+		browserOnly
 		blocks={6}
 		blockClass="h-28"
 		gridClass="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"

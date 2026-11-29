@@ -12,13 +12,13 @@ export async function fetchOwidDataset({
 	slug: string;
 	now?: () => number;
 }): Promise<Dataset | undefined> {
-	const response = await fetchSource({
+	return fetchSource({
 		url: `https://ourworldindata.org/grapher/${encodeURIComponent(slug)}.csv?v=1&csvType=full&useColumnShortNames=true`,
 		source: 'Our World in Data',
-		indicator: slug
+		indicator: slug,
+		read: async (response) =>
+			extractOwidDataset({ csv: await response.text(), window: yearWindow(now()) })
 	});
-	if (!response) return undefined;
-	return extractOwidDataset({ csv: await response.text(), window: yearWindow(now()) });
 }
 
 /** The fields of one CSV line; quoted fields may hold commas ("Bonaire, Sint Eustatius and Saba"). */
@@ -47,10 +47,11 @@ export function extractOwidDataset({
 }: {
 	csv: string;
 	window: { oldest: number; newest: number };
-}): Dataset {
-	const dataset: Dataset = {};
+}): Dataset | undefined {
 	const [header, ...lines] = csv.trim().split(/\r?\n/);
-	if (header?.split(',').slice(0, 3).join(',') !== 'entity,code,year') return dataset;
+	// not an OWID chart (an error page, a changed format): no answer, not "no data"
+	if (header?.split(',').slice(0, 3).join(',') !== 'entity,code,year') return undefined;
+	const dataset: Dataset = {};
 	for (const line of lines) {
 		const [, code, year, value] = csvFields(line);
 		const figure = { value: Number(value), year: Number(year) };

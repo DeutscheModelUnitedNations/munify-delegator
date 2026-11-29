@@ -28,11 +28,11 @@ describe('extractImfDataset', () => {
 		});
 	});
 
-	test('answers nothing for another indicator or an odd answer', () => {
-		expect(extractImfDataset({ data, indicator: 'NGDP_RPCH', window })).toEqual({});
-		expect(extractImfDataset({ data: { message: 'x' }, indicator: 'GGXWDG_NGDP', window })).toEqual(
-			{}
-		);
+	test('fails for another indicator or an odd answer, so the cache keeps what it had', () => {
+		expect(extractImfDataset({ data, indicator: 'NGDP_RPCH', window })).toBeUndefined();
+		expect(
+			extractImfDataset({ data: { message: 'x' }, indicator: 'GGXWDG_NGDP', window })
+		).toBeUndefined();
 	});
 });
 

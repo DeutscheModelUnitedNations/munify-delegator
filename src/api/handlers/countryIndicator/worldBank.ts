@@ -5,7 +5,7 @@ import { addFigure, fetchSource, yearWindow, type Dataset } from './fetchSource'
  * The most recent value of `indicator` for every country from the World Bank's open API, in one
  * request (`country/all`, `mrnev=1`: most recent non-empty value). Regional aggregates
  * ("Africa Eastern and Southern") and values older than ten years are left out. `undefined` when
- * the API did not answer usably, so the cache keeps what it had.
+ * the API did not answer usably (also an answer of another shape), so the cache keeps what it had.
  */
 export async function fetchWorldBankDataset({
 	indicator,
@@ -16,13 +16,13 @@ export async function fetchWorldBankDataset({
 	wbSource: number;
 	now?: () => number;
 }): Promise<Dataset | undefined> {
-	const response = await fetchSource({
+	return fetchSource({
 		url: `https://api.worldbank.org/v2/country/all/indicator/${encodeURIComponent(indicator)}?format=json&mrnev=1&per_page=400&source=${wbSource}`,
 		source: 'World Bank',
-		indicator
+		indicator,
+		read: async (response) =>
+			extractDataset({ data: await response.json(), window: yearWindow(now()) })
 	});
-	if (!response) return undefined;
-	return extractDataset({ data: await response.json(), window: yearWindow(now()) });
 }
 
 /** An entry of the data page; anything that is not one carrying a number counts as no value. */
@@ -40,10 +40,10 @@ function extractDataset({
 }: {
 	data: unknown;
 	window: { oldest: number; newest: number };
-}): Dataset {
+}): Dataset | undefined {
 	const parsed = indicatorResponse.safeParse(data);
+	if (!parsed.success) return undefined;
 	const dataset: Dataset = {};
-	if (!parsed.success) return dataset;
 	for (const entry of parsed.data[1]) {
 		if (!entry) continue;
 		addFigure({

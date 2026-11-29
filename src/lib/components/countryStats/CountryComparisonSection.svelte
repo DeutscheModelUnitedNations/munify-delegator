@@ -11,6 +11,6 @@
 		$props();
 </script>
 
-<LoadingBoundary what="the country comparison">
+<LoadingBoundary what="the country comparison" browserOnly>
 	<CountryComparison {conferenceId} {countryCode} {roleId} />
 </LoadingBoundary>
