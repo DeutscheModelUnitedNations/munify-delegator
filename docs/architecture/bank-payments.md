@@ -66,6 +66,11 @@ BuchhaltungsButler, which pulls DMUN's bank accounts, and settles the payments i
 - **Automatisch bestätigt** (collapsed, fetched only when opened): `RECEIVED` rows, newest first,
   25 at a time, counted by `bankTransfersCount`.
 
+Above them, a hint tells how much money payers said they transferred and is not received yet, and
+how much of it longer than `TRANSFER_OVERDUE_DAYS` (7) ago (`paymentTransfers` of the statistics,
+computed from `transferReportedAt`/`recievedAt` on asking; the statistics page shows it with
+timelines and how long transfers take).
+
 The dev seed's preparation conference has one case of each kind (`CROWD_REVIEW_CASES`, transfer
 ids from 51).
 

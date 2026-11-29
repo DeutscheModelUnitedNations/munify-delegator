@@ -48,7 +48,8 @@ vi.mock('#api/pubsub', () => ({
 		updated: (id: string) => published.push(`updated ${id}`),
 		removed: () => published.push('removed')
 	},
-	storedFilePubsub: { updated: (id: string) => published.push(id) }
+	storedFilePubsub: { updated: (id: string) => published.push(id) },
+	conferenceParticipantPubsub: { updated: (id: string) => published.push(`participant ${id}`) }
 }));
 vi.mock('#api/handlers/agreementDetail/agreementDetailService', async () => ({
 	forgetScannedDetails,
@@ -151,9 +152,11 @@ describe('keepPostalScan', () => {
 					readings: signed,
 					uploadedById: null
 				}
-			}
+			},
+			// the documents arrived, if nothing did before
+			{ set: { postalArrivedAt: expect.anything() } }
 		]);
-		expect(published).toEqual(['file', 'created']);
+		expect(published).toEqual(['file', 'created', 'participant participant']);
 	});
 
 	test('replaces a scan that says less', async () => {

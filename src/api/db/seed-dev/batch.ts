@@ -1,6 +1,7 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { whereRows } from '../whereRows';
 import * as schema from '../schema';
+import { withPostalShipment } from './participants';
 
 /**
  * Every row the dev seed writes, collected in memory first and inserted in one go, in foreign
@@ -269,8 +270,11 @@ export async function insertBatch({ db, batch }: { db: NodePgDatabase; batch: Se
 		insert: (rows) => db.insert(s.resolution).values(rows)
 	});
 	await insertGuide({ db, batch });
+	const scanned = new Set(batch.postalScan.map((scan) => scan.conferenceParticipantId));
 	await insertChunked({
-		rows: batch.conferenceParticipant,
+		rows: batch.conferenceParticipant.map((row) =>
+			withPostalShipment({ row, scanned: !!row.id && scanned.has(row.id) })
+		),
 		insert: (rows) => db.insert(s.conferenceParticipant).values(rows)
 	});
 	await insertChunked({

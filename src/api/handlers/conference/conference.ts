@@ -198,6 +198,12 @@ schemaBuilder.mutationFields((t) => ({
 				.validate(conferenceSettingSchemas.registrationDeadlineGracePeriodMinutes),
 			unlockPayments: t.arg.boolean(),
 			unlockPostals: t.arg.boolean(),
+			postalLostAfterDays: t.arg
+				.int({
+					description:
+						'After how many days documents said to be in the post that have not arrived count as possibly lost (1 to 120).'
+				})
+				.validate(conferenceSettingSchemas.postalLostAfterDays),
 			feeAmount: t.arg.float().validate(conferenceSettingSchemas.feeAmount),
 			paymentDeadline: t.arg({
 				type: 'DateTime',
@@ -205,8 +211,12 @@ schemaBuilder.mutationFields((t) => ({
 					'Until when the fee is to be paid; shown on the payment page and reminded of by mail. `null` clears it.'
 			}),
 			bankAccountHolder: t.arg.string(),
-			iban: t.arg.string(),
-			bic: t.arg.string(),
+			iban: t.arg
+				.string({ description: "Any country's IBAN, spaces allowed." })
+				.validate(conferenceSettingSchemas.iban),
+			bic: t.arg
+				.string({ description: 'A BIC of 8 or 11 characters.' })
+				.validate(conferenceSettingSchemas.bic),
 			bankName: t.arg.string(),
 			currency: t.arg
 				.string({ description: 'A three letter code, such as `EUR`.' })

@@ -111,7 +111,10 @@ const dashboardLinks: DashboardLink[] = [
 				conferenceId: ctx.conferenceId
 			}),
 		showFor: ['delegation', 'singleParticipant', 'supervisor'],
-		isVisible: (ctx) => ctx.owesOwnFormalities !== false && ctx.postalRegistrationStatus !== 'DONE',
+		// Supervisors also say there when their students' documents went
+		isVisible: (ctx) =>
+			ctx.userType === 'supervisor' ||
+			(ctx.owesOwnFormalities !== false && ctx.postalRegistrationStatus !== 'DONE'),
 		isDisabled: (ctx) => !ctx.unlockPostals,
 		getBadge: (ctx) => (!ctx.unlockPostals ? undefined : { value: '!', type: 'warning' }),
 		isImportant: () => true

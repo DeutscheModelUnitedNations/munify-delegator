@@ -17,7 +17,8 @@ import type {
 	SnapshotRole,
 	SnapshotUser
 } from './dueEmails';
-import { seatOf } from './dueEmails';
+import { postalOwed, seatOf } from './dueEmails';
+import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 import {
 	fillEmailText,
 	resolveEmailText,
@@ -59,6 +60,22 @@ const fullName = (user: SnapshotUser) =>
 	});
 
 /** A calendar day; in `timeZone` where given, else in the server's. */
+/** Whether the reminder asks for the documents: always where the mail names nobody. */
+function postalStillOwed({
+	person,
+	conference
+}: {
+	person: SnapshotPerson | undefined;
+	conference: EmailSnapshot['conference'];
+}) {
+	if (!person) return true;
+	const ofAge = ofAgeAtConference({
+		startConference: conference.startConference,
+		dateOfBirth: person.user.birthday
+	});
+	return postalOwed({ person, conference, now: new Date(), ofAge });
+}
+
 const day = (date: Date, timeZone?: string) =>
 	date.toLocaleDateString(getLocale(), { dateStyle: 'long', timeZone });
 /** A deadline down to the minute, in the conference's time zone: a survey closes at its time. */
@@ -256,10 +273,13 @@ const CONTENT: Record<DueEmail['kind'], ContentBuilder> = {
 			url: `${origin}/dashboard/${conference.id}/payment`
 		}
 	}),
-	OPEN_ISSUES_REMINDER: ({ conference, dashboard }) => ({
+	OPEN_ISSUES_REMINDER: ({ email, conference, dashboard }) => ({
 		values: { date: day(conference.startConference) },
 		items: [
-			...(conference.unlockPostals ? [m.emailAutoOpenIssuesPostal()] : []),
+			// documents on their way are not asked for again
+			...(conference.unlockPostals && postalStillOwed({ person: email.person, conference })
+				? [m.emailAutoOpenIssuesPostal()]
+				: []),
 			...(conference.unlockPayments ? [m.emailAutoOpenIssuesPayment()] : [])
 		],
 		button: dashboard

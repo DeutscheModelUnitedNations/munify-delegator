@@ -13,6 +13,8 @@
 	import AutoConfirmed from './AutoConfirmed.svelte';
 	import ReferenceLookup from './ReferenceLookup.svelte';
 	import ReviewCases from './ReviewCases.svelte';
+	import TransfersHint from './TransfersHint.svelte';
+	import LoadBoundary from '#lib/components/LoadBoundary.svelte';
 
 	let { params }: PageProps = $props();
 	const conferenceId = untrack(() => params.conferenceId);
@@ -35,6 +37,10 @@
 <div class="flex w-full flex-col gap-10 md:p-10">
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted: translation strings authored in messages/ -->
 	<p class="leading-relaxed text-base-content/70">{@html m.paymentAdminDescription()}</p>
+
+	<LoadBoundary pendingClass="hidden">
+		<TransfersHint {conferenceId} currency={conference.currency ?? 'EUR'} />
+	</LoadBoundary>
 
 	<ReviewCases {conferenceId} />
 

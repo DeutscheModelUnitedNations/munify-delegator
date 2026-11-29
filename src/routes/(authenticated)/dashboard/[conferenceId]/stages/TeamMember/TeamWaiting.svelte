@@ -3,7 +3,7 @@
 	The team's overview of a conference: what waits for the caller in the
 	parts of the team they may open (inboxes, reports, possible duplicates, school merges, the waiting
 	list, mails due or failed, announcement drafts, papers to review, agenda items asking for review
-	help), one tile each, linking to where it is done. Only what the caller may open is asked
+	help, post possibly lost), one tile each, linking to where it is done. Only what the caller may open is asked
 	for. Live, apart from the mails, which the API works out on asking.
 -->
 <script lang="ts">
@@ -56,7 +56,8 @@
 		revised,
 		helpNeeded,
 		waiting,
-		failed
+		failed,
+		lostPost
 	] = $derived(
 		await Promise.all([
 			fetchChats({ conferenceId }),
@@ -111,7 +112,16 @@
 						__args: { where: { conferenceId: { eq: conferenceId }, status: 'FAILED' } },
 						id: true
 					})
-				: []
+				: [],
+			// worked out on asking, like the mails
+			mayAskFor({ id: 'possiblyLostPost', access })
+				? client.query
+						.getConferenceStatistics({
+							__args: { conferenceId },
+							postalShipments: { possiblyLost: true }
+						})
+						.then((stats) => stats.postalShipments.possiblyLost)
+				: 0
 		])
 	);
 
@@ -130,7 +140,8 @@
 		papersAwaitingReview: asCount(submitted) + asCount(revised),
 		reviewHelpNeeded: helpNeeded.length,
 		waitingList: waiting.length,
-		failedEmails: failed.length
+		failedEmails: failed.length,
+		possiblyLostPost: lostPost
 	});
 	const items = $derived(
 		waitingItems({ counts, access }).filter((item) => !hide.includes(item.id))

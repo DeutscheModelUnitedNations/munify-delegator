@@ -1,4 +1,5 @@
 <script lang="ts">
+	import StageBar from '#lib/components/flowSteps/StageBar.svelte';
 	import type { Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
@@ -33,15 +34,7 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<ol class="grid grid-cols-3 gap-2" aria-label={m.paymentStagesLabel()}>
-		{#each stages as stage (stage.label)}
-			<li class="flex flex-col gap-2" aria-current={stage.done ? undefined : 'step'}>
-				<span class="h-2 rounded-full {stage.done ? 'bg-success' : 'bg-base-300'}"></span>
-				<span class="font-bold">{stage.label}</span>
-				<span class="text-base-content/70 text-sm">{stage.at}</span>
-			</li>
-		{/each}
-	</ol>
+	<StageBar label={m.paymentStagesLabel()} {stages} />
 
 	<div role="note" class="alert alert-info">
 		<i aria-hidden="true" class="ph-duotone ph-hourglass-medium text-2xl"></i>

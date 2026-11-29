@@ -42,6 +42,7 @@ vi.mock('#api/rumble', () => ({
 vi.mock('#api/services/oidc/OIDC', () => ({ OIDC: {} }));
 const { NO_CALLER_FACTS } = await import('#api/services/authHelper/callerFacts');
 const {
+	assertCanReportPostalSent,
 	assertCanUpdatePostalProgress,
 	assertCanUpsertParticipantStatus,
 	registerConferenceParticipantAbilities
@@ -205,5 +206,81 @@ describe('assertCanUpsertParticipantStatus', () => {
 		['nobody at all', {}, 'INVALID_INPUT']
 	])('refuses %s', async (_, args, code) => {
 		await expect(target(args)).rejects.toMatchObject({ extensions: { code } });
+	});
+});
+
+describe('assertCanReportPostalSent', () => {
+	beforeEach(() => findFirst.mockReset());
+
+	/** A caller supervising `student` in conference `c` and `elsewhere` in another one. */
+	function supervisor(options: { impersonator?: object; mcp?: object } = {}) {
+		const facts: CallerFacts = {
+			...NO_CALLER_FACTS,
+			supervised: [
+				{
+					participantId: 'student',
+					userId: 'bob',
+					conferenceId: 'c',
+					delegationMemberId: 'm1',
+					delegationId: 'd1',
+					singleParticipantId: null
+				},
+				{
+					participantId: 'elsewhere',
+					userId: 'eve',
+					conferenceId: 'other',
+					delegationMemberId: 'm2',
+					delegationId: 'd2',
+					singleParticipantId: null
+				}
+			]
+		};
+		const cache = createCallerFactsCache();
+		cache.loading = Promise.resolve(facts);
+		cache.current = facts;
+		// TYPE-SAFETY-EXCEPTION: the check reads only who the caller is and their facts.
+		return { ...caller(options), callerFactsCache: cache } as unknown as ApiContext;
+	}
+	const report = (ctx: ApiContext, participantIds?: string[]) =>
+		assertCanReportPostalSent({ ctx, conferenceId: 'c', participantIds });
+
+	test("is the caller's own documents without naming any", async () => {
+		findFirst.mockResolvedValue({ id: 'own' });
+		expect(await report(supervisor())).toEqual({ participantIds: ['own'], reporterId: 'ada' });
+	});
+
+	test('reaches the own and the students of the conference, once each', async () => {
+		findFirst.mockResolvedValue({ id: 'own' });
+		expect(await report(supervisor(), ['student', 'own', 'student'])).toEqual({
+			participantIds: ['student', 'own'],
+			reporterId: 'ada'
+		});
+	});
+
+	test('a supervisor who does not attend still reaches their students', async () => {
+		findFirst.mockResolvedValue(undefined);
+		expect((await report(supervisor(), ['student'])).participantIds).toEqual(['student']);
+	});
+
+	test('refuses anybody else, and students of another conference', async () => {
+		findFirst.mockResolvedValue({ id: 'own' });
+		for (const ids of [['stranger'], ['student', 'elsewhere']])
+			await expect(report(supervisor(), ids)).rejects.toMatchObject({
+				extensions: { code: 'FORBIDDEN' }
+			});
+	});
+
+	test('needs a part in the conference to report for oneself', async () => {
+		findFirst.mockResolvedValue(undefined);
+		await expect(report(supervisor())).rejects.toMatchObject({
+			extensions: { code: 'NOT_FOUND' }
+		});
+	});
+
+	test('neither who impersonates nor an AI assistant reports anything', async () => {
+		for (const ctx of [supervisor({ impersonator: { sub: 'care' } }), supervisor({ mcp: {} })])
+			await expect(report(ctx, ['student'])).rejects.toMatchObject({
+				extensions: { code: 'FORBIDDEN' }
+			});
 	});
 });

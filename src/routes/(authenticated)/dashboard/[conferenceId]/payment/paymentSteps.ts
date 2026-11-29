@@ -1,3 +1,5 @@
+import { shownSteps } from '#lib/components/flowSteps/shownSteps';
+
 /** The steps of the payment page, in order. */
 const STEPS = ['info', 'who', 'reference', 'hints', 'transfer', 'arrival'] as const;
 export type PaymentStep = (typeof STEPS)[number];
@@ -32,11 +34,5 @@ export function paymentSteps({
 		arrival: false
 	};
 	const steps = STEPS.filter((step) => step !== 'who' || canPayForOthers);
-	const open = steps.find((step) => !done[step]) ?? 'arrival';
-	return {
-		open,
-		shown: steps
-			.slice(0, steps.indexOf(open) + 1)
-			.map((step, index) => ({ step, number: index + 1, done: step !== open }))
-	};
+	return shownSteps({ steps, done, last: 'arrival' });
 }

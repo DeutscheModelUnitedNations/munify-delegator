@@ -1833,6 +1833,7 @@ export type Conference = {
   postalApartment: String | null,
   postalCity: String | null,
   postalCountry: String | null,
+  postalLostAfterDays: Int,
   postalName: String | null,
   postalStreet: String | null,
   postalZip: String | null,
@@ -1965,6 +1966,7 @@ export type ConferenceOrderInputArgument = {
   postalApartment?: SortingParameter | null | undefined,
   postalCity?: SortingParameter | null | undefined,
   postalCountry?: SortingParameter | null | undefined,
+  postalLostAfterDays?: SortingParameter | null | undefined,
   postalName?: SortingParameter | null | undefined,
   postalStreet?: SortingParameter | null | undefined,
   postalZip?: SortingParameter | null | undefined,
@@ -2066,6 +2068,7 @@ export type ConferenceWhereInputArgument = {
   postalApartment?: StringWhereInputArgument | null | undefined,
   postalCity?: StringWhereInputArgument | null | undefined,
   postalCountry?: StringWhereInputArgument | null | undefined,
+  postalLostAfterDays?: IntWhereInputArgument | null | undefined,
   postalName?: StringWhereInputArgument | null | undefined,
   postalStreet?: StringWhereInputArgument | null | undefined,
   postalZip?: StringWhereInputArgument | null | undefined,
@@ -2273,6 +2276,7 @@ export type Conferenceparticipant = {
   ofAgeAtConference: Boolean,
   paymentInfoRead: Boolean,
   paymentStatus: AdministrativestatusEnum,
+  postalArrivedAt: DateTime | null,
   postalConfirmedDetails: String | null,
   postalConfirmedOfAge: Boolean | null,
   postalInfoRead: Boolean,
@@ -2283,6 +2287,8 @@ export type Conferenceparticipant = {
     search?: PostalscanSearchInputArgument | null | undefined,
     where?: PostalscanWhereInputArgument | null | undefined
   }) => Postalscan[],
+  postalSentAt: DateTime | null,
+  postalSentById: ID | null,
   school: (p?: {
     orderBy?: SchoolOrderInputArgument | null | undefined,
     where?: SchoolWhereInputArgument | null | undefined
@@ -2323,16 +2329,19 @@ export type ConferenceparticipantOrderInputArgument = {
   nsaCardNumber?: SortingParameter | null | undefined,
   paymentInfoRead?: SortingParameter | null | undefined,
   paymentStatus?: SortingParameter | null | undefined,
+  postalArrivedAt?: SortingParameter | null | undefined,
   postalConfirmedDetails?: SortingParameter | null | undefined,
   postalConfirmedOfAge?: SortingParameter | null | undefined,
   postalInfoRead?: SortingParameter | null | undefined,
+  postalSentAt?: SortingParameter | null | undefined,
+  postalSentById?: SortingParameter | null | undefined,
   schoolId?: SortingParameter | null | undefined,
   termsAndConditions?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
   userId?: SortingParameter | null | undefined    
 };
 		
-export type ConferenceparticipantSearchFieldEnum = "accessCardId" | "conferenceId" | "id" | "postalConfirmedDetails" | "schoolId" | "userId";
+export type ConferenceparticipantSearchFieldEnum = "accessCardId" | "conferenceId" | "id" | "postalConfirmedDetails" | "postalSentById" | "schoolId" | "userId";
 		
 export type ConferenceparticipantSearchInputArgument = {
   fields?: ConferenceparticipantSearchFieldEnum[] | undefined,
@@ -2361,10 +2370,13 @@ export type ConferenceparticipantWhereInputArgument = {
   nsaCardNumber?: IntWhereInputArgument | null | undefined,
   paymentInfoRead?: BooleanWhereInputArgument | null | undefined,
   paymentStatus?: AdministrativestatusEnum | null | undefined,
+  postalArrivedAt?: DateTimeWhereInputArgument | null | undefined,
   postalConfirmedDetails?: StringWhereInputArgument | null | undefined,
   postalConfirmedOfAge?: BooleanWhereInputArgument | null | undefined,
   postalInfoRead?: BooleanWhereInputArgument | null | undefined,
   postalScans?: PostalscanWhereInputArgument | null | undefined,
+  postalSentAt?: DateTimeWhereInputArgument | null | undefined,
+  postalSentById?: IDWhereInputArgument | null | undefined,
   school?: SchoolWhereInputArgument | null | undefined,
   schoolId?: IDWhereInputArgument | null | undefined,
   singleParticipant?: SingleparticipantWhereInputArgument | null | undefined,
@@ -3860,6 +3872,9 @@ export type Mutation = {
   autoAssignSingleParticipants: (p: {
     conferenceId: ID
   }) => Int,
+  calendarFeedUrl: (p: {
+    conferenceId: ID
+  }) => String,
   completePaymentGuide: () => User,
   completePostalGuide: () => User,
   connectToConferenceSupervisor: (p: {
@@ -4382,6 +4397,11 @@ export type Mutation = {
     id: ID,
     reported: Boolean
   }) => Paymenttransaction,
+  reportPostalSent: (p: {
+    conferenceId: ID,
+    participantIds?: ID[] | null | undefined,
+    sent: Boolean
+  }) => Int,
   reprintNsaCard: (p: {
     conferenceParticipantId: ID
   }) => NsaCard,
@@ -4399,6 +4419,9 @@ export type Mutation = {
     conferenceId: ID,
     seats: Int
   }) => Boolean,
+  resetCalendarFeedUrl: (p: {
+    conferenceId: ID
+  }) => String,
   resolveChatReport: (p: {
     id: ID
   }) => Chatreport,
@@ -4728,6 +4751,7 @@ export type Mutation = {
     postalApartment?: String | null | undefined,
     postalCity?: String | null | undefined,
     postalCountry?: String | null | undefined,
+    postalLostAfterDays?: Int | null | undefined,
     postalName?: String | null | undefined,
     postalStreet?: String | null | undefined,
     postalZip?: String | null | undefined,
@@ -7188,7 +7212,9 @@ export type StatisticsResult = {
   gender: () => StatisticsResultRegisteredParticipantGender,
   nationalityDistribution: () => StatisticsResultNationality[],
   paperStats: () => StatisticsResultPaperStats,
+  paymentTransfers: () => StatisticsResultPaymentTransfers,
   postalPaymentProgress: () => StatisticsResultPostalPaymentProgress,
+  postalShipments: () => StatisticsResultPostalShipments,
   refreshedAt: DateTime | null,
   registered: () => StatisticsResultRegistered,
   registrationTimeline: () => StatisticsResultRegistrationTimeline[],
@@ -7298,6 +7324,27 @@ export type StatisticsResultPapersByType = {
   workingPaper: Int    
 };
 		
+export type StatisticsResultPaymentTransferDay = {
+  date: String,
+  received: Float,
+  reported: Float    
+};
+		
+export type StatisticsResultPaymentTransfers = {
+  inTransitAmount: Float,
+  inTransitCount: Int,
+  inTransitPeople: Int,
+  medianTransferDays: Float | null,
+  overdueAfterDays: Int,
+  overdueAmount: Float,
+  overdueCount: Int,
+  receivedAmount: Float,
+  timeline: () => StatisticsResultPaymentTransferDay[],
+  transferDays: () => StatisticsResultTransitBucket[],
+  unreportedAmount: Float,
+  unreportedCount: Int    
+};
+		
 export type StatisticsResultPostalPaymentProgress = {
   bothComplete: Int,
   maxParticipants: Int,
@@ -7312,6 +7359,28 @@ export type StatisticsResultPostalPaymentProgress = {
   postalPending: Int,
   postalPercentage: Int,
   postalProblem: Int    
+};
+		
+export type StatisticsResultPostalShipmentDay = {
+  arrived: Int,
+  date: String,
+  sent: Int    
+};
+		
+export type StatisticsResultPostalShipments = {
+  arrived: Int,
+  arrivedAfterReport: Int,
+  arrivedWithoutReport: Int,
+  expected: Int,
+  inTransit: Int,
+  lostAfterDays: Int,
+  medianTransitDays: Float | null,
+  notSent: Int,
+  possiblyLost: Int,
+  reportedBySupervisor: Int,
+  timeline: () => StatisticsResultPostalShipmentDay[],
+  transitDays: () => StatisticsResultTransitBucket[],
+  waitingDays: () => StatisticsResultTransitBucket[]    
 };
 		
 export type StatisticsResultRegistered = {
@@ -7412,6 +7481,11 @@ export type StatisticsResultSupervisorStats = {
   rejectedAndNotPresent: Int,
   rejectedAndPresent: Int,
   total: Int    
+};
+		
+export type StatisticsResultTransitBucket = {
+  bucket: String,
+  count: Int    
 };
 		
 export type StatisticsResultWaitingList = {

@@ -85,6 +85,21 @@ export function translateAdministrativeStatus(status: string) {
 	}
 }
 
+export function translatePostalShipment(shipment: string) {
+	switch (shipment) {
+		case 'NOT_SENT':
+			return m.postalShipmentNotSent();
+		case 'IN_TRANSIT':
+			return m.postalShipmentInTransit();
+		case 'POSSIBLY_LOST':
+			return m.postalShipmentPossiblyLost();
+		case 'ARRIVED':
+			return m.postalShipmentArrived();
+		default:
+			return shipment;
+	}
+}
+
 export function translateParticipationRole(role: string) {
 	switch (role) {
 		case 'DELEGATION_MEMBER':
