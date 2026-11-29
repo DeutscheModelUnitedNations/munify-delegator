@@ -326,10 +326,15 @@ browsers give unasked cannot read a signed code printed on paper.
 - `manualPlaceholder`, `scanPromptText`: Texts for the manual field and while scanning
 - `cameraZIndex`: z-index class of the preview (default `'z-30'`)
 - `extraControls`: Snippet between camera settings and input
-- `readPage`: `({ frame, code }) => Promise<boolean>`: reads the whole page a code is on (the
-  postal registration's "whole page" mode, `#lib/paperScan`). Given, the camera asks for 4K and a
-  code counts only once this answers true for the picture it was read in; `ScanFlowPage` passes it
-  through, with `scanPrompt`
+- `takePage`: `(page: CameraPage) => Promise<string | undefined>`: the postal registration's "whole
+  page" mode, a scanner the pages are slid under (`pageCamera.svelte.ts`, see "Camera" in
+  `docs/architecture/postal-scans.md`). Given, the camera reads pages instead of codes and hands
+  each on here, never to `scannedCode`; the answer is what a person has to look at, if anything.
+  `ScanViewfinder` then shows the corner marks it sees (`AimMarks`, a dashed one where one is
+  missing), the hint (`pageCameraHints.ts`, `ScanStatus`) instead of `scanPromptText`, green frame
+  corners once the page lies right, a green flash for a page done with and, while something is wrong,
+  a red `ScanAlert` with **Weiter** that the camera waits for. Tapping the picture focuses there.
+  `ScanFlowPage` passes it through
 
 Exposes `reset()` (clears the code, restarts camera or refocuses input); call it via `bind:this`
 after saving. Typical binding into URL state:
@@ -350,7 +355,20 @@ after saving. Typical binding into URL state:
   fetches itself (e.g. `MessagesLinkInfo`: unread chats). A link definition (`dashboardLinks.ts`,
   `teamDashboardLinks.ts`) sets `info` to a component receiving `conferenceId`;
   `DashboardLinkCards` and the quick links pass it on. Team members' cards sit without a section
-  box, below `TeamWaiting` (`stages/TeamMember/`, from `teamWaiting.ts`).
+  box, below `TeamWaiting` (`stages/TeamMember/`, from `teamWaiting.ts`) and the widgets.
+- **`DashboardWidget`**: one widget of the team's overview. `icon`, `title`, `href` (resolved) +
+  `linkLabel` for the arrow link, `size` (`large` spans both columns of the `lg:grid-cols-2` grid,
+  `compact` one), `note` (e.g. `freshness(refreshedAt)` for statistics figures), `empty` (one line
+  instead of the content: nothing to show is said in words, never zeros), `headerAction`, `testId`
+  (`widget-<testId>`). **`WidgetMeter`**: label, "value / max · percent" and a native `progress`
+  (`tone` primary/accent/secondary); value alone when `max` is 0.
+- **Team overview widgets** (`stages/TeamMember/`): `teamWidgets.ts` is the registry (`widgetsFor`:
+  stage → size, gated by the team routes a widget summarises, large first; `tilesShownByWidgets`
+  hides `TeamWaiting` tiles a large widget repeats). `WidgetSlot` puts each widget behind its own
+  `svelte:boundary` (skeleton, `LoadError`); the widgets mount in the browser only. Each widget in
+  `widgets/` fetches its own data; decisions live in tested `.ts` beside them (`timeline.ts`,
+  `readiness.ts`, `messages.ts`). A new widget: registry entry, component, `WidgetSlot` branch,
+  manual table (`docs/*/user-manual/team/overview.md`), `e2e/dashboard/team-overview.spec.ts`.
 - **`DashboardContentCard`**: `title`, `description`, children.
 - **`ConferenceHeader`**: `title`, `longTitle`, `state`, `startDate`, `endDate`, `emblemDataURL`.
 - **`StatusChecklist`**: progress bar, open steps first, done ones struck through. `steps`:

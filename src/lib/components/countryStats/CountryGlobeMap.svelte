@@ -11,7 +11,8 @@
 		ControlGroup,
 		ControlButton
 	} from 'svelte-maplibre';
-	import { GPUInitializationError, type Map as MaplibreMap } from 'maplibre-gl';
+	import type { Map as MaplibreMap } from 'maplibre-gl';
+	import { isMapUnavailable } from '#lib/countryStats/mapErrors';
 	import { logger } from '#lib/logger';
 	import type { FeatureCollection, Point } from 'geojson';
 	import { m } from '#lib/paraglide/messages';
@@ -38,7 +39,7 @@
 	let unavailable = $state(false);
 
 	function handleMapError(event: Partial<ErrorEvent>) {
-		if (event.error instanceof GPUInitializationError) {
+		if (isMapUnavailable(event.error)) {
 			unavailable = true;
 			return;
 		}

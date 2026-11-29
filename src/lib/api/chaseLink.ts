@@ -12,3 +12,12 @@ export async function fetchActiveChaseLink() {
 	});
 	return links.at(0);
 }
+
+/**
+ * The configured CHASE links as a live list, for a component that stays mounted and must follow a
+ * link appearing or going: read its first entry in a `$derived` of its own (as
+ * `fetchActiveChaseLink` picks it), so the read is tracked.
+ */
+export function fetchChaseLinks() {
+	return client.liveQuery.instanceLinks({ remoteUrl: true, lastReconcileAt: true });
+}

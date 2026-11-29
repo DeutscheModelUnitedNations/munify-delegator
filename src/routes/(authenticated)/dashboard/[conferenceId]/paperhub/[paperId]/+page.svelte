@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { fetchMyPaperHubRoles } from '../myPaperHubRoles';
 	import { editorContentStore, resolutionStore } from '#lib/components/paper/editor/editorStore';
@@ -18,7 +19,7 @@
 	import PaperContent from '../PaperContent.svelte';
 	import { createLoadedPaper } from '../loadedPaper.svelte';
 	import { conferenceHeaderInfo } from '../conferenceHeaderInfo';
-	import { paperSaveToastMessages } from '../paperSaving';
+	import { paperSaveToastMessages, reviewerEditToastMessages } from '../paperSaving';
 	import PaperActionBar from './PaperActionBar.svelte';
 	import { fetchPaperDetail, type PaperDetail } from './paperDetail';
 	import PaperExportButtons from './PaperExportButtons.svelte';
@@ -30,11 +31,17 @@
 
 	let { params }: PageProps = $props();
 
+	// The hub's boundary is keyed by pathname, so every paper gets its own page: read the route
+	// once. A reactive read made the old page refetch the next paper while it was being torn down,
+	// and that pending fetch held the new page on its skeleton (#544).
+	const paperId = untrack(() => params.paperId);
+	const conferenceId = untrack(() => params.conferenceId);
+
 	const [currentUser, paperData, myRoles] = $derived(
 		await Promise.all([
 			getCurrentUser(),
-			fetchPaperDetail(params.paperId),
-			fetchMyPaperHubRoles(params.conferenceId)
+			fetchPaperDetail(paperId),
+			fetchMyPaperHubRoles(conferenceId)
 		])
 	);
 
@@ -42,7 +49,7 @@
 	const answersInbox = $derived(
 		myRoles.isReviewer
 			? await fetchAnswersInbox({
-					conferenceId: params.conferenceId,
+					conferenceId,
 					userId: currentUser.sub,
 					cares: myRoles.caresForParticipants
 				})
@@ -69,21 +76,9 @@
 	let latestVersion = $derived(paperData?.versions.at(0));
 	let versionNumber = $derived(latestVersion?.version ?? 0);
 
-	// Watch the route param directly - it is guaranteed to change on navigation, while the loaded
-	// paper arrives a tick later.
-	$effect(() => {
-		const routePaperId = params.paperId;
-		if (routePaperId && routePaperId !== loaded.paperId) {
-			// Route changed - reset initialized to show loading state
-			// and wait for paperData to arrive
-			loaded.initialized = false;
-		}
-	});
-
 	// Initialize stores when paper data arrives
 	$effect(() => {
-		const routePaperId = params.paperId;
-		if (paperData && paperData.id === routePaperId) {
+		if (paperData) {
 			loaded.loadIfNew({ paper: paperData, latestContent: latestVersion?.content });
 		}
 	});
@@ -120,17 +115,28 @@
 	const saveFile = async (submit: boolean) => {
 		if (!paperData) return;
 
+		const reviewerEdit = reviewerEditMode;
 		const promise = client.mutate.updatePaper({
 			__args: {
 				paperId: paperData.id,
 				content: currentEditorContent(paperData.type),
 				// A reviewer's edit keeps the status; only the author drafts or submits
-				status: reviewerEditMode ? undefined : submit ? 'SUBMITTED' : 'DRAFT'
+				status: reviewerEdit ? undefined : submit ? 'SUBMITTED' : 'DRAFT'
 			},
 			id: true
 		});
-		toast.promise(promise, paperSaveToastMessages(submit));
-		await promise;
+		toast.promise(
+			promise,
+			reviewerEdit ? reviewerEditToastMessages() : paperSaveToastMessages(submit)
+		);
+		try {
+			await promise;
+		} catch {
+			// the toast told; a reviewer stays in the edit to try again
+			return;
+		}
+		// A reviewer's saved edit ends it: back to the paper and the review form
+		if (reviewerEdit) reviewerEditMode = false;
 	};
 
 	// Quote selection state for reviewers
@@ -176,12 +182,12 @@
 		{#snippet actions()}
 			{#if baseViewMode === 'reviewer' && answersInbox && paper.authorParticipantId}
 				<WriteToDelegateButton
-					conferenceId={params.conferenceId}
+					{conferenceId}
 					participantId={paper.authorParticipantId}
 					paperId={paper.id}
 				/>
 			{/if}
-			<PaperExportButtons {paper} conferenceId={params.conferenceId} {resolutionHeaderData} />
+			<PaperExportButtons {paper} {conferenceId} {resolutionHeaderData} />
 		{/snippet}
 	</PaperHeaderCard>
 
@@ -220,7 +226,7 @@
 			{#key paper.id}
 				<PaperReviewSection
 					paperId={paper.id}
-					conferenceId={params.conferenceId}
+					{conferenceId}
 					currentStatus={paper.status}
 					latestVersion={versionNumber}
 					quoteToInsert={quoteToInsert ?? undefined}
@@ -254,7 +260,7 @@
 	{#if paperData && (myRoles.mayDeleteAnyPaper || (isAuthor && paperData.status === 'DRAFT'))}
 		<PaperDangerZone
 			paperId={paperData.id}
-			conferenceId={params.conferenceId}
+			{conferenceId}
 			confirmationText={deleteConfirmationExpected}
 		/>
 	{/if}

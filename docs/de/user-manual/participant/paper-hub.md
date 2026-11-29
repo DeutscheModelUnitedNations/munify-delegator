@@ -109,7 +109,7 @@ Zu jedem Feedback kann die Konferenz die E-Mail **Neues Feedback zu „…“** 
 
 ## Versionen und Verlauf {#history}
 
-Unter **Historie** stehen alle gespeicherten Versionen und alle Feedbacks, das Neueste zuerst. Bei jeder Version siehst du, wie viel hinzugekommen und weggefallen ist. Bei jedem Feedback siehst du, wer es geschrieben hat (oder **Sekretariat** bzw. **Wissenschaftlicher Dienst**, wenn das Team es anonym veröffentlicht hat), den Status vorher und nachher und die Kommentare.
+Unter **Historie** stehen alle gespeicherten Versionen und alle Feedbacks, das Neueste zuerst. Bei jeder Version siehst du, wie viel hinzugekommen und weggefallen ist. Hat das Team deinen Text selbst korrigiert, steht die Version als **von einem Teammitglied bearbeitet** da. Bei jedem Feedback siehst du, wer es geschrieben hat (oder **Sekretariat** bzw. **Wissenschaftlicher Dienst**, wenn das Team es anonym veröffentlicht hat), den Status vorher und nachher und die Kommentare.
 
 Zwei Versionen vergleichst du so: Klicke bei einer Version auf **Mit einer anderen Version vergleichen**, dann bei einer zweiten. Ein Fenster zeigt die Unterschiede.
 

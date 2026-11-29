@@ -3005,6 +3005,12 @@ export type EmailstatusEnum = "FAILED" | "SENDING" | "SENT" | "SKIPPED";
 		
 export type EmailtriggerEnum = "AUTOMATIC" | "MANUAL";
 		
+export type EntranceSummary = {
+  checkedIn: Int,
+  expected: Int,
+  minorsWithoutConsent: Int    
+};
+		
 export type FlagCollectionData = {
   flags: () => FlagProgress[],
   stats: () => FlagCollectionStats    
@@ -5348,6 +5354,12 @@ export type Paperversion = {
   content: JSON,
   contentHash: String,
   createdAt: DateTime,
+  editedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  editedByTeam: Boolean,
+  editedByUserId: ID | null,
   id: ID,
   paper: (p?: {
     orderBy?: PaperOrderInputArgument | null | undefined,
@@ -5369,13 +5381,15 @@ export type Paperversion = {
 export type PaperversionOrderInputArgument = {
   content?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
+  editedByTeam?: SortingParameter | null | undefined,
+  editedByUserId?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   paperId?: SortingParameter | null | undefined,
   status?: SortingParameter | null | undefined,
   version?: SortingParameter | null | undefined    
 };
 		
-export type PaperversionSearchFieldEnum = "id" | "paperId";
+export type PaperversionSearchFieldEnum = "editedByUserId" | "id" | "paperId";
 		
 export type PaperversionSearchInputArgument = {
   fields?: PaperversionSearchFieldEnum[] | undefined,
@@ -5388,6 +5402,9 @@ export type PaperversionWhereInputArgument = {
   OR?: PaperversionWhereInputArgument[] | undefined,
   content?: JSONWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
+  editedBy?: UserWhereInputArgument | null | undefined,
+  editedByTeam?: BooleanWhereInputArgument | null | undefined,
+  editedByUserId?: IDWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   paper?: PaperWhereInputArgument | null | undefined,
   paperId?: IDWhereInputArgument | null | undefined,
@@ -5709,7 +5726,7 @@ export type PostalscanWhereInputArgument = {
   uploadedById?: IDWhereInputArgument | null | undefined    
 };
 		
-export type PostalscansourceEnum = "FOLDER" | "UPLOAD" | "WEBDAV";
+export type PostalscansourceEnum = "CAMERA" | "FOLDER" | "UPLOAD" | "WEBDAV";
 		
 export type PreviewConferenceSupervisor = {
   different_school: Boolean,
@@ -5884,6 +5901,9 @@ export type Query = {
   canUpdateSchool: (p: {
     id: ID
   }) => Boolean,
+  certificateHoldersCount: (p: {
+    conferenceId: ID
+  }) => Int,
   chasePresence: (p: {
     conferenceId: ID
   }) => ChasePresence | null,
@@ -6104,6 +6124,10 @@ export type Query = {
     conferenceId: ID,
     revision?: Int | null | undefined
   }) => EmailKindStats[],
+  entranceSummary: (p: {
+    conferenceId: ID,
+    since: DateTime
+  }) => EntranceSummary,
   findIntroductionPapers: (p: {
     conferenceId: ID
   }) => Paper[],
@@ -7301,6 +7325,7 @@ export type StatisticsResultPapersByStatus = {
   accepted: Int,
   changesRequested: Int,
   draft: Int,
+  revised: Int,
   submitted: Int    
 };
 		
@@ -8374,6 +8399,7 @@ export type Surveyquestion = {
     where?: SurveyanswerWhereInputArgument | null | undefined
   }) => Surveyanswer[],
   title: String,
+  unansweredCount: Int | null,
   updatedAt: DateTime    
 };
 		

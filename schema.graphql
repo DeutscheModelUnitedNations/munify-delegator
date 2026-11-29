@@ -3697,6 +3697,22 @@ enum EmailtriggerEnum {
   MANUAL
 }
 
+"""The conference's entrance on one day, as counts."""
+type EntranceSummary {
+  """
+  Of them, how many passed the entrance check of a checking session since then.
+  """
+  checkedIn: Int!
+
+  """People holding a seat in the conference."""
+  expected: Int!
+
+  """
+  Of them, how many are under 18 at the conference's start and their guardians' consent is not done.
+  """
+  minorsWithoutConsent: Int!
+}
+
 type FlagCollectionData {
   flags: [FlagProgress!]!
   stats: FlagCollectionStats!
@@ -5582,7 +5598,7 @@ type Mutation {
   importGuideFile(conferenceId: ID!, url: String!): ImportedGuideFile!
 
   """
-  Keeps an uploaded file (`postalScan`/`scan`) as the scan of one page of a person's application documents (participant care) and takes in what was read off it, unattended (`recordPaperReadings` without `confirm`). `code` is the code printed on the page, which says which page it is: the same paper scanned again is kept only if it says more. It has to be one of this person's documents in this conference (INVALID_INPUT otherwise); without one the page is named by its file (`contentKey`, the file's SHA-256 and the page's number). `readings` is null when the fields were not readable; `source` is UPLOAD or FOLDER. Asked without `fileId` first, so nothing is uploaded in vain: null then means that the file is needed, and nothing was changed. Somebody without a part in the conference answers NOT_FOUND.
+  Keeps an uploaded file (`postalScan`/`scan`) as the scan of one page of a person's application documents (participant care) and takes in what was read off it, unattended (`recordPaperReadings` without `confirm`). `code` is the code printed on the page, which says which page it is: the same paper scanned again is kept only if it says more. It has to be one of this person's documents in this conference (INVALID_INPUT otherwise); without one the page is named by its file (`contentKey`, the file's SHA-256 and the page's number). `readings` is null when the fields were not readable; `source` is UPLOAD, FOLDER or CAMERA. Asked without `fileId` first, so nothing is uploaded in vain: null then means that the file is needed, and nothing was changed. Somebody without a part in the conference answers NOT_FOUND.
   """
   importPostalScan(code: String, conferenceId: ID!, contentKey: String!, fileId: ID, readings: [PaperReadingInput!], source: PostalscansourceEnum!, userId: ID!): PostalScanOutcome
 
@@ -7365,6 +7381,11 @@ type Paperversion {
   """
   contentHash: String!
   createdAt: DateTime!
+
+  """Get the users related to this paperVersion"""
+  editedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  editedByTeam: Boolean!
+  editedByUserId: ID
   id: ID!
 
   """Get the papers related to this paperVersion"""
@@ -7385,6 +7406,8 @@ type Paperversion {
 input PaperversionOrderInputArgument {
   content: SortingParameter
   createdAt: SortingParameter
+  editedByTeam: SortingParameter
+  editedByUserId: SortingParameter
   id: SortingParameter
   paperId: SortingParameter
   status: SortingParameter
@@ -7393,6 +7416,7 @@ input PaperversionOrderInputArgument {
 
 """A column of paperVersion the search can look at"""
 enum PaperversionSearchFieldEnum {
+  editedByUserId
   id
   paperId
 }
@@ -7414,6 +7438,9 @@ input PaperversionWhereInputArgument {
   OR: [PaperversionWhereInputArgument!]
   content: JSONWhereInputArgument
   createdAt: DateTimeWhereInputArgument
+  editedBy: UserWhereInputArgument
+  editedByTeam: BooleanWhereInputArgument
+  editedByUserId: IDWhereInputArgument
   id: IDWhereInputArgument
   paper: PaperWhereInputArgument
   paperId: IDWhereInputArgument
@@ -7833,6 +7860,7 @@ input PostalscanWhereInputArgument {
 }
 
 enum PostalscansourceEnum {
+  CAMERA
   FOLDER
   UPLOAD
   WEBDAV
@@ -8014,6 +8042,11 @@ type Query {
   Whether the caller may change the school: participant care of a conference where someone names it as their own reads every school, but changes only those.
   """
   canUpdateSchool(id: ID!): Boolean!
+
+  """
+  How many people of the conference get a participation certificate: those whose attendance is recorded. Participant care only.
+  """
+  certificateHoldersCount(conferenceId: ID!): Int!
 
   """
   The linked CHASE's presence records of the conference, asked of CHASE now (participant care); null while no CHASE is linked.
@@ -8249,6 +8282,11 @@ type Query {
     """Ignored; a new value makes the client ask again after a change."""
     revision: Int
   ): [EmailKindStats!]!
+
+  """
+  How many people holding a seat passed the entrance check since `since` (the start of the caller's day) and how many minors lack their guardians' consent. Participant care only.
+  """
+  entranceSummary(conferenceId: ID!, since: DateTime!): EntranceSummary!
 
   """
   Introduction papers are the ones with no agenda item - a non-state actor writes one per conference rather than one per topic. For the reviewer hub and the participants' paper view alike; the read ability decides which papers each of them gets. FORBIDDEN for anyone without a part in the conference.
@@ -10061,6 +10099,9 @@ type StatisticsResultPapersByStatus {
   """Papers not submitted yet."""
   draft: Int!
 
+  """Papers revised after a review and waiting for the next one."""
+  revised: Int!
+
   """Papers submitted and waiting for a review."""
   submitted: Int!
 }
@@ -11165,6 +11206,11 @@ type Surveyquestion {
   """Get the surveyAnswers related to this surveyQuestion"""
   surveyAnswers(limit: Int, offset: Int, orderBy: SurveyanswerOrderInputArgument, search: SurveyanswerSearchInputArgument, where: SurveyanswerWhereInputArgument): [Surveyanswer!]!
   title: String!
+
+  """
+  How many people holding a seat in the conference have not answered yet. Null for whoever does not manage its participants.
+  """
+  unansweredCount: Int
   updatedAt: DateTime!
 }
 
