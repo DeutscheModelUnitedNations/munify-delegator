@@ -5,7 +5,7 @@ export type CountryIndicatorFormat =
  * A World Bank figure as the country information shows it, in `locale`: large numbers in the
  * locale's short scale ("83,3 Mio.", "83.3M"), money in US dollars as the World Bank reports it,
  * percentages from the World Bank's 0–100 values, governance estimates (about −2.5 to +2.5) with
- * two decimals and a sign.
+ * two decimals and a sign. A value that rounds to zero shows no minus ("0 %", not "-0 %").
  */
 export function formatIndicator({
 	value,
@@ -36,7 +36,10 @@ export function formatIndicator({
 				maximumFractionDigits: 0
 			}).format(value);
 		case 'decimal':
-			return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
+			return new Intl.NumberFormat(locale, {
+				maximumFractionDigits: 1,
+				signDisplay: 'negative'
+			}).format(value);
 		case 'score':
 			return new Intl.NumberFormat(locale, {
 				minimumFractionDigits: 2,
@@ -46,7 +49,8 @@ export function formatIndicator({
 		case 'percent':
 			return new Intl.NumberFormat(locale, {
 				style: 'percent',
-				maximumFractionDigits: 1
+				maximumFractionDigits: 1,
+				signDisplay: 'negative'
 			}).format(value / 100);
 	}
 }

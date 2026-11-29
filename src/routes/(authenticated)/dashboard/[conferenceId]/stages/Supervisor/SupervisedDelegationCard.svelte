@@ -188,6 +188,9 @@
 		width="min(56rem, 100vw)"
 	>
 		<!-- The drawer renders its content only while open, so nothing loads before -->
-		<CountryStats countryCode={assignedAlpha3} />
+		<CountryStats
+			countryCode={assignedAlpha3}
+			comparison={{ conferenceId, roleId: delegation.assignedRole?.id }}
+		/>
 	</Drawer>
 {/if}
