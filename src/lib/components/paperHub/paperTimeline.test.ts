@@ -85,6 +85,36 @@ describe('paperStatusWeeks', () => {
 		]);
 	});
 
+	test('without statusBefore, takes the hand-in status a submission gets, not the verdict', () => {
+		const committees: TimelineCommittee[] = [
+			{
+				abbreviation: 'GA',
+				papers: [
+					paper([
+						{
+							createdAt: at(week1, 0),
+							status: 'CHANGES_REQUESTED',
+							reviews: [
+								{ createdAt: at(week1, 2), statusBefore: null, statusAfter: 'CHANGES_REQUESTED' }
+							]
+						},
+						{
+							createdAt: at(week2, 0),
+							status: 'ACCEPTED',
+							reviews: [{ createdAt: at(week3, 0), statusBefore: null, statusAfter: 'ACCEPTED' }]
+						}
+					])
+				]
+			}
+		];
+		const { cells } = paperStatusWeeks({ committees, now });
+		expect(cells.map((cell) => [cell.week, cell.status])).toEqual([
+			[0, 'CHANGES_REQUESTED'],
+			[1, 'REVISED'],
+			[2, 'ACCEPTED']
+		]);
+	});
+
 	test('counts a paper from its first version that is not a draft', () => {
 		const committees: TimelineCommittee[] = [
 			{

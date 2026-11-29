@@ -47,19 +47,39 @@ function isTimelineStatus(status: PaperstatusEnum): status is TimelineStatus {
 	return status !== 'DRAFT';
 }
 
-/** The status a version was handed in with, before any review overwrote it. */
-function statusAtHandIn(version: TimelinePaper['versions'][number]) {
+/**
+ * The status a version was handed in with, before any review overwrote it. A reviewed version
+ * whose first review lacks `statusBefore` (reviews from before that column) gets what a hand-in
+ * gets (`paperSubmissionChanges`): REVISED once an earlier version was reviewed, else SUBMITTED.
+ */
+function statusAtHandIn({
+	version,
+	reviewedBefore
+}: {
+	version: TimelinePaper['versions'][number];
+	reviewedBefore: boolean;
+}): PaperstatusEnum {
 	const firstReview = version.reviews.toSorted(
 		(a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
 	)[0];
-	return firstReview?.statusBefore ?? version.status;
+	if (!firstReview) return version.status;
+	return firstReview.statusBefore ?? (reviewedBefore ? 'REVISED' : 'SUBMITTED');
 }
 
 /** A paper's status changes, oldest first. */
 function statusChanges(paper: TimelinePaper) {
-	return paper.versions
-		.flatMap((version) => [
-			{ at: new Date(version.createdAt).getTime(), status: statusAtHandIn(version) },
+	const versions = paper.versions.toSorted(
+		(a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+	);
+	return versions
+		.flatMap((version, index) => [
+			{
+				at: new Date(version.createdAt).getTime(),
+				status: statusAtHandIn({
+					version,
+					reviewedBefore: versions.slice(0, index).some((earlier) => earlier.reviews.length > 0)
+				})
+			},
 			...version.reviews.flatMap((review) =>
 				review.statusAfter
 					? [{ at: new Date(review.createdAt).getTime(), status: review.statusAfter }]
