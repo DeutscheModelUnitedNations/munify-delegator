@@ -7,12 +7,13 @@ import {
 	integer,
 	index,
 	uniqueIndex,
-	check
+	check,
+	boolean
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { defaultIdAndCreatedAt, defaultIdAndTimestamps } from './helpers';
 import { fileRef } from './storedFile';
-import { userRef } from './users';
+import { user, userRef } from './users';
 import { conferenceRef } from './conference';
 import { committee, committeeAgendaItem } from './committees';
 import { delegation } from './application';
@@ -69,7 +70,14 @@ export const paperVersion = snakeCase.table(
 		paperId: text()
 			.notNull()
 			.references(() => paper.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
-		status: paperStatus().default('DRAFT').notNull()
+		status: paperStatus().default('DRAFT').notNull(),
+		/**
+		 * Saved by someone of the team (a reviewer's edit) rather than the author. Kept apart from
+		 * `editedByUserId`, which authors cannot read and which a deleted account clears.
+		 */
+		editedByTeam: boolean().default(false).notNull(),
+		/** Who of the team saved this version; masked for everyone outside the paper team. */
+		editedByUserId: text().references(() => user.id, { onDelete: 'set null', onUpdate: 'cascade' })
 	},
 	(table) => [
 		uniqueIndex('paper_version_paper_id_version_key').using(
