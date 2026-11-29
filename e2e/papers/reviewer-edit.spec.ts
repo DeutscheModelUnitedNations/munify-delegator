@@ -17,6 +17,8 @@ test('after a review, the reviewer jumps to the next paper of the agenda item', 
 
 	const comments = page.locator('[data-tour="paperhub.review.comments"] [contenteditable="true"]');
 	await expect(comments).toBeVisible({ timeout: 15_000 });
+	// the reviewer sees that this is the author's first conference
+	await expect(page.getByTestId('author-conference-number')).toHaveText(/Erste Konferenz/);
 	await comments.fill('Bitte noch die Quellen ergänzen.');
 	await page.getByRole('button', { name: /bewertung abgeben|submit review/i }).click();
 	await page

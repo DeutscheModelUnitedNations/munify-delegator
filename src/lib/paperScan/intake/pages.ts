@@ -1,6 +1,6 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 import { looksLikeSignedCode } from '#lib/signedCode/signedCode';
-import { locateMarkers, uprightTurn } from '../markers';
+import { locateMarkers, uprightTurn, type FoundMarker } from '../markers';
 import type { Picture } from '../picture';
 import type { FieldReading, FieldZone } from '../readPaper';
 import { readPageOfCode, zonesOfCode } from '../readScan';
@@ -134,8 +134,8 @@ async function imagePicture<C>({
 }
 
 /**
- * What one page's picture shows: its codes and their fields, and how many quarter turns it is off standing
- * upright.
+ * What one page's picture shows: its codes and their fields, how many quarter turns it is off standing
+ * upright, and its marks (where it has a signed code).
  */
 export async function readPicture({
 	picture,
@@ -143,10 +143,10 @@ export async function readPicture({
 }: {
 	picture: Picture;
 	readCodes: CodeReader;
-}): Promise<{ read: ReadPage; turn: number }> {
+}): Promise<{ read: ReadPage; turn: number; located: FoundMarker[] }> {
 	// an empty back, half of a stack scanned on both sides, is told at a glance: no code is printed on so
 	// little ink, and looking for one in every variant of the picture takes many times as long
-	if (isBlank(picture)) return { read: { page: 1, blank: true, codes: [] }, turn: 0 };
+	if (isBlank(picture)) return { read: { page: 1, blank: true, codes: [] }, turn: 0, located: [] };
 	const codes = await findCodes({ picture, read: readCodes });
 	const ours = codes.some(({ rawValue }) => looksLikeSignedCode(rawValue));
 	const located = ours ? locateMarkers(picture) : [];
@@ -158,7 +158,7 @@ export async function readPicture({
 			readings: readPageOfCode({ picture, code: rawValue, located })
 		}))
 	};
-	return { read, turn: uprightTurn(located) };
+	return { read, turn: uprightTurn(located), located };
 }
 
 /** Tells what is wrong with a page from a failure to load what reads it. */

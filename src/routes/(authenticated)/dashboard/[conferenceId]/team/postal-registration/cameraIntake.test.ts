@@ -3,7 +3,7 @@ import { GraphQLError } from 'graphql';
 import { describe, expect, test, vi } from 'vitest';
 import type { CameraPage } from '#lib/components/scanner/pageCamera.svelte';
 import { logger } from '#lib/logger';
-import { nameOfUser, takeCameraPage } from './cameraIntake';
+import { nameOfUser, takeCameraPage, unreadPhotoEntry } from './cameraIntake';
 
 const { keepScan, queryUser } = vi.hoisted(() => ({ keepScan: vi.fn(), queryUser: vi.fn() }));
 vi.mock('#lib/api/rumbleClient/client', () => ({ client: { query: { user: queryUser } } }));
@@ -87,5 +87,17 @@ describe('nameOfUser', () => {
 			throw new Error('offline');
 		});
 		expect(await nameOfUser('ada')).toBe('ada');
+	});
+});
+
+describe('unreadPhotoEntry', () => {
+	test("lists a photo that came to no page as nobody's, not stored, with why", () => {
+		expect(unreadPhotoEntry({ id: 3, problem: 'Another conference' })).toEqual({
+			id: 3,
+			name: 'Nicht zugeordnete Seite',
+			outcome: 'failed',
+			problem: 'Another conference',
+			newProblem: false
+		});
 	});
 });

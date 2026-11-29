@@ -78,7 +78,7 @@ In front of every agenda item is a button the team uses to agree where reviewers
 
 ## Reviewing a paper {#reviewing}
 
-1. Open the paper from the list. At the top are the delegation, status, type, version and the dates it was created and submitted.
+1. Open the paper from the list. At the top are the delegation, status, type, version and the dates it was created and submitted. Next to them you see which of the author's conferences this is (**First conference**, **Conference no. 3**). Earlier conferences count where they held a seat. It helps you pitch your review.
 2. Read the text. If the topic has **points for discussion**, they stand above the paper: what papers on this topic should answer; the delegation sees the same points. When you select a passage, **Quote** inserts it into your review as a quote. Next to every quote, **Find in paper** jumps back to the passage in the paper.
 3. Write your comments under **Add Review**. Nothing can be submitted without comments (**Review comments are required**). Insert [snippets](#snippets) through the bookmark in the toolbar or by typing `/` and the name.
 4. Under **New Status**, choose either **Revisions requested** or **Accepted**.

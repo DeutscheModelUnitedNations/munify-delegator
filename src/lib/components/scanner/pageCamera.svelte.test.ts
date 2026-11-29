@@ -56,6 +56,7 @@ function setUp({
 	keep?: (page: CameraPage) => Promise<string | undefined>;
 } = {}) {
 	const pages: CameraPage[] = [];
+	const problems: string[] = [];
 	const video = document.createElement('video');
 	Object.defineProperty(video, 'readyState', { value: HTMLMediaElement.HAVE_ENOUGH_DATA });
 	const camera = createPageCamera({
@@ -65,19 +66,26 @@ function setUp({
 			pages.push(page);
 			return keep(page);
 		},
+		onProblem: (message) => problems.push(message),
 		onFailed: vi.fn()
 	});
 	camera.start();
-	return { camera, pages };
+	return { camera, pages, problems };
 }
 
 const waitFor = (check: () => void) => vi.waitFor(check, { timeout: 5000 });
+
+/** A read that answers only once `settle` is called. */
+function heldRead(photo: PhotoReading) {
+	const { promise, resolve } = Promise.withResolvers<PhotoReading>();
+	return { held: promise, settle: () => resolve(photo) };
+}
 
 beforeEach(() => reader.aim.mockResolvedValue(pageAt()));
 afterEach(() => vi.clearAllMocks());
 
 describe('createPageCamera', () => {
-	test('reads a page lying still once, beeps, and waits for the next', async () => {
+	test('photographs a page lying still once, beeps, reads it, and waits for the next', async () => {
 		reader.read.mockResolvedValue(photoOf(signed));
 		const { camera, pages } = setUp();
 		await waitFor(() => expect(pages).toHaveLength(1));
@@ -87,22 +95,54 @@ describe('createPageCamera', () => {
 			file: { type: 'image/jpeg' }
 		});
 		expect(sounds.success).toHaveBeenCalledTimes(1);
-		expect(camera.flash).toBe('success');
 		await waitFor(() => expect(camera.hint).toEqual({ kind: 'nextPage' }));
 		expect(reader.read).toHaveBeenCalledTimes(1);
-		expect(camera.problem).toBeUndefined();
+		expect(sounds.problem).not.toHaveBeenCalled();
 		camera.stop();
 	});
 
-	test('reads the next page slid under it, without anybody touching anything', async () => {
-		reader.read
-			.mockResolvedValueOnce(photoOf(signed, 'signed:first'))
-			.mockResolvedValue(photoOf(signed, 'signed:second'));
+	test('beeps once the photo is taken, before it is read', async () => {
+		const { held, settle } = heldRead(photoOf(signed));
+		reader.read.mockReturnValue(held);
 		const { camera, pages } = setUp();
+		await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(1));
+		expect(camera.flash).toBe('success');
+		expect(camera.waiting).toBe(1);
+		expect(pages).toHaveLength(0);
+		settle();
 		await waitFor(() => expect(pages).toHaveLength(1));
+		expect(camera.waiting).toBe(0);
+		camera.stop();
+	});
+
+	test('photographs the next page while the one before is still read', async () => {
+		const first = heldRead(photoOf(signed, 'signed:first'));
+		reader.read.mockReturnValueOnce(first.held).mockResolvedValue(photoOf(signed, 'signed:second'));
+		const { camera, pages } = setUp();
+		await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(1));
 		reader.aim.mockResolvedValue(pageAt(0.08));
+		await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(2));
+		expect(camera.waiting).toBe(2);
+		expect(pages).toHaveLength(0);
+		first.settle();
+		// in the order they were taken
 		await waitFor(() => expect(pages.map(({ code }) => code)).toEqual(['first', 'second']));
-		expect(sounds.success).toHaveBeenCalledTimes(2);
+		camera.stop();
+	});
+
+	test('waits for the reader once enough photos are waiting', async () => {
+		const reads = Array.from({ length: 5 }, () => heldRead(photoOf(signed)));
+		for (const { held } of reads) reader.read.mockReturnValueOnce(held);
+		const { camera } = setUp();
+		for (let page = 1; page <= 4; page++) {
+			await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(page));
+			reader.aim.mockResolvedValue(pageAt(page % 2 === 1 ? 0.08 : 0));
+		}
+		await waitFor(() => expect(camera.hint).toEqual({ kind: 'reading' }));
+		expect(camera.waiting).toBe(4);
+		expect(sounds.success).toHaveBeenCalledTimes(4);
+		for (const { settle } of reads) settle();
+		await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(5));
 		camera.stop();
 	});
 
@@ -112,74 +152,74 @@ describe('createPageCamera', () => {
 		await waitFor(() => expect(pages).toHaveLength(1));
 		reader.aim.mockResolvedValue(pageAt(0.08));
 		await waitFor(() => expect(reader.read).toHaveBeenCalledTimes(2));
-		await waitFor(() => expect(camera.hint).toEqual({ kind: 'nextPage' }));
+		await waitFor(() => expect(camera.waiting).toBe(0));
 		expect(pages).toHaveLength(1);
-		expect(sounds.success).toHaveBeenCalledTimes(1);
 		camera.stop();
 	});
 
-	test('takes another photo while a field is unclear, done with the first that settles it', async () => {
+	test('keeps a page with unclear fields, sounds, and goes on', async () => {
+		reader.read
+			.mockResolvedValueOnce(photoOf(unclear, 'signed:first'))
+			.mockResolvedValue(photoOf(signed, 'signed:second'));
+		const { camera, pages } = setUp();
+		await waitFor(() => expect(pages).toHaveLength(1));
+		expect(pages[0].readings).toEqual(unclear);
+		expect(sounds.problem).toHaveBeenCalledTimes(1);
+		expect(camera.flash).toBe('problem');
+		reader.aim.mockResolvedValue(pageAt(0.08));
+		await waitFor(() => expect(pages.map(({ code }) => code)).toEqual(['first', 'second']));
+		camera.stop();
+	});
+
+	test('takes a page read unclearly again when photographed again', async () => {
 		reader.read.mockResolvedValueOnce(photoOf(unclear)).mockResolvedValue(photoOf(signed));
 		const { camera, pages } = setUp();
 		await waitFor(() => expect(pages).toHaveLength(1));
-		expect(reader.read).toHaveBeenCalledTimes(2);
-		expect(pages[0].readings).toEqual(signed);
+		reader.aim.mockResolvedValue(pageAt(0.08));
+		await waitFor(() => expect(pages).toHaveLength(2));
+		expect(pages[1].readings).toEqual(signed);
 		camera.stop();
 	});
 
-	test('keeps a page left unclear after three photos, and waits for a person', async () => {
-		reader.read.mockResolvedValue(photoOf(unclear));
-		const { camera, pages } = setUp();
-		await waitFor(() => expect(pages).toHaveLength(1));
-		expect(reader.read).toHaveBeenCalledTimes(3);
-		expect(pages[0].readings).toEqual(unclear);
-		expect(camera.problem).toBeTruthy();
-		expect(camera.flash).toBe('problem');
-		expect(sounds.problem).toHaveBeenCalledTimes(1);
-		expect(sounds.success).not.toHaveBeenCalled();
-		// paused: nothing more is looked at until a person goes on
-		const asked = reader.aim.mock.calls.length;
-		await new Promise((later) => setTimeout(later, 400));
-		expect(reader.aim.mock.calls.length).toBe(asked);
-		camera.resume();
-		expect(camera.problem).toBeUndefined();
-		await waitFor(() => expect(reader.aim.mock.calls.length).toBeGreaterThan(asked));
-		camera.stop();
-	});
-
-	test('waits for a person when the page could not be kept', async () => {
+	test('sounds when the page could not be kept', async () => {
 		reader.read.mockResolvedValue(photoOf(signed));
 		const { camera } = setUp({ keep: async () => 'Not registered' });
-		await waitFor(() => expect(camera.problem).toBe('Not registered'));
+		await waitFor(() => expect(sounds.problem).toHaveBeenCalledTimes(1));
 		expect(sounds.success).toHaveBeenCalledTimes(1);
-		expect(sounds.problem).toHaveBeenCalledTimes(1);
 		camera.stop();
 	});
 
-	test('waits for a person once no code could be read off the page in three photos', async () => {
+	test('tells of a photo without a readable code, and goes on', async () => {
 		reader.read.mockResolvedValue({ codes: [] });
-		const { camera, pages } = setUp();
-		await waitFor(() => expect(camera.problem).toBeTruthy());
-		expect(reader.read).toHaveBeenCalledTimes(3);
+		const { camera, pages, problems } = setUp();
+		await waitFor(() => expect(problems).toHaveLength(1));
 		expect(pages).toHaveLength(0);
+		expect(sounds.problem).toHaveBeenCalledTimes(1);
+		await waitFor(() => expect(camera.hint).toEqual({ kind: 'nextPage' }));
 		camera.stop();
 	});
 
-	test('waits for a person when the code is refused, and does not ask about the page again', async () => {
+	test('tells of a refused code', async () => {
 		reader.read.mockResolvedValue(photoOf(signed));
 		const accept = vi.fn(async (): Promise<CodeVerdict> => ({ refused: 'Another conference' }));
-		const { camera, pages } = setUp({ accept });
-		await waitFor(() => expect(camera.problem).toBe('Another conference'));
-		camera.resume();
-		await waitFor(() => expect(camera.hint).toEqual({ kind: 'nextPage' }));
-		expect(accept).toHaveBeenCalledTimes(1);
+		const { camera, pages, problems } = setUp({ accept });
+		await waitFor(() => expect(problems).toEqual(['Another conference']));
 		expect(pages).toHaveLength(0);
 		camera.stop();
 	});
 
-	test('stops the reader when stopped', () => {
+	test('tells of a photo the reader failed on', async () => {
+		reader.read.mockRejectedValue(new Error('broken'));
+		const { camera, problems } = setUp();
+		await waitFor(() => expect(problems).toHaveLength(1));
+		expect(camera.waiting).toBe(0);
+		camera.stop();
+	});
+
+	test('stops the readers when stopped', () => {
 		const { camera } = setUp();
 		camera.stop();
 		expect(reader.close).toHaveBeenCalled();
+		expect(camera.waiting).toBe(0);
 	});
 });

@@ -5183,6 +5183,7 @@ export type Paper = {
     orderBy?: UserOrderInputArgument | null | undefined,
     where?: UserWhereInputArgument | null | undefined
   }) => User,
+  authorConferenceNumber: Int | null,
   authorParticipant: (p?: {
     orderBy?: ConferenceparticipantOrderInputArgument | null | undefined,
     where?: ConferenceparticipantWhereInputArgument | null | undefined

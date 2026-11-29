@@ -26,8 +26,30 @@ export interface CameraTaken {
 	newProblem: boolean;
 }
 
-/** A page the camera read, as listed: whose it is, by name, and what became of it. */
-export type CameraLogEntry = CameraTaken & { id: number; name: string };
+/**
+ * A page the camera read, as listed: whose it is, by name, and what became of it. A photo that came to
+ * no page is nobody's.
+ */
+export type CameraLogEntry = Omit<CameraTaken, 'userId'> & {
+	userId?: string;
+	id: number;
+	name: string;
+};
+
+/** A photo that came to no page, as listed: not stored, and why. */
+export const unreadPhotoEntry = ({
+	id,
+	problem
+}: {
+	id: number;
+	problem: string;
+}): CameraLogEntry => ({
+	id,
+	name: m.paperCameraUnknownPage(),
+	outcome: 'failed',
+	problem,
+	newProblem: false
+});
 
 /** What is left for a person of a page read and kept as it was. */
 function problemOf({ outcome, readings }: Pick<CameraPage, 'readings'> & { outcome: KeptOutcome }) {

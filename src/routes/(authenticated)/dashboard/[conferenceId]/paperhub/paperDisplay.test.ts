@@ -5,6 +5,7 @@ import { editorContentStore, resolutionStore } from '#lib/components/paper/edito
 import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 import { translatePaperType } from '#lib/utils/enumTranslations';
 import {
+	authorConferenceLabel,
 	buildResolutionHeaderData,
 	currentEditorContent,
 	loadPaperIntoEditor,
@@ -241,5 +242,15 @@ describe('versionHeading', () => {
 		expect(versionHeading({ version: 2, editedByTeam: true, editedBy: null })).toBe(
 			'Version 2 von einem Teammitglied bearbeitet'
 		);
+	});
+});
+
+describe('authorConferenceLabel', () => {
+	test('names the first conference as such', () => {
+		expect(authorConferenceLabel(1)).toBe('Erste Konferenz');
+	});
+
+	test('counts the later ones', () => {
+		expect(authorConferenceLabel(3)).toBe('3. Konferenz');
 	});
 });
