@@ -180,3 +180,8 @@ export function versionHeading(version: {
 	if (version.editedByTeam) return m.versionEditedByTeam({ version: number });
 	return m.versionSubmitted({ version: number });
 }
+
+/** "Erste Konferenz" or "3. Konferenz": which of the author's conferences a paper's is. */
+export function authorConferenceLabel(number: number) {
+	return number === 1 ? m.authorConferenceFirst() : m.authorConferenceNth({ number });
+}

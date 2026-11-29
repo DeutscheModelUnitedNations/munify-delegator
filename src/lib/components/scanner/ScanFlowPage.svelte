@@ -40,6 +40,8 @@
 		scanPrompt?: string;
 		/** Takes whole pages the camera read (`BarcodeScanner`'s `takePage`). */
 		takePage?: (page: CameraPage) => Promise<string | undefined>;
+		/** A photo the camera took that came to no page (`BarcodeScanner`'s `onPageProblem`). */
+		onPageProblem?: (message: string) => void;
 	}
 
 	let {
@@ -59,7 +61,8 @@
 		onClose,
 		children,
 		scanPrompt,
-		takePage
+		takePage,
+		onPageProblem
 	}: Props = $props();
 
 	const HISTORY_LENGTH = 5;
@@ -108,6 +111,7 @@
 		{persistKey}
 		{conferenceId}
 		{takePage}
+		{onPageProblem}
 		{cameraOverlay}
 		manualPlaceholder={m.enterPostalRegistrationCode()}
 		scanPromptText={scanPrompt ?? m.scanPostalRegistrationCodePrompt()}

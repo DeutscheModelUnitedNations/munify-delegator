@@ -13,6 +13,8 @@ import type { Point } from './markerGeometry';
 import { areasAsPrinted, type PaperArea } from './areas';
 import { printedInkOf } from './printedInk';
 import { isBlank } from './intake/blank';
+import { cutPage } from './cutPage';
+import { locateMarkers, uprightTurn } from './markers';
 import { penOn, renderPdfPage, simulatePhoto, simulateScan, type Pixels } from './scanSimulation';
 
 // A page of DMUN's own forms, printed with its marks, filled in by pen, scanned the ways scans
@@ -234,6 +236,74 @@ describe.each(SCANS)('placed a little off, in a $name scan', ({ dpi, scan }) => 
 			]);
 		}
 	);
+});
+
+/** The mean brightness of the outermost `band` pixels all around `picture` (all of it, given its size). */
+function edgeBrightness({ picture, band }: { picture: Pixels; band: number }) {
+	const { width, height, data } = picture;
+	let sum = 0;
+	let count = 0;
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			if (x >= band && y >= band && x < width - band && y < height - band) continue;
+			const at = (y * width + x) * 4;
+			sum += (data[at] + data[at + 1] + data[at + 2]) / 3;
+			count++;
+		}
+	}
+	return sum / count;
+}
+
+describe('a phone photo cut to its page', () => {
+	const PHOTOS = [
+		{
+			name: 'at an angle',
+			photo: (picture: Pixels) => simulatePhoto({ picture, tilt: 0.04, noise: 15 })
+		},
+		{
+			name: 'in a shadow',
+			photo: (picture: Pixels) => simulatePhoto({ picture, tilt: 0.04, shadow: 0.5, noise: 15 })
+		},
+		{
+			name: 'upside down',
+			photo: (picture: Pixels) =>
+				simulatePhoto({ picture: simulateScan({ picture, quarters: 2 }), tilt: 0.03, noise: 15 })
+		}
+	];
+
+	test.each(PHOTOS)(
+		'$name is the page alone, upright, and reads as the photo did',
+		{ timeout: 30_000 },
+		async ({ photo }) => {
+			const filled = ['termsAccepted', 'termsSignature'] as const;
+			const { bytes, areas } = await filledPage({ document: 'contract', page: 0, filled });
+			const picture = photo(await renderPdfPage({ bytes, dpi: 150 }));
+			const located = locateMarkers(picture);
+			const cut = cutPage({ picture, areas, located });
+			if (!cut) throw new Error('The page was not cut out');
+			// the page's own proportions, as sharp as the photo shows it
+			expect(cut.width / cut.height).toBeCloseTo(areas.page.width / areas.page.height, 2);
+			expect(cut.width).toBeGreaterThan(areas.page.width * 5);
+			// paper to its edges: nothing of the dark desk around it
+			const whole = edgeBrightness({ picture: cut, band: Math.max(cut.width, cut.height) });
+			expect(edgeBrightness({ picture: cut, band: 3 })).toBeGreaterThan(whole * 0.95);
+			const marks = locateMarkers(cut);
+			expect(marks).toHaveLength(4);
+			expect(uprightTurn(marks)).toBe(0);
+			expect(readPaper({ picture: cut, areas })).toEqual(readPaper({ picture, areas }));
+			expect(readPaper({ picture: cut, areas })).toEqual([
+				{ field: 'termsAccepted', state: 'yes' },
+				{ field: 'termsPlaceDate', state: 'no' },
+				{ field: 'termsSignature', state: 'yes' }
+			]);
+		}
+	);
+
+	test('is not cut where the marks do not tell how the page lies', async () => {
+		const { bytes, areas } = await filledPage({ document: 'contract', page: 0, filled: [] });
+		const picture = simulatePhoto({ picture: await renderPdfPage({ bytes, dpi: 150 }) });
+		expect(cutPage({ picture, areas, located: locateMarkers(picture).slice(0, 2) })).toBeNull();
+	});
 });
 
 describe('a picture too poor to tell', () => {

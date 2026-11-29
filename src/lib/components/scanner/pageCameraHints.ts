@@ -16,9 +16,8 @@ const HINTS: Record<Exclude<PageCameraHint['kind'], 'covered'>, () => string> = 
 	closer: m.paperAimCloser,
 	farther: m.paperAimFarther,
 	holdStill: m.paperAimHoldStill,
-	ready: m.paperAimReading,
-	reading: m.paperAimReading,
-	noCode: m.paperAimNoCode
+	ready: m.paperAimTaking,
+	reading: m.paperAimReading
 };
 
 /** What the person aiming the camera at a page is told. */

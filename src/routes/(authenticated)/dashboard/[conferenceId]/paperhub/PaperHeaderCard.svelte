@@ -17,13 +17,15 @@
 		/** Shown in the metadata row, together with `createdAt`, when given. */
 		versionNumber?: number;
 		createdAt?: Date;
+		/** More items at the end of the metadata row. */
+		meta?: Snippet;
 		/** Buttons on the right of the metadata row. */
 		actions?: Snippet;
 		/** A row below the metadata, separated by a divider. */
 		footer?: Snippet;
 	}
 
-	let { paper, status, versionNumber, createdAt, actions, footer }: Props = $props();
+	let { paper, status, versionNumber, createdAt, meta, actions, footer }: Props = $props();
 
 	let { nation, nonStateActor: nsa } = $derived(splitRole(paper.delegation.assignedRole));
 </script>
@@ -80,6 +82,7 @@
 						</span>
 					</div>
 				{/if}
+				{@render meta?.()}
 			</div>
 			{#if actions}
 				<div class="flex flex-wrap items-center gap-2" data-tour="paperhub.paper.export">

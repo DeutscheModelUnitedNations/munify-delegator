@@ -57,9 +57,11 @@
 		/**
 		 * Keeps a whole page the camera read (`pageCamera`): given, the camera is a scanner the pages
 		 * are slid under, one after the other, and hands each on here instead of to `scannedCode`.
-		 * Answers what a person has to look at, if anything: the camera then waits for them.
+		 * Answers what a person has to look at, if anything: the camera sounds and goes on.
 		 */
 		takePage?: (page: CameraPage) => Promise<string | undefined>;
+		/** A photo the camera took that came to no page (no readable code, one refused). */
+		onPageProblem?: (message: string) => void;
 	}
 
 	let {
@@ -74,7 +76,8 @@
 		belowCamera,
 		cameraOverlay,
 		collapsed = false,
-		takePage
+		takePage,
+		onPageProblem
 	}: Props = $props();
 
 	// Internal state
@@ -111,6 +114,7 @@
 			return verdict.accepted ? { code: verdict.code } : { refused: verdict.message };
 		},
 		onPage: async (page) => takePage?.(page),
+		onProblem: (message) => onPageProblem?.(message),
 		onFailed(error) {
 			logger.error('The page reader failed', error);
 			toast.error(m.paperCameraFailed());
@@ -417,8 +421,7 @@
 							hint: pageCamera.hint,
 							marks: pageCamera.marks,
 							flash: pageCamera.flash,
-							problem: pageCamera.problem,
-							onresume: pageCamera.resume
+							waiting: pageCamera.waiting
 						}
 					: undefined}
 				onfocus={(x, y) => void focusAt({ video: videoElem, x, y })}
