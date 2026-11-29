@@ -1,168 +1,155 @@
-import type { Redis } from 'ioredis';
 import { z } from 'zod';
 import worldCountries from 'world-countries';
 import { m } from '#lib/paraglide/messages';
-import { logger } from '#lib/logger';
 import { redisClient } from '#api/services/redisClient';
+import {
+	catalogueEntry,
+	INDICATOR_GROUPS,
+	indicatorsOfGroup,
+	type IndicatorGroup
+} from '#lib/countryStats/catalogue';
 import { COUNTRY_INDICATOR_CODES, type CountryIndicatorCode } from '#lib/countryStats/indicators';
-import { fetchWorldBankFigure, type WorldBankFigure } from './worldBank';
+import { regionalGroups, type RegionalGroup } from '#lib/helpers/seatPlanning/unMembers';
+import {
+	createDatasetCache,
+	memoryStore,
+	redisStore,
+	type DatasetCache,
+	type DatasetFetcher
+} from './datasetCache';
+import { median, standingIn, type Standing } from './ranking';
+import { fetchWorldBankDataset } from './worldBank';
 
 /**
- * World Bank figures for the country information, cached so a delegate's dashboard does not wait
- * on (or fail with) the World Bank. Figures change about once a year: a fetched one is served for
- * a week, then fetched again; one the World Bank does not answer for is served as it was (stale)
- * and asked for again after a quarter of an hour, so an outage neither empties the page nor sends
- * every view to the API. The cache is Redis when there is one, shared by every instance, else
- * this process's memory: the figures are public, nobody's data.
+ * The figures of the country information (cards) and of comparing countries, read from cached
+ * indicator datasets (`datasetCache.ts`). Which indicators there are and where each comes from is
+ * the catalogue's (`#lib/countryStats/catalogue`).
  */
 
-const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
-const RETRY_MS = 15 * 60 * 1000;
-/** How long Redis keeps an entry at all; a stale figure is better than none. */
-const KEEP_SECONDS = 180 * 24 * 60 * 60;
-const KEY_PREFIX = 'world-bank:v1';
-
-export type CountryFigure = WorldBankFigure & { indicator: CountryIndicatorCode };
-
-/** A cached figure and the moment it should be fetched again. */
-type CacheEntry = WorldBankFigure & { refreshAt: number };
-
-const cacheEntry = z.object({
-	value: z.number().nullable(),
-	year: z.number().int().nullable(),
-	refreshAt: z.number()
-});
-
-/** Where entries live; `get` answers undefined for none. */
-export type FigureStore = {
-	get(key: string): Promise<string | undefined>;
-	set(key: string, value: string): Promise<void>;
+const fetchFromSource: DatasetFetcher = async (indicator) => {
+	const entry = catalogueEntry(indicator);
+	if (!entry) return undefined;
+	return fetchWorldBankDataset({ indicator, wbSource: entry.source.wbSource });
 };
 
-export function memoryStore(): FigureStore {
-	const entries = new Map<string, string>();
-	return {
-		get: async (key) => entries.get(key),
-		set: async (key, value) => {
-			entries.set(key, value);
-		}
-	};
-}
-
-function redisStore(redis: Redis): FigureStore {
-	return {
-		get: async (key) => (await redis.get(key)) ?? undefined,
-		set: async (key, value) => {
-			await redis.set(key, value, 'EX', KEEP_SECONDS);
-		}
-	};
-}
-
-export function createFigureCache({
-	store,
-	fetchFigure,
-	now = Date.now
-}: {
-	store: FigureStore;
-	fetchFigure: typeof fetchWorldBankFigure;
-	now?: () => number;
-}) {
-	/** One request per figure at a time, however many dashboards ask for it at once. */
-	const inFlight = new Map<string, Promise<WorldBankFigure>>();
-
-	async function read(key: string): Promise<CacheEntry | undefined> {
-		try {
-			const raw = await store.get(key);
-			if (raw === undefined) return undefined;
-			const parsed = cacheEntry.safeParse(JSON.parse(raw));
-			return parsed.success ? parsed.data : undefined;
-		} catch (error) {
-			logger.warn('Reading a cached World Bank figure failed', { key, err: error });
-			return undefined;
-		}
-	}
-
-	async function write(key: string, entry: CacheEntry) {
-		try {
-			await store.set(key, JSON.stringify(entry));
-		} catch (error) {
-			logger.warn('Caching a World Bank figure failed', { key, err: error });
-		}
-	}
-
-	async function refresh({
-		key,
-		country,
-		indicator,
-		cached
-	}: {
-		key: string;
-		country: string;
-		indicator: string;
-		cached: CacheEntry | undefined;
-	}): Promise<WorldBankFigure> {
-		const fetched = await fetchFigure({ country, indicator });
-		if (fetched) {
-			await write(key, { ...fetched, refreshAt: now() + FRESH_MS });
-			return fetched;
-		}
-		const kept = { value: cached?.value ?? null, year: cached?.year ?? null };
-		await write(key, { ...kept, refreshAt: now() + RETRY_MS });
-		return kept;
-	}
-
-	async function figure({
-		country,
-		indicator
-	}: {
-		country: string;
-		indicator: string;
-	}): Promise<WorldBankFigure> {
-		const key = `${KEY_PREFIX}:${country}:${indicator}`;
-		const cached = await read(key);
-		if (cached && cached.refreshAt > now()) return { value: cached.value, year: cached.year };
-
-		const running = inFlight.get(key);
-		if (running) return running;
-		const request = refresh({ key, country, indicator, cached }).finally(() =>
-			inFlight.delete(key)
-		);
-		inFlight.set(key, request);
-		return request;
-	}
-
-	return { figure };
-}
-
-export type FigureCache = ReturnType<typeof createFigureCache>;
-
 const redis = redisClient({ lazyConnect: true });
-const figureCache = createFigureCache({
+const datasetCache = createDatasetCache({
 	store: redis ? redisStore(redis) : memoryStore(),
-	fetchFigure: fetchWorldBankFigure
+	fetchDataset: fetchFromSource
 });
 
 const knownAlpha3Codes = new Set(worldCountries.map(({ cca3 }) => cca3));
 
-export const countryIndicatorsArgsSchema = z.looseObject({
-	alpha3Code: z
-		.string()
-		.transform((code) => code.toUpperCase())
-		.refine((code) => knownAlpha3Codes.has(code), { error: () => m.unknownCountryCode() })
+const isRegionalGroup = (value: string): value is RegionalGroup =>
+	regionalGroups.some((group) => group === value);
+
+/** The UN regional group of each UN member state, by alpha-3 code */
+const regionalGroupOf = new Map<string, RegionalGroup>(
+	worldCountries.flatMap(({ cca3, unRegionalGroup }) =>
+		isRegionalGroup(unRegionalGroup) ? [[cca3, unRegionalGroup] as const] : []
+	)
+);
+
+const alpha3Code = z
+	.string()
+	.transform((code) => code.toUpperCase())
+	.refine((code) => knownAlpha3Codes.has(code), { error: () => m.unknownCountryCode() });
+
+export const countryIndicatorsArgsSchema = z.looseObject({ alpha3Code });
+
+/** A committee has at most a couple of hundred seats; more codes is no committee */
+const MAX_COMPARED_COUNTRIES = 200;
+
+export const countryComparisonArgsSchema = z.looseObject({
+	group: z.enum(INDICATOR_GROUPS, { error: () => m.unknownIndicatorGroup() }),
+	alpha3Codes: z
+		.array(alpha3Code)
+		.min(1)
+		.max(MAX_COMPARED_COUNTRIES)
+		.transform((codes) => [...new Set(codes)])
 });
 
-/** Every indicator of the country information for `alpha3Code`, in display order. */
+export type CountryFigure = {
+	indicator: CountryIndicatorCode;
+	value: number | null;
+	year: number | null;
+};
+
+/** Every figure card of the country information for `alpha3Code`, in display order. */
 export async function countryFigures({
 	alpha3Code,
-	cache = figureCache
+	cache = datasetCache
 }: {
 	alpha3Code: string;
-	cache?: FigureCache;
+	cache?: DatasetCache;
 }): Promise<CountryFigure[]> {
 	return Promise.all(
-		COUNTRY_INDICATOR_CODES.map(async (indicator) => ({
-			indicator,
-			...(await cache.figure({ country: alpha3Code, indicator }))
-		}))
+		COUNTRY_INDICATOR_CODES.map(async (indicator) => {
+			const figure = (await cache.dataset(indicator))[alpha3Code];
+			return { indicator, value: figure?.value ?? null, year: figure?.year ?? null };
+		})
+	);
+}
+
+export type ComparedCountry = {
+	alpha3Code: string;
+	value: number | null;
+	year: number | null;
+	world: Standing | undefined;
+	regionalGroup: RegionalGroup | undefined;
+	region: Standing | undefined;
+};
+
+export type ComparedIndicator = {
+	indicator: string;
+	group: IndicatorGroup;
+	/** How many countries have a current figure, and their median */
+	worldCount: number;
+	worldMedian: number | null;
+	countries: ComparedCountry[];
+};
+
+/**
+ * Every indicator of `group` for `alpha3Codes`: each country's figure, its rank in the world and
+ * in its UN regional group, and the medians to read them against.
+ */
+export async function countryComparison({
+	group,
+	alpha3Codes,
+	cache = datasetCache
+}: {
+	group: IndicatorGroup;
+	alpha3Codes: string[];
+	cache?: DatasetCache;
+}): Promise<ComparedIndicator[]> {
+	return Promise.all(
+		indicatorsOfGroup(group).map(async (indicator) => {
+			const dataset = await cache.dataset(indicator);
+			const values = Object.values(dataset).map(({ value }) => value);
+			return {
+				indicator,
+				group,
+				worldCount: values.length,
+				worldMedian: median(values) ?? null,
+				countries: alpha3Codes.map((code) => {
+					const figure = dataset[code];
+					const regionalGroup = regionalGroupOf.get(code);
+					return {
+						alpha3Code: code,
+						value: figure?.value ?? null,
+						year: figure?.year ?? null,
+						world: standingIn({ dataset, alpha3Code: code }),
+						regionalGroup,
+						region: regionalGroup
+							? standingIn({
+									dataset,
+									alpha3Code: code,
+									members: (other) => regionalGroupOf.get(other) === regionalGroup
+								})
+							: undefined
+					};
+				})
+			};
+		})
 	);
 }

@@ -1,19 +1,19 @@
+import type { IndicatorCode } from './catalogue';
+
 /**
- * The World Bank indicators the country information shows, in display order. The API serves only
- * these (`countryIndicators`), so it is no open proxy to the World Bank; the client formats and
- * labels them by `code`.
+ * The figure cards below the country facts, in display order: a few catalogue indicators with an
+ * icon. Where they come from and how they are formatted is the catalogue's (`catalogue.ts`).
  */
 export const COUNTRY_INDICATORS = [
-	{ code: 'SP.POP.TOTL', icon: 'users', format: 'compact' },
-	{ code: 'NY.GDP.MKTP.CD', icon: 'chart-line-up', format: 'usdCompact' },
-	{ code: 'NY.GDP.PCAP.CD', icon: 'coins', format: 'usd' },
-	{ code: 'SP.DYN.LE00.IN', icon: 'heartbeat', format: 'decimal' },
-	{ code: 'SP.URB.TOTL.IN.ZS', icon: 'buildings', format: 'percent' },
-	{ code: 'SL.UEM.TOTL.ZS', icon: 'briefcase', format: 'percent' }
-] as const;
+	{ code: 'SP.POP.TOTL', icon: 'users' },
+	{ code: 'NY.GDP.MKTP.CD', icon: 'chart-line-up' },
+	{ code: 'NY.GDP.PCAP.CD', icon: 'coins' },
+	{ code: 'SP.DYN.LE00.IN', icon: 'heartbeat' },
+	{ code: 'SP.URB.TOTL.IN.ZS', icon: 'buildings' },
+	{ code: 'SL.UEM.TOTL.ZS', icon: 'briefcase' }
+] as const satisfies readonly { code: IndicatorCode; icon: string }[];
 
 export type CountryIndicatorCode = (typeof COUNTRY_INDICATORS)[number]['code'];
-export type CountryIndicatorFormat = (typeof COUNTRY_INDICATORS)[number]['format'];
 
 export const COUNTRY_INDICATOR_CODES: readonly CountryIndicatorCode[] = COUNTRY_INDICATORS.map(
 	({ code }) => code

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { logger } from '#lib/logger';
-import { fetchWorldBankFigure, WB_TIMEOUT_MS } from './worldBank';
+import { fetchWorldBankDataset, WB_TIMEOUT_MS } from './worldBank';
 
 /** Answers every fetch with `body` as JSON, or with the given failing status. */
 function respondWith(body: unknown, status = 200) {
@@ -9,71 +9,68 @@ function respondWith(body: unknown, status = 200) {
 	return fetchMock;
 }
 
-const germanPopulation = { country: 'DEU', indicator: 'SP.POP.TOTL' };
+/** 2026, so figures from before 2016 are too old */
+const now = () => Date.UTC(2026, 5, 1);
+const population = { indicator: 'SP.POP.TOTL', wbSource: 2, now };
 
-describe('fetchWorldBankFigure', () => {
+const entry = (countryiso3code: string, value: unknown, date: unknown = '2024') => ({
+	countryiso3code,
+	value,
+	date
+});
+
+describe('fetchWorldBankDataset', () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
 		vi.useRealTimers();
 	});
 
-	test('asks the World Bank for the indicator of the country', async () => {
-		const fetchMock = respondWith([{}, [{ value: 1, date: '2024' }]]);
-		await fetchWorldBankFigure(germanPopulation);
+	test('asks the World Bank for the most recent value of every country at once', async () => {
+		const fetchMock = respondWith([{}, []]);
+		await fetchWorldBankDataset({ ...population, indicator: 'GOV_WGI_RL.EST', wbSource: 3 });
 		expect(fetchMock).toHaveBeenCalledWith(
-			'https://api.worldbank.org/v2/country/DEU/indicator/SP.POP.TOTL?format=json&per_page=10',
+			'https://api.worldbank.org/v2/country/all/indicator/GOV_WGI_RL.EST?format=json&mrnev=1&per_page=400&source=3',
 			{ signal: expect.any(AbortSignal) }
 		);
 	});
 
-	test('returns the most recent value that is not null, with its year', async () => {
+	test('keeps the countries with a current number, by alpha-3 code', async () => {
 		respondWith([
 			{},
 			[
+				entry('KEN', 55_100_000, '2023'),
+				entry('AFE', 700_000_000),
+				entry('DEU', null),
+				entry('FRA', '68000000'),
+				entry('ESP', 48_000_000, '2012'),
+				entry('ITA', 59_000_000, 'n/a'),
+				entry('XKX', 1_700_000),
 				null,
-				'x',
-				{ date: '2025' },
-				{ value: null },
-				{ value: 83_000_000, date: '2023' },
-				{ value: 1 }
+				'x'
 			]
 		]);
-		expect(await fetchWorldBankFigure(germanPopulation)).toEqual({
-			value: 83_000_000,
-			year: 2023
+		expect(await fetchWorldBankDataset(population)).toEqual({
+			KEN: { value: 55_100_000, year: 2023 },
+			UNK: { value: 1_700_000, year: 2024 }
 		});
-	});
-
-	test('keeps the value of an entry whose year is unreadable', async () => {
-		respondWith([{}, [{ value: 5, date: 'n/a' }]]);
-		expect(await fetchWorldBankFigure(germanPopulation)).toEqual({ value: 5, year: null });
-	});
-
-	test('skips values that are not numbers', async () => {
-		respondWith([{}, [{ value: '83000000' }, { value: 1, date: '2020' }]]);
-		expect(await fetchWorldBankFigure(germanPopulation)).toEqual({ value: 1, year: 2020 });
 	});
 
 	test.each([
-		['no entry with a value', [{}, [{ value: null }]]],
 		['not an array', { message: 'Invalid value' }],
 		['only the paging header', [{ page: 1 }]],
 		['no data array', [{ page: 1 }, null]]
-	])('answers no value for a response with %s', async (_label, body) => {
+	])('answers an empty dataset for a response that is %s', async (_label, body) => {
 		respondWith(body);
-		expect(await fetchWorldBankFigure({ country: 'XXX', indicator: 'SP.POP.TOTL' })).toEqual({
-			value: null,
-			year: null
-		});
+		expect(await fetchWorldBankDataset(population)).toEqual({});
 	});
 
 	test('fails when the API answers with an error status', async () => {
-		vi.spyOn(logger, 'warn').mockImplementation(() => {});
+		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
 		respondWith({}, 502);
-		expect(await fetchWorldBankFigure(germanPopulation)).toBeUndefined();
-		expect(logger.warn).toHaveBeenCalledWith('The World Bank API refused a figure', {
-			...germanPopulation,
+		expect(await fetchWorldBankDataset(population)).toBeUndefined();
+		expect(warn).toHaveBeenCalledWith('The World Bank API refused a dataset', {
+			indicator: 'SP.POP.TOTL',
 			status: 502
 		});
 	});
@@ -86,7 +83,7 @@ describe('fetchWorldBankFigure', () => {
 				throw new TypeError('network down');
 			})
 		);
-		expect(await fetchWorldBankFigure(germanPopulation)).toBeUndefined();
+		expect(await fetchWorldBankDataset(population)).toBeUndefined();
 	});
 
 	test('gives up on a request the API never answers', async () => {
@@ -101,7 +98,7 @@ describe('fetchWorldBankFigure', () => {
 					)
 			)
 		);
-		const result = fetchWorldBankFigure({ country: 'ESP', indicator: 'SE.ADT.LITR.ZS' });
+		const result = fetchWorldBankDataset(population);
 		await vi.advanceTimersByTimeAsync(WB_TIMEOUT_MS);
 		expect(await result).toBeUndefined();
 	});

@@ -1,30 +1,18 @@
 import { m } from '#lib/paraglide/messages';
 import { COUNTRY_INDICATORS, type CountryIndicatorCode } from './indicators';
+import { catalogueEntry } from './catalogue';
+import { INDICATOR_LABELS } from './indicatorLabels';
 import { formatIndicator } from './formatIndicator';
 
-const labels: Record<CountryIndicatorCode, { title: () => string; desc: () => string }> = {
-	'SP.POP.TOTL': { title: m.countryIndicatorPopulation, desc: m.countryIndicatorPopulationDesc },
-	'NY.GDP.MKTP.CD': { title: m.countryIndicatorGdp, desc: m.countryIndicatorGdpDesc },
-	'NY.GDP.PCAP.CD': {
-		title: m.countryIndicatorGdpPerCapita,
-		desc: m.countryIndicatorGdpPerCapitaDesc
-	},
-	'SP.DYN.LE00.IN': {
-		title: m.countryIndicatorLifeExpectancy,
-		desc: m.countryIndicatorLifeExpectancyDesc
-	},
-	'SP.URB.TOTL.IN.ZS': { title: m.countryIndicatorUrban, desc: m.countryIndicatorUrbanDesc },
-	'SL.UEM.TOTL.ZS': {
-		title: m.countryIndicatorUnemployment,
-		desc: m.countryIndicatorUnemploymentDesc
-	}
-};
+function formatOf(code: CountryIndicatorCode) {
+	return catalogueEntry(code)?.format ?? 'decimal';
+}
 
 export type IndicatorFigure = { indicator: string; value: number | null; year: number | null };
 
 /** What a card says when there is a value: its unit, and the year when known. */
 function describe({ code, year }: { code: CountryIndicatorCode; year: number | null }) {
-	const desc = labels[code].desc();
+	const desc = INDICATOR_LABELS[code].desc();
 	return year ? `${desc} · ${m.countryIndicatorAsOf({ year: String(year) })}` : desc;
 }
 
@@ -39,9 +27,10 @@ export function indicatorCards({
 	figures: IndicatorFigure[];
 	locale: string;
 }) {
-	return COUNTRY_INDICATORS.map(({ code, icon, format }) => {
+	return COUNTRY_INDICATORS.map(({ code, icon }) => {
+		const format = formatOf(code);
 		const figure = figures.find(({ indicator }) => indicator === code);
-		const title = labels[code].title();
+		const title = INDICATOR_LABELS[code].title();
 		if (figure?.value == null)
 			return { code, icon, title, value: '–', desc: m.countryIndicatorNoData() };
 		return {

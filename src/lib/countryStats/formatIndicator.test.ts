@@ -15,7 +15,9 @@ describe('formatIndicator', () => {
 		['usd', 52_745.76, 'en', '$52,746'],
 		['decimal', 80.94, 'de', '80,9'],
 		['percent', 3.12, 'de', '3,1 %'],
-		['percent', 3.12, 'en', '3.1%']
+		['percent', 3.12, 'en', '3.1%'],
+		['score', 1.6043, 'de', '+1,60'],
+		['score', -0.4744, 'en', '-0.47']
 	] as const)('%s %d in %s reads %s', (format, value, locale, expected) => {
 		expect(plain(formatIndicator({ value, format, locale }))).toBe(expected);
 	});

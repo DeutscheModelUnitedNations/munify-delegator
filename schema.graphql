@@ -3164,6 +3164,19 @@ input ConferencesupervisorWhereInputArgument {
   user: UserWhereInputArgument
 }
 
+"""One indicator of a topic group for the compared countries."""
+type CountryComparisonIndicator {
+  """The compared countries, in the order asked for."""
+  countries: [CountryStanding!]!
+  group: CountryIndicatorGroup!
+  id: ID!
+  indicator: String!
+
+  """How many countries have a figure from the last ten years."""
+  worldCount: Int!
+  worldMedian: Float
+}
+
 """The most recent World Bank figure of one indicator for one country."""
 type CountryIndicator {
   alpha3Code: String!
@@ -3176,6 +3189,31 @@ type CountryIndicator {
   value: Float
 
   """The year the value is for."""
+  year: Int
+}
+
+"""A topic tab of comparing countries."""
+enum CountryIndicatorGroup {
+  climateSecurity
+  economy
+  governance
+  society
+}
+
+"""
+One country's figure of one indicator and where it stands. Rank 1 is the highest value; it says nothing about better or worse. Ranks count only countries with a figure from the last ten years.
+"""
+type CountryStanding {
+  alpha3Code: String!
+  id: ID!
+  regionCount: Int
+  regionMedian: Float
+  regionRank: Int
+
+  """The UN regional group; null for a country that is no UN member state."""
+  regionalGroup: String
+  value: Float
+  worldRank: Int
   year: Int
 }
 
@@ -8098,6 +8136,11 @@ type Query {
 
   """List all conferences"""
   conferences(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
+
+  """
+  Every indicator of a topic group (governance, economy, society, climateSecurity) for the given countries (ISO alpha-3, at most 200): each country's figure, its rank in the world and in its UN regional group, and the medians. Public data, served from a cache. INVALID_INPUT for an unknown group or code.
+  """
+  countryComparison(alpha3Codes: [String!]!, group: CountryIndicatorGroup!): [CountryComparisonIndicator!]!
 
   """
   The World Bank figures of the country information for a country (ISO alpha-3), in display order. Served from a cache: a figure is at most a week old, or older while the World Bank does not answer. INVALID_INPUT for a code that names no country.
