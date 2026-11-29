@@ -3,10 +3,11 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
 	import Bar3DChart from '#lib/components/charts/echarts/Bar3DChart.svelte';
+	import ChartDataTable from '#lib/components/charts/ChartDataTable.svelte';
 	import {
 		TIMELINE_STATUSES,
-		paperStatusWeeks,
 		paperTimelineChart,
+		paperTimelineTable,
 		type TimelineStatus
 	} from './paperTimeline';
 
@@ -23,7 +24,7 @@
 					versions: {
 						createdAt: true,
 						status: true,
-						reviews: { createdAt: true, statusAfter: true }
+						reviews: { createdAt: true, statusBefore: true, statusAfter: true }
 					}
 				}
 			}
@@ -75,20 +76,8 @@
 		})
 	);
 
-	// The table sums all committees per week, newest week first.
-	const totals = $derived.by(() => {
-		const { weeks, cells } = paperStatusWeeks({ committees, now });
-		return weeks
-			.map((week, index) => ({
-				week,
-				counts: TIMELINE_STATUSES.map((status) =>
-					cells
-						.filter((cell) => cell.week === index && cell.status === status)
-						.reduce((sum, cell) => sum + cell.count, 0)
-				)
-			}))
-			.toReversed();
-	});
+	// Per week each committee, then the week's total (newest week first).
+	const tableRows = $derived(paperTimelineTable({ committees, now }));
 </script>
 
 {#if chart.yLabels.length > 0}
@@ -102,33 +91,39 @@
 
 			<Bar3DChart data={chart} label={m.statsPaperTimeline()} />
 
-			<details class="collapse collapse-arrow border border-base-300">
-				<summary class="collapse-title py-2 min-h-0 text-sm font-medium">
-					{m.statsShowAsTable()}
-				</summary>
-				<div class="collapse-content overflow-x-auto">
-					<table class="table table-sm">
-						<thead>
-							<tr>
-								<th scope="col">{m.statsWeeks()}</th>
-								{#each TIMELINE_STATUSES as status (status)}
-									<th scope="col" class="text-right">{statusLabels[status]()}</th>
-								{/each}
-							</tr>
-						</thead>
+			<ChartDataTable>
+				<table class="table table-sm">
+					<thead>
+						<tr>
+							<th scope="col">{m.statsWeeks()}</th>
+							<th scope="col">{m.committees()}</th>
+							{#each TIMELINE_STATUSES as status (status)}
+								<th scope="col" class="text-right">{statusLabels[status]()}</th>
+							{/each}
+						</tr>
+					</thead>
+					{#each tableRows as row (row.week.getTime())}
 						<tbody>
-							{#each totals as row (row.week.getTime())}
+							{#each row.committees as committee (committee.abbreviation)}
 								<tr>
 									<th scope="row" class="font-normal">{weekLabel(row.week)}</th>
-									{#each row.counts as count, index (TIMELINE_STATUSES[index])}
+									<th scope="row" class="font-normal">{committee.abbreviation}</th>
+									{#each committee.counts as count, index (TIMELINE_STATUSES[index])}
 										<td class="text-right tabular-nums">{count}</td>
 									{/each}
 								</tr>
 							{/each}
+							<tr class="font-semibold">
+								<th scope="row">{weekLabel(row.week)}</th>
+								<th scope="row">{m.total()}</th>
+								{#each row.total as count, index (TIMELINE_STATUSES[index])}
+									<td class="text-right tabular-nums">{count}</td>
+								{/each}
+							</tr>
 						</tbody>
-					</table>
-				</div>
-			</details>
+					{/each}
+				</table>
+			</ChartDataTable>
 		</div>
 	</section>
 {/if}

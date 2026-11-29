@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
 	paperStatusWeeks,
 	paperTimelineChart,
+	paperTimelineTable,
 	weekStart,
 	type TimelineCommittee,
 	type TimelinePaper
@@ -55,6 +56,62 @@ describe('paperStatusWeeks', () => {
 			{ committee: 0, week: 0, status: 'SUBMITTED', count: 1 },
 			{ committee: 0, week: 1, status: 'CHANGES_REQUESTED', count: 1 },
 			{ committee: 0, week: 2, status: 'REVISED', count: 1 }
+		]);
+	});
+
+	test('dates a verdict to its review, though the review overwrote the version status', () => {
+		// As stored: the review set the version's status to its verdict (`createPaperReview`).
+		const committees: TimelineCommittee[] = [
+			{
+				abbreviation: 'GA',
+				papers: [
+					paper([
+						{
+							createdAt: at(week1, 0),
+							status: 'ACCEPTED',
+							reviews: [
+								{ createdAt: at(week3, 0), statusBefore: 'SUBMITTED', statusAfter: 'ACCEPTED' }
+							]
+						}
+					])
+				]
+			}
+		];
+		const { cells } = paperStatusWeeks({ committees, now });
+		expect(cells.map((cell) => [cell.week, cell.status])).toEqual([
+			[0, 'SUBMITTED'],
+			[1, 'SUBMITTED'],
+			[2, 'ACCEPTED']
+		]);
+	});
+
+	test('without statusBefore, takes the hand-in status a submission gets, not the verdict', () => {
+		const committees: TimelineCommittee[] = [
+			{
+				abbreviation: 'GA',
+				papers: [
+					paper([
+						{
+							createdAt: at(week1, 0),
+							status: 'CHANGES_REQUESTED',
+							reviews: [
+								{ createdAt: at(week1, 2), statusBefore: null, statusAfter: 'CHANGES_REQUESTED' }
+							]
+						},
+						{
+							createdAt: at(week2, 0),
+							status: 'ACCEPTED',
+							reviews: [{ createdAt: at(week3, 0), statusBefore: null, statusAfter: 'ACCEPTED' }]
+						}
+					])
+				]
+			}
+		];
+		const { cells } = paperStatusWeeks({ committees, now });
+		expect(cells.map((cell) => [cell.week, cell.status])).toEqual([
+			[0, 'CHANGES_REQUESTED'],
+			[1, 'REVISED'],
+			[2, 'ACCEPTED']
 		]);
 	});
 
@@ -141,5 +198,35 @@ describe('paperTimelineChart', () => {
 			['SUBMITTED', [{ x: 0, y: 0, value: 1 }]],
 			['CHANGES_REQUESTED', []]
 		]);
+	});
+});
+
+describe('paperTimelineTable', () => {
+	test('lists each committee per week, newest first, with the week total', () => {
+		const rows = paperTimelineTable({
+			committees: [
+				{
+					abbreviation: 'GA',
+					papers: [
+						paper([{ createdAt: at(week2, 0), status: 'SUBMITTED', reviews: [] }]),
+						paper([{ createdAt: at(week3, 0), status: 'SUBMITTED', reviews: [] }])
+					]
+				},
+				{
+					abbreviation: 'SC',
+					papers: [paper([{ createdAt: at(week3, 1), status: 'ACCEPTED', reviews: [] }])]
+				},
+				{ abbreviation: 'NSA', papers: [] }
+			],
+			now
+		});
+		// Counts in the order of TIMELINE_STATUSES: accepted, revised, submitted, changes requested.
+		expect(rows.map((row) => row.week.toISOString())).toEqual([week3, week2]);
+		expect(rows[0]?.committees).toEqual([
+			{ abbreviation: 'GA', counts: [0, 0, 2, 0] },
+			{ abbreviation: 'SC', counts: [1, 0, 0, 0] }
+		]);
+		expect(rows[0]?.total).toEqual([1, 0, 2, 0]);
+		expect(rows[1]?.committees).toEqual([{ abbreviation: 'GA', counts: [0, 0, 1, 0] }]);
 	});
 });

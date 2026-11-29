@@ -62,6 +62,16 @@ describe('bar3DTooltip', () => {
 		);
 	});
 
+	test('escapes the names, which echarts renders as HTML', () => {
+		expect(
+			bar3DTooltip({
+				params: { seriesName: 'A & B', value: [0, 0, 1] },
+				xLabels: ['<img src=x onerror=alert(1)>'],
+				yLabels: ['"W1"']
+			})
+		).toBe('&#60;img src=x onerror=alert(1)&#62; · &#34;W1&#34;<br/>A &#38; B: <b>1</b>');
+	});
+
 	test('is empty for invisible empty cells and unexpected values', () => {
 		expect(bar3DTooltip({ params: { seriesName: 'Open', value: [1, 0, 0] }, ...labels })).toBe('');
 		expect(bar3DTooltip({ params: { value: 'x' }, ...labels })).toBe('');
