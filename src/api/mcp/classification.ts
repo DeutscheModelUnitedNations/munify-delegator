@@ -669,7 +669,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	// Public World Bank figures about a country, nobody's data.
 	CountryIndicator: { visible: ['id', 'alpha3Code', 'indicator', 'value', 'year'] },
 	CountryComparisonIndicator: {
-		visible: ['id', 'indicator', 'group', 'worldCount', 'worldMedian', 'countries']
+		visible: ['id', 'indicator', 'group', 'worldCount', 'worldMedian']
 	},
 	CountryStanding: {
 		visible: [
