@@ -1,5 +1,6 @@
 import type { ColumnMeta } from '../columnTypes';
 import { ADMINISTRATIVE_STATUSES } from '#lib/helpers/administrativeStatus';
+import { POSTAL_SHIPMENTS } from '#lib/helpers/postalShipment';
 
 /**
  * The participants table's columns as the API and the page share them: id, type and the values of
@@ -57,6 +58,9 @@ export const PARTICIPANTS_COLUMNS = [
 	{ id: 'plansOwnAttendance', type: 'boolean' },
 	{ id: 'paymentStatus', type: 'enum', options: ADMINISTRATIVE_STATUSES },
 	{ id: 'postalRegistrationStatus', type: 'enum', options: ADMINISTRATIVE_STATUSES },
+	{ id: 'postalShipment', type: 'enum', options: POSTAL_SHIPMENTS },
+	{ id: 'postalSentAt', type: 'date' },
+	{ id: 'postalArrivedAt', type: 'date' },
 	{ id: 'didAttend', type: 'boolean' },
 	{ id: 'termsAndConditions', type: 'enum', options: ADMINISTRATIVE_STATUSES },
 	{ id: 'guardianConsent', type: 'enum', options: ADMINISTRATIVE_STATUSES },

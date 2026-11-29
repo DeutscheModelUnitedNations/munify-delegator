@@ -3,6 +3,7 @@ import type { AdministrativeStatus, ParticipantRow } from './types';
 import { getAgeAtConference, ofAgeAtConference } from '#lib/helpers/ageChecker';
 import type { ConferenceParticipants } from './conferenceParticipants';
 import { splitRole } from '#lib/helpers/conferenceRole';
+import { postalShipmentOf } from '#lib/helpers/postalShipment';
 
 type Registrations = Omit<ConferenceParticipants, 'conference'>;
 
@@ -132,12 +133,16 @@ function userFields({ user, birthday }: { user: ParticipantUser; birthday: Date 
 function statusFields({
 	status,
 	startConference,
-	birthday
+	birthday,
+	postalLostAfterDays
 }: {
 	status: ParticipantStatus | undefined;
 	startConference: Date | string | undefined;
 	birthday: Date | null;
+	postalLostAfterDays: number;
 }) {
+	const postalSentAt = status?.postalSentAt ? new Date(status.postalSentAt) : null;
+	const postalArrivedAt = status?.postalArrivedAt ? new Date(status.postalArrivedAt) : null;
 	return {
 		paymentStatus: status?.paymentStatus ?? 'PENDING',
 		postalRegistrationStatus: status
@@ -146,6 +151,13 @@ function statusFields({
 		termsAndConditions: status?.termsAndConditions ?? 'PENDING',
 		guardianConsent: status?.guardianConsent ?? 'PENDING',
 		mediaConsent: status?.mediaConsent ?? 'PENDING',
+		postalShipment: postalShipmentOf({
+			sentAt: postalSentAt,
+			arrivedAt: postalArrivedAt,
+			lostAfterDays: postalLostAfterDays
+		}),
+		postalSentAt,
+		postalArrivedAt,
 		didAttend: status?.didAttend ?? null,
 		documentNumber: status?.assignedDocumentNumber ?? null,
 		accessCardId: status?.accessCardId ?? null
@@ -178,7 +190,8 @@ function buildRow({
 	waiting,
 	roleFields,
 	startConference,
-	endConference
+	endConference,
+	postalLostAfterDays
 }: {
 	user: ParticipantUser;
 	status: ParticipantStatus | undefined;
@@ -186,9 +199,10 @@ function buildRow({
 	roleFields: RoleFields;
 	startConference: Date | string | undefined;
 	endConference: Date | string | undefined;
+	postalLostAfterDays: number;
 }): ParticipantRow {
 	const birthday = user.birthday ? new Date(user.birthday) : null;
-	const statuses = statusFields({ status, startConference, birthday });
+	const statuses = statusFields({ status, startConference, birthday, postalLostAfterDays });
 	return {
 		...userFields({ user, birthday }),
 		...roleFields,
@@ -206,11 +220,14 @@ function buildRow({
 export function transformParticipants({
 	queryData,
 	startConference,
-	endConference
+	endConference,
+	postalLostAfterDays = 14
 }: {
 	queryData: QueryData;
 	startConference: Date | string | undefined;
 	endConference: Date | string | undefined;
+	/** The conference's `postalLostAfterDays`. */
+	postalLostAfterDays?: number;
 }): ParticipantRow[] {
 	const statusMap = new Map<string, ParticipantStatus>();
 	for (const s of queryData.participantStatuses) {
@@ -226,7 +243,8 @@ export function transformParticipants({
 			waiting: waitingMap.get(user.id),
 			roleFields,
 			startConference,
-			endConference
+			endConference,
+			postalLostAfterDays
 		});
 
 	const registered = [

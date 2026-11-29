@@ -6,6 +6,7 @@
 	import { fetchMyParticipation } from '#lib/api/myConferenceParticipation';
 	import { owesOwnFormalities } from '#lib/helpers/owesOwnFormalities';
 	import PostalFlow from './PostalFlow.svelte';
+	import StudentShipments from './StudentShipments.svelte';
 
 	let { params }: PageProps = $props();
 
@@ -23,12 +24,18 @@
 
 	{#if owesDocuments}
 		{#key conferenceId}
-			<PostalFlow userId={currentUser.sub} {conferenceId} />
+			<PostalFlow userId={currentUser.sub} {conferenceId} canMessage={!participation?.supervisor} />
 		{/key}
 	{:else}
 		<div role="status" class="alert alert-info alert-soft">
 			<i aria-hidden="true" class="ph-duotone ph-info text-xl"></i>
 			<span>{m.postalRegistrationNotNeededSupervisor()}</span>
 		</div>
+	{/if}
+
+	{#if participation?.supervisor}
+		{#key conferenceId}
+			<StudentShipments userId={currentUser.sub} {conferenceId} />
+		{/key}
 	{/if}
 </div>

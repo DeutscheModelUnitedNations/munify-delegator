@@ -24,7 +24,8 @@ async function rowsFor({
 		transformParticipants({
 			queryData: registrations,
 			startConference: registrations.conference?.startConference,
-			endConference: registrations.conference?.endConference
+			endConference: registrations.conference?.endConference,
+			postalLostAfterDays: registrations.conference?.postalLostAfterDays
 		}).sort((a, b) => (position.get(a.userId) ?? 0) - (position.get(b.userId) ?? 0));
 }
 

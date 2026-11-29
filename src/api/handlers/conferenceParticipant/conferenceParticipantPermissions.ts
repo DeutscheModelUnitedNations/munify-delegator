@@ -19,7 +19,7 @@ import {
 	callerUserId,
 	grantWhere
 } from '#api/services/authHelper/utils';
-import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
+import { callerFacts, liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
 import { m } from '#lib/paraglide/messages';
 import { whereRows } from '#api/db/whereRows';
 
@@ -258,4 +258,43 @@ export async function assertCanUpdatePostalProgress({
 	const userId = callerAsThemselves(ctx);
 	if (!userId) throw apiError({ code: 'FORBIDDEN', message: m.postalGuideOnlyOwn() });
 	return partIn({ conferenceId, userId });
+}
+
+/**
+ * The participant rows whose documents the caller may say are in the post: their own and those of
+ * the people they supervise in the conference. Without `participantIds`, their own. FORBIDDEN for an
+ * AI assistant and for whoever impersonates, and for a row that is neither (it may not be named
+ * apart from one that does not exist); NOT_FOUND for a caller without a part in the conference.
+ */
+export async function assertCanReportPostalSent({
+	ctx,
+	conferenceId,
+	participantIds
+}: {
+	ctx: ApiContext;
+	conferenceId: string;
+	participantIds?: readonly string[] | null;
+}) {
+	ctx.mustBeLoggedIn();
+	const userId = callerAsThemselves(ctx);
+	if (!userId) throw apiError({ code: 'FORBIDDEN', message: m.postalGuideOnlyOwn() });
+	const own = await db.query.conferenceParticipant.findFirst({
+		where: { conferenceId, userId },
+		columns: { id: true }
+	});
+	if (!participantIds) {
+		if (!own) throw apiError({ code: 'NOT_FOUND', message: m.userNotInConference() });
+		return { participantIds: [own.id], reporterId: userId };
+	}
+	const facts = await callerFacts(ctx);
+	const allowed = new Set([
+		...(own ? [own.id] : []),
+		...facts.supervised
+			.filter((person) => person.conferenceId === conferenceId)
+			.map((person) => person.participantId)
+	]);
+	if (!participantIds.every((id) => allowed.has(id))) {
+		throw apiError({ code: 'FORBIDDEN', message: m.postalSentOnlyOwnOrStudents() });
+	}
+	return { participantIds: [...new Set(participantIds)], reporterId: userId };
 }

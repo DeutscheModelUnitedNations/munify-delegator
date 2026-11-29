@@ -198,6 +198,12 @@ schemaBuilder.mutationFields((t) => ({
 				.validate(conferenceSettingSchemas.registrationDeadlineGracePeriodMinutes),
 			unlockPayments: t.arg.boolean(),
 			unlockPostals: t.arg.boolean(),
+			postalLostAfterDays: t.arg
+				.int({
+					description:
+						'After how many days documents said to be in the post that have not arrived count as possibly lost (1 to 120).'
+				})
+				.validate(conferenceSettingSchemas.postalLostAfterDays),
 			feeAmount: t.arg.float().validate(conferenceSettingSchemas.feeAmount),
 			paymentDeadline: t.arg({
 				type: 'DateTime',

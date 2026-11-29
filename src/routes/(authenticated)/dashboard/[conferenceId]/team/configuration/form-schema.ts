@@ -109,6 +109,8 @@ export const conferenceSettingsFormSchema = z
 		postalZip: z.string().optional(),
 		postalCity: z.string().optional(),
 		postalCountry: z.string().optional(),
+		/** After how many days documents said to be in the post count as possibly lost. */
+		postalLostAfterDays: z.number().int().min(1).max(120).default(14),
 		/** The templates: a picked `File` replaces the stored one, `null` removes it. */
 		contractBasePDF: z
 			.instanceof(File)

@@ -282,6 +282,29 @@ describe('reminders', () => {
 		).toBe(false);
 	});
 
+	test('ask for no documents that are on their way, nor ones that arrived, but again once lost', () => {
+		const start = new Date(now.getTime() + 10 * DAY);
+		const open = seated();
+		const onItsWay = seated();
+		onItsWay.postalSentAt = new Date(now.getTime() - 3 * DAY);
+		const lost = seated();
+		lost.postalSentAt = new Date(now.getTime() - 20 * DAY);
+		const arrived = seated();
+		arrived.postalArrivedAt = new Date(now.getTime() - DAY);
+		const problem = seated();
+		problem.postalArrivedAt = new Date(now.getTime() - DAY);
+		problem.mediaConsent = 'PROBLEM';
+		const snap = snapshot([open, onItsWay, lost, arrived, problem], {
+			unlockPostals: true,
+			postalLostAfterDays: 14,
+			startConference: start
+		});
+		const reminded = kindsOf(snap).filter((k) => k.startsWith('OPEN_ISSUES_REMINDER'));
+		expect(reminded).toEqual(
+			[open, lost, problem].map((p) => `OPEN_ISSUES_REMINDER:${p.user.id}:open-issues`)
+		);
+	});
+
 	test('are owed any time before their date when sent by hand, while what they remind of holds', () => {
 		const open = seated();
 		const settled = seated();

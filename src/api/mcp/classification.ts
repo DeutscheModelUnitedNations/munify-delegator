@@ -98,7 +98,10 @@ const FIELDS: Record<string, TypeClassification> = {
 			'ofAgeAtConference',
 			'paymentStatus',
 			'termsAndConditions',
-			'nsaCardNumber'
+			'nsaCardNumber',
+			'postalSentAt',
+			'postalSentById',
+			'postalArrivedAt'
 		],
 		// The number printed on the person's badge, a sanction against the person, and how far they are
 		// in their postal registration.
@@ -511,6 +514,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'postalApartment',
 			'postalCity',
 			'postalCountry',
+			'postalLostAfterDays',
 			'postalStreet',
 			'postalZip',
 			'qrCorporateDesign',
@@ -1152,6 +1156,37 @@ const FIELDS: Record<string, TypeClassification> = {
 	StatisticsResultWaitingList: {
 		visible: ['assigned', 'hidden', 'total', 'unassigned', 'visible']
 	},
+	StatisticsResultPostalShipments: {
+		visible: [
+			'arrived',
+			'arrivedAfterReport',
+			'arrivedWithoutReport',
+			'expected',
+			'inTransit',
+			'lostAfterDays',
+			'medianTransitDays',
+			'notSent',
+			'possiblyLost',
+			'reportedBySupervisor'
+		]
+	},
+	StatisticsResultPostalShipmentDay: { visible: ['arrived', 'date', 'sent'] },
+	StatisticsResultPaymentTransfers: {
+		visible: [
+			'inTransitAmount',
+			'inTransitCount',
+			'inTransitPeople',
+			'medianTransferDays',
+			'overdueAfterDays',
+			'overdueAmount',
+			'overdueCount',
+			'receivedAmount',
+			'unreportedAmount',
+			'unreportedCount'
+		]
+	},
+	StatisticsResultPaymentTransferDay: { visible: ['date', 'received', 'reported'] },
+	StatisticsResultTransitBucket: { visible: ['bucket', 'count'] },
 
 	// --- Identity, sessions and secrets: nothing for an assistant ---------------------------------
 	Certificate: { visible: ['sessions'], redacted: ['fullName', 'code'] },

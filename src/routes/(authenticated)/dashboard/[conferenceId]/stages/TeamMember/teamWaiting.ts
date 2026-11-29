@@ -1,6 +1,7 @@
 import { m } from '#lib/paraglide/messages';
 import { mayOpenTeamRoute, teamRoutes, type TeamRoute } from '#lib/data/teamRoutes';
 import type { TeamAccess } from '#lib/helpers/teamAccess';
+import { POSTAL_LOST_VIEW_ID } from '#lib/dataGrid/tables/presetViews';
 
 /** The paper hub has a rule of its own on top of the team roles */
 export type WaitingAccess = TeamAccess & { canSeePaperHub?: boolean };
@@ -31,6 +32,8 @@ export interface WaitingCounts {
 	waitingList: number;
 	/** Mails that could not be sent */
 	failedEmails: number;
+	/** Postal documents said to be sent long enough ago that they should have come (participant care) */
+	possiblyLostPost: number;
 }
 
 export const NOTHING_WAITING: WaitingCounts = {
@@ -43,7 +46,8 @@ export const NOTHING_WAITING: WaitingCounts = {
 	papersAwaitingReview: 0,
 	reviewHelpNeeded: 0,
 	waitingList: 0,
-	failedEmails: 0
+	failedEmails: 0,
+	possiblyLostPost: 0
 };
 
 export interface WaitingItem {
@@ -78,6 +82,12 @@ const ITEMS: {
 		id: 'schoolSuggestions',
 		routeId: 'cleanup',
 		label: (count) => m.schoolSuggestionsOpen({ count })
+	},
+	{
+		id: 'possiblyLostPost',
+		routeId: 'participants',
+		query: `view=${POSTAL_LOST_VIEW_ID}`,
+		label: (count) => m.teamWaitingPossiblyLostPost({ count })
 	},
 	{
 		id: 'waitingList',

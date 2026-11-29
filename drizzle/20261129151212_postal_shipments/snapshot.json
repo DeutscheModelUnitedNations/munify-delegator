@@ -1,0 +1,192 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fd93d2e3-03df-4e24-96c5-7faa11767392",
+  "prevIds": [
+    "9c6ba7e2-9bad-4a5e-9acb-8db8e22e66e3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference",
+        "postal_lost_after_days"
+      ],
+      "writes": [
+        "s|col|public.conference.postal_lost_after_days",
+        "n|col|public.conference.postal_lost_after_days",
+        "e|col|public.conference.postal_lost_after_days"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference_participant",
+        "postal_sent_at"
+      ],
+      "writes": [
+        "s|col|public.conference_participant.postal_sent_at",
+        "n|col|public.conference_participant.postal_sent_at",
+        "e|col|public.conference_participant.postal_sent_at"
+      ],
+      "reads": [
+        "n|tbl|public.conference_participant",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference_participant",
+        "postal_sent_by_id"
+      ],
+      "writes": [
+        "s|col|public.conference_participant.postal_sent_by_id",
+        "n|col|public.conference_participant.postal_sent_by_id",
+        "e|col|public.conference_participant.postal_sent_by_id"
+      ],
+      "reads": [
+        "n|tbl|public.conference_participant",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference_participant",
+        "postal_arrived_at"
+      ],
+      "writes": [
+        "s|col|public.conference_participant.postal_arrived_at",
+        "n|col|public.conference_participant.postal_arrived_at",
+        "e|col|public.conference_participant.postal_arrived_at"
+      ],
+      "reads": [
+        "n|tbl|public.conference_participant",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "conference_participant"
+      ],
+      "writes": [
+        "s|fk|public.conference_participant.conference_participant_postal_sent_by_id_user_id_fkey",
+        "n|fk|public.conference_participant.conference_participant_postal_sent_by_id_user_id_fkey",
+        "e|fk|public.conference_participant.conference_participant_postal_sent_by_id_user_id_fkey",
+        "n|con|public.conference_participant.conference_participant_postal_sent_by_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.conference_participant",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.conference_participant.postal_sent_by_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "conference",
+        "name": "postal_lost_after_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "14",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "conference_participant",
+        "name": "postal_sent_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "conference_participant",
+        "name": "postal_sent_by_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "conference_participant",
+        "name": "postal_arrived_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "conference_participant",
+        "name": "conference_participant_postal_sent_by_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "postal_sent_by_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

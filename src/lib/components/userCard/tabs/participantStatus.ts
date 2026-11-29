@@ -25,7 +25,9 @@ export function fetchParticipantStatus({
 		mediaConsentStatus: true,
 		didAttend: true,
 		assignedDocumentNumber: true,
-		accessCardId: true
+		accessCardId: true,
+		postalSentAt: true,
+		postalArrivedAt: true
 	});
 }
 
@@ -56,7 +58,12 @@ export async function fetchStatusWithAge({
 	const [statuses, user, conference] = await Promise.all([
 		fetchParticipantStatus({ userId, conferenceId }),
 		client.liveQuery.user({ __args: { id: userId }, id: true, birthday: true }),
-		client.liveQuery.conference({ __args: { id: conferenceId }, id: true, startConference: true })
+		client.liveQuery.conference({
+			__args: { id: conferenceId },
+			id: true,
+			startConference: true,
+			postalLostAfterDays: true
+		})
 	]);
 	return { statuses, user, conference };
 }

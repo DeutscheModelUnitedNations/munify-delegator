@@ -70,7 +70,7 @@ vi.mock('#api/pubsub', () => ({
 }));
 vi.mock('#api/handlers/school/schoolService', () => ({}));
 
-const { postalFingerprintSchema, statusFields, upsertParticipantStatus } =
+const { postalFingerprintSchema, postalStatusSet, statusFields, upsertParticipantStatus } =
 	await import('./conferenceParticipantService');
 
 beforeEach(() => {
@@ -97,6 +97,29 @@ describe('statusFields', () => {
 			mediaConsentStatus: 'PARTIALLY_ALLOWED',
 			paymentStatus: 'DONE',
 			didAttend: false
+		});
+	});
+});
+
+describe('postalStatusSet', () => {
+	it('says the documents arrived once a postal status is set to anything but pending', () => {
+		expect(postalStatusSet({ termsAndConditions: 'DONE' })).toBe(true);
+		expect(postalStatusSet({ mediaConsent: 'PROBLEM' })).toBe(true);
+		expect(postalStatusSet({ guardianConsent: 'PENDING', paymentStatus: 'DONE' })).toBe(false);
+		expect(postalStatusSet({ didAttend: true, termsAndConditions: null })).toBe(false);
+	});
+
+	it('notes the arrival with the status, keeping an earlier one', async () => {
+		await upsertParticipantStatus({
+			conferenceId: 'conference',
+			target: { existingId: 'own' },
+			args: { termsAndConditions: 'DONE' }
+		});
+		expect(steps).toContainEqual({
+			set: expect.objectContaining({
+				termsAndConditions: 'DONE',
+				postalArrivedAt: expect.anything()
+			})
 		});
 	});
 });

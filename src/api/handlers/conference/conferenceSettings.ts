@@ -46,6 +46,12 @@ export const conferenceSettingSchemas = {
 		.int({ error: () => m.conferenceGracePeriodRange() })
 		.min(0, { error: () => m.conferenceGracePeriodRange() })
 		.nullish(),
+	postalLostAfterDays: z
+		.number()
+		.int({ error: () => m.conferencePostalLostAfterDaysRange() })
+		.min(1, { error: () => m.conferencePostalLostAfterDaysRange() })
+		.max(120, { error: () => m.conferencePostalLostAfterDaysRange() })
+		.nullish(),
 	feeAmount: z
 		.number()
 		.min(0, { error: () => m.conferenceFeeNotNegative() })
