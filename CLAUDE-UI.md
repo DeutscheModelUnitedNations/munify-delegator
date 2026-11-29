@@ -332,9 +332,11 @@ browsers give unasked cannot read a signed code printed on paper.
   each on here, never to `scannedCode`; the answer is what a person has to look at, if anything.
   `ScanViewfinder` then shows the corner marks it sees (`AimMarks`, a dashed one where one is
   missing), the hint (`pageCameraHints.ts`, `ScanStatus`) instead of `scanPromptText`, green frame
-  corners once the page lies right, a green flash for a page done with and, while something is wrong,
-  a red `ScanAlert` with **Weiter** that the camera waits for. Tapping the picture focuses there.
-  `ScanFlowPage` passes it through
+  corners once the page lies right, a flash (`ScanAlert`: green for a page photographed, red for one a
+  person has to look at; the camera never waits) and how many photos are still read. Tapping the
+  picture focuses there. `ScanFlowPage` passes it through
+- `onPageProblem`: `(message: string) => void`: a photo of `takePage`'s camera that came to no page
+  (no readable code, one refused), to be listed; `ScanFlowPage` passes it through
 
 Exposes `reset()` (clears the code, restarts camera or refocuses input); call it via `bind:this`
 after saving. Typical binding into URL state:

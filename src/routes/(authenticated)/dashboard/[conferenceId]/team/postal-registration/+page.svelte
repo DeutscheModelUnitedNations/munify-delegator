@@ -20,7 +20,12 @@
 	import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 	import { createPersistedState } from '#lib/state/persistedState.svelte.js';
 	import type { CameraPage } from '#lib/components/scanner/pageCamera.svelte';
-	import { nameOfUser, takeCameraPage, type CameraLogEntry } from './cameraIntake';
+	import {
+		nameOfUser,
+		takeCameraPage,
+		unreadPhotoEntry,
+		type CameraLogEntry
+	} from './cameraIntake';
 	import CameraLog from './CameraLog.svelte';
 	import PaperBatch from './PaperBatch.svelte';
 	import AgreementDetails from '#lib/components/postal/AgreementDetails.svelte';
@@ -96,13 +101,21 @@
 	/** The camera's pages are kept one after the other, in the order they were read. */
 	let keeping: Promise<unknown> = Promise.resolve();
 	const LOG_LENGTH = 200;
+	/** Lines listed so far, which number the next. */
+	let logged = 0;
 
 	/** Keeps a page the camera read and lists it; answers what the camera has to say of it. */
 	async function keepPage(page: CameraPage) {
 		const taken = await takeCameraPage({ page, conferenceId: routeParams.conferenceId });
-		const entry = { ...taken, id: cameraLog.length + 1, name: await nameOfUser(taken.userId) };
+		const entry = { ...taken, id: ++logged, name: await nameOfUser(taken.userId) };
 		cameraLog = [entry, ...cameraLog].slice(0, LOG_LENGTH);
 		return taken.newProblem ? taken.problem : undefined;
+	}
+
+	/** Lists a photo the camera took that came to no page. */
+	function listUnreadPhoto(problem: string) {
+		const entry = unreadPhotoEntry({ id: ++logged, problem });
+		cameraLog = [entry, ...cameraLog].slice(0, LOG_LENGTH);
 	}
 
 	function takePage(page: CameraPage) {
@@ -143,6 +156,7 @@
 	onConfirm={confirmAllStatuses}
 	onClose={() => flow.reset()}
 	takePage={readsPages ? takePage : undefined}
+	onPageProblem={listUnreadPhoto}
 	scanPrompt={readsPages ? m.paperScanPrompt() : undefined}
 >
 	{#snippet cameraOverlay()}

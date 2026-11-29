@@ -1,5 +1,4 @@
 import { logger } from '#lib/logger';
-import { addPicture, mergeFrames, type TakenPage } from '#lib/paperScan/frames';
 import {
 	missingMark,
 	pageTaken,
@@ -20,13 +19,14 @@ import { createScanSounds } from './scanSounds';
 import { createWakeLock } from './wakeLock';
 
 /**
- * The camera as a scanner: laid over the pages, it reads one after the other while they are slid
- * under it, and nobody touches it. Small pictures of the preview are looked at for the page's corner
- * marks, beside the page (`pageReader`), which tells the person what to do; once a page lies whole and
- * still, one photo is taken and read, and more only while fields are left unclear (`addPicture`). The
- * page is then handed on to be kept (`onPage`) and the camera beeps: the next one may come. What a
- * person has to look at (fields unclear, a code refused, a page not kept) sounds otherwise and pauses
- * the camera until they `resume` it, so the page is not lost in the stack. The screen stays on.
+ * The camera as a scanner: laid over the pages, it photographs one after the other while they are
+ * slid under it, and nobody touches it. Small pictures of the preview are looked at for the page's
+ * corner marks, beside the page (`pageReader`), which tells the person what to do; once a page lies
+ * whole and still, one photo is taken, the camera beeps, and the next page may come. The photos are
+ * read one after the other by a reader of their own meanwhile, so aiming never waits for them, and
+ * handed on to be kept (`onPage`). What a person has to look at (fields unclear, no code, a code
+ * refused, a page not kept) sounds otherwise and is told (`onPage`'s answer, `onProblem`); the camera
+ * goes on, and the page is found again in the list. The screen stays on.
  */
 
 /** A page read by the camera: its bare code, what it says (`null`: not readable), and its photo. */
@@ -39,25 +39,28 @@ export interface CameraPage {
 /** A mark shown over the preview: one seen, or where one not seen should be. */
 export type ShownMark = AimMark & { seen: boolean };
 
-/** What the camera tells the person: an aiming hint, or that a photo is being read. */
-export type PageCameraHint = AimHint | { kind: 'reading' } | { kind: 'noCode' };
+/** What the camera tells the person: an aiming hint, or that it waits for photos to be read. */
+export type PageCameraHint = AimHint | { kind: 'reading' };
 
 /** What the viewfinder shows of the camera reading pages (`ScanViewfinder`'s `aim`). */
 export interface PageAim {
 	hint: PageCameraHint;
 	marks: ShownMark[];
 	flash?: 'success' | 'problem';
-	problem?: string;
-	onresume: () => void;
+	/** Photos taken and not read yet. */
+	waiting: number;
 }
 
-/** How long the picture flashes green for a page done with, in milliseconds. */
+/** How long the picture flashes, in milliseconds. */
 const FLASH_MS = 700;
 
 /** At most this often the preview is looked at, in milliseconds. */
 const AIM_EVERY = 120;
-/** Photos without a readable code before the page is given up on. */
-const MOST_WITHOUT_CODE = 3;
+/**
+ * Photos waiting to be read at most: beyond, the camera waits for the reader, so a slow phone's
+ * memory does not fill up with them.
+ */
+const MOST_WAITING = 4;
 
 const pause = (milliseconds: number) => new Promise((later) => setTimeout(later, milliseconds));
 
@@ -84,35 +87,38 @@ export function createPageCamera({
 	video,
 	accept,
 	onPage,
+	onProblem,
 	onFailed
 }: {
 	video: () => HTMLVideoElement | undefined;
 	/** Checks a code read. */
 	accept: (text: string) => Promise<CodeVerdict>;
 	/**
-	 * Keeps a page done with, read as well as it could be; answers what a person has to look at, if
-	 * anything. The camera goes on with the next page meanwhile.
+	 * Keeps a page read, as well as it could be; answers what a person has to look at that the camera
+	 * did not tell of already, if anything.
 	 */
 	onPage: (page: CameraPage) => Promise<string | undefined>;
+	/** A photo that came to no page: no readable code, or one refused. */
+	onProblem: (message: string) => void;
 	/** The page reader does not work here. */
 	onFailed: (error: unknown) => void;
 }) {
 	let hint = $state<PageCameraHint>({ kind: 'findPage' });
 	let marks = $state<ShownMark[]>([]);
-	/** What a person has to look at; the camera waits while there is something. */
-	let problem = $state<string>();
 	let flash = $state<'success' | 'problem'>();
+	let waiting = $state(0);
 	let flashTimer: ReturnType<typeof setTimeout> | undefined;
 	const sounds = createScanSounds();
 	const wakeLock = createWakeLock();
-	/** The code of the page taken last: seen again, it is the same page still lying there. */
-	let lastCode: string | undefined;
+	/** The page read last, and whether it was read clearly: photographed again, it is nothing new. */
+	let last: { code: string; clear: boolean } | undefined;
 	let running: object | undefined;
+	/** Aims by the preview; the photos are read by a reader of their own, so aiming never waits. */
+	let aimer: ReturnType<typeof createPageReader> | undefined;
 	let reader: ReturnType<typeof createPageReader> | undefined;
+	/** The photos are read one after the other, in the order taken. */
+	let reading: Promise<void> = Promise.resolve();
 	let track = startAim();
-	/** The photos of each code's page taken so far, and the last of them. */
-	let taken: Record<string, { page: TakenPage; file: PageFile }> = {};
-	let withoutCode = 0;
 
 	function show({ aim, next }: { aim: Parameters<typeof missingMark>[0]; next: AimHint }) {
 		const missing = missingMark(aim);
@@ -129,120 +135,102 @@ export function createPageCamera({
 		bytes
 	});
 
-	function succeed() {
-		sounds.success();
-		flash = 'success';
+	function flashFor(kind: 'success' | 'problem') {
+		flash = kind;
 		clearTimeout(flashTimer);
 		flashTimer = setTimeout(() => {
-			if (flash === 'success') flash = undefined;
+			if (flash === kind) flash = undefined;
 		}, FLASH_MS);
 	}
 
-	/** Something a person has to look at: the camera waits for them. */
-	function fail(message: string) {
-		if (!running) return;
-		clearTimeout(flashTimer);
-		problem = message;
-		flash = 'problem';
-		marks = [];
+	/** Something about a page taken earlier a person has to look at: told, and the camera goes on. */
+	function warn(run: object) {
+		if (running !== run) return;
 		sounds.problem();
+		flashFor('problem');
 	}
 
-	/** No code in the photo: another, unless the page has been tried often enough. */
-	function noCode() {
-		withoutCode += 1;
-		if (withoutCode < MOST_WITHOUT_CODE) {
-			track = tryAgain(track);
-			hint = { kind: 'noCode' };
-			return;
-		}
-		withoutCode = 0;
-		track = pageTaken(track);
-		fail(m.paperPageNotReadable());
+	function problemWith({ run, message }: { run: object; message: string }) {
+		if (running !== run) return;
+		warn(run);
+		onProblem(message);
 	}
 
-	/** A page done with: it may go, and is kept meanwhile. */
-	function finish(page: CameraPage) {
-		lastCode = page.code;
-		track = pageTaken(track);
-		if (readClearly(page.readings)) succeed();
-		else fail(page.readings ? m.paperCameraUnclear() : m.paperPageNotReadable());
+	/** A page read: handed on to be kept, unless it is the one read last, photographed again. */
+	function handOn({ run, page }: { run: object; page: CameraPage }) {
+		const clear = readClearly(page.readings);
+		if (last?.code === page.code && last.clear) return;
+		last = { code: page.code, clear };
+		if (!clear) warn(run);
 		void onPage(page).then(
-			(said) => said && fail(said),
+			(said) => said && warn(run),
 			(error: unknown) => {
 				logger.warn('Keeping a photographed page failed', error);
-				fail(m.paperCameraKeepFailed());
+				problemWith({ run, message: m.paperCameraKeepFailed() });
 			}
 		);
 	}
 
-	/** One more photo of the page whose code is `code`: done with once the photos settle it. */
-	function addPhoto({
-		code,
-		readings,
-		bytes
-	}: {
-		code: string;
-		readings: FieldReading[] | null;
-		bytes: Uint8Array<ArrayBuffer>;
-	}) {
-		withoutCode = 0;
-		const before = taken[code];
-		if (!before && code === lastCode) {
-			// the page taken last, nudged: nothing new
-			track = pageTaken(track);
-			return;
+	/** Reads a photo taken and hands its page on, or tells what came to nothing. */
+	async function readTaken({ run, image }: { run: object; image: Blob | ImageBitmap }) {
+		try {
+			if (running !== run || !reader) {
+				if (!(image instanceof Blob)) image.close();
+				return;
+			}
+			const photo = await reader.read(image);
+			const found = await acceptedCode({ photo, accept });
+			if (running !== run) return;
+			if (!found || !photo.file) return problemWith({ run, message: m.paperCameraNoCode() });
+			if ('refused' in found) return problemWith({ run, message: found.refused });
+			handOn({
+				run,
+				page: { code: found.code, readings: found.readings, file: fileOf(photo.file.bytes) }
+			});
+		} catch (error) {
+			if (running !== run) return;
+			logger.warn('Reading a photographed page failed', error);
+			problemWith({ run, message: m.paperCameraNoCode() });
+		} finally {
+			if (running === run) waiting -= 1;
 		}
-		const page = addPicture({ taken: before?.page, read: readings });
-		// the latest photo the fields were readable in is the page's scan
-		const file = readings || !before ? fileOf(bytes) : before.file;
-		if (!page.done) {
-			taken[code] = { page, file };
-			track = tryAgain(track);
-			return;
-		}
-		delete taken[code];
-		finish({ code, readings: page.frames.length > 0 ? mergeFrames(page.frames) : null, file });
 	}
 
-	async function capture(from: HTMLVideoElement) {
-		if (!reader) return;
-		hint = { kind: 'reading' };
+	/** Photographs the page lying still and lets it go: it is read while the next one comes. */
+	async function capture({ run, from }: { run: object; from: HTMLVideoElement }) {
 		const image = await takePhoto(from);
+		if (running !== run) return;
 		if (!image) {
 			track = tryAgain(track);
 			return;
 		}
-		const photo = await reader.read(image);
-		const found = await acceptedCode({ photo, accept });
-		if (!found || !photo.file) return noCode();
-		if ('refused' in found) {
-			// the page in view is not asked about again
-			track = pageTaken(track);
-			return fail(found.refused);
-		}
-		addPhoto({ ...found, bytes: photo.file.bytes });
+		track = pageTaken(track);
+		sounds.success();
+		flashFor('success');
+		waiting += 1;
+		reading = reading.then(() => readTaken({ run, image }));
 	}
 
-	async function step() {
+	async function step(run: object) {
 		const from = video();
-		if (problem || !reader || !from || from.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
-			return;
-		}
+		if (!aimer || !from || from.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
 		const picture = await previewPicture(from);
 		if (!picture) return;
-		const aim = await reader.aim(picture);
+		const aim = await aimer.aim(picture);
 		const next = trackAim({ track, aim, at: performance.now() });
 		track = next.track;
 		show({ aim, next: next.hint });
-		if (next.hint.kind === 'ready') await capture(from);
+		if (next.hint.kind !== 'ready') return;
+		// the page stays ready while the reader catches up
+		if (waiting >= MOST_WAITING) hint = { kind: 'reading' };
+		else await capture({ run, from });
 	}
 
 	async function loop(run: object) {
 		while (running === run) {
 			const began = performance.now();
 			try {
-				await step();
+				await step(run);
 			} catch (error) {
 				if (running !== run) return;
 				logger.warn('Reading the camera picture failed', error);
@@ -263,42 +251,39 @@ export function createPageCamera({
 		get marks() {
 			return marks;
 		},
-		/** What a person has to look at before the camera goes on, if anything. */
-		get problem() {
-			return problem;
-		},
-		/** How the picture flashes: green for a page done with, red while something is wrong. */
+		/** How the picture flashes: green for a page photographed, red for one a person has to look at. */
 		get flash() {
 			return flash;
 		},
-		/** Goes on after a problem was looked at. */
-		resume() {
-			sounds.unlock();
-			problem = undefined;
-			flash = undefined;
+		/** Photos taken and not read yet. */
+		get waiting() {
+			return waiting;
 		},
 		/** Starts looking at the preview, unless it already does. */
 		start() {
 			if (running) return;
 			const run = {};
 			running = run;
+			aimer ??= createPageReader();
 			reader ??= createPageReader();
 			track = startAim();
-			lastCode = undefined;
+			last = undefined;
 			wakeLock.hold();
 			sounds.unlock();
 			document.addEventListener('pointerdown', sounds.unlock);
 			document.addEventListener('keydown', sounds.unlock);
 			void loop(run);
 		},
-		/** Stops looking; what was taken of a page not done with is dropped. */
+		/** Stops looking; photos not read yet are dropped. */
 		stop() {
 			running = undefined;
+			aimer?.close();
+			aimer = undefined;
 			reader?.close();
 			reader = undefined;
-			taken = {};
+			reading = Promise.resolve();
+			waiting = 0;
 			marks = [];
-			problem = undefined;
 			flash = undefined;
 			clearTimeout(flashTimer);
 			wakeLock.release();
