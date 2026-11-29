@@ -6328,6 +6328,8 @@ type Mutation {
     applicationDeadline: DateTime
     bankAccountHolder: String
     bankName: String
+
+    """A BIC of 8 or 11 characters."""
     bic: String
 
     """
@@ -6364,6 +6366,8 @@ type Mutation {
     Whether participants read the conference's preparation guide in the app, once their roles are released too; off, the dashboard links `linkToPreparationGuide`.
     """
     guidePublished: Boolean
+
+    """Any country's IBAN, spaces allowed."""
     iban: String
     id: ID!
 

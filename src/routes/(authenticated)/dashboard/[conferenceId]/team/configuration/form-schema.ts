@@ -1,10 +1,10 @@
 import { isConferenceLanguage } from '#lib/helpers/conferenceLanguage';
 import valiator from 'validator';
-import IBAN from 'iban';
 import { z } from 'zod';
 import { m } from '#lib/paraglide/messages';
 import { conferenceDatesProblem } from '#lib/helpers/conferenceDates';
 import { ageLimitSchema } from '#lib/schemata/ageLimit';
+import { bicSchema, ibanSchema } from '#lib/schemata/bankAccount';
 
 export const conferenceSettingsFormSchema = z
 	.object({
@@ -94,24 +94,8 @@ export const conferenceSettingsFormSchema = z
 		/** Until when the fee is to be paid; empty for no deadline. */
 		paymentDeadline: z.date({ message: m.pleaseEnterAValidDate() }).optional(),
 		bankAccountHolder: z.string().optional(),
-		iban: z
-			.string()
-			.regex(
-				/^[A-Z]{2}[0-9]{2}[\s]{0,1}[0-9]{4}[\s]{0,1}[0-9]{4}[\s]{0,1}[0-9]{4}[\s]{0,1}[0-9]{4}[\s]{0,1}[0-9]{2}$/,
-				{
-					message: m.ibanMustBe22Characters()
-				}
-			)
-			.refine((iban) => IBAN.isValid(iban), {
-				message: m.pleaseEnterAValidIBAN()
-			})
-			.optional(),
-		bic: z
-			.string()
-			.regex(/^[A-Z]{4}-?[A-Z]{2}-?[A-Z0-9]{2}-?[A-Z0-9]{3}$/, {
-				message: m.pleaseEnterAValidBIC()
-			})
-			.optional(),
+		iban: ibanSchema().optional(),
+		bic: bicSchema().optional(),
 		bankName: z.string().optional(),
 		currency: z
 			.string()
