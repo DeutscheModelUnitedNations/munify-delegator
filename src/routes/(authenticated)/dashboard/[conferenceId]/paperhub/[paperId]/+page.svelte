@@ -24,6 +24,7 @@
 	import { fetchPaperDetail, type PaperDetail } from './paperDetail';
 	import PaperExportButtons from './PaperExportButtons.svelte';
 	import PaperReviewSection from './PaperReviewSection.svelte';
+	import AuthorConferenceNumber from './AuthorConferenceNumber.svelte';
 	import PaperHistory from './PaperHistory.svelte';
 	import DiscussionPointsBox from '#lib/components/discussionPoints/DiscussionPointsBox.svelte';
 	import PaperDangerZone from './PaperDangerZone.svelte';
@@ -179,6 +180,11 @@
 		createdAt={paper.createdAt}
 		footer={baseViewMode === 'supervisor' ? undefined : actionBar}
 	>
+		{#snippet meta()}
+			{#if baseViewMode === 'reviewer'}
+				<AuthorConferenceNumber paperId={paper.id} />
+			{/if}
+		{/snippet}
 		{#snippet actions()}
 			{#if baseViewMode === 'reviewer' && answersInbox && paper.authorParticipantId}
 				<WriteToDelegateButton
