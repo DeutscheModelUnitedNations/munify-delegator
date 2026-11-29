@@ -103,6 +103,11 @@ function axis({
 	};
 }
 
+/** Escapes text for the tooltip, which echarts renders as HTML: names are typed in by people. */
+function escapeHtml(text: string) {
+	return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 /** The tooltip of one bar: its x and y category, its layer and its value. */
 export function bar3DTooltip({
 	params,
@@ -117,7 +122,7 @@ export function bar3DTooltip({
 	const [x, y, z] = value;
 	// Empty cells are invisible bars: they get no tooltip either.
 	if (typeof x !== 'number' || typeof y !== 'number' || typeof z !== 'number' || z === 0) return '';
-	return `${xLabels[x] ?? ''} · ${yLabels[y] ?? ''}<br/>${params.seriesName ?? ''}: <b>${z}</b>`;
+	return `${escapeHtml(xLabels[x] ?? '')} · ${escapeHtml(yLabels[y] ?? '')}<br/>${escapeHtml(params.seriesName ?? '')}: <b>${z}</b>`;
 }
 
 /**

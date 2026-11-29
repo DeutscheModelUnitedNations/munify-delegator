@@ -5,6 +5,10 @@ import type { Bar3DChartData } from '#lib/components/charts/echarts/bar3DOptions
  * Where the papers of each committee stood week by week, rebuilt from their history: a version
  * sets the paper to its status when it is handed in, a review to the status it left behind. A
  * paper counts from its first version that is not a draft.
+ *
+ * A version's stored `status` is not the one it was handed in with: a review overwrites it with
+ * its verdict (`createPaperReview`). The status at hand-in is the `statusBefore` of the version's
+ * first review, and the stored one only for versions nobody reviewed.
  */
 
 type When = Date | string;
@@ -13,7 +17,11 @@ export interface TimelinePaper {
 	versions: Array<{
 		createdAt: When;
 		status: PaperstatusEnum;
-		reviews: Array<{ createdAt: When; statusAfter?: PaperstatusEnum | null }>;
+		reviews: Array<{
+			createdAt: When;
+			statusBefore?: PaperstatusEnum | null;
+			statusAfter?: PaperstatusEnum | null;
+		}>;
 	}>;
 }
 
@@ -39,11 +47,19 @@ function isTimelineStatus(status: PaperstatusEnum): status is TimelineStatus {
 	return status !== 'DRAFT';
 }
 
+/** The status a version was handed in with, before any review overwrote it. */
+function statusAtHandIn(version: TimelinePaper['versions'][number]) {
+	const firstReview = version.reviews.toSorted(
+		(a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+	)[0];
+	return firstReview?.statusBefore ?? version.status;
+}
+
 /** A paper's status changes, oldest first. */
 function statusChanges(paper: TimelinePaper) {
 	return paper.versions
 		.flatMap((version) => [
-			{ at: new Date(version.createdAt).getTime(), status: version.status },
+			{ at: new Date(version.createdAt).getTime(), status: statusAtHandIn(version) },
 			...version.reviews.flatMap((review) =>
 				review.statusAfter
 					? [{ at: new Date(review.createdAt).getTime(), status: review.statusAfter }]
@@ -150,4 +166,37 @@ export function paperTimelineChart({
 				.map((cell) => ({ x: cell.committee, y: cell.week, value: cell.count }))
 		}))
 	};
+}
+
+/**
+ * The timeline as table rows, newest week first: per week one row for each committee with papers
+ * that week, then the week's total over all committees. Counts follow `TIMELINE_STATUSES`.
+ */
+export function paperTimelineTable({
+	committees,
+	now
+}: {
+	committees: TimelineCommittee[];
+	now: Date;
+}) {
+	const shown = committees.filter((committee) => committee.papers.length > 0);
+	const { weeks, cells } = paperStatusWeeks({ committees: shown, now });
+	const counts = (match: (cell: (typeof cells)[number]) => boolean) =>
+		TIMELINE_STATUSES.map((status) =>
+			cells
+				.filter((cell) => cell.status === status && match(cell))
+				.reduce((sum, cell) => sum + cell.count, 0)
+		);
+	return weeks
+		.map((week, weekIndex) => ({
+			week,
+			committees: shown
+				.map((committee, committeeIndex) => ({
+					abbreviation: committee.abbreviation,
+					counts: counts((cell) => cell.week === weekIndex && cell.committee === committeeIndex)
+				}))
+				.filter((row) => row.counts.some((count) => count > 0)),
+			total: counts((cell) => cell.week === weekIndex)
+		}))
+		.toReversed();
 }

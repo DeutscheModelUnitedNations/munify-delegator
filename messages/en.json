@@ -4170,6 +4170,7 @@
 	"statsWeeks": "Week",
 	"statsWishFirstWishShare": "{roles} of {total} roles are a first wish at least once.",
 	"statsWishGranted": "Got it",
+	"statsWishGrantedOfRank": "{count} got it",
 	"statsWishKind": "Kind of role",
 	"statsWishNotGranted": "Did not get it",
 	"statsWishPlace": "Place in the wish list",

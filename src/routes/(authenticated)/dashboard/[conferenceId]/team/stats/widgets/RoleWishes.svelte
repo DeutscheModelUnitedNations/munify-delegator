@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import Bar3DChart from '#lib/components/charts/echarts/Bar3DChart.svelte';
+	import RoleWishesTable from './RoleWishesTable.svelte';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import { statsQueryFilter } from '../stats.svelte';
 	import {
@@ -64,14 +65,6 @@
 		})
 	);
 	const ofKind = $derived(roles.filter((role) => role.kind === kind));
-	// The table lists every role of the kind, so its places can reach further than the chart's.
-	const tableRanks = $derived(
-		Array.from(
-			{ length: Math.max(0, ...ofKind.flatMap((role) => role.byRank.map((wish) => wish.rank))) },
-			(_, index) => index + 1
-		)
-	);
-	const firstWishes = (role: RoleWishes) => role.byRank.find((wish) => wish.rank === 1)?.count ?? 0;
 </script>
 
 <!-- Hidden entirely while there is nothing to show. -->
@@ -105,45 +98,7 @@
 
 			<Bar3DChart data={chart} label={m.statsRoleWishes()} />
 
-			<details class="collapse collapse-arrow border border-base-300">
-				<summary class="collapse-title py-2 min-h-0 text-sm font-medium">
-					{m.statsShowAsTable()}
-				</summary>
-				<div class="collapse-content overflow-x-auto">
-					<table class="table table-sm">
-						<thead>
-							<tr>
-								<th scope="col">{m.statsWishRoles()}</th>
-								{#each tableRanks as rank (rank)}
-									<th scope="col" class="text-right">{m.statsWishRank({ rank })}</th>
-								{/each}
-								<th scope="col" class="text-right">{m.total()}</th>
-								<th scope="col" class="text-right">{m.statsWishGranted()}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each ofKind as role (role.roleId)}
-								<tr>
-									<th scope="row" class="font-normal">{roleLabel(role)}</th>
-									{#each tableRanks as rank (rank)}
-										<td class="text-right tabular-nums">
-											{role.byRank.find((wish) => wish.rank === rank)?.count ?? 0}
-										</td>
-									{/each}
-									<td class="text-right tabular-nums font-semibold">{role.total}</td>
-									<td class="text-right tabular-nums">{role.granted}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-					<p class="mt-2 text-xs text-base-content/60">
-						{m.statsWishFirstWishShare({
-							roles: ofKind.filter((role) => firstWishes(role) > 0).length,
-							total: ofKind.length
-						})}
-					</p>
-				</div>
-			</details>
+			<RoleWishesTable roles={ofKind} {roleLabel} />
 		</div>
 	</section>
 {/if}

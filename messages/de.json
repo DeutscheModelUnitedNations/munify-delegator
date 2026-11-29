@@ -4170,6 +4170,7 @@
 	"statsWeeks": "Woche",
 	"statsWishFirstWishShare": "{roles} von {total} Rollen sind mindestens einmal ein Erstwunsch.",
 	"statsWishGranted": "Bekommen",
+	"statsWishGrantedOfRank": "davon {count} bekommen",
 	"statsWishKind": "Art der Rolle",
 	"statsWishNotGranted": "Nicht bekommen",
 	"statsWishPlace": "Wunschplatz",
