@@ -22,6 +22,7 @@ input AddressInput {
 
 enum AdministrativestatusEnum {
   DONE
+  NEEDS_HUMAN_REVIEW
   PENDING
   PROBLEM
 }
@@ -62,6 +63,30 @@ type AgeNotice {
 enum AgeRole {
   participant
   supervisor
+}
+
+"""
+An agenda item's published committee text: the published version of its guide page, as Markdown.
+"""
+type AgendaItemCommitteeText {
+  """
+  The text with the conference, committee and topics filled in. `{{Diskussionspunkte}}` stays: the points for discussion are the agenda item's `discussionPoints`.
+  """
+  markdown: String!
+
+  """
+  The rich blocks Markdown has no syntax for (callout, toggle, button, embed), left out of `markdown`.
+  """
+  omittedBlocks: [String!]!
+  pageId: ID!
+
+  """
+  A short-lived download link of the committee text PDF rendered on publishing.
+  """
+  pdfUrl: String
+  publishedAt: DateTime!
+  title: String!
+  versionNumber: Int!
 }
 
 type AgendaItemPaperGroup {
@@ -1062,6 +1087,82 @@ enum AttendancesessionmodeEnum {
   RECORD
 }
 
+type Banktransfer {
+  amount: Float!
+  bookedAt: DateTime!
+  counterparty: String
+  createdAt: DateTime!
+  externalId: Int!
+  id: ID!
+
+  """Get the paymentTransactions related to this bankTransfer"""
+  paymentTransaction(orderBy: PaymenttransactionOrderInputArgument, where: PaymenttransactionWhereInputArgument): Paymenttransaction!
+  paymentTransactionId: ID!
+  purpose: String
+  result: BanktransferresultEnum!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+  updatedAt: DateTime!
+}
+
+input BanktransferOrderInputArgument {
+  amount: SortingParameter
+  bookedAt: SortingParameter
+  counterparty: SortingParameter
+  createdAt: SortingParameter
+  externalId: SortingParameter
+  id: SortingParameter
+  paymentTransactionId: SortingParameter
+  purpose: SortingParameter
+  result: SortingParameter
+  updatedAt: SortingParameter
+}
+
+"""A column of bankTransfer the search can look at"""
+enum BanktransferSearchFieldEnum {
+  counterparty
+  id
+  paymentTransactionId
+  purpose
+}
+
+"""
+Fuzzy search on bankTransfer, ranked by how close the columns are to the term
+"""
+input BanktransferSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [BanktransferSearchFieldEnum!]
+  term: String!
+}
+
+input BanktransferWhereInputArgument {
+  AND: [BanktransferWhereInputArgument!]
+  NOT: BanktransferWhereInputArgument
+  OR: [BanktransferWhereInputArgument!]
+  amount: FloatWhereInputArgument
+  bookedAt: DateTimeWhereInputArgument
+  counterparty: StringWhereInputArgument
+  createdAt: DateTimeWhereInputArgument
+  externalId: IntWhereInputArgument
+  id: IDWhereInputArgument
+  paymentTransaction: PaymenttransactionWhereInputArgument
+  paymentTransactionId: IDWhereInputArgument
+  purpose: StringWhereInputArgument
+  result: BanktransferresultEnum
+  updatedAt: DateTimeWhereInputArgument
+}
+
+enum BanktransferresultEnum {
+  ALREADY_RECEIVED
+  AMOUNT_MISMATCH
+  RECEIVED
+}
+
 """
 The `BigInt` scalar type represents non-fractional signed whole numeric values.
 """
@@ -1417,7 +1518,7 @@ type Chat {
   conferenceId: ID!
 
   """
-  The seated people of the chat other than the caller: the other party of a direct chat, the participant of a team chat for the inbox, both parties, or every member of a delegation group, for participant care. Empty for a member of a delegation group and for someone who holds no seat (any more).
+  The seated people of the chat other than the caller: the other party of a direct chat, the participant of a team chat for the inbox, both parties, everybody seated in the group of a committee or custom role, or every member of a delegation group, for participant care. Empty for a member of a delegation group and for someone who holds no seat (any more).
   """
   contacts: [ChatContact!]!
   createdAt: DateTime!
@@ -1439,6 +1540,11 @@ type Chat {
   """Get the chatMessages related to this chat"""
   messages(limit: Int, offset: Int, orderBy: ChatmessageOrderInputArgument, search: ChatmessageSearchInputArgument, where: ChatmessageWhereInputArgument): [Chatmessage!]!
 
+  """
+  A group the caller muted for themselves: it counts nothing unread and sends them no mail.
+  """
+  muted: Boolean!
+
   """Get the conferenceParticipants related to this chat"""
   otherParticipant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant
   otherParticipantId: ID
@@ -1454,6 +1560,10 @@ type Chat {
 
   """Get the chatReports related to this chat"""
   reports(limit: Int, offset: Int, orderBy: ChatreportOrderInputArgument, search: ChatreportSearchInputArgument, where: ChatreportWhereInputArgument): [Chatreport!]!
+
+  """Get the conferenceRoles related to this chat"""
+  role(orderBy: ConferenceroleOrderInputArgument, where: ConferenceroleWhereInputArgument): Conferencerole
+  roleId: ID
 
   """
   The search distance of the object. If a search is provided, this field will be populated with the search distance.
@@ -1483,13 +1593,13 @@ type Chat {
   underReview: Boolean!
 
   """
-  How many messages the caller (or, for a team chat, their inbox) has not read.
+  How many messages the caller (or, for a team chat, their inbox) has not read. Nothing for a group the caller muted.
   """
   unreadCount: Int!
   updatedAt: DateTime!
 
   """
-  Why the caller cannot write into the chat right now (`DISABLED`, `NOT_RELEASED`, `NOT_SEATED`, `SUSPENDED`, `BLOCKED`, `REVIEW`); null when they can.
+  Why the caller cannot write into the chat right now (`DISABLED`, `GROUPS_DISABLED`, `NOT_RELEASED`, `NOT_SEATED`, `SUSPENDED`, `BLOCKED`, `REVIEW`); null when they can.
   """
   writeRefusal: String
 }
@@ -1524,6 +1634,26 @@ type ChatContact {
   userId: ID
 }
 
+"""
+The group of a committee or custom role the caller is in, as a participant seated there or for the team.
+"""
+type ChatGroupOption {
+  """Whether the caller is in it for the team."""
+  asTeam: Boolean!
+
+  """The group chat, once it was opened."""
+  chatId: ID
+  committeeAbbreviation: String
+  committeeId: ID
+  committeeName: String
+
+  """`COMMITTEE` or `ROLE`."""
+  kind: String!
+  roleIcon: String
+  roleId: ID
+  roleName: String
+}
+
 """A team inbox a chat can be opened with."""
 type ChatInboxOption {
   """The chat with this inbox, once one was opened."""
@@ -1535,6 +1665,11 @@ type ChatInboxOption {
 
   """The full name of that trusted person."""
   personName: String
+  roleIcon: String
+
+  """The custom role of a `ROLE_SUPPORT` inbox."""
+  roleId: ID
+  roleName: String
 
   """
   The one trusted person this inbox is, to pass to `openTeamChat`; null for the trusted persons together and for every other inbox.
@@ -1554,6 +1689,7 @@ input ChatOrderInputArgument {
   lastParticipantMessageAt: SortingParameter
   otherParticipantId: SortingParameter
   participantId: SortingParameter
+  roleId: SortingParameter
   teamArchivedAt: SortingParameter
   teamReadAt: SortingParameter
   trustedUserId: SortingParameter
@@ -1580,6 +1716,7 @@ enum ChatSearchFieldEnum {
   id
   otherParticipantId
   participantId
+  roleId
   trustedUserId
 }
 
@@ -1614,6 +1751,8 @@ input ChatWhereInputArgument {
   participant: ConferenceparticipantWhereInputArgument
   participantId: IDWhereInputArgument
   reports: ChatreportWhereInputArgument
+  role: ConferenceroleWhereInputArgument
+  roleId: IDWhereInputArgument
   teamArchivedAt: DateTimeWhereInputArgument
   teamReadAt: DateTimeWhereInputArgument
   trustedUserId: IDWhereInputArgument
@@ -1625,12 +1764,15 @@ enum ChatinboxEnum {
   CHAIR
   CONSULTANT
   PARTICIPANT_CARE
+  ROLE_SUPPORT
   TRUSTED_PERSON
 }
 
 enum ChatkindEnum {
+  COMMITTEE
   DELEGATION
   DIRECT
+  ROLE
   TEAM
 }
 
@@ -1981,6 +2123,7 @@ type Committeeagendaitem {
   committee(orderBy: CommitteeOrderInputArgument, where: CommitteeWhereInputArgument): Committee!
   committeeId: ID!
   createdAt: DateTime!
+  discussionPoints: [String!]!
   id: ID!
 
   """Get the papers related to this committeeAgendaItem"""
@@ -1999,6 +2142,7 @@ type Committeeagendaitem {
 input CommitteeagendaitemOrderInputArgument {
   committeeId: SortingParameter
   createdAt: SortingParameter
+  discussionPoints: SortingParameter
   id: SortingParameter
   reviewHelpStatus: SortingParameter
   teaserText: SortingParameter
@@ -2030,6 +2174,7 @@ input CommitteeagendaitemWhereInputArgument {
   committee: CommitteeWhereInputArgument
   committeeId: IDWhereInputArgument
   createdAt: DateTimeWhereInputArgument
+  discussionPoints: StringArrayWhereInputArgument
   id: IDWhereInputArgument
   papers: PaperWhereInputArgument
   reviewHelpStatus: ReviewhelpstatusEnum
@@ -2086,6 +2231,7 @@ type Conference {
   emblemFileId: ID
   endConference: DateTime!
   feeAmount: Float
+  groupChatsEnabled: Boolean!
 
   """Get the storedFiles related to this conference"""
   guardianConsentFile(orderBy: StoredfileOrderInputArgument, where: StoredfileWhereInputArgument): Storedfile
@@ -2127,6 +2273,7 @@ type Conference {
   papers(limit: Int, offset: Int, orderBy: PaperOrderInputArgument, search: PaperSearchInputArgument, where: PaperWhereInputArgument): [Paper!]!
   participantMaxAge: Int
   participantMinAge: Int
+  paymentDeadline: DateTime
 
   """Get the paymentTransactions related to this conference"""
   paymentTransactions(limit: Int, offset: Int, orderBy: PaymenttransactionOrderInputArgument, search: PaymenttransactionSearchInputArgument, where: PaymenttransactionWhereInputArgument): [Paymenttransaction!]!
@@ -2204,6 +2351,17 @@ type Conference {
   website: String
 }
 
+type ConferenceFeatureContent {
+  """Some committee has an agenda item (paper submission)."""
+  hasAgendaItem: Boolean!
+
+  """The calendar has a day (calendar)."""
+  hasCalendarDay: Boolean!
+
+  """The guide sidebar is published (guide)."""
+  hasPublishedGuide: Boolean!
+}
+
 """
 The caller's notification settings in one conference they are on the team of.
 """
@@ -2241,6 +2399,7 @@ input ConferenceOrderInputArgument {
   emblemFileId: SortingParameter
   endConference: SortingParameter
   feeAmount: SortingParameter
+  groupChatsEnabled: SortingParameter
   guardianConsentFileId: SortingParameter
   guidePublished: SortingParameter
   iban: SortingParameter
@@ -2264,6 +2423,7 @@ input ConferenceOrderInputArgument {
   nametagBinCount: SortingParameter
   participantMaxAge: SortingParameter
   participantMinAge: SortingParameter
+  paymentDeadline: SortingParameter
   postalApartment: SortingParameter
   postalCity: SortingParameter
   postalCountry: SortingParameter
@@ -2373,6 +2533,7 @@ input ConferenceWhereInputArgument {
   emblemFileId: IDWhereInputArgument
   endConference: DateTimeWhereInputArgument
   feeAmount: FloatWhereInputArgument
+  groupChatsEnabled: BooleanWhereInputArgument
   guardianConsentFile: StoredfileWhereInputArgument
   guardianConsentFileId: IDWhereInputArgument
   guideOutline: GuideoutlineWhereInputArgument
@@ -2402,6 +2563,7 @@ input ConferenceWhereInputArgument {
   papers: PaperWhereInputArgument
   participantMaxAge: IntWhereInputArgument
   participantMinAge: IntWhereInputArgument
+  paymentDeadline: DateTimeWhereInputArgument
   paymentTransactions: PaymenttransactionWhereInputArgument
   places: PlaceWhereInputArgument
   postalApartment: StringWhereInputArgument
@@ -2652,6 +2814,7 @@ type Conferenceparticipant {
   18 by the start of the conference, so no guardian has to consent; see `isOfAgeAtConference`.
   """
   ofAgeAtConference: Boolean!
+  paymentInfoRead: Boolean!
   paymentStatus: AdministrativestatusEnum!
   postalConfirmedDetails: String
   postalConfirmedOfAge: Boolean
@@ -2694,6 +2857,7 @@ input ConferenceparticipantOrderInputArgument {
   mediaConsentStatus: SortingParameter
   messagingSuspended: SortingParameter
   nsaCardNumber: SortingParameter
+  paymentInfoRead: SortingParameter
   paymentStatus: SortingParameter
   postalConfirmedDetails: SortingParameter
   postalConfirmedOfAge: SortingParameter
@@ -2745,6 +2909,7 @@ input ConferenceparticipantWhereInputArgument {
   mediaConsentStatus: MediaconsentstatusEnum
   messagingSuspended: BooleanWhereInputArgument
   nsaCardNumber: IntWhereInputArgument
+  paymentInfoRead: BooleanWhereInputArgument
   paymentStatus: AdministrativestatusEnum
   postalConfirmedDetails: StringWhereInputArgument
   postalConfirmedOfAge: BooleanWhereInputArgument
@@ -3355,6 +3520,7 @@ enum EmailkindEnum {
   PAPERWORK_PROBLEM
   PAPER_REVIEWED
   PAPER_SUBMITTED
+  PAYMENT_DEADLINE_REMINDER
   PAYMENT_RECEIVED
   PAYMENT_UNLOCKED
   PHONE_READY_REMINDER
@@ -4652,6 +4818,11 @@ type Mutation {
   calendarFeedUrl(conferenceId: ID!): String!
 
   """
+  The caller watched the guide to transferring the fee to its end, so they may skip it from now on (`User.paymentGuideCompletedAt`, which keeps the first time). FORBIDDEN for an AI assistant and while impersonating.
+  """
+  completePaymentGuide: User!
+
+  """
   The caller watched the guide to sending their postal documents to its end, so they may skip it from now on (`User.postalGuideCompletedAt`, which keeps the first time). FORBIDDEN for an AI assistant and while impersonating.
   """
   completePostalGuide: User!
@@ -4688,9 +4859,9 @@ type Mutation {
   ): Tableview!
 
   """
-  Adds an agenda item (a topic) to a committee: `planSeats` (project management and content lead) in its conference. NOT_FOUND otherwise.
+  Adds an agenda item (a topic) to a committee: `planSeats` (project management and content lead) in its conference. NOT_FOUND otherwise. `discussionPoints` are its points for discussion, one line each, in order.
   """
-  createAgendaItem(committeeId: ID!, teaserText: String, title: String!): Committeeagendaitem!
+  createAgendaItem(committeeId: ID!, discussionPoints: [String!], teaserText: String, title: String!): Committeeagendaitem!
 
   """
   Writes a new announcement as a draft (the conference's content roles: project management, participant care, content lead; FORBIDDEN otherwise). It needs at least one audience block; a committee, role or survey option of another conference is refused with INVALID_INPUT. Attachments are uploaded through `requestFileUpload` (`announcement`/`attachment`) first.
@@ -5296,6 +5467,11 @@ type Mutation {
   discardAssignmentDraft(conferenceId: ID!): Boolean!
 
   """
+  The payer gives a reference up to start over with another selection (`discardedAt`). It is kept, so participant care can still match a transfer made with it, but `createPaymentTransaction` no longer answers it. FORBIDDEN for an AI assistant and while impersonating, NOT_FOUND for a payment the caller did not make, CONFLICT once its money arrived or it was discarded already.
+  """
+  discardPaymentTransaction(id: ID!): Paymenttransaction!
+
+  """
   Ends a supervision, so the supervisor no longer looks after the person: the person, the supervisor, or participant care.
   """
   disconnectFromConferenceSupervisor(
@@ -5331,9 +5507,16 @@ type Mutation {
   ensureGuidePageOf(agendaItemId: ID, committeeId: ID): Guidepage!
 
   """
-  Gives a team member a function: `CHAIR` or `CONSULTANT` in a committee of their conference, or `TRUSTED_PERSON` for the whole conference (without a committee). Whoever holds a function answers its inbox in the chats: a committee's chairs or consultants theirs, the trusted persons their shared one and each their own. Project management and team coordinators only (FORBIDDEN otherwise); INVALID_INPUT for a committee of another conference, a committee function without a committee and a trusted person with one.
+  Gives a team member a function: `CHAIR` or `CONSULTANT` in a committee of their conference, `ROLE_SUPPORT` for one of its custom roles (`roleId`), or `TRUSTED_PERSON` for the whole conference (without either). Whoever holds a function answers its inbox in the chats: a committee's chairs or consultants theirs, whoever looks after a custom role its own, the trusted persons their shared one and each their own; chairs, consultants and whoever looks after a role are in the group of their committee or role. Project management and team coordinators only (FORBIDDEN otherwise); INVALID_INPUT for a committee or role of another conference, a role that is not a custom one, a committee function without a committee, a role function without a role and a trusted person with either.
   """
-  giveTeamFunction(committeeId: ID, kind: TeamfunctionkindEnum!, teamMemberId: ID!): Teamfunction!
+  giveTeamFunction(
+    committeeId: ID
+    kind: TeamfunctionkindEnum!
+
+    """The custom role of a `ROLE_SUPPORT`."""
+    roleId: ID
+    teamMemberId: ID!
+  ): Teamfunction!
 
   """
   Hides a message of a reported chat for everybody of it, with a reason for the team. Final: the parties read a placeholder from then on, participant care and system admins keep the text with the report. Participant care of the conference while a report of the chat is open (NOT_FOUND otherwise, FORBIDDEN for a team chat, CONFLICT for a message hidden already).
@@ -5351,12 +5534,12 @@ type Mutation {
   importGuideFile(conferenceId: ID!, url: String!): ImportedGuideFile!
 
   """
-  Keeps an uploaded file (`postalScan`/`scan`) as the scan of one page of a person's application documents (participant care) and takes in what was read off it, unattended (`recordPaperReadings` without `confirm`). `code` is the code printed on the page, which says which page it is: the same paper scanned again is kept only if it says more. It has to be one of this person's documents in this conference (INVALID_INPUT otherwise); without one the page is named by its file (`contentKey`, the file's SHA-256 and the page's number). `readings` is null when the fields were not readable; `source` is UPLOAD or FOLDER. Asked without `fileId` first, so nothing is uploaded in vain: null then means that the file is needed, and nothing was changed. Somebody without a part in the conference answers NOT_FOUND.
+  Keeps an uploaded file (`postalScan`/`scan`) as the scan of one page of a person's application documents (participant care) and takes in what was read off it, unattended (`recordPaperReadings` without `confirm`). `code` is the code printed on the page, which says which page it is: the same paper scanned again is kept only if it says more. It has to be one of this person's documents in this conference (INVALID_INPUT otherwise); without one the page is named by its file (`contentKey`, the file's SHA-256 and the page's number). `readings` is null when the fields were not readable; `source` is UPLOAD, FOLDER or CAMERA. Asked without `fileId` first, so nothing is uploaded in vain: null then means that the file is needed, and nothing was changed. Somebody without a part in the conference answers NOT_FOUND.
   """
   importPostalScan(code: String, conferenceId: ID!, contentKey: String!, fileId: ID, readings: [PaperReadingInput!], source: PostalscansourceEnum!, userId: ID!): PostalScanOutcome
 
   """
-  The codes printed on the pages of a person's application documents in the conference, one per page in the order given, for the holder themselves and participant care (FORBIDDEN for anybody else). Each carries where its page's alignment marks and fields are. `layouts` stand in for the stored ones in a test print of a layout being edited, for those who may edit it (FORBIDDEN otherwise). It writes nothing, so it publishes nothing.
+  The codes printed on the pages of a person's application documents in the conference, one per page in the order given, for the holder themselves, their supervisors and participant care (FORBIDDEN for anybody else). Each carries where its page's alignment marks and fields are. `layouts` stand in for the stored ones in a test print of a layout being edited, for those who may edit it (FORBIDDEN otherwise). It writes nothing, so it publishes nothing.
   """
   issueDocumentCodes(
     conferenceId: ID!
@@ -5475,6 +5658,11 @@ type Mutation {
   ): Chat!
 
   """
+  The group of a committee (`committeeId`) or custom role (`roleId`), opened when it has none yet. For whoever is in it (`chatGroups`; FORBIDDEN otherwise); INVALID_INPUT unless exactly one of the two is given.
+  """
+  openGroupChat(committeeId: ID, conferenceId: ID!, roleId: ID): Chat!
+
+  """
   The chat of a participant with a team inbox, opened when there is none yet. Without `participantId` the caller's own, as a delegation member or single participant; with it a team member opens the chat of that participant with an inbox they answer (FORBIDDEN otherwise). `trustedPersonId` (from `chatInboxes`) makes it the chat with that one trusted person. CONFLICT for an inbox that does not reach the participant (`chatInboxes`).
   """
   openTeamChat(
@@ -5483,6 +5671,9 @@ type Mutation {
     conferenceId: ID!
     inbox: ChatinboxEnum!
     participantId: ID
+
+    """The custom role of a `ROLE_SUPPORT` inbox."""
+    roleId: ID
 
     """One trusted person, instead of all of them together."""
     trustedPersonId: ID
@@ -5512,6 +5703,21 @@ type Mutation {
   Publishes a page's draft as a new version: participants of every conference its scope reaches read it from now on, where a sidebar names it. Read `guidePagePublishPreview` first and show it. An agenda item page renders its committee text (PDF) on publish; a failed render fails the publish. For whoever may change the page (NOT_FOUND otherwise).
   """
   publishGuidePage(id: ID!): Guidepage!
+
+  """
+  Marks only some of the people a payment covers paid, as when a transfer brought less than the payment's amount: `paidFor` become DONE, everybody else the payment covers PENDING, to pay with a new reference. Naming everybody is `updatePaymentTransaction` with DONE. Participant care only; NOT_FOUND for a payment the caller may not update, INVALID_INPUT for an empty selection or somebody the payment does not cover.
+  """
+  receivePaymentFor(
+    id: ID!
+
+    """The participant rows (`conferenceParticipant` ids) whose fee arrived."""
+    paidFor: [ID!]!
+
+    """
+    When the money arrived, stored only when `paidFor` is everybody; left out keeps what is stored.
+    """
+    recievedAt: DateTime
+  ): Paymenttransaction!
 
   """
   Takes in what the pages of a person's application documents say, as read off them (participant care): the details of what they agreed to, and the postal statuses those make. `confirm`: a person looked at it, so a choice may replace the stored one; otherwise nothing stored is taken back. A detail set by hand always stays. Answers whether a status changed. Somebody without a part in the conference answers NOT_FOUND.
@@ -5600,6 +5806,11 @@ type Mutation {
   Asks participant care to look at a direct chat or a delegation group the caller is a party of (FORBIDDEN otherwise): while the report is open, participant care reads the chat.
   """
   reportChat(chatId: ID!, reason: String!): Boolean!
+
+  """
+  The payer says they transferred the money (`reported: true`, kept as `transferReportedAt`) or takes that back (`false`). Only their word: nobody's payment status changes. FORBIDDEN for an AI assistant and while impersonating, NOT_FOUND for a payment the caller did not make, CONFLICT once its money arrived or it was discarded.
+  """
+  reportPaymentTransfer(id: ID!, reported: Boolean!): Paymenttransaction!
 
   """
   A new card for a lost one: raises the person's card number, so the earlier cards stop scanning, and answers the new card (participant care).
@@ -5742,6 +5953,11 @@ type Mutation {
   sendSlackTestMessage(conferenceId: ID!): SlackConnection!
 
   """
+  Replaces an agenda item's points for discussion (one line each, in order; `[]` clears them): `planSeats` or `editGuide` in its conference, so guide editors set them without otherwise editing the agenda item. Authors and reviewers see them at once; guide pages show them where `{{Diskussionspunkte}}` stands, else below the title.
+  """
+  setAgendaItemDiscussionPoints(agendaItemId: ID!, discussionPoints: [String!]!): Committeeagendaitem!
+
+  """
   Marks whether an agenda item's papers need more reviewers. Paper reviewers may set it without being able to edit the agenda item otherwise.
   """
   setAgendaItemReviewHelpStatus(agendaItemId: ID!, status: ReviewhelpstatusEnum!): Committeeagendaitem!
@@ -5780,6 +5996,11 @@ type Mutation {
   Blocks (or unblocks) the other party of a direct chat: neither can write the other while it lasts. For a party of the chat (FORBIDDEN otherwise).
   """
   setChatBlocked(blocked: Boolean!, chatId: ID!): Boolean!
+
+  """
+  Mutes a group for the caller, or unmutes it: muted, it counts nothing unread and sends them no mail; they stay in it. For somebody in the group (FORBIDDEN otherwise, and for every other chat).
+  """
+  setChatMuted(chatId: ID!, muted: Boolean!): Boolean!
 
   """
   Sets (rather than toggles) whether a nation holds a seat in a committee, so that concurrent clicks of several people converge on the same state. The first seat makes the nation one of the conference's roles, the last one ends that unless a delegation holds it. Taking a seat away is refused with CONFLICT while members of the delegation holding the nation sit in the committee; an unknown nation is NOT_FOUND.
@@ -5851,6 +6072,11 @@ type Mutation {
     """
     layout: JSON
   ): Conference!
+
+  """
+  Whether the mail about unread messages also tells the caller about the groups of their committee or custom role.
+  """
+  setGroupMessageNotificationEmails(enabled: Boolean!): Boolean!
 
   """
   Sets where a general page's draft is shared, seen from the conference (`scope` reaching it); takes effect with the next publish. Committee and agenda item pages stay in their conference (INVALID_INPUT). `editGuide` in the conference, and the page reaching one of the caller's (NOT_FOUND / FORBIDDEN otherwise).
@@ -6010,9 +6236,9 @@ type Mutation {
   unregisterParticipant(conferenceId: ID!, userId: ID!): User!
 
   """
-  Changes the given fields of an agenda item; left out or `null` keeps a field.
+  Changes the given fields of an agenda item; left out or `null` keeps a field. `discussionPoints` replaces the whole list of points for discussion (one line each, in order; `[]` clears it).
   """
-  updateAgendaItem(id: ID!, teaserText: String, title: String): Committeeagendaitem!
+  updateAgendaItem(discussionPoints: [String!], id: ID!, teaserText: String, title: String): Committeeagendaitem!
 
   """
   Sets whether everybody registered in the conference attended (participant care), creating the participant rows that are missing.
@@ -6125,6 +6351,11 @@ type Mutation {
     feeAmount: Float
 
     """
+    Whether the groups of the committees and custom roles are open to the participants seated there, once their seat is released. The team in a group writes any time.
+    """
+    groupChatsEnabled: Boolean
+
+    """
     A file uploaded through `requestFileUpload` for this field of this conference; `null` removes the stored one, left out keeps it.
     """
     guardianConsentFileId: ID
@@ -6193,6 +6424,11 @@ type Mutation {
     How old participants are at least on the first conference day; `null` for no lower limit. Outside the range the entry flows warn, nothing is refused.
     """
     participantMinAge: Int
+
+    """
+    Until when the fee is to be paid; shown on the payment page and reminded of by mail. `null` clears it.
+    """
+    paymentDeadline: DateTime
     postalApartment: String
     postalCity: String
     postalCountry: String
@@ -6380,6 +6616,16 @@ type Mutation {
     """
     status: PaperstatusEnum
   ): Paper!
+
+  """
+  How far the caller is on their own payment page; fields left out or `null` stay as they are. FORBIDDEN for an AI assistant and while impersonating, NOT_FOUND without a part in the conference.
+  """
+  updatePaymentProgress(
+    conferenceId: ID!
+
+    """They read what the payment is about."""
+    infoRead: Boolean
+  ): Conferenceparticipant!
 
   """
   Sets a payment's status and carries it over to everybody the payment covers. Participant care only; NOT_FOUND for a payment the caller may not update.
@@ -6751,6 +6997,7 @@ type NotificationSetting {
   """`COMMITTEE_INBOX`: `CHAIR` or `CONSULTANT`."""
   functionKind: String
   id: ID!
+  roleName: String
   slack: Boolean!
 
   """
@@ -6775,10 +7022,12 @@ enum NotificationchannelEnum {
 }
 
 enum NotificationtopicEnum {
+  CHAT_GROUP
   CHAT_REPORT
   COMMITTEE_INBOX
   COMMITTEE_PAPERS
   PARTICIPANT_CARE
+  ROLE_INBOX
   SCAN_PROBLEM
   TRUSTED_PERSONAL
   TRUSTED_SHARED
@@ -7133,9 +7382,13 @@ input PaperversionWhereInputArgument {
 type Paymenttransaction {
   amount: Float!
 
+  """Get the bankTransfers related to this paymentTransaction"""
+  bankTransfers(limit: Int, offset: Int, orderBy: BanktransferOrderInputArgument, search: BanktransferSearchInputArgument, where: BanktransferWhereInputArgument): [Banktransfer!]!
+
   """Get the conferences related to this paymentTransaction"""
   conference(orderBy: ConferenceOrderInputArgument, where: ConferenceWhereInputArgument): Conference!
   createdAt: DateTime!
+  discardedAt: DateTime
   id: ID!
 
   """Get the conferenceParticipants related to this paymentTransaction"""
@@ -7152,6 +7405,7 @@ type Paymenttransaction {
   The search distance of the object. If a search is provided, this field will be populated with the search distance.
   """
   search_distance: Float
+  transferReportedAt: DateTime
   updatedAt: DateTime!
 
   """Get the users related to this paymentTransaction"""
@@ -7161,9 +7415,11 @@ type Paymenttransaction {
 input PaymenttransactionOrderInputArgument {
   amount: SortingParameter
   createdAt: SortingParameter
+  discardedAt: SortingParameter
   id: SortingParameter
   payerParticipantId: SortingParameter
   recievedAt: SortingParameter
+  transferReportedAt: SortingParameter
   updatedAt: SortingParameter
 }
 
@@ -7188,13 +7444,16 @@ input PaymenttransactionWhereInputArgument {
   NOT: PaymenttransactionWhereInputArgument
   OR: [PaymenttransactionWhereInputArgument!]
   amount: FloatWhereInputArgument
+  bankTransfers: BanktransferWhereInputArgument
   conference: ConferenceWhereInputArgument
   createdAt: DateTimeWhereInputArgument
+  discardedAt: DateTimeWhereInputArgument
   id: IDWhereInputArgument
   payer: ConferenceparticipantWhereInputArgument
   payerParticipantId: IDWhereInputArgument
   paymentFor: UserreferenceinpaymenttransactionWhereInputArgument
   recievedAt: DateTimeWhereInputArgument
+  transferReportedAt: DateTimeWhereInputArgument
   updatedAt: DateTimeWhereInputArgument
   user: UserWhereInputArgument
 }
@@ -7531,6 +7790,7 @@ input PostalscanWhereInputArgument {
 }
 
 enum PostalscansourceEnum {
+  CAMERA
   FOLDER
   UPLOAD
   WEBDAV
@@ -7610,6 +7870,11 @@ type Query {
   """
   ageNotice(conferenceId: ID!, role: AgeRole!, userId: ID!): AgeNotice
 
+  """
+  The published committee text of an agenda item (its guide page's published version) as Markdown, for judging its papers; null while nothing is published. `reviewPapers` or `editGuide` in its conference (NOT_FOUND otherwise).
+  """
+  agendaItemCommitteeText(agendaItemId: ID!): AgendaItemCommitteeText
+
   """Get a single agreementDetail by ID"""
   agreementDetail(id: ID!): Agreementdetail!
 
@@ -7671,6 +7936,15 @@ type Query {
   """List all attendanceSessions"""
   attendanceSessions(limit: Int, offset: Int, orderBy: AttendancesessionOrderInputArgument, search: AttendancesessionSearchInputArgument, where: AttendancesessionWhereInputArgument): [Attendancesession!]!
 
+  """Get a single bankTransfer by ID"""
+  bankTransfer(id: ID!): Banktransfer!
+
+  """List all bankTransfers"""
+  bankTransfers(limit: Int, offset: Int, orderBy: BanktransferOrderInputArgument, search: BanktransferSearchInputArgument, where: BanktransferWhereInputArgument): [Banktransfer!]!
+
+  """Count all bankTransfers"""
+  bankTransfersCount(where: BanktransferWhereInputArgument): Int!
+
   """Get a single calendarDay by ID"""
   calendarDay(id: ID!): Calendarday!
 
@@ -7713,7 +7987,12 @@ type Query {
   chatContacts(conferenceId: ID!): [ChatContact!]!
 
   """
-  The team inboxes a chat can be opened with. Without `participantId`: the ones the caller, taking part in the conference, may write to (participant care, the trusted persons together and each of them by name, from the registration on, and the chairs and consultants of their committee once roles are released). With it: the inboxes the caller answers that reach this participant, for a team member writing to them.
+  The groups of committees and custom roles of the conference the caller is in: as a participant the one of their committee or custom role, once their seat is released and while the conference opened the groups (`groupChatsEnabled`); for the team the ones of the committees they chair or advise and the custom roles they look after, any time. Open one with `openGroupChat`.
+  """
+  chatGroups(conferenceId: ID!): [ChatGroupOption!]!
+
+  """
+  The team inboxes a chat can be opened with. Without `participantId`: the ones the caller, taking part in the conference, may write to (participant care, the trusted persons together and each of them by name, from the registration on, and the chairs and consultants of their committee and whoever looks after their custom role once roles are released). With it: the inboxes the caller answers that reach this participant, for a team member writing to them.
   """
   chatInboxes(conferenceId: ID!, participantId: ID): [ChatInboxOption!]!
 
@@ -7774,6 +8053,11 @@ type Query {
 
   """List all conferenceEmailTexts"""
   conferenceEmailTexts(limit: Int, offset: Int, orderBy: ConferenceemailtextOrderInputArgument, search: ConferenceemailtextSearchInputArgument, where: ConferenceemailtextWhereInputArgument): [Conferenceemailtext!]!
+
+  """
+  What a conference's feature switches need outside its own settings: an agenda item for the paper submission, a calendar day for the calendar, a published sidebar for the guide. `updateConference` refuses switching one on without it (CONFLICT). `editConferenceContent` in the conference (FORBIDDEN otherwise).
+  """
+  conferenceFeatureContent(conferenceId: ID!): ConferenceFeatureContent!
 
   """Get a single conferenceParticipant by ID"""
   conferenceParticipant(id: ID!): Conferenceparticipant!
@@ -7945,7 +8229,7 @@ type Query {
   getAllConferenceNations(conferenceId: ID!): [Nation!]!
 
   """
-  Issues a signed participation certificate, for the holder themselves and participant care (FORBIDDEN for anybody else). NOT_FOUND for somebody without a part in the conference. Only once attendance is recorded: an absent participant gets nulls rather than an error, so the UI can say "not yet available".
+  Issues a signed participation certificate, for the holder themselves, their supervisors and participant care (FORBIDDEN for anybody else). NOT_FOUND for somebody without a part in the conference. Only once attendance is recorded: an absent participant gets nulls rather than an error, so the UI can say "not yet available".
   """
   getCertificate(
     conferenceId: ID!
@@ -9509,16 +9793,21 @@ type StatisticsResult {
 Delegation members and single participants living in one area: a country and the first three digits of a ZIP code.
 """
 type StatisticsResultAddresses {
+  """
+  True when lat/lng are the centre of the country: no ZIP, or one without known coordinates.
+  """
+  atCountryCentre: Boolean
+
   """People living in the area."""
   count: Int!
 
   """Country of the address (alpha-3); null for people without one."""
   country: String
 
-  """Centre of the area; German ZIPs only."""
+  """Centre of the area, or of the country when the area is unknown."""
   lat: Float
 
-  """Centre of the area; German ZIPs only."""
+  """Centre of the area, or of the country when the area is unknown."""
   lng: Float
 
   """
@@ -10284,6 +10573,15 @@ type Subscription {
   """List all attendanceSessions"""
   attendanceSessions(limit: Int, offset: Int, orderBy: AttendancesessionOrderInputArgument, search: AttendancesessionSearchInputArgument, where: AttendancesessionWhereInputArgument): [Attendancesession!]!
 
+  """Get a single bankTransfer by ID"""
+  bankTransfer(id: ID!): Banktransfer!
+
+  """List all bankTransfers"""
+  bankTransfers(limit: Int, offset: Int, orderBy: BanktransferOrderInputArgument, search: BanktransferSearchInputArgument, where: BanktransferWhereInputArgument): [Banktransfer!]!
+
+  """Count all bankTransfers"""
+  bankTransfersCount(where: BanktransferWhereInputArgument): Int!
+
   """Get a single calendarDay by ID"""
   calendarDay(id: ID!): Calendarday!
 
@@ -10352,6 +10650,11 @@ type Subscription {
 
   """List all conferenceEmailTexts"""
   conferenceEmailTexts(limit: Int, offset: Int, orderBy: ConferenceemailtextOrderInputArgument, search: ConferenceemailtextSearchInputArgument, where: ConferenceemailtextWhereInputArgument): [Conferenceemailtext!]!
+
+  """
+  What a conference's feature switches need outside its own settings: an agenda item for the paper submission, a calendar day for the calendar, a published sidebar for the guide. `updateConference` refuses switching one on without it (CONFLICT). `editConferenceContent` in the conference (FORBIDDEN otherwise).
+  """
+  conferenceFeatureContent(conferenceId: ID!): ConferenceFeatureContent!
 
   """Get a single conferenceParticipant by ID"""
   conferenceParticipant(id: ID!): Conferenceparticipant!
@@ -11022,6 +11325,10 @@ type Teamfunction {
   id: ID!
   kind: TeamfunctionkindEnum!
 
+  """Get the conferenceRoles related to this teamFunction"""
+  role(orderBy: ConferenceroleOrderInputArgument, where: ConferenceroleWhereInputArgument): Conferencerole
+  roleId: ID
+
   """
   The search distance of the object. If a search is provided, this field will be populated with the search distance.
   """
@@ -11038,6 +11345,7 @@ input TeamfunctionOrderInputArgument {
   createdAt: SortingParameter
   id: SortingParameter
   kind: SortingParameter
+  roleId: SortingParameter
   teamMemberId: SortingParameter
   updatedAt: SortingParameter
 }
@@ -11046,6 +11354,7 @@ input TeamfunctionOrderInputArgument {
 enum TeamfunctionSearchFieldEnum {
   committeeId
   id
+  roleId
   teamMemberId
 }
 
@@ -11069,6 +11378,8 @@ input TeamfunctionWhereInputArgument {
   createdAt: DateTimeWhereInputArgument
   id: IDWhereInputArgument
   kind: TeamfunctionkindEnum
+  role: ConferenceroleWhereInputArgument
+  roleId: IDWhereInputArgument
   teamMember: TeammemberWhereInputArgument
   teamMemberId: IDWhereInputArgument
   updatedAt: DateTimeWhereInputArgument
@@ -11077,6 +11388,7 @@ input TeamfunctionWhereInputArgument {
 enum TeamfunctionkindEnum {
   CHAIR
   CONSULTANT
+  ROLE_SUPPORT
   TRUSTED_PERSON
 }
 
@@ -11297,6 +11609,7 @@ type User {
   gender: GenderEnum
   givenName: String!
   globalNotes: String
+  groupMessageNotificationEmails: Boolean!
   id: ID!
 
   """Get the teamMemberInvitations related to this user"""
@@ -11315,6 +11628,7 @@ type User {
 
   """Get the papers related to this user"""
   papers(limit: Int, offset: Int, orderBy: PaperOrderInputArgument, search: PaperSearchInputArgument, where: PaperWhereInputArgument): [Paper!]!
+  paymentGuideCompletedAt: DateTime
 
   """Get the userReferenceInPaymentTransactions related to this user"""
   paymentTransactionsReferences(limit: Int, offset: Int, orderBy: UserreferenceinpaymenttransactionOrderInputArgument, search: UserreferenceinpaymenttransactionSearchInputArgument, where: UserreferenceinpaymenttransactionWhereInputArgument): [Userreferenceinpaymenttransaction!]!
@@ -11366,9 +11680,11 @@ input UserOrderInputArgument {
   gender: SortingParameter
   givenName: SortingParameter
   globalNotes: SortingParameter
+  groupMessageNotificationEmails: SortingParameter
   id: SortingParameter
   locale: SortingParameter
   messageNotificationEmails: SortingParameter
+  paymentGuideCompletedAt: SortingParameter
   phone: SortingParameter
   postalGuideCompletedAt: SortingParameter
   preferredUsername: SortingParameter
@@ -11420,6 +11736,7 @@ input UserWhereInputArgument {
   gender: GenderEnum
   givenName: StringWhereInputArgument
   globalNotes: StringWhereInputArgument
+  groupMessageNotificationEmails: BooleanWhereInputArgument
   id: IDWhereInputArgument
   invitationsAccepted: TeammemberinvitationWhereInputArgument
   invitationsSent: TeammemberinvitationWhereInputArgument
@@ -11428,6 +11745,7 @@ input UserWhereInputArgument {
   ownPaymentTransactions: PaymenttransactionWhereInputArgument
   paperReviews: PaperreviewWhereInputArgument
   papers: PaperWhereInputArgument
+  paymentGuideCompletedAt: DateTimeWhereInputArgument
   paymentTransactionsReferences: UserreferenceinpaymenttransactionWhereInputArgument
   phone: StringWhereInputArgument
   postalGuideCompletedAt: DateTimeWhereInputArgument

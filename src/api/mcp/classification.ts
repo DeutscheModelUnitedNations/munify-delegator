@@ -63,7 +63,9 @@ const FIELDS: Record<string, TypeClassification> = {
 			'wantsJoinTeamInformation',
 			'wantsToReceiveGeneralInformation',
 			'messageNotificationEmails',
-			'postalGuideCompletedAt'
+			'groupMessageNotificationEmails',
+			'postalGuideCompletedAt',
+			'paymentGuideCompletedAt'
 		]
 	},
 	// The caller's own age against a conference's range; the age and its verdict are a person's.
@@ -105,7 +107,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'messagingSuspended',
 			'postalInfoRead',
 			'postalConfirmedDetails',
-			'postalConfirmedOfAge'
+			'postalConfirmedOfAge',
+			'paymentInfoRead'
 		]
 	},
 	// What somebody ticked and signed, like the statuses it makes.
@@ -140,7 +143,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		redacted: ['experience', 'motivation', 'requests']
 	},
 	Teammember: { visible: [...ROW, 'conferenceId', 'userId', 'role'] },
-	Teamfunction: { visible: [...ROW, 'teamMemberId', 'committeeId', 'kind'] },
+	Teamfunction: { visible: [...ROW, 'teamMemberId', 'committeeId', 'roleId', 'kind'] },
 	// --- Announcements --------------------------------------------------------------------------
 	// What the team tells an audience is about the conference, not about a person. How many it
 	// reaches and how many read it are counts by attributes an assistant does not see.
@@ -211,6 +214,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'kind',
 			'inbox',
 			'committeeId',
+			'roleId',
 			'delegationId',
 			'participantId',
 			'otherParticipantId',
@@ -221,6 +225,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'archived',
 			'underReview',
 			'unreadCount',
+			'muted',
 			'side',
 			'blockedByMe',
 			'writeRefusal',
@@ -254,10 +259,26 @@ const FIELDS: Record<string, TypeClassification> = {
 			'committeeId',
 			'committeeAbbreviation',
 			'committeeName',
+			'roleId',
+			'roleName',
+			'roleIcon',
 			'trustedPersonId',
 			'chatId'
 		],
 		redacted: ['personName']
+	},
+	ChatGroupOption: {
+		visible: [
+			'kind',
+			'committeeId',
+			'committeeAbbreviation',
+			'committeeName',
+			'roleId',
+			'roleName',
+			'roleIcon',
+			'asTeam',
+			'chatId'
+		]
 	},
 	// The message service's terms: the app's text, about nobody.
 	MessagingTerms: {
@@ -280,6 +301,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'functionKind',
 			'committeeAbbreviation',
 			'committeeName',
+			'roleName',
 			'email',
 			'slack'
 		]
@@ -365,7 +387,21 @@ const FIELDS: Record<string, TypeClassification> = {
 	Surveyanswer: {
 		visible: [...ROW, 'conferenceParticipantId', 'questionId', 'optionId']
 	},
-	Paymenttransaction: { visible: [...ROW, 'payerParticipantId', 'amount', 'recievedAt'] },
+	Paymenttransaction: {
+		visible: [
+			...ROW,
+			'payerParticipantId',
+			'amount',
+			'recievedAt',
+			'transferReportedAt',
+			'discardedAt'
+		]
+	},
+	// what the bank payment sync matched: amounts and dates; the sender and the purpose name people
+	Banktransfer: {
+		visible: [...ROW, 'externalId', 'paymentTransactionId', 'amount', 'bookedAt', 'result'],
+		redacted: ['counterparty', 'purpose']
+	},
 	Userreferenceinpaymenttransaction: {
 		visible: [...ROW, 'conferenceParticipantId', 'paymentTransactionId']
 	},
@@ -466,10 +502,12 @@ const FIELDS: Record<string, TypeClassification> = {
 			'maxGuaranteedSeatsPerForeignSchool',
 			'mcpEnabled',
 			'messagingEnabled',
+			'groupChatsEnabled',
 			'mediaConsentFileId',
 			'nametagBinCount',
 			'participantMaxAge',
 			'participantMinAge',
+			'paymentDeadline',
 			'postalApartment',
 			'postalCity',
 			'postalCountry',
@@ -496,6 +534,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	// --- Preparation guide (`docs/plans/guide.md`): the team's texts about the conference, never
 	// about people; who edited is an id.
 	Conferenceseries: { visible: [...ROW, 'abbreviation', 'name'] },
+	ConferenceFeatureContent: { visible: ['hasAgendaItem', 'hasCalendarDay', 'hasPublishedGuide'] },
 	Guidepage: {
 		visible: [
 			...ROW,
@@ -561,6 +600,17 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	GuideMarkdown: { visible: ['markdown', 'omittedBlocks'] },
+	AgendaItemCommitteeText: {
+		visible: [
+			'markdown',
+			'omittedBlocks',
+			'pageId',
+			'pdfUrl',
+			'publishedAt',
+			'title',
+			'versionNumber'
+		]
+	},
 	GuideConferenceTitle: { visible: ['id', 'title'] },
 	GuidePagePublishPreview: {
 		visible: ['firstPublish', 'scope', 'scopeChanges', 'textChanges', 'titleChanges']
@@ -600,7 +650,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	Committeeagendaitem: {
-		visible: [...ROW, 'committeeId', 'reviewHelpStatus', 'teaserText', 'title']
+		visible: [...ROW, 'committeeId', 'discussionPoints', 'reviewHelpStatus', 'teaserText', 'title']
 	},
 	Conferencerole: {
 		visible: [
@@ -1000,7 +1050,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	// --- Statistics -----------------------------------------------------------------------------
 	StatisticsResult: { visible: ['refreshedAt'] },
 	StatisticsResultAddresses: {
-		visible: ['country', 'lat', 'lng', 'zipPrefix'],
+		visible: ['atCountryCentre', 'country', 'lat', 'lng', 'zipPrefix'],
 		aggregate: ['count']
 	},
 	StatisticsResultAgeCategoryBreakdown: { visible: ['categoryId', 'count'] },
@@ -1139,6 +1189,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	Query: {
 		visible: [
 			'assignmentReviewsCount',
+			'bankTransfersCount',
 			'canImpersonateUser',
 			'canUpdateSchool',
 			'delegationsCount',

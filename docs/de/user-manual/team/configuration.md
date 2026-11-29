@@ -23,7 +23,7 @@ Diese Reihenfolge ergibt sich aus dem, was DELEGATOR in den einzelnen Phasen zul
 
 1. Team einladen. Ohne Team kann außer System-Admins niemand die Konferenz einrichten. Die Einstellungen öffnen **Projektleitung**, **Teilnehmendenbetreuung** und **Leitung Inhalt**.
 2. **Allgemeines** ausfüllen (Projektleitung): Name, Ort, Konferenzsprache, Bilder, das Ende der Bewerbungsphase, Kulanzzeitraum, Konferenzdaten und Zeitzone. Dazu die [Altersgrenzen](#age-limits) und die [Schulregeln](#school-rules).
-3. Gremien und Themen anlegen: Gremien legt die Projektleitung an, Themen auch die Leitung Inhalt. Zu den Themen reichen Delegationen später ihre Papiere ein.
+3. Auf der Seite [Gremien und Themen](#committees-and-seats) Gremien und Themen anlegen (Projektleitung, Leitung Inhalt). Zu den Themen reichen Delegationen später ihre Papiere ein.
 4. Sitze planen (Projektleitung, Leitung Inhalt): Staaten in den Gremien, nichtstaatliche Akteure und Einzelrollen. Das geht am besten jetzt, solange die Konferenz **Vor Bewerbungsstart** steht. Danach ist jede Änderung sofort öffentlich und kann Bewerbungen entfernen.
 5. Links eintragen, vor allem den Link zur inhaltlichen Vorbereitung, den auch Besuchende ohne Anmeldung sehen.
 6. **Überweisungsinformationen** eintragen (Projektleitung), bevor du Zahlungen freischaltest.
@@ -34,28 +34,28 @@ Wie es danach weitergeht, steht unter [Typischer Ablauf](#typical-sequence).
 
 ## Die Einstellungen {#general-settings}
 
-Die Seite **Einstellungen** bündelt die Konfiguration in Reitern: **Allgemeines**, **Gremien und Themen**, **Status & Funktionen**, **Links & Inhalte**, **Überweisungsinformationen**, **Dokumente & Vorlagen**. Jeder Reiter erklärt oben kurz, wofür er da ist.
+Die Seite **Einstellungen** bündelt die Konfiguration in Reitern: **Allgemeines**, **Status & Funktionen**, **Links & Inhalte**, **Überweisungsinformationen**, **Dokumente & Vorlagen**. Jeder Reiter erklärt oben kurz, wofür er da ist. Gremien und Themen haben eine [eigene Seite](#committees-and-seats).
 
 ![Die Konferenzeinstellungen mit ihren Reitern und dem Speichern-Knopf](shot:team/configuration)
 
-Öffnen dürfen die Seite **Projektleitung**, **Teilnehmendenbetreuung** und **Leitung Inhalt**. Alles ändern darf nur die Projektleitung. Teilnehmendenbetreuung und Leitung Inhalt ändern den Status, die Funktionsschalter, die Links, die Postadresse, die Vorlagen samt Anordnung und die Resolutionen. **Allgemeines** und **Überweisungsinformationen** sehen sie gesperrt, und oben steht ein Hinweis, was sie ändern können.
+Öffnen dürfen die Seite **Projektleitung**, **Teilnehmendenbetreuung** und **Leitung Inhalt**. Alles ändern darf nur die Projektleitung. Teilnehmendenbetreuung und Leitung Inhalt ändern den Status, die Funktionsschalter, die Links, die Postadresse, die Zahlungsfrist, die Vorlagen samt Anordnung und die Resolutionen. **Allgemeines** und den Rest der **Überweisungsinformationen** sehen sie gesperrt, und oben steht ein Hinweis, was sie ändern können.
 
 ### Speichern mit Vorschau {#saving}
 
 Änderungen in den Reitern werden nicht sofort gespeichert. Ein Reiter mit ungespeicherten Änderungen trägt einen gelben Punkt, und der Knopf zeigt etwa **Einstellungen speichern (3 Änderungen)**. Er öffnet **Speichern bestätigen** mit allen Änderungen, nach Reitern geordnet, alter und neuer Wert nebeneinander. Gelb hervorgehoben und mit einer Erklärung versehen sind:
 
 - der **Konferenzstatus**: Er steuert sofort, was alle sehen und nutzen können.
-- die fünf Schalter unter **Funktionen**: Sie schalten eine Funktion für alle sofort frei oder sperren sie.
+- die Schalter unter **Funktionen**: Sie schalten eine Funktion für alle sofort frei oder sperren sie.
 - Beitrag, Währung und Bankdaten: Sie erscheinen auf Zahlungsaufforderungen, die schon verschickt sind.
 
-Eine neu gewählte Datei ersetzt die bisher hinterlegte, eine entfernte steht als **entfernt** in der Liste. Erst **Speichern** schreibt alles.
+Eine neu gewählte Datei ersetzt die bisher hinterlegte, eine entfernte steht als **entfernt** in der Liste. Erst **Speichern** schreibt alles. Verlässt du die Seite mit ungespeicherten Änderungen, etwa über **Einrichten** zum Kalender, fragt DELEGATOR vorher, ob du sie verwerfen willst. Ein Wechsel zwischen den Tabs behält sie.
 
 Liegt das Ende der Bewerbungsphase nach dem Konferenzbeginn, der Beginn nach dem Ende oder das Mindestalter der Teilnehmenden über ihrem Höchstalter, lässt sich nicht speichern. Die Meldung steht am betroffenen Feld.
 
-Hat das Speichern E-Mails fällig gemacht, fragt die Seite danach **E-Mails jetzt verschicken?** und nennt, welche Arten wie oft offen sind. Das passiert bei **Zahlungen erlauben**, **Postalische Anmeldungen erlauben**, beim Status **Nach der Konferenz** und bei einer neuen Zertifikatsvorlage. **{count} E-Mails jetzt verschicken** schickt sie ab, mit **Später** findest du sie auf der Seite [E-Mails](./communication#emails) wieder. Die Frage sehen nur Projektleitung und Teilnehmendenbetreuung, die die E-Mails verwalten dürfen.
+Hat das Speichern E-Mails fällig gemacht, fragt die Seite danach **E-Mails jetzt verschicken?** und nennt, welche Arten wie oft offen sind. Das passiert bei **Zahlungen**, **Postalische Anmeldung**, beim Status **Nach der Konferenz** und bei einer neuen Zertifikatsvorlage. **{count} E-Mails jetzt verschicken** schickt sie ab, mit **Später** findest du sie auf der Seite [E-Mails](./communication#emails) wieder. Die Frage sehen nur Projektleitung und Teilnehmendenbetreuung, die die E-Mails verwalten dürfen.
 
 :::note Außerhalb des Formulars
-Gremien und Themen, Resolutionen und die Anordnung auf den Vorlagen speichern in ihren eigenen Fenstern sofort. Der Speichern-Knopf gilt nur für die Formularfelder.
+Resolutionen und die Anordnung auf den Vorlagen speichern in ihren eigenen Fenstern sofort. Der Speichern-Knopf gilt nur für die Formularfelder.
 :::
 
 ### Allgemeines {#general}
@@ -87,7 +87,7 @@ Ein leeres Feld blendet den Link aus. Ändern dürfen das Projektleitung, Teilne
 
 ### Überweisungsinformationen {#payment-details}
 
-Unter **Teilnahmegebühr** stehen **Teilnahmebeitrag** und **Währung** (drei Buchstaben, anfangs EUR), unter **Bankkonto** **Kontoinhaber\*in**, **Name der Bank**, **IBAN** (22 Zeichen ohne Leerzeichen) und **BIC**. Nur die Projektleitung ändert sie. Teilnehmende sehen diese Angaben, wenn sie [ihren Beitrag zahlen](../participant/dashboard#payment), samt einem QR-Code für die Überweisung.
+Unter **Teilnahmegebühr** stehen **Teilnahmebeitrag** und **Währung** (drei Buchstaben, anfangs EUR), unter **Bankkonto** **Kontoinhaber\*in**, **Name der Bank**, **IBAN** (22 Zeichen ohne Leerzeichen) und **BIC**. Nur die Projektleitung ändert sie. Teilnehmende sehen diese Angaben, wenn sie [ihren Beitrag zahlen](../participant/dashboard#payment), samt einem QR-Code für die Überweisung. Die **Zahlungsfrist** darunter dürfen auch Teilnehmendenbetreuung und Leitung Inhalt ändern. Sie ist freiwillig: Sie steht auf der Zahlungsseite, nach ihrem Ablauf als **Frist überschritten**, und wenige Tage davor erinnert eine E-Mail alle, deren Beitrag noch fehlt. Bezahlen bleibt auch danach möglich.
 
 ## Status und Phasen {#stages}
 
@@ -115,22 +115,33 @@ Die Phasen machen auch E-Mails fällig. In der Bewerbungsphase wird drei Tage vo
 2. Nach dem Ende der Bewerbungsphase die Bewerbungen [sichten](./assignment#sighting), die Plätze [zuteilen](./assignment#delegations) und die Zuteilung [übernehmen](./assignment#finish-and-release).
 3. **Vorbereitung** setzen. Damit öffnet die Warteliste.
 4. Die Zuteilung [freigeben](./assignment#releasing). Erst jetzt sehen Teilnehmende ihre Rollen und den Schnellzugriff.
-5. **Zahlungen erlauben** und **Postalische Anmeldungen erlauben** einschalten, dazu je nach Bedarf Kalender, Papier-Einreichung und Nachrichten.
+5. **Zahlungen** und **Postalische Anmeldung** einschalten, dazu je nach Bedarf Kalender, Papier-Einreichung und Nachrichten.
 6. Zur Konferenz **Aktive Konferenz** setzen.
 7. Danach die Zertifikatsvorlage hinterlegen und **Nach der Konferenz** setzen. Die Seite bietet dann die Zertifikats-E-Mail an.
 
 ### Funktionen {#features}
 
-Unter **Funktionen** schaltest du einzelne Teile unabhängig von der Phase frei. Ändern dürfen das Projektleitung, Teilnehmendenbetreuung und Leitung Inhalt.
+Unter **Funktionen** schaltest du einzelne Teile unabhängig von der Phase frei, jeder auf einer eigenen Karte, die sagt, was er für Teilnehmende freischaltet. Ändern dürfen das Projektleitung, Teilnehmendenbetreuung und Leitung Inhalt.
+
+Eine Funktion lässt sich erst einschalten, wenn eingerichtet ist, was sie braucht. Bis dahin ist ihr Schalter gesperrt, die Karte nennt unter **Braucht noch** das Fehlende und führt mit **Einrichten** dorthin. Du kannst beides in einem Rutsch erledigen: Bankdaten eintragen, Zahlungen einschalten, einmal speichern.
+
+- **Zahlungen**: Teilnahmebeitrag, Währung, Kontoinhaber\*in und IBAN
+- **Postalische Anmeldung**: die vollständige Postanschrift und alle vier [Vorlagen](#documents)
+- **Papier-Einreichung**: ein Gremium mit Tagesordnungspunkt
+- **Kalender**: mindestens ein Kalendertag
+- **Vorbereitungsleitfaden**: eine veröffentlichte Seitenleiste im [Leitfaden](./communication#guide)
+- **Nachrichten zwischen Delegationen** braucht nichts.
+
+Ausschalten geht immer. Fehlt einer eingeschalteten Funktion später etwas, etwa weil eine Vorlage entfernt wurde, bleibt sie an und ihre Karte warnt **Eingeschaltet, aber es fehlt**. Etwas wegnehmen, das eine eingeschaltete Funktion braucht, etwa die IBAN löschen, lehnt das Speichern ab. Schalte die Funktion dann zuerst aus.
 
 Die Karten unter **Schnellzugriff** auf dem Dashboard der Teilnehmenden, etwa **Beitragszahlung**, **Postalische Anmeldung**, **Papier-Hub** oder **Zeitplan**, erscheinen nur für Personen mit Platz und für Betreuende mit einer betreuten Person mit Platz. Und das nur in **Vorbereitung** und **Aktive Konferenz** nach der Freigabe der Zuteilung. Ein Schalter, den du vorher einschaltest, zeigt sich also erst dann.
 
-- **Zahlungen erlauben**: Teilnehmende sehen, [wie und wohin sie zahlen](../participant/dashboard#payment). Für alle mit Platz, die noch nicht bezahlt haben, wird die E-Mail **Teilnahmebeitrag freigeschaltet** fällig, nach der Freigabe der Zuteilung. Offene Zahlungen nennt außerdem die Erinnerung 14 Tage vor der Konferenz.
-- **Postalische Anmeldungen erlauben**: Teilnehmende laden ihre [postalische Anmeldung](../participant/dashboard#postal-registration) herunter. Das klappt nur, wenn alle vier [Vorlagen](#documents) hinterlegt sind. Für alle mit Platz, deren Unterlagen noch nicht vollständig sind, wird **Postalische Anmeldung freigeschaltet** fällig.
-- **Papier-Einreichung geöffnet**: Teilnehmende legen im [Papier-Hub](../participant/paper-hub) Papiere zu den Themen ihrer Gremien an und speichern neue Fassungen. Ist der Schalter aus, lehnt DELEGATOR beides ab mit „Papier kann nicht eingereicht werden, weil das Papier-Postfach geschlossen ist.“, und der **Papier-Hub** fehlt im Schnellzugriff.
-- **Kalender für Teilnehmende anzeigen**: Teilnehmende sehen den [Zeitplan](./communication#calendar). Das Team sieht ihn immer.
+- **Zahlungen**: Teilnehmende sehen, [wie und wohin sie zahlen](../participant/dashboard#payment). Für alle mit Platz, die noch nicht bezahlt haben, wird die E-Mail **Teilnahmebeitrag freigeschaltet** fällig, nach der Freigabe der Zuteilung. Offene Zahlungen nennt außerdem die Erinnerung 14 Tage vor der Konferenz.
+- **Postalische Anmeldung**: Teilnehmende laden ihre [postalische Anmeldung](../participant/dashboard#postal-registration) herunter. Das klappt nur, wenn alle vier [Vorlagen](#documents) hinterlegt sind. Für alle mit Platz, deren Unterlagen noch nicht vollständig sind, wird **Postalische Anmeldung freigeschaltet** fällig.
+- **Papier-Einreichung**: Teilnehmende legen im [Papier-Hub](../participant/paper-hub) Papiere zu den Themen ihrer Gremien an und speichern neue Fassungen. Ist der Schalter aus, lehnt DELEGATOR beides ab mit „Papier kann nicht eingereicht werden, weil das Papier-Postfach geschlossen ist.“, und der **Papier-Hub** fehlt im Schnellzugriff.
+- **Kalender**: Teilnehmende sehen den [Zeitplan](./communication#calendar). Das Team sieht ihn immer.
 - **Nachrichten zwischen Delegationen**: schaltet die Einzelchats zwischen Teilnehmenden verschiedener Delegationen frei, sobald die Zuteilung freigegeben ist (siehe [Nachrichten](./communication#messages)). Das Team und die eigene Delegation erreichen Teilnehmende immer. Ausgeschaltet bleiben bestehende Einzelchats lesbar, aber niemand schreibt dort mehr Neues.
-- **Leitfaden veröffentlicht**: Teilnehmende lesen den [Vorbereitungsleitfaden](./communication#guide) in der App, sobald ihre Rollen verteilt sind; vorher führt die Übersicht zum Link **Vorbereitungsleitfaden**. Derselbe Schalter steht auch im Leitfaden selbst.
+- **Vorbereitungsleitfaden**: Teilnehmende lesen den [Vorbereitungsleitfaden](./communication#guide) in der App, sobald ihre Rollen verteilt sind; vorher führt die Übersicht zum Link **Vorbereitungsleitfaden**. Derselbe Schalter steht auch im Leitfaden selbst.
 
 :::tip Erst die Freigabe, dann die Formalitäten
 **Teilnahmebeitrag freigeschaltet** und **Postalische Anmeldung freigeschaltet** werden erst fällig, wenn die Zuteilung freigegeben ist. Schaltest du Zahlungen vorher frei, bietet das Speichern keine E-Mails an. Nach der Freigabe gehen sie mit dem nächsten automatischen Lauf raus, wenn die Art auf automatisch steht. Sonst warten sie auf der Seite [E-Mails](./communication#emails), bis du sie verschickst.
@@ -138,7 +149,7 @@ Die Karten unter **Schnellzugriff** auf dem Dashboard der Teilnehmenden, etwa **
 
 ### Schulregeln {#school-rules}
 
-Im selben Reiter stehen die Grenzen der Schulregeln. Ändern kann sie nur die Projektleitung.
+Im selben Reiter stehen unter **Schulregeln** die Grenzen der Schulregeln. Ändern kann sie nur die Projektleitung.
 
 - **Gemeinsame Entscheidung bis Gruppengröße** (anfangs 16): Die Bewerbenden einer Betreuungsperson von derselben Schule bilden eine Gruppe. Ist eine Person einer Delegation mit der Betreuungsperson verknüpft, zählen alle Mitglieder dieser Delegation von derselben Schule mit. Bis zu dieser Größe bekommen alle einen Platz oder niemand. Größere Gruppen werden wie alle anderen behandelt.
 - **Garantierte Plätze pro Auslandsschule** (anfangs 12): So viele Personen einer Auslandsschule können höchstens einen garantierten Platz bekommen. Welche Schule eine Auslandsschule ist, legt die Teilnehmendenbetreuung bei den [Schulen](./participants#schools) fest.
@@ -199,16 +210,17 @@ Teilnehmende mit Platz laden die Resolutionen nach dem Ende der Konferenz auf ih
 
 ## Gremien und Themen {#committees-and-seats}
 
-Im Reiter **Gremien und Themen** verwaltest du die Gremien der Konferenz mit ihren Tagesordnungspunkten. Gremien anlegen und löschen darf die **Projektleitung**, bearbeiten und Themen pflegen auch die **Leitung Inhalt**. Die Teilnehmendenbetreuung sieht die Gremien nur. Jede Änderung speichert sofort.
+Auf der Seite **Gremien und Themen**, in der Navigation direkt unter der **Sitzplanung**, verwaltest du die Gremien der Konferenz mit ihren Tagesordnungspunkten. **Projektleitung** und **Leitung Inhalt** legen Gremien an, bearbeiten sie und pflegen die Themen. Löschen darf ein Gremium nur die **Projektleitung**. Die **Teilnehmendenbetreuung** sieht die Seite nur, oben steht dann ein Hinweis.
 
 ![Die Gremien einer Konferenz mit ihren Themen](shot:team/committees)
 
-Jede Karte zeigt neben dem Namen die Zahl der Staaten und die Sitze pro Delegation. Oben führt **Zur Sitzplanung** dorthin, wo du festlegst, welche Staaten in einem Gremium sitzen.
+Links steht die Liste der Gremien, jedes mit der Zahl seiner Staaten und Themen. Fehlen einem Thema noch die Punkte zur Diskussion, steht das darunter. Ein Klick zeigt das Gremium rechts daneben; die Adresse merkt sich, welches, sodass du einen Link darauf teilen kannst. Oben führt **Zur Sitzplanung** dorthin, wo du festlegst, welche Staaten in einem Gremium sitzen.
 
-- **Gremium hinzufügen** legt ein Gremium mit **Name**, **Kürzel** und **Sitze pro Delegation** an.
-- **Bearbeiten** öffnet **Gremium bearbeiten** für Name und Kürzel, die **Sitze pro Delegation** und die **Resolutions-Überschrift**, eine eigene Überschrift für Resolutionen, etwa für den richtigen Artikel („Der Sicherheitsrat“). Leer gelassen entfällt sie.
-- **Tagesordnungspunkt hinzufügen** legt ein Thema mit **Titel** und **Teaser-Text** an. Zu den Themen reichen Delegationen ihre Papiere ein. Der Stift an einem Thema öffnet **Thema bearbeiten**, der Papierkorb **Thema löschen**.
-- **Löschen** entfernt ein Gremium nach einer Rückfrage.
+- **Gremium hinzufügen** unter der Liste legt ein Gremium mit **Name**, **Kürzel** und **Sitze pro Delegation** an und wählt es gleich aus.
+- **Einstellungen des Gremiums** zeigen Name und Kürzel, die **Sitze pro Delegation** und die **Resolutions-Überschrift**, eine eigene Überschrift für Resolutionen, etwa für den richtigen Artikel („Der Sicherheitsrat“). Leer gelassen entfällt sie. Du änderst sie direkt in den Feldern; **Speichern** übernimmt sie, **Verwerfen** stellt den gespeicherten Stand wieder her.
+- Unter **Tagesordnungspunkte** steht jedes Thema als Zeile mit der Zahl seiner Punkte zur Diskussion und Papiere. Zu den Themen reichen Delegationen ihre Papiere ein. Ein Klick öffnet das Thema an Ort und Stelle mit **Titel**, **Teaser-Text** und Punkten; **Speichern** übernimmt die Änderungen, ein noch nicht gespeichertes Thema trägt **Nicht gespeichert**. **Thema löschen** entfernt es nach einer Rückfrage. **Tagesordnungspunkt hinzufügen** öffnet darunter die Felder für ein neues Thema.
+- Unter **Punkte zur Diskussion** hältst du fest, was Papiere zu einem Thema beantworten sollen, ein Punkt pro Feld und in der Reihenfolge, in der sie erscheinen. **Punkt hinzufügen** oder Enter beginnt den nächsten Punkt, die Pfeile verschieben ihn, das Kreuz entfernt ihn; leere Punkte fallen beim Speichern weg. Teilnehmende sehen die Punkte beim Schreiben und auf ihrem Papier, Begutachtende neben dem Papier, und der [Leitfaden](./communication#guide-editor) zeigt sie auf der Seite des Themas. Die Zeile des Themas nennt, wie viele es hat.
+- **Gremium löschen** am Ende entfernt das Gremium nach einer Rückfrage (nur Projektleitung).
 
 **Sitze pro Delegation** bestimmt, wie viele Delegierte einer Delegation in diesem Gremium sitzen. Zusammen über alle Gremien ergibt das die Größe der Delegation, die einen Staat vertritt.
 

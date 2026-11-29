@@ -20,18 +20,22 @@ Was auf diesen Seiten der **Teilnehmendenbetreuung** vorbehalten ist, darf auch 
 
 ### Wie Teilnehmende zahlen
 
-Sobald **Zahlungen erlauben** eingeschaltet ist (siehe [Status und Phasen](./configuration#stages)), erzeugen Teilnehmende auf ihrem Dashboard eine Überweisungs-Referenz und überweisen den Beitrag mit ihr als Verwendungszweck. Wie das für sie aussieht, steht unter [Zahlung](../participant/dashboard#payment).
+Sobald **Zahlungen** eingeschaltet ist (siehe [Status und Phasen](./configuration#stages)), erzeugen Teilnehmende auf ihrem Dashboard eine Überweisungs-Referenz und überweisen den Beitrag mit ihr als Verwendungszweck. Wie das für sie aussieht, steht unter [Zahlung](../participant/dashboard#payment).
 
 - Eine Referenz kann mehrere Personen abdecken. Der Betrag ist dann der **Teilnahmebeitrag** mal die Zahl der Personen.
 - Mitbezahlen kann man für sich selbst, die eigene Delegation, die Teilnehmenden, die man betreut, und Betreuende, mit denen man eine betreute Person teilt. Alles andere lehnt DELEGATOR ab.
 - Wer schon bezahlt hat, erstellt keine neue Referenz und kann in keine neue aufgenommen werden.
+- Wer eine Referenz erstellt hat, kann sie mit **Zahlung neu beginnen** verwerfen. Sie bleibt hier auffindbar und ist als verworfen markiert, damit du eine Überweisung, die doch noch mit ihr kommt, trotzdem zuordnen kannst.
+- Mit **Ich habe überwiesen** sagen Teilnehmende, dass sie überwiesen haben. Die Seite zeigt das bei der Referenz an, am Zahlungsstatus ändert es nichts: Den setzt weiter nur ihr, wenn das Geld da ist.
 - Ist in den [Überweisungsinformationen](./configuration#payment-details) kein Beitrag hinterlegt, lässt sich keine Referenz erstellen.
 
 Eine Referenz besteht aus 16 Zeichen in Vierergruppen mit Bindestrichen, etwa `ACDE-FH34-…`. Sie enthält keine leicht verwechselbaren Zeichen.
 
 ### Eine Zahlung bestätigen {#confirming-a-payment}
 
-Die Seite **Beitragszahlung** ist dafür gemacht, einen Kontoauszug Zeile für Zeile abzuarbeiten:
+Die Seite **Beitragszahlung** hat drei Teile: oben **Zur Prüfung**, die Fälle, die der [Abgleich mit dem Bankkonto](#bank-sync) dir überlässt (siehe [Fälle prüfen](#reviewing)), darunter **Referenz nachschlagen**, zuletzt eingeklappt **Automatisch bestätigt**, die Zahlungen, die der Abgleich selbst als erhalten markiert hat, mit Buchungstag, Referenz, abgedeckten Personen, Betrag und Umsatznummer.
+
+**Referenz nachschlagen** ist für Überweisungen, die der Abgleich nicht erkennen konnte, etwa mit vertippter Referenz, und dafür gemacht, einen Kontoauszug Zeile für Zeile abzuarbeiten:
 
 1. Oben steht die zuletzt bestätigte Transaktion mit Datum. So siehst du, wo du oder jemand anderes aufgehört hat.
 2. Gib die Referenz aus dem Verwendungszweck in **Referenzsuche** ein, genau wie sie dort steht. Auch die Befehlspalette (Strg+K) findet Referenzen und öffnet sie auf dieser Seite.
@@ -45,13 +49,36 @@ Findet die Seite nichts, steht dort **Keine Überweisung mit dieser Referenz gef
 
 **Als erhalten markieren** speichert den heutigen Tag als Eingangsdatum und setzt den Zahlungsstatus **jeder** Person, die die Referenz abdeckt, auf **Erledigt**. Die zahlende Person selbst zählt nur, wenn sie auch abgedeckt ist. **Als Problem markieren** setzt alle abgedeckten Personen auf **Problem**.
 
-| Status         | Was folgt                                                                                                                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ausstehend** | Der Anfangszustand. Am Einlass erscheint **Beitragszahlung ist noch offen**.                                                                                                                        |
-| **Problem**    | Die E-Mail **Problem mit Unterlagen oder Zahlung** wird fällig. Sie nennt die Zahlung und bittet, sich bei der Teilnehmendenbetreuung zu melden, ohne Details. Am Einlass bleibt die Zahlung offen. |
-| **Erledigt**   | Die E-Mail **Zahlung eingegangen** wird fällig. Die Person erstellt keine neuen Referenzen mehr und kann in keine neue aufgenommen werden. Am Einlass ist die Zahlung kein offener Punkt mehr.      |
+| Status            | Was folgt                                                                                                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ausstehend**    | Der Anfangszustand. Am Einlass erscheint **Beitragszahlung ist noch offen**.                                                                                                                                               |
+| **Problem**       | Die E-Mail **Problem mit Unterlagen oder Zahlung** wird fällig. Sie nennt die Zahlung und bittet, sich bei der Teilnehmendenbetreuung zu melden, ohne Details. Am Einlass bleibt die Zahlung offen.                        |
+| **Erledigt**      | Die E-Mail **Zahlung eingegangen** wird fällig. Die Person erstellt keine neuen Referenzen mehr und kann in keine neue aufgenommen werden. Am Einlass ist die Zahlung kein offener Punkt mehr.                             |
+| **Prüfung nötig** | Setzt nur der [Abgleich mit dem Bankkonto](#bank-sync), wenn er eine Überweisung nicht selbst zuordnen konnte. Keine E-Mail. Teilnehmende und Betreuende sehen weiter **Ausstehend**, am Einlass bleibt die Zahlung offen. |
 
 Beide E-Mails werden nur für Personen mit Platz fällig, sobald die Zuteilung freigegeben ist, und für Betreuende, die selbst mitfahren und eine betreute Person mit Platz haben. Ob sie sofort rausgehen oder auf der Seite [E-Mails](./communication#emails) warten, hängt davon ab, ob die Art auf automatisch steht. Jede dieser E-Mails geht an jede Person höchstens einmal.
+
+### Abgleich mit dem Bankkonto {#bank-sync}
+
+Einmal am Tag liest DELEGATOR die eingegangenen Überweisungen aller Konten aus BuchhaltungsButler und sucht in jedem Verwendungszweck nach Referenzen. Eine Referenz zählt, wo immer sie im Verwendungszweck steht, auch kleingeschrieben, ohne Bindestriche oder über Zeilen umgebrochen.
+
+- **Der Betrag passt** und die Zahlung ist noch offen: Die Referenz wird wie mit **Als erhalten markieren** bestätigt, mit dem Buchungstag als Eingangsdatum.
+- **Der Betrag passt nicht**, zu wenig oder zu viel: Alle Personen, die die Referenz abdeckt, stehen auf **Prüfung nötig**.
+- **Die Zahlung war schon erledigt**, etwa doppelt überwiesen: Auch dann stehen alle auf **Prüfung nötig**, das Eingangsdatum bleibt.
+
+Nennt eine Überweisung mehrere Referenzen, muss sie deren Summe sein. Unter **Banküberweisungen** zeigt die Seite **Beitragszahlung** bei jeder Referenz, welche Überweisungen der Abgleich ihr zugeordnet hat, mit Betrag, Buchungstag und der Umsatznummer in BuchhaltungsButler.
+
+Der Abgleich fasst eine Überweisung nur einmal an und überschreibt deine Entscheidung nicht.
+
+### Fälle prüfen {#reviewing}
+
+Unter **Zur Prüfung** steht jede Überweisung, die Personen auf **Prüfung nötig** gesetzt hat, als ein Fall, die älteste zuerst; nennt sie zwei Referenzen, ist das ein Fall. Jeder Fall zeigt, was erwartet war, was eingegangen ist und die Differenz, dazu Absender\*in und Verwendungszweck, wie die Bank sie liefert, die Umsatznummer und die abgedeckten Personen. Ist ein Fall entschieden, verschwindet er aus der Liste.
+
+- **Betrag zu niedrig** oder **Betrag zu hoch**: Hake an, wessen Beitrag die Überweisung bezahlt; bei zu wenig sind so viele Personen vorausgewählt, wie der Betrag deckt. **… als erhalten markieren** setzt die Angehakten auf **Erledigt**, mit dem Buchungstag als Eingangsdatum. Die anderen stehen wieder auf **Ausstehend** und zahlen mit einer neuen Referenz. Sind alle angehakt, ist die Referenz als erhalten markiert. **Als Problem markieren** setzt alle auf **Problem**.
+- **Schon bezahlt**: Die Referenz war schon eingegangen. **Erstattung nötig – als Problem markieren** setzt alle auf **Problem**, **Kein Handlungsbedarf – bleibt erhalten** setzt sie zurück auf **Erledigt**; das Eingangsdatum bleibt.
+- **Nachricht an überweisende Person** öffnet den Chat mit der Person, die die Referenz erstellt hat. Wer überwiesen hat (etwa ein Förderverein), hat meist kein Konto in DELEGATOR.
+
+Den Status einer einzelnen Person kannst du auch weiter in ihrer Teilnehmendenkarte setzen.
 
 ### Rückgängig machen
 
@@ -65,7 +92,7 @@ Der Status in der Teilnehmendenkarte gilt nur für diese eine Person, die Refere
 
 ### Was Teilnehmende schicken
 
-Sobald **Postalische Anmeldungen erlauben** eingeschaltet ist, laden Teilnehmende ihre Unterlagen als PDF herunter, unterschreiben sie und schicken die Originale an die Postadresse aus den [Dokumenten und Vorlagen](./configuration#documents). Wie das für sie aussieht, steht unter [Postalische Anmeldung](../participant/dashboard#postal-registration). Das PDF enthält:
+Sobald **Postalische Anmeldung** eingeschaltet ist, laden Teilnehmende ihre Unterlagen als PDF herunter, unterschreiben sie und schicken die Originale an die Postadresse aus den [Dokumenten und Vorlagen](./configuration#documents). Wie das für sie aussieht, steht unter [Postalische Anmeldung](../participant/dashboard#postal-registration). Das PDF enthält:
 
 - die **Verbindliche Anmeldung**,
 - die **Einwilligung der Erziehungsberechtigten**, wenn die Person zu Konferenzbeginn noch nicht 18 ist,
@@ -108,9 +135,11 @@ Jede Änderung speichert sofort, ohne Rückfrage. Einen falschen Klick korrigier
 
 Unter dem Scanner kannst du **Dateien hierher ziehen oder auswählen**: PDFs aus dem Einzug eines Scanners oder Fotos, auch von mehreren Personen gemischt. DELEGATOR liest den QR-Code jeder Seite, speichert die Seiten bei der Person und trägt ein, was unterschrieben und angekreuzt ist. Jede Seite wird nur einmal gespeichert, auch wenn du sie noch einmal scannst; kommt sie später unterschrieben zurück, ersetzt der neue Scan den alten. Nichts wird zurückgesetzt. Seiten ohne QR-Code werden übersprungen; andere, die niemandem zuzuordnen sind, werden nicht gespeichert, sondern aufgelistet.
 
-Die gespeicherten Scans stehen in der Teilnehmendenkarte unter **Formalitäten & Zugang** im Abschnitt **Postalische Anmeldung** bei **Scans**. Dort kannst du sie öffnen und löschen und mit **Scan hochladen** weitere hinzufügen. Sie werden mit der Person gelöscht. Sehen kann sie nur die Teilnehmendenbetreuung.
+Ohne Scanner wird das Handy zum Scanner: Schalte im Kamerabild **Ganze Seite** ein und leg das Handy mit der Kamera nach unten über eine freie Fläche, etwa auf einen Stapel Bücher oder in eine Halterung. Schieb dann die Seiten nacheinander darunter, ohne etwas anzutippen. Die Kamera zeigt die vier Eckmarken und sagt dir, was zu tun ist (näher heran, eine Ecke verdeckt, still halten). Liegt eine Seite ruhig, macht sie ein Foto und liest es. Ein Piepton und ein grünes Aufleuchten heißen: Die Seite ist als Scan bei der Person gespeichert und eingetragen, schieb die nächste darunter. Es wird nur eingetragen, was eindeutig ist; nichts wird zurückgesetzt. Ist etwas nicht in Ordnung, etwa ein Feld unleserlich oder die Seite von einer anderen Konferenz, ertönt ein tiefer Doppelton, das Bild wird rot und sagt, was los ist. Leg die Seite beiseite und tippe **Weiter**. Unter dem Scanner stehen alle gelesenen Seiten, die mit Problemen oben; ein Klick öffnet die Person. Der Bildschirm bleibt an, solange die Kamera liest.
 
-Was im Einzelnen angekreuzt und unterschrieben ist, steht in der letzten Zeile des Reiters, **Details der Einwilligungen**, eingeklappt. Das Auslesen füllt sie aus, du musst dort nichts pflegen. Stimmt etwas nicht, kannst du es ändern; was du selbst setzt, ändert kein Scan mehr. Die Status oben ändern sich dadurch nicht.
+Die gespeicherten Scans stehen in der Teilnehmendenkarte unter **Formalitäten & Zugang** ganz unten im Reiter **Scans**, nebeneinander, jeder mit einem kleinen Bild. Geöffnet zeigt ein Scan, wo die Felder gelesen werden: grün, was als angekreuzt oder unterschrieben erkannt wurde, orange, was nicht. Du kannst Scans auch löschen und mit **Scan hochladen** weitere hinzufügen. Sie werden mit der Person gelöscht. Sehen kann sie nur die Teilnehmendenbetreuung.
+
+Was im Einzelnen angekreuzt und unterschrieben ist, steht daneben im Reiter **Details der Einwilligungen**. Das Auslesen füllt sie aus, du musst dort nichts pflegen. Stimmt etwas nicht, kannst du es ändern; was du selbst setzt, ändert kein Scan mehr. Die Status oben ändern sich dadurch nicht.
 
 Damit du nichts von Hand hochladen musst:
 
@@ -285,7 +314,7 @@ Für die Teilnehmendenbetreuung steht unter dem Scanner die Liste **Gescannte Pe
 - Der Papierkorb entfernt einen Scan nach der Rückfrage **Den Scan von … aus dieser Sitzung entfernen? Die Person kann danach wieder gescannt werden.**
 - **CSV exportieren** lädt alle Scans der Sitzung herunter, unabhängig von der Suche, mit **Zeitstempel**, **Vorname**, **Nachname**, **E-Mail**, **Zugangsausweis-Nr.**, **Prüfung bestanden**, **Gescannt von** und **Benutzer-ID**. Bei Sitzungen der Art **Erfassen** bleibt **Prüfung bestanden** leer.
 
-Alle Scans einer Person über alle Sitzungen stehen in ihrer Teilnehmendenkarte im Reiter **Formalitäten & Zugang** im **Anwesenheitsprotokoll**.
+Alle Scans einer Person über alle Sitzungen stehen in ihrer Teilnehmendenkarte im Reiter **Formalitäten & Zugang** ganz unten im **Anwesenheitsprotokoll**.
 
 ### Zugangsausweise und ein verlorener Ausweis {#access-cards}
 

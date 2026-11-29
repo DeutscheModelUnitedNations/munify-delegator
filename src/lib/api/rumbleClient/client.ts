@@ -27,7 +27,7 @@ export type AddressInput = {
   streetAddress: String    
 };
 		
-export type AdministrativestatusEnum = "DONE" | "PENDING" | "PROBLEM";
+export type AdministrativestatusEnum = "DONE" | "NEEDS_HUMAN_REVIEW" | "PENDING" | "PROBLEM";
 		
 export type AgeIssue = "shouldBeSupervisor" | "shouldNotBeSupervisor" | "tooOld" | "tooYoung";
 		
@@ -40,6 +40,16 @@ export type AgeNotice = {
 };
 		
 export type AgeRole = "participant" | "supervisor";
+		
+export type AgendaItemCommitteeText = {
+  markdown: String,
+  omittedBlocks: String[],
+  pageId: ID,
+  pdfUrl: String | null,
+  publishedAt: DateTime,
+  title: String,
+  versionNumber: Int    
+};
 		
 export type AgendaItemPaperGroup = {
   agendaItem: () => Committeeagendaitem,
@@ -813,6 +823,63 @@ export type AttendancesessionWhereInputArgument = {
 		
 export type AttendancesessionmodeEnum = "BADGE" | "CHECK" | "RECORD";
 		
+export type Banktransfer = {
+  amount: Float,
+  bookedAt: DateTime,
+  counterparty: String | null,
+  createdAt: DateTime,
+  externalId: Int,
+  id: ID,
+  paymentTransaction: (p?: {
+    orderBy?: PaymenttransactionOrderInputArgument | null | undefined,
+    where?: PaymenttransactionWhereInputArgument | null | undefined
+  }) => Paymenttransaction,
+  paymentTransactionId: ID,
+  purpose: String | null,
+  result: BanktransferresultEnum,
+  search_distance: Float | null,
+  updatedAt: DateTime    
+};
+		
+export type BanktransferOrderInputArgument = {
+  amount?: SortingParameter | null | undefined,
+  bookedAt?: SortingParameter | null | undefined,
+  counterparty?: SortingParameter | null | undefined,
+  createdAt?: SortingParameter | null | undefined,
+  externalId?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  paymentTransactionId?: SortingParameter | null | undefined,
+  purpose?: SortingParameter | null | undefined,
+  result?: SortingParameter | null | undefined,
+  updatedAt?: SortingParameter | null | undefined    
+};
+		
+export type BanktransferSearchFieldEnum = "counterparty" | "id" | "paymentTransactionId" | "purpose";
+		
+export type BanktransferSearchInputArgument = {
+  fields?: BanktransferSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type BanktransferWhereInputArgument = {
+  AND?: BanktransferWhereInputArgument[] | undefined,
+  NOT?: BanktransferWhereInputArgument | null | undefined,
+  OR?: BanktransferWhereInputArgument[] | undefined,
+  amount?: FloatWhereInputArgument | null | undefined,
+  bookedAt?: DateTimeWhereInputArgument | null | undefined,
+  counterparty?: StringWhereInputArgument | null | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  externalId?: IntWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  paymentTransaction?: PaymenttransactionWhereInputArgument | null | undefined,
+  paymentTransactionId?: IDWhereInputArgument | null | undefined,
+  purpose?: StringWhereInputArgument | null | undefined,
+  result?: BanktransferresultEnum | null | undefined,
+  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+};
+		
+export type BanktransferresultEnum = "ALREADY_RECEIVED" | "AMOUNT_MISMATCH" | "RECEIVED";
+		
 export type BigInt = unknown;
 		
 export type BigIntWhereInputArgument = {
@@ -1141,6 +1208,7 @@ export type Chat = {
     search?: ChatmessageSearchInputArgument | null | undefined,
     where?: ChatmessageWhereInputArgument | null | undefined
   }) => Chatmessage[],
+  muted: Boolean,
   otherParticipant: (p?: {
     orderBy?: ConferenceparticipantOrderInputArgument | null | undefined,
     where?: ConferenceparticipantWhereInputArgument | null | undefined
@@ -1159,6 +1227,11 @@ export type Chat = {
     search?: ChatreportSearchInputArgument | null | undefined,
     where?: ChatreportWhereInputArgument | null | undefined
   }) => Chatreport[],
+  role: (p?: {
+    orderBy?: ConferenceroleOrderInputArgument | null | undefined,
+    where?: ConferenceroleWhereInputArgument | null | undefined
+  }) => Conferencerole | null,
+  roleId: ID | null,
   search_distance: Float | null,
   side: String,
   teamArchivedAt: DateTime | null,
@@ -1188,6 +1261,18 @@ export type ChatContact = {
   userId: ID | null    
 };
 		
+export type ChatGroupOption = {
+  asTeam: Boolean,
+  chatId: ID | null,
+  committeeAbbreviation: String | null,
+  committeeId: ID | null,
+  committeeName: String | null,
+  kind: String,
+  roleIcon: String | null,
+  roleId: ID | null,
+  roleName: String | null    
+};
+		
 export type ChatInboxOption = {
   chatId: ID | null,
   committeeAbbreviation: String | null,
@@ -1195,6 +1280,9 @@ export type ChatInboxOption = {
   committeeName: String | null,
   inbox: ChatinboxEnum,
   personName: String | null,
+  roleIcon: String | null,
+  roleId: ID | null,
+  roleName: String | null,
   trustedPersonId: ID | null    
 };
 		
@@ -1210,6 +1298,7 @@ export type ChatOrderInputArgument = {
   lastParticipantMessageAt?: SortingParameter | null | undefined,
   otherParticipantId?: SortingParameter | null | undefined,
   participantId?: SortingParameter | null | undefined,
+  roleId?: SortingParameter | null | undefined,
   teamArchivedAt?: SortingParameter | null | undefined,
   teamReadAt?: SortingParameter | null | undefined,
   trustedUserId?: SortingParameter | null | undefined,
@@ -1224,7 +1313,7 @@ export type ChatPerson = {
   userId: ID    
 };
 		
-export type ChatSearchFieldEnum = "committeeId" | "conferenceId" | "delegationId" | "id" | "otherParticipantId" | "participantId" | "trustedUserId";
+export type ChatSearchFieldEnum = "committeeId" | "conferenceId" | "delegationId" | "id" | "otherParticipantId" | "participantId" | "roleId" | "trustedUserId";
 		
 export type ChatSearchInputArgument = {
   fields?: ChatSearchFieldEnum[] | undefined,
@@ -1253,6 +1342,8 @@ export type ChatWhereInputArgument = {
   participant?: ConferenceparticipantWhereInputArgument | null | undefined,
   participantId?: IDWhereInputArgument | null | undefined,
   reports?: ChatreportWhereInputArgument | null | undefined,
+  role?: ConferenceroleWhereInputArgument | null | undefined,
+  roleId?: IDWhereInputArgument | null | undefined,
   teamArchivedAt?: DateTimeWhereInputArgument | null | undefined,
   teamReadAt?: DateTimeWhereInputArgument | null | undefined,
   trustedUserId?: IDWhereInputArgument | null | undefined,
@@ -1260,9 +1351,9 @@ export type ChatWhereInputArgument = {
   updatedAt?: DateTimeWhereInputArgument | null | undefined    
 };
 		
-export type ChatinboxEnum = "CHAIR" | "CONSULTANT" | "PARTICIPANT_CARE" | "TRUSTED_PERSON";
+export type ChatinboxEnum = "CHAIR" | "CONSULTANT" | "PARTICIPANT_CARE" | "ROLE_SUPPORT" | "TRUSTED_PERSON";
 		
-export type ChatkindEnum = "DELEGATION" | "DIRECT" | "TEAM";
+export type ChatkindEnum = "COMMITTEE" | "DELEGATION" | "DIRECT" | "ROLE" | "TEAM";
 		
 export type Chatmessage = {
   authorName: String | null,
@@ -1539,6 +1630,7 @@ export type Committeeagendaitem = {
   }) => Committee,
   committeeId: ID,
   createdAt: DateTime,
+  discussionPoints: String[],
   id: ID,
   papers: (p?: {
     limit?: Int | null | undefined,
@@ -1557,6 +1649,7 @@ export type Committeeagendaitem = {
 export type CommitteeagendaitemOrderInputArgument = {
   committeeId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
+  discussionPoints?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   reviewHelpStatus?: SortingParameter | null | undefined,
   teaserText?: SortingParameter | null | undefined,
@@ -1578,6 +1671,7 @@ export type CommitteeagendaitemWhereInputArgument = {
   committee?: CommitteeWhereInputArgument | null | undefined,
   committeeId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
+  discussionPoints?: StringArrayWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   papers?: PaperWhereInputArgument | null | undefined,
   reviewHelpStatus?: ReviewhelpstatusEnum | null | undefined,
@@ -1670,6 +1764,7 @@ export type Conference = {
   emblemFileId: ID | null,
   endConference: DateTime,
   feeAmount: Float | null,
+  groupChatsEnabled: Boolean,
   guardianConsentFile: (p?: {
     orderBy?: StoredfileOrderInputArgument | null | undefined,
     where?: StoredfileWhereInputArgument | null | undefined
@@ -1720,6 +1815,7 @@ export type Conference = {
   }) => Paper[],
   participantMaxAge: Int | null,
   participantMinAge: Int | null,
+  paymentDeadline: DateTime | null,
   paymentTransactions: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -1811,6 +1907,12 @@ export type Conference = {
   website: String | null    
 };
 		
+export type ConferenceFeatureContent = {
+  hasAgendaItem: Boolean,
+  hasCalendarDay: Boolean,
+  hasPublishedGuide: Boolean    
+};
+		
 export type ConferenceNotificationSettings = {
   conferenceId: ID,
   conferenceTitle: String,
@@ -1835,6 +1937,7 @@ export type ConferenceOrderInputArgument = {
   emblemFileId?: SortingParameter | null | undefined,
   endConference?: SortingParameter | null | undefined,
   feeAmount?: SortingParameter | null | undefined,
+  groupChatsEnabled?: SortingParameter | null | undefined,
   guardianConsentFileId?: SortingParameter | null | undefined,
   guidePublished?: SortingParameter | null | undefined,
   iban?: SortingParameter | null | undefined,
@@ -1858,6 +1961,7 @@ export type ConferenceOrderInputArgument = {
   nametagBinCount?: SortingParameter | null | undefined,
   participantMaxAge?: SortingParameter | null | undefined,
   participantMinAge?: SortingParameter | null | undefined,
+  paymentDeadline?: SortingParameter | null | undefined,
   postalApartment?: SortingParameter | null | undefined,
   postalCity?: SortingParameter | null | undefined,
   postalCountry?: SortingParameter | null | undefined,
@@ -1926,6 +2030,7 @@ export type ConferenceWhereInputArgument = {
   emblemFileId?: IDWhereInputArgument | null | undefined,
   endConference?: DateTimeWhereInputArgument | null | undefined,
   feeAmount?: FloatWhereInputArgument | null | undefined,
+  groupChatsEnabled?: BooleanWhereInputArgument | null | undefined,
   guardianConsentFile?: StoredfileWhereInputArgument | null | undefined,
   guardianConsentFileId?: IDWhereInputArgument | null | undefined,
   guideOutline?: GuideoutlineWhereInputArgument | null | undefined,
@@ -1955,6 +2060,7 @@ export type ConferenceWhereInputArgument = {
   papers?: PaperWhereInputArgument | null | undefined,
   participantMaxAge?: IntWhereInputArgument | null | undefined,
   participantMinAge?: IntWhereInputArgument | null | undefined,
+  paymentDeadline?: DateTimeWhereInputArgument | null | undefined,
   paymentTransactions?: PaymenttransactionWhereInputArgument | null | undefined,
   places?: PlaceWhereInputArgument | null | undefined,
   postalApartment?: StringWhereInputArgument | null | undefined,
@@ -2165,6 +2271,7 @@ export type Conferenceparticipant = {
   messagingSuspended: Boolean,
   nsaCardNumber: Int,
   ofAgeAtConference: Boolean,
+  paymentInfoRead: Boolean,
   paymentStatus: AdministrativestatusEnum,
   postalConfirmedDetails: String | null,
   postalConfirmedOfAge: Boolean | null,
@@ -2214,6 +2321,7 @@ export type ConferenceparticipantOrderInputArgument = {
   mediaConsentStatus?: SortingParameter | null | undefined,
   messagingSuspended?: SortingParameter | null | undefined,
   nsaCardNumber?: SortingParameter | null | undefined,
+  paymentInfoRead?: SortingParameter | null | undefined,
   paymentStatus?: SortingParameter | null | undefined,
   postalConfirmedDetails?: SortingParameter | null | undefined,
   postalConfirmedOfAge?: SortingParameter | null | undefined,
@@ -2251,6 +2359,7 @@ export type ConferenceparticipantWhereInputArgument = {
   mediaConsentStatus?: MediaconsentstatusEnum | null | undefined,
   messagingSuspended?: BooleanWhereInputArgument | null | undefined,
   nsaCardNumber?: IntWhereInputArgument | null | undefined,
+  paymentInfoRead?: BooleanWhereInputArgument | null | undefined,
   paymentStatus?: AdministrativestatusEnum | null | undefined,
   postalConfirmedDetails?: StringWhereInputArgument | null | undefined,
   postalConfirmedOfAge?: BooleanWhereInputArgument | null | undefined,
@@ -2782,7 +2891,7 @@ export type EmailStatusResult = {
   status: TeamInvitationEmailStatus    
 };
 		
-export type EmailkindEnum = "ANNOUNCEMENT" | "APPLICATION_DEADLINE_REMINDER" | "APPLICATION_SENT" | "ASSIGNMENT_ACCEPTED" | "ASSIGNMENT_REJECTED" | "BADGE_FOUND" | "CERTIFICATE_AVAILABLE" | "CHASE_INTRO_REMINDER" | "CHAT_REPORTED" | "DELEGATION_CREATED" | "DELEGATION_JOINED" | "DELEGATION_MEMBER_JOINED" | "OPEN_ISSUES_REMINDER" | "PAPERWORK_PROBLEM" | "PAPER_REVIEWED" | "PAPER_SUBMITTED" | "PAYMENT_RECEIVED" | "PAYMENT_UNLOCKED" | "PHONE_READY_REMINDER" | "POSTAL_RECEIVED" | "POSTAL_UNLOCKED" | "SCAN_PROBLEM" | "SUPERVISOR_ASSIGNMENT_SUMMARY" | "SUPERVISOR_CONNECTED" | "SUPERVISOR_STUDENT_LINKED" | "SURVEY_PUBLISHED" | "SURVEY_REMINDER" | "TEAM_INVITATION" | "TEAM_WELCOME" | "UNREAD_MESSAGES" | "WAITING_LIST_REGISTERED" | "WAITING_LIST_SEATED";
+export type EmailkindEnum = "ANNOUNCEMENT" | "APPLICATION_DEADLINE_REMINDER" | "APPLICATION_SENT" | "ASSIGNMENT_ACCEPTED" | "ASSIGNMENT_REJECTED" | "BADGE_FOUND" | "CERTIFICATE_AVAILABLE" | "CHASE_INTRO_REMINDER" | "CHAT_REPORTED" | "DELEGATION_CREATED" | "DELEGATION_JOINED" | "DELEGATION_MEMBER_JOINED" | "OPEN_ISSUES_REMINDER" | "PAPERWORK_PROBLEM" | "PAPER_REVIEWED" | "PAPER_SUBMITTED" | "PAYMENT_DEADLINE_REMINDER" | "PAYMENT_RECEIVED" | "PAYMENT_UNLOCKED" | "PHONE_READY_REMINDER" | "POSTAL_RECEIVED" | "POSTAL_UNLOCKED" | "SCAN_PROBLEM" | "SUPERVISOR_ASSIGNMENT_SUMMARY" | "SUPERVISOR_CONNECTED" | "SUPERVISOR_STUDENT_LINKED" | "SURVEY_PUBLISHED" | "SURVEY_REMINDER" | "TEAM_INVITATION" | "TEAM_WELCOME" | "UNREAD_MESSAGES" | "WAITING_LIST_REGISTERED" | "WAITING_LIST_SEATED";
 		
 export type Emaillog = {
   attempts: Int,
@@ -3748,6 +3857,7 @@ export type Mutation = {
   calendarFeedUrl: (p: {
     conferenceId: ID
   }) => String,
+  completePaymentGuide: () => User,
   completePostalGuide: () => User,
   connectToConferenceSupervisor: (p: {
     conferenceId: ID,
@@ -3767,6 +3877,7 @@ export type Mutation = {
   }) => Tableview,
   createAgendaItem: (p: {
     committeeId: ID,
+    discussionPoints?: String[] | null | undefined,
     teaserText?: String | null | undefined,
     title: String
   }) => Committeeagendaitem,
@@ -4073,6 +4184,9 @@ export type Mutation = {
   discardAssignmentDraft: (p: {
     conferenceId: ID
   }) => Boolean,
+  discardPaymentTransaction: (p: {
+    id: ID
+  }) => Paymenttransaction,
   disconnectFromConferenceSupervisor: (p: {
     supervisorId: ID,
     userId: ID
@@ -4096,6 +4210,7 @@ export type Mutation = {
   giveTeamFunction: (p: {
     committeeId?: ID | null | undefined,
     kind: TeamfunctionkindEnum,
+    roleId?: ID | null | undefined,
     teamMemberId: ID
   }) => Teamfunction,
   hideChatMessage: (p: {
@@ -4181,11 +4296,17 @@ export type Mutation = {
     conferenceId: ID,
     participantId: ID
   }) => Chat,
+  openGroupChat: (p: {
+    committeeId?: ID | null | undefined,
+    conferenceId: ID,
+    roleId?: ID | null | undefined
+  }) => Chat,
   openTeamChat: (p: {
     committeeId?: ID | null | undefined,
     conferenceId: ID,
     inbox: ChatinboxEnum,
     participantId?: ID | null | undefined,
+    roleId?: ID | null | undefined,
     trustedPersonId?: ID | null | undefined
   }) => Chat,
   publishAnnouncement: (p: {
@@ -4202,6 +4323,11 @@ export type Mutation = {
   publishGuidePage: (p: {
     id: ID
   }) => Guidepage,
+  receivePaymentFor: (p: {
+    id: ID,
+    paidFor: ID[],
+    recievedAt?: DateTime | null | undefined
+  }) => Paymenttransaction,
   recordPaperReadings: (p: {
     conferenceId: ID,
     confirm: Boolean,
@@ -4249,6 +4375,10 @@ export type Mutation = {
     chatId: ID,
     reason: String
   }) => Boolean,
+  reportPaymentTransfer: (p: {
+    id: ID,
+    reported: Boolean
+  }) => Paymenttransaction,
   reprintNsaCard: (p: {
     conferenceParticipantId: ID
   }) => NsaCard,
@@ -4333,6 +4463,10 @@ export type Mutation = {
   sendSlackTestMessage: (p: {
     conferenceId: ID
   }) => SlackConnection,
+  setAgendaItemDiscussionPoints: (p: {
+    agendaItemId: ID,
+    discussionPoints: String[]
+  }) => Committeeagendaitem,
   setAgendaItemReviewHelpStatus: (p: {
     agendaItemId: ID,
     status: ReviewhelpstatusEnum
@@ -4366,6 +4500,10 @@ export type Mutation = {
   setChatBlocked: (p: {
     blocked: Boolean,
     chatId: ID
+  }) => Boolean,
+  setChatMuted: (p: {
+    chatId: ID,
+    muted: Boolean
   }) => Boolean,
   setCommitteeNationSeat: (p: {
     committeeId: ID,
@@ -4405,6 +4543,9 @@ export type Mutation = {
     document: LayoutDocument,
     layout?: JSON | null | undefined
   }) => Conference,
+  setGroupMessageNotificationEmails: (p: {
+    enabled: Boolean
+  }) => Boolean,
   setGuidePageScope: (p: {
     conferenceId: ID,
     id: ID,
@@ -4493,6 +4634,7 @@ export type Mutation = {
     userId: ID
   }) => User,
   updateAgendaItem: (p: {
+    discussionPoints?: String[] | null | undefined,
     id: ID,
     teaserText?: String | null | undefined,
     title?: String | null | undefined
@@ -4559,6 +4701,7 @@ export type Mutation = {
     emblemFileId?: ID | null | undefined,
     endConference?: DateTime | null | undefined,
     feeAmount?: Float | null | undefined,
+    groupChatsEnabled?: Boolean | null | undefined,
     guardianConsentFileId?: ID | null | undefined,
     guidePublished?: Boolean | null | undefined,
     iban?: String | null | undefined,
@@ -4581,6 +4724,7 @@ export type Mutation = {
     nametagBinCount?: Int | null | undefined,
     participantMaxAge?: Int | null | undefined,
     participantMinAge?: Int | null | undefined,
+    paymentDeadline?: DateTime | null | undefined,
     postalApartment?: String | null | undefined,
     postalCity?: String | null | undefined,
     postalCountry?: String | null | undefined,
@@ -4670,6 +4814,10 @@ export type Mutation = {
     paperId: ID,
     status?: PaperstatusEnum | null | undefined
   }) => Paper,
+  updatePaymentProgress: (p: {
+    conferenceId: ID,
+    infoRead?: Boolean | null | undefined
+  }) => Conferenceparticipant,
   updatePaymentTransaction: (p: {
     assignedStatus: AdministrativestatusEnum,
     id: ID,
@@ -4935,6 +5083,7 @@ export type NotificationSetting = {
   email: Boolean,
   functionKind: String | null,
   id: ID,
+  roleName: String | null,
   slack: Boolean,
   teamFunctionId: ID | null,
   topic: NotificationtopicEnum    
@@ -4944,7 +5093,7 @@ export type NotificationTestResult = "NOT_FOUND" | "SENT" | "UNAVAILABLE";
 		
 export type NotificationchannelEnum = "EMAIL" | "SLACK";
 		
-export type NotificationtopicEnum = "CHAT_REPORT" | "COMMITTEE_INBOX" | "COMMITTEE_PAPERS" | "PARTICIPANT_CARE" | "SCAN_PROBLEM" | "TRUSTED_PERSONAL" | "TRUSTED_SHARED";
+export type NotificationtopicEnum = "CHAT_GROUP" | "CHAT_REPORT" | "COMMITTEE_INBOX" | "COMMITTEE_PAPERS" | "PARTICIPANT_CARE" | "ROLE_INBOX" | "SCAN_PROBLEM" | "TRUSTED_PERSONAL" | "TRUSTED_SHARED";
 		
 export type NsaCard = {
   cardNumber: Int,
@@ -5224,11 +5373,19 @@ export type PaperversionWhereInputArgument = {
 		
 export type Paymenttransaction = {
   amount: Float,
+  bankTransfers: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: BanktransferOrderInputArgument | null | undefined,
+    search?: BanktransferSearchInputArgument | null | undefined,
+    where?: BanktransferWhereInputArgument | null | undefined
+  }) => Banktransfer[],
   conference: (p?: {
     orderBy?: ConferenceOrderInputArgument | null | undefined,
     where?: ConferenceWhereInputArgument | null | undefined
   }) => Conference,
   createdAt: DateTime,
+  discardedAt: DateTime | null,
   id: ID,
   payer: (p?: {
     orderBy?: ConferenceparticipantOrderInputArgument | null | undefined,
@@ -5244,6 +5401,7 @@ export type Paymenttransaction = {
   }) => Userreferenceinpaymenttransaction[],
   recievedAt: DateTime | null,
   search_distance: Float | null,
+  transferReportedAt: DateTime | null,
   updatedAt: DateTime,
   user: (p?: {
     orderBy?: UserOrderInputArgument | null | undefined,
@@ -5254,9 +5412,11 @@ export type Paymenttransaction = {
 export type PaymenttransactionOrderInputArgument = {
   amount?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
+  discardedAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   payerParticipantId?: SortingParameter | null | undefined,
   recievedAt?: SortingParameter | null | undefined,
+  transferReportedAt?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined    
 };
 		
@@ -5272,13 +5432,16 @@ export type PaymenttransactionWhereInputArgument = {
   NOT?: PaymenttransactionWhereInputArgument | null | undefined,
   OR?: PaymenttransactionWhereInputArgument[] | undefined,
   amount?: FloatWhereInputArgument | null | undefined,
+  bankTransfers?: BanktransferWhereInputArgument | null | undefined,
   conference?: ConferenceWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
+  discardedAt?: DateTimeWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   payer?: ConferenceparticipantWhereInputArgument | null | undefined,
   payerParticipantId?: IDWhereInputArgument | null | undefined,
   paymentFor?: UserreferenceinpaymenttransactionWhereInputArgument | null | undefined,
   recievedAt?: DateTimeWhereInputArgument | null | undefined,
+  transferReportedAt?: DateTimeWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   user?: UserWhereInputArgument | null | undefined    
 };
@@ -5521,7 +5684,7 @@ export type PostalscanWhereInputArgument = {
   uploadedById?: IDWhereInputArgument | null | undefined    
 };
 		
-export type PostalscansourceEnum = "FOLDER" | "UPLOAD" | "WEBDAV";
+export type PostalscansourceEnum = "CAMERA" | "FOLDER" | "UPLOAD" | "WEBDAV";
 		
 export type PreviewConferenceSupervisor = {
   different_school: Boolean,
@@ -5554,6 +5717,9 @@ export type Query = {
     role: AgeRole,
     userId: ID
   }) => AgeNotice | null,
+  agendaItemCommitteeText: (p: {
+    agendaItemId: ID
+  }) => AgendaItemCommitteeText | null,
   agreementDetail: (p: {
     id: ID
   }) => Agreementdetail,
@@ -5644,6 +5810,19 @@ export type Query = {
     search?: AttendancesessionSearchInputArgument | null | undefined,
     where?: AttendancesessionWhereInputArgument | null | undefined
   }) => Attendancesession[],
+  bankTransfer: (p: {
+    id: ID
+  }) => Banktransfer,
+  bankTransfers: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: BanktransferOrderInputArgument | null | undefined,
+    search?: BanktransferSearchInputArgument | null | undefined,
+    where?: BanktransferWhereInputArgument | null | undefined
+  }) => Banktransfer[],
+  bankTransfersCount: (p?: {
+    where?: BanktransferWhereInputArgument | null | undefined
+  }) => Int,
   calendarDay: (p: {
     id: ID
   }) => Calendarday,
@@ -5689,6 +5868,9 @@ export type Query = {
   chatContacts: (p: {
     conferenceId: ID
   }) => ChatContact[],
+  chatGroups: (p: {
+    conferenceId: ID
+  }) => ChatGroupOption[],
   chatInboxes: (p: {
     conferenceId: ID,
     participantId?: ID | null | undefined
@@ -5780,6 +5962,9 @@ export type Query = {
     search?: ConferenceemailtextSearchInputArgument | null | undefined,
     where?: ConferenceemailtextWhereInputArgument | null | undefined
   }) => Conferenceemailtext[],
+  conferenceFeatureContent: (p: {
+    conferenceId: ID
+  }) => ConferenceFeatureContent,
   conferenceParticipant: (p: {
     id: ID
   }) => Conferenceparticipant,
@@ -6995,6 +7180,7 @@ export type StatisticsResult = {
 };
 		
 export type StatisticsResultAddresses = {
+  atCountryCentre: Boolean | null,
   count: Int,
   country: String | null,
   lat: Float | null,
@@ -7491,6 +7677,19 @@ export type Subscription = {
     search?: AttendancesessionSearchInputArgument | null | undefined,
     where?: AttendancesessionWhereInputArgument | null | undefined
   }) => Attendancesession[],
+  bankTransfer: (p: {
+    id: ID
+  }) => Banktransfer,
+  bankTransfers: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: BanktransferOrderInputArgument | null | undefined,
+    search?: BanktransferSearchInputArgument | null | undefined,
+    where?: BanktransferWhereInputArgument | null | undefined
+  }) => Banktransfer[],
+  bankTransfersCount: (p?: {
+    where?: BanktransferWhereInputArgument | null | undefined
+  }) => Int,
   calendarDay: (p: {
     id: ID
   }) => Calendarday,
@@ -7604,6 +7803,9 @@ export type Subscription = {
     search?: ConferenceemailtextSearchInputArgument | null | undefined,
     where?: ConferenceemailtextWhereInputArgument | null | undefined
   }) => Conferenceemailtext[],
+  conferenceFeatureContent: (p: {
+    conferenceId: ID
+  }) => ConferenceFeatureContent,
   conferenceParticipant: (p: {
     id: ID
   }) => Conferenceparticipant,
@@ -8307,6 +8509,11 @@ export type Teamfunction = {
   createdAt: DateTime,
   id: ID,
   kind: TeamfunctionkindEnum,
+  role: (p?: {
+    orderBy?: ConferenceroleOrderInputArgument | null | undefined,
+    where?: ConferenceroleWhereInputArgument | null | undefined
+  }) => Conferencerole | null,
+  roleId: ID | null,
   search_distance: Float | null,
   teamMember: (p?: {
     orderBy?: TeammemberOrderInputArgument | null | undefined,
@@ -8321,11 +8528,12 @@ export type TeamfunctionOrderInputArgument = {
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   kind?: SortingParameter | null | undefined,
+  roleId?: SortingParameter | null | undefined,
   teamMemberId?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined    
 };
 		
-export type TeamfunctionSearchFieldEnum = "committeeId" | "id" | "teamMemberId";
+export type TeamfunctionSearchFieldEnum = "committeeId" | "id" | "roleId" | "teamMemberId";
 		
 export type TeamfunctionSearchInputArgument = {
   fields?: TeamfunctionSearchFieldEnum[] | undefined,
@@ -8341,12 +8549,14 @@ export type TeamfunctionWhereInputArgument = {
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   kind?: TeamfunctionkindEnum | null | undefined,
+  role?: ConferenceroleWhereInputArgument | null | undefined,
+  roleId?: IDWhereInputArgument | null | undefined,
   teamMember?: TeammemberWhereInputArgument | null | undefined,
   teamMemberId?: IDWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined    
 };
 		
-export type TeamfunctionkindEnum = "CHAIR" | "CONSULTANT" | "TRUSTED_PERSON";
+export type TeamfunctionkindEnum = "CHAIR" | "CONSULTANT" | "ROLE_SUPPORT" | "TRUSTED_PERSON";
 		
 export type Teammember = {
   conference: (p?: {
@@ -8551,6 +8761,7 @@ export type User = {
   gender: GenderEnum | null,
   givenName: String,
   globalNotes: String | null,
+  groupMessageNotificationEmails: Boolean,
   id: ID,
   invitationsAccepted: (p?: {
     limit?: Int | null | undefined,
@@ -8589,6 +8800,7 @@ export type User = {
     search?: PaperSearchInputArgument | null | undefined,
     where?: PaperWhereInputArgument | null | undefined
   }) => Paper[],
+  paymentGuideCompletedAt: DateTime | null,
   paymentTransactionsReferences: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -8664,9 +8876,11 @@ export type UserOrderInputArgument = {
   gender?: SortingParameter | null | undefined,
   givenName?: SortingParameter | null | undefined,
   globalNotes?: SortingParameter | null | undefined,
+  groupMessageNotificationEmails?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   locale?: SortingParameter | null | undefined,
   messageNotificationEmails?: SortingParameter | null | undefined,
+  paymentGuideCompletedAt?: SortingParameter | null | undefined,
   phone?: SortingParameter | null | undefined,
   postalGuideCompletedAt?: SortingParameter | null | undefined,
   preferredUsername?: SortingParameter | null | undefined,
@@ -8708,6 +8922,7 @@ export type UserWhereInputArgument = {
   gender?: GenderEnum | null | undefined,
   givenName?: StringWhereInputArgument | null | undefined,
   globalNotes?: StringWhereInputArgument | null | undefined,
+  groupMessageNotificationEmails?: BooleanWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   invitationsAccepted?: TeammemberinvitationWhereInputArgument | null | undefined,
   invitationsSent?: TeammemberinvitationWhereInputArgument | null | undefined,
@@ -8716,6 +8931,7 @@ export type UserWhereInputArgument = {
   ownPaymentTransactions?: PaymenttransactionWhereInputArgument | null | undefined,
   paperReviews?: PaperreviewWhereInputArgument | null | undefined,
   papers?: PaperWhereInputArgument | null | undefined,
+  paymentGuideCompletedAt?: DateTimeWhereInputArgument | null | undefined,
   paymentTransactionsReferences?: UserreferenceinpaymenttransactionWhereInputArgument | null | undefined,
   phone?: StringWhereInputArgument | null | undefined,
   postalGuideCompletedAt?: DateTimeWhereInputArgument | null | undefined,
@@ -8874,7 +9090,7 @@ export const client = {
    */
   liveQuery: makeLiveQuery<Query, false, 'id'>({
 	  urqlClient,
-	  availableSubscriptions: new Set(["agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myGuide", "myNotificationSettings", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
+	  availableSubscriptions: new Set(["agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myGuide", "myNotificationSettings", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
 		schema,
     autoIncludeIdField: 'id'
   }),

@@ -40,6 +40,7 @@ export interface SeedBatch {
 	chatRead: (typeof schema.chatRead.$inferInsert)[];
 	chatReport: (typeof schema.chatReport.$inferInsert)[];
 	chatBlock: (typeof schema.chatBlock.$inferInsert)[];
+	chatMute: (typeof schema.chatMute.$inferInsert)[];
 	announcementAttachment: (typeof schema.announcementAttachment.$inferInsert)[];
 	announcementRead: (typeof schema.announcementRead.$inferInsert)[];
 	slackWorkspace: (typeof schema.slackWorkspace.$inferInsert)[];
@@ -56,6 +57,7 @@ export interface SeedBatch {
 	attendanceEntry: (typeof schema.attendanceEntry.$inferInsert)[];
 	paymentTransaction: (typeof schema.paymentTransaction.$inferInsert)[];
 	userReferenceInPaymentTransaction: (typeof schema.userReferenceInPaymentTransaction.$inferInsert)[];
+	bankTransfer: (typeof schema.bankTransfer.$inferInsert)[];
 	paper: (typeof schema.paper.$inferInsert)[];
 	paperVersion: (typeof schema.paperVersion.$inferInsert)[];
 	paperReview: (typeof schema.paperReview.$inferInsert)[];
@@ -119,6 +121,7 @@ export function emptyBatch(): SeedBatch {
 		chatRead: [],
 		chatReport: [],
 		chatBlock: [],
+		chatMute: [],
 		announcementAttachment: [],
 		announcementRead: [],
 		slackWorkspace: [],
@@ -135,6 +138,7 @@ export function emptyBatch(): SeedBatch {
 		attendanceEntry: [],
 		paymentTransaction: [],
 		userReferenceInPaymentTransaction: [],
+		bankTransfer: [],
 		paper: [],
 		paperVersion: [],
 		paperReview: [],
@@ -337,6 +341,10 @@ export async function insertBatch({ db, batch }: { db: NodePgDatabase; batch: Se
 		rows: batch.userReferenceInPaymentTransaction,
 		insert: (rows) => db.insert(s.userReferenceInPaymentTransaction).values(rows)
 	});
+	await insertChunked({
+		rows: batch.bankTransfer,
+		insert: (rows) => db.insert(s.bankTransfer).values(rows)
+	});
 	await insertChunked({ rows: batch.paper, insert: (rows) => db.insert(s.paper).values(rows) });
 	await insertChunked({
 		rows: batch.paperVersion,
@@ -456,6 +464,10 @@ export async function insertBatch({ db, batch }: { db: NodePgDatabase; batch: Se
 	await insertChunked({
 		rows: batch.chatBlock,
 		insert: (rows) => db.insert(s.chatBlock).values(rows)
+	});
+	await insertChunked({
+		rows: batch.chatMute,
+		insert: (rows) => db.insert(s.chatMute).values(rows)
 	});
 	await insertChunked({
 		rows: batch.announcementAttachment,

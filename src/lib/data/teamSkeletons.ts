@@ -112,7 +112,7 @@ const settings = {
 		{
 			class: 'bg-base-100 dark:bg-base-200 rounded-box flex w-full flex-col p-4 sm:p-8',
 			children: [
-				tabs({ count: 7, margin: 'mb-4' }),
+				tabs({ count: 5, margin: 'mb-4' }),
 				{
 					class: 'mb-6 flex items-center gap-4',
 					children: [block('h-4 max-w-md flex-1 rounded-full'), block('ml-auto h-8 w-8')]
@@ -125,6 +125,38 @@ const settings = {
 		}
 	]
 };
+
+/** The committees page: the list of committees, the picked one beside it with its agenda items */
+const committees = {
+	name: 'committees',
+	nodes: [
+		{
+			class: 'flex w-full flex-col gap-6 py-4 sm:p-10',
+			children: [
+				alert(),
+				{
+					class: 'flex flex-wrap items-start gap-8',
+					children: [
+						{
+							class: 'flex max-w-sm min-w-0 flex-[1_1_19rem] flex-col gap-2',
+							children: [block('h-20 w-full'), block('h-20 w-full'), block('h-20 w-full')]
+						},
+						{
+							class: 'flex min-w-0 flex-[999_1_32rem] flex-col gap-8',
+							children: [
+								block('h-8 w-72 rounded-full'),
+								block('h-48 w-full'),
+								block('h-6 w-40 rounded-full'),
+								block('h-14 w-full'),
+								block('h-14 w-full')
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+} satisfies SkeletonLayout;
 
 /** One row of the seats overview: the nation, then a seat button per committee */
 const seatRow = (): SkeletonNode => ({
@@ -735,15 +767,19 @@ const postalRegistration = {
 	]
 };
 
-/** The scanned payments so far: a heading over a list */
-const scanHistory: SkeletonNode = {
-	class: 'flex flex-col gap-2',
+/** A review case of the payments page: its header line, the amounts and the people */
+const paymentCase: SkeletonNode = {
+	class: 'border-base-300 bg-base-100 rounded-box flex flex-col gap-4 border p-4 sm:p-5',
 	children: [
-		block('h-4 w-20 rounded-full'),
+		block('h-6 w-64'),
 		{
-			class: 'border-base-200 rounded-box flex flex-col gap-3 border p-3',
-			children: times(4, block('h-8 w-full'))
-		}
+			class: 'grid grid-cols-1 gap-6 lg:grid-cols-2',
+			children: [
+				block('h-24 w-full'),
+				{ class: 'flex flex-col gap-1', children: times(3, block('h-10 w-full')) }
+			]
+		},
+		block('h-10 w-72')
 	]
 };
 
@@ -751,12 +787,18 @@ const payments = {
 	name: 'payments',
 	nodes: [
 		{
-			class: 'flex w-full flex-col gap-6 md:p-10',
+			class: 'flex w-full flex-col gap-10 md:p-10',
 			children: [
-				paragraph({ lines: 2 }),
-				alert(),
-				scanSearch,
-				{ class: 'grid grid-cols-1 items-start gap-6 lg:grid-cols-2', children: [scanHistory] }
+				paragraph({ lines: 1 }),
+				{
+					class: 'bg-base-200 rounded-box flex flex-col gap-4 p-4 sm:p-6',
+					children: [block('h-8 w-48'), paragraph({ lines: 1 }), paymentCase, paymentCase]
+				},
+				{
+					class: 'flex flex-col gap-4',
+					children: [block('h-8 w-56'), paragraph({ lines: 1 }), scanSearch]
+				},
+				block('h-24 w-full')
 			]
 		}
 	]
@@ -1449,6 +1491,7 @@ export const TEAM_SKELETONS = {
 	members,
 	paperHub,
 	seatPlanning,
+	committees,
 	assignment: assignment('sighting'),
 	checkIn,
 	postalRegistration,

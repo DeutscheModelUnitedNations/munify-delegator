@@ -1,8 +1,8 @@
 <!--
 	@component
 	The conference settings: one form spread over tabs, saved in one go after a preview of what
-	changes. The committees tab sits outside that form and edits its rows directly. The automatic
-	mails have their own page (`team/emails`).
+	changes. The committees and agenda items (`team/committees`) and the automatic mails
+	(`team/emails`) have their own pages.
 
 	Seeds its form once from `conferenceId`, so the parent must remount it (`{#key}`) when the
 	conference changes.
@@ -14,24 +14,26 @@
 	import { defaults, superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 	import { toast } from 'svelte-sonner';
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { confirmDialog } from '#lib/state/dialogs.svelte.js';
 	import { page } from '$app/state';
 	import { client } from '#lib/api/rumbleClient/client';
 	import Form from '#lib/components/form/Form.svelte';
 	import { canEditConference, canEditConferenceContent } from '#lib/helpers/teamAccess';
 	import { fetchTeamAccess } from '#lib/api/teamAccess';
-	import { genericPromiseToastMessages } from '#lib/utils/toast';
+	import { genericPromiseToastMessages, errorToastMessage } from '#lib/utils/toast';
 	import { conferenceSettingsFormSchema, limitArgs, type ConferenceSettings } from './form-schema';
 	import { collectConfigChanges, type ChangeGroupKey } from './changePreview';
 	import { uploadConferenceFiles } from './conferenceFiles';
 	import ConfigSave from './ConfigSave.svelte';
-	import CommitteesManager from './committees/CommitteesManager.svelte';
 	import TabIntro from './sections/TabIntro.svelte';
 	import GeneralSettings from './sections/GeneralSettings.svelte';
 	import StatusSettings from './sections/StatusSettings.svelte';
+	import FeatureSettings from './sections/FeatureSettings.svelte';
 	import AgeSettings from './sections/AgeSettings.svelte';
 	import LinkSettings from './sections/LinkSettings.svelte';
 	import PaymentSettings from './sections/PaymentSettings.svelte';
+	import PaymentDeadlineSettings from './sections/PaymentDeadlineSettings.svelte';
 	import DocumentSettings from './sections/DocumentSettings.svelte';
 	import ResolutionManager from './ResolutionManager.svelte';
 	import EmailPrompt from '#lib/components/email/EmailPrompt.svelte';
@@ -67,12 +69,14 @@
 		isOpenPaperSubmission: true,
 		showCalendar: true,
 		messagingEnabled: true,
+		groupChatsEnabled: true,
 		guidePublished: true,
 		qrCorporateDesign: true,
 		timezone: true,
 		unlockPayments: true,
 		unlockPostals: true,
 		feeAmount: true,
+		paymentDeadline: true,
 		bic: true,
 		currency: true,
 		bankName: true,
@@ -140,6 +144,7 @@
 		timezone: storedConference.timezone,
 		showCalendar: storedConference.showCalendar,
 		messagingEnabled: storedConference.messagingEnabled,
+		groupChatsEnabled: storedConference.groupChatsEnabled,
 		guidePublished: storedConference.guidePublished,
 		qrCorporateDesign: storedConference.qrCorporateDesign,
 		isOpenPaperSubmission: storedConference.isOpenPaperSubmission,
@@ -149,6 +154,7 @@
 		unlockPayments: storedConference.unlockPayments,
 		unlockPostals: storedConference.unlockPostals,
 		feeAmount: storedConference.feeAmount ?? undefined,
+		paymentDeadline: storedConference.paymentDeadline ?? undefined,
 		bankAccountHolder: storedConference.bankAccountHolder ?? undefined,
 		iban: storedConference.iban ?? undefined,
 		bic: storedConference.bic ?? undefined,
@@ -187,7 +193,7 @@
 		validationMethod: 'oninput',
 		validators: zod4Client(conferenceSettingsFormSchema),
 		onError(e) {
-			toast.error(e.result.error.message);
+			toast.error(errorToastMessage(e.result.error));
 		},
 		async onUpdate({ form: validated }) {
 			if (!validated.valid) return;
@@ -234,10 +240,13 @@
 					postalCountry: settings.postalCountry,
 					state: settings.state,
 					unlockPayments: settings.unlockPayments,
+					// emptied, the deadline is cleared
+					paymentDeadline: settings.paymentDeadline ?? null,
 					unlockPostals: settings.unlockPostals,
 					isOpenPaperSubmission: settings.isOpenPaperSubmission,
 					showCalendar: settings.showCalendar,
 					messagingEnabled: settings.messagingEnabled,
+					groupChatsEnabled: settings.groupChatsEnabled,
 					guidePublished: settings.guidePublished
 				};
 				const promise = client.mutate.updateConference({
@@ -252,7 +261,11 @@
 				toast.promise(promise, genericPromiseToastMessages);
 				await promise;
 				clearSavedDocuments(validated.data);
-				savedSettings = { ...savedSettings, ...content };
+				savedSettings = {
+					...savedSettings,
+					...content,
+					paymentDeadline: settings.paymentDeadline
+				};
 				void offerEmailsFor(changedFields);
 				return;
 			}
@@ -262,6 +275,8 @@
 				__args: {
 					...settings,
 					...limitArgs(settings),
+					// emptied, the deadline is cleared
+					paymentDeadline: settings.paymentDeadline ?? null,
 					id: conferenceId,
 					...(await uploadConferenceFiles({
 						conferenceId,
@@ -309,6 +324,32 @@
 		})
 	);
 
+	// Leaving the page unmounts the editor and drops what is unsaved, so it asks first. Switching
+	// tabs stays on the page; reloading or closing the tab gets the browser's own question.
+	let leavingConfirmed = false;
+	beforeNavigate((navigation) => {
+		if (leavingConfirmed || pendingChanges.length === 0) return;
+		if (navigation.to?.url.pathname === navigation.from?.url.pathname) return;
+		navigation.cancel();
+		const target = navigation.to?.url;
+		if (navigation.type === 'leave' || !target) return;
+		void confirmDialog({
+			title: m.configLeaveUnsavedTitle(),
+			text: m.configLeaveUnsavedText({ count: pendingChanges.length }),
+			confirmLabel: m.configLeaveUnsavedConfirm(),
+			danger: true
+		}).then(async (leave) => {
+			if (!leave) return;
+			leavingConfirmed = true;
+			try {
+				// eslint-disable-next-line svelte/no-navigation-without-resolve -- the URL the person was already headed to
+				await goto(target);
+			} finally {
+				leavingConfirmed = false;
+			}
+		});
+	});
+
 	let changeCountPerTab = $derived.by(() => {
 		const counts: Partial<Record<TabType | ChangeGroupKey, number>> = {};
 		for (const change of pendingChanges) {
@@ -317,7 +358,7 @@
 		return counts;
 	});
 
-	const validTabs = ['general', 'committees', 'status', 'links', 'payments', 'documents'] as const;
+	const validTabs = ['general', 'status', 'links', 'payments', 'documents'] as const;
 	type TabType = (typeof validTabs)[number];
 	// The tab is kept here and mirrored into the URL without a navigation, like the assignment
 	// board's size: `sveltekit-search-params` reads `page`, which is still the placeholder while the
@@ -340,7 +381,6 @@
 
 	const tabs: { value: TabType; label: string; icon: string }[] = $derived([
 		{ value: 'general', label: m.general(), icon: 'ph-gear' },
-		{ value: 'committees', label: m.committeesAndAgendaItems(), icon: 'ph-lectern' },
 		{ value: 'status', label: m.statusAndFeatures(), icon: 'ph-toggle-right' },
 		{ value: 'links', label: m.linksAndContent(), icon: 'ph-link' },
 		{ value: 'payments', label: m.bankingInformation(), icon: 'ph-credit-card' },
@@ -349,7 +389,6 @@
 
 	const tabIntros: Record<TabType, () => string> = {
 		general: m.tabExplanationGeneral,
-		committees: m.tabExplanationCommittees,
 		status: m.tabExplanationStatus,
 		links: m.tabExplanationLinks,
 		payments: m.tabExplanationPayments,
@@ -427,13 +466,6 @@
 		</button>
 	</div>
 
-	<!-- Committees Tab (outside main form) -->
-	<div class:hidden={currentTab !== 'committees'}>
-		<div class="flex flex-col gap-4">
-			<CommitteesManager {conferenceId} />
-		</div>
-	</div>
-
 	<!-- A disabled fieldset disables every control inside it, whichever form component renders it. -->
 	<Form {form} bind:formElement showSubmitButton={false}>
 		<fieldset class="contents" disabled={!canEdit}>
@@ -447,9 +479,19 @@
 			</div>
 		</fieldset>
 
-		<!-- Status, features, links, postal address and templates are also kept by participant care and the content lead. -->
+		<!-- Status, features, links, postal address, templates and the payment deadline are also kept by participant care and the content lead. -->
 		<fieldset class="contents" disabled={!canEditContent}>
+			<div class:hidden={currentTab !== 'payments'}>
+				<PaymentDeadlineSettings {form} />
+			</div>
+
 			<div class:hidden={currentTab !== 'status'}>
+				<FeatureSettings
+					{form}
+					{conferenceId}
+					storedTemplates={storedFiles}
+					onOpenTab={(tab) => setTab(tab)}
+				/>
 				<StatusSettings {form} />
 			</div>
 

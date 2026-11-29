@@ -6,12 +6,14 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { confirmDialog } from '#lib/state/dialogs.svelte.js';
-	import { conflictAwareToastMessages, genericPromiseToastMessages } from '#lib/utils/toast';
+	import { genericPromiseToastMessages, errorToastMessage } from '#lib/utils/toast';
 	import GuideEditor from '#lib/components/guide/editor/GuideEditor.svelte';
 	import GuideContent from '#lib/components/guide/GuideContent.svelte';
 	import {
+		AGENDA_ITEM_PLACEHOLDERS,
 		COMMITTEE_PLACEHOLDERS,
 		fileIdOf,
+		fillPlaceholders,
 		mapNodes,
 		parseGuideDocument,
 		placeholdersIn,
@@ -25,6 +27,7 @@
 	import ScopeSection from './ScopeSection.svelte';
 	import PageStatus from './PageStatus.svelte';
 	import GuideEntries from './GuideEntries.svelte';
+	import DiscussionPointsSection from './DiscussionPointsSection.svelte';
 	import { withoutPage } from '#lib/guide/outlineEditing';
 	import { getOutlineDraft } from '../../outlineDraft.svelte';
 	import type { PageProps } from './$types';
@@ -47,6 +50,8 @@
 			client.liveQuery.guidePage({
 				__args: { id: pageId },
 				kind: true,
+				agendaItemId: true,
+				agendaItem: { discussionPoints: true },
 				scope: true,
 				publishedScope: true,
 				draftUpdatedAt: true,
@@ -88,9 +93,14 @@
 		return id ? urlOf.get(id) : src;
 	};
 
-	/** The text as the preview shows it: files as their URLs. */
+	const discussionPoints = $derived(page.agendaItem?.discussionPoints ?? null);
+
+	/**
+	 * The text as the preview shows it: files as their URLs, an agenda item page with its points
+	 * for discussion (the other placeholders stay, they depend on where the page is read).
+	 */
 	const previewDoc = $derived(
-		mapNodes(doc, (node) => {
+		mapNodes(withDiscussionPoints(doc), (node) => {
 			if (node.type === 'image' && typeof node.attrs?.src === 'string') {
 				return { ...node, attrs: { ...node.attrs, src: fileUrl(node.attrs.src) } };
 			}
@@ -98,22 +108,38 @@
 		})
 	);
 
+	function withDiscussionPoints(text: GuideDocument) {
+		if (!discussionPoints) return text;
+		return fillPlaceholders(text, {
+			conference: '{{Konferenz}}',
+			discussionPoints: { heading: m.discussionPoints(), points: discussionPoints }
+		});
+	}
+
+	const agendaItemPlaceholders = $derived(
+		placeholdersIn(doc).filter((name) => AGENDA_ITEM_PLACEHOLDERS.includes(name))
+	);
+
 	const committeePlaceholders = $derived(
 		placeholdersIn(doc).filter((name) => COMMITTEE_PLACEHOLDERS.includes(name))
 	);
 
+	/** Whether the draft is saved; a failure is toasted, not thrown. */
 	async function save() {
-		if (saving) return;
+		if (saving) return false;
 		saving = true;
 		try {
 			const promise = client.mutate.updateGuidePageDraft({
 				__args: { id: pageId, title: title.trim(), content: doc, expectedDraftUpdatedAt: savedAt },
 				draftUpdatedAt: true
 			});
-			toast.promise(promise, conflictAwareToastMessages);
+			toast.promise(promise, genericPromiseToastMessages);
 			const saved = await promise;
 			savedAt = new Date(saved.draftUpdatedAt);
 			dirty = false;
+			return true;
+		} catch {
+			return false;
 		} finally {
 			saving = false;
 		}
@@ -129,7 +155,7 @@
 	}
 
 	async function publish() {
-		if (dirty) await save();
+		if (dirty && !(await save())) return;
 		const promise = client.mutate.publishGuidePage({
 			__args: { id: pageId },
 			draftUpdatedAt: true
@@ -137,9 +163,13 @@
 		toast.promise(promise, {
 			loading: m.guidePublishing(),
 			success: m.guidePublished(),
-			error: (error) => (error instanceof Error ? error.message : m.genericToastError())
+			error: errorToastMessage
 		});
-		await promise;
+		try {
+			await promise;
+		} catch {
+			// the toast shows the failure
+		}
 	}
 
 	async function restore(versionId: string) {
@@ -165,7 +195,7 @@
 		draft.change(withoutPage({ outline: draft.outline, pageId }));
 		if (!(await draft.flush())) return;
 		const promise = Promise.resolve(client.mutate.deleteGuidePage({ __args: { id: pageId } }));
-		toast.promise(promise, conflictAwareToastMessages);
+		toast.promise(promise, genericPromiseToastMessages);
 		await promise;
 		await goto(resolve('/(authenticated)/dashboard/[conferenceId]/team/guide', { conferenceId }));
 	}
@@ -219,6 +249,12 @@
 				<span>{m.guideCommitteePlaceholderHint()}</span>
 			</div>
 		{/if}
+		{#if agendaItemPlaceholders.length > 0 && page.kind !== 'AGENDA_ITEM'}
+			<div class="alert alert-info alert-soft text-sm">
+				<i class="ph-duotone ph-info" aria-hidden="true"></i>
+				<span>{m.guideAgendaItemPlaceholderHint()}</span>
+			</div>
+		{/if}
 
 		<div data-tour="team.guidePage.editor">
 			{#key editorKey}
@@ -253,6 +289,9 @@
 			{year}
 			onApply={setScope}
 		/>
+		{#if page.agendaItemId}
+			<DiscussionPointsSection agendaItemId={page.agendaItemId} />
+		{/if}
 		<GuideEntries {conferenceId} {pageId} kind={page.kind} />
 		<VersionList versions={page.versions} onRestore={restore} />
 		{#if page.kind === 'GENERAL'}

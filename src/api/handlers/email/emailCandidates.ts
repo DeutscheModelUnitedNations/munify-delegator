@@ -3,6 +3,7 @@ import type { schema } from '#api/db/db';
 import { birthdayBoundsForAge } from '#lib/helpers/ageChecker';
 import {
 	APPLICATION_REMINDER_DAYS,
+	PAYMENT_REMINDER_DAYS,
 	CHASE_INTRO_REMINDER_DAYS,
 	OPEN_ISSUES_REMINDER_DAYS,
 	PHONE_READY_REMINDER_DAYS,
@@ -166,7 +167,8 @@ const PARTICIPANT_PREDICATES: Record<
 	>,
 	Predicate
 > = {
-	// A message of one of the person's chats they have not read and were not told about. The
+	// A message of one of the person's chats (their groups included) they have not read and were
+	// not told about. The
 	// quarter of an hour it has to wait, and that only the oldest one counts, is `dueEmails`'.
 	UNREAD_MESSAGES: (ctx) => sql`exists (
 				select 1 from chat c
@@ -178,7 +180,16 @@ const PARTICIPANT_PREDICATES: Record<
 						or (c.kind = 'DELEGATION' and exists (
 							select 1 from delegation_member cdm
 							where cdm.delegation_id = c.delegation_id
-								and cdm.conference_participant_id = ${ctx.id})))
+								and cdm.conference_participant_id = ${ctx.id}))
+						-- the groups of their seat; whether they are open to them is decided by the loader
+						or (c.kind = 'COMMITTEE' and exists (
+							select 1 from delegation_member gdm
+							where gdm.assigned_committee_id = c.committee_id
+								and gdm.conference_participant_id = ${ctx.id}))
+						or (c.kind = 'ROLE' and exists (
+							select 1 from single_participant gsp
+							where gsp.assigned_role_id = c.role_id
+								and gsp.conference_participant_id = ${ctx.id})))
 					and (cr.read_at is null or m.created_at > cr.read_at)
 					and ${ctx.open({ kind: 'UNREAD_MESSAGES', key: sql`m.id` })})`,
 	DELEGATION_CREATED: (ctx) =>
@@ -292,6 +303,20 @@ const PARTICIPANT_PREDICATES: Record<
 					}
 				)})`
 		),
+	PAYMENT_DEADLINE_REMINDER: (ctx) => {
+		const { unlockPayments, paymentDeadline } = ctx.conference;
+		return when(
+			released(ctx) &&
+				unlockPayments &&
+				!!paymentDeadline &&
+				inWindowBefore({ now: ctx.now, date: paymentDeadline, days: PAYMENT_REMINDER_DAYS }),
+			() =>
+				sql`(${accepted(ctx)} and ${paymentIs(ctx, false)} and ${ctx.open({
+					kind: 'PAYMENT_DEADLINE_REMINDER',
+					key: dateKey(paymentDeadline ?? new Date(0))
+				})})`
+		);
+	},
 	OPEN_ISSUES_REMINDER: (ctx) => {
 		const { unlockPostals, unlockPayments, startConference } = ctx.conference;
 		const open = [

@@ -131,13 +131,18 @@ Vorher verlinkt die Karte den Leitfaden auf einer externen Seite, wenn die Konfe
 
 ## Zahlung {#payment}
 
-Die Karte **Beitragszahlung** öffnet die Zahlungsseite, sobald das Team die Zahlung freischaltet. Je nach Einstellung der Konferenz bekommst du dann eine E-Mail. Den Teilnahmebeitrag zahlst du per Überweisung:
+Die Karte **Beitragszahlung** öffnet die Zahlungsseite, sobald das Team die Zahlung freischaltet. Je nach Einstellung der Konferenz bekommst du dann eine E-Mail. Den Teilnahmebeitrag zahlst du per Überweisung. Die Seite führt dich Schritt für Schritt hindurch, wie die postalische Anmeldung, und merkt sich, wie weit du bist:
 
-1. Bist du in einer Delegation oder Betreuende\*r, kannst du mit **Für andere mitbezahlen** mehrere Personen mit einer Überweisung bezahlen und sie unter **Für wen zahlst du?** auswählen. Wer schon bezahlt hat, steht dort mit **(bereits bezahlt)** und lässt sich nicht auswählen.
-2. Prüfe, für wen die Überweisung zahlt, und klicke **Überweisungs-Referenz generieren**. Danach ist die Auswahl fest.
-3. Überweise den Betrag mit genau dem angezeigten **Verwendungszweck**. Am einfachsten scannst du den **GiroCode** mit deiner Banking-App, sonst kopierst du die Felder, statt sie abzutippen.
+1. **Worum es geht:** Beitrag pro Person, die **Zahlungsfrist**, falls die Konferenz eine hat, und der Zahlungsweg.
+2. **Für wen zahlst du?** Nur wenn du in einer Delegation oder Betreuende\*r bist: Mit **Für andere mitbezahlen** bezahlst du mehrere Personen mit einer Überweisung. Wer schon bezahlt hat, steht dort mit **(bereits bezahlt)** und lässt sich nicht auswählen.
+3. **Betrag und Referenz:** Prüfe, für wen die Überweisung zahlt und was das ausmacht, und klicke **Überweisungs-Referenz generieren**. Damit stehen Personen und Betrag fest.
+4. **So kommt deine Zahlung gut an:** kurze Hinweise, Schritt für Schritt, worauf es bei der Überweisung ankommt. Beim ersten Mal siehst du sie bis zum Ende an, danach kannst du sie überspringen.
+5. **Überweisen:** Überweise den Betrag mit genau dem angezeigten **Verwendungszweck**. Am einfachsten scannst du den **GiroCode** mit deiner Banking-App, sonst kopierst du die Felder, statt sie abzutippen. Danach klickst du **Ich habe überwiesen**.
+6. **Zahlungseingang:** Bis das Team die Überweisung sieht und abhakt, können ein paar Werktage vergehen. Die Seite zeigt dir, wie weit die Zahlung ist.
 
-Nur mit diesem Verwendungszweck kann das Team die Zahlung zuordnen. Hat in der Zwischenzeit jemand aus deiner Auswahl bezahlt, lehnt DELEGATOR die Referenz ab, wähle dann neu. Ist deine Zahlung eingegangen und vom Team abgehakt, steht dort **Dein Teilnahmebeitrag ist bezahlt**, die Karte verschwindet aus dem Schnellzugriff, und je nach Einstellung der Konferenz bekommst du eine Bestätigung per E-Mail. Neue Referenzen kannst du danach nicht mehr erstellen, auch nicht für andere.
+Nur mit diesem Verwendungszweck kann das Team die Zahlung zuordnen. **Ich habe überwiesen** ist nur deine Angabe, sie ändert deinen Status nicht. Hast du dich vertan, nimmst du sie mit **Angabe zurücknehmen** zurück. Stimmen Personen oder Betrag nicht, verwirfst du die Referenz mit **Zahlung neu beginnen** und wählst neu aus. Die alte Referenz sieht das Team weiter, damit eine Überweisung damit trotzdem ankommt. Hat in der Zwischenzeit jemand aus deiner Auswahl bezahlt, lehnt DELEGATOR die Referenz ab, wähle dann neu. Hat jemand anderes eine Zahlung erstellt, die dich abdeckt, steht das oben auf der Seite, damit niemand doppelt zahlt.
+
+Ist deine Zahlung eingegangen und vom Team abgehakt, steht dort **Dein Teilnahmebeitrag ist bezahlt**, die Karte verschwindet aus dem Schnellzugriff, und je nach Einstellung der Konferenz bekommst du eine Bestätigung per E-Mail. Neue Referenzen kannst du danach nicht mehr erstellen, auch nicht für andere.
 
 :::caution Aus dem Ausland
 Prüfe alle Angaben besonders genau und achte auf die richtige Währung. Die Kosten einer Auslandsüberweisung trägst du selbst. Sie dürfen nicht vom Betrag abgezogen werden, der ankommt. Kannst du keine SWIFT-Überweisung machen, wende dich zuerst an die Teilnehmendenbetreuung.
@@ -212,15 +217,16 @@ Bis zur Frist änderst du deine Antwort mit **Antwort ändern** oder nimmst sie 
 Ab der Anmeldung findest du auf dem Dashboard die Karte **Nachrichten**, später im Schnellzugriff. Sie zeigt dir, in welchen Chats etwas Ungelesenes wartet. Hast du ungelesene Nachrichten, zeigt auch die Kopfzeile ein Nachrichtensymbol mit ihrer Zahl. Nachrichten gibt es für Delegierte und Einzelteilnehmende, nicht für Betreuende.
 
 - **Vertrauenspersonen.** Wenn du etwas vertraulich besprechen möchtest, schreibst du den Vertrauenspersonen, sofern das Team welche benannt hat. Du erreichst sie jederzeit, alle gemeinsam oder eine einzelne Person mit Namen. Diese Nachrichten lesen nur die Vertrauenspersonen. Schreibst du einer einzelnen, liest nur sie. Sonst liest niemand aus dem Team mit. Die Vertrauenspersonen sehen deine Rolle. Deinen Namen nennst du selbst, wenn du möchtest.
-- **Team.** Die Teilnehmendenbetreuung erreichst du jederzeit, schon während der Anmeldung. Sobald die Rollen veröffentlicht sind, kommen der Vorsitz und die Gremienberatung deines Gremiums dazu. Hast du kein Gremium, etwa als nichtstaatlicher Akteur oder Einzelteilnehmende\*r, erreichst du Vorsitz und Gremienberatung aller Gremien. Alle, die ein Postfach betreuen, lesen mit und sehen, wer du bist. Die Antwort trägt die Funktion und den Namen der Person, die sie schreibt.
+- **Team.** Die Teilnehmendenbetreuung erreichst du jederzeit, schon während der Anmeldung. Sobald die Rollen veröffentlicht sind, kommen der Vorsitz und die Gremienberatung deines Gremiums dazu. Hast du kein Gremium, etwa als nichtstaatlicher Akteur oder Einzelteilnehmende\*r, erreichst du Vorsitz und Gremienberatung aller Gremien. Hast du eine eigene Rolle wie die Presse, erreichst du außerdem deren **Betreuung**. Alle, die ein Postfach betreuen, lesen mit und sehen, wer du bist. Die Antwort trägt die Funktion und den Namen der Person, die sie schreibt.
 - **Deine Delegation.** Jede Delegation hat eine Gruppe für alle ihre Mitglieder, ab dem Moment, in dem es die Delegation gibt. So stimmt ihr euch schon über die Bewerbung ab. Bekommt eure Delegation keine Rolle, bleibt die Gruppe lesbar, aber niemand kann mehr darin schreiben.
+- **Dein Gremium oder deine Rolle.** Jedes Gremium und jede eigene Rolle hat eine Gruppe für alle, die dort sitzen, mit Vorsitz und Gremienberatung oder der Betreuung der Rolle. Du findest sie, sobald die Rollen veröffentlicht sind und das Team die Gruppen geöffnet hat. Ihr seht voneinander nur die Rolle, das Team mit Namen. Über die drei Punkte oben in der Gruppe schaltest du sie mit **Gruppe stummschalten** für dich stumm: Sie zählt dann nichts Ungelesenes und schickt dir keine E-Mail.
 - **Andere Delegierte.** Über **Neue Nachricht** suchst du nach Land, Gremium oder Rolle, zum Beispiel „frank gv“. Ihr seht voneinander nur die Rolle, nie den Namen.
 
-Ist kein Chat geöffnet, zeigt dir die Seite neben der Chatliste, wen du direkt anschreiben kannst: deine Delegation und die Postfächer des Teams. Ein Klick öffnet den Chat.
+Ist kein Chat geöffnet, zeigt dir die Seite neben der Chatliste, wen du direkt anschreiben kannst: deine Delegation, deine Gruppe und die Postfächer des Teams. Ein Klick öffnet den Chat.
 
 Anderen Delegierten schreibst du erst, wenn die Rollen veröffentlicht sind und das Team die Nachrichten zwischen Delegationen eingeschaltet hat. Bis dahin sagt dir die Seite, wen du schon erreichst. Gesendete Nachrichten lassen sich nicht mehr ändern oder löschen.
 
-Bleibt eine Nachricht eine Viertelstunde ungelesen, kann dir die Konferenz eine E-Mail mit einem Link zu deinen Chats schicken. Der Text der Nachricht steht nicht in der Mail. Über das Zahnrad über der Chatliste schaltest du diese Mails bei **E-Mail bei ungelesenen Nachrichten** ab.
+Bleibt eine Nachricht eine Viertelstunde ungelesen, kann dir die Konferenz eine E-Mail mit einem Link zu deinen Chats schicken. Der Text der Nachricht steht nicht in der Mail. Über das Zahnrad über der Chatliste schaltest du diese Mails bei **E-Mail bei ungelesenen Nachrichten** ab, nur für deine Gruppen bei **Auch über Gruppen benachrichtigen**.
 
 :::tip Wenn etwas nicht in Ordnung ist
 Vor deiner ersten Nachricht zeigt dir die App die **Nutzungsbedingungen der Nachrichten**. Sie regeln den respektvollen Umgang und erklären, wer mitlesen kann. Du gehst sie Punkt für Punkt durch: Jeder Punkt zeigt zuerst kurz, worum es geht, öffne ihn und bestätige ihn mit **Verstanden**. Danach öffnet sich der nächste. Erst wenn alle Punkte bestätigt sind, kannst du unten die beiden Haken setzen. Deine Nachricht geht erst raus, wenn du mit **Zustimmen und senden** zugestimmt hast. Das gilt einmal für dein Konto und alle Konferenzen. Ändern sich die Bedingungen, fragt die App noch einmal. Nachlesen kannst du sie jederzeit über **Nutzungsbedingungen lesen** im Zahnrad-Menü über deinen Chats.
@@ -229,7 +235,7 @@ Steht in deiner Nachricht anscheinend eine Telefonnummer, eine E-Mail-Adresse od
 
 Öffnest du einen Chat mit ungelesenen Nachrichten, zeigt die Linie **Neue Nachrichten**, wo du aufgehört hast.
 
-Über die drei Punkte oben in einem Einzelchat kannst du mit **Person blockieren** dafür sorgen, dass ihr euch nicht mehr schreiben könnt, oder mit **Chat melden** den Chat melden. Nach einer Meldung liest die Teilnehmendenbetreuung den Chat, bis sie die Meldung erledigt hat. Wer gemeldet hat, erfährt die andere Person nicht. Anstößige Nachrichten kann die Teilnehmendenbetreuung für alle ausblenden. Statt der Nachricht steht dann ein Hinweis im Chat. Wer gegen die Regeln verstößt, kann von den Chats mit anderen Teilnehmenden gesperrt werden. Das Team erreicht man dann weiterhin. In einem Notfall wähle den Notruf 112 und wende dich vor Ort direkt an das Team, denn die Nachrichten werden nicht rund um die Uhr gelesen.
+Über die drei Punkte oben in einem Einzelchat kannst du mit **Person blockieren** dafür sorgen, dass ihr euch nicht mehr schreiben könnt. Mit **Chat melden** meldest du dort, und genauso in einer Gruppe, den Chat. Nach einer Meldung liest die Teilnehmendenbetreuung den Chat, bis sie die Meldung erledigt hat. Wer gemeldet hat, erfährt die andere Person nicht. Anstößige Nachrichten kann die Teilnehmendenbetreuung für alle ausblenden. Statt der Nachricht steht dann ein Hinweis im Chat. Wer gegen die Regeln verstößt, kann von den Chats mit anderen Teilnehmenden gesperrt werden. Das Team erreicht man dann weiterhin. In einem Notfall wähle den Notruf 112 und wende dich vor Ort direkt an das Team, denn die Nachrichten werden nicht rund um die Uhr gelesen.
 :::
 
 ## MUNify CHASE {#chase}
@@ -289,7 +295,7 @@ Danach listet das Dashboard nur noch die Schüler\*innen mit Platz, mit Gremium,
 
 Hat mindestens eine Person einen Platz, bekommst du den **Schnellzugriff**. Über **Beitragszahlung** kannst du auch für deine Schüler\*innen und für andere Betreuende derselben Schüler\*innen zahlen, und den **Papier-Hub** siehst du aus Sicht der Betreuung (siehe [Papier-Hub](./paper-hub)). Nachrichten und Umfragen gibt es für Betreuende nicht. Fehlt in einer deiner Delegationen noch die Gremienzuteilung, weist dich das Dashboard darauf hin.
 
-**Abgelehnte Teilnehmende** listet, wer keinen Platz bekommen hat. Wurde niemand angenommen, siehst du **Bewerbung nicht erfolgreich**. Nach der Konferenz findest du hier dein eigenes **Teilnahmezertifikat**, wenn du teilgenommen hast, und wie viele deiner Schüler\*innen angenommen wurden.
+**Abgelehnte Teilnehmende** listet, wer keinen Platz bekommen hat. Wurde niemand angenommen, siehst du **Bewerbung nicht erfolgreich**. Nach der Konferenz siehst du, wie viele deiner Schüler\*innen angenommen wurden, und lädst unter **Zertifikate deiner Schüler\*innen** mit **Download** das Teilnahmezertifikat jeder Person herunter, die teilgenommen hat.
 
 ## E-Mails von der Konferenz {#emails}
 
@@ -298,7 +304,7 @@ Zu vielen Schritten kann dir die Konferenz eine E-Mail schicken. Welche davon au
 - **Bewerbung:** der Code für die Delegationsleitung, eine Bestätigung beim Beitritt, eine Nachricht an die bisherigen Mitglieder über jedes neue Mitglied, die Bestätigung der abgeschlossenen Bewerbung und eine Erinnerung drei Tage vor dem Bewerbungsschluss, solange die Bewerbung offen ist.
 - **Ergebnis:** die Zusage mit deiner Rolle oder die Absage mit dem Hinweis auf die Warteliste, sobald die Zuteilung freigegeben ist. Betreuende bekommen eine Übersicht über ihre Schüler\*innen.
 - **Warteliste:** die Bestätigung des Eintrags und, wenn du nachrückst, deine neue Rolle.
-- **Formalitäten:** wenn Zahlung oder postalische Anmeldung freigeschaltet sind, wenn sie eingegangen sind, wenn es ein Problem gibt, und zwei Wochen vor der Konferenz eine Erinnerung an alles, was noch offen ist.
+- **Formalitäten:** wenn Zahlung oder postalische Anmeldung freigeschaltet sind, wenn sie eingegangen sind, wenn es ein Problem gibt, wenige Tage vor der Zahlungsfrist eine Erinnerung an den Beitrag und zwei Wochen vor der Konferenz eine Erinnerung an alles, was noch offen ist.
 - **Vorbereitung:** neue Umfragen und eine Erinnerung drei Tage vor ihrer Frist, Feedback zu deinen Papieren, Ankündigungen, ungelesene Nachrichten, die Einladung zu MUNify CHASE und eine Woche vorher die Bitte, dein Smartphone einzurichten.
 - **Betreuung:** an Betreuende für jede neu verbundene Person, an die Person über ihre Betreuung.
 - **Danach:** dass dein Zertifikat bereitsteht, wenn du teilgenommen hast.

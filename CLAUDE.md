@@ -31,8 +31,10 @@ bun run db:reset         # drop every table and enum
 bun run db:seed:dev      # wipe + refill dev DB and bucket (all stages, personas, crowd, ~490k bulk users, ~6 min)
 bun run db:seed:dev:small # same without the bulk: ~570 users, seconds
 bun run dev:accounts     # rewrite oidc-mock.yaml users from seed-data/devAccounts.ts
+bun scripts/buildZipCoordinates.ts # rebuild the stats map's ZIP area centres from GeoNames
 bun run db:nuke          # recreate the container and migrate
 bun run db:studio
+bash scripts/migrationUpgrade.sh [ref] # migrate + small-seed the last release, then migrate this checkout (wipes the DB)
 
 bun run format
 bun run check            # PREFERRED type check (svelte-check --tsgo, incremental)
@@ -110,7 +112,7 @@ bun run preview
 | `assignment.md`          | Roles, draft/apply/release, board, required applications, release masking                                                                       |
 | `schools.md`             | Schools, school choice, visibility, school rules (groups, foreign schools)                                                                      |
 | `emails.md`              | Automatic emails: `dueEmails`, snapshot paging, sweep, log, texts, footers, pacing                                                              |
-| `messages.md`            | Chats, inboxes, trusted persons, reports, hiding messages, write rules, messaging terms                                                         |
+| `messages.md`            | Chats, inboxes, trusted persons, committee/role groups, reports, hiding messages, write rules, messaging terms                                  |
 | `announcements.md`       | Announcement states, audiences, feed, reads, mails                                                                                              |
 | `team-notifications.md`  | Per-topic/channel team notifications, Slack workspaces                                                                                          |
 | `data-tables.md`         | DataGrid model, table engine sources, saved views, presets                                                                                      |
@@ -119,6 +121,8 @@ bun run preview
 | `possible-duplicates.md` | Duplicate account matching, decisions, transitive links, seed scenarios                                                                         |
 | `conference-features.md` | Calendar tracks, survey-limited entries, scanner sessions, entrance check, age limits, waiting list, withdrawal, document layouts, certificates |
 | `postal-scans.md`        | Reading scanned paper, taking in scans (browser and server), agreement details, scanners delivering by WebDAV/folder                            |
+| `pdf-templates.md`       | Typst PDFs in the DMUN corporate design: shared template, brands, fonts, papers and committee texts                                             |
+| `bank-payments.md`       | Bank payment sync from BuchhaltungsButler: matching references, `NEEDS_HUMAN_REVIEW`, `bank_transfer`                                           |
 | `files.md`               | S3 bucket, `stored_file`, upload/download flow, cleanup, adding a file field                                                                    |
 | `security.md`            | Signed codes (CWT/COSE, scanners, `/id`), code-guess rate limiting                                                                              |
 | `user-manual.md`         | `/docs` manual, help links, tours, generated screenshots                                                                                        |
@@ -268,6 +272,9 @@ bun run preview
     Pages computing over many live rows copy each result once (`#lib/api/liveSnapshot`) in its own
     `$derived` and compute over copies; `memoizeLast` skips repeated work. Don't read live results
     in an `$effect` there (trips Svelte's "Batch has scheduled effects").
+  - **Never read an awaited `$derived` inside a library's snippet that renders later** (map
+    children after the map exists): Svelte compiles the read into an async block that never renders
+    there. Pass the value to a child component as a plain prop (`stats/widgets/AreaMap.svelte`).
   - Several queries in one component: `Promise.all` in one `$derived(await …)`. A shared fetch
     function + result type module is fine when several components share a shape.
 - **A layout shows the next page's skeleton while its first data loads.** Page-rendering layouts
@@ -304,7 +311,7 @@ bun run preview
   	resetForm: false,
   	validationMethod: 'oninput',
   	validators: zod4Client(schema),
-  	onError: (e) => toast.error(e.result.error.message),
+  	onError: (e) => toast.error(errorToastMessage(e.result.error)),
   	async onUpdate({ form: validated }) {
   		if (!validated.valid) return;
   		const promise = client.mutate.updateX({ __args: { ...validated.data, id } });
@@ -369,8 +376,9 @@ bun run preview
 - **Team roles** (`Admin`, `PROJECT_MANAGEMENT`, `PARTICIPANT_CARE`, `CONTENT_LEAD`, …) live in
   `#lib/helpers/teamRoles.ts` (re-exported by `authHelper/rules.ts`). A team keeps at least one
   `PROJECT_MANAGEMENT` member: removing/demoting the last answers `CONFLICT` (under a conference
-  lock) unless a system admin does it. `CONTENT_LEAD` reaches seat planning, committees, conference
-  content, scanner and settings.
+  lock) unless a system admin does it. `CONTENT_LEAD` reaches seat planning, committees (own page
+  `team/committees`: creates and edits them, only project management deletes), conference content,
+  scanner and settings.
 - **Team area**: everything under `dashboard/[conferenceId]/team/`, one guard (`team/+layout.ts`) and
   one registry (`#lib/data/teamRoutes.ts`: path, title, icon, section, palette keywords, roles). Side
   nav (`ConferenceShell.svelte`, `ConferenceNavMenu.svelte`), command palette and guard are generated
@@ -393,7 +401,10 @@ bun run preview
 - **Errors the client recognises carry a code**: `apiError({ code, message: m.…() })`
   (`#api/services/errors.ts`), read with `hasErrorCode` / `errorCodeOf` (`$lib/api/errorCodes.ts`,
   closed `ERROR_CODES`). Never branch on message text; `isNetworkError` checks urql's
-  `networkError`. `UNAUTHENTICATED` is handled globally by `loginRedirectExchange`; resolvers just
+  `networkError`. **Toasts show coded errors' messages**: `errorToastMessage` (`#lib/utils/toast`,
+  also `genericPromiseToastMessages.error`) shows the translated message of a coded error
+  (`apiErrorMessageOf`) and the generic one otherwise; never toast `error.message` (a failed
+  operation's reads "[GraphQL] …"). A handler awaiting a toasted promise catches its rejection. `UNAUTHENTICATED` is handled globally by `loginRedirectExchange`; resolvers just
   call `mustBeLoggedIn()`.
 - **German is informal**: "du"/"dein" (lowercase mid-sentence), plural "ihr"/"euch" for groups,
   du-imperatives. **Gender-inclusive**: neutral forms ("Teilnehmende"), otherwise gender asterisk
@@ -435,7 +446,9 @@ bun run preview
   `#api/services/registration/participation.ts`), deferred `assert_one_part` triggers at commit
   under an advisory lock. Swapping parts happens in one transaction. `e2e/authorization/one-part.spec.ts`.
 - Conference states: `PRE` → `PARTICIPANT_REGISTRATION` → `PREPARATION` → `ACTIVE` → `POST`.
-  Supervisor connection codes are unique across conferences. Payments: `PaymentTransaction`.
+  Supervisor connection codes are unique across conferences. Payments: `PaymentTransaction`; the daily `bank-payment-sync` job settles them from
+  BuchhaltungsButler and flags what it cannot as `NEEDS_HUMAN_REVIEW`; a transfer without a known
+  reference is not flagged and still needs matching by hand (`docs/architecture/bank-payments.md`).
   Papers are versioned with reviews.
 - **Review drafts** (`#api/handlers/paperReviewDraft/`, `paper_review_draft`): an AI assistant
   prepares a review over MCP (`upsertPaperReviewDraft`, Markdown → TipTap in `reviewMarkdown.ts`,
@@ -464,6 +477,14 @@ bun run preview
   committee text with Typst on publish (`committeeText.ts`). Files in page texts are `file:<id>`,
   kept by `guide_page_file` for the cleanup job. MCP: Markdown ↔ TipTap in `guideMarkdown.ts`
   (shares `#api/services/markdownTokens` with review drafts). `e2e/authorization/guide.spec.ts`.
+- **Points for discussion** (`committee_agenda_item.discussion_points`, ordered lines, live, not
+  versioned; schema `#lib/schemata/discussionPoints`): what papers on an agenda item should answer.
+  Set by `create`/`updateAgendaItem` (`planSeats`) or `setAgendaItemDiscussionPoints` (`planSeats`
+  or `editGuide`). Authors see them in the paper forms and on their paper, reviewers next to the
+  paper (`DiscussionPointsBox`); agenda item pages get them as a reader-only `discussionPoints`
+  node where `{{Diskussionspunkte}}` stands, else below the title (`fillPlaceholders`), the PDF as
+  a box. MCP: `agenda_item_context` (points + published committee text as Markdown via
+  `agendaItemCommitteeText`, `reviewPapers` or `editGuide`). `e2e/papers/discussion-points.spec.ts`.
 - Domain specifics (calendar, scanner, age limits, waiting list, certificates, document layouts):
   `docs/architecture/conference-features.md`.
 
@@ -491,10 +512,11 @@ condition in `imports` appending `.ts`, plus keys for Paraglide's `.js` and `…
 
 ## Integrations
 
-PDFs `pdf-lib` (custom fonts); barcodes/QR `@bwip-js/browser`, `@svelte-put/qr`,
-`barcode-detector`; TipTap rich text; Leaflet via `sveaflet`; Listmonk (`src/jobs/apis/`); S3 via
-`s3mini`. Logos, favicons, manifest, launch images: `@deutschemodelunitednations/munify-brand`
-(`Logo`, `BrandHead`, the `munifyBrand` Vite plugin; see "Brand" in CLAUDE-UI.md).
+PDFs `pdf-lib` (custom fonts) and Typst (papers, committee texts, resolutions; `docs/architecture/pdf-templates.md`); barcodes/QR `@bwip-js/browser`, `@svelte-put/qr`,
+`barcode-detector`; TipTap rich text; maps via `svelte-maplibre` with OpenFreeMap styles
+(`#lib/components/map/`); Listmonk (`src/jobs/apis/`); S3 via `s3mini`. Logos, favicons, manifest,
+launch images: `@deutschemodelunitednations/munify-brand` (`Logo`, `BrandHead`, the `munifyBrand`
+Vite plugin; see "Brand" in CLAUDE-UI.md).
 
 ## UI
 
@@ -606,6 +628,10 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
 - **Release** from a clean `main`: `npm version patch|minor|major && git push --follow-tags`. The tag
   runs CI, publishes images (`x.y.z`, `x.y`, `x`; ghcr + DockerHub, app + jobs), uploads sourcemaps
   to Bugsink, deploys via Dokploy and creates the GitHub release. Never tag by hand.
+  Before publishing, `migration-upgrade` (CI, also on PRs changing `drizzle/`) applies the
+  release's migrations to a database seeded (`db:seed:dev:small`) by the previous release tag, so
+  a migration that works only on empty tables (NOT NULL without default, unique index, trigger)
+  stops the release: backfill or default new required columns in the migration itself.
 
 ## Dev tooling
 

@@ -17,6 +17,7 @@ export const conferenceSettingsFormSchema = z
 		isOpenPaperSubmission: z.boolean().default(false),
 		showCalendar: z.boolean().default(false),
 		messagingEnabled: z.boolean().default(false),
+		groupChatsEnabled: z.boolean().default(false),
 		guidePublished: z.boolean().default(false),
 		qrCorporateDesign: z.boolean().default(true),
 		timezone: z.string().min(1).default('Europe/Berlin'),
@@ -90,6 +91,8 @@ export const conferenceSettingsFormSchema = z
 				message: m.pleaseEnterAValidAmount()
 			})
 			.optional(),
+		/** Until when the fee is to be paid; empty for no deadline. */
+		paymentDeadline: z.date({ message: m.pleaseEnterAValidDate() }).optional(),
 		bankAccountHolder: z.string().optional(),
 		iban: z
 			.string()

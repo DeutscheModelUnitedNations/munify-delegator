@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '../support/test';
-import { fixedTestUser, loginAs } from '../support/auth';
+import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { notificationsFixture as fixture } from '../seed/notifications';
 
 // The team's notification settings (`src/api/handlers/notification/`): everybody reads and
@@ -82,6 +82,13 @@ test('everybody is offered exactly the topics they can be told about, all on', a
 	expect(chairSettings?.settings).toEqual([
 		expect.objectContaining({
 			topic: 'COMMITTEE_INBOX',
+			teamFunctionId: fixture.chairFunctionId,
+			functionKind: 'CHAIR',
+			committeeAbbreviation: fixture.gv
+		}),
+		// the chair is in the committee's group too, by the same function
+		expect.objectContaining({
+			topic: 'CHAT_GROUP',
 			teamFunctionId: fixture.chairFunctionId,
 			functionKind: 'CHAIR',
 			committeeAbbreviation: fixture.gv
@@ -176,6 +183,20 @@ test('nobody chooses for a topic that is not theirs', async ({ browser }) => {
 	});
 	expect(own.errors).toBeUndefined();
 	expect((await settingsOf(chairPage))?.settings[0]).toMatchObject({ email: false, slack: true });
+	// and the committee's group, which the same function puts them in
+	const group = await gql(chairPage, SET, {
+		c: CONFERENCE,
+		topic: 'CHAT_GROUP',
+		fn: fixture.chairFunctionId,
+		channel: 'SLACK',
+		on: false
+	});
+	expect(group.errors).toBeUndefined();
+	expect((await settingsOf(chairPage))?.settings[1]).toMatchObject({
+		topic: 'CHAT_GROUP',
+		email: true,
+		slack: false
+	});
 });
 
 const TEST = `mutation ($c: ID!, $topic: NotificationtopicEnum!, $fn: ID, $channel: NotificationchannelEnum!) {
@@ -282,6 +303,8 @@ test('a bot token is no field of the API', async ({ browser }) => {
 test('the page lists the topics and a switch saves', async ({ browser }) => {
 	const page = await signedIn(browser, care.id);
 	await page.goto('/dashboard');
+	// a click before hydration attaches the handler is lost
+	await waitForHydration(page);
 	await page.getByRole('button', { name: /Nora Care/ }).click();
 	// the notifications are a tab of the account
 	await page.locator('a[href$="/my-account"]').click();
@@ -322,6 +345,8 @@ test('the page lists the topics and a switch saves', async ({ browser }) => {
 test('a conference is switched off and on at once', async ({ browser }) => {
 	const page = await signedIn(browser, care.id);
 	await page.goto('/my-account/notifications');
+	// the switches are server-rendered: a click before hydration is lost and nothing is saved
+	await waitForHydration(page);
 	const section = page.getByTestId('notifications-conference').filter({ hasText: fixture.title });
 	const switches = section.getByRole('checkbox');
 	await expect(switches).toHaveCount(6);

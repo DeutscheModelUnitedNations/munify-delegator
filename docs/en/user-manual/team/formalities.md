@@ -20,18 +20,22 @@ Whatever these pages leave to **Participant Care**, **Project Management** may d
 
 ### How participants pay
 
-Once **Allow Payments** is on (see [Status and stages](./configuration#stages)), participants create a transfer reference on their dashboard and transfer the fee with it as the payment reference. What that looks like for them is described under [Payment](../participant/dashboard#payment).
+Once **Payments** is on (see [Status and stages](./configuration#stages)), participants create a transfer reference on their dashboard and transfer the fee with it as the payment reference. What that looks like for them is described under [Payment](../participant/dashboard#payment).
 
 - One reference can cover several people. The amount is then the **Fee** times the number of people.
 - People can pay for themselves, their own delegation, the participants they supervise and supervisors they share a supervised person with. DELEGATOR refuses anything else.
 - Someone who has paid makes no new reference and cannot be included in a new one.
+- Whoever created a reference can discard it with **Start the payment over**. It stays findable here, marked as discarded, so you can still match a transfer that arrives with it after all.
+- With **I have transferred the money** participants state that they transferred. The page shows that with the reference, but it does not change the payment status: only you set that, once the money is there.
 - While no fee is set in the [Banking Information](./configuration#payment-details), no reference can be created.
 
 A reference has 16 characters in groups of four with hyphens, such as `ACDE-FH34-…`. It contains no characters that are easy to mix up.
 
 ### Confirming a payment {#confirming-a-payment}
 
-The **Fee Payment** page is made for working through a bank statement line by line:
+The **Fee Payment** page has three parts: at the top **To review**, the cases the [bank account sync](#bank-sync) leaves to you (see [Reviewing cases](#reviewing)), below it **Look up a reference**, and last, collapsed, **Confirmed automatically**: the payments the sync marked as received by itself, with booking day, reference, people covered, amount and transaction number.
+
+**Look up a reference** is for transfers the sync could not recognise, e.g. with a mistyped reference, and is made for working through a bank statement line by line:
 
 1. At the top it shows the last confirmed transaction with its date. That way you see where you or someone else stopped.
 2. Enter the reference from the payment reference line into **Reference Search**, exactly as it appears there. The command palette (Ctrl+K) also finds references and opens them on this page.
@@ -45,13 +49,36 @@ If the page finds nothing, it says **No transaction with this reference found**.
 
 **Mark as Received** stores today as the date of receipt and sets the payment status of **everybody** the reference covers to **Done**. The payer only counts if they are covered as well. **Mark as Problem** sets everybody covered to **Problem**.
 
-| Status      | What follows                                                                                                                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pending** | The initial state. At the entrance, **Payment is still open** shows.                                                                                                                        |
-| **Problem** | The email **Problem with documents or payment** becomes due. It names the payment and asks the person to contact participant care, without details. At the entrance the payment stays open. |
-| **Done**    | The email **Payment received** becomes due. The person makes no new references and cannot be included in a new one. At the entrance the payment is no longer an open point.                 |
+| Status           | What follows                                                                                                                                                                                         |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pending**      | The initial state. At the entrance, **Payment is still open** shows.                                                                                                                                 |
+| **Problem**      | The email **Problem with documents or payment** becomes due. It names the payment and asks the person to contact participant care, without details. At the entrance the payment stays open.          |
+| **Done**         | The email **Payment received** becomes due. The person makes no new references and cannot be included in a new one. At the entrance the payment is no longer an open point.                          |
+| **Needs review** | Set only by the [bank account sync](#bank-sync) when it could not match a transfer on its own. No email. Participants and supervisors still see **Pending**; at the entrance the payment stays open. |
 
 Both emails only become due for people with a seat once the assignment is released, and for supervisors who attend themselves and supervise someone with a seat. Whether they go out right away or wait on the [Emails](./communication#emails) page depends on whether the kind is set to automatic. Each of these emails reaches each person at most once.
+
+### Bank account sync {#bank-sync}
+
+Once a day DELEGATOR reads the incoming transfers of all accounts from BuchhaltungsButler and looks for references in every payment purpose. A reference counts wherever it is in the purpose, also in lower case, without dashes or broken across lines.
+
+- **The amount fits** and the payment is still open: the reference is confirmed as with **Mark as received**, with the booking day as the date received.
+- **The amount does not fit**, too little or too much: everybody the reference covers is set to **Needs review**.
+- **The payment was settled already**, e.g. transferred twice: everybody is set to **Needs review** as well; the date received stays.
+
+A transfer naming several references has to be their sum. Under **Bank transfers** the **Fee Payment** page shows, for each reference, which transfers the sync matched to it, with amount, booking day and the transaction number in BuchhaltungsButler.
+
+The sync handles a transfer only once and does not overwrite your decision.
+
+### Reviewing cases {#reviewing}
+
+Under **To review**, every transfer that set people to **Needs review** is one case, oldest first; a transfer naming two references is one case. Each case shows what was expected, what arrived and the difference, the sender and the purpose as the bank gives them, the transaction number and the people covered. Once a case is decided, it leaves the list.
+
+- **Amount too low** or **Amount too high**: tick whose fee the transfer pays; for too little, as many people as the amount covers are ticked to begin with. **Mark … as received** sets the ticked people to **Done**, with the booking day as the date received. The others are **Pending** again and pay with a new reference. With everybody ticked, the reference is marked as received. **Mark as problem** sets everybody to **Problem**.
+- **Paid already**: the reference had arrived before. **Refund needed – mark as problem** sets everybody to **Problem**, **Nothing to do – stays received** sets them back to **Done**; the date received stays.
+- **Message the person paying** opens the chat with the person who created the reference. Whoever sent the money (e.g. a school association) usually has no DELEGATOR account.
+
+You can still set a single person's status in their user card.
 
 ### Undoing
 
@@ -65,7 +92,7 @@ The status on the user card applies to this one person only, the reference stays
 
 ### What participants send
 
-Once **Allow Postal Registration** is on, participants download their documents as a PDF, sign them and post the originals to the postal address from [Documents and templates](./configuration#documents). What that looks like for them is described under [Postal registration](../participant/dashboard#postal-registration). The PDF contains:
+Once **Postal registration** is on, participants download their documents as a PDF, sign them and post the originals to the postal address from [Documents and templates](./configuration#documents). What that looks like for them is described under [Postal registration](../participant/dashboard#postal-registration). The PDF contains:
 
 - the **Binding Registration**,
 - the **Parental Agreement**, if the person is not yet 18 when the conference starts,
@@ -108,9 +135,11 @@ If participant care opens the QR code with a phone's camera app, it lands on thi
 
 Below the scanner you can **Drop files here or choose them**: PDFs from a scanner's feeder or photos, also of several people mixed. DELEGATOR reads the QR code of every page, stores the pages with the person and enters what is signed and ticked. Every page is stored once, even if you scan it again; when it comes back signed, the new scan replaces the old one. Nothing is set back. Pages without a QR code are skipped; others that match nobody are not stored, but listed.
 
-The stored scans are on the user card under **Formalities & access** in the **Postal Registration** section at **Scans**. There you can open and delete them and add more with **Upload a scan**. They are deleted with the person. Only participant care can see them.
+Without a scanner, the phone becomes one: switch on **Whole page** in the camera picture and lay the phone camera down over a free surface, for instance on a stack of books or in a stand. Then slide the pages under it one after the other, without tapping anything. The camera shows the four corner marks and tells you what to do (move closer, a corner is covered, hold still). Once a page lies still, it takes a photo and reads it. A beep and a green flash mean: the page is kept as a scan of the person and entered, slide the next one under it. Only what is clear is entered; nothing is set back. If something is wrong, such as an unreadable field or a page of another conference, a low double tone sounds and the picture turns red and says what is wrong. Put the page aside and tap **Carry on**. Below the scanner all pages read are listed, those with problems at the top; a click opens the person. The screen stays on while the camera reads.
 
-What exactly was ticked and signed is in the last row of the tab, **Details of the agreements**, folded away. Reading the scans fills them in, there is nothing to keep up. If something is wrong you can change it; what you set yourself no scan changes any more. The statuses above stay as they are.
+The stored scans are on the user card under **Formalities & access** at the very bottom in the **Scans** tab, side by side, each with a small picture. Opened, a scan shows where its fields are read: green what was detected as ticked or signed, orange what was not. You can also delete scans and add more with **Upload a scan**. They are deleted with the person. Only participant care can see them.
+
+What exactly was ticked and signed is beside it in the **Details of the agreements** tab. Reading the scans fills them in, there is nothing to keep up. If something is wrong you can change it; what you set yourself no scan changes any more. The statuses above stay as they are.
 
 So that you need not upload anything by hand:
 
@@ -285,7 +314,7 @@ For participant care, the **Scanned people** list of the running session is belo
 - The bin removes a scan after asking **Remove the scan of … from this session? They can be scanned again afterwards.**
 - **Export CSV** downloads every scan of the session, whatever the search, with **Time Stamp**, **Given Name**, **Family Name**, **E-mail**, **Access Card ID**, **Check passed**, **Scanned by** and **User ID**. For sessions of the type **Record**, **Check passed** stays empty.
 
-All scans of a person across all sessions are in the **Attendance Log** in the **Formalities & access** tab of their user card.
+All scans of a person across all sessions are in the **Attendance Log** at the very bottom of the **Formalities & access** tab of their user card.
 
 ### Access cards and a lost card {#access-cards}
 

@@ -144,7 +144,11 @@ steps stay in the page.
 ## Postal Guide
 
 `#lib/components/postalGuide/`: what whoever downloads postal documents watches first, animated step
-by step (`PostalGuide`). A step of the postal registration page
+by step (`PostalGuide`). The payment guide (`dashboard/[conferenceId]/payment/PaymentHints`) shares its
+frame: `PostalGuide` takes `steps`, `finale`, `doneTitle` and `closingWarning`; its scenes
+(`payment/scenes/`) put a bank (`AccountDisplay`) where the postal ones have the scanner, and share
+`Scene`, `Strike`, `Check`, `ScreenSigns` and `Jam` with them. Mandatory once per account there too
+(`user.paymentGuideCompletedAt`). A step of the postal registration page
 (`SendingHints`); elsewhere (supervisors) `passPostalGuide()` (`#lib/state/postalGuide`), which
 `downloadPostalRegistration` calls, opens it as a dialog (`PostalGuideHost` in the authenticated layout).
 Mandatory once per account (`user.postalGuideCompletedAt`), then skippable, and asked for once per page
@@ -292,12 +296,16 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
 
 `#lib/components/postal/`, on the user card's formalities tab and the postal registration page:
 `PostalScans` (a "Scans" row with the count and `UploadScanButton`, folded below it the person's
-stored scans: open, delete; `unfolded` lists them right away) and `AgreementDetails` (every box and line of the documents, filled in by scans,
-folded in a `CollapsibleRow`, `userCard/sections/`: lower priority than the statuses on purpose; its groups stand in as many columns as fit, so it gets the
-full width) are
-rows of a `Section` (or any list) without a heading of their own, beside
-the statuses. Both take `conferenceParticipantId`, `PostalScans` also `conferenceId` and `userId`, and
-need a `svelte:boundary`.
+stored scans as `PostalScanList`: cards with a thumbnail (`ScanThumbnail`), opened large in
+`ScanPreview` with where the fields are read laid over it (`ScanZones`: green detected, warning colour
+not), deleted; `unfolded` lists them right away) and `AgreementDetails` (every box and line of the
+documents, filled in by scans, folded in a `CollapsibleRow` around `AgreementDetailList`: lower priority
+than the statuses on purpose; its groups stand in as many columns as fit) are rows of a list without a
+heading of their own, as on the postal registration page. Both take `conferenceParticipantId`,
+`PostalScans` also `conferenceId` and `userId`, and need a `svelte:boundary`. The formalities tab
+shows the lists themselves instead, across the whole width below its columns, as always-open tabs
+(`userCard/sections/FormalityRecords`): scans (`PostalScanList` with the upload), `AttendanceLog`
+(with a confirmed place) and `AgreementDetailList`.
 
 ## BarcodeScanner Component
 
@@ -318,10 +326,15 @@ browsers give unasked cannot read a signed code printed on paper.
 - `manualPlaceholder`, `scanPromptText`: Texts for the manual field and while scanning
 - `cameraZIndex`: z-index class of the preview (default `'z-30'`)
 - `extraControls`: Snippet between camera settings and input
-- `readPage`: `({ frame, code }) => Promise<boolean>`: reads the whole page a code is on (the
-  postal registration's "whole page" mode, `#lib/paperScan`). Given, the camera asks for 4K and a
-  code counts only once this answers true for the picture it was read in; `ScanFlowPage` passes it
-  through, with `scanPrompt`
+- `takePage`: `(page: CameraPage) => Promise<string | undefined>`: the postal registration's "whole
+  page" mode, a scanner the pages are slid under (`pageCamera.svelte.ts`, see "Camera" in
+  `docs/architecture/postal-scans.md`). Given, the camera reads pages instead of codes and hands
+  each on here, never to `scannedCode`; the answer is what a person has to look at, if anything.
+  `ScanViewfinder` then shows the corner marks it sees (`AimMarks`, a dashed one where one is
+  missing), the hint (`pageCameraHints.ts`, `ScanStatus`) instead of `scanPromptText`, green frame
+  corners once the page lies right, a green flash for a page done with and, while something is wrong,
+  a red `ScanAlert` with **Weiter** that the camera waits for. Tapping the picture focuses there.
+  `ScanFlowPage` passes it through
 
 Exposes `reset()` (clears the code, restarts camera or refocuses input); call it via `bind:this`
 after saving. Typical binding into URL state:
@@ -404,6 +417,9 @@ The preparation guide (`docs/plans/guide.md`) lives in `src/lib/components/guide
 - **`editor/GuideEditor`** — the WYSIWYG editor (TipTap, `guideExtensions.ts`): marks, headings
   2–4, lists, quotes, rules, links (`guide:<id>`, `file:<id>`), uploads as guide files, callouts (Phosphor icon via `IconPicker` + colour, `CalloutControls.svelte`),
   toggles, buttons, embeds, placeholders. Block attributes are changed through `promptDialog`.
+- **`nodes/GuideDiscussionPoints`** — the reader-only `discussionPoints` node that
+  `{{Diskussionspunkte}}` becomes, drawn as `DiscussionPointsBox`. Reader pages are parsed with
+  `parseReaderDocument` (stored pages may not hold such nodes).
 - **`ScopePicker`** — the four sharing modes as a 2×2 grid (series × year); shared modes are
   disabled without a series. `guideLabels.ts` names scopes and their badge colours.
 
@@ -421,14 +437,30 @@ of `#lib/guide/outlineEditing` and reads `#lib/guide/workspace`.
   `TreeMenuItem`). Page state shows as `StateDot` (green published, orange changed, ring draft).
   No sticky or scrolling box around the tree: it would trap its dialogs and menus below the
   footer.
-- **`page/[pageId]`** — the editor with the page's settings beside it (scope, `GuideEntries`:
-  where the draft lists the page, with label and audience, versions).
+- **`page/[pageId]`** — the editor with the page's settings beside it (scope, an agenda item
+  page's points for discussion in `DiscussionPointsSection`, saved at once; `GuideEntries`: where
+  the draft lists the page, with label and audience, versions). The preview fills in the points.
 - **`visibility/`** — reader groups as buttons (`aria-pressed`); the group's sidebar from the
   draft (`expandOutline` + `guideForReader`) beside the table of sections × groups
   (`visibilityRows`, icons from `visibilityCells.ts`, each with screen reader text); the topic
   overview's row opens `TopicReadersModal`.
 - **`committees/`** — the template as a matrix (`committeeMatrix`): shared pages span the columns,
   missing committee/agenda item pages are created in place (`ensureGuidePageOf`).
+
+## Points for Discussion (`#lib/components/discussionPoints/`)
+
+An agenda item's points for discussion, one look everywhere:
+
+- **`DiscussionPointsBox`** — the box that stands out: warning-toned frame with a thick start
+  border, the `chats-circle` badge, heading and a numbered list in body colour (4.5:1). `compact`
+  for narrow columns; `anchor` gives the heading the guide's TOC id. Renders nothing without
+  points. Used by the guide reader, the paper page (authors, supervisors, reviewers) and the
+  paper forms.
+- **`AgendaItemDiscussionPoints`** — fetches one agenda item's points live and shows the box; for
+  the paper forms, under the agenda item select.
+- **`DiscussionPointsEditor`** — the list editor (`bind:points`): one auto-growing field per point,
+  Enter starts the next, up/down/remove per point. Save through `withoutBlankPoints`. `bare` leaves
+  out its legend and hint where the section has its own.
 
 ## Chat Components
 
@@ -442,12 +474,17 @@ of `#lib/guide/outlineEditing` and reads `#lib/guide/workspace`.
   fixed-height page column). Surfaces, not frame lines: a `bg-base-200` list column, a faint ring,
   `border-base-content/10` dividers. The thread and composer keep to a `max-w-4xl` column.
 - **Participant messages page**: compact header, `ChatStartPane` beside the list (delegation group,
-  team inboxes without single trusted persons, "new message", the role-not-name note) through
+  the group of their committee or custom role (`fetchChatGroups`, labelled through
+  `groupLabelSource`, `chatGroups.ts`), team inboxes without single trusted persons, "new message",
+  the role-not-name note) through
   `createChatOpener` (`chatOpener.svelte.ts`, shared with the picker). `ChatSettingsMenu` (gear in
   `ChatListHeader`'s `actions`) holds the unread-mail switch and the terms.
 - **`ChatThread`**: fetches itself by `chatId`, marks read while on screen, messages by day,
   composer (Enter sends, Shift+Enter breaks) or why the caller can't write (`chat.writeRefusal`).
-  Menu blocks and reports. Reviewing a report: `ChatReviewBanner`, plus each open report (`reports`) as a
+  Menu (`ChatThreadMenu`) blocks, reports and, in a group (`COMMITTEE`/`ROLE`), mutes for the
+  caller (`muted`; the team in a group gets the mute only). In a group everybody's own messages stand
+  on their side, the team writes by name, participants by role (`standsOnOwnSide`,
+  `messageAuthor`). Reviewing a report: `ChatReviewBanner`, plus each open report (`reports`) as a
   note where it was filed (`placeReports`: above the next message, before its day's heading if
   filed on a quieter day, or closing the thread). `firstUnreadId` (`threadMessages.ts`), taken once on
   open: `ChatMessages` draws "new messages" above it and the thread opens there, until reopened.
@@ -479,10 +516,11 @@ of `#lib/guide/outlineEditing` and reads `#lib/guide/workspace`.
 - **Corners follow the theme**: `rounded-box` (cards, panels, bubbles), `rounded-field` (small
   things); never `rounded-lg` / `rounded-xl` (DMUN's theme is near-square).
 - **`NewChatDialog` / `NewChatPicker`**: one search over role, country, committee (`matchesSearch`:
-  every word must match, "ger ga" works), chips per committee, team inboxes and delegation group on
-  top. `mode="team"`: person first, then the inbox to write from.
+  every word must match, "ger ga" works), chips per committee, team inboxes, the caller's group and
+  delegation group on top. `mode="team"`: person first, then the inbox to write from.
 - **`WriteToDelegateButton`**: `conferenceId`, `participantId`, optional `paperId`, `compact` (icon
-  only, table rows); asks for inboxes on click.
+  only, table rows), `label` (other wording, e.g. the payments page's "message the person paying");
+  asks for inboxes on click.
 - **`FilterChips`** (`#lib/components/FilterChips.svelte`, shared): "all" first, pressing the
   pressed chip lifts the filter; `options` (with `key`), `selected`, `onSelect`, `label`, `chip`
   snippet. `CommitteeChips` and the announcement state chips build on it.
@@ -492,15 +530,19 @@ of `#lib/guide/outlineEditing` and reads `#lib/guide/workspace`.
   `fetchTeamInboxes` + `teamInboxesOf`.
   `team/messages` is always the messenger (`InboxChats`, `fill`): every inbox's chats in one list,
   `InboxFilter` (only with several inboxes) narrows it in two rows: a segmented row of inbox kinds
-  (`inboxGroups`: care, trusted persons, chairs, consultants; only with several kinds), then for a
-  kind of several inboxes chips per committee / shared vs own; unread per segment and chip.
+  (`inboxGroups`: care, trusted persons, chairs, consultants, custom role support, groups; only with
+  several kinds), then for a kind of several inboxes chips per committee / role / shared vs own;
+  unread per segment and chip. Groups are a pseudo-inbox kind `GROUP` (`TeamInbox.group`, keys
+  `GROUP:committee:<id>` / `GROUP:role:<id>`); the empty list and the "nothing open" pane offer
+  "write in the group" (`team-open-group`) for the groups in view, and a hint shows while
+  `groupChatsEnabled` is off.
   `?inbox=` holds an inbox key or a kind's `group:<KIND>` (`inboxFilter`). Each chat names its
   inbox (badge) unless one inbox is chosen, and the open chat's header too; a red
   banner links waiting reports, the bell in the list header links the notification settings.
 - **Archive**: `ChatArchiveButton` (thread header, team side) toggles it; archived chats are hidden
   until `ArchiveToggle` in `InboxChats` (`?archive=1`) lists them after the open ones, marked
   (`listedChats`).
-- **Small parts**: `ChatList` → `ChatListItem`, `ChatMessages` → `ChatBubble`, `ChatThread` →
+- **Small parts**: `ChatList` → `ChatListItem` → `ChatListBadges` (muted, archived, `listBadge`), `ChatMessages` → `ChatBubble`, `ChatThread` →
   `ChatThreadHeader`, picker → `PickerTeamOptions`, `PickerContactGroups`, `PickedContactInboxes`.
   Decisions live in tested helpers, not templates: `listBadge`, `kindHint` (`chatLabels.ts`),
   `unreadStateOf` (`threadMessages.ts`), `inboxChoice` (`inboxChoice.ts`).
@@ -595,6 +637,9 @@ input), `columns/`, `grouping/` (`GroupLevel` fetches a level's groups, `GroupRo
   (on screen), `#lib/api/downloadQrPng` (PNG) or `#lib/api/pdfQr` (`drawQr`, vectors in PDFs), so
   all follow the conference's `qrCorporateDesign` (`qrStyle`). Printed codes are sized with
   `minQrSide` (`#lib/helpers/qrSize`: 0.45 mm modules) so phones read them.
+- **Maps** (`#lib/components/map/`): MapLibre via `svelte-maplibre`, basemap from `mapStyle()`
+  (OpenFreeMap Positron/Dark by colour scheme). `PlaceMap` (`lat`, `lng`, optional `name`, `class`
+  sizing it) shows one place; import it lazily (`{#await import(…)}`), MapLibre is large.
 - **`CollapsibleCard`**: `icon`, `title`, `bind:expanded`, optional `badge` snippet at the header's end.
 - **`LoadState`**: `<LoadState {loading} {error}>…</LoadState>`: spinner, error, or children; for
   state loaded by hand rather than an awaited `$derived`.
@@ -634,6 +679,25 @@ in a `flex flex-col xl:flex-row` container.
 - **Sidebar → matrix**: hints pointing at rows set the shared URL filters, no own state.
 - Hint alerts: `alert alert-warning alert-soft` rule violations, `alert-info alert-soft`
   suggestions, `alert-error alert-soft` hard limits.
+
+## Committees Page (list + picked committee)
+
+`team/committees/` is the reference for a list-and-detail page edited in place:
+
+- `CommitteesManager` fetches once and splits: `CommitteeNav` (a framed box: header row with the
+  count and the icon-only add button, then a divided daisyUI `menu`; per entry the abbreviation as
+  a column, the name, nation/agenda item counts as small icons with an `sr-only` sentence, and a
+  `badge-warning` counting agenda items without points; `menu-active` + `aria-current` on the
+  picked one) beside
+  `CommitteeDetail`, keyed by the committee id. The URL holds the pick (`?committee=`) and an agenda
+  item to open (`?item=`); the command palette links there.
+- Inline forms instead of edit modals: `CommitteeSettingsForm`, `AgendaItemPanel` (a
+  `details.collapse`), `NewAgendaItemForm`. Each keeps a draft plus the stored values it started
+  from (`base`): while draft equals base, live changes from elsewhere replace both; an edit in
+  progress stays (`onStored` in `inlineDraft.ts`, also around the form's own save). Save sends only the changed fields (`committeeChanges`, `agendaItemChanges`) and
+  is disabled until something changed; Discard resets to the stored values (both `SaveDiscardButtons`). Read-only readers get
+  the same fields in a disabled `fieldset`, no buttons.
+- Deleting (committee, agenda item) still confirms in a `Modal`.
 
 ## Assignment Board
 
@@ -690,7 +754,9 @@ levels: **global** ("Konferenzen" at `/dashboard`, "Mein Konto", administration)
 conference** ("Übersicht" and below). "Dashboard" names neither in the UI.
 
 - Wordmark (`MUNify DELEGATOR`) → `/dashboard`; then breadcrumbs, whose conference crumb is
-  `ConferenceSwitcher.svelte` (dropdown), also beside the conference side nav.
+  `ConferenceSwitcher.svelte` (dropdown), also beside the conference side nav. Switching keeps
+  the open team page where the caller's roles there allow it (`pathInOtherConference` in
+  `#lib/data/teamRoutes`: detail pages lead to their list, query dropped), else the overview.
 - Account menu (`UserMenu.svelte`): name + email (→ "Mein Konto": profile, notifications for team
   members), "Konferenzen", "Administration" for system admins (create conference, CHASE link, Slack
   workspaces), feedback, logout, language.

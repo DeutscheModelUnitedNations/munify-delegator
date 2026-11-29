@@ -76,6 +76,11 @@ export const conference = snakeCase.table('conference', {
 	bic: text(),
 	currency: text().default('EUR'),
 	feeAmount: doublePrecision(),
+	/**
+	 * Until when the fee is to be paid; shown on the payment page and reminded of by mail. `null` for
+	 * no deadline. Paying stays possible after it.
+	 */
+	paymentDeadline: timestamp({ precision: 3 }),
 	guardianConsentFileId: fileRef(),
 	iban: text(),
 	mediaConsentFileId: fileRef(),
@@ -145,6 +150,11 @@ export const conference = snakeCase.table('conference', {
 	 * chats there are stay readable and nothing new is written.
 	 */
 	messagingEnabled: boolean().default(false).notNull(),
+	/**
+	 * Whether the groups of the committees and custom roles (`chat` `COMMITTEE`, `ROLE`) are open to
+	 * the participants seated there, once their seat is released. The team in them writes any time.
+	 */
+	groupChatsEnabled: boolean().default(false).notNull(),
 	/** The series the conference belongs to; shared guide pages reach it only with one. */
 	seriesId: seriesRef(),
 	/**
