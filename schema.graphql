@@ -7109,6 +7109,11 @@ type Paper {
   """Get the users related to this paper"""
   author(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User!
 
+  """
+  Which of its author's conferences this paper's conference is: 1 for their first, 3 for their third. Earlier conferences count where the author held a seat. Null without an author, and unless the caller reviews papers in this conference (`reviewPapers`).
+  """
+  authorConferenceNumber: Int
+
   """Get the conferenceParticipants related to this paper"""
   authorParticipant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
   authorParticipantId: ID!

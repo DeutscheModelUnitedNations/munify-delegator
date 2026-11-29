@@ -2,6 +2,7 @@ import { db } from '#api/db/db';
 import { countQuery, enum_, object, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import { callerUserId, deleteIfAllowed } from '#api/services/authHelper/utils';
 import {
+	authorConferenceNumbers,
 	authorStatusSchema,
 	createPaper,
 	nextPaperToReview,
@@ -28,10 +29,42 @@ import { CommitteeRef } from '../committee/committee';
 import { CommitteeAgendaItemRef } from '../committeeAgendaItem/committeeAgendaItem';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { paperPubsub, paperReviewPubsub, paperVersionPubsub } from '#api/pubsub';
+import { requestBatch } from '#api/services/requestBatch';
 
 registerPaperAbilities();
 
-const PaperRef = object({ table: 'paper' });
+/**
+ * Which of its author's conferences each paper's conference is, for the paper team of that
+ * conference (`reviewPapers`) only: whether someone is new tells a reviewer how to word the review.
+ * Everyone else reads null, as with the user's own conference count.
+ */
+const authorConferenceNumberOf = requestBatch<ApiContext, number | null>(async ({ ctx, keys }) => {
+	const numbers = await authorConferenceNumbers(keys);
+	const conferenceIds = new Set([...numbers.values()].map((row) => row.conferenceId));
+	const reviewing = new Set<string>();
+	for (const conferenceId of conferenceIds)
+		if (await canReviewPapers({ ctx, conferenceId })) reviewing.add(conferenceId);
+	return new Map(
+		keys.map((id) => {
+			const row = numbers.get(id);
+			return [id, row && reviewing.has(row.conferenceId) ? row.number : null];
+		})
+	);
+});
+
+const PaperRef = object({
+	table: 'paper',
+	adjust: (t) => ({
+		authorConferenceNumber: t.field({
+			description:
+				"Which of its author's conferences this paper's conference is: 1 for their first, 3 for their third. Earlier conferences count where the author held a seat. Null without an author, and unless the caller reviews papers in this conference (`reviewPapers`).",
+			type: 'Int',
+			nullable: true,
+			resolve: async (paper, _args, ctx) =>
+				(await authorConferenceNumberOf({ ctx, key: paper.id })) ?? null
+		})
+	})
+});
 
 // `paper(id)` is the single paper view's query, for authors, the paper team and the participants
 // alike: the read ability decides who gets which paper.

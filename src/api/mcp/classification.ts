@@ -788,6 +788,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: [
 			...ROW,
 			'agendaItemId',
+			'authorConferenceNumber',
 			'authorParticipantId',
 			'delegationId',
 			'firstSubmittedAt',
