@@ -5,10 +5,15 @@ import { CALENDAR_FEED } from '../seed/calendarFeed';
 
 const CALENDAR = `/dashboard/${CALENDAR_FEED.conferenceId}/calendar`;
 
-/** Opens the subscription dialog and answers the link it shows. */
+/** Opens the add-to-calendar dialog. */
+async function openDialog(page: Page) {
+	await page.getByRole('button', { name: 'Zum Kalender hinzufügen' }).click();
+	return page.getByRole('dialog', { name: 'Zum Kalender hinzufügen' });
+}
+
+/** Opens the add-to-calendar dialog and answers the subscription link it shows. */
 async function subscriptionLink(page: Page) {
-	await page.getByRole('button', { name: 'Im Kalender abonnieren' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Zeitplan abonnieren' });
+	const dialog = await openDialog(page);
 	const link = dialog.getByRole('textbox', { name: 'Abo-Link' });
 	await expect(link).toHaveValue(/\/calendar\/.+\.ics$/, { timeout: 20_000 });
 	return { dialog, link, url: await link.inputValue() };
@@ -74,7 +79,9 @@ test('a link nobody made is not found', async ({ request }) => {
 test('the schedule downloads as a calendar file to import once', async ({ page }) => {
 	await loginAs(page, fixedTestUser(CALENDAR_FEED.fionaId));
 	await page.goto(CALENDAR);
-	const href = await page
+	const dialog = await openDialog(page);
+	await dialog.getByRole('tab', { name: 'Herunterladen' }).click();
+	const href = await dialog
 		.getByRole('link', { name: 'Herunterladen (.ics)' })
 		.getAttribute('href', { timeout: 20_000 });
 	expect(href).toBeTruthy();

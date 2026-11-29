@@ -1,11 +1,14 @@
+import { TZDate } from '@date-fns/tz';
+import { format } from 'date-fns';
 import { getLocale } from '#lib/paraglide/runtime';
+/** A datetime-local input value (`2026-02-20T18:00`): a wall-clock time without a timezone. */
+const DATETIME_LOCAL = "yyyy-MM-dd'T'HH:mm";
+
 /**
- * Converts a datetime-local input value (e.g. "2026-02-20T18:00")
- * into a Date object as if the time was specified in the given timezone.
- *
- * datetime-local inputs produce strings without timezone info.
- * `new Date("2026-02-20T18:00")` interprets them in the browser's local timezone.
- * This function instead interprets the value in the conference timezone.
+ * The instant a datetime-local value (e.g. "2026-02-20T18:00") names in `timezone`, not in the
+ * browser's timezone as `new Date(value)` would. In the hour repeated when clocks go back it is the
+ * first of the two (as RFC 5545 and Temporal); in the hour skipped when they go forward, one hour
+ * later.
  */
 export function datetimeLocalToDate({
 	datetimeLocal,
@@ -14,80 +17,13 @@ export function datetimeLocalToDate({
 	datetimeLocal: string;
 	timezone: string;
 }): Date {
-	const [datePart, timePart] = datetimeLocal.split('T');
-	const [year, month, day] = datePart.split('-').map(Number);
-	const [hours, minutes] = timePart.split(':').map(Number);
-	const desiredWallMs = Date.UTC(year, month - 1, day, hours, minutes);
-
-	// Compute the UTC time that produces the desired wall-clock time in the
-	// target timezone. A single-pass offset lookup can be wrong by up to ±1 h
-	// when the tentative time and the result straddle a DST transition, so we
-	// run a second pass to correct for that.
-	let result = new Date(
-		desiredWallMs - getOffsetMs({ instant: new Date(desiredWallMs), timezone })
-	);
-	const secondOffset = getOffsetMs({ instant: result, timezone });
-	const firstOffset = getOffsetMs({ instant: new Date(desiredWallMs), timezone });
-	if (secondOffset !== firstOffset) {
-		result = new Date(desiredWallMs - secondOffset);
-	}
-	return result;
+	const [year, month, day, hours, minutes] = datetimeLocal.split(/[-T:]/).map(Number);
+	return new Date(new TZDate(year, month - 1, day, hours, minutes, timezone).getTime());
 }
 
-/** Returns the UTC-offset (in ms) of `timezone` at the given instant. */
-function getOffsetMs({ instant, timezone }: { instant: Date; timezone: string }): number {
-	const formatter = new Intl.DateTimeFormat('en-US', {
-		timeZone: timezone,
-		year: 'numeric',
-		month: '2-digit',
-		day: '2-digit',
-		hour: '2-digit',
-		minute: '2-digit',
-		second: '2-digit',
-		hour12: false
-	});
-
-	const parts = formatter.formatToParts(instant);
-	const get = (type: Intl.DateTimeFormatPartTypes) =>
-		Number(parts.find((p) => p.type === type)?.value ?? 0);
-
-	const wallMs = Date.UTC(
-		get('year'),
-		get('month') - 1,
-		get('day'),
-		get('hour') === 24 ? 0 : get('hour'),
-		get('minute'),
-		get('second')
-	);
-	return wallMs - instant.getTime();
-}
-
-/**
- * Converts a Date object to a datetime-local string (e.g. "2026-02-20T18:00")
- * representing the wall-clock time in the given timezone.
- */
+/** The datetime-local value (e.g. "2026-02-20T18:00") of the wall clock in `timezone` at `date`. */
 export function dateToDatetimeLocal({ date, timezone }: { date: Date; timezone: string }): string {
-	const formatter = new Intl.DateTimeFormat('en-US', {
-		timeZone: timezone,
-		year: 'numeric',
-		month: '2-digit',
-		day: '2-digit',
-		hour: '2-digit',
-		minute: '2-digit',
-		hour12: false
-	});
-
-	const parts = formatter.formatToParts(date);
-	const get = (type: Intl.DateTimeFormatPartTypes) =>
-		parts.find((p) => p.type === type)?.value ?? '00';
-
-	const y = get('year');
-	const mo = get('month');
-	const d = get('day');
-	const h = get('hour') === '24' ? '00' : get('hour');
-	const mi = get('minute');
-
-	return `${y}-${mo}-${d}T${h}:${mi}`;
+	return format(new TZDate(date.getTime(), timezone), DATETIME_LOCAL);
 }
 
 /**

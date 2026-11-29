@@ -1,4 +1,5 @@
 import type { CalendarEntry } from './calendarTypes';
+import { dateToDatetimeLocal } from '#lib/helpers/conferenceTimezoneDate';
 
 /** The part of an entry the "now and next" view needs */
 type TimedEntry = Pick<CalendarEntry, 'name' | 'startTime' | 'endTime' | 'tracks' | 'room'> & {
@@ -56,17 +57,7 @@ export function wallClockNow({
 	timezone: string;
 	now?: Date;
 }): number {
-	const parts = new Intl.DateTimeFormat('en-US', {
-		timeZone: timezone,
-		year: 'numeric',
-		month: 'numeric',
-		day: 'numeric',
-		hour: 'numeric',
-		minute: 'numeric',
-		hourCycle: 'h23'
-	}).formatToParts(now);
-	const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-	return Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'));
+	return Date.parse(`${dateToDatetimeLocal({ date: now, timezone })}Z`);
 }
 
 const DAY = 24 * 60 * 60 * 1000;

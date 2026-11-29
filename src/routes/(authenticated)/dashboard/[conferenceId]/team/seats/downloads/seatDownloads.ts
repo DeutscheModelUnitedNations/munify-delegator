@@ -1,5 +1,5 @@
 import { client } from '#lib/api/rumbleClient/client';
-import { stringify } from 'csv-stringify/browser/esm/sync';
+import { csvText, triggerDownload } from '#lib/utils/downloadHelpers';
 import { toast } from 'svelte-sonner';
 import { m } from '#lib/paraglide/messages';
 import { compareByText } from './sortRows';
@@ -21,13 +21,8 @@ export function fileNamePrefix(title: string) {
 
 /** Downloads rows as a semicolon separated CSV, the format the seat exports have always used. */
 export function downloadSemicolonCsv({ rows, filename }: { rows: CsvCell[][]; filename: string }) {
-	const blob = new Blob([stringify(rows, { delimiter: ';' })], { type: 'text/csv' });
-	const url = window.URL.createObjectURL(blob);
-	const a = document.createElement('a');
-	a.href = url;
-	a.download = filename;
-	a.click();
-	window.URL.revokeObjectURL(url);
+	const blob = new Blob([csvText({ rows, delimiter: ';' })], { type: 'text/csv' });
+	triggerDownload({ blob, filename });
 }
 
 type CsvCell = string | null | undefined;

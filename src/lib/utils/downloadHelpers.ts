@@ -1,6 +1,20 @@
 import { stringify } from 'csv-stringify/browser/esm/sync';
 import { csvSettings, type CsvEncoding, type CsvDelimiter } from '#lib/state/csvSettings';
 
+/**
+ * Rows as CSV text. A cell that a spreadsheet would run as a formula (starting with `=`, `+`, `-`,
+ * `@`, …) gets a leading `'`: exports hold what participants typed (CSV injection).
+ */
+export function csvText({
+	rows,
+	delimiter
+}: {
+	rows: (string | null | undefined)[][];
+	delimiter: string;
+}) {
+	return stringify(rows, { delimiter, escape_formulas: true });
+}
+
 // UTF-8 BOM for Excel compatibility
 const UTF8_BOM = '\uFEFF';
 
@@ -48,7 +62,7 @@ export const downloadCSV = ({
 	const delimiter = overrideDelimiter ?? settings.delimiter;
 
 	const csv = [header, ...data];
-	const csvContent = stringify(csv, { delimiter });
+	const csvContent = csvText({ rows: csv, delimiter });
 	const blob = encodeContent({
 		content: csvContent,
 		encoding: overrideEncoding ?? settings.encoding
@@ -90,7 +104,7 @@ export const downloadFromURL = async ({
 /**
  * Triggers a browser download for a blob
  */
-const triggerDownload = ({ blob, filename }: { blob: Blob; filename: string }): void => {
+export const triggerDownload = ({ blob, filename }: { blob: Blob; filename: string }): void => {
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement('a');
 	a.href = url;
