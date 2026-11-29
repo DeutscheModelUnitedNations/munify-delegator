@@ -131,6 +131,7 @@
 		"hash-wasm": "^4.13.0",
 		"hotkeys-js": "^4.1.2",
 		"iban": "^0.0.14",
+		"ical-generator": "^11.1.4",
 		"inquirer": "^14.3.0",
 		"istanbul-lib-coverage": "^3.2.2",
 		"istanbul-lib-report": "^3.0.1",

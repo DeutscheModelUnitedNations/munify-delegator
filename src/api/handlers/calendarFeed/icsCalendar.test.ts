@@ -1,36 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-	escapeText,
-	foldLine,
-	icsCalendar,
-	instantOfWallClock,
-	utcDateTime,
-	type IcsEvent
-} from './icsCalendar';
-
-const encoder = new TextEncoder();
-
-describe('escapeText', () => {
-	test('escapes what separates values, and line breaks', () => {
-		expect(escapeText('a\\b;c,d\ne\r\nf')).toBe('a\\\\b\\;c\\,d\\ne\\nf');
-	});
-});
-
-describe('foldLine', () => {
-	test('leaves a short line alone', () => {
-		expect(foldLine('SUMMARY:Opening')).toBe('SUMMARY:Opening');
-	});
-
-	test('folds into lines of at most 75 octets without splitting a character', () => {
-		const line = `DESCRIPTION:${'ä'.repeat(100)}`;
-		const folded = foldLine(line);
-		const parts = folded.split('\r\n');
-		expect(parts.length).toBeGreaterThan(1);
-		for (const part of parts) expect(encoder.encode(part).length).toBeLessThanOrEqual(75);
-		expect(parts.slice(1).every((part) => part.startsWith(' '))).toBe(true);
-		expect(parts.map((part, i) => (i === 0 ? part : part.slice(1))).join('')).toBe(line);
-	});
-});
+import { icsCalendar, instantOfWallClock, type IcsEvent } from './icsCalendar';
 
 describe('instantOfWallClock', () => {
 	test('reads the stored time as the wall clock of the timezone, in summer and winter', () => {
@@ -46,12 +15,6 @@ describe('instantOfWallClock', () => {
 				timezone: 'Europe/Berlin'
 			}).toISOString()
 		).toBe('2026-02-20T17:30:00.000Z');
-	});
-});
-
-describe('utcDateTime', () => {
-	test('is the basic UTC format', () => {
-		expect(utcDateTime(new Date('2026-02-20T17:30:05.123Z'))).toBe('20260220T173005Z');
 	});
 });
 
@@ -100,8 +63,20 @@ describe('icsCalendar', () => {
 	test('escapes text and says where it is', () => {
 		expect(lines).toContain('SUMMARY:Opening\\, plenary');
 		expect(lines).toContain('DESCRIPTION:Bring your\\nplacard');
-		expect(lines).toContain('LOCATION:Town hall\\, Hall A\\, Main St 1');
+		expect(lines).toContain('LOCATION:Town hall\\, Hall A\\nMain St 1');
 		expect(lines).toContain('GEO:54.32;10.13');
+	});
+
+	test('folds long lines', () => {
+		const long = icsCalendar({
+			name: 'MUN 2026',
+			timezone: 'Europe/Berlin',
+			events: [{ ...event, description: 'ä'.repeat(100) }],
+			host: 'delegator.example'
+		});
+		const encoder = new TextEncoder();
+		for (const line of long.split('\r\n'))
+			expect(encoder.encode(line).length).toBeLessThanOrEqual(75);
 	});
 
 	test('leaves out what an entry does not have', () => {
