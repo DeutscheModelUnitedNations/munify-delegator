@@ -80,6 +80,20 @@ describe('createFigureCache', () => {
 		expect(fetchFigure).toHaveBeenCalledOnce();
 	});
 
+	test('keeps a figure another instance stored while this one failed', async () => {
+		const store = memoryStore();
+		const { cache, answer } = setup({ store });
+		answer(undefined);
+		const pending = cache.figure(kenyaPopulation);
+		// the other instance writes a fresh figure before this one's request fails
+		await store.set(
+			'world-bank:v1:KEN:SP.POP.TOTL',
+			JSON.stringify({ value: 9, year: 2024, refreshAt: 7 * DAY })
+		);
+		expect(await pending).toEqual({ value: 9, year: 2024 });
+		expect(await cache.figure(kenyaPopulation)).toEqual({ value: 9, year: 2024 });
+	});
+
 	test('sends one request for a figure asked for twice at once', async () => {
 		const { cache, fetchFigure, answer } = setup();
 		answer({ value: 1, year: 2020 });

@@ -55,17 +55,18 @@ describe('fetchWorldBankFigure', () => {
 		expect(await fetchWorldBankFigure(germanPopulation)).toEqual({ value: 1, year: 2020 });
 	});
 
+	test('answers no value when no entry has one', async () => {
+		respondWith([{}, [{ value: null }]]);
+		expect(await fetchWorldBankFigure(germanPopulation)).toEqual({ value: null, year: null });
+	});
+
 	test.each([
-		['no entry with a value', [{}, [{ value: null }]]],
 		['not an array', { message: 'Invalid value' }],
 		['only the paging header', [{ page: 1 }]],
 		['no data array', [{ page: 1 }, null]]
-	])('answers no value for a response with %s', async (_label, body) => {
+	])('fails for a response that is %s, so the cache keeps what it had', async (_label, body) => {
 		respondWith(body);
-		expect(await fetchWorldBankFigure({ country: 'XXX', indicator: 'SP.POP.TOTL' })).toEqual({
-			value: null,
-			year: null
-		});
+		expect(await fetchWorldBankFigure(germanPopulation)).toBeUndefined();
 	});
 
 	test('fails when the API answers with an error status', async () => {
@@ -102,6 +103,27 @@ describe('fetchWorldBankFigure', () => {
 			)
 		);
 		const result = fetchWorldBankFigure({ country: 'ESP', indicator: 'SE.ADT.LITR.ZS' });
+		await vi.advanceTimersByTimeAsync(WB_TIMEOUT_MS);
+		expect(await result).toBeUndefined();
+	});
+
+	test('gives up when the headers arrive but the body stalls', async () => {
+		vi.useFakeTimers();
+		vi.spyOn(logger, 'warn').mockImplementation(() => {});
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (_url: string, { signal }: { signal: AbortSignal }) => {
+				const body = new ReadableStream({
+					start(stream) {
+						// the first bytes come, the rest never; aborting ends the body as real fetch does
+						stream.enqueue(new TextEncoder().encode('[{}, ['));
+						signal.addEventListener('abort', () => stream.error(signal.reason));
+					}
+				});
+				return new Response(body, { status: 200 });
+			})
+		);
+		const result = fetchWorldBankFigure(germanPopulation);
 		await vi.advanceTimersByTimeAsync(WB_TIMEOUT_MS);
 		expect(await result).toBeUndefined();
 	});

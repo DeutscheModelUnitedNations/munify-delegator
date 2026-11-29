@@ -1386,6 +1386,7 @@
 	"countryGlobeLabel": "Globe showing {country} and its neighbours",
 	"countryGlobeNeighbours": "Neighbouring countries",
 	"countryGlobeRecenter": "Back to {country}",
+	"countryGlobeUnavailable": "The globe cannot be shown in this browser (WebGL is missing or switched off).",
 	"countryIndicatorAsOf": "As of {year}",
 	"countryIndicatorGdp": "Gross domestic product (GDP)",
 	"countryIndicatorGdpDesc": "in US dollars",

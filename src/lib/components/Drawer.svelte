@@ -36,10 +36,12 @@
 		if (onClose) onClose();
 	}
 
+	// Released on teardown too: a drawer can go without `close()` (browser back, the parent
+	// unmounting it), and the page behind must not stay unscrollable
 	$effect(() => {
-		if (open) {
-			document.body.classList.add('overflow-hidden');
-		}
+		if (!open) return;
+		document.body.classList.add('overflow-hidden');
+		return () => document.body.classList.remove('overflow-hidden');
 	});
 </script>
 

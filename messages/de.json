@@ -1386,6 +1386,7 @@
 	"countryGlobeLabel": "Globus mit {country} und den Nachbarstaaten",
 	"countryGlobeNeighbours": "Nachbarstaaten",
 	"countryGlobeRecenter": "Zurück zu {country}",
+	"countryGlobeUnavailable": "Der Globus lässt sich in diesem Browser nicht anzeigen (WebGL fehlt oder ist abgeschaltet).",
 	"countryIndicatorAsOf": "Stand {year}",
 	"countryIndicatorGdp": "Bruttoinlandsprodukt (BIP)",
 	"countryIndicatorGdpDesc": "in US-Dollar",

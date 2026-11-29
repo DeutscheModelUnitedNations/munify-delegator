@@ -106,7 +106,12 @@ export function createFigureCache({
 			await write(key, { ...fetched, refreshAt: now() + FRESH_MS });
 			return fetched;
 		}
-		const kept = { value: cached?.value ?? null, year: cached?.year ?? null };
+		// Another instance sharing the cache may have stored a figure meanwhile: keep that rather
+		// than overwriting it with this instance's older snapshot
+		const current = await read(key);
+		if (current && current.refreshAt > now()) return { value: current.value, year: current.year };
+		const latest = current ?? cached;
+		const kept = { value: latest?.value ?? null, year: latest?.year ?? null };
 		await write(key, { ...kept, refreshAt: now() + RETRY_MS });
 		return kept;
 	}

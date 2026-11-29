@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '$app/env';
 	import Flag from '#lib/components/Flag.svelte';
 	import LoadError from '#lib/components/LoadError.svelte';
 	import { logger } from '#lib/logger';
@@ -45,19 +46,31 @@
 		</div>
 	{/if}
 
-	<svelte:boundary onerror={(error) => logger.warn('Loading the World Bank figures failed', error)}>
-		<CountryIndicatorStats {countryCode} />
-		{#snippet pending()}
-			<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-				{#each Array.from({ length: 6 }, (_, i) => i) as i (i)}
-					<div class="skeleton h-28 w-full"></div>
-				{/each}
-			</div>
-		{/snippet}
-		{#snippet failed(_error, reset)}
-			<LoadError onretry={reset} />
-		{/snippet}
-	</svelte:boundary>
+	{#snippet figureSkeleton()}
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+			{#each Array.from({ length: 6 }, (_, i) => i) as i (i)}
+				<div class="skeleton h-28 w-full"></div>
+			{/each}
+		</div>
+	{/snippet}
+
+	<!-- In the browser only: on a cache miss the server would wait on the World Bank (seconds)
+	     before sending the dashboard at all -->
+	{#if browser}
+		<svelte:boundary
+			onerror={(error) => logger.warn('Loading the World Bank figures failed', error)}
+		>
+			<CountryIndicatorStats {countryCode} />
+			{#snippet pending()}
+				{@render figureSkeleton()}
+			{/snippet}
+			{#snippet failed(_error, reset)}
+				<LoadError onretry={reset} />
+			{/snippet}
+		</svelte:boundary>
+	{:else}
+		{@render figureSkeleton()}
+	{/if}
 
 	<p class="text-base-content/60 text-xs">{m.countryStatsSources()}</p>
 </div>
