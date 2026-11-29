@@ -126,6 +126,7 @@ test('after the conference the wrap-up comes first', async ({ page }) => {
 	]);
 	const wrapUp = widget(page, 'wrap-up');
 	await expect(wrapUp.getByTestId('wrap-up-holders')).toHaveText('1');
-	await expect(wrapUp).toContainText('bekommen eins, von 1 mit Platz');
+	await expect(wrapUp).toContainText('bekommen ein Zertifikat');
+	await expect(wrapUp.getByTestId('wrap-up-notified')).toContainText('0 E-Mails');
 	await expect(wrapUp.getByTestId('wrap-up-thanks')).toHaveAttribute('data-done', 'false');
 });

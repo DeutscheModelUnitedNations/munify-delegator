@@ -10,6 +10,7 @@ const facts: ReadinessFacts = {
 	guidePublished: true,
 	startConference: '2027-01-14T00:00:00Z',
 	endConference: '2027-01-17T00:00:00Z',
+	timezone: 'UTC',
 	calendarDays: ['2027-01-14', '2027-01-15', '2027-01-16', '2027-01-17'],
 	discussionPointCounts: [3, 2],
 	certificateFileId: 'f2',
@@ -99,10 +100,39 @@ describe('readinessChecks', () => {
 
 describe('conferenceDays', () => {
 	test('every day from start to end', () => {
-		expect(conferenceDays({ start: '2027-01-14T00:00:00Z', end: '2027-01-16T00:00:00Z' })).toEqual([
-			'2027-01-14',
-			'2027-01-15',
-			'2027-01-16'
-		]);
+		expect(
+			conferenceDays({
+				start: '2027-01-14T00:00:00Z',
+				end: '2027-01-16T00:00:00Z',
+				timezone: 'UTC'
+			})
+		).toEqual(['2027-01-14', '2027-01-15', '2027-01-16']);
+	});
+});
+
+describe('conference days in the conference time zone', () => {
+	// Midnight in Berlin is 23:00 UTC the day before
+	const berlin = {
+		...facts,
+		startConference: '2027-01-13T23:00:00Z',
+		endConference: '2027-01-16T23:00:00Z',
+		timezone: 'Europe/Berlin'
+	};
+
+	test('a start and end at midnight in Berlin are their Berlin days', () => {
+		expect(
+			conferenceDays({
+				start: berlin.startConference,
+				end: berlin.endConference,
+				timezone: berlin.timezone
+			})
+		).toEqual(['2027-01-14', '2027-01-15', '2027-01-16', '2027-01-17']);
+	});
+
+	test('a schedule for every Berlin day counts as complete', () => {
+		const calendar = readinessChecks({ state: 'PREPARATION', facts: berlin, now }).find(
+			(item) => item.id === 'calendar'
+		);
+		expect(calendar).toMatchObject({ done: true, missing: 0 });
 	});
 });

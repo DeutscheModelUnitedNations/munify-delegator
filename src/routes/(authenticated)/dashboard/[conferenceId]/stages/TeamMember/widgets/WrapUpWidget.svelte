@@ -9,7 +9,6 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import { asCount } from '#lib/api/queryHelpers';
 	import DashboardWidget from '#lib/components/dashboard/DashboardWidget.svelte';
-	import WidgetMeter from '#lib/components/dashboard/WidgetMeter.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { reviewCases } from '../../../team/payments/reviewCases';
@@ -30,7 +29,6 @@
 		await Promise.all([
 			client.liveQuery.conference({
 				__args: { id: conferenceId },
-				totalParticipants: true,
 				endConference: true
 			}),
 			client.query.certificateHoldersCount({ __args: { conferenceId } }),
@@ -94,11 +92,13 @@
 				<span class="text-3xl font-extralight tabular-nums" data-testid="wrap-up-holders"
 					>{number(holders)}</span
 				>
-				<span class="text-base-content/70 text-sm"
-					>{m.teamWidgetWrapUpHolders({ count: number(conference.totalParticipants) })}</span
-				>
+				<!-- holders include attending supervisors: no share of the seated is given -->
+				<span class="text-base-content/70 text-sm">{m.teamWidgetWrapUpHolders()}</span>
 			</div>
-			<WidgetMeter label={m.teamWidgetWrapUpNotified()} value={notified} max={holders} />
+			<!-- mails sent, not people reached: a resend counts again, so no share of the holders -->
+			<p class="text-base-content/70 text-sm" data-testid="wrap-up-notified">
+				{m.teamWidgetWrapUpNotified({ count: number(notified) })}
+			</p>
 			{#if mayOpen({ routeId: 'attendance', access })}
 				<a
 					class="btn btn-ghost btn-sm self-start"

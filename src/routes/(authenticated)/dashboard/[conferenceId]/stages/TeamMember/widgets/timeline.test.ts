@@ -153,3 +153,25 @@ describe('whenOf, detailOf and linkOf', () => {
 		).toBeUndefined();
 	});
 });
+
+describe('the conference end', () => {
+	const end = (now: Date) =>
+		milestonesOf({ conference, surveys: [], now }).find((m) => m.kind === 'conferenceEnd');
+
+	test('stays open through the last day, though its date is midnight', () => {
+		expect(end(new Date(2027, 0, 17, 12))?.done).toBe(false);
+	});
+
+	test('is done from the next day', () => {
+		expect(end(new Date(2027, 0, 18, 0, 5))?.done).toBe(true);
+	});
+
+	test('other deadlines pass at their time', () => {
+		const payment = milestonesOf({
+			conference,
+			surveys: [],
+			now: new Date(2026, 11, 5, 0, 1)
+		}).find((m) => m.kind === 'paymentDeadline');
+		expect(payment?.done).toBe(true);
+	});
+});

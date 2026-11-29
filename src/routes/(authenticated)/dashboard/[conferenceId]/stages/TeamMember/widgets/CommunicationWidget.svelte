@@ -42,7 +42,8 @@
 						__args: {
 							where: { conferenceId: { eq: conferenceId }, status: 'PUBLISHED' },
 							orderBy: { publishAt: 'desc' },
-							limit: 1
+							// a few, since the newest may still be scheduled (published, its time to come)
+							limit: 10
 						},
 						title: true,
 						publishAt: true,
@@ -54,11 +55,17 @@
 		])
 	);
 
-	const latest = $derived(announcements[0]);
+	const now = $derived(new Date(clock.time));
+	/** The newest announcement that is out: a scheduled one (its time still to come) is not */
+	const latest = $derived(
+		announcements.find(
+			(announcement) =>
+				!!announcement.publishAt && new Date(announcement.publishAt).getTime() <= now.getTime()
+		)
+	);
 	const owed = $derived(
 		emails.toSorted((a, b) => b.open - a.open).slice(0, size === 'large' ? 4 : 3)
 	);
-	const now = $derived(new Date(clock.time));
 	const number = (n: number) => n.toLocaleString(getLocale());
 </script>
 

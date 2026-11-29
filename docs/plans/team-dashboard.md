@@ -95,7 +95,7 @@ Size per stage: **L** large, **C** compact, – not shown. Stages: PRE, PARTICIP
 | --- | ---------------------- | --- | --- | ---- | ------ | ---- | ------------------- |
 | 1   | Fahrplan & Fristen     | L   | L   | L    | C      | C    | any team role       |
 | 2   | Teilnehmende           | –   | L   | C    | –      | –    | `participants`      |
-| 3   | Zahlungen & Unterlagen | –   | C   | L    | C      | C    | `payments`          |
+| 3   | Zahlungen & Unterlagen | –   | C   | L    | C      | –    | `payments`          |
 | 4   | Gremien & Zuteilung    | C   | C   | L    | –      | –    | `seatPlanning`      |
 | 5   | Positionspapiere       | –   | –   | L    | C      | –    | `paperHub`          |
 | 6   | Kommunikation          | C   | L   | L    | C      | C    | `emails`            |

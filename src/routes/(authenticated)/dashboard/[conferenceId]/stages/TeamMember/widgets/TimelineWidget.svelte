@@ -16,6 +16,7 @@
 	import type { WaitingAccess } from '../teamWaiting';
 	import MilestoneItem from './MilestoneItem.svelte';
 	import TimelineStates from './TimelineStates.svelte';
+	import { freshness } from './freshness';
 	import { dueNextState, milestonesOf, visibleMilestones } from './timeline';
 
 	let {
@@ -53,13 +54,15 @@
 				? client.query
 						.getConferenceStatistics({
 							__args: { conferenceId },
+							refreshedAt: true,
 							postalPaymentProgress: { paymentPending: true, paymentProblem: true }
 						})
-						.then(
-							(stats) =>
+						.then((stats) => ({
+							count:
 								stats.postalPaymentProgress.paymentPending +
-								stats.postalPaymentProgress.paymentProblem
-						)
+								stats.postalPaymentProgress.paymentProblem,
+							asOf: freshness(stats.refreshedAt)
+						}))
 				: undefined
 		])
 	);
@@ -93,7 +96,12 @@
 		canEditConference(access) ? dueNextState({ conference: timelineConference, now }) : undefined
 	);
 
-	const sight = $derived({ unpaid, seesPayments, seesSurveys });
+	const sight = $derived({
+		unpaid: unpaid?.count,
+		unpaidAsOf: unpaid?.asOf,
+		seesPayments,
+		seesSurveys
+	});
 </script>
 
 <DashboardWidget

@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
-	import { fetchActiveChaseLink } from '#lib/api/chaseLink';
+	import { fetchChaseLinks } from '#lib/api/chaseLink';
 	import DashboardWidget from '#lib/components/dashboard/DashboardWidget.svelte';
 	import { keptBackPapers } from '#lib/helpers/chaseTransfer';
 	import { m } from '#lib/paraglide/messages';
@@ -25,12 +25,11 @@
 
 	const clock = createMinuteClock();
 
-	const [conference, calendarDays, agendaItems, checkSessions, chaseLink] = $derived(
+	const [conference, committees, calendarDays, agendaItems, checkSessions, chaseLinks] = $derived(
 		await Promise.all([
 			client.liveQuery.conference({
 				__args: { id: conferenceId },
 				state: true,
-				totalSeats: true,
 				applicationDeadline: true,
 				feeAmount: true,
 				iban: true,
@@ -38,8 +37,15 @@
 				guidePublished: true,
 				startConference: true,
 				endConference: true,
+				timezone: true,
 				certificateFileId: true,
 				assignmentReleased: true
+			}),
+			// The committees' own seats: non-state actors have seats before any committee does
+			client.liveQuery.committees({
+				__args: { where: { conferenceId: { eq: conferenceId } } },
+				numOfSeatsPerDelegation: true,
+				roles: { id: true }
 			}),
 			client.liveQuery.calendarDays({
 				__args: { where: { conferenceId: { eq: conferenceId } } },
@@ -53,8 +59,17 @@
 				__args: { where: { conferenceId: { eq: conferenceId }, mode: 'CHECK' } },
 				startedAt: true
 			}),
-			fetchActiveChaseLink()
+			fetchChaseLinks()
 		])
+	);
+
+	// Read in its own derived, so a link configured or removed meanwhile shows
+	const chaseLink = $derived(chaseLinks.at(0));
+	const committeeSeats = $derived(
+		committees.reduce(
+			(seats, committee) => seats + committee.numOfSeatsPerDelegation * committee.roles.length,
+			0
+		)
 	);
 
 	// Read only while a CHASE is linked: the working papers that would reach it
@@ -81,7 +96,7 @@
 			state: conference.state,
 			now: new Date(clock.time),
 			facts: {
-				committeeSeats: conference.totalSeats,
+				committeeSeats,
 				applicationDeadline: conference.applicationDeadline,
 				feeAmount: conference.feeAmount,
 				iban: conference.iban,
@@ -89,6 +104,7 @@
 				guidePublished: conference.guidePublished,
 				startConference: conference.startConference,
 				endConference: conference.endConference,
+				timezone: conference.timezone,
 				calendarDays: calendarDays.map((day) => day.date),
 				discussionPointCounts: agendaItems.map((item) => item.discussionPoints.length),
 				certificateFileId: conference.certificateFileId,

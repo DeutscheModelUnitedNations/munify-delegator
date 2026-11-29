@@ -9,7 +9,7 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { fetchCalendarDays } from '#lib/api/calendarDays';
-	import { fetchActiveChaseLink } from '#lib/api/chaseLink';
+	import { fetchChaseLinks } from '#lib/api/chaseLink';
 	import { liveSnapshot } from '#lib/api/liveSnapshot';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { entriesForSeat } from '#lib/components/calendar/calendarNow';
@@ -25,11 +25,11 @@
 		access
 	}: { conferenceId: string; size: WidgetSize; access: WaitingAccess } = $props();
 
-	const [conference, liveDays, chaseLink] = $derived(
+	const [conference, liveDays, chaseLinks] = $derived(
 		await Promise.all([
 			client.liveQuery.conference({ __args: { id: conferenceId }, timezone: true }),
 			fetchCalendarDays(conferenceId),
-			fetchActiveChaseLink()
+			fetchChaseLinks()
 		])
 	);
 
@@ -37,6 +37,8 @@
 	const days = $derived(snapshot(liveDays));
 	const entries = $derived(entriesForSeat({ days, seat: { committeeIds: [], roleIds: [] } }));
 
+	// Read in its own derived, so a link configured or removed meanwhile shows
+	const chaseLink = $derived(chaseLinks.at(0));
 	const chaseUrl = $derived(
 		chaseLink ? `${chaseLink.remoteUrl.replace(/\/+$/, '')}/app/${conferenceId}` : undefined
 	);

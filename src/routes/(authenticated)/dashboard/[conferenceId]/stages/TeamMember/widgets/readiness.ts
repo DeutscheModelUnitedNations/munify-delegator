@@ -36,6 +36,7 @@ export interface ReadinessItem {
 }
 
 export interface ReadinessFacts {
+	/** Seats in the committees, without the non-state actors' */
 	committeeSeats: number;
 	applicationDeadline: Date | string;
 	feeAmount?: number | null;
@@ -44,6 +45,8 @@ export interface ReadinessFacts {
 	guidePublished: boolean;
 	startConference: Date | string;
 	endConference: Date | string;
+	/** The conference's time zone, which its start and end are days in */
+	timezone: string;
 	/** The days of the conference's schedule */
 	calendarDays: readonly (Date | string)[];
 	/** For each agenda item, how many points for discussion it has */
@@ -60,14 +63,35 @@ const SETTINGS = (tab: string): ReadinessTarget => ({
 	query: `tab=${tab}`
 });
 
-/** A day as `YYYY-MM-DD` in UTC; the schedule's days and the conference's dates are calendar days. */
+/** A schedule day as `YYYY-MM-DD`: schedule days are calendar days, sent as UTC midnight. */
 const dayKey = (day: Date | string) => new Date(day).toISOString().slice(0, 10);
 
-/** The calendar days from the conference's start to its end, both included. */
-export function conferenceDays({ start, end }: { start: Date | string; end: Date | string }) {
+/** The calendar day an instant falls on in a time zone, as `YYYY-MM-DD`. */
+const dayIn = ({ at, timezone }: { at: Date | string; timezone: string }) =>
+	new Intl.DateTimeFormat('en-CA', {
+		timeZone: timezone,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit'
+	}).format(new Date(at));
+
+/**
+ * The calendar days from the conference's start to its end, both included. Start and end are
+ * instants, read as days in the conference's time zone: a start at midnight in Berlin is the
+ * day before in UTC.
+ */
+export function conferenceDays({
+	start,
+	end,
+	timezone
+}: {
+	start: Date | string;
+	end: Date | string;
+	timezone: string;
+}) {
 	const days: string[] = [];
-	const cursor = new Date(dayKey(start));
-	const last = new Date(dayKey(end)).getTime();
+	const cursor = new Date(dayIn({ at: start, timezone }));
+	const last = new Date(dayIn({ at: end, timezone })).getTime();
 	while (cursor.getTime() <= last && days.length < 60) {
 		days.push(dayKey(cursor));
 		cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -107,7 +131,8 @@ export function readinessChecks({
 	const scheduled = new Set(facts.calendarDays.map(dayKey));
 	const missingDays = conferenceDays({
 		start: facts.startConference,
-		end: facts.endConference
+		end: facts.endConference,
+		timezone: facts.timezone
 	}).filter((day) => !scheduled.has(day)).length;
 	const withoutPoints = facts.discussionPointCounts.filter((count) => count === 0).length;
 

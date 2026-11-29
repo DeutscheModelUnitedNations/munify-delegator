@@ -103,8 +103,17 @@ export function milestonesOf({
 		{ key: 'conferenceEnd', kind: 'conferenceEnd', at: at(conference.endConference) }
 	];
 	return entries
-		.map((entry) => ({ ...entry, done: entry.at.getTime() <= now.getTime() }))
+		.map((entry) => ({ ...entry, done: isPast({ entry, now }) }))
 		.toSorted((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/**
+ * Whether a milestone has passed. The conference's end is a day, not an instant: it stays open
+ * through that day (as `dueNextState` keeps the conference running), and is done from the next.
+ */
+function isPast({ entry, now }: { entry: { kind: MilestoneKind; at: Date }; now: Date }) {
+	if (entry.kind === 'conferenceEnd') return calendarDaysUntil({ at: entry.at, now }) < 0;
+	return entry.at.getTime() <= now.getTime();
 }
 
 /** What the widget shows: the latest milestone done and the next few. */
@@ -173,6 +182,8 @@ export function whenOf({ milestone, now }: { milestone: Milestone; now: Date }):
 export interface MilestoneSight {
 	/** People not paid yet, for whoever opens the payments; undefined otherwise */
 	unpaid?: number;
+	/** How fresh `unpaid` is: it comes from the statistics, which a job recomputes */
+	unpaidAsOf?: string;
 	seesPayments: boolean;
 	seesSurveys: boolean;
 }

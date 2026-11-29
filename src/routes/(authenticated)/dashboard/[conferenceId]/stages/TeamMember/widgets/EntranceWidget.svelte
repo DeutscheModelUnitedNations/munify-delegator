@@ -7,6 +7,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
+	import { createMinuteClock } from '#lib/components/calendar/minuteClock.svelte';
 	import DashboardWidget from '#lib/components/dashboard/DashboardWidget.svelte';
 	import WidgetMeter from '#lib/components/dashboard/WidgetMeter.svelte';
 	import { m } from '#lib/paraglide/messages';
@@ -15,11 +16,14 @@
 
 	let { conferenceId, size }: { conferenceId: string; size: WidgetSize } = $props();
 
-	/** The start of the caller's day: "today" is theirs */
-	const startOfDay = (_scanCount: number) => {
-		const now = new Date();
-		return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-	};
+	// The clock ticks every minute and when the page is looked at again: past midnight the
+	// start of the day moves and the summary is asked for the new day
+	const clock = createMinuteClock();
+	/** The start of the caller's day, as a number: "today" is theirs */
+	const dayStart = $derived.by(() => {
+		const now = new Date(clock.time);
+		return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+	});
 
 	const sessions = $derived(
 		await client.liveQuery.attendanceSessions({
@@ -30,15 +34,15 @@
 	// A primitive: the summary is asked again when a scan changes it, not on every live update
 	const scans = $derived(sessions.reduce((total, session) => total + session.entryCount, 0));
 
-	/** Asked again for every number of scans: the argument only keys the query's re-run */
-	const summaryAfter = (scanCount: number) =>
+	/** Asked again for a new day, and for every number of scans (which only keys the re-run) */
+	const summaryOf = ({ day }: { day: number; scans: number }) =>
 		client.query.entranceSummary({
-			__args: { conferenceId, since: startOfDay(scanCount) },
+			__args: { conferenceId, since: new Date(day) },
 			expected: true,
 			checkedIn: true,
 			minorsWithoutConsent: true
 		});
-	const summary = $derived(await summaryAfter(scans));
+	const summary = $derived(await summaryOf({ day: dayStart, scans }));
 
 	const missing = $derived(Math.max(summary.expected - summary.checkedIn, 0));
 	const number = (n: number) => n.toLocaleString(getLocale());

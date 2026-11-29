@@ -77,5 +77,8 @@
 				? m.teamWidgetTimelineUnpaid({ count: detail.count })
 				: m.teamWidgetTimelineUnanswered({ count: detail.count })}
 		</span>
+		{#if detail.kind === 'unpaid' && sight.unpaidAsOf}
+			<span class="text-base-content/60 text-xs">{sight.unpaidAsOf}</span>
+		{/if}
 	{/if}
 </li>
