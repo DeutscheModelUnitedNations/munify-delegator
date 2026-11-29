@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { logger } from '#lib/logger';
-import { fetchWorldBankDataset, WB_TIMEOUT_MS } from './worldBank';
+import { SOURCE_TIMEOUT_MS, SOURCE_USER_AGENT } from './fetchSource';
+import { fetchWorldBankDataset } from './worldBank';
 
 /** Answers every fetch with `body` as JSON, or with the given failing status. */
 function respondWith(body: unknown, status = 200) {
@@ -31,7 +32,7 @@ describe('fetchWorldBankDataset', () => {
 		await fetchWorldBankDataset({ ...population, indicator: 'GOV_WGI_RL.EST', wbSource: 3 });
 		expect(fetchMock).toHaveBeenCalledWith(
 			'https://api.worldbank.org/v2/country/all/indicator/GOV_WGI_RL.EST?format=json&mrnev=1&per_page=400&source=3',
-			{ signal: expect.any(AbortSignal) }
+			{ signal: expect.any(AbortSignal), headers: { 'user-agent': SOURCE_USER_AGENT } }
 		);
 	});
 
@@ -69,7 +70,8 @@ describe('fetchWorldBankDataset', () => {
 		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
 		respondWith({}, 502);
 		expect(await fetchWorldBankDataset(population)).toBeUndefined();
-		expect(warn).toHaveBeenCalledWith('The World Bank API refused a dataset', {
+		expect(warn).toHaveBeenCalledWith('A data source refused a dataset', {
+			source: 'World Bank',
 			indicator: 'SP.POP.TOTL',
 			status: 502
 		});
@@ -99,7 +101,7 @@ describe('fetchWorldBankDataset', () => {
 			)
 		);
 		const result = fetchWorldBankDataset(population);
-		await vi.advanceTimersByTimeAsync(WB_TIMEOUT_MS);
+		await vi.advanceTimersByTimeAsync(SOURCE_TIMEOUT_MS);
 		expect(await result).toBeUndefined();
 	});
 });

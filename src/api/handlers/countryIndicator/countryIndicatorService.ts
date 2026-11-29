@@ -18,6 +18,8 @@ import {
 	type DatasetFetcher
 } from './datasetCache';
 import { median, standingIn, type Standing } from './ranking';
+import { fetchImfDataset } from './imf';
+import { fetchOwidDataset } from './ourWorldInData';
 import { fetchWorldBankDataset } from './worldBank';
 
 /**
@@ -27,9 +29,17 @@ import { fetchWorldBankDataset } from './worldBank';
  */
 
 const fetchFromSource: DatasetFetcher = async (indicator) => {
-	const entry = catalogueEntry(indicator);
-	if (!entry) return undefined;
-	return fetchWorldBankDataset({ indicator, wbSource: entry.source.wbSource });
+	const source = catalogueEntry(indicator)?.source;
+	switch (source?.provider) {
+		case 'worldBank':
+			return fetchWorldBankDataset({ indicator, wbSource: source.wbSource });
+		case 'owid':
+			return fetchOwidDataset({ slug: source.slug });
+		case 'imf':
+			return fetchImfDataset({ indicator: source.indicator });
+		case undefined:
+			return undefined;
+	}
 };
 
 const redis = redisClient({ lazyConnect: true });

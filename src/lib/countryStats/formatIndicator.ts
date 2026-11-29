@@ -1,11 +1,11 @@
 export type CountryIndicatorFormat =
-	'compact' | 'usdCompact' | 'usd' | 'decimal' | 'percent' | 'score';
+	'compact' | 'usdCompact' | 'usd' | 'decimal' | 'percent' | 'score' | 'index';
 
 /**
- * A World Bank figure as the country information shows it, in `locale`: large numbers in the
+ * A figure as the country information shows it, in `locale`: large numbers in the
  * locale's short scale ("83,3 Mio.", "83.3M"), money in US dollars as the World Bank reports it,
  * percentages from the World Bank's 0–100 values, governance estimates (about −2.5 to +2.5) with
- * two decimals and a sign. A value that rounds to zero shows no minus ("0 %", not "-0 %").
+ * two decimals and a sign, 0–1 indices (HDI, V-Dem) with three decimals. A value that rounds to zero shows no minus ("0 %", not "-0 %").
  */
 export function formatIndicator({
 	value,
@@ -45,6 +45,11 @@ export function formatIndicator({
 				minimumFractionDigits: 2,
 				maximumFractionDigits: 2,
 				signDisplay: 'exceptZero'
+			}).format(value);
+		case 'index':
+			return new Intl.NumberFormat(locale, {
+				minimumFractionDigits: 3,
+				maximumFractionDigits: 3
 			}).format(value);
 		case 'percent':
 			return new Intl.NumberFormat(locale, {

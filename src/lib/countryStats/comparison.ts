@@ -56,6 +56,14 @@ function browserStorage(): PartnerStorage | undefined {
 
 const isKnownCode = (code: string) => worldCountries.some(({ cca3 }) => cca3 === code);
 
+function readStored(storage: PartnerStorage | undefined): string | null {
+	try {
+		return storage?.getItem(PARTNER_KEY) ?? null;
+	} catch {
+		return null;
+	}
+}
+
 /**
  * The partner picked last time in this browser, else Germany; never the own country. Storage
  * can be missing or refuse (private windows), so it only ever falls back.
@@ -67,12 +75,7 @@ export function rememberedPartner({
 	own: string | undefined;
 	storage?: PartnerStorage;
 }): string {
-	let stored: string | null = null;
-	try {
-		stored = storage?.getItem(PARTNER_KEY) ?? null;
-	} catch {
-		stored = null;
-	}
+	const stored = readStored(storage);
 	const candidate = stored && isKnownCode(stored) ? stored : DEFAULT_PARTNER;
 	return candidate === own ? defaultPartner(own) : candidate;
 }

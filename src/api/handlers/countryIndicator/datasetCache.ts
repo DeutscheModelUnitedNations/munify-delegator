@@ -1,7 +1,7 @@
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
 import { logger } from '#lib/logger';
-import type { Dataset } from './worldBank';
+import type { Dataset } from './fetchSource';
 
 /**
  * Indicator datasets (one indicator, every country) cached so a dashboard does not wait on (or

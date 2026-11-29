@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { logger } from '#lib/logger';
 import { createDatasetCache, memoryStore, type DatasetStore } from './datasetCache';
-import type { Dataset } from './worldBank';
+import type { Dataset } from './fetchSource';
 
 const DAY = 24 * 60 * 60 * 1000;
 const population = 'SP.POP.TOTL';

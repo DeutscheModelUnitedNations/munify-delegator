@@ -18,6 +18,9 @@ export const INDICATOR_LABELS: Record<IndicatorCode, IndicatorLabel> = {
 	),
 	'GOV_WGI_RL.EST': governance(m.countryIndicatorRuleOfLaw, m.countryIndicatorRuleOfLawDesc),
 	'GOV_WGI_CC.EST': governance(m.countryIndicatorCorruption, m.countryIndicatorCorruptionDesc),
+	HDI: { title: m.countryIndicatorHdi, desc: m.countryIndicatorHdiDesc },
+	VDEM_ELECTORAL: { title: m.countryIndicatorDemocracy, desc: m.countryIndicatorDemocracyDesc },
+	IMF_GOV_DEBT: { title: m.countryIndicatorGovDebt, desc: m.countryIndicatorGovDebtDesc },
 	'NY.GDP.MKTP.CD': { title: m.countryIndicatorGdp, desc: m.countryIndicatorGdpDesc },
 	'NY.GDP.PCAP.CD': {
 		title: m.countryIndicatorGdpPerCapita,

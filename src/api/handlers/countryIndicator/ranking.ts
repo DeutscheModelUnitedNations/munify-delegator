@@ -1,4 +1,4 @@
-import type { Dataset } from './worldBank';
+import type { Dataset } from './fetchSource';
 
 /**
  * Where a country stands among others for one indicator. Rank 1 is the highest value; it says

@@ -10,8 +10,14 @@ import type { CountryIndicatorFormat } from './formatIndicator';
 export const INDICATOR_GROUPS = ['governance', 'economy', 'society', 'climateSecurity'] as const;
 export type IndicatorGroup = (typeof INDICATOR_GROUPS)[number];
 
-/** `worldBank` reads the World Bank's API; its `wbSource` 2 is the WDI, 3 the governance set. */
-export type IndicatorSource = { provider: 'worldBank'; wbSource: 2 | 3 };
+/**
+ * Where an indicator comes from: the World Bank's API (`wbSource` 2 is the WDI, 3 the governance
+ * set), an Our World in Data chart (republishing UNDP and V-Dem), or the IMF's DataMapper.
+ */
+export type IndicatorSource =
+	| { provider: 'worldBank'; wbSource: 2 | 3 }
+	| { provider: 'owid'; slug: string }
+	| { provider: 'imf'; indicator: string };
 
 export type CatalogueEntry = {
 	code: string;
@@ -23,6 +29,8 @@ export type CatalogueEntry = {
 
 const wdi: IndicatorSource = { provider: 'worldBank', wbSource: 2 };
 const wgi: IndicatorSource = { provider: 'worldBank', wbSource: 3 };
+const owid = (slug: string): IndicatorSource => ({ provider: 'owid', slug });
+const imf = (indicator: string): IndicatorSource => ({ provider: 'imf', indicator });
 
 export const INDICATOR_CATALOGUE = [
 	// governance: the Worldwide Governance Indicators, estimates from about −2.5 to +2.5
@@ -31,6 +39,19 @@ export const INDICATOR_CATALOGUE = [
 	{ code: 'GOV_WGI_GE.EST', source: wgi, group: 'governance', format: 'score' },
 	{ code: 'GOV_WGI_RL.EST', source: wgi, group: 'governance', format: 'score' },
 	{ code: 'GOV_WGI_CC.EST', source: wgi, group: 'governance', format: 'score' },
+	// UNDP's Human Development Index and V-Dem's electoral democracy index, both 0 to 1
+	{
+		code: 'HDI',
+		source: owid('human-development-index'),
+		group: 'governance',
+		format: 'index'
+	},
+	{
+		code: 'VDEM_ELECTORAL',
+		source: owid('electoral-democracy-index'),
+		group: 'governance',
+		format: 'index'
+	},
 	// economy
 	{ code: 'NY.GDP.MKTP.CD', source: wdi, group: 'economy', format: 'usdCompact' },
 	{ code: 'NY.GDP.PCAP.CD', source: wdi, group: 'economy', format: 'usd' },
@@ -38,6 +59,7 @@ export const INDICATOR_CATALOGUE = [
 	{ code: 'FP.CPI.TOTL.ZG', source: wdi, group: 'economy', format: 'percent' },
 	{ code: 'SL.UEM.TOTL.ZS', source: wdi, group: 'economy', format: 'percent' },
 	{ code: 'SI.POV.GINI', source: wdi, group: 'economy', format: 'decimal' },
+	{ code: 'IMF_GOV_DEBT', source: imf('GGXWDG_NGDP'), group: 'economy', format: 'percent' },
 	// society
 	{ code: 'SP.POP.TOTL', source: wdi, group: 'society', format: 'compact' },
 	{ code: 'SP.POP.GROW', source: wdi, group: 'society', format: 'percent' },

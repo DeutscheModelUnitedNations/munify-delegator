@@ -8,6 +8,7 @@
 	import CompareInWorld from './CompareInWorld.svelte';
 	import CompareWithCountry from './CompareWithCountry.svelte';
 	import LoadingBoundary from './LoadingBoundary.svelte';
+	import RankingLinks from './RankingLinks.svelte';
 
 	/**
 	 * Comparing countries (`docs/plans/country-comparison.md`): the own country next to another,
@@ -87,16 +88,20 @@
 		{/each}
 	</div>
 
-	<Tabs>
-		{#each INDICATOR_GROUPS as option (option)}
-			<Tab
-				title={groupLabels[option].label()}
-				icon={groupLabels[option].icon}
-				active={group === option}
-				onclick={() => (group = option)}
-			/>
-		{/each}
-	</Tabs>
+	<!-- No width of its own (w-0), the full width as minimum: the tabs scroll on phones instead
+	     of widening every container around them -->
+	<div class="w-0 min-w-full">
+		<Tabs>
+			{#each INDICATOR_GROUPS as option (option)}
+				<Tab
+					title={groupLabels[option].label()}
+					icon={groupLabels[option].icon}
+					active={group === option}
+					onclick={() => (group = option)}
+				/>
+			{/each}
+		</Tabs>
+	</div>
 
 	<LoadingBoundary what="the country comparison" blocks={4} blockClass="h-28">
 		{#if view === 'country'}
@@ -107,6 +112,8 @@
 			<CompareInWorld {group} {countryCode} />
 		{/if}
 	</LoadingBoundary>
+
+	<RankingLinks />
 
 	<p class="text-base-content/60 text-xs">{m.countryComparisonSource()}</p>
 </section>

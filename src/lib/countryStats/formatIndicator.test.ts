@@ -20,6 +20,7 @@ describe('formatIndicator', () => {
 		['percent', -1.25, 'de', '-1,3 %'],
 		['decimal', -0.04, 'en', '0'],
 		['score', 1.6043, 'de', '+1,60'],
+		['index', 0.628, 'de', '0,628'],
 		['score', -0.4744, 'en', '-0.47']
 	] as const)('%s %d in %s reads %s', (format, value, locale, expected) => {
 		expect(plain(formatIndicator({ value, format, locale }))).toBe(expected);
