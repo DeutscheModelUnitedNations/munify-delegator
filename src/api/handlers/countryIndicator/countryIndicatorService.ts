@@ -77,7 +77,7 @@ export function createFigureCache({
 			const parsed = cacheEntry.safeParse(JSON.parse(raw));
 			return parsed.success ? parsed.data : undefined;
 		} catch (error) {
-			logger.warn('Reading a cached World Bank figure failed', { key, error });
+			logger.warn('Reading a cached World Bank figure failed', { key, err: error });
 			return undefined;
 		}
 	}
@@ -86,7 +86,7 @@ export function createFigureCache({
 		try {
 			await store.set(key, JSON.stringify(entry));
 		} catch (error) {
-			logger.warn('Caching a World Bank figure failed', { key, error });
+			logger.warn('Caching a World Bank figure failed', { key, err: error });
 		}
 	}
 

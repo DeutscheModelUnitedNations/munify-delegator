@@ -116,7 +116,7 @@ describe('createFigureCache', () => {
 		expect(await cache.figure(kenyaPopulation)).toEqual({ value: 3, year: 2022 });
 		expect(logger.warn).toHaveBeenCalledWith('Reading a cached World Bank figure failed', {
 			key: expect.any(String),
-			error: expect.any(Error)
+			err: expect.any(Error)
 		});
 		vi.restoreAllMocks();
 	});

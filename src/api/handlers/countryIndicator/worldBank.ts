@@ -38,7 +38,7 @@ export async function fetchWorldBankFigure({
 		}
 		return extractFigure(await response.json());
 	} catch (error) {
-		logger.warn('Fetching a figure from the World Bank failed', { country, indicator, error });
+		logger.warn('Fetching a figure from the World Bank failed', { country, indicator, err: error });
 		return undefined;
 	}
 }
