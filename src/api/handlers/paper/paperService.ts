@@ -157,16 +157,20 @@ export async function createPaper({
  * Saves a new version of the paper rather than editing the previous one, unless its conference
  * takes no papers any more (CONFLICT). A status left out keeps the paper's. A version the author
  * hands in is told to the paper's committee (`announcePaperSubmission`), with links to `origin`.
+ * `editedByUserId` names the team member saving someone else's paper; the version is marked as
+ * theirs.
  */
 export async function updatePaper({
 	paperId,
 	content,
 	status: requestedStatus,
+	editedByUserId,
 	origin
 }: {
 	paperId: string;
 	content: PaperContent;
 	status: AuthorStatus | null | undefined;
+	editedByUserId?: string;
 	origin: string;
 }) {
 	const { versionId, status } = await db.transaction(async (tx) => {
@@ -196,7 +200,14 @@ export async function updatePaper({
 
 		const version = await tx
 			.insert(schema.paperVersion)
-			.values({ paperId, content, status, version: paper.versions.length + 1 })
+			.values({
+				paperId,
+				content,
+				status,
+				version: paper.versions.length + 1,
+				editedByTeam: editedByUserId !== undefined,
+				editedByUserId
+			})
 			.returning({ id: schema.paperVersion.id })
 			.then(assertFirstEntryExists);
 		return { versionId: version.id, status };

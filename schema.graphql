@@ -7328,6 +7328,11 @@ type Paperversion {
   """
   contentHash: String!
   createdAt: DateTime!
+
+  """Get the users related to this paperVersion"""
+  editedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  editedByTeam: Boolean!
+  editedByUserId: ID
   id: ID!
 
   """Get the papers related to this paperVersion"""
@@ -7348,6 +7353,8 @@ type Paperversion {
 input PaperversionOrderInputArgument {
   content: SortingParameter
   createdAt: SortingParameter
+  editedByTeam: SortingParameter
+  editedByUserId: SortingParameter
   id: SortingParameter
   paperId: SortingParameter
   status: SortingParameter
@@ -7356,6 +7363,7 @@ input PaperversionOrderInputArgument {
 
 """A column of paperVersion the search can look at"""
 enum PaperversionSearchFieldEnum {
+  editedByUserId
   id
   paperId
 }
@@ -7377,6 +7385,9 @@ input PaperversionWhereInputArgument {
   OR: [PaperversionWhereInputArgument!]
   content: JSONWhereInputArgument
   createdAt: DateTimeWhereInputArgument
+  editedBy: UserWhereInputArgument
+  editedByTeam: BooleanWhereInputArgument
+  editedByUserId: IDWhereInputArgument
   id: IDWhereInputArgument
   paper: PaperWhereInputArgument
   paperId: IDWhereInputArgument

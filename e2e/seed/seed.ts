@@ -44,6 +44,7 @@ import { seedInvitations } from './invitations';
 import { seedMcp } from './mcp';
 import { seedReviewDrafts } from './reviewDrafts';
 import { seedDiscussionPoints } from './discussionPoints';
+import { seedReviewerEdits } from './reviewerEdits';
 import { seedGuide } from './guide';
 import { seedMessages } from './messages';
 import { seedGroupChats } from './groupChats';
@@ -1073,6 +1074,7 @@ export default async function seed() {
 	await seedMcp(db);
 	await seedReviewDrafts(db);
 	await seedDiscussionPoints(db);
+	await seedReviewerEdits(db);
 	await seedGuide(db);
 	await seedMessages(db);
 	await seedGroupChats(db);

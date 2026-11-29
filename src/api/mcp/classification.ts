@@ -802,6 +802,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'search_distance',
 			'content',
 			'contentHash',
+			'editedByTeam',
+			'editedByUserId',
 			'paperId',
 			'status',
 			'version'

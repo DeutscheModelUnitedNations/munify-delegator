@@ -3,8 +3,8 @@
 	import { m } from '#lib/paraglide/messages';
 
 	/**
-	 * Save and submit for whoever may edit the paper (its author, or a reviewer who switched to
-	 * edit mode), and the reviewer's switch between viewing and editing.
+	 * Save and submit for the paper's author, saving changes for a reviewer who switched to edit
+	 * mode, and the reviewer's switch between viewing and editing.
 	 */
 	interface Props {
 		status: PaperstatusEnum;
@@ -31,7 +31,17 @@
 	<div class="contents">
 		<!-- Author/Edit Actions (Left) -->
 		<div class="flex gap-2">
-			{#if viewMode === 'author' || reviewerEditMode}
+			{#if reviewerEditMode}
+				<!-- A reviewer's edit keeps the paper's status: one save, which ends the edit -->
+				<button
+					class="btn btn-primary btn-sm"
+					onclick={() => onSave(false)}
+					disabled={!unsavedChanges}
+				>
+					<i aria-hidden="true" class="ph-duotone ph-floppy-disk"></i>
+					{m.paperSaveChanges()}
+				</button>
+			{:else if viewMode === 'author'}
 				{#if isDraft}
 					<button
 						class="btn btn-warning btn-sm"

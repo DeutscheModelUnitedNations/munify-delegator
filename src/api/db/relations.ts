@@ -606,6 +606,12 @@ export const relations = defineRelations(schema, (r) => ({
 		reviews: r.many.paperReview({
 			from: r.paperVersion.id,
 			to: r.paperReview.paperVersionId
+		}),
+		editedBy: r.one.user({
+			from: r.paperVersion.editedByUserId,
+			to: r.user.id,
+			// masked for everyone outside the paper team
+			optional: true
 		})
 	},
 	bankTransfer: {
