@@ -52,9 +52,9 @@ read as signed. The layout editor checks that (`layoutCheck.ts`).
 The postal registration's **Seiten scannen** tab (`PageScanner.svelte`), for whoever has no scanner: the phone is laid over the pages
 and becomes one. Pages are slid under it one after the other; each is photographed and beeped for at
 once, then read and kept while the next comes, and nobody touches anything. Nothing of it runs on the
-page's thread but the camera: two workers (`pageReader.worker.ts`, ES module, `worker.format` in
-`vite.config.ts`), one aiming and one reading, so the preview stays smooth and aiming never waits for a
-photo being read.
+page's thread but the camera: workers (`pageReader.worker.ts`, ES module, `worker.format` in
+`vite.config.ts`), one aiming and up to three reading, so the preview stays smooth and aiming never waits
+for a photo being read.
 
 - **Aiming** (`aim.ts`): about eight times a second a small picture of the preview (`AIM_SIDE`, 1280 px,
   `previewPicture`) is looked at for the corner marks only, with two variants (`aimMarkers`), no code. What
@@ -65,9 +65,15 @@ photo being read.
   mark covered; two missing never. `takePhoto` takes the camera's own still (Image Capture, Chromium: full
   sensor, focused, without the flash), else a frame of the video, which is then streamed at 4K
   (`openScannerCamera`). The camera beeps and flashes green as soon as the photo is taken: the page may go.
-- **Reading** happens behind: the photos wait in the order taken (at most 4, `MOST_WAITING`, then the camera
-  waits for the reader; the picture shows how many wait) and are read one after the other as a scan is read
-  (`readPicture`, at most 3600 px). What is kept is the page cut out of the photo (`cutPage`), or, where the
+- **Reading** happens behind, as a scan is read (`readPicture`, at most 3600 px): a phone takes seconds a
+  photo, longer than sliding a page in, so several are read at once (`photoReaders`, the cores but two, at
+  most three, each some 150 MB) and handed on in the order taken. At most 6 wait (`MOST_WAITING`, then the
+  camera waits for the readers; the picture shows how many wait).
+  The preview showed the page whole a moment before, so a photo is no empty back (`readPicture`'s
+  `inView` skips `isBlank`), and its marks are looked for first where the preview saw them
+  (`marksInPhoto`: the video is the middle of the still; `locateMarkersNear`, windows at the size the
+  whole picture is first searched at), in the whole photo only where one is not there. Scans have no
+  preview and go without. What is kept is the page cut out of the photo (`cutPage`), or, where the
   marks do not tell how it lies, the photo as read, turned upright. One photo a page: what it leaves unclear
   is left to a person.
 - **The next page**: once a page is taken, the camera waits for one that left the picture or whose marks
@@ -87,7 +93,9 @@ photo being read.
   (`storedLog`), so a reload loses no page to look at; **Fertig** stops the camera and sums it up
   (`logSummary`), **Neuer Stapel** empties it. The screen stays on
   while it reads (`wakeLock.ts`).
-- Measured on a desktop with simulated photos: aiming ~100 ms a picture in the worker, a photo read ~150–250 ms.
+- Measured on a desktop with simulated photos: aiming ~100 ms a picture in the worker; a 12 MP photo read
+  ~520 ms, of which finding the code ~80, the marks ~60 (~95 in the whole photo), cutting the page ~200
+  (a phone: several times that).
   `aim.test.ts` keeps the aiming from growing slow unnoticed.
 
 ## Taking a file in (`src/lib/paperScan/intake/`)

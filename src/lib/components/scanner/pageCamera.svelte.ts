@@ -5,10 +5,12 @@ import {
 	startAim,
 	trackAim,
 	tryAgain,
+	type Aim,
 	type AimHint,
 	type AimMark
 } from '#lib/paperScan/camera/aim';
 import { createPageReader } from '#lib/paperScan/camera/pageReader';
+import { createPhotoReaders } from '#lib/paperScan/camera/photoReaders';
 import type { PhotoReading } from '#lib/paperScan/camera/pageReaderProtocol';
 import type { PageFile } from '#lib/paperScan/intake/takePage';
 import type { FieldReading } from '#lib/paperScan/readPaper';
@@ -23,8 +25,8 @@ import { createWakeLock } from './wakeLock';
  * slid under it, and nobody touches it. Small pictures of the preview are looked at for the page's
  * corner marks, beside the page (`pageReader`), which tells the person what to do; once a page lies
  * whole and still, one photo is taken, the camera beeps, and the next page may come. The photos are
- * read one after the other by a reader of their own meanwhile, so aiming never waits for them, and
- * handed on to be kept (`onPage`). What a person has to look at (fields unclear, no code, a code
+ * read by readers of their own meanwhile, several at once (`photoReaders`), so aiming never waits for
+ * them, and handed on to be kept (`onPage`) in the order taken. What a person has to look at (fields unclear, no code, a code
  * refused, a page not kept) sounds otherwise and is told (`onPage`'s answer, `onProblem`); the camera
  * goes on, and the page is found again in the list. The screen stays on.
  */
@@ -59,10 +61,19 @@ const FLASH_MS = 700;
 /** At most this often the preview is looked at, in milliseconds. */
 const AIM_EVERY = 120;
 /**
- * Photos waiting to be read at most: beyond, the camera waits for the reader, so a slow phone's
+ * Photos waiting to be read at most: beyond, the camera waits for the readers, so a slow phone's
  * memory does not fill up with them.
  */
-const MOST_WAITING = 4;
+export const MOST_WAITING = 6;
+
+/**
+ * How many photos are read at once: the device's cores but those the page, the camera and the aiming
+ * take, and no more than three, each holding some 150 MB while it reads.
+ */
+const photoReadersFor = (cores: number | undefined) => Math.min(3, Math.max(1, (cores || 2) - 2));
+
+/** A photo as its reader left it: read, or failed. */
+type PhotoRead = { photo: PhotoReading } | { failed: unknown };
 
 const pause = (milliseconds: number) => new Promise((later) => setTimeout(later, milliseconds));
 
@@ -117,11 +128,11 @@ export function createPageCamera({
 	/** The page read last, and whether it was read clearly: photographed again, it is nothing new. */
 	let last: { code: string; clear: boolean } | undefined;
 	let running: object | undefined;
-	/** Aims by the preview; the photos are read by a reader of their own, so aiming never waits. */
+	/** Aims by the preview; the photos are read by readers of their own, so aiming never waits. */
 	let aimer: ReturnType<typeof createPageReader> | undefined;
-	let reader: ReturnType<typeof createPageReader> | undefined;
-	/** The photos are read one after the other, in the order taken. */
-	let reading: Promise<void> = Promise.resolve();
+	let readers: ReturnType<typeof createPhotoReaders> | undefined;
+	/** The photos read are handed on one after the other, in the order taken. */
+	let handing: Promise<void> = Promise.resolve();
 	let track = startAim();
 
 	function show({ aim, next }: { aim: Parameters<typeof missingMark>[0]; next: AimHint }) {
@@ -187,14 +198,31 @@ export function createPageCamera({
 		});
 	}
 
-	/** Reads a photo taken and hands its page on, or tells what came to nothing. */
-	async function readTaken({ run, image }: { run: object; image: Blob | ImageBitmap }) {
+	/** Starts reading a photo taken at once; it settles either way, and is handed in in its turn. */
+	function startReading({
+		image,
+		seen
+	}: {
+		image: Blob | ImageBitmap;
+		seen: Aim;
+	}): Promise<PhotoRead> {
+		if (!readers) {
+			if (!(image instanceof Blob)) image.close();
+			return Promise.resolve({ failed: new Error('The camera was stopped') });
+		}
+		return readers.read({ image, seen }).then(
+			(photo) => ({ photo }),
+			(failed: unknown) => ({ failed })
+		);
+	}
+
+	/** Hands the page of a photo on once read, or tells what came to nothing. */
+	async function handIn({ run, read }: { run: object; read: Promise<PhotoRead> }) {
 		try {
-			if (running !== run || !reader) {
-				if (!(image instanceof Blob)) image.close();
-				return;
-			}
-			await takeRead({ run, photo: await reader.read(image) });
+			const result = await read;
+			if (running !== run) return;
+			if ('failed' in result) throw result.failed;
+			await takeRead({ run, photo: result.photo });
 		} catch (error) {
 			if (running !== run) return;
 			logger.warn('Reading a photographed page failed', error);
@@ -205,7 +233,7 @@ export function createPageCamera({
 	}
 
 	/** Photographs the page lying still and lets it go: it is read while the next one comes. */
-	async function capture({ run, from }: { run: object; from: HTMLVideoElement }) {
+	async function capture({ run, from, seen }: { run: object; from: HTMLVideoElement; seen: Aim }) {
 		const image = await takePhoto(from);
 		if (running !== run) return;
 		if (!image) {
@@ -216,7 +244,8 @@ export function createPageCamera({
 		sounds.success();
 		flashFor('success');
 		waiting += 1;
-		reading = reading.then(() => readTaken({ run, image }));
+		const read = startReading({ image, seen });
+		handing = handing.then(() => handIn({ run, read }));
 	}
 
 	async function step(run: object) {
@@ -230,9 +259,9 @@ export function createPageCamera({
 		track = next.track;
 		show({ aim, next: next.hint });
 		if (next.hint.kind !== 'ready') return;
-		// the page stays ready while the reader catches up
+		// the page stays ready while the readers catch up
 		if (waiting >= MOST_WAITING) hint = { kind: 'reading' };
-		else await capture({ run, from });
+		else await capture({ run, from, seen: aim });
 	}
 
 	async function loop(run: object) {
@@ -282,7 +311,7 @@ export function createPageCamera({
 			const run = {};
 			running = run;
 			aimer ??= createPageReader();
-			reader ??= createPageReader();
+			readers ??= createPhotoReaders(photoReadersFor(navigator.hardwareConcurrency));
 			track = startAim();
 			last = undefined;
 			wakeLock.hold();
@@ -294,9 +323,9 @@ export function createPageCamera({
 			running = undefined;
 			aimer?.close();
 			aimer = undefined;
-			reader?.close();
-			reader = undefined;
-			reading = Promise.resolve();
+			readers?.close();
+			readers = undefined;
+			handing = Promise.resolve();
 			waiting = 0;
 			marks = [];
 			flash = undefined;

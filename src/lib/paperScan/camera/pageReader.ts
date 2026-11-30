@@ -1,5 +1,10 @@
 import type { Aim } from './aim';
-import type { PageReaderResponse, PageReaderTask, PhotoReading } from './pageReaderProtocol';
+import type {
+	PageReaderResponse,
+	PageReaderTask,
+	PhotoReading,
+	PhotoTask
+} from './pageReaderProtocol';
 
 /**
  * The page reader (`pageReader.worker.ts`), started on first use: aims by small pictures of the
@@ -54,8 +59,8 @@ export function createPageReader() {
 			return answer.aim;
 		},
 		/** A photo of a page, read (`PhotoReading`). */
-		async read(image: Blob | ImageBitmap): Promise<PhotoReading> {
-			const answer = await ask({ kind: 'read', image });
+		async read(photo: PhotoTask): Promise<PhotoReading> {
+			const answer = await ask({ kind: 'read', ...photo });
 			if (answer.kind !== 'read') throw new Error(answer.kind === 'failed' ? answer.error : 'read');
 			return answer.photo;
 		},

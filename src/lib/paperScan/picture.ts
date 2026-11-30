@@ -21,6 +21,28 @@ const greyPicture = ({ width, height }: { width: number; height: number }) => ({
 export const brightnessAt = ({ picture: { data }, at }: { picture: Picture; at: number }) =>
 	Math.min(data[at], data[at + 1]);
 
+/** The part of `picture` from `left`/`top` on, `width` by `height` pixels. */
+export function cropOf({
+	picture,
+	left,
+	top,
+	width,
+	height
+}: {
+	picture: Picture;
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+}): Picture {
+	const data = new Uint8ClampedArray(width * height * 4);
+	for (let y = 0; y < height; y++) {
+		const start = ((top + y) * picture.width + left) * 4;
+		for (let x = 0; x < width * 4; x++) data[y * width * 4 + x] = picture.data[start + x];
+	}
+	return { width, height, data };
+}
+
 /** `picture` in grey, its longer side at most `maxSide`, each pixel the mean of those it covers. */
 export function shrink({ picture, maxSide }: { picture: Picture; maxSide: number }): Picture {
 	const { data } = picture;
@@ -183,13 +205,16 @@ export function* aimingVariants(picture: Picture): Generator<ReadingVariant> {
 	yield variant(flatten(small));
 }
 
+/** The longer side a picture is first looked at for markers: quick, and a photo's noise evens out. */
+export const MODERATE_SIDE = 1800;
+
 /**
  * The pictures tried in turn until one of them reads, the quick and likely ones first: at a moderate
  * size, the light evened out, less noise, sharper, small, and at last at its full size.
  */
 export function* readingVariants(picture: Picture): Generator<ReadingVariant> {
 	const variant = (tried: Picture) => ({ picture: tried, scale: picture.width / tried.width });
-	const moderate = shrink({ picture, maxSide: 1800 });
+	const moderate = shrink({ picture, maxSide: MODERATE_SIDE });
 	yield variant(moderate);
 	const flat = flatten(moderate);
 	yield variant(flat);

@@ -1,9 +1,11 @@
 import type { ReadPage } from '../intake/pages';
 import type { Aim } from './aim';
 
+/** A photo to read, and what the preview showed of its page just before it was taken. */
+export type PhotoTask = { image: Blob | ImageBitmap; seen?: Aim };
+
 /** What the page reader (`pageReader.worker.ts`) is asked: to aim by a small picture, or to read a photo. */
-export type PageReaderTask =
-	{ kind: 'aim'; image: ImageBitmap } | { kind: 'read'; image: Blob | ImageBitmap };
+export type PageReaderTask = { kind: 'aim'; image: ImageBitmap } | ({ kind: 'read' } & PhotoTask);
 
 export type PageReaderRequest = PageReaderTask & { id: number };
 
