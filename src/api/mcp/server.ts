@@ -50,6 +50,13 @@ import {
 import { findPage, manualContents, readManualPage, searchManual } from './manual';
 import { MANUAL_LOCALES, manualIndexOf } from './manualContent';
 import { createAppLinks, LINK_PATTERNS } from './appLinks';
+import { statisticsInputSchema, statisticsQuery } from './conferenceStatistics';
+import {
+	PAPER_QUEUE_QUERY,
+	paperQueue,
+	paperQueueDataSchema,
+	paperQueueFilterSchema
+} from './paperQueue';
 import { readSkillFile, skillInstructions, type SkillSnapshot } from './skills';
 import { findTeamPages, teamPageAnswer, teamPageEntries } from './teamPages';
 import { teamRoutes } from '#lib/data/teamRoutes';
@@ -75,7 +82,7 @@ Personal data never reaches you. Names, contact details, address lines, birthday
 
 How DELEGATOR works, what a page or button does and where something is done is in the user manual: search it with search_manual and read a page or section with read_manual before answering such questions, and give the user the links they answer with. Things you cannot do through these tools are done in the app: find_page names the team page, whether the user may open it, and its manual section.
 
-For reading, prefer the task tools (participant_overview, participant_counts, assignment_overview, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
+For reading, prefer the task tools (participant_overview, participant_counts, conference_statistics, assignment_overview, paper_queue, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
 
 Changes go through the dedicated tools, one per action. Tools whose change reaches people outside the team (participants, the public) answer with a preview first: show it to the user and call again with confirm: true only once they agreed.`;
 
@@ -514,6 +521,65 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 					});
 					return assignmentOverview({
 						data: assignmentDataSchema.parse(data),
+						offset,
+						limit,
+						links: createAppLinks({ origin: call.origin, conferenceId })
+					});
+				}
+			})
+	);
+
+	server.registerTool(
+		'conference_statistics',
+		{
+			description:
+				"The conference's statistics dashboard, as the team's Statistics page shows it, by blocks: registrations and countdowns, the registrations per day, seats and role popularity, age, countries and schools, diet and gender (small groups read <5), postal documents and payments, papers. Only aggregates. Choose the blocks you need; filter the registrations counted. Figures lag the data by up to `refreshedAt`. Needs any team role.",
+			inputSchema: z.object({ conferenceId: conferenceIdSchema, ...statisticsInputSchema.shape }),
+			annotations: READ_ONLY
+		},
+		async ({ conferenceId, blocks, filter }) =>
+			aboutConference({
+				call,
+				tool: 'conference_statistics',
+				args: { blocks, filter },
+				conferenceId,
+				fn: () =>
+					runFixedQuery({
+						event: call.event,
+						source: statisticsQuery({ schema: executableSchema(call.event), blocks }),
+						variables: { conferenceId, filter }
+					})
+			})
+	);
+
+	server.registerTool(
+		'paper_queue',
+		{
+			description:
+				"The papers waiting for a review (SUBMITTED, or REVISED after one), the longest waiting first: each with its committee, agenda item, role, version, how many reviews it had, whether you have a review draft of it, and its link in the paper hub; plus a summary of the conference's papers by status and of the waiting ones by committee. Filter by committee, agenda item, type, status, role or papers without your draft. Use it to find the next paper to review; read the paper itself with graphql_query (paper(id)) and its agenda item with agenda_item_context. Needs paper review (`reviewPapers`) in the conference.",
+			inputSchema: z.object({
+				conferenceId: conferenceIdSchema,
+				filter: paperQueueFilterSchema.optional(),
+				offset: z.number().int().min(0).default(0),
+				limit: z.number().int().min(1).max(200).default(20)
+			}),
+			annotations: READ_ONLY
+		},
+		async ({ conferenceId, filter, offset, limit }) =>
+			aboutConference({
+				call,
+				tool: 'paper_queue',
+				args: { filter, offset, limit },
+				conferenceId,
+				fn: async () => {
+					const data = await runFixedQuery({
+						event: call.event,
+						source: PAPER_QUEUE_QUERY,
+						variables: { conferenceId }
+					});
+					return paperQueue({
+						data: paperQueueDataSchema.parse(data),
+						filter: filter ?? {},
 						offset,
 						limit,
 						links: createAppLinks({ origin: call.origin, conferenceId })

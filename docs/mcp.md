@@ -32,7 +32,9 @@ The rules live in `src/api/mcp/` (see CLAUDE.md, "MCP server"). How the team use
 | `whoami`                                            | The conferences the caller can work in, with their team roles         |
 | `participant_overview`                              | Participants with their paperwork, filtered and paged, plus a summary |
 | `participant_counts`                                | Participants counted by up to three attributes                        |
+| `conference_statistics`                             | The statistics dashboard by blocks, only aggregates                   |
 | `assignment_overview`                               | Seats and holders per role, warnings, a page of the applications      |
+| `paper_queue`                                       | Papers waiting for a review, longest waiting first, with own drafts   |
 | `agenda_item_context`                               | An agenda item's points for discussion and published committee text   |
 | `graphql_query` / `graphql_schema`                  | Any read-only query, and the schema with redacted fields marked       |
 | `search_manual` / `read_manual`                     | Search the user manual, and read a page or section as Markdown        |
@@ -94,6 +96,28 @@ sidebar, like "publish changes" in the app) reach participants and preview first
 `importGuideFile` downloads an image or PDF from the allowed hosts (`GUIDE_IMPORT_HOSTS`, by
 default guide.dmun.de and cdn.dmun.de) and answers its id for `file:<id>` in a page. Deleting
 pages and restoring sidebar versions stay in the app.
+
+### Statistics
+
+`conference_statistics` (`src/api/mcp/conferenceStatistics.ts`, any team role) answers the team's
+statistics dashboard (`getConferenceStatistics`) by blocks: overview, timeline, seats, people,
+dietAndGender, formalities, papers, with the dashboard's registration filter. Its query is built
+from the schema: every field of the chosen blocks the classification does not redact, walking
+nested objects as the redaction does, so a new figure reaches assistants without a change here. The
+answer goes through the redaction like any other, so counts by gender and diet read `<5` for small
+groups. Where people live by postal area (`addresses`) is not offered. A test fails when the
+dashboard gains a block no assistant block covers.
+
+### Paper queue
+
+`paper_queue` (`src/api/mcp/paperQueue.ts`, `reviewPapers`) lists the papers waiting for a review
+(`SUBMITTED`, or `REVISED` after one), the longest waiting first (since their latest version): each
+with committee, agenda item, role, version, reviews so far, the caller's own review draft and its
+link in the paper hub, plus the papers by status and the waiting ones by committee. It reads what
+the paper hub reads (`findPapersGroupedByCommittee`, `findIntroductionPapers`,
+`myPaperReviewDrafts`), so the read ability decides which papers it lists. Filters: committee,
+agenda item, type, status, role (alpha-3 code or name), without the caller's draft. It is how the
+papierkorrektur skill finds "the next position paper in the SR".
 
 ### Agenda item context
 

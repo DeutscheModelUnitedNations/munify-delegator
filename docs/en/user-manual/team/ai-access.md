@@ -42,7 +42,7 @@ An assistant knows people only as ids and cannot tell you who is meant. Ask it f
 
 ## What an assistant can do {#what-an-assistant-can-do}
 
-For common questions an assistant has tools of its own: an overview of the participants with their paperwork, counts by up to three attributes, an overview of the assignment with seats, holders, the size of the draft and warnings, and, for whoever reviews papers or keeps the guide, a topic with its **points for discussion** and its published committee text from the guide. Beyond that it can ask any read query the team area's pages use.
+For common questions an assistant has tools of its own: an overview of the participants with their paperwork, counts by up to three attributes, the figures of the **Statistics** page (small groups by gender or diet read `<5` there too), an overview of the assignment with seats, holders, the size of the draft and warnings, the papers waiting for a review, the longest waiting first, with its own review drafts marked, and, for whoever reviews papers or keeps the guide, a topic with its **points for discussion** and its published committee text from the guide. Beyond that it can ask any read query the team area's pages use.
 
 It can change much of what the team's pages change, with one tool for each action:
 
