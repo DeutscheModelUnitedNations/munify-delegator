@@ -1,5 +1,6 @@
 import { db, type Transaction } from '#api/db/db';
 import {
+	compareFlagsByProgress,
 	nationPieces,
 	nsaPieces,
 	progressOf,
@@ -237,17 +238,11 @@ export async function flagOfRole({
 	return flagsOf(sources).find((flag) => flag.id === flagId) ?? null;
 }
 
-/** Computes every flag's progress for a conference, most progress first. */
+/** Computes every flag's progress for a conference, in `compareFlagsByProgress` order. */
 export async function buildFlagCollection(conferenceId: string): Promise<FlagCollectionData> {
 	const allFlags = flagsOf(await fetchFlagSources({ executor: db, conferenceId }));
 
-	// Most progress first, alphabetical within the same progress.
-	allFlags.sort((a, b) => {
-		const aProgress = a.foundPieces / a.totalPieces;
-		const bProgress = b.foundPieces / b.totalPieces;
-		if (bProgress !== aProgress) return bProgress - aProgress;
-		return a.name.localeCompare(b.name);
-	});
+	allFlags.sort(compareFlagsByProgress);
 
 	return { flags: allFlags, stats: statsOf(allFlags) };
 }

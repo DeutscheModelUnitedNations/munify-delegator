@@ -77,7 +77,7 @@ const FlagCollectionDataRef = schemaBuilder
 schemaBuilder.queryFields((t) => ({
 	flagCollection: t.field({
 		description:
-			'Paper progress as a game for the reviewers: every nation and non-state actor is a flag of pieces, one per expected paper, unlocked when it is submitted and found once it is reviewed. Most progress first. The paper team only (FORBIDDEN otherwise).',
+			'Paper progress as a game for the reviewers: every nation and non-state actor is a flag of pieces, one per expected paper, unlocked when it is submitted and found once it is reviewed. Most complete first (found over total pieces), then most pieces found, then by name. The paper team only (FORBIDDEN otherwise).',
 		type: FlagCollectionDataRef,
 		args: { conferenceId: t.arg.id({ required: true }) },
 		resolve: async (_root, args, ctx) => {

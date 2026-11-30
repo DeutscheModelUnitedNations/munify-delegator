@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+	compareFlagsByProgress,
 	newlyFoundPiece,
 	nationPieces,
 	nsaPieces,
@@ -132,5 +133,28 @@ describe('nsaPieces', () => {
 describe('progressOf', () => {
 	test('a flag without pieces is not complete', () => {
 		expect(progressOf([]).isComplete).toBe(false);
+	});
+});
+
+describe('compareFlagsByProgress', () => {
+	test('most complete first, then most found, then by name (#559)', () => {
+		const flags = [
+			{ name: 'nation 4/9', foundPieces: 4, totalPieces: 9 },
+			{ name: 'nsa 3/3', foundPieces: 3, totalPieces: 3 },
+			{ name: 'nation 2/6', foundPieces: 2, totalPieces: 6 },
+			{ name: 'nation 1/1', foundPieces: 1, totalPieces: 1 },
+			{ name: 'b 1/3', foundPieces: 1, totalPieces: 3 },
+			{ name: 'a 1/3', foundPieces: 1, totalPieces: 3 },
+			{ name: 'empty', foundPieces: 0, totalPieces: 0 }
+		];
+		expect([...flags].sort(compareFlagsByProgress).map((flag) => flag.name)).toEqual([
+			'nsa 3/3',
+			'nation 1/1',
+			'nation 4/9',
+			'nation 2/6',
+			'a 1/3',
+			'b 1/3',
+			'empty'
+		]);
 	});
 });

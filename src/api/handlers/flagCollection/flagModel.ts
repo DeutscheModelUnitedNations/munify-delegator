@@ -153,3 +153,18 @@ export function pieceLabel(piece: FlagPiece) {
 	}
 	return piece.agendaItemTitle ?? m.paperPieceFallback();
 }
+
+/**
+ * The order flags are listed in: the most complete first (found pieces over all pieces), then
+ * the most pieces found, then by name. Flags are sorted here only; the client keeps this order.
+ */
+export function compareFlagsByProgress(
+	a: { foundPieces: number; totalPieces: number; name: string },
+	b: { foundPieces: number; totalPieces: number; name: string }
+) {
+	const ratio = (flag: { foundPieces: number; totalPieces: number }) =>
+		flag.totalPieces > 0 ? flag.foundPieces / flag.totalPieces : 0;
+	if (ratio(a) !== ratio(b)) return ratio(b) - ratio(a);
+	if (a.foundPieces !== b.foundPieces) return b.foundPieces - a.foundPieces;
+	return a.name.localeCompare(b.name);
+}
