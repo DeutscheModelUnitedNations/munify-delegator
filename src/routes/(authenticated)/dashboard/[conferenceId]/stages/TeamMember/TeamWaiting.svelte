@@ -19,7 +19,7 @@
 	import { asCount } from '#lib/api/queryHelpers';
 	import { fetchCanOpenPaperHub } from '../../paperhub/myPaperHubRoles';
 	import { duplicatesOfConference } from '../../team/plausibility/possibleDuplicatesWhere';
-	import { mayAskFor, waitingItems, type WaitingCounts } from './teamWaiting';
+	import { mayAskFor, waitingItems, type WaitingCounts } from '#lib/data/teamWaiting';
 
 	let {
 		conferenceId,

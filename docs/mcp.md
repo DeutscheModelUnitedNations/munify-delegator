@@ -30,6 +30,7 @@ The rules live in `src/api/mcp/` (see CLAUDE.md, "MCP server"). How the team use
 | Tool                                                | What it does                                                          |
 | --------------------------------------------------- | --------------------------------------------------------------------- |
 | `whoami`                                            | The conferences the caller can work in, with their team roles         |
+| `team_todo`                                         | What waits for the caller, as the team's overview shows it            |
 | `participant_overview`                              | Participants with their paperwork, filtered and paged, plus a summary |
 | `participant_counts`                                | Participants counted by up to three attributes                        |
 | `conference_statistics`                             | The statistics dashboard by blocks, only aggregates                   |
@@ -96,6 +97,17 @@ sidebar, like "publish changes" in the app) reach participants and preview first
 `importGuideFile` downloads an image or PDF from the allowed hosts (`GUIDE_IMPORT_HOSTS`, by
 default guide.dmun.de and cdn.dmun.de) and answers its id for `file:<id>` in a page. Deleting
 pages and restoring sidebar versions stay in the app.
+
+### What waits
+
+`team_todo` (`src/api/mcp/teamTodo.ts`) answers what the team's overview shows waiting
+(`#lib/data/teamWaiting`, shared with the overview): possible duplicates, school merges, post
+possibly lost, the waiting list, failed and due mails (without the kinds sent automatically),
+announcement drafts, papers waiting for a review and agenda items asking for review help, each with
+its count, label and the URL of its page, in the overview's order, nothing that is zero and nothing
+on a page the caller may not open. One query asks for exactly those (built per caller, so it never
+names a field they cannot read). Unread messages and reported chats are left out: an assistant does
+not read the messages area.
 
 ### Statistics
 

@@ -1,7 +1,7 @@
 import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
 import { mayOpenTeamRoute, teamRoutes } from '#lib/data/teamRoutes';
 import { isOnTeam } from '#lib/helpers/teamAccess';
-import type { WaitingAccess } from './teamWaiting';
+import type { WaitingAccess } from '#lib/data/teamWaiting';
 
 /**
  * The widgets of the team's overview: one block per question the team asks in a stage of the

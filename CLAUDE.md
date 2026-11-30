@@ -386,7 +386,7 @@ bun run preview
   one registry (`#lib/data/teamRoutes.ts`: path, title, icon, section, palette keywords, roles). Side
   nav (`ConferenceShell.svelte`, `ConferenceNavMenu.svelte`), command palette and guard are generated
   from it. The menu frames every conference page for team members only (`BackToDashboard` steps aside,
-  `#lib/state/conferenceMenu`). The overview lists what waits (`stages/TeamMember/teamWaiting.ts`) for
+  `#lib/state/conferenceMenu`). The overview lists what waits (`#lib/data/teamWaiting.ts`, also `team_todo` over MCP) for
   pages the caller may open. Team pages that edit what participants see link their view
   (`team/ParticipantViewLink.svelte`, `participantViewOf`). Access comes from `TeamAccess`
   (`#lib/helpers/teamAccess.ts`, `fetchTeamAccess`); page predicates (`canEditConference`, …) mirror

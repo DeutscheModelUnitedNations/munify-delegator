@@ -50,6 +50,7 @@ import {
 import { findPage, manualContents, readManualPage, searchManual } from './manual';
 import { MANUAL_LOCALES, manualIndexOf } from './manualContent';
 import { createAppLinks, LINK_PATTERNS } from './appLinks';
+import { teamTodo, teamTodoCounts, teamTodoQuery } from './teamTodo';
 import { statisticsInputSchema, statisticsQuery } from './conferenceStatistics';
 import {
 	PAPER_QUEUE_QUERY,
@@ -62,7 +63,8 @@ import { findTeamPages, teamPageAnswer, teamPageEntries } from './teamPages';
 import { teamRoutes } from '#lib/data/teamRoutes';
 import { localizeHref, type Locale } from '#lib/paraglide/runtime';
 import { runWithLocale } from '#api/services/requestLocale';
-import type { TeamAccess } from '#lib/helpers/teamAccess';
+import { hasAnyRole, type TeamAccess } from '#lib/helpers/teamAccess';
+import { PAPER_ROLES } from '#lib/helpers/teamRoles';
 
 /**
  * The MCP server AI assistants talk to (`/mcp`): one instance per request, acting with the
@@ -82,7 +84,7 @@ Personal data never reaches you. Names, contact details, address lines, birthday
 
 How DELEGATOR works, what a page or button does and where something is done is in the user manual: search it with search_manual and read a page or section with read_manual before answering such questions, and give the user the links they answer with. Things you cannot do through these tools are done in the app: find_page names the team page, whether the user may open it, and its manual section.
 
-For reading, prefer the task tools (participant_overview, participant_counts, conference_statistics, assignment_overview, paper_queue, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
+For reading, prefer the task tools (team_todo, participant_overview, participant_counts, conference_statistics, assignment_overview, paper_queue, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
 
 Changes go through the dedicated tools, one per action. Tools whose change reaches people outside the team (participants, the public) answer with a preview first: show it to the user and call again with confirm: true only once they agreed.`;
 
@@ -524,6 +526,39 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 						offset,
 						limit,
 						links: createAppLinks({ origin: call.origin, conferenceId })
+					});
+				}
+			})
+	);
+
+	server.registerTool(
+		'team_todo',
+		{
+			description:
+				'What waits for the user in the conference, as the team\'s overview shows it: possible duplicate accounts, school merges, post possibly lost, the waiting list, mails due or failed, announcement drafts, papers to review, agenda items asking for review help. Each with its count, a label and the URL of the page where it is done, only on pages the user may open with their team roles. A good start for "what should I do today?". Unread messages stay in the app.',
+			inputSchema: z.object({ conferenceId: conferenceIdSchema }),
+			annotations: READ_ONLY
+		},
+		async ({ conferenceId }) =>
+			aboutConference({
+				call,
+				tool: 'team_todo',
+				args: {},
+				conferenceId,
+				fn: async () => {
+					const teamAccess = await teamAccessIn({ principal: call.principal, conferenceId });
+					const access = {
+						...teamAccess,
+						canSeePaperHub: hasAnyRole({ access: teamAccess, roles: PAPER_ROLES })
+					};
+					const source = teamTodoQuery(access);
+					const data = source
+						? await runFixedQuery({ event: call.event, source, variables: { conferenceId } })
+						: undefined;
+					return teamTodo({
+						counts: teamTodoCounts({ data, access }),
+						access,
+						pageUrl: (path) => new URL(`/dashboard/${conferenceId}/${path}`, call.origin).toString()
 					});
 				}
 			})

@@ -14,7 +14,7 @@
 	import { reviewCases } from '../../../team/payments/reviewCases';
 	import { fetchPaymentsInReview } from './paymentReviews';
 	import { mayOpen, type WidgetSize } from '../teamWidgets';
-	import type { WaitingAccess } from '../teamWaiting';
+	import type { WaitingAccess } from '#lib/data/teamWaiting';
 	import { freshness } from './freshness';
 
 	let {

@@ -7,7 +7,7 @@
 <script lang="ts">
 	import LoadError from '#lib/components/LoadError.svelte';
 	import { logger } from '#lib/logger';
-	import type { WaitingAccess } from './teamWaiting';
+	import type { WaitingAccess } from '#lib/data/teamWaiting';
 	import type { PlacedWidget } from './teamWidgets';
 	import CommitteesWidget from './widgets/CommitteesWidget.svelte';
 	import CommunicationWidget from './widgets/CommunicationWidget.svelte';

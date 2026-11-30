@@ -17,7 +17,7 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { createMinuteClock } from '#lib/components/calendar/minuteClock.svelte';
 	import { mayOpen, type WidgetSize } from '../teamWidgets';
-	import type { WaitingAccess } from '../teamWaiting';
+	import type { WaitingAccess } from '#lib/data/teamWaiting';
 	import { waitedFor } from './waited';
 
 	let {
