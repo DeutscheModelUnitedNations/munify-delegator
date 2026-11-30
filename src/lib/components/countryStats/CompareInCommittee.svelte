@@ -1,14 +1,10 @@
 <script lang="ts">
-	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
-	import { getLocale } from '#lib/paraglide/runtime';
-	import { committeeRanking } from '#lib/countryStats/comparison';
 	import { indicatorsOfGroup, type IndicatorGroup } from '#lib/countryStats/catalogue';
 	import { INDICATOR_LABELS } from '#lib/countryStats/indicatorLabels';
-	import IndicatorHeading from './IndicatorHeading.svelte';
+	import CommitteeRankingFigures from './CommitteeRankingFigures.svelte';
+	import LoadingBoundary from './LoadingBoundary.svelte';
 	import OptionSelect from './OptionSelect.svelte';
-	import RankingRow from './RankingRow.svelte';
-	import { comparedValue } from './comparisonFigure';
 
 	/** One committee's nations for one indicator, as a sorted bar list */
 	interface Props {
@@ -27,19 +23,6 @@
 	const groupIndicators = $derived(indicatorsOfGroup(group));
 	const indicator = $derived(
 		groupIndicators.find((code) => code === pickedIndicator) ?? groupIndicators[0]
-	);
-
-	const rows = $derived(
-		nations.length > 0
-			? await client.query.countryComparison({
-					__args: { group, alpha3Codes: nations },
-					indicator: true,
-					countries: { alpha3Code: true, value: true, year: true }
-				})
-			: []
-	);
-	const ranked = $derived(
-		committeeRanking(rows.find((row) => row.indicator === indicator)?.countries ?? [])
 	);
 </script>
 
@@ -66,22 +49,15 @@
 		</div>
 
 		{#if indicator}
-			<IndicatorHeading {indicator} />
-			<ol class="flex flex-col gap-1.5">
-				{#each ranked as { country, share } (country.alpha3Code)}
-					<RankingRow
-						alpha3Code={country.alpha3Code}
-						{share}
-						own={country.alpha3Code === countryCode}
-						value={comparedValue({
-							indicator,
-							value: country.value,
-							year: country.year,
-							locale: getLocale()
-						})}
-					/>
-				{/each}
-			</ol>
+			<LoadingBoundary
+				what="the committee ranking"
+				key={`${group}:${nations.join(',')}`}
+				blocks={8}
+				blockClass="h-6"
+				gridClass="flex flex-col gap-1.5"
+			>
+				<CommitteeRankingFigures {group} {nations} {indicator} {countryCode} />
+			</LoadingBoundary>
 		{/if}
 	</div>
 {/if}

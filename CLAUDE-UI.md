@@ -431,10 +431,14 @@ a `<details>`, `FolderWatch` only where folders can be watched). Typical binding
 - **`CountryGlobe`** / **`CountryGlobeMap`**: MapLibre globe, the country filled, neighbours shaded,
   compact attribution, a recenter control; the map gets plain props only.
 - **`CountryComparison`** (+ `CountryComparisonSection` in its own boundary): view switch, topic
-  tabs, `CompareWithCountry` / `CompareInCommittee` / `CompareInWorld`.
+  tabs, `CompareWithCountry` / `CompareInCommittee` / `CompareInWorld`. Each view keeps its
+  pickers and loads its figures in a child (`CountryPairFigures`, `CommitteeRankingFigures`,
+  `WorldStandingFigures`) inside a keyed `LoadingBoundary`.
 - **`PositionStrip`**: neutral rank strip, lowest left, highest right, median in the middle.
 - **`LoadingBoundary`**: a part that loads on its own — grey blocks while loading, `LoadError`
-  with retry on failure.
+  with retry on failure. `key` (the arguments it loads with) starts a fresh boundary when they
+  change: a boundary that has shown its content keeps it while new data loads, and Svelte holds
+  back the whole update — the clicked tab included — until the data arrives.
 
 ## Announcement Components
 
