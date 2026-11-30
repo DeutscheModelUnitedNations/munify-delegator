@@ -31,7 +31,7 @@
 			await promise;
 		} catch {
 			// The toast shows the error; the switch goes back to what is stored.
-			input.checked = !value;
+			input.checked = enabled;
 		} finally {
 			saving = false;
 		}

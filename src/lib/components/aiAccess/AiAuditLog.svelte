@@ -30,14 +30,32 @@
 			message: true,
 			durationMs: true,
 			arguments: true,
-			user: { givenName: true, familyName: true },
-			conference: { title: true }
+			conferenceId: true,
+			user: { givenName: true, familyName: true }
 		})
+	);
+
+	// One's own calls may be about a conference one reads no longer (left its team): its title comes
+	// from the conferences one can read, so such a call still shows, without one.
+	const conferenceIds = $derived(
+		byPerson ? [] : [...new Set(entries.map((entry) => entry.conferenceId))]
+	);
+	const titles = $derived(
+		conferenceIds.length === 0
+			? new Map<string, string>()
+			: new Map(
+					(
+						await client.liveQuery.conferences({
+							__args: { where: { id: { in: conferenceIds } } },
+							title: true
+						})
+					).map((conference) => [conference.id, conference.title])
+				)
 	);
 
 	/** The person who made a call in the team's log, the conference it was about in one's own. */
 	function whoOf(entry: (typeof entries)[number]) {
-		if (!byPerson) return entry.conference.title;
+		if (!byPerson) return titles.get(entry.conferenceId) ?? m.aiAccessUnknownConference();
 		return entry.user
 			? `${entry.user.givenName} ${entry.user.familyName}`
 			: m.aiAccessUnknownPerson();

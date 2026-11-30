@@ -1,6 +1,6 @@
 import { enum_, object, query, schemaBuilder } from '#api/rumble';
 import { MCP_RESOURCE } from '$app/env/private';
-import { teamMemberPubsub } from '#api/pubsub';
+import { conferencePubsub, teamMemberPubsub } from '#api/pubsub';
 import {
 	assertCanSetMcpEnabled,
 	assertOwnAiAssistantConferences,
@@ -39,10 +39,12 @@ schemaBuilder.queryFields((t) => ({
 			"The conferences the caller's AI assistant is about, newest first: those they are on the team of, every one for a system admin. Empty for somebody on no team; FORBIDDEN for an AI assistant (it has `whoami`).",
 		type: [AiAssistantConferenceRef],
 		smartSubscription: true,
-		// joining or leaving a team changes the list
+		// joining or leaving a team changes the list, and so does a new or deleted conference (an
+		// admin's list); updates are announced by id and reach the conference rows, not this list
 		subscribe: (instance) => {
 			for (const action of ['created', 'removed'] as const) {
 				teamMemberPubsub.registerOnInstance({ instance, action });
+				conferencePubsub.registerOnInstance({ instance, action });
 			}
 		},
 		resolve: async (_root, _args, ctx) => {
