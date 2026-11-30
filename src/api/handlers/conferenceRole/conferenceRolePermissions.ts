@@ -1,4 +1,4 @@
-import { db, schema } from '#api/db/db';
+import { db } from '#api/db/db';
 import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	assertTeamPermission,
@@ -12,7 +12,6 @@ import {
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { assertAllowed } from '#api/services/authHelper/utils';
 import { assertFindFirstExists } from '@m1212e/rumble';
-import { whereRows } from '#api/db/whereRows';
 
 export function registerConferenceRoleAbilities() {
 	// The linked CHASE mirrors it (`docs/plans/chase-link.md`), with only these columns.
@@ -108,7 +107,7 @@ export async function assertCanDeleteConferenceRole({
 		action: 'delete',
 		id,
 		options: {
-			extra: whereRows({ table: schema.conferenceRole, filter: { kind } })
+			extra: { kind }
 		}
 	});
 }

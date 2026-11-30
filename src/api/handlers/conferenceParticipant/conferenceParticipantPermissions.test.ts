@@ -23,9 +23,6 @@ vi.mock('#api/db/db', () => ({
 	db: { query: { conferenceParticipant: { findFirst }, user: { findFirst: findUser } } },
 	schema: { conferenceParticipant: {} }
 }));
-vi.mock('#api/db/whereRows', () => ({
-	whereRows: ({ filter }: { filter: object }) => ({ filter })
-}));
 vi.mock('#api/services/authHelper/rules', async (original) => ({
 	...(await original<typeof import('#api/services/authHelper/rules')>()),
 	assertTeamPermission
@@ -164,7 +161,7 @@ describe('assertCanUpsertParticipantStatus', () => {
 				table: 'conferenceParticipant',
 				action: 'update',
 				id: 'part',
-				options: { extra: { filter: { conferenceId: 'c' } } }
+				options: { extra: { conferenceId: 'c' } }
 			})
 		);
 		expect(assertTeamPermission).not.toHaveBeenCalled();

@@ -1,5 +1,4 @@
-import { and, asc, eq, lt, notExists, sql, type SQL } from 'drizzle-orm';
-import { whereRows } from '#api/db/whereRows';
+import { and, asc, eq, gt, inArray, lt, notExists, sql, type SQL } from 'drizzle-orm';
 import { createStorage, type Storage } from '#api/handlers/storedFile/storageClient';
 import { storageConfig } from './config';
 import { db, schema } from './db';
@@ -37,7 +36,11 @@ export async function runFileCleanup(
 	return { files, orphans: orphans.length };
 }
 
-/** Files created before `cutoff` that no column points at. */
+/**
+ * Files created before `cutoff` that no column points at. The condition refers to `stored_file`
+ * by its table name, so it only fits the core query builder: the relational API (`db.query`)
+ * aliases the table (`"d0"`), and Postgres rejects the name then.
+ */
 function unusedSince(cutoff: Date) {
 	return and(
 		lt(file.createdAt, cutoff),
@@ -64,31 +67,32 @@ function unusedSince(cutoff: Date) {
  * catches a reference that landed between the page's query and the lock.
  */
 async function deleteFiles({ storage, unused }: { storage: Storage; unused: SQL | undefined }) {
-	const unusedWhere = rawWhere(unused);
 	let deleted = 0;
 	let after: string | undefined;
 	for (;;) {
-		const afterWhere = idAfter(after);
 		const page = await db.transaction(async (tx) => {
 			const locked = await tx
 				.select({ id: file.id })
 				.from(file)
-				.where(whereRows({ table: file, filter: { ...unusedWhere, ...afterWhere } }))
+				.where(and(unused, after === undefined ? undefined : gt(file.id, after)))
 				.orderBy(asc(file.id))
 				.limit(BATCH)
 				.for('update');
 			if (locked.length === 0) return undefined;
 			const ids = locked.map((row) => row.id);
 
-			const garbage = await tx.query.storedFile.findMany({
-				columns: { id: true, key: true },
-				where: { id: { in: ids }, ...unusedWhere }
-			});
+			const garbage = await tx
+				.select({ id: file.id, key: file.key })
+				.from(file)
+				.where(and(inArray(file.id, ids), unused));
 			await storage.delete(garbage.map((row) => row.key));
 			if (garbage.length > 0) {
-				await tx
-					.delete(file)
-					.where(whereRows({ table: file, filter: { id: { in: garbage.map((row) => row.id) } } }));
+				await tx.delete(file).where(
+					inArray(
+						file.id,
+						garbage.map((row) => row.id)
+					)
+				);
 			}
 			return { last: ids[ids.length - 1], deleted: garbage.length };
 		});
@@ -98,20 +102,12 @@ async function deleteFiles({ storage, unused }: { storage: Storage; unused: SQL 
 	}
 }
 
-function rawWhere(condition: SQL | undefined) {
-	return condition ? { RAW: condition } : {};
-}
-
-function idAfter(id: string | undefined) {
-	return id === undefined ? {} : { id: { gt: id } };
-}
-
 /** Objects in the bucket nothing knows, older than `cutoff`. */
 async function orphanedObjects({ storage, cutoff }: { storage: Storage; cutoff: Date }) {
 	const [files, deliveries] = await Promise.all([
-		db.query.storedFile.findMany({ columns: { key: true } }),
+		db.select({ key: file.key }).from(file),
 		// what scanners delivered is stored on its own until it was split into pages
-		db.query.scanDelivery.findMany({ columns: { key: true } })
+		db.select({ key: schema.scanDelivery.key }).from(schema.scanDelivery)
 	]);
 	const knownKeys = new Set([...files, ...deliveries].map((row) => row.key));
 	return orphanedObjectKeys({ objects: await storage.list(), knownKeys, cutoff });

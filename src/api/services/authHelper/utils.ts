@@ -5,7 +5,7 @@
  * Every helper that queries takes a `tx` (default `db`) to run inside a transaction.
  */
 import { db, schema, type Transaction } from '#api/db/db';
-import { sql, type SQL } from 'drizzle-orm';
+import { sql, type SQL, type TableFilter } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import type { ApiContext } from '#api/rumble';
 import type { Context } from '#api/context';
@@ -50,7 +50,7 @@ type TableWithId = {
 
 type IdFilterable = {
 	filter(action: RowAction): Promise<{
-		merge(filter: { where: { id: string; RAW?: SQL } }): { sql: { where: SQL | undefined } };
+		merge(filter: { where: { id: string } }): { sql: { where: SQL | undefined } };
 	}>;
 };
 
@@ -58,7 +58,9 @@ type IdFilterable = {
  * A SQL `where` matching the row `id` of `table` only if the caller may `action` it, for writing
  * through: `.where(await whereAllowed({ ctx, table: 'user', action: 'update', id }))` touches nothing
  * otherwise.
- * `extra` narrows it further (a role of one `kind`, a row of one conference).
+ * `extra` narrows it further (a role of one `kind`, a row of one conference). It is a relational
+ * filter object, not SQL: a prebuilt condition names the table directly and breaks wherever the
+ * relational API aliases it.
  */
 async function whereAllowed<K extends TableWithId>({
 	ctx,
@@ -71,12 +73,11 @@ async function whereAllowed<K extends TableWithId>({
 	table: K;
 	action: RowAction;
 	id: string;
-	extra?: SQL;
+	extra?: TableFilter<(typeof schema)[K]>;
 }) {
 	const ability: IdFilterable = ctx.abilities[table];
-	// drizzle throws on an `undefined` filter value, so `RAW` only goes in when there is one
-	return (await ability.filter(action)).merge({ where: extra ? { id, RAW: extra } : { id } }).sql
-		.where;
+	// `id` last, so `extra` can never widen the match to another row
+	return (await ability.filter(action)).merge({ where: { ...extra, id } }).sql.where;
 }
 
 /**
@@ -94,7 +95,11 @@ export async function assertAllowed<K extends TableWithId>({
 	table: K;
 	action: RowAction;
 	id: string;
-	options?: { extra?: SQL; message?: () => string; tx?: Transaction | typeof db };
+	options?: {
+		extra?: TableFilter<(typeof schema)[K]>;
+		message?: () => string;
+		tx?: Transaction | typeof db;
+	};
 }) {
 	const [row] = await (options.tx ?? db)
 		.select({ found: sql`1` })

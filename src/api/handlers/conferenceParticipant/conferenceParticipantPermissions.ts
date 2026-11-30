@@ -1,4 +1,4 @@
-import { db, schema } from '#api/db/db';
+import { db } from '#api/db/db';
 import { sql } from 'drizzle-orm';
 import { apiError } from '#api/services/errors';
 import { abilityBuilder, type ApiContext } from '#api/rumble';
@@ -21,7 +21,6 @@ import {
 } from '#api/services/authHelper/utils';
 import { callerFacts, liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
 import { m } from '#lib/paraglide/messages';
-import { whereRows } from '#api/db/whereRows';
 
 /**
  * How far somebody is in their postal registration is for them and participant care. What they
@@ -163,7 +162,7 @@ export async function assertCanUpsertParticipantStatus({
 			action: 'update',
 			id: args.id,
 			options: {
-				extra: whereRows({ table: schema.conferenceParticipant, filter: { conferenceId } })
+				extra: { conferenceId }
 			}
 		});
 		return { existingId: args.id };
@@ -215,10 +214,7 @@ export async function assertCanSetParticipantSchool({
 			action: 'update',
 			id: args.id,
 			options: {
-				extra: whereRows({
-					table: schema.conferenceParticipant,
-					filter: { conferenceId: args.conferenceId }
-				})
+				extra: { conferenceId: args.conferenceId }
 			}
 		});
 		return { participantId: args.id };

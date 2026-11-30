@@ -1,5 +1,4 @@
 import { describe, expect, test, vi } from 'vitest';
-import { sql } from 'drizzle-orm';
 
 vi.mock('#api/db/db', () => ({ db: {}, schema: new Proxy({}, { get: () => ({}) }) }));
 
@@ -38,7 +37,7 @@ function fakeDb(rows: object[]) {
 const check = (args: {
 	action: 'update' | 'delete';
 	found: boolean;
-	options?: { extra?: ReturnType<typeof sql>; message?: () => string; inTx?: boolean };
+	options?: { extra?: { conferenceId: string }; message?: () => string; inTx?: boolean };
 }) => {
 	const found = fakeDb(args.found ? [{ found: 1 }] : []);
 	const { inTx, ...options } = args.options ?? {};
@@ -74,9 +73,9 @@ describe('assertAllowed', () => {
 
 	test('narrows the row by the extra filter when there is one', async () => {
 		merged.length = 0;
-		const extra = sql`true`;
+		const extra = { conferenceId: 'conf' };
 		await check({ action: 'update', found: true, options: { extra } });
-		expect(merged).toEqual([{ action: 'update', where: { id: 'row', RAW: extra } }]);
+		expect(merged).toEqual([{ action: 'update', where: { conferenceId: 'conf', id: 'row' } }]);
 	});
 
 	test('answers NOT_FOUND worded for the action, or with the message given', async () => {
