@@ -35,6 +35,7 @@ The rules live in `src/api/mcp/` (see CLAUDE.md, "MCP server"). How the team use
 | `assignment_overview`                               | Seats and holders per role, warnings, a page of the applications      |
 | `agenda_item_context`                               | An agenda item's points for discussion and published committee text   |
 | `graphql_query` / `graphql_schema`                  | Any read-only query, and the schema with redacted fields marked       |
+| `search_manual` / `read_manual`                     | Search the user manual, and read a page or section as Markdown        |
 | `read_skill`                                        | A file of an offered skill, for clients without MCP skills support    |
 | `createCommittee`, `assignDelegation`, … (about 69) | The mutations that opted in, one tool each                            |
 
@@ -103,6 +104,24 @@ of its own gets those its committee text lists under "Punkte zur Diskussion" (pa
 the old guide); `discussionPointsSource` says which (`agendaItem`, `committeeText`, `none`). The
 points are set with `create`/`updateAgendaItem` or `setAgendaItemDiscussionPoints` (which guide
 editors may call too).
+
+### The user manual
+
+`search_manual` and `read_manual` (`src/api/mcp/manual.ts`, bound in `manualContent.ts`) give an
+assistant the user manual (`docs/{de,en}/user-manual`, the pages of `#lib/docs/nav`), so it
+answers how-to questions from it and links the user to the sections it read, including where in
+the app to do what no tool does. The manual is public and holds nothing about anyone: the tools
+take no conference and are not in a conference's log.
+
+Pages are split at their `##`/`###` headings into sections whose ids are the ones the rendered page
+uses (`{#id}` or the generated one, so links land), indexed once per locale and searched with BM25:
+headings weigh three times, umlauts are spelled out, a query word also matches its longer and
+shorter forms and compounds (weaker, and never weighing more than the word asked for), and sections
+matching more of the query's words rank higher. Answers are sections with a snippet and an absolute
+link; `read_manual` without a page gives the table of contents, with a page the whole page, with a
+section that section and its subsections. The Markdown an assistant reads has absolute links,
+screenshots as their description and admonitions as quotes. A page missing in English comes in
+German. `manual.test.ts` checks the section ids against the real manual.
 
 ## Skills
 

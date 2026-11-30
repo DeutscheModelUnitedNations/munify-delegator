@@ -42,6 +42,8 @@ import {
 	participantsDataSchema,
 	PARTICIPANTS_QUERY
 } from './curatedReads';
+import { findPage, manualContents, readManualPage, searchManual } from './manual';
+import { MANUAL_LOCALES, manualIndexOf } from './manualContent';
 import { readSkillFile, skillInstructions, type SkillSnapshot } from './skills';
 
 /**
@@ -59,6 +61,8 @@ You act with the account of the person who connected you, with exactly their rig
 Start with whoami: it lists the conferences you can work in and the person's team roles there. Every other tool takes the conferenceId it is about.
 
 Personal data never reaches you. Names, contact details, address lines, birthdays, gender, diet and every free text by or about people read "${REDACTED}"; null still means "nothing stored". Counts by redacted attributes read "${SMALL_GROUP}" for groups smaller than five. People are ids: tell the user which ids you mean, and they look the people up in the app. You cannot filter, sort or search by personal data, and tools never take personal data as input. Do not ask the user to paste personal data into the conversation.
+
+How DELEGATOR works, what a page or button does and where something is done is in the user manual: search it with search_manual and read a page or section with read_manual before answering such questions, and give the user the links they answer with. Things you cannot do through these tools are usually done in the app; the manual tells where.
 
 For reading, prefer the task tools (participant_overview, participant_counts, assignment_overview, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
 
@@ -146,6 +150,12 @@ const conferenceIdSchema = z.string().min(1).describe('The conference (see whoam
 
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, openWorldHint: false };
 
+/** The skills as MCP skills, and `read_skill` for clients that do not load those. */
+function registerSkills({ server, skills }: { server: McpServer; skills: SkillSnapshot }) {
+	skills.catalog.attach(server);
+	registerSkillTool({ server, skills });
+}
+
 /** `read_skill`, for clients that do not load the MCP skills themselves. */
 function registerSkillTool({ server, skills }: { server: McpServer; skills: SkillSnapshot }) {
 	const names = skills.entries.map((entry) => entry.frontmatter.name);
@@ -167,6 +177,72 @@ function registerSkillTool({ server, skills }: { server: McpServer; skills: Skil
 			return 'text' in file
 				? { content: [{ type: 'text', text: file.text }] }
 				: refusal(file.problem);
+		}
+	);
+}
+
+const MAX_MANUAL_HITS = 20;
+
+const manualLocaleSchema = z
+	.enum(MANUAL_LOCALES)
+	.default('de')
+	.describe(
+		'The language to read the manual in: the one the user writes in (de or en). Pages not translated yet come in German.'
+	);
+
+/**
+ * `search_manual` and `read_manual`: the user manual (`/docs`), which everyone may read. About no
+ * conference, so not logged in a conference's MCP log.
+ */
+function registerManualTools({ server, origin }: { server: McpServer; origin: string }) {
+	server.registerTool(
+		'search_manual',
+		{
+			description:
+				'Searches DELEGATOR\'s user manual: how the app works, what its pages and buttons do, where something is done and who may do it. Answers the best matching sections with a snippet and a link into the manual; read a whole section with read_manual. Search in the user\'s language with a few keywords ("Zahlung bestätigen", "seat planning"), not a whole sentence.',
+			inputSchema: z.object({
+				query: z.string().min(1).max(200).describe('Keywords to search for.'),
+				locale: manualLocaleSchema,
+				limit: z.number().int().min(1).max(MAX_MANUAL_HITS).default(5)
+			}),
+			annotations: READ_ONLY
+		},
+		async ({ query, locale, limit }) => {
+			const index = manualIndexOf({ locale, origin });
+			const hits = searchManual({ index, query, limit });
+			return answerOf({
+				hits,
+				note:
+					hits.length === 0
+						? 'Nothing matched. Try other or fewer keywords, the other language, or read_manual without a page for the table of contents.'
+						: undefined
+			});
+		}
+	);
+
+	server.registerTool(
+		'read_manual',
+		{
+			description:
+				"Reads DELEGATOR's user manual as Markdown with links into the app. Without a page: the table of contents, every page with its sections. With a page (as search_manual names it, e.g. user-manual/team/formalities): the whole page, or with a section id (e.g. payments) just that section and its subsections.",
+			inputSchema: z.object({
+				page: z.string().min(1).optional().describe('The page, as search_manual names it.'),
+				section: z.string().min(1).optional().describe('A section id of the page.'),
+				locale: manualLocaleSchema
+			}),
+			annotations: READ_ONLY
+		},
+		async ({ page, section, locale }) => {
+			const { pages } = manualIndexOf({ locale, origin });
+			if (!page) return answerOf({ pages: manualContents(pages) });
+			const found = findPage({ pages, page });
+			if (!found) {
+				return refusal(
+					`The manual has no page "${page}". Its pages: ${pages.map((candidate) => candidate.page).join(', ')}.`
+				);
+			}
+			const read = readManualPage({ page: found, section });
+			return 'problem' in read ? refusal(read.problem) : answerOf(read);
 		}
 	);
 }
@@ -467,30 +543,41 @@ function registerMutationTools({
 	}
 }
 
+/** The skills worth offering: none when there are none to offer. */
+function offeredSkills(skills: SkillSnapshot | undefined) {
+	return skills?.entries.length ? skills : undefined;
+}
+
+/** The server's instructions, naming the skills offered. */
+function instructionsWith(skills: SkillSnapshot | undefined) {
+	return INSTRUCTIONS + skillInstructions(skills?.entries ?? []);
+}
+
 /** A fresh MCP server for one request of `principal`. */
 export function createMcpServer({
 	event,
 	principal,
 	clientId,
+	origin,
 	skills
 }: {
 	event: RequestEvent;
 	principal: McpPrincipal;
 	clientId: string | undefined;
+	/** The app's origin, which links into the manual point at. */
+	origin: string;
 	/** The skills to offer (`skills.ts`); none when undefined. */
 	skills: SkillSnapshot | undefined;
 }) {
-	const offered = skills && skills.entries.length > 0 ? skills : undefined;
+	const offered = offeredSkills(skills);
 	const server = new McpServer(
 		{ name: 'munify-delegator', version: '1.0.0' },
-		{ instructions: INSTRUCTIONS + skillInstructions(offered?.entries ?? []) }
+		{ instructions: instructionsWith(offered) }
 	);
 	const call: ToolCall = { event, principal, clientId };
-	if (offered) {
-		offered.catalog.attach(server);
-		registerSkillTool({ server, skills: offered });
-	}
+	if (offered) registerSkills({ server, skills: offered });
 	registerReadTools({ server, call });
+	registerManualTools({ server, origin });
 	registerMutationTools({ server, call, schema: executableSchema(event) });
 	return server;
 }

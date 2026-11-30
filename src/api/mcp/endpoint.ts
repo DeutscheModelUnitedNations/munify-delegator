@@ -63,7 +63,14 @@ export async function serveMcp(event: RequestEvent) {
 
 	const skills = await mcpSkills(resource.origin);
 	const handler = createMcpHandler(
-		() => createMcpServer({ event, principal, clientId: authInfo.clientId, skills }),
+		() =>
+			createMcpServer({
+				event,
+				principal,
+				clientId: authInfo.clientId,
+				origin: resource.origin,
+				skills
+			}),
 		{ responseMode: 'json' }
 	);
 	// The API words its errors for whoever asks; an assistant reads English best.
