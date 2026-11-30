@@ -8,19 +8,17 @@ const sources = vi.hoisted(() => ({
 	papers: [] as unknown[]
 }));
 
-vi.mock('#api/db/db', () => ({
-	db: {
-		query: {
-			conference: { findFirst: async () => sources.conference },
-			committee: { findMany: async () => sources.committees },
-			conferenceRole: { findMany: async () => sources.nsas },
-			delegation: { findMany: async () => sources.delegations },
-			paper: { findMany: async () => sources.papers }
-		}
-	}
+const query = vi.hoisted(() => ({
+	conference: { findFirst: async () => sources.conference },
+	committee: { findMany: async () => sources.committees },
+	conferenceRole: { findMany: async () => sources.nsas },
+	delegation: { findMany: async () => sources.delegations },
+	paper: { findMany: async () => sources.papers }
 }));
 
-const { buildFlagCollection } = await import('./flagCollectionService');
+vi.mock('#api/db/db', () => ({ db: { query } }));
+
+const { buildFlagCollection, flagOfRole } = await import('./flagCollectionService');
 
 const nationRole = (id: string, alpha3Code: string) => ({
 	id,
@@ -32,8 +30,13 @@ beforeEach(() => {
 	sources.committees = [
 		{
 			abbreviation: 'GA',
-			roles: [nationRole('r-deu', 'deu'), nationRole('r-fra', 'fra')],
+			roles: [nationRole('r-deu', 'deu'), nationRole('r-fra', 'fra'), { id: 'r-x', nation: null }],
 			agendaItems: [{ id: 'a1', title: 'Item 1' }]
+		},
+		{
+			abbreviation: 'SC',
+			roles: [nationRole('r-deu', 'deu')],
+			agendaItems: [{ id: 'a2', title: 'Item 2' }]
 		}
 	];
 	sources.nsas = [
@@ -52,27 +55,87 @@ beforeEach(() => {
 			agendaItemId: 'a1',
 			type: 'POSITION_PAPER',
 			status: 'ACCEPTED',
-			versions: [{ id: 'v1', reviews: [{ createdAt: new Date(1000) }] }]
+			versions: [
+				{ id: 'v1', reviews: [{ createdAt: new Date(2000) }] },
+				{ id: 'v2', reviews: [{ createdAt: new Date(1000) }] }
+			]
+		},
+		{
+			id: 'p2',
+			delegationId: 'd2',
+			agendaItemId: null,
+			type: 'INTRODUCTION_PAPER',
+			status: 'SUBMITTED',
+			versions: [{ id: 'v3', reviews: [] }]
+		},
+		{
+			id: 'p3',
+			delegationId: 'd3',
+			agendaItemId: 'a1',
+			type: 'POSITION_PAPER',
+			status: 'SUBMITTED',
+			versions: []
 		}
 	];
 });
 
 describe('buildFlagCollection', () => {
-	test('only roles a delegation holds get a flag (#558)', async () => {
-		const { flags, stats } = await buildFlagCollection('c1');
-		expect(flags.map((flag) => flag.id).sort()).toEqual(['deu', 'r-nsa']);
-		expect(stats).toMatchObject({ totalFlags: 2, totalPieces: 4, foundPieces: 1 });
+	test('a nation has one piece per agenda item of each of its committees', async () => {
+		const { flags } = await buildFlagCollection('c1');
+		const deu = flags.find((flag) => flag.id === 'deu');
+		expect(deu?.pieces.map((piece) => [piece.id, piece.state])).toEqual([
+			['deu:a1', 'FOUND'],
+			['deu:a2', 'LOCKED']
+		]);
 	});
 
-	test('no flags before the assignment is released (#558)', async () => {
+	test('counts the papers of the delegation holding the role', async () => {
+		const { flags, stats } = await buildFlagCollection('c1');
+		expect(flags.find((flag) => flag.id === 'r-nsa')?.pieces[0].state).toBe('UNLOCKED');
+		expect(stats).toMatchObject({
+			totalFlags: 2,
+			totalPieces: 5,
+			foundPieces: 1,
+			unlockedPieces: 1
+		});
+	});
+});
+
+describe('roles nobody holds (#558)', () => {
+	test('get no flag', async () => {
+		const { flags } = await buildFlagCollection('c1');
+		expect(flags.map((flag) => flag.id).sort()).toEqual(['deu', 'r-nsa']);
+	});
+
+	test('no flags before the assignment is released', async () => {
 		sources.conference = { assignmentReleased: false };
 		const { flags, stats } = await buildFlagCollection('c1');
 		expect(flags).toEqual([]);
 		expect(stats.totalPieces).toBe(0);
 	});
+});
 
-	test('the most complete flag comes first', async () => {
-		const { flags } = await buildFlagCollection('c1');
-		expect(flags[0]).toMatchObject({ id: 'deu', isComplete: true });
+describe('flagOfRole', () => {
+	test("reads one role's flag", async () => {
+		// TYPE-SAFETY-EXCEPTION: the mocked query object stands in for a transaction.
+		const tx = { query } as unknown as Parameters<typeof flagOfRole>[0]['tx'];
+		const nation = await flagOfRole({
+			tx,
+			conferenceId: 'c1',
+			role: { id: 'r-deu', nationAlpha3Code: 'deu' }
+		});
+		expect(nation).toMatchObject({ id: 'deu', foundPieces: 1, totalPieces: 2 });
+		const nsa = await flagOfRole({
+			tx,
+			conferenceId: 'c1',
+			role: { id: 'r-nsa', nationAlpha3Code: null }
+		});
+		expect(nsa).toMatchObject({ id: 'r-nsa', totalPieces: 3 });
+		const none = await flagOfRole({
+			tx,
+			conferenceId: 'c1',
+			role: { id: 'r-none', nationAlpha3Code: null }
+		});
+		expect(none).toBeNull();
 	});
 });
