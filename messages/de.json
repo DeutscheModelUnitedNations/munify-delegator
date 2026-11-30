@@ -4281,6 +4281,8 @@
 	"statsGeographicDistribution": "Geografische Verteilung",
 	"statsMapClusters": "Punkte",
 	"statsMapColumns": "3D-Säulen",
+	"statsMapExitFullscreen": "Vollbild beenden",
+	"statsMapFullscreen": "Vollbild",
 	"statsMapView": "Kartenansicht",
 	"statsMedianTransfer": "Typische Dauer von der Angabe bis zum Eingang (Median)",
 	"statsMedianTransit": "Typische Postlaufzeit (Median)",

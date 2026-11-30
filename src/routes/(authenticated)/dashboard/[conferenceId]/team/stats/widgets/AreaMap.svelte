@@ -24,11 +24,14 @@
 	// a plain prop.
 	let {
 		areas,
-		extruded = false
+		extruded = false,
+		fullscreen = false
 	}: {
 		areas: FeatureCollection<Point, ZipArea>;
 		/** Columns per ZIP area on a tilted map instead of clustered circles. */
 		extruded?: boolean;
+		/** Fills the fullscreen widget below its header; scrolling then zooms without a modifier key. */
+		fullscreen?: boolean;
 	} = $props();
 
 	let map = $state<MapLibreMap>();
@@ -47,6 +50,14 @@
 			const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			target.easeTo({ pitch, bearing, duration: reducedMotion ? 0 : 1200 });
 		});
+	});
+
+	// Cooperative gestures keep page scrolling from zooming the map; in fullscreen nothing scrolls.
+	// svelte-maplibre reads the option only once, so it is switched on the map itself.
+	$effect(() => {
+		if (!map) return;
+		if (fullscreen) map.cooperativeGestures.disable();
+		else map.cooperativeGestures.enable();
 	});
 
 	// The ZIP area centres come from GeoNames, whose licence asks for this credit.
@@ -96,7 +107,7 @@
 <MapLibre
 	bind:map
 	style={mapStyle()}
-	class="w-full h-[400px] rounded-box overflow-hidden"
+	class="w-full rounded-box overflow-hidden {fullscreen ? 'min-h-0 flex-1' : 'h-[700px]'}"
 	center={[10.27, 51.15]}
 	zoom={5}
 	cooperativeGestures

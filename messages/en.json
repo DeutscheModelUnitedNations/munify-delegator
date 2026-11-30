@@ -4281,6 +4281,8 @@
 	"statsGeographicDistribution": "Geographic Distribution",
 	"statsMapClusters": "Points",
 	"statsMapColumns": "3D columns",
+	"statsMapExitFullscreen": "Exit fullscreen",
+	"statsMapFullscreen": "Fullscreen",
 	"statsMapView": "Map view",
 	"statsMedianTransfer": "Typical time from report to receipt (median)",
 	"statsMedianTransit": "Typical time in the post (median)",

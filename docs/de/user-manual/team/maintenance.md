@@ -47,7 +47,7 @@ Immer die ganze Konferenz zeigen, egal was der Filter sagt: **Betreuer\*innen-Ü
 - **Herkunftsverteilung**: das Land der Anschrift, nicht die Staatsangehörigkeit. Personen ohne Anschrift fehlen. Das Kreisdiagramm zeigt die zehn häufigsten Länder und fasst den Rest als **Sonstige** zusammen, das Balkendiagramm die 15 häufigsten.
 - **Schulstatistik**: Delegationsmitglieder und Einzelteilnehmende nach ihrer eigenen Schule, als Balkendiagramm der 15 größten oder als Tabelle aller.
 - **Ernährungsweise** und **Geschlecht**: je für Delegationsmitglieder, Einzelteilnehmer\*innen, Betreuer\*innen, die selbst kommen, und alle Teammitglieder. Die Teammitglieder zählen unabhängig vom Filter.
-- **Geografische Verteilung**: eine Karte mit Markierungen je Postleitzahlbereich (die ersten drei Ziffern). Unter **3D-Säulen** kippt die Karte, und jeder Bereich wird zu einer Säule, deren Höhe und Farbe die Zahl der Personen zeigen. **Punkte** schaltet zurück.
+- **Geografische Verteilung**: eine Karte mit Markierungen je Postleitzahlbereich (die ersten drei Ziffern). Unter **3D-Säulen** kippt die Karte, und jeder Bereich wird zu einer Säule, deren Höhe und Farbe die Zahl der Personen zeigen. **Punkte** schaltet zurück. Die Schaltfläche mit den vier Ecken zeigt die Karte samt dieser Umschaltung im Vollbild (**Esc** beendet es).
 
 ### Historienvergleich {#history}
 
