@@ -166,7 +166,8 @@ function markersIn({ picture, scale }: ReadingVariant): FoundMarker[] {
  * The page's markers in `picture`, at most one a corner, looked for in one `readingVariants` after
  * the other until all four are found: a marker one variant shows and the next does not still counts.
  */
-export const locateMarkers = (picture: Picture) => collectMarkers(readingVariants(picture));
+export const locateMarkers = (picture: Picture) =>
+	collectMarkers({ variants: readingVariants(picture) });
 
 /** Where a marker is expected: which corner of the page, at which pixel of the picture. */
 export type ExpectedMarker = { corner: number; at: Point };
@@ -216,17 +217,34 @@ export function locateMarkersNear({
 	return found.sort((a, b) => a.corner - b.corner);
 }
 
-/** The page's markers in a picture a camera is being aimed by: quicker, and found less often. */
-export const aimMarkers = (picture: Picture) => collectMarkers(aimingVariants(picture));
+/**
+ * The page's markers in a picture a camera is being aimed by: quicker, and found less often. Unless
+ * `thorough`, a picture the first variant finds no marker in is given up on: mostly no page is in view
+ * then, and the others would take most of the time.
+ */
+export const aimMarkers = ({
+	picture,
+	thorough = true
+}: {
+	picture: Picture;
+	thorough?: boolean;
+}) => collectMarkers({ variants: aimingVariants(picture), quick: !thorough });
 
-function collectMarkers(variants: Iterable<ReadingVariant>): FoundMarker[] {
+function collectMarkers({
+	variants,
+	quick = false
+}: {
+	variants: Iterable<ReadingVariant>;
+	/** Gives up after a variant without any marker. */
+	quick?: boolean;
+}): FoundMarker[] {
 	const best = new Map<number, FoundMarker>();
 	for (const variant of variants) {
 		for (const marker of markersIn(variant)) {
 			const known = best.get(marker.corner);
 			if (!known || marker.wrongBits < known.wrongBits) best.set(marker.corner, marker);
 		}
-		if (best.size === MARKER_IDS.length) break;
+		if (best.size === MARKER_IDS.length || (quick && best.size === 0)) break;
 	}
 	return [...best.values()].sort((a, b) => a.corner - b.corner);
 }

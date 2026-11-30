@@ -1,4 +1,4 @@
-import { BarcodeDetector, type BarcodeFormat } from 'barcode-detector';
+import { BarcodeDetector, type BarcodeFormat } from './barcodeDetector';
 import { createScanSounds } from './scanSounds';
 import { createWakeLock } from './wakeLock';
 

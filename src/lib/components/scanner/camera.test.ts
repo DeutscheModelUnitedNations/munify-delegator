@@ -271,16 +271,31 @@ describe('previewPicture', () => {
 });
 
 describe('takePhoto', () => {
+	/** How often the camera was asked what it can do. */
+	let capabilitiesAsked = 0;
+
 	/** A camera whose photos are `photo`, or that refuses; `settings` records what it was asked. */
-	function fakeImageCapture({ photo, refuse = false }: { photo: Blob; refuse?: boolean }) {
+	function fakeImageCapture({
+		photo,
+		refuse = false,
+		widest = 8160
+	}: {
+		photo: Blob;
+		refuse?: boolean;
+		widest?: number;
+	}) {
 		const settings: unknown[] = [];
+		capabilitiesAsked = 0;
 		vi.stubGlobal(
 			'ImageCapture',
 			class {
-				getPhotoCapabilities = async () => ({
-					imageWidth: { max: 4032 },
-					fillLightMode: ['auto', 'off', 'flash']
-				});
+				getPhotoCapabilities = async () => {
+					capabilitiesAsked += 1;
+					return {
+						imageWidth: { min: 640, max: widest },
+						fillLightMode: ['auto', 'off', 'flash']
+					};
+				};
 				takePhoto = async (asked: unknown) => {
 					settings.push(asked);
 					if (refuse) throw new Error('busy');
@@ -296,18 +311,33 @@ describe('takePhoto', () => {
 			readyState: 'live'
 		});
 
-	it("takes the camera's own photo, at its largest and without the flash", async () => {
+	it("takes the camera's own photo, 12 MP however large the sensor, without the flash", async () => {
 		const photo = new Blob(['jpeg']);
 		const settings = fakeImageCapture({ photo });
 		const video = sizedVideo({ stream: streamOf(liveTrack()), width: 1920, height: 1080 });
 		expect(await takePhoto(video)).toBe(photo);
-		expect(settings).toEqual([{ imageWidth: 4032, fillLightMode: 'off' }]);
+		expect(settings).toEqual([{ imageWidth: 4000, fillLightMode: 'off' }]);
+	});
+
+	it('takes the largest photo of a smaller camera', async () => {
+		const settings = fakeImageCapture({ photo: new Blob(['jpeg']), widest: 3264 });
+		await takePhoto(sizedVideo({ stream: streamOf(liveTrack()), width: 1920, height: 1080 }));
+		expect(settings).toEqual([{ imageWidth: 3264, fillLightMode: 'off' }]);
+	});
+
+	it('asks the camera what it can do once', async () => {
+		const settings = fakeImageCapture({ photo: new Blob(['jpeg']) });
+		const video = sizedVideo({ stream: streamOf(liveTrack()), width: 1920, height: 1080 });
+		await takePhoto(video);
+		await takePhoto(video);
+		expect(settings).toHaveLength(2);
+		expect(capabilitiesAsked).toBe(1);
 	});
 
 	it('leaves the light alone while it is on', async () => {
 		const settings = fakeImageCapture({ photo: new Blob(['jpeg']) });
 		await takePhoto(sizedVideo({ stream: streamOf(liveTrack(true)), width: 1920, height: 1080 }));
-		expect(settings).toEqual([{ imageWidth: 4032 }]);
+		expect(settings).toEqual([{ imageWidth: 4000 }]);
 	});
 
 	it("takes the video's picture where the camera refuses, or takes no photos", async () => {

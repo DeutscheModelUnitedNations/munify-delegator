@@ -11,7 +11,7 @@ import {
 
 const { reader, sounds } = vi.hoisted(() => ({
 	reader: {
-		aim: vi.fn<(image: unknown) => Promise<Aim>>(),
+		aim: vi.fn<(asked: { image: unknown; thorough: boolean }) => Promise<Aim>>(),
 		read: vi.fn<(image: unknown) => Promise<PhotoReading>>(),
 		close: vi.fn()
 	},
@@ -110,6 +110,20 @@ describe('createPageCamera', () => {
 		expect(reader.read).toHaveBeenCalledTimes(1);
 		expect(sounds.problem).not.toHaveBeenCalled();
 		camera.stop();
+	});
+
+	test('evens the light out of every other picture only while no page is in view', async () => {
+		reader.aim.mockResolvedValue({ width: 1000, height: 1000, dark: false, marks: [] });
+		const { camera } = setUp();
+		await waitFor(() => expect(reader.aim.mock.calls.length).toBeGreaterThanOrEqual(4));
+		reader.aim.mockResolvedValue(pageAt());
+		await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(1));
+		camera.stop();
+		const thorough = reader.aim.mock.calls.map(([asked]) => asked.thorough);
+		expect(thorough.slice(0, 4)).toEqual([true, false, true, false]);
+		// once a page is in view, every picture is
+		const seen = thorough.findLastIndex((value) => !value);
+		expect(thorough.slice(seen + 2).every(Boolean)).toBe(true);
 	});
 
 	test('beeps once the photo is taken, before it is read', async () => {

@@ -1,10 +1,10 @@
-import { BarcodeDetector } from 'barcode-detector';
+import { BarcodeDetector } from '#lib/components/scanner/barcodeDetector';
 import { looksLikeSignedCode } from '#lib/signedCode/signedCode';
 import type { CodeReader } from '../intake/findCodes';
 import { cutPage, type CutPicture } from '../cutPage';
 import { readPicture } from '../intake/pages';
 import { turnScan } from '../intake/turnScan';
-import { AIM_SIDE } from '../picture';
+import { AIM_SIDE, PHOTO_SIDE } from '../picture';
 import { pageOfCode } from '../readScan';
 import { aimAt, type Aim } from './aim';
 import { marksInPhoto } from './marksInPhoto';
@@ -15,9 +15,6 @@ import type { PageReaderRequest, PageReaderResponse, PhotoReading } from './page
  * (`aimAt`), and reading the photo taken once the page lies still, as a scan is read (`readPicture`).
  * What is kept of a photo is the page alone, cut out of it (`cutPage`).
  */
-
-/** A photo is read and kept with its longer side at most this: as scans are read, at 300 dpi. */
-const PHOTO_SIDE = 3600;
 
 let detector: BarcodeDetector | undefined;
 const readCodes: CodeReader = (picture) => {
@@ -86,7 +83,7 @@ async function answer(request: PageReaderRequest): Promise<PageReaderResponse> {
 	if (request.kind === 'aim') {
 		const { picture } = drawn({ image: request.image, maxSide: AIM_SIDE });
 		request.image.close();
-		return { id: request.id, kind: 'aim', aim: aimAt(picture) };
+		return { id: request.id, kind: 'aim', aim: aimAt({ picture, thorough: request.thorough }) };
 	}
 	return { id: request.id, kind: 'read', photo: await readPhoto(request) };
 }

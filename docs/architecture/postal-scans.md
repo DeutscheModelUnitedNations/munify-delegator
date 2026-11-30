@@ -57,13 +57,16 @@ page's thread but the camera: workers (`pageReader.worker.ts`, ES module, `worke
 for a photo being read.
 
 - **Aiming** (`aim.ts`): about eight times a second a small picture of the preview (`AIM_SIDE`, 1280 px,
-  `previewPicture`) is looked at for the corner marks only, with two variants (`aimMarkers`), no code. What
+  `previewPicture`) is looked at for the corner marks only, with two variants (`aimMarkers`), no code; one
+  without any mark gets the second (the light evened out, most of the time) only every other picture
+  (`thorough`), so an empty desk costs little and a page sliding in is seen sooner. What
   the marks say is the hint (`trackAim`): no page, too dark, closer, farther (the missing mark would lie
   outside the picture), which corner is covered (three marks), hold still. The marks are drawn over the
   preview, a dashed one where the missing one should be (`missingMark`).
 - **One photo** once the page lay still (marks moved less than 1.2 % of the picture) for 350 ms, 1.2 s with one
-  mark covered; two missing never. `takePhoto` takes the camera's own still (Image Capture, Chromium: full
-  sensor, focused, without the flash), else a frame of the video, which is then streamed at 4K
+  mark covered; two missing never. `takePhoto` takes the camera's own still (Image Capture, Chromium: about
+  12 MP, `PHOTO_WIDTH`, as more is only shrunk to `PHOTO_SIDE` when read; focused, without the flash; the
+  camera is asked what it can do once per track), else a frame of the video, which is then streamed at 4K
   (`openScannerCamera`). The camera beeps and flashes green as soon as the photo is taken: the page may go.
 - **Reading** happens behind, as a scan is read (`readPicture`, at most 3600 px): a phone takes seconds a
   photo, longer than sliding a page in, so several are read at once (`photoReaders`, the cores but two, at
@@ -93,9 +96,10 @@ for a photo being read.
   (`storedLog`), so a reload loses no page to look at; **Fertig** stops the camera and sums it up
   (`logSummary`), **Neuer Stapel** empties it. The screen stays on
   while it reads (`wakeLock.ts`).
-- Measured on a desktop with simulated photos: aiming ~100 ms a picture in the worker; a 12 MP photo read
-  ~520 ms, of which finding the code ~80, the marks ~60 (~95 in the whole photo), cutting the page ~200
-  (a phone: several times that).
+- Measured on a desktop with simulated photos, in Node: aiming by a 1280-pixel picture ~40 ms with a
+  page in view; without one ~45 ms, every other picture ~120 ms (`thorough`). An 11 MP photo read ~110 ms,
+  ~55 ms where the preview saw the marks (`marksInPhoto`), not counting cutting the page out (a phone:
+  several times that).
   `aim.test.ts` keeps the aiming from growing slow unnoticed.
 
 ## Taking a file in (`src/lib/paperScan/intake/`)

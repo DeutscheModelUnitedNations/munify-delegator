@@ -1,5 +1,5 @@
 import { logger } from '#lib/logger';
-import { AIM_SIDE } from '#lib/paperScan/picture';
+import { AIM_SIDE, PHOTO_SIDE } from '#lib/paperScan/picture';
 import { m } from '#lib/paraglide/messages';
 
 /**
@@ -168,11 +168,36 @@ export async function previewPicture(video: HTMLVideoElement): Promise<ImageBitm
 	});
 }
 
-/** The camera's own photo, at its largest, without the flash (glare on paper hides ink). */
-async function stillOf({ track, torch }: { track: MediaStreamTrack; torch: boolean }) {
+/**
+ * How wide a photo is asked for: 12 MP, what phone cameras take by default. A page is read at
+ * `PHOTO_SIDE`, so a larger one (50 MP and more on recent phones) only takes longer to take, hand over
+ * and decode. Cameras take the size they have closest to it.
+ */
+const PHOTO_WIDTH = Math.max(4000, PHOTO_SIDE);
+
+/** A track's photo taker and what it can do, asked once: asking takes a while on phones. */
+const stillTakers = new WeakMap<
+	MediaStreamTrack,
+	{ capture: ImageCapture; capabilities: ReturnType<ImageCapture['getPhotoCapabilities']> }
+>();
+
+function stillTakerOf(track: MediaStreamTrack) {
+	const known = stillTakers.get(track);
+	if (known) return known;
 	const capture = new ImageCapture(track);
-	const capabilities = await capture.getPhotoCapabilities();
-	const width = capabilities.imageWidth?.max;
+	const taker = { capture, capabilities: capture.getPhotoCapabilities() };
+	// asked again next time, should it fail
+	taker.capabilities.catch(() => stillTakers.delete(track));
+	stillTakers.set(track, taker);
+	return taker;
+}
+
+/** The camera's own photo, about `PHOTO_WIDTH` wide, without the flash (glare on paper hides ink). */
+async function stillOf({ track, torch }: { track: MediaStreamTrack; torch: boolean }) {
+	const { capture, capabilities: asked } = stillTakerOf(track);
+	const capabilities = await asked;
+	const range = capabilities.imageWidth;
+	const width = range?.max && Math.max(range.min ?? 0, Math.min(range.max, PHOTO_WIDTH));
 	const noFlash = !torch && capabilities.fillLightMode?.includes('off');
 	return capture.takePhoto({
 		...(width ? { imageWidth: width } : {}),

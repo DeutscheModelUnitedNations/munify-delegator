@@ -49,7 +49,9 @@ describe('aimAt', () => {
 	}, 30_000);
 
 	test('finds the four marks of a page held in view, where they are', () => {
-		const aim = aimAt(simulatePhoto({ picture: page, tilt: 0.03, shadow: 0.4, noise: 15 }));
+		const aim = aimAt({
+			picture: simulatePhoto({ picture: page, tilt: 0.03, shadow: 0.4, noise: 15 })
+		});
 		expect(aim.marks.map(({ corner }) => corner)).toEqual([0, 1, 2, 3]);
 		expect(aim.dark).toBe(false);
 		const [topLeft, , bottomRight] = aim.marks;
@@ -59,15 +61,23 @@ describe('aimAt', () => {
 		expect(bottomRight.at.y).toBeGreaterThan(0.8);
 	});
 
+	test('finds a page in view also when not thorough', () => {
+		const picture = simulatePhoto({ picture: page, tilt: 0.03, shadow: 0.4, noise: 15 });
+		const aim = aimAt({ picture, thorough: false });
+		expect(aim.marks.map(({ corner }) => corner)).toEqual([0, 1, 2, 3]);
+	});
+
 	test('tells which corner a thumb covers', () => {
-		const aim = aimAt(simulatePhoto({ picture: page, tilt: 0.03, noise: 15, covered: [2] }));
+		const aim = aimAt({
+			picture: simulatePhoto({ picture: page, tilt: 0.03, noise: 15, covered: [2] })
+		});
 		expect(aim.marks.map(({ corner }) => corner)).toEqual([0, 1, 3]);
 		const hint = trackAim({ track: startAim(), aim, at: 0 }).hint;
 		expect(hint).toEqual({ kind: 'covered', where: 'bottomRight' });
 	});
 
 	test('tells a dark picture', () => {
-		const aim = aimAt(dimmed(simulatePhoto({ picture: page, noise: 4 })));
+		const aim = aimAt({ picture: dimmed(simulatePhoto({ picture: page, noise: 4 })) });
 		expect(aim.dark).toBe(true);
 	});
 
