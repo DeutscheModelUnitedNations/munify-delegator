@@ -9,6 +9,7 @@
 	import {
 		DEFAULT_PARTNER,
 		defaultPartner,
+		partnerFor,
 		rememberPartner,
 		rememberedPartner,
 		stripPosition
@@ -34,13 +35,16 @@
 	const base = $derived(countryCode ?? pickedBase);
 	// Germany on the server and in the first render; the browser's remembered pick right after,
 	// so server and browser render the same page
-	let partner = $state(defaultPartner(untrack(() => countryCode ?? pickedBase)));
+	let pickedPartner = $state(defaultPartner(untrack(() => countryCode ?? pickedBase)));
 	onMount(() => {
-		partner = rememberedPartner({ own: base });
+		pickedPartner = rememberedPartner({ own: base });
 	});
+	// the own country can change while the page stays open (another assignment): never compare a
+	// country with itself
+	const partner = $derived(partnerFor({ own: base, picked: pickedPartner }));
 
 	function pickPartner(code: string) {
-		partner = code;
+		pickedPartner = code;
 		rememberPartner({ code });
 	}
 

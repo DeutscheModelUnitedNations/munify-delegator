@@ -39,6 +39,16 @@ export function yearWindow(now: number): { oldest: number; newest: number } {
 }
 
 /**
+ * The figures of `dataset` still current at `now`: a cached dataset was filtered when it was
+ * fetched, and a figure ages out of the window while the cache keeps it (fetched in December, read
+ * in January).
+ */
+export function currentFigures({ dataset, now }: { dataset: Dataset; now: number }): Dataset {
+	const { oldest } = yearWindow(now);
+	return Object.fromEntries(Object.entries(dataset).filter(([, { year }]) => year >= oldest));
+}
+
+/**
  * What `read` makes of a source's response, or undefined when the source did not answer usably:
  * timeout (also while the body arrives, which can stall after the headers), network, HTTP error,
  * or an answer `read` does not recognise (it answers undefined). Logged as a warning: an outage

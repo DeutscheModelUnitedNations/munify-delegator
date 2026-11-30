@@ -77,7 +77,15 @@ export function rememberedPartner({
 }): string {
 	const stored = readStored(storage);
 	const candidate = stored && isKnownCode(stored) ? stored : DEFAULT_PARTNER;
-	return candidate === own ? defaultPartner(own) : candidate;
+	return partnerFor({ own, picked: candidate });
+}
+
+/**
+ * The partner to compare with: the picked one, or the default where it is the own country (also
+ * when the own country changes to the picked one while the page stays open).
+ */
+export function partnerFor({ own, picked }: { own: string | undefined; picked: string }): string {
+	return picked === own ? defaultPartner(own) : picked;
 }
 
 export function rememberPartner({

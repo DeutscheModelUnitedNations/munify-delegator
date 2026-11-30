@@ -28,7 +28,8 @@ independently, each in its own `<svelte:boundary>` with a skeleton and `LoadErro
     democracy index.
   - `imf.ts`: DataMapper (`GGXWDG_NGDP`, government debt); only years up to last year, the current
     one is still a projection.
-    Values older than ten years and aggregates are dropped; Kosovo (`XKX`, `OWID_KOS`, `UVK`) becomes
+    Values older than ten years and aggregates are dropped, on fetch and again on every read
+    (`currentFigures`: a cached figure ages out); Kosovo (`XKX`, `OWID_KOS`, `UVK`) becomes
     world-countries' `UNK`.
 - **Cache** (`datasetCache.ts`): Redis (`country-data:v1:<code>`, kept 180 days) when `REDIS_URL`
   is set, else process memory — public data, nobody's. A dataset is fresh for 7 days, then fetched

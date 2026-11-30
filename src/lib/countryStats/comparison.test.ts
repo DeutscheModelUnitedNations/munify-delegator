@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
 	committeeRanking,
 	countryOptions,
+	partnerFor,
 	rememberedPartner,
 	rememberPartner,
 	stripPosition
@@ -73,6 +74,17 @@ describe('rememberedPartner', () => {
 		const failing = storage({ failing: true });
 		expect(() => rememberPartner({ code: 'UGA', storage: failing })).not.toThrow();
 		expect(rememberedPartner({ own: 'KEN', storage: failing })).toBe('DEU');
+	});
+});
+
+describe('partnerFor', () => {
+	test('keeps a partner other than the own country', () => {
+		expect(partnerFor({ own: 'KEN', picked: 'FRA' })).toBe('FRA');
+	});
+
+	test('replaces a partner that became the own country by the default', () => {
+		expect(partnerFor({ own: 'FRA', picked: 'FRA' })).toBe('DEU');
+		expect(partnerFor({ own: 'DEU', picked: 'DEU' })).toBe('FRA');
 	});
 });
 

@@ -29,6 +29,12 @@ describe('countryFigures', () => {
 		const france = await countryFigures({ alpha3Code: 'FRA', cache });
 		expect(france[0]).toEqual({ indicator: 'SP.POP.TOTL', value: null, year: null });
 	});
+
+	test('leaves out a cached figure that aged out of the ten years since it was fetched', async () => {
+		const now = () => Date.UTC(2034, 0, 1);
+		const uganda = await countryFigures({ alpha3Code: 'UGA', cache, now });
+		expect(uganda[0]).toEqual({ indicator: 'SP.POP.TOTL', value: null, year: null });
+	});
 });
 
 describe('countryComparison', () => {
@@ -66,6 +72,30 @@ describe('countryComparison', () => {
 				regionalGroup: 'Western European and Others Group',
 				region: undefined
 			}
+		]);
+	});
+
+	test('counts and ranks only figures still current, from one snapshot', async () => {
+		// in 2034 Uganda's 2023 figure is older than ten years
+		const [first] = await countryComparison({
+			group: 'governance',
+			alpha3Codes: ['KEN', 'UGA'],
+			cache,
+			now: () => Date.UTC(2034, 0, 1)
+		});
+		expect(first).toMatchObject({ worldCount: 2, worldMedian: 25 });
+		expect(first?.countries).toEqual([
+			expect.objectContaining({
+				alpha3Code: 'KEN',
+				world: { rank: 2, count: 2, median: 25 },
+				region: { rank: 1, count: 1, median: 20 }
+			}),
+			expect.objectContaining({
+				alpha3Code: 'UGA',
+				value: null,
+				world: undefined,
+				region: undefined
+			})
 		]);
 	});
 

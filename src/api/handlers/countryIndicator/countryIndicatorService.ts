@@ -18,6 +18,7 @@ import {
 	type DatasetFetcher
 } from './datasetCache';
 import { median, standingIn, type Standing } from './ranking';
+import { currentFigures } from './fetchSource';
 import { fetchImfDataset } from './imf';
 import { fetchOwidDataset } from './ourWorldInData';
 import { fetchWorldBankDataset } from './worldBank';
@@ -104,14 +105,17 @@ export type CountryFigure = {
 /** Every figure card of the country information for `alpha3Code`, in display order. */
 export async function countryFigures({
 	alpha3Code,
-	cache = datasetCache
+	cache = datasetCache,
+	now = Date.now
 }: {
 	alpha3Code: string;
 	cache?: DatasetCache;
+	now?: () => number;
 }): Promise<CountryFigure[]> {
 	return Promise.all(
 		COUNTRY_INDICATOR_CODES.map(async (indicator) => {
-			const figure = (await cache.dataset(indicator))[alpha3Code];
+			const dataset = currentFigures({ dataset: await cache.dataset(indicator), now: now() });
+			const figure = dataset[alpha3Code];
 			return { indicator, value: figure?.value ?? null, year: figure?.year ?? null };
 		})
 	);
@@ -142,15 +146,18 @@ export type ComparedIndicator = {
 export async function countryComparison({
 	group,
 	alpha3Codes,
-	cache = datasetCache
+	cache = datasetCache,
+	now = Date.now
 }: {
 	group: IndicatorGroup;
 	alpha3Codes: string[];
 	cache?: DatasetCache;
+	now?: () => number;
 }): Promise<ComparedIndicator[]> {
 	return Promise.all(
 		indicatorsOfGroup(group).map(async (indicator) => {
-			const dataset = await cache.dataset(indicator);
+			// one snapshot for the values, counts, medians and both standings
+			const dataset = currentFigures({ dataset: await cache.dataset(indicator), now: now() });
 			const values = Object.values(dataset).map(({ value }) => value);
 			return {
 				indicator,
