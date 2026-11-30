@@ -1,6 +1,6 @@
 import { rgb, type Color, type PDFDocument, type PDFPage } from 'pdf-lib';
 import { BRANDED_PADDING, QUIET_ZONE_MODULES, qrMatrix, type QrMatrix } from '#lib/helpers/qrSize';
-import { NEUTRAL, PRIMARY, roundedRectPath, WHITE } from './nametagPdf';
+import { NEUTRAL, PRIMARY, roundedRectPath, WHITE } from './pdfStyle';
 
 /**
  * QR codes drawn into PDFs as vectors, so they print sharp at any resolution: in the corporate
