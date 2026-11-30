@@ -1,14 +1,15 @@
-import { db } from '#api/db/db';
+import { db, type Transaction } from '#api/db/db';
+import {
+	compareFlagsByProgress,
+	nationPieces,
+	nsaPieces,
+	progressOf,
+	type FlagModelPaper,
+	type FlagPiece,
+	type NationAgendaItem
+} from './flagModel';
 
-export type PieceState = 'LOCKED' | 'UNLOCKED' | 'FOUND';
-
-export interface FlagPiece {
-	id: string;
-	agendaItemId: string | null;
-	agendaItemTitle: string | null;
-	committeeAbbreviation: string | null;
-	state: PieceState;
-}
+export type { FlagPiece } from './flagModel';
 
 export interface FlagProgress {
 	id: string;
@@ -43,182 +44,156 @@ function getNationName(alpha3Code: string): string {
 	return alpha3Code;
 }
 
-const NSA_PIECE_COUNT = 3;
-
-function pieceState({ found, unlocked }: { found: boolean; unlocked: boolean }): PieceState {
-	if (found) return 'FOUND';
-	if (unlocked) return 'UNLOCKED';
-	return 'LOCKED';
-}
-
-/** A flag's progress counters, derived from its pieces. */
-function progressOf(pieces: FlagPiece[]) {
-	return {
-		foundPieces: pieces.filter((piece) => piece.state === 'FOUND').length,
-		unlockedPieces: pieces.filter((piece) => piece.state === 'UNLOCKED').length
-	};
-}
-
-async function fetchFlagSources(conferenceId: string) {
-	const [committees, nsas, delegations, papers] = await Promise.all([
-		db.query.committee.findMany({
-			where: { conferenceId },
+/**
+ * Everything the flags are built from: whether the conference's assignment is released, its committees with their nations and agenda
+ * items, its non-state actors, which role each delegation holds, and the papers with when they
+ * were first reviewed. With `roleId`, only what one role's flag needs.
+ */
+async function fetchFlagSources({
+	executor,
+	conferenceId,
+	roleId
+}: {
+	executor: typeof db | Transaction;
+	conferenceId: string;
+	roleId?: string;
+}) {
+	const [conference, committees, nsas, delegations, papers] = await Promise.all([
+		executor.query.conference.findFirst({
+			where: { id: conferenceId },
+			columns: { assignmentReleased: true }
+		}),
+		executor.query.committee.findMany({
+			where: { conferenceId, ...(roleId ? { roles: { id: roleId } } : {}) },
 			with: { roles: { with: { nation: true } }, agendaItems: true }
 		}),
-		db.query.conferenceRole.findMany({ where: { conferenceId, kind: 'NON_STATE_ACTOR' } }),
-		db.query.delegation.findMany({
-			where: { conferenceId },
+		executor.query.conferenceRole.findMany({
+			where: { conferenceId, kind: 'NON_STATE_ACTOR', ...(roleId ? { id: roleId } : {}) }
+		}),
+		executor.query.delegation.findMany({
+			where: { conferenceId, ...(roleId ? { assignedRoleId: roleId } : {}) },
 			columns: { id: true },
 			with: { assignedRole: { columns: { id: true, kind: true, nationAlpha3Code: true } } }
 		}),
-		db.query.paper.findMany({
-			where: { conference: { id: conferenceId }, status: { ne: 'DRAFT' } },
-			columns: { id: true, delegationId: true, agendaItemId: true },
+		executor.query.paper.findMany({
+			where: {
+				conference: { id: conferenceId },
+				...(roleId ? { delegation: { assignedRoleId: roleId } } : {})
+			},
+			columns: { id: true, delegationId: true, agendaItemId: true, type: true, status: true },
 			with: {
 				versions: {
 					columns: { id: true },
-					// Only whether a review exists matters, not how many.
-					with: { reviews: { columns: { id: true }, limit: 1 } }
+					with: {
+						reviews: { columns: { createdAt: true }, orderBy: { createdAt: 'asc' }, limit: 1 }
+					}
 				}
 			}
 		})
 	]);
-	return { committees, nsas, delegations, papers };
+	return { conference, committees, nsas, delegations, papers };
 }
 
 type FlagSources = Awaited<ReturnType<typeof fetchFlagSources>>;
-type PieceInfo = { hasPaper: boolean; hasReview: boolean };
-type NsaPaperInfo = { totalPapers: number; reviewedPapers: number };
 
-/**
- * Which pieces the submitted papers account for: per nation and agenda item whether there is a
- * paper and a review, and per non-state actor how many papers there are and how many were reviewed.
- */
-// fallow-ignore-next-line complexity
-function tallyPapers({ papers, delegations }: FlagSources) {
-	const delegationsById = new Map(delegations.map((delegation) => [delegation.id, delegation]));
-	const nationPieceStates = new Map<string, PieceInfo>();
-	const nsaPaperInfo = new Map<string, NsaPaperInfo>();
+/** When the paper's first review was written, over all its versions. */
+function firstReviewedAt(paper: FlagSources['papers'][number]) {
+	const times = paper.versions.flatMap((version) =>
+		version.reviews.map((review) => review.createdAt.getTime())
+	);
+	return times.length > 0 ? new Date(Math.min(...times)) : null;
+}
 
+/** Each role's papers, in the shape the model takes. */
+function papersByRole({ papers, delegations }: FlagSources) {
+	const roleOfDelegation = new Map(
+		delegations.map((delegation) => [delegation.id, delegation.assignedRole?.id])
+	);
+	const byRole = new Map<string, FlagModelPaper[]>();
 	for (const paper of papers) {
-		const hasReview = paper.versions.some((version) => version.reviews.length > 0);
-		const delegation = delegationsById.get(paper.delegationId);
-		const role = delegation?.assignedRole;
-		const nationAlpha3 = role?.nationAlpha3Code;
-		const nsaId = role?.kind === 'NON_STATE_ACTOR' ? role.id : null;
-
-		if (nationAlpha3 && paper.agendaItemId) {
-			const key = `${nationAlpha3}:${paper.agendaItemId}`;
-			const existing = nationPieceStates.get(key) ?? { hasPaper: false, hasReview: false };
-			existing.hasPaper = true;
-			existing.hasReview = existing.hasReview || hasReview;
-			nationPieceStates.set(key, existing);
-		} else if (nsaId) {
-			const existing = nsaPaperInfo.get(nsaId) ?? { totalPapers: 0, reviewedPapers: 0 };
-			existing.totalPapers++;
-			if (hasReview) existing.reviewedPapers++;
-			nsaPaperInfo.set(nsaId, existing);
-		}
+		const roleId = roleOfDelegation.get(paper.delegationId);
+		if (!roleId) continue;
+		const list = byRole.get(roleId) ?? [];
+		list.push({
+			id: paper.id,
+			type: paper.type,
+			status: paper.status,
+			agendaItemId: paper.agendaItemId,
+			firstReviewedAt: firstReviewedAt(paper)
+		});
+		byRole.set(roleId, list);
 	}
-	return { nationPieceStates, nsaPaperInfo };
+	return byRole;
 }
 
-type NationAgendaItem = {
-	agendaItemId: string;
-	agendaItemTitle: string;
-	committeeAbbreviation: string;
-};
-
-/** The nations a committee seats; its roles are all nation roles. */
-function committeeNations(committee: FlagSources['committees'][number]) {
-	return committee.roles.flatMap((role) => (role.nation ? [role.nation] : []));
-}
+type Nation = { alpha2Code: string; alpha3Code: string };
 
 /** A nation gets one piece per agenda item of every committee it sits in. */
-function nationAgendaItemsOf(committees: FlagSources['committees']) {
-	const nationAgendaItems = new Map<string, NationAgendaItem[]>();
+function nationsWithAgendaItems(committees: FlagSources['committees']) {
+	const nations = new Map<
+		string,
+		{ roleId: string; nation: Nation; agendaItems: NationAgendaItem[] }
+	>();
 	for (const committee of committees) {
 		const items = committee.agendaItems.map((agendaItem) => ({
 			agendaItemId: agendaItem.id,
 			agendaItemTitle: agendaItem.title,
 			committeeAbbreviation: committee.abbreviation
 		}));
-		for (const nation of committeeNations(committee)) {
-			const existing = nationAgendaItems.get(nation.alpha3Code) ?? [];
-			nationAgendaItems.set(nation.alpha3Code, [...existing, ...items]);
+		for (const role of committee.roles) {
+			if (!role.nation) continue;
+			const existing = nations.get(role.nation.alpha3Code) ?? {
+				roleId: role.id,
+				nation: role.nation,
+				agendaItems: []
+			};
+			existing.agendaItems.push(...items);
+			nations.set(role.nation.alpha3Code, existing);
 		}
 	}
-	return nationAgendaItems;
+	return nations;
 }
 
 function nationFlagsOf({
 	committees,
-	nationPieceStates
+	papers,
+	held
 }: {
 	committees: FlagSources['committees'];
-	nationPieceStates: Map<string, PieceInfo>;
+	papers: Map<string, FlagModelPaper[]>;
+	held: Set<string>;
 }): FlagProgress[] {
-	const nationFlags: FlagProgress[] = [];
-
-	for (const [alpha3Code, agendaItems] of nationAgendaItemsOf(committees)) {
-		if (agendaItems.length === 0) continue;
-
-		const nation = committees
-			.flatMap(committeeNations)
-			.find((candidate) => candidate.alpha3Code === alpha3Code);
-		if (!nation) continue;
-
-		const pieces: FlagPiece[] = agendaItems.map((agendaItem) => {
-			const key = `${alpha3Code}:${agendaItem.agendaItemId}`;
-			const info = nationPieceStates.get(key);
+	return [...nationsWithAgendaItems(committees).values()]
+		.filter(({ roleId, agendaItems }) => held.has(roleId) && agendaItems.length > 0)
+		.map(({ roleId, nation, agendaItems }) => {
+			const pieces = nationPieces({
+				alpha3Code: nation.alpha3Code,
+				agendaItems,
+				papers: papers.get(roleId) ?? []
+			});
 			return {
-				id: key,
-				agendaItemId: agendaItem.agendaItemId,
-				agendaItemTitle: agendaItem.agendaItemTitle,
-				committeeAbbreviation: agendaItem.committeeAbbreviation,
-				state: pieceState({ found: Boolean(info?.hasReview), unlocked: Boolean(info?.hasPaper) })
+				id: nation.alpha3Code,
+				type: 'NATION',
+				alpha2Code: nation.alpha2Code,
+				alpha3Code: nation.alpha3Code,
+				name: getNationName(nation.alpha3Code),
+				abbreviation: null,
+				icon: null,
+				pieces,
+				...progressOf(pieces)
 			};
 		});
-		const { foundPieces, unlockedPieces } = progressOf(pieces);
-
-		nationFlags.push({
-			id: alpha3Code,
-			type: 'NATION',
-			alpha2Code: nation.alpha2Code,
-			alpha3Code: nation.alpha3Code,
-			name: getNationName(alpha3Code),
-			abbreviation: null,
-			icon: null,
-			totalPieces: pieces.length,
-			foundPieces,
-			unlockedPieces,
-			pieces,
-			isComplete: foundPieces === pieces.length
-		});
-	}
-	return nationFlags;
 }
 
-/** Non-state actors write a fixed number of papers, so their flags have a fixed size. */
 function nsaFlagsOf({
 	nsas,
-	nsaPaperInfo
+	papers
 }: {
 	nsas: FlagSources['nsas'];
-	nsaPaperInfo: Map<string, NsaPaperInfo>;
+	papers: Map<string, FlagModelPaper[]>;
 }): FlagProgress[] {
 	return nsas.map((nsa) => {
-		const info = nsaPaperInfo.get(nsa.id) ?? { totalPapers: 0, reviewedPapers: 0 };
-
-		const pieces: FlagPiece[] = Array.from({ length: NSA_PIECE_COUNT }, (_unused, index) => ({
-			id: `nsa:${nsa.id}:${index}`,
-			agendaItemId: null,
-			agendaItemTitle: index === 0 ? 'Introduction Paper' : `Paper ${index + 1}`,
-			committeeAbbreviation: null,
-			state: pieceState({ found: info.reviewedPapers > index, unlocked: info.totalPapers > index })
-		}));
-		const { foundPieces, unlockedPieces } = progressOf(pieces);
-
+		const pieces = nsaPieces({ nsaId: nsa.id, papers: papers.get(nsa.id) ?? [] });
 		return {
 			id: nsa.id,
 			type: 'NSA',
@@ -227,13 +202,29 @@ function nsaFlagsOf({
 			name: nsa.name ?? '',
 			abbreviation: nsa.abbreviation,
 			icon: nsa.icon,
-			totalPieces: NSA_PIECE_COUNT,
-			foundPieces,
-			unlockedPieces,
 			pieces,
-			isComplete: foundPieces === NSA_PIECE_COUNT
+			...progressOf(pieces)
 		};
 	});
+}
+
+/**
+ * The roles that get a flag: those a delegation holds, once the assignment is released. Before
+ * that nobody can write papers (`paperWriteRefusal`), and a role nobody holds never gets one, so
+ * its flag could never be completed and would keep the collection from reaching 100 %.
+ */
+function heldRoleIds({ conference, delegations }: FlagSources) {
+	if (!conference?.assignmentReleased) return new Set<string>();
+	return new Set(delegations.flatMap((delegation) => delegation.assignedRole?.id ?? []));
+}
+
+function flagsOf(sources: FlagSources) {
+	const papers = papersByRole(sources);
+	const held = heldRoleIds(sources);
+	return [
+		...nationFlagsOf({ committees: sources.committees, papers, held }),
+		...nsaFlagsOf({ nsas: sources.nsas.filter((nsa) => held.has(nsa.id)), papers })
+	];
 }
 
 function statsOf(flags: FlagProgress[]): FlagCollectionStats {
@@ -246,23 +237,30 @@ function statsOf(flags: FlagProgress[]): FlagCollectionStats {
 	};
 }
 
-/** Computes every flag's progress for a conference, most progress first. */
+/**
+ * One role's flag, read inside `tx` (the review flow reads it before and after a review). Null
+ * when the role has no flag: a nation in no committee with agenda items, a custom role, or a role
+ * no delegation holds (`heldRoleIds`).
+ */
+export async function flagOfRole({
+	tx,
+	conferenceId,
+	role
+}: {
+	tx: Transaction;
+	conferenceId: string;
+	role: { id: string; nationAlpha3Code: string | null };
+}) {
+	const sources = await fetchFlagSources({ executor: tx, conferenceId, roleId: role.id });
+	const flagId = role.nationAlpha3Code ?? role.id;
+	return flagsOf(sources).find((flag) => flag.id === flagId) ?? null;
+}
+
+/** Computes every flag's progress for a conference, in `compareFlagsByProgress` order. */
 export async function buildFlagCollection(conferenceId: string): Promise<FlagCollectionData> {
-	const sources = await fetchFlagSources(conferenceId);
-	const { nationPieceStates, nsaPaperInfo } = tallyPapers(sources);
+	const allFlags = flagsOf(await fetchFlagSources({ executor: db, conferenceId }));
 
-	const allFlags = [
-		...nationFlagsOf({ committees: sources.committees, nationPieceStates }),
-		...nsaFlagsOf({ nsas: sources.nsas, nsaPaperInfo })
-	];
-
-	// Most progress first, alphabetical within the same progress.
-	allFlags.sort((a, b) => {
-		const aProgress = a.foundPieces / a.totalPieces;
-		const bProgress = b.foundPieces / b.totalPieces;
-		if (bProgress !== aProgress) return bProgress - aProgress;
-		return a.name.localeCompare(b.name);
-	});
+	allFlags.sort(compareFlagsByProgress);
 
 	return { flags: allFlags, stats: statsOf(allFlags) };
 }

@@ -1,15 +1,15 @@
 /**
- * The flag collection's pieces, the gamified progress display of the reviewer hub: whether a review
- * uncovers a new piece of a delegation's flag, and what that piece is. A nation delegation counts
- * one piece per agenda item; a non-state actor's introduction paper is its own piece, and its
- * other papers count up to two more.
+ * The flag collection's pieces, the gamified progress display of the reviewer hub, as the review
+ * flow sees them: the flag of the reviewed delegation's role is read before and after the review
+ * with the overview's own code (`flagOfRole`, `flagModel.ts`), and the piece that turned found is
+ * the one the review uncovered.
  */
+import { sql } from 'drizzle-orm';
 import type { Transaction } from '#api/db/db';
-import type * as schema from '#api/db/schema/index';
-import { m } from '#lib/paraglide/messages';
-import { splitRole, type ConferenceRoleKind } from '#lib/helpers/conferenceRole';
+import { flagOfRole, type FlagProgress } from '#api/handlers/flagCollection/flagCollectionService';
+import { newlyFoundPiece, pieceLabel } from '#api/handlers/flagCollection/flagModel';
 
-/** The flag piece a first review uncovered; mirrors the `UnlockedPieceData` GraphQL object. */
+/** The flag piece a review uncovered; mirrors the `UnlockedPieceData` GraphQL object. */
 type UnlockedPiece = {
 	flagId: string;
 	flagName: string;
@@ -23,168 +23,48 @@ type UnlockedPiece = {
 	isComplete: boolean;
 };
 
-/** What the pieces are worked out from: the reviewed paper with its agenda item and role. */
-export type FlagPaper = {
-	id: string;
-	delegationId: string;
-	type: (typeof schema.paper.$inferSelect)['type'];
-	agendaItemId: string | null;
-	agendaItem: { title: string; committee: { abbreviation: string } | null } | null;
-	delegation: {
-		conferenceId: string;
-		assignedRole: {
-			id: string;
-			kind: ConferenceRoleKind;
-			name: string | null;
-			icon: string | null;
-			nation: { alpha2Code: string; alpha3Code: string } | null;
-		} | null;
-	};
-};
-
-/** Papers that are past draft and already carry at least one review. */
-const reviewedPaperWhere = (delegationId: string) => ({
-	delegationId,
-	status: { ne: 'DRAFT' as const },
-	versions: { reviews: {} }
-});
-
-/** The committee and agenda item a paper belongs to, if it belongs to one. */
-function agendaItemLabel(paper: FlagPaper) {
-	return paper.agendaItem?.committee
-		? `${paper.agendaItem.committee.abbreviation}: ${paper.agendaItem.title}`
-		: undefined;
-}
-
-/** Nation delegations: one piece per agenda item, found when it has no review yet. */
-async function isFirstNationPieceReview({
-	tx,
-	paper,
-	agendaItemId
-}: {
-	tx: Transaction;
-	paper: FlagPaper;
-	agendaItemId: string;
-}) {
-	const existing = await tx.query.paperReview.findFirst({
-		where: {
-			paperVersion: { paper: { delegationId: paper.delegationId, agendaItemId } }
-		},
-		columns: { id: true }
-	});
-	return existing === undefined;
-}
+/** The role whose flag a paper's review may add to. */
+export type FlagRole = { id: string; nationAlpha3Code: string | null };
 
 /**
- * Non-state actors: the introduction paper is its own piece, and the first two other papers to
- * be reviewed count one more piece each.
+ * Reads the role's flag before a review is written. Takes a transaction-level lock on the role
+ * first, so two reviews of papers of the same flag are counted one after the other: under READ
+ * COMMITTED both would otherwise see the piece as not found and both report it.
  */
-async function isFirstNsaPieceReview({ tx, paper }: { tx: Transaction; paper: FlagPaper }) {
-	const reviewedOfKind = await tx.query.paper.findMany({
-		where: {
-			...reviewedPaperWhere(paper.delegationId),
-			type:
-				paper.type === 'INTRODUCTION_PAPER' ? 'INTRODUCTION_PAPER' : { ne: 'INTRODUCTION_PAPER' }
-		},
-		columns: { id: true }
-	});
-	if (paper.type === 'INTRODUCTION_PAPER') return reviewedOfKind.length === 0;
-	if (reviewedOfKind.length >= 2) return false;
-
-	const existing = await tx.query.paperReview.findFirst({
-		where: { paperVersion: { paperId: paper.id } },
-		columns: { id: true }
-	});
-	return existing === undefined;
-}
-
-/** Whether a review of the paper, asked before it is written, finds a new piece of the flag. */
-export function isFirstReviewForPiece({ tx, paper }: { tx: Transaction; paper: FlagPaper }) {
-	const kind = paper.delegation.assignedRole?.kind;
-	if (kind === 'NATION' && paper.agendaItemId) {
-		return isFirstNationPieceReview({ tx, paper, agendaItemId: paper.agendaItemId });
-	}
-	if (kind === 'NON_STATE_ACTOR') {
-		return isFirstNsaPieceReview({ tx, paper });
-	}
-	return false;
-}
-
-async function nationPiece({
+export async function flagBeforeReview({
 	tx,
-	paper,
-	roleId,
-	nation
+	conferenceId,
+	role
 }: {
 	tx: Transaction;
-	paper: FlagPaper;
-	roleId: string;
-	nation: { alpha2Code: string; alpha3Code: string };
-}): Promise<UnlockedPiece> {
-	const committees = await tx.query.committee.findMany({
-		where: { conferenceId: paper.delegation.conferenceId, roles: { id: roleId } },
-		with: { agendaItems: { columns: { id: true } } }
-	});
-	const totalPieces = committees.reduce((sum, committee) => sum + committee.agendaItems.length, 0);
-	const found = await tx.query.paper.findMany({
-		where: {
-			...reviewedPaperWhere(paper.delegationId),
-			agendaItemId: { isNotNull: true }
-		},
-		columns: { id: true }
-	});
-	return {
-		flagId: nation.alpha3Code,
-		// The client translates the code into a display name.
-		flagName: nation.alpha3Code,
-		flagType: 'NATION',
-		flagAlpha2Code: nation.alpha2Code,
-		flagAlpha3Code: nation.alpha3Code,
-		icon: null,
-		pieceName: agendaItemLabel(paper) ?? m.paperPieceFallback(),
-		foundCount: found.length,
-		totalCount: totalPieces,
-		isComplete: found.length >= totalPieces
-	};
+	conferenceId: string;
+	role: FlagRole;
+}) {
+	await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`flag:${role.id}`}, 0))`);
+	return flagOfRole({ tx, conferenceId, role });
 }
 
-const NSA_PIECE_COUNT = 3;
-
-async function nsaPiece({
-	tx,
-	paper,
-	nsa
+/** The piece found in `after` and not in `before`, with the flag's progress after the review. */
+export function unlockedPieceOf({
+	before,
+	after
 }: {
-	tx: Transaction;
-	paper: FlagPaper;
-	nsa: { id: string; name: string | null; icon: string | null };
-}): Promise<UnlockedPiece> {
-	const found = await tx.query.paper.findMany({
-		where: reviewedPaperWhere(paper.delegationId),
-		columns: { id: true }
-	});
+	before: FlagProgress | null;
+	after: FlagProgress | null;
+}): UnlockedPiece | null {
+	if (!after) return null;
+	const piece = newlyFoundPiece({ before: before?.pieces ?? [], after: after.pieces });
+	if (!piece) return null;
 	return {
-		flagId: nsa.id,
-		flagName: nsa.name ?? '',
-		flagType: 'NSA',
-		flagAlpha2Code: null,
-		flagAlpha3Code: null,
-		icon: nsa.icon,
-		pieceName:
-			paper.type === 'INTRODUCTION_PAPER'
-				? m.paperTypeIntroductionPaper()
-				: (agendaItemLabel(paper) ?? m.paperPieceNumbered({ number: found.length })),
-		foundCount: Math.min(found.length, NSA_PIECE_COUNT),
-		totalCount: NSA_PIECE_COUNT,
-		isComplete: found.length >= NSA_PIECE_COUNT
+		flagId: after.id,
+		flagName: after.name,
+		flagType: after.type,
+		flagAlpha2Code: after.alpha2Code,
+		flagAlpha3Code: after.alpha3Code,
+		icon: after.icon,
+		pieceName: pieceLabel(piece),
+		foundCount: after.foundPieces,
+		totalCount: after.totalPieces,
+		isComplete: after.isComplete
 	};
-}
-
-/** The flag piece a first review just uncovered, counted after the review was written. */
-export async function unlockedPiece({ tx, paper }: { tx: Transaction; paper: FlagPaper }) {
-	const role = paper.delegation.assignedRole;
-	const { nation, nonStateActor } = splitRole(role);
-	if (role && nation) return nationPiece({ tx, paper, roleId: role.id, nation });
-	if (nonStateActor) return nsaPiece({ tx, paper, nsa: nonStateActor });
-	return null;
 }

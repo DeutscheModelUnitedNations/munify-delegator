@@ -66,22 +66,13 @@ export function computeGridLayout<P>(pieces: readonly P[]) {
 	return { rows, cols, cells };
 }
 
-/** Flags with the most pieces found first, then alphabetically by name. */
-export function compareFlagsByProgress(
-	a: { foundPieces: number; name: string },
-	b: { foundPieces: number; name: string }
-) {
-	if (b.foundPieces !== a.foundPieces) return b.foundPieces - a.foundPieces;
-	return a.name.localeCompare(b.name);
-}
-
-/** The flags `keep` accepts, sorted by progress; no flags at all yields an empty list. */
-export function filterAndSortFlags<F extends { foundPieces: number; name: string }>({
+/** The flags `keep` accepts, in the order the server sent them; no flags at all yields an empty list. */
+export function filterFlags<F>({
 	flags,
 	keep = () => true
 }: {
 	flags: readonly F[] | undefined;
 	keep?: (flag: F) => boolean;
 }) {
-	return (flags ?? []).filter(keep).sort(compareFlagsByProgress);
+	return (flags ?? []).filter(keep);
 }

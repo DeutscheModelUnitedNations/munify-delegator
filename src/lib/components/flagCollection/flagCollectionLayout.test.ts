@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-	compareFlagsByProgress,
-	computeGridLayout,
-	filterAndSortFlags,
-	gridDimensions
-} from './flagCollectionLayout';
+import { computeGridLayout, filterFlags, gridDimensions } from './flagCollectionLayout';
 
 /** Every grid slot is covered exactly once by the cells. */
 function coverage(layout: ReturnType<typeof computeGridLayout<string>>) {
@@ -67,24 +62,16 @@ describe('computeGridLayout', () => {
 	});
 });
 
-describe('flag sorting and filtering', () => {
+describe('filterFlags', () => {
 	const flags = [
-		{ name: 'b', foundPieces: 1, done: false },
-		{ name: 'a', foundPieces: 1, done: true },
-		{ name: 'c', foundPieces: 3, done: false }
+		{ name: 'c', done: false },
+		{ name: 'a', done: true },
+		{ name: 'b', done: false }
 	];
 
-	test('compareFlagsByProgress', () => {
-		expect(compareFlagsByProgress(flags[0], flags[2])).toBeGreaterThan(0);
-		expect(compareFlagsByProgress(flags[0], flags[1])).toBeGreaterThan(0);
-	});
-
-	test('filterAndSortFlags keeps and sorts', () => {
-		expect(filterAndSortFlags({ flags }).map((f) => f.name)).toEqual(['c', 'a', 'b']);
-		expect(filterAndSortFlags({ flags, keep: (f) => !f.done }).map((f) => f.name)).toEqual([
-			'c',
-			'b'
-		]);
-		expect(filterAndSortFlags({ flags: undefined })).toEqual([]);
+	test('keeps the accepted flags in the given order', () => {
+		expect(filterFlags({ flags }).map((f) => f.name)).toEqual(['c', 'a', 'b']);
+		expect(filterFlags({ flags, keep: (f) => !f.done }).map((f) => f.name)).toEqual(['c', 'b']);
+		expect(filterFlags({ flags: undefined })).toEqual([]);
 	});
 });
