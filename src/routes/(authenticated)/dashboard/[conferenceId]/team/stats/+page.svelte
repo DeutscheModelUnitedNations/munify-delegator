@@ -10,6 +10,7 @@
 	import GenderMatrix from './widgets/GenderMatrix.svelte';
 	import RoleStats from './widgets/RoleStats.svelte';
 	import CommitteeFillRates from './widgets/CommitteeFillRates.svelte';
+	import RoleWishes from './widgets/RoleWishes.svelte';
 	import RegistrationTimeline from './widgets/RegistrationTimeline.svelte';
 	import NationalityChart from './widgets/NationalityChart.svelte';
 	import SchoolStats from './widgets/SchoolStats.svelte';
@@ -56,6 +57,8 @@
 	<DistributionChart {conferenceId} />
 
 	<IndividualRoles {conferenceId} />
+
+	<RoleWishes {conferenceId} />
 
 	<PostalPaymentProgress {conferenceId} />
 	<PostalShipments {conferenceId} />
