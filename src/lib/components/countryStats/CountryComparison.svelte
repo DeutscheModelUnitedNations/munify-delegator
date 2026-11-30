@@ -7,7 +7,6 @@
 	import CompareInCommittee from './CompareInCommittee.svelte';
 	import CompareInWorld from './CompareInWorld.svelte';
 	import CompareWithCountry from './CompareWithCountry.svelte';
-	import LoadingBoundary from './LoadingBoundary.svelte';
 	import RankingLinks from './RankingLinks.svelte';
 
 	/**
@@ -103,15 +102,15 @@
 		</Tabs>
 	</div>
 
-	<LoadingBoundary what="the country comparison" blocks={4} blockClass="h-28">
-		{#if view === 'country'}
-			<CompareWithCountry {group} {countryCode} />
-		{:else if view === 'committee'}
-			<CompareInCommittee {group} {countryCode} {committees} />
-		{:else}
-			<CompareInWorld {group} {countryCode} />
-		{/if}
-	</LoadingBoundary>
+	<!-- Each view loads its figures in a boundary keyed by what they are for: a click on a view,
+	     topic or country shows at once, with grey blocks until the figures are there -->
+	{#if view === 'country'}
+		<CompareWithCountry {group} {countryCode} />
+	{:else if view === 'committee'}
+		<CompareInCommittee {group} {countryCode} {committees} />
+	{:else}
+		<CompareInWorld {group} {countryCode} />
+	{/if}
 
 	<RankingLinks />
 

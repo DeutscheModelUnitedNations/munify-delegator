@@ -21,6 +21,12 @@
 		 * services, which on a cache miss would hold up the whole page for seconds
 		 */
 		browserOnly?: boolean;
+		/**
+		 * The arguments the content loads with: a change starts a fresh boundary with grey blocks.
+		 * A boundary that has shown its content keeps showing it while new data loads, and Svelte
+		 * holds back the whole update (the clicked tab included) until the data is there.
+		 */
+		key?: string;
 	}
 
 	let {
@@ -29,7 +35,8 @@
 		blocks = 1,
 		blockClass = 'h-64',
 		gridClass = 'flex flex-col gap-3',
-		browserOnly = false
+		browserOnly = false,
+		key
 	}: Props = $props();
 </script>
 
@@ -44,13 +51,15 @@
 {#if browserOnly && !browser}
 	{@render blocksOf()}
 {:else}
-	<svelte:boundary onerror={(error) => logger.warn(`Loading ${what} failed`, error)}>
-		{@render children()}
-		{#snippet pending()}
-			{@render blocksOf()}
-		{/snippet}
-		{#snippet failed(_error, reset)}
-			<LoadError onretry={reset} />
-		{/snippet}
-	</svelte:boundary>
+	{#key key}
+		<svelte:boundary onerror={(error) => logger.warn(`Loading ${what} failed`, error)}>
+			{@render children()}
+			{#snippet pending()}
+				{@render blocksOf()}
+			{/snippet}
+			{#snippet failed(_error, reset)}
+				<LoadError onretry={reset} />
+			{/snippet}
+		</svelte:boundary>
+	{/key}
 {/if}

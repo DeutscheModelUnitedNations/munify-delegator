@@ -78,6 +78,13 @@ section (`CountryComparisonSection`). A view switch and topic tabs; each view qu
   (`committeeRanking`), the own country highlighted.
 - `CompareInWorld`: rank and median worldwide and in the UN regional group (`StandingPanel`).
 
+**Loading**: a view's pickers render at once; its figures (`CountryPairFigures`,
+`CommitteeRankingFigures`, `WorldStandingFigures`) load in a `LoadingBoundary` keyed by topic and
+countries. A click on a view, topic or country therefore shows at once with grey blocks until the
+(possibly uncached, seconds-long) sources answer. Without the key Svelte would keep the old figures
+and hold back the click itself until the new ones arrive. Another indicator in the committee view
+needs no request (the query loads the whole topic). `CountryComparison.dom.svelte.test.ts`.
+
 Positions sit on `PositionStrip`s **by rank, not value** (`stripPosition`), so every scale reads the
 same way and the median is the middle; no good/bad colours. Freedom House, RSF and TI are links
 only (`RankingLinks`): their licences do not let us show their figures. The topic tabs sit in a
