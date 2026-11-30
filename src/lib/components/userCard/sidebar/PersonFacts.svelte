@@ -146,7 +146,7 @@
 		{m.edit()}
 	</button>
 
-	<Modal bind:open={editing} title={m.edit()} wider>
+	<Modal bind:open={editing} title={m.personalData()} wide keepOpenOnBackdrop>
 		<PersonForm {userId} {user} ondone={() => (editing = false)} />
 	</Modal>
 {/if}

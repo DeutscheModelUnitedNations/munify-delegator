@@ -11,19 +11,17 @@
 	import { adminUserFormSchema } from '#lib/schemata/userForm';
 	import Form from '#lib/components/form/Form.svelte';
 	import FormTextInput from '#lib/components/form/FormTextInput.svelte';
-	import FormSelect from '#lib/components/form/FormSelect.svelte';
 	import FormTextArea from '#lib/components/form/FormTextArea.svelte';
+	import FormSection from '#lib/components/form/FormSection.svelte';
+	import AddressSection from '#lib/components/form/AddressSection.svelte';
 	import PersonNameFields from '#lib/components/form/PersonNameFields.svelte';
 	import PersonalInformationFields from '#lib/components/form/PersonalInformationFields.svelte';
-	import FormFieldset from '#lib/components/form/FormFieldset.svelte';
-	import { translatedNationCodeAddressFormOptions } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import {
 		buildUserFormValues,
 		toUpdateUserArgs,
 		type UserFormSource
 	} from '#lib/api/userFormValues';
-	import AddressRegionField from '#lib/components/form/AddressRegionField.svelte';
-	import { addressRules } from '#lib/helpers/addressRules';
+	import { ADDRESS_FIELDS, addressRules } from '#lib/helpers/addressRules';
 	import { toast } from 'svelte-sonner';
 
 	/** Edits a person's details. The email address comes from the sign-in account and is not one. */
@@ -77,55 +75,30 @@
 	const address = $derived(addressRules($formData.country));
 </script>
 
+<!-- Laid out like the profile page (`/my-account`): flat sections with an icon each, no boxes in the box -->
 <Form {form} requireTaintedToSubmit={true}>
-	<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-		<div class="flex flex-col gap-6">
-			<FormFieldset title={m.legalName()}>
-				<PersonNameFields {form} fields={PERSON_NAME_FIELDS} />
-			</FormFieldset>
-
-			<FormFieldset title={m.personalInformation()}>
-				<PersonalInformationFields {form} fields={PERSONAL_INFORMATION_FIELDS} />
-			</FormFieldset>
+	<FormSection title={m.contactInformation()} icon="address-book">
+		<div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+			<PersonNameFields {form} fields={PERSON_NAME_FIELDS} />
 		</div>
-
-		<div class="flex flex-col gap-6">
-			<FormFieldset title={m.contactInformation()}>
-				<FormTextInput {form} name="phone" label={m.phoneNumber()} placeholder="+49 123456789" />
-				<FormTextInput {form} name="street" label={m.street()} placeholder={m.street()} />
-				<FormTextInput
-					{form}
-					name="apartment"
-					label={m.streetAddition()}
-					placeholder={m.streetAddition()}
-				/>
-				<FormSelect
-					{form}
-					name="country"
-					label={m.country()}
-					placeholder={m.pleaseSelectCountry()}
-					options={translatedNationCodeAddressFormOptions}
-				/>
-				{#if address.zip}
-					<FormTextInput {form} name="zip" label={m.zipCode()} placeholder={m.zipCode()} />
-				{/if}
-				{#if address.city}
-					<FormTextInput {form} name="city" label={m.city()} placeholder={m.city()} />
-				{/if}
-				<AddressRegionField {form} name="region" rules={address} />
-				<FormTextArea
-					{form}
-					name="emergencyContacts"
-					label={m.emergencyContacts()}
-					placeholder={m.emergencyContactsPlaceholder()}
-				/>
-			</FormFieldset>
+		<FormTextInput {form} name="phone" label={m.phoneNumber()} placeholder="+49 123456789" />
+		<FormTextArea
+			{form}
+			name="emergencyContacts"
+			label={m.emergencyContacts()}
+			placeholder={m.emergencyContactsPlaceholder()}
+		/>
+	</FormSection>
+	<AddressSection {form} fields={ADDRESS_FIELDS} rules={address} />
+	<FormSection title={m.personalInformation()} icon="user">
+		<div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+			<PersonalInformationFields {form} fields={PERSONAL_INFORMATION_FIELDS} />
 		</div>
-	</div>
+	</FormSection>
 </Form>
 
-<div class="flex justify-end">
-	<button class="btn btn-sm btn-ghost text-primary" onclick={ondone}>
+<div class="mt-2 flex justify-center">
+	<button class="btn btn-sm btn-ghost" onclick={ondone}>
 		<i aria-hidden="true" class="ph-duotone ph-x"></i>
 		{m.cancel()}
 	</button>
