@@ -30,30 +30,44 @@ const NOT_PAPER = 0.6;
 /** A picture made here, whose pixels a canvas takes as they are. */
 export type CutPicture = Picture & { data: Uint8ClampedArray<ArrayBuffer> };
 
-/** The value of `channel` at (`x`, `y`) of `picture`, between its pixels; outside it, paper. */
-function sampleAt({
+/**
+ * Writes the pixel of `picture` at (`x`, `y`), between its pixels, into `out` at `at`; outside it, paper.
+ * Every pixel of a page cut out passes here, so nothing is made for it.
+ */
+function sampleInto({
 	picture,
 	x,
 	y,
-	channel
+	out,
+	at
 }: {
 	picture: Picture;
 	x: number;
 	y: number;
-	channel: number;
+	out: Uint8ClampedArray;
+	at: number;
 }) {
 	const { width, height, data } = picture;
-	if (x < 0 || y < 0 || x > width - 1 || y > height - 1) return PAPER;
+	if (x < 0 || y < 0 || x > width - 1 || y > height - 1) {
+		out[at] = out[at + 1] = out[at + 2] = PAPER;
+		return;
+	}
 	const x0 = Math.floor(x);
 	const y0 = Math.floor(y);
-	const x1 = Math.min(width - 1, x0 + 1);
-	const y1 = Math.min(height - 1, y0 + 1);
+	const right = x0 + 1 < width ? 4 : 0;
+	const below = y0 + 1 < height ? width * 4 : 0;
 	const fx = x - x0;
 	const fy = y - y0;
-	const at = (px: number, py: number) => data[(py * width + px) * 4 + channel];
-	const top = at(x0, y0) * (1 - fx) + at(x1, y0) * fx;
-	const bottom = at(x0, y1) * (1 - fx) + at(x1, y1) * fx;
-	return top * (1 - fy) + bottom * fy;
+	const w00 = (1 - fx) * (1 - fy);
+	const w10 = fx * (1 - fy);
+	const w01 = (1 - fx) * fy;
+	const w11 = fx * fy;
+	const p = (y0 * width + x0) * 4;
+	for (let channel = 0; channel < 3; channel++) {
+		const q = p + channel;
+		out[at + channel] =
+			data[q] * w00 + data[q + right] * w10 + data[q + below] * w01 + data[q + below + right] * w11;
+	}
 }
 
 /**
@@ -84,24 +98,31 @@ export function cutPage({
 			grid.push(lying.toPicture({ x: (column * CELL) / perMm, y: (row * CELL) / perMm }));
 		}
 	}
-	const data = new Uint8ClampedArray(width * height * 4);
+	const data = new Uint8ClampedArray(width * height * 4).fill(255);
 	for (let y = 0; y < height; y++) {
 		const row = Math.floor(y / CELL);
 		const fy = (y - row * CELL) / CELL;
-		for (let x = 0; x < width; x++) {
-			const column = Math.floor(x / CELL);
-			const fx = (x - column * CELL) / CELL;
+		for (let column = 0; column * CELL < width; column++) {
+			// the cell's left and right edge at this row; the pixels between lie on the line joining them
 			const a = grid[row * columns + column];
 			const b = grid[row * columns + column + 1];
 			const c = grid[(row + 1) * columns + column];
 			const d = grid[(row + 1) * columns + column + 1];
-			const px = (a.x * (1 - fx) + b.x * fx) * (1 - fy) + (c.x * (1 - fx) + d.x * fx) * fy;
-			const py = (a.y * (1 - fx) + b.y * fx) * (1 - fy) + (c.y * (1 - fx) + d.y * fx) * fy;
-			const at = (y * width + x) * 4;
-			for (let channel = 0; channel < 3; channel++) {
-				data[at + channel] = sampleAt({ picture, x: px, y: py, channel });
+			const leftX = a.x + (c.x - a.x) * fy;
+			const leftY = a.y + (c.y - a.y) * fy;
+			const rightX = b.x + (d.x - b.x) * fy;
+			const rightY = b.y + (d.y - b.y) * fy;
+			const end = Math.min(width, (column + 1) * CELL);
+			for (let x = column * CELL; x < end; x++) {
+				const fx = (x - column * CELL) / CELL;
+				sampleInto({
+					picture,
+					x: leftX + (rightX - leftX) * fx,
+					y: leftY + (rightY - leftY) * fx,
+					out: data,
+					at: (y * width + x) * 4
+				});
 			}
-			data[at + 3] = 255;
 		}
 	}
 	const cut = { width, height, data };

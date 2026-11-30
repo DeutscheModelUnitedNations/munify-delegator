@@ -14,7 +14,7 @@ import { areasAsPrinted, type PaperArea } from './areas';
 import { printedInkOf } from './printedInk';
 import { isBlank } from './intake/blank';
 import { cutPage } from './cutPage';
-import { locateMarkers, uprightTurn } from './markers';
+import { centerOf, locateMarkers, locateMarkersNear, uprightTurn } from './markers';
 import { penOn, renderPdfPage, simulatePhoto, simulateScan, type Pixels } from './scanSimulation';
 
 // A page of DMUN's own forms, printed with its marks, filled in by pen, scanned the ways scans
@@ -303,6 +303,39 @@ describe('a phone photo cut to its page', () => {
 		const { bytes, areas } = await filledPage({ document: 'contract', page: 0, filled: [] });
 		const picture = simulatePhoto({ picture: await renderPdfPage({ bytes, dpi: 150 }) });
 		expect(cutPage({ picture, areas, located: locateMarkers(picture).slice(0, 2) })).toBeNull();
+	});
+});
+
+describe('marks looked for where a preview saw them', () => {
+	test('are found as in the whole picture', { timeout: 30_000 }, async () => {
+		const { bytes } = await filledPage({ document: 'contract', page: 0, filled: [] });
+		const picture = simulatePhoto({
+			picture: await renderPdfPage({ bytes, dpi: 150 }),
+			tilt: 0.04,
+			noise: 15
+		});
+		const whole = locateMarkers(picture);
+		expect(whole).toHaveLength(4);
+		// seen a moment earlier, a little elsewhere
+		const shift = picture.width * 0.03;
+		const expected = whole.map(({ corner, corners }) => {
+			const { x, y } = centerOf(corners);
+			return { corner, at: { x: x + shift, y: y - shift } };
+		});
+		const near = locateMarkersNear({ picture, expected });
+		expect(near.map(({ corner }) => corner)).toEqual([0, 1, 2, 3]);
+		for (const [index, { corners }] of near.entries()) {
+			const at = centerOf(corners);
+			const known = centerOf(whole[index].corners);
+			expect(Math.hypot(at.x - known.x, at.y - known.y)).toBeLessThan(1);
+		}
+	});
+
+	test('are missing where the preview was wrong', { timeout: 30_000 }, async () => {
+		const { bytes } = await filledPage({ document: 'contract', page: 0, filled: [] });
+		const picture = simulatePhoto({ picture: await renderPdfPage({ bytes, dpi: 150 }) });
+		const middle = { x: picture.width / 2, y: picture.height / 2 };
+		expect(locateMarkersNear({ picture, expected: [{ corner: 0, at: middle }] })).toEqual([]);
 	});
 });
 

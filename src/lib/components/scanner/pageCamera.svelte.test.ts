@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Aim } from '#lib/paperScan/camera/aim';
 import type { PhotoReading } from '#lib/paperScan/camera/pageReaderProtocol';
 import type { FieldReading } from '#lib/paperScan/readPaper';
-import { createPageCamera, type CameraPage, type CodeVerdict } from './pageCamera.svelte';
+import {
+	createPageCamera,
+	MOST_WAITING,
+	type CameraPage,
+	type CodeVerdict
+} from './pageCamera.svelte';
 
 const { reader, sounds } = vi.hoisted(() => ({
 	reader: {
@@ -121,13 +126,16 @@ describe('createPageCamera', () => {
 		camera.stop();
 	});
 
-	test('photographs the next page while the one before is still read', async () => {
+	test('photographs and reads the next page while the one before is still read', async () => {
+		Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8, configurable: true });
 		const first = heldRead(photoOf(signed, 'signed:first'));
 		reader.read.mockReturnValueOnce(first.held).mockResolvedValue(photoOf(signed, 'signed:second'));
 		const { camera, pages } = setUp();
 		await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(1));
 		reader.aim.mockResolvedValue(pageAt(0.08));
 		await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(2));
+		// by a second reader, without waiting for the first
+		await waitFor(() => expect(reader.read).toHaveBeenCalledTimes(2));
 		expect(camera.waiting).toBe(2);
 		expect(pages).toHaveLength(0);
 		first.settle();
@@ -137,18 +145,18 @@ describe('createPageCamera', () => {
 	});
 
 	test('waits for the reader once enough photos are waiting', async () => {
-		const reads = Array.from({ length: 5 }, () => heldRead(photoOf(signed)));
+		const reads = Array.from({ length: MOST_WAITING + 1 }, () => heldRead(photoOf(signed)));
 		for (const { held } of reads) reader.read.mockReturnValueOnce(held);
 		const { camera } = setUp();
-		for (let page = 1; page <= 4; page++) {
+		for (let page = 1; page <= MOST_WAITING; page++) {
 			await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(page));
 			reader.aim.mockResolvedValue(pageAt(page % 2 === 1 ? 0.08 : 0));
 		}
 		await waitFor(() => expect(camera.hint).toEqual({ kind: 'reading' }));
-		expect(camera.waiting).toBe(4);
-		expect(sounds.success).toHaveBeenCalledTimes(4);
+		expect(camera.waiting).toBe(MOST_WAITING);
+		expect(sounds.success).toHaveBeenCalledTimes(MOST_WAITING);
 		for (const { settle } of reads) settle();
-		await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(5));
+		await waitFor(() => expect(sounds.success).toHaveBeenCalledTimes(MOST_WAITING + 1));
 		camera.stop();
 	});
 

@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { Picture } from '../picture';
-import { readScanPage, type ScanPlatform } from './pages';
+import { readPicture, readScanPage, type ScanPlatform } from './pages';
 
 const empty: Picture = { width: 10, height: 10, data: new Uint8ClampedArray(400).fill(255) };
 /** A page with lines on it. */
@@ -72,5 +72,15 @@ describe('readScanPage', () => {
 			platform: platform({ openPdf: failing('could not load pdf.js') })
 		});
 		await expect(reading).rejects.toThrow('could not load pdf.js');
+	});
+});
+
+describe('readPicture', () => {
+	test('takes a picture a camera saw the page in for no empty back', async () => {
+		const readCodes = vi.fn(async () => []);
+		const inView = [{ corner: 0, at: { x: 1, y: 1 } }];
+		const { read } = await readPicture({ picture: empty, readCodes, inView });
+		expect(read.blank).toBe(false);
+		expect(readCodes).toHaveBeenCalled();
 	});
 });

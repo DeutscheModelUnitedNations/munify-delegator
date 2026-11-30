@@ -6,7 +6,8 @@ import { readPicture } from '../intake/pages';
 import { turnScan } from '../intake/turnScan';
 import { AIM_SIDE } from '../picture';
 import { pageOfCode } from '../readScan';
-import { aimAt } from './aim';
+import { aimAt, type Aim } from './aim';
+import { marksInPhoto } from './marksInPhoto';
 import type { PageReaderRequest, PageReaderResponse, PhotoReading } from './pageReaderProtocol';
 
 /**
@@ -55,12 +56,20 @@ async function jpegOf(picture: CutPicture) {
  * A photo, read; kept as a JPEG of the page alone, cut out of it by its marks. Where the marks do not
  * tell how it lies, the photo as it was read, turned upright.
  */
-async function readPhoto(image: Blob | ImageBitmap): Promise<PhotoReading> {
+async function readPhoto({
+	image,
+	seen
+}: {
+	image: Blob | ImageBitmap;
+	seen?: Aim;
+}): Promise<PhotoReading> {
 	// a photo's Exif orientation is taken in here, so what is read is what is seen
 	const bitmap = image instanceof Blob ? await createImageBitmap(image) : image;
 	const { canvas, picture } = drawn({ image: bitmap, maxSide: PHOTO_SIDE });
 	bitmap.close();
-	const { read, turn, located } = await readPicture({ picture, readCodes });
+	// the preview showed the page whole a moment ago: no empty back, and its marks about there
+	const inView = seen && marksInPhoto({ seen, photo: picture });
+	const { read, turn, located } = await readPicture({ picture, readCodes, inView });
 	const signed = read.codes.find(({ text }) => looksLikeSignedCode(text));
 	if (!signed) return { codes: read.codes };
 	const page = pageOfCode(signed.text);
@@ -79,7 +88,7 @@ async function answer(request: PageReaderRequest): Promise<PageReaderResponse> {
 		request.image.close();
 		return { id: request.id, kind: 'aim', aim: aimAt(picture) };
 	}
-	return { id: request.id, kind: 'read', photo: await readPhoto(request.image) };
+	return { id: request.id, kind: 'read', photo: await readPhoto(request) };
 }
 
 addEventListener('message', (event: MessageEvent<PageReaderRequest>) => {

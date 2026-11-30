@@ -1,31 +1,9 @@
-import { flatten, sharpen, shrink, soften, type Picture } from '../picture';
+import { cropOf, flatten, sharpen, shrink, soften, type Picture } from '../picture';
 
 /** A code read in a picture: its text and what it is (`qr_code`, …). */
 export type FoundCode = { rawValue: string; format: string };
 /** Reads the codes in a picture as it is. */
 export type CodeReader = (picture: Picture) => Promise<FoundCode[]>;
-
-/** The part of `picture` from `left`/`top` on, `width` by `height` pixels. */
-function cut({
-	picture,
-	left,
-	top,
-	width,
-	height
-}: {
-	picture: Picture;
-	left: number;
-	top: number;
-	width: number;
-	height: number;
-}): Picture {
-	const data = new Uint8ClampedArray(width * height * 4);
-	for (let y = 0; y < height; y++) {
-		const start = ((top + y) * picture.width + left) * 4;
-		for (let x = 0; x < width * 4; x++) data[y * width * 4 + x] = picture.data[start + x];
-	}
-	return { width, height, data };
-}
 
 /** `picture` twice as large, so a code of few pixels gets enough of them to be told apart. */
 function enlarge(picture: Picture): Picture {
@@ -71,7 +49,7 @@ function* codeVariants(picture: Picture): Generator<Picture> {
 	const height = Math.floor(grey.height * 0.6);
 	for (const top of [grey.height - height, 0]) {
 		for (const left of [grey.width - width, 0]) {
-			yield enlarge(cut({ picture: grey, left, top, width, height }));
+			yield enlarge(cropOf({ picture: grey, left, top, width, height }));
 		}
 	}
 }

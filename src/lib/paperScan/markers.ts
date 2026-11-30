@@ -1,6 +1,15 @@
 import aruco from 'js-aruco2';
 import type { Point } from './markerGeometry';
-import { aimingVariants, readingVariants, type Picture, type ReadingVariant } from './picture';
+import {
+	aimingVariants,
+	cropOf,
+	flatten,
+	MODERATE_SIDE,
+	readingVariants,
+	shrink,
+	type Picture,
+	type ReadingVariant
+} from './picture';
 
 /**
  * The alignment marks printed on every main page of the application documents: ArUco markers,
@@ -158,6 +167,54 @@ function markersIn({ picture, scale }: ReadingVariant): FoundMarker[] {
  * the other until all four are found: a marker one variant shows and the next does not still counts.
  */
 export const locateMarkers = (picture: Picture) => collectMarkers(readingVariants(picture));
+
+/** Where a marker is expected: which corner of the page, at which pixel of the picture. */
+export type ExpectedMarker = { corner: number; at: Point };
+
+/**
+ * How far from where it is expected a marker is looked for, as a share of the picture's longer side:
+ * a page lying still moves far less, and a photo frames the page a little otherwise than the preview.
+ */
+const NEAR = 0.08;
+
+/**
+ * The markers of `picture` looked for only around where they are expected, as small as the whole
+ * picture is first looked at (`readingVariants`), where a photo's noise evens out: a camera's preview
+ * showed them a moment ago, and the whole picture takes longer. Those not found there are missing;
+ * the caller looks again in the whole picture.
+ */
+export function locateMarkersNear({
+	picture,
+	expected
+}: {
+	picture: Picture;
+	expected: readonly ExpectedMarker[];
+}): FoundMarker[] {
+	const longer = Math.max(picture.width, picture.height);
+	const reach = Math.round(longer * NEAR);
+	const shrunk = Math.min(1, MODERATE_SIDE / longer);
+	const found: FoundMarker[] = [];
+	for (const { corner, at } of expected) {
+		const left = Math.max(0, Math.round(at.x) - reach);
+		const top = Math.max(0, Math.round(at.y) - reach);
+		const width = Math.min(picture.width, Math.round(at.x) + reach) - left;
+		const height = Math.min(picture.height, Math.round(at.y) + reach) - top;
+		if (width < MARKER_CELLS * 2 || height < MARKER_CELLS * 2) continue;
+		const window = cropOf({ picture, left, top, width, height });
+		const small = shrink({ picture: window, maxSide: Math.max(width, height) * shrunk });
+		const scale = window.width / small.width;
+		for (const tried of [small, flatten(small)]) {
+			const [best] = markersIn({ picture: tried, scale })
+				.filter((marker) => marker.corner === corner)
+				.sort((a, b) => a.wrongBits - b.wrongBits);
+			if (!best) continue;
+			const corners = best.corners.map(({ x, y }) => ({ x: x + left, y: y + top }));
+			found.push({ ...best, corners });
+			break;
+		}
+	}
+	return found.sort((a, b) => a.corner - b.corner);
+}
 
 /** The page's markers in a picture a camera is being aimed by: quicker, and found less often. */
 export const aimMarkers = (picture: Picture) => collectMarkers(aimingVariants(picture));
