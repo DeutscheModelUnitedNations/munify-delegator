@@ -45,7 +45,7 @@ function getNationName(alpha3Code: string): string {
 }
 
 /**
- * Everything the flags are built from: the conference's committees with their nations and agenda
+ * Everything the flags are built from: whether the conference's assignment is released, its committees with their nations and agenda
  * items, its non-state actors, which role each delegation holds, and the papers with when they
  * were first reviewed. With `roleId`, only what one role's flag needs.
  */
@@ -58,7 +58,11 @@ async function fetchFlagSources({
 	conferenceId: string;
 	roleId?: string;
 }) {
-	const [committees, nsas, delegations, papers] = await Promise.all([
+	const [conference, committees, nsas, delegations, papers] = await Promise.all([
+		executor.query.conference.findFirst({
+			where: { id: conferenceId },
+			columns: { assignmentReleased: true }
+		}),
 		executor.query.committee.findMany({
 			where: { conferenceId, ...(roleId ? { roles: { id: roleId } } : {}) },
 			with: { roles: { with: { nation: true } }, agendaItems: true }
@@ -87,7 +91,7 @@ async function fetchFlagSources({
 			}
 		})
 	]);
-	return { committees, nsas, delegations, papers };
+	return { conference, committees, nsas, delegations, papers };
 }
 
 type FlagSources = Awaited<ReturnType<typeof fetchFlagSources>>;
@@ -152,13 +156,15 @@ function nationsWithAgendaItems(committees: FlagSources['committees']) {
 
 function nationFlagsOf({
 	committees,
-	papers
+	papers,
+	held
 }: {
 	committees: FlagSources['committees'];
 	papers: Map<string, FlagModelPaper[]>;
+	held: Set<string>;
 }): FlagProgress[] {
 	return [...nationsWithAgendaItems(committees).values()]
-		.filter(({ agendaItems }) => agendaItems.length > 0)
+		.filter(({ roleId, agendaItems }) => held.has(roleId) && agendaItems.length > 0)
 		.map(({ roleId, nation, agendaItems }) => {
 			const pieces = nationPieces({
 				alpha3Code: nation.alpha3Code,
@@ -202,11 +208,22 @@ function nsaFlagsOf({
 	});
 }
 
+/**
+ * The roles that get a flag: those a delegation holds, once the assignment is released. Before
+ * that nobody can write papers (`paperWriteRefusal`), and a role nobody holds never gets one, so
+ * its flag could never be completed and would keep the collection from reaching 100 %.
+ */
+function heldRoleIds({ conference, delegations }: FlagSources) {
+	if (!conference?.assignmentReleased) return new Set<string>();
+	return new Set(delegations.flatMap((delegation) => delegation.assignedRole?.id ?? []));
+}
+
 function flagsOf(sources: FlagSources) {
 	const papers = papersByRole(sources);
+	const held = heldRoleIds(sources);
 	return [
-		...nationFlagsOf({ committees: sources.committees, papers }),
-		...nsaFlagsOf({ nsas: sources.nsas, papers })
+		...nationFlagsOf({ committees: sources.committees, papers, held }),
+		...nsaFlagsOf({ nsas: sources.nsas.filter((nsa) => held.has(nsa.id)), papers })
 	];
 }
 
@@ -222,7 +239,8 @@ function statsOf(flags: FlagProgress[]): FlagCollectionStats {
 
 /**
  * One role's flag, read inside `tx` (the review flow reads it before and after a review). Null
- * when the role has no flag: a nation in no committee with agenda items, or a custom role.
+ * when the role has no flag: a nation in no committee with agenda items, a custom role, or a role
+ * no delegation holds (`heldRoleIds`).
  */
 export async function flagOfRole({
 	tx,

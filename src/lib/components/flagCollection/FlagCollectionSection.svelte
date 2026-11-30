@@ -153,7 +153,7 @@
 	{/snippet}
 
 	<LoadState loading={flagsLoading} error={flagsError}>
-		{#if flagCollection}
+		{#if flagCollection && flagCollection.flags.length > 0}
 			{@render collection(flagCollection)}
 		{:else}
 			<div class="alert alert-info">
