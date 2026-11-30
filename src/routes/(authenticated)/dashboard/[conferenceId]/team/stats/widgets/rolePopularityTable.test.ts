@@ -45,6 +45,16 @@ describe('activeSeatCount', () => {
 		expect(activeSeatCount({ seats: 3, seatCounts: [1] })).toBeUndefined();
 	});
 
+	test('forgets a size that vanished, also when it comes back', () => {
+		// the widget stores each result back as the choice, refetch after refetch
+		const refetches = [[1, 2], [1], [1, 2]];
+		const choices = refetches.reduce<(number | undefined)[]>(
+			(seen, seatCounts) => [...seen, activeSeatCount({ seats: seen.at(-1), seatCounts })],
+			[2]
+		);
+		expect(choices).toEqual([2, 2, undefined, undefined]);
+	});
+
 	test('stays unset without a choice', () => {
 		expect(activeSeatCount({ seats: undefined, seatCounts: [1, 2] })).toBeUndefined();
 	});

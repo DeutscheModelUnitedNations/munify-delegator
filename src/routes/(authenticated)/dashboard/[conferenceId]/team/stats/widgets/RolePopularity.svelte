@@ -55,6 +55,11 @@
 	const seatCounts = $derived(seatCountsOf(roles));
 	/** The choice only while some role still has that size. */
 	const shownSeats = $derived(activeSeatCount({ seats, seatCounts }));
+	// A size that vanished is forgotten, not just hidden: if a later refetch brings it back, the
+	// table must not narrow again while the selector shows "All".
+	$effect(() => {
+		if (shownSeats !== seats) seats = shownSeats;
+	});
 	const rows = $derived(popularityRowsOf({ rows: roles, seats: shownSeats, sort, nameOf }));
 	/** Without a column sort the rows come in seat groups, each with a heading row. */
 	const grouped = $derived(sort === undefined && shownSeats === undefined);
