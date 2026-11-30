@@ -169,6 +169,8 @@ export type StatusPlan = Partial<
 		| 'mediaConsentStatus'
 		| 'didAttend'
 		| 'accessCardId'
+		| 'postalSentAt'
+		| 'postalSentById'
 	>
 > & { withDocumentNumber?: boolean; withAccessCard?: boolean };
 
@@ -230,13 +232,15 @@ export function addPayment({
 	// The reference is the row's primary key, unique across conferences.
 	const id = cs.world.uniqueCode(paymentReference);
 	const createdAt = faker.date.recent({ days: 20 });
+	const recievedAt = received ? faker.date.between({ from: createdAt, to: new Date() }) : null;
 	cs.batch.paymentTransaction.push({
 		id,
 		payerParticipantId: cs.participant(payerId).id,
 		amount: (cs.conference.feeAmount ?? 0) * forUserIds.length,
 		createdAt,
 		updatedAt: createdAt,
-		recievedAt: received ? faker.date.between({ from: createdAt, to: new Date() }) : null
+		recievedAt,
+		transferReportedAt: crowdTransferReport({ payerId, createdAt, recievedAt })
 	});
 	for (const userId of forUserIds) {
 		cs.batch.userReferenceInPaymentTransaction.push({
@@ -260,6 +264,69 @@ export function addPayment({
 			result: bankTransfer.result
 		});
 	}
+}
+
+/**
+ * Whether and when the crowd's payers said they transferred, for the money-on-its-way statistics:
+ * most before their money came, half of those still waiting. The personas' payments stay as their
+ * scenarios describe them.
+ */
+function crowdTransferReport({
+	payerId,
+	createdAt,
+	recievedAt
+}: {
+	payerId: string;
+	createdAt: Date;
+	recievedAt: Date | null;
+}) {
+	if (payerId.startsWith('dev-')) return null;
+	if (recievedAt) {
+		return faker.datatype.boolean(0.8)
+			? faker.date.between({ from: createdAt, to: recievedAt })
+			: null;
+	}
+	return faker.datatype.boolean(0.5)
+		? faker.date.between({ from: createdAt, to: new Date() })
+		: null;
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * The shipment of a person's documents, where the seed did not describe it: arrived when they
+ * have a scan or a postal status set (a few days ago, mostly after being said to be sent), and
+ * for the crowd's others now and then said to be sent, some of it long ago.
+ */
+export function withPostalShipment<R extends typeof schema.conferenceParticipant.$inferInsert>({
+	row,
+	scanned
+}: {
+	row: R;
+	scanned: boolean;
+}): R {
+	if (row.postalSentAt !== undefined || row.postalArrivedAt !== undefined) return row;
+	const statuses = [row.termsAndConditions, row.guardianConsent, row.mediaConsent];
+	const arrived = scanned || statuses.some((status) => status && status !== 'PENDING');
+	const persona = row.userId.startsWith('dev-');
+	if (arrived) {
+		const postalArrivedAt = new Date(Date.now() - faker.number.int({ min: 1, max: 30 }) * DAY);
+		const reported = !persona && faker.datatype.boolean(0.7);
+		return {
+			...row,
+			postalArrivedAt,
+			postalSentAt: reported
+				? new Date(postalArrivedAt.getTime() - faker.number.int({ min: 1, max: 9 }) * DAY)
+				: null,
+			postalSentById: reported ? row.userId : null
+		};
+	}
+	if (persona || !faker.datatype.boolean(0.35)) return row;
+	return {
+		...row,
+		postalSentAt: new Date(Date.now() - faker.number.int({ min: 0, max: 25 }) * DAY),
+		postalSentById: row.userId
+	};
 }
 
 /** Occasions the team took off the certificates: a scan there is recorded, never certified. */

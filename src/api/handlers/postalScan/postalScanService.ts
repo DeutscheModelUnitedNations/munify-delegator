@@ -1,7 +1,13 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema, type Transaction } from '#api/db/db';
-import { agreementDetailPubsub, postalScanPubsub, storedFilePubsub } from '#api/pubsub';
+import {
+	agreementDetailPubsub,
+	conferenceParticipantPubsub,
+	postalScanPubsub,
+	storedFilePubsub
+} from '#api/pubsub';
+import { notePostalArrival } from '#api/handlers/conferenceParticipant/conferenceParticipantService';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
 import { detailsToForget } from '#lib/paperScan/agreementDetails';
@@ -125,6 +131,7 @@ export async function keepPostalScan({
 		const scan = { fileId, source, readings, uploadedById };
 		if (outcome === 'stored') {
 			await tx.insert(table).values({ ...scan, conferenceParticipantId, pageKey, fields });
+			await notePostalArrival({ tx, participantId: conferenceParticipantId });
 		}
 		if (outcome === 'replaced' && known) {
 			await tx
@@ -135,7 +142,10 @@ export async function keepPostalScan({
 		return { outcome, replacedId: outcome === 'replaced' ? known?.id : undefined };
 	});
 	storedFilePubsub.updated(fileId);
-	if (kept.outcome === 'stored') postalScanPubsub.created();
+	if (kept.outcome === 'stored') {
+		postalScanPubsub.created();
+		conferenceParticipantPubsub.updated(conferenceParticipantId);
+	}
 	if (kept.replacedId) postalScanPubsub.updated(kept.replacedId);
 	return kept.outcome;
 }

@@ -5,6 +5,7 @@ import {
 	changeParticipantSchool,
 	isOfAgeAtConference,
 	postalFingerprintSchema,
+	reportPostalSent,
 	setAttendanceForAll,
 	updatePaymentProgress,
 	updatePostalProgress,
@@ -15,6 +16,7 @@ import { participantCheckIssues } from '#api/handlers/scanLookup/scanLookupServi
 import { schoolNameSchema } from '#lib/schemata/schoolChoice';
 import {
 	assertCanSetAttendanceForAll,
+	assertCanReportPostalSent,
 	assertCanSetParticipantSchool,
 	assertCanUpdatePostalProgress,
 	assertCanUpsertParticipantStatus,
@@ -169,6 +171,28 @@ schemaBuilder.mutationFields((t) => ({
 			return db.query.conferenceParticipant
 				.findFirst(query(await readableParticipant({ ctx, id: participantId })))
 				.then(assertFindFirstExists);
+		}
+	}),
+
+	reportPostalSent: t.field({
+		description:
+			'Says the postal documents are in the post (`sent: true`, kept as `postalSentAt` with the reporter as `postalSentById`; an earlier report stays) or takes that back (`false`). Only their word: no status changes. Without `participantIds` for the caller themselves; a supervisor may name the people they supervise in the conference (FORBIDDEN otherwise). CONFLICT for documents that arrived (`postalArrivedAt`). FORBIDDEN for an AI assistant and while impersonating. Answers how many rows changed.',
+		type: 'Int',
+		args: {
+			conferenceId: t.arg.id({ required: true }),
+			participantIds: t.arg.idList({
+				description:
+					"The participant rows whose documents went, the caller's own or their students'."
+			}),
+			sent: t.arg.boolean({ required: true })
+		},
+		resolve: async (_root, args, ctx) => {
+			const { participantIds, reporterId } = await assertCanReportPostalSent({
+				ctx,
+				conferenceId: args.conferenceId,
+				participantIds: args.participantIds
+			});
+			return reportPostalSent({ participantIds, sent: args.sent, reporterId });
 		}
 	}),
 

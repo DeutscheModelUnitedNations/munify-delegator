@@ -307,6 +307,10 @@ shows the lists themselves instead, across the whole width below its columns, as
 (`userCard/sections/FormalityRecords`): scans (`PostalScanList` with the upload), `AttendanceLog`
 (with a confirmed place) and `AgreementDetailList`.
 
+`PostalShipmentBadge` shows where someone's documents are (`postalShipmentOf`: not sent, on their way
+since, on their way for N days, arrived on), in the participants table, the user card and the
+supervisors' list of their students' documents.
+
 ## BarcodeScanner Component
 
 `#lib/components/scanner/BarcodeScanner.svelte`: camera scanning with device switching and manual

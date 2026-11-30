@@ -7,7 +7,9 @@ const DONE = {
 	confirmedDetails: '0000000a',
 	ofAge: false,
 	confirmedOfAge: false,
-	hintsSeen: true
+	hintsSeen: true,
+	sent: false,
+	arrived: false
 };
 
 describe('postalSteps', () => {
@@ -48,5 +50,28 @@ describe('postalSteps', () => {
 		const { shown } = postalSteps({ ...DONE, ofAge: undefined, confirmedOfAge: undefined });
 		expect(shown.map(({ step }) => step)).toEqual(['info', 'details', 'hints', 'send']);
 		expect(shown.at(-1)?.number).toBe(4);
+	});
+
+	test('waits for the documents once they are said to be sent, and takes that back', () => {
+		expect(postalSteps({ ...DONE, sent: true }).open).toBe('arrival');
+		expect(postalSteps({ ...DONE, sent: true }).shown.at(-1)).toEqual({
+			step: 'arrival',
+			number: 6,
+			done: false
+		});
+		expect(postalSteps({ ...DONE, sent: false }).open).toBe('send');
+	});
+
+	test('shows the arrival once documents reached the team, whatever was left open', () => {
+		const nothing = { ...DONE, read: false, hintsSeen: false, confirmedDetails: undefined };
+		const { open, shown } = postalSteps({ ...nothing, arrived: true });
+		expect(open).toBe('arrival');
+		expect(shown.filter((entry) => entry.done).map(({ step }) => step)).toEqual([
+			'info',
+			'details',
+			'age',
+			'hints',
+			'send'
+		]);
 	});
 });

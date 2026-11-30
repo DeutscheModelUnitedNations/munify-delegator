@@ -31,6 +31,7 @@
 	import AgreementDetails from '#lib/components/postal/AgreementDetails.svelte';
 	import PostalScans from '#lib/components/postal/PostalScans.svelte';
 	import LoadBoundary from '#lib/components/LoadBoundary.svelte';
+	import ShipmentsHint from './ShipmentsHint.svelte';
 
 	let { params: routeParams }: PageProps = $props();
 
@@ -56,6 +57,7 @@
 		mediaConsent: true,
 		mediaConsentStatus: true,
 		assignedDocumentNumber: true,
+		postalSentAt: true,
 		agreementDetails: { field: true, state: true, source: true }
 	} as const;
 
@@ -181,6 +183,9 @@
 	{/snippet}
 
 	{#snippet footer()}
+		<LoadBoundary pendingClass="hidden">
+			<ShipmentsHint conferenceId={routeParams.conferenceId} />
+		</LoadBoundary>
 		<CameraLog entries={cameraLog} />
 		<PaperBatch conferenceId={routeParams.conferenceId} />
 	{/snippet}
@@ -218,6 +223,14 @@
 				<p class="text-sm opacity-60">
 					{userDetails.birthday ? userDetails.birthday.toLocaleDateString(getLocale()) : ''}
 				</p>
+				{#if postalRegistrationDetails?.postalSentAt}
+					<p class="text-sm">
+						<i aria-hidden="true" class="ph-duotone ph-truck"></i>
+						{m.postalSentReportedOn({
+							date: postalRegistrationDetails.postalSentAt.toLocaleDateString(getLocale())
+						})}
+					</p>
+				{/if}
 			</div>
 		</div>
 

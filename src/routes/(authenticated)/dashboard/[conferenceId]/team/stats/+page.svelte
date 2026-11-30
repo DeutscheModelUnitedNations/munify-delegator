@@ -15,6 +15,8 @@
 	import WaitingListStats from './widgets/WaitingListStats.svelte';
 	import SupervisorStats from './widgets/SupervisorStats.svelte';
 	import PostalPaymentProgress from './widgets/PostalPaymentProgress.svelte';
+	import PostalShipments from './widgets/PostalShipments.svelte';
+	import PaymentTransfers from './widgets/PaymentTransfers.svelte';
 	import PaperStats from './widgets/PaperStats.svelte';
 	import Maps from './widgets/Maps.svelte';
 	import HistoryComparison from './widgets/HistoryComparison.svelte';
@@ -54,6 +56,8 @@
 	<IndividualRoles conferenceId={params.conferenceId} />
 
 	<PostalPaymentProgress conferenceId={params.conferenceId} />
+	<PostalShipments conferenceId={params.conferenceId} />
+	<PaymentTransfers conferenceId={params.conferenceId} />
 
 	<CommitteeFillRates conferenceId={params.conferenceId} />
 

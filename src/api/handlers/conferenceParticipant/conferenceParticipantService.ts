@@ -2,7 +2,7 @@ import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 import { type Transaction, db, schema } from '#api/db/db';
 import { lockConference } from '#api/db/lockConference';
 import { assertFirstEntryExists } from '@m1212e/rumble';
-import { and, eq, inArray, max, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, max, or, sql } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
@@ -203,6 +203,78 @@ export function statusFields(args: StatusUpdateArgs) {
 	};
 }
 
+/** Whether the arguments set a postal document's status to anything but pending: it arrived. */
+export function postalStatusSet(args: StatusUpdateArgs) {
+	return [args.termsAndConditions, args.guardianConsent, args.mediaConsent].some(
+		(status) => !!status && status !== 'PENDING'
+	);
+}
+
+/** The time the documents first arrived: kept once set. */
+const firstArrival = sql`coalesce(${schema.conferenceParticipant.postalArrivedAt}, now())`;
+
+/** Notes, inside the transaction keeping it, that a scan of the person's documents arrived. */
+export async function notePostalArrival({
+	tx,
+	participantId
+}: {
+	tx: Transaction;
+	participantId: string;
+}) {
+	await tx
+		.update(schema.conferenceParticipant)
+		.set({ postalArrivedAt: firstArrival })
+		.where(
+			and(
+				eq(schema.conferenceParticipant.id, participantId),
+				isNull(schema.conferenceParticipant.postalArrivedAt)
+			)
+		);
+}
+
+/**
+ * Notes that the documents of these people are in the post (`sent`), as `reporterId` says, or takes
+ * that back. An earlier report stays as it was, with its date and reporter. Refuses (CONFLICT) to
+ * touch documents that arrived: they are past being sent.
+ */
+export async function reportPostalSent({
+	participantIds,
+	sent,
+	reporterId
+}: {
+	participantIds: readonly string[];
+	sent: boolean;
+	reporterId: string;
+}) {
+	const p = schema.conferenceParticipant;
+	const changed = await db.transaction(async (tx) => {
+		const arrived = await tx
+			.select({ id: p.id })
+			.from(p)
+			.where(and(inArray(p.id, [...participantIds]), isNotNull(p.postalArrivedAt)))
+			.for('update');
+		if (arrived.length > 0) {
+			throw apiError({ code: 'CONFLICT', message: m.postalSentAlreadyArrived() });
+		}
+		return tx
+			.update(p)
+			.set(
+				sent
+					? { postalSentAt: new Date(), postalSentById: reporterId, updatedAt: new Date() }
+					: { postalSentAt: null, postalSentById: null, updatedAt: new Date() }
+			)
+			.where(
+				and(
+					inArray(p.id, [...participantIds]),
+					sent ? isNull(p.postalSentAt) : isNotNull(p.postalSentAt)
+				)
+			)
+			.returning({ id: p.id });
+	});
+	if (changed.length > 0) conferenceParticipantPubsub.updated(changed.map((row) => row.id));
+	return changed.length;
+}
+
 /**
  * Writes the given fields of a participant's status where `assertCanUpsertParticipantStatus`
  * pointed: the existing row, or a new one for the user. Left out and `null` both keep a field.
@@ -239,7 +311,11 @@ export async function upsertParticipantStatus({
 			});
 			await tx
 				.update(schema.conferenceParticipant)
-				.set({ ...values, updatedAt: new Date() })
+				.set({
+					...values,
+					postalArrivedAt: postalStatusSet(args) ? firstArrival : undefined,
+					updatedAt: new Date()
+				})
 				.where(
 					whereRows({ table: schema.conferenceParticipant, filter: { id: target.existingId } })
 				);
@@ -247,7 +323,12 @@ export async function upsertParticipantStatus({
 		}
 		const created = await tx
 			.insert(schema.conferenceParticipant)
-			.values({ ...values, userId: target.userId, conferenceId })
+			.values({
+				...values,
+				postalArrivedAt: postalStatusSet(args) ? new Date() : undefined,
+				userId: target.userId,
+				conferenceId
+			})
 			.returning({ id: schema.conferenceParticipant.id })
 			.then(assertFirstEntryExists);
 		return { id: created.id, forgotten: false };

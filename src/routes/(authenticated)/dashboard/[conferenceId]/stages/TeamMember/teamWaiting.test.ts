@@ -19,7 +19,8 @@ const everything: WaitingCounts = {
 	papersAwaitingReview: 7,
 	reviewHelpNeeded: 8,
 	waitingList: 9,
-	failedEmails: 10
+	failedEmails: 10,
+	possiblyLostPost: 11
 };
 const ids = ({ counts, access }: { counts: WaitingCounts; access: WaitingAccess }) =>
 	waitingItems({ counts, access }).map((item) => item.id);
@@ -37,6 +38,7 @@ describe('waitingItems', () => {
 			'unreadMessages',
 			'openDuplicates',
 			'schoolSuggestions',
+			'possiblyLostPost',
 			'waitingList',
 			'failedEmails',
 			'openEmails',
@@ -116,4 +118,15 @@ test('shows the waiting list and failed mails to participant care only', () => {
 	const counts = { ...NOTHING_WAITING, waitingList: 1, failedEmails: 1 };
 	expect(ids({ counts, access: as('PARTICIPANT_CARE') })).toEqual(['waitingList', 'failedEmails']);
 	expect(ids({ counts, access: as('CONTENT_LEAD') })).toEqual([]);
+});
+
+test('leads participant care to the post possibly lost, in its table view', () => {
+	const counts = { ...NOTHING_WAITING, possiblyLostPost: 2 };
+	const [item] = waitingItems({ counts, access: as('PARTICIPANT_CARE') });
+	expect(item).toMatchObject({
+		id: 'possiblyLostPost',
+		count: 2,
+		query: 'view=preset-participants-postal-lost'
+	});
+	expect(ids({ counts, access: as('REVIEWER') })).toEqual([]);
 });

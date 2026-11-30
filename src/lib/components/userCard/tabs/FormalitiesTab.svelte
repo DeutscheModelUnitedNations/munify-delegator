@@ -9,6 +9,9 @@
 	import Section from '../ui/Section.svelte';
 	import { CARD_COLUMNS } from '../ui/columns';
 	import DocumentNumberRow from '../sections/DocumentNumberRow.svelte';
+	import InfoRow from '../sections/InfoRow.svelte';
+	import PostalShipmentBadge from '#lib/components/postal/PostalShipmentBadge.svelte';
+	import { postalShipmentOf } from '#lib/helpers/postalShipment';
 	import { toast } from 'svelte-sonner';
 	import {
 		downloadPostalRegistrationDocuments,
@@ -50,6 +53,13 @@
 		})
 	);
 	const postal = $derived(postalProgress(formalitiesOf({ status, needsGuardian: guardian })));
+	const shipment = $derived(
+		postalShipmentOf({
+			sentAt: status?.postalSentAt,
+			arrivedAt: status?.postalArrivedAt,
+			lostAfterDays: data.conference.postalLostAfterDays
+		})
+	);
 
 	const change = (input: StatusChange) =>
 		changeParticipantStatus({ target: { id: statusId, conferenceId, userId }, input });
@@ -112,6 +122,17 @@
 			<FormalityRow formality="guardianConsent" {status} {change} />
 		{/if}
 		<FormalityRow formality="mediaConsent" {status} {change} />
+		{#if status}
+			<InfoRow icon="truck" title={m.postalShipment()} hint={m.postalShipmentHint()}>
+				<span>
+					<PostalShipmentBadge
+						{shipment}
+						sentAt={status.postalSentAt}
+						arrivedAt={status.postalArrivedAt}
+					/>
+				</span>
+			</InfoRow>
+		{/if}
 		<DocumentNumberRow
 			assignedDocumentNumber={status?.assignedDocumentNumber ?? undefined}
 			onSave={(number) =>
