@@ -536,18 +536,18 @@ export function registrationTimelineOf({
 		cumulativeSingleParticipants: 0,
 		cumulativeSupervisors: 0
 	};
-	const timeline: ({ date: string } & typeof totals)[] = [];
+	const timeline: ({ date: Date } & typeof totals)[] = [];
 
 	const cursor = new Date(`${sorted[0].day}T00:00:00Z`);
 	const end = new Date(`${sorted[sorted.length - 1].day}T00:00:00Z`);
 	let next = 0;
 	while (cursor <= end) {
-		const date = cursor.toISOString().slice(0, 10);
-		for (; next < sorted.length && sorted[next].day === date; next++) {
+		const day = cursor.toISOString().slice(0, 10);
+		for (; next < sorted.length && sorted[next].day === day; next++) {
 			totals[DAY_COUNTERS[sorted[next].kind]] += sorted[next].registrations;
 			totals.cumulativeDelegationMembers += sorted[next].members;
 		}
-		timeline.push({ date, ...totals });
+		timeline.push({ date: new Date(cursor), ...totals });
 		cursor.setUTCDate(cursor.getUTCDate() + 1);
 	}
 	return timeline;

@@ -42,9 +42,13 @@ describe('postalShipmentStatsOf', () => {
 
 	it('counts what was sent and what arrived per day, the last six weeks up to today', () => {
 		expect(stats.timeline).toHaveLength(42);
-		expect(stats.timeline.at(-1)?.date).toBe('2026-11-29');
-		expect(stats.timeline.find((day) => day.date === '2026-11-26')?.sent).toBe(1);
-		expect(stats.timeline.find((day) => day.date === '2026-11-28')?.arrived).toBe(1);
+		expect(stats.timeline.at(-1)?.date).toEqual(new Date('2026-11-29T00:00:00Z'));
+		expect(
+			stats.timeline.find((day) => day.date.toISOString().startsWith('2026-11-26'))?.sent
+		).toBe(1);
+		expect(
+			stats.timeline.find((day) => day.date.toISOString().startsWith('2026-11-28'))?.arrived
+		).toBe(1);
 		expect(stats.timeline.reduce((total, day) => total + day.sent, 0)).toBe(4);
 	});
 
@@ -82,8 +86,12 @@ describe('paymentTransferStatsOf', () => {
 	});
 
 	it('sums the amounts per day', () => {
-		expect(stats.timeline.find((day) => day.date === '2026-11-27')?.reported).toBe(75);
-		expect(stats.timeline.find((day) => day.date === '2026-11-26')?.received).toBe(75);
+		expect(
+			stats.timeline.find((day) => day.date.toISOString().startsWith('2026-11-27'))?.reported
+		).toBe(75);
+		expect(
+			stats.timeline.find((day) => day.date.toISOString().startsWith('2026-11-26'))?.received
+		).toBe(75);
 	});
 });
 

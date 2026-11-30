@@ -10117,8 +10117,8 @@ type StatisticsResultPapersByType {
 
 """One day of the payment timeline."""
 type StatisticsResultPaymentTransferDay {
-  """The day, `YYYY-MM-DD` (UTC)."""
-  date: String!
+  """The day (UTC)."""
+  date: Date!
 
   """The amount received that day."""
   received: Float!
@@ -10229,8 +10229,8 @@ type StatisticsResultPostalShipmentDay {
   """Documents that reached the team that day."""
   arrived: Int!
 
-  """The day, `YYYY-MM-DD` (UTC)."""
-  date: String!
+  """The day (UTC)."""
+  date: Date!
 
   """Documents said to be put in the post that day."""
   sent: Int!
@@ -10458,8 +10458,8 @@ type StatisticsResultRegistrationTimeline {
   """Supervisors registered up to the day."""
   cumulativeSupervisors: Int!
 
-  """The day, as `YYYY-MM-DD` (UTC)."""
-  date: String!
+  """The day (UTC)."""
+  date: Date!
 }
 
 """

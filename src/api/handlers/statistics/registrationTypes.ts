@@ -163,7 +163,7 @@ export const registrationTimelineEntry = schemaBuilder.simpleObject(
 		description:
 			'The registrations up to and including one day, among those the filter selects. Days without registrations are listed too, so the days run without gaps.',
 		fields: (t) => ({
-			date: t.string({ description: 'The day, as `YYYY-MM-DD` (UTC).' }),
+			date: t.field({ type: 'Date', description: 'The day (UTC).' }),
 			cumulativeDelegations: t.int({ description: 'Delegations created up to the day.' }),
 			cumulativeDelegationMembers: t.int({
 				description: 'Members of the delegations created up to the day, as they are now.'

@@ -7325,7 +7325,7 @@ export type StatisticsResultPapersByType = {
 };
 		
 export type StatisticsResultPaymentTransferDay = {
-  date: String,
+  date: Date,
   received: Float,
   reported: Float    
 };
@@ -7363,7 +7363,7 @@ export type StatisticsResultPostalPaymentProgress = {
 		
 export type StatisticsResultPostalShipmentDay = {
   arrived: Int,
-  date: String,
+  date: Date,
   sent: Int    
 };
 		
@@ -7452,7 +7452,7 @@ export type StatisticsResultRegistrationTimeline = {
   cumulativeDelegations: Int,
   cumulativeSingleParticipants: Int,
   cumulativeSupervisors: Int,
-  date: String    
+  date: Date    
 };
 		
 export type StatisticsResultRoleBased = {

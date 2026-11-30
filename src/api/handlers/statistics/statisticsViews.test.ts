@@ -308,21 +308,21 @@ describe('registrationTimelineOf', () => {
 			})
 		).toEqual([
 			{
-				date: '2026-03-28',
+				date: new Date('2026-03-28T00:00:00Z'),
 				cumulativeDelegations: 2,
 				cumulativeDelegationMembers: 7,
 				cumulativeSingleParticipants: 1,
 				cumulativeSupervisors: 0
 			},
 			{
-				date: '2026-03-29',
+				date: new Date('2026-03-29T00:00:00Z'),
 				cumulativeDelegations: 2,
 				cumulativeDelegationMembers: 7,
 				cumulativeSingleParticipants: 1,
 				cumulativeSupervisors: 0
 			},
 			{
-				date: '2026-03-30',
+				date: new Date('2026-03-30T00:00:00Z'),
 				cumulativeDelegations: 2,
 				cumulativeDelegationMembers: 7,
 				cumulativeSingleParticipants: 1,
