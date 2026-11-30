@@ -1,13 +1,6 @@
 import { type PDFDocument, type PDFImage, type PDFPage } from 'pdf-lib';
-import {
-	createNametagPdf,
-	MUTED,
-	NEUTRAL,
-	PRIMARY,
-	roundedRectPath,
-	WHITE,
-	type NametagFonts
-} from './nametagPdf';
+import { createNametagPdf, type NametagFonts } from './nametagPdf';
+import { MUTED, NEUTRAL, PRIMARY, roundedRectPath, WHITE } from './pdfStyle';
 import type { TextFont } from './pdfTextFont';
 
 export interface NametagSheetEntry {
