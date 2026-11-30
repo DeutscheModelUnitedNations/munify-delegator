@@ -235,25 +235,22 @@ jobs:
               await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body });
             }
 
-  # A release's migrations must apply to the data the release before left behind, not only to an
+  # A release's migrations must apply to the data earlier releases left behind, not only to an
   # empty database: scripts/migrationUpgrade.sh migrates and seeds (small dev seed) a database
-  # with the previous release tag, then migrates it with this commit. Runs on release tags, which
-  # docker-build waits for, and on PRs that change migrations, as an early warning. Elsewhere the
-  # steps skip, so the job still passes for docker-build's `needs`.
-  migration-upgrade:
+  # with a release tag, then migrates it with this commit. scripts/migrationBases.sh picks the
+  # tags: the previous release, which blocks, and the newest tag of each of the four migration
+  # states before it, which only warn (their seed can break for reasons that have nothing to do
+  # with the new migrations). Runs on release tags, which docker-build waits for, and on PRs that
+  # change migrations, as an early warning. Elsewhere the matrix is one placeholder whose steps
+  # skip, so the job still passes for docker-build's `needs`.
+  migration-bases:
     runs-on: ubuntu-latest
-    env:
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
-      # RustFS from dev.docker-compose.yml, for the files the seed uploads
-      S3_ENDPOINT: http://localhost:9100/delegator
-      S3_ACCESS_KEY_ID: delegator
-      S3_SECRET_ACCESS_KEY: delegator-secret
-      # the seed signs the codes on its scanned pages
-      CERTIFICATE_SECRET: migration-upgrade-certificate-secret
+    outputs:
+      bases: ${{ steps.bases.outputs.bases }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # The previous release tag and its tree
+          # The release tags and their trees
           fetch-depth: 0
           fetch-tags: true
       - uses: dorny/paths-filter@v4
@@ -263,17 +260,53 @@ jobs:
           filters: |
             migrations:
               - 'drizzle/**'
-      - id: decide
-        run: echo "run=${{ github.ref_type == 'tag' || steps.changes.outputs.migrations == 'true' }}" >> "$GITHUB_OUTPUT"
-      - if: steps.decide.outputs.run == 'true'
+      - id: bases
+        env:
+          RUN: ${{ github.ref_type == 'tag' || steps.changes.outputs.migrations == 'true' }}
+        run: |
+          if [ "$RUN" = 'true' ]; then
+            bases="$(bash scripts/migrationBases.sh 5)"
+          else
+            bases='[{"tag":"","blocking":true}]'
+          fi
+          echo "$bases"
+          echo "bases=$bases" >> "$GITHUB_OUTPUT"
+
+  migration-upgrade:
+    needs: [migration-bases]
+    name: migration-upgrade (${{ matrix.base.tag || 'skipped' }}${{ matrix.base.tag && !matrix.base.blocking && ', advisory' || '' }})
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ !matrix.base.blocking }}
+    strategy:
+      fail-fast: false
+      matrix:
+        base: ${{ fromJSON(needs.migration-bases.outputs.bases) }}
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      # RustFS from dev.docker-compose.yml, for the files the seed uploads
+      S3_ENDPOINT: http://localhost:9100/delegator
+      S3_ACCESS_KEY_ID: delegator
+      S3_SECRET_ACCESS_KEY: delegator-secret
+      # the seed signs the codes on its scanned pages
+      CERTIFICATE_SECRET: migration-upgrade-certificate-secret
+    steps:
+      - if: matrix.base.tag != ''
+        uses: actions/checkout@v7
+        with:
+          # The base tag and its tree
+          fetch-depth: 0
+          fetch-tags: true
+      - if: matrix.base.tag != ''
         uses: ./.github/actions/setup-bun
-      - if: steps.decide.outputs.run == 'true'
+      - if: matrix.base.tag != ''
         run: docker compose -f dev.docker-compose.yml up -d --wait postgres s3
-      - if: steps.decide.outputs.run == 'true'
+      - if: matrix.base.tag != ''
         name: Create the bucket
         run: docker compose -f dev.docker-compose.yml run --rm s3-init
-      - if: steps.decide.outputs.run == 'true'
-        run: bash scripts/migrationUpgrade.sh
+      - if: matrix.base.tag != ''
+        env:
+          BASE: ${{ matrix.base.tag }}
+        run: bash scripts/migrationUpgrade.sh "$BASE"
 
   i18n:
     runs-on: ubuntu-latest
