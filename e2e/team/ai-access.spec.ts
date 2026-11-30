@@ -10,9 +10,9 @@ import { aiAccessFixture as fixture } from '../seed/aiAccess';
 const { content, management } = fixture.team;
 
 async function signedIn(page: Page, id: string, roles?: string[]) {
-	await loginAs(page, fixedTestUser(id, { ...fixture.claims(id), ...(roles ? { roles } : {}) }), {
-		startUrl: '/my-account/ai-access'
-	});
+	// not as `startUrl`: `loginAs` takes landing under /my-account for the mandatory profile form
+	await loginAs(page, fixedTestUser(id, { ...fixture.claims(id), ...(roles ? { roles } : {}) }));
+	await page.goto('/my-account/ai-access');
 	await waitForHydration(page);
 }
 
