@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { logger } from '#lib/logger';
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -9,11 +10,13 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
+	const surveyId = untrack(() => params.surveyId);
 
 	// Only the header; each tab fetches what it shows.
 	const survey = $derived(
 		await client.liveQuery.surveyQuestion({
-			__args: { id: params.surveyId },
+			__args: { id: surveyId },
 			id: true,
 			title: true,
 			draft: true,
@@ -57,7 +60,7 @@
 		<div class="flex min-w-0 items-center gap-3">
 			<a
 				class="btn btn-square btn-ghost btn-sm"
-				href={resolve(`dashboard/${params.conferenceId}/team/survey`)}
+				href={resolve(`dashboard/${conferenceId}/team/survey`)}
 				title={m.survey()}
 				aria-label={m.survey()}
 			>
@@ -112,11 +115,11 @@
 	</div>
 
 	{#if activeTab === 'results'}
-		<SurveyResults conferenceId={params.conferenceId} surveyId={params.surveyId} />
+		<SurveyResults {conferenceId} {surveyId} />
 	{/if}
 
 	{#if activeTab === 'settings'}
-		<SurveyDetailsCard conferenceId={params.conferenceId} surveyId={params.surveyId} />
-		<SurveyOptionsEditor surveyId={params.surveyId} />
+		<SurveyDetailsCard {conferenceId} {surveyId} />
+		<SurveyOptionsEditor {surveyId} />
 	{/if}
 </div>

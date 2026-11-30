@@ -24,6 +24,8 @@ import {
 import { rolePopularityOf } from './rolePopularity';
 import { statisticsRefreshedAt, statisticsRowsOf, type StatisticsRows } from './statisticsData';
 import { zipCoordinates } from './zipCoordinates';
+import { paymentTransferStatsOf, postalShipmentStatsOf } from './shipmentStats';
+import { paymentTransferRowsOf, postalLostAfterDaysOf, postalShipmentRowsOf } from './shipmentData';
 import {
 	committeeFillRate,
 	countdownsType,
@@ -43,7 +45,9 @@ import {
 } from './peopleTypes';
 import {
 	paperStatsType,
+	paymentTransfersType,
 	postalPaymentProgressType,
+	postalShipmentsType,
 	supervisorStatsType,
 	waitingListStats
 } from './progressTypes';
@@ -70,6 +74,7 @@ const StatsFilterEnum = schemaBuilder.enumType('StatsFilter', {
 
 /** What every block of the statistics resolves from: its view rows are loaded on first use. */
 interface StatisticsSource {
+	conferenceId: string;
 	conference: { startConference: Date; applicationDeadline: Date };
 	filter: StatsFilterType;
 	rows: StatisticsRows;
@@ -205,6 +210,25 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 			description: 'How far postal registration and payment are. Ignores the filter.',
 			resolve: async ({ rows }) => postalPaymentProgressOf(await rows.participantStatus())
 		}),
+		postalShipments: t.field({
+			type: postalShipmentsType,
+			description:
+				'Where the postal documents are: not sent, on their way, possibly lost, arrived. Current; ignores the filter.',
+			resolve: async ({ conferenceId }) => {
+				const [rows, lostAfterDays] = await Promise.all([
+					postalShipmentRowsOf(conferenceId),
+					postalLostAfterDaysOf(conferenceId)
+				]);
+				return postalShipmentStatsOf({ rows, lostAfterDays });
+			}
+		}),
+		paymentTransfers: t.field({
+			type: paymentTransfersType,
+			description:
+				'The money on its way: transfers said to be made and not received yet. Current; ignores the filter.',
+			resolve: async ({ conferenceId }) =>
+				paymentTransferStatsOf({ rows: await paymentTransferRowsOf(conferenceId) })
+		}),
 		paperStats: t.field({
 			type: paperStatsType,
 			description: 'The papers, by type, status and committee. Ignores the filter.',
@@ -238,6 +262,7 @@ schemaBuilder.queryFields((t) => ({
 				.then(assertFindFirstExists);
 
 			return {
+				conferenceId: args.conferenceId,
 				conference,
 				filter: args.filter ?? 'ALL',
 				rows: statisticsRowsOf(args.conferenceId)

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { confirmDialog } from '#lib/state/dialogs.svelte.js';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -7,13 +8,14 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
 
 	const switchAttendanceState = async (value: boolean) => {
 		if (!(await confirmDialog({ text: m.switchAttendanceStateConfirmation() }))) return;
 		loading = true;
 		try {
 			await client.mutate.updateAllConferenceParticipants({
-				__args: { conferenceId: params.conferenceId, didAttend: value },
+				__args: { conferenceId, didAttend: value },
 				changed: true
 			});
 			toast.success(m.changesSuccessful());

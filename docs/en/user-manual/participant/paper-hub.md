@@ -109,7 +109,7 @@ For every review the conference can send the email **New feedback on “…”**
 
 ## Versions and history {#history}
 
-**History** lists every saved version and every review, newest first. For each version you see how much was added and removed. For each review you see who wrote it (or **Secretariat** or **Research Service** when the team published it anonymously), the status before and after, and the comments.
+**History** lists every saved version and every review, newest first. For each version you see how much was added and removed. If the team corrected your text itself, the version reads **edited by a team member**. For each review you see who wrote it (or **Secretariat** or **Research Service** when the team published it anonymously), the status before and after, and the comments.
 
 To compare two versions, click **Compare with another version** on one version, then on a second one. A window shows the differences.
 

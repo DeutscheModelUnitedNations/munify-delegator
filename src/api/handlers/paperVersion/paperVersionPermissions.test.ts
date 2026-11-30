@@ -157,12 +157,12 @@ describe('the submitted papers of a conference', () => {
 });
 
 describe('the versions of a conference paper', () => {
-	test('are the latest submitted one only, without its status', async () => {
+	test('are the latest submitted one only, without its status or editor', async () => {
 		const [grant, ...others] = byConference(
 			await grantsFor({ table: 'paperVersion', ctx: seated })
 		);
 		expect(others).toEqual([]);
-		expect(grant?.columns).toEqual({ status: false });
+		expect(grant?.columns).toEqual({ status: false, editedByUserId: false });
 		expect(grant?.where).toEqual({
 			status: { ne: 'DRAFT' },
 			paper: { status: { ne: 'DRAFT' }, delegation: { conferenceId: { in: ['released'] } } },
@@ -194,5 +194,17 @@ describe('the versions of a conference paper', () => {
 						JSON.stringify(grant.where.paperVersionId) === '{"in":[]}')
 			).toBe(true);
 		}
+	});
+});
+
+describe('who of the team edited a version', () => {
+	test('stays with the paper team: an author reads their versions without it', async () => {
+		const author = callerWith({
+			authoredPapers: [{ id: 'paper1', versionIds: ['version1'], reviewerIds: [] }]
+		});
+		const grants = await grantsFor({ table: 'paperVersion', ctx: author });
+		const own = grants.filter((grant) => JSON.stringify(grant.where).includes('"paper1"'));
+		expect(own).toHaveLength(1);
+		expect(own[0].columns).toEqual({ editedByUserId: false });
 	});
 });

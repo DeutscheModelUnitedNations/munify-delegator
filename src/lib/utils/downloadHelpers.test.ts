@@ -11,7 +11,7 @@ vi.mock('#lib/state/csvSettings', () => ({
 	}
 }));
 
-const { downloadCSV, downloadJSON, downloadPDF } = await import('./downloadHelpers');
+const { csvText, downloadCSV, downloadJSON, downloadPDF } = await import('./downloadHelpers');
 const { csvSettings } = await import('#lib/state/csvSettings');
 
 describe('download helpers', () => {
@@ -95,5 +95,15 @@ describe('download helpers', () => {
 		expect(filename).toBe('doc.pdf');
 		expect(blob.type).toBe('application/pdf');
 		expect(await bytes(blob)).toEqual([37, 80, 68, 70]);
+	});
+});
+
+describe('csvText', () => {
+	test('defuses cells a spreadsheet would run as a formula', () => {
+		const csv = csvText({
+			rows: [['=HYPERLINK("http://evil.example")', '@SUM(A1)', '+1', '-2', 'Anna', null]],
+			delimiter: ';'
+		});
+		expect(csv).toBe(`"'=HYPERLINK(""http://evil.example"")";'@SUM(A1);'+1;'-2;Anna;\n`);
 	});
 });

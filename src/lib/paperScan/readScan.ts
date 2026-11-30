@@ -7,10 +7,14 @@ import type { Picture } from './picture';
 
 /** The fields a page's code says it carries; `null` for a code of a page without any. */
 function areasOfCode(code: string): PageAreas | null {
-	const claims = parseSignedCode(code)?.claims;
-	if (claims?.kind !== 'print' || !claims.areas) return null;
-	const areas = decodeAreas(claims.areas);
+	const areas = pageOfCode(code);
 	return areas && areas.areas.length > 0 ? areas : null;
+}
+
+/** The size and marks of the page whose code is `code`; `null` for a code that does not say. */
+export function pageOfCode(code: string): PageAreas | null {
+	const claims = parseSignedCode(code)?.claims;
+	return claims?.kind === 'print' && claims.areas ? decodeAreas(claims.areas) : null;
 }
 
 /**

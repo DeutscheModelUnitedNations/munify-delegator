@@ -5,6 +5,7 @@ import { editorContentStore, resolutionStore } from '#lib/components/paper/edito
 import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 import { translatePaperType } from '#lib/utils/enumTranslations';
 import {
+	authorConferenceLabel,
 	buildResolutionHeaderData,
 	currentEditorContent,
 	loadPaperIntoEditor,
@@ -12,7 +13,8 @@ import {
 	paperTitle,
 	resolutionHeader,
 	type PaperConferenceInfo,
-	type PaperIdentity
+	type PaperIdentity,
+	versionHeading
 } from './paperDisplay';
 
 const year = new Date().getFullYear();
@@ -216,5 +218,39 @@ describe('loadPaperIntoEditor', () => {
 		loadPaperIntoEditor({ paper, latestContent: undefined });
 		expect(get(editorContentStore)).toBe('');
 		expect(resolutionStore.snapshot).toBeDefined();
+	});
+});
+
+describe('versionHeading', () => {
+	test("an author's version is saved", () => {
+		expect(versionHeading({ version: 1, editedByTeam: false, editedBy: null })).toBe(
+			'Version 1 gespeichert'
+		);
+	});
+
+	test('the paper team reads who of the team edited a version', () => {
+		expect(
+			versionHeading({
+				version: 2,
+				editedByTeam: true,
+				editedBy: { givenName: 'Rita', familyName: 'Review' }
+			})
+		).toBe('Version 2 bearbeitet von Rita Review');
+	});
+
+	test('the author reads only that the team edited it', () => {
+		expect(versionHeading({ version: 2, editedByTeam: true, editedBy: null })).toBe(
+			'Version 2 von einem Teammitglied bearbeitet'
+		);
+	});
+});
+
+describe('authorConferenceLabel', () => {
+	test('names the first conference as such', () => {
+		expect(authorConferenceLabel(1)).toBe('Erste Konferenz');
+	});
+
+	test('counts the later ones', () => {
+		expect(authorConferenceLabel(3)).toBe('3. Konferenz');
 	});
 });

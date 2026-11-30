@@ -78,7 +78,7 @@ Vor jedem Tagesordnungspunkt steht ein Knopf, mit dem das Team sich abstimmt, wo
 
 ## Ein Papier begutachten {#reviewing}
 
-1. Öffne das Papier aus der Liste. Oben stehen Delegation, Status, Typ, Version und die Daten der Erstellung und Einreichung.
+1. Öffne das Papier aus der Liste. Oben stehen Delegation, Status, Typ, Version und die Daten der Erstellung und Einreichung. Daneben steht, die wievielte Konferenz es für die Autor\*in ist (**Erste Konferenz**, **3. Konferenz**). Frühere Konferenzen zählen, wenn sie dort einen Platz hatte. Das hilft dir, den Ton des Feedbacks zu treffen.
 2. Lies den Text. Hat das Thema **Punkte zur Diskussion**, stehen sie über dem Papier: Darauf sollen Papiere zu diesem Thema eingehen, die Delegation sieht dieselben Punkte. Markierst du eine Stelle, fügt **Zitieren** sie als Zitat in dein Feedback ein. Neben jedem Zitat springt **Im Papier finden** zurück zur Stelle im Papier.
 3. Schreibe deine Kommentare unter **Bewerten**. Ohne Kommentar lässt sich nichts abgeben (**Kommentare sind erforderlich**). [Textbausteine](#snippets) fügst du über das Lesezeichen in der Werkzeugleiste ein oder indem du `/` und den Namen tippst.
 4. Wähle unter **Neuer Status** entweder **Überarbeitungen angefordert** oder **Akzeptiert**.
@@ -127,7 +127,7 @@ Mit dem Knopf **Delegierte\*n anschreiben** schreibst du der Person direkt, aus 
 
 ## Papiere bearbeiten und löschen {#editing-and-deleting}
 
-Mit **Bearbeiten** schaltest du auf einem Papier in den Bearbeitungsmodus und korrigierst den Text selbst. **Aktualisierung einreichen** speichert deine Fassung als neue Version. Der Status bleibt dabei, wie er ist, und es wird keine E-Mail fällig. Die Person, die das Papier geschrieben hat, sieht die neue Version in der Historie. **Viewer** schaltet zurück. Zitieren geht nur außerhalb des Bearbeitungsmodus.
+Mit **Bearbeiten** schaltest du auf einem Papier in den Bearbeitungsmodus und korrigierst den Text selbst. **Änderungen speichern** speichert deine Fassung als neue Version und bringt dich zurück zum Papier und zur Bewertung. Der Status bleibt dabei, wie er ist, und es wird keine E-Mail fällig. In der Historie steht die Version als **bearbeitet von** dir, mit dem Abzeichen **Bearbeitet** statt eines Status. Die Person, die das Papier geschrieben hat, liest dort nur, dass ein Teammitglied sie bearbeitet hat, nicht wer. **Viewer** schaltet ohne Speichern zurück. Zitieren geht nur außerhalb des Bearbeitungsmodus.
 
 Die Projektleitung kann jedes Papier löschen, auch eingereichte:
 

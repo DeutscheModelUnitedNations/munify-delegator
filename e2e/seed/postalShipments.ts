@@ -1,0 +1,143 @@
+/**
+ * Fixtures for documents in the post (e2e/dashboard/postal-shipments.spec.ts).
+ *
+ * A conference of its own with the postal registration unlocked: Pia, an adult single participant
+ * who went through every step but sending; Sam, a supervisor who does not come along, with two
+ * students, Sven (nothing sent) and Sina (sent a month ago, never arrived: possibly lost); and Cara
+ * of participant care. Every run resets what the spec changes.
+ */
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { eq, inArray } from 'drizzle-orm';
+import * as schema from '../../src/api/db/schema';
+import { makeSeedCustomConferenceRole } from '../../src/api/db/seed-data/conferenceRole';
+import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singleParticipant';
+import { makeSeedUser } from '../../src/api/db/seed-data/user';
+import { detailsFingerprint } from '../../src/routes/(authenticated)/dashboard/[conferenceId]/postal-registration/postalDetails';
+import { upsertConference } from './conference';
+import { upsertParticipant } from './participant';
+import { upsertTeamMember } from './teamMember';
+import { COMPLETE_PROFILE, upsertUsers } from './user';
+
+export const POSTAL_SHIPMENTS = {
+	conferenceId: 'e2e00000conference0000pst',
+	roleId: 'e2e00000pstrole0000000001',
+	supervisorId: 'e2e00000pstsupervisor0001',
+	piaId: 'e2e-pst-pia',
+	samId: 'e2e-pst-sam',
+	svenId: 'e2e-pst-sven',
+	sinaId: 'e2e-pst-sina',
+	caraId: 'e2e-pst-cara'
+} as const;
+
+const DAY = 24 * 60 * 60 * 1000;
+
+export async function seedPostalShipments(db: NodePgDatabase) {
+	const { conferenceId, roleId, supervisorId, piaId, samId, svenId, sinaId, caraId } =
+		POSTAL_SHIPMENTS;
+	await upsertConference(db, {
+		id: conferenceId,
+		title: 'E2E Postal Shipments Conference',
+		state: 'PREPARATION',
+		nations: {}
+	});
+	await db
+		.update(schema.conference)
+		.set({ unlockPostals: true, postalLostAfterDays: 14 })
+		.where(eq(schema.conference.id, conferenceId));
+
+	const person = (id: string, givenName: string, familyName: string) => ({
+		...makeSeedUser(),
+		...COMPLETE_PROFILE,
+		apartment: null,
+		id,
+		givenName,
+		familyName,
+		birthday: new Date('1992-04-01'),
+		postalGuideCompletedAt: new Date()
+	});
+	const pia = person(piaId, 'Pia', 'Post');
+	await upsertUsers(db, [
+		pia,
+		person(samId, 'Sam', 'Supervisor'),
+		person(svenId, 'Sven', 'Student'),
+		person(sinaId, 'Sina', 'Student'),
+		person(caraId, 'Cara', 'Care')
+	]);
+	await upsertTeamMember(db, conferenceId, caraId, 'PARTICIPANT_CARE');
+
+	const role = {
+		...makeSeedCustomConferenceRole({ conferenceId }),
+		id: roleId,
+		name: 'E2E Postal Shipments Role'
+	};
+	await db
+		.insert(schema.conferenceRole)
+		.values(role)
+		.onConflictDoUpdate({ target: schema.conferenceRole.id, set: role });
+
+	const participants = {
+		pia: await upsertParticipant(db, conferenceId, piaId),
+		sam: await upsertParticipant(db, conferenceId, samId),
+		sven: await upsertParticipant(db, conferenceId, svenId),
+		sina: await upsertParticipant(db, conferenceId, sinaId)
+	};
+	for (const [name, participantId] of [
+		['pia', participants.pia],
+		['sven', participants.sven],
+		['sina', participants.sina]
+	] as const) {
+		const single = {
+			...makeSeedSingleParticipant({ conferenceParticipantId: participantId, applied: true }),
+			id: `e2e00000pstsingle000${name}`,
+			assignedRoleId: roleId
+		};
+		await db
+			.insert(schema.singleParticipant)
+			.values(single)
+			.onConflictDoUpdate({ target: schema.singleParticipant.id, set: single });
+	}
+
+	// Pia stands before sending; nothing of anybody's arrived
+	const fresh = {
+		termsAndConditions: 'PENDING',
+		guardianConsent: 'PENDING',
+		mediaConsent: 'PENDING',
+		postalSentAt: null,
+		postalSentById: null,
+		postalArrivedAt: null
+	} as const;
+	await db
+		.update(schema.conferenceParticipant)
+		.set(fresh)
+		.where(inArray(schema.conferenceParticipant.id, Object.values(participants)));
+	await db
+		.update(schema.conferenceParticipant)
+		.set({
+			postalInfoRead: true,
+			postalConfirmedDetails: detailsFingerprint(pia),
+			postalConfirmedOfAge: true
+		})
+		.where(eq(schema.conferenceParticipant.id, participants.pia));
+	await db
+		.update(schema.conferenceParticipant)
+		.set({ postalSentAt: new Date(Date.now() - 30 * DAY), postalSentById: samId })
+		.where(eq(schema.conferenceParticipant.id, participants.sina));
+
+	const supervisor = {
+		id: supervisorId,
+		conferenceParticipantId: participants.sam,
+		plansOwnAttendenceAtConference: false,
+		connectionCode: 'PSTSUPSAM'
+	};
+	await db
+		.insert(schema.conferenceSupervisor)
+		.values(supervisor)
+		.onConflictDoUpdate({ target: schema.conferenceSupervisor.id, set: supervisor });
+	await db
+		.insert(schema.supervision)
+		.values([
+			{ a: supervisorId, b: participants.sven },
+			{ a: supervisorId, b: participants.sina }
+		])
+		.onConflictDoNothing();
+}

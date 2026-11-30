@@ -1,15 +1,21 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
-	import FlowStep from '#lib/components/flowSteps/FlowStep.svelte';
+	import ShownFlowStep from '#lib/components/flowSteps/ShownFlowStep.svelte';
+	import type { StepLook } from '#lib/components/flowSteps/shownSteps';
 	import { setFlowInteraction } from '#lib/components/flowSteps/flowInteraction';
 	import { postalRegistrationTexts } from '#lib/helpers/postalRegistrationTexts';
+	import { postalShipmentOf } from '#lib/helpers/postalShipment';
+	import { errorToastMessage } from '#lib/utils/toast';
+	import { logger } from '#lib/logger';
 	import AddressBox from './AddressBox.svelte';
 	import AgeQuestion from './AgeQuestion.svelte';
 	import DetailsCheck from './DetailsCheck.svelte';
 	import DownloadBox from './DownloadBox.svelte';
+	import PostalArrival from './PostalArrival.svelte';
 	import PostalInfo from './PostalInfo.svelte';
 	import SendingHints from './SendingHints.svelte';
 	import { detailsFingerprint, detailsSummary } from './postalDetails';
@@ -22,14 +28,17 @@
 
 	/**
 	 * The postal registration, step by step as the application is: what it is about, checking one's
-	 * details and age, how to send the documents, and then the download and the address.
+	 * details and age, how to send the documents, the download and the address, and then waiting for
+	 * them to arrive.
 	 */
 	interface Props {
 		userId: string;
 		conferenceId: string;
+		/** Supervisors take no part in the chats. */
+		canMessage: boolean;
 	}
 
-	let { userId, conferenceId }: Props = $props();
+	let { userId, conferenceId, canMessage }: Props = $props();
 
 	// Set by the first click or key press, after which opened steps scroll to view. Before
 	// the first `await`, after which no context can be set.
@@ -43,9 +52,13 @@
 	// Where they left off, once: reopening a step does not undo what is kept.
 	const keptProgress = fetchPostalProgress(untrack(() => ({ userId, conferenceId })));
 
-	const [conference, user] = $derived(
+	const [conference, user, [participant]] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true }),
+			client.liveQuery.conference({
+				__args: { id: conferenceId },
+				startConference: true,
+				postalLostAfterDays: true
+			}),
 			client.liveQuery.user({
 				__args: { id: userId },
 				givenName: true,
@@ -56,8 +69,22 @@
 				city: true,
 				country: true,
 				birthday: true
+			}),
+			client.liveQuery.conferenceParticipants({
+				__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
+				postalSentAt: true,
+				postalSentById: true,
+				postalArrivedAt: true
 			})
 		])
+	);
+	const sentAt = $derived(participant?.postalSentAt ?? null);
+	const arrivedAt = $derived(participant?.postalArrivedAt ?? null);
+	const sentByOther = $derived(
+		!!participant?.postalSentById && participant.postalSentById !== userId
+	);
+	const shipment = $derived(
+		postalShipmentOf({ sentAt, arrivedAt, lostAfterDays: conference.postalLostAfterDays })
 	);
 
 	const onDate = (date: Date | null | undefined) =>
@@ -92,6 +119,15 @@
 		keep({ confirmedDetails: details });
 	}
 
+	async function reportSent(sent: boolean) {
+		try {
+			await client.mutate.reportPostalSent({ __args: { conferenceId, sent } });
+		} catch (error) {
+			logger.warn('Reporting the postal documents as sent failed', error);
+			toast.error(errorToastMessage(error));
+		}
+	}
+
 	function confirmAge() {
 		confirmedOfAge = texts.age?.ofAge;
 		keep({ confirmedOfAge: texts.age?.ofAge });
@@ -104,17 +140,11 @@
 			confirmedDetails,
 			ofAge: texts.age?.ofAge,
 			confirmedOfAge,
-			hintsSeen
+			hintsSeen,
+			sent: !!sentAt,
+			arrived: !!arrivedAt
 		})
 	);
-
-	interface StepLook {
-		title: string;
-		summary: string;
-		reopen?: () => void;
-		editLabel?: string;
-		editIcon?: string;
-	}
 
 	/** Coming back, the open step may be far down the page. */
 	function showOpenStep(list: HTMLElement) {
@@ -148,7 +178,18 @@
 			reopen: () => (hintsSeen = false),
 			...lookAgain
 		},
-		send: { title: m.postalRegistrationSendTitle(), summary: '' }
+		send: {
+			title: m.postalRegistrationSendTitle(),
+			summary: sentAt
+				? sentByOther
+					? m.postalSentReportedBySupervisor({ date: onDate(sentAt) })
+					: m.postalSentReported({ date: onDate(sentAt) })
+				: m.postalShipmentArrived(),
+			reopen: arrivedAt ? undefined : () => void reportSent(false),
+			editLabel: m.postalSentUndo(),
+			editIcon: 'arrow-u-up-left'
+		},
+		arrival: { title: m.postalArrivalTitle(), summary: '' }
 	});
 </script>
 
@@ -164,24 +205,13 @@
 	{@render frame({ step: 'age', content: age })}
 	{@render frame({ step: 'hints', content: hints })}
 	{@render frame({ step: 'send', content: send })}
+	{@render frame({ step: 'arrival', content: arrival })}
 </ol>
 
 {#snippet frame({ step, content }: { step: PostalStep; content: Snippet })}
-	{@const entry = steps.shown.find((shown) => shown.step === step)}
-	{#if entry}
-		<FlowStep
-			number={entry.number}
-			title={looks[step].title}
-			summary={entry.done ? looks[step].summary : undefined}
-			onEdit={looks[step].reopen}
-			editLabel={looks[step].editLabel}
-			editIcon={looks[step].editIcon}
-			last={!entry.done}
-			scrollIntoView
-		>
-			{@render content()}
-		</FlowStep>
-	{/if}
+	<ShownFlowStep entry={steps.shown.find((shown) => shown.step === step)} look={looks[step]}>
+		{@render content()}
+	</ShownFlowStep>
 {/snippet}
 
 {#snippet info()}
@@ -202,9 +232,32 @@
 	<SendingHints onDone={() => (hintsSeen = true)} />
 {/snippet}
 
-{#snippet send()}
+{#snippet sending()}
 	<div class="grid items-start gap-8 lg:grid-cols-2">
 		<DownloadBox {userId} {conferenceId} details={user} warning={texts.warning} />
 		<AddressBox {conferenceId} whereTo={texts.whereTo} />
 	</div>
+{/snippet}
+
+{#snippet send()}
+	{@render sending()}
+	<div class="border-base-300 mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+		<p class="text-base-content/70 text-sm">{m.postalReportSentHint()}</p>
+		<button type="button" class="btn btn-primary" onclick={() => reportSent(true)}>
+			<i aria-hidden="true" class="ph-bold ph-check"></i>
+			{m.postalReportSent()}
+		</button>
+	</div>
+{/snippet}
+
+{#snippet arrival()}
+	<PostalArrival
+		{conferenceId}
+		{shipment}
+		{sentAt}
+		{arrivedAt}
+		lostAfterDays={conference.postalLostAfterDays}
+		{canMessage}
+		{sending}
+	/>
 {/snippet}

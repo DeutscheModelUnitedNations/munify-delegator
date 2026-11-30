@@ -3,7 +3,14 @@ import { GraphQLError } from 'graphql';
 import { describe, expect, test, vi } from 'vitest';
 import type { CameraPage } from '#lib/components/scanner/pageCamera.svelte';
 import { logger } from '#lib/logger';
-import { nameOfUser, takeCameraPage } from './cameraIntake';
+import {
+	logSummary,
+	nameOfUser,
+	storedLog,
+	takeCameraPage,
+	unreadPhotoEntry,
+	type CameraLogEntry
+} from './cameraIntake';
 
 const { keepScan, queryUser } = vi.hoisted(() => ({ keepScan: vi.fn(), queryUser: vi.fn() }));
 vi.mock('#lib/api/rumbleClient/client', () => ({ client: { query: { user: queryUser } } }));
@@ -87,5 +94,57 @@ describe('nameOfUser', () => {
 			throw new Error('offline');
 		});
 		expect(await nameOfUser('ada')).toBe('ada');
+	});
+});
+
+describe('unreadPhotoEntry', () => {
+	test("lists a photo that came to no page as nobody's, not stored, with why", () => {
+		expect(unreadPhotoEntry({ id: 3, problem: 'Another conference' })).toEqual({
+			id: 3,
+			name: 'Nicht zugeordnete Seite',
+			outcome: 'failed',
+			problem: 'Another conference',
+			newProblem: false
+		});
+	});
+});
+
+const line = (entry: Partial<CameraLogEntry> & Pick<CameraLogEntry, 'id'>): CameraLogEntry => ({
+	name: 'Ada',
+	userId: 'ada',
+	outcome: 'stored',
+	newProblem: false,
+	...entry
+});
+
+describe('storedLog', () => {
+	test('keeps the lines the browser kept', () => {
+		const lines = [line({ id: 2 }), unreadPhotoEntry({ id: 1, problem: 'No code' })];
+		expect(storedLog(JSON.parse(JSON.stringify(lines)))).toEqual(lines);
+	});
+
+	test('drops what is no line, and starts empty without a list', () => {
+		expect(storedLog([line({ id: 1 }), { id: 2 }, null, 'x'])).toEqual([line({ id: 1 })]);
+		expect(storedLog([{ ...line({ id: 1 }), outcome: 'lost' }])).toEqual([]);
+		expect(storedLog(undefined)).toEqual([]);
+		expect(storedLog({ id: 1 })).toEqual([]);
+	});
+});
+
+describe('logSummary', () => {
+	test('counts the pages stored, there already, and to look at', () => {
+		expect(
+			logSummary([
+				line({ id: 1 }),
+				line({ id: 2, outcome: 'replaced' }),
+				line({ id: 3, outcome: 'known' }),
+				line({ id: 4, outcome: 'stored', problem: 'Unclear' }),
+				unreadPhotoEntry({ id: 5, problem: 'No code' })
+			])
+		).toEqual({ pages: 5, stored: 2, known: 1, problems: 2 });
+	});
+
+	test('is all zeros for an empty list', () => {
+		expect(logSummary([])).toEqual({ pages: 0, stored: 0, known: 0, problems: 0 });
 	});
 });

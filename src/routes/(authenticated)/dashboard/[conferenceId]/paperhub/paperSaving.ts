@@ -13,6 +13,15 @@ export function paperSaveToastMessages(submit: boolean) {
 	};
 }
 
+/** The toast shown while a reviewer saves their changes to someone else's paper. */
+export function reviewerEditToastMessages() {
+	return {
+		loading: m.paperChangesSaving(),
+		success: m.paperChangesSaved(),
+		error: m.paperChangesSaveError()
+	};
+}
+
 export interface NewPaper {
 	/** Where the author returns to; the API takes the conference from the delegation. */
 	conferenceId: string;

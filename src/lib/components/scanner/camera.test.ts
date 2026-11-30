@@ -7,11 +7,14 @@ import {
 	streamTorch,
 	streamZoom,
 	switchTorch,
+	reportCameraError,
 	takePhoto,
 	tappedPoint,
 	zoomStream,
 	zoomVideo
 } from './camera';
+import { logger } from '#lib/logger';
+import { m } from '#lib/paraglide/messages';
 
 /** A camera track with the given capabilities and settings; `applied` records its constraints. */
 function fakeTrack({
@@ -188,6 +191,16 @@ describe('openScannerCamera', () => {
 		});
 	});
 
+	it('fails like the browser does where cameras need HTTPS', async () => {
+		vi.stubGlobal('navigator', {});
+		const opening = openScannerCamera({ facingMode: 'environment' });
+		await expect(opening).rejects.toMatchObject({ name: 'SecurityError' });
+		const error = await opening.catch((caught: unknown) => caught);
+		vi.spyOn(logger, 'warn');
+		expect(reportCameraError(error)).toBe(m.cameraInsecureContext());
+		expect(logger.warn).toHaveBeenCalled();
+	});
+
 	it('leaves the focus of a camera that cannot focus continuously, or refuses to', async () => {
 		const fixed = fakeTrack({ capabilities: { focusMode: ['manual'] } });
 		fakeCamera(fixed);
@@ -197,6 +210,29 @@ describe('openScannerCamera', () => {
 		const refusing = fakeTrack({ capabilities: { focusMode: ['continuous'] }, refuse: true });
 		fakeCamera(refusing);
 		await expect(openScannerCamera({ facingMode: 'user' })).resolves.toBeDefined();
+	});
+});
+
+describe('reportCameraError', () => {
+	it('tells why the browser did not open the camera, by the name of its error', () => {
+		vi.spyOn(logger, 'warn').mockImplementation(() => {});
+		vi.spyOn(logger, 'error').mockImplementation(() => {});
+		expect(reportCameraError(new DOMException('', 'NotAllowedError'))).toBe(m.cameraAccessDenied());
+		expect(reportCameraError(new DOMException('', 'NotReadableError'))).toBe(m.cameraInUse());
+		expect(reportCameraError(new DOMException('', 'SomethingNew'))).toBe(m.cameraFailed());
+		expect(reportCameraError(new Error('broken'))).toBe(m.cameraGenericError({ error: 'broken' }));
+		expect(reportCameraError('?')).toBe(m.cameraFailed());
+	});
+
+	it('warns of failures of device and person, and reports anything else as an error', () => {
+		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
+		reportCameraError(new DOMException('', 'NotFoundError'));
+		expect(warn).toHaveBeenCalledOnce();
+		expect(error).not.toHaveBeenCalled();
+		reportCameraError(new DOMException('', 'SomethingNew'));
+		reportCameraError(new Error('broken'));
+		expect(error).toHaveBeenCalledTimes(2);
 	});
 });
 

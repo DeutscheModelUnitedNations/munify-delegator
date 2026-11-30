@@ -1,5 +1,6 @@
 import type * as schema from '#api/db/schema/index';
 import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
+import { DEFAULT_POSTAL_LOST_AFTER_DAYS, postalShipmentOf } from '#lib/helpers/postalShipment';
 import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 import {
 	APPLICATION_REMINDER_DAYS,
@@ -50,6 +51,10 @@ export interface SnapshotPerson {
 	termsAndConditions: Status;
 	guardianConsent: Status;
 	mediaConsent: Status;
+	/** When the documents were said to be in the post; left out where nothing is known. */
+	postalSentAt?: Date | null;
+	/** When the first of them arrived. */
+	postalArrivedAt?: Date | null;
 	didAttend: boolean;
 	delegation: {
 		id: string;
@@ -156,6 +161,8 @@ export interface EmailSnapshot {
 		state: (typeof schema.conferenceState.enumValues)[number];
 		assignmentReleased: boolean;
 		unlockPostals: boolean;
+		/** After how many days documents in the post count as possibly lost; 14 when left out. */
+		postalLostAfterDays?: number;
 		unlockPayments: boolean;
 		applicationDeadline: Date;
 		/** Until when the fee is to be paid; `null` for no deadline. */
@@ -261,6 +268,8 @@ interface RuleContext {
 	accepted: (person: SnapshotPerson) => boolean;
 	ofAge: (person: SnapshotPerson) => boolean;
 	postalDone: (person: SnapshotPerson) => boolean;
+	/** The person still has to do something about their documents (`postalOwed`). */
+	postalOwed: (person: SnapshotPerson) => boolean;
 }
 
 type Rule = (ctx: RuleContext, person: SnapshotPerson) => DueEmail[];
@@ -319,16 +328,48 @@ function ruleContext({
 		accepted: (person) =>
 			!!seatOf(person) ||
 			(!!person.supervisor?.plansOwnAttendance && studentsOf(person).some((s) => !!seatOf(s))),
-		postalDone: (person) =>
-			getSimplifiedPostalStatus({
-				participantStatus: {
-					termsAndConditions: person.termsAndConditions,
-					guardianConsent: person.guardianConsent,
-					mediaConsent: person.mediaConsent
-				},
-				ofAge: ofAge(person)
-			}) === 'DONE'
+		postalDone: (person) => postalStatusOf({ person, ofAge: ofAge(person) }) === 'DONE',
+		postalOwed: (person) => postalOwed({ person, conference, now, ofAge: ofAge(person) })
 	};
+}
+
+function postalStatusOf({ person, ofAge }: { person: SnapshotPerson; ofAge: boolean }) {
+	return getSimplifiedPostalStatus({
+		participantStatus: {
+			termsAndConditions: person.termsAndConditions,
+			guardianConsent: person.guardianConsent,
+			mediaConsent: person.mediaConsent
+		},
+		ofAge
+	});
+}
+
+/**
+ * Whether the person still has to do something about their documents: not done, and not with the
+ * team or on their way there (`postalShipmentOf`), unless something of them is a problem. Documents
+ * possibly lost are owed again.
+ */
+export function postalOwed({
+	person,
+	conference,
+	now,
+	ofAge
+}: {
+	person: SnapshotPerson;
+	conference: Pick<EmailSnapshot['conference'], 'postalLostAfterDays'>;
+	now: Date;
+	ofAge: boolean;
+}) {
+	const status = postalStatusOf({ person, ofAge });
+	if (status === 'DONE') return false;
+	if (status === 'PROBLEM') return true;
+	const shipment = postalShipmentOf({
+		sentAt: person.postalSentAt,
+		arrivedAt: person.postalArrivedAt,
+		lostAfterDays: conference.postalLostAfterDays ?? DEFAULT_POSTAL_LOST_AFTER_DAYS,
+		now
+	});
+	return shipment === 'NOT_SENT' || shipment === 'POSSIBLY_LOST';
 }
 
 /**
@@ -462,9 +503,9 @@ const paymentReminder: Rule = ({ conference, remindBefore }, person) => {
 };
 
 /** The reminders before the conference: open tasks, then the phone. */
-const conferenceReminders: Rule = ({ conference, remindBefore, postalDone }, person) => {
+const conferenceReminders: Rule = ({ conference, remindBefore, postalOwed }, person) => {
 	const openIssues =
-		(conference.unlockPostals && !postalDone(person)) ||
+		(conference.unlockPostals && postalOwed(person)) ||
 		(conference.unlockPayments && !paid(person));
 	const remindsOf = conference.startConference;
 	const within = (days: number) => remindBefore({ date: remindsOf, days });

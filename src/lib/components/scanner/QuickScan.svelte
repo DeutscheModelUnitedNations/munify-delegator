@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { BarcodeDetector } from 'barcode-detector';
 	import { onDestroy, onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
 	import ScanViewfinder from './ScanViewfinder.svelte';
 	import { acceptScan, type ScanAcceptance } from './scanAcceptance';
 	import { readAimIdentifier } from './aimIdentifier';
-	import { openScannerCamera } from './camera';
+	import { focusAt, openScannerCamera, reportCameraError } from './camera';
 	import { createCameraControls } from './cameraControls.svelte.js';
+	import { createCodeCamera, type CameraCode, type CodeOutcome } from './codeCamera.svelte.js';
 
 	interface Props {
 		/** Which codes it takes; a refused one is reported, and the camera waits for the next. */
@@ -26,73 +26,57 @@
 	let handled = $state<string | null>(null);
 	const controls = createCameraControls(() => videoElem);
 
-	// Created on first use: the polyfill cannot be constructed during SSR
-	let detector: BarcodeDetector | undefined;
-	let detecting = false;
-	/** The code refused last, passed over while it is still in the picture. */
-	let refused: string | null = null;
-
-	async function check(found: { rawValue: string; format: string }) {
-		const read = readAimIdentifier(found.rawValue.trim());
+	async function take(found: CameraCode): Promise<CodeOutcome> {
+		const read = readAimIdentifier(found.text.trim());
 		const verdict = await acceptScan({
 			text: read.code,
 			format: read.format ?? found.format,
 			acceptance
 		});
 		if (!verdict.accepted) {
-			refused = found.rawValue;
 			toast.error(verdict.message);
-			return;
+			return 'refused';
 		}
 		// one scan per opening: the caller closes the camera or opens it again
-		handled = found.rawValue;
+		handled = found.text;
 		onscan({ code: verdict.code, userId: verdict.userId });
+		return 'taken';
 	}
 
+	const codeCamera = createCodeCamera({
+		video: () => videoElem,
+		paused: () => handled !== null,
+		take,
+		onFailed: (error) => toast.error(m.barcodeDetectError({ error: String(error) }))
+	});
+
 	function stopVideo() {
+		codeCamera.stop();
 		controls.stop();
 		streaming = false;
 	}
 
-	// fallow-ignore-next-line complexity
 	async function startVideo() {
 		if (!videoElem) return;
 		try {
-			if (!navigator.mediaDevices) throw new Error(m.cameraInsecureContext());
 			const stream = await openScannerCamera({ facingMode: 'environment' });
 			videoElem.srcObject = stream;
 			await videoElem.play();
 			streaming = true;
 			controls.started(stream);
+			codeCamera.start();
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : m.cameraFailed());
+			toast.error(reportCameraError(error));
 			onclose();
 		} finally {
 			starting = false;
 		}
 	}
 
-	// fallow-ignore-next-line complexity
-	async function detect() {
-		if (detecting || handled || !videoElem || videoElem.readyState < 2) return;
-		detecting = true;
-		try {
-			detector ??= new BarcodeDetector();
-			const found = (await detector.detect(videoElem)).find(
-				(barcode) => barcode.rawValue && barcode.rawValue !== refused
-			);
-			if (found) await check(found);
-		} catch (error) {
-			toast.error(m.barcodeDetectError({ error: String(error) }));
-		} finally {
-			detecting = false;
-		}
-	}
-
 	onMount(() => {
+		// opened from the command palette, by a tap or a key: the camera may beep from now on
+		codeCamera.unlockSound();
 		void startVideo();
-		const timer = setInterval(detect, 300);
-		return () => clearInterval(timer);
 	});
 	onDestroy(stopVideo);
 </script>
@@ -114,4 +98,6 @@
 		onclose();
 	}}
 	onstart={() => void startVideo()}
+	onfocus={(x, y) => void focusAt({ video: videoElem, x, y })}
+	flash={codeCamera.flash}
 />

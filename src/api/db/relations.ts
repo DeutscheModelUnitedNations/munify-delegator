@@ -606,6 +606,12 @@ export const relations = defineRelations(schema, (r) => ({
 		reviews: r.many.paperReview({
 			from: r.paperVersion.id,
 			to: r.paperReview.paperVersionId
+		}),
+		editedBy: r.one.user({
+			from: r.paperVersion.editedByUserId,
+			to: r.user.id,
+			// masked for everyone outside the paper team
+			optional: true
 		})
 	},
 	bankTransfer: {
@@ -1214,6 +1220,19 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.emailLog.sentById,
 			to: r.user.id,
 			alias: 'emailLogSentBy'
+		})
+	},
+	calendarFeed: {
+		conference: r.one.conference({
+			from: r.calendarFeed.conferenceId,
+			to: r.conference.id,
+			optional: false
+		}),
+		user: r.one.user({
+			from: r.calendarFeed.userId,
+			to: r.user.id,
+			optional: false,
+			alias: 'calendarFeedUser'
 		})
 	},
 	mcpAuditEntry: {

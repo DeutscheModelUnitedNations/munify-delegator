@@ -28,6 +28,12 @@ export const statsTour: Tour = {
 			side: 'top'
 		},
 		{
+			anchor: 'team.stats.postal-shipments',
+			title: () => m.tourTeamStatsShipmentsTitle(),
+			body: () => m.tourTeamStatsShipmentsBody(),
+			side: 'top'
+		},
+		{
 			anchor: 'team.stats.history',
 			title: () => m.tourTeamStatsHistoryTitle(),
 			body: () => m.tourTeamStatsHistoryBody(),

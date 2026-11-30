@@ -15,9 +15,6 @@ export function createLoadedPaper() {
 		get initialized() {
 			return initialized;
 		},
-		set initialized(value: boolean) {
-			initialized = value;
-		},
 		get paperId() {
 			return paperId;
 		},

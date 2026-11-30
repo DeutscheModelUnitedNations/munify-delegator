@@ -17,7 +17,7 @@ describe('describeHint', () => {
 			'holdStill',
 			'ready'
 		] as const;
-		for (const kind of [...kinds, 'reading', 'noCode'] as const) {
+		for (const kind of [...kinds, 'reading'] as const) {
 			expect(describeHint({ kind })).not.toBe('');
 		}
 	});

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { planApply, planIsEmpty } from '#lib/assignment/applyPlan';
 	import { boardState, describeRole, mergedRoles } from '../boardState';
@@ -37,22 +38,23 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
 
 	const [draft, roles, conference, seated, markedReviews] = $derived(
 		await Promise.all([
-			fetchAssignmentDraft(params.conferenceId),
-			fetchAssignmentRoles(params.conferenceId),
+			fetchAssignmentDraft(conferenceId),
+			fetchAssignmentRoles(conferenceId),
 			client.liveQuery.conference({
-				__args: { id: params.conferenceId },
+				__args: { id: conferenceId },
 				assignmentReleased: true
 			}),
-			fetchSeatedApplications(params.conferenceId),
+			fetchSeatedApplications(conferenceId),
 			// every required or prioritizing application, also those the board does not hold: a
 			// required one there has no seat
 			client.liveQuery.assignmentReviews({
 				__args: {
 					where: {
-						conferenceId: { eq: params.conferenceId },
+						conferenceId: { eq: conferenceId },
 						OR: [{ required: { eq: true } }, { prioritizedRoleId: { isNotNull: true } }]
 					}
 				},
@@ -132,13 +134,12 @@
 
 	/** Releasing or applying sends nothing; the result mails are offered right after. */
 	const emailPrompt = createEmailPrompt();
-	const offerEmails = () =>
-		emailPrompt.offer({ conferenceId: params.conferenceId, kinds: ASSIGNMENT_KINDS });
+	const offerEmails = () => emailPrompt.offer({ conferenceId, kinds: ASSIGNMENT_KINDS });
 
 	async function apply() {
 		applying = true;
 		const applied = await Promise.resolve(
-			client.mutate.applyAssignment({ __args: { conferenceId: params.conferenceId } })
+			client.mutate.applyAssignment({ __args: { conferenceId } })
 		).catch(toastError);
 		applying = false;
 		if (!applied) return;
@@ -150,9 +151,9 @@
 	}
 
 	async function discard() {
-		await Promise.resolve(
-			client.mutate.discardAssignmentDraft({ __args: { conferenceId: params.conferenceId } })
-		).catch(toastError);
+		await Promise.resolve(client.mutate.discardAssignmentDraft({ __args: { conferenceId } })).catch(
+			toastError
+		);
 		confirmingDiscard = false;
 	}
 </script>
@@ -160,8 +161,8 @@
 <div class="flex flex-col gap-6">
 	<ApplyProblems errors={preview.errors} warnings={preview.warnings} {roleName} {customRoleName} />
 	<SeatWarnings {missingRequired} {missedPriorities} {occupancy} />
-	<SchoolRuleWarnings conferenceId={params.conferenceId} plan={view} />
-	<SchoolOutcomeNotice conferenceId={params.conferenceId} plan={view} />
+	<SchoolRuleWarnings {conferenceId} plan={view} />
+	<SchoolOutcomeNotice {conferenceId} plan={view} />
 
 	<section
 		class="card bg-base-100 border-base-200 border shadow-sm"
@@ -206,7 +207,7 @@
 						{merged}
 						{delegationById}
 						{describeTarget}
-						conferenceId={params.conferenceId}
+						{conferenceId}
 					/>
 				{/if}
 				{#if pendingSingles.length > 0}
@@ -214,7 +215,7 @@
 						singles={pendingSingles}
 						{customRoleName}
 						{customRoleIcon}
-						conferenceId={params.conferenceId}
+						{conferenceId}
 					/>
 				{/if}
 			{/if}
@@ -222,7 +223,7 @@
 	</section>
 
 	<ReleaseCard
-		conferenceId={params.conferenceId}
+		{conferenceId}
 		released={conference.assignmentReleased}
 		{justApplied}
 		onReleased={() => void offerEmails()}
@@ -241,7 +242,7 @@
 	>
 		<p>{m.assignmentApplyConfirmText()}</p>
 		<SeatWarnings {missingRequired} {missedPriorities} {occupancy} />
-		<SchoolRuleWarnings conferenceId={params.conferenceId} plan={view} />
+		<SchoolRuleWarnings {conferenceId} plan={view} />
 		<p class="text-sm opacity-70">
 			{m.assignmentSeatsFreeAfter({ free: occupancy.free, total: occupancy.total })}
 		</p>
