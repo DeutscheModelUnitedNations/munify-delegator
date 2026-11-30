@@ -38,8 +38,7 @@ export function seatCountsOf(rows: readonly { seats: number }[]) {
 /**
  * The seat count the table narrows to: the chosen one while some role still has it, else none, so
  * a refetch that drops the chosen size shows every row instead of an empty table without a filter
- * to clear. The widget stores the result back as the choice, so a size that vanished stays
- * forgotten when a later refetch brings it back.
+ * to clear. `createSeatChoice` also forgets such a choice.
  */
 export function activeSeatCount({
 	seats,

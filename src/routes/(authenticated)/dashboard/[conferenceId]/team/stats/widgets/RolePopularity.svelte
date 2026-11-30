@@ -8,11 +8,11 @@
 	import RolePopularitySeatFilter from './RolePopularitySeatFilter.svelte';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import { statsQueryFilter } from '../stats.svelte';
+	import { createSeatChoice } from './seatChoice.svelte';
 	import {
 		nextPopularitySort,
 		popularityRowsOf,
 		seatCountsOf,
-		activeSeatCount,
 		type PopularitySort,
 		type PopularitySortKey
 	} from './rolePopularityTable';
@@ -47,19 +47,12 @@
 			? getFullTranslatedCountryNameFromISO3Code(role.nationAlpha3Code)
 			: (role.name ?? '');
 
-	/** Undefined shows every seat count. */
-	let seats = $state<number | undefined>(undefined);
 	/** Undefined is the default order: by seats, least popular first. */
 	let sort = $state<PopularitySort | undefined>(undefined);
 
 	const seatCounts = $derived(seatCountsOf(roles));
-	/** The choice only while some role still has that size. */
-	const shownSeats = $derived(activeSeatCount({ seats, seatCounts }));
-	// A size that vanished is forgotten, not just hidden: if a later refetch brings it back, the
-	// table must not narrow again while the selector shows "All".
-	$effect(() => {
-		if (shownSeats !== seats) seats = shownSeats;
-	});
+	const seatChoice = createSeatChoice(() => seatCounts);
+	const shownSeats = $derived(seatChoice.seats);
 	const rows = $derived(popularityRowsOf({ rows: roles, seats: shownSeats, sort, nameOf }));
 	/** Without a column sort the rows come in seat groups, each with a heading row. */
 	const grouped = $derived(sort === undefined && shownSeats === undefined);
@@ -102,11 +95,7 @@
 				</p>
 			</div>
 			{#if seatCounts.length > 1}
-				<RolePopularitySeatFilter
-					{seatCounts}
-					seats={shownSeats}
-					onChange={(value) => (seats = value)}
-				/>
+				<RolePopularitySeatFilter {seatCounts} seats={shownSeats} onChange={seatChoice.choose} />
 			{/if}
 		</div>
 
