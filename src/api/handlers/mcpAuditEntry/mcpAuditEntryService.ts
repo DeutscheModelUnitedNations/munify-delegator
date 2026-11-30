@@ -56,7 +56,8 @@ export async function aiAssistantConferencesOf({
 	allConferences: boolean;
 }) {
 	const conferences = await db.query.conference.findMany({
-		where: allConferences ? undefined : { teamMembers: { userId } },
+		// drizzle refuses an undefined filter: every conference is an empty one
+		where: allConferences ? {} : { teamMembers: { userId } },
 		columns: { id: true },
 		with: { teamMembers: { where: { userId }, columns: { role: true } } },
 		orderBy: { startConference: 'desc' }
