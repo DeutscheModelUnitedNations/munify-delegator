@@ -197,6 +197,22 @@ enum AgreementstateEnum {
   yes
 }
 
+"""
+A conference the caller's AI assistant is about: one they are on the team of, or any for a system admin. Read its title and whether it switched assistants on (`mcpEnabled`) from the conference itself.
+"""
+type AiAssistantConference {
+  """
+  Whether the caller may switch assistants there on or off (`setConferenceMcpEnabled`).
+  """
+  canSwitch: Boolean!
+  conferenceId: ID!
+
+  """
+  The caller's team roles there, which their assistant acts with; empty for a system admin off the team, who counts as holding every one.
+  """
+  teamRoles: [TeamroleEnum!]!
+}
+
 type Announcement {
   """Get the announcementAttachments related to this announcement"""
   attachments(limit: Int, offset: Int, orderBy: AnnouncementattachmentOrderInputArgument, search: AnnouncementattachmentSearchInputArgument, where: AnnouncementattachmentWhereInputArgument): [Announcementattachment!]!
@@ -8492,6 +8508,11 @@ type Query {
   myAgeNotice(conferenceId: ID!, role: AgeRole!): AgeNotice
 
   """
+  The conferences the caller's AI assistant is about, newest first: those they are on the team of, every one for a system admin. Empty for somebody on no team; FORBIDDEN for an AI assistant (it has `whoami`).
+  """
+  myAiAssistantConferences: [AiAssistantConference!]!
+
+  """
   The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
   """
   myGuide(
@@ -11132,6 +11153,11 @@ type Subscription {
 
   """Get a single mcpAuditEntry by ID"""
   mcpAuditEntry(id: ID!): Mcpauditentry!
+
+  """
+  The conferences the caller's AI assistant is about, newest first: those they are on the team of, every one for a system admin. Empty for somebody on no team; FORBIDDEN for an AI assistant (it has `whoami`).
+  """
+  myAiAssistantConferences: [AiAssistantConference!]!
 
   """
   The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).

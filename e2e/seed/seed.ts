@@ -43,6 +43,7 @@ import { seedEmailPace } from './emailPace';
 import { seedFeatureRequirements } from './featureRequirements';
 import { seedInvitations } from './invitations';
 import { seedMcp } from './mcp';
+import { seedAiAccess } from './aiAccess';
 import { seedReviewDrafts } from './reviewDrafts';
 import { seedDiscussionPoints } from './discussionPoints';
 import { seedReviewerEdits } from './reviewerEdits';
@@ -1077,6 +1078,7 @@ export default async function seed() {
 	await seedMakeSupervisor(db);
 	await seedCountryInfo(db);
 	await seedMcp(db);
+	await seedAiAccess(db);
 	await seedReviewDrafts(db);
 	await seedDiscussionPoints(db);
 	await seedReviewerEdits(db);

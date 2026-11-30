@@ -73,7 +73,7 @@ Ohne Suchbegriff zeigt die Palette die ersten Seiten, den Weg ins Handbuch und u
 
 Jede Person hat im Team einer Konferenz genau eine Rolle. Braucht jemand mehr Rechte, bekommt sie eine andere Rolle. Die Rollen sind:
 
-- **Projektleitung**: leitet die Konferenz. Sie darf jede Seite öffnen und als einzige die Grundeinstellungen ändern, Gremien anlegen und löschen, den [KI-Zugang](./ai-access) einschalten und andere zur Projektleitung machen. Ein Team hat immer mindestens eine Person in der Projektleitung.
+- **Projektleitung**: leitet die Konferenz. Sie darf jede Seite öffnen und als einzige die Grundeinstellungen ändern, Gremien anlegen und löschen, den [KI-Zugang](./ai-access#switching-on) einschalten und andere zur Projektleitung machen. Ein Team hat immer mindestens eine Person in der Projektleitung.
 - **Teilnehmendenbetreuung**: kümmert sich um alles rund um die Teilnehmenden: Tabellen, Zuteilung, Zahlungen, Unterlagen, Anmeldung vor Ort, Kommunikation und Wartung.
 - **Leitung Inhalt**: plant die Sitze und pflegt die Gremien mit ihren Themen sowie die Inhalte der Konferenz, etwa Links, Vorlagen, Status, Ankündigungen und Resolutionen.
 - **Teamkoordinator\*in**: stellt das Team zusammen. Sie lädt ein, ändert Rollen und Funktionen und entfernt Mitglieder, nur nicht die Projektleitung.
@@ -127,7 +127,7 @@ Die Seiten oben in der Navigation:
 | [**Helfer**](./maintenance#helper)              |       ✓        |           ✓            |                |                     |              |          |
 | [**Import**](./maintenance#import)              |       ✓        |           ✓            |                |                     |              |          |
 | [**Downloads**](./maintenance#downloads)        |       ✓        |           ✓            |                |                     |              |          |
-| [**KI-Zugang**](./ai-access)                    |       ✓        |                        |                |                     |              |          |
+| [**KI-Protokoll**](./ai-access#the-log)         |       ✓        |                        |                |                     |              |          |
 
 Auf **Nachrichten** sieht jede Person nur die Postfächer, die sie betreut. Welche das sind, folgt auch aus ihren [Funktionen](#functions).
 

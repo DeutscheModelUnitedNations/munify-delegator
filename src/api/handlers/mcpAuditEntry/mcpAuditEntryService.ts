@@ -43,3 +43,26 @@ export async function recordMcpCall(record: McpCallRecord) {
 	});
 	mcpAuditEntryPubsub.created();
 }
+
+/**
+ * The conferences somebody's AI assistant is about, newest first, with their team roles there:
+ * those they are on the team of, or every conference (`allConferences`, a system admin's view).
+ */
+export async function aiAssistantConferencesOf({
+	userId,
+	allConferences
+}: {
+	userId: string;
+	allConferences: boolean;
+}) {
+	const conferences = await db.query.conference.findMany({
+		where: allConferences ? undefined : { teamMembers: { userId } },
+		columns: { id: true },
+		with: { teamMembers: { where: { userId }, columns: { role: true } } },
+		orderBy: { startConference: 'desc' }
+	});
+	return conferences.map((conference) => ({
+		conferenceId: conference.id,
+		teamRoles: conference.teamMembers.map((member) => member.role)
+	}));
+}

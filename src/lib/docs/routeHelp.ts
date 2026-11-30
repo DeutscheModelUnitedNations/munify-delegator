@@ -155,6 +155,7 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 		docs: 'user-manual/team/communication#notifications'
 	},
 	'/(authenticated)/my-account/scanners': { docs: 'user-manual/team/formalities#scans' },
+	'/(authenticated)/my-account/ai-access': { docs: 'user-manual/team/ai-access#connecting' },
 
 	// Team: the team itself
 	'/(authenticated)/dashboard/[conferenceId]/team/members': {
@@ -321,9 +322,9 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 	},
 
 	// Team: AI assistants
-	'/(authenticated)/dashboard/[conferenceId]/team/ai-access': {
-		docs: 'user-manual/team/ai-access',
-		tour: async () => (await import('./tours/team/aiAccess.tour')).aiAccessTour
+	'/(authenticated)/dashboard/[conferenceId]/team/ai-log': {
+		docs: 'user-manual/team/ai-access#the-log',
+		tour: async () => (await import('./tours/team/aiLog.tour')).aiLogTour
 	}
 };
 
