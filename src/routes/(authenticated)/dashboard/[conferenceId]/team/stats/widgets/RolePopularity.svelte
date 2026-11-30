@@ -12,6 +12,7 @@
 		nextPopularitySort,
 		popularityRowsOf,
 		seatCountsOf,
+		activeSeatCount,
 		type PopularitySort,
 		type PopularitySortKey
 	} from './rolePopularityTable';
@@ -52,9 +53,11 @@
 	let sort = $state<PopularitySort | undefined>(undefined);
 
 	const seatCounts = $derived(seatCountsOf(roles));
-	const rows = $derived(popularityRowsOf({ rows: roles, seats, sort, nameOf }));
+	/** The choice only while some role still has that size. */
+	const shownSeats = $derived(activeSeatCount({ seats, seatCounts }));
+	const rows = $derived(popularityRowsOf({ rows: roles, seats: shownSeats, sort, nameOf }));
 	/** Without a column sort the rows come in seat groups, each with a heading row. */
-	const grouped = $derived(sort === undefined && seats === undefined);
+	const grouped = $derived(sort === undefined && shownSeats === undefined);
 
 	const popularityFormat = $derived(
 		new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 })
@@ -94,7 +97,11 @@
 				</p>
 			</div>
 			{#if seatCounts.length > 1}
-				<RolePopularitySeatFilter {seatCounts} {seats} onChange={(value) => (seats = value)} />
+				<RolePopularitySeatFilter
+					{seatCounts}
+					seats={shownSeats}
+					onChange={(value) => (seats = value)}
+				/>
 			{/if}
 		</div>
 

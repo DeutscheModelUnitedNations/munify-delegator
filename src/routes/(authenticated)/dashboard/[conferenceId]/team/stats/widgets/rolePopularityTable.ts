@@ -36,6 +36,21 @@ export function seatCountsOf(rows: readonly { seats: number }[]) {
 }
 
 /**
+ * The seat count the table narrows to: the chosen one while some role still has it, else none, so
+ * a refetch that drops the chosen size shows every row instead of an empty table without a filter
+ * to clear.
+ */
+export function activeSeatCount({
+	seats,
+	seatCounts
+}: {
+	seats: number | undefined;
+	seatCounts: readonly number[];
+}) {
+	return seats !== undefined && seatCounts.includes(seats) ? seats : undefined;
+}
+
+/**
  * The rows with `seats` (all for undefined), ordered by `sort` (the default order for undefined).
  * Ties keep the default order, so a column sort stays grouped by seats within equal values.
  */

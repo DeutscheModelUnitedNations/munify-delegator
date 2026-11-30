@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+	activeSeatCount,
 	nextPopularitySort,
 	popularityRowsOf,
 	seatCountsOf,
@@ -31,6 +32,21 @@ const ids = (list: PopularityRow[]) => list.map((r) => r.roleId);
 describe('seatCountsOf', () => {
 	test('lists each seat count once, smallest first', () => {
 		expect(seatCountsOf([{ seats: 3 }, { seats: 1 }, { seats: 3 }])).toEqual([1, 3]);
+	});
+});
+
+describe('activeSeatCount', () => {
+	test('keeps a seat count some role has', () => {
+		expect(activeSeatCount({ seats: 2, seatCounts: [1, 2] })).toBe(2);
+	});
+
+	test('drops a seat count no role has any more', () => {
+		expect(activeSeatCount({ seats: 3, seatCounts: [1, 2] })).toBeUndefined();
+		expect(activeSeatCount({ seats: 3, seatCounts: [1] })).toBeUndefined();
+	});
+
+	test('stays unset without a choice', () => {
+		expect(activeSeatCount({ seats: undefined, seatCounts: [1, 2] })).toBeUndefined();
 	});
 });
 
