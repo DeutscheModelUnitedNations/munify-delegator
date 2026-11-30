@@ -2621,6 +2621,37 @@ export type ConferencesupervisorWhereInputArgument = {
   user?: UserWhereInputArgument | null | undefined    
 };
 		
+export type CountryComparisonIndicator = {
+  countries: () => CountryStanding[],
+  group: CountryIndicatorGroup,
+  id: ID,
+  indicator: String,
+  worldCount: Int,
+  worldMedian: Float | null    
+};
+		
+export type CountryIndicator = {
+  alpha3Code: String,
+  id: ID,
+  indicator: String,
+  value: Float | null,
+  year: Int | null    
+};
+		
+export type CountryIndicatorGroup = "climateSecurity" | "economy" | "governance" | "society";
+		
+export type CountryStanding = {
+  alpha3Code: String,
+  id: ID,
+  regionCount: Int | null,
+  regionMedian: Float | null,
+  regionRank: Int | null,
+  regionalGroup: String | null,
+  value: Float | null,
+  worldRank: Int | null,
+  year: Int | null    
+};
+		
 export type CreateInvitationInput = {
   email: String,
   role: TeamroleEnum    
@@ -6048,6 +6079,13 @@ export type Query = {
     search?: ConferenceSearchInputArgument | null | undefined,
     where?: ConferenceWhereInputArgument | null | undefined
   }) => Conference[],
+  countryComparison: (p: {
+    alpha3Codes: String[],
+    group: CountryIndicatorGroup
+  }) => CountryComparisonIndicator[],
+  countryIndicators: (p: {
+    alpha3Code: String
+  }) => CountryIndicator[],
   dataTableGroups: (p: {
     conferenceId: ID,
     query: JSON,

@@ -11,7 +11,7 @@ export const regionalGroups = [
 
 export type RegionalGroup = (typeof regionalGroups)[number];
 
-const isRegionalGroup = (value: string): value is RegionalGroup =>
+export const isRegionalGroup = (value: string): value is RegionalGroup =>
 	regionalGroups.some((group) => group === value);
 
 export interface UnMember {

@@ -422,6 +422,20 @@ a `<details>`, `FolderWatch` only where folders can be watched). Typical binding
   `RegistrationStepPage`: a way back, a stepper for the page's path (`registrationSteps.ts`;
   choosing the path on the dashboard is step 0), content in a `DashboardSection`.
 
+## Country Information Components
+
+`#lib/components/countryStats/` (see `docs/architecture/country-information.md`):
+
+- **`CountryStats`**: globe, facts and figure cards of one country (alpha-3); `comparison`
+  (`{ conferenceId, roleId }`) adds comparing countries below.
+- **`CountryGlobe`** / **`CountryGlobeMap`**: MapLibre globe, the country filled, neighbours shaded,
+  compact attribution, a recenter control; the map gets plain props only.
+- **`CountryComparison`** (+ `CountryComparisonSection` in its own boundary): view switch, topic
+  tabs, `CompareWithCountry` / `CompareInCommittee` / `CompareInWorld`.
+- **`PositionStrip`**: neutral rank strip, lowest left, highest right, median in the middle.
+- **`LoadingBoundary`**: a part that loads on its own — grey blocks while loading, `LoadError`
+  with retry on failure.
+
 ## Announcement Components
 
 `#lib/components/announcement/` (see "Announcements" in CLAUDE.md):

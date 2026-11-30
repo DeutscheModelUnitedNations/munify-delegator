@@ -241,7 +241,13 @@ export default defineConfig({
 			{
 				extends: true,
 				resolve: { conditions: ['browser'] },
-				test: { name: 'client', ...unitTestOptions, include: [MOUNTED_COMPONENT_TESTS] }
+				test: {
+					name: 'client',
+					...unitTestOptions,
+					include: [MOUNTED_COMPONENT_TESTS],
+					// svelte-maplibre imports MapLibre's stylesheet, which only Vite (not Node) can load
+					server: { deps: { inline: [/svelte-maplibre/, /maplibre-gl/] } }
+				}
 			}
 		],
 		coverage: {

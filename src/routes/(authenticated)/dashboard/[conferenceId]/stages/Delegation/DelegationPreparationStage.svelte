@@ -3,6 +3,7 @@
 	import codenamize from '#lib/helpers/codenamize';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import CountryStats from '#lib/components/countryStats/CountryStats.svelte';
+	import CountryComparisonSection from '#lib/components/countryStats/CountryComparisonSection.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import DashboardSection from '#lib/components/dashboard/DashboardSection.svelte';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -136,7 +137,10 @@
 		title={m.informationOnYourCountry()}
 		description={m.informationOnYourCountryDescription()}
 	>
-		<CountryStats countryCode={assignedNation.alpha3Code} />
+		<CountryStats
+			countryCode={assignedNation.alpha3Code}
+			comparison={{ conferenceId, roleId: assignedRoleId }}
+		/>
 	</DashboardSection>
 {:else if assignedRole.nonStateActor}
 	{@const nsa = assignedRole.nonStateActor}
@@ -148,6 +152,9 @@
 		<div class="prose">
 			<h3 class="font-bold">{nsa.name}</h3>
 			<p>{nsa.description}</p>
+		</div>
+		<div class="mt-8">
+			<CountryComparisonSection {conferenceId} countryCode={undefined} roleId={assignedRoleId} />
 		</div>
 	</DashboardSection>
 {/if}
