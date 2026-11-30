@@ -35,6 +35,7 @@ bun scripts/buildZipCoordinates.ts # rebuild the stats map's ZIP area centres fr
 bun run db:nuke          # recreate the container and migrate
 bun run db:studio
 bash scripts/migrationUpgrade.sh [ref] # migrate + small-seed the last release, then migrate this checkout (wipes the DB)
+bash scripts/migrationBases.sh [n]     # the n tags CI upgrades from (previous release + older migration states)
 
 bun run format
 bun run check            # PREFERRED type check (svelte-check --tsgo, incremental)
@@ -634,9 +635,11 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
   runs CI, publishes images (`x.y.z`, `x.y`, `x`; ghcr + DockerHub, app + jobs), uploads sourcemaps
   to Bugsink, deploys via Dokploy and creates the GitHub release. Never tag by hand.
   Before publishing, `migration-upgrade` (CI, also on PRs changing `drizzle/`) applies the
-  release's migrations to a database seeded (`db:seed:dev:small`) by the previous release tag, so
-  a migration that works only on empty tables (NOT NULL without default, unique index, trigger)
-  stops the release: backfill or default new required columns in the migration itself.
+  release's migrations to a database seeded (`db:seed:dev:small`) by an earlier release tag, as a
+  matrix (`scripts/migrationBases.sh`): the previous release, which blocks, so a migration that
+  works only on empty tables (NOT NULL without default, unique index, trigger) stops the release,
+  and the newest tag of each of the four migration states before it, which only warn. Backfill or
+  default new required columns in the migration itself.
 
 ## Dev tooling
 
