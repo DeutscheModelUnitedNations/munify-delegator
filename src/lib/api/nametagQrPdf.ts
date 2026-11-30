@@ -1,5 +1,6 @@
 import type { PDFDocument, PDFPage } from 'pdf-lib';
-import { createNametagPdf, MUTED, NEUTRAL, PRIMARY, type NametagFonts } from './nametagPdf';
+import { createNametagPdf, type NametagFonts } from './nametagPdf';
+import { MUTED, NEUTRAL, PRIMARY } from './pdfStyle';
 import type { TextFont } from './pdfTextFont';
 import { drawQr } from './pdfQr';
 

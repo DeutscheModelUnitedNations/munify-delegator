@@ -8,6 +8,9 @@ import { fallbackFontFile, fetchedFallbackFonts as fetchedFonts } from './fallba
 import { NAMES_IN_EVERY_SCRIPT } from './namesInEveryScript';
 import { embedTextFont } from './pdfTextFont';
 
+// Go Noto is 15 MB to parse and pages are rendered: seconds per test under coverage in CI
+vi.setConfig({ testTimeout: 60_000 });
+
 vi.mock('./fallbackFonts', async () => ({
 	fetchFallbackFont: (await import('./fallbackFontsOnDisk')).readFallbackFont
 }));
