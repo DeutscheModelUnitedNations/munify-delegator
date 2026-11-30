@@ -4,6 +4,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { statsQueryFilter } from '../stats.svelte';
+	import { createFullscreen } from './fullscreen.svelte';
 
 	let { conferenceId }: { conferenceId: string } = $props();
 
@@ -23,38 +24,60 @@
 	);
 	const areas = $derived(mapAreas(stats.addresses));
 	let extruded = $state(false);
+	let section = $state<HTMLElement>();
+	const fullscreen = createFullscreen(() => section);
 </script>
 
-<section class="card border border-base-300 bg-base-200 col-span-2 md:col-span-12 xl:col-span-12">
-	<div class="card-body p-4">
+<section
+	bind:this={section}
+	class="card border border-base-300 bg-base-200 col-span-2 md:col-span-12 xl:col-span-12"
+	class:rounded-none={fullscreen.active}
+>
+	<div class="card-body p-4" class:h-full={fullscreen.active}>
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h2 class="card-title text-base font-semibold">
 				<i aria-hidden="true" class="ph-duotone ph-map-trifold text-base-content/70"></i>
 				{m.statsGeographicDistribution()}
 			</h2>
-			<div class="join" role="group" aria-label={m.statsMapView()}>
-				<button
-					type="button"
-					class="btn btn-sm join-item"
-					class:btn-primary={!extruded}
-					aria-pressed={!extruded}
-					onclick={() => (extruded = false)}
-				>
-					<i aria-hidden="true" class="ph-duotone ph-map-pin"></i>
-					{m.statsMapClusters()}
-				</button>
-				<button
-					type="button"
-					class="btn btn-sm join-item"
-					class:btn-primary={extruded}
-					aria-pressed={extruded}
-					onclick={() => (extruded = true)}
-				>
-					<i aria-hidden="true" class="ph-duotone ph-cube"></i>
-					{m.statsMapColumns()}
-				</button>
+			<div class="flex items-center gap-2">
+				<div class="join" role="group" aria-label={m.statsMapView()}>
+					<button
+						type="button"
+						class="btn btn-sm join-item"
+						class:btn-primary={!extruded}
+						aria-pressed={!extruded}
+						onclick={() => (extruded = false)}
+					>
+						<i aria-hidden="true" class="ph-duotone ph-map-pin"></i>
+						{m.statsMapClusters()}
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm join-item"
+						class:btn-primary={extruded}
+						aria-pressed={extruded}
+						onclick={() => (extruded = true)}
+					>
+						<i aria-hidden="true" class="ph-duotone ph-cube"></i>
+						{m.statsMapColumns()}
+					</button>
+				</div>
+				{#if fullscreen.supported}
+					<button
+						type="button"
+						class="btn btn-sm btn-square"
+						aria-label={fullscreen.active ? m.statsMapExitFullscreen() : m.statsMapFullscreen()}
+						title={fullscreen.active ? m.statsMapExitFullscreen() : m.statsMapFullscreen()}
+						onclick={() => fullscreen.toggle()}
+					>
+						<i
+							aria-hidden="true"
+							class="ph-duotone {fullscreen.active ? 'ph-corners-in' : 'ph-corners-out'}"
+						></i>
+					</button>
+				{/if}
 			</div>
 		</div>
-		<AreaMap {areas} {extruded} />
+		<AreaMap {areas} {extruded} fullscreen={fullscreen.active} />
 	</div>
 </section>

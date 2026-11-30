@@ -47,7 +47,7 @@ These always show the whole conference, whatever the filter says: **Supervisor O
 - **Nationality Distribution**: the country of the address, not the citizenship. People without an address are left out. The pie chart shows the ten most common countries and groups the rest as **Other**, the bar chart the 15 most common.
 - **School Statistics**: delegation members and single participants by their own school, as a bar chart of the 15 largest or as a table of all.
 - **Diet** and **Gender**: each for delegation members, single participants, supervisors who attend themselves, and all team members. Team members count whatever the filter.
-- **Geographic Distribution**: a map with markers per postal code area (the first three digits). With **3D columns** the map tilts and every area becomes a column whose height and colour show how many people live there. **Points** switches back.
+- **Geographic Distribution**: a map with markers per postal code area (the first three digits). With **3D columns** the map tilts and every area becomes a column whose height and colour show how many people live there. **Points** switches back. The button with the four corners shows the map fullscreen, together with this switch (**Esc** leaves).
 
 ### Historical comparison {#history}
 
