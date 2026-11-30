@@ -136,12 +136,11 @@ interface RawSection {
 }
 
 /** A `#`, `##` or `###` heading; undefined for any other line. */
-function headingOf(line: string) {
+function headingOf(line: string): Omit<RawSection, 'lines'> | undefined {
 	const match = HEADING.exec(line);
-	const depth = match?.[1].length;
-	return match && (depth === 1 || depth === 2 || depth === 3)
-		? { depth, heading: match[2] }
-		: undefined;
+	if (!match) return undefined;
+	const depth = match[1].length;
+	return depth === 1 || depth === 2 || depth === 3 ? { depth, heading: match[2] } : undefined;
 }
 
 /** A page's body cut at its `##`/`###` headings (not those in code blocks); `#` lines dropped. */
