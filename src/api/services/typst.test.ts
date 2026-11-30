@@ -1,7 +1,9 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { decodePDFRawStream, PDFArray, PDFDocument, PDFRawStream } from 'pdf-lib';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { NAMES_IN_EVERY_SCRIPT } from '#lib/api/namesInEveryScript';
 import { committeeTextToTypst } from '#lib/guide/guideTypst';
 import { paperToTypst } from '#lib/helpers/paperTypst';
 import { compileTypst, copyBrandLogo, typstFontArgs } from './typst';
@@ -30,6 +32,32 @@ afterEach(async () => {
 
 /** The PDF's bytes as Latin-1 text, to look for the names of embedded fonts. */
 const pdfText = (pdf: Buffer) => pdf.toString('latin1');
+
+/**
+ * How many glyphs Typst drew as the empty box (.notdef, glyph 0) because no font had the
+ * character: Typst writes each glyph as four hex digits in the `TJ` arrays of the pages.
+ */
+async function missingGlyphs(pdf: Buffer) {
+	const document = await PDFDocument.load(new Uint8Array(pdf));
+	let missing = 0;
+	for (const page of document.getPages()) {
+		const contents = page.node.Contents();
+		const streams =
+			contents instanceof PDFArray
+				? contents.asArray().map((ref) => document.context.lookup(ref))
+				: [contents];
+		for (const stream of streams) {
+			if (!(stream instanceof PDFRawStream)) continue;
+			const text = Buffer.from(decodePDFRawStream(stream).decode()).toString('latin1');
+			for (const [, glyphs] of text.matchAll(/<([0-9A-F]*)>/gi)) {
+				missing += (glyphs.match(/.{4}/g) ?? []).filter((glyph) => glyph === '0000').length;
+			}
+		}
+	}
+	return missing;
+}
+
+const names = Object.values(NAMES_IN_EVERY_SCRIPT);
 
 describe('typstFontArgs', () => {
 	test('points the compiler at the fonts of the checkout', () => {
@@ -117,5 +145,68 @@ describe('templates', () => {
 		});
 		const pdf = await compileTypst({ dir, source });
 		expect(pdfText(pdf)).toContain('Outfit');
+	});
+});
+
+describe('every script', () => {
+	test('a missing glyph is counted', { timeout: 30_000 }, async () => {
+		// a private-use character no font has, between letters Outfit and Go Noto have
+		const source = '#set text(font: ("Outfit", "Go Noto Kurrent"))\nAb \\u{10FFFD} Ан';
+		const pdf = await compileTypst({ dir, source });
+		expect(await missingGlyphs(pdf)).toBe(1);
+	});
+
+	test(
+		'a paper prints names in every script, in Go Noto where Outfit ends',
+		{ timeout: 30_000 },
+		async () => {
+			const source = paperToTypst({
+				content: { type: 'doc', content: names.map(paragraph) },
+				meta: {
+					paperType: 'Positionspapier',
+					entityName: NAMES_IN_EVERY_SCRIPT.arabic,
+					committeeLine: NAMES_IN_EVERY_SCRIPT.chinese,
+					committeeLabel: 'Gremium',
+					topic: NAMES_IN_EVERY_SCRIPT.devanagari,
+					topicLabel: 'Thema',
+					disclaimer: 'Simulation',
+					documentNumber: 'PP-2027-ABCDEF'
+				},
+				branding: {
+					conferenceName: NAMES_IN_EVERY_SCRIPT.cyrillic,
+					brand: 'dmun',
+					lang: 'de',
+					logo: await copyBrandLogo({ brand: 'dmun', dir })
+				}
+			});
+			const pdf = await compileTypst({ dir, source });
+			expect(await missingGlyphs(pdf)).toBe(0);
+			expect(pdfText(pdf)).toContain('GoNotoKurrent');
+			// 﨑 is only in CJK Extra
+			expect(pdfText(pdf)).toContain('GoNotoCJKExtra');
+		}
+	);
+
+	test('a committee text prints names in every script', { timeout: 30_000 }, async () => {
+		const source = committeeTextToTypst({
+			doc: {
+				type: 'doc',
+				content: [
+					...names.map(paragraph),
+					{ type: 'callout', attrs: { color: 'warning' }, content: [paragraph(names.join(' '))] }
+				]
+			},
+			images: new Map(),
+			header: {
+				conference: NAMES_IN_EVERY_SCRIPT.hebrew,
+				committee: NAMES_IN_EVERY_SCRIPT.thai,
+				agendaItem: NAMES_IN_EVERY_SCRIPT.korean,
+				agendaItemLabel: 'Thema',
+				logo: undefined,
+				brand: 'munbw',
+				lang: 'de'
+			}
+		});
+		expect(await missingGlyphs(await compileTypst({ dir, source }))).toBe(0);
 	});
 });

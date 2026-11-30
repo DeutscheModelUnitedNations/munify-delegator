@@ -1,0 +1,114 @@
+diff --git a/dist/fontkit.es.js b/dist/fontkit.es.js
+index 2711b07413d1eb095487d4fddc7273f4afc1d82b..d7758457255fcd3af7b1c6e497fb2dce47b840a6 100644
+--- a/dist/fontkit.es.js
++++ b/dist/fontkit.es.js
+@@ -21719,6 +21719,8 @@ var GSUBLookup = new restructure.VersionedStruct('lookupType', {
+     // Reverse Chaining Contextual Single Substitution
+     substFormat: restructure.uint16,
+     coverage: new restructure.Pointer(restructure.uint16, Coverage),
++    // patched: the count was never read (ReverseChainSingleSubst could not be decoded)
++    backtrackGlyphCount: restructure.uint16,
+     backtrackCoverage: new restructure.Array(new restructure.Pointer(restructure.uint16, Coverage), 'backtrackGlyphCount'),
+     lookaheadGlyphCount: restructure.uint16,
+     lookaheadCoverage: new restructure.Array(new restructure.Pointer(restructure.uint16, Coverage), 'lookaheadGlyphCount'),
+@@ -28771,6 +28773,10 @@ function setupSyllables$1(font, glyphs) {
+     for (var _i = start; _i < start + limit; _i++) {
+       glyphs[_i].features.rphf = true;
+     }
++  } // patched: glyphs the state machine matched to no syllable are one of their own
++
++  for (var _j = 0; _j < glyphs.length; _j++) {
++    if (!glyphs[_j].shaperInfo) glyphs[_j].shaperInfo = new USEInfo(categories[useCategory(glyphs[_j])], 'non_cluster', ++syllable);
+   }
+ }
+ 
+@@ -29264,6 +29270,10 @@ var GSUBProcessor = /*#__PURE__*/function (_OTProcessor) {
+         // Extension Substitution
+         return this.applyLookup(table.lookupType, table.extension);
+ 
++      case 8:
++        // patched: Reverse Chaining Single Substitution is not implemented; skipped, not thrown
++        return false;
++
+       default:
+         throw new Error("GSUB lookupType " + lookupType + " is not supported");
+     }
+@@ -29595,6 +29605,8 @@ var GPOSProcessor = /*#__PURE__*/function (_OTProcessor) {
+   };
+ 
+   _proto.applyAnchor = function applyAnchor(markRecord, baseAnchor, baseGlyphIndex) {
++    // patched: a null anchor (allowed by OpenType) attaches nothing
++    if (!baseAnchor || !markRecord.markAnchor) return;
+     var baseCoords = this.getAnchor(baseAnchor);
+     var markCoords = this.getAnchor(markRecord.markAnchor);
+     var basePos = this.positions[baseGlyphIndex];
+@@ -32768,6 +32780,12 @@ var TTFSubset = /*#__PURE__*/function (_Subset) {
+       buffer = this.glyphEncoder.encodeSimple(glyph.path, glyf.instructions);
+     }
+ 
++    // patched: glyph records padded to four bytes; an odd length shifted every later glyph once
++    // the short loca format halves the offsets
++    if (buffer.length % 4 !== 0) {
++      buffer = buffer_1.concat([buffer, buffer_1.alloc(4 - buffer.length % 4)]);
++    }
++
+     this.glyf.push(buffer);
+     this.loca.offsets.push(this.offset);
+     this.hmtx.metrics.push({
+diff --git a/dist/fontkit.umd.js b/dist/fontkit.umd.js
+index c18af0e3cfce5893cc0012cc3a4e2b69c78d4c95..e107398cb717c844ddf2b74fb4c5a70a03bbf466 100644
+--- a/dist/fontkit.umd.js
++++ b/dist/fontkit.umd.js
+@@ -21722,6 +21722,8 @@
+ 	    // Reverse Chaining Contextual Single Substitution
+ 	    substFormat: restructure.uint16,
+ 	    coverage: new restructure.Pointer(restructure.uint16, Coverage),
++	    // patched: the count was never read (ReverseChainSingleSubst could not be decoded)
++	    backtrackGlyphCount: restructure.uint16,
+ 	    backtrackCoverage: new restructure.Array(new restructure.Pointer(restructure.uint16, Coverage), 'backtrackGlyphCount'),
+ 	    lookaheadGlyphCount: restructure.uint16,
+ 	    lookaheadCoverage: new restructure.Array(new restructure.Pointer(restructure.uint16, Coverage), 'lookaheadGlyphCount'),
+@@ -36921,6 +36923,10 @@
+ 	    for (var _i = start; _i < start + limit; _i++) {
+ 	      glyphs[_i].features.rphf = true;
+ 	    }
++	  } // patched: glyphs the state machine matched to no syllable are one of their own
++
++	  for (var _j = 0; _j < glyphs.length; _j++) {
++	    if (!glyphs[_j].shaperInfo) glyphs[_j].shaperInfo = new USEInfo(categories[useCategory(glyphs[_j])], 'non_cluster', ++syllable);
+ 	  }
+ 	}
+ 
+@@ -37414,6 +37420,10 @@
+ 	        // Extension Substitution
+ 	        return this.applyLookup(table.lookupType, table.extension);
+ 
++	      case 8:
++	        // patched: Reverse Chaining Single Substitution is not implemented; skipped, not thrown
++	        return false;
++
+ 	      default:
+ 	        throw new Error("GSUB lookupType " + lookupType + " is not supported");
+ 	    }
+@@ -37745,6 +37755,8 @@
+ 	  };
+ 
+ 	  _proto.applyAnchor = function applyAnchor(markRecord, baseAnchor, baseGlyphIndex) {
++	    // patched: a null anchor (allowed by OpenType) attaches nothing
++	    if (!baseAnchor || !markRecord.markAnchor) return;
+ 	    var baseCoords = this.getAnchor(baseAnchor);
+ 	    var markCoords = this.getAnchor(markRecord.markAnchor);
+ 	    var basePos = this.positions[baseGlyphIndex];
+@@ -40918,6 +40930,12 @@
+ 	      buffer = this.glyphEncoder.encodeSimple(glyph.path, glyf.instructions);
+ 	    }
+ 
++	    // patched: glyph records padded to four bytes; an odd length shifted every later glyph once
++	    // the short loca format halves the offsets
++	    if (buffer.length % 4 !== 0) {
++	      buffer = buffer_1.concat([buffer, buffer_1.alloc(4 - buffer.length % 4)]);
++	    }
++
+ 	    this.glyf.push(buffer);
+ 	    this.loca.offsets.push(this.offset);
+ 	    this.hmtx.metrics.push({

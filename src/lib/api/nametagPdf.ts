@@ -1,5 +1,6 @@
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
+import { PDFDocument, rgb } from 'pdf-lib';
+import { embedTextFont, type TextFont } from './pdfTextFont';
 
 // the corporate colours (the dmun daisyUI theme)
 export const PRIMARY = rgb(1 / 255, 84 / 255, 143 / 255);
@@ -31,33 +32,34 @@ export function roundedRectPath({
 	].join(' ');
 }
 
-/** Outfit, the corporate typeface, regular and bold. */
+/** Outfit, the corporate typeface, regular and bold: the whole of it (`typst-assets/fonts/`). */
 export interface NametagFonts {
 	regular: ArrayBuffer;
 	bold: ArrayBuffer;
 }
 
-/** A new document with both weights of the typeface embedded. */
-export async function createNametagPdf(fonts: NametagFonts) {
+/**
+ * A new document with both weights of the typeface embedded, each with Go Noto behind it for the
+ * letters Outfit lacks (`#lib/api/pdfTextFont`). `texts` is everything the document will print.
+ */
+export async function createNametagPdf({
+	fonts,
+	texts
+}: {
+	fonts: NametagFonts;
+	texts: readonly string[];
+}): Promise<{ pdf: PDFDocument; regular: TextFont; bold: TextFont }> {
 	const pdf = await PDFDocument.create();
 	pdf.registerFontkit(fontkit);
-	const regular = await pdf.embedFont(fonts.regular, { subset: true });
-	const bold = await pdf.embedFont(fonts.bold, { subset: true });
+	const [regular, bold] = await Promise.all(
+		(['regular', 'bold'] as const).map(async (weight) =>
+			embedTextFont({
+				pdf,
+				primary: await pdf.embedFont(fonts[weight], { subset: true }),
+				weight,
+				texts
+			})
+		)
+	);
 	return { pdf, regular, bold };
-}
-
-function isKnown({ known, char }: { known: Set<number>; char: string }): boolean {
-	return known.has(char.codePointAt(0) ?? -1);
-}
-
-function encodableChar({ char, known }: { char: string; known: Set<number> }): string {
-	if (isKnown({ known, char })) return char;
-	const plain = char.normalize('NFD').replace(/[̀-ͯ]/g, '');
-	return plain && [...plain].every((c) => isKnown({ known, char: c })) ? plain : '?';
-}
-
-/** Text the font has no glyph for loses its diacritics, or becomes a "?". */
-export function encodable({ font, text }: { font: PDFFont; text: string }): string {
-	const known = new Set(font.getCharacterSet());
-	return [...text].map((char) => encodableChar({ char, known })).join('');
 }

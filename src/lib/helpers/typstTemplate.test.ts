@@ -58,7 +58,7 @@ describe('escaping', () => {
 test('typstPreamble sets the brand accent and language', () => {
 	const source = typstPreamble({ brand: 'munbw', lang: 'en' });
 	expect(source).toContain('#let dmun-accent = rgb("#DC770A")');
-	expect(source).toContain('font: ("Outfit", "DejaVu Sans")');
+	expect(source).toContain('font: ("Outfit", "Go Noto Kurrent", "Go Noto CJK Extra")');
 	expect(source).toContain('lang: "en"');
 });
 

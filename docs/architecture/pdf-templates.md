@@ -52,16 +52,43 @@ browser, without the logo.
 `typst-assets/` (copied into the image by the `Dockerfile`; `typst-assets/README.md`):
 
 - `fonts/` — Outfit (ExtraLight, Light, Regular, Bold; SIL OFL) as static TTFs: Typst 0.10 reads
-  neither WOFF nor variable weights. `compileTypst` passes the folder with `--font-path` when it
-  exists; without it the PDFs fall back to DejaVu Sans.
+  neither WOFF nor variable weights. Behind it Go Noto (`GoNotoKurrent-*`, `GoNotoCJKExtra`; Noto,
+  SIL OFL): every script in use today, CJK included, so any name or text prints. The template sets
+  `("Outfit", "Go Noto Kurrent", "Go Noto CJK Extra")`; resolutions name their own fonts and reach
+  Go Noto through Typst's automatic fallback. `compileTypst` passes the folder with `--font-path`
+  when it exists. The image has no system fonts: without the folder a script Outfit lacks prints
+  as empty boxes. Where the files come from and how they were cut: `typst-assets/README.md`.
 - `logos/` — DMUN's, MUN-SH's and MUNBW's Wort-Bild-Marke with the written-out name, colour and
   white, from `https://cdn.dmun.de/cdn/logos/` (`manifest.json`). Fetched once into the repository:
   the compiler has no network.
 
+## PDFs the browser builds
+
+The postal registration, certificates, nametag sheets, NSA cards and the entrance QR sheet are
+drawn with pdf-lib in the browser, in their own typeface (Space Mono for the forms, Outfit for the
+rest). Every text people or the team typed goes through `#lib/api/pdfTextFont`, never straight to
+`page.drawText`: pdf-lib draws one font per call, left to right, and its standard fonts (Helvetica)
+throw on any letter outside WinAnsi. `embedTextFont` embeds the document's font with the same Go
+Noto files behind it, fetched (`#lib/api/fallbackFonts`) only when a text has letters the font
+lacks and subset to the glyphs drawn. A text is cut into runs of one font and one direction, put
+in visual order by the bidi algorithm (`bidi-js`), brackets mirrored in right-to-left runs, and
+each run shaped by fontkit. What no font has is drawn without its diacritics, else as "?".
+
+`@pdf-lib/fontkit` is patched (`patches/@pdf-lib%2Ffontkit@1.1.1.patch`) for Go Noto: glyph records
+padded to four bytes in subsets (odd lengths shifted every later glyph, leaving most of them
+blank), the ReverseChainSingleSubst lookup decoded and skipped instead of throwing (it broke even
+punctuation), null mark anchors attaching nothing, and glyphs outside any Universal Shaping Engine
+syllable kept as their own cluster. Its Indic and other complex shapers need `regenerator-runtime`,
+which `pdfTextFont` loads. pdf-lib draws glyphs at their advance widths and drops GPOS positioning,
+so marks sit where the font's default metrics put them.
+
 ## Tests
 
 `#api/services/typst.test.ts` compiles both templates with the real binary and checks that Outfit
-is embedded and the official logos are there; the template modules have unit tests for their output.
+is embedded and the official logos are there, and that names in every script
+(`#lib/api/namesInEveryScript`) print without a single empty-box glyph; the template modules have
+unit tests for their output. `pdfTextFont.test.ts` renders the same names through pdf-lib and checks
+each line has ink for every character; the builders' tests print them in their documents.
 
 ## Not yet
 

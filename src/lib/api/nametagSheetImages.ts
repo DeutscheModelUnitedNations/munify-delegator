@@ -1,6 +1,8 @@
 import { client } from '#lib/api/rumbleClient/client';
-import outfitRegularUrl from '@fontsource/outfit/files/outfit-latin-400-normal.woff?url';
-import outfitBoldUrl from '@fontsource/outfit/files/outfit-latin-700-normal.woff?url';
+// the whole typeface, as the Typst PDFs use it: fontsource's subsets split Latin in two (latin
+// lacks Ł, Ș, Ğ, …; latin-ext lacks A–Z), and a PDF draws a text in one font
+import outfitRegularUrl from '../../../typst-assets/fonts/Outfit-Regular.ttf?url';
+import outfitBoldUrl from '../../../typst-assets/fonts/Outfit-Bold.ttf?url';
 
 /**
  * Pictures for the nametag table signs. A PDF takes PNG or JPEG, while the app shows flags as SVG

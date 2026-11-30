@@ -22,6 +22,7 @@ import {
 import { CODE_CAPTION, codeCaptionBaselines, codeCaptionSize } from '#lib/helpers/codeCaption';
 import { fitQrSquare, minQrSide, qrMatrix, type PdfSquare } from '#lib/helpers/qrSize';
 import { drawQr } from '#lib/api/pdfQr';
+import { embedTextFont, type TextFont } from '#lib/api/pdfTextFont';
 import { logger } from '#lib/logger';
 import { drawPaperPage } from '#lib/paperScan/drawPaper';
 import { pageAreas, type PostalDocument, type PrintedPage } from '#lib/paperScan/pageAreas';
@@ -64,17 +65,18 @@ function drawCertificateName({
 	placement
 }: {
 	page: PDFPage;
-	font: PDFFont;
+	font: TextFont;
 	name: string;
 	placement: TextPlacement;
 }) {
 	if (isHidden(placement)) return;
 	const at = textInPoints({ placement, ...page.getSize() });
-	page.drawText(name, {
-		x: at.x - font.widthOfTextAtSize(name, at.size) / 2,
+	font.draw({
+		page,
+		text: name,
+		x: at.x - font.width({ text: name, size: at.size }) / 2,
 		y: at.baseline,
 		size: at.size,
-		font,
 		color: rgb(0, 0, 0)
 	});
 }
@@ -92,7 +94,7 @@ function drawCertificateSessions({
 	area
 }: {
 	page: PDFPage;
-	font: PDFFont;
+	font: TextFont;
 	sessions: readonly string[];
 	hidden: boolean;
 	area: { left: number; top: number; bottom: number };
@@ -105,13 +107,13 @@ function drawCertificateSessions({
 			left: area.left,
 			top: area.top - 9,
 			bottom: area.bottom,
-			measure: (text, size) => font.widthOfTextAtSize(text, size)
+			measure: (text, size) => font.width({ text, size })
 		}
 	});
 	if (!layout) return;
 
 	const black = rgb(0, 0, 0);
-	page.drawText(heading, { ...layout.heading, font, color: black });
+	font.draw({ page, text: heading, ...layout.heading, color: black });
 	for (const row of layout.rows) {
 		const { box } = layout;
 		const boxY = row.y - box * 0.1;
@@ -128,11 +130,12 @@ function drawCertificateSessions({
 			thickness,
 			color: black
 		});
-		page.drawText(row.name, {
+		font.draw({
+			page,
+			text: row.name,
 			x: row.x + box + 5,
 			y: row.y,
 			size: layout.size,
-			font,
 			color: black
 		});
 	}
@@ -286,26 +289,43 @@ interface PDFFonts {
 	courier: PDFFont;
 	custfont: PDFFont;
 	custfontBold: PDFFont;
+	/** Space Mono with Go Noto behind it: what people typed is drawn in this. */
+	text: TextFont;
 }
 
 /** Embeds the standard fonts and the custom font into a document. */
-async function embedFonts(pdfDoc: PDFDocument): Promise<PDFFonts> {
+async function embedFonts({
+	pdfDoc,
+	texts
+}: {
+	pdfDoc: PDFDocument;
+	texts: readonly string[];
+}): Promise<PDFFonts> {
 	const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
 	const helveticaBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 	const courier = await pdfDoc.embedFont(StandardFonts.Courier);
 	//Load custom font
 
-	pdfDoc.registerFontkit(fontkit);
-	const custfontBytes = await fetch('/fonts/SpaceMono-Regular.ttf').then((res) =>
-		res.arrayBuffer()
-	);
-	const custfontBoldBytes = await fetch('/fonts/SpaceMono-Bold.ttf').then((res) =>
-		res.arrayBuffer()
-	);
+	const custfont = await embedSpaceMono({ pdfDoc, weight: 'Regular' });
+	const custfontBold = await embedSpaceMono({ pdfDoc, weight: 'Bold' });
+	const text = await embedTextFont({ pdf: pdfDoc, primary: custfont, weight: 'regular', texts });
+	return { helvetica, helveticaBold, courier, custfont, custfontBold, text };
+}
 
-	const custfont = await pdfDoc.embedFont(custfontBytes);
-	const custfontBold = await pdfDoc.embedFont(custfontBoldBytes);
-	return { helvetica, helveticaBold, courier, custfont, custfontBold };
+/**
+ * Space Mono, as the app serves it: the forms' typeface. What people typed is drawn in it with Go
+ * Noto behind it (`#lib/api/pdfTextFont`), never in a standard font (WinAnsi only, throws on Ł).
+ */
+async function embedSpaceMono({
+	pdfDoc,
+	weight
+}: {
+	pdfDoc: PDFDocument;
+	weight: 'Regular' | 'Bold';
+}) {
+	pdfDoc.registerFontkit(fontkit);
+	const bytes = await fetch(`/fonts/SpaceMono-${weight}.ttf`).then((res) => res.arrayBuffer());
+	return pdfDoc.embedFont(bytes);
 }
 
 /** A generator that turns a template document into a finished one. */
@@ -320,18 +340,21 @@ interface PDFPageGenerator {
 function createPDFPageGenerator({
 	pdfDoc,
 	styles,
+	texts,
 	generateContent,
 	foldMarks = true
 }: {
 	pdfDoc: PDFDocument;
 	styles: PageStyles;
+	/** Everything `generateContent` writes in `fonts.text`: decides which fallbacks are fetched. */
+	texts: readonly string[];
 	generateContent: (fonts: PDFFonts) => Promise<void>;
 	/** Letters get fold marks; a certificate is not folded. */
 	foldMarks?: boolean;
 }): PDFPageGenerator {
 	return {
 		async generate(): Promise<PDFDocument> {
-			const fonts = await embedFonts(pdfDoc);
+			const fonts = await embedFonts({ pdfDoc, texts });
 			await generateContent(fonts);
 			if (!foldMarks) return pdfDoc;
 			for (const page of pdfDoc.getPages()) {
@@ -353,11 +376,13 @@ function createParticipantFormGenerator({
 	pdfDoc,
 	styles,
 	participantData,
+	texts,
 	generateContent
 }: {
 	pdfDoc: PDFDocument;
 	styles: PageStyles;
 	participantData: ParticipantData;
+	texts: readonly string[];
 	generateContent: (form: ParticipantForm, fonts: PDFFonts) => Promise<void>;
 }): PDFPageGenerator {
 	const page = pdfDoc.getPage(0);
@@ -365,6 +390,7 @@ function createParticipantFormGenerator({
 	return createPDFPageGenerator({
 		pdfDoc,
 		styles,
+		texts,
 		generateContent: async (fonts) => {
 			await generateContent(
 				{
@@ -374,11 +400,12 @@ function createParticipantFormGenerator({
 					drawField({ text, placement }) {
 						if (isHidden(placement)) return;
 						const at = textInPoints({ placement, width, height });
-						page.drawText(text, {
+						fonts.text.draw({
+							page,
+							text,
 							x: at.x,
 							y: at.baseline,
 							size: at.size,
-							font: fonts.custfont,
 							color: rgb(0, 0, 0)
 						});
 					}
@@ -452,27 +479,29 @@ function createContractGenerator({
 	participantData: ParticipantData;
 	layout: DocumentLayout<'contract'>;
 }): PDFPageGenerator {
+	const address = [
+		recipientData.name,
+		recipientData.address,
+		`${recipientData.zip} ${recipientData.city}`,
+		recipientData.country
+	];
 	return createParticipantFormGenerator({
 		pdfDoc,
 		styles,
 		participantData,
+		texts: [...address, participantData.name, participantData.birthday],
 		generateContent: async ({ page, drawField }, fonts) => {
 			const { width, height } = page.getSize();
 			// The address the letter goes to, a line at a time, where the envelope's window is.
 			const recipient = textInPoints({ placement: layout.recipient, width, height });
 			const lineHeight = recipient.size * 1.36;
-			const address = [
-				recipientData.name,
-				recipientData.address,
-				`${recipientData.zip} ${recipientData.city}`,
-				recipientData.country
-			];
 			(isHidden(layout.recipient) ? [] : address).forEach((line, index) => {
-				page.drawText(line, {
+				fonts.text.draw({
+					page,
+					text: line,
 					x: recipient.x,
 					y: recipient.baseline - index * lineHeight,
 					size: recipient.size,
-					font: fonts.helvetica,
 					color: rgb(0, 0, 0)
 				});
 			});
@@ -499,6 +528,7 @@ function createConsentGenerator({
 		pdfDoc,
 		styles,
 		participantData,
+		texts: [participantData.name, participantData.birthday, participantData.address],
 		generateContent: async ({ drawField }) => {
 			drawField({ text: participantData.name, placement: layout.name });
 			drawField({ text: participantData.birthday, placement: layout.birthday });
@@ -572,7 +602,7 @@ function drawCodeCaption({
 	square
 }: {
 	page: PDFPage;
-	font: PDFFont;
+	font: TextFont;
 	name: string;
 	id: string;
 	square: PdfSquare;
@@ -581,16 +611,17 @@ function drawCodeCaption({
 	const baselines = codeCaptionBaselines({ square, lines: lines.length });
 	lines.forEach((line, index) => {
 		const size = codeCaptionSize({
-			width: font.widthOfTextAtSize(line, CODE_CAPTION.size),
+			width: font.width({ text: line, size: CODE_CAPTION.size }),
 			side: square.side
 		});
-		const lineWidth = font.widthOfTextAtSize(line, size);
+		const lineWidth = font.width({ text: line, size });
 		const centred = square.left + (square.side - lineWidth) / 2;
-		page.drawText(line, {
+		font.draw({
+			page,
+			text: line,
 			x: Math.max(0, Math.min(centred, page.getWidth() - lineWidth)),
 			y: baselines[index],
 			size,
-			font,
 			color: rgb(0, 0, 0)
 		});
 	});
@@ -620,6 +651,12 @@ async function numerateDocument({
 }) {
 	const pages = pdfDoc.getPages();
 	const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
+	const caption = await embedTextFont({
+		pdf: pdfDoc,
+		primary: await embedSpaceMono({ pdfDoc, weight: 'Regular' }),
+		weight: 'regular',
+		texts: [participantName, participantId]
+	});
 	const mainPageCount = mainPages.length;
 	const appendixPageCount = pages.length - mainPageCount;
 
@@ -645,7 +682,7 @@ async function numerateDocument({
 			minSide: DOCUMENT_ELEMENTS.contract.code.minSide,
 			corporate: false
 		});
-		drawCodeCaption({ page, font: helvetica, name: participantName, id: participantId, square });
+		drawCodeCaption({ page, font: caption, name: participantName, id: participantId, square });
 		drawPageNumber({
 			page,
 			font: helvetica,
@@ -672,7 +709,13 @@ function createCertificateGenerator({
 	return createPDFPageGenerator({
 		pdfDoc,
 		styles,
-		generateContent: async ({ custfont }) => {
+		texts: [
+			data.fullName ?? '',
+			...(data.sessions ?? []),
+			m.certificateVerify(),
+			m.certificateSessionsHeading()
+		],
+		generateContent: async ({ text: font }) => {
 			if (!data.fullName) {
 				throw new Error('Full name is required for the certificate');
 			}
@@ -683,7 +726,7 @@ function createCertificateGenerator({
 			const { width, height } = page.getSize();
 			const black = rgb(0, 0, 0);
 
-			drawCertificateName({ page, font: custfont, name: data.fullName, placement: layout.name });
+			drawCertificateName({ page, font, name: data.fullName, placement: layout.name });
 
 			const verifyUrl = codeLink(data.code);
 			const { left, bottom, side } = await placeQrCode({
@@ -698,14 +741,15 @@ function createCertificateGenerator({
 			// The caption above the code links where the code does, for those reading on screen.
 			const verifyText = m.certificateVerify();
 			const captionSize = 8;
-			const captionWidth = custfont.widthOfTextAtSize(verifyText, captionSize);
+			const captionWidth = font.width({ text: verifyText, size: captionSize });
 			const captionX = left + (side - captionWidth) / 2;
 			const captionY = bottom + side + 4;
-			page.drawText(verifyText, {
+			font.draw({
+				page,
+				text: verifyText,
 				x: captionX,
 				y: captionY,
 				size: captionSize,
-				font: custfont,
 				color: black
 			});
 			const link = pdfDoc.context.register(
@@ -726,7 +770,7 @@ function createCertificateGenerator({
 
 			drawCertificateSessions({
 				page,
-				font: custfont,
+				font,
 				sessions: data.sessions ?? [],
 				hidden: isHidden(layout.sessions),
 				area: boxInPoints({ placement: layout.sessions, width, height })

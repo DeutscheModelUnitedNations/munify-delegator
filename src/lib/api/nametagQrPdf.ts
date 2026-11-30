@@ -1,5 +1,6 @@
-import type { PDFDocument, PDFFont, PDFPage } from 'pdf-lib';
+import type { PDFDocument, PDFPage } from 'pdf-lib';
 import { createNametagPdf, MUTED, NEUTRAL, PRIMARY, type NametagFonts } from './nametagPdf';
+import type { TextFont } from './pdfTextFont';
 import { drawQr } from './pdfQr';
 
 export interface NametagQrPdfOptions {
@@ -54,14 +55,14 @@ function wrapLines({
 	width
 }: {
 	prompt: string;
-	bold: PDFFont;
+	bold: TextFont;
 	size: number;
 	width: number;
 }): string[] {
 	const lines: string[] = [];
 	for (const word of prompt.split(' ')) {
 		const current = lines.at(-1);
-		if (current && bold.widthOfTextAtSize(`${current} ${word}`, size) <= width) {
+		if (current && bold.width({ text: `${current} ${word}`, size }) <= width) {
 			lines[lines.length - 1] = `${current} ${word}`;
 		} else {
 			lines.push(word);
@@ -80,7 +81,10 @@ export async function buildNametagQrPdf({
 	corporate,
 	fonts
 }: NametagQrPdfOptions): Promise<Uint8Array> {
-	const { pdf, regular, bold } = await createNametagPdf(fonts);
+	const { pdf, regular, bold } = await createNametagPdf({
+		fonts,
+		texts: [prompt, conferenceTitle]
+	});
 	const page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
 	const contentWidth = PAGE_WIDTH - MARGIN * 2;
 
@@ -89,13 +93,15 @@ export async function buildNametagQrPdf({
 
 	// as large as the width allows, over as many lines as needed
 	const size = 44;
-	for (const line of wrapLines({ prompt, bold, size, width: contentWidth })) {
+	const lines = wrapLines({ prompt, bold, size, width: contentWidth });
+	for (const line of lines) {
 		y -= size;
-		page.drawText(line, {
-			x: (PAGE_WIDTH - bold.widthOfTextAtSize(line, size)) / 2,
+		bold.draw({
+			page,
+			text: line,
+			x: (PAGE_WIDTH - bold.width({ text: line, size })) / 2,
 			y,
 			size,
-			font: bold,
 			color: NEUTRAL
 		});
 		y -= 8;
@@ -112,11 +118,12 @@ export async function buildNametagQrPdf({
 		emblemBytes: emblem
 	});
 
-	page.drawText(conferenceTitle, {
-		x: (PAGE_WIDTH - regular.widthOfTextAtSize(conferenceTitle, 12)) / 2,
+	regular.draw({
+		page,
+		text: conferenceTitle,
+		x: (PAGE_WIDTH - regular.width({ text: conferenceTitle, size: 12 })) / 2,
 		y: MARGIN,
 		size: 12,
-		font: regular,
 		color: MUTED
 	});
 

@@ -4,8 +4,9 @@
  * the Hausschrift Outfit, DMUN-Blau headings, the Akzentstreifen in the conference brand's
  * accent, square text boxes on the light background. Written for the bundled Typst 0.10.
  *
- * Outfit ships in `typst-assets/fonts/` and is handed to the compiler by `#api/services/typst`; a source
- * compiled elsewhere without it falls back to DejaVu Sans.
+ * Outfit ships in `typst-assets/fonts/` and is handed to the compiler by `#api/services/typst`, with
+ * Go Noto behind it for every other script (Kurrent, then CJK Extra for rarer ideographs); a source
+ * compiled elsewhere without them falls back to whatever fonts that machine has.
  */
 
 /** The three brands of the DMUN corporate design. */
@@ -104,7 +105,7 @@ export function typstPreamble({ brand, lang }: { brand: TypstBrand; lang: string
 // Der Akzentstreifen: the one rounded form, 8 px (6 pt) thick
 #let dmun-stripe(color: dmun-accent, length: 2.54cm) = box(width: length, height: 6pt, radius: 3pt, fill: color)
 
-#set text(font: ("Outfit", "DejaVu Sans"), size: 11pt, lang: "${escapeTypstString(lang)}", fill: black)
+#set text(font: ("Outfit", "Go Noto Kurrent", "Go Noto CJK Extra"), size: 11pt, lang: "${escapeTypstString(lang)}", fill: black)
 #set par(justify: false, leading: 0.42em)
 #show par: set block(spacing: 1.3em)
 #set heading(numbering: none)

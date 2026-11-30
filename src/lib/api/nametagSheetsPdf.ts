@@ -1,14 +1,14 @@
-import { type PDFDocument, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
+import { type PDFDocument, type PDFImage, type PDFPage } from 'pdf-lib';
 import {
 	createNametagPdf,
 	MUTED,
 	NEUTRAL,
 	PRIMARY,
-	encodable,
 	roundedRectPath,
 	WHITE,
 	type NametagFonts
 } from './nametagPdf';
+import type { TextFont } from './pdfTextFont';
 
 export interface NametagSheetEntry {
 	label: string;
@@ -95,12 +95,12 @@ function rowWidth({
 }: {
 	row: Row;
 	size: number;
-	regular: PDFFont;
-	bold: PDFFont;
+	regular: TextFont;
+	bold: TextFont;
 }) {
 	return row.heading
-		? bold.widthOfTextAtSize(row.text, size)
-		: flagWidthAt(size) + 12 + regular.widthOfTextAtSize(row.text, size);
+		? bold.width({ text: row.text, size })
+		: flagWidthAt(size) + 12 + regular.width({ text: row.text, size });
 }
 
 /**
@@ -116,8 +116,8 @@ function fitList({
 	height
 }: {
 	rows: Row[];
-	regular: PDFFont;
-	bold: PDFFont;
+	regular: TextFont;
+	bold: TextFont;
 	width: number;
 	height: number;
 }) {
@@ -162,7 +162,7 @@ function drawHeader({
 }: {
 	page: PDFPage;
 	tableLabel: string;
-	bold: PDFFont;
+	bold: TextFont;
 	logo: PDFImage | null;
 }) {
 	const top = PAGE_HEIGHT - MARGIN;
@@ -179,9 +179,8 @@ function drawHeader({
 	}
 
 	// the table, as a pill on the right
-	const label = encodable({ font: bold, text: tableLabel });
 	const size = 22;
-	const pillWidth = bold.widthOfTextAtSize(label, size) + 40;
+	const pillWidth = bold.width({ text: tableLabel, size }) + 40;
 	const pillHeight = 40;
 	const pillX = PAGE_WIDTH - MARGIN - pillWidth;
 	const pillTop = top - (HEADER_HEIGHT - pillHeight) / 2 - 4;
@@ -193,11 +192,12 @@ function drawHeader({
 			color: PRIMARY
 		}
 	);
-	page.drawText(label, {
+	bold.draw({
+		page,
+		text: tableLabel,
 		x: pillX + 20,
 		y: pillTop - pillHeight / 2 - size * 0.34,
 		size,
-		font: bold,
 		color: WHITE
 	});
 }
@@ -219,27 +219,19 @@ function imageEmbedder(pdf: PDFDocument): ImageEmbedder {
 
 async function sheetRows({
 	sheet,
-	regular,
-	bold,
 	embedImage
 }: {
 	sheet: NametagSheet;
-	regular: PDFFont;
-	bold: PDFFont;
 	embedImage: ImageEmbedder;
 }): Promise<Row[]> {
 	const rows: Row[] = [];
 	for (const section of sheet.sections) {
 		if (section.heading) {
-			rows.push({
-				text: encodable({ font: bold, text: section.heading }),
-				image: null,
-				heading: true
-			});
+			rows.push({ text: section.heading, image: null, heading: true });
 		}
 		for (const entry of section.entries) {
 			rows.push({
-				text: encodable({ font: regular, text: entry.label }),
+				text: entry.label,
 				image: await embedImage(entry.image),
 				heading: false
 			});
@@ -258,10 +250,10 @@ interface SheetFrame {
 }
 
 /** Where the big title, its bar and the list go on a sheet. */
-function sheetFrame({ title, bold }: { title: string; bold: PDFFont }): SheetFrame {
+function sheetFrame({ title, bold }: { title: string; bold: TextFont }): SheetFrame {
 	const contentWidth = PAGE_WIDTH - MARGIN * 2;
 	// as large as the page allows, but never shrunk for a long list: that runs onto more pages
-	const titleSize = Math.min(130, (contentWidth / bold.widthOfTextAtSize(title, 100)) * 100);
+	const titleSize = Math.min(130, (contentWidth / bold.width({ text: title, size: 100 })) * 100);
 	const titleTop = PAGE_HEIGHT - MARGIN - HEADER_HEIGHT - 8;
 	const titleBaseline = titleTop - titleSize * 0.78;
 	const barY = titleBaseline - titleSize * 0.2 - 14;
@@ -289,7 +281,7 @@ function drawRow({
 	index: number;
 	layout: ListLayout;
 	frame: SheetFrame;
-	fonts: { regular: PDFFont; bold: PDFFont };
+	fonts: { regular: TextFont; bold: TextFont };
 }) {
 	const flagHeight = layout.size * 1.5;
 	const column = Math.floor(index / layout.perColumn);
@@ -299,13 +291,7 @@ function drawRow({
 	const baseline = rowTop - flagHeight / 2 - layout.size * 0.34;
 
 	if (row.heading) {
-		page.drawText(row.text, {
-			x,
-			y: baseline,
-			size: layout.size,
-			font: fonts.bold,
-			color: PRIMARY
-		});
+		fonts.bold.draw({ page, text: row.text, x, y: baseline, size: layout.size, color: PRIMARY });
 		return;
 	}
 	if (row.image) {
@@ -316,11 +302,12 @@ function drawRow({
 			height: flagHeight
 		});
 	}
-	page.drawText(row.text, {
+	fonts.regular.draw({
+		page,
+		text: row.text,
 		x: x + layout.flagWidth + 12,
 		y: baseline,
 		size: layout.size,
-		font: fonts.regular,
 		color: NEUTRAL
 	});
 }
@@ -332,7 +319,7 @@ function drawFooter({
 }: {
 	page: PDFPage;
 	conferenceTitle: string;
-	regular: PDFFont;
+	regular: TextFont;
 }) {
 	page.drawLine({
 		start: { x: MARGIN, y: MARGIN + FOOTER_HEIGHT - 8 },
@@ -340,13 +327,7 @@ function drawFooter({
 		thickness: 1,
 		color: MUTED
 	});
-	page.drawText(encodable({ font: regular, text: conferenceTitle }), {
-		x: MARGIN,
-		y: MARGIN + 2,
-		size: 12,
-		font: regular,
-		color: MUTED
-	});
+	regular.draw({ page, text: conferenceTitle, x: MARGIN, y: MARGIN + 2, size: 12, color: MUTED });
 }
 
 /** One landscape A4 page per sheet, as a PDF. */
@@ -356,14 +337,27 @@ export async function buildNametagSheetsPdf({
 	logo: logoBytes,
 	fonts
 }: NametagSheetsOptions): Promise<Uint8Array> {
-	const { pdf, regular, bold } = await createNametagPdf(fonts);
+	const { pdf, regular, bold } = await createNametagPdf({
+		fonts,
+		texts: [
+			conferenceTitle,
+			...sheets.flatMap((sheet) => [
+				sheet.tableLabel,
+				sheet.title,
+				...sheet.sections.flatMap((section) => [
+					section.heading ?? '',
+					...section.entries.map(({ label }) => label)
+				])
+			])
+		]
+	});
 	const logo = logoBytes ? await pdf.embedPng(logoBytes) : null;
 	const embedImage = imageEmbedder(pdf);
 	const contentWidth = PAGE_WIDTH - MARGIN * 2;
 
 	for (const sheet of sheets) {
-		const frame = sheetFrame({ title: encodable({ font: bold, text: sheet.title }), bold });
-		const rows = await sheetRows({ sheet, regular, bold, embedImage });
+		const frame = sheetFrame({ title: sheet.title, bold });
+		const rows = await sheetRows({ sheet, embedImage });
 		const layout = fitList({ rows, regular, bold, width: contentWidth, height: frame.listHeight });
 		const pages = paginate({ rows, perPage: layout.perPage });
 
@@ -374,11 +368,12 @@ export async function buildNametagSheetsPdf({
 					? `${sheet.tableLabel} · ${pageIndex + 1}/${pages.length}`
 					: sheet.tableLabel;
 			drawHeader({ page, tableLabel, bold, logo });
-			page.drawText(frame.title, {
+			bold.draw({
+				page,
+				text: frame.title,
 				x: MARGIN,
 				y: frame.titleBaseline,
 				size: frame.titleSize,
-				font: bold,
 				color: NEUTRAL
 			});
 			page.drawRectangle({ x: MARGIN, y: frame.barY, width: 96, height: 6, color: PRIMARY });

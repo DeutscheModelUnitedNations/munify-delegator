@@ -105,6 +105,7 @@
 		"@vitest/coverage-v8": "^5.1.0",
 		"any-ascii": "^0.3.3",
 		"barcode-detector": "^3.2.4",
+		"bidi-js": "1.1.0",
 		"bits-ui": "^2.21.0",
 		"cbor2": "2.4.2",
 		"citty": "^0.2.2",
@@ -163,6 +164,7 @@
 		"prettier-plugin-sort-json": "^4.2.0",
 		"prettier-plugin-svelte": "^4.1.1",
 		"prettier-plugin-tailwindcss": "^0.8.1",
+		"regenerator-runtime": "0.14.1",
 		"s3mini": "^1.0.3",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
@@ -265,7 +267,8 @@
 		"sveltekit-breadcrumbs@0.0.9": "patches/sveltekit-breadcrumbs@0.0.9.patch",
 		"svelte-virtual-list@3.0.1": "patches/svelte-virtual-list@3.0.1.patch",
 		"@sveltejs/kit@3.2.0": "patches/@sveltejs%2Fkit@3.2.0.patch",
-		"js-aruco2@2.0.0": "patches/js-aruco2@2.0.0.patch"
+		"js-aruco2@2.0.0": "patches/js-aruco2@2.0.0.patch",
+		"@pdf-lib/fontkit@1.1.1": "patches/@pdf-lib%2Ffontkit@1.1.1.patch"
 	},
 	"imports": {
 		"#lib": "./src/lib/index.js",

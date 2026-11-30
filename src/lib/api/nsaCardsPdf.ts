@@ -1,13 +1,7 @@
-import type { PDFDocument, PDFFont, PDFPage } from 'pdf-lib';
+import type { PDFDocument, PDFPage } from 'pdf-lib';
 import { drawQr } from './pdfQr';
-import {
-	createNametagPdf,
-	encodable,
-	MUTED,
-	NEUTRAL,
-	PRIMARY,
-	type NametagFonts
-} from './nametagPdf';
+import { createNametagPdf, MUTED, NEUTRAL, PRIMARY, type NametagFonts } from './nametagPdf';
+import type { TextFont } from './pdfTextFont';
 
 /**
  * Printed NSA cards (`docs/plans/chase-link.md`): A6, four to an A4 sheet with cut lines, to go
@@ -53,14 +47,14 @@ function fittingSize({
 	size,
 	min
 }: {
-	font: PDFFont;
+	font: TextFont;
 	text: string;
 	width: number;
 	size: number;
 	min: number;
 }) {
 	let fitted = size;
-	while (fitted > min && font.widthOfTextAtSize(text, fitted) > width) fitted -= 1;
+	while (fitted > min && font.width({ text, size: fitted }) > width) fitted -= 1;
 	return fitted;
 }
 
@@ -75,14 +69,14 @@ function drawCentred({
 }: {
 	page: PDFPage;
 	text: string;
-	font: PDFFont;
+	font: TextFont;
 	size: number;
 	y: number;
 	left: number;
 	color: typeof NEUTRAL;
 }) {
-	const width = font.widthOfTextAtSize(text, size);
-	page.drawText(text, { x: left + (CARD_WIDTH - width) / 2, y, size, font, color });
+	const width = font.width({ text, size });
+	font.draw({ page, text, x: left + (CARD_WIDTH - width) / 2, y, size, color });
 }
 
 /** What every part of one card is drawn with. */
@@ -92,7 +86,7 @@ interface CardCanvas {
 	left: number;
 	/** The card's width inside its padding. */
 	width: number;
-	fonts: { regular: PDFFont; bold: PDFFont };
+	fonts: { regular: TextFont; bold: TextFont };
 }
 
 /** The conference's logo at the top, answering where the next part starts. */
@@ -113,8 +107,7 @@ async function drawLogo({ canvas, logo, y }: { canvas: CardCanvas; logo: Uint8Ar
 /** The given and the family name, each on its own line, answering where the next part starts. */
 function drawNames({ canvas, card, y }: { canvas: CardCanvas; card: NsaCardEntry; y: number }) {
 	const font = canvas.fonts.bold;
-	for (const text of [card.givenName, card.familyName]) {
-		const line = encodable({ font, text });
+	for (const line of [card.givenName, card.familyName]) {
 		const fitted = fittingSize({ font, text: line, width: canvas.width, size: 24, min: 12 });
 		y -= fitted;
 		drawCentred({
@@ -134,7 +127,7 @@ function drawNames({ canvas, card, y }: { canvas: CardCanvas; card: NsaCardEntry
 /** The organisation's name with its icon, centred, answering where the next part starts. */
 async function drawOrganisation({
 	canvas,
-	name: rawName,
+	name,
 	icon,
 	y
 }: {
@@ -144,7 +137,6 @@ async function drawOrganisation({
 	y: number;
 }) {
 	const font = canvas.fonts.regular;
-	const name = encodable({ font, text: rawName });
 	const iconSide = 16;
 	const iconRoom = icon ? iconSide + 6 : 0;
 	const size = fittingSize({
@@ -154,17 +146,18 @@ async function drawOrganisation({
 		size: 15,
 		min: 9
 	});
-	const rowLeft = canvas.left + (CARD_WIDTH - (iconRoom + font.widthOfTextAtSize(name, size))) / 2;
+	const rowLeft = canvas.left + (CARD_WIDTH - (iconRoom + font.width({ text: name, size }))) / 2;
 	y -= iconSide + 4;
 	if (icon) {
 		const image = await canvas.pdf.embedPng(icon);
 		canvas.page.drawImage(image, { x: rowLeft, y: y - 2, width: iconSide, height: iconSide });
 	}
-	canvas.page.drawText(name, {
+	font.draw({
+		page: canvas.page,
+		text: name,
 		x: rowLeft + iconRoom,
 		y: y + (iconSide - size) / 2,
 		size,
-		font,
 		color: PRIMARY
 	});
 	return y;
@@ -183,21 +176,23 @@ function drawFooter({
 	footer: number;
 }) {
 	const font = canvas.fonts.regular;
-	const title = encodable({ font, text: options.conferenceTitle });
+	const title = options.conferenceTitle;
 	const label = options.cardLabel(card.cardNumber);
 	const labelSize = 8;
-	canvas.page.drawText(title, {
+	font.draw({
+		page: canvas.page,
+		text: title,
 		x: canvas.left + PADDING,
 		y: footer,
 		size: fittingSize({ font, text: title, width: canvas.width - 60, size: labelSize, min: 6 }),
-		font,
 		color: MUTED
 	});
-	canvas.page.drawText(label, {
-		x: canvas.left + CARD_WIDTH - PADDING - font.widthOfTextAtSize(label, labelSize),
+	font.draw({
+		page: canvas.page,
+		text: label,
+		x: canvas.left + CARD_WIDTH - PADDING - font.width({ text: label, size: labelSize }),
 		y: footer,
 		size: labelSize,
-		font,
 		color: MUTED
 	});
 }
@@ -216,7 +211,7 @@ async function drawCard({
 	card: NsaCardEntry;
 	left: number;
 	bottom: number;
-	fonts: { regular: PDFFont; bold: PDFFont };
+	fonts: { regular: TextFont; bold: TextFont };
 	options: NsaCardsPdfOptions;
 }) {
 	const canvas: CardCanvas = { pdf, page, left, width: CARD_WIDTH - PADDING * 2, fonts };
@@ -238,7 +233,18 @@ async function drawCard({
 }
 
 export async function buildNsaCardsPdf(options: NsaCardsPdfOptions): Promise<Uint8Array> {
-	const { pdf, regular, bold } = await createNametagPdf(options.fonts);
+	const { pdf, regular, bold } = await createNametagPdf({
+		fonts: options.fonts,
+		texts: [
+			options.conferenceTitle,
+			...options.cards.flatMap((card) => [
+				card.givenName,
+				card.familyName,
+				card.nsaName ?? '',
+				options.cardLabel(card.cardNumber)
+			])
+		]
+	});
 	for (let start = 0; start < options.cards.length; start += 4) {
 		const page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
 		page.drawLine({

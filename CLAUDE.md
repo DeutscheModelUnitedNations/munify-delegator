@@ -518,7 +518,9 @@ condition in `imports` appending `.ts`, plus keys for Paraglide's `.js` and `…
 
 ## Integrations
 
-PDFs `pdf-lib` (custom fonts) and Typst (papers, committee texts, resolutions; `docs/architecture/pdf-templates.md`); barcodes/QR `@bwip-js/browser`, `@svelte-put/qr`,
+PDFs `pdf-lib` (custom fonts; every typed text through `#lib/api/pdfTextFont`, never `page.drawText` or a
+standard font: any script must print) and Typst (papers, committee texts, resolutions; Go Noto behind Outfit;
+`docs/architecture/pdf-templates.md`); barcodes/QR `@bwip-js/browser`, `@svelte-put/qr`,
 `barcode-detector`; TipTap rich text; maps via `svelte-maplibre` with OpenFreeMap styles
 (`#lib/components/map/`); Listmonk (`src/jobs/apis/`); S3 via `s3mini`. Logos, favicons, manifest,
 launch images: `@deutschemodelunitednations/munify-brand` (`Logo`, `BrandHead`, the `munifyBrand`
