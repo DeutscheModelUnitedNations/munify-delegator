@@ -42,6 +42,18 @@ describe('createScanSounds', () => {
 		expect(resume).toHaveBeenCalled();
 	});
 
+	test('wakes on the next tap or key until told to stop listening', () => {
+		const { resume } = fakeAudio('suspended');
+		const stopListening = createScanSounds().unlockOnGestures();
+		resume.mockClear();
+		document.dispatchEvent(new Event('pointerdown'));
+		document.dispatchEvent(new Event('keydown'));
+		expect(resume).toHaveBeenCalledTimes(2);
+		stopListening();
+		document.dispatchEvent(new Event('pointerdown'));
+		expect(resume).toHaveBeenCalledTimes(2);
+	});
+
 	test('stays quiet where the browser has no audio', () => {
 		vi.stubGlobal('AudioContext', undefined);
 		expect(() => createScanSounds().success()).not.toThrow();

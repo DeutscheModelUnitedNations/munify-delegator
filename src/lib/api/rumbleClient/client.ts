@@ -7230,6 +7230,8 @@ export type StatisticsResult = {
   registered: () => StatisticsResultRegistered,
   registrationTimeline: () => StatisticsResultRegistrationTimeline[],
   roleBased: () => StatisticsResultRoleBased,
+  rolePopularity: () => StatisticsResultRolePopularity[],
+  roleWishes: () => StatisticsResultRoleWishes[],
   schoolStats: () => StatisticsResultSchool[],
   supervisorStats: () => StatisticsResultSupervisorStats,
   waitingList: () => StatisticsResultWaitingList    
@@ -7336,7 +7338,7 @@ export type StatisticsResultPapersByType = {
 };
 		
 export type StatisticsResultPaymentTransferDay = {
-  date: String,
+  date: Date,
   received: Float,
   reported: Float    
 };
@@ -7374,7 +7376,7 @@ export type StatisticsResultPostalPaymentProgress = {
 		
 export type StatisticsResultPostalShipmentDay = {
   arrived: Int,
-  date: String,
+  date: Date,
   sent: Int    
 };
 		
@@ -7463,7 +7465,7 @@ export type StatisticsResultRegistrationTimeline = {
   cumulativeDelegations: Int,
   cumulativeSingleParticipants: Int,
   cumulativeSupervisors: Int,
-  date: String    
+  date: Date    
 };
 		
 export type StatisticsResultRoleBased = {
@@ -7475,6 +7477,39 @@ export type StatisticsResultRoleBased = {
   delegationsWithoutAssignment: Int,
   singleParticipantsWithRole: Int,
   singleParticipantsWithoutRole: Int    
+};
+		
+export type StatisticsResultRolePopularity = {
+  abbreviation: String | null,
+  applications: Int,
+  firstChoice: Int,
+  icon: String | null,
+  kind: ConferencerolekindEnum,
+  laterChoice: Int,
+  name: String | null,
+  nationAlpha2Code: String | null,
+  nationAlpha3Code: String | null,
+  roleId: ID,
+  seats: Int,
+  secondChoice: Int,
+  thirdChoice: Int,
+  weightedPopularity: Float    
+};
+		
+export type StatisticsResultRoleWishRank = {
+  count: Int,
+  granted: Int,
+  rank: Int    
+};
+		
+export type StatisticsResultRoleWishes = {
+  byRank: () => StatisticsResultRoleWishRank[],
+  granted: Int,
+  kind: ConferencerolekindEnum,
+  name: String | null,
+  nationAlpha3Code: String | null,
+  roleId: ID,
+  total: Int    
 };
 		
 export type StatisticsResultSchool = {

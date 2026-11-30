@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import TeamManagementPage from '../TeamManagementPage.svelte';
@@ -6,13 +7,14 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
 
 	/** Invitations that are still open: neither accepted nor withdrawn. */
 	const pendingInvitations = $derived(
 		await client.liveQuery.teamMemberInvitations({
 			__args: {
 				where: {
-					conferenceId: { eq: params.conferenceId },
+					conferenceId: { eq: conferenceId },
 					usedAt: { isNull: true },
 					revokedAt: { isNull: true }
 				}
@@ -27,7 +29,7 @@
 	);
 </script>
 
-<TeamManagementPage conferenceId={params.conferenceId}>
+<TeamManagementPage {conferenceId}>
 	{#if pendingInvitations.length > 0}
 		<PendingInvitationsTable invitations={pendingInvitations} />
 	{:else}

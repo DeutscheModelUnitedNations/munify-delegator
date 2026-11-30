@@ -1,8 +1,8 @@
-import { TZDate } from '@date-fns/tz';
-import { format } from 'date-fns';
+import { tzOffset } from '@date-fns/tz';
 import { getLocale } from '#lib/paraglide/runtime';
-/** A datetime-local input value (`2026-02-20T18:00`): a wall-clock time without a timezone. */
-const DATETIME_LOCAL = "yyyy-MM-dd'T'HH:mm";
+
+// No TZDate here: it subclasses Date, and a replaced Date (Playwright's clock) returns plain dates
+// from `new`, so a TZDate silently falls back to the machine's timezone.
 
 /**
  * The instant a datetime-local value (e.g. "2026-02-20T18:00") names in `timezone`, not in the
@@ -18,12 +18,23 @@ export function datetimeLocalToDate({
 	timezone: string;
 }): Date {
 	const [year, month, day, hours, minutes] = datetimeLocal.split(/[-T:]/).map(Number);
-	return new Date(new TZDate(year, month - 1, day, hours, minutes, timezone).getTime());
+	const wallClock = Date.UTC(year, month - 1, day, hours, minutes);
+	const instantWith = (offset: number) => wallClock - offset * MINUTE;
+	const offsetBefore = tzOffset(timezone, new Date(wallClock - DAY));
+	const offsetAfter = tzOffset(timezone, new Date(wallClock + DAY));
+	const candidates = [offsetBefore, offsetAfter]
+		.filter((offset) => tzOffset(timezone, new Date(instantWith(offset))) === offset)
+		.map(instantWith);
+	// none in the skipped hour: read with the offset before the change, it lands one hour later
+	return new Date(candidates.length ? Math.min(...candidates) : instantWith(offsetBefore));
 }
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
 
 /** The datetime-local value (e.g. "2026-02-20T18:00") of the wall clock in `timezone` at `date`. */
 export function dateToDatetimeLocal({ date, timezone }: { date: Date; timezone: string }): string {
-	return format(new TZDate(date.getTime(), timezone), DATETIME_LOCAL);
+	return new Date(date.getTime() + tzOffset(timezone, date) * MINUTE).toISOString().slice(0, 16);
 }
 
 /**

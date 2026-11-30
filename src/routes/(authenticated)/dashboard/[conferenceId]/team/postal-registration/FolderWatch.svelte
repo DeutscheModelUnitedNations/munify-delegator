@@ -3,7 +3,7 @@
 	import { toast } from 'svelte-sonner';
 	import { logger } from '#lib/logger';
 	import { m } from '#lib/paraglide/messages';
-	import { canWatchFolders, createFolderTracker, listScans } from './folderWatch';
+	import { createFolderTracker, listScans } from './folderWatch';
 
 	/** Watches a folder the person picks and hands on every new scan in it, while the page is open. */
 	interface Props {
@@ -73,12 +73,8 @@
 		<button class="btn btn-sm" onclick={stop}>{m.scanFolderStop()}</button>
 	</div>
 {:else}
-	<button
-		class="btn btn-sm"
-		onclick={pick}
-		disabled={!canWatchFolders()}
-		title={canWatchFolders() ? m.scanFolderHint() : m.scanFolderUnsupported()}
-	>
+	<!-- shown only where the browser can watch a folder (`canWatchFolders`) -->
+	<button class="btn btn-sm" onclick={pick} title={m.scanFolderHint()}>
 		<i aria-hidden="true" class="ph-duotone ph-folder-open"></i>
 		{m.scanFolderStart()}
 	</button>

@@ -1145,6 +1145,29 @@ const FIELDS: Record<string, TypeClassification> = {
 			'singleParticipantsWithoutRole'
 		]
 	},
+	// Delegations per role and wish place: counts about roles, never about a person.
+	StatisticsResultRoleWishRank: { visible: ['count', 'granted', 'rank'] },
+	StatisticsResultRoleWishes: {
+		visible: ['granted', 'kind', 'name', 'nationAlpha3Code', 'roleId', 'total']
+	},
+	StatisticsResultRolePopularity: {
+		visible: [
+			'abbreviation',
+			'applications',
+			'firstChoice',
+			'icon',
+			'kind',
+			'laterChoice',
+			'name',
+			'nationAlpha2Code',
+			'nationAlpha3Code',
+			'roleId',
+			'secondChoice',
+			'seats',
+			'thirdChoice',
+			'weightedPopularity'
+		]
+	},
 	StatisticsResultSchool: { visible: ['people', 'school'] },
 	StatisticsResultSupervisorStats: {
 		visible: [

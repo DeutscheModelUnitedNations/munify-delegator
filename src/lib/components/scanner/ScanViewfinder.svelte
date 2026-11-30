@@ -3,11 +3,14 @@
 	import { m } from '#lib/paraglide/messages';
 	import { tappedPoint, type CameraZoom } from './camera';
 	import ScanCameraButtons from './ScanCameraButtons.svelte';
+	import ScanCameraOff from './ScanCameraOff.svelte';
+	import ScanZoom from './ScanZoom.svelte';
 	import ScanFrame from './ScanFrame.svelte';
 	import type { PageAim } from './pageCamera.svelte';
 	import { pageInPlace } from './pageCameraHints';
 	import ScanStatus from './ScanStatus.svelte';
 	import PageAimOverlay from './PageAimOverlay.svelte';
+	import ScanAlert from './ScanAlert.svelte';
 
 	interface Props {
 		/** The element the camera stream is attached to */
@@ -34,10 +37,18 @@
 		 * flashes, and what is wrong, with the way to go on.
 		 */
 		aim?: PageAim;
+		/** While codes are read: how the picture flashes (`codeCamera`); pages flash by `aim`. */
+		flash?: 'success' | 'problem';
 		/** Focuses on a point of the picture (shares of its width and height), tapped on. */
-		onfocus?: (x: number, y: number) => void;
+		onfocus: (x: number, y: number) => void;
 		/** Laid over the top left corner, under the zoom, whether the camera runs or not. */
 		overlay?: Snippet;
+		/** While the camera runs, takes the whole screen (a phone lying over the pages), `fillBar` above. */
+		fill?: boolean;
+		/** Over the picture while it takes the whole screen: what was read so far, the way out. */
+		fillBar?: Snippet;
+		/** On a phone, no taller than half the screen: room for the search and the result. */
+		compact?: boolean;
 	}
 
 	let {
@@ -56,9 +67,16 @@
 		onstart,
 		page = false,
 		aim,
+		flash,
 		onfocus,
-		overlay
+		overlay,
+		fill = false,
+		fillBar,
+		compact = false
 	}: Props = $props();
+
+	const filled = $derived(fill && streaming);
+	const shownFlash = $derived(aim ? aim.flash : flash);
 
 	/** Focuses where the picture was tapped; from the keyboard, on its middle. */
 	function focusTapped(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
@@ -67,7 +85,7 @@
 			at: { x: event.clientX, y: event.clientY },
 			byPointer: event.detail > 0
 		});
-		onfocus?.(x, y);
+		onfocus(x, y);
 	}
 
 	/** Width over height of the camera's picture, once it sends one; the box takes its shape. */
@@ -80,6 +98,27 @@
 	const shaped = $derived(streaming && pictureAspect !== undefined);
 	// As wide as there is room, no taller than `--scan-height`: on a phone, held over the paper, most
 	// of the screen; beside the result on a computer half of it, which keeps a portrait camera small
+	/** Taking the whole screen, a region of its own; otherwise no box at all around the picture. */
+	const screen = $derived(
+		filled
+			? {
+					class: 'fixed inset-0 z-[35] flex flex-col bg-black',
+					role: 'region',
+					'aria-label': m.cameraFullscreen()
+				}
+			: { class: 'contents' }
+	);
+	/** How tall the box may be (`--scan-height`), and how it looks before the camera sends a picture. */
+	const boxHeight = $derived(
+		filled
+			? '[--scan-height:calc(100dvh-4rem)]'
+			: compact
+				? 'rounded-box [--scan-height:50dvh]'
+				: 'rounded-box [--scan-height:78dvh] md:[--scan-height:50dvh]'
+	);
+	const boxClass = $derived(
+		`${boxHeight} ${shaped ? 'bg-black' : 'bg-base-200 h-44 w-full md:aspect-video md:h-auto md:max-h-[40vh] md:min-h-52'}`
+	);
 	const boxStyle = $derived(
 		shaped
 			? `aspect-ratio: ${pictureAspect}; width: min(100%, var(--scan-height) * ${pictureAspect});`
@@ -87,79 +126,56 @@
 	);
 </script>
 
-<div
-	class="rounded-box relative mx-auto overflow-hidden [--scan-height:78dvh] md:[--scan-height:50dvh] {shaped
-		? 'bg-black'
-		: 'bg-base-200 h-44 w-full md:aspect-video md:h-auto md:max-h-[40vh] md:min-h-52'}"
-	style={boxStyle}
->
-	<video
-		bind:this={videoElem}
-		class="absolute inset-0 h-full w-full object-cover {streaming ? '' : 'invisible'}"
-		autoplay
-		muted
-		playsinline
-		onloadedmetadata={measure}
-		onresize={measure}
-	>
-		<track kind="captions" src="" srclang="en" label="English" default />
-	</video>
-
-	{#if streaming}
-		{#if onfocus}
-			<button
-				type="button"
-				class="absolute inset-0 cursor-crosshair"
-				aria-label={m.cameraTapToFocus()}
-				onclick={focusTapped}
-			></button>
-		{/if}
-		<ScanFrame {page} ready={aim ? pageInPlace(aim.hint) : false} />
-
-		<ScanCameraButtons {canSwitchCamera} {torch} {ontorch} {onswitch} {onstop} />
-
-		<ScanStatus hint={aim?.hint} {scannedCode} {scanPromptText} />
-
-		{#if aim}
-			<PageAimOverlay {aim} />
-		{/if}
-	{:else}
-		<div
-			class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center md:gap-4 md:p-4"
-		>
-			<i
-				aria-hidden="true"
-				class="ph-duotone ph-video-camera-slash hidden text-base-content/40 md:block md:text-4xl"
-			></i>
-			<!-- On a phone the box is too low for the hint; the code field above says as much -->
-			<p class="text-base-content/70 hidden text-sm md:block">{m.cameraOff()}</p>
-			<button class="btn btn-primary btn-sm md:btn-md" onclick={onstart} disabled={starting}>
-				{#if starting}
-					<span class="loading loading-spinner loading-sm"></span>
-				{:else}
-					<i aria-hidden="true" class="ph-duotone ph-video"></i>
-				{/if}
-				{m.startCamera()}
-			</button>
-		</div>
+<!-- taking the whole screen, the picture sits in the middle under the bar, as large as it fits -->
+<div {...screen}>
+	{#if filled && fillBar}
+		<div class="shrink-0">{@render fillBar()}</div>
 	{/if}
-
-	<div class="absolute top-3 left-3 flex flex-col items-start gap-2">
-		{#if streaming && zoom && onzoom}
-			<label class="flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-white">
-				<i aria-hidden="true" class="ph-duotone ph-magnifying-glass-plus"></i>
-				<input
-					type="range"
-					class="range range-xs w-24 sm:w-32"
-					min={zoom.min}
-					max={zoom.max}
-					step={zoom.step}
-					value={zoom.value}
-					aria-label={m.cameraZoom()}
-					oninput={(event) => onzoom(event.currentTarget.valueAsNumber)}
-				/>
-			</label>
+	<div class={filled ? 'relative flex min-h-0 flex-1 items-center justify-center' : 'contents'}>
+		{#if filled}
+			<ScanAlert flash={shownFlash} />
 		{/if}
-		{@render overlay?.()}
+		<div class="relative mx-auto overflow-hidden {boxClass}" style={boxStyle}>
+			<video
+				bind:this={videoElem}
+				class="absolute inset-0 h-full w-full object-cover {streaming ? '' : 'invisible'}"
+				autoplay
+				muted
+				playsinline
+				onloadedmetadata={measure}
+				onresize={measure}
+			>
+				<track kind="captions" src="" srclang="en" label="English" default />
+			</video>
+
+			{#if streaming}
+				<button
+					type="button"
+					class="absolute inset-0 cursor-crosshair"
+					aria-label={m.cameraTapToFocus()}
+					onclick={focusTapped}
+				></button>
+				<ScanFrame {page} ready={aim ? pageInPlace(aim.hint) : false} />
+
+				<ScanCameraButtons {canSwitchCamera} {torch} {ontorch} {onswitch} {onstop} />
+
+				<ScanStatus hint={aim?.hint} {scannedCode} {scanPromptText} />
+
+				{#if aim}
+					<PageAimOverlay {aim} />
+				{:else}
+					<ScanAlert {flash} />
+				{/if}
+			{:else}
+				<ScanCameraOff {starting} {onstart} {page} />
+			{/if}
+
+			<div class="absolute top-3 left-3 flex flex-col items-start gap-2">
+				{#if streaming && zoom && onzoom}
+					<ScanZoom {zoom} {onzoom} />
+				{/if}
+				{@render overlay?.()}
+			</div>
+		</div>
 	</div>
 </div>

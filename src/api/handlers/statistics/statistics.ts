@@ -16,10 +16,12 @@ import {
 	registrationStatisticsOf,
 	registrationTimelineOf,
 	roleBasedOf,
+	roleWishesOf,
 	schoolStatsOf,
 	supervisorStatsOf,
 	waitingListOf
 } from './statisticsViews';
+import { rolePopularityOf } from './rolePopularity';
 import { statisticsRefreshedAt, statisticsRowsOf, type StatisticsRows } from './statisticsData';
 import { zipCoordinates } from './zipCoordinates';
 import { paymentTransferStatsOf, postalShipmentStatsOf } from './shipmentStats';
@@ -29,7 +31,9 @@ import {
 	countdownsType,
 	registeredType,
 	registrationTimelineEntry,
-	roleBasedStats
+	roleBasedStats,
+	rolePopularityEntry,
+	roleWishStats
 } from './registrationTypes';
 import {
 	addressesType,
@@ -136,6 +140,35 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 			description: 'Who got a role, among the registrations the filter selects.',
 			resolve: async ({ rows, filter }) =>
 				roleBasedOf({ people: await rows.people(), delegations: await rows.delegations(), filter })
+		}),
+		roleWishes: t.field({
+			type: [roleWishStats],
+			description:
+				'The nations and non-state actors delegations the filter selects wished for, most first wishes first. Roles nobody wished for are left out.',
+			resolve: async ({ rows, filter }) => roleWishesOf({ wishes: await rows.roleWishes(), filter })
+		}),
+		rolePopularity: t.field({
+			type: [rolePopularityEntry],
+			description:
+				'Every nation and non-state actor with its seats and the wishes for it of the delegations the filter selects, by rank. Sorted by seats, then least popular first.',
+			resolve: async ({ rows, filter }) => {
+				const [{ roles, committees }, wishes] = await Promise.all([
+					rows.popularityRoles(),
+					rows.roleWishes()
+				]);
+				return rolePopularityOf({ roles, committees, wishes, filter }).map(
+					({ role, ...counts }) => ({
+						roleId: role.id,
+						kind: role.kind,
+						nationAlpha3Code: role.nationAlpha3Code,
+						nationAlpha2Code: role.nation?.alpha2Code ?? null,
+						name: role.kind === 'NATION' ? null : role.name,
+						abbreviation: role.abbreviation,
+						icon: role.icon,
+						...counts
+					})
+				);
+			}
 		}),
 		committeeFillRates: t.field({
 			type: [committeeFillRate],

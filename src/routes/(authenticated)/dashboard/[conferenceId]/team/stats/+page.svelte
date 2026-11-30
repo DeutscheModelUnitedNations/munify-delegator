@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import DaysUntil from './widgets/DaysUntil.svelte';
 	import AppliedChartAndStats from './widgets/AppliedChartAndStats.svelte';
 	import AgeChart from './widgets/AgeChart.svelte';
@@ -9,6 +10,8 @@
 	import GenderMatrix from './widgets/GenderMatrix.svelte';
 	import RoleStats from './widgets/RoleStats.svelte';
 	import CommitteeFillRates from './widgets/CommitteeFillRates.svelte';
+	import RoleWishes from './widgets/RoleWishes.svelte';
+	import RolePopularity from './widgets/RolePopularity.svelte';
 	import RegistrationTimeline from './widgets/RegistrationTimeline.svelte';
 	import NationalityChart from './widgets/NationalityChart.svelte';
 	import SchoolStats from './widgets/SchoolStats.svelte';
@@ -24,6 +27,7 @@
 	import { fade } from 'svelte/transition';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
 
 	// Every widget fetches the statistics it renders, with the filter as part of its query, so a
 	// filter change refetches them all; `$effect.pending()` reports that refetch. They use `query`,
@@ -42,41 +46,45 @@
 		</div>
 	{/if}
 
-	<Filter conferenceId={params.conferenceId} />
-	<DaysUntil conferenceId={params.conferenceId} />
+	<Filter {conferenceId} />
+	<DaysUntil {conferenceId} />
 
-	<AppliedChartAndStats conferenceId={params.conferenceId} />
+	<AppliedChartAndStats {conferenceId} />
 
-	<RoleStats conferenceId={params.conferenceId} />
+	<RoleStats {conferenceId} />
 
-	<SupervisorStats conferenceId={params.conferenceId} />
-	<WaitingListStats conferenceId={params.conferenceId} />
-	<DistributionChart conferenceId={params.conferenceId} />
+	<SupervisorStats {conferenceId} />
+	<WaitingListStats {conferenceId} />
+	<DistributionChart {conferenceId} />
 
-	<IndividualRoles conferenceId={params.conferenceId} />
+	<IndividualRoles {conferenceId} />
 
-	<PostalPaymentProgress conferenceId={params.conferenceId} />
-	<PostalShipments conferenceId={params.conferenceId} />
-	<PaymentTransfers conferenceId={params.conferenceId} />
+	<RoleWishes {conferenceId} />
 
-	<CommitteeFillRates conferenceId={params.conferenceId} />
+	<RolePopularity {conferenceId} />
 
-	<PaperStats conferenceId={params.conferenceId} />
+	<PostalPaymentProgress {conferenceId} />
+	<PostalShipments {conferenceId} />
+	<PaymentTransfers {conferenceId} />
 
-	<RegistrationTimeline conferenceId={params.conferenceId} />
+	<CommitteeFillRates {conferenceId} />
 
-	<AgeChart conferenceId={params.conferenceId} />
+	<PaperStats {conferenceId} />
 
-	<NationalityChart conferenceId={params.conferenceId} />
-	<SchoolStats conferenceId={params.conferenceId} />
+	<RegistrationTimeline {conferenceId} />
+
+	<AgeChart {conferenceId} />
+
+	<NationalityChart {conferenceId} />
+	<SchoolStats {conferenceId} />
 
 	<!-- Row 9: Diet and Gender Matrix -->
-	<DietMatrix conferenceId={params.conferenceId} />
-	<GenderMatrix conferenceId={params.conferenceId} />
+	<DietMatrix {conferenceId} />
+	<GenderMatrix {conferenceId} />
 
 	<!-- Row 10: Map -->
-	<Maps conferenceId={params.conferenceId} />
+	<Maps {conferenceId} />
 
 	<!-- Row 11: History Comparison (Full width) -->
-	<HistoryComparison conferenceId={params.conferenceId} />
+	<HistoryComparison {conferenceId} />
 </div>

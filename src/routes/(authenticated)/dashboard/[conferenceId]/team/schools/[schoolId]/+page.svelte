@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { goto } from '$app/navigation';
@@ -14,8 +15,8 @@
 
 	let { params }: PageProps = $props();
 
-	const conferenceId = $derived(params.conferenceId);
-	const schoolId = $derived(params.schoolId);
+	const conferenceId = untrack(() => params.conferenceId);
+	const schoolId = untrack(() => params.schoolId);
 
 	const school = $derived(
 		await client.liveQuery.school({ __args: { id: schoolId }, name: true, city: true })

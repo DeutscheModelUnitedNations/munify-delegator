@@ -133,7 +133,7 @@ const transitBucket = schemaBuilder.simpleObject('StatisticsResultTransitBucket'
 const postalShipmentDay = schemaBuilder.simpleObject('StatisticsResultPostalShipmentDay', {
 	description: 'One day of the postal timeline.',
 	fields: (t) => ({
-		date: t.string({ description: 'The day, `YYYY-MM-DD` (UTC).' }),
+		date: t.field({ type: 'Date', description: 'The day (UTC).' }),
 		sent: t.int({ description: 'Documents said to be put in the post that day.' }),
 		arrived: t.int({ description: 'Documents that reached the team that day.' })
 	})
@@ -176,7 +176,7 @@ export const postalShipmentsType = schemaBuilder.simpleObject('StatisticsResultP
 const paymentTransferDay = schemaBuilder.simpleObject('StatisticsResultPaymentTransferDay', {
 	description: 'One day of the payment timeline.',
 	fields: (t) => ({
-		date: t.string({ description: 'The day, `YYYY-MM-DD` (UTC).' }),
+		date: t.field({ type: 'Date', description: 'The day (UTC).' }),
 		reported: t.float({ description: 'The amount said to be transferred that day.' }),
 		received: t.float({ description: 'The amount received that day.' })
 	})

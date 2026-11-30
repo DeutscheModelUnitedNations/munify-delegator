@@ -69,7 +69,7 @@ function timeline<T, K extends string>({
 	const days = Array.from({ length: TIMELINE_DAYS }, (_, index) => {
 		const day = new Date(start);
 		day.setUTCDate(start.getUTCDate() + index);
-		return dayKey(day);
+		return day;
 	});
 	const sums = new Map<string, number>();
 	const at = (name: K, date: string) => `${name}:${date}`;
@@ -83,7 +83,7 @@ function timeline<T, K extends string>({
 	}
 	return days.map((date) => ({
 		date,
-		sum: (name: K) => Math.round((sums.get(at(name, date)) ?? 0) * 100) / 100
+		sum: (name: K) => Math.round((sums.get(at(name, dayKey(date))) ?? 0) * 100) / 100
 	}));
 }
 

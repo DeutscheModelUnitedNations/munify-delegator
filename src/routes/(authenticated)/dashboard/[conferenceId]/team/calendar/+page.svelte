@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import ParticipantViewLink from '../ParticipantViewLink.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import CalendarEditor from './CalendarEditor.svelte';
@@ -7,6 +8,7 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
 
 	// Tab state; each tab fetches what it shows
 	let activeTab = $state<'calendar' | 'days' | 'places'>('calendar');
@@ -40,14 +42,14 @@
 				{m.calendarPlaces()}
 			</button>
 		</div>
-		<ParticipantViewLink conferenceId={params.conferenceId} of="calendar" />
+		<ParticipantViewLink {conferenceId} of="calendar" />
 	</div>
 
 	{#if activeTab === 'calendar'}
-		<CalendarEditor conferenceId={params.conferenceId} onOpenDays={() => (activeTab = 'days')} />
+		<CalendarEditor {conferenceId} onOpenDays={() => (activeTab = 'days')} />
 	{:else if activeTab === 'days'}
-		<DaysTracksTab conferenceId={params.conferenceId} />
+		<DaysTracksTab {conferenceId} />
 	{:else}
-		<PlacesTab conferenceId={params.conferenceId} />
+		<PlacesTab {conferenceId} />
 	{/if}
 </div>
