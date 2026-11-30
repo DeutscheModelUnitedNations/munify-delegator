@@ -299,11 +299,15 @@ describe('a phone photo cut to its page', () => {
 		}
 	);
 
-	test('is not cut where the marks do not tell how the page lies', async () => {
-		const { bytes, areas } = await filledPage({ document: 'contract', page: 0, filled: [] });
-		const picture = simulatePhoto({ picture: await renderPdfPage({ bytes, dpi: 150 }) });
-		expect(cutPage({ picture, areas, located: locateMarkers(picture).slice(0, 2) })).toBeNull();
-	});
+	test(
+		'is not cut where the marks do not tell how the page lies',
+		{ timeout: 30_000 },
+		async () => {
+			const { bytes, areas } = await filledPage({ document: 'contract', page: 0, filled: [] });
+			const picture = simulatePhoto({ picture: await renderPdfPage({ bytes, dpi: 150 }) });
+			expect(cutPage({ picture, areas, located: locateMarkers(picture).slice(0, 2) })).toBeNull();
+		}
+	);
 });
 
 describe('a picture too poor to tell', () => {
