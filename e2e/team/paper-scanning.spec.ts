@@ -154,7 +154,8 @@ test('a scanner delivers over WebDAV with a login of its owner, for all their co
 		startUrl: `/dashboard/${conferenceId}/team/postal-registration`
 	});
 	await waitForHydration(page);
-	// the logins are on the profile, whatever conference they deliver into
+	// the logins are on the profile, whatever conference they deliver into; the files tab links there
+	await page.getByRole('tab', { name: /^(dateien|files)$/i }).click();
 	await page.getByRole('link', { name: /scanner einrichten|set up a scanner/i }).click();
 	await expect(page).toHaveURL(/\/my-account\/scanners$/);
 	await waitForHydration(page);

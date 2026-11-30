@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
-import { fixedTestUser, loginAs } from '../support/auth';
+import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { CALENDAR_FEED } from '../seed/calendarFeed';
 
 const CALENDAR = `/dashboard/${CALENDAR_FEED.conferenceId}/calendar`;
@@ -34,6 +34,7 @@ test('a subscription link shows the own schedule to a calendar app without signi
 }) => {
 	await loginAs(page, fixedTestUser(CALENDAR_FEED.fionaId));
 	await page.goto(CALENDAR);
+	await waitForHydration(page);
 	const { url } = await subscriptionLink(page);
 
 	// `request` carries none of the page's cookies, like a calendar app
@@ -56,6 +57,7 @@ test('a subscription link shows the own schedule to a calendar app without signi
 test('a new link replaces the old one', async ({ page, request }) => {
 	await loginAs(page, fixedTestUser(CALENDAR_FEED.fionaId));
 	await page.goto(CALENDAR);
+	await waitForHydration(page);
 	const { dialog, link, url: oldUrl } = await subscriptionLink(page);
 
 	await dialog.getByRole('button', { name: 'Neuen Link erstellen' }).click();
@@ -79,6 +81,7 @@ test('a link nobody made is not found', async ({ request }) => {
 test('the schedule downloads as a calendar file to import once', async ({ page }) => {
 	await loginAs(page, fixedTestUser(CALENDAR_FEED.fionaId));
 	await page.goto(CALENDAR);
+	await waitForHydration(page);
 	const dialog = await openDialog(page);
 	await dialog.getByRole('tab', { name: 'Herunterladen' }).click();
 	const href = await dialog
