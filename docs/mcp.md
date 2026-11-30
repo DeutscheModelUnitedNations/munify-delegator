@@ -106,6 +106,17 @@ the old guide); `discussionPointsSource` says which (`agendaItem`, `committeeTex
 points are set with `create`/`updateAgendaItem` or `setAgendaItemDiscussionPoints` (which guide
 editors may call too).
 
+### Links into the app
+
+An assistant knows people only as ids, so the answers link them: every row of
+`participant_overview` has the `url` of the person's card (`team/user/<userId>`), every
+application in `assignment_overview` (and each required one without a seat) the `url` of the
+sighting at it (`team/assignment/sighting?application=<id>`). `createAppLinks`
+(`src/api/mcp/appLinks.ts`) builds them with `resolve`, so a renamed route breaks the typecheck;
+the server's instructions name the same paths (`LINK_PATTERNS`, checked by `appLinks.test.ts`) for
+ids an assistant reads with `graphql_query`, papers and schools included. A link carries nothing
+the id does not: the app shows the user what their own roles allow.
+
 ### The user manual
 
 `search_manual` and `read_manual` (`src/api/mcp/manual.ts`, bound in `manualContent.ts`) give an

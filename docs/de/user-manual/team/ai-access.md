@@ -37,7 +37,7 @@ Zählt ein Assistent Personen nach Geschlecht oder Ernährung, lässt er Gruppen
 Nach geschwärzten Angaben kann ein Assistent auch nicht filtern, sortieren oder suchen. Eine Frage wie „Wer heißt Müller?“ lehnt DELEGATOR ab, bevor sie ausgeführt wird.
 
 :::tip Mit IDs weiterarbeiten
-Ein Assistent kennt Personen nur als IDs und kann dir nicht sagen, wer gemeint ist. Lass dir zu einer Person nennen, was er sieht, etwa ihre Delegation, Rolle oder Schule, und finde sie damit im Team-Bereich.
+Ein Assistent kennt Personen nur als IDs und kann dir nicht sagen, wer gemeint ist. Lass dir die Links geben: Zu jeder Person, Bewerbung oder jedem Papier, das er nennt, gibt er dir einen Link, der es in DELEGATOR öffnet (die Karte einer Person, die Bewerbung in der Sichtung, das Papier im Papier-Hub). Was der Link zeigt, entscheiden wie immer deine eigenen Rollen.
 :::
 
 ## Was ein Assistent tun kann {#what-an-assistant-can-do}

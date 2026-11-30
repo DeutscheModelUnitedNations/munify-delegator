@@ -10,6 +10,7 @@ import {
 	participantOverview,
 	participantsDataSchema
 } from './curatedReads';
+import { createAppLinks } from './appLinks';
 
 function participant(overrides: Record<string, unknown> = {}) {
 	return {
@@ -69,6 +70,17 @@ describe('participantOverview', () => {
 		const page = participantOverview({ rows, filter: {}, offset: 1, limit: 2 });
 		expect(page.participants.map((row) => row.participantId)).toEqual(['p2', 'p3']);
 		expect(page.participants[0]?.minor).toBe(true);
+	});
+
+	it('links each person to their card in the app', () => {
+		const rows = [participant({ id: 'p1', userId: 'u1' })];
+		const links = createAppLinks({ origin: 'https://delegator.example.org', conferenceId: 'c1' });
+		const overview = participantOverview({ rows, filter: {}, offset: 0, limit: 10, links });
+		expect(overview.participants[0]?.url).toBe(
+			'https://delegator.example.org/dashboard/c1/team/user/u1'
+		);
+		const unlinked = participantOverview({ rows, filter: {}, offset: 0, limit: 10 });
+		expect(unlinked.participants[0]?.url).toBeUndefined();
 	});
 });
 
@@ -206,6 +218,17 @@ describe('assignmentOverview', () => {
 			overfilledRoles: ['deu']
 		});
 		expect(overview.delegations[0]?.wishes).toEqual(['fra', 'deu']);
+	});
+
+	it('links each application to the sighting', () => {
+		const links = createAppLinks({ origin: 'https://delegator.example.org', conferenceId: 'c1' });
+		const overview = assignmentOverview({ data, offset: 0, limit: 10, links });
+		const sighting = 'https://delegator.example.org/dashboard/c1/team/assignment/sighting';
+		expect(overview.delegations[0]?.url).toBe(`${sighting}?application=d1`);
+		expect(overview.singleParticipants[0]?.url).toBe(`${sighting}?application=s1`);
+		expect(overview.attention.requiredWithoutSeat).toEqual([
+			{ delegationId: 'd2', url: `${sighting}?application=d2` }
+		]);
 	});
 
 	it('pages the applications', () => {

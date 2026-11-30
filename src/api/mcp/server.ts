@@ -49,6 +49,7 @@ import {
 } from './curatedReads';
 import { findPage, manualContents, readManualPage, searchManual } from './manual';
 import { MANUAL_LOCALES, manualIndexOf } from './manualContent';
+import { createAppLinks, LINK_PATTERNS } from './appLinks';
 import { readSkillFile, skillInstructions, type SkillSnapshot } from './skills';
 import { findTeamPages, teamPageAnswer, teamPageEntries } from './teamPages';
 import { teamRoutes } from '#lib/data/teamRoutes';
@@ -70,7 +71,7 @@ You act with the account of the person who connected you, with exactly their rig
 
 Start with whoami: it lists the conferences you can work in and the person's team roles there. Every other tool takes the conferenceId it is about.
 
-Personal data never reaches you. Names, contact details, address lines, birthdays, gender, diet and every free text by or about people read "${REDACTED}"; null still means "nothing stored". Counts by redacted attributes read "${SMALL_GROUP}" for groups smaller than five. People are ids: tell the user which ids you mean, and they look the people up in the app. You cannot filter, sort or search by personal data, and tools never take personal data as input. Do not ask the user to paste personal data into the conversation.
+Personal data never reaches you. Names, contact details, address lines, birthdays, gender, diet and every free text by or about people read "${REDACTED}"; null still means "nothing stored". Counts by redacted attributes read "${SMALL_GROUP}" for groups smaller than five. People are ids: give the user the link to each person, application or paper you mean, so they open it in the app. The task tools answer a url per row; for ids from graphql_query, link them yourself, on the same host as those urls: ${LINK_PATTERNS.join('; ')}. You cannot filter, sort or search by personal data, and tools never take personal data as input. Do not ask the user to paste personal data into the conversation.
 
 How DELEGATOR works, what a page or button does and where something is done is in the user manual: search it with search_manual and read a page or section with read_manual before answering such questions, and give the user the links they answer with. Things you cannot do through these tools are done in the app: find_page names the team page, whether the user may open it, and its manual section.
 
@@ -82,6 +83,8 @@ interface ToolCall {
 	event: RequestEvent;
 	principal: McpPrincipal;
 	clientId: string | undefined;
+	/** The app's origin, which links into it point at. */
+	origin: string;
 }
 
 /** Refuses a call about a conference the caller may not use MCP in; undefined when they may. */
@@ -434,7 +437,13 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 								await runFixedQuery({ event: call.event, source: PARTICIPANTS_QUERY, variables })
 							).conferenceParticipants
 					});
-					const overview = participantOverview({ rows, filter: filter ?? {}, offset, limit });
+					const overview = participantOverview({
+						rows,
+						filter: filter ?? {},
+						offset,
+						limit,
+						links: createAppLinks({ origin: call.origin, conferenceId })
+					});
 					return complete ? overview : { ...overview, note: INCOMPLETE };
 				}
 			})
@@ -503,7 +512,12 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 						source: ASSIGNMENT_QUERY,
 						variables: { conferenceId }
 					});
-					return assignmentOverview({ data: assignmentDataSchema.parse(data), offset, limit });
+					return assignmentOverview({
+						data: assignmentDataSchema.parse(data),
+						offset,
+						limit,
+						links: createAppLinks({ origin: call.origin, conferenceId })
+					});
 				}
 			})
 	);
@@ -666,7 +680,7 @@ export function createMcpServer({
 	event: RequestEvent;
 	principal: McpPrincipal;
 	clientId: string | undefined;
-	/** The app's origin, which links into the manual point at. */
+	/** The app's origin, which links into the app and its manual point at. */
 	origin: string;
 	/** The skills to offer (`skills.ts`); none when undefined. */
 	skills: SkillSnapshot | undefined;
@@ -676,7 +690,7 @@ export function createMcpServer({
 		{ name: 'munify-delegator', version: '1.0.0' },
 		{ instructions: instructionsWith(offered) }
 	);
-	const call: ToolCall = { event, principal, clientId };
+	const call: ToolCall = { event, principal, clientId, origin };
 	if (offered) registerSkills({ server, skills: offered });
 	registerReadTools({ server, call });
 	registerManualTools({ server, origin });

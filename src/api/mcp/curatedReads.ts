@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AppLinks } from './appLinks';
 import { ADMINISTRATIVE_STATUSES } from '#lib/helpers/administrativeStatus';
 import { roleSeats } from '#lib/helpers/conferenceRole';
 import { MIN_GROUP_SIZE, SMALL_GROUP } from './classification';
@@ -150,12 +151,15 @@ export function participantOverview({
 	rows,
 	filter,
 	offset,
-	limit
+	limit,
+	links
 }: {
 	rows: readonly ParticipantRow[];
 	filter: ParticipantFilter;
 	offset: number;
 	limit: number;
+	/** Links into the app for each person; none when not given. */
+	links?: AppLinks;
 }) {
 	const registered = rows.filter((row) => participantKind(row) !== 'NONE');
 	const minors = registered.filter(isMinor);
@@ -177,6 +181,7 @@ export function participantOverview({
 		participants: selected.slice(offset, offset + limit).map((row) => ({
 			participantId: row.id,
 			userId: row.userId,
+			url: links?.person(row.userId),
 			kind: participantKind(row),
 			minor: isMinorOrUnknown(row),
 			paymentStatus: row.paymentStatus,
@@ -459,11 +464,14 @@ type AssignmentData = z.infer<typeof assignmentDataSchema>;
 export function assignmentOverview({
 	data,
 	offset,
-	limit
+	limit,
+	links
 }: {
 	data: AssignmentData;
 	offset: number;
 	limit: number;
+	/** Links into the app for each application; none when not given. */
+	links?: AppLinks;
 }) {
 	const held = new Map<string, number>();
 	for (const delegation of data.delegations) {
@@ -505,11 +513,17 @@ export function assignmentOverview({
 		...data.delegations
 			.filter((delegation) => delegation.assignmentReview?.required && !delegation.assignedRoleId)
 			.filter((delegation) => !planned.has(delegation.id))
-			.map((delegation) => ({ delegationId: delegation.id })),
+			.map((delegation) => ({
+				delegationId: delegation.id,
+				url: links?.application(delegation.id)
+			})),
 		...data.singleParticipants
 			.filter((single) => single.assignmentReview?.required && !single.assignedRoleId)
 			.filter((single) => !planned.has(single.id))
-			.map((single) => ({ singleParticipantId: single.id }))
+			.map((single) => ({
+				singleParticipantId: single.id,
+				url: links?.application(single.id)
+			}))
 	];
 
 	const capped = [data.delegations, data.singleParticipants, data.conferenceRoles].some(
@@ -543,6 +557,7 @@ export function assignmentOverview({
 		page: { offset, limit },
 		delegations: data.delegations.slice(offset, offset + limit).map((delegation) => ({
 			delegationId: delegation.id,
+			url: links?.application(delegation.id),
 			size: delegation.memberCount,
 			assignedRoleId: delegation.assignedRoleId ?? null,
 			wishes: [...delegation.appliedForRoles]
@@ -552,6 +567,7 @@ export function assignmentOverview({
 		})),
 		singleParticipants: data.singleParticipants.slice(offset, offset + limit).map((single) => ({
 			singleParticipantId: single.id,
+			url: links?.application(single.id),
 			assignedRoleId: single.assignedRoleId ?? null,
 			wishes: single.appliedForRoles.map((role) => role.id),
 			review: single.assignmentReview

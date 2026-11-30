@@ -37,7 +37,7 @@ When an assistant counts people by gender or diet, it leaves out groups of fewer
 An assistant cannot filter, sort or search by redacted details either. A question like "Who is called Miller?" is refused by DELEGATOR before it runs.
 
 :::tip Working with ids
-An assistant knows people only as ids and cannot tell you who is meant. Ask it for what it sees about a person, such as their delegation, role or school, and find them in the team area with that.
+An assistant knows people only as ids and cannot tell you who is meant. Ask it for the links: for every person, application or paper it names, it gives you a link that opens it in DELEGATOR (a person's card, the application in the sighting, the paper in the paper hub). What the link shows is decided by your own roles, as always.
 :::
 
 ## What an assistant can do {#what-an-assistant-can-do}
