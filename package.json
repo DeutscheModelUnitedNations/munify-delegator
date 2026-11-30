@@ -1,5 +1,6 @@
 {
 	"dependencies": {
+		"@deutschemodelunitednations/world-countries": "^0.1.1",
 		"diff-match-patch": "^1.0.5",
 		"humanparser": "^2.7.0",
 		"nodemailer": "^7.0.11",
