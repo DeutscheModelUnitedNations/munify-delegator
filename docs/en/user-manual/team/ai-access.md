@@ -65,7 +65,7 @@ Whoever reviews papers can have the assistant prepare a review. The assistant wr
 
 ### This manual {#manual}
 
-An assistant can search this manual and read its pages, in German or English. Ask it how something works in DELEGATOR, where a setting is or who may do what: it looks the answer up here and gives you links to the sections it read. For what it cannot do itself, it tells you where in the team area you do it.
+An assistant can search this manual and read its pages, in German or English. Ask it how something works in DELEGATOR, where a setting is or who may do what: it looks the answer up here and gives you links to the sections it read. For what it cannot do itself, it tells you which page of the team area to open, links it for the conference you are working in, and says whether your roles let you open it.
 
 ### Paper correction guide {#paper-correction-skill}
 
@@ -79,4 +79,4 @@ An assistant does not run right away what reaches people outside the team. That 
 
 **Log** lists every call an assistant made about this conference, the latest 200 first: **Time**, **Person**, **Tool**, **Outcome** (**Done**, **Refused** or **Error**) and **Details** with what the call passed. New calls show up without reloading. A preview is listed too, as **Done**.
 
-**Refused** means DELEGATOR declined the call, for example because the assistant tried to filter by redacted details, an input was invalid or the person's roles were not enough. **Error** means something unexpected went wrong. Questions about no conference, such as which conferences are reachable or searches in this manual, are not in the log. When someone who is neither on the team nor a system administrator, or anyone while the switch is off, tries to reach the conference, DELEGATOR refuses without an entry here.
+**Refused** means DELEGATOR declined the call, for example because the assistant tried to filter by redacted details, an input was invalid or the person's roles were not enough. **Error** means something unexpected went wrong. Questions about no conference, such as which conferences are reachable or searches in this manual, are not in the log. A question about where something is done is logged when it names the conference. When someone who is neither on the team nor a system administrator, or anyone while the switch is off, tries to reach the conference, DELEGATOR refuses without an entry here.

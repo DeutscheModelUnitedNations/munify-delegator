@@ -65,7 +65,7 @@ Wer Papiere begutachtet, kann sich vom Assistenten Feedback vorbereiten lassen. 
 
 ### Dieses Handbuch {#manual}
 
-Ein Assistent kann dieses Handbuch durchsuchen und seine Seiten lesen, auf Deutsch oder Englisch. Frag ihn, wie etwas in DELEGATOR funktioniert, wo eine Einstellung ist oder wer was darf: Er schlägt die Antwort hier nach und gibt dir Links zu den Abschnitten, die er gelesen hat. Was er selbst nicht tun kann, zeigt er dir im Team-Bereich.
+Ein Assistent kann dieses Handbuch durchsuchen und seine Seiten lesen, auf Deutsch oder Englisch. Frag ihn, wie etwas in DELEGATOR funktioniert, wo eine Einstellung ist oder wer was darf: Er schlägt die Antwort hier nach und gibt dir Links zu den Abschnitten, die er gelesen hat. Für das, was er selbst nicht tun kann, nennt er dir die Seite im Team-Bereich, verlinkt sie für die Konferenz, in der ihr arbeitet, und sagt, ob du sie mit deinen Rollen öffnen kannst.
 
 ### Anleitung zur Papierkorrektur {#paper-correction-skill}
 
@@ -79,4 +79,4 @@ Was Menschen außerhalb des Teams erreicht, führt ein Assistent nicht sofort au
 
 Unter **Protokoll** steht jeder Aufruf eines Assistenten zu dieser Konferenz, die neuesten 200 zuerst: **Zeitpunkt**, **Person**, **Werkzeug**, **Ergebnis** (**Ausgeführt**, **Abgelehnt** oder **Fehler**) und **Details** mit den Angaben des Aufrufs. Neue Aufrufe erscheinen ohne Neuladen. Auch eine Vorschau steht dort, als **Ausgeführt**.
 
-**Abgelehnt** heißt, dass DELEGATOR den Aufruf verweigert hat, etwa weil der Assistent nach geschwärzten Angaben filtern wollte, eine Eingabe ungültig war oder die Rollen der Person nicht reichten. **Fehler** heißt, dass etwas Unerwartetes schiefging. Fragen, die keine Konferenz betreffen, etwa welche Konferenzen erreichbar sind oder Suchen in diesem Handbuch, stehen nicht im Protokoll. Versucht jemand ohne Platz im Team, der nicht Administrator\*in des Systems ist, oder irgendjemand bei ausgeschaltetem Schalter, die Konferenz zu erreichen, lehnt DELEGATOR das ab, ohne es hier einzutragen.
+**Abgelehnt** heißt, dass DELEGATOR den Aufruf verweigert hat, etwa weil der Assistent nach geschwärzten Angaben filtern wollte, eine Eingabe ungültig war oder die Rollen der Person nicht reichten. **Fehler** heißt, dass etwas Unerwartetes schiefging. Fragen, die keine Konferenz betreffen, etwa welche Konferenzen erreichbar sind oder Suchen in diesem Handbuch, stehen nicht im Protokoll. Die Frage, wo etwas erledigt wird, steht dort, wenn sie die Konferenz nennt. Versucht jemand ohne Platz im Team, der nicht Administrator\*in des Systems ist, oder irgendjemand bei ausgeschaltetem Schalter, die Konferenz zu erreichen, lehnt DELEGATOR das ab, ohne es hier einzutragen.

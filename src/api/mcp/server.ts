@@ -12,7 +12,12 @@ import { logger } from '#lib/logger';
 import { REDACTED, SMALL_GROUP } from './classification';
 import { executableSchema, runRedacted, runUnredacted, validationProblems } from './execute';
 import { answerOf, checkedQuery, failureOf, McpRefusal, refusal } from './toolResults';
-import { assertCanUseMcpIn, reachableConferences, type McpPrincipal } from './mcpPermissions';
+import {
+	assertCanUseMcpIn,
+	reachableConferences,
+	teamAccessIn,
+	type McpPrincipal
+} from './mcpPermissions';
 import {
 	mutationInput,
 	mutationOperation,
@@ -45,6 +50,11 @@ import {
 import { findPage, manualContents, readManualPage, searchManual } from './manual';
 import { MANUAL_LOCALES, manualIndexOf } from './manualContent';
 import { readSkillFile, skillInstructions, type SkillSnapshot } from './skills';
+import { findTeamPages, teamPageAnswer, teamPageEntries } from './teamPages';
+import { teamRoutes } from '#lib/data/teamRoutes';
+import { localizeHref, type Locale } from '#lib/paraglide/runtime';
+import { runWithLocale } from '#api/services/requestLocale';
+import type { TeamAccess } from '#lib/helpers/teamAccess';
 
 /**
  * The MCP server AI assistants talk to (`/mcp`): one instance per request, acting with the
@@ -62,7 +72,7 @@ Start with whoami: it lists the conferences you can work in and the person's tea
 
 Personal data never reaches you. Names, contact details, address lines, birthdays, gender, diet and every free text by or about people read "${REDACTED}"; null still means "nothing stored". Counts by redacted attributes read "${SMALL_GROUP}" for groups smaller than five. People are ids: tell the user which ids you mean, and they look the people up in the app. You cannot filter, sort or search by personal data, and tools never take personal data as input. Do not ask the user to paste personal data into the conversation.
 
-How DELEGATOR works, what a page or button does and where something is done is in the user manual: search it with search_manual and read a page or section with read_manual before answering such questions, and give the user the links they answer with. Things you cannot do through these tools are usually done in the app; the manual tells where.
+How DELEGATOR works, what a page or button does and where something is done is in the user manual: search it with search_manual and read a page or section with read_manual before answering such questions, and give the user the links they answer with. Things you cannot do through these tools are done in the app: find_page names the team page, whether the user may open it, and its manual section.
 
 For reading, prefer the task tools (participant_overview, participant_counts, assignment_overview, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
 
@@ -243,6 +253,98 @@ function registerManualTools({ server, origin }: { server: McpServer; origin: st
 			}
 			const read = readManualPage({ page: found, section });
 			return 'problem' in read ? refusal(read.problem) : answerOf(read);
+		}
+	);
+}
+
+const MAX_PAGE_HITS = 10;
+
+/** The team pages matching `query` (all without one), as `find_page` answers them. */
+function teamPagesFor({
+	query,
+	limit,
+	locale,
+	access,
+	conferenceId,
+	origin
+}: {
+	query: string | undefined;
+	limit: number;
+	locale: Locale;
+	access: TeamAccess | undefined;
+	conferenceId: string | undefined;
+	origin: string;
+}) {
+	return runWithLocale({
+		locale,
+		fn: () => {
+			const entries = teamPageEntries({ routes: teamRoutes, access });
+			const location = { origin, localize: (path: string) => localizeHref(path, { locale }) };
+			const pages = findTeamPages({ entries, query, limit }).map((entry) =>
+				teamPageAnswer({ entry, conferenceId, location })
+			);
+			return {
+				pages,
+				note:
+					pages.length === 0
+						? 'No team page matched. Try other words, or search_manual for where it is described.'
+						: undefined
+			};
+		}
+	});
+}
+
+/**
+ * `find_page`: where in the team area something is done. Without a conference it answers paths
+ * and is not logged; with one, URLs and whether the caller may open each page, logged there.
+ */
+function registerFindPageTool({
+	server,
+	call,
+	origin
+}: {
+	server: McpServer;
+	call: ToolCall;
+	origin: string;
+}) {
+	server.registerTool(
+		'find_page',
+		{
+			description:
+				"Finds the page in a conference's team area where something is done (payments, waiting list, seat planning, sending mails, …): its title, its URL in the conference, whether the user may open it with their team roles, and the manual section that explains it (read it with read_manual). Use it to send the user to the app for what you cannot or should not do yourself. Without a query: every team page, in the navigation's order.",
+			inputSchema: z.object({
+				query: z
+					.string()
+					.min(1)
+					.max(200)
+					.optional()
+					.describe('A few keywords for the task or page, in German or English.'),
+				conferenceId: conferenceIdSchema
+					.optional()
+					.describe(
+						'The conference (see whoami), for URLs and whether the user may open each page.'
+					),
+				locale: manualLocaleSchema,
+				limit: z.number().int().min(1).max(MAX_PAGE_HITS).default(5)
+			}),
+			annotations: READ_ONLY
+		},
+		async ({ query, conferenceId, locale, limit }) => {
+			if (!conferenceId) {
+				return answerOf(
+					teamPagesFor({ query, limit, locale, access: undefined, conferenceId, origin })
+				);
+			}
+			return aboutConference({
+				call,
+				tool: 'find_page',
+				args: { query, locale, limit },
+				conferenceId,
+				fn: async () => {
+					const access = await teamAccessIn({ principal: call.principal, conferenceId });
+					return teamPagesFor({ query, limit, locale, access, conferenceId, origin });
+				}
+			});
 		}
 	);
 }
@@ -578,6 +680,7 @@ export function createMcpServer({
 	if (offered) registerSkills({ server, skills: offered });
 	registerReadTools({ server, call });
 	registerManualTools({ server, origin });
+	registerFindPageTool({ server, call, origin });
 	registerMutationTools({ server, call, schema: executableSchema(event) });
 	return server;
 }

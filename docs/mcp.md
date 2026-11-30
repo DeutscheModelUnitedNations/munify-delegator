@@ -36,6 +36,7 @@ The rules live in `src/api/mcp/` (see CLAUDE.md, "MCP server"). How the team use
 | `agenda_item_context`                               | An agenda item's points for discussion and published committee text   |
 | `graphql_query` / `graphql_schema`                  | Any read-only query, and the schema with redacted fields marked       |
 | `search_manual` / `read_manual`                     | Search the user manual, and read a page or section as Markdown        |
+| `find_page`                                         | The team page where something is done, if the caller may open it      |
 | `read_skill`                                        | A file of an offered skill, for clients without MCP skills support    |
 | `createCommittee`, `assignDelegation`, … (about 69) | The mutations that opted in, one tool each                            |
 
@@ -123,7 +124,17 @@ section that section and its subsections. The Markdown an assistant reads has ab
 screenshots as their description and admonitions as quotes. A page missing in English comes in
 German. `manual.test.ts` checks the section ids against the real manual.
 
-## Skills
+### Finding a team page
+
+`find_page` (`src/api/mcp/teamPages.ts`) answers where in the team area something is done, so an
+assistant sends the user to the app for what no tool does (or should do). It reads the registry
+the navigation, command palette and route guard read (`#lib/data/teamRoutes`): title, navigation
+section, path, and the manual section its help button opens (`#lib/docs/routeHelp`; the paper
+hub's is the team's page instead). It searches titles, the palette's keywords and descriptions the
+way `search_manual` matches words. With a `conferenceId` it answers the pages' URLs there and
+whether the caller may open each (`mayOpenTeamRoute` with their team roles; the paper hub with the
+reviewing roles), and is logged in that conference; without one it answers paths and is not
+logged.
 
 The server offers skills, instructions for whole tasks, through the MCP skills extension
 (SEP-2640, `@modelcontextprotocol/server/ext/skills`; resources `skill://<name>/…`), and names them
