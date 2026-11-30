@@ -1,4 +1,4 @@
-import { schemaBuilder } from '#api/rumble';
+import { enum_, schemaBuilder } from '#api/rumble';
 
 // The GraphQL types of the statistics about registrations: how many registered and applied, the
 // roles they got, the committee seats and the registrations over time. `statisticsViews.ts`
@@ -163,7 +163,7 @@ export const registrationTimelineEntry = schemaBuilder.simpleObject(
 		description:
 			'The registrations up to and including one day, among those the filter selects. Days without registrations are listed too, so the days run without gaps.',
 		fields: (t) => ({
-			date: t.string({ description: 'The day, as `YYYY-MM-DD` (UTC).' }),
+			date: t.field({ type: 'Date', description: 'The day (UTC).' }),
 			cumulativeDelegations: t.int({ description: 'Delegations created up to the day.' }),
 			cumulativeDelegationMembers: t.int({
 				description: 'Members of the delegations created up to the day, as they are now.'
@@ -175,3 +175,72 @@ export const registrationTimelineEntry = schemaBuilder.simpleObject(
 		})
 	}
 );
+
+const roleKindEnum = enum_({ tsName: 'conferenceRoleKind' });
+
+const roleWishRank = schemaBuilder.simpleObject('StatisticsResultRoleWishRank', {
+	description: 'The delegations that put a role at one place of their wish list.',
+	fields: (t) => ({
+		rank: t.int({ description: "The wish's place in the delegation's list; 1 is the first wish." }),
+		count: t.int({ description: 'Delegations wishing for the role at this place.' }),
+		granted: t.int({ description: 'Of them, the delegations that got the role.' })
+	})
+});
+
+export const roleWishStats = schemaBuilder.simpleObject('StatisticsResultRoleWishes', {
+	description:
+		'How often delegations the filter selects wished for one nation or non-state actor, by place in their wish list.',
+	fields: (t) => ({
+		roleId: t.id({ description: "The role's id." }),
+		kind: t.field({ type: roleKindEnum, description: 'Nation or non-state actor.' }),
+		nationAlpha3Code: t.string({
+			nullable: true,
+			description: "A nation's alpha-3 code; null for a non-state actor."
+		}),
+		name: t.string({ nullable: true, description: "A non-state actor's name; null for a nation." }),
+		total: t.int({ description: 'Delegations wishing for the role at any place.' }),
+		granted: t.int({ description: 'Of them, the delegations that got the role.' }),
+		byRank: t.field({
+			type: [roleWishRank],
+			description: 'The wishes by place, first wishes first; places nobody chose are left out.'
+		})
+	})
+});
+
+export const rolePopularityEntry = schemaBuilder.simpleObject('StatisticsResultRolePopularity', {
+	description:
+		'One nation or non-state actor, its seats and how many delegations the filter selects wished for it, by rank. Roles nobody wished for are listed with 0.',
+	fields: (t) => ({
+		roleId: t.id({ description: "The role's id." }),
+		kind: t.field({
+			type: roleKindEnum,
+			description: 'NATION or NON_STATE_ACTOR.'
+		}),
+		nationAlpha3Code: t.string({
+			nullable: true,
+			description: "A nation's ISO alpha-3 code; null for a non-state actor."
+		}),
+		nationAlpha2Code: t.string({
+			nullable: true,
+			description: "A nation's ISO alpha-2 code, for its flag; null for a non-state actor."
+		}),
+		name: t.string({
+			nullable: true,
+			description: "A non-state actor's name; null for a nation (the client translates its code)."
+		}),
+		abbreviation: t.string({ nullable: true, description: "A non-state actor's abbreviation." }),
+		icon: t.string({ nullable: true, description: "A non-state actor's Phosphor icon name." }),
+		seats: t.int({
+			description:
+				'The people the role seats: a nation the seats of every committee it sits in, a non-state actor its seat amount. Read live, not from the views.'
+		}),
+		applications: t.int({ description: 'Delegations that named the role among their wishes.' }),
+		firstChoice: t.int({ description: 'Delegations that named the role as their first wish.' }),
+		secondChoice: t.int({ description: 'Delegations that named the role as their second wish.' }),
+		thirdChoice: t.int({ description: 'Delegations that named the role as their third wish.' }),
+		laterChoice: t.int({ description: 'Delegations that named the role fourth or later.' }),
+		weightedPopularity: t.float({
+			description: 'The sum over the wishes of 1 / rank: a first wish counts 1, a second 0.5, …'
+		})
+	})
+});

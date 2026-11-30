@@ -47,7 +47,8 @@ export async function fetchConferenceParticipants({
 			__args: { id: conferenceId },
 			state: true,
 			startConference: true,
-			endConference: true
+			endConference: true,
+			postalLostAfterDays: true
 		}),
 		client.liveQuery.delegationMembers({
 			__args: throughParticipant,
@@ -95,7 +96,9 @@ export async function fetchConferenceParticipants({
 			mediaConsent: true,
 			didAttend: true,
 			assignedDocumentNumber: true,
-			accessCardId: true
+			accessCardId: true,
+			postalSentAt: true,
+			postalArrivedAt: true
 		}),
 		// whether and since when each person waits, or when they got a seat from the list; people
 		// waiting without any registration are rows of their own

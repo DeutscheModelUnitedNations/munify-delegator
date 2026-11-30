@@ -6,9 +6,11 @@
 	interface Props {
 		/** The latest first. */
 		entries: CameraLogEntry[];
+		/** The lines alone, without the heading, inside something that names them */
+		bare?: boolean;
 	}
 
-	let { entries }: Props = $props();
+	let { entries, bare = false }: Props = $props();
 
 	const OUTCOMES: Record<CameraLogEntry['outcome'], () => string> = {
 		stored: m.paperCameraStored,
@@ -57,20 +59,28 @@
 	</li>
 {/snippet}
 
-{#if entries.length > 0}
-	<section class="flex flex-col gap-2" aria-label={m.paperCameraLogTitle()}>
-		<h3 class="font-semibold">{m.paperCameraLogTitle()}</h3>
-		{#if problems.length > 0}
-			<ul class="border-warning/40 bg-warning/5 rounded-box flex flex-col border p-1">
-				{#each problems as entry (entry.id)}
-					{@render line(entry)}
-				{/each}
-			</ul>
-		{/if}
+{#snippet lines()}
+	{#if problems.length > 0}
+		<ul class="border-warning/40 bg-warning/5 rounded-box flex flex-col border p-1">
+			{#each problems as entry (entry.id)}
+				{@render line(entry)}
+			{/each}
+		</ul>
+	{/if}
+	{#if fine.length > 0}
 		<ul class="flex flex-col">
 			{#each fine as entry (entry.id)}
 				{@render line(entry)}
 			{/each}
 		</ul>
+	{/if}
+{/snippet}
+
+{#if bare}
+	{@render lines()}
+{:else if entries.length > 0}
+	<section class="flex flex-col gap-2" aria-label={m.paperCameraLogTitle()}>
+		<h3 class="font-semibold">{m.paperCameraLogTitle()}</h3>
+		{@render lines()}
 	</section>
 {/if}

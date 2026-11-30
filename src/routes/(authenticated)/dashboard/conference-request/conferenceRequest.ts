@@ -1,4 +1,6 @@
 import * as z from 'zod';
+import { tzOffset } from '@date-fns/tz';
+import { dateToDatetimeLocal, datetimeLocalToDate } from '#lib/helpers/conferenceTimezoneDate';
 import type { ConferenceSeedingSchema } from '#lib/seeding/seedSchema';
 
 /**
@@ -102,40 +104,6 @@ export const newRole = (): RoleDraft => ({
 	seatAmount: 1
 });
 
-const zonedParts = (utcMs: number) => {
-	const parts = new Intl.DateTimeFormat('en-CA', {
-		timeZone: CONFERENCE_TIMEZONE,
-		hourCycle: 'h23',
-		year: 'numeric',
-		month: '2-digit',
-		day: '2-digit',
-		hour: '2-digit',
-		minute: '2-digit'
-	}).formatToParts(new Date(utcMs));
-	const get = (type: Intl.DateTimeFormatPartTypes) =>
-		parts.find((part) => part.type === type)?.value ?? '00';
-	return {
-		year: get('year'),
-		month: get('month'),
-		day: get('day'),
-		hour: get('hour'),
-		minute: get('minute')
-	};
-};
-
-/** Offset of Europe/Berlin from UTC in minutes at the given instant */
-const offsetMinutesAt = (utcMs: number) => {
-	const p = zonedParts(utcMs);
-	const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
-	return Math.round((asUtc - Math.floor(utcMs / 60000) * 60000) / 60000);
-};
-
-const formatOffset = (offsetMinutes: number) => {
-	const sign = offsetMinutes < 0 ? '-' : '+';
-	const abs = Math.abs(offsetMinutes);
-	return `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
-};
-
 const LOCAL_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
 /** `2027-03-10T09:00` (Berlin wall clock) → `2027-03-10T09:00:00+01:00`; empty if incomplete */
@@ -156,22 +124,24 @@ export const localToIso = ({
 		return withOffset(preferredOffset);
 	}
 
-	const wallClockAsUtc = Date.UTC(+year, +month - 1, +day, +hour, +minute);
-	let offset = offsetMinutesAt(wallClockAsUtc);
-	// re-check once with the corrected instant, so dates right at a DST switch resolve properly
-	offset = offsetMinutesAt(wallClockAsUtc - offset * 60000);
-	const iso = withOffset(formatOffset(offset));
-
+	const instant = datetimeLocalToDate({ datetimeLocal: value, timezone: CONFERENCE_TIMEZONE });
 	// the hour skipped by the spring clock change never happens: the instant would read as another time
-	return isoToLocal(iso) === value ? iso : '';
+	if (isoToLocal(instant.toISOString()) !== value) return '';
+	return withOffset(offsetText(tzOffset(CONFERENCE_TIMEZONE, instant)));
+};
+
+/** `120` (minutes east of UTC) → `+02:00` */
+const offsetText = (minutes: number): string => {
+	const pad = (n: number) => String(n).padStart(2, '0');
+	const abs = Math.abs(minutes);
+	return `${minutes < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 };
 
 /** `2027-03-10T09:00:00+01:00` → `2027-03-10T09:00` (Berlin wall clock); empty if unparsable */
 export const isoToLocal = (value: string): string => {
 	const ms = Date.parse(value);
 	if (Number.isNaN(ms)) return '';
-	const p = zonedParts(ms);
-	return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+	return dateToDatetimeLocal({ date: new Date(ms), timezone: CONFERENCE_TIMEZONE });
 };
 
 /** A complete input that names a time which does not exist in Europe/Berlin (clocks jump forward) */

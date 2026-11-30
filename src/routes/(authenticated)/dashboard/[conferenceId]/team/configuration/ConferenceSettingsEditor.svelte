@@ -87,7 +87,8 @@
 		postalApartment: true,
 		postalZip: true,
 		postalCity: true,
-		postalCountry: true
+		postalCountry: true,
+		postalLostAfterDays: true
 	});
 
 	/** Only project management (and system admins) may change the conference; others look. */
@@ -165,7 +166,8 @@
 		postalApartment: storedConference.postalApartment ?? undefined,
 		postalZip: storedConference.postalZip ?? undefined,
 		postalCity: storedConference.postalCity ?? undefined,
-		postalCountry: storedConference.postalCountry ?? undefined
+		postalCountry: storedConference.postalCountry ?? undefined,
+		postalLostAfterDays: storedConference.postalLostAfterDays
 	};
 
 	/**
@@ -238,6 +240,7 @@
 					postalZip: settings.postalZip,
 					postalCity: settings.postalCity,
 					postalCountry: settings.postalCountry,
+					postalLostAfterDays: settings.postalLostAfterDays,
 					state: settings.state,
 					unlockPayments: settings.unlockPayments,
 					// emptied, the deadline is cleared

@@ -10,7 +10,13 @@ const { reader, sounds } = vi.hoisted(() => ({
 		read: vi.fn<(image: unknown) => Promise<PhotoReading>>(),
 		close: vi.fn()
 	},
-	sounds: { unlock: vi.fn(), success: vi.fn(), problem: vi.fn(), unlocked: true }
+	sounds: {
+		unlock: vi.fn(),
+		unlockOnGestures: vi.fn(() => vi.fn()),
+		success: vi.fn(),
+		problem: vi.fn(),
+		unlocked: true
+	}
 }));
 
 vi.mock('#lib/paperScan/camera/pageReader', () => ({ createPageReader: () => reader }));

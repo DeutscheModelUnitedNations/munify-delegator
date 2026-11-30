@@ -55,7 +55,7 @@ test('a page lying under the camera is read and kept as her scan, hands-free', a
 			startUrl: `/dashboard/${conferenceId}/team/postal-registration`
 		});
 		await waitForHydration(scanner);
-		await expect(scanner.getByText(/ganze seite|whole page/i)).toBeVisible();
+		await scanner.getByRole('tab', { name: /seiten scannen|scan pages/i }).click();
 		await scanner.getByRole('button', { name: /kamera starten|start camera/i }).click();
 
 		// read once it lay still, and listed as kept
@@ -86,6 +86,21 @@ test('a page lying under the camera is read and kept as her scan, hands-free', a
 		await scanner.waitForTimeout(2_000);
 		await expect(log.getByRole('button')).toHaveCount(1);
 		expect((await paperOf({ page, ...ada })).postalScans).toHaveLength(1);
+
+		// done with the stack: what came of it, and the list outlives a reload until a new stack
+		await scanner.getByRole('button', { name: /^(fertig|done)$/i }).click();
+		const summary = scanner.getByRole('region', { name: /stapel fertig|stack done/i });
+		await expect(summary.getByText(/1 gespeichert|1 stored/i)).toBeVisible();
+		await scanner.reload();
+		await waitForHydration(scanner);
+		await expect(scanner.getByRole('tab', { name: /seiten scannen|scan pages/i })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await expect(log.getByRole('button', { name: /ada/i }).first()).toBeVisible();
+		await scanner.getByRole('button', { name: /^(fertig|done)$/i }).click();
+		await scanner.getByRole('button', { name: /neuer stapel|new stack/i }).click();
+		await expect(log).toHaveCount(0);
 	} finally {
 		await browser.close();
 	}

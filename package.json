@@ -29,6 +29,7 @@
 		"@better-svelte-email/components": "^2.3.1",
 		"@better-svelte-email/server": "^2.3.1",
 		"@bwip-js/browser": "^4.11.4",
+		"@date-fns/tz": "^1.5.0",
 		"@deutschemodelunitednations/corporate-identity": "^2.1.0",
 		"@deutschemodelunitednations/docs-kit": "^0.2.0",
 		"@deutschemodelunitednations/munify-brand": "^0.1.1",
@@ -116,6 +117,7 @@
 		"driver.js": "^1.14.0",
 		"drizzle-seed": "1.0.0-rc.5",
 		"echarts": "^6.1.0",
+		"echarts-gl": "2.1.0",
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.24.1",
@@ -131,6 +133,7 @@
 		"hash-wasm": "^4.13.0",
 		"hotkeys-js": "^4.1.2",
 		"iban": "^0.0.14",
+		"ical-generator": "^11.1.4",
 		"inquirer": "^14.3.0",
 		"istanbul-lib-coverage": "^3.2.2",
 		"istanbul-lib-report": "^3.0.1",
@@ -256,7 +259,7 @@
 		"test:e2e:coverage": "bun scripts/e2eCoverage.ts"
 	},
 	"type": "module",
-	"version": "2.9.0",
+	"version": "2.11.1",
 	"patchedDependencies": {
 		"@magidoc/plugin-svelte-marked@9.0.0": "patches/@magidoc%2Fplugin-svelte-marked@9.0.0.patch",
 		"sveltekit-breadcrumbs@0.0.9": "patches/sveltekit-breadcrumbs@0.0.9.patch",

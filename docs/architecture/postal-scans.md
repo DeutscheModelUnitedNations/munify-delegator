@@ -49,7 +49,7 @@ read as signed. The layout editor checks that (`layoutCheck.ts`).
 
 ## Camera (`src/lib/paperScan/camera/`, `#lib/components/scanner/pageCamera.svelte.ts`)
 
-The postal registration's "whole page" mode, for whoever has no scanner: the phone is laid over the pages
+The postal registration's **Seiten scannen** tab (`PageScanner.svelte`), for whoever has no scanner: the phone is laid over the pages
 and becomes one. Pages are slid under it one after the other; each is photographed and beeped for at
 once, then read and kept while the next comes, and nobody touches anything. Nothing of it runs on the
 page's thread but the camera: two workers (`pageReader.worker.ts`, ES module, `worker.format` in
@@ -83,7 +83,9 @@ photo being read.
   and flashes green. Unclear fields, no readable code, a refused code, a page not kept (`differs`, not
   registered, offline) sound a low double tone once read, and the picture flashes red (`ScanAlert`); the
   camera goes on. What went wrong is listed first under the scanner (`CameraLog`; a photo that came to no
-  page as such, `onPageProblem`), and the pages are picked out of the stack afterwards. The screen stays on
+  page as such, `onPageProblem`), and the pages are picked out of the stack afterwards. The list is kept in the browser per conference
+  (`storedLog`), so a reload loses no page to look at; **Fertig** stops the camera and sums it up
+  (`logSummary`), **Neuer Stapel** empties it. The screen stays on
   while it reads (`wakeLock.ts`).
 - Measured on a desktop with simulated photos: aiming ~100 ms a picture in the worker, a photo read ~150–250 ms.
   `aim.test.ts` keeps the aiming from growing slow unnoticed.
@@ -165,6 +167,32 @@ whose it is (`people.ts`, only signatures checked), keep it, name what came to n
 Whoever downloads the documents first watches what makes them hard to scan (staples, sleeves, crumpled,
 odd paper, covered marks); see "Postal Guide" in CLAUDE-UI.md. Only the app
 asks for it, `issueDocumentCodes` does not.
+
+## In the post (`postalSentAt`, `postalArrivedAt`)
+
+Like the payment's "transferred", the postal registration ends with saying the documents went:
+`reportPostalSent` sets `conferenceParticipant.postalSentAt` (with the reporter, `postalSentById`), or
+clears it. Only their word, no status changes. Who may: the person themselves and, naming them by
+participant id, their supervisors (`assertCanReportPostalSent`: `facts.supervised` of the conference),
+so a teacher sending a group's papers in one envelope says so once (`StudentShipments` on the postal
+page, also for supervisors who do not come along). Never an AI assistant or whoever impersonates. An
+earlier report stays; documents that arrived are refused (CONFLICT) either way.
+
+- **Arrived** (`postalArrivedAt`) is set by what reaches the team, never by the person: the first scan
+  kept (`keepPostalScan` → `notePostalArrival`) or the first postal status set to anything but pending
+  (`upsertParticipantStatus`, `postalStatusSet`). It is never cleared; the migration filled it from
+  scans and statuses.
+- **Where it is** (`postalShipmentOf`, `#lib/helpers/postalShipment`; SQL twin in the participants
+  table source): `ARRIVED`, `NOT_SENT`, `IN_TRANSIT`, `POSSIBLY_LOST` once sent
+  `conference.postalLostAfterDays` (setting, default 14) days ago or more.
+- The participant's flow gets an `arrival` step after `send` (`PostalArrival`); arrived documents close
+  every step before. The open issues reminder does not ask for documents on their way or arrived
+  (`postalOwed`), but again once possibly lost.
+- The team sees it on the user card, in the participants table (`postalShipment`, `postalSentAt`,
+  `postalArrivedAt`; shared view "Post möglicherweise verloren", `POSTAL_LOST_VIEW_ID`), on the team
+  overview (`possiblyLostPost`), in a hint on the postal page and in the statistics
+  (`postalShipments`: counts, median time in the post, timelines; computed from the tables on asking,
+  not from the nightly views, `shipmentData.ts` + `shipmentStats.ts`).
 
 ## Data
 

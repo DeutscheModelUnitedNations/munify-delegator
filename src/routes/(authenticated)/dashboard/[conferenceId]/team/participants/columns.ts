@@ -8,6 +8,7 @@ import {
 	translateFoodPreference,
 	translateGender,
 	translateParticipationRole,
+	translatePostalShipment,
 	translateTeamRole
 } from '#lib/utils/enumTranslations';
 import type { ParticipantRow } from './types';
@@ -18,6 +19,7 @@ import BooleanIcon from './BooleanIcon.svelte';
 import FoodPreferenceCell from './FoodPreferenceCell.svelte';
 import GuardianConsentCell from './GuardianConsentCell.svelte';
 import MonoCell from './MonoCell.svelte';
+import PostalShipmentBadge from '#lib/components/postal/PostalShipmentBadge.svelte';
 import ConferenceBirthdayCell from './ConferenceBirthdayCell.svelte';
 
 /** A nation (by alpha-3 code) or non-state actor (by name) the nation column offers. */
@@ -237,6 +239,37 @@ export function participantColumns({
 				optionLabel: translateAdministrativeStatus,
 				value: (row) => row.postalRegistrationStatus,
 				cell: (row) => statusCell(row.postalRegistrationStatus)
+			},
+			postalShipment: {
+				label: m.postalShipment(),
+				description: m.postalShipmentColumnDescription(),
+				group: status,
+				defaultVisible: false,
+				optionLabel: translatePostalShipment,
+				value: (row) => row.postalShipment,
+				cell: (row) =>
+					cellOf({
+						component: PostalShipmentBadge,
+						props: {
+							shipment: row.postalShipment,
+							sentAt: row.postalSentAt,
+							arrivedAt: row.postalArrivedAt
+						}
+					})
+			},
+			postalSentAt: {
+				label: m.postalSentAt(),
+				group: status,
+				defaultVisible: false,
+				value: (row) => row.postalSentAt,
+				text: (row) => dateText(row.postalSentAt)
+			},
+			postalArrivedAt: {
+				label: m.postalArrivedAt(),
+				group: status,
+				defaultVisible: false,
+				value: (row) => row.postalArrivedAt,
+				text: (row) => dateText(row.postalArrivedAt)
 			},
 			didAttend: {
 				label: m.attendance(),

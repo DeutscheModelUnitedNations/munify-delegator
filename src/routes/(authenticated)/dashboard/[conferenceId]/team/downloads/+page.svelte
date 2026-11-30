@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import AllNations from './AllNations.svelte';
 	import BadgeData from './BadgeData.svelte';
@@ -15,6 +16,7 @@
 	import { fetchActiveChaseLink } from '#lib/api/chaseLink';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
 
 	const chaseLink = $derived(await fetchActiveChaseLink());
 </script>
@@ -30,8 +32,8 @@
 		icon="ph-fill ph-identification-badge"
 		tourAnchor="team.downloads.badges"
 	>
-		<BadgeData conferenceId={params.conferenceId} />
-		<NsaCards conferenceId={params.conferenceId} />
+		<BadgeData {conferenceId} />
+		<NsaCards {conferenceId} />
 	</DownloadCategoryCard>
 
 	<DownloadCategoryCard
@@ -39,7 +41,7 @@
 		description={m.badgeTablesDescription()}
 		icon="ph-fill ph-stack"
 	>
-		<CheckInTableBadges conferenceId={params.conferenceId} />
+		<CheckInTableBadges {conferenceId} />
 	</DownloadCategoryCard>
 
 	<DownloadCategoryCard
@@ -48,7 +50,7 @@
 		icon="ph-fill ph-clipboard-text"
 		tourAnchor="team.downloads.registration-lists"
 	>
-		<ConferenceRegistrationList conferenceId={params.conferenceId} />
+		<ConferenceRegistrationList {conferenceId} />
 	</DownloadCategoryCard>
 
 	<DownloadCategoryCard
@@ -56,7 +58,7 @@
 		description={m.participantStatusDescription()}
 		icon="ph-fill ph-user-check"
 	>
-		<ParticipantStatusExport conferenceId={params.conferenceId} />
+		<ParticipantStatusExport {conferenceId} />
 	</DownloadCategoryCard>
 
 	<DownloadCategoryCard
@@ -64,7 +66,7 @@
 		description={m.registrationModeQrDescription()}
 		icon="ph-fill ph-qr-code"
 	>
-		<RegistrationModeQr conferenceId={params.conferenceId} />
+		<RegistrationModeQr {conferenceId} />
 	</DownloadCategoryCard>
 
 	<DownloadCategoryCard
@@ -72,7 +74,7 @@
 		description={m.committeeDataDescription()}
 		icon="ph-fill ph-bank"
 	>
-		<CommitteeMembers conferenceId={params.conferenceId} />
+		<CommitteeMembers {conferenceId} />
 	</DownloadCategoryCard>
 
 	<DownloadCategoryCard
@@ -80,7 +82,7 @@
 		description={m.referenceDataDescription()}
 		icon="ph-fill ph-globe"
 	>
-		<AllNations conferenceId={params.conferenceId} />
+		<AllNations {conferenceId} />
 	</DownloadCategoryCard>
 
 	<DownloadCategoryCard
@@ -93,10 +95,10 @@
 			<!-- the link keeps CHASE up to date; the file is only a fallback -->
 			<details class="w-full">
 				<summary class="cursor-pointer text-sm">{m.chaseExportLinkedFallback()}</summary>
-				<div class="mt-2"><ChaseSeedExport conferenceId={params.conferenceId} /></div>
+				<div class="mt-2"><ChaseSeedExport {conferenceId} /></div>
 			</details>
 		{:else}
-			<ChaseSeedExport conferenceId={params.conferenceId} />
+			<ChaseSeedExport {conferenceId} />
 		{/if}
 	</DownloadCategoryCard>
 </div>

@@ -191,6 +191,13 @@
 		<FormTextInput {form} name="postalCity" placeholder={m.city()} label={m.city()} />
 	</div>
 	<FormTextInput {form} name="postalCountry" placeholder={m.country()} label={m.country()} />
+	<FormTextInput
+		{form}
+		name="postalLostAfterDays"
+		type="number"
+		label={m.postalLostAfterDays()}
+		description={m.postalLostAfterDaysDescription()}
+	/>
 </FormSection>
 
 <FormSection title={m.postalTemplates()} icon="file-pdf">
