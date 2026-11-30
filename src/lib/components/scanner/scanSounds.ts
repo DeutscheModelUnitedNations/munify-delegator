@@ -1,7 +1,7 @@
 /**
  * The sounds a scanner makes: a short high beep for a page done with, a low double tone for one a
  * person has to look at. Browsers let a page make sound only once the person did something on it,
- * so `unlock` is called on each of their gestures until it took.
+ * so `unlock` is called on each of their gestures until it took (`unlockOnGestures`).
  */
 export function createScanSounds() {
 	let context: AudioContext | undefined;
@@ -39,16 +39,28 @@ export function createScanSounds() {
 		oscillator.stop(start + length + 0.02);
 	}
 
+	const unlock = () => void awake();
+
 	return {
 		/** Lets the page make sound; call it from a gesture of the person's. */
-		unlock: () => void awake(),
+		unlock,
+		/** Lets the page make sound on the person's next tap or key; answers how to stop listening. */
+		unlockOnGestures() {
+			unlock();
+			document.addEventListener('pointerdown', unlock);
+			document.addEventListener('keydown', unlock);
+			return () => {
+				document.removeEventListener('pointerdown', unlock);
+				document.removeEventListener('keydown', unlock);
+			};
+		},
 		/** Whether sound can be made now. */
 		get unlocked() {
 			return context?.state === 'running';
 		},
-		/** A page done with. */
+		/** A page or code done with. */
 		success: () => tone({ frequency: 1760, after: 0, length: 0.12 }),
-		/** A page a person has to look at. */
+		/** A page or code a person has to look at. */
 		problem() {
 			tone({ frequency: 440, after: 0, length: 0.2 });
 			tone({ frequency: 294, after: 0.26, length: 0.35 });

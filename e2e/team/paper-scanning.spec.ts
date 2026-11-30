@@ -65,6 +65,7 @@ test('a batch of scans marks a signed contract in, unattended, and ignores pages
 	expect(await graceStatus(page)).toBe('PENDING');
 
 	const scan = await scannedContract({ page, origin: baseURL ?? 'https://localhost' });
+	await page.getByRole('tab', { name: /^(dateien|files)$/i }).click();
 	const batch = page.getByRole('region', { name: /gescannte unterlagen|scanned documents/i });
 	await batch
 		.locator('input[type="file"]')

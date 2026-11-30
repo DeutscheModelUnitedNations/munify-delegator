@@ -1,5 +1,6 @@
 import { logger } from '#lib/logger';
 import { AIM_SIDE } from '#lib/paperScan/picture';
+import { m } from '#lib/paraglide/messages';
 
 /**
  * The camera as the scanners open it. Asked for nothing, browsers hand out 640×480, in which a
@@ -36,22 +37,30 @@ function readProperty({ source, name }: { source: object; name: string }): unkno
 const isNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value);
 
-/** The track's zoom, when it has one that actually zooms. */
-function zoomOf(track: MediaStreamTrack): CameraZoom | undefined {
+/** The capability `name` of the track, as an object; none where the browser cannot tell. */
+function capabilityObject({ track, name }: { track: MediaStreamTrack; name: string }) {
 	if (typeof track.getCapabilities !== 'function') return undefined;
-	const range = readProperty({ source: track.getCapabilities(), name: 'zoom' });
-	if (typeof range !== 'object' || range === null) return undefined;
+	const capability = readProperty({ source: track.getCapabilities(), name });
+	return typeof capability === 'object' && capability !== null ? capability : undefined;
+}
+
+/** How far the track's camera zooms, when it zooms at all. */
+function zoomRange(track: MediaStreamTrack) {
+	const range = capabilityObject({ track, name: 'zoom' });
+	if (!range) return undefined;
 	const min = readProperty({ source: range, name: 'min' });
 	const max = readProperty({ source: range, name: 'max' });
-	const step = readProperty({ source: range, name: 'step' });
 	if (!isNumber(min) || !isNumber(max) || max <= min) return undefined;
+	const step = readProperty({ source: range, name: 'step' });
+	return { min, max, step: isNumber(step) && step > 0 ? step : 0.1 };
+}
+
+/** The track's zoom, when it has one that actually zooms. */
+function zoomOf(track: MediaStreamTrack): CameraZoom | undefined {
+	const range = zoomRange(track);
+	if (!range) return undefined;
 	const value = readProperty({ source: track.getSettings(), name: 'zoom' });
-	return {
-		min,
-		max,
-		step: isNumber(step) && step > 0 ? step : 0.1,
-		value: isNumber(value) ? value : min
-	};
+	return { ...range, value: isNumber(value) ? value : range.min };
 }
 
 /** Whether the track's light is on; `undefined` for a camera without one to switch. */
@@ -75,7 +84,44 @@ async function focusContinuously(track: MediaStreamTrack) {
 
 const videoTrackOf = (stream: MediaStream) => stream.getVideoTracks().at(0);
 
-/** Opens the camera facing `facingMode` for scanning a code, or a whole `page` (see the module comment). */
+/** The camera error messages, by the `DOMException` names browsers use for each failure. */
+const cameraErrorMessages: Record<string, () => string> = {
+	NotAllowedError: m.cameraAccessDenied,
+	PermissionDeniedError: m.cameraAccessDenied,
+	NotFoundError: m.noCameraFound,
+	NotReadableError: m.cameraInUse,
+	TrackStartError: m.cameraInUse,
+	OverconstrainedError: m.cameraConstraintsError,
+	AbortError: m.cameraAborted,
+	SecurityError: m.cameraInsecureContext
+};
+
+/** What to tell the person when the camera did not open. */
+function cameraErrorMessage(error: unknown): string {
+	if (error instanceof DOMException) return (cameraErrorMessages[error.name] ?? m.cameraFailed)();
+	if (error instanceof Error) return m.cameraGenericError({ error: error.message });
+	return m.cameraFailed();
+}
+
+/**
+ * Logs why the camera did not open (`openScannerCamera`) and answers what to tell the person. A
+ * reason of the device or the person's (denied, missing, in use, no HTTPS) is a warning, as nobody
+ * has to look into it; anything else an error.
+ */
+export function reportCameraError(error: unknown): string {
+	if (error instanceof DOMException && error.name in cameraErrorMessages) {
+		logger.warn('The camera did not open', error);
+	} else {
+		logger.error('Error accessing camera', error);
+	}
+	return cameraErrorMessage(error);
+}
+
+/**
+ * Opens the camera facing `facingMode` for scanning a code, or a whole `page` (see the module
+ * comment). Browsers offer cameras only over HTTPS (and on localhost); elsewhere this fails with a
+ * `SecurityError`, as `getUserMedia` does.
+ */
 export async function openScannerCamera({
 	facingMode,
 	page = false
@@ -83,6 +129,9 @@ export async function openScannerCamera({
 	facingMode: 'environment' | 'user';
 	page?: boolean;
 }) {
+	if (!navigator.mediaDevices) {
+		throw new DOMException('Cameras need a secure context', 'SecurityError');
+	}
 	// `ideal` falls back to whatever camera exists, e.g. a laptop's single webcam
 	// a photo of the camera's own needs no large stream; a frame of the video is all there is otherwise
 	const large = page && !takesStills();

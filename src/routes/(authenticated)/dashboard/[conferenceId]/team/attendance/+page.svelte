@@ -426,9 +426,11 @@
 		shown = { state: 'loading', userId };
 		const person = await lookUp({ code, asScan: true });
 		if (person === undefined) {
+			scannerRef?.signalProblem();
 			shown = null;
 			release();
 		} else if (person === null) {
+			scannerRef?.signalProblem();
 			shown = { state: 'notFound', userId };
 		} else {
 			showScanned(person);
@@ -462,6 +464,8 @@
 	function showScanned(person: FoundPerson) {
 		// The team is shown but never recorded
 		const awaiting = person.check.issues.includes('teamMember') ? 'ack' : recordScan(person);
+		// open points are told by sound too: at the entrance nobody watches the screen
+		if (!person.check.passed) scannerRef?.signalProblem();
 		shown = personShown({ person, awaiting });
 		if (awaiting === null) release();
 	}
@@ -781,6 +785,7 @@
 		entry.errorMessage = m.duplicateScan();
 		queue = [...queue];
 		toast.warning(m.duplicateScan());
+		scannerRef?.signalProblem();
 
 		// Mark session entry as synced so it won't be restored as pending on reload
 		updateLogEntrySynced({ userId: entry.userId, timestamp: entry.timestamp });
@@ -807,6 +812,7 @@
 			entry.errorMessage = err instanceof Error ? err.message : String(err);
 			queue = [...queue];
 			toast.error(entry.errorMessage);
+			scannerRef?.signalProblem();
 			return;
 		}
 

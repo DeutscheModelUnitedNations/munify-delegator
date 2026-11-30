@@ -49,7 +49,7 @@ read as signed. The layout editor checks that (`layoutCheck.ts`).
 
 ## Camera (`src/lib/paperScan/camera/`, `#lib/components/scanner/pageCamera.svelte.ts`)
 
-The postal registration's "whole page" mode, for whoever has no scanner: the phone is laid over the pages
+The postal registration's **Seiten scannen** tab (`PageScanner.svelte`), for whoever has no scanner: the phone is laid over the pages
 and becomes one. Pages are slid under it one after the other; each is photographed and beeped for at
 once, then read and kept while the next comes, and nobody touches anything. Nothing of it runs on the
 page's thread but the camera: two workers (`pageReader.worker.ts`, ES module, `worker.format` in
@@ -83,7 +83,9 @@ photo being read.
   and flashes green. Unclear fields, no readable code, a refused code, a page not kept (`differs`, not
   registered, offline) sound a low double tone once read, and the picture flashes red (`ScanAlert`); the
   camera goes on. What went wrong is listed first under the scanner (`CameraLog`; a photo that came to no
-  page as such, `onPageProblem`), and the pages are picked out of the stack afterwards. The screen stays on
+  page as such, `onPageProblem`), and the pages are picked out of the stack afterwards. The list is kept in the browser per conference
+  (`storedLog`), so a reload loses no page to look at; **Fertig** stops the camera and sums it up
+  (`logSummary`), **Neuer Stapel** empties it. The screen stays on
   while it reads (`wakeLock.ts`).
 - Measured on a desktop with simulated photos: aiming ~100 ms a picture in the worker, a photo read ~150–250 ms.
   `aim.test.ts` keeps the aiming from growing slow unnoticed.

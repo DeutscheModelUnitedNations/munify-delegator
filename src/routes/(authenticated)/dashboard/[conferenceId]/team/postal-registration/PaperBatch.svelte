@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
 	import { logger } from '#lib/logger';
@@ -17,6 +19,7 @@
 	import { takeScan } from '#lib/paperScan/intake/takeScan';
 	import { oncePerPerson, personReport, withResult, type PersonResult } from './paperBatch';
 	import FolderWatch from './FolderWatch.svelte';
+	import { canWatchFolders } from './folderWatch';
 	import PaperBatchPerson from './PaperBatchPerson.svelte';
 
 	/**
@@ -37,6 +40,11 @@
 	let progress = $state({ files: 0, pages: 0 });
 	let problems = $state<ScanProblem[]>([]);
 	let people = $state<PersonResult[]>([]);
+	/** On a computer files are dropped here; on a phone they are picked with a button. */
+	const wide = new MediaQuery('width >= 48rem');
+	/** Whether this browser can watch a folder (Chromium on a computer), known once in the browser. */
+	let foldersWatchable = $state(false);
+	onMount(() => (foldersWatchable = canWatchFolders()));
 
 	type Source = 'UPLOAD' | 'FOLDER';
 
@@ -138,9 +146,9 @@
 
 <section class="flex w-full flex-col gap-3" aria-label={m.paperBatchTitle()}>
 	<label
-		class="border-base-300 hover:border-primary rounded-box flex cursor-pointer items-center gap-3 border-2 border-dashed px-4 py-3 transition-colors {dragging
-			? 'border-primary bg-primary/5'
-			: ''}"
+		class={wide.current
+			? `border-base-300 hover:border-primary rounded-box flex cursor-pointer items-center gap-3 border-2 border-dashed px-4 py-6 transition-colors ${dragging ? 'border-primary bg-primary/5' : ''}`
+			: 'btn btn-primary btn-block'}
 		ondragover={(event) => {
 			event.preventDefault();
 			dragging = true;
@@ -148,11 +156,9 @@
 		ondragleave={() => (dragging = false)}
 		{ondrop}
 	>
-		<i aria-hidden="true" class="ph-duotone ph-files text-primary text-3xl"></i>
-		<span class="flex flex-col">
-			<span class="font-medium">{m.paperBatchDrop()}</span>
-			<span class="text-base-content/70 text-xs">{m.paperBatchHint()}</span>
-		</span>
+		<i aria-hidden="true" class="ph-duotone ph-files {wide.current ? 'text-primary text-3xl' : ''}"
+		></i>
+		<span class="font-medium">{wide.current ? m.paperBatchDrop() : m.paperBatchChoose()}</span>
 		<input
 			type="file"
 			class="sr-only"
@@ -163,8 +169,15 @@
 		/>
 	</label>
 
+	<details class="text-sm">
+		<summary class="text-base-content/70 cursor-pointer">{m.paperBatchHowItWorks()}</summary>
+		<p class="text-base-content/70 mt-2 leading-relaxed">{m.paperBatchHint()}</p>
+	</details>
+
 	<div class="flex flex-wrap items-center gap-2">
-		<FolderWatch onscans={runFolder} />
+		{#if foldersWatchable && wide.current}
+			<FolderWatch onscans={runFolder} />
+		{/if}
 		<a class="btn btn-sm" href={resolve('my-account/scanners')}>
 			<i aria-hidden="true" class="ph-duotone ph-printer"></i>
 			{m.scannerSetupButton()}

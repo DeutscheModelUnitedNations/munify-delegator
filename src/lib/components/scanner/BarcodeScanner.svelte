@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { logger } from '#lib/logger';
-	import { BarcodeDetector, type BarcodeFormat } from 'barcode-detector';
+	import type { BarcodeFormat } from 'barcode-detector';
 	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { readAimIdentifier } from './aimIdentifier';
@@ -17,8 +17,9 @@
 	} from './suggestions';
 	import { searchUsers } from './userSearch';
 	import { acceptScan, type ScanAcceptance } from './scanAcceptance';
-	import { focusAt, openScannerCamera } from './camera';
+	import { focusAt, openScannerCamera, reportCameraError } from './camera';
 	import { createCameraControls } from './cameraControls.svelte.js';
+	import { createCodeCamera, type CodeOutcome } from './codeCamera.svelte.js';
 	import { createPageCamera, type CameraPage } from './pageCamera.svelte.js';
 
 	interface Props {
@@ -47,6 +48,8 @@
 		result?: Snippet;
 		/** Shown under the camera, e.g. who was scanned before */
 		belowCamera?: Snippet;
+		/** Shown right under the search box, e.g. who was scanned before, on a phone */
+		belowSearch?: Snippet;
 		/** Laid over the camera's top left corner, on and off, e.g. what it reads */
 		cameraOverlay?: Snippet;
 		/**
@@ -62,6 +65,13 @@
 		takePage?: (page: CameraPage) => Promise<string | undefined>;
 		/** A photo the camera took that came to no page (no readable code, one refused). */
 		onPageProblem?: (message: string) => void;
+		/** Whether to show the search box; without, the scanner is its camera alone. */
+		search?: boolean;
+		/** While the camera runs, it takes the whole screen (`ScanViewfinder`'s `fill`), `fillBar` above. */
+		fill?: boolean;
+		fillBar?: Snippet;
+		/** On a phone, a camera no taller than half the screen. */
+		compact?: boolean;
 	}
 
 	let {
@@ -74,10 +84,15 @@
 		scannedCode = $bindable<string | null>(''),
 		result,
 		belowCamera,
+		belowSearch,
 		cameraOverlay,
 		collapsed = false,
 		takePage,
-		onPageProblem
+		onPageProblem,
+		search = true,
+		fill = false,
+		fillBar,
+		compact = false
 	}: Props = $props();
 
 	// Internal state
@@ -95,12 +110,6 @@
 	let highlighted = $state(-1);
 	let searching = $state(false);
 	let searchSequence = 0;
-	/**
-	 * The code scanned last, ignored until it has left the picture: the stream keeps running between
-	 * scans, so the paper still held up after a reset would otherwise be scanned again at once.
-	 */
-	let blockedCode: string | null = null;
-	let detecting = false;
 	/** Set while a code is being checked, so the next one waits for the verdict. */
 	let checking = false;
 	/** Whether the camera was opened to read whole pages. */
@@ -121,29 +130,16 @@
 		}
 	});
 
-	// Created on first use: the polyfill cannot be constructed during SSR
-	let barcodeDetector: BarcodeDetector | undefined;
+	// Beeps for a code read and passes over the one read last while it stays in the picture
+	const codeCamera = createCodeCamera({
+		video: () => videoElem,
+		formats: untrack(() => barcodeFormats),
+		paused: () => !!scannedCode || checking,
+		take,
+		onFailed: (error) => toast.error(m.barcodeDetectError({ error: String(error) }))
+	});
 
 	// --- Camera / Scanner functions ---
-
-	/** The camera error messages, by the `DOMException` names browsers use for each failure. */
-	const cameraErrorMessages: Record<string, () => string> = {
-		NotAllowedError: m.cameraAccessDenied,
-		PermissionDeniedError: m.cameraAccessDenied,
-		NotFoundError: m.noCameraFound,
-		NotReadableError: m.cameraInUse,
-		TrackStartError: m.cameraInUse,
-		OverconstrainedError: m.cameraConstraintsError,
-		AbortError: m.cameraAborted
-	};
-
-	function cameraErrorMessage(error: unknown): string {
-		if (error instanceof DOMException) {
-			return (cameraErrorMessages[error.name] ?? m.cameraFailed)();
-		}
-		if (error instanceof Error) return m.cameraGenericError({ error: error.message });
-		return m.cameraFailed();
-	}
 
 	/** Reads the cameras present. Browsers only list them (with ids) once camera access was granted. */
 	async function refreshVideoDevices() {
@@ -151,14 +147,8 @@
 		availableVideoDevices = devices.filter((device) => device.kind === 'videoinput');
 	}
 
-	/** Starts the stream in the video element, unless the browser offers no camera here. */
+	/** Starts the stream in the video element. */
 	async function openCamera(video: HTMLVideoElement) {
-		// Browsers only expose `mediaDevices` on secure contexts (HTTPS or localhost)
-		if (!navigator.mediaDevices) {
-			toast.error(m.cameraInsecureContext());
-			cameraWanted.current = false;
-			return;
-		}
 		streamedForPage = readsPages;
 		const stream = await openScannerCamera({ facingMode, page: streamedForPage });
 		video.srcObject = stream;
@@ -169,15 +159,20 @@
 		await refreshVideoDevices();
 	}
 
+	/** Lets the camera beep; started by a tap, the browser lets the page from then on. */
+	function unlockSound() {
+		(readsPages ? pageCamera : codeCamera).unlockSound();
+	}
+
 	async function startVideo() {
+		unlockSound();
 		if (!videoElem || starting) return;
 		starting = true;
 		try {
 			stopVideo();
 			await openCamera(videoElem);
 		} catch (error) {
-			logger.error('Error accessing camera', error);
-			toast.error(cameraErrorMessage(error));
+			toast.error(reportCameraError(error));
 			// Do not retry on every visit when the camera is denied or missing
 			cameraWanted.current = false;
 		} finally {
@@ -201,60 +196,32 @@
 		cameraWanted.current = false;
 	}
 
-	/** The video element once it shows a picture and no detection is running (only called while streaming). */
-	function videoToDetect() {
-		if (detecting || !videoElem) return undefined;
-		return videoElem.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA ? videoElem : undefined;
-	}
-
-	/** The code in the picture that is not the one scanned last, if there is one. */
-	async function detectNewCode(video: HTMLVideoElement) {
-		barcodeDetector ??= new BarcodeDetector({ formats: barcodeFormats });
-		const codes = (await barcodeDetector.detect(video)).filter((barcode) => !!barcode.rawValue);
-		if (!codes.some((barcode) => barcode.rawValue === blockedCode)) blockedCode = null;
-		return codes.find((barcode) => barcode.rawValue !== blockedCode);
-	}
-
 	/**
 	 * Hands a code on once it is accepted; a refused one is reported and dropped. `format` is what
 	 * the code was read as, `null` for one typed or picked by hand.
 	 */
 	// fallow-ignore-next-line complexity
-	async function take({ text, format }: { text: string; format: string | null }) {
-		if (checking) return;
+	async function take({
+		text,
+		format
+	}: {
+		text: string;
+		format: string | null;
+	}): Promise<CodeOutcome> {
+		if (checking) return undefined;
 		checking = true;
 		try {
 			const verdict = await acceptScan({ text, format, acceptance });
 			if (!verdict.accepted) {
 				toast.error(verdict.message);
-				return;
+				return 'refused';
 			}
 			// The scan may have been answered by hand while it was being checked
-			if (!scannedCode) scannedCode = verdict.code;
+			if (scannedCode) return undefined;
+			scannedCode = verdict.code;
+			return 'taken';
 		} finally {
 			checking = false;
-		}
-	}
-
-	async function acceptScanned(barcode: { rawValue: string; format: string } | undefined) {
-		// The scan may have been answered by hand while the detector was running
-		if (!barcode || scannedCode || checking) return;
-		// Blocked at once, so a refused code is reported once rather than on every frame
-		blockedCode = barcode.rawValue;
-		await take({ text: barcode.rawValue, format: barcode.format });
-	}
-
-	// fallow-ignore-next-line complexity
-	async function scanForCode() {
-		const video = videoToDetect();
-		if (!video) return;
-		detecting = true;
-		try {
-			acceptScanned(await detectNewCode(video));
-		} catch (error) {
-			toast.error(m.barcodeDetectError({ error: String(error) }));
-		} finally {
-			detecting = false;
 		}
 	}
 
@@ -295,11 +262,11 @@
 
 	// --- Effects ---
 
-	// Scan codes while streaming and no code is being handled
+	// Look for codes while streaming; the camera passes over the picture while one is handled
 	$effect(() => {
-		if (!streaming || readsPages || scannedCode) return;
-		const intervalId = setInterval(scanForCode, 300);
-		return () => clearInterval(intervalId);
+		if (!streaming || readsPages) return;
+		untrack(() => codeCamera.start());
+		return () => codeCamera.stop();
 	});
 
 	// Read pages while streaming, one after the other, also while one person's are shown
@@ -358,6 +325,20 @@
 
 	// --- Exposed API ---
 
+	/** Turns the camera off, as its own button does. */
+	export function stopCamera() {
+		turnCameraOff();
+	}
+
+	/**
+	 * Tells, by sound and a red flash, of something about the code taken last a person has to look
+	 * at (nobody found, already scanned, not saved): the one scanning need not watch the screen.
+	 */
+	export function signalProblem() {
+		if (readsPages) return;
+		codeCamera.warn();
+	}
+
 	/** Clears the code and readies the scanner for the next one; the camera keeps running. */
 	export function reset() {
 		scannedCode = null;
@@ -371,28 +352,33 @@
 
 <div class="flex w-full min-w-0 flex-col gap-4 md:gap-6">
 	<!-- Search by name, email or id; also where a hand scanner types -->
-	<div class="relative w-full" class:hidden={collapsed} data-tour="scanner.search">
-		<ScanSearchBar
-			bind:value={query}
-			bind:inputElem={manualInputElem}
-			busy={searching}
-			onsubmit={submitManual}
-			role="combobox"
-			aria-expanded={suggestions.length > 0}
-			aria-controls="scanner-suggestions-{persistKey}"
-			aria-autocomplete="list"
-			onkeydown={onInputKeydown}
-			placeholder={manualPlaceholder}
-			aria-label={m.userIdInput()}
-		/>
+	{#if search}
+		<div class="relative w-full" class:hidden={collapsed} data-tour="scanner.search">
+			<ScanSearchBar
+				bind:value={query}
+				bind:inputElem={manualInputElem}
+				busy={searching}
+				onsubmit={submitManual}
+				role="combobox"
+				aria-expanded={suggestions.length > 0}
+				aria-controls="scanner-suggestions-{persistKey}"
+				aria-autocomplete="list"
+				onkeydown={onInputKeydown}
+				placeholder={manualPlaceholder}
+				aria-label={m.userIdInput()}
+			/>
 
-		<ScanSuggestions
-			id="scanner-suggestions-{persistKey}"
-			{suggestions}
-			bind:highlighted
-			onpick={submitCode}
-		/>
-	</div>
+			<ScanSuggestions
+				id="scanner-suggestions-{persistKey}"
+				{suggestions}
+				bind:highlighted
+				onpick={submitCode}
+			/>
+		</div>
+		{#if belowSearch}
+			<div class="-mt-2 min-w-0 md:-mt-4" class:hidden={collapsed}>{@render belowSearch()}</div>
+		{/if}
+	{/if}
 
 	<!-- Camera, with what the scan leads to beside it; on a phone the result comes before the history -->
 	<div
@@ -421,11 +407,16 @@
 							hint: pageCamera.hint,
 							marks: pageCamera.marks,
 							flash: pageCamera.flash,
-							waiting: pageCamera.waiting
+							waiting: pageCamera.waiting,
+							soundOn: pageCamera.soundOn
 						}
 					: undefined}
+				flash={readsPages ? undefined : codeCamera.flash}
 				onfocus={(x, y) => void focusAt({ video: videoElem, x, y })}
 				overlay={cameraOverlay}
+				{fill}
+				{fillBar}
+				{compact}
 			/>
 		</div>
 		{#if belowCamera}

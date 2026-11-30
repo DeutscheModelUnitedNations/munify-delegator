@@ -49,6 +49,8 @@ export interface PageAim {
 	flash?: 'success' | 'problem';
 	/** Photos taken and not read yet. */
 	waiting: number;
+	/** Whether the browser lets the page beep yet: it does once the person touched it. */
+	soundOn: boolean;
 }
 
 /** How long the picture flashes, in milliseconds. */
@@ -107,9 +109,11 @@ export function createPageCamera({
 	let marks = $state<ShownMark[]>([]);
 	let flash = $state<'success' | 'problem'>();
 	let waiting = $state(0);
+	let soundOn = $state(false);
 	let flashTimer: ReturnType<typeof setTimeout> | undefined;
 	const sounds = createScanSounds();
 	const wakeLock = createWakeLock();
+	let stopUnlocking: (() => void) | undefined;
 	/** The page read last, and whether it was read clearly: photographed again, it is nothing new. */
 	let last: { code: string; clear: boolean } | undefined;
 	let running: object | undefined;
@@ -171,6 +175,18 @@ export function createPageCamera({
 		);
 	}
 
+	/** Hands the page of a photo read on, or tells what came to nothing. */
+	async function takeRead({ run, photo }: { run: object; photo: PhotoReading }) {
+		const found = await acceptedCode({ photo, accept });
+		if (running !== run) return;
+		if (!found || !photo.file) return problemWith({ run, message: m.paperCameraNoCode() });
+		if ('refused' in found) return problemWith({ run, message: found.refused });
+		handOn({
+			run,
+			page: { code: found.code, readings: found.readings, file: fileOf(photo.file.bytes) }
+		});
+	}
+
 	/** Reads a photo taken and hands its page on, or tells what came to nothing. */
 	async function readTaken({ run, image }: { run: object; image: Blob | ImageBitmap }) {
 		try {
@@ -178,15 +194,7 @@ export function createPageCamera({
 				if (!(image instanceof Blob)) image.close();
 				return;
 			}
-			const photo = await reader.read(image);
-			const found = await acceptedCode({ photo, accept });
-			if (running !== run) return;
-			if (!found || !photo.file) return problemWith({ run, message: m.paperCameraNoCode() });
-			if ('refused' in found) return problemWith({ run, message: found.refused });
-			handOn({
-				run,
-				page: { code: found.code, readings: found.readings, file: fileOf(photo.file.bytes) }
-			});
+			await takeRead({ run, photo: await reader.read(image) });
 		} catch (error) {
 			if (running !== run) return;
 			logger.warn('Reading a photographed page failed', error);
@@ -213,6 +221,7 @@ export function createPageCamera({
 
 	async function step(run: object) {
 		const from = video();
+		soundOn = sounds.unlocked;
 		if (!aimer || !from || from.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
 		const picture = await previewPicture(from);
 		if (!picture) return;
@@ -259,6 +268,14 @@ export function createPageCamera({
 		get waiting() {
 			return waiting;
 		},
+		/** Whether the browser lets the page beep yet. */
+		get soundOn() {
+			return soundOn;
+		},
+		/** Lets the page beep; call it from a gesture of the person's, such as starting the camera. */
+		unlockSound() {
+			sounds.unlock();
+		},
 		/** Starts looking at the preview, unless it already does. */
 		start() {
 			if (running) return;
@@ -269,9 +286,7 @@ export function createPageCamera({
 			track = startAim();
 			last = undefined;
 			wakeLock.hold();
-			sounds.unlock();
-			document.addEventListener('pointerdown', sounds.unlock);
-			document.addEventListener('keydown', sounds.unlock);
+			stopUnlocking ??= sounds.unlockOnGestures();
 			void loop(run);
 		},
 		/** Stops looking; photos not read yet are dropped. */
@@ -287,8 +302,8 @@ export function createPageCamera({
 			flash = undefined;
 			clearTimeout(flashTimer);
 			wakeLock.release();
-			document.removeEventListener('pointerdown', sounds.unlock);
-			document.removeEventListener('keydown', sounds.unlock);
+			stopUnlocking?.();
+			stopUnlocking = undefined;
 			hint = { kind: 'findPage' };
 		}
 	};
