@@ -6,11 +6,12 @@ import {
 	boolean,
 	index,
 	uniqueIndex,
+	timestamp,
 	type UpdateDeleteAction
 } from 'drizzle-orm/pg-core';
 import { defaultIdAndTimestamps, implicitManyToMany } from './helpers';
 import { schoolRef } from './schools';
-import { userRef } from './users';
+import { user, userRef } from './users';
 import { conferenceRef } from './conference';
 
 /** A person's part in a conference, and who supervises whom. */
@@ -85,6 +86,19 @@ export const conferenceParticipant = snakeCase.table(
 		postalConfirmedDetails: text(),
 		/** and that they are, or are not, of age at the conference. */
 		postalConfirmedOfAge: boolean(),
+		/**
+		 * When the documents were said to be in the post (`reportPostalSent`), by the person or a
+		 * supervisor of theirs: their word, which changes no status. `null` while nobody did, or took
+		 * it back.
+		 */
+		postalSentAt: timestamp({ precision: 3 }),
+		/** Who said so: the person or one of their supervisors. */
+		postalSentById: text().references(() => user.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+		/**
+		 * When the first of the documents reached the team: the first scan kept, or the first postal
+		 * status set to anything but pending. Never cleared, so a status set back stays "arrived".
+		 */
+		postalArrivedAt: timestamp({ precision: 3 }),
 		/** Whether the person read what the fee payment is about, the first step of the payment page. */
 		paymentInfoRead: boolean().default(false).notNull(),
 		/**

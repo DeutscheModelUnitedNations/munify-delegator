@@ -148,6 +148,8 @@ export function addRegistrationPersonas(cs: ConferenceSeed) {
 
 type Statuses = Partial<Record<DevAccountSub, StatusPlan>>;
 
+const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
 const NSA_PREPARATION_STATUS: StatusPlan = {
 	paymentStatus: 'DONE',
 	termsAndConditions: 'DONE',
@@ -164,7 +166,10 @@ const preparationStatuses: Statuses = {
 		paymentStatus: 'NEEDS_HUMAN_REVIEW',
 		termsAndConditions: 'PENDING',
 		mediaConsent: 'PENDING',
-		mediaConsentStatus: 'NOT_SET'
+		mediaConsentStatus: 'NOT_SET',
+		// in the post, as their supervisor said, which sent the delegation's papers together
+		postalSentAt: daysAgo(3),
+		postalSentById: 'dev-supervisor'
 	},
 	'dev-delegate': {
 		paymentStatus: 'DONE',
@@ -186,8 +191,9 @@ const preparationStatuses: Statuses = {
 		termsAndConditions: 'DONE',
 		mediaConsent: 'PENDING',
 		mediaConsentStatus: 'NOT_SET'
-	}
-	// The supervisors have no status row yet, which the app reads as everything pending.
+	},
+	// Nothing came of what the supervisor said they sent three weeks ago: possibly lost.
+	'dev-supervisor': { postalSentAt: daysAgo(21), postalSentById: 'dev-supervisor' }
 };
 
 /** During and after the conference: settled, apart from the minor who never showed up. */

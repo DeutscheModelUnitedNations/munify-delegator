@@ -2283,6 +2283,7 @@ type Conference {
   postalApartment: String
   postalCity: String
   postalCountry: String
+  postalLostAfterDays: Int!
   postalName: String
   postalStreet: String
   postalZip: String
@@ -2427,6 +2428,7 @@ input ConferenceOrderInputArgument {
   postalApartment: SortingParameter
   postalCity: SortingParameter
   postalCountry: SortingParameter
+  postalLostAfterDays: SortingParameter
   postalName: SortingParameter
   postalStreet: SortingParameter
   postalZip: SortingParameter
@@ -2569,6 +2571,7 @@ input ConferenceWhereInputArgument {
   postalApartment: StringWhereInputArgument
   postalCity: StringWhereInputArgument
   postalCountry: StringWhereInputArgument
+  postalLostAfterDays: IntWhereInputArgument
   postalName: StringWhereInputArgument
   postalStreet: StringWhereInputArgument
   postalZip: StringWhereInputArgument
@@ -2816,12 +2819,15 @@ type Conferenceparticipant {
   ofAgeAtConference: Boolean!
   paymentInfoRead: Boolean!
   paymentStatus: AdministrativestatusEnum!
+  postalArrivedAt: DateTime
   postalConfirmedDetails: String
   postalConfirmedOfAge: Boolean
   postalInfoRead: Boolean!
 
   """Get the postalScans related to this conferenceParticipant"""
   postalScans(limit: Int, offset: Int, orderBy: PostalscanOrderInputArgument, search: PostalscanSearchInputArgument, where: PostalscanWhereInputArgument): [Postalscan!]!
+  postalSentAt: DateTime
+  postalSentById: ID
 
   """Get the schools related to this conferenceParticipant"""
   school(orderBy: SchoolOrderInputArgument, where: SchoolWhereInputArgument): School
@@ -2859,9 +2865,12 @@ input ConferenceparticipantOrderInputArgument {
   nsaCardNumber: SortingParameter
   paymentInfoRead: SortingParameter
   paymentStatus: SortingParameter
+  postalArrivedAt: SortingParameter
   postalConfirmedDetails: SortingParameter
   postalConfirmedOfAge: SortingParameter
   postalInfoRead: SortingParameter
+  postalSentAt: SortingParameter
+  postalSentById: SortingParameter
   schoolId: SortingParameter
   termsAndConditions: SortingParameter
   updatedAt: SortingParameter
@@ -2874,6 +2883,7 @@ enum ConferenceparticipantSearchFieldEnum {
   conferenceId
   id
   postalConfirmedDetails
+  postalSentById
   schoolId
   userId
 }
@@ -2911,10 +2921,13 @@ input ConferenceparticipantWhereInputArgument {
   nsaCardNumber: IntWhereInputArgument
   paymentInfoRead: BooleanWhereInputArgument
   paymentStatus: AdministrativestatusEnum
+  postalArrivedAt: DateTimeWhereInputArgument
   postalConfirmedDetails: StringWhereInputArgument
   postalConfirmedOfAge: BooleanWhereInputArgument
   postalInfoRead: BooleanWhereInputArgument
   postalScans: PostalscanWhereInputArgument
+  postalSentAt: DateTimeWhereInputArgument
+  postalSentById: IDWhereInputArgument
   school: SchoolWhereInputArgument
   schoolId: IDWhereInputArgument
   singleParticipant: SingleparticipantWhereInputArgument
@@ -4829,6 +4842,11 @@ type Mutation {
   autoAssignSingleParticipants(conferenceId: ID!): Int!
 
   """
+  The caller's subscription link to the conference's schedule (an iCalendar feed), made on first use. Calendar apps subscribe to it without signing in, so it is secret: whoever has it reads the schedule as the caller does. For the caller acting for themselves (FORBIDDEN while impersonating) in a conference whose schedule they read (NOT_FOUND otherwise).
+  """
+  calendarFeedUrl(conferenceId: ID!): String!
+
+  """
   The caller watched the guide to transferring the fee to its end, so they may skip it from now on (`User.paymentGuideCompletedAt`, which keeps the first time). FORBIDDEN for an AI assistant and while impersonating.
   """
   completePaymentGuide: User!
@@ -5824,6 +5842,19 @@ type Mutation {
   reportPaymentTransfer(id: ID!, reported: Boolean!): Paymenttransaction!
 
   """
+  Says the postal documents are in the post (`sent: true`, kept as `postalSentAt` with the reporter as `postalSentById`; an earlier report stays) or takes that back (`false`). Only their word: no status changes. Without `participantIds` for the caller themselves; a supervisor may name the people they supervise in the conference (FORBIDDEN otherwise). CONFLICT for documents that arrived (`postalArrivedAt`). FORBIDDEN for an AI assistant and while impersonating. Answers how many rows changed.
+  """
+  reportPostalSent(
+    conferenceId: ID!
+
+    """
+    The participant rows whose documents went, the caller's own or their students'.
+    """
+    participantIds: [ID!]
+    sent: Boolean!
+  ): Int!
+
+  """
   A new card for a lost one: raises the person's card number, so the earlier cards stop scanning, and answers the new card (participant care).
   """
   reprintNsaCard(conferenceParticipantId: ID!): NsaCard!
@@ -5856,6 +5887,11 @@ type Mutation {
 
   """Unplans every role with `seats` seats, so they can be assigned anew."""
   resetAssignmentSize(conferenceId: ID!, seats: Int!): Boolean!
+
+  """
+  Replaces the caller's subscription link to the conference's schedule with a new one; the old one stops working. Calendar apps subscribe to it without signing in, so it is secret: whoever has it reads the schedule as the caller does. For the caller acting for themselves (FORBIDDEN while impersonating) in a conference whose schedule they read (NOT_FOUND otherwise).
+  """
+  resetCalendarFeedUrl(conferenceId: ID!): String!
 
   """
   Settles a report. Once none of its reports is open the chat is private again. Participant care of its conference only (NOT_FOUND otherwise).
@@ -6334,6 +6370,8 @@ type Mutation {
     applicationDeadline: DateTime
     bankAccountHolder: String
     bankName: String
+
+    """A BIC of 8 or 11 characters."""
     bic: String
 
     """
@@ -6370,6 +6408,8 @@ type Mutation {
     Whether participants read the conference's preparation guide in the app, once their roles are released too; off, the dashboard links `linkToPreparationGuide`.
     """
     guidePublished: Boolean
+
+    """Any country's IBAN, spaces allowed."""
     iban: String
     id: ID!
 
@@ -6438,6 +6478,11 @@ type Mutation {
     postalApartment: String
     postalCity: String
     postalCountry: String
+
+    """
+    After how many days documents said to be in the post that have not arrived count as possibly lost (1 to 120).
+    """
+    postalLostAfterDays: Int
     postalName: String
     postalStreet: String
     postalZip: String
@@ -7108,6 +7153,11 @@ type Paper {
 
   """Get the users related to this paper"""
   author(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User!
+
+  """
+  Which of its author's conferences this paper's conference is: 1 for their first, 3 for their third. Earlier conferences count where the author held a seat. Null without an author, and unless the caller reviews papers in this conference (`reviewPapers`).
+  """
+  authorConferenceNumber: Int
 
   """Get the conferenceParticipants related to this paper"""
   authorParticipant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
@@ -9781,8 +9831,18 @@ type StatisticsResult {
   """The papers, by type, status and committee. Ignores the filter."""
   paperStats: StatisticsResultPaperStats!
 
+  """
+  The money on its way: transfers said to be made and not received yet. Current; ignores the filter.
+  """
+  paymentTransfers: StatisticsResultPaymentTransfers!
+
   """How far postal registration and payment are. Ignores the filter."""
   postalPaymentProgress: StatisticsResultPostalPaymentProgress!
+
+  """
+  Where the postal documents are: not sent, on their way, possibly lost, arrived. Current; ignores the filter.
+  """
+  postalShipments: StatisticsResultPostalShipments!
 
   """
   When the figures were last recomputed; they lag the data by up to that long. Null before the first refresh.
@@ -10060,6 +10120,61 @@ type StatisticsResultPapersByType {
   workingPaper: Int!
 }
 
+"""One day of the payment timeline."""
+type StatisticsResultPaymentTransferDay {
+  """The day (UTC)."""
+  date: Date!
+
+  """The amount received that day."""
+  received: Float!
+
+  """The amount said to be transferred that day."""
+  reported: Float!
+}
+
+"""
+The money on its way: payment references not given up, by whether the payer said they transferred and whether it was received. Current, not from the nightly views; ignores the filter.
+"""
+type StatisticsResultPaymentTransfers {
+  """Their amount."""
+  inTransitAmount: Float!
+
+  """References said to be transferred, not received."""
+  inTransitCount: Int!
+
+  """The people they cover."""
+  inTransitPeople: Int!
+
+  """The median days from the report to the receipt; null before any."""
+  medianTransferDays: Float
+
+  """After how many days a transfer counts as overdue."""
+  overdueAfterDays: Int!
+
+  """Their amount."""
+  overdueAmount: Float!
+
+  """
+  Of those, said to be transferred `overdueAfterDays` days ago or longer.
+  """
+  overdueCount: Int!
+
+  """The amount of received references."""
+  receivedAmount: Float!
+
+  """Amounts reported and received per day, the last six weeks."""
+  timeline: [StatisticsResultPaymentTransferDay!]!
+
+  """How many days received transfers took from the report."""
+  transferDays: [StatisticsResultTransitBucket!]!
+
+  """Their amount."""
+  unreportedAmount: Float!
+
+  """References nobody said they transferred yet."""
+  unreportedCount: Int!
+}
+
 """
 Postal registration and payment of the people expected to complete them: delegation members and single participants with a role, and supervisors who attend.
 """
@@ -10112,6 +10227,64 @@ type StatisticsResultPostalPaymentProgress {
 
   """Expected people whose postal registration has a problem."""
   postalProblem: Int!
+}
+
+"""One day of the postal timeline."""
+type StatisticsResultPostalShipmentDay {
+  """Documents that reached the team that day."""
+  arrived: Int!
+
+  """The day (UTC)."""
+  date: Date!
+
+  """Documents said to be put in the post that day."""
+  sent: Int!
+}
+
+"""
+Where the postal documents of everybody who owes them are (delegation members, single participants, supervisors who attend), from what they or their supervisors said and what arrived. Current, not from the nightly views; ignores the filter.
+"""
+type StatisticsResultPostalShipments {
+  """Something of them reached the team."""
+  arrived: Int!
+
+  """Arrived after somebody said they were sent."""
+  arrivedAfterReport: Int!
+
+  """Arrived without anybody saying so before."""
+  arrivedWithoutReport: Int!
+
+  """Everybody who owes documents."""
+  expected: Int!
+
+  """Said to be sent, not arrived, within `lostAfterDays`."""
+  inTransit: Int!
+
+  """The conference setting `postalLostAfterDays`."""
+  lostAfterDays: Int!
+
+  """
+  The median days from the report to the arrival; null before any arrived.
+  """
+  medianTransitDays: Float
+
+  """Nobody said they are sent, and nothing arrived."""
+  notSent: Int!
+
+  """Said to be sent `lostAfterDays` days ago or longer, and not arrived."""
+  possiblyLost: Int!
+
+  """Said to be sent by a supervisor of the person."""
+  reportedBySupervisor: Int!
+
+  """Sent and arrived per day, the last six weeks."""
+  timeline: [StatisticsResultPostalShipmentDay!]!
+
+  """How many days arrived documents took from the report."""
+  transitDays: [StatisticsResultTransitBucket!]!
+
+  """How many days documents not arrived yet have been on their way."""
+  waitingDays: [StatisticsResultTransitBucket!]!
 }
 
 """
@@ -10290,8 +10463,8 @@ type StatisticsResultRegistrationTimeline {
   """Supervisors registered up to the day."""
   cumulativeSupervisors: Int!
 
-  """The day, as `YYYY-MM-DD` (UTC)."""
-  date: String!
+  """The day (UTC)."""
+  date: Date!
 }
 
 """
@@ -10406,6 +10579,15 @@ type StatisticsResultSupervisorStats {
 
   """Every supervisor."""
   total: Int!
+}
+
+"""How many took a span of whole days."""
+type StatisticsResultTransitBucket {
+  """The days, `0-2`, `3-5`, `6-9`, `10-14` or `15+`."""
+  bucket: String!
+
+  """How many took that long."""
+  count: Int!
 }
 
 """The conference's waiting list."""

@@ -3,7 +3,7 @@ import { type Transaction, db, schema } from '#api/db/db';
 import codenmz from '#lib/helpers/codenamize';
 import { m } from '#lib/paraglide/messages';
 import { assertFindFirstExists, assertFirstEntryExists } from '@m1212e/rumble';
-import type { InferSelectModel } from 'drizzle-orm';
+import { sql, type InferSelectModel } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import { apiError } from '#api/services/errors';
 import { paperPubsub, paperVersionPubsub } from '#api/pubsub';
@@ -374,3 +374,52 @@ export async function nextPaperToReview(agendaItemId: string) {
 	if (!next) throw apiError({ code: 'NOT_FOUND', message: m.paperNoneForAgendaItem() });
 	return next.id;
 }
+
+/**
+ * For each paper of `paperIds`: its conference and which of its author's conferences this is (1
+ * for the first). The paper's own conference always counts; earlier ones (an earlier start) count
+ * where the author held a seat, as a member of a seated delegation or a seated single participant
+ * - registrations that never got one were no conference for them. A paper without an author has
+ * no number. One query for all of them.
+ */
+export async function authorConferenceNumbers(
+	paperIds: readonly string[]
+): Promise<Map<string, { conferenceId: string; number: number | null }>> {
+	if (paperIds.length === 0) return new Map();
+	const rows = await db.execute(
+		sql`select p.id as "paperId", d.conference_id as "conferenceId",
+			case when author.id is null then null else 1 + (
+				select count(*) from conference_participant earlier
+				join conference c on c.id = earlier.conference_id
+				where earlier.user_id = author.user_id
+					and c.start_conference < here.start_conference
+					and (
+						exists (
+							select 1 from delegation_member dm
+							join delegation seated on seated.id = dm.delegation_id
+							where dm.conference_participant_id = earlier.id
+								and seated.assigned_role_id is not null
+						)
+						or exists (
+							select 1 from single_participant sp
+							where sp.conference_participant_id = earlier.id
+								and sp.assigned_role_id is not null
+						)
+					)
+			) end::int as "number"
+		from paper p
+		join delegation d on d.id = p.delegation_id
+		join conference here on here.id = d.conference_id
+		left join conference_participant author on author.id = p.author_participant_id
+		where p.id = any(${sql.param([...paperIds])}::text[])`,
+		'objects'
+	);
+	const numbers = new Map<string, { conferenceId: string; number: number | null }>();
+	for (const { paperId, ...rest } of authorConferenceNumberRows.parse(rows))
+		numbers.set(paperId, rest);
+	return numbers;
+}
+
+const authorConferenceNumberRows = z.array(
+	z.object({ paperId: z.string(), conferenceId: z.string(), number: z.number().nullable() })
+);

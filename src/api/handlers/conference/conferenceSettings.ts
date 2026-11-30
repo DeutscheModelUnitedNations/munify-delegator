@@ -7,6 +7,7 @@ import { apiError } from '#api/services/errors';
 import { LAYOUT_DOCUMENTS, documentLayoutSchema } from '#lib/helpers/documentLayout';
 import type { AgeLimits } from '#lib/helpers/plausibilityRules';
 import { ageLimitSchema } from '#lib/schemata/ageLimit';
+import { bicSchema, ibanSchema } from '#lib/schemata/bankAccount';
 
 /** The checks of the conference settings, kept apart from the database so they are unit tested. */
 
@@ -45,6 +46,12 @@ export const conferenceSettingSchemas = {
 		.int({ error: () => m.conferenceGracePeriodRange() })
 		.min(0, { error: () => m.conferenceGracePeriodRange() })
 		.nullish(),
+	postalLostAfterDays: z
+		.number()
+		.int({ error: () => m.conferencePostalLostAfterDaysRange() })
+		.min(1, { error: () => m.conferencePostalLostAfterDaysRange() })
+		.max(120, { error: () => m.conferencePostalLostAfterDaysRange() })
+		.nullish(),
 	feeAmount: z
 		.number()
 		.min(0, { error: () => m.conferenceFeeNotNegative() })
@@ -52,7 +59,9 @@ export const conferenceSettingSchemas = {
 	currency: z
 		.string()
 		.length(3, { error: () => m.currencyMustBe3Characters() })
-		.nullish()
+		.nullish(),
+	iban: ibanSchema().nullish(),
+	bic: bicSchema().nullish()
 };
 
 /** Refuses (INVALID_INPUT) a range whose lower limit lies above its upper one. */

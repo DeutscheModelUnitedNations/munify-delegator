@@ -20,11 +20,9 @@
 	);
 	const registrationTimeline = $derived(stats.registrationTimeline);
 
-	// Format date for display
-	const formatDate = (dateStr: string): string => {
-		const date = new Date(dateStr);
-		return date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' });
-	};
+	// the days are UTC midnights
+	const formatDate = (date: Date): string =>
+		date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 	const xAxisData = $derived(registrationTimeline.map((entry) => formatDate(entry.date)));
 

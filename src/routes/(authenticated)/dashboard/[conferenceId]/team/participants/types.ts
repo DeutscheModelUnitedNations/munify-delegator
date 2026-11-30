@@ -1,4 +1,5 @@
 import type { AdministrativeStatus } from '#lib/helpers/administrativeStatus';
+import type { PostalShipment } from '#lib/helpers/postalShipment';
 
 export type ParticipationRole =
 	| 'SUPERVISOR'
@@ -38,6 +39,10 @@ export interface ParticipantRow {
 
 	paymentStatus: AdministrativeStatus | null;
 	postalRegistrationStatus: AdministrativeStatus | null;
+	/** Where the documents are (`postalShipmentOf`). */
+	postalShipment: PostalShipment;
+	postalSentAt: Date | null;
+	postalArrivedAt: Date | null;
 	termsAndConditions: AdministrativeStatus | null;
 	guardianConsent: AdministrativeStatus | null;
 	mediaConsent: AdministrativeStatus | null;

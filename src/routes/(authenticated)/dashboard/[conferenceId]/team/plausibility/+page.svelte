@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
@@ -11,7 +12,7 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
-	const conferenceId = $derived(params.conferenceId);
+	const conferenceId = untrack(() => params.conferenceId);
 
 	const userSummary = { id: true, givenName: true, familyName: true } as const;
 	const accountName = { givenName: true, familyName: true } as const;

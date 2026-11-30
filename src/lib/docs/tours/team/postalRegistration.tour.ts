@@ -1,7 +1,10 @@
 import type { Tour } from '@deutschemodelunitednations/docs-kit';
 import { m } from '#lib/paraglide/messages';
 
-/** Ticking off the letters of the postal registration. The scanner anchors live in `BarcodeScanner` (`scanner.*`). */
+/**
+ * Ticking off the letters of the postal registration: its three tabs, then the person tab. The scanner
+ * anchors live in `BarcodeScanner` (`scanner.*`).
+ */
 export const postalRegistrationTour: Tour = {
 	id: 'team.postalRegistration',
 	steps: [
@@ -10,15 +13,15 @@ export const postalRegistrationTour: Tour = {
 			body: () => m.tourTeamPostalRegistrationIntroBody()
 		},
 		{
-			anchor: 'scanner.search',
-			title: () => m.tourTeamPostalRegistrationSearchTitle(),
-			body: () => m.tourTeamPostalRegistrationSearchBody(),
+			anchor: 'team.postalRegistration.modes',
+			title: () => m.tourTeamPostalRegistrationModesTitle(),
+			body: () => m.tourTeamPostalRegistrationModesBody(),
 			side: 'bottom'
 		},
 		{
-			anchor: 'team.postalRegistration.paper',
-			title: () => m.tourTeamPostalRegistrationPaperTitle(),
-			body: () => m.tourTeamPostalRegistrationPaperBody(),
+			anchor: 'scanner.search',
+			title: () => m.tourTeamPostalRegistrationSearchTitle(),
+			body: () => m.tourTeamPostalRegistrationSearchBody(),
 			side: 'bottom'
 		},
 		{

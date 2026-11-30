@@ -5,7 +5,8 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { logger } from '#lib/logger';
-	import FlowStep from '#lib/components/flowSteps/FlowStep.svelte';
+	import ShownFlowStep from '#lib/components/flowSteps/ShownFlowStep.svelte';
+	import type { StepLook } from '#lib/components/flowSteps/shownSteps';
 	import { setFlowInteraction } from '#lib/components/flowSteps/flowInteraction';
 	import Selection from '#lib/components/selection/index';
 	import { sortByNames } from '#lib/helpers/formatNames';
@@ -176,14 +177,6 @@
 		}
 	}
 
-	interface StepLook {
-		title: string;
-		summary: string;
-		reopen?: () => void;
-		editLabel?: string;
-		editIcon?: string;
-	}
-
 	const lookAgain = { editLabel: m.postalRegistrationLookAgain(), editIcon: 'eye' };
 	const coveredCount = $derived(payment ? payment.paymentFor.length : selection.selected.length);
 	const looks: Record<PaymentStep, StepLook> = $derived({
@@ -246,21 +239,9 @@
 </ol>
 
 {#snippet frame({ step, content }: { step: PaymentStep; content: Snippet })}
-	{@const entry = steps.shown.find((shown) => shown.step === step)}
-	{#if entry}
-		<FlowStep
-			number={entry.number}
-			title={looks[step].title}
-			summary={entry.done ? looks[step].summary : undefined}
-			onEdit={looks[step].reopen}
-			editLabel={looks[step].editLabel}
-			editIcon={looks[step].editIcon}
-			last={!entry.done}
-			scrollIntoView
-		>
-			{@render content()}
-		</FlowStep>
-	{/if}
+	<ShownFlowStep entry={steps.shown.find((shown) => shown.step === step)} look={looks[step]}>
+		{@render content()}
+	</ShownFlowStep>
 {/snippet}
 
 {#snippet info()}

@@ -4,22 +4,19 @@
 	import { onDestroy, onMount, untrack, type Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import BarcodeScanner from '#lib/components/scanner/BarcodeScanner.svelte';
-	import ScanPageHeader from '#lib/components/scanner/ScanPageHeader.svelte';
 	import ScanResultPanel from '#lib/components/scanner/ScanResultPanel.svelte';
 	import ScanHistory, { type ScanHistoryEntry } from '#lib/components/scanner/ScanHistory.svelte';
 	import type { ScannedUserData, ScannedUserFlow } from './scannedUserFlow.svelte';
 	import { userIdOfCode, type ScanAcceptance } from './scanAcceptance';
-	import type { CameraPage } from './pageCamera.svelte';
+	import { Dialog } from 'bits-ui';
+	import { MediaQuery } from 'svelte/reactivity';
+	import SlidePanel from '#lib/components/SlidePanel.svelte';
 
 	interface Props {
 		flow: ScannedUserFlow<S>;
 		conferenceId: string;
-		/** Explanation at the top of the page */
-		description: Snippet;
-		/** Controls laid over the camera's top left corner, e.g. what it reads */
-		cameraOverlay?: Snippet;
-		/** Below the scanner, at the end of the page */
-		footer?: Snippet;
+		/** Explanation above the scanner, mostly keyboard shortcuts: shown on a computer only */
+		description?: Snippet;
 		barcodeFormats: BarcodeFormat[];
 		/** Which codes the scanner takes (see `BarcodeScanner`) */
 		acceptance: ScanAcceptance;
@@ -36,18 +33,14 @@
 		onClose: () => void;
 		/** Body of the scanned person's card */
 		children: Snippet<[user: NonNullable<ScannedUserData<S>['user']>, status: S | null]>;
-		/** What the camera's picture asks for, when not a code */
+		/** What the camera's picture asks for */
 		scanPrompt?: string;
-		/** Takes whole pages the camera read (`BarcodeScanner`'s `takePage`). */
-		takePage?: (page: CameraPage) => Promise<string | undefined>;
 	}
 
 	let {
 		flow,
 		conferenceId,
 		description,
-		cameraOverlay,
-		footer,
 		barcodeFormats,
 		acceptance,
 		persistKey,
@@ -58,9 +51,12 @@
 		onConfirm,
 		onClose,
 		children,
-		scanPrompt,
-		takePage
+		scanPrompt
 	}: Props = $props();
+
+	/** On a phone the person opens as a sheet from below, over the scanner. */
+	const wide = new MediaQuery('width >= 64rem');
+	const sheetOpen = $derived(!wide.current && flow.drawerOpen && !!flow.current?.user);
 
 	const HISTORY_LENGTH = 5;
 	let history = $state<ScanHistoryEntry[]>([]);
@@ -94,8 +90,25 @@
 	});
 </script>
 
-<div class="flex w-full min-w-0 flex-col gap-4 md:gap-6 md:p-10">
-	<ScanPageHeader {description} />
+{#snippet resultPanel({ placeholder, sheet }: { placeholder: boolean; sheet: boolean })}
+	<ScanResultPanel
+		{flow}
+		{notFoundMessage}
+		{drawerTitle}
+		{drawerIcon}
+		{confirmLabel}
+		{onConfirm}
+		{onClose}
+		{placeholder}
+		stickyActions={sheet}
+		{children}
+	/>
+{/snippet}
+
+<div class="flex w-full min-w-0 flex-col gap-4 md:gap-6">
+	{#if description}
+		<p class="text-base-content/70 hidden leading-relaxed md:block">{@render description()}</p>
+	{/if}
 
 	<!-- The URL holds the person, not the code: a signed code is checked once, as it is scanned -->
 	<BarcodeScanner
@@ -107,31 +120,43 @@
 		{acceptance}
 		{persistKey}
 		{conferenceId}
-		{takePage}
-		{cameraOverlay}
+		compact
 		manualPlaceholder={m.enterPostalRegistrationCode()}
 		scanPromptText={scanPrompt ?? m.scanPostalRegistrationCodePrompt()}
 	>
+		{#snippet belowSearch()}
+			{#if !wide.current}
+				<ScanHistory
+					entries={history}
+					activeId={flow.queryUserId}
+					onSelect={(id) => (flow.queryUserId = id)}
+					chips
+				/>
+			{/if}
+		{/snippet}
 		{#snippet belowCamera()}
-			<ScanHistory
-				entries={history}
-				activeId={flow.queryUserId}
-				onSelect={(id) => (flow.queryUserId = id)}
-			/>
+			{#if wide.current}
+				<ScanHistory
+					entries={history}
+					activeId={flow.queryUserId}
+					onSelect={(id) => (flow.queryUserId = id)}
+				/>
+			{/if}
 		{/snippet}
 		{#snippet result()}
-			<ScanResultPanel
-				{flow}
-				{notFoundMessage}
-				{drawerTitle}
-				{drawerIcon}
-				{confirmLabel}
-				{onConfirm}
-				{onClose}
-				{children}
-			/>
+			<!-- on a phone only what is on the way (loading, nobody found); the person opens in the sheet -->
+			{#if wide.current || !flow.current?.user}
+				{@render resultPanel({ placeholder: wide.current, sheet: false })}
+			{/if}
 		{/snippet}
 	</BarcodeScanner>
-
-	{@render footer?.()}
 </div>
+
+<SlidePanel
+	bind:open={() => sheetOpen, (open) => !open && onClose()}
+	direction="bottom"
+	class="rounded-t-box max-h-[88dvh] overflow-y-auto p-2"
+>
+	<Dialog.Title class="sr-only">{drawerTitle}</Dialog.Title>
+	{@render resultPanel({ placeholder: false, sheet: true })}
+</SlidePanel>

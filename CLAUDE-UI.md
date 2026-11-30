@@ -322,6 +322,10 @@ shows the lists themselves instead, across the whole width below its columns, as
 (`userCard/sections/FormalityRecords`): scans (`PostalScanList` with the upload), `AttendanceLog`
 (with a confirmed place) and `AgreementDetailList`.
 
+`PostalShipmentBadge` shows where someone's documents are (`postalShipmentOf`: not sent, on their way
+since, on their way for N days, arrived on), in the participants table, the user card and the
+supervisors' list of their students' documents.
+
 ## BarcodeScanner Component
 
 `#lib/components/scanner/BarcodeScanner.svelte`: camera scanning with device switching and manual
@@ -330,9 +334,15 @@ signatures included) before it reaches `scannedCode`; refusals are toasted. `Qui
 palette camera) takes the same `acceptance`. Both open the camera through `scanner/camera.ts`
 (full HD, continuous focus, a zoom slider and a light switch in `ScanViewfinder` where the camera
 has them): the 640×480
-browsers give unasked cannot read a signed code printed on paper.
+browsers give unasked cannot read a signed code printed on paper. Camera errors are worded by
+`cameraErrorMessage` there. Both read codes through `createCodeCamera` (`codeCamera.svelte.ts`):
+it passes over the code read last until it left the picture, beeps and flashes green for a code
+taken, sounds low and flashes red for one refused (`scanSounds.ts`, `ScanAlert` via
+`ScanViewfinder`'s `flash`), and keeps the screen on (`wakeLock.ts`), so scanning one person after
+the other needs no look at the screen. A new camera scanner uses it, not its own detection loop.
 
-`ScanViewfinder` is at most `--scan-height` tall: 78dvh on a phone, 50dvh from `md` on.
+`ScanViewfinder` is at most `--scan-height` tall: 78dvh on a phone, 50dvh from `md` on (50dvh on a
+phone too with `compact`).
 
 - `scannedCode`: Bindable `string | null`: a bare signed code, or the user id as read/picked; `userIdOfCode` gives the user
 - `acceptance`: `ScanAcceptance`: `conferenceId`, signed code `kinds` (`live`, `print`), `printedNametags` (unsigned 1D barcodes count)
@@ -347,12 +357,30 @@ browsers give unasked cannot read a signed code printed on paper.
   each on here, never to `scannedCode`; the answer is what a person has to look at, if anything.
   `ScanViewfinder` then shows the corner marks it sees (`AimMarks`, a dashed one where one is
   missing), the hint (`pageCameraHints.ts`, `ScanStatus`) instead of `scanPromptText`, green frame
-  corners once the page lies right, a green flash for a page done with and, while something is wrong,
-  a red `ScanAlert` with **Weiter** that the camera waits for. Tapping the picture focuses there.
-  `ScanFlowPage` passes it through
+  corners once the page lies right, a flash (`ScanAlert`: green for a page photographed, red for one a
+  person has to look at; the camera never waits) and how many photos are still read. Tapping the
+  picture focuses there. `ScanFlowPage` passes it through
+- `onPageProblem`: `(message: string) => void`: a photo of `takePage`'s camera that came to no page
+  (no readable code, one refused), to be listed
+- `search` (default `true`): `false` leaves out the search box: the scanner is its camera alone
+- `fill` + `fillBar`: while the camera runs it takes the whole screen (fixed, `z-[35]`, above the header
+  and below drawers), `fillBar` above the picture (what was read, the way out); a phone over a stack
+- `compact`: a camera at most half a phone's screen tall, leaving room for the search and the result
+- `belowCamera` / `belowSearch`: snippets under the camera / right under the search box
 
-Exposes `reset()` (clears the code, restarts camera or refocuses input); call it via `bind:this`
-after saving. Typical binding into URL state:
+Exposes `reset()` (clears the code, restarts camera or refocuses input), `stopCamera()` and
+`signalProblem()` (sound and red flash for something wrong with the code taken last, e.g. attendance's
+duplicates, failed saves, open points); call them via `bind:this`
+after saving.
+
+**Postal registration** (`team/postal-registration/`) is three tabs (`postalMode.ts`, the last one kept
+in the browser, a person named in the link opens "Person prüfen"): **Person prüfen** is `ScanFlowPage`
+(search, compact camera, the person beside it; below `lg` the person opens as a bottom `SlidePanel`
+with the actions sticky, `ScanResultPanel`'s `stickyActions`, recent people as `ScanHistory` `chips`
+under the search, no placeholder); **Seiten scannen** is `PageScanner.svelte` (`takePage` camera, full
+screen below `md` with counts, **Fertig** and a problems sheet; the `CameraLog` kept in localStorage per
+conference until **Neuer Stapel**); **Dateien** is `PaperBatch` (a button below `md`, the explanation in
+a `<details>`, `FolderWatch` only where folders can be watched). Typical binding into URL state:
 `bind:scannedCode={() => params.queryUserId, (code) => (params.queryUserId = code ? userIdOfCode(code) : code)}`.
 
 ## Dashboard Components

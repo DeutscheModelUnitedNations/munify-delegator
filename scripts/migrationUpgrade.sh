@@ -49,6 +49,8 @@ echo "::group::$base: install, migrate, seed"
 	cd "$worktree"
 	bun install --frozen-lockfile
 	bunx svelte-kit sync
+	# the seed imports the messages, which only the Vite plugin compiles otherwise
+	bunx @inlang/paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy url baseLocale
 	bun run db:migrate
 	bun run db:seed:dev:small
 )

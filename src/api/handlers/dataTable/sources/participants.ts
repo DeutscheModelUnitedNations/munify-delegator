@@ -85,6 +85,13 @@ const postalStatus = sql`(case
 
 const paymentStatus = sql`coalesce(s.payment_status::text, 'PENDING')`;
 
+/** Where the documents are, as `postalShipmentOf` says. */
+const postalShipment = sql`(case
+	when s.postal_arrived_at is not null then 'ARRIVED'
+	when s.postal_sent_at is null then 'NOT_SENT'
+	when s.postal_sent_at <= now() - make_interval(days => c.postal_lost_after_days) then 'POSSIBLY_LOST'
+	else 'IN_TRANSIT' end)`;
+
 /** A birthday (rolling Feb 29 over to March 1, like a JS date) within the days of the conference. */
 const birthdayDuringConference = sql`(u.birthday is not null and exists (
 	select 1 from generate_series(
@@ -126,6 +133,9 @@ const VALUES: Record<string, { expr: SQL; teammatePrivate?: true }> = {
 	guardianConsent: { expr: sql`coalesce(s.guardian_consent::text, 'PENDING')` },
 	mediaConsent: { expr: sql`coalesce(s.media_consent::text, 'PENDING')` },
 	postalRegistrationStatus: { expr: postalStatus },
+	postalShipment: { expr: postalShipment },
+	postalSentAt: { expr: sql`s.postal_sent_at` },
+	postalArrivedAt: { expr: sql`s.postal_arrived_at` },
 	didAttend: { expr: sql`s.did_attend` },
 	documentNumber: { expr: sql`s.assigend_document_number::text` },
 	accessCardId: { expr: sql`s.access_card_id` },

@@ -33,6 +33,8 @@ function status(userId: string, overrides: Partial<Status> = {}): Status {
 		didAttend: false,
 		assignedDocumentNumber: null,
 		accessCardId: null,
+		postalSentAt: null,
+		postalArrivedAt: null,
 		...overrides
 	};
 }
@@ -396,6 +398,36 @@ describe('transformParticipants', () => {
 		expect(rows[0].ageAtConference).toBe(36);
 		expect(rows[1].postalRegistrationStatus).toBe('PENDING');
 		expect(rows[2].postalRegistrationStatus).toBe('PROBLEM');
+	});
+
+	test('tells where the documents are, by the conference setting', () => {
+		const sent = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+		const people = ['waiting', 'lost', 'arrived', 'nothing'].map((id) => user(id));
+		const rows = transformParticipants({
+			queryData: {
+				...empty,
+				teamMembers: people.map((person, index) => ({
+					id: `member-${index}`,
+					role: 'MEMBER',
+					user: person
+				})),
+				participantStatuses: [
+					status('waiting', { postalSentAt: sent }),
+					status('lost', { postalSentAt: new Date('2020-01-01') }),
+					status('arrived', { postalSentAt: sent, postalArrivedAt: new Date() })
+				]
+			},
+			startConference: start,
+			endConference: end,
+			postalLostAfterDays: 14
+		});
+		expect(rows.map((row) => row.postalShipment)).toEqual([
+			'IN_TRANSIT',
+			'POSSIBLY_LOST',
+			'ARRIVED',
+			'NOT_SENT'
+		]);
+		expect(rows[0].postalSentAt).toEqual(sent);
 	});
 
 	test('flags birthdays that fall within the conference', () => {

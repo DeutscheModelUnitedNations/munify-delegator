@@ -431,6 +431,21 @@ function alignPage({
 }
 
 /**
+ * How the page lies in a picture whose markers are `located`: page millimetres into its pixels
+ * (`toPicture`) and how many of them a millimetre is; `null` when the markers do not tell.
+ */
+export function pageInPicture({
+	areas,
+	located
+}: {
+	areas: Pick<PageAreas, 'markers'>;
+	located: readonly FoundMarker[];
+}) {
+	const aligned = alignPage({ found: located, markers: areas.markers });
+	return aligned && { toPicture: aligned.toPicture, perMm: aligned.perMm };
+}
+
+/**
  * The fields of `areas` read off `picture`; `null` when fewer than three of the four markers are in
  * it (the page is not wholly in the picture, or too small or blurred in it). `located`: the markers in
  * it, where they were looked for already.

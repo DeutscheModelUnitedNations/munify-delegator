@@ -20,6 +20,20 @@ describe('conferenceRequest', () => {
 			expect(localToIso({ value: '2027-07-10T09:00' })).toBe('2027-07-10T09:00:00+02:00');
 		});
 
+		it('refuses a time skipped when clocks go forward', () => {
+			expect(localToIso({ value: '2027-03-28T02:30' })).toBe('');
+			expect(isNonexistentLocalTime('2027-03-28T02:30')).toBe(true);
+			expect(localToIso({ value: '2027-03-28T03:00' })).toBe('2027-03-28T03:00:00+02:00');
+		});
+
+		it('takes the first of the hour repeated when clocks go back, unless an offset is given', () => {
+			expect(localToIso({ value: '2027-10-31T02:30' })).toBe('2027-10-31T02:30:00+02:00');
+			expect(localToIso({ value: '2027-10-31T02:30', preferredOffset: '+01:00' })).toBe(
+				'2027-10-31T02:30:00+01:00'
+			);
+			expect(localToIso({ value: '2027-10-31T03:00' })).toBe('2027-10-31T03:00:00+01:00');
+		});
+
 		it('returns an empty string for incomplete input', () => {
 			expect(localToIso({ value: '' })).toBe('');
 			expect(localToIso({ value: '2027-07-10' })).toBe('');

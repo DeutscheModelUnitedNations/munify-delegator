@@ -88,6 +88,7 @@ export async function loadEmailConference(
 			state: true,
 			assignmentReleased: true,
 			unlockPostals: true,
+			postalLostAfterDays: true,
 			unlockPayments: true,
 			applicationDeadline: true,
 			paymentDeadline: true,
@@ -124,6 +125,8 @@ const PARTICIPANT_COLUMNS = {
 	termsAndConditions: true,
 	guardianConsent: true,
 	mediaConsent: true,
+	postalSentAt: true,
+	postalArrivedAt: true,
 	didAttend: true
 } as const;
 
@@ -290,6 +293,8 @@ async function toPeople({
 				termsAndConditions: participant.termsAndConditions,
 				guardianConsent: participant.guardianConsent,
 				mediaConsent: participant.mediaConsent,
+				postalSentAt: participant.postalSentAt,
+				postalArrivedAt: participant.postalArrivedAt,
 				didAttend: participant.didAttend,
 				delegation: delegationPart(participant.delegationMember),
 				single: singlePart(participant.singleParticipant),

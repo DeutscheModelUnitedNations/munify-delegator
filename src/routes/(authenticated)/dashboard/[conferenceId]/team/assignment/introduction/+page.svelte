@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
 
 	const steps = $derived(
 		(
@@ -25,7 +27,7 @@
 			icon,
 			text,
 			href: resolve(`/(authenticated)/dashboard/[conferenceId]/team/assignment/${id}`, {
-				conferenceId: params.conferenceId
+				conferenceId
 			})
 		}))
 	);

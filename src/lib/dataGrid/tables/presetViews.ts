@@ -17,6 +17,9 @@ export interface PresetTableView {
 	state: TableState;
 }
 
+/** The view of documents possibly lost in the post, which the team's pages link to. */
+export const POSTAL_LOST_VIEW_ID = 'preset-participants-postal-lost';
+
 const isTrue = (column: string): FilterCondition => ({
 	type: 'condition',
 	column,
@@ -48,5 +51,30 @@ export const PRESET_TABLE_VIEWS: readonly PresetTableView[] = [
 			filter: { type: 'group', op: 'and', items: [isTrue('accepted'), isTrue('hasOpenIssue')] },
 			pageSize: 20
 		})
+	},
+	{
+		id: POSTAL_LOST_VIEW_ID,
+		tableKey: 'participants',
+		name: 'Post möglicherweise verloren',
+		// Documents said to be in the post long enough ago that they should have come: oldest first.
+		state: {
+			...baseState({
+				sorting: [{ id: 'postalSentAt', desc: false }],
+				filter: {
+					type: 'group',
+					op: 'and',
+					items: [
+						{
+							type: 'condition',
+							column: 'postalShipment',
+							operator: 'is',
+							value: 'POSSIBLY_LOST'
+						}
+					]
+				},
+				pageSize: 20
+			}),
+			visibility: { postalShipment: true, postalSentAt: true }
+		}
 	}
 ];
