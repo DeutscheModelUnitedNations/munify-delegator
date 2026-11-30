@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { errorToastMessage } from '#lib/utils/toast';
 	import { conflictMessageOf } from '#lib/api/errorCodes';
 	import { logger } from '#lib/logger';
@@ -15,6 +16,7 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
 
 	// Only what decides which section a survey goes into (each card fetches its own details), and
 	// the timezone deadlines are entered in. One derived, so neither waits on the other.
@@ -26,13 +28,13 @@
 		await Promise.all([
 			client.liveQuery.surveyQuestions({
 				__args: {
-					where: { conferenceId: { eq: params.conferenceId } },
+					where: { conferenceId: { eq: conferenceId } },
 					orderBy: { createdAt: 'desc' }
 				},
 				id: true,
 				hidden: true
 			}),
-			client.liveQuery.conference({ __args: { id: params.conferenceId }, timezone: true })
+			client.liveQuery.conference({ __args: { id: conferenceId }, timezone: true })
 		])
 	);
 	const conferenceTimezone = $derived(conference?.timezone ?? 'UTC');
@@ -72,7 +74,7 @@
 		isLoading = true;
 		try {
 			await client.mutate.createSurveyQuestion({
-				__args: { conferenceId: params.conferenceId, ...fields, draft: true },
+				__args: { conferenceId, ...fields, draft: true },
 				id: true
 			});
 			showCreateModal = false;
@@ -124,7 +126,7 @@
 		>
 			<SurveyCard
 				surveyId={survey.id}
-				conferenceId={params.conferenceId}
+				{conferenceId}
 				{conferenceTimezone}
 				onDelete={confirmDelete}
 			/>

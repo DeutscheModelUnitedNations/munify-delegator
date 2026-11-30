@@ -22,11 +22,13 @@
 	import { fetchPostalStatus, postalStatusFields } from './postalStatus';
 	import ShipmentsHint from './ShipmentsHint.svelte';
 
-	let { params: routeParams }: PageProps = $props();
+	let { params }: PageProps = $props();
+	// read once: under the team area's pathname-keyed boundary, `params` can be `{}` meanwhile
+	const conferenceId = untrack(() => params.conferenceId);
 
 	const conference = $derived(
 		await client.liveQuery.conference({
-			__args: { id: routeParams.conferenceId },
+			__args: { id: conferenceId },
 			id: true,
 			startConference: true
 		})
@@ -37,9 +39,7 @@
 		!ofAgeAtConference({ startConference: conference?.startConference, dateOfBirth });
 
 	/** The postal paperwork we are here to tick off. */
-	const flow = createScannedUserFlow((userId) =>
-		fetchPostalStatus({ conferenceId: routeParams.conferenceId, userId })
-	);
+	const flow = createScannedUserFlow((userId) => fetchPostalStatus({ conferenceId, userId }));
 
 	// --- Actions ---
 
@@ -56,7 +56,7 @@
 			userId,
 			write: (userId) =>
 				client.mutate.upsertConferenceParticipant({
-					__args: { ...change, id: statusId, conferenceId: routeParams.conferenceId, userId },
+					__args: { ...change, id: statusId, conferenceId, userId },
 					...postalStatusFields
 				})
 		});
@@ -106,21 +106,21 @@
 	<!-- what the mailbox should bring, whichever way the post is worked through -->
 	<div class="mb-4 empty:hidden">
 		<LoadBoundary pendingClass="hidden">
-			<ShipmentsHint conferenceId={routeParams.conferenceId} />
+			<ShipmentsHint {conferenceId} />
 		</LoadBoundary>
 	</div>
 
 	{#if mode === 'pages'}
-		<PageScanner conferenceId={routeParams.conferenceId} />
+		<PageScanner {conferenceId} />
 	{:else if mode === 'files'}
-		<PaperBatch conferenceId={routeParams.conferenceId} />
+		<PaperBatch {conferenceId} />
 	{:else}
 		<ScanFlowPage
 			{flow}
-			conferenceId={routeParams.conferenceId}
+			{conferenceId}
 			barcodeFormats={['qr_code']}
 			acceptance={{
-				conferenceId: routeParams.conferenceId,
+				conferenceId,
 				kinds: ['print'],
 				printedNametags: false
 			}}
@@ -145,7 +145,7 @@
 
 			{#snippet children(user, status)}
 				<PostalPersonCard
-					conferenceId={routeParams.conferenceId}
+					{conferenceId}
 					{user}
 					{status}
 					guardianNeeded={needsGuardian(user.birthday)}

@@ -60,7 +60,7 @@
 
 	// --- Props & Params ---
 
-	const conferenceId: string = $derived(params.conferenceId ?? '');
+	const conferenceId: string = untrack(() => params.conferenceId ?? '');
 	const access = $derived(await fetchTeamAccess(conferenceId));
 	// Setting a session up is for participant care and project management; anyone on the team may
 	// join one and work in it, whatever it does.
@@ -105,7 +105,7 @@
 	// One saved session per conference, so the store follows the conference in the URL.
 	const sessionStore = $derived(
 		createPersistedState<ScanSession | null>({
-			key: `attendanceSession-${params.conferenceId}`,
+			key: `attendanceSession-${conferenceId}`,
 			initial: null
 		})
 	);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import Modal from './Modal.svelte';
 	import NormalizeSchools from './NormalizeSchools.svelte';
@@ -6,6 +7,7 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
 
 	let modalData = $state<ModalData>();
 </script>
@@ -19,7 +21,7 @@
 		<h3 class="text-xl font-bold">{m.cleanupNormalizeSchoolsTitle()}</h3>
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted: translation strings authored in messages/ -->
 		<p>{@html m.cleanupNormalizeSchoolsDescription()}</p>
-		<NormalizeSchools conferenceId={params.conferenceId} />
+		<NormalizeSchools {conferenceId} />
 	</div>
 </div>
 

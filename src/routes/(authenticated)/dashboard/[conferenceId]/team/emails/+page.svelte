@@ -5,6 +5,7 @@
 	in their editors.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -16,6 +17,7 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const conferenceId = untrack(() => params.conferenceId);
 
 	/** The switches and the pace, held until the save button. */
 	const changes = createEmailChanges();
@@ -33,7 +35,6 @@
 
 	/** One mutation for the pace and one per switch; switching on owes what the sweep then sends. */
 	async function save() {
-		const conferenceId = params.conferenceId;
 		const pace = changes.pace;
 		const switches = changes.list;
 		const promise = Promise.all([
@@ -88,7 +89,7 @@
 			<i aria-hidden="true" class="ph-duotone ph-clock mr-1"></i>
 			{m.emailSettingsJobHint()}
 		</p>
-		<EmailSettings conferenceId={params.conferenceId} {changes} />
+		<EmailSettings {conferenceId} {changes} />
 	</div>
 
 	<ConfigSave

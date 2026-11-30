@@ -1,12 +1,13 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import UserCardContent from '#lib/components/userCard/UserCardContent.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
-	const conferenceId = $derived(params.conferenceId);
-	const userId = $derived(params.userId);
+	const conferenceId = untrack(() => params.conferenceId);
+	const userId = untrack(() => params.userId);
 </script>
 
 <svelte:head>
