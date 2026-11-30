@@ -1148,6 +1148,24 @@ const FIELDS: Record<string, TypeClassification> = {
 	StatisticsResultRoleWishes: {
 		visible: ['granted', 'kind', 'name', 'nationAlpha3Code', 'roleId', 'total']
 	},
+	StatisticsResultRolePopularity: {
+		visible: [
+			'abbreviation',
+			'applications',
+			'firstChoice',
+			'icon',
+			'kind',
+			'laterChoice',
+			'name',
+			'nationAlpha2Code',
+			'nationAlpha3Code',
+			'roleId',
+			'secondChoice',
+			'seats',
+			'thirdChoice',
+			'weightedPopularity'
+		]
+	},
 	StatisticsResultSchool: { visible: ['people', 'school'] },
 	StatisticsResultSupervisorStats: {
 		visible: [

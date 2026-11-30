@@ -11,6 +11,7 @@
 	import RoleStats from './widgets/RoleStats.svelte';
 	import CommitteeFillRates from './widgets/CommitteeFillRates.svelte';
 	import RoleWishes from './widgets/RoleWishes.svelte';
+	import RolePopularity from './widgets/RolePopularity.svelte';
 	import RegistrationTimeline from './widgets/RegistrationTimeline.svelte';
 	import NationalityChart from './widgets/NationalityChart.svelte';
 	import SchoolStats from './widgets/SchoolStats.svelte';
@@ -59,6 +60,8 @@
 	<IndividualRoles {conferenceId} />
 
 	<RoleWishes {conferenceId} />
+
+	<RolePopularity {conferenceId} />
 
 	<PostalPaymentProgress {conferenceId} />
 	<PostalShipments {conferenceId} />
