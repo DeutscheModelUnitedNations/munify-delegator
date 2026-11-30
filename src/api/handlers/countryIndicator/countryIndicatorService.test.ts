@@ -5,7 +5,8 @@ import {
 	countryComparison,
 	countryComparisonArgsSchema,
 	countryFigures,
-	countryIndicatorsArgsSchema
+	countryIndicatorsArgsSchema,
+	datasetFetcher
 } from './countryIndicatorService';
 import type { DatasetCache } from './datasetCache';
 
@@ -100,5 +101,41 @@ describe('countryComparisonArgsSchema', () => {
 		{ group: 'economy', alpha3Codes: Array.from({ length: 201 }, () => 'KEN') }
 	])('refuses %j', (args) => {
 		expect(countryComparisonArgsSchema.safeParse(args).success).toBe(false);
+	});
+});
+
+describe('datasetFetcher', () => {
+	const kenya = { KEN: { value: 1, year: 2024 } };
+	const setup = () => {
+		const sources = {
+			worldBank: vi.fn(async () => kenya),
+			owid: vi.fn(async () => kenya),
+			imf: vi.fn(async () => kenya)
+		};
+		return { sources, fetchDataset: datasetFetcher(sources) };
+	};
+
+	test.each([
+		['a WDI indicator', 'SP.POP.TOTL', 'worldBank', { indicator: 'SP.POP.TOTL', wbSource: 2 }],
+		[
+			'a governance indicator',
+			'GOV_WGI_RL.EST',
+			'worldBank',
+			{ indicator: 'GOV_WGI_RL.EST', wbSource: 3 }
+		],
+		['an Our World in Data chart', 'HDI', 'owid', { slug: 'human-development-index' }],
+		['an IMF indicator', 'IMF_GOV_DEBT', 'imf', { indicator: 'GGXWDG_NGDP' }]
+	] as const)('asks the source of %s', async (_label, code, source, args) => {
+		const { sources, fetchDataset } = setup();
+		expect(await fetchDataset(code)).toEqual(kenya);
+		expect(sources[source]).toHaveBeenCalledWith(args);
+	});
+
+	test('asks no source for a code the catalogue does not know', async () => {
+		const { sources, fetchDataset } = setup();
+		expect(await fetchDataset('NOT.A.CODE')).toBeUndefined();
+		expect(sources.worldBank).not.toHaveBeenCalled();
+		expect(sources.owid).not.toHaveBeenCalled();
+		expect(sources.imf).not.toHaveBeenCalled();
 	});
 });

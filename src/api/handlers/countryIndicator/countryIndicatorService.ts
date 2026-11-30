@@ -28,24 +28,40 @@ import { fetchWorldBankDataset } from './worldBank';
  * the catalogue's (`#lib/countryStats/catalogue`).
  */
 
-const fetchFromSource: DatasetFetcher = async (indicator) => {
-	const source = catalogueEntry(indicator)?.source;
-	switch (source?.provider) {
-		case 'worldBank':
-			return fetchWorldBankDataset({ indicator, wbSource: source.wbSource });
-		case 'owid':
-			return fetchOwidDataset({ slug: source.slug });
-		case 'imf':
-			return fetchImfDataset({ indicator: source.indicator });
-		case undefined:
-			return undefined;
-	}
+/** The fetchers of each source, injectable for tests */
+type SourceFetchers = {
+	worldBank: typeof fetchWorldBankDataset;
+	owid: typeof fetchOwidDataset;
+	imf: typeof fetchImfDataset;
 };
+
+/** Fetches a catalogue indicator from the source the catalogue names; none for an unknown code */
+export function datasetFetcher(
+	sources: SourceFetchers = {
+		worldBank: fetchWorldBankDataset,
+		owid: fetchOwidDataset,
+		imf: fetchImfDataset
+	}
+): DatasetFetcher {
+	return async (indicator) => {
+		const source = catalogueEntry(indicator)?.source;
+		switch (source?.provider) {
+			case 'worldBank':
+				return sources.worldBank({ indicator, wbSource: source.wbSource });
+			case 'owid':
+				return sources.owid({ slug: source.slug });
+			case 'imf':
+				return sources.imf({ indicator: source.indicator });
+			case undefined:
+				return undefined;
+		}
+	};
+}
 
 const redis = redisClient({ lazyConnect: true });
 const datasetCache = createDatasetCache({
 	store: redis ? redisStore(redis) : memoryStore(),
-	fetchDataset: fetchFromSource
+	fetchDataset: datasetFetcher()
 });
 
 const knownAlpha3Codes = new Set(worldCountries.map(({ cca3 }) => cca3));
