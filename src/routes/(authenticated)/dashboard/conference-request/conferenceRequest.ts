@@ -1,6 +1,5 @@
 import * as z from 'zod';
-import { TZDate } from '@date-fns/tz';
-import { format } from 'date-fns';
+import { tzOffset } from '@date-fns/tz';
 import { dateToDatetimeLocal, datetimeLocalToDate } from '#lib/helpers/conferenceTimezoneDate';
 import type { ConferenceSeedingSchema } from '#lib/seeding/seedSchema';
 
@@ -128,7 +127,14 @@ export const localToIso = ({
 	const instant = datetimeLocalToDate({ datetimeLocal: value, timezone: CONFERENCE_TIMEZONE });
 	// the hour skipped by the spring clock change never happens: the instant would read as another time
 	if (isoToLocal(instant.toISOString()) !== value) return '';
-	return format(new TZDate(instant.getTime(), CONFERENCE_TIMEZONE), "yyyy-MM-dd'T'HH:mm:ssxxx");
+	return withOffset(offsetText(tzOffset(CONFERENCE_TIMEZONE, instant)));
+};
+
+/** `120` (minutes east of UTC) → `+02:00` */
+const offsetText = (minutes: number): string => {
+	const pad = (n: number) => String(n).padStart(2, '0');
+	const abs = Math.abs(minutes);
+	return `${minutes < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 };
 
 /** `2027-03-10T09:00:00+01:00` → `2027-03-10T09:00` (Berlin wall clock); empty if unparsable */
