@@ -38,7 +38,7 @@ describe('teamPageEntries', () => {
 	it('says which pages the roles open, as the navigation does', () => {
 		const forCare = entries(care);
 		expect(byPage(forCare, 'payments').mayOpen).toBe(true);
-		expect(byPage(forCare, 'aiAccess').mayOpen).toBe(false);
+		expect(byPage(forCare, 'aiLog').mayOpen).toBe(false);
 		expect(byPage(forCare, 'paperHub').mayOpen).toBe(true);
 		const forReviewer = entries(reviewer);
 		expect(byPage(forReviewer, 'payments').mayOpen).toBe(false);
@@ -91,7 +91,7 @@ describe('findTeamPages', () => {
 		expect(first('waiting list')).toBe('waitingList');
 		expect(first('Sitzplanung')).toBe('seatPlanning');
 		expect(first('Umfrage')).toBe('survey');
-		expect(first('KI Assistent')).toBe('aiAccess');
+		expect(first('KI Assistent')).toBe('aiLog');
 	});
 
 	it('answers nothing for words no page has', () => {
