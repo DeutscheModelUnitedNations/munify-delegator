@@ -145,7 +145,8 @@ describe('countsAsTold and toldSoFarOf', () => {
 		const failed = telling('FAILED', { failed: 1, versionAt: at('2026-12-01T11:00:00Z') });
 		expect(toldSoFarOf({ tellings: [telling('SENT'), failed], now })).toEqual({
 			toldUpTo: at('2026-12-01T10:00:00Z'),
-			lastToldAt: at('2026-12-01T10:05:00Z')
+			lastToldAt: at('2026-12-01T10:05:00Z'),
+			inFlight: false
 		});
 		const retried = telling('SENT', {
 			versionAt: at('2026-12-01T11:00:00Z'),
@@ -153,11 +154,30 @@ describe('countsAsTold and toldSoFarOf', () => {
 		});
 		expect(toldSoFarOf({ tellings: [telling('SENT'), failed, retried], now })).toEqual({
 			toldUpTo: at('2026-12-01T11:00:00Z'),
-			lastToldAt: at('2026-12-01T11:30:00Z')
+			lastToldAt: at('2026-12-01T11:30:00Z'),
+			inFlight: false
 		});
 	});
 
 	it('knows nothing told without a log', () => {
-		expect(toldSoFarOf({ tellings: [], now })).toEqual({ toldUpTo: null, lastToldAt: null });
+		expect(toldSoFarOf({ tellings: [], now })).toEqual({
+			toldUpTo: null,
+			lastToldAt: null,
+			inFlight: false
+		});
+	});
+
+	it('holds new notifications back while one is on its way, so a failure cannot be skipped', () => {
+		// A is on its way: B waits, and should A fail, A and B go out together
+		expect(toldSoFarOf({ tellings: [telling('SENDING')], now }).inFlight).toBe(true);
+		const failedA = telling('FAILED', { failed: 1 });
+		expect(toldSoFarOf({ tellings: [failedA], now })).toEqual({
+			toldUpTo: null,
+			lastToldAt: null,
+			inFlight: false
+		});
+		// one a stopped process left behind holds nothing back
+		const stuck = telling('SENDING', { updatedAt: at('2026-12-01T11:40:00Z') });
+		expect(toldSoFarOf({ tellings: [stuck], now }).inFlight).toBe(false);
 	});
 });

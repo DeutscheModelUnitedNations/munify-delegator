@@ -304,7 +304,7 @@ async function duePapers({
 	telling: Telling;
 }): Promise<DuePapers | undefined> {
 	const { member, conferenceId, committeeId, channel, now } = telling;
-	const { toldUpTo, lastToldAt } = await toldSoFar({
+	const { toldUpTo, lastToldAt, inFlight } = await toldSoFar({
 		tx,
 		member,
 		conferenceId,
@@ -312,6 +312,8 @@ async function duePapers({
 		channel,
 		now
 	});
+	// the notification before is still on its way: wait for how it ends
+	if (inFlight) return undefined;
 	const floor = new Date(now.getTime() - LOOKBACK_DAYS * 86_400_000);
 	const after = toldUpTo && toldUpTo > floor ? toldUpTo : floor;
 	const pending = await pendingVersions({

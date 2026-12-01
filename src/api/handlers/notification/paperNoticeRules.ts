@@ -108,14 +108,18 @@ export function countsAsTold({ telling, now }: { telling: Telling; now: Date }) 
 
 /**
  * What a member was told of a committee's papers on a channel: the newest version told about
- * (`toldUpTo`) and when (`lastToldAt`), of what counts as told (`countsAsTold`).
+ * (`toldUpTo`) and when (`lastToldAt`), of what counts as told (`countsAsTold`), and whether a
+ * notification is still on its way (`inFlight`). While one is, nothing new is told: should it
+ * fail, a later notification must not have moved `toldUpTo` past what it was about.
  */
 export function toldSoFarOf({ tellings, now }: { tellings: readonly Telling[]; now: Date }) {
 	let toldUpTo: Date | null = null;
 	let lastToldAt: Date | null = null;
+	let inFlight = false;
 	for (const telling of tellings.filter((one) => countsAsTold({ telling: one, now }))) {
 		if (!toldUpTo || telling.versionAt > toldUpTo) toldUpTo = telling.versionAt;
 		if (!lastToldAt || telling.toldAt > lastToldAt) lastToldAt = telling.toldAt;
+		if (telling.status === 'SENDING') inFlight = true;
 	}
-	return { toldUpTo, lastToldAt };
+	return { toldUpTo, lastToldAt, inFlight };
 }
