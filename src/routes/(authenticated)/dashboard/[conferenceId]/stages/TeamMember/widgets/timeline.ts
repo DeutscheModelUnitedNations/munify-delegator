@@ -13,6 +13,7 @@ export interface TimelineConference {
 	applicationDeadline: Day;
 	registrationDeadlineGracePeriodMinutes: number;
 	paymentDeadline?: Day | null;
+	postalDeadline?: Day | null;
 	assignmentReleased: boolean;
 	assignmentReleasedAt?: Day | null;
 	startConference: Day;
@@ -30,6 +31,7 @@ export interface TimelineSurvey {
 export type MilestoneKind =
 	| 'applicationDeadline'
 	| 'paymentDeadline'
+	| 'postalDeadline'
 	| 'assignmentReleased'
 	| 'surveyDeadline'
 	| 'conferenceStart'
@@ -81,6 +83,15 @@ export function milestonesOf({
 						key: 'paymentDeadline',
 						kind: 'paymentDeadline' as const,
 						at: at(conference.paymentDeadline)
+					}
+				]
+			: []),
+		...(conference.postalDeadline
+			? [
+					{
+						key: 'postalDeadline',
+						kind: 'postalDeadline' as const,
+						at: at(conference.postalDeadline)
 					}
 				]
 			: []),
@@ -184,7 +195,11 @@ export interface MilestoneSight {
 	unpaid?: number;
 	/** How fresh `unpaid` is: it comes from the statistics, which a job recomputes */
 	unpaidAsOf?: string;
+	/** People whose postal registration is not complete, for whoever opens it; undefined otherwise */
+	postalOpen?: number;
 	seesPayments: boolean;
+	/** Whether the caller may open the team's postal registration page */
+	seesPostals?: boolean;
 	seesSurveys: boolean;
 }
 
@@ -195,27 +210,40 @@ export function detailOf({
 }: {
 	milestone: Milestone;
 	sight: MilestoneSight;
-}): { kind: 'unpaid' | 'unanswered'; count: number } | undefined {
+}): { kind: 'unpaid' | 'postalOpen' | 'unanswered'; count: number } | undefined {
 	if (milestone.done) return undefined;
-	const count =
-		milestone.kind === 'paymentDeadline'
-			? sight.unpaid
-			: milestone.kind === 'surveyDeadline' && sight.seesSurveys
-				? (milestone.survey?.unanswered ?? undefined)
-				: undefined;
-	if (!count) return undefined;
-	return { kind: milestone.kind === 'paymentDeadline' ? 'unpaid' : 'unanswered', count };
+	switch (milestone.kind) {
+		case 'paymentDeadline':
+			return sight.unpaid ? { kind: 'unpaid', count: sight.unpaid } : undefined;
+		case 'postalDeadline':
+			return sight.postalOpen ? { kind: 'postalOpen', count: sight.postalOpen } : undefined;
+		case 'surveyDeadline': {
+			const count = sight.seesSurveys ? milestone.survey?.unanswered : undefined;
+			return count ? { kind: 'unanswered', count } : undefined;
+		}
+		default:
+			return undefined;
+	}
 }
 
-/** Where a milestone links to: the payments page, or its survey, where the caller may open it */
+/**
+ * Where a milestone links to: the payments page, the postal registration page, or its survey,
+ * where the caller may open it
+ */
 export function linkOf({
 	milestone,
 	sight
 }: {
 	milestone: Milestone;
 	sight: MilestoneSight;
-}): { page: 'payments' } | { page: 'survey'; surveyId: string } | undefined {
+}):
+	| { page: 'payments' }
+	| { page: 'postalRegistration' }
+	| { page: 'survey'; surveyId: string }
+	| undefined {
 	if (milestone.kind === 'paymentDeadline' && sight.seesPayments) return { page: 'payments' };
+	if (milestone.kind === 'postalDeadline' && sight.seesPostals)
+		return { page: 'postalRegistration' };
 	if (milestone.survey && sight.seesSurveys)
 		return { page: 'survey', surveyId: milestone.survey.id };
 	return undefined;

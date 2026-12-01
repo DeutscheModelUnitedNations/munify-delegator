@@ -14415,6 +14415,15 @@ export const schema = {
             "args": []
           },
           {
+            "name": "postalDeadline",
+            "type": {
+              "kind": "SCALAR",
+              "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "postalLostAfterDays",
             "type": {
               "kind": "NON_NULL",
@@ -15543,6 +15552,14 @@ export const schema = {
             }
           },
           {
+            "name": "postalDeadline",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "postalLostAfterDays",
             "type": {
               "kind": "ENUM",
@@ -16430,6 +16447,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "StringWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "postalDeadline",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
               "ofType": null
             }
           },
@@ -38739,6 +38764,14 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "String",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "postalDeadline",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "DateTime",
                   "ofType": null
                 }
               },

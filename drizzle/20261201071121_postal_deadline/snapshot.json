@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "6d707a8f-19d4-495b-9e49-28a9a5232ade",
+  "prevIds": [
+    "1eebe45b-d923-43f0-bfc5-9ac7b6e3fe7d",
+    "fd93d2e3-03df-4e24-96c5-7faa11767392",
+    "41da61a9-db23-4449-a592-f4a1f5182064"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference",
+        "postal_deadline"
+      ],
+      "writes": [
+        "s|col|public.conference.postal_deadline",
+        "n|col|public.conference.postal_deadline",
+        "e|col|public.conference.postal_deadline"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "conference",
+        "name": "postal_deadline",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

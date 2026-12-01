@@ -28,8 +28,9 @@
 	const clock = createMinuteClock();
 	const seesPayments = $derived(mayOpen({ routeId: 'payments', access }));
 	const seesSurveys = $derived(mayOpen({ routeId: 'survey', access }));
+	const seesPostals = $derived(mayOpen({ routeId: 'postalRegistration', access }));
 
-	const [conference, surveys, unpaid] = $derived(
+	const [conference, surveys, progress] = $derived(
 		await Promise.all([
 			client.liveQuery.conference({
 				__args: { id: conferenceId },
@@ -37,6 +38,7 @@
 				applicationDeadline: true,
 				registrationDeadlineGracePeriodMinutes: true,
 				paymentDeadline: true,
+				postalDeadline: true,
 				assignmentReleased: true,
 				assignmentReleasedAt: true,
 				startConference: true,
@@ -50,17 +52,27 @@
 				deadline: true,
 				unansweredCount: true
 			}),
-			seesPayments
+			seesPayments || seesPostals
 				? client.query
 						.getConferenceStatistics({
 							__args: { conferenceId },
 							refreshedAt: true,
-							postalPaymentProgress: { paymentPending: true, paymentProblem: true }
+							postalPaymentProgress: {
+								paymentPending: true,
+								paymentProblem: true,
+								postalPending: true,
+								postalProblem: true
+							}
 						})
 						.then((stats) => ({
-							count:
-								stats.postalPaymentProgress.paymentPending +
-								stats.postalPaymentProgress.paymentProblem,
+							unpaid: seesPayments
+								? stats.postalPaymentProgress.paymentPending +
+									stats.postalPaymentProgress.paymentProblem
+								: undefined,
+							postalOpen: seesPostals
+								? stats.postalPaymentProgress.postalPending +
+									stats.postalPaymentProgress.postalProblem
+								: undefined,
 							asOf: freshness(stats.refreshedAt)
 						}))
 				: undefined
@@ -73,6 +85,7 @@
 		applicationDeadline: conference.applicationDeadline,
 		registrationDeadlineGracePeriodMinutes: conference.registrationDeadlineGracePeriodMinutes,
 		paymentDeadline: conference.paymentDeadline,
+		postalDeadline: conference.postalDeadline,
 		assignmentReleased: conference.assignmentReleased,
 		assignmentReleasedAt: conference.assignmentReleasedAt,
 		startConference: conference.startConference,
@@ -97,9 +110,11 @@
 	);
 
 	const sight = $derived({
-		unpaid: unpaid?.count,
-		unpaidAsOf: unpaid?.asOf,
+		unpaid: progress?.unpaid,
+		unpaidAsOf: progress?.asOf,
+		postalOpen: progress?.postalOpen,
 		seesPayments,
+		seesPostals,
 		seesSurveys
 	});
 </script>

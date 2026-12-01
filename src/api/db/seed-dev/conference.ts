@@ -128,6 +128,8 @@ export function buildConferenceStructure({
 		unlockPostals: false,
 		assignmentReleased: plan.assigned,
 		assignmentReleasedAt: plan.assigned ? at(plan.days.applicationDeadline) : null,
+		paymentDeadline: plan.days.paymentDeadline === undefined ? null : at(plan.days.paymentDeadline),
+		postalDeadline: plan.days.postalDeadline === undefined ? null : at(plan.days.postalDeadline),
 		...plan.conference
 	};
 	world.batch.conference.push(conference);

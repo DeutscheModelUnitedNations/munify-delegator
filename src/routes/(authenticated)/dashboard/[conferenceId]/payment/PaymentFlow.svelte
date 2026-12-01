@@ -249,6 +249,7 @@
 		feeAmount={conferencePaymentData.feeAmount}
 		{currency}
 		deadline={conferencePaymentData.paymentDeadline}
+		timezone={conferencePaymentData.timezone}
 		onRead={confirmRead}
 	/>
 {/snippet}

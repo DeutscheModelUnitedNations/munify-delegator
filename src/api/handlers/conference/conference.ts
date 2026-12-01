@@ -198,6 +198,11 @@ schemaBuilder.mutationFields((t) => ({
 				.validate(conferenceSettingSchemas.registrationDeadlineGracePeriodMinutes),
 			unlockPayments: t.arg.boolean(),
 			unlockPostals: t.arg.boolean(),
+			postalDeadline: t.arg({
+				type: 'DateTime',
+				description:
+					'Until when the postal documents are to arrive; shown on the postal registration page and the dashboards. `null` clears it.'
+			}),
 			postalLostAfterDays: t.arg
 				.int({
 					description:

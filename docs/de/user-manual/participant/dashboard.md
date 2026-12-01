@@ -104,7 +104,7 @@ Mit der Freigabe siehst du, wen du vertrittst. So sieht das Dashboard einer Dele
 ![Dashboard einer Delegationsleitung in der Vorbereitungsphase](shot:participant/dashboard-preparation)
 
 - **Schnellzugriff:** Karten zu allem, was jetzt zu tun ist. Karten mit **!** brauchen noch etwas von dir. Ausgegraute Karten hat das Team noch nicht freigeschaltet.
-- **Persönlicher Status:** deine formellen Schritte: **Bewerbung**, **Beitragszahlung**, **Verbindliche Anmeldung**, bei Minderjährigen die **Einwilligung der Erziehungsberechtigten**, die **Einwilligung Bildnutzung** und offene Umfragen. Ohne alle diese Schritte kannst du nicht teilnehmen. Jeder Schritt ist **Erledigt**, **Ausstehend**, **Problem** oder **Noch nicht freigeschaltet**. Ausstehend bleibt er, bis die Teilnehmendenbetreuung ihn abgehakt hat. Bei **Problem** wende dich an die Teilnehmendenbetreuung, wenn sie sich nicht schon bei dir gemeldet hat.
+- **Persönlicher Status:** deine formellen Schritte: **Bewerbung**, **Beitragszahlung**, **Verbindliche Anmeldung**, bei Minderjährigen die **Einwilligung der Erziehungsberechtigten**, die **Einwilligung Bildnutzung** und offene Umfragen. Ohne alle diese Schritte kannst du nicht teilnehmen. Hat ein Schritt eine Frist (Zahlung, postalische Anmeldung, Umfrage), steht sie darunter. Jeder Schritt ist **Erledigt**, **Ausstehend**, **Problem** oder **Noch nicht freigeschaltet**. Ausstehend bleibt er, bis die Teilnehmendenbetreuung ihn abgehakt hat. Bei **Problem** wende dich an die Teilnehmendenbetreuung, wenn sie sich nicht schon bei dir gemeldet hat.
 - **Delegationsstatus:** das Land oder der nichtstaatliche Akteur eurer Delegation, die Gremien, in denen ihr sitzt, die Zahl der Mitglieder und der Delegationsname.
 - **Delegationsmitglieder:** jedes Mitglied mit Gremium, E-Mail-Adresse, Zahlungs- und Anmeldestatus. So erreicht ihr euch auch außerhalb der App.
 - **Betreuer\*innen:** eure Betreuenden, auch jetzt noch zum Verbinden.
@@ -151,6 +151,8 @@ Prüfe alle Angaben besonders genau und achte auf die richtige Währung. Die Kos
 ## Postalische Anmeldung {#postal-registration}
 
 Über die Karte **Postalische Anmeldung** lädst du deine Unterlagen herunter, sobald das Team sie freischaltet. Je nach Einstellung der Konferenz bekommst du dann eine E-Mail.
+
+Hat die Konferenz eine **Frist für die postalische Anmeldung**, steht sie oben auf der Seite und im **Persönlichen Status**: Bis dahin sollen deine Unterlagen angekommen sein.
 
 Die Seite führt dich Schritt für Schritt:
 

@@ -10,6 +10,7 @@ export function fetchConferencePaymentData(conferenceId: string) {
 		bankAccountHolder: true,
 		feeAmount: true,
 		paymentDeadline: true,
+		timezone: true,
 		iban: true,
 		bic: true,
 		bankName: true,

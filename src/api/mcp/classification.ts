@@ -515,6 +515,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'postalApartment',
 			'postalCity',
 			'postalCountry',
+			'postalDeadline',
 			'postalLostAfterDays',
 			'postalStreet',
 			'postalZip',

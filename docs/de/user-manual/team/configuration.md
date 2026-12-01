@@ -38,7 +38,7 @@ Die Seite **Einstellungen** bündelt die Konfiguration in Reitern: **Allgemeines
 
 ![Die Konferenzeinstellungen mit ihren Reitern und dem Speichern-Knopf](shot:team/configuration)
 
-Öffnen dürfen die Seite **Projektleitung**, **Teilnehmendenbetreuung** und **Leitung Inhalt**. Alles ändern darf nur die Projektleitung. Teilnehmendenbetreuung und Leitung Inhalt ändern den Status, die Funktionsschalter, die Links, die Postadresse, die Zahlungsfrist, die Vorlagen samt Anordnung und die Resolutionen. **Allgemeines** und den Rest der **Überweisungsinformationen** sehen sie gesperrt, und oben steht ein Hinweis, was sie ändern können.
+Öffnen dürfen die Seite **Projektleitung**, **Teilnehmendenbetreuung** und **Leitung Inhalt**. Alles ändern darf nur die Projektleitung. Teilnehmendenbetreuung und Leitung Inhalt ändern den Status, die Funktionsschalter, die Links, die Postadresse, die Zahlungsfrist, die Frist für die postalische Anmeldung, die Vorlagen samt Anordnung und die Resolutionen. **Allgemeines** und den Rest der **Überweisungsinformationen** sehen sie gesperrt, und oben steht ein Hinweis, was sie ändern können.
 
 ### Speichern mit Vorschau {#saving}
 
@@ -161,7 +161,7 @@ Die [Zuteilung](./assignment#delegations) warnt, wenn ein Entwurf eine Regel ver
 
 Der Reiter **Dokumente & Vorlagen** hält alles, woraus DELEGATOR die Papiere der Teilnehmenden erzeugt. Ändern dürfen ihn Projektleitung, Teilnehmendenbetreuung und Leitung Inhalt.
 
-- **Postalische Anmeldung**: die Postadresse, an die Teilnehmende ihre Unterlagen schicken (**Name**, **Straße und Hausnummer**, **ggf. Adresszusatz**, **Postleitzahl**, **Stadt**, **Land**). Sie steht auf der Seite der postalischen Anmeldung und als Empfängeradresse auf der verbindlichen Anmeldung.
+- **Postalische Anmeldung**: die Postadresse, an die Teilnehmende ihre Unterlagen schicken (**Name**, **Straße und Hausnummer**, **ggf. Adresszusatz**, **Postleitzahl**, **Stadt**, **Land**). Sie steht auf der Seite der postalischen Anmeldung und als Empfängeradresse auf der verbindlichen Anmeldung. Dazu die **Frist für die postalische Anmeldung**: bis wann die Unterlagen angekommen sein sollen. Sie steht auf der Seite der postalischen Anmeldung, im **Persönlichen Status** der Teilnehmenden und im Fahrplan der Team-Übersicht; leer heißt keine Frist. Einsenden bleibt auch danach möglich, eine Erinnerungsmail gibt es dafür nicht.
 - **Postversand-Vorlagen**: je eine PDF für **Verbindliche Anmeldung**, **Einwilligung der Erziehungsberechtigten** (nur für Minderjährige im Paket), **Einwilligung Bildnutzung** und **Teilnahmebedingungen**. Teilnehmende können ihre postalische Anmeldung nur herunterladen, wenn alle vier hinterlegt sind.
 - **Teilnahmezertifikat**: die PDF, auf die die Zertifikate gedruckt werden. Ohne sie lässt sich kein Zertifikat herunterladen.
 
