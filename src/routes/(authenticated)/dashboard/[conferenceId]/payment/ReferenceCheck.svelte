@@ -3,6 +3,7 @@
 	import { logger } from '#lib/logger';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { hasErrorCode } from '#lib/api/errorCodes';
+	import { markErrorShown } from '#lib/utils/toast';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { formatMoney } from '#lib/helpers/paymentFormat';
@@ -38,6 +39,7 @@
 			toast.success(m.referenceGeneratedSuccessfully());
 		} catch (error) {
 			logger.error('Creating the payment reference failed', error);
+			markErrorShown(error);
 			// Somebody in the selection was marked paid since the page loaded
 			toast.error(
 				hasErrorCode({ err: error, code: 'CONFLICT' })

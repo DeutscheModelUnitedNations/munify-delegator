@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { signedCodeLink } from '#lib/signedCode/signedCode';
+	import { markErrorShown } from '#lib/utils/toast';
 
 	interface Props {
 		/** The conference the code is for, whose emblem sits in the middle of it. */
@@ -26,8 +27,9 @@
 			const issued = await client.mutate.issueNametagCode({ __args: { conferenceId }, code: true });
 			code = signedCodeLink({ origin: location.origin, code: issued.code });
 			failed = false;
-		} catch {
+		} catch (error) {
 			// Offline: the code on screen keeps showing until it is too old to count
+			markErrorShown(error);
 			failed = code === null;
 		}
 	}

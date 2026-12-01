@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { JSONContent } from '@tiptap/core';
 import { m } from '#lib/paraglide/messages';
-import { checkSnippet, saveErrorMessage } from './snippetValidation';
+import { checkSnippet } from './snippetValidation';
 
 const doc = (text: string): JSONContent => ({
 	type: 'doc',
@@ -46,12 +46,5 @@ describe('checkSnippet', () => {
 			error: null,
 			hasPlaceholders: false
 		});
-	});
-});
-
-describe('saveErrorMessage', () => {
-	test('shows the error message, or a generic one', () => {
-		expect(saveErrorMessage(new Error('Name taken'))).toBe('Name taken');
-		expect(saveErrorMessage('boom')).toBe(m.genericError());
 	});
 });

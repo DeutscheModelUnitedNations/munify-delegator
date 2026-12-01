@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -9,7 +8,6 @@
 	import { setFlowInteraction } from '#lib/components/flowSteps/flowInteraction';
 	import { postalRegistrationTexts } from '#lib/helpers/postalRegistrationTexts';
 	import { postalShipmentOf } from '#lib/helpers/postalShipment';
-	import { errorToastMessage } from '#lib/utils/toast';
 	import { logger } from '#lib/logger';
 	import AddressBox from './AddressBox.svelte';
 	import AgeQuestion from './AgeQuestion.svelte';
@@ -126,7 +124,6 @@
 			await client.mutate.reportPostalSent({ __args: { conferenceId, sent } });
 		} catch (error) {
 			logger.warn('Reporting the postal documents as sent failed', error);
-			toast.error(errorToastMessage(error));
 		}
 	}
 

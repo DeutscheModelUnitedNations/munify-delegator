@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { errorToastMessage } from '#lib/utils/toast';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
-	import { toast } from 'svelte-sonner';
 	import type { Snippet } from 'svelte';
 	import EditableIdentityField from './EditableIdentityField.svelte';
 	import SessionPeople from './SessionPeople.svelte';
@@ -75,9 +73,9 @@
 		const show = input.checked;
 		try {
 			await client.mutate.setAttendanceSessionOnCertificate({ __args: { id, show } });
-		} catch (error) {
+		} catch {
+			// the failure is toasted globally; the switch goes back to what is stored
 			input.checked = !show;
-			toast.error(errorToastMessage(error));
 		}
 	}
 

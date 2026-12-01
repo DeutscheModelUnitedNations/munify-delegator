@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -173,7 +172,6 @@
 			});
 		} catch (error) {
 			logger.error('Reporting the transfer failed', error);
-			toast.error(m.genericToastError());
 		}
 	}
 

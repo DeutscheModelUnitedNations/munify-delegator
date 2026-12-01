@@ -1,12 +1,10 @@
 <script lang="ts">
-	import { errorToastMessage } from '#lib/utils/toast';
 	import { client } from '#lib/api/rumbleClient/client';
 	import ActionModal from '#lib/components/ActionModal.svelte';
 	import codenamize from '#lib/helpers/codenamize';
 	import { m } from '#lib/paraglide/messages';
 	import type { DragDropState } from '@thisux/sveltednd';
 	import { untrack } from 'svelte';
-	import { toast } from 'svelte-sonner';
 	import type { BoardDelegation } from './board';
 	import { evenDivisions, initialParts, partsOf, quickSplit, withoutPart } from './split';
 	import SplitPart from './SplitPart.svelte';
@@ -61,8 +59,6 @@
 				}
 			});
 			onClose();
-		} catch (error) {
-			toast.error(errorToastMessage(error));
 		} finally {
 			saving = false;
 		}

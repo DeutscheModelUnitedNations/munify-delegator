@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { confirmDialog } from '#lib/state/dialogs.svelte.js';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { toast } from 'svelte-sonner';
@@ -40,7 +41,7 @@
 		toast.promise(promise, {
 			loading: m.genericToastLoading(),
 			success: m.genericToastSuccess(),
-			error: m.genericToastError()
+			error: errorToastMessage
 		});
 		await promise;
 	};

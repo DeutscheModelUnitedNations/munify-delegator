@@ -7,6 +7,7 @@
 	import DataGrid from '#lib/components/dataGrid/DataGrid.svelte';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { conflictMessageOf } from '#lib/api/errorCodes';
+	import { markErrorShown } from '#lib/utils/toast';
 	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
 	import { startImpersonation } from '#lib/api/startImpersonation';
 	import TeamMemberActions from './TeamMemberActions.svelte';
@@ -38,7 +39,10 @@
 			loading: m.deletingTeamMember(),
 			success: m.teamMemberDeleted(),
 			// The last project management cannot be removed; the server says so.
-			error: (error: unknown) => conflictMessageOf(error) ?? m.deleteTeamMemberError()
+			error: (error: unknown) => {
+				markErrorShown(error);
+				return conflictMessageOf(error) ?? m.deleteTeamMemberError();
+			}
 		});
 		await promise;
 	};

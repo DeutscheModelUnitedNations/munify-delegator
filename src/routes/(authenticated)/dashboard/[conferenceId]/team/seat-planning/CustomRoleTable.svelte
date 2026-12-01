@@ -2,14 +2,12 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { optionalText, type CustomRole } from './customRoles';
-	import { toast } from 'svelte-sonner';
-	import { genericPromiseToastMessages } from '#lib/utils/toast';
 	import RoleAddButton from './RoleAddButton.svelte';
 	import RoleDeleteModal from './RoleDeleteModal.svelte';
 	import RoleIconInput from './RoleIconInput.svelte';
 	import RoleInput from './RoleInput.svelte';
 	import RoleSeatInput from './RoleSeatInput.svelte';
-	import { saveField, showError } from './roleEditing';
+	import { saveField } from './roleEditing';
 
 	interface Props {
 		conferenceId: string;
@@ -48,31 +46,22 @@
 
 	async function create() {
 		if (!draftValid) return;
-		try {
-			await client.mutate.createCustomRole({
-				__args: {
-					conferenceId,
-					name: draft.name.trim(),
-					description: optionalText(draft.description),
-					icon: optionalText(draft.icon),
-					seatAmount: draft.seatAmount
-				},
-				name: true
-			});
-		} catch (error) {
-			showError(error);
-			return;
-		}
+		await client.mutate.createCustomRole({
+			__args: {
+				conferenceId,
+				name: draft.name.trim(),
+				description: optionalText(draft.description),
+				icon: optionalText(draft.icon),
+				seatAmount: draft.seatAmount
+			},
+			name: true
+		});
 		draft = emptyDraft();
 	}
 
 	async function remove(id: string) {
 		toDelete = undefined;
-		try {
-			await client.mutate.deleteCustomRole({ __args: { id } });
-		} catch (error) {
-			showError(error);
-		}
+		await client.mutate.deleteCustomRole({ __args: { id } });
 	}
 </script>
 

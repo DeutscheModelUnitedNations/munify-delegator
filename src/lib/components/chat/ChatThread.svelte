@@ -13,6 +13,7 @@
 	import { fetchChat, fetchChatMessages, type OpenChat } from '#lib/api/chats';
 	import { liveSnapshot } from '#lib/api/liveSnapshot';
 	import { m } from '#lib/paraglide/messages';
+	import { markErrorShown } from '#lib/utils/toast';
 	import ChatComposer from './ChatComposer.svelte';
 	import ChatMessages from './ChatMessages.svelte';
 	import ChatReviewBanner from './ChatReviewBanner.svelte';
@@ -122,9 +123,11 @@
 		const state = unreadStateOf({ chat, side, newestId });
 		if (!state || state === markedFor || document.visibilityState !== 'visible') return;
 		markedFor = state;
-		void Promise.resolve(client.mutate.markChatRead({ __args: { chatId } })).catch(
-			() => (markedFor = '')
-		);
+		// a failed read mark is tried again quietly, not shown
+		void Promise.resolve(client.mutate.markChatRead({ __args: { chatId } })).catch((error) => {
+			markErrorShown(error);
+			markedFor = '';
+		});
 	});
 </script>
 

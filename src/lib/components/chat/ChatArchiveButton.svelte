@@ -7,6 +7,7 @@
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 
 	interface Props {
 		chatId: string;
@@ -27,7 +28,7 @@
 		toast.promise(promise, {
 			loading: m.chatSaving(),
 			success: archive ? m.chatArchivedDone() : m.chatUnarchivedDone(),
-			error: m.chatSaveFailed()
+			error: errorToastMessage
 		});
 		await promise;
 		if (archive) onArchived?.();

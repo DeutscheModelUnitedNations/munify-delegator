@@ -359,9 +359,9 @@ export function createCalendarEditor(days: () => EditorDay[]) {
 				},
 				id: true
 			});
-		} catch (error) {
+		} catch {
+			// the failure is toasted globally
 			if (requests[entryId] === request) pending.delete(entryId);
-			showError(error);
 			return;
 		}
 

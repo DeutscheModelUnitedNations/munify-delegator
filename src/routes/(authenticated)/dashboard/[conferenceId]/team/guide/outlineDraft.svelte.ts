@@ -3,6 +3,7 @@ import { toast } from 'svelte-sonner';
 import { client } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import { conflictMessageOf } from '#lib/api/errorCodes';
+import { markErrorShown } from '#lib/utils/toast';
 import { EMPTY_OUTLINE, parseOutline, type Outline } from '#lib/guide/outline';
 
 /** How long the draft waits after the last change before it is saved. */
@@ -78,6 +79,7 @@ export function createOutlineDraft({
 			return true;
 		} catch (error) {
 			unsaved = true;
+			markErrorShown(error);
 			const conflict = conflictMessageOf(error);
 			if (conflict) refused(conflict);
 			else toast.error(m.guideSidebarSaveFailed());

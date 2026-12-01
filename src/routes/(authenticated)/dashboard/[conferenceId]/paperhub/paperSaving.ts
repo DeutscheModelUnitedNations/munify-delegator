@@ -3,13 +3,21 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { client, type PapertypeEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
+import { apiErrorMessageOf } from '#lib/api/errorCodes';
+import { markErrorShown } from '#lib/utils/toast';
+
+/** The API's reason a save was refused, or `fallback` that says which save failed. */
+const saveError = (fallback: string) => (error: unknown) => {
+	markErrorShown(error);
+	return apiErrorMessageOf(error) ?? fallback;
+};
 
 /** The toast shown while an author saves a paper as a draft or submits it. */
 export function paperSaveToastMessages(submit: boolean) {
 	return {
 		loading: submit ? m.paperSubmitting() : m.paperSavingDraft(),
 		success: submit ? m.paperSubmittedSuccessfully() : m.paperDraftSavedSuccessfully(),
-		error: submit ? m.paperSubmitError() : m.paperSaveDraftError()
+		error: saveError(submit ? m.paperSubmitError() : m.paperSaveDraftError())
 	};
 }
 
@@ -18,7 +26,7 @@ export function reviewerEditToastMessages() {
 	return {
 		loading: m.paperChangesSaving(),
 		success: m.paperChangesSaved(),
-		error: m.paperChangesSaveError()
+		error: saveError(m.paperChangesSaveError())
 	};
 }
 

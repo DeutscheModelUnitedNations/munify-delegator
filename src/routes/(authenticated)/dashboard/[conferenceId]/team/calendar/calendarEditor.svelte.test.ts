@@ -195,14 +195,15 @@ describe('CalendarEditor', () => {
 		expect(toastSuccess).toHaveBeenCalledTimes(1);
 	});
 
-	test('a failed save says why and offers no undo', async () => {
+	// why it failed is toasted by the client for every mutation (`mutationErrorToastExchange`)
+	test('a failed save offers no undo and leaves telling why to the client', async () => {
 		updateCalendarEntry.mockRejectedValue(new Error('not allowed'));
 		const editor = setup();
 		await editor.place({
 			entryId: 'e1',
 			placement: { dayId: 'd1', trackIds: ['b'], start: 600, end: 660 }
 		});
-		expect(toastError).toHaveBeenCalledWith('not allowed');
+		expect(toastError).not.toHaveBeenCalled();
 		expect(toastSuccess).not.toHaveBeenCalled();
 	});
 

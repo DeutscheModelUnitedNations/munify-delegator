@@ -7,6 +7,7 @@
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 
 	interface Props {
 		userId: string;
@@ -29,7 +30,7 @@
 		toast.promise(promise, {
 			loading: m.chatSaving(),
 			success: enabled ? m.chatGroupNotificationsOn() : m.chatGroupNotificationsOff(),
-			error: m.chatSaveFailed()
+			error: errorToastMessage
 		});
 		await promise;
 	}
@@ -41,7 +42,7 @@
 		toast.promise(promise, {
 			loading: m.chatSaving(),
 			success: enabled ? m.chatNotificationsOn() : m.chatNotificationsOff(),
-			error: m.chatSaveFailed()
+			error: errorToastMessage
 		});
 		await promise;
 	}

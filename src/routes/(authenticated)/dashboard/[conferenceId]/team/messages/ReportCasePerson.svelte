@@ -9,6 +9,7 @@
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import ChatAvatar from '#lib/components/chat/ChatAvatar.svelte';
 	import UserCardButton from '#lib/components/chat/UserCardButton.svelte';
 	import WriteToDelegateButton from '#lib/components/chat/WriteToDelegateButton.svelte';
@@ -51,7 +52,7 @@
 		toast.promise(promise, {
 			loading: m.chatSaving(),
 			success: suspended ? m.chatSuspendedDone() : m.chatUnsuspendedDone(),
-			error: m.chatSaveFailed()
+			error: errorToastMessage
 		});
 		await promise;
 	}

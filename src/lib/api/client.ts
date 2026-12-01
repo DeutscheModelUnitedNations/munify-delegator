@@ -10,6 +10,7 @@ import { LOCALE_HEADER } from './localeHeader';
 import { graphcacheKeys } from './cacheKeys';
 import { liveQueryUpdates, staleQueryInvalidations } from './cacheUpdates';
 import { loginRedirectExchange } from './loginRedirect';
+import { mutationErrorToastExchange } from './mutationErrorToast';
 
 /** `AnyVariables` includes `void` for operations that take none; the remote call wants a record. */
 function toVariables(variables: AnyVariables): Record<string, unknown> | undefined {
@@ -77,6 +78,8 @@ export const urqlClient = new Client({
 	// The normalizing cache has to be in place on both sides: the generated client represents
 	// nested fields as functions, and this is what turns a response into plain data.
 	exchanges: [
+		// outermost, so it sees the very error object the mutation's promise rejects with
+		mutationErrorToastExchange,
 		nativeDateExchange,
 		loginRedirectExchange,
 		// Not schema-aware on purpose: with the schema, graphcache answers a query that asks for a

@@ -4,6 +4,7 @@
 	import { chaseSyncNotice } from '#lib/helpers/chaseSync';
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { m } from '#lib/paraglide/messages';
+	import { markErrorShown } from '#lib/utils/toast';
 
 	/**
 	 * "Sync now" for the CHASE link, shown to system admins only: this instance's link worker reads
@@ -27,6 +28,10 @@
 			Promise.resolve(client.mutate.requestRemoteLinkSync()).then(accepted)
 		]);
 		syncing = false;
+		// the notice below words the failures itself
+		for (const settled of [here, remote]) {
+			if (settled.status === 'rejected') markErrorShown(settled.reason);
+		}
 		const notice = chaseSyncNotice({ here, remote });
 		toast[notice.level](notice.message);
 	}
