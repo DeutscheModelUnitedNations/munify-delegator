@@ -72,5 +72,11 @@ describe('the data export registry', () => {
 		expect(columnOf('teamMemberInvitation', 'token')).toHaveProperty('omit');
 		expect(columnOf('storedFile', 'key')).toHaveProperty('omit');
 		expect(columnOf('calendarFeed', 'id')).toHaveProperty('omit');
+		// what an assistant was asked can name other people
+		expect(columnOf('mcpAuditEntry', 'arguments')).toHaveProperty('omit');
+		expect(columnOf('mcpAuditEntry', 'message')).toHaveProperty('omit');
+		// a row selected for one of two actors names the other
+		expect(columnOf('guideOutline', 'draftUpdatedById')).toEqual({ pseudonym: 'team' });
+		expect(columnOf('guideOutline', 'publishedById')).toEqual({ pseudonym: 'team' });
 	});
 });

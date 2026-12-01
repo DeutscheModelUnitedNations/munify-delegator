@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { and, desc, eq, inArray, lt } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, notInArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { PRIVACY_POLICY_URL } from '$app/env/private';
 import { db, schema } from '#api/db/db';
@@ -33,8 +33,13 @@ import { downloadUrlOf, readStoredFile, storeGeneratedFile } from '../storedFile
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** An export still unfinished after this long was cut off (a restart) and counts as failed. */
-const STALE_MS = 30 * 60 * 1000;
+/** How often this process says the exports it holds are alive, and looks for dead ones. */
+const HEARTBEAT_MS = 2 * 60 * 1000;
+/**
+ * An unfinished export nobody said was alive for this long was cut off (a restart) and counts as
+ * failed. Several heartbeats long, so a slow database write does not fail a live export.
+ */
+const STALE_MS = 10 * 60 * 1000;
 
 export const exportLocaleSchema = z
 	.string()
@@ -53,6 +58,7 @@ function announce(ids: string | string[]) {
 
 /** The exports of a person, the latest first, for the team's view of them. */
 export async function exportsOf(subjectUserId: string) {
+	startHeartbeat();
 	await failStaleExports();
 	const rows = await db
 		.select({
@@ -103,7 +109,36 @@ export function effectiveStatus({
 	return status;
 }
 
-/** Exports left unfinished by a process that stopped (`STALE_MS`) are marked failed. */
+/** The exports this process has queued or is building: its lease on them, renewed by the heartbeat. */
+const held = new Set<string>();
+let heartbeat: ReturnType<typeof setInterval> | undefined;
+
+/**
+ * Every `HEARTBEAT_MS` while this process serves exports: renews `updatedAt` of the exports it
+ * holds, and fails those nobody holds any more (`failStaleExports`), announcing it, so a card
+ * waiting for one hears of the failure without a reload.
+ */
+function startHeartbeat() {
+	heartbeat ??= setInterval(() => {
+		keepExportsAlive().catch((error) => logger.warn('The data export heartbeat failed', error));
+	}, HEARTBEAT_MS);
+	heartbeat.unref?.();
+}
+
+async function keepExportsAlive() {
+	if (held.size > 0) {
+		await db
+			.update(table)
+			.set({ updatedAt: new Date() })
+			.where(and(inArray(table.id, [...held]), inArray(table.status, ['QUEUED', 'RUNNING'])));
+	}
+	await failStaleExports();
+}
+
+/**
+ * Exports left unfinished by a process that stopped - no heartbeat for `STALE_MS` - are marked
+ * failed. Never one this process holds.
+ */
 async function failStaleExports() {
 	const stale = await db
 		.update(table)
@@ -111,7 +146,8 @@ async function failStaleExports() {
 		.where(
 			and(
 				inArray(table.status, ['QUEUED', 'RUNNING']),
-				lt(table.updatedAt, new Date(Date.now() - STALE_MS))
+				lt(table.updatedAt, new Date(Date.now() - STALE_MS)),
+				notInArray(table.id, [...held])
 			)
 		)
 		.returning({ id: table.id });
@@ -160,47 +196,75 @@ export async function requestExport({
 let queue: Promise<void> = Promise.resolve();
 
 function enqueue(id: string) {
-	queue = queue.then(() => runExport(id));
+	held.add(id);
+	startHeartbeat();
+	queue = queue
+		.then(() => runExport(id))
+		.catch((error) =>
+			logger.error('Running a personal data export failed', { exportId: id, error })
+		);
 }
 
-/** Builds the export `id`; never throws: a failure is recorded on the row. */
+/**
+ * Builds the export `id`; never throws: a failure is recorded on the row. Its outcome is written
+ * only while the export is still running, so one failed meanwhile (`failStaleExports`) is not
+ * published after all; its archive, which nothing points at then, goes with the next cleanup.
+ */
 export async function runExport(id: string) {
-	const started = await db
-		.update(table)
-		.set({ status: 'RUNNING', startedAt: new Date() })
-		.where(and(eq(table.id, id), eq(table.status, 'QUEUED')))
-		.returning({ subjectUserId: table.subjectUserId, locale: table.locale });
-	if (started.length === 0) return;
-	announce(id);
-	const [{ subjectUserId, locale }] = started;
+	try {
+		const started = await db
+			.update(table)
+			.set({ status: 'RUNNING', startedAt: new Date() })
+			.where(and(eq(table.id, id), eq(table.status, 'QUEUED')))
+			.returning({ subjectUserId: table.subjectUserId, locale: table.locale });
+		if (started.length === 0) return;
+		announce(id);
+		const [{ subjectUserId, locale }] = started;
+		const outcome = await buildOutcome({ subjectUserId, locale });
+		const written = await db
+			.update(table)
+			.set(outcome)
+			.where(and(eq(table.id, id), eq(table.status, 'RUNNING')))
+			.returning({ id: table.id });
+		if (written.length === 0) {
+			logger.warn('A data export was failed while it was still being built', { exportId: id });
+		}
+		announce(id);
+	} catch (error) {
+		logger.error('Recording a personal data export failed', { exportId: id, error });
+	} finally {
+		held.delete(id);
+	}
+}
+
+/** What becomes of a run: ready with its archive, or failed with why. */
+async function buildOutcome({
+	subjectUserId,
+	locale
+}: {
+	subjectUserId: string;
+	locale: string;
+}): Promise<Partial<typeof table.$inferInsert>> {
 	try {
 		const fileId = await runWithLocale({
 			locale: isLocale(locale) ? locale : 'de',
 			fn: () => buildExport({ subjectUserId, locale })
 		});
 		const now = new Date();
-		await db
-			.update(table)
-			.set({
-				status: 'READY',
-				fileId,
-				finishedAt: now,
-				expiresAt: new Date(now.getTime() + PERSONAL_DATA_EXPORT_DAYS * DAY_MS)
-			})
-			.where(eq(table.id, id));
+		return {
+			status: 'READY',
+			fileId,
+			finishedAt: now,
+			expiresAt: new Date(now.getTime() + PERSONAL_DATA_EXPORT_DAYS * DAY_MS)
+		};
 	} catch (error) {
-		logger.error('Building a personal data export failed', { exportId: id, error });
-		await db
-			.update(table)
-			.set({
-				status: 'FAILED',
-				finishedAt: new Date(),
-				error: error instanceof Error ? error.message.slice(0, 1000) : 'unknown error'
-			})
-			.where(eq(table.id, id))
-			.catch((cause) => logger.error('Recording a failed data export failed', cause));
+		logger.error('Building a personal data export failed', error);
+		return {
+			status: 'FAILED',
+			finishedAt: new Date(),
+			error: error instanceof Error ? error.message.slice(0, 1000) : 'unknown error'
+		};
 	}
-	announce(id);
 }
 
 function pseudonymLabel(role: PseudonymRole, number: number) {

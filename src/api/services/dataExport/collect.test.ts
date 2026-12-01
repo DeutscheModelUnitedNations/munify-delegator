@@ -47,6 +47,7 @@ describe('collectTables', () => {
 			paperVersionIds: [],
 			paymentTransactionIds: [],
 			chatIds: [],
+			partyChatIds: [],
 			scanDeliveryIds: [],
 			fileIds: [],
 			conferenceIds: [],

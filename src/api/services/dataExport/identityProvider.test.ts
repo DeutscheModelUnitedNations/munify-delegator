@@ -61,6 +61,19 @@ describe('identityProviderData', () => {
 		});
 	});
 
+	test('reads on without a total, until a short page', async () => {
+		const page = (count: number) => Array.from({ length: count }, (_, index) => ({ id: index }));
+		callManagementApi.mockImplementation(({ path }: { path: string }) => {
+			if (path.startsWith('/users/u1?')) return json({ id: 'u1' });
+			if (path.endsWith('/mfa-verifications')) return json([]);
+			if (path.includes('page=1&')) return json(page(100));
+			if (path.includes('page=2&')) return json(page(100));
+			return json(page(3));
+		});
+		const data = await identityProviderData('u1');
+		expect(data.available && data.logs).toHaveLength(203);
+	});
+
 	test('takes an answer that is not the account for none', async () => {
 		callManagementApi.mockImplementation(() => json({ issuer: 'https://idp.example.org' }));
 		const data = await identityProviderData('u1');

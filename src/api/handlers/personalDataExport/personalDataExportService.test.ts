@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
 	updates: [] as Record<string, unknown>[],
 	returning: [] as unknown[],
+	/** Answers of `.returning()` in turn, before falling back to `returning` */
+	returnings: [] as unknown[][],
+	failUpdate: false,
+	logWarn: vi.fn(),
 	loadExportSubject: vi.fn(),
 	collectTables: vi.fn(),
 	identityProviderData: vi.fn(),
@@ -19,10 +23,11 @@ function updateChain() {
 	return {
 		set(values: Record<string, unknown>) {
 			mocks.updates.push(values);
+			if (mocks.failUpdate) throw new Error('database down');
 			return {
 				where: () =>
 					Object.assign(Promise.resolve(), {
-						returning: () => Promise.resolve(mocks.returning)
+						returning: () => Promise.resolve(mocks.returnings.shift() ?? mocks.returning)
 					})
 			};
 		}
@@ -54,13 +59,17 @@ vi.mock('../storedFile/storedFileService', () => ({
 	readStoredFile: mocks.readStoredFile,
 	downloadUrlOf: vi.fn()
 }));
-vi.mock('#lib/logger', () => ({ logger: { error: mocks.logError, warn: vi.fn(), info: vi.fn() } }));
+vi.mock('#lib/logger', () => ({
+	logger: { error: mocks.logError, warn: mocks.logWarn, info: vi.fn() }
+}));
 
 const { effectiveStatus, runExport } = await import('./personalDataExportService');
 
 beforeEach(() => {
 	mocks.updates.length = 0;
 	mocks.returning = [{ subjectUserId: 'u1', locale: 'de' }];
+	mocks.returnings = [];
+	mocks.failUpdate = false;
 	vi.clearAllMocks();
 	mocks.loadExportSubject.mockResolvedValue({
 		userId: 'u1',
@@ -133,6 +142,24 @@ describe('runExport', () => {
 			error: 'The account no longer exists'
 		});
 		expect(mocks.logError).toHaveBeenCalled();
+	});
+
+	test('publishes nothing once the export was failed meanwhile', async () => {
+		// started, then the outcome finds the export no longer running
+		mocks.returnings = [[{ subjectUserId: 'u1', locale: 'de' }], []];
+		await runExport('e1');
+		expect(mocks.updates[1]).toMatchObject({ status: 'READY' });
+		expect(mocks.logWarn).toHaveBeenCalledWith(
+			'A data export was failed while it was still being built',
+			{ exportId: 'e1' }
+		);
+	});
+
+	test('never throws, not even when the database refuses the start', async () => {
+		mocks.failUpdate = true;
+		await expect(runExport('e1')).resolves.toBeUndefined();
+		expect(mocks.logError).toHaveBeenCalled();
+		expect(mocks.loadExportSubject).not.toHaveBeenCalled();
 	});
 
 	test('does nothing for an export that is not waiting', async () => {

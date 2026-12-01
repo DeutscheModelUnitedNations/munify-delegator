@@ -228,9 +228,9 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			userId: KEEP,
 			clientId: KEEP,
 			tool: KEEP,
-			arguments: KEEP,
+			arguments: { omit: 'the tool’s arguments can name other people (ids, a refused name)' },
 			outcome: KEEP,
-			message: KEEP,
+			message: { omit: 'a refusal can quote the arguments, which can name other people' },
 			durationMs: KEEP
 		},
 		rows: (subject) =>
@@ -491,10 +491,11 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			conferenceId: KEEP,
 			draft: { omit: 'conference content; that they edited it is what is about them' },
 			draftUpdatedAt: KEEP,
-			draftUpdatedById: KEEP,
+			// either may be someone else: the row is theirs when they did one of the two
+			draftUpdatedById: TEAM,
 			published: { omit: 'conference content; that they published it is what is about them' },
 			publishedAt: KEEP,
-			publishedById: KEEP
+			publishedById: TEAM
 		},
 		rows: (subject) =>
 			db
@@ -1018,7 +1019,8 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			resolvedAt: KEEP,
 			resolutionNote: KEEP
 		},
-		// reports they made, and reports of chats they are in
+		// reports they made, and reports of chats they are a party of; not those of chats they only
+		// answered in for the team
 		rows: (subject) =>
 			db
 				.select()
@@ -1026,7 +1028,7 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.where(
 					or(
 						eq(s.chatReport.reporterUserId, subject.userId),
-						inArray(s.chatReport.chatId, subject.chatIds)
+						inArray(s.chatReport.chatId, subject.partyChatIds)
 					)
 				)
 	}),

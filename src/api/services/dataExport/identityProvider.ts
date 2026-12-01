@@ -54,7 +54,9 @@ function isAccountOf(body: unknown, userId: string) {
 async function readJson(path: string) {
 	const response = await callManagementApi({ path });
 	if (!response.ok) throw new Error(`GET ${path} answered ${response.status}`);
-	return { body: await response.json(), total: Number(response.headers.get('total-number')) };
+	// a missing count is an unknown one (NaN), not zero: then pages are read until a short one
+	const total = response.headers.get('total-number');
+	return { body: await response.json(), total: total === null ? Number.NaN : Number(total) };
 }
 
 /** Reads it all; never throws. */

@@ -21,8 +21,10 @@ export interface ExportSubject {
 	paperVersionIds: string[];
 	/** Payments they pay or that cover them. */
 	paymentTransactionIds: string[];
-	/** Chats they take part in or wrote in. */
+	/** Chats they take part in or wrote in, the team's answers included. */
 	chatIds: string[];
+	/** Chats they are a party of: as a participant, or as the trusted person of the team. */
+	partyChatIds: string[];
 	scanDeliveryIds: string[];
 	/** Their stored files whose bytes go into the archive (scans of their documents). */
 	fileIds: string[];
@@ -163,6 +165,7 @@ export async function loadExportSubject(userId: string): Promise<ExportSubject |
 		paperVersionIds: ids(versions),
 		paymentTransactionIds: unique([...ids(payerOf), ...ids(coveredBy)]),
 		chatIds: unique([...ids(chats), ...ids(ownMessages)]),
+		partyChatIds: ids(chats),
 		scanDeliveryIds: ids(deliveries),
 		fileIds: unique(scans.map((scan) => scan.fileId)),
 		conferenceIds: unique([

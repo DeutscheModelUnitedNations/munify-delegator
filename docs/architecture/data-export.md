@@ -28,8 +28,12 @@ and without one (`announce`), since the list cannot listen on ids.
 
 `requestExport` locks the subject's user row, refuses a second unfinished export, inserts and
 queues. The app server that was asked builds it, one export at a time per process (`queue`):
-`QUEUED → RUNNING → READY | FAILED`. A run cut off by a restart is set `FAILED` once it is 30 minutes
-old (`failStaleExports`, on every list and request). Inside `runWithLocale` of the chosen locale:
+`QUEUED → RUNNING → READY | FAILED`. The process holds its queued and running exports (`held`): a
+heartbeat renews their `updatedAt` every 2 minutes and fails, with an announcement, unfinished
+exports nobody renewed for 10 minutes (`failStaleExports`, also on every list and request; never one
+the process holds). The outcome is written only while the export is still `RUNNING`, so one failed
+meanwhile is not published. A failure of the database never stops the queue. Inside `runWithLocale`
+of the chosen locale:
 
 1. `loadExportSubject` (`#api/services/dataExport/subject.ts`): the ids of everything that is the
    person's - participant rows, memberships, papers and versions, payments they pay or that cover
@@ -65,10 +69,12 @@ Rules:
 - Everything stored about the person is in: account, every part in a conference, what they wrote,
   what the system recorded (payments, postal status, attendance, emails sent), and what the team
   wrote about them (care notes `globalNotes`, `assignmentReview`, paper reviews and review drafts,
-  reports of their chats) - with the author pseudonymised.
+  reports of chats they are a party of) - with the author pseudonymised.
 - Other people only as pseudonyms (Art. 15(4)): `createPseudonyms` keeps `ownIds`, numbers anybody
   else per role ("Team 1", "Korrektor\*in 2"), the same id the same pseudonym throughout one export.
-- Chats: the chats they are in, but only their own messages.
+- Chats: the chats they are in, but only their own messages. Reports of a chat they only answered
+  in for the team are not about them.
+- AI assistant calls: tool, outcome and time, not the arguments or message (they can name others).
 - What they did to other people's rows as team members (reviews of others' papers, attendance they
   recorded, people they searched for, invitations they sent) is those people's data and stays out;
   content they wrote for a conference (announcements, snippets, guide edits without the text) is in.

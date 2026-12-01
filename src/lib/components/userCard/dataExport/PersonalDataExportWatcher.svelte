@@ -24,7 +24,8 @@
 	$effect(() => {
 		if (!status || !isFinished(status)) return;
 		if (status === 'READY') toast.success(m.dataExportReadyToast());
-		else toast.error(m.dataExportFailedToast());
+		if (status === 'FAILED') toast.error(m.dataExportFailedToast());
+		// EXPIRED: it was ready while nobody watched, and is gone already; nothing to tell
 		onDone();
 	});
 </script>
