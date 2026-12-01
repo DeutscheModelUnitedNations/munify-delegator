@@ -58,7 +58,8 @@
 				__args: { id: conferenceId },
 				startConference: true,
 				postalLostAfterDays: true,
-				postalDeadline: true
+				postalDeadline: true,
+				timezone: true
 			}),
 			client.liveQuery.user({
 				__args: { id: userId },
@@ -219,6 +220,7 @@
 	<PostalInfo
 		documents={texts.documents}
 		deadline={conference.postalDeadline ?? null}
+		timezone={conference.timezone}
 		onRead={confirmRead}
 	/>
 {/snippet}

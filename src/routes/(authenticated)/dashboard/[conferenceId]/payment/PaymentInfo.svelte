@@ -2,17 +2,19 @@
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { formatMoney } from '#lib/helpers/paymentFormat';
-	import { deadlineState as stateOf } from '#lib/helpers/deadline';
+	import { deadlineState as stateOf, formatDeadlineDay } from '#lib/helpers/deadline';
 
 	/** What the fee payment is about: how much, until when, how. */
 	interface Props {
 		feeAmount: number | null;
 		currency: string;
 		deadline: Date | null;
+		/** The conference's time zone, which the deadline's day is read in. */
+		timezone: string;
 		onRead: () => void;
 	}
 
-	let { feeAmount, currency, deadline, onRead }: Props = $props();
+	let { feeAmount, currency, deadline, timezone, onRead }: Props = $props();
 
 	const deadlineState = $derived(stateOf({ deadline, now: new Date() }));
 </script>
@@ -34,7 +36,7 @@
 			<div class="bg-base-200 flex flex-col gap-1 p-4">
 				<dt class="text-sm">{m.paymentInfoDeadline()}</dt>
 				<dd class="text-primary flex flex-wrap items-center gap-2 text-xl font-bold">
-					{new Date(deadline).toLocaleDateString(getLocale(), { dateStyle: 'medium' })}
+					{formatDeadlineDay({ deadline, timezone, locale: getLocale() })}
 					{#if deadlineState === 'overdue'}
 						<span class="badge badge-warning">{m.paymentDeadlineOverdue()}</span>
 					{/if}

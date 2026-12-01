@@ -76,3 +76,21 @@ test('the team timeline lists the postal deadline and leads to the postal regist
 	await milestone.getByRole('link', { name: 'Frist postalische Anmeldung' }).click();
 	await expect(page).toHaveURL(new RegExp(`/dashboard/${conferenceId}/team/postal-registration`));
 });
+
+test.describe('in a browser in another time zone', () => {
+	// The postal deadline, 23:59 in Berlin on 8 February, is already the 9th in Tokyo
+	test.use({ timezoneId: 'Asia/Tokyo' });
+
+	test('the participant still reads the conference day of the deadline', async ({ page }) => {
+		await open(page, {
+			userId: POSTAL_DEADLINE.pollyId,
+			path: `/dashboard/${conferenceId}`,
+			now: POSTAL_DEADLINE.beforeDeadlines
+		});
+		const step = page.locator('li').filter({ hasText: 'Verbindliche Anmeldung' });
+		await expect(step).toContainText('bis 8. Feb.', { timeout: 30_000 });
+
+		await page.goto(`/dashboard/${conferenceId}/postal-registration`);
+		await expect(page.getByTestId('postal-deadline')).toContainText('08.02.2027');
+	});
+});
