@@ -4,7 +4,13 @@ import { db, schema, type Transaction } from '#api/db/db';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
 import type { NotificationChannel } from '#lib/helpers/teamNotifications';
-import { newestPerPaper, paperChannelsOf, papersDue } from './paperNoticeRules';
+import {
+	newestPerPaper,
+	paperChannelsOf,
+	papersDue,
+	toldSoFarOf,
+	type TellingStatus
+} from './paperNoticeRules';
 import { MAIL_USER } from '#api/handlers/email/announcementEmails';
 import {
 	loadWording,
@@ -35,14 +41,12 @@ import { slackEscape } from './slackApi';
  * Runs right after a submission (for members without a delay) and in the `send-emails` job. What
  * is due is written down as told under a lock per member, committee and channel, then sent outside
  * it, so two runs tell once. What a member was told is the log: the mails (`emailLog`,
- * `PAPER_SUBMITTED`, keyed by the newest version told; a failed one is tried again up to
- * `MAX_MAIL_ATTEMPTS` times) and the Slack messages (`slackNotification`, `papers:<committee>` /
+ * `PAPER_SUBMITTED`, keyed by the newest version told; a failed or stuck one is tried again,
+ * `toldSoFarOf`) and the Slack messages (`slackNotification`, `papers:<committee>` /
  * `paper:<paper>` before, keyed the same; taken back when Slack did not reach the member).
  */
 
 const LOOKBACK_DAYS = 7;
-/** How often a mail about the same papers is tried before it counts as told anyway. */
-const MAX_MAIL_ATTEMPTS = 3;
 const SLACK_KEY_PREFIX = 'papers:';
 
 const HANDED_IN = ['SUBMITTED', 'REVISED'] as const;
@@ -87,40 +91,57 @@ async function toldSoFar({
 	member,
 	conferenceId,
 	committeeId,
-	channel
+	channel,
+	now
 }: {
 	tx: Tx;
 	member: PaperMember;
 	conferenceId: string;
 	committeeId: string;
 	channel: NotificationChannel;
+	now: Date;
 }) {
-	const told =
+	const rows =
 		channel === 'EMAIL'
-			? // a mail that failed tells nobody: tried again, until it failed MAX_MAIL_ATTEMPTS times
-				sql`select pv.paper_id, pv.created_at as version_at, el.created_at as told_at
-				from email_log el join paper_version pv on pv.id = el.subject_key
-				where el.conference_id = ${conferenceId} and el.kind = 'PAPER_SUBMITTED'
-					and el.user_id = ${member.userId}
-					and (el.status <> 'FAILED' or (
-						select count(*) from email_log f
+			? sql`select pv.paper_id, extract(epoch from pv.created_at) as version_at,
+					extract(epoch from el.created_at) as told_at, el.status,
+					extract(epoch from el.updated_at) as updated_at,
+					(select count(*)::int from email_log f
 						where f.conference_id = el.conference_id and f.kind = 'PAPER_SUBMITTED'
 							and f.user_id = el.user_id and f.subject_key = el.subject_key
-							and f.status = 'FAILED') >= ${MAX_MAIL_ATTEMPTS})`
-			: sql`select pv.paper_id, pv.created_at as version_at, sn.created_at as told_at
+							and f.status = 'FAILED') as failed
+				from email_log el join paper_version pv on pv.id = el.subject_key
+				where el.conference_id = ${conferenceId} and el.kind = 'PAPER_SUBMITTED'
+					and el.user_id = ${member.userId}`
+			: sql`select pv.paper_id, extract(epoch from pv.created_at) as version_at,
+					extract(epoch from sn.created_at) as told_at, 'SENT' as status,
+					extract(epoch from sn.created_at) as updated_at, 0 as failed
 				from slack_notification sn join paper_version pv on pv.id = sn.subject_id
 				where sn.team_member_id = ${member.id} and sn.inbox_key like 'paper%'`;
-	const [row] = await tx.execute<{ toldUpTo: string | null; lastToldAt: string | null }>(
-		sql`select extract(epoch from max(t.version_at)) as "toldUpTo",
-				extract(epoch from max(t.told_at)) as "lastToldAt"
-			from (${told}) t
+	const told = await tx.execute<{
+		version_at: string;
+		told_at: string;
+		status: TellingStatus;
+		updated_at: string;
+		failed: number;
+	}>(
+		sql`select t.* from (${rows}) t
 				join paper p on p.id = t.paper_id
 				join committee_agenda_item ai on ai.id = p.agenda_item_id
 			where ai.committee_id = ${committeeId}`,
 		'objects'
 	);
-	const at = (epoch: string | null | undefined) => (epoch ? new Date(Number(epoch) * 1000) : null);
-	return { toldUpTo: at(row?.toldUpTo), lastToldAt: at(row?.lastToldAt) };
+	const at = (epoch: string) => new Date(Number(epoch) * 1000);
+	return toldSoFarOf({
+		tellings: told.map((row) => ({
+			versionAt: at(row.version_at),
+			toldAt: at(row.told_at),
+			status: row.status,
+			updatedAt: at(row.updated_at),
+			failed: Number(row.failed)
+		})),
+		now
+	});
 }
 
 /** The versions handed in since `after` in the committee whose paper still waits for a review. */
@@ -288,7 +309,8 @@ async function duePapers({
 		member,
 		conferenceId,
 		committeeId,
-		channel
+		channel,
+		now
 	});
 	const floor = new Date(now.getTime() - LOOKBACK_DAYS * 86_400_000);
 	const after = toldUpTo && toldUpTo > floor ? toldUpTo : floor;
@@ -358,15 +380,18 @@ async function mailPapers({ telling, claimed }: { telling: Telling; claimed: Cla
 	const { member, origin } = telling;
 	const { due, logId } = claimed;
 	emailLogPubsub.created();
-	const wording = await telling.wording();
 	const [first] = due.papers;
+	// everything that can fail after the claim happens in `render`, which `deliver` settles as
+	// FAILED: the row never stays SENDING, so a later run tries again
 	const error = await deliver({
 		logIds: [logId],
 		to: member.user.email,
-		render: () =>
-			due.papers.length === 1
+		render: async () => {
+			const wording = await telling.wording();
+			return due.papers.length === 1
 				? renderPaperSubmittedEmail({ recipient: member.user, paper: first, origin, wording })
-				: renderPapersEmail({ recipient: member.user, papers: due.papers, origin, wording })
+				: renderPapersEmail({ recipient: member.user, papers: due.papers, origin, wording });
+		}
 	});
 	emailLogPubsub.updated(logId);
 	if (error) {

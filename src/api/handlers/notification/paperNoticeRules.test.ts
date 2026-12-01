@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { newestPerPaper, paperChannelsOf, papersDue } from './paperNoticeRules';
+import {
+	countsAsTold,
+	newestPerPaper,
+	paperChannelsOf,
+	papersDue,
+	toldSoFarOf
+} from './paperNoticeRules';
 
 const at = (iso: string) => new Date(iso);
 
@@ -105,5 +111,53 @@ describe('papersDue', () => {
 		expect(papersDue({ pending, lastToldAt, schedule, now: at('2026-12-01T10:30:00Z') })).toBe(
 			true
 		);
+	});
+});
+
+describe('countsAsTold and toldSoFarOf', () => {
+	const now = at('2026-12-01T12:00:00Z');
+	const telling = (status: 'SENDING' | 'SENT' | 'FAILED', extra = {}) => ({
+		versionAt: at('2026-12-01T10:00:00Z'),
+		toldAt: at('2026-12-01T10:05:00Z'),
+		status,
+		updatedAt: at('2026-12-01T11:55:00Z'),
+		failed: 0,
+		...extra
+	});
+
+	it('counts what was sent', () => {
+		expect(countsAsTold({ telling: telling('SENT'), now })).toBe(true);
+	});
+
+	it('tries a failed mail again until it failed three times', () => {
+		expect(countsAsTold({ telling: telling('FAILED', { failed: 1 }), now })).toBe(false);
+		expect(countsAsTold({ telling: telling('FAILED', { failed: 2 }), now })).toBe(false);
+		expect(countsAsTold({ telling: telling('FAILED', { failed: 3 }), now })).toBe(true);
+	});
+
+	it('takes a mail on its way as told, but not one a stopped process left behind', () => {
+		expect(countsAsTold({ telling: telling('SENDING'), now })).toBe(true);
+		const stuck = telling('SENDING', { updatedAt: at('2026-12-01T11:40:00Z') });
+		expect(countsAsTold({ telling: stuck, now })).toBe(false);
+	});
+
+	it('leaves a failed attempt out, so the version is pending again until a retry is sent', () => {
+		const failed = telling('FAILED', { failed: 1, versionAt: at('2026-12-01T11:00:00Z') });
+		expect(toldSoFarOf({ tellings: [telling('SENT'), failed], now })).toEqual({
+			toldUpTo: at('2026-12-01T10:00:00Z'),
+			lastToldAt: at('2026-12-01T10:05:00Z')
+		});
+		const retried = telling('SENT', {
+			versionAt: at('2026-12-01T11:00:00Z'),
+			toldAt: at('2026-12-01T11:30:00Z')
+		});
+		expect(toldSoFarOf({ tellings: [telling('SENT'), failed, retried], now })).toEqual({
+			toldUpTo: at('2026-12-01T11:00:00Z'),
+			lastToldAt: at('2026-12-01T11:30:00Z')
+		});
+	});
+
+	it('knows nothing told without a log', () => {
+		expect(toldSoFarOf({ tellings: [], now })).toEqual({ toldUpTo: null, lastToldAt: null });
 	});
 });

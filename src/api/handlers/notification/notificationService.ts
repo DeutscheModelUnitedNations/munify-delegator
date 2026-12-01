@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { db, schema } from '#api/db/db';
+import { db, schema, type Transaction } from '#api/db/db';
 import {
 	conferenceSlackWorkspacePubsub,
 	notificationPreferencePubsub,
@@ -105,6 +105,13 @@ export async function notificationSettingsOf(
 		}));
 }
 
+/** Serializes changes of a member's choices: the mails to the team must keep a channel. */
+async function lockPreferencesOf({ tx, memberId }: { tx: Transaction; memberId: string }) {
+	await tx.execute(
+		sql`select pg_advisory_xact_lock(hashtextextended(${`notification-preference:${memberId}`}, 0))`
+	);
+}
+
 /**
  * Stores a member's choice for one of their topics. INVALID_INPUT for a topic they cannot be
  * told about (an inbox they do not answer), for the summary of the mails to the team, and for
@@ -134,9 +141,7 @@ export async function setNotificationPreference({
 	// under a lock per member, so two requests switching off one channel each cannot leave the
 	// mails to the team without any
 	const row = await db.transaction(async (tx) => {
-		await tx.execute(
-			sql`select pg_advisory_xact_lock(hashtextextended(${`notification-preference:${member.id}`}, 0))`
-		);
+		await lockPreferencesOf({ tx, memberId: member.id });
 		if (topic === 'TEAM_MAILS' && !enabled) {
 			const stored = await tx.query.notificationPreference.findMany({
 				where: { teamMemberId: member.id, topic: 'TEAM_MAILS' },
@@ -199,13 +204,19 @@ export async function setAllNotificationPreferences({
 	if (values.length === 0) return;
 
 	const table = schema.notificationPreference;
-	await db
-		.insert(table)
-		.values(values)
-		.onConflictDoUpdate({
-			target: [table.teamMemberId, table.topic, table.teamFunctionId, table.channel],
-			set: { enabled: sql`excluded.enabled`, updatedAt: new Date() }
-		});
+	await db.transaction(async (tx) => {
+		// the same lock per member as a single switch, taken in one order so two calls cannot deadlock
+		for (const memberId of members.map((member) => member.id).toSorted()) {
+			await lockPreferencesOf({ tx, memberId });
+		}
+		await tx
+			.insert(table)
+			.values(values)
+			.onConflictDoUpdate({
+				target: [table.teamMemberId, table.topic, table.teamFunctionId, table.channel],
+				set: { enabled: sql`excluded.enabled`, updatedAt: new Date() }
+			});
+	});
 	notificationPreferencePubsub.updated();
 }
 

@@ -74,3 +74,48 @@ export function papersDue({
 		cooledDown({ lastToldAt, now, cooldownMinutes: schedule.cooldownMinutes })
 	);
 }
+
+/** How often a mail about the same papers is tried before it counts as told anyway. */
+const MAX_MAIL_ATTEMPTS = 3;
+/** After how long a mail still `SENDING` was left behind by a process that stopped. */
+const STALE_SENDING_MINUTES = 15;
+
+export type TellingStatus = 'SENDING' | 'SENT' | 'FAILED' | 'SKIPPED';
+
+/** One notification about a committee's papers on a channel, as the log has it. */
+export interface Telling {
+	/** When the newest version it told about was handed in. */
+	versionAt: Date;
+	toldAt: Date;
+	status: TellingStatus;
+	updatedAt: Date;
+	/** How many attempts at the same notification failed. */
+	failed: number;
+}
+
+/**
+ * Whether a notification in the log counts as told: sent, or on its way. A failed one counts only
+ * once it failed `MAX_MAIL_ATTEMPTS` times, so later runs try again until then; one left `SENDING`
+ * by a process that stopped counts no more after `STALE_SENDING_MINUTES`.
+ */
+export function countsAsTold({ telling, now }: { telling: Telling; now: Date }) {
+	if (telling.status === 'FAILED') return telling.failed >= MAX_MAIL_ATTEMPTS;
+	if (telling.status === 'SENDING') {
+		return now.getTime() - telling.updatedAt.getTime() < STALE_SENDING_MINUTES * 60_000;
+	}
+	return true;
+}
+
+/**
+ * What a member was told of a committee's papers on a channel: the newest version told about
+ * (`toldUpTo`) and when (`lastToldAt`), of what counts as told (`countsAsTold`).
+ */
+export function toldSoFarOf({ tellings, now }: { tellings: readonly Telling[]; now: Date }) {
+	let toldUpTo: Date | null = null;
+	let lastToldAt: Date | null = null;
+	for (const telling of tellings.filter((one) => countsAsTold({ telling: one, now }))) {
+		if (!toldUpTo || telling.versionAt > toldUpTo) toldUpTo = telling.versionAt;
+		if (!lastToldAt || telling.toldAt > lastToldAt) lastToldAt = telling.toldAt;
+	}
+	return { toldUpTo, lastToldAt };
+}
