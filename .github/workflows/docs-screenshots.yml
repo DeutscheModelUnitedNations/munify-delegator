@@ -48,6 +48,9 @@ jobs:
       # The seed uploads its files to the dev bucket (RustFS, as in `bun run dev:docker`)
       - run: docker compose -f dev.docker-compose.yml up -d --wait s3 && docker compose -f dev.docker-compose.yml up s3-init
       - run: bunx svelte-kit sync
+      # The seed runs under plain Bun before Vite starts, so Paraglide's output (compiled by the
+      # Vite plugin otherwise) must exist for `#lib/paraglide/*` imports to resolve.
+      - run: bunx @inlang/paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy url baseLocale
       - run: bunx playwright install --with-deps chromium
       - run: bun run docs:screenshots
       # PRs opened with the default GITHUB_TOKEN don't trigger other workflows, so the required
