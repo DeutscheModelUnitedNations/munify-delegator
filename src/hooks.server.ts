@@ -18,12 +18,14 @@ import { resumeLinkWorker } from '#api/handlers/chaseLink/linkWorker';
 import { LINK_TOKEN_HEADER } from '#api/handlers/chaseLink/linkAuth';
 import { isLinkCall } from '#api/handlers/chaseLink/linkCaller';
 import { NODE_ENV, SENTRY_DSN, SENTRY_SEND_DEFAULT_PII } from '$app/env/private';
+import { PUBLIC_VERSION } from '$app/env/public';
 
 // Initialize Sentry (only if DSN provided and not building)
 if (!building && SENTRY_DSN) {
 	Sentry.init({
 		dsn: SENTRY_DSN,
 		environment: NODE_ENV,
+		release: PUBLIC_VERSION, // the release tag (`VERSION` in the Dockerfile)
 		tracesSampleRate: 0, // Bugsink doesn't support tracing
 		// The SvelteKit SDK registers its own OpenTelemetry tracer provider by default, which would
 		// compete with ours (`src/instrumentation.server.ts`). Without it, Sentry keeps its scopes
