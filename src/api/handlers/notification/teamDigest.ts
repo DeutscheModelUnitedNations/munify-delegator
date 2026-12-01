@@ -456,13 +456,50 @@ async function releaseDigest({
 		.where(and(eq(table.userId, userId), eq(table.lastDigestAt, claimedAt)));
 }
 
+/**
+ * Sends one user their due summary: claims it, sends it, and gives the claim back when nothing of
+ * it went out or building it failed, so the next run tries again. Whether it went out.
+ */
+async function sendDigestOf({
+	userId,
+	memberships,
+	schedule,
+	origin,
+	now,
+	waitingOf
+}: {
+	userId: string;
+	memberships: readonly Membership[];
+	schedule: StoredSchedule;
+	origin: string;
+	now: Date;
+	waitingOf: (conferenceId: string) => Promise<ConferenceWaiting>;
+}) {
+	const previous = schedule.lastDigestAt;
+	if (!(await claimDigest({ userId, previous, now }))) return false;
+	try {
+		const went = await deliverDigest({
+			memberships,
+			schedule,
+			since: previous,
+			until: now,
+			origin,
+			test: false,
+			waitingOf
+		});
+		if (went === false) await releaseDigest({ userId, previous, claimedAt: now });
+		return went === true;
+	} catch (error) {
+		// what failed before anything went out is tried again by the next run
+		await releaseDigest({ userId, previous, claimedAt: now }).catch(() => undefined);
+		throw error;
+	}
+}
+
 /** Sends every summary that is due at `now` (`digestDue`); answers how many went out. */
 export async function sendDueDigests({ origin, now = new Date() }: { origin: string; now?: Date }) {
 	const memberships = await loadMemberships();
-	const byUser = new Map<string, Membership[]>();
-	for (const member of memberships) {
-		byUser.set(member.userId, [...(byUser.get(member.userId) ?? []), member]);
-	}
+	const byUser = Map.groupBy(memberships, (member) => member.userId);
 	const schedules = await schedulesOfUsers([...byUser.keys()]);
 	const waitingOf = waitingCache();
 	let sent = 0;
@@ -470,20 +507,15 @@ export async function sendDueDigests({ origin, now = new Date() }: { origin: str
 		const schedule = schedules.get(userId);
 		if (!schedule || !digestDue({ schedule, lastDigestAt: schedule.lastDigestAt, now })) continue;
 		try {
-			if (!(await claimDigest({ userId, previous: schedule.lastDigestAt, now }))) continue;
-			const went = await deliverDigest({
+			const went = await sendDigestOf({
+				userId,
 				memberships: theirs,
 				schedule,
-				since: schedule.lastDigestAt,
-				until: now,
 				origin,
-				test: false,
+				now,
 				waitingOf
 			});
 			if (went) sent++;
-			if (went === false) {
-				await releaseDigest({ userId, previous: schedule.lastDigestAt, claimedAt: now });
-			}
 		} catch (error) {
 			logger.error('Sending a summary failed', { userId, error });
 		}
