@@ -88,4 +88,43 @@ describe('createSaveTickets', () => {
 		const next = tickets.take({ control: delay, stored: '45' });
 		expect(tickets.revertTo({ control: delay, ticket: next })).toBe('45');
 	});
+
+	it('runs the saves of a control one after another, failed ones too', async () => {
+		const tickets = createSaveTickets<object, string>();
+		const delay = {};
+		const pause = {};
+		const order: string[] = [];
+		let finishThirty: () => void = () => undefined;
+		const thirty = tickets.queue({
+			control: delay,
+			task: () =>
+				new Promise<void>((resolve) => {
+					order.push('30 sent');
+					finishThirty = () => {
+						order.push('30 stored');
+						resolve();
+					};
+				})
+		});
+		const sixty = tickets.queue({
+			control: delay,
+			task: async () => {
+				order.push('60 sent');
+				throw new Error('failed');
+			}
+		});
+		const otherControl = tickets.queue({
+			control: pause,
+			task: async () => order.push('pause sent')
+		});
+		await otherControl;
+		// the 60 waits for the 30; another control does not
+		expect(order).toEqual(['30 sent', 'pause sent']);
+		finishThirty();
+		await thirty;
+		await expect(sixty).rejects.toThrow('failed');
+		expect(order).toEqual(['30 sent', 'pause sent', '30 stored', '60 sent']);
+		// a failed save does not stop the next one
+		await expect(tickets.queue({ control: delay, task: async () => 'ok' })).resolves.toBe('ok');
+	});
 });

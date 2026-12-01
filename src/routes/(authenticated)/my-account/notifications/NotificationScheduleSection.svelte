@@ -59,7 +59,12 @@
 		const value = select.value;
 		const ticket = tickets.take({ control: select, stored });
 		try {
-			await client.mutate.updateNotificationSchedule({ __args: change });
+			await tickets.queue({
+				control: select,
+				task: async () => {
+					await client.mutate.updateNotificationSchedule({ __args: change });
+				}
+			});
 			tickets.confirm({ control: select, value });
 		} catch {
 			// the failure is toasted globally

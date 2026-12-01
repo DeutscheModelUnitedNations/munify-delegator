@@ -39,7 +39,8 @@ export const cooldownLabel = (minutes: number) =>
  * value read when a save starts lags behind this tab's saves until their live updates arrive, so
  * a stored value that is one of this tab's confirmed saves is only their echo (the newer
  * confirmed one stays), an unchanged one says nothing new, and any other one came from elsewhere
- * and is taken over.
+ * and is taken over. Saves of one control run one after another (`queue`), so they are confirmed in
+ * the order the server stored them.
  */
 export function createSaveTickets<K extends object, V>() {
 	const latest = new WeakMap<K, number>();
@@ -47,6 +48,7 @@ export function createSaveTickets<K extends object, V>() {
 	const seen = new WeakMap<K, V>();
 	/** This tab's confirmed values per control, oldest first, whose live update is not seen yet. */
 	const unechoed = new WeakMap<K, V[]>();
+	const running = new WeakMap<K, Promise<unknown>>();
 	const notice = ({ control, stored }: { control: K; stored: V }) => {
 		if (seen.has(control) && seen.get(control) === stored) return;
 		seen.set(control, stored);
@@ -68,6 +70,16 @@ export function createSaveTickets<K extends object, V>() {
 			const ticket = (latest.get(control) ?? 0) + 1;
 			latest.set(control, ticket);
 			return ticket;
+		},
+		/** Runs `task` once the saves of `control` queued before it are done, failed ones too. */
+		queue<T>({ control, task }: { control: K; task: () => Promise<T> }): Promise<T> {
+			const previous = running.get(control) ?? Promise.resolve();
+			const next = previous.then(task, task);
+			running.set(
+				control,
+				next.catch(() => undefined)
+			);
+			return next;
 		},
 		/** The server stored `value` for `control`. */
 		confirm({ control, value }: { control: K; value: V }) {
