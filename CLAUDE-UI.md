@@ -612,8 +612,9 @@ An agenda item's points for discussion, one look everywhere:
   several kinds), then for a kind of several inboxes chips per committee / role / shared vs own;
   unread per segment and chip. Groups are a pseudo-inbox kind `GROUP` (`TeamInbox.group`, keys
   `GROUP:committee:<id>` / `GROUP:role:<id>`); the empty list and the "nothing open" pane offer
-  "write in the group" (`team-open-group`) for the groups in view, and a hint shows while
-  `groupChatsEnabled` is off.
+  "write in the group" (`team-open-group`) for the groups in view. While `groupChatsEnabled` is
+  off, an open group says so above its messages (`ChatGroupClosedBanner`, team side only); the page
+  itself carries no banners (they crowd a phone).
   `?inbox=` holds an inbox key or a kind's `group:<KIND>` (`inboxFilter`). Each chat names its
   inbox (badge) unless one inbox is chosen, and the open chat's header too; a red
   banner links waiting reports, the bell in the list header links the notification settings.

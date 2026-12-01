@@ -71,6 +71,9 @@ test("the chair writes in the committee's group from the team's messages", async
 		.getByRole('button', { name: /^Gruppen/ })
 		.click();
 	await openChat(chairPage, new RegExp(GROUP));
+	// the groups are open here: the thread carries no "still closed" notice
+	await expect(chairPage.getByTestId('chat-thread')).toBeVisible();
+	await expect(chairPage.getByTestId('team-group-closed')).toHaveCount(0);
 	await write(chairPage, 'Willkommen! Die Sitzung beginnt um 9 Uhr.');
 
 	const annaPage = await signedIn(browser, { id: anna.id, startUrl: MESSAGES });

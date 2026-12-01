@@ -14,6 +14,7 @@
 	import { liveSnapshot } from '#lib/api/liveSnapshot';
 	import { m } from '#lib/paraglide/messages';
 	import ChatComposer from './ChatComposer.svelte';
+	import ChatGroupClosedBanner from './ChatGroupClosedBanner.svelte';
 	import ChatMessages from './ChatMessages.svelte';
 	import ChatReviewBanner from './ChatReviewBanner.svelte';
 	import ChatThreadHeader from './ChatThreadHeader.svelte';
@@ -144,6 +145,7 @@
 		{#if side === 'REVIEW'}
 			<ChatReviewBanner />
 		{/if}
+		<ChatGroupClosedBanner {chat} {side} />
 
 		<div
 			bind:this={scroller}
