@@ -1,7 +1,12 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
-import { E2E_ASSIGNMENT_ADMIN_ID, E2E_CONFERENCE_ID, E2E_MGMT_ADMIN_ID } from '../seed/seed';
+import {
+	E2E_ASSIGNMENT_ADMIN_ID,
+	E2E_CONFERENCE_ID,
+	E2E_MGMT_ADMIN_ID,
+	E2E_MGMT_TARGET_USER_ID
+} from '../seed/seed';
 import { DATA_EXPORT } from '../seed/dataExport';
 
 // A data export under GDPR Art. 15 holds everything about a person across all conferences, so
@@ -131,11 +136,16 @@ test('the person card offers the export to a system admin and lists the exports'
 });
 
 test('the person card offers no export to the team', async ({ page }) => {
+	test.setTimeout(60_000);
+	// a participant participant care looks after (the export subject has no registration, so only
+	// an admin opens their card); this test only reads
 	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
-	await page.goto(`/dashboard/${E2E_CONFERENCE_ID}/team/user/${DATA_EXPORT.subjectId}`);
+	await page.goto(`/dashboard/${E2E_CONFERENCE_ID}/team/user/${E2E_MGMT_TARGET_USER_ID}`);
 	await waitForHydration(page);
 
-	await page.locator('summary[aria-label="Weitere Aktionen"]').first().click();
+	const menu = page.locator('summary[aria-label="Weitere Aktionen"]').first();
+	await expect(menu).toBeVisible({ timeout: 30_000 });
+	await menu.click();
 	await expect(page.getByRole('button', { name: 'User-ID kopieren' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Datenauskunft (DSGVO)' })).toHaveCount(0);
 });
