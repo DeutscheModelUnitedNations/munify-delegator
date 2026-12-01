@@ -72,4 +72,20 @@ describe('createSaveTickets', () => {
 		const sixty = tickets.take({ control: delay, stored: '15' });
 		expect(tickets.revertTo({ control: delay, ticket: sixty })).toBe('30');
 	});
+
+	it('takes a late live update of an older save for its echo, not for news', () => {
+		const tickets = createSaveTickets<object, string>();
+		const delay = {};
+		// 30 and 60 are both saved before the live query reports either; then 30 arrives
+		tickets.take({ control: delay, stored: '15' });
+		tickets.confirm({ control: delay, value: '30' });
+		tickets.take({ control: delay, stored: '15' });
+		tickets.confirm({ control: delay, value: '60' });
+		const oneTwenty = tickets.take({ control: delay, stored: '30' });
+		expect(tickets.revertTo({ control: delay, ticket: oneTwenty })).toBe('60');
+		// the 60 arrives too, then another tab stores 45: that is taken over
+		tickets.take({ control: delay, stored: '60' });
+		const next = tickets.take({ control: delay, stored: '45' });
+		expect(tickets.revertTo({ control: delay, ticket: next })).toBe('45');
+	});
 });
