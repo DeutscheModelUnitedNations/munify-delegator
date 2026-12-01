@@ -35,6 +35,7 @@ export function addSlackWorkspaces(batch: SeedBatch) {
 			botTokenCiphertext: 'seed-placeholder'
 		}
 	);
+	addNotificationSchedules(batch);
 	const now = Date.now();
 	for (const [userId, slackUserId] of [
 		['dev-team-care', 'U0SEEDCARE'],
@@ -53,10 +54,33 @@ export function addSlackWorkspaces(batch: SeedBatch) {
 }
 
 /**
+ * When the team personas are told, in every conference: the consultant (`dev-team-reviewer`) right
+ * away with an hour's pause and a summary every second day at 18:00 by mail and Slack, the chair
+ * (`dev-team-member`) without a summary, participant care after half an hour. Everybody else has
+ * the defaults (a quarter of an hour, no pause, a daily summary at 8:00 by mail).
+ */
+function addNotificationSchedules(batch: SeedBatch) {
+	batch.notificationSchedule.push(
+		{
+			userId: 'dev-team-reviewer',
+			delayMinutes: 0,
+			cooldownMinutes: 60,
+			digestIntervalDays: 2,
+			digestHour: 18,
+			digestEmail: true,
+			digestSlack: true
+		},
+		{ userId: 'dev-team-member', digestIntervalDays: null },
+		{ userId: 'dev-team-care', delayMinutes: 30 }
+	);
+}
+
+/**
  * The team's notification choices where there are inboxes to answer: participant care hears of
  * its inbox on Slack only, of reports by mail only and of scans nobody was found for by mail only, the chair (`dev-team-member`) gets no mails
  * about their committee and no Slack about the trusted persons' shared chat, the consultant
- * (`dev-team-reviewer`) no Slack about the second committee. Everything else is the default.
+ * (`dev-team-reviewer`) no Slack about the second committee but mail about the papers of the
+ * first, and the content lead the mails to the team on Slack alone. Everything else is the default.
  * `dev-team-content-lead` switched the old unread-messages mail off (`addMessagingAccountSettings`),
  * so their mails start off.
  *
@@ -77,7 +101,7 @@ export function addNotifications(cs: ConferenceSeed) {
 	}: {
 		userId: DevAccountSub;
 		topic: (typeof cs.batch.notificationPreference)[number]['topic'];
-		channel: 'EMAIL' | 'SLACK';
+		channel: 'EMAIL' | 'SLACK' | 'DIGEST';
 		enabled: boolean;
 		teamFunctionId?: string | null;
 	}) =>
@@ -104,6 +128,27 @@ export function addNotifications(cs: ConferenceSeed) {
 		})
 	});
 	choice({ userId: 'dev-team-member', topic: 'TRUSTED_SHARED', channel: 'SLACK', enabled: false });
+	// the consultant wants the papers of the first committee by mail too, not only in the summary
+	choice({
+		userId: 'dev-team-reviewer',
+		topic: 'COMMITTEE_PAPERS',
+		channel: 'EMAIL',
+		enabled: true,
+		teamFunctionId: teamFunctionId({
+			cs,
+			userId: 'dev-team-reviewer',
+			kind: 'CONSULTANT',
+			committeeId: first.id
+		})
+	});
+	// content lead takes the mails to the team on Slack alone, and the groups out of the summary
+	choice({ userId: 'dev-team-content-lead', topic: 'TEAM_MAILS', channel: 'SLACK', enabled: true });
+	choice({
+		userId: 'dev-team-content-lead',
+		topic: 'TEAM_MAILS',
+		channel: 'EMAIL',
+		enabled: false
+	});
 	choice({
 		userId: 'dev-team-reviewer',
 		topic: 'COMMITTEE_INBOX',

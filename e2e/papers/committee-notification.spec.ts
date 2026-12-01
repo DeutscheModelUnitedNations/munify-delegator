@@ -4,9 +4,10 @@ import { fixedTestUser, loginAs } from '../support/auth';
 import { paperNotificationsFixture as fixture } from '../seed/paperNotifications';
 
 // A paper handed in on an agenda item tells the committee's chairs and consultants on the paper
-// team right away (`announcePaperSubmission`): a PAPER_SUBMITTED mail each, logged as sent by hand
-// without a sender, and a Slack message (no workspace here, so only the mails show). Each
-// submitted version tells again, a draft never. The specs build on each other's paper, so they
+// team who want it by mail and have no delay right away (`announcePaperSubmission`,
+// `paperNotices.ts`): a PAPER_SUBMITTED mail each, logged as sent by hand without a sender, and a
+// Slack message (no workspace here, so only the mails show). Each submitted version tells again,
+// a draft never. The specs build on each other's paper, so they
 // run in order. Mails are matched to the version they are about (`subjectKey`), so a retry, which
 // runs the group again on the same database, finds only its own.
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
@@ -120,7 +121,7 @@ test('a draft tells nobody', async () => {
 test("submitting tells the committee's chairs and consultants on the paper team, without a sender", async () => {
 	const submitted = await save('SUBMITTED', 'The submitted committee notification paper.');
 
-	// not the member chairing the GV, not the SR's chair, not who switched the mail off
+	// not the member chairing the GV, not the SR's chair, not who left the mail off
 	await expect
 		.poll(async () => recipientsOf(await mailsAbout(submitted)), { timeout: 20_000 })
 		.toEqual(told);

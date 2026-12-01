@@ -37,11 +37,11 @@ With these roles you read every paper of the conference with every version and a
 
 ## Who hears of new papers {#committee-notification}
 
-When a delegation submits a paper on an agenda item, or submits a revised version again, the committee's chairs and consultants hear of it right away by email and on Slack. Slack messages only come when the conference has a Slack workspace (see [Setting up Slack](./communication#notifications)). That is everybody who holds the chair or consultant function in the committee and whose team role may read papers. With the role **Member** you get no notification. Introduction papers without an agenda item tell nobody.
+When a delegation submits a paper on an agenda item, or submits a revised version again, it is in the [summary](./communication#notification-digest) of the committee's chairs and consultants. Whoever wants also hears of it by email and on Slack, after their chosen delay and as one notification for every paper that arrived by then. Slack messages only come when the conference has a Slack workspace (see [Setting up Slack](./communication#notifications)). That is everybody who holds the chair or consultant function in the committee and whose team role may read papers. With the role **Member** you get no notification. Introduction papers without an agenda item tell nobody.
 
-The notification names the committee, the agenda item, the type of paper, the version, its status and the delegation's role. The status is **Submitted** as long as the paper has had no feedback, **Revised** after that. A link leads to the paper. Who wrote it and its text are never in it. Every submitted version tells again, a draft does not.
+The notification names the committee, the agenda item, the type of paper, the version, its status and the delegation's role. The status is **Submitted** as long as the paper has had no feedback, **Revised** after that. A link leads to the paper. Who wrote it and its text are never in it. Every submitted version tells again, a draft does not. Several papers at once come as a list in one notification.
 
-Whether you get it by email, on Slack or not at all you set under **Notifications** in your menu, per committee and function (see [Notifications](./communication#notifications)). Participant care adapts the text of the email **Paper submitted in a committee** on the [Emails](./communication#emails) page.
+Whether you get it by email, on Slack, only in the summary or not at all you set under **Notifications** in your menu, per committee and function (see [Notifications](./communication#notifications)). Participant care adapts the text of the email **Paper submitted in a committee** on the [Emails](./communication#emails) page.
 
 ## Opening submission {#opening-submission}
 

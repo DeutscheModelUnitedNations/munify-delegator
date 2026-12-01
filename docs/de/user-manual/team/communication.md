@@ -246,16 +246,31 @@ Die Teilnehmendenbetreuung liest den Text weiter: im offenen Fall rot umrandet m
 
 Wartet in einem deiner Postfächer eine Nachricht, sagt dir DELEGATOR auf zwei Wegen Bescheid:
 
-- **Slack:** sofort, als Direktnachricht im Slack-Workspace der Konferenz. Pro Postfach kommt eine Nachricht. Die nächste folgt erst, wenn jemand das Postfach gelesen hat und danach wieder etwas eingeht.
-- **E-Mail:** wenn eine Nachricht eine Viertelstunde ungelesen bleibt. Diese E-Mail **Ungelesene Nachrichten** gehört zu den automatischen E-Mails und ist wie diese zunächst aus. Schalte sie auf der Seite [E-Mails](#emails) auf automatisch. Bis du liest, kommt keine weitere.
+- **Slack:** als Direktnachricht im Slack-Workspace der Konferenz. Pro Postfach kommt eine Nachricht. Die nächste folgt erst, wenn jemand das Postfach gelesen hat und danach wieder etwas eingeht.
+- **E-Mail:** Diese E-Mail **Ungelesene Nachrichten** gehört zu den automatischen E-Mails und ist wie diese zunächst aus. Schalte sie auf der Seite [E-Mails](#emails) auf automatisch. Bis du liest, kommt keine weitere.
 
-Die Teilnehmendenbetreuung und die Projektleitung erfahren auf beiden Wegen auch, wenn ein Chat gemeldet wird. Die E-Mail dazu heißt **Gemeldeter Chat** und wird ebenfalls auf der Seite [E-Mails](#emails) eingeschaltet.
+Beide kommen erst, wenn die Nachricht so lange ungelesen bleibt, wie du unter **Benachrichtigen nach** eingestellt hast, anfangs eine Viertelstunde. Liest du sie vorher, kommt nichts.
+
+Die Teilnehmendenbetreuung und die Projektleitung erfahren auf beiden Wegen auch, wenn ein Chat gemeldet wird, und zwar sofort. Die E-Mail dazu heißt **Gemeldeter Chat** und wird ebenfalls auf der Seite [E-Mails](#emails) eingeschaltet.
 
 Eine Benachrichtigung nennt nur das Postfach und führt in die App. Der Text einer Nachricht und wer sie geschrieben hat, stehen nie in einer E-Mail oder in Slack.
 
-Vorsitz und Gremienberatung erfahren außerdem von jedem Papier, das in ihrem Gremium eingereicht wird, sofern ihre Teamrolle Papiere lesen darf (siehe [Wer von neuen Papieren erfährt](./paper-hub#committee-notification)). Slack und die E-Mail **Papier im Gremium eingereicht** melden sich sofort, ohne Schalter auf der Seite [E-Mails](#emails).
+Vorsitz und Gremienberatung können außerdem von den Papieren erfahren, die in ihrem Gremium eingereicht werden, sofern ihre Teamrolle Papiere lesen darf (siehe [Wer von neuen Papieren erfährt](./paper-hub#committee-notification)). Anfangs stehen sie nur in der [Zusammenfassung](#notification-digest). Schaltest du E-Mail oder Slack für sie ein, kommt die E-Mail **Papier im Gremium eingereicht** ohne Schalter auf der Seite [E-Mails](#emails).
 
-**Für dich einstellen:** Im Menü hinter dem Personensymbol oben rechts öffnest du **Mein Konto** und dort den Reiter **Benachrichtigungen**. Den Reiter gibt es, sobald du in einem Team bist. Die Seite zeigt jede Konferenz, in deren Team du bist, mit einer Zeile pro Thema: jedes Postfach, das du betreust, jede Gruppe, in der du bist, je Gremium **Papiere Vorsitz** oder **Papiere Gremienberatung**, wenn deine Teamrolle Papiere lesen darf, und für die Teilnehmendenbetreuung **Gemeldete Chats**. Je Zeile schaltest du **E-Mail** und **Slack** an oder aus. Ein Schalter speichert sofort und gilt nur für dich. Anfangs ist alles an. Hattest du **E-Mail bei ungelesenen Nachrichten** schon vorher ausgeschaltet, beginnt **E-Mail** in allen Zeilen ausgeschaltet, auch bei den Papieren. Schalte sie in der Zeile ein, in der du sie haben willst. Slack ist auch dann an.
+**Für dich einstellen:** Im Menü hinter dem Personensymbol oben rechts öffnest du **Mein Konto** und dort den Reiter **Benachrichtigungen**. Den Reiter gibt es, sobald du in einem Team bist. Die Seite zeigt jede Konferenz, in deren Team du bist, mit einer Zeile pro Thema: jedes Postfach, das du betreust, jede Gruppe, in der du bist, je Gremium **Papiere Vorsitz** oder **Papiere Gremienberatung**, wenn deine Teamrolle Papiere lesen darf, für die Teilnehmendenbetreuung **Gemeldete Chats** und für alle **Ankündigungen und weitere Mails an das Team**. Je Zeile schaltest du **E-Mail** und **Slack** an oder aus und wählst mit **Zusammenfassung**, ob das Thema in deiner Zusammenfassung steht. Ein Schalter speichert sofort und gilt nur für dich. Anfangs ist alles an, nur Papiere kommen allein in der Zusammenfassung. Hattest du **E-Mail bei ungelesenen Nachrichten** schon vorher ausgeschaltet, beginnt **E-Mail** bei den Nachrichten ausgeschaltet. Schalte sie in der Zeile ein, in der du sie haben willst. Slack ist auch dann an.
+
+**Wann du benachrichtigt wirst:** Oben auf der Seite stellst du für alle deine Konferenzen ein:
+
+- **Benachrichtigen nach**: wie lange eine Nachricht oder ein eingereichtes Papier wartet, bevor du per E-Mail oder Slack davon erfährst, von **Sofort** bis 4 Stunden. Kommen in der Zeit mehrere Papiere in einem Gremium, nennt eine Benachrichtigung sie alle.
+- **Pause zwischen Benachrichtigungen**: Nach einer Benachrichtigung zu einem Postfach, einer Gruppe oder den Papieren eines Gremiums kommt die nächste dazu frühestens nach dieser Pause, von **Keine Pause** bis 24 Stunden, auch wenn du zwischendurch gelesen hast.
+
+Gemeldete Chats und Probleme mit deinem Scanner kommen immer sofort.
+
+#### Zusammenfassung {#notification-digest}
+
+Alle ein, zwei oder drei Tage zu einer vollen Stunde (deutsche Zeit) bekommst du eine Übersicht über alles, was offen ist: ungelesene Nachrichten je Postfach und Gruppe, Papiere je Gremium, die auf eine Korrektur warten (und wie viele davon seit der letzten Zusammenfassung neu sind), und offene gemeldete Chats. Anfangs kommt sie täglich um 8 Uhr per E-Mail. Unter **Kommt per** wählst du **E-Mail**, **Slack** oder beides. Eine Zusammenfassung umfasst alle deine Konferenzen; per Slack kommt je Workspace eine Nachricht, und was Slack nicht zustellen kann, kommt per E-Mail. Ist nichts offen, kommt keine. Mit **Jetzt senden** bekommst du sie sofort zur Probe, die nächste kommt trotzdem pünktlich. Probleme mit deinem Scanner stehen nicht darin.
+
+**Mails an das Team:** Ankündigungen, die das Team erreichen, und die Willkommensmail nach dem Beitritt kommen per E-Mail, per Slack oder auf beiden Wegen, wie du es in der Zeile **Ankündigungen und weitere Mails an das Team** einstellst. Einer der beiden Wege bleibt immer an. Erreicht dich Slack nicht, kommt die E-Mail. Geht eine solche Mail nur per Slack an dich, steht sie im E-Mail-Verlauf als **Übersprungen**.
 
 **Slack einrichten:** Die Projektleitung wählt auf der Seite [E-Mails](#emails) unter **Slack-Workspace** den Workspace der Konferenz aus. Zur Auswahl stehen die Workspaces, die die Administration des Systems eingetragen hat (siehe [Slack-Workspaces](./overview#slack-workspaces)). Ohne Workspace gibt es für die Konferenz keine Slack-Nachrichten.
 
@@ -296,7 +311,7 @@ Mit **Automatisch verschicken** geht eine Art regelmäßig von selbst raus. Eine
 
 Die Schalter und die Versandgeschwindigkeit wirken erst mit dem Speichern, wie bei den [Einstellungen](./configuration#saving). Texte und Fußzeile speichern in ihren eigenen Fenstern sofort.
 
-Vier Arten haben keinen Schalter. **Ankündigung** trägt **Wird je Ankündigung entschieden** und geht automatisch raus, wenn eine Ankündigung per E-Mail benachrichtigt. **Einladung ins Team** und **Zugangsausweis gefunden** tragen **Wird von Hand verschickt** und gehen immer raus, wenn jemand die Aktion auslöst: die Einladung beim Einladen einer Person ohne Konto im [Teammanagement](./overview#team-management) und bei jedem erneuten Verschicken, der gefundene Ausweis bei jedem Klick auf **Ausweis gefunden** in der Teilnehmendenkarte. **Papier im Gremium eingereicht** trägt **Wird beim Einreichen verschickt** und geht sofort raus, wenn eine Delegation eine Version eines Papiers zu einem Tagesordnungspunkt einreicht. Ob Vorsitz und Gremienberatung sie bekommen, stellen sie unter **Benachrichtigungen** selbst ein (siehe [Benachrichtigungen](#notifications)).
+Vier Arten haben keinen Schalter. **Ankündigung** trägt **Wird je Ankündigung entschieden** und geht automatisch raus, wenn eine Ankündigung per E-Mail benachrichtigt. **Einladung ins Team** und **Zugangsausweis gefunden** tragen **Wird von Hand verschickt** und gehen immer raus, wenn jemand die Aktion auslöst: die Einladung beim Einladen einer Person ohne Konto im [Teammanagement](./overview#team-management) und bei jedem erneuten Verschicken, der gefundene Ausweis bei jedem Klick auf **Ausweis gefunden** in der Teilnehmendenkarte. **Papier im Gremium eingereicht** trägt **Wird beim Einreichen verschickt** und geht raus, wenn eine Delegation eine Version eines Papiers zu einem Tagesordnungspunkt einreicht, nach der Wartezeit der Empfangenden und für mehrere Papiere als eine Mail. Ob Vorsitz und Gremienberatung sie bekommen, stellen sie unter **Benachrichtigungen** selbst ein (siehe [Benachrichtigungen](#notifications)).
 
 ### Alle Arten im Überblick
 

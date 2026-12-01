@@ -88,6 +88,13 @@ export async function seedNotifications(db: NodePgDatabase) {
 	await db
 		.delete(schema.notificationPreference)
 		.where(inArray(schema.notificationPreference.teamMemberId, teamMemberIds));
+	// when they are told starts at the defaults too
+	await db.delete(schema.notificationSchedule).where(
+		inArray(
+			schema.notificationSchedule.userId,
+			Object.values(fixture.team).map((person) => person.id)
+		)
+	);
 	await db.delete(schema.slackWorkspace).where(eq(schema.slackWorkspace.id, fixture.workspaceId));
 	await db.insert(schema.teamFunction).values([
 		{

@@ -246,16 +246,31 @@ Participant care keeps reading the text: in the open case with a red border, the
 
 When a message waits in one of your inboxes, DELEGATOR tells you in two ways:
 
-- **Slack:** right away, as a direct message in the conference's Slack workspace. You get one message per inbox. The next one follows only after somebody has read the inbox and something new arrives.
-- **Email:** when a message stays unread for a quarter of an hour. This email, **Unread messages**, is one of the automatic emails and, like them, is off at first. Switch it to automatic on the [Emails](#emails) page. No further one follows until you read.
+- **Slack:** as a direct message in the conference's Slack workspace. You get one message per inbox. The next one follows only after somebody has read the inbox and something new arrives.
+- **Email:** This email, **Unread messages**, is one of the automatic emails and, like them, is off at first. Switch it to automatic on the [Emails](#emails) page. No further one follows until you read.
 
-Participant care and project management also hear in both ways when a chat is reported. The email for that is called **Reported chat** and is switched on on the [Emails](#emails) page as well.
+Both only come once the message has stayed unread as long as you set under **Notify after**, a quarter of an hour at first. If you read it before, nothing comes.
+
+Participant care and project management also hear in both ways when a chat is reported, right away. The email for that is called **Reported chat** and is switched on on the [Emails](#emails) page as well.
 
 A notification only names the inbox and leads into the app. The text of a message and who wrote it are never in an email or in Slack.
 
-Chairs and committee consultants also hear of every paper submitted in their committee, as long as their team role may read papers (see [Who hears of new papers](./paper-hub#committee-notification)). Slack and the email **Paper submitted in a committee** tell them right away, without a switch on the [Emails](#emails) page.
+Chairs and committee consultants can also hear of the papers submitted in their committee, as long as their team role may read papers (see [Who hears of new papers](./paper-hub#committee-notification)). At first they are only in the [summary](#notification-digest). If you switch email or Slack on for them, the email **Paper submitted in a committee** comes without a switch on the [Emails](#emails) page.
 
-**Setting it up for yourself:** In the menu behind the person icon at the top right, open **My Account** and there the **Notifications** tab. The tab is there once you are on a team. The page shows every conference whose team you are on, with one line per topic: each inbox you answer, each group you are in, for each committee **Papers, chairs** or **Papers, committee consultants** when your team role may read papers, and for participant care **Reported chats**. On each line you switch **Email** and **Slack** on or off. A switch saves right away and applies only to you. At first everything is on. If you had already switched off **Email about unread messages**, **Email** starts off on every line, the papers included. Switch it on on the line where you want it. Slack is on all the same.
+**Setting it up for yourself:** In the menu behind the person icon at the top right, open **My Account** and there the **Notifications** tab. The tab is there once you are on a team. The page shows every conference whose team you are on, with one line per topic: each inbox you answer, each group you are in, for each committee **Papers, chairs** or **Papers, committee consultants** when your team role may read papers, for participant care **Reported chats**, and for everybody **Announcements and other mails to the team**. On each line you switch **Email** and **Slack** on or off and choose with **Summary** whether the topic is in your summary. A switch saves right away and applies only to you. At first everything is on, only papers come in the summary alone. If you had already switched off **Email about unread messages**, **Email** starts off for the messages. Switch it on on the line where you want it. Slack is on all the same.
+
+**When you are notified:** At the top of the page you set for all your conferences:
+
+- **Notify after**: how long a message or a submitted paper waits before you hear of it by email or on Slack, from **Right away** to 4 hours. If several papers arrive in a committee meanwhile, one notification names them all.
+- **Pause between notifications**: after a notification about an inbox, a group or a committee's papers, the next one about it comes after this pause at the earliest, from **No pause** to 24 hours, even if you read in between.
+
+Reported chats and problems with your scanner always come right away.
+
+#### Summary {#notification-digest}
+
+Every one, two or three days at a full hour (German time) you get an overview of everything open: unread messages per inbox and group, papers per committee waiting for a review (and how many of them are new since the last summary), and open reported chats. At first it comes daily at 8:00 by email. Under **Comes by** you choose **Email**, **Slack** or both. One summary covers all your conferences; on Slack one message comes per workspace, and what Slack cannot deliver comes by email. When nothing is open, none comes. **Send now** sends it to you right away to try; the next one still comes on time. Problems with your scanner are not in it.
+
+**Mails to the team:** Announcements reaching the team and the welcome mail after joining come by email, on Slack or both, as you set on the line **Announcements and other mails to the team**. One of the two always stays on. If Slack does not reach you, the email comes. If such a mail reaches you on Slack alone, the email log shows it as **Skipped**.
 
 **Setting up Slack:** Project management picks the conference's workspace on the [Emails](#emails) page under **Slack workspace**. The choices are the workspaces the system's administration has added (see [Slack workspaces](./overview#slack-workspaces)). Without a workspace the conference sends no Slack messages.
 
@@ -296,7 +311,7 @@ With **Send automatically** a kind goes out on its own regularly. A new conferen
 
 The switches and the sending speed only take effect when you save, as in the [settings](./configuration#saving). Texts and the footer save right away in their own windows.
 
-Four kinds have no switch. **Announcement** carries **Decided per announcement** and goes out automatically when an announcement notifies by mail. **Team invitation** and **Badge found** carry **Sent by hand** and always go out when someone triggers the action: the invitation when a person without an account is invited in [Team Management](./overview#team-management) and whenever it is sent again, the found badge on every press of **Badge found** in the user card. **Paper submitted in a committee** carries **Sent on submission** and goes out right away whenever a delegation submits a version of a paper on an agenda item. Chairs and consultants decide for themselves under **Notifications** whether they get it (see [Notifications](#notifications)).
+Four kinds have no switch. **Announcement** carries **Decided per announcement** and goes out automatically when an announcement notifies by mail. **Team invitation** and **Badge found** carry **Sent by hand** and always go out when someone triggers the action: the invitation when a person without an account is invited in [Team Management](./overview#team-management) and whenever it is sent again, the found badge on every press of **Badge found** in the user card. **Paper submitted in a committee** carries **Sent on submission** and goes out whenever a delegation submits a version of a paper on an agenda item, after the recipients' delay and as one mail for several papers. Chairs and consultants decide for themselves under **Notifications** whether they get it (see [Notifications](#notifications)).
 
 ### All kinds at a glance
 

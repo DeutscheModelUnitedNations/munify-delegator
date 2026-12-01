@@ -11,6 +11,10 @@
  * - Pola Quiet (Reviewer), consultant of the GV who switched the mail off
  * - Pina Care (Participant Care), who reads the mail log
  *
+ * Submitted papers come only in the summary unless somebody asks for more: everybody but Pola
+ * switched the mail about their committee's papers on, without a delay, so it goes out on
+ * submission.
+ *
  * Every run starts without papers of the delegation and without their mails in the log.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -159,11 +163,27 @@ export async function seedPaperNotifications(db: NodePgDatabase) {
 			functionOf('srChair', fixture.srId, 'CHAIR'),
 			functionOf('quiet', fixture.gvId, 'CONSULTANT')
 		]);
-	await db.insert(schema.notificationPreference).values({
-		teamMemberId: `e2e-team-${fixture.team.quiet.id}`,
-		topic: 'COMMITTEE_PAPERS',
-		teamFunctionId: fixture.functionIds.quiet,
-		channel: 'EMAIL',
-		enabled: false
+	const paperMail = (person: keyof typeof fixture.functionIds, enabled: boolean) => ({
+		teamMemberId: `e2e-team-${fixture.team[person].id}`,
+		topic: 'COMMITTEE_PAPERS' as const,
+		teamFunctionId: fixture.functionIds[person],
+		channel: 'EMAIL' as const,
+		enabled
 	});
+	await db
+		.insert(schema.notificationPreference)
+		.values([
+			paperMail('chair', true),
+			paperMail('consultant', true),
+			paperMail('member', true),
+			paperMail('srChair', true),
+			paperMail('quiet', false)
+		]);
+	const userIds = Object.values(fixture.team).map((person) => person.id);
+	await db
+		.delete(schema.notificationSchedule)
+		.where(inArray(schema.notificationSchedule.userId, userIds));
+	await db
+		.insert(schema.notificationSchedule)
+		.values(userIds.map((userId) => ({ userId, delayMinutes: 0 })));
 }
