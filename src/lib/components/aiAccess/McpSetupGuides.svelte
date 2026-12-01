@@ -21,6 +21,7 @@
 			toast.success(m.aiGuideCopied());
 		} catch {
 			// no clipboard (insecure context, denied): the snippet stays selectable
+			toast.error(m.aiGuideCopyFailed());
 		}
 	};
 </script>

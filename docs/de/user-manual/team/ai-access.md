@@ -24,7 +24,7 @@ Verbinden darf sich danach jedes Mitglied des Teams. Der Assistent handelt mit d
 
 Unter **Verbinden** steht die Adresse des MCP-Servers. Sie ist für alle Konferenzen dieselbe. Füge sie in deinem KI-Programm als MCP-Server hinzu (bei Claude etwa als eigenen Konnektor) und melde dich im folgenden Fenster mit deinem DELEGATOR-Konto an. Ein Assistent kann danach mit allen eingeschalteten Konferenzen arbeiten, in deren Team du bist. Frag ihn zuerst, welche das sind und welche Rollen du dort hast.
 
-Darunter steht unter **So verbindest du dein KI-Programm** eine Anleitung für die gängigen Programme: die Chat-Apps Claude, ChatGPT und Le Chat, die Programmierwerkzeuge Claude Code, Codex, Gemini CLI, VS Code (GitHub Copilot) und Cursor und unter **Anderes Programm** eine allgemeine für alle übrigen. Wähle dein Programm, und folge den Schritten. Braucht es einen Befehl oder eine Konfiguration, steht die Adresse schon darin; der Knopf daneben kopiert sie.
+Darunter steht unter **So verbindest du dein KI-Programm** eine Anleitung für die gängigen Programme: die Chat-Apps Claude, ChatGPT und Le Chat, die Programmierwerkzeuge Claude Code, Codex, Gemini CLI, VS Code (GitHub Copilot) und Cursor und unter **Anderes Programm** eine allgemeine für alle übrigen. Wähle dein Programm, und folge den Schritten. Befehle und Konfigurationen, die die Adresse brauchen, enthalten sie schon. Der Knopf daneben kopiert den ganzen Befehl oder die ganze Konfiguration, nicht nur die Adresse.
 
 Steht dort stattdessen, dass noch kein MCP-Server eingerichtet ist, fehlt die Einrichtung auf dem Server. Wende dich dann an die Administration.
 

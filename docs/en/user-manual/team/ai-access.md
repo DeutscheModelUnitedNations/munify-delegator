@@ -24,7 +24,7 @@ Open **My Account** and the **AI access** tab there. Everyone on the team of at 
 
 **Connect** shows the address of the MCP server. It is the same for every conference. Add it in your AI app as an MCP server (in Claude, for example, as a custom connector) and sign in with your DELEGATOR account in the window that follows. An assistant can then work with every conference that is switched on and whose team you are on. Ask it first which ones those are and which roles you hold there.
 
-Below, **How to connect your AI app** has a guide for the common apps: the chat apps Claude, ChatGPT and Le Chat, the coding tools Claude Code, Codex, Gemini CLI, VS Code (GitHub Copilot) and Cursor, and under **Other app** a general one for all the rest. Pick your app and follow the steps. Where a command or a configuration is needed, the address is already in it; the button beside it copies it.
+Below, **How to connect your AI app** has a guide for the common apps: the chat apps Claude, ChatGPT and Le Chat, the coding tools Claude Code, Codex, Gemini CLI, VS Code (GitHub Copilot) and Cursor, and under **Other app** a general one for all the rest. Pick your app and follow the steps. Commands and configurations that need the address already contain it. The button beside one copies the whole command or configuration, not just the address.
 
 If the page says instead that no MCP server is set up yet, the server is missing its configuration. Contact the administrators.
 
