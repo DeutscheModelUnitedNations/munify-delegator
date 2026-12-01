@@ -235,7 +235,8 @@ bun run preview
   regenerated on start).
 - **Subscriptions are yoga's SSE** on `/api/graphql` (urql `fetchSubscriptions`), fanned out via
   Redis; one streaming response each. HTTP/1.1 allows 6 per host, so production must stay HTTP/2
-  (dev/e2e get it from HTTPS; mind the six under `DEV_HTTP=1`).
+  (dev/e2e get it from HTTPS; mind the six under `DEV_HTTP=1`). A dropped stream is resubscribed
+  (`reconnectExchange`, see "Frontend Data Fetching").
 - `/api/graphql` sends no CORS headers (rumble default `cors: false`): same-origin only.
 
 ## Frontend Data Fetching
@@ -263,6 +264,11 @@ bun run preview
   After a mutation you normally do nothing — the write publishes and live queries refresh.
   `invalidateAll()` is only for load data (almost none exists). Non-live components re-call their
   fetch; children notify parents via callbacks (`onUpdate`, `onSaved`).
+- **Live queries survive a dropped stream** (server restart, rolling update): `reconnectExchange`
+  (`#lib/api/reconnect`, before `fetchExchange`) keeps the stream's end from the client and
+  resubscribes after 1 s, 2 s, 5 s, 10 s, then every 30 s (jittered); the new subscription delivers the
+  current state. It gives up after 20 failures in a row or when the API ended the stream with
+  GraphQL errors, and never resumes one the component unsubscribed. Nothing to do in components.
 - **Each component fetches what it renders, nothing more.** Pages fetch only what decides which
   sections show (often ids) and pass ids down; sections query their own fields. Never prop-drill a
   big tree. Model: `fetchMyParticipation`. Small overlapping queries share normalized cache records.
