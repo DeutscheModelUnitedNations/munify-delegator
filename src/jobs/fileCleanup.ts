@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, lt, notExists, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, lt, lte, notExists, sql, type SQL } from 'drizzle-orm';
 import { createStorage, type Storage } from '#api/handlers/storedFile/storageClient';
 import { storageConfig } from './config';
 import { db, schema } from './db';
@@ -12,17 +12,20 @@ const file = schema.storedFile;
 
 /**
  * Deletes the files nothing points at any more, older than `graceHours`: uploads never claimed,
- * files replaced by a new upload, and the files of deleted rows. Then the bucket is swept for
+ * files replaced by a new upload, and the files of deleted rows. Before, the archives of personal
+ * data exports whose time is up are let go of, so they go with them. Then the bucket is swept for
  * objects without a row.
  *
- * With `dryRun` it only counts. Returns the number of files and orphaned objects removed.
+ * With `dryRun` it only counts. Returns the number of expired exports, files and orphaned objects
+ * removed.
  */
 export async function runFileCleanup(
 	options: { graceHours?: number; dryRun?: boolean; now?: Date } = {}
-): Promise<{ files: number; orphans: number }> {
+): Promise<{ expiredExports: number; files: number; orphans: number }> {
 	const { graceHours = DEFAULT_GRACE_HOURS, dryRun = false, now = new Date() } = options;
 	const cutoff = new Date(now.getTime() - graceHours * 60 * 60 * 1000);
 	const storage = createStorage(storageConfig());
+	const expiredExports = await expireDataExports({ now, dryRun });
 	const unused = unusedSince(cutoff);
 
 	const files = dryRun ? await db.$count(file, unused) : await deleteFiles({ storage, unused });
@@ -30,10 +33,30 @@ export async function runFileCleanup(
 	if (!dryRun) await storage.delete(orphans);
 
 	logger.info(dryRun ? 'Would delete unused files (dry run)' : 'Deleted unused files', {
+		expiredExports,
 		files,
 		orphans: orphans.length
 	});
-	return { files, orphans: orphans.length };
+	return { expiredExports, files, orphans: orphans.length };
+}
+
+const dataExport = schema.personalDataExport;
+
+/**
+ * Lets go of the archives of personal data exports (GDPR Art. 15) whose download time is up: the
+ * row stays, as the record that the request was answered, and reads `EXPIRED`; its file, which
+ * nothing points at any more, is deleted with the other unused files (the app no longer hands it
+ * out from `expiresAt` on anyway). With `dryRun` it only counts them.
+ */
+async function expireDataExports({ now, dryRun }: { now: Date; dryRun: boolean }) {
+	const due = and(eq(dataExport.status, 'READY'), lte(dataExport.expiresAt, now));
+	if (dryRun) return db.$count(dataExport, due);
+	const expired = await db
+		.update(dataExport)
+		.set({ status: 'EXPIRED', fileId: null })
+		.where(due)
+		.returning({ id: dataExport.id });
+	return expired.length;
 }
 
 /**
