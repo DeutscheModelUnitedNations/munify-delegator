@@ -50,6 +50,7 @@ export async function seedWaitingListSeats(db: NodePgDatabase) {
 		conferenceId,
 		kind: 'CUSTOM' as const,
 		name: 'E2E Presse',
+		description: 'Berichtet über die Konferenz',
 		seatAmount: 3
 	};
 	await db
