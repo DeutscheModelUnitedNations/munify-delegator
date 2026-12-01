@@ -504,7 +504,8 @@ export async function tellWaitingOnSlack({
 	now?: Date;
 }) {
 	const recipients = await loadRecipients(conferenceId);
-	if (!recipients) return;
+	// nobody on the team: nothing to tell (and `in ()` is no SQL)
+	if (!recipients || recipients.members.length === 0) return;
 	// everybody, those without a delay too: a message their pause held back is told once it is over
 	const waiting = recipients.members;
 	const [inboxes, groups] = await Promise.all([

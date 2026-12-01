@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db, schema } from '#api/db/db';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
@@ -406,9 +406,8 @@ async function claimDigest({
 		.onConflictDoUpdate({
 			target: table.userId,
 			set: { lastDigestAt: now },
-			setWhere: previous
-				? sql`${table.lastDigestAt} = ${previous}`
-				: sql`${table.lastDigestAt} is null`
+			// through the column, so the time is encoded as stored (UTC), whatever the process's zone
+			setWhere: previous ? eq(table.lastDigestAt, previous) : isNull(table.lastDigestAt)
 		})
 		.returning({ userId: table.userId });
 	return rows.length > 0;

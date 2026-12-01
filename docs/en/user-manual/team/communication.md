@@ -255,7 +255,7 @@ Participant care and project management also hear in both ways when a chat is re
 
 A notification only names the inbox and leads into the app. The text of a message and who wrote it are never in an email or in Slack.
 
-Chairs and committee consultants can also hear of the papers submitted in their committee, as long as their team role may read papers (see [Who hears of new papers](./paper-hub#committee-notification)). At first they are only in the [summary](#notifications). If you switch email or Slack on for them, the email **Paper submitted in a committee** comes without a switch on the [Emails](#emails) page.
+Chairs and committee consultants can also hear of the papers submitted in their committee, as long as their team role may read papers (see [Who hears of new papers](./paper-hub#committee-notification)). At first they are only in the [summary](#notifications). If you switch email on for them, the email **Paper submitted in a committee** comes without a switch on the [Emails](#emails) page.
 
 **Setting it up for yourself:** In the menu behind the person icon at the top right, open **My Account** and there the **Notifications** tab. The tab is there once you are on a team. The page shows every conference whose team you are on, with one line per topic: each inbox you answer, each group you are in, for each committee **Papers, chairs** or **Papers, committee consultants** when your team role may read papers, for participant care **Reported chats**, and for everybody **Announcements and other mails to the team**. On each line you switch **Email** and **Slack** on or off and choose with **Summary** whether the topic is in your summary. **Problems with my scanner** and **Announcements and other mails to the team** have no summary switch. A switch saves right away and applies only to you. At first everything is on, with two exceptions: papers come in the summary alone, and mails to the team come by email only, with Slack off. If you had already switched off **Email about unread messages**, **Email** starts off for the messages. Switch it on on the line where you want it. Slack is on all the same.
 
@@ -297,7 +297,7 @@ When a card shows, say, **3 open**, three people should get this email right now
 Skipped emails cannot be reopened. If you do need one of them, send it to the person by hand from their [user card](./participants#user-card).
 :::
 
-When an email fails, DELEGATOR tries it up to three times. That does not apply to the emails that go out right at an action (**Team invitation**, **Badge found** and **Paper submitted in a committee**). If one of those fails, it shows as failed in the [log](#emails).
+When an email fails, DELEGATOR tries it up to three times. That does not apply to the emails that go out right at an action (**Team invitation** and **Badge found**). If one of those fails, it shows as failed in the [log](#emails).
 
 ### Sending automatically
 

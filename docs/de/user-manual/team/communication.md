@@ -255,7 +255,7 @@ Die Teilnehmendenbetreuung und die Projektleitung erfahren auf beiden Wegen auch
 
 Eine Benachrichtigung nennt nur das Postfach und führt in die App. Der Text einer Nachricht und wer sie geschrieben hat, stehen nie in einer E-Mail oder in Slack.
 
-Vorsitz und Gremienberatung können außerdem von den Papieren erfahren, die in ihrem Gremium eingereicht werden, sofern ihre Teamrolle Papiere lesen darf (siehe [Wer von neuen Papieren erfährt](./paper-hub#committee-notification)). Anfangs stehen sie nur in der [Zusammenfassung](#notifications). Schaltest du E-Mail oder Slack für sie ein, kommt die E-Mail **Papier im Gremium eingereicht** ohne Schalter auf der Seite [E-Mails](#emails).
+Vorsitz und Gremienberatung können außerdem von den Papieren erfahren, die in ihrem Gremium eingereicht werden, sofern ihre Teamrolle Papiere lesen darf (siehe [Wer von neuen Papieren erfährt](./paper-hub#committee-notification)). Anfangs stehen sie nur in der [Zusammenfassung](#notifications). Schaltest du E-Mail für sie ein, kommt die E-Mail **Papier im Gremium eingereicht** ohne Schalter auf der Seite [E-Mails](#emails).
 
 **Für dich einstellen:** Im Menü hinter dem Personensymbol oben rechts öffnest du **Mein Konto** und dort den Reiter **Benachrichtigungen**. Den Reiter gibt es, sobald du in einem Team bist. Die Seite zeigt jede Konferenz, in deren Team du bist, mit einer Zeile pro Thema: jedes Postfach, das du betreust, jede Gruppe, in der du bist, je Gremium **Papiere Vorsitz** oder **Papiere Gremienberatung**, wenn deine Teamrolle Papiere lesen darf, für die Teilnehmendenbetreuung **Gemeldete Chats** und für alle **Ankündigungen und weitere Mails an das Team**. Je Zeile schaltest du **E-Mail** und **Slack** an oder aus und wählst mit **Zusammenfassung**, ob das Thema in deiner Zusammenfassung steht. **Probleme mit meinem Scanner** und **Ankündigungen und weitere Mails an das Team** haben keinen Schalter für die Zusammenfassung. Ein Schalter speichert sofort und gilt nur für dich. Anfangs ist alles an, mit zwei Ausnahmen: Papiere kommen allein in der Zusammenfassung, und Mails an das Team kommen nur per E-Mail, Slack ist dort aus. Hattest du **E-Mail bei ungelesenen Nachrichten** schon vorher ausgeschaltet, beginnt **E-Mail** bei den Nachrichten ausgeschaltet. Schalte sie in der Zeile ein, in der du sie haben willst. Slack ist auch dann an.
 
@@ -297,7 +297,7 @@ Steht auf einer Karte etwa **3 offen**, müssten drei Personen diese E-Mail gera
 Übersprungene E-Mails lassen sich nicht wieder öffnen. Brauchst du eine davon doch, schick sie der Person von Hand aus ihrer [Teilnehmendenkarte](./participants#user-card).
 :::
 
-Schlägt eine E-Mail fehl, versucht DELEGATOR sie bis zu dreimal. Das gilt nicht für die E-Mails, die direkt bei einer Aktion rausgehen (**Einladung ins Team**, **Zugangsausweis gefunden** und **Papier im Gremium eingereicht**). Schlägt eine davon fehl, steht sie als fehlgeschlagen im [Protokoll](#emails).
+Schlägt eine E-Mail fehl, versucht DELEGATOR sie bis zu dreimal. Das gilt nicht für die E-Mails, die direkt bei einer Aktion rausgehen (**Einladung ins Team** und **Zugangsausweis gefunden**). Schlägt eine davon fehl, steht sie als fehlgeschlagen im [Protokoll](#emails).
 
 ### Automatisch verschicken
 

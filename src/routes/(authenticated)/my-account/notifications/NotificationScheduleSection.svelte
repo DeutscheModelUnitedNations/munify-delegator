@@ -41,11 +41,11 @@
 
 	type Change = Parameters<typeof client.mutate.updateNotificationSchedule>[0]['__args'];
 
-	const tickets = createSaveTickets<HTMLSelectElement>();
+	const tickets = createSaveTickets<HTMLSelectElement, string>();
 
 	/**
-	 * Saves one change; a select that could not be saved goes back to what was stored, unless a
-	 * newer change of it is underway or saved meanwhile.
+	 * Saves one change; a select that could not be saved goes back to what the server last stored,
+	 * unless a newer change of it started meanwhile.
 	 */
 	async function save({
 		change,
@@ -56,12 +56,15 @@
 		select: HTMLSelectElement;
 		stored: string;
 	}) {
-		const ticket = tickets.take(select);
+		const value = select.value;
+		const ticket = tickets.take({ control: select, stored });
 		try {
 			await client.mutate.updateNotificationSchedule({ __args: change });
+			tickets.confirm({ control: select, value });
 		} catch {
 			// the failure is toasted globally
-			if (tickets.isLatest(select, ticket)) select.value = stored;
+			const previous = tickets.revertTo({ control: select, ticket });
+			if (previous !== undefined) select.value = previous;
 		}
 	}
 

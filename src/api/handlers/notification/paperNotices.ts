@@ -447,7 +447,12 @@ export async function tellPendingPapers({
 	]);
 	if (!conference) return;
 	let wording: Promise<ConferenceWording> | undefined;
-	const loadOnce = () => (wording ??= loadWording(conferenceId));
+	// a failed load is not kept: the next telling tries again, instead of every mail failing
+	const loadOnce = () =>
+		(wording ??= loadWording(conferenceId).catch((error: unknown) => {
+			wording = undefined;
+			throw error;
+		}));
 	const tellings = members.flatMap((member) =>
 		channelsToTell({ member, slackAvailable: !!workspace, committeeId }).map((one) => ({
 			member,

@@ -33,18 +33,40 @@ export const cooldownLabel = (minutes: number) =>
 
 /**
  * Numbers the saves of each control, so a save that fails late knows whether a newer one of the
- * same control started after it: then it must not put back the old value over the newer one.
+ * same control started after it: then it must not put back the old value over the newer one. It
+ * also keeps the value the server last confirmed per control, which a failed save puts back: the
+ * value read when a save started can be older than one an overlapping save got stored.
  */
-export function createSaveTickets<K extends object>() {
+export function createSaveTickets<K extends object, V>() {
 	const latest = new WeakMap<K, number>();
+	const confirmed = new WeakMap<K, V>();
+	const pending = new WeakMap<K, number>();
+	const settle = (control: K) => pending.set(control, Math.max(0, (pending.get(control) ?? 1) - 1));
 	return {
-		/** A new save of `control`: its ticket. */
-		take(control: K) {
+		/**
+		 * A new save of `control`, whose stored value reads `stored`: its ticket. With no other save
+		 * of it underway, `stored` is what the server holds (changes from elsewhere included).
+		 * Every save ends in `confirm` or `revertTo`.
+		 */
+		take({ control, stored }: { control: K; stored: V }) {
+			if (!pending.get(control)) confirmed.set(control, stored);
+			pending.set(control, (pending.get(control) ?? 0) + 1);
 			const ticket = (latest.get(control) ?? 0) + 1;
 			latest.set(control, ticket);
 			return ticket;
 		},
-		/** Whether `ticket` is still the newest save of `control`. */
-		isLatest: (control: K, ticket: number) => latest.get(control) === ticket
+		/** The server stored `value` for `control`. */
+		confirm({ control, value }: { control: K; value: V }) {
+			settle(control);
+			confirmed.set(control, value);
+		},
+		/**
+		 * After a failed save: the value to put back, the last confirmed one, or `undefined` when a
+		 * newer save of `control` started after `ticket` and must not be overwritten.
+		 */
+		revertTo({ control, ticket }: { control: K; ticket: number }) {
+			settle(control);
+			return latest.get(control) === ticket ? confirmed.get(control) : undefined;
+		}
 	};
 }

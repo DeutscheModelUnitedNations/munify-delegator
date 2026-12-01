@@ -28,16 +28,38 @@ describe('delayLabel and cooldownLabel', () => {
 
 describe('createSaveTickets', () => {
 	it('lets only the newest save of a control put its value back', () => {
-		const tickets = createSaveTickets<object>();
+		const tickets = createSaveTickets<object, string>();
 		const delay = {};
 		const pause = {};
-		const first = tickets.take(delay);
-		const second = tickets.take(delay);
-		const other = tickets.take(pause);
+		const first = tickets.take({ control: delay, stored: '15' });
+		const second = tickets.take({ control: delay, stored: '15' });
+		const other = tickets.take({ control: pause, stored: '0' });
 		// the first save fails after the second started: the second's value stays
-		expect(tickets.isLatest(delay, first)).toBe(false);
-		expect(tickets.isLatest(delay, second)).toBe(true);
+		expect(tickets.revertTo({ control: delay, ticket: first })).toBeUndefined();
+		expect(tickets.revertTo({ control: delay, ticket: second })).toBe('15');
 		// another control counts on its own
-		expect(tickets.isLatest(pause, other)).toBe(true);
+		expect(tickets.revertTo({ control: pause, ticket: other })).toBe('0');
+	});
+
+	it('puts back what an overlapping save got stored, not what was read when it started', () => {
+		const tickets = createSaveTickets<object, string>();
+		const delay = {};
+		// stored 15; the user picks 30, then 60 before the 30 is saved: both read 15
+		tickets.take({ control: delay, stored: '15' });
+		const sixty = tickets.take({ control: delay, stored: '15' });
+		// the 30 is saved, the 60 fails: the select goes back to 30
+		tickets.confirm({ control: delay, value: '30' });
+		expect(tickets.revertTo({ control: delay, ticket: sixty })).toBe('30');
+	});
+
+	it('takes what the server holds anew once no save is underway', () => {
+		const tickets = createSaveTickets<object, string>();
+		const delay = {};
+		const first = tickets.take({ control: delay, stored: '15' });
+		tickets.confirm({ control: delay, value: '30' });
+		// changed in another tab meanwhile: 45 is stored now
+		const second = tickets.take({ control: delay, stored: '45' });
+		expect(tickets.revertTo({ control: delay, ticket: second })).toBe('45');
+		expect(first).toBeLessThan(second);
 	});
 });
