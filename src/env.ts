@@ -89,8 +89,9 @@ export const variables = defineEnvVars({
 	// ones, which cost a request to Logto's introspection endpoint on every request.
 	OIDC_RESOURCE: { schema: z.string().url().optional() },
 	// Machine-to-machine credentials: for the Logto Management API, which issues the subject tokens
-	// impersonation exchanges (#api/handlers/user/impersonation), and for the link to CHASE
-	// (`#api/handlers/chaseLink/linkAuth`). Without them neither is available.
+	// impersonation exchanges (#api/handlers/user/impersonation), for the link to CHASE
+	// (`#api/handlers/chaseLink/linkAuth`) and for the login account in personal data exports
+	// (`#api/services/dataExport/identityProvider`). Without them none of these is available.
 	OIDC_M2M_CLIENT_ID: { schema: z.string().optional() },
 	OIDC_M2M_CLIENT_SECRET: { schema: z.string().optional() },
 	// Logto Management API resource indicator (e.g. https://default.logto.app/api)

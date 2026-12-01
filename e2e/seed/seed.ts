@@ -54,6 +54,7 @@ import { seedGroupChats } from './groupChats';
 import { seedNextEntries } from './nextEntries';
 import { seedTeamOverview } from './teamOverview';
 import { seedCalendarFeed } from './calendarFeed';
+import { seedDataExport } from './dataExport';
 import { seedNotifications } from './notifications';
 import { seedPaperNotifications } from './paperNotifications';
 import { seedAnnouncements } from './announcements';
@@ -1090,6 +1091,7 @@ export default async function seed() {
 	await seedNextEntries(db);
 	await seedTeamOverview(db);
 	await seedCalendarFeed(db);
+	await seedDataExport(db, { conferenceId: conference.id, decidedById: E2E_MGMT_ADMIN_ID });
 	await seedNotifications(db);
 	await seedPaperNotifications(db);
 	await seedAnnouncements(db);

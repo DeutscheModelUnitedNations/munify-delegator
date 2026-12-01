@@ -7,18 +7,18 @@ vi.mock('#api/db/db', () => ({ db: {} }));
 
 const { EXPORT_REGISTRY } = await import('./registry');
 
-const tables = Object.entries(schema).filter((entry): entry is [string, PgTable] =>
-	is(entry[1], PgTable)
+const tables = Object.entries(schema).flatMap(([name, value]) =>
+	is(value, PgTable) ? [{ name, table: value }] : []
 );
 const registry: Record<string, (typeof EXPORT_REGISTRY)[keyof typeof EXPORT_REGISTRY]> =
 	EXPORT_REGISTRY;
 
 describe('the data export registry', () => {
 	test('decides about every table of the schema, and only about those', () => {
-		expect(Object.keys(registry).toSorted()).toEqual(tables.map(([name]) => name).toSorted());
+		expect(Object.keys(registry).toSorted()).toEqual(tables.map(({ name }) => name).toSorted());
 	});
 
-	test.each(tables)('has a policy for every column of %s', (name, table) => {
+	test.each(tables)('has a policy for every column of $name', ({ name, table }) => {
 		const entry = registry[name];
 		if (entry.kind === 'exclude') return;
 		expect(Object.keys(entry.columns).toSorted()).toEqual(

@@ -295,6 +295,10 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
   a row follows its label rather than standing at the far edge; what changes a list of persons stands below it. `tone` colors the icon; running text stays in
   the text color. The button that settles an open status is `btn-soft`; every other button is `btn-ghost`
   (`text-primary` with a label, faint until hovered where a list repeats it).
+- **Data export** (`dataExport/`, system admins only, entry in `UserCardActions`):
+  `PersonalDataExportModal` (language, start, `PersonalDataExportList` live with status badges from
+  `exportStatus.ts` and the download) and `PersonalDataExportWatcher`, mounted by the menu after a
+  request so the "ready" toast comes also once the modal is closed. `docs/architecture/data-export.md`.
 - **Values are text, never disabled inputs.** `Fact` is an icon, a small label and the value in a
   `<dl>`: a click copies the value, `href` opens it. `matters` says an empty value is missing; pass `wholePerson` (`readsWholePerson`), since
   masked columns come back empty too. A form shows only while editing (`PersonForm`, in a dialog).

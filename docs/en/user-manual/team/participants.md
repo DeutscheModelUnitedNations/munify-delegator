@@ -72,6 +72,7 @@ The three dots next to the name open **More actions**:
 
 - **Generate Badge** (only when the person holds something a badge shows) opens **Nametag and placard**: **Open prefilled in the badge generator** or **Download CSV**.
 - **Impersonation** signs you in as this person, if you may. See [Impersonation](./overview#impersonation).
+- **Data export (GDPR)** (system admins only) gathers everything stored about the person. See [Data export under Art. 15 GDPR](#data-export).
 - **Edit Notes**, **Copy User-ID** and **Remove Participant** (see [Removing a participation](#removing-a-participation)).
 
 :::note Global notes
@@ -131,6 +132,20 @@ Once the assignment is released and the person has a seat, a status makes emails
 **Emails to send** shows Participant Care what the person is owed right now, with **Sent automatically** or **Switched off** and when it was last sent. **Send** (or **Send again**) asks **Send this email?** and sends it right away, in the person's language and with the conference's text. That helps when an email is switched off, did not arrive, or a reminder should go out earlier. An email sent by hand counts as sent, only a reminder still goes out automatically when its time comes. **Emails** below lists every email the conference sent the person or tried to, failed ones included.
 
 **Conferences** lists every other conference the person took part in, with role and dates. Accounts confirmed to be the same person bring their conferences along, marked **as …** with the other account's name. A conference's name opens the person's card in that conference.
+
+### Data export under Art. 15 GDPR {#data-export}
+
+When somebody asks for a copy of the data stored about them, a system admin opens the person's card in any of their conferences and picks **Data export (GDPR)** under **More actions**. In the window, choose the **Language of the report** and click **Create export**. The export is built in the background; you can close the window, and a message tells you once it is ready.
+
+The export covers all conferences, not just the one open: a ZIP archive with
+
+- a readable report as PDF, with the information Art. 15 GDPR requires (purposes, recipients, retention, rights, complaint, source),
+- `data.json`, the same data complete and machine-readable,
+- the person's files, such as the scans of their application documents.
+
+It also holds the team's notes and assessments about the person (global notes, the assessment of their application, reviews of their papers) and their login account at the identity provider. Other people appear only as placeholders such as “Team 1”; of chats, only the person's own messages are in it.
+
+**Earlier exports** lists all of the person's exports with their status, who asked for them and until when they can be downloaded. **Download** fetches the archive; it is kept for seven days and then deleted, the entry stays as a record. Send the archive to the person on a secure channel, for instance as a password-protected archive with the password sent another way.
 
 ### Removing a participation {#removing-a-participation}
 

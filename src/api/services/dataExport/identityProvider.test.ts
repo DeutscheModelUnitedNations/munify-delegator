@@ -61,6 +61,15 @@ describe('identityProviderData', () => {
 		});
 	});
 
+	test('takes an answer that is not the account for none', async () => {
+		callManagementApi.mockImplementation(() => json({ issuer: 'https://idp.example.org' }));
+		const data = await identityProviderData('u1');
+		expect(data).toEqual({
+			available: false,
+			reason: 'The provider answered no account for this user.'
+		});
+	});
+
 	test('says why when the provider cannot be read, without throwing', async () => {
 		callManagementApi.mockResolvedValue(new Response('nope', { status: 500 }));
 		const data = await identityProviderData('u1');

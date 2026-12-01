@@ -47,6 +47,10 @@ export function withoutSecrets(value: unknown): unknown {
 	);
 }
 
+function isAccountOf(body: unknown, userId: string) {
+	return typeof body === 'object' && body !== null && 'id' in body && body.id === userId;
+}
+
 async function readJson(path: string) {
 	const response = await callManagementApi({ path });
 	if (!response.ok) throw new Error(`GET ${path} answered ${response.status}`);
@@ -64,13 +68,21 @@ export async function identityProviderData(userId: string): Promise<IdentityProv
 			readJson(`/users/${user}?includeSsoIdentities=true`),
 			readJson(`/users/${user}/mfa-verifications`)
 		]);
+		// anything but their account (a provider without this API answers something else) is no answer
+		if (!isAccountOf(account.body, userId)) {
+			throw new Error('The provider answered no account for this user.');
+		}
+		if (!Array.isArray(mfaVerifications.body)) {
+			throw new Error('The provider answered no list of second factors.');
+		}
 		const logs: unknown[] = [];
 		let logsTruncated = false;
 		for (let page = 1; ; page++) {
 			const { body, total } = await readJson(
 				`/logs?userId=${user}&page=${page}&page_size=${LOG_PAGE_SIZE}`
 			);
-			const entries: unknown[] = Array.isArray(body) ? body : [];
+			if (!Array.isArray(body)) throw new Error('The provider answered no list of log entries.');
+			const entries: unknown[] = body;
 			logs.push(...entries);
 			const done =
 				entries.length < LOG_PAGE_SIZE || (Number.isFinite(total) && logs.length >= total);

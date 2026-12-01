@@ -37,7 +37,9 @@ export async function collectTables({
 	pseudonyms: Pseudonyms;
 }): Promise<{ table: TableName; title: string; rows: ExportedRows }[]> {
 	const collected: { table: TableName; title: string; rows: ExportedRows }[] = [];
-	for (const [table, entry] of tableEntries(registry)) {
+	const isTable = (name: string): name is TableName => Object.hasOwn(registry, name);
+	for (const table of Object.keys(registry).filter(isTable)) {
+		const entry = registry[table];
 		if (entry?.kind !== 'export') continue;
 		const rows = await entry.rows(subject);
 		if (rows.length === 0) continue;
@@ -48,11 +50,4 @@ export async function collectTables({
 		});
 	}
 	return collected;
-}
-
-/** The registry's entries with their table names typed. */
-function tableEntries(registry: Partial<Record<TableName, TableEntry>>) {
-	return Object.entries(registry).filter((entry): entry is [TableName, TableEntry | undefined] =>
-		Object.hasOwn(registry, entry[0])
-	);
 }

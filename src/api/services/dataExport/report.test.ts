@@ -44,6 +44,10 @@ describe('formatValue', () => {
 		expect(format(new Date('2026-06-01T10:00:00Z'))).toBe('01.06.2026, 12:00');
 	});
 
+	test('writes a calendar day (UTC midnight) as the day', () => {
+		expect(format(new Date('2008-10-31T00:00:00Z'))).toBe('31.10.2008');
+	});
+
 	test('points long structured values to data.json', () => {
 		expect(format({ field: 'termsAccepted', state: 'yes' })).toBe(
 			'{"field":"termsAccepted","state":"yes"}'

@@ -1,4 +1,5 @@
 import {
+	escapeTypstString,
 	escapeTypstText,
 	typstFactBox,
 	typstFooter,
@@ -47,7 +48,10 @@ export const MAX_REPORT_ROWS = 300;
 /** A structured value longer than this as JSON points to `data.json`. */
 const MAX_INLINE_JSON = 300;
 
-/** A value as plain text: dates in `locale` (German time), structured values short or referenced. */
+/**
+ * A value as plain text: times in `locale` (German time), calendar days as days, structured values
+ * short or referenced.
+ */
 export function formatValue({
 	value,
 	locale,
@@ -59,6 +63,10 @@ export function formatValue({
 }): string {
 	if (value === null || value === undefined) return '–';
 	if (value instanceof Date) {
+		// a calendar day (a birthday) is stored as UTC midnight: the day, not a time
+		if (value.getTime() % (24 * 60 * 60 * 1000) === 0) {
+			return value.toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+		}
 		return value.toLocaleString(locale, {
 			dateStyle: 'medium',
 			timeStyle: 'short',
@@ -106,6 +114,58 @@ function rowBlock({
 ]`;
 }
 
+/** One table: its heading, at most `MAX_REPORT_ROWS` rows, and how many more `data.json` holds. */
+function tableSection({
+	title,
+	rows,
+	locale,
+	labels
+}: {
+	title: string;
+	rows: ExportedRows;
+	locale: string;
+	labels: ReportLabels;
+}) {
+	const listed = rows.slice(0, MAX_REPORT_ROWS);
+	const blocks = listed
+		.map((row, index) =>
+			rowBlock({ row, heading: labels.row(index + 1, rows.length), locale, labels })
+		)
+		.join('\n');
+	const more =
+		rows.length > listed.length
+			? `\n\n#text(size: 9.5pt, style: "italic")[${text(labels.moreRows(rows.length - listed.length))}]`
+			: '';
+	return `== ${text(title)}\n\n${blocks}${more}`;
+}
+
+/** The first part: title, facts, what the archive holds and the Art. 15(1) information. */
+function introduction(labels: ReportLabels) {
+	const information = labels.information
+		.map(({ heading, text: body }) => `=== ${text(heading)}\n\n${text(body)}`)
+		.join('\n\n');
+	const privacyPolicy = labels.privacyPolicy
+		? `\n\n${text(labels.privacyPolicy.label)}: #link("${escapeTypstString(labels.privacyPolicy.url)}")`
+		: '';
+	return `= ${text(labels.title)}
+
+${text(labels.intro)}
+
+${typstFactBox(labels.facts)}
+
+== ${text(labels.contentsHeading)}
+
+${labels.contents.map((item) => `- ${text(item)}`).join('\n')}
+
+${text(labels.pseudonymsNote)}
+
+${information}${privacyPolicy}
+
+== ${text(labels.identityProviderHeading)}
+
+${text(labels.identityProviderText)}`;
+}
+
 /** The report's Typst source. */
 export function dataExportReportTypst({
 	labels,
@@ -123,37 +183,10 @@ export function dataExportReportTypst({
 	/** The files in the archive, by their path in it. */
 	files: string[];
 }): string {
-	const information = labels.information
-		.map(({ heading, text: body }) => `=== ${text(heading)}\n\n${text(body)}`)
-		.join('\n\n');
-	const privacyPolicy = labels.privacyPolicy
-		? `\n\n${text(labels.privacyPolicy.label)}: #link("${labels.privacyPolicy.url.replace(/[\\"]/g, (c) => `\\${c}`)}")`
-		: '';
-
 	const data =
 		tables.length === 0
 			? text(labels.noData)
-			: tables
-					.map(({ title, rows }) => {
-						const listed = rows.slice(0, MAX_REPORT_ROWS);
-						const blocks = listed
-							.map((row, index) =>
-								rowBlock({
-									row,
-									heading: labels.row(index + 1, rows.length),
-									locale,
-									labels
-								})
-							)
-							.join('\n');
-						const more =
-							rows.length > listed.length
-								? `\n\n#text(size: 9.5pt, style: "italic")[${text(labels.moreRows(rows.length - listed.length))}]`
-								: '';
-						return `== ${text(title)}\n\n${blocks}${more}`;
-					})
-					.join('\n\n');
-
+			: tables.map((table) => tableSection({ ...table, locale, labels })).join('\n\n');
 	const fileList =
 		files.length === 0 ? text(labels.noFiles) : files.map((file) => `- ${text(file)}`).join('\n');
 
@@ -161,23 +194,7 @@ export function dataExportReportTypst({
 #set page(paper: "a4", margin: (x: 22mm, top: 22mm, bottom: 28mm),
   footer: ${typstFooter(text(labels.footer))})
 
-= ${text(labels.title)}
-
-${text(labels.intro)}
-
-${typstFactBox(labels.facts)}
-
-== ${text(labels.contentsHeading)}
-
-${labels.contents.map((item) => `- ${text(item)}`).join('\n')}
-
-${text(labels.pseudonymsNote)}
-
-${information}${privacyPolicy}
-
-== ${text(labels.identityProviderHeading)}
-
-${text(labels.identityProviderText)}
+${introduction(labels)}
 
 #pagebreak()
 = ${text(labels.dataHeading)}
