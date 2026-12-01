@@ -48,6 +48,30 @@ test.describe('personal AI access', () => {
 		await expect(page.getByText(fixture.tools.management)).toHaveCount(0);
 	});
 
+	test('the guides show the steps of the chosen app, the address filled in', async ({ page }) => {
+		await signedIn(page, content.id);
+		const url = (await page.getByTestId('ai-access-server-url').innerText()).trim();
+		const guide = page.getByTestId('ai-access-guide');
+		await expect(page.getByRole('button', { name: 'Claude', exact: true })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect(guide).toContainText('Benutzerdefinierten Konnektor hinzufügen');
+
+		await page.getByRole('button', { name: 'Claude Code' }).click();
+		await expect(page.getByRole('button', { name: 'Claude Code' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect(guide).toContainText(
+			`claude mcp add --transport http --scope user delegator ${url}`
+		);
+
+		await page.getByRole('button', { name: 'Anderes Programm' }).click();
+		await expect(guide).toContainText('mcp-remote');
+		await expect(guide).toContainText(url);
+	});
+
 	test('project management may switch it', async ({ page }) => {
 		await signedIn(page, management.id);
 		await expect(row(page).getByRole('checkbox')).toBeEnabled();

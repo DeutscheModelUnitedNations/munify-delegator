@@ -220,7 +220,10 @@ no data, and what they make an assistant do runs with the caller's rights like a
    advanced connector settings.
 3. **The app:** set `MCP_RESOURCE` to the same URL (and optionally `MCP_SCOPES` to the scopes
    defined on the resource). Unset, `/mcp` answers 404.
-4. **Per conference:** project management switches it on under _KI-Protokoll_ or on its
+4. **Per person:** _KI-Zugang_ shows the address with a guide per common client (Claude, ChatGPT,
+   Le Chat, Claude Code, Codex, Gemini CLI, VS Code, Cursor, generic; `mcpClientGuides.ts` in
+   `#lib/components/aiAccess/`), commands and configurations with the address filled in.
+5. **Per conference:** project management switches it on under _KI-Protokoll_ or on its
    personal page _KI-Zugang_.
 
 A client then finds everything on its own: `/mcp` answers a request without token with a 401
