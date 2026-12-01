@@ -192,20 +192,23 @@
 		<FormTextInput {form} name="postalCity" placeholder={m.city()} label={m.city()} />
 	</div>
 	<FormTextInput {form} name="postalCountry" placeholder={m.country()} label={m.country()} />
-	<FormDateTimeInput
-		{form}
-		name="postalDeadline"
-		label={m.postalDeadline()}
-		description={m.postalDeadlineDescription()}
-		enableTime
-	/>
-	<FormTextInput
-		{form}
-		name="postalLostAfterDays"
-		type="number"
-		label={m.postalLostAfterDays()}
-		description={m.postalLostAfterDaysDescription()}
-	/>
+	<!-- inputs aligned at the bottom: the descriptions above them differ in length -->
+	<div class="grid grid-cols-1 items-end gap-x-4 sm:grid-cols-2">
+		<FormDateTimeInput
+			{form}
+			name="postalDeadline"
+			label={m.postalDeadline()}
+			description={m.postalDeadlineDescription()}
+			enableTime
+		/>
+		<FormTextInput
+			{form}
+			name="postalLostAfterDays"
+			type="number"
+			label={m.postalLostAfterDays()}
+			description={m.postalLostAfterDaysDescription()}
+		/>
+	</div>
 </FormSection>
 
 <FormSection title={m.postalTemplates()} icon="file-pdf">
