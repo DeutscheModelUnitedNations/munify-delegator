@@ -429,11 +429,11 @@ export const teamRoutes: readonly TeamRoute[] = [
 		roles: PARTICIPANT_CARE_ROLES
 	},
 	{
-		id: 'aiAccess',
-		skeleton: TEAM_SKELETONS.aiAccess,
-		path: teamPath('ai-access'),
-		title: () => m.aiAccess(),
-		description: () => m.aiAccessDescription(),
+		id: 'aiLog',
+		skeleton: TEAM_SKELETONS.aiLog,
+		path: teamPath('ai-log'),
+		title: () => m.aiLog(),
+		description: () => m.aiLogDescription(),
 		icon: 'ph-robot',
 		group: 'maintenance',
 		category: 'management',
@@ -446,7 +446,9 @@ export const teamRoutes: readonly TeamRoute[] = [
 			'assistent',
 			'assistant',
 			'protokoll',
-			'log'
+			'log',
+			'zugang',
+			'access'
 		],
 		roles: PROJECT_MANAGEMENT_ROLES
 	}

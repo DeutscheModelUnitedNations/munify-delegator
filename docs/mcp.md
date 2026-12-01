@@ -7,9 +7,12 @@ and **personal data never reaches it**.
 
 ## What an assistant sees
 
-- **Only conferences that switched it on.** Project management does that per conference on the
-  team page _KI-Zugang_ (`team/ai-access`), which also shows the log of every call. Only the
-  conference's team can connect; a system admin counts as holding every team role there, and has
+- **Only conferences that switched it on.** Project management does that per conference, on the
+  team page _KI-Protokoll_ (`team/ai-log`, with the conference's log of every call) or in its list
+  on the personal page _KI-Zugang_ (`my-account/ai-access`). That page is every team member's and
+  system admin's: the server address, the conferences their assistant is about
+  (`myAiAssistantConferences`) and what their own assistant did. Only the conference's team can
+  connect; a system admin counts as holding every team role there, and has
   no reach beyond such conferences.
 - **No personal data.** Names, contact details, address lines, birthdays, gender, pronouns, diet,
   emergency contacts, codes and tokens, and every free text written by or about people (care notes,
@@ -140,7 +143,8 @@ no data, and what they make an assistant do runs with the caller's rights like a
    advanced connector settings.
 3. **The app:** set `MCP_RESOURCE` to the same URL (and optionally `MCP_SCOPES` to the scopes
    defined on the resource). Unset, `/mcp` answers 404.
-4. **Per conference:** project management switches it on under _KI-Zugang_.
+4. **Per conference:** project management switches it on under _KI-Protokoll_ or on its
+   personal page _KI-Zugang_.
 
 A client then finds everything on its own: `/mcp` answers a request without token with a 401
 naming `/.well-known/oauth-protected-resource/mcp`, which names Logto as authorization server.
@@ -158,6 +162,6 @@ claude mcp add --transport http delegator http://localhost:5173/mcp --header "Au
 ```
 
 Set `MCP_RESOURCE=http://localhost:5173/mcp` in `.env`, and switch a conference on
-(`team/ai-access` as `dev-team-pm`). Tokens last an hour. Start the dev server with `DEV_HTTP=1`
+(`my-account/ai-access` or `team/ai-log` as `dev-team-pm`). Tokens last an hour. Start the dev server with `DEV_HTTP=1`
 (`DEV_HTTP=1 bun run dev`): it serves HTTPS with a self-signed certificate otherwise
 (`vite.config.ts`), which MCP clients refuse.

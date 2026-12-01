@@ -316,6 +316,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		redacted: ['name', 'username']
 	},
 	MyScanners: { visible: ['allowed'] },
+	AiAssistantConference: { visible: ['canSwitch', 'conferenceId', 'teamRoles'] },
 	NewScannerAccess: { visible: ['id'], redacted: ['name', 'username', 'password'] },
 	SlackWorkspaceInfo: { visible: ['id', 'name', 'slackTeamName', 'conferenceCount'] },
 	Chatmessage: {

@@ -5,7 +5,7 @@ description: Statistics, the plausibility check, possible duplicate accounts, cl
 
 # Statistics and maintenance
 
-This page describes the tools the team uses to keep an eye on a conference and look after its data. **Statistics** sits at the top of the navigation and is open to every team member. **Plausibility**, **Cleanup**, **Helper**, **Import** and **Downloads** sit under **Maintenance** and open only for **Project Management** and **Participant Care** (and system administrators). **AI access** sits under **Maintenance** too and has [a page of its own](./ai-access).
+This page describes the tools the team uses to keep an eye on a conference and look after its data. **Statistics** sits at the top of the navigation and is open to every team member. **Plausibility**, **Cleanup**, **Helper**, **Import** and **Downloads** sit under **Maintenance** and open only for **Project Management** and **Participant Care** (and system administrators). The **AI log** sits under **Maintenance** too. How you use AI assistants has [a page of its own](./ai-access).
 
 ## Statistics {#statistics}
 

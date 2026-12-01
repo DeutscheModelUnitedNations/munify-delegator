@@ -73,7 +73,7 @@ With no search term, the palette shows the first pages, the way into the manual 
 
 Each person holds exactly one role on a conference's team. Someone who needs more rights gets another role. The roles are:
 
-- **Project Management**: leads the conference. It may open every page and is the only role that changes the basic settings, creates and deletes committees, switches on [AI access](./ai-access) and makes others project management. A team always has at least one person in project management.
+- **Project Management**: leads the conference. It may open every page and is the only role that changes the basic settings, creates and deletes committees, switches on [AI access](./ai-access#switching-on) and makes others project management. A team always has at least one person in project management.
 - **Participant Care**: looks after everything about the participants: the tables, the assignment, payments, documents, on-site check-in, communication and maintenance.
 - **Content Lead**: plans the seats and maintains the committees with their topics and the conference's content, such as links, templates, status, announcements and resolutions.
 - **Team Coordinator**: puts the team together. They invite, change roles and functions and remove members, except project management.
@@ -127,7 +127,7 @@ The pages at the top of the navigation:
 | [**Helper**](./maintenance#helper)             |         ✓          |        ✓         |              |                  |          |        |
 | [**Import**](./maintenance#import)             |         ✓          |        ✓         |              |                  |          |        |
 | [**Downloads**](./maintenance#downloads)       |         ✓          |        ✓         |              |                  |          |        |
-| [**AI access**](./ai-access)                   |         ✓          |                  |              |                  |          |        |
+| [**AI log**](./ai-access#the-log)              |         ✓          |                  |              |                  |          |        |
 
 On **Messages**, each person sees only the inboxes they answer. Which those are also follows from their [functions](#functions).
 
