@@ -44,7 +44,7 @@ What the dashboard shows you in each stage is explained under [Dashboard](./part
 
 DELEGATOR works with a keyboard and a screen reader. The first Tab takes you straight to a page's content, past the navigation. Dialogs keep the focus until you close them, and Escape closes them.
 
-At the bottom of every page you can switch on **High contrast**. Text, borders and notices become stronger and easier to read. The choice applies on this device. If your system is set to increase contrast, high contrast is on from the start.
+At the bottom of every page you can switch between light and dark (the button cycles through system, light and dark) and switch on **High contrast**. High contrast makes text, borders and notices stronger and easier to read. Both choices apply on this device; until you choose, DELEGATOR follows your system's settings.
 
 ## What this manual covers {#contents}
 

@@ -44,7 +44,7 @@ Was du in den einzelnen Phasen auf dem Dashboard findest, steht unter [Dashboard
 
 DELEGATOR lässt sich mit Tastatur und Screenreader bedienen. Mit der Tabulatortaste springst du als Erstes zum Inhalt einer Seite, an der Navigation vorbei. Dialoge halten den Fokus, bis du sie schließt, und Escape schließt sie.
 
-Unten auf jeder Seite schaltest du **Hoher Kontrast** ein. Dann sind Texte, Rahmen und Hinweise kräftiger und leichter zu lesen. Die Wahl gilt auf diesem Gerät. Hast du in deinem System mehr Kontrast eingestellt, ist der hohe Kontrast von Anfang an an.
+Unten auf jeder Seite wechselst du zwischen hell und dunkel (der Knopf wechselt reihum zwischen System, Hell und Dunkel) und schaltest **Hoher Kontrast** ein. Mit hohem Kontrast sind Texte, Rahmen und Hinweise kräftiger und leichter zu lesen. Beides gilt auf diesem Gerät; bis du wählst, folgt DELEGATOR den Einstellungen deines Systems.
 
 ## Was in diesem Handbuch steht {#contents}
 

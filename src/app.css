@@ -14,6 +14,9 @@
 
 @import './lib/components/paper/editor/extensions/style.css';
 
+/* `dark:` follows the theme on screen (`#lib/helpers/theme`), chosen or the system's */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /* The MUNify logos (`Logo` from the brand package) are white on the dark ground: DMUN-Blau never
    goes on navy. Same condition as the DMUN dark theme: chosen, or the system's without a choice. */
 :root[data-theme='dark'] {
@@ -717,29 +720,27 @@ blockquote .blockquote-content {
 	--border: 2px;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root[data-contrast='more'] {
-		--color-primary: var(--color-primary-200);
-		--color-primary-content: #1b1837;
-		--color-secondary: var(--color-secondary-300);
-		--color-secondary-content: #1b1837;
-		--color-accent: var(--color-accent-300);
-		--color-accent-content: #1b1837;
-		--color-info: var(--color-info-300);
-		--color-info-content: var(--color-info-900);
-		--color-success: var(--color-success-300);
-		--color-success-content: var(--color-success-900);
-		--color-warning: var(--color-warning-300);
-		--color-warning-content: var(--color-warning-900);
-		--color-error: var(--color-error-300);
-		--color-error-content: var(--color-error-900);
-		--color-base-300: #8a889e;
-	}
+:root[data-theme='dark'][data-contrast='more'] {
+	--color-primary: var(--color-primary-200);
+	--color-primary-content: #1b1837;
+	--color-secondary: var(--color-secondary-300);
+	--color-secondary-content: #1b1837;
+	--color-accent: var(--color-accent-300);
+	--color-accent-content: #1b1837;
+	--color-info: var(--color-info-300);
+	--color-info-content: var(--color-info-900);
+	--color-success: var(--color-success-300);
+	--color-success-content: var(--color-success-900);
+	--color-warning: var(--color-warning-300);
+	--color-warning-content: var(--color-warning-900);
+	--color-error: var(--color-error-300);
+	--color-error-content: var(--color-error-900);
+	--color-base-300: #8a889e;
+}
 
-	/* The landing page's eyebrow lines use a fixed accent shade, dark on the navy ground */
-	:root[data-contrast='more'] .text-accent-600 {
-		color: var(--color-accent-300);
-	}
+/* The landing page's eyebrow lines use a fixed accent shade, dark on the navy ground */
+:root[data-theme='dark'][data-contrast='more'] .text-accent-600 {
+	color: var(--color-accent-300);
 }
 
 /* Muted text is a share of the text colour; at half it is 3.9:1 on white */

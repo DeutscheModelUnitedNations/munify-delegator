@@ -635,8 +635,8 @@
 		animation: shine-pass 2.5s infinite;
 	}
 
-	/* Dark Mode Support (If your app uses class="dark" or media queries) */
-	@media (prefers-color-scheme: dark) {
+	/* Dark theme, chosen or the system's */
+	:global([data-theme='dark']) {
 		.runway-text-swoop {
 			background: linear-gradient(
 				110deg,
