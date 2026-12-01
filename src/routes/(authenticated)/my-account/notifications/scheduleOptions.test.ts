@@ -62,4 +62,14 @@ describe('createSaveTickets', () => {
 		expect(tickets.revertTo({ control: delay, ticket: second })).toBe('45');
 		expect(first).toBeLessThan(second);
 	});
+
+	it('keeps a confirmed value while the stored one has not caught up yet', () => {
+		const tickets = createSaveTickets<object, string>();
+		const delay = {};
+		// stored 15; the 30 is saved, the 60 starts before the live update brings 30
+		tickets.take({ control: delay, stored: '15' });
+		tickets.confirm({ control: delay, value: '30' });
+		const sixty = tickets.take({ control: delay, stored: '15' });
+		expect(tickets.revertTo({ control: delay, ticket: sixty })).toBe('30');
+	});
 });

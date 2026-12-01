@@ -35,29 +35,26 @@ export const cooldownLabel = (minutes: number) =>
  * Numbers the saves of each control, so a save that fails late knows whether a newer one of the
  * same control started after it: then it must not put back the old value over the newer one. It
  * also keeps the value the server last confirmed per control, which a failed save puts back: the
- * value read when a save started can be older than one an overlapping save got stored.
+ * stored value read when a save starts lags behind a save that just succeeded until the live
+ * update arrives, so it only counts once it changed (the live update, or a change from elsewhere).
  */
 export function createSaveTickets<K extends object, V>() {
 	const latest = new WeakMap<K, number>();
 	const confirmed = new WeakMap<K, V>();
-	const pending = new WeakMap<K, number>();
-	const settle = (control: K) => pending.set(control, Math.max(0, (pending.get(control) ?? 1) - 1));
+	const seen = new WeakMap<K, V>();
 	return {
-		/**
-		 * A new save of `control`, whose stored value reads `stored`: its ticket. With no other save
-		 * of it underway, `stored` is what the server holds (changes from elsewhere included).
-		 * Every save ends in `confirm` or `revertTo`.
-		 */
+		/** A new save of `control`, whose stored value reads `stored`: its ticket. */
 		take({ control, stored }: { control: K; stored: V }) {
-			if (!pending.get(control)) confirmed.set(control, stored);
-			pending.set(control, (pending.get(control) ?? 0) + 1);
+			if (!seen.has(control) || seen.get(control) !== stored) {
+				seen.set(control, stored);
+				confirmed.set(control, stored);
+			}
 			const ticket = (latest.get(control) ?? 0) + 1;
 			latest.set(control, ticket);
 			return ticket;
 		},
 		/** The server stored `value` for `control`. */
 		confirm({ control, value }: { control: K; value: V }) {
-			settle(control);
 			confirmed.set(control, value);
 		},
 		/**
@@ -65,7 +62,6 @@ export function createSaveTickets<K extends object, V>() {
 		 * newer save of `control` started after `ticket` and must not be overwritten.
 		 */
 		revertTo({ control, ticket }: { control: K; ticket: number }) {
-			settle(control);
 			return latest.get(control) === ticket ? confirmed.get(control) : undefined;
 		}
 	};
