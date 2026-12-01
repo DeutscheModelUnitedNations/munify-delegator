@@ -12,7 +12,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { mayOpen, type WidgetSize } from '../teamWidgets';
-	import type { WaitingAccess } from '../teamWaiting';
+	import type { WaitingAccess } from '#lib/data/teamWaiting';
 	import { freshness } from './freshness';
 
 	let {

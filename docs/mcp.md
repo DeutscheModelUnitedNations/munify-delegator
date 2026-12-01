@@ -33,11 +33,16 @@ The rules live in `src/api/mcp/` (see CLAUDE.md, "MCP server"). How the team use
 | Tool                                                | What it does                                                          |
 | --------------------------------------------------- | --------------------------------------------------------------------- |
 | `whoami`                                            | The conferences the caller can work in, with their team roles         |
+| `team_todo`                                         | What waits for the caller, as the team's overview shows it            |
 | `participant_overview`                              | Participants with their paperwork, filtered and paged, plus a summary |
 | `participant_counts`                                | Participants counted by up to three attributes                        |
+| `conference_statistics`                             | The statistics dashboard by blocks, only aggregates                   |
 | `assignment_overview`                               | Seats and holders per role, warnings, a page of the applications      |
+| `paper_queue`                                       | Papers waiting for a review, longest waiting first, with own drafts   |
 | `agenda_item_context`                               | An agenda item's points for discussion and published committee text   |
 | `graphql_query` / `graphql_schema`                  | Any read-only query, and the schema with redacted fields marked       |
+| `search_manual` / `read_manual`                     | Search the user manual, and read a page or section as Markdown        |
+| `find_page`                                         | The team page where something is done, if the caller may open it      |
 | `read_skill`                                        | A file of an offered skill, for clients without MCP skills support    |
 | `createCommittee`, `assignDelegation`, … (about 69) | The mutations that opted in, one tool each                            |
 
@@ -96,6 +101,39 @@ sidebar, like "publish changes" in the app) reach participants and preview first
 default guide.dmun.de and cdn.dmun.de) and answers its id for `file:<id>` in a page. Deleting
 pages and restoring sidebar versions stay in the app.
 
+### What waits
+
+`team_todo` (`src/api/mcp/teamTodo.ts`) answers what the team's overview shows waiting
+(`#lib/data/teamWaiting`, shared with the overview): possible duplicates, school merges, post
+possibly lost, the waiting list, failed and due mails (without the kinds sent automatically),
+announcement drafts, papers waiting for a review and agenda items asking for review help, each with
+its count, label and the URL of its page, in the overview's order, nothing that is zero and nothing
+on a page the caller may not open. One query asks for exactly those (built per caller, so it never
+names a field they cannot read). Unread messages and reported chats are left out: an assistant does
+not read the messages area.
+
+### Statistics
+
+`conference_statistics` (`src/api/mcp/conferenceStatistics.ts`, any team role) answers the team's
+statistics dashboard (`getConferenceStatistics`) by blocks: overview, timeline, seats, people,
+dietAndGender, formalities, papers, with the dashboard's registration filter. Its query is built
+from the schema: every field of the chosen blocks the classification does not redact, walking
+nested objects as the redaction does, so a new figure reaches assistants without a change here. The
+answer goes through the redaction like any other, so counts by gender and diet read `<5` for small
+groups. Where people live by postal area (`addresses`) is not offered. A test fails when the
+dashboard gains a block no assistant block covers.
+
+### Paper queue
+
+`paper_queue` (`src/api/mcp/paperQueue.ts`, `reviewPapers`) lists the papers waiting for a review
+(`SUBMITTED`, or `REVISED` after one), the longest waiting first (since their latest version): each
+with committee, agenda item, role, version, reviews so far, the caller's own review draft and its
+link in the paper hub, plus the papers by status and the waiting ones by committee. It reads what
+the paper hub reads (`findPapersGroupedByCommittee`, `findIntroductionPapers`,
+`myPaperReviewDrafts`), so the read ability decides which papers it lists. Filters: committee,
+agenda item, type, status, role (alpha-3 code or name), without the caller's draft. It is how the
+papierkorrektur skill finds "the next position paper in the SR".
+
 ### Agenda item context
 
 `agenda_item_context` (`reviewPapers` or `editGuide`) is what a paper is judged against: the
@@ -107,7 +145,46 @@ the old guide); `discussionPointsSource` says which (`agendaItem`, `committeeTex
 points are set with `create`/`updateAgendaItem` or `setAgendaItemDiscussionPoints` (which guide
 editors may call too).
 
-## Skills
+### Links into the app
+
+An assistant knows people only as ids, so the answers link them: every row of
+`participant_overview` has the `url` of the person's card (`team/user/<userId>`), every
+application in `assignment_overview` (and each required one without a seat) the `url` of the
+sighting at it (`team/assignment/sighting?application=<id>`). `createAppLinks`
+(`src/api/mcp/appLinks.ts`) builds them with `resolve`, so a renamed route breaks the typecheck;
+the server's instructions name the same paths (`LINK_PATTERNS`, checked by `appLinks.test.ts`) for
+ids an assistant reads with `graphql_query`, papers and schools included. A link carries nothing
+the id does not: the app shows the user what their own roles allow.
+
+### The user manual
+
+`search_manual` and `read_manual` (`src/api/mcp/manual.ts`, bound in `manualContent.ts`) give an
+assistant the user manual (`docs/{de,en}/user-manual`, the pages of `#lib/docs/nav`), so it
+answers how-to questions from it and links the user to the sections it read, including where in
+the app to do what no tool does. The manual is public and holds nothing about anyone: the tools
+take no conference and are not in a conference's log.
+
+Pages are split at their `##`/`###` headings into sections whose ids are the ones the rendered page
+uses (`{#id}` or the generated one, so links land), indexed once per locale and searched with BM25:
+headings weigh three times, umlauts are spelled out, a query word also matches its longer and
+shorter forms and compounds (weaker, and never weighing more than the word asked for), and sections
+matching more of the query's words rank higher. Answers are sections with a snippet and an absolute
+link; `read_manual` without a page gives the table of contents, with a page the whole page, with a
+section that section and its subsections. The Markdown an assistant reads has absolute links,
+screenshots as their description and admonitions as quotes. A page missing in English comes in
+German. `manual.test.ts` checks the section ids against the real manual.
+
+### Finding a team page
+
+`find_page` (`src/api/mcp/teamPages.ts`) answers where in the team area something is done, so an
+assistant sends the user to the app for what no tool does (or should do). It reads the registry
+the navigation, command palette and route guard read (`#lib/data/teamRoutes`): title, navigation
+section, path, and the manual section its help button opens (`#lib/docs/routeHelp`; the paper
+hub's is the team's page instead). It searches titles, the palette's keywords and descriptions the
+way `search_manual` matches words. With a `conferenceId` it answers the pages' URLs there and
+whether the caller may open each (`mayOpenTeamRoute` with their team roles; the paper hub with the
+reviewing roles), and is logged in that conference; without one it answers paths and is not
+logged.
 
 The server offers skills, instructions for whole tasks, through the MCP skills extension
 (SEP-2640, `@modelcontextprotocol/server/ext/skills`; resources `skill://<name>/…`), and names them

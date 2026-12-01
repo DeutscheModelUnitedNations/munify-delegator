@@ -46,12 +46,12 @@ When an assistant counts people by gender or diet, it leaves out groups of fewer
 An assistant cannot filter, sort or search by redacted details either. A question like "Who is called Miller?" is refused by DELEGATOR before it runs.
 
 :::tip Working with ids
-An assistant knows people only as ids and cannot tell you who is meant. Ask it for what it sees about a person, such as their delegation, role or school, and find them in the team area with that.
+An assistant knows people only as ids and cannot tell you who is meant. Ask it for the links: for every person, application or paper it names, it gives you a link that opens it in DELEGATOR (a person's card, the application in the sighting, the paper in the paper hub). What the link shows is decided by your own roles, as always.
 :::
 
 ## What an assistant can do {#what-an-assistant-can-do}
 
-For common questions an assistant has tools of its own: an overview of the participants with their paperwork, counts by up to three attributes, an overview of the assignment with seats, holders, the size of the draft and warnings, and, for whoever reviews papers or keeps the guide, a topic with its **points for discussion** and its published committee text from the guide. Beyond that it can ask any read query the team area's pages use.
+For common questions an assistant has tools of its own: what waits for you on the pages you may open, as the team's overview shows it (without the messages), an overview of the participants with their paperwork, counts by up to three attributes, the figures of the **Statistics** page (small groups by gender or diet read `<5` there too), an overview of the assignment with seats, holders, the size of the draft and warnings, the papers waiting for a review, the longest waiting first, with its own review drafts marked, and, for whoever reviews papers or keeps the guide, a topic with its **points for discussion** and its published committee text from the guide. Beyond that it can ask any read query the team area's pages use.
 
 It can change much of what the team's pages change, with one tool for each action:
 
@@ -72,6 +72,10 @@ An assistant filters, sorts and groups a view only by columns without personal d
 
 Whoever reviews papers can have the assistant prepare a review. The assistant writes a [review draft](./paper-hub#review-drafts) for that: the text with quotes from the paper and the proposed status. It answers with a link to the paper and names the quotes that do not stand word for word in the paper. The assistant can read your drafts, including what you changed in DELEGATOR. Only you can submit it, in the Paper Hub. The assistant cannot submit a review or change a status. Once you edited the draft in DELEGATOR, DELEGATOR refuses when the assistant wants to replace or delete it, until you tell it your changes may go.
 
+### This manual {#manual}
+
+An assistant can search this manual and read its pages, in German or English. Ask it how something works in DELEGATOR, where a setting is or who may do what: it looks the answer up here and gives you links to the sections it read. For what it cannot do itself, it tells you which page of the team area to open, links it for the conference you are working in, and says whether your roles let you open it.
+
 ### Paper correction guide {#paper-correction-skill}
 
 The server also hands the assistant DMUN's guide for correcting papers (the **papierkorrektur** skill): how to find the next paper, how to read the committee text and points for discussion from the guide in DELEGATOR, the correction guidelines and a template for the feedback. When you ask for a paper to be corrected, the assistant offers to follow it. Claude loads it by itself; other assistants read it through a tool of their own. The guide is maintained in its own repository. DELEGATOR keeps a copy for an hour; the first assistant request after that still gets the old copy and makes DELEGATOR read the guide again. Once that read has succeeded, later requests get the change; until then, or if it fails, they keep getting the old copy.
@@ -84,4 +88,4 @@ An assistant does not run right away what reaches people outside the team. That 
 
 On the **AI log** page, **Log** lists every call an assistant made about this conference, the latest 200 first: **Time**, **Person**, **Tool**, **Outcome** (**Done**, **Refused** or **Error**) and **Details** with what the call passed. New calls show up without reloading. A preview is listed too, as **Done**.
 
-**Refused** means DELEGATOR declined the call, for example because the assistant tried to filter by redacted details, an input was invalid or the person's roles were not enough. **Error** means something unexpected went wrong. Questions about no conference, such as which conferences are reachable, are not in the log. When someone who is neither on the team nor a system administrator, or anyone while the switch is off, tries to reach the conference, DELEGATOR refuses without an entry here.
+**Refused** means DELEGATOR declined the call, for example because the assistant tried to filter by redacted details, an input was invalid or the person's roles were not enough. **Error** means something unexpected went wrong. Questions about no conference, such as which conferences are reachable or searches in this manual, are not in the log. A question about where something is done is logged when it names the conference. When someone who is neither on the team nor a system administrator, or anyone while the switch is off, tries to reach the conference, DELEGATOR refuses without an entry here.

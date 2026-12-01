@@ -12,7 +12,12 @@ import { logger } from '#lib/logger';
 import { REDACTED, SMALL_GROUP } from './classification';
 import { executableSchema, runRedacted, runUnredacted, validationProblems } from './execute';
 import { answerOf, checkedQuery, failureOf, McpRefusal, refusal } from './toolResults';
-import { assertCanUseMcpIn, reachableConferences, type McpPrincipal } from './mcpPermissions';
+import {
+	assertCanUseMcpIn,
+	reachableConferences,
+	teamAccessIn,
+	type McpPrincipal
+} from './mcpPermissions';
 import {
 	mutationInput,
 	mutationOperation,
@@ -42,7 +47,24 @@ import {
 	participantsDataSchema,
 	PARTICIPANTS_QUERY
 } from './curatedReads';
+import { findPage, manualContents, readManualPage, searchManual } from './manual';
+import { MANUAL_LOCALES, manualIndexOf } from './manualContent';
+import { createAppLinks, LINK_PATTERNS } from './appLinks';
+import { teamTodo, teamTodoCounts, teamTodoQuery } from './teamTodo';
+import { statisticsInputSchema, statisticsQuery } from './conferenceStatistics';
+import {
+	PAPER_QUEUE_QUERY,
+	paperQueue,
+	paperQueueDataSchema,
+	paperQueueFilterSchema
+} from './paperQueue';
 import { readSkillFile, skillInstructions, type SkillSnapshot } from './skills';
+import { findTeamPages, teamPageAnswer, teamPageEntries } from './teamPages';
+import { teamRoutes } from '#lib/data/teamRoutes';
+import { localizeHref, type Locale } from '#lib/paraglide/runtime';
+import { runWithLocale } from '#api/services/requestLocale';
+import { hasAnyRole, type TeamAccess } from '#lib/helpers/teamAccess';
+import { PAPER_ROLES } from '#lib/helpers/teamRoles';
 
 /**
  * The MCP server AI assistants talk to (`/mcp`): one instance per request, acting with the
@@ -58,9 +80,11 @@ You act with the account of the person who connected you, with exactly their rig
 
 Start with whoami: it lists the conferences you can work in and the person's team roles there. Every other tool takes the conferenceId it is about.
 
-Personal data never reaches you. Names, contact details, address lines, birthdays, gender, diet and every free text by or about people read "${REDACTED}"; null still means "nothing stored". Counts by redacted attributes read "${SMALL_GROUP}" for groups smaller than five. People are ids: tell the user which ids you mean, and they look the people up in the app. You cannot filter, sort or search by personal data, and tools never take personal data as input. Do not ask the user to paste personal data into the conversation.
+Personal data never reaches you. Names, contact details, address lines, birthdays, gender, diet and every free text by or about people read "${REDACTED}"; null still means "nothing stored". Counts by redacted attributes read "${SMALL_GROUP}" for groups smaller than five. People are ids: give the user the link to each person, application or paper you mean, so they open it in the app. The task tools answer a url per row; for ids from graphql_query, link them yourself, on the same host as those urls: ${LINK_PATTERNS.join('; ')}. You cannot filter, sort or search by personal data, and tools never take personal data as input. Do not ask the user to paste personal data into the conversation.
 
-For reading, prefer the task tools (participant_overview, participant_counts, assignment_overview, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
+How DELEGATOR works, what a page or button does and where something is done is in the user manual: search it with search_manual and read a page or section with read_manual before answering such questions, and give the user the links they answer with. Things you cannot do through these tools are done in the app: find_page names the team page, whether the user may open it, and its manual section.
+
+For reading, prefer the task tools (team_todo, participant_overview, participant_counts, conference_statistics, assignment_overview, paper_queue, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
 
 Changes go through the dedicated tools, one per action. Tools whose change reaches people outside the team (participants, the public) answer with a preview first: show it to the user and call again with confirm: true only once they agreed.`;
 
@@ -68,6 +92,8 @@ interface ToolCall {
 	event: RequestEvent;
 	principal: McpPrincipal;
 	clientId: string | undefined;
+	/** The app's origin, which links into it point at. */
+	origin: string;
 }
 
 /** Refuses a call about a conference the caller may not use MCP in; undefined when they may. */
@@ -146,6 +172,12 @@ const conferenceIdSchema = z.string().min(1).describe('The conference (see whoam
 
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, openWorldHint: false };
 
+/** The skills as MCP skills, and `read_skill` for clients that do not load those. */
+function registerSkills({ server, skills }: { server: McpServer; skills: SkillSnapshot }) {
+	skills.catalog.attach(server);
+	registerSkillTool({ server, skills });
+}
+
 /** `read_skill`, for clients that do not load the MCP skills themselves. */
 function registerSkillTool({ server, skills }: { server: McpServer; skills: SkillSnapshot }) {
 	const names = skills.entries.map((entry) => entry.frontmatter.name);
@@ -167,6 +199,164 @@ function registerSkillTool({ server, skills }: { server: McpServer; skills: Skil
 			return 'text' in file
 				? { content: [{ type: 'text', text: file.text }] }
 				: refusal(file.problem);
+		}
+	);
+}
+
+const MAX_MANUAL_HITS = 20;
+
+const manualLocaleSchema = z
+	.enum(MANUAL_LOCALES)
+	.default('de')
+	.describe(
+		'The language to read the manual in: the one the user writes in (de or en). Pages not translated yet come in German.'
+	);
+
+/**
+ * `search_manual` and `read_manual`: the user manual (`/docs`), which everyone may read. About no
+ * conference, so not logged in a conference's MCP log.
+ */
+function registerManualTools({ server, origin }: { server: McpServer; origin: string }) {
+	server.registerTool(
+		'search_manual',
+		{
+			description:
+				'Searches DELEGATOR\'s user manual: how the app works, what its pages and buttons do, where something is done and who may do it. Answers the best matching sections with a snippet and a link into the manual; read a whole section with read_manual. Search in the user\'s language with a few keywords ("Zahlung bestätigen", "seat planning"), not a whole sentence.',
+			inputSchema: z.object({
+				query: z.string().min(1).max(200).describe('Keywords to search for.'),
+				locale: manualLocaleSchema,
+				limit: z.number().int().min(1).max(MAX_MANUAL_HITS).default(5)
+			}),
+			annotations: READ_ONLY
+		},
+		async ({ query, locale, limit }) => {
+			const index = manualIndexOf({ locale, origin });
+			const hits = searchManual({ index, query, limit });
+			return answerOf({
+				hits,
+				note:
+					hits.length === 0
+						? 'Nothing matched. Try other or fewer keywords, the other language, or read_manual without a page for the table of contents.'
+						: undefined
+			});
+		}
+	);
+
+	server.registerTool(
+		'read_manual',
+		{
+			description:
+				"Reads DELEGATOR's user manual as Markdown with links into the app. Without a page: the table of contents, every page with its sections. With a page (as search_manual names it, e.g. user-manual/team/formalities): the whole page, or with a section id (e.g. payments) just that section and its subsections.",
+			inputSchema: z.object({
+				page: z.string().min(1).optional().describe('The page, as search_manual names it.'),
+				section: z.string().min(1).optional().describe('A section id of the page.'),
+				locale: manualLocaleSchema
+			}),
+			annotations: READ_ONLY
+		},
+		async ({ page, section, locale }) => {
+			const { pages } = manualIndexOf({ locale, origin });
+			if (!page) return answerOf({ pages: manualContents(pages) });
+			const found = findPage({ pages, page });
+			if (!found) {
+				return refusal(
+					`The manual has no page "${page}". Its pages: ${pages.map((candidate) => candidate.page).join(', ')}.`
+				);
+			}
+			const read = readManualPage({ page: found, section });
+			return 'problem' in read ? refusal(read.problem) : answerOf(read);
+		}
+	);
+}
+
+const MAX_PAGE_HITS = 10;
+
+/** The team pages matching `query` (all without one), as `find_page` answers them. */
+function teamPagesFor({
+	query,
+	limit,
+	locale,
+	access,
+	conferenceId,
+	origin
+}: {
+	query: string | undefined;
+	limit: number;
+	locale: Locale;
+	access: TeamAccess | undefined;
+	conferenceId: string | undefined;
+	origin: string;
+}) {
+	return runWithLocale({
+		locale,
+		fn: () => {
+			const entries = teamPageEntries({ routes: teamRoutes, access });
+			const location = { origin, localize: (path: string) => localizeHref(path, { locale }) };
+			const pages = findTeamPages({ entries, query, limit }).map((entry) =>
+				teamPageAnswer({ entry, conferenceId, location })
+			);
+			return {
+				pages,
+				note:
+					pages.length === 0
+						? 'No team page matched. Try other words, or search_manual for where it is described.'
+						: undefined
+			};
+		}
+	});
+}
+
+/**
+ * `find_page`: where in the team area something is done. Without a conference it answers paths
+ * and is not logged; with one, URLs and whether the caller may open each page, logged there.
+ */
+function registerFindPageTool({
+	server,
+	call,
+	origin
+}: {
+	server: McpServer;
+	call: ToolCall;
+	origin: string;
+}) {
+	server.registerTool(
+		'find_page',
+		{
+			description:
+				"Finds the page in a conference's team area where something is done (payments, waiting list, seat planning, sending mails, …): its title, its URL in the conference, whether the user may open it with their team roles, and the manual section that explains it (read it with read_manual). Use it to send the user to the app for what you cannot or should not do yourself. Without a query: every team page, in the navigation's order.",
+			inputSchema: z.object({
+				query: z
+					.string()
+					.min(1)
+					.max(200)
+					.optional()
+					.describe('A few keywords for the task or page, in German or English.'),
+				conferenceId: conferenceIdSchema
+					.optional()
+					.describe(
+						'The conference (see whoami), for URLs and whether the user may open each page.'
+					),
+				locale: manualLocaleSchema,
+				limit: z.number().int().min(1).max(MAX_PAGE_HITS).default(5)
+			}),
+			annotations: READ_ONLY
+		},
+		async ({ query, conferenceId, locale, limit }) => {
+			if (!conferenceId) {
+				return answerOf(
+					teamPagesFor({ query, limit, locale, access: undefined, conferenceId, origin })
+				);
+			}
+			return aboutConference({
+				call,
+				tool: 'find_page',
+				args: { query, locale, limit },
+				conferenceId,
+				fn: async () => {
+					const access = await teamAccessIn({ principal: call.principal, conferenceId });
+					return teamPagesFor({ query, limit, locale, access, conferenceId, origin });
+				}
+			});
 		}
 	);
 }
@@ -256,7 +446,13 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 								await runFixedQuery({ event: call.event, source: PARTICIPANTS_QUERY, variables })
 							).conferenceParticipants
 					});
-					const overview = participantOverview({ rows, filter: filter ?? {}, offset, limit });
+					const overview = participantOverview({
+						rows,
+						filter: filter ?? {},
+						offset,
+						limit,
+						links: createAppLinks({ origin: call.origin, conferenceId })
+					});
 					return complete ? overview : { ...overview, note: INCOMPLETE };
 				}
 			})
@@ -325,7 +521,104 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 						source: ASSIGNMENT_QUERY,
 						variables: { conferenceId }
 					});
-					return assignmentOverview({ data: assignmentDataSchema.parse(data), offset, limit });
+					return assignmentOverview({
+						data: assignmentDataSchema.parse(data),
+						offset,
+						limit,
+						links: createAppLinks({ origin: call.origin, conferenceId })
+					});
+				}
+			})
+	);
+
+	server.registerTool(
+		'team_todo',
+		{
+			description:
+				'What waits for the user in the conference, as the team\'s overview shows it: possible duplicate accounts, school merges, post possibly lost, the waiting list, mails due or failed, announcement drafts, papers to review, agenda items asking for review help. Each with its count, a label and the URL of the page where it is done, only on pages the user may open with their team roles. A good start for "what should I do today?". Unread messages stay in the app.',
+			inputSchema: z.object({ conferenceId: conferenceIdSchema }),
+			annotations: READ_ONLY
+		},
+		async ({ conferenceId }) =>
+			aboutConference({
+				call,
+				tool: 'team_todo',
+				args: {},
+				conferenceId,
+				fn: async () => {
+					const teamAccess = await teamAccessIn({ principal: call.principal, conferenceId });
+					const access = {
+						...teamAccess,
+						canSeePaperHub: hasAnyRole({ access: teamAccess, roles: PAPER_ROLES })
+					};
+					const source = teamTodoQuery(access);
+					const data = source
+						? await runFixedQuery({ event: call.event, source, variables: { conferenceId } })
+						: undefined;
+					return teamTodo({
+						counts: teamTodoCounts({ data, access }),
+						access,
+						pageUrl: (path) => new URL(`/dashboard/${conferenceId}/${path}`, call.origin).toString()
+					});
+				}
+			})
+	);
+
+	server.registerTool(
+		'conference_statistics',
+		{
+			description:
+				"The conference's statistics dashboard, as the team's Statistics page shows it, by blocks: registrations and countdowns, the registrations per day, seats and role popularity, age, countries and schools, diet and gender (small groups read <5), postal documents and payments, papers. Only aggregates. Choose the blocks you need; filter the registrations counted. Figures lag the data by up to `refreshedAt`. Needs any team role.",
+			inputSchema: z.object({ conferenceId: conferenceIdSchema, ...statisticsInputSchema.shape }),
+			annotations: READ_ONLY
+		},
+		async ({ conferenceId, blocks, filter }) =>
+			aboutConference({
+				call,
+				tool: 'conference_statistics',
+				args: { blocks, filter },
+				conferenceId,
+				fn: () =>
+					runFixedQuery({
+						event: call.event,
+						source: statisticsQuery({ schema: executableSchema(call.event), blocks }),
+						variables: { conferenceId, filter }
+					})
+			})
+	);
+
+	server.registerTool(
+		'paper_queue',
+		{
+			description:
+				"The papers waiting for a review (SUBMITTED, or REVISED after one), the longest waiting first: each with its committee, agenda item, role, version, how many reviews it had, whether you have a review draft of it, and its link in the paper hub; plus a summary of the conference's papers by status and of the waiting ones by committee. Filter by committee, agenda item, type, status, role or papers without your draft. Use it to find the next paper to review; read the paper itself with graphql_query (paper(id)) and its agenda item with agenda_item_context. Needs paper review (`reviewPapers`) in the conference.",
+			inputSchema: z.object({
+				conferenceId: conferenceIdSchema,
+				filter: paperQueueFilterSchema.optional(),
+				offset: z.number().int().min(0).default(0),
+				limit: z.number().int().min(1).max(200).default(20)
+			}),
+			annotations: READ_ONLY
+		},
+		async ({ conferenceId, filter, offset, limit }) =>
+			aboutConference({
+				call,
+				tool: 'paper_queue',
+				args: { filter, offset, limit },
+				conferenceId,
+				fn: async () => {
+					const data = await runFixedQuery({
+						event: call.event,
+						source: PAPER_QUEUE_QUERY,
+						variables: { conferenceId }
+					});
+					return paperQueue({
+						data: paperQueueDataSchema.parse(data),
+						filter: filter ?? {},
+						offset,
+						limit,
+						links: createAppLinks({ origin: call.origin, conferenceId })
+					});
 				}
 			})
 	);
@@ -467,30 +760,42 @@ function registerMutationTools({
 	}
 }
 
+/** The skills worth offering: none when there are none to offer. */
+function offeredSkills(skills: SkillSnapshot | undefined) {
+	return skills?.entries.length ? skills : undefined;
+}
+
+/** The server's instructions, naming the skills offered. */
+function instructionsWith(skills: SkillSnapshot | undefined) {
+	return INSTRUCTIONS + skillInstructions(skills?.entries ?? []);
+}
+
 /** A fresh MCP server for one request of `principal`. */
 export function createMcpServer({
 	event,
 	principal,
 	clientId,
+	origin,
 	skills
 }: {
 	event: RequestEvent;
 	principal: McpPrincipal;
 	clientId: string | undefined;
+	/** The app's origin, which links into the app and its manual point at. */
+	origin: string;
 	/** The skills to offer (`skills.ts`); none when undefined. */
 	skills: SkillSnapshot | undefined;
 }) {
-	const offered = skills && skills.entries.length > 0 ? skills : undefined;
+	const offered = offeredSkills(skills);
 	const server = new McpServer(
 		{ name: 'munify-delegator', version: '1.0.0' },
-		{ instructions: INSTRUCTIONS + skillInstructions(offered?.entries ?? []) }
+		{ instructions: instructionsWith(offered) }
 	);
-	const call: ToolCall = { event, principal, clientId };
-	if (offered) {
-		offered.catalog.attach(server);
-		registerSkillTool({ server, skills: offered });
-	}
+	const call: ToolCall = { event, principal, clientId, origin };
+	if (offered) registerSkills({ server, skills: offered });
 	registerReadTools({ server, call });
+	registerManualTools({ server, origin });
+	registerFindPageTool({ server, call, origin });
 	registerMutationTools({ server, call, schema: executableSchema(event) });
 	return server;
 }

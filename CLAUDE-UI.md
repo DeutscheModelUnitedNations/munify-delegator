@@ -398,7 +398,7 @@ a `<details>`, `FolderWatch` only where folders can be watched). Typical binding
   fetches itself (e.g. `MessagesLinkInfo`: unread chats). A link definition (`dashboardLinks.ts`,
   `teamDashboardLinks.ts`) sets `info` to a component receiving `conferenceId`;
   `DashboardLinkCards` and the quick links pass it on. Team members' cards sit without a section
-  box, below `TeamWaiting` (`stages/TeamMember/`, from `teamWaiting.ts`) and the widgets.
+  box, below `TeamWaiting` (`stages/TeamMember/`, from `#lib/data/teamWaiting.ts`) and the widgets.
 - **`DashboardWidget`**: one widget of the team's overview. `icon`, `title`, `href` (resolved) +
   `linkLabel` for the arrow link, `size` (`large` spans both columns of the `lg:grid-cols-2` grid,
   `compact` one), `note` (e.g. `freshness(refreshedAt)` for statistics figures), `empty` (one line

@@ -46,12 +46,12 @@ Zählt ein Assistent Personen nach Geschlecht oder Ernährung, lässt er Gruppen
 Nach geschwärzten Angaben kann ein Assistent auch nicht filtern, sortieren oder suchen. Eine Frage wie „Wer heißt Müller?“ lehnt DELEGATOR ab, bevor sie ausgeführt wird.
 
 :::tip Mit IDs weiterarbeiten
-Ein Assistent kennt Personen nur als IDs und kann dir nicht sagen, wer gemeint ist. Lass dir zu einer Person nennen, was er sieht, etwa ihre Delegation, Rolle oder Schule, und finde sie damit im Team-Bereich.
+Ein Assistent kennt Personen nur als IDs und kann dir nicht sagen, wer gemeint ist. Lass dir die Links geben: Zu jeder Person, Bewerbung oder jedem Papier, das er nennt, gibt er dir einen Link, der es in DELEGATOR öffnet (die Karte einer Person, die Bewerbung in der Sichtung, das Papier im Papier-Hub). Was der Link zeigt, entscheiden wie immer deine eigenen Rollen.
 :::
 
 ## Was ein Assistent tun kann {#what-an-assistant-can-do}
 
-Für häufige Fragen hat ein Assistent eigene Werkzeuge: eine Übersicht der Teilnehmenden mit ihren Formalitäten, Zählungen nach bis zu drei Merkmalen, eine Übersicht der Zuteilung mit Plätzen, Inhaber\*innen, dem Umfang des Entwurfs und Warnungen und, wer Papiere begutachtet oder den Leitfaden pflegt, ein Thema mit seinen **Punkten zur Diskussion** und dem veröffentlichten Gremientext aus dem Leitfaden. Darüber hinaus kann er jede lesende Abfrage stellen, die auch die Seiten des Team-Bereichs nutzen.
+Für häufige Fragen hat ein Assistent eigene Werkzeuge: was auf den Seiten, die du öffnen kannst, auf dich wartet, wie es die Übersicht des Teams zeigt (ohne die Nachrichten), eine Übersicht der Teilnehmenden mit ihren Formalitäten, Zählungen nach bis zu drei Merkmalen, die Zahlen der Seite **Statistiken** (kleine Gruppen nach Geschlecht oder Ernährung stehen auch dort als `<5`), eine Übersicht der Zuteilung mit Plätzen, Inhaber\*innen, dem Umfang des Entwurfs und Warnungen, die Papiere, die auf ein Feedback warten, die am längsten wartenden zuerst und mit den eigenen Review-Entwürfen markiert, und, wer Papiere begutachtet oder den Leitfaden pflegt, ein Thema mit seinen **Punkten zur Diskussion** und dem veröffentlichten Gremientext aus dem Leitfaden. Darüber hinaus kann er jede lesende Abfrage stellen, die auch die Seiten des Team-Bereichs nutzen.
 
 Ändern kann er vieles, was die Seiten des Teams ändern, jeweils mit einem eigenen Werkzeug:
 
@@ -72,6 +72,10 @@ Eine Ansicht filtert, sortiert und gruppiert ein Assistent nur nach Spalten ohne
 
 Wer Papiere begutachtet, kann sich vom Assistenten Feedback vorbereiten lassen. Der Assistent legt dazu einen [Review-Entwurf](./paper-hub#review-drafts) an: den Text mit Zitaten aus dem Papier und den vorgeschlagenen Status. Er antwortet mit einem Link auf das Papier und nennt die Zitate, die nicht wörtlich im Papier stehen. Der Assistent kann deine Entwürfe lesen, auch was du in DELEGATOR daran geändert hast. Abgeben kannst nur du, im Papier-Hub. Der Assistent kann kein Feedback abgeben und keinen Status ändern. Hast du den Entwurf in DELEGATOR bearbeitet, lehnt DELEGATOR es ab, wenn der Assistent ihn ersetzen oder löschen will, bis du ihm sagst, dass deine Änderungen weg dürfen.
 
+### Dieses Handbuch {#manual}
+
+Ein Assistent kann dieses Handbuch durchsuchen und seine Seiten lesen, auf Deutsch oder Englisch. Frag ihn, wie etwas in DELEGATOR funktioniert, wo eine Einstellung ist oder wer was darf: Er schlägt die Antwort hier nach und gibt dir Links zu den Abschnitten, die er gelesen hat. Für das, was er selbst nicht tun kann, nennt er dir die Seite im Team-Bereich, verlinkt sie für die Konferenz, in der ihr arbeitet, und sagt, ob du sie mit deinen Rollen öffnen kannst.
+
 ### Anleitung zur Papierkorrektur {#paper-correction-skill}
 
 Der Server gibt dem Assistenten außerdem die DMUN-Anleitung zur Papierkorrektur mit (den Skill **papierkorrektur**): wie er das nächste Papier findet, wie er Gremientext und Punkte zur Diskussion aus dem Leitfaden in DELEGATOR liest, den Korrekturleitfaden und eine Vorlage für das Feedback. Bittest du ihn, ein Papier zu korrigieren, schlägt er vor, ihr zu folgen. Claude lädt sie selbst, andere Assistenten lesen sie über ein eigenes Werkzeug. Die Anleitung wird in einem eigenen Repository gepflegt. DELEGATOR behält eine Kopie eine Stunde lang. Die erste Anfrage eines Assistenten danach bekommt noch die alte Kopie und lässt DELEGATOR die Anleitung neu lesen. Sobald das geklappt hat, bekommen spätere Anfragen die Änderung; bis dahin, oder wenn es scheitert, weiter die alte Kopie.
@@ -84,4 +88,4 @@ Was Menschen außerhalb des Teams erreicht, führt ein Assistent nicht sofort au
 
 Auf der Seite **KI-Protokoll** steht unter **Protokoll** jeder Aufruf eines Assistenten zu dieser Konferenz, die neuesten 200 zuerst: **Zeitpunkt**, **Person**, **Werkzeug**, **Ergebnis** (**Ausgeführt**, **Abgelehnt** oder **Fehler**) und **Details** mit den Angaben des Aufrufs. Neue Aufrufe erscheinen ohne Neuladen. Auch eine Vorschau steht dort, als **Ausgeführt**.
 
-**Abgelehnt** heißt, dass DELEGATOR den Aufruf verweigert hat, etwa weil der Assistent nach geschwärzten Angaben filtern wollte, eine Eingabe ungültig war oder die Rollen der Person nicht reichten. **Fehler** heißt, dass etwas Unerwartetes schiefging. Fragen, die keine Konferenz betreffen, etwa welche Konferenzen erreichbar sind, stehen nicht im Protokoll. Versucht jemand ohne Platz im Team, der nicht Administrator\*in des Systems ist, oder irgendjemand bei ausgeschaltetem Schalter, die Konferenz zu erreichen, lehnt DELEGATOR das ab, ohne es hier einzutragen.
+**Abgelehnt** heißt, dass DELEGATOR den Aufruf verweigert hat, etwa weil der Assistent nach geschwärzten Angaben filtern wollte, eine Eingabe ungültig war oder die Rollen der Person nicht reichten. **Fehler** heißt, dass etwas Unerwartetes schiefging. Fragen, die keine Konferenz betreffen, etwa welche Konferenzen erreichbar sind oder Suchen in diesem Handbuch, stehen nicht im Protokoll. Die Frage, wo etwas erledigt wird, steht dort, wenn sie die Konferenz nennt. Versucht jemand ohne Platz im Team, der nicht Administrator\*in des Systems ist, oder irgendjemand bei ausgeschaltetem Schalter, die Konferenz zu erreichen, lehnt DELEGATOR das ab, ohne es hier einzutragen.

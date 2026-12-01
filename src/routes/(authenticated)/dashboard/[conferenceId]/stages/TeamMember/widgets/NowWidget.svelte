@@ -17,7 +17,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import UpcomingEntries from '../../../sections/UpcomingEntries.svelte';
 	import { mayOpen, type WidgetSize } from '../teamWidgets';
-	import type { WaitingAccess } from '../teamWaiting';
+	import type { WaitingAccess } from '#lib/data/teamWaiting';
 
 	let {
 		conferenceId,

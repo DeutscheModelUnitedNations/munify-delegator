@@ -13,7 +13,7 @@
 	import { canEditConference } from '#lib/helpers/teamAccess';
 	import { m } from '#lib/paraglide/messages';
 	import { mayOpen, type WidgetSize } from '../teamWidgets';
-	import type { WaitingAccess } from '../teamWaiting';
+	import type { WaitingAccess } from '#lib/data/teamWaiting';
 	import MilestoneItem from './MilestoneItem.svelte';
 	import TimelineStates from './TimelineStates.svelte';
 	import { freshness } from './freshness';

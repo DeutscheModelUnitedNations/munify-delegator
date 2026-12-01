@@ -11,7 +11,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { createMinuteClock } from '#lib/components/calendar/minuteClock.svelte';
-	import type { WaitingAccess } from '../teamWaiting';
+	import type { WaitingAccess } from '#lib/data/teamWaiting';
 	import type { WidgetSize } from '../teamWidgets';
 	import { waitedFor } from './waited';
 	import { oldestWaiting, unreadByInbox } from './messages';

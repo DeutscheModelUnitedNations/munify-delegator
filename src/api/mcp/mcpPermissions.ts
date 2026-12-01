@@ -69,3 +69,21 @@ export async function assertCanUseMcpIn({
 		);
 	}
 }
+
+/**
+ * The caller's part in one conference's team, for telling which team pages they may open (as the
+ * app's navigation does). Call it only after `assertCanUseMcpIn`.
+ */
+export async function teamAccessIn({
+	principal,
+	conferenceId
+}: {
+	principal: McpPrincipal;
+	conferenceId: string;
+}) {
+	const members = await db.query.teamMember.findMany({
+		where: { conferenceId, userId: principal.userId },
+		columns: { role: true }
+	});
+	return { isAdmin: principal.isAdmin, roles: members.map((member) => member.role) };
+}
