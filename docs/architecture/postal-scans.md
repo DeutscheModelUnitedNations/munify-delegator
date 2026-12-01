@@ -22,9 +22,9 @@ own boxes and lines (placed in the layout editor).
   sharp as the photo is, and nothing else: the marks give the page as printed, so what is dark from
   the cut's edge up to 6 mm in is the desk beside a page fit to the paper, painted as paper
   (`clearEdges`; the paper stops it, so no print is touched).
-- `pipeline.test.ts` + `scanSimulation.ts` read DMUN's templates back through simulated scans and
-  photos (shadow, blur, noise, covered corner). **A wrong answer is worse than "unclear"**: add a case
-  there for every misreading found.
+- `pipeline/` (tests, one file a scan kind, cases in `pipeline/cases.ts`) + `scanSimulation.ts` read
+  DMUN's templates back through simulated scans and photos (shadow, blur, noise, covered corner). **A wrong
+  answer is worse than "unclear"**: add a case there for every misreading found.
 
 A scan is never compared with the blank form: the template may have changed since the page was printed,
 and print comes back from a scan thicker, thinner and a little off, by more than a signature adds (5 % of a
@@ -167,7 +167,7 @@ whose it is (`people.ts`, only signatures checked), keep it, name what came to n
   pages without a readable code, and scans kept before stay as they lie.
 - **An empty page is told before any code is looked for** (`isBlank`): the back of a sheet scanned on both
   sides, half of a stack, would otherwise go through every variant of `findCodes` (some 0.4 s each). A printed
-  page's marks alone are far more ink than that allows (`pipeline.test.ts`).
+  page's marks alone are far more ink than that allows (`pipeline/photos.test.ts`).
 - **Pages without a code are ignored**, as no documents, except where a person said whose the file is. Only a
   file without any is told of (`noCode`). So a page whose code cannot be read in a stack goes unnoticed.
 - **Pages that are nobody's are not stored**: of another conference, not registered, not readable. In the
