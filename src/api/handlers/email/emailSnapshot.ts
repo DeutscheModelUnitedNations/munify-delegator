@@ -1,5 +1,6 @@
-import type { SQL } from 'drizzle-orm';
-import { db, type schema } from '#api/db/db';
+import { and, eq, inArray, max, type SQL } from 'drizzle-orm';
+import { db, schema } from '#api/db/db';
+import { schedulesOfUsers } from '#api/handlers/notification/notificationStore';
 import { participantCandidates, teamCandidates, waitingListCandidates } from './emailCandidates';
 import { linkConfig } from '#api/handlers/chaseLink/linkAuth';
 import type {
@@ -10,7 +11,8 @@ import type {
 	SnapshotRole,
 	SnapshotSurvey,
 	SnapshotTeamMember,
-	SnapshotWaitingEntry
+	SnapshotWaitingEntry,
+	TeamNotifyTiming
 } from './dueEmails';
 import {
 	loadOpenReportsOfTeam,
@@ -446,6 +448,49 @@ const toWaitingList = (entries: Awaited<ReturnType<typeof loadWaitingList>>) =>
 		entry.user ? [{ id: entry.id, user: entry.user }] : []
 	);
 
+/**
+ * When the members are told of unread messages: their schedule, and when the last mail about
+ * unread messages went out to them in the conference.
+ */
+async function notifyTimingOf({
+	conferenceId,
+	userIds
+}: {
+	conferenceId: string;
+	userIds: string[];
+}): Promise<Map<string, TeamNotifyTiming>> {
+	if (userIds.length === 0) return new Map();
+	const [schedules, lastMails] = await Promise.all([
+		schedulesOfUsers(userIds),
+		db
+			.select({
+				userId: schema.emailLog.userId,
+				sentAt: max(schema.emailLog.sentAt)
+			})
+			.from(schema.emailLog)
+			.where(
+				and(
+					eq(schema.emailLog.conferenceId, conferenceId),
+					eq(schema.emailLog.kind, 'UNREAD_MESSAGES'),
+					eq(schema.emailLog.status, 'SENT'),
+					inArray(schema.emailLog.userId, userIds)
+				)
+			)
+			.groupBy(schema.emailLog.userId)
+	]);
+	const lastMailOf = new Map(lastMails.map((row) => [row.userId, row.sentAt]));
+	return new Map(
+		[...schedules].map(([userId, schedule]) => [
+			userId,
+			{
+				delayMinutes: schedule.delayMinutes,
+				cooldownMinutes: schedule.cooldownMinutes,
+				lastUnreadMailAt: lastMailOf.get(userId) ?? null
+			}
+		])
+	);
+}
+
 async function loadTeam({
 	conferenceId,
 	after,
@@ -483,6 +528,7 @@ async function loadTeam({
 					orderBy: { createdAt: 'asc' }
 				})
 			: [];
+	const timingOf = await notifyTimingOf({ conferenceId, userIds });
 	const inviterOf = new Map(
 		accepted.map((invitation) => [
 			invitation.acceptedById,
@@ -500,7 +546,8 @@ async function loadTeam({
 							id: member.id,
 							role: member.role,
 							user: member.user,
-							inviterName: inviterOf.get(member.user.id) ?? null
+							inviterName: inviterOf.get(member.user.id) ?? null,
+							notifyTiming: timingOf.get(member.user.id)
 						}
 					]
 				: []

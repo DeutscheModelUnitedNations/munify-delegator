@@ -306,7 +306,21 @@ const FIELDS: Record<string, TypeClassification> = {
 			'committeeName',
 			'roleName',
 			'email',
-			'slack'
+			'slack',
+			'digest'
+		]
+	},
+	// When somebody is told and their summary: their own settings, refused to an assistant too.
+	NotificationSchedule: {
+		visible: [
+			'id',
+			'delayMinutes',
+			'cooldownMinutes',
+			'digestIntervalDays',
+			'digestHour',
+			'digestEmail',
+			'digestSlack',
+			'lastDigestAt'
 		]
 	},
 	// A workspace by name; its bot token is no field of the schema at all.

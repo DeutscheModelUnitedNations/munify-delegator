@@ -11,46 +11,7 @@ vi.mock('$app/env/private', () => ({
 vi.mock('#api/db/db', () => ({ db: {}, schema: {} }));
 vi.mock('#api/pubsub', () => ({ emailLogPubsub: { updated: () => undefined } }));
 
-// The stored choices: none, unless a test hands some in.
-let preferences = new Map<string, unknown[]>();
-vi.mock('#api/handlers/notification/notificationStore', () => ({
-	preferencesOfMembers: async () => preferences
-}));
-
-// Sending is emailDelivery's, tested there: here it only records what it was handed.
-const sent: {
-	to: string;
-	userId: string | null;
-	sentById: string | null;
-	subjectKey: string;
-	subject: string;
-	text: string;
-}[] = [];
-vi.mock('./emailDelivery', async (importOriginal) => ({
-	...(await importOriginal<typeof import('./emailDelivery')>()),
-	loadWording: async () => ({ texts: [], footers: [] }),
-	sendByHand: async (args: {
-		to: string;
-		userId: string | null;
-		sentById: string | null;
-		subjectKey: string;
-		render: () => Promise<{ subject: string; text: string }>;
-	}) => {
-		const { subject, text } = await args.render();
-		sent.push({
-			to: args.to,
-			userId: args.userId,
-			sentById: args.sentById,
-			subjectKey: args.subjectKey,
-			subject,
-			text
-		});
-		return undefined;
-	}
-}));
-
-const { renderPaperSubmittedEmail, sendPaperSubmittedEmails, paperSubmissionValues } =
-	await import('./paperSubmittedEmail');
+const { renderPaperSubmittedEmail, paperSubmissionValues } = await import('./paperSubmittedEmail');
 const { overwriteGetLocale } = await import('#lib/paraglide/runtime');
 
 /** Runs `fn` in `locale`: under vitest no request store holds one, so `getLocale` is replaced. */
@@ -62,7 +23,6 @@ function inLocale<T>(locale: 'de' | 'en', fn: () => T): T {
 		overwriteGetLocale(() => 'de');
 	}
 }
-const { db } = await import('#api/db/db');
 
 const recipient = {
 	id: 'u-chair',
@@ -179,74 +139,5 @@ describe('the paper submitted mail', () => {
 			}
 		});
 		expect(mail.subject).toBe('Neu im GV: Frankreich (v2)');
-	});
-});
-
-describe('sendPaperSubmittedEmails', () => {
-	const member = (
-		id: string,
-		role: string,
-		functions: { id: string; committeeId: string | null; kind: string }[],
-		messageNotificationEmails = true
-	) => ({
-		id,
-		userId: `u-${id}`,
-		role,
-		user: { ...recipient, id: `u-${id}`, email: `${id}@example.org`, messageNotificationEmails },
-		functions
-	});
-	function fakeTeam(members: ReturnType<typeof member>[]) {
-		Object.assign(db, { query: { teamMember: { findMany: async () => members } } });
-	}
-
-	test("mails the committee's chairs and consultants on the paper team, once each, without a sender", async () => {
-		sent.length = 0;
-		preferences = new Map();
-		fakeTeam([
-			member('chair', 'REVIEWER', [{ id: 'f1', committeeId: 'ga', kind: 'CHAIR' }]),
-			member('both', 'CONTENT_LEAD', [
-				{ id: 'f2', committeeId: 'ga', kind: 'CHAIR' },
-				{ id: 'f3', committeeId: 'ga', kind: 'CONSULTANT' }
-			]),
-			// not on the paper team
-			member('member', 'MEMBER', [{ id: 'f4', committeeId: 'ga', kind: 'CHAIR' }]),
-			// another committee
-			member('other', 'REVIEWER', [{ id: 'f5', committeeId: 'sc', kind: 'CONSULTANT' }]),
-			// the paper team without a function
-			member('reviewer', 'REVIEWER', [])
-		]);
-		await sendPaperSubmittedEmails({ paper, origin: 'https://delegator.example' });
-		expect(
-			sent.map(({ to, userId, sentById, subjectKey }) => ({ to, userId, sentById, subjectKey }))
-		).toEqual([
-			{ to: 'chair@example.org', userId: 'u-chair', sentById: null, subjectKey: 'v2' },
-			{ to: 'both@example.org', userId: 'u-both', sentById: null, subjectKey: 'v2' }
-		]);
-	});
-
-	test('leaves out whoever switched the mail off', async () => {
-		sent.length = 0;
-		preferences = new Map([
-			[
-				'off',
-				[{ topic: 'COMMITTEE_PAPERS', teamFunctionId: 'f1', channel: 'EMAIL', enabled: false }]
-			]
-		]);
-		fakeTeam([
-			member('off', 'REVIEWER', [{ id: 'f1', committeeId: 'ga', kind: 'CHAIR' }]),
-			member('quiet', 'REVIEWER', [{ id: 'f2', committeeId: 'ga', kind: 'CHAIR' }], false),
-			member('on', 'REVIEWER', [{ id: 'f3', committeeId: 'ga', kind: 'CONSULTANT' }])
-		]);
-		await sendPaperSubmittedEmails({ paper, origin: 'https://delegator.example' });
-		expect(sent.map(({ to }) => to)).toEqual(['on@example.org']);
-	});
-
-	test('never names the author', async () => {
-		sent.length = 0;
-		preferences = new Map();
-		fakeTeam([member('chair', 'REVIEWER', [{ id: 'f1', committeeId: 'ga', kind: 'CHAIR' }])]);
-		await sendPaperSubmittedEmails({ paper, origin: 'https://delegator.example' });
-		// the only person the mail names is its recipient, in the greeting
-		expect(sent[0]?.text.match(/Lovelace/g)).toHaveLength(1);
 	});
 });

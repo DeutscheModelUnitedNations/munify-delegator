@@ -148,7 +148,7 @@ export async function createPaper({
 	paperPubsub.created();
 	paperVersionPubsub.created();
 	if (handsVersionIn(newPaper.status)) {
-		announcePaperSubmission({ versionId, status: newPaper.status, origin });
+		announcePaperSubmission({ versionId, origin });
 	}
 	return paperId;
 }
@@ -173,7 +173,7 @@ export async function updatePaper({
 	editedByUserId?: string;
 	origin: string;
 }) {
-	const { versionId, status } = await db.transaction(async (tx) => {
+	const { versionId } = await db.transaction(async (tx) => {
 		const paper = await tx.query.paper
 			.findFirst({
 				where: { id: paperId },
@@ -210,11 +210,11 @@ export async function updatePaper({
 			})
 			.returning({ id: schema.paperVersion.id })
 			.then(assertFirstEntryExists);
-		return { versionId: version.id, status };
+		return { versionId: version.id };
 	});
 	paperPubsub.updated(paperId);
 	paperVersionPubsub.created();
-	if (handsVersionIn(requestedStatus)) announcePaperSubmission({ versionId, status, origin });
+	if (handsVersionIn(requestedStatus)) announcePaperSubmission({ versionId, origin });
 }
 
 type CommitteeRow = InferSelectModel<typeof schema.committee>;

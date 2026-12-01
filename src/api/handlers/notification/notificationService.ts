@@ -1,22 +1,30 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '#api/db/db';
 import {
 	conferenceSlackWorkspacePubsub,
 	notificationPreferencePubsub,
+	notificationSchedulePubsub,
 	slackWorkspacePubsub
 } from '#api/pubsub';
 import { apiError, isUniqueViolationOn } from '#api/services/errors';
 import { runWithLocale, localeOfUser } from '#api/services/requestLocale';
 import { m } from '#lib/paraglide/messages';
 import {
+	hasDigest,
+	teamMailChannels,
 	topicsOf,
-	type NotificationChannel,
 	type NotificationTopic,
-	type NotifiedMember
+	type NotifiedMember,
+	type PreferenceChannel
 } from '#lib/helpers/teamNotifications';
 import {
+	summaryHasChannel,
+	type NotificationScheduleSettings
+} from '#lib/helpers/notificationSchedule';
+import {
 	preferencesOfMembers,
+	scheduleOfUser,
 	workspaceOfConference,
 	workspacesOfConferences
 } from './notificationStore';
@@ -99,7 +107,8 @@ export async function notificationSettingsOf(
 
 /**
  * Stores a member's choice for one of their topics. INVALID_INPUT for a topic they cannot be
- * told about (an inbox they do not answer).
+ * told about (an inbox they do not answer), for the summary of the mails to the team, and for
+ * switching off the last way the mails to the team reach them.
  */
 export async function setNotificationPreference({
 	member,
@@ -111,13 +120,25 @@ export async function setNotificationPreference({
 	member: NotifiedMember & { id: string };
 	topic: NotificationTopic;
 	teamFunctionId: string | null;
-	channel: NotificationChannel;
+	channel: PreferenceChannel;
 	enabled: boolean;
 }) {
 	const theirs = topicsOf(member).some(
 		(key) => key.topic === topic && key.teamFunctionId === teamFunctionId
 	);
 	if (!theirs) throw apiError({ code: 'INVALID_INPUT', message: m.notificationTopicNotYours() });
+	if (channel === 'DIGEST' && !hasDigest(topic)) {
+		throw apiError({ code: 'INVALID_INPUT', message: m.notificationTopicNoDigest() });
+	}
+	if (topic === 'TEAM_MAILS' && !enabled) {
+		const current = teamMailChannels(
+			(await preferencesOfMembers({ teamMemberIds: [member.id] })).get(member.id) ?? []
+		);
+		const other = channel === 'EMAIL' ? current.slack : current.email;
+		if (!other) {
+			throw apiError({ code: 'INVALID_INPUT', message: m.notificationTeamMailsNeedChannel() });
+		}
+	}
 
 	const table = schema.notificationPreference;
 	const [row] = await db
@@ -132,7 +153,32 @@ export async function setNotificationPreference({
 	if (row) notificationPreferencePubsub.updated();
 }
 
-/** Switches every topic of the members on or off, by mail and Slack alike. */
+/**
+ * The choices switching every topic of a member on or off: mail, Slack and the summary alike.
+ * The mails to the team keep coming by mail when everything is switched off.
+ */
+function allPreferences({
+	member,
+	enabled
+}: {
+	member: NotifiedMember & { id: string };
+	enabled: boolean;
+}) {
+	return topicsOf(member).flatMap(({ topic, teamFunctionId }) => {
+		const channels: PreferenceChannel[] = hasDigest(topic)
+			? ['EMAIL', 'SLACK', 'DIGEST']
+			: ['EMAIL', 'SLACK'];
+		return channels.map((channel) => ({
+			teamMemberId: member.id,
+			topic,
+			teamFunctionId,
+			channel,
+			enabled: topic === 'TEAM_MAILS' && channel === 'EMAIL' ? true : enabled
+		}));
+	});
+}
+
+/** Switches every topic of the members on or off (`allPreferences`). */
 export async function setAllNotificationPreferences({
 	members,
 	enabled
@@ -140,18 +186,7 @@ export async function setAllNotificationPreferences({
 	members: readonly (NotifiedMember & { id: string })[];
 	enabled: boolean;
 }) {
-	const channels: NotificationChannel[] = ['EMAIL', 'SLACK'];
-	const values = members.flatMap((member) =>
-		topicsOf(member).flatMap(({ topic, teamFunctionId }) =>
-			channels.map((channel) => ({
-				teamMemberId: member.id,
-				topic,
-				teamFunctionId,
-				channel,
-				enabled
-			}))
-		)
-	);
+	const values = members.flatMap((member) => allPreferences({ member, enabled }));
 	if (values.length === 0) return;
 
 	const table = schema.notificationPreference;
@@ -160,9 +195,56 @@ export async function setAllNotificationPreferences({
 		.values(values)
 		.onConflictDoUpdate({
 			target: [table.teamMemberId, table.topic, table.teamFunctionId, table.channel],
-			set: { enabled, updatedAt: new Date() }
+			set: { enabled: sql`excluded.enabled`, updatedAt: new Date() }
 		});
 	notificationPreferencePubsub.updated();
+}
+
+/** A change of the schedule: what it names is written, what it leaves out stays. */
+export type NotificationScheduleChange = {
+	[K in keyof NotificationScheduleSettings]?: NotificationScheduleSettings[K] | null;
+};
+
+/**
+ * Writes the change of a user's schedule. `digestIntervalDays: null` switches the summary off;
+ * a null elsewhere keeps what is stored. INVALID_INPUT when the summary would reach them nowhere.
+ */
+export async function updateNotificationSchedule({
+	userId,
+	change
+}: {
+	userId: string;
+	change: NotificationScheduleChange;
+}) {
+	const keep = <T>(value: T | null | undefined, stored: T) => value ?? stored;
+	await db.transaction(async (tx) => {
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtextextended(${`notification-schedule:${userId}`}, 0))`
+		);
+		const stored = await scheduleOfUser(userId);
+		const next: NotificationScheduleSettings = {
+			delayMinutes: keep(change.delayMinutes, stored.delayMinutes),
+			cooldownMinutes: keep(change.cooldownMinutes, stored.cooldownMinutes),
+			digestIntervalDays:
+				change.digestIntervalDays === undefined
+					? stored.digestIntervalDays
+					: change.digestIntervalDays,
+			digestHour: keep(change.digestHour, stored.digestHour),
+			digestEmail: keep(change.digestEmail, stored.digestEmail),
+			digestSlack: keep(change.digestSlack, stored.digestSlack)
+		};
+		if (!summaryHasChannel(next)) {
+			throw apiError({ code: 'INVALID_INPUT', message: m.notificationScheduleNeedsChannel() });
+		}
+		const table = schema.notificationSchedule;
+		// only the settings: when the last summary was due stays
+		await tx
+			.insert(table)
+			.values({ userId, ...next })
+			.onConflictDoUpdate({ target: table.userId, set: { ...next, updatedAt: new Date() } });
+	});
+	// the settings page listens for any change (`myNotificationSchedule`), like the preferences
+	notificationSchedulePubsub.updated();
 }
 
 /** The workspaces there are, without their tokens, each with how many conferences picked it. */

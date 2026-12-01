@@ -34,7 +34,9 @@ vi.mock('#api/db/db', () => ({
 			values: (values: unknown) => ({
 				onConflictDoUpdate: (conflict: unknown) => {
 					inserted({ values, conflict });
-					return Promise.resolve();
+					return Object.assign(Promise.resolve(), {
+						returning: () => Promise.resolve([{ id: 'row' }])
+					});
 				}
 			})
 		}),
@@ -53,7 +55,13 @@ vi.mock('#api/pubsub', () => ({
 	slackWorkspacePubsub: { updated: announced },
 	notificationPreferencePubsub: { updated: preferencesAnnounced }
 }));
-vi.mock('./notificationStore', () => ({ workspaceOfConference }));
+const preferencesOfMembers = vi.fn(async () => new Map());
+const scheduleOfUser = vi.fn();
+vi.mock('./notificationStore', () => ({
+	workspaceOfConference,
+	preferencesOfMembers,
+	scheduleOfUser
+}));
 vi.mock('./slackApi', () => ({ SlackApiError, slackWorkspaceOf, sendSlackDirectMessage }));
 vi.mock('./slackToken', () => ({
 	encryptSlackToken: (token: string) => Promise.resolve(`sealed:${token}`),
@@ -65,6 +73,7 @@ const {
 	botTokenSchema,
 	sendSlackTestMessage,
 	setAllNotificationPreferences,
+	setNotificationPreference,
 	updateSlackWorkspace,
 	workspaceNameSchema
 } = await import('./notificationService');
@@ -200,36 +209,76 @@ describe('setAllNotificationPreferences', () => {
 		functions: [{ id: 'f1', committeeId: 'c1', kind: 'CHAIR' }]
 	};
 
-	test('writes every topic of every member, by mail and Slack, and announces it once', async () => {
+	test('writes every topic of every member, by mail, Slack and in the summary, and announces it once', async () => {
 		await setAllNotificationPreferences({ members: [care, chair], enabled: false });
 		expect(inserted).toHaveBeenCalledOnce();
 		const { values } = inserted.mock.calls[0][0];
-		expect(values).toEqual(
-			[
-				['m1', 'PARTICIPANT_CARE', null],
-				['m1', 'CHAT_REPORT', null],
-				['m1', 'SCAN_PROBLEM', null],
-				['m2', 'COMMITTEE_INBOX', 'f1'],
-				['m2', 'CHAT_GROUP', 'f1']
-			].flatMap(([teamMemberId, topic, teamFunctionId]) =>
-				['EMAIL', 'SLACK'].map((channel) => ({
-					teamMemberId,
-					topic,
-					teamFunctionId,
-					channel,
-					enabled: false
-				}))
-			)
-		);
+		const row = (
+			teamMemberId: string,
+			topic: string,
+			teamFunctionId: string | null,
+			channels: string[]
+		) =>
+			channels.map((channel) => ({
+				teamMemberId,
+				topic,
+				teamFunctionId,
+				channel,
+				// the mails to the team keep coming by mail
+				enabled: topic === 'TEAM_MAILS' && channel === 'EMAIL'
+			}));
+		const all = ['EMAIL', 'SLACK', 'DIGEST'];
+		expect(values).toEqual([
+			...row('m1', 'PARTICIPANT_CARE', null, all),
+			...row('m1', 'CHAT_REPORT', null, all),
+			...row('m1', 'SCAN_PROBLEM', null, ['EMAIL', 'SLACK']),
+			...row('m1', 'TEAM_MAILS', null, ['EMAIL', 'SLACK']),
+			...row('m2', 'COMMITTEE_INBOX', 'f1', all),
+			...row('m2', 'CHAT_GROUP', 'f1', all),
+			...row('m2', 'TEAM_MAILS', null, ['EMAIL', 'SLACK'])
+		]);
 		expect(preferencesAnnounced).toHaveBeenCalledOnce();
 	});
 
-	test('writes nothing for members without a topic', async () => {
-		await setAllNotificationPreferences({
-			members: [{ ...care, role: 'MEMBER' }],
-			enabled: true
-		});
+	test('writes nothing without members', async () => {
+		await setAllNotificationPreferences({ members: [], enabled: true });
 		expect(inserted).not.toHaveBeenCalled();
 		expect(preferencesAnnounced).not.toHaveBeenCalled();
+	});
+});
+
+describe('setNotificationPreference', () => {
+	const member = { id: 'm1', userId: 'u1', role: 'MEMBER', functions: [] };
+	const teamMails = { member, topic: 'TEAM_MAILS' as const, teamFunctionId: null };
+
+	beforeEach(() => {
+		inserted.mockReset();
+		preferencesOfMembers.mockReset();
+	});
+
+	test('keeps the mails to the team out of the summary', async () => {
+		await expect(
+			setNotificationPreference({ ...teamMails, channel: 'DIGEST', enabled: true })
+		).rejects.toMatchObject({ extensions: { code: 'INVALID_INPUT' } });
+		expect(inserted).not.toHaveBeenCalled();
+	});
+
+	test('refuses to switch off the last way the mails to the team come', async () => {
+		// by default they come by mail alone
+		preferencesOfMembers.mockResolvedValue(new Map());
+		await expect(
+			setNotificationPreference({ ...teamMails, channel: 'EMAIL', enabled: false })
+		).rejects.toMatchObject({ extensions: { code: 'INVALID_INPUT' } });
+		expect(inserted).not.toHaveBeenCalled();
+	});
+
+	test('switches mail off once Slack carries them', async () => {
+		preferencesOfMembers.mockResolvedValue(
+			new Map([
+				['m1', [{ topic: 'TEAM_MAILS', teamFunctionId: null, channel: 'SLACK', enabled: true }]]
+			])
+		);
+		await setNotificationPreference({ ...teamMails, channel: 'EMAIL', enabled: false });
+		expect(inserted).toHaveBeenCalledOnce();
 	});
 });

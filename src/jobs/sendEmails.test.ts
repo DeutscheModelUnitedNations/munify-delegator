@@ -9,6 +9,8 @@ vi.mock('#api/handlers/email/emailSettings', () => ({ conferencesSendingEmails }
 vi.mock('#api/handlers/announcement/announcementRelease', () => ({
 	announceReleasedAnnouncements
 }));
+const runTeamNotifications = vi.fn();
+vi.mock('#api/handlers/notification/teamNotificationSweep', () => ({ runTeamNotifications }));
 vi.mock('./config', () => ({
 	sendEmailsConfig: () => ({ APP_URL: 'https://delegator.example.org/some/path' })
 }));
@@ -23,9 +25,16 @@ beforeEach(() => {
 	sendDueEmails.mockReset();
 	conferencesSendingEmails.mockReset();
 	announceReleasedAnnouncements.mockReset().mockResolvedValue(0);
+	runTeamNotifications.mockReset().mockResolvedValue({ digests: 0 });
 });
 
 describe('runSendEmails', () => {
+	it('tells the team what waited and sends the summaries, linking to the origin of APP_URL', async () => {
+		conferencesSendingEmails.mockResolvedValue([]);
+		await runSendEmails();
+		expect(runTeamNotifications).toHaveBeenCalledWith({ origin: 'https://delegator.example.org' });
+	});
+
 	it('sweeps each conference until nothing is left, going on where a round stopped, linking to the origin of APP_URL', async () => {
 		conferencesSendingEmails.mockResolvedValue(['a', 'b']);
 		sendDueEmails

@@ -4,11 +4,13 @@
 	import { m } from '#lib/paraglide/messages';
 	import NotificationAllButtons from './NotificationAllButtons.svelte';
 	import NotificationConferenceGroup from './NotificationConferenceGroup.svelte';
+	import NotificationScheduleSection from './NotificationScheduleSection.svelte';
 
 	/**
-	 * The caller's notification settings as one matrix: per conference they are on the team of (a
+	 * The caller's notification settings: when they are told and their summary
+	 * (`NotificationScheduleSection`), then one matrix: per conference they are on the team of (a
 	 * row group, with whether Slack reaches them there), what mail and Slack tell them about, each
-	 * with a test. A switch saves right away, as do the buttons switching a whole conference or
+	 * with a test, and what is in the summary. A switch saves right away, as do the buttons switching a whole conference or
 	 * everything; the list is live, so a function handed out or a workspace picked meanwhile shows up.
 	 */
 
@@ -25,7 +27,8 @@
 				committeeName: true,
 				roleName: true,
 				email: true,
-				slack: true
+				slack: true,
+				digest: true
 			}
 		})
 	);
@@ -61,6 +64,10 @@
 		</div>
 	{/if}
 
+	{#if conferences.length > 0}
+		<NotificationScheduleSection />
+	{/if}
+
 	{#if allSettings.length > 0}
 		<div class="flex justify-end">
 			<NotificationAllButtons
@@ -81,6 +88,7 @@
 						<th scope="col">{m.notificationsTopic()}</th>
 						<th scope="col" class="w-28 text-center">{m.notificationsChannelEmail()}</th>
 						<th scope="col" class="w-28 text-center">{m.notificationsChannelSlack()}</th>
+						<th scope="col" class="w-28 text-center">{m.notificationsChannelDigest()}</th>
 					</tr>
 				</thead>
 				{#each conferences as conference (conference.conferenceId)}

@@ -136,6 +136,7 @@ export {
 	slackWorkspace,
 	conferenceSlackWorkspace,
 	notificationPreference,
+	notificationSchedule,
 	slackUserLookup,
 	slackNotification
 } from './notifications';

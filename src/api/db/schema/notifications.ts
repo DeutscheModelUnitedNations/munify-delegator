@@ -8,7 +8,8 @@ import {
 	unique,
 	uniqueIndex,
 	foreignKey,
-	check
+	check,
+	integer
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { defaultIdAndCreatedAt, defaultIdAndTimestamps, defaultTimestamps } from './helpers';
@@ -19,10 +20,11 @@ import { teamFunction } from './messages';
 
 /**
  * How the team hears of what waits for it in the app: by mail, or as a direct message from the
- * conference's Slack workspace. Each team member decides per topic (`notificationPreference`).
+ * conference's Slack workspace, right when it happens; and in the summary (`DIGEST`) that comes
+ * every few days (`notificationSchedule`). Each team member decides per topic (`notificationPreference`).
  */
 
-export const notificationChannel = pgEnum('notification_channel', ['EMAIL', 'SLACK']);
+export const notificationChannel = pgEnum('notification_channel', ['EMAIL', 'SLACK', 'DIGEST']);
 
 /**
  * What a team member can be told about: the inboxes they answer (participant care; a committee's
@@ -31,7 +33,8 @@ export const notificationChannel = pgEnum('notification_channel', ['EMAIL', 'SLA
  * and consultants on the paper team the papers submitted there (one per function they hold); and
  * for participant care what their own scanner delivered and could not be matched to anybody; the
  * inbox of a custom role they look after (`ROLE_INBOX`), and the groups they are in (`CHAT_GROUP`,
- * one per function that puts them there).
+ * one per function that puts them there). `TEAM_MAILS` is how the mails to the whole team reach
+ * them (announcements to the team, the welcome): by mail, on Slack or both, never neither.
  */
 export const notificationTopic = pgEnum('notification_topic', [
 	'PARTICIPANT_CARE',
@@ -42,7 +45,8 @@ export const notificationTopic = pgEnum('notification_topic', [
 	'COMMITTEE_PAPERS',
 	'SCAN_PROBLEM',
 	'ROLE_INBOX',
-	'CHAT_GROUP'
+	'CHAT_GROUP',
+	'TEAM_MAILS'
 ]);
 
 /**
@@ -109,6 +113,42 @@ export const notificationPreference = snakeCase.table(
 		check(
 			'notification_preference_function_check',
 			sql`(${table.topic}::text in ('COMMITTEE_INBOX', 'COMMITTEE_PAPERS', 'ROLE_INBOX', 'CHAT_GROUP')) = (${table.teamFunctionId} is not null)`
+		)
+	]
+);
+
+/**
+ * When somebody on a team is told, the same in every conference they are on the team of: how long
+ * a message or a submitted paper waits before they hear of it (`delayMinutes`, read meanwhile and
+ * nobody tells them), how long after one notification about an inbox, group or committee's papers
+ * the next waits at least (`cooldownMinutes`), and the summary (`digestIntervalDays`, null for
+ * none, at `digestHour` German time, by mail and/or Slack). Without a row the defaults hold
+ * (`#lib/helpers/notificationSchedule`); `lastDigestAt` is when the last summary was due.
+ */
+export const notificationSchedule = snakeCase.table(
+	'notification_schedule',
+	{
+		userId: userRef('cascade').primaryKey(),
+		delayMinutes: integer().default(15).notNull(),
+		cooldownMinutes: integer().default(0).notNull(),
+		digestIntervalDays: integer().default(1),
+		digestHour: integer().default(8).notNull(),
+		digestEmail: boolean().default(true).notNull(),
+		digestSlack: boolean().default(false).notNull(),
+		lastDigestAt: timestamp({ precision: 3 }),
+		...defaultTimestamps
+	},
+	(table) => [
+		check('notification_schedule_delay_check', sql`${table.delayMinutes} between 0 and 240`),
+		check('notification_schedule_cooldown_check', sql`${table.cooldownMinutes} between 0 and 1440`),
+		check(
+			'notification_schedule_digest_interval_check',
+			sql`${table.digestIntervalDays} is null or ${table.digestIntervalDays} between 1 and 3`
+		),
+		check('notification_schedule_digest_hour_check', sql`${table.digestHour} between 0 and 23`),
+		check(
+			'notification_schedule_digest_channel_check',
+			sql`${table.digestEmail} or ${table.digestSlack}`
 		)
 	]
 );

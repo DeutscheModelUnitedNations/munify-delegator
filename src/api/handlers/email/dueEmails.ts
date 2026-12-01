@@ -13,6 +13,7 @@ import {
 } from '#lib/helpers/emailKinds';
 import { chaseRoleOf } from '#lib/helpers/chaseLinks';
 import { UNREAD_MESSAGE_MAIL_MINUTES } from '#lib/helpers/chat';
+import { cooledDown, waitedLongEnough } from '#lib/helpers/notificationSchedule';
 
 /**
  * Which automatic mails a conference owes whom, decided from its current state alone. Every mail
@@ -102,6 +103,17 @@ export interface SnapshotTeamMember {
 	user: SnapshotUser;
 	/** Who invited them onto the team; `null` when nobody did or the account is gone. */
 	inviterName: string | null;
+	/**
+	 * When they are told of unread messages (`notificationSchedule`) and when the last mail about
+	 * them went out; without it, after `UNREAD_MESSAGE_MAIL_MINUTES` and with no pause.
+	 */
+	notifyTiming?: TeamNotifyTiming;
+}
+
+export interface TeamNotifyTiming {
+	delayMinutes: number;
+	cooldownMinutes: number;
+	lastUnreadMailAt: Date | null;
 }
 
 /** Someone waiting for a seat; they have no participant row yet. */
@@ -630,29 +642,56 @@ const paperReviewed: Rule = ({ reviewsOf }, person) =>
 		email({ kind: 'PAPER_REVIEWED', person, subjectKey: review.id, extra: { review } })
 	);
 
-const MINUTE = 60 * 1000;
+/**
+ * Whether the mail about a reader's oldest unread message is due: a participant once it waited
+ * `UNREAD_MESSAGE_MAIL_MINUTES`, a team member once it waited their own delay and the pause after
+ * their last such mail is over (`notifyTiming`).
+ */
+function unreadMailDue({
+	writtenAt,
+	timing,
+	now
+}: {
+	writtenAt: Date;
+	timing: TeamNotifyTiming | undefined;
+	now: Date;
+}) {
+	return (
+		waitedLongEnough({
+			since: writtenAt,
+			now,
+			delayMinutes: timing?.delayMinutes ?? UNREAD_MESSAGE_MAIL_MINUTES
+		}) &&
+		cooledDown({
+			lastToldAt: timing?.lastUnreadMailAt ?? null,
+			now,
+			cooldownMinutes: timing?.cooldownMinutes ?? 0
+		})
+	);
+}
 
 /**
- * One mail per reader once their oldest unread chat message has waited `UNREAD_MESSAGE_MAIL_MINUTES`,
- * keyed by that message: no second mail while they have not read, and a new one when something
- * else is left unread after they did.
+ * One mail per reader once their oldest unread chat message is due (`unreadMailDue`), keyed by
+ * that message: no second mail while they have not read, and a new one when something else is
+ * left unread after they did.
  */
 function unreadMessages({ snapshot, now }: { snapshot: EmailSnapshot; now: Date }): DueEmail[] {
 	const people = new Map(snapshot.people.map((person) => [person.participantId, person]));
 	const team = new Map(snapshot.team.map((member) => [member.id, member]));
-	return snapshot.unreadMessages
-		.filter(
-			(unread) => now.getTime() - unread.writtenAt.getTime() >= UNREAD_MESSAGE_MAIL_MINUTES * MINUTE
-		)
-		.flatMap((unread): DueEmail[] => {
-			const base = { kind: 'UNREAD_MESSAGES' as const, subjectKey: unread.messageId };
-			if ('participantId' in unread.reader) {
-				const person = people.get(unread.reader.participantId);
-				return person ? [{ ...base, recipient: person.user, person }] : [];
-			}
-			const teamMember = team.get(unread.reader.teamMemberId);
-			return teamMember ? [{ ...base, recipient: teamMember.user, teamMember }] : [];
-		});
+	return snapshot.unreadMessages.flatMap((unread): DueEmail[] => {
+		const base = { kind: 'UNREAD_MESSAGES' as const, subjectKey: unread.messageId };
+		if ('participantId' in unread.reader) {
+			const person = people.get(unread.reader.participantId);
+			return person && unreadMailDue({ writtenAt: unread.writtenAt, timing: undefined, now })
+				? [{ ...base, recipient: person.user, person }]
+				: [];
+		}
+		const teamMember = team.get(unread.reader.teamMemberId);
+		return teamMember &&
+			unreadMailDue({ writtenAt: unread.writtenAt, timing: teamMember.notifyTiming, now })
+			? [{ ...base, recipient: teamMember.user, teamMember }]
+			: [];
+	});
 }
 
 /** One mail per open report to each member of participant care, keyed by the report. */

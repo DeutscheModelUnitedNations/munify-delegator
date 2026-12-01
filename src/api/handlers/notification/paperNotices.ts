@@ -1,0 +1,405 @@
+import { sql } from 'drizzle-orm';
+import { db, schema, type Transaction } from '#api/db/db';
+import { logger } from '#lib/logger';
+import { m } from '#lib/paraglide/messages';
+import type { NotificationChannel } from '#lib/helpers/teamNotifications';
+import { newestPerPaper, paperChannelsOf, papersDue } from './paperNoticeRules';
+import { MAIL_USER } from '#api/handlers/email/announcementEmails';
+import {
+	loadWording,
+	renderFixedEmail,
+	sendByHand,
+	type ConferenceWording
+} from '#api/handlers/email/emailDelivery';
+import {
+	paperSubmissionValues,
+	renderPaperSubmittedEmail,
+	submittedPaperUrl,
+	type SubmittedPaper
+} from '#api/handlers/email/paperSubmittedEmail';
+import type { SnapshotUser } from '#api/handlers/email/dueEmails';
+import { preferencesOfMembers, schedulesOfUsers, workspaceOfConference } from './notificationStore';
+import { deliverSlackMessage, paperSlackText } from './slackNotifications';
+import { slackEscape } from './slackApi';
+
+/**
+ * Tells a committee's chairs and consultants on the paper team of the papers submitted there, by
+ * mail and on Slack, each as they chose (`COMMITTEE_PAPERS`, by default only in the summary). What
+ * was submitted since a member was last told on a channel waits their delay, and after a
+ * notification the next waits their pause (`notificationSchedule`); then one notification names
+ * everything waiting: one paper as before, several as a list. Only versions the authors handed in
+ * (submitted or revised, not the team's edits) of papers still waiting for a review count, from
+ * the last week at most.
+ *
+ * Runs right after a submission (for members without a delay) and in the `send-emails` job. Under
+ * a lock per member, committee and channel, so two runs tell once. What a member was told is the
+ * log: the mails (`emailLog`, `PAPER_SUBMITTED`, keyed by the newest version told) and the Slack
+ * messages (`slackNotification`, `papers:<committee>` / `paper:<paper>` before, keyed the same).
+ */
+
+const LOOKBACK_DAYS = 7;
+const SLACK_KEY_PREFIX = 'papers:';
+
+const HANDED_IN = ['SUBMITTED', 'REVISED'] as const;
+
+/** A version waiting to be told, as the notifications describe it. */
+interface PendingVersion extends SubmittedPaper {
+	submittedAt: Date;
+}
+
+/** The members of the conference who may hear of papers, with everything deciding what they hear. */
+async function loadMembers(conferenceId: string) {
+	const members = await db.query.teamMember.findMany({
+		where: { conferenceId },
+		columns: { id: true, userId: true, role: true },
+		with: {
+			user: {
+				columns: { ...MAIL_USER.columns, messageNotificationEmails: true }
+			},
+			functions: { columns: { id: true, committeeId: true, roleId: true, kind: true } }
+		}
+	});
+	const [preferences, schedules] = await Promise.all([
+		preferencesOfMembers({ teamMemberIds: members.map((member) => member.id) }),
+		schedulesOfUsers(members.map((member) => member.userId))
+	]);
+	return members.flatMap((member) => {
+		const schedule = schedules.get(member.userId);
+		return schedule ? [{ ...member, preferences: preferences.get(member.id) ?? [], schedule }] : [];
+	});
+}
+
+type PaperMember = Awaited<ReturnType<typeof loadMembers>>[number];
+
+type Tx = Transaction;
+
+/**
+ * What a member was told of the committee's papers on a channel: the newest version told about
+ * (`toldUpTo`), and when (`lastToldAt`).
+ */
+async function toldSoFar({
+	tx,
+	member,
+	conferenceId,
+	committeeId,
+	channel
+}: {
+	tx: Tx;
+	member: PaperMember;
+	conferenceId: string;
+	committeeId: string;
+	channel: NotificationChannel;
+}) {
+	const told =
+		channel === 'EMAIL'
+			? sql`select pv.paper_id, pv.created_at as version_at, el.created_at as told_at
+				from email_log el join paper_version pv on pv.id = el.subject_key
+				where el.conference_id = ${conferenceId} and el.kind = 'PAPER_SUBMITTED'
+					and el.user_id = ${member.userId}`
+			: sql`select pv.paper_id, pv.created_at as version_at, sn.created_at as told_at
+				from slack_notification sn join paper_version pv on pv.id = sn.subject_id
+				where sn.team_member_id = ${member.id} and sn.inbox_key like 'paper%'`;
+	const [row] = await tx.execute<{ toldUpTo: string | null; lastToldAt: string | null }>(
+		sql`select extract(epoch from max(t.version_at)) as "toldUpTo",
+				extract(epoch from max(t.told_at)) as "lastToldAt"
+			from (${told}) t
+				join paper p on p.id = t.paper_id
+				join committee_agenda_item ai on ai.id = p.agenda_item_id
+			where ai.committee_id = ${committeeId}`,
+		'objects'
+	);
+	const at = (epoch: string | null | undefined) => (epoch ? new Date(Number(epoch) * 1000) : null);
+	return { toldUpTo: at(row?.toldUpTo), lastToldAt: at(row?.lastToldAt) };
+}
+
+/** The versions handed in since `after` in the committee whose paper still waits for a review. */
+async function pendingVersions({
+	tx,
+	committeeId,
+	after,
+	conferenceTitle
+}: {
+	tx: Tx;
+	committeeId: string;
+	after: Date;
+	conferenceTitle: string;
+}): Promise<PendingVersion[]> {
+	const versions = await tx.query.paperVersion.findMany({
+		where: {
+			status: { in: [...HANDED_IN] },
+			editedByTeam: false,
+			createdAt: { gt: after },
+			paper: { status: { in: [...HANDED_IN] }, agendaItem: { committeeId } }
+		},
+		columns: { id: true, version: true, status: true, createdAt: true },
+		with: {
+			paper: {
+				columns: { id: true, type: true },
+				with: {
+					agendaItem: {
+						columns: { title: true },
+						with: { committee: { columns: { id: true, abbreviation: true } } }
+					},
+					delegation: {
+						columns: { conferenceId: true },
+						with: {
+							assignedRole: {
+								columns: { id: true, kind: true, name: true, nationAlpha3Code: true }
+							}
+						}
+					}
+				}
+			}
+		},
+		orderBy: { createdAt: 'asc' }
+	});
+	return versions.flatMap((version): PendingVersion[] => {
+		const { paper } = version;
+		const committee = paper.agendaItem?.committee;
+		if (!paper.agendaItem || !committee) return [];
+		return [
+			{
+				paperId: paper.id,
+				versionId: version.id,
+				conferenceId: paper.delegation.conferenceId,
+				conferenceTitle,
+				committeeId: committee.id,
+				committeeAbbreviation: committee.abbreviation,
+				agendaItem: paper.agendaItem.title,
+				type: paper.type,
+				status: version.status,
+				version: version.version,
+				role: paper.delegation.assignedRole ?? null,
+				submittedAt: version.createdAt
+			}
+		];
+	});
+}
+
+/** Where the committee's papers open. */
+const committeePapersUrl = ({ origin, conferenceId }: { origin: string; conferenceId: string }) =>
+	`${origin}/dashboard/${conferenceId}/paperhub`;
+
+/** One line naming a paper in a list. */
+const paperLine = ({
+	paper,
+	escape
+}: {
+	paper: SubmittedPaper;
+	escape?: (text: string) => string;
+}) => m.paperNoticeListLine(paperSubmissionValues({ paper, escape }));
+
+/** The mail about several papers at once. */
+function renderPapersEmail({
+	recipient,
+	papers,
+	origin,
+	wording
+}: {
+	recipient: SnapshotUser;
+	papers: readonly [SubmittedPaper, ...SubmittedPaper[]];
+	origin: string;
+	wording: ConferenceWording;
+}) {
+	const [first] = papers;
+	return renderFixedEmail({
+		recipient,
+		conferenceTitle: first.conferenceTitle,
+		wording,
+		content: () => ({
+			subject: m.paperNoticeManySubject({
+				count: papers.length,
+				committee: first.committeeAbbreviation
+			}),
+			heading: m.paperNoticeManyHeading({
+				count: papers.length,
+				committee: first.committeeAbbreviation
+			}),
+			paragraphs: [m.paperNoticeManyIntro({ conference: first.conferenceTitle })],
+			items: papers.map((paper) => paperLine({ paper })),
+			button: {
+				label: m.emailAutoPaperSubmittedButton(),
+				url: committeePapersUrl({ origin, conferenceId: first.conferenceId })
+			}
+		})
+	});
+}
+
+/** The Slack message about several papers at once. */
+const papersSlackText = ({
+	papers,
+	origin
+}: {
+	papers: readonly [SubmittedPaper, ...SubmittedPaper[]];
+	origin: string;
+}) => {
+	const [first] = papers;
+	return [
+		m.slackPapersSubmitted({
+			count: papers.length,
+			committee: slackEscape(first.committeeAbbreviation),
+			conference: slackEscape(first.conferenceTitle)
+		}),
+		...papers.map((paper) => `• ${paperLine({ paper, escape: slackEscape })}`),
+		`<${committeePapersUrl({ origin, conferenceId: first.conferenceId })}|${m.slackOpenPaper()}>`
+	].join('\n');
+};
+
+interface Telling {
+	member: PaperMember;
+	conferenceId: string;
+	committeeId: string;
+	channel: NotificationChannel;
+	origin: string;
+	now: Date;
+	conferenceTitle: string;
+	wording: () => Promise<ConferenceWording>;
+	workspace: Awaited<ReturnType<typeof workspaceOfConference>>;
+}
+
+/** What is to be told, as a list of papers (newest version each) and the newest version of all. */
+interface DuePapers {
+	papers: readonly [SubmittedPaper, ...SubmittedPaper[]];
+	newestVersionId: string;
+}
+
+/** What waits for the member in the committee on the channel and is due now; undefined if nothing. */
+async function duePapers({
+	tx,
+	telling
+}: {
+	tx: Tx;
+	telling: Telling;
+}): Promise<DuePapers | undefined> {
+	const { member, conferenceId, committeeId, channel, now } = telling;
+	const { toldUpTo, lastToldAt } = await toldSoFar({
+		tx,
+		member,
+		conferenceId,
+		committeeId,
+		channel
+	});
+	const floor = new Date(now.getTime() - LOOKBACK_DAYS * 86_400_000);
+	const after = toldUpTo && toldUpTo > floor ? toldUpTo : floor;
+	const pending = await pendingVersions({
+		tx,
+		committeeId,
+		after,
+		conferenceTitle: telling.conferenceTitle
+	});
+	if (!papersDue({ pending, lastToldAt, schedule: member.schedule, now })) return undefined;
+	const [first, ...rest] = newestPerPaper(pending);
+	const newest = pending.at(-1);
+	return first && newest
+		? { papers: [first, ...rest], newestVersionId: newest.versionId }
+		: undefined;
+}
+
+/** The mail about what is due: one paper as before, several as a list. */
+async function mailPapers({ telling, due }: { telling: Telling; due: DuePapers }) {
+	const { member, conferenceId, origin } = telling;
+	const wording = await telling.wording();
+	const [first] = due.papers;
+	const error = await sendByHand({
+		conferenceId,
+		kind: 'PAPER_SUBMITTED',
+		userId: member.userId,
+		subjectKey: due.newestVersionId,
+		to: member.user.email,
+		sentById: null,
+		render: () =>
+			due.papers.length === 1
+				? renderPaperSubmittedEmail({ recipient: member.user, paper: first, origin, wording })
+				: renderPapersEmail({ recipient: member.user, papers: due.papers, origin, wording })
+	});
+	if (error) {
+		logger.warn('Telling submitted papers by mail failed', { teamMemberId: member.id, error });
+	}
+}
+
+/** The Slack message about what is due, written down once it reached the member. */
+async function slackPapers({ tx, telling, due }: { tx: Tx; telling: Telling; due: DuePapers }) {
+	const { member, committeeId, origin, workspace } = telling;
+	if (!workspace) return;
+	const [first] = due.papers;
+	const delivered = await deliverSlackMessage({
+		recipients: { workspace },
+		member,
+		text: () =>
+			due.papers.length === 1
+				? paperSlackText({ paper: first, url: submittedPaperUrl({ origin, paper: first }) })
+				: papersSlackText({ papers: due.papers, origin })
+	});
+	if (!delivered) return;
+	await tx.insert(schema.slackNotification).values({
+		teamMemberId: member.id,
+		inboxKey: `${SLACK_KEY_PREFIX}${committeeId}`,
+		subjectId: due.newestVersionId
+	});
+}
+
+/** Tells one member on one channel what waits in the committee, if it is due. */
+async function tellPapers(telling: Telling) {
+	const { member, committeeId, channel } = telling;
+	await db.transaction(async (tx) => {
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtextextended(${`papers:${member.id}:${committeeId}:${channel}`}, 0))`
+		);
+		const due = await duePapers({ tx, telling });
+		if (!due) return;
+		if (channel === 'EMAIL') await mailPapers({ telling, due });
+		else await slackPapers({ tx, telling, due });
+	});
+}
+
+/**
+ * Tells the members of the conference (of one committee, with `committeeId`) what was submitted
+ * and is due (`papersDue`). Each member and channel on its own: one failing does not keep the
+ * others from being told.
+ */
+export async function tellPendingPapers({
+	conferenceId,
+	committeeId,
+	origin,
+	now = new Date()
+}: {
+	conferenceId: string;
+	committeeId?: string;
+	origin: string;
+	now?: Date;
+}) {
+	const [members, workspace, conference] = await Promise.all([
+		loadMembers(conferenceId),
+		workspaceOfConference(conferenceId),
+		db.query.conference.findFirst({ where: { id: conferenceId }, columns: { title: true } })
+	]);
+	if (!conference) return;
+	let wording: Promise<ConferenceWording> | undefined;
+	const loadOnce = () => (wording ??= loadWording(conferenceId));
+	for (const member of members) {
+		const channels = paperChannelsOf({ member, slackAvailable: !!workspace }).filter(
+			(one) => !committeeId || one.committeeId === committeeId
+		);
+		for (const { committeeId: committee, channel } of channels) {
+			try {
+				await tellPapers({
+					member,
+					conferenceId,
+					committeeId: committee,
+					channel,
+					origin,
+					now,
+					conferenceTitle: conference.title,
+					wording: loadOnce,
+					workspace
+				});
+			} catch (error) {
+				logger.error('Telling submitted papers failed', {
+					error,
+					teamMemberId: member.id,
+					channel
+				});
+			}
+		}
+	}
+}
