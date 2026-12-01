@@ -6,7 +6,9 @@ import {
 	E2E_SEATS_DELEGATES,
 	E2E_SEATS_GV_ID,
 	E2E_SEATS_PARIS_SCHOOL,
-	E2E_SEATS_PARTICIPANT_CARE_ID
+	E2E_SEATS_PARTICIPANT_CARE_ID,
+	E2E_SEATS_ROME_SCHOOL,
+	E2E_SEATS_WAITING
 } from '../seed/seats';
 
 // The switch specs move delegates, so the specs run in order. The fixture (e2e/seed/seats.ts) is
@@ -250,4 +252,69 @@ test('the user card shows an error instead of empty fields and recovers on retry
 	await page.unroute('**/api/graphql**', failCardQuery);
 	await retry.click();
 	await expect(page.getByRole('heading', { name: /Gamma/i })).toBeVisible({ timeout: 15_000 });
+});
+
+test('participant care seats a person from the waiting list, who brings their school along', async ({
+	page
+}) => {
+	const waiting = E2E_SEATS_WAITING;
+	await loginAs(page, fixedTestUser(E2E_SEATS_PARTICIPANT_CARE_ID), {
+		startUrl: `/dashboard/${E2E_SEATS_CONFERENCE_ID}/team/waiting-list`
+	});
+
+	// the entry's action opens the seats page, which remembers whom to seat
+	const entryRow = page.locator('tbody tr').filter({ hasText: waiting.family });
+	await entryRow.getByRole('link', { name: 'Platz zuweisen' }).click();
+	await expect(page).toHaveURL(new RegExp(`/team/seats\\?assignUserId=${waiting.id}`), {
+		timeout: 15_000
+	});
+
+	// Italy's seat in the Security Council stays free whichever specs ran before (STSR is the last
+	// committee column)
+	const freeSeat = nationRow(page, 'ITA').getByRole('button', { name: 'Teilnehmer*in hinzufügen' });
+	await expect(async () => {
+		await freeSeat.last().click();
+		await expect(modal(page)).toBeVisible({ timeout: 2_000 });
+	}).toPass({ timeout: 15_000 });
+
+	// the search is prefilled with the waiting person's id and finds them
+	await expect(modal(page).locator('#emailOrId')).toHaveValue(waiting.id);
+	await expect(modal(page).getByText('Italien / STSR')).toBeVisible();
+	await expect(
+		modal(page).getByText(new RegExp(`${waiting.given} ${waiting.family}`, 'i'))
+	).toBeVisible({ timeout: 15_000 });
+	await modal(page).getByRole('button', { name: 'Teilnehmende*n hinzufügen' }).click();
+
+	await expect.poll(async () => (await seats(page))[waiting.id]).toMatch(/^ita STSR/);
+	// once seated, the URL forgets them
+	await expect(page).not.toHaveURL(/assignUserId=/);
+
+	const { data } = await graphql<{
+		waitingListEntries: { assignedAt: string | null }[];
+		conferenceParticipants: { school: { name: string } | null }[];
+	}>(
+		page,
+		`
+			query ($c: ID!, $u: ID!) {
+				waitingListEntries(where: { conferenceId: { eq: $c }, userId: { eq: $u } }) {
+					assignedAt
+				}
+				conferenceParticipants(where: { conferenceId: { eq: $c }, userId: { eq: $u } }) {
+					school {
+						name
+					}
+				}
+			}
+		`,
+		{ c: E2E_SEATS_CONFERENCE_ID, u: waiting.id }
+	);
+	// the entry counts as seated, and the school it named is now the participant's
+	expect(data?.waitingListEntries[0]?.assignedAt).toBeTruthy();
+	expect(data?.conferenceParticipants[0]?.school?.name).toBe(E2E_SEATS_ROME_SCHOOL);
+
+	// seated entries leave the waiting list's default view
+	await page.goto(`/dashboard/${E2E_SEATS_CONFERENCE_ID}/team/waiting-list`);
+	// Emil was the conference's only entry
+	await expect(page.getByText('Keine Ergebnisse')).toBeVisible({ timeout: 15_000 });
+	await expect(page.locator('tbody tr').filter({ hasText: waiting.family })).toHaveCount(0);
 });

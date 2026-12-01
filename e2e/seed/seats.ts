@@ -7,9 +7,10 @@
  * - Germany: Anna Alpha (head delegate, GV) and Bert Beta (SR)
  * - France: Carla Gamma (head delegate, GV) and Dora Delta, who has no committee yet
  * - Italy: no delegation, so both its seats are free
+ * Emil Epsilon waits on the waiting list with the Rome school and holds no seat yet.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
 import { makeSeedDelegation } from '../../src/api/db/seed-data/delegation';
 import { makeSeedDelegationMember } from '../../src/api/db/seed-data/delegationMember';
@@ -28,6 +29,16 @@ const GERMANY_DELEGATION_ID = 'e2e00000seatsdelegation001';
 const FRANCE_DELEGATION_ID = 'e2e00000seatsdelegation002';
 const PARIS_SCHOOL_ID = 'e2e00000seatsschool000001';
 export const E2E_SEATS_PARIS_SCHOOL = 'E2E Schule Paris';
+const ROME_SCHOOL_ID = 'e2e00000seatsschool000002';
+export const E2E_SEATS_ROME_SCHOOL = 'E2E Schule Rom';
+const WAITING_LIST_ENTRY_ID = 'e2e00000seatswaiting00001';
+
+/** The person on the waiting list, who participant care gives a seat */
+export const E2E_SEATS_WAITING = {
+	id: 'e2e-seats-emil',
+	given: 'Emil',
+	family: 'Epsilon'
+} as const;
 
 /** The seated and unseated delegates, by the initials the seats table shows */
 export const E2E_SEATS_DELEGATES = {
@@ -79,6 +90,7 @@ export async function seedSeats(db: NodePgDatabase) {
 
 	await seedSeatsPeople(db, conferenceId);
 	await seedSeatsDelegations(db, conferenceId);
+	await seedSeatsWaitingList(db, conferenceId);
 }
 
 /** The participant care member and the delegates, with the school the French ones name. */
@@ -91,7 +103,7 @@ async function seedSeatsPeople(db: NodePgDatabase, conferenceId: string) {
 			givenName: 'E2E',
 			familyName: 'SeatsCare'
 		},
-		...Object.values(E2E_SEATS_DELEGATES).map((x) => ({
+		...[...Object.values(E2E_SEATS_DELEGATES), E2E_SEATS_WAITING].map((x) => ({
 			...makeSeedUser(),
 			id: x.id,
 			givenName: x.given,
@@ -100,11 +112,16 @@ async function seedSeatsPeople(db: NodePgDatabase, conferenceId: string) {
 	]);
 	await upsertTeamMember(db, conferenceId, E2E_SEATS_PARTICIPANT_CARE_ID, 'PARTICIPANT_CARE');
 
-	const school = { id: PARIS_SCHOOL_ID, name: E2E_SEATS_PARIS_SCHOOL };
-	await db
-		.insert(schema.school)
-		.values(school)
-		.onConflictDoUpdate({ target: schema.school.id, set: school });
+	const schools = [
+		{ id: PARIS_SCHOOL_ID, name: E2E_SEATS_PARIS_SCHOOL },
+		{ id: ROME_SCHOOL_ID, name: E2E_SEATS_ROME_SCHOOL }
+	];
+	for (const school of schools) {
+		await db
+			.insert(schema.school)
+			.values(school)
+			.onConflictDoUpdate({ target: schema.school.id, set: school });
+	}
 }
 
 /** Germany's and France's delegations as described at the top, replacing whatever a run left. */
@@ -149,4 +166,35 @@ async function seedSeatsDelegations(db: NodePgDatabase, conferenceId: string) {
 			id: delegate.memberId
 		});
 	}
+}
+
+/**
+ * Emil's waiting list entry, still waiting. A run seats him, which marks the entry and gives him a
+ * participant row with the entry's school; his membership went with the delegations, the row and
+ * the mark are undone here.
+ */
+async function seedSeatsWaitingList(db: NodePgDatabase, conferenceId: string) {
+	await db
+		.delete(schema.conferenceParticipant)
+		.where(
+			and(
+				eq(schema.conferenceParticipant.conferenceId, conferenceId),
+				eq(schema.conferenceParticipant.userId, E2E_SEATS_WAITING.id)
+			)
+		);
+
+	const entry = {
+		id: WAITING_LIST_ENTRY_ID,
+		conferenceId,
+		userId: E2E_SEATS_WAITING.id,
+		schoolId: ROME_SCHOOL_ID,
+		motivation: 'Ich möchte gern nachrücken.',
+		experience: 'Zwei Konferenzen.',
+		assignedAt: null,
+		hidden: false
+	};
+	await db
+		.insert(schema.waitingListEntry)
+		.values(entry)
+		.onConflictDoUpdate({ target: schema.waitingListEntry.id, set: entry });
 }
