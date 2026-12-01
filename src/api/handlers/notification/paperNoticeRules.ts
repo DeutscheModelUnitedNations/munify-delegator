@@ -123,3 +123,21 @@ export function toldSoFarOf({ tellings, now }: { tellings: readonly Telling[]; n
 	}
 	return { toldUpTo, lastToldAt, inFlight };
 }
+
+/**
+ * The Slack claims to take back when the one claimed as `failedId` did not reach the member: it,
+ * and every one claimed after it meanwhile. A later message must not leave its papers behind (it
+ * would have moved what counts as told past them); the next run tells them all again, at the price
+ * of repeating the later ones.
+ */
+export function takeBackFrom({
+	failedId,
+	claims
+}: {
+	failedId: string;
+	claims: readonly { id: string; createdAt: Date }[];
+}): string[] {
+	const failed = claims.find((claim) => claim.id === failedId);
+	if (!failed) return [failedId];
+	return claims.filter((claim) => claim.createdAt >= failed.createdAt).map((claim) => claim.id);
+}

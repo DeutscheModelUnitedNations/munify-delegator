@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { emailLogPubsub } from '#api/pubsub';
 import { db, schema, type Transaction } from '#api/db/db';
 import { logger } from '#lib/logger';
@@ -8,6 +8,7 @@ import {
 	newestPerPaper,
 	paperChannelsOf,
 	papersDue,
+	takeBackFrom,
 	toldSoFarOf,
 	type TellingStatus
 } from './paperNoticeRules';
@@ -401,7 +402,10 @@ async function mailPapers({ telling, claimed }: { telling: Telling; claimed: Cla
 	}
 }
 
-/** The Slack message about what is due; its row is taken back when it did not reach the member. */
+/**
+ * The Slack message about what is due; its row is taken back when it did not reach the member,
+ * together with the rows claimed after it (`takeBackFrom`).
+ */
 async function slackPapers({ telling, claimed }: { telling: Telling; claimed: Claimed }) {
 	const { member, origin, workspace } = telling;
 	const { due, logId } = claimed;
@@ -417,7 +421,17 @@ async function slackPapers({ telling, claimed }: { telling: Telling; claimed: Cl
 					: papersSlackText({ papers: due.papers, origin })
 		}));
 	if (!delivered) {
-		await db.delete(schema.slackNotification).where(eq(schema.slackNotification.id, logId));
+		const log = schema.slackNotification;
+		const claims = await db
+			.select({ id: log.id, createdAt: log.createdAt })
+			.from(log)
+			.where(
+				and(
+					eq(log.teamMemberId, member.id),
+					eq(log.inboxKey, `${SLACK_KEY_PREFIX}${telling.committeeId}`)
+				)
+			);
+		await db.delete(log).where(inArray(log.id, takeBackFrom({ failedId: logId, claims })));
 	}
 }
 

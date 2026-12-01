@@ -4,6 +4,7 @@ import {
 	newestPerPaper,
 	paperChannelsOf,
 	papersDue,
+	takeBackFrom,
 	toldSoFarOf
 } from './paperNoticeRules';
 
@@ -179,5 +180,23 @@ describe('countsAsTold and toldSoFarOf', () => {
 		// one a stopped process left behind holds nothing back
 		const stuck = telling('SENDING', { updatedAt: at('2026-12-01T11:40:00Z') });
 		expect(toldSoFarOf({ tellings: [stuck], now }).inFlight).toBe(false);
+	});
+});
+
+describe('takeBackFrom', () => {
+	const claims = [
+		{ id: 'earlier', createdAt: at('2026-12-01T09:00:00Z') },
+		{ id: 'a', createdAt: at('2026-12-01T10:00:00Z') },
+		// B was claimed and sent while A was still on its way
+		{ id: 'b', createdAt: at('2026-12-01T10:00:02Z') }
+	];
+
+	it('takes back a failed Slack message and what was claimed after it, not what came before', () => {
+		expect(takeBackFrom({ failedId: 'a', claims })).toEqual(['a', 'b']);
+		expect(takeBackFrom({ failedId: 'b', claims })).toEqual(['b']);
+	});
+
+	it('takes back the failed one alone when it is no longer listed', () => {
+		expect(takeBackFrom({ failedId: 'gone', claims })).toEqual(['gone']);
 	});
 });
