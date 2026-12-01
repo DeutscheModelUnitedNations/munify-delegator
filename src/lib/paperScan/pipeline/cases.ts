@@ -26,8 +26,8 @@ type Distortion = (picture: Pixels) => Pixels;
 
 /**
  * The scans a page is read from: straight, a home print scanned crooked, upside down and on either
- * side, at 150 dpi, the least a scanner is set to; and a phone's photos, in a shadow, out of focus,
- * noisy, with a thumb on a corner.
+ * side, at 150 dpi, the least a scanner is set to, and one printed in black and white; and a phone's
+ * photos, in a shadow, out of focus, noisy, with a thumb on a corner, of a sheet not lying flat.
  */
 export const SCANS = {
 	straight: { dpi: 150, scan: (picture) => simulateScan({ picture }) },
@@ -59,10 +59,22 @@ export const SCANS = {
 	'partly covered': {
 		dpi: 150,
 		scan: (picture) => simulatePhoto({ picture, tilt: 0.03, noise: 15, covered: [2] })
+	},
+	// the boxes of the forms lie about 1.2 mm off where the marks say they are
+	curled: {
+		dpi: 150,
+		scan: (picture) => simulatePhoto({ picture, tilt: 0.03, noise: 15, curl: 0.006 })
+	},
+	'black and white': {
+		dpi: 150,
+		scan: (picture) => simulateScan({ picture, angle: 0.8, noise: 20, colourless: true })
 	}
 } satisfies Record<string, { dpi: number; scan: Distortion }>;
 
 export type ScanName = keyof typeof SCANS;
+
+/** How a box is ticked: a cross from corner to corner, or what a hand makes of it (`penOn`). */
+type BoxMark = 'cross' | 'looseCross' | 'tick';
 
 /**
  * Page `page` of `document`'s template with what the generator draws for it, filled in: the
@@ -72,13 +84,15 @@ export async function filledPage({
 	document,
 	page,
 	filled,
-	placed = (area) => area
+	placed = (area) => area,
+	boxMark = 'cross'
 }: {
 	document: PostalDocument;
 	page: number;
 	filled: readonly PaperField[];
 	/** Where a field was placed, instead of on the form's own box or line. */
 	placed?: (area: PaperArea) => PaperArea;
+	boxMark?: BoxMark;
 }) {
 	const source = await PDFDocument.load(template(document));
 	const pdf = await PDFDocument.create();
@@ -95,7 +109,7 @@ export async function filledPage({
 	drawPaperPage({ page: copy, document, layout, pageIndex: page });
 	const pen = penOn(copy);
 	for (const area of onForm.filter(({ field }) => filled.includes(field))) {
-		if (area.width < 10) pen.cross(area);
+		if (area.width < 10) pen[boxMark](area);
 		else pen.write({ x: area.x + 2, line: area.y + area.height, length: area.width * 0.6 });
 	}
 	return {
@@ -146,20 +160,51 @@ export function describeScan(name: ScanName) {
 			expect(readPaper({ picture, areas })?.map(({ state }) => state)).toEqual(['no', 'no', 'no']);
 		});
 
-		test("of the media consent's purposes reads each box", { timeout: 30_000 }, async () => {
-			const ticked = ['mediaInternal', 'mediaPress', 'mediaSocial', 'mediaAdvertising'] as const;
-			const { bytes, areas } = await filledPage({
-				document: 'mediaConsent',
-				page: 1,
-				filled: ticked
-			});
-			const picture = scan(await renderPdfPage({ bytes, dpi }));
-			const readings = readPaper({ picture, areas });
-			expect(readings).toHaveLength(8);
-			for (const { field, state } of readings ?? []) {
-				expect(state, field).toBe(ticked.some((tick) => tick === field) ? 'yes' : 'no');
+		// a mark is seldom a cross from corner to corner through the box's middle
+		test.each([
+			{
+				boxMark: 'cross',
+				ticked: ['mediaInternal', 'mediaPress', 'mediaSocial', 'mediaAdvertising']
+			},
+			{ boxMark: 'looseCross', ticked: ['mediaDocumentation', 'mediaPapers', 'mediaAdvertising'] },
+			{ boxMark: 'tick', ticked: ['mediaDocumentation', 'mediaPapers', 'mediaAdvertising'] }
+		] as const)(
+			"of the media consent's purposes reads a $boxMark in each box ticked",
+			{ timeout: 30_000 },
+			async ({ boxMark, ticked }) => {
+				const { bytes, areas } = await filledPage({
+					document: 'mediaConsent',
+					page: 1,
+					filled: ticked,
+					boxMark
+				});
+				const picture = scan(await renderPdfPage({ bytes, dpi }));
+				const readings = readPaper({ picture, areas });
+				expect(readings).toHaveLength(8);
+				for (const { field, state } of readings ?? []) {
+					expect(state, field).toBe(ticked.some((tick) => tick === field) ? 'yes' : 'no');
+				}
 			}
-		});
+		);
+
+		test.each(['looseCross', 'tick'] as const)(
+			'of the contract reads a %s in its round box',
+			{ timeout: 30_000 },
+			async (boxMark) => {
+				const { bytes, areas } = await filledPage({
+					document: 'contract',
+					page: 0,
+					filled: ['termsAccepted'],
+					boxMark
+				});
+				const picture = scan(await renderPdfPage({ bytes, dpi }));
+				expect(readPaper({ picture, areas })?.map(({ state }) => state)).toEqual([
+					'yes',
+					'no',
+					'no'
+				]);
+			}
+		);
 
 		test(
 			"of the media consent's last page tells the person's signature from the guardians'",
