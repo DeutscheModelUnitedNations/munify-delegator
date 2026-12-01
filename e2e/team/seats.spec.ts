@@ -280,8 +280,11 @@ test('participant care seats a person from the waiting list, who brings their sc
 	// the search is prefilled with the waiting person's id and finds them
 	await expect(modal(page).locator('#emailOrId')).toHaveValue(waiting.id);
 	await expect(modal(page).getByText('Italien / STSR')).toBeVisible();
+	// the badge of the selected user, not the suggestion list, which names them too
 	await expect(
-		modal(page).getByText(new RegExp(`${waiting.given} ${waiting.family}`, 'i'))
+		modal(page).locator('.badge-success', {
+			hasText: new RegExp(`${waiting.given} ${waiting.family}`, 'i')
+		})
 	).toBeVisible({ timeout: 15_000 });
 	await modal(page).getByRole('button', { name: 'Teilnehmende*n hinzufügen' }).click();
 
