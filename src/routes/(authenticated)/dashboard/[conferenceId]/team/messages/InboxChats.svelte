@@ -42,6 +42,8 @@
 		reported?: number;
 		paperId: string | null;
 		onPaperSent: () => void;
+		/** The committee and role groups are still closed to participants */
+		groupsClosed: boolean;
 	}
 
 	let {
@@ -57,7 +59,8 @@
 		onArchive,
 		reported,
 		paperId,
-		onPaperSent
+		onPaperSent,
+		groupsClosed
 	}: Props = $props();
 
 	const unreadOf = $derived(unreadByInbox(chats));
@@ -110,6 +113,7 @@
 	showInbox={inboxes.length > 1 && !filter?.inbox}
 	{paperId}
 	{onPaperSent}
+	{groupsClosed}
 	fill
 >
 	{#snippet listHeader()}

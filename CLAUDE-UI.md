@@ -613,7 +613,9 @@ An agenda item's points for discussion, one look everywhere:
   unread per segment and chip. Groups are a pseudo-inbox kind `GROUP` (`TeamInbox.group`, keys
   `GROUP:committee:<id>` / `GROUP:role:<id>`); the empty list and the "nothing open" pane offer
   "write in the group" (`team-open-group`) for the groups in view. While `groupChatsEnabled` is
-  off, an open group says so above its messages (`ChatGroupClosedBanner`, team side only); the page
+  off, an open group says so above its messages (`ChatGroupClosedBanner`, team side only; the page
+  passes `groupsClosed` down from its conference query, as a query inside the thread never
+  resolved there); the page
   itself carries no banners (they crowd a phone).
   `?inbox=` holds an inbox key or a kind's `group:<KIND>` (`inboxFilter`). Each chat names its
   inbox (badge) unless one inbox is chosen, and the open chat's header too; a red

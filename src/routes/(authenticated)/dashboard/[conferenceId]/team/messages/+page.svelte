@@ -31,6 +31,7 @@
 		await Promise.all([
 			client.liveQuery.conference({
 				__args: { id: conferenceId },
+				groupChatsEnabled: true,
 				assignmentReleased: true
 			}),
 			fetchChats({ conferenceId }),
@@ -120,6 +121,7 @@
 			reported={cares ? reviewChats.length : undefined}
 			{paperId}
 			onPaperSent={() => (params.paper = null)}
+			groupsClosed={!conference.groupChatsEnabled}
 		/>
 	{:else}
 		<div class="bg-base-200 text-base-content/70 flex items-start gap-3 rounded-box p-5">

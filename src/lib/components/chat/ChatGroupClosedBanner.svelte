@@ -2,31 +2,16 @@
 	@component
 	What the team sees above a committee or role group while the groups are still closed to
 	participants: it can already write in, they read it once the groups are opened. Nothing for
-	other chats or sides.
+	other chats or sides. Whoever places the thread knows whether the groups are open.
 -->
 <script lang="ts">
-	import { client } from '#lib/api/rumbleClient/client';
-	import type { OpenChat } from '#lib/api/chats';
+	import { isGroupChat, type ChatKind, type ChatSide } from '#lib/helpers/chat';
 	import { m } from '#lib/paraglide/messages';
-	import type { ChatSide } from '#lib/helpers/chat';
 
-	let { chat, side }: { chat: Pick<OpenChat, 'kind' | 'conferenceId'>; side: ChatSide } = $props();
-
-	const conferenceId = $derived(chat.conferenceId);
-	const teamInGroup = $derived(
-		side === 'TEAM' && (chat.kind === 'COMMITTEE' || chat.kind === 'ROLE')
-	);
-	const conference = $derived(
-		teamInGroup
-			? await client.liveQuery.conference({
-					__args: { id: conferenceId },
-					groupChatsEnabled: true
-				})
-			: null
-	);
+	let { closed, kind, side }: { closed: boolean; kind: ChatKind; side: ChatSide } = $props();
 </script>
 
-{#if conference && !conference.groupChatsEnabled}
+{#if closed && side === 'TEAM' && isGroupChat(kind)}
 	<p
 		class="bg-info/10 border-info/30 flex items-start gap-2 border-b px-4 py-2 text-sm"
 		role="status"
