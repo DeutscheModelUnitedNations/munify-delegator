@@ -49,18 +49,16 @@ export async function schedulesOfUsers(
 					columns: { createdAt: false, updatedAt: false }
 				});
 	const stored = new Map(rows.map(({ userId, ...schedule }) => [userId, schedule]));
-	return new Map(
-		userIds.map((userId) => [
-			userId,
-			stored.get(userId) ?? { ...DEFAULT_NOTIFICATION_SCHEDULE, lastDigestAt: null }
-		])
-	);
+	return new Map(userIds.map((userId) => [userId, withScheduleDefaults(stored.get(userId))]));
 }
+
+/** A stored schedule, or the defaults where there is none. */
+export const withScheduleDefaults = (stored: StoredSchedule | undefined): StoredSchedule =>
+	stored ?? { ...DEFAULT_NOTIFICATION_SCHEDULE, lastDigestAt: null };
 
 /** One user's schedule (`schedulesOfUsers`). */
 export async function scheduleOfUser(userId: string): Promise<StoredSchedule> {
-	const schedule = (await schedulesOfUsers([userId])).get(userId);
-	return schedule ?? { ...DEFAULT_NOTIFICATION_SCHEDULE, lastDigestAt: null };
+	return withScheduleDefaults((await schedulesOfUsers([userId])).get(userId));
 }
 
 /** The workspace each of the conferences picked; a conference without one is not in the map. */

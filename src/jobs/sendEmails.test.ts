@@ -16,6 +16,7 @@ vi.mock('./config', () => ({
 }));
 
 const { runSendEmails } = await import('./sendEmails');
+const { logger } = await import('#lib/logger');
 
 const cursor = { part: 'people', after: 'p500' };
 /** A round that sent `sent` mails and stopped short of the end, or not. */
@@ -29,6 +30,17 @@ beforeEach(() => {
 });
 
 describe('runSendEmails', () => {
+	it('still sends the mails when telling the team fails', async () => {
+		runTeamNotifications.mockRejectedValue(new Error('the database went away'));
+		conferencesSendingEmails.mockResolvedValue(['a']);
+		sendDueEmails.mockResolvedValueOnce(round(0, false));
+		const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+		await runSendEmails();
+		expect(logged).toHaveBeenCalledWith('Telling the team failed', expect.any(Error));
+		expect(sendDueEmails).toHaveBeenCalledOnce();
+		logged.mockRestore();
+	});
+
 	it('tells the team what waited and sends the summaries, linking to the origin of APP_URL', async () => {
 		conferencesSendingEmails.mockResolvedValue([]);
 		await runSendEmails();

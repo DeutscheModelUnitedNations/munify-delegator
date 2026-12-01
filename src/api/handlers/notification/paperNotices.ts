@@ -1,4 +1,5 @@
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
+import { emailLogPubsub } from '#api/pubsub';
 import { db, schema, type Transaction } from '#api/db/db';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
@@ -8,7 +9,7 @@ import { MAIL_USER } from '#api/handlers/email/announcementEmails';
 import {
 	loadWording,
 	renderFixedEmail,
-	sendByHand,
+	deliver,
 	type ConferenceWording
 } from '#api/handlers/email/emailDelivery';
 import {
@@ -31,13 +32,17 @@ import { slackEscape } from './slackApi';
  * (submitted or revised, not the team's edits) of papers still waiting for a review count, from
  * the last week at most.
  *
- * Runs right after a submission (for members without a delay) and in the `send-emails` job. Under
- * a lock per member, committee and channel, so two runs tell once. What a member was told is the
- * log: the mails (`emailLog`, `PAPER_SUBMITTED`, keyed by the newest version told) and the Slack
- * messages (`slackNotification`, `papers:<committee>` / `paper:<paper>` before, keyed the same).
+ * Runs right after a submission (for members without a delay) and in the `send-emails` job. What
+ * is due is written down as told under a lock per member, committee and channel, then sent outside
+ * it, so two runs tell once. What a member was told is the log: the mails (`emailLog`,
+ * `PAPER_SUBMITTED`, keyed by the newest version told; a failed one is tried again up to
+ * `MAX_MAIL_ATTEMPTS` times) and the Slack messages (`slackNotification`, `papers:<committee>` /
+ * `paper:<paper>` before, keyed the same; taken back when Slack did not reach the member).
  */
 
 const LOOKBACK_DAYS = 7;
+/** How often a mail about the same papers is tried before it counts as told anyway. */
+const MAX_MAIL_ATTEMPTS = 3;
 const SLACK_KEY_PREFIX = 'papers:';
 
 const HANDED_IN = ['SUBMITTED', 'REVISED'] as const;
@@ -92,10 +97,16 @@ async function toldSoFar({
 }) {
 	const told =
 		channel === 'EMAIL'
-			? sql`select pv.paper_id, pv.created_at as version_at, el.created_at as told_at
+			? // a mail that failed tells nobody: tried again, until it failed MAX_MAIL_ATTEMPTS times
+				sql`select pv.paper_id, pv.created_at as version_at, el.created_at as told_at
 				from email_log el join paper_version pv on pv.id = el.subject_key
 				where el.conference_id = ${conferenceId} and el.kind = 'PAPER_SUBMITTED'
-					and el.user_id = ${member.userId}`
+					and el.user_id = ${member.userId}
+					and (el.status <> 'FAILED' or (
+						select count(*) from email_log f
+						where f.conference_id = el.conference_id and f.kind = 'PAPER_SUBMITTED'
+							and f.user_id = el.user_id and f.subject_key = el.subject_key
+							and f.status = 'FAILED') >= ${MAX_MAIL_ATTEMPTS})`
 			: sql`select pv.paper_id, pv.created_at as version_at, sn.created_at as told_at
 				from slack_notification sn join paper_version pv on pv.id = sn.subject_id
 				where sn.team_member_id = ${member.id} and sn.inbox_key like 'paper%'`;
@@ -295,61 +306,100 @@ async function duePapers({
 		: undefined;
 }
 
-/** The mail about what is due: one paper as before, several as a list. */
-async function mailPapers({ telling, due }: { telling: Telling; due: DuePapers }) {
-	const { member, conferenceId, origin } = telling;
+/** What a run wrote down as told before sending it: the mail's log row, or the Slack row. */
+interface Claimed {
+	due: DuePapers;
+	logId: string;
+}
+
+/**
+ * Writes down what is due as told, under the lock: the mail's log row (`SENDING`) or the Slack
+ * row. A run after this one sees it and tells nothing twice. Nothing is sent here, so the
+ * transaction needs no second connection and holds the lock only briefly.
+ */
+async function claimPapers(telling: Telling): Promise<Claimed | undefined> {
+	const { member, conferenceId, committeeId, channel } = telling;
+	return db.transaction(async (tx) => {
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtextextended(${`papers:${member.id}:${committeeId}:${channel}`}, 0))`
+		);
+		const due = await duePapers({ tx, telling });
+		if (!due) return undefined;
+		const [row] =
+			channel === 'EMAIL'
+				? await tx
+						.insert(schema.emailLog)
+						.values({
+							conferenceId,
+							kind: 'PAPER_SUBMITTED',
+							userId: member.userId,
+							subjectKey: due.newestVersionId,
+							trigger: 'MANUAL',
+							sentById: null,
+							status: 'SENDING',
+							attempts: 1,
+							email: member.user.email
+						})
+						.returning({ id: schema.emailLog.id })
+				: await tx
+						.insert(schema.slackNotification)
+						.values({
+							teamMemberId: member.id,
+							inboxKey: `${SLACK_KEY_PREFIX}${committeeId}`,
+							subjectId: due.newestVersionId
+						})
+						.returning({ id: schema.slackNotification.id });
+		return row ? { due, logId: row.id } : undefined;
+	});
+}
+
+/** The mail about what is due, one paper as before, several as a list; its log row settled. */
+async function mailPapers({ telling, claimed }: { telling: Telling; claimed: Claimed }) {
+	const { member, origin } = telling;
+	const { due, logId } = claimed;
+	emailLogPubsub.created();
 	const wording = await telling.wording();
 	const [first] = due.papers;
-	const error = await sendByHand({
-		conferenceId,
-		kind: 'PAPER_SUBMITTED',
-		userId: member.userId,
-		subjectKey: due.newestVersionId,
+	const error = await deliver({
+		logIds: [logId],
 		to: member.user.email,
-		sentById: null,
 		render: () =>
 			due.papers.length === 1
 				? renderPaperSubmittedEmail({ recipient: member.user, paper: first, origin, wording })
 				: renderPapersEmail({ recipient: member.user, papers: due.papers, origin, wording })
 	});
+	emailLogPubsub.updated(logId);
 	if (error) {
 		logger.warn('Telling submitted papers by mail failed', { teamMemberId: member.id, error });
 	}
 }
 
-/** The Slack message about what is due, written down once it reached the member. */
-async function slackPapers({ tx, telling, due }: { tx: Tx; telling: Telling; due: DuePapers }) {
-	const { member, committeeId, origin, workspace } = telling;
-	if (!workspace) return;
+/** The Slack message about what is due; its row is taken back when it did not reach the member. */
+async function slackPapers({ telling, claimed }: { telling: Telling; claimed: Claimed }) {
+	const { member, origin, workspace } = telling;
+	const { due, logId } = claimed;
 	const [first] = due.papers;
-	const delivered = await deliverSlackMessage({
-		recipients: { workspace },
-		member,
-		text: () =>
-			due.papers.length === 1
-				? paperSlackText({ paper: first, url: submittedPaperUrl({ origin, paper: first }) })
-				: papersSlackText({ papers: due.papers, origin })
-	});
-	if (!delivered) return;
-	await tx.insert(schema.slackNotification).values({
-		teamMemberId: member.id,
-		inboxKey: `${SLACK_KEY_PREFIX}${committeeId}`,
-		subjectId: due.newestVersionId
-	});
+	const delivered =
+		!!workspace &&
+		(await deliverSlackMessage({
+			recipients: { workspace },
+			member,
+			text: () =>
+				due.papers.length === 1
+					? paperSlackText({ paper: first, url: submittedPaperUrl({ origin, paper: first }) })
+					: papersSlackText({ papers: due.papers, origin })
+		}));
+	if (!delivered) {
+		await db.delete(schema.slackNotification).where(eq(schema.slackNotification.id, logId));
+	}
 }
 
 /** Tells one member on one channel what waits in the committee, if it is due. */
 async function tellPapers(telling: Telling) {
-	const { member, committeeId, channel } = telling;
-	await db.transaction(async (tx) => {
-		await tx.execute(
-			sql`select pg_advisory_xact_lock(hashtextextended(${`papers:${member.id}:${committeeId}:${channel}`}, 0))`
-		);
-		const due = await duePapers({ tx, telling });
-		if (!due) return;
-		if (channel === 'EMAIL') await mailPapers({ telling, due });
-		else await slackPapers({ tx, telling, due });
-	});
+	const claimed = await claimPapers(telling);
+	if (!claimed) return;
+	if (telling.channel === 'EMAIL') await mailPapers({ telling, claimed });
+	else await slackPapers({ telling, claimed });
 }
 
 /**

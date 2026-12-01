@@ -44,8 +44,9 @@ Where it is applied:
   gives each team member `notifyTiming` (schedule + their last sent `UNREAD_MESSAGES` mail in the
   conference). Participants keep `UNREAD_MESSAGE_MAIL_MINUTES`.
 - **Slack about messages** (`slackNotifications.ts`): members without a delay are told when the
-  message is written (`tellInboxOnSlack` / `tellGroupOnSlack`); the others by the `send-emails` job
-  (`tellWaitingOnSlack`, oldest unread per inbox / group). Once until read stays (`claim` against
+  message is written (`tellInboxOnSlack` / `tellGroupOnSlack`); everybody by the `send-emails` job
+  (`tellWaitingOnSlack`, oldest unread per inbox / group), which also catches what a pause held
+  back. Once until read stays (`claim` against
   `slack_notification`), the pause is checked in the same claim.
 - **Submitted papers** (`paperNotices.ts`, rules in `paperNoticeRules.ts`), mail and Slack: per
   member, committee and channel, under an advisory lock, what was handed in (versions `SUBMITTED` /
@@ -53,14 +54,22 @@ Where it is applied:
   newest version already told. The log is the watermark: `email_log` (`PAPER_SUBMITTED`, manual,
   `subjectKey` = newest version told) and `slack_notification` (`papers:<committee>`, and the older
   `paper:<paper>` rows). Due once the oldest waited the delay and the pause is over; one paper is the
-  usual mail / message, several a list. Runs right after a submission (`announcePaperSubmission`,
-  members without a delay) and in the job.
+  usual mail / message, several a list. The lock only covers writing the log row (`claimPapers`);
+  the mail and the Slack message go out after it commits, so no transaction waits for a second
+  pooled connection. A failed mail does not count as told until it failed `MAX_MAIL_ATTEMPTS`
+  times; a Slack row is taken back when Slack did not reach the member. Runs right after a
+  submission (`announcePaperSubmission`, members without a delay) and in the job. Known gap: the
+  watermark is `created_at`, so of two versions in one committee whose transactions overlap, one
+  committing after the other was told can be missed by the notification (not by the summary).
 
 ## Summary (`teamDigest.ts`, entries in `digestEntries.ts`)
 
 Every `digestIntervalDays` (1-3, null for none, default 1) calendar days at `digestHour` (German
 time, default 8) by mail and/or Slack (`digestEmail` / `digestSlack`, at least one). `digestDue`
-decides; `lastDigestAt` is set first (compare-and-set in `claimDigest`), so two runs send once. One
+decides; `lastDigestAt` is set first (compare-and-set in `claimDigest`), so two runs send once, and
+set back (`releaseDigest`) when nothing of it went out. A summary that went out one way but not the
+other counts as sent. Papers count as new when handed in after the last summary and up to this
+one's time. One
 summary covers all conferences the user is on the team of and that are not over: unread messages
 per inbox and group, papers per committee waiting for a review (new since `lastDigestAt`), open
 reports, only for topics with `DIGEST` on. Nothing waiting: nothing is sent (the period still
@@ -79,6 +88,6 @@ as well when mail is chosen too or Slack could not reach them, else its log rows
 ## The job
 
 `send-emails` (`src/jobs/sendEmails.ts`) runs `runTeamNotifications` (`teamNotificationSweep.ts`)
-before the mail sweeps: `tellWaitingOnSlack` and `tellPendingPapers` per conference not over, then
+before the mail sweeps (a failure is logged and the mails still go out): `tellWaitingOnSlack` and `tellPendingPapers` per conference not over, then
 `sendDueDigests`. It needs the app's Slack secret (`CERTIFICATE_SECRET`, which encrypts the bot
 tokens) and network access to `slack.com`.

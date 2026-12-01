@@ -24,7 +24,7 @@ import {
 } from '#lib/helpers/notificationSchedule';
 import {
 	preferencesOfMembers,
-	scheduleOfUser,
+	withScheduleDefaults,
 	workspaceOfConference,
 	workspacesOfConferences
 } from './notificationStore';
@@ -130,25 +130,34 @@ export async function setNotificationPreference({
 	if (channel === 'DIGEST' && !hasDigest(topic)) {
 		throw apiError({ code: 'INVALID_INPUT', message: m.notificationTopicNoDigest() });
 	}
-	if (topic === 'TEAM_MAILS' && !enabled) {
-		const current = teamMailChannels(
-			(await preferencesOfMembers({ teamMemberIds: [member.id] })).get(member.id) ?? []
-		);
-		const other = channel === 'EMAIL' ? current.slack : current.email;
-		if (!other) {
-			throw apiError({ code: 'INVALID_INPUT', message: m.notificationTeamMailsNeedChannel() });
-		}
-	}
-
 	const table = schema.notificationPreference;
-	const [row] = await db
-		.insert(table)
-		.values({ teamMemberId: member.id, topic, teamFunctionId, channel, enabled })
-		.onConflictDoUpdate({
-			target: [table.teamMemberId, table.topic, table.teamFunctionId, table.channel],
-			set: { enabled, updatedAt: new Date() }
-		})
-		.returning({ id: table.id });
+	// under a lock per member, so two requests switching off one channel each cannot leave the
+	// mails to the team without any
+	const row = await db.transaction(async (tx) => {
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtextextended(${`notification-preference:${member.id}`}, 0))`
+		);
+		if (topic === 'TEAM_MAILS' && !enabled) {
+			const stored = await tx.query.notificationPreference.findMany({
+				where: { teamMemberId: member.id, topic: 'TEAM_MAILS' },
+				columns: { topic: true, teamFunctionId: true, channel: true, enabled: true }
+			});
+			const current = teamMailChannels(stored);
+			const other = channel === 'EMAIL' ? current.slack : current.email;
+			if (!other) {
+				throw apiError({ code: 'INVALID_INPUT', message: m.notificationTeamMailsNeedChannel() });
+			}
+		}
+		const [written] = await tx
+			.insert(table)
+			.values({ teamMemberId: member.id, topic, teamFunctionId, channel, enabled })
+			.onConflictDoUpdate({
+				target: [table.teamMemberId, table.topic, table.teamFunctionId, table.channel],
+				set: { enabled, updatedAt: new Date() }
+			})
+			.returning({ id: table.id });
+		return written;
+	});
 	// the settings are a list of their own (`myNotificationSettings`), which listens for any change
 	if (row) notificationPreferencePubsub.updated();
 }
@@ -221,7 +230,13 @@ export async function updateNotificationSchedule({
 		await tx.execute(
 			sql`select pg_advisory_xact_lock(hashtextextended(${`notification-schedule:${userId}`}, 0))`
 		);
-		const stored = await scheduleOfUser(userId);
+		// through the transaction's own connection: a second one from the pool could wait forever
+		const stored = withScheduleDefaults(
+			await tx.query.notificationSchedule.findFirst({
+				where: { userId },
+				columns: { createdAt: false, updatedAt: false, userId: false }
+			})
+		);
 		const next: NotificationScheduleSettings = {
 			delayMinutes: keep(change.delayMinutes, stored.delayMinutes),
 			cooldownMinutes: keep(change.cooldownMinutes, stored.cooldownMinutes),

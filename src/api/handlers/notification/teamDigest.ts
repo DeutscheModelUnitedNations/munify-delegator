@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db, schema } from '#api/db/db';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
@@ -35,7 +35,8 @@ import {
  * One mail for every conference; on Slack one message per workspace, and what Slack cannot carry
  * (a conference without a workspace, an address unknown there) comes by mail instead. The
  * `send-emails` job sends what is due; who got one is `lastDigestAt`, set before sending, so two
- * runs send once.
+ * runs send once, and given back when nothing of it went out, so the next run tries again. A
+ * summary that went out on one way but not the other is not sent again.
  */
 
 /** Whose summaries the conference's team gets: everybody on a team of a conference not over. */
@@ -256,10 +257,12 @@ const digestSlackText = ({
 async function sectionsOf({
 	memberships,
 	since,
+	until,
 	waitingOf
 }: {
 	memberships: readonly Membership[];
 	since: Date | null;
+	until: Date;
 	waitingOf: (conferenceId: string) => Promise<ConferenceWaiting>;
 }): Promise<DigestSection[]> {
 	const preferences = await preferencesOfMembers({
@@ -275,7 +278,8 @@ async function sectionsOf({
 			member,
 			preferences: preferences.get(member.id) ?? [],
 			...waiting,
-			since
+			since,
+			until
 		});
 		if (entries.length > 0) {
 			sections.push({
@@ -358,6 +362,7 @@ async function deliverDigest({
 	memberships,
 	schedule,
 	since,
+	until,
 	origin,
 	test,
 	waitingOf
@@ -365,13 +370,15 @@ async function deliverDigest({
 	memberships: readonly Membership[];
 	schedule: Pick<StoredSchedule, 'digestEmail' | 'digestSlack'>;
 	since: Date | null;
+	/** When this summary is due; what was handed in after it is the next one's news. */
+	until: Date;
 	origin: string;
 	test: boolean;
 	waitingOf: (conferenceId: string) => Promise<ConferenceWaiting>;
 }): Promise<boolean | undefined> {
 	const [first] = memberships;
 	if (!first) return undefined;
-	const sections = await sectionsOf({ memberships, since, waitingOf });
+	const sections = await sectionsOf({ memberships, since, until, waitingOf });
 	if (sections.length === 0) return undefined;
 
 	const slack = schedule.digestSlack
@@ -429,6 +436,26 @@ async function claimDigest({
 	return rows.length > 0;
 }
 
+/**
+ * Gives a claimed summary back when nothing of it went out (mail and Slack both failed): the next
+ * run tries again, and what was new stays new. Unless another run took a newer one since.
+ */
+async function releaseDigest({
+	userId,
+	previous,
+	claimedAt
+}: {
+	userId: string;
+	previous: Date | null;
+	claimedAt: Date;
+}) {
+	const table = schema.notificationSchedule;
+	await db
+		.update(table)
+		.set({ lastDigestAt: previous })
+		.where(and(eq(table.userId, userId), eq(table.lastDigestAt, claimedAt)));
+}
+
 /** Sends every summary that is due at `now` (`digestDue`); answers how many went out. */
 export async function sendDueDigests({ origin, now = new Date() }: { origin: string; now?: Date }) {
 	const memberships = await loadMemberships();
@@ -448,11 +475,15 @@ export async function sendDueDigests({ origin, now = new Date() }: { origin: str
 				memberships: theirs,
 				schedule,
 				since: schedule.lastDigestAt,
+				until: now,
 				origin,
 				test: false,
 				waitingOf
 			});
 			if (went) sent++;
+			if (went === false) {
+				await releaseDigest({ userId, previous: schedule.lastDigestAt, claimedAt: now });
+			}
 		} catch (error) {
 			logger.error('Sending a summary failed', { userId, error });
 		}
@@ -484,6 +515,7 @@ export async function sendDigestPreview({
 		memberships,
 		schedule,
 		since: schedule.lastDigestAt,
+		until: new Date(),
 		origin,
 		test: true,
 		waitingOf: waitingCache()

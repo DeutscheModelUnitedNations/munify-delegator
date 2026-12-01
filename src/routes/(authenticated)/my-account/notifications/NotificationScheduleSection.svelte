@@ -15,6 +15,7 @@
 		DIGEST_INTERVAL_OPTIONS
 	} from '#lib/helpers/notificationSchedule';
 	import {
+		createSaveTickets,
 		cooldownLabel,
 		delayLabel,
 		digestChannelOf,
@@ -40,7 +41,12 @@
 
 	type Change = Parameters<typeof client.mutate.updateNotificationSchedule>[0]['__args'];
 
-	/** Saves one change; a select that could not be saved goes back to what is stored. */
+	const tickets = createSaveTickets<HTMLSelectElement>();
+
+	/**
+	 * Saves one change; a select that could not be saved goes back to what was stored, unless a
+	 * newer change of it is underway or saved meanwhile.
+	 */
 	async function save({
 		change,
 		select,
@@ -50,11 +56,12 @@
 		select: HTMLSelectElement;
 		stored: string;
 	}) {
+		const ticket = tickets.take(select);
 		try {
 			await client.mutate.updateNotificationSchedule({ __args: change });
 		} catch {
 			// the failure is toasted globally
-			select.value = stored;
+			if (tickets.isLatest(select, ticket)) select.value = stored;
 		}
 	}
 

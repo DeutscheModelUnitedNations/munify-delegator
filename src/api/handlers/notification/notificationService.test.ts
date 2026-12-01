@@ -23,23 +23,31 @@ class SlackApiError extends Error {
 	}
 }
 
+const storedPreferences = vi.fn(async (): Promise<unknown[]> => []);
+const insertInto = () => ({
+	values: (values: unknown) => ({
+		onConflictDoUpdate: (conflict: unknown) => {
+			inserted({ values, conflict });
+			return Object.assign(Promise.resolve(), {
+				returning: () => Promise.resolve([{ id: 'row' }])
+			});
+		}
+	})
+});
 vi.mock('#api/db/db', () => ({
 	db: {
+		transaction: async (work: (tx: unknown) => Promise<unknown>) =>
+			work({
+				execute: async () => undefined,
+				query: { notificationPreference: { findMany: storedPreferences } },
+				insert: insertInto
+			}),
 		query: {
 			slackWorkspace: { findFirst: findWorkspace },
 			conference: { findFirst: findConference },
 			user: { findFirst: findUser }
 		},
-		insert: () => ({
-			values: (values: unknown) => ({
-				onConflictDoUpdate: (conflict: unknown) => {
-					inserted({ values, conflict });
-					return Object.assign(Promise.resolve(), {
-						returning: () => Promise.resolve([{ id: 'row' }])
-					});
-				}
-			})
-		}),
+		insert: insertInto,
 		update: () => ({
 			set: (values: unknown) => ({
 				where: () => {
@@ -55,12 +63,10 @@ vi.mock('#api/pubsub', () => ({
 	slackWorkspacePubsub: { updated: announced },
 	notificationPreferencePubsub: { updated: preferencesAnnounced }
 }));
-const preferencesOfMembers = vi.fn(async () => new Map());
-const scheduleOfUser = vi.fn();
 vi.mock('./notificationStore', () => ({
 	workspaceOfConference,
-	preferencesOfMembers,
-	scheduleOfUser
+	preferencesOfMembers: async () => new Map(),
+	withScheduleDefaults: (stored: unknown) => stored
 }));
 vi.mock('./slackApi', () => ({ SlackApiError, slackWorkspaceOf, sendSlackDirectMessage }));
 vi.mock('./slackToken', () => ({
@@ -253,7 +259,7 @@ describe('setNotificationPreference', () => {
 
 	beforeEach(() => {
 		inserted.mockReset();
-		preferencesOfMembers.mockReset();
+		storedPreferences.mockReset().mockResolvedValue([]);
 	});
 
 	test('keeps the mails to the team out of the summary', async () => {
@@ -265,7 +271,6 @@ describe('setNotificationPreference', () => {
 
 	test('refuses to switch off the last way the mails to the team come', async () => {
 		// by default they come by mail alone
-		preferencesOfMembers.mockResolvedValue(new Map());
 		await expect(
 			setNotificationPreference({ ...teamMails, channel: 'EMAIL', enabled: false })
 		).rejects.toMatchObject({ extensions: { code: 'INVALID_INPUT' } });
@@ -273,11 +278,9 @@ describe('setNotificationPreference', () => {
 	});
 
 	test('switches mail off once Slack carries them', async () => {
-		preferencesOfMembers.mockResolvedValue(
-			new Map([
-				['m1', [{ topic: 'TEAM_MAILS', teamFunctionId: null, channel: 'SLACK', enabled: true }]]
-			])
-		);
+		storedPreferences.mockResolvedValue([
+			{ topic: 'TEAM_MAILS', teamFunctionId: null, channel: 'SLACK', enabled: true }
+		]);
 		await setNotificationPreference({ ...teamMails, channel: 'EMAIL', enabled: false });
 		expect(inserted).toHaveBeenCalledOnce();
 	});

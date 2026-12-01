@@ -475,9 +475,10 @@ async function tellGroup({
 }
 
 /**
- * Tells on Slack what waited long enough: per member with a delay, the oldest unread message of
- * each inbox they answer and of each group they are in (not muted), once it waited their delay.
- * Run by the `send-emails` job; whoever was told already, or within their pause, is not again.
+ * Tells on Slack what waited long enough: per member, the oldest unread message of each inbox they
+ * answer and of each group they are in (not muted), once it waited their delay. Run by the
+ * `send-emails` job; whoever was told already, or is within their pause, is not told now, and the
+ * message waits for a later run.
  */
 export async function tellWaitingOnSlack({
 	conferenceId,
@@ -490,8 +491,8 @@ export async function tellWaitingOnSlack({
 }) {
 	const recipients = await loadRecipients(conferenceId);
 	if (!recipients) return;
-	const waiting = recipients.members.filter((member) => member.schedule.delayMinutes > 0);
-	if (waiting.length === 0) return;
+	// everybody, those without a delay too: a message their pause held back is told once it is over
+	const waiting = recipients.members;
 	const [inboxes, groups] = await Promise.all([
 		oldestUnreadOfInboxes(conferenceId),
 		loadGroupUnreadOfTeam({ conferenceId, teamMemberIds: waiting.map((member) => member.id) })

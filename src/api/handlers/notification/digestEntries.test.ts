@@ -56,7 +56,8 @@ describe('digestEntriesOf', () => {
 			groups,
 			papers,
 			openReports: 2,
-			since: at('2026-11-29T00:00:00Z')
+			since: at('2026-11-29T00:00:00Z'),
+			until: at('2026-12-01T00:00:00Z')
 		});
 		expect(entries).toEqual([
 			{
@@ -110,7 +111,8 @@ describe('digestEntriesOf', () => {
 			groups,
 			papers,
 			openReports: 2,
-			since: null
+			since: null,
+			until: at('2026-12-01T00:00:00Z')
 		});
 		// the group is in the summary by the consultant function too
 		expect(entries.map((entry) => entry.kind)).toEqual(['inbox', 'group']);
@@ -124,9 +126,30 @@ describe('digestEntriesOf', () => {
 			groups: [],
 			papers,
 			openReports: 0,
-			since: null
+			since: null,
+			until: at('2026-12-01T00:00:00Z')
 		});
 		expect(entries).toEqual([]);
+	});
+
+	it('counts as new only what came after the last summary and up to this one', () => {
+		const entries = digestEntriesOf({
+			member: { ...member, role: 'PROJECT_MANAGEMENT' },
+			preferences: [],
+			inboxes: [],
+			groups: [],
+			papers,
+			openReports: 0,
+			since: at('2026-11-27T00:00:00Z'),
+			// p2 came while this summary was put together: the next one's news
+			until: at('2026-11-29T00:00:00Z')
+		});
+		expect(entries).toContainEqual({
+			kind: 'papers',
+			committeeAbbreviation: 'GV',
+			waiting: 2,
+			fresh: 1
+		});
 	});
 
 	it('is empty when nothing waits', () => {
@@ -138,7 +161,8 @@ describe('digestEntriesOf', () => {
 				groups: [],
 				papers: [],
 				openReports: 0,
-				since: null
+				since: null,
+				until: at('2026-12-01T00:00:00Z')
 			})
 		).toEqual([]);
 	});

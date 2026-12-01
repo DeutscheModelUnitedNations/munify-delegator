@@ -27,9 +27,14 @@ export async function runSendEmails() {
 	// scheduled announcements whose time has come reach open pages from here
 	const released = await announceReleasedAnnouncements();
 	if (released > 0) logger.info('Released scheduled announcements', { released });
-	// what waited a team member's delay, and the summaries that are due
-	const { digests } = await runTeamNotifications({ origin });
-	if (digests > 0) logger.info('Sent team summaries', { digests });
+	// what waited a team member's delay, and the summaries that are due; failing, it keeps nobody
+	// from the mails below
+	try {
+		const { digests } = await runTeamNotifications({ origin });
+		if (digests > 0) logger.info('Sent team summaries', { digests });
+	} catch (error) {
+		logger.error('Telling the team failed', error);
+	}
 	for (const conferenceId of await conferencesSendingEmails()) {
 		let from: EmailCursor | undefined;
 		for (let round = 1; round <= MAX_ROUNDS; round++) {

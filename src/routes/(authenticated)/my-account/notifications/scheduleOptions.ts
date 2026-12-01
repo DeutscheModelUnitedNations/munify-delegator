@@ -30,3 +30,21 @@ export const delayLabel = (minutes: number) =>
 /** An option of the pause. */
 export const cooldownLabel = (minutes: number) =>
 	minutes === 0 ? m.notificationsCooldownNone() : duration(minutes);
+
+/**
+ * Numbers the saves of each control, so a save that fails late knows whether a newer one of the
+ * same control started after it: then it must not put back the old value over the newer one.
+ */
+export function createSaveTickets<K extends object>() {
+	const latest = new WeakMap<K, number>();
+	return {
+		/** A new save of `control`: its ticket. */
+		take(control: K) {
+			const ticket = (latest.get(control) ?? 0) + 1;
+			latest.set(control, ticket);
+			return ticket;
+		},
+		/** Whether `ticket` is still the newest save of `control`. */
+		isLatest: (control: K, ticket: number) => latest.get(control) === ticket
+	};
+}

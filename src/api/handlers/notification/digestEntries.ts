@@ -129,18 +129,24 @@ function paperEntries({
 	member,
 	papers,
 	since,
+	until,
 	wants
 }: {
 	member: DigestMember;
 	papers: readonly WaitingPaper[];
 	since: Date | null;
+	until: Date;
 	wants: Wants;
 }): DigestEntry[] {
 	return [...paperCommittees({ member, wants })].flatMap(
 		([committeeId, committeeAbbreviation]): DigestEntry[] => {
 			const waiting = papers.filter((paper) => paper.committeeId === committeeId);
 			if (waiting.length === 0) return [];
-			const fresh = waiting.filter((paper) => since === null || paper.handedInAt > since);
+			// new: handed in after the last summary, up to this one's time; what came while it was
+			// put together is the next one's news
+			const fresh = waiting.filter(
+				(paper) => (since === null || paper.handedInAt > since) && paper.handedInAt <= until
+			);
 			return [
 				{ kind: 'papers', committeeAbbreviation, waiting: waiting.length, fresh: fresh.length }
 			];
@@ -160,7 +166,8 @@ export function digestEntriesOf({
 	groups,
 	papers,
 	openReports,
-	since
+	since,
+	until
 }: {
 	member: DigestMember;
 	preferences: readonly StoredPreference[];
@@ -168,8 +175,9 @@ export function digestEntriesOf({
 	groups: readonly GroupCount[];
 	papers: readonly WaitingPaper[];
 	openReports: number;
-	/** The last summary; papers handed in after it are new. */
+	/** The last summary; papers handed in after it, up to `until` (this one's time), are new. */
 	since: Date | null;
+	until: Date;
 }): DigestEntry[] {
 	const wants: Wants = (key) =>
 		wantsNotification({ preferences, key, channel: 'DIGEST', mailByDefault: true });
@@ -180,7 +188,7 @@ export function digestEntriesOf({
 	return [
 		...inboxEntries({ member, inboxes, wants }),
 		...groupEntries({ member, groups, wants }),
-		...paperEntries({ member, papers, since, wants }),
+		...paperEntries({ member, papers, since, until, wants }),
 		...(reports ? [{ kind: 'reports' as const, open: openReports }] : [])
 	];
 }
