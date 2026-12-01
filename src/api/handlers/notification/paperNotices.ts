@@ -331,6 +331,14 @@ async function duePapers({
 		: undefined;
 }
 
+/** The lock per member, committee and channel that claims and takebacks of papers run under. */
+async function lockPapers({ tx, telling }: { tx: Tx; telling: Telling }) {
+	const { member, committeeId, channel } = telling;
+	await tx.execute(
+		sql`select pg_advisory_xact_lock(hashtextextended(${`papers:${member.id}:${committeeId}:${channel}`}, 0))`
+	);
+}
+
 /** What a run wrote down as told before sending it: the mail's log row, or the Slack row. */
 interface Claimed {
 	due: DuePapers;
@@ -345,9 +353,7 @@ interface Claimed {
 async function claimPapers(telling: Telling): Promise<Claimed | undefined> {
 	const { member, conferenceId, committeeId, channel } = telling;
 	return db.transaction(async (tx) => {
-		await tx.execute(
-			sql`select pg_advisory_xact_lock(hashtextextended(${`papers:${member.id}:${committeeId}:${channel}`}, 0))`
-		);
+		await lockPapers({ tx, telling });
 		const due = await duePapers({ tx, telling });
 		if (!due) return undefined;
 		const [row] =
@@ -421,17 +427,21 @@ async function slackPapers({ telling, claimed }: { telling: Telling; claimed: Cl
 					: papersSlackText({ papers: due.papers, origin })
 		}));
 	if (!delivered) {
+		// under the claims' own lock: no new claim slips in between reading and taking back
 		const log = schema.slackNotification;
-		const claims = await db
-			.select({ id: log.id, createdAt: log.createdAt })
-			.from(log)
-			.where(
-				and(
-					eq(log.teamMemberId, member.id),
-					eq(log.inboxKey, `${SLACK_KEY_PREFIX}${telling.committeeId}`)
-				)
-			);
-		await db.delete(log).where(inArray(log.id, takeBackFrom({ failedId: logId, claims })));
+		await db.transaction(async (tx) => {
+			await lockPapers({ tx, telling });
+			const claims = await tx
+				.select({ id: log.id, createdAt: log.createdAt })
+				.from(log)
+				.where(
+					and(
+						eq(log.teamMemberId, member.id),
+						eq(log.inboxKey, `${SLACK_KEY_PREFIX}${telling.committeeId}`)
+					)
+				);
+			await tx.delete(log).where(inArray(log.id, takeBackFrom({ failedId: logId, claims })));
+		});
 	}
 }
 
