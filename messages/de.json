@@ -152,7 +152,7 @@
 	"aiGuideChatgptStep4": "Wähle DELEGATOR in einem Chat über „+“ → „Mehr“ aus.",
 	"aiGuideClaudeCodeStep1": "Füge den Server im Terminal hinzu (für alle deine Projekte):",
 	"aiGuideClaudeCodeStep2": "Starte Claude Code, tippe /mcp, wähle „delegator“ und dann „Authenticate“. Im Browser meldest du dich mit deinem DELEGATOR-Konto an.",
-	"aiGuideClaudeNote": "In Team- und Enterprise-Plänen fügen Owner den Konnektor einmal für die Organisation hinzu (in den Organisationseinstellungen); verbinden muss sich danach jede Person selbst.",
+	"aiGuideClaudeNote": "In Team- und Enterprise-Plänen fügen die Inhaber*innen (Owner) den Konnektor einmal für die Organisation hinzu (in den Organisationseinstellungen); verbinden muss sich danach jede Person selbst.",
 	"aiGuideClaudeStep1": "Öffne in Claude (im Browser oder in der Desktop-App) „Einstellungen“ → „Konnektoren“.",
 	"aiGuideClaudeStep2": "Klicke auf „Benutzerdefinierten Konnektor hinzufügen“, gib „DELEGATOR“ als Namen und die Adresse oben als URL ein und füge ihn hinzu.",
 	"aiGuideClaudeStep3": "Klicke beim neuen Konnektor auf „Verbinden“ und melde dich im folgenden Fenster mit deinem DELEGATOR-Konto an.",
