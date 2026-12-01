@@ -96,6 +96,10 @@ export const variables = defineEnvVars({
 	// Logto Management API resource indicator (e.g. https://default.logto.app/api)
 	OIDC_M2M_RESOURCE: { schema: unlessEmpty(z.string().url().optional()) },
 
+	// The association's privacy policy, linked from the readable report of a personal data export
+	// (GDPR Art. 15, `docs/architecture/data-export.md`). Without it the report has no link.
+	PRIVACY_POLICY_URL: { schema: unlessEmpty(z.string().url().optional()) },
+
 	// The MCP server for AI assistants (`src/api/mcp/`, served at `/mcp`): its public URL, which is
 	// also the API resource (RFC 8707) the provider issues its access tokens for and the audience
 	// they are checked against. Unset, the server is off and `/mcp` answers 404.
