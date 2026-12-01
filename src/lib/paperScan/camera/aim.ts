@@ -35,10 +35,13 @@ function isDark(picture: Picture) {
 	return count > 0 && sum / count < DARK;
 }
 
-/** What a small picture of the preview shows of a page. */
-export function aimAt(picture: Picture): Aim {
+/**
+ * What a small picture of the preview shows of a page. Unless `thorough`, one without any mark in it
+ * as it is is not looked at again with the light evened out (`aimMarkers`).
+ */
+export function aimAt({ picture, thorough = true }: { picture: Picture; thorough?: boolean }): Aim {
 	const { width, height } = picture;
-	const marks = aimMarkers(picture).map(({ corner, corners }) => {
+	const marks = aimMarkers({ picture, thorough }).map(({ corner, corners }) => {
 		const { x, y } = centerOf(corners);
 		return { corner, at: { x: x / width, y: y / height } };
 	});

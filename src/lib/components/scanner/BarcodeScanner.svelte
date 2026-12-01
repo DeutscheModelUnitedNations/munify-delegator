@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { logger } from '#lib/logger';
-	import type { BarcodeFormat } from 'barcode-detector';
+	import type { BarcodeFormat } from './barcodeDetector';
 	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { readAimIdentifier } from './aimIdentifier';

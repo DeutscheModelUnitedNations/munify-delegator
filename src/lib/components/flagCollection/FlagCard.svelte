@@ -2,6 +2,7 @@
 	import FlagRevealGrid from './FlagRevealGrid.svelte';
 	import { toggleButtonProps } from '#lib/helpers/toggleButtonProps';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
+	import { m } from '#lib/paraglide/messages';
 
 	interface Piece {
 		id: string;
@@ -59,7 +60,7 @@
 						{#if piece.committeeAbbreviation}
 							<span class="font-semibold">{piece.committeeAbbreviation}:</span>
 						{/if}
-						{piece.agendaItemTitle ?? 'Piece'}
+						{piece.agendaItemTitle ?? m.paperPieceFallback()}
 					</span>
 				</li>
 			{/each}

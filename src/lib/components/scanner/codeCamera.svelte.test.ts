@@ -13,7 +13,7 @@ const { detected, sounds, wakeLock } = vi.hoisted(() => ({
 	wakeLock: { hold: vi.fn(), release: vi.fn() }
 }));
 
-vi.mock('barcode-detector', () => ({
+vi.mock('./barcodeDetector', () => ({
 	BarcodeDetector: class {
 		async detect() {
 			if (detected.fail) throw new Error('no detector');

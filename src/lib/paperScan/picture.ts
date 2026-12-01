@@ -43,10 +43,27 @@ export function cropOf({
 	return { width, height, data };
 }
 
+/** `picture` in grey, as large as it is: `shrink` of one small enough, pixel by pixel. */
+function grey(picture: Picture): Picture {
+	const { data } = picture;
+	const out = greyPicture(picture);
+	for (let at = 0; at < data.length; at += 4) {
+		// `brightnessAt`, written out: this runs for every pixel of the picture
+		const [red, green] = [data[at], data[at + 1]];
+		out.data[at] = out.data[at + 1] = out.data[at + 2] = green < red ? green : red;
+	}
+	return out;
+}
+
 /** `picture` in grey, its longer side at most `maxSide`, each pixel the mean of those it covers. */
 export function shrink({ picture, maxSide }: { picture: Picture; maxSide: number }): Picture {
-	const { data } = picture;
 	const scale = Math.min(1, maxSide / Math.max(picture.width, picture.height));
+	return scale === 1 ? grey(picture) : scaledDown({ picture, scale });
+}
+
+/** `picture` in grey and `scale` (below 1) its size, each pixel the mean of those it covers. */
+function scaledDown({ picture, scale }: { picture: Picture; scale: number }): Picture {
+	const { data } = picture;
 	const width = Math.max(1, Math.round(picture.width * scale));
 	const height = Math.max(1, Math.round(picture.height * scale));
 	const out = greyPicture({ width, height });
@@ -193,6 +210,9 @@ export type ReadingVariant = { picture: Picture; scale: number };
 
 /** The longer side of a picture a camera is aimed by: the marks are a few pixels a cell there, and quick to find. */
 export const AIM_SIDE = 1280;
+
+/** A camera's photo is read and kept with its longer side at most this: as scans are read, at 300 dpi. */
+export const PHOTO_SIDE = 3600;
 
 /**
  * The pictures tried while a camera is aimed, many times a second: small, then with the light evened

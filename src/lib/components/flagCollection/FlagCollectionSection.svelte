@@ -7,7 +7,7 @@
 	import CollectionStats from './CollectionStats.svelte';
 	import CollapsibleCard from '#lib/components/CollapsibleCard.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
-	import { filterAndSortFlags } from './flagCollectionLayout';
+	import { filterFlags } from './flagCollectionLayout';
 
 	interface Props {
 		conferenceId: string;
@@ -94,7 +94,7 @@
 	];
 
 	let filteredFlags = $derived(
-		filterAndSortFlags({
+		filterFlags({
 			flags: flagCollection?.flags,
 			keep: filterOptions.find((option) => option.id === filterState)?.keep
 		})
@@ -153,7 +153,7 @@
 	{/snippet}
 
 	<LoadState loading={flagsLoading} error={flagsError}>
-		{#if flagCollection}
+		{#if flagCollection && flagCollection.flags.length > 0}
 			{@render collection(flagCollection)}
 		{:else}
 			<div class="alert alert-info">

@@ -832,7 +832,10 @@ conference** ("Übersicht" and below). "Dashboard" names neither in the UI.
   the open team page where the caller's roles there allow it (`pathInOtherConference` in
   `#lib/data/teamRoutes`: detail pages lead to their list, query dropped), else the overview.
 - Account menu (`UserMenu.svelte`): name + email (→ "Mein Konto": profile, notifications for team
-  members), "Konferenzen", "Administration" for system admins (create conference, CHASE link, Slack
+  members, scanners for participant care, "KI-Zugang" for team members of any conference and system
+  admins: MCP address, the conferences their assistant reaches with `AiAccessSwitch`, own
+  `AiAuditLog`; both in `#lib/components/aiAccess/`, shared with the team page `team/ai-log`),
+  "Konferenzen", "Administration" for system admins (create conference, CHASE link, Slack
   workspaces), feedback, logout, language.
 - A strip atop the bar marks impersonation (yellow) and the dev server (red).
 - The conference list has no sidebar. A conference's team gets `SideNavigationDrawer` (via

@@ -16,13 +16,16 @@
 
 	/**
 	 * The account is one place with a tab per part: the profile, the notifications of whoever is on a
-	 * conference's team, and the scanners of whoever manages a conference's participants (nobody else has
-	 * anything to set up there).
+	 * conference's team, the scanners of whoever manages a conference's participants (nobody else has
+	 * anything to set up there), and the AI assistant of whoever is on any conference's team or a system
+	 * admin.
 	 */
 	const onNotifications = $derived(page.route.id === '/(authenticated)/my-account/notifications');
 	const onScanners = $derived(page.route.id === '/(authenticated)/my-account/scanners');
+	const onAiAccess = $derived(page.route.id === '/(authenticated)/my-account/ai-access');
 	let onTeam = $state(false);
 	let canUseScanners = $state(false);
+	let canUseAiAccess = $state(false);
 
 	$effect(() => {
 		void client.query
@@ -38,6 +41,12 @@
 				canUseScanners = allowed;
 			})
 			.catch(() => undefined);
+		void client.query
+			.myAiAssistantConferences({ conferenceId: true })
+			.then((conferences) => {
+				canUseAiAccess = conferences.length > 0;
+			})
+			.catch(() => undefined);
 	});
 </script>
 
@@ -46,27 +55,37 @@
 </svelte:head>
 
 <div class="flex w-full flex-col items-center">
-	{#if onTeam || onNotifications || onScanners}
+	{#if onTeam || canUseAiAccess || onNotifications || onScanners || onAiAccess}
 		<div class="w-full max-w-3xl pt-4 sm:pt-6">
 			<Tabs>
 				<Tab
 					title={m.profileStatus()}
 					icon="user"
 					href={resolve('my-account')}
-					active={!onNotifications && !onScanners}
+					active={!onNotifications && !onScanners && !onAiAccess}
 				/>
-				<Tab
-					title={m.notifications()}
-					icon="bell"
-					href={resolve('my-account/notifications')}
-					active={onNotifications}
-				/>
+				{#if onTeam || onNotifications}
+					<Tab
+						title={m.notifications()}
+						icon="bell"
+						href={resolve('my-account/notifications')}
+						active={onNotifications}
+					/>
+				{/if}
 				{#if canUseScanners || onScanners}
 					<Tab
 						title={m.scanners()}
 						icon="printer"
 						href={resolve('my-account/scanners')}
 						active={onScanners}
+					/>
+				{/if}
+				{#if canUseAiAccess || onAiAccess}
+					<Tab
+						title={m.aiAccess()}
+						icon="robot"
+						href={resolve('my-account/ai-access')}
+						active={onAiAccess}
 					/>
 				{/if}
 			</Tabs>

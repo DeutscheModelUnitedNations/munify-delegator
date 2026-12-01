@@ -7,19 +7,28 @@ description: KI-Assistenten mit einer Konferenz arbeiten lassen, ohne dass perso
 
 KI-Assistenten wie Claude oder ChatGPT werden ohnehin genutzt. Damit dafür niemand Teilnehmendenlisten herunterladen und in einen Chat kopieren muss, kann sich ein Assistent direkt mit DELEGATOR verbinden. Er arbeitet dann mit deinem Konto und darf genau das, was du darfst. Personenbezogene Daten erreichen ihn dabei nie.
 
-Die Seite **KI-Zugang** im Team-Bereich (Gruppe **Wartung**) öffnen nur die **Projektleitung** und Administrator\*innen des Systems.
+Dafür gibt es zwei Seiten:
+
+- **KI-Zugang** unter **Mein Konto**: für jedes Teammitglied jeder Konferenz und Administrator\*innen des Systems. Hier verbindest du deinen Assistenten, siehst, in welchen Konferenzen er arbeiten kann, und was er getan hat.
+- **KI-Protokoll** im Team-Bereich (Gruppe **Wartung**): nur für die **Projektleitung** und Administrator\*innen des Systems. Hier steht, was alle Assistenten in der Konferenz getan haben.
 
 ## Einschalten {#switching-on}
 
-Der KI-Zugang ist für jede Konferenz zunächst aus. Die Projektleitung schaltet ihn auf der Seite **KI-Zugang** mit **KI-Assistenten für diese Konferenz zulassen** ein. Der Schalter wirkt sofort, ohne Speichern. Solange er aus ist, sieht kein Assistent etwas von dieser Konferenz, egal wer ihn verbindet. Schaltest du ihn aus, lehnt DELEGATOR von da an jeden Aufruf zu dieser Konferenz ab.
+Der KI-Zugang ist für jede Konferenz zunächst aus. Die Projektleitung schaltet ihn auf der Seite **KI-Protokoll** mit **KI-Assistenten für diese Konferenz zulassen** ein oder auf ihrer Seite **KI-Zugang** mit dem Schalter neben der Konferenz. Der Schalter wirkt sofort, ohne Speichern. Solange er aus ist, sieht kein Assistent etwas von dieser Konferenz, egal wer ihn verbindet. Schaltest du ihn aus, lehnt DELEGATOR von da an jeden Aufruf zu dieser Konferenz ab.
 
 Verbinden darf sich danach jedes Mitglied des Teams. Der Assistent handelt mit den Rollen der Person, die ihn verbunden hat: Wer nur die Teilnehmendenbetreuung innehat, kann über den Assistenten auch nur das, was die Teilnehmendenbetreuung darf (siehe [Wer was darf](./overview#team-roles)). Administrator\*innen des Systems zählen in jeder eingeschalteten Konferenz, als hätten sie jede Team-Rolle, auch wenn sie nicht im Team sind. Über eingeschaltete Konferenzen hinaus reicht ihr Assistent nicht.
 
 ## Einen Assistenten verbinden {#connecting}
 
+Öffne **Mein Konto** und dort den Reiter **KI-Zugang**. Den Reiter sieht, wer im Team mindestens einer Konferenz ist, und wer Administrator\*in des Systems ist. Auf dem **KI-Protokoll** führt **Zu meinem KI-Zugang** dorthin.
+
 Unter **Verbinden** steht die Adresse des MCP-Servers. Sie ist für alle Konferenzen dieselbe. Füge sie in deinem KI-Programm als MCP-Server hinzu (bei Claude etwa als eigenen Konnektor) und melde dich im folgenden Fenster mit deinem DELEGATOR-Konto an. Ein Assistent kann danach mit allen eingeschalteten Konferenzen arbeiten, in deren Team du bist. Frag ihn zuerst, welche das sind und welche Rollen du dort hast.
 
 Steht dort stattdessen, dass noch kein MCP-Server eingerichtet ist, fehlt die Einrichtung auf dem Server. Wende dich dann an die Administration.
+
+Unter **Wo dein Assistent arbeiten kann** stehen alle Konferenzen, in deren Team du bist, die neuesten zuerst, mit deinen Rollen dort und ob dein Assistent sie gerade erreicht (**Erreichbar**) oder nicht (**Ausgeschaltet**). Den Schalter daneben kann nur ändern, wer dort die Projektleitung innehat. Administrator\*innen des Systems sehen hier jede Konferenz und können jeden Schalter umlegen.
+
+Unter **Was dein Assistent getan hat** stehen, aufgeklappt, die letzten 200 Aufrufe deines Assistenten in allen Konferenzen, mit **Konferenz**, **Werkzeug**, **Ergebnis** und **Details**. Die Aufrufe anderer siehst du dort nicht.
 
 ## Was ein Assistent sieht {#what-an-assistant-sees}
 
@@ -77,6 +86,6 @@ Was Menschen außerhalb des Teams erreicht, führt ein Assistent nicht sofort au
 
 ## Das Protokoll {#the-log}
 
-Unter **Protokoll** steht jeder Aufruf eines Assistenten zu dieser Konferenz, die neuesten 200 zuerst: **Zeitpunkt**, **Person**, **Werkzeug**, **Ergebnis** (**Ausgeführt**, **Abgelehnt** oder **Fehler**) und **Details** mit den Angaben des Aufrufs. Neue Aufrufe erscheinen ohne Neuladen. Auch eine Vorschau steht dort, als **Ausgeführt**.
+Auf der Seite **KI-Protokoll** steht unter **Protokoll** jeder Aufruf eines Assistenten zu dieser Konferenz, die neuesten 200 zuerst: **Zeitpunkt**, **Person**, **Werkzeug**, **Ergebnis** (**Ausgeführt**, **Abgelehnt** oder **Fehler**) und **Details** mit den Angaben des Aufrufs. Neue Aufrufe erscheinen ohne Neuladen. Auch eine Vorschau steht dort, als **Ausgeführt**.
 
 **Abgelehnt** heißt, dass DELEGATOR den Aufruf verweigert hat, etwa weil der Assistent nach geschwärzten Angaben filtern wollte, eine Eingabe ungültig war oder die Rollen der Person nicht reichten. **Fehler** heißt, dass etwas Unerwartetes schiefging. Fragen, die keine Konferenz betreffen, etwa welche Konferenzen erreichbar sind oder Suchen in diesem Handbuch, stehen nicht im Protokoll. Die Frage, wo etwas erledigt wird, steht dort, wenn sie die Konferenz nennt. Versucht jemand ohne Platz im Team, der nicht Administrator\*in des Systems ist, oder irgendjemand bei ausgeschaltetem Schalter, die Konferenz zu erreichen, lehnt DELEGATOR das ab, ohne es hier einzutragen.

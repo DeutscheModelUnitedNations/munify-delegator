@@ -7,19 +7,28 @@ description: Letting AI assistants work with a conference without personal data 
 
 AI assistants such as Claude or ChatGPT get used anyway. So that nobody has to download participant lists and paste them into a chat, an assistant can connect to DELEGATOR directly. It then works with your account and may do exactly what you may. Personal data never reaches it.
 
-The **AI access** page in the team area (group **Maintenance**) can only be opened by **Project Management** and system administrators.
+There are two pages for this:
+
+- **AI access** under **My Account**: for every team member of any conference and for system administrators. There you connect your assistant and see which conferences it can work in and what it did.
+- **AI log** in the team area (group **Maintenance**): only for **Project Management** and system administrators. It lists what every assistant did in the conference.
 
 ## Switching it on {#switching-on}
 
-AI access starts switched off for every conference. Project Management switches it on on the **AI access** page, with **Allow AI assistants for this conference**. The switch takes effect right away, without saving. While it is off, no assistant sees anything of this conference, whoever connects it. Once you switch it off, DELEGATOR refuses every call about this conference from then on.
+AI access starts switched off for every conference. Project Management switches it on on the **AI log** page, with **Allow AI assistants for this conference**, or on their **AI access** page, with the switch next to the conference. The switch takes effect right away, without saving. While it is off, no assistant sees anything of this conference, whoever connects it. Once you switch it off, DELEGATOR refuses every call about this conference from then on.
 
 Once it is on, every member of the team may connect. The assistant acts with the roles of the person who connected it: someone who only holds Participant Care can do through the assistant only what Participant Care may (see [Who can do what](./overview#team-roles)). System administrators count as holding every team role in every conference that is switched on, even when they are not on its team. Their assistant reaches no further than the conferences that are switched on.
 
 ## Connecting an assistant {#connecting}
 
+Open **My Account** and the **AI access** tab there. Everyone on the team of at least one conference and every system administrator sees the tab. On the **AI log**, **Go to my AI access** leads there.
+
 **Connect** shows the address of the MCP server. It is the same for every conference. Add it in your AI app as an MCP server (in Claude, for example, as a custom connector) and sign in with your DELEGATOR account in the window that follows. An assistant can then work with every conference that is switched on and whose team you are on. Ask it first which ones those are and which roles you hold there.
 
 If the page says instead that no MCP server is set up yet, the server is missing its configuration. Contact the administrators.
+
+**Where your assistant can work** lists every conference whose team you are on, newest first, with your roles there and whether your assistant reaches it right now (**Reachable**) or not (**Switched off**). Only whoever holds Project Management there can change the switch next to it. System administrators see every conference here and can flip every switch.
+
+**What your assistant did**, once opened, lists the latest 200 calls of your assistant in all conferences, with **Conference**, **Tool**, **Outcome** and **Details**. You do not see anybody else's calls there.
 
 ## What an assistant sees {#what-an-assistant-sees}
 
@@ -77,6 +86,6 @@ An assistant does not run right away what reaches people outside the team. That 
 
 ## The log {#the-log}
 
-**Log** lists every call an assistant made about this conference, the latest 200 first: **Time**, **Person**, **Tool**, **Outcome** (**Done**, **Refused** or **Error**) and **Details** with what the call passed. New calls show up without reloading. A preview is listed too, as **Done**.
+On the **AI log** page, **Log** lists every call an assistant made about this conference, the latest 200 first: **Time**, **Person**, **Tool**, **Outcome** (**Done**, **Refused** or **Error**) and **Details** with what the call passed. New calls show up without reloading. A preview is listed too, as **Done**.
 
 **Refused** means DELEGATOR declined the call, for example because the assistant tried to filter by redacted details, an input was invalid or the person's roles were not enough. **Error** means something unexpected went wrong. Questions about no conference, such as which conferences are reachable or searches in this manual, are not in the log. A question about where something is done is logged when it names the conference. When someone who is neither on the team nor a system administrator, or anyone while the switch is off, tries to reach the conference, DELEGATOR refuses without an entry here.

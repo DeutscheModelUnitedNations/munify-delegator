@@ -1,6 +1,7 @@
 // fontkit's Indic, Khmer, Myanmar, … shapers are compiled generators that expect this global;
-// without it laying out such a name throws
-import 'regenerator-runtime/runtime';
+// without it laying out such a name throws. With its extension: the package has no exports map, and
+// Node's own resolution (the e2e server's) finds no file without it
+import 'regenerator-runtime/runtime.js';
 import fontkit from '@pdf-lib/fontkit';
 import bidiFactory from 'bidi-js';
 import type { Color, PDFDocument, PDFFont, PDFPage } from 'pdf-lib';

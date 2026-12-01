@@ -70,6 +70,10 @@ export const breadcrumbs: Record<string, LocalizedBreadcrumb> = {
 		translation: () => m.scanners(),
 		icon: 'printer'
 	},
+	'ai-access': {
+		translation: () => m.aiAccess(),
+		icon: 'robot'
+	},
 	configuration: {
 		translation: () => m.settings(),
 		icon: 'gear-six'
@@ -130,9 +134,9 @@ export const breadcrumbs: Record<string, LocalizedBreadcrumb> = {
 		icon: 'download-simple',
 		translation: () => m.downloads()
 	},
-	'ai-access': {
+	'ai-log': {
 		icon: 'robot',
-		translation: () => m.aiAccess()
+		translation: () => m.aiLog()
 	},
 	messages: {
 		icon: 'chats-circle',

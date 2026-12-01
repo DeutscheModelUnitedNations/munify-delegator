@@ -52,9 +52,9 @@ export function createPageReader() {
 	}
 
 	return {
-		/** What a small picture of the preview shows of a page; the picture goes to the reader. */
-		async aim(image: ImageBitmap): Promise<Aim> {
-			const answer = await ask({ kind: 'aim', image });
+		/** What a small picture of the preview shows of a page (`aimAt`); the picture goes to the reader. */
+		async aim({ image, thorough }: { image: ImageBitmap; thorough: boolean }): Promise<Aim> {
+			const answer = await ask({ kind: 'aim', image, thorough });
 			if (answer.kind !== 'aim') throw new Error(answer.kind === 'failed' ? answer.error : 'aim');
 			return answer.aim;
 		},

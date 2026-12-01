@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.aiAccess()}</title>
+	<title>{m.aiLog()}</title>
 </svelte:head>
 
 {@render children()}

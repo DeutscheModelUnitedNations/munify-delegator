@@ -11,7 +11,8 @@ import {
 	paperReviewPubsub,
 	paperVersionPubsub
 } from '#api/pubsub';
-import { isFirstReviewForPiece, unlockedPiece } from './flagPieces';
+import { flagOfRole } from '#api/handlers/flagCollection/flagCollectionService';
+import { flagBeforeReview, unlockedPieceOf } from './flagPieces';
 
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
 
@@ -48,15 +49,17 @@ export const reviewAnonymityArgsSchema = z
 		path: ['anonymousName']
 	});
 
-/** The paper with its latest version and what the flag pieces are worked out from. */
+/** The paper with its latest version and the role whose flag it adds to. */
 function fetchPaperForReview({ tx, paperId }: { tx: Transaction; paperId: string }) {
 	return tx.query.paper
 		.findFirst({
 			where: { id: paperId },
 			with: {
 				versions: { orderBy: { version: 'desc' }, limit: 1, columns: { id: true } },
-				agendaItem: { with: { committee: true } },
-				delegation: { with: { assignedRole: { with: { nation: true } } } }
+				delegation: {
+					columns: { conferenceId: true },
+					with: { assignedRole: { columns: { id: true, nationAlpha3Code: true } } }
+				}
 			}
 		})
 		.then(assertFindFirstExists);
@@ -87,7 +90,8 @@ export function assertReviewable<V>({
 /**
  * Records a reviewer's verdict on a paper's latest version and gives the paper and the version
  * that status; with `anonymousAs` the author reads that name (`anonymousName` for `CUSTOM`) instead of the reviewer's. The reviewer's review draft of the paper, if any, is deleted with it. Refuses (CONFLICT) a paper that is still a draft. Returns the review's id and the
- * flag piece the review uncovered (`flagPieces.ts`), if it was the first for one.
+ * flag piece the review uncovered (`flagPieces.ts`): the piece of the delegation's flag that is
+ * found after the review and was not before, counted exactly as the flag collection counts it.
  */
 export async function createPaperReview({
 	paperId,
@@ -107,7 +111,11 @@ export async function createPaperReview({
 	const { versionId, draftDeleted, result } = await db.transaction(async (tx) => {
 		const paper = await fetchPaperForReview({ tx, paperId });
 		const latestVersion = assertReviewable({ paper });
-		const wasFirstReviewForPiece = await isFirstReviewForPiece({ tx, paper });
+		const flagRole = paper.delegation.assignedRole;
+		const conferenceId = paper.delegation.conferenceId;
+		const flagBefore = flagRole
+			? await flagBeforeReview({ tx, conferenceId, role: flagRole })
+			: null;
 
 		const review = await tx
 			.insert(schema.paperReview)
@@ -138,7 +146,8 @@ export async function createPaperReview({
 			.where(whereRows({ table: schema.paperReviewDraft, filter: { paperId, reviewerId } }))
 			.returning({ id: schema.paperReviewDraft.id });
 
-		const unlockedPieceData = wasFirstReviewForPiece ? await unlockedPiece({ tx, paper }) : null;
+		const flagAfter = flagRole ? await flagOfRole({ tx, conferenceId, role: flagRole }) : null;
+		const unlockedPieceData = unlockedPieceOf({ before: flagBefore, after: flagAfter });
 
 		return {
 			versionId: latestVersion.id,

@@ -1,5 +1,5 @@
 <script lang="ts" generics="S">
-	import type { BarcodeFormat } from 'barcode-detector';
+	import type { BarcodeFormat } from './barcodeDetector';
 	import hotkeys from 'hotkeys-js';
 	import { onDestroy, onMount, untrack, type Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages';

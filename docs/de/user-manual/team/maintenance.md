@@ -5,7 +5,7 @@ description: Statistiken, Plausibilitätsprüfung, mögliche Doppelkonten, Aufr�
 
 # Statistiken und Wartung
 
-Diese Seite beschreibt die Werkzeuge, mit denen das Team den Zustand einer Konferenz überblickt und ihre Daten pflegt. Die **Statistiken** stehen oben in der Navigation und sind für jedes Teammitglied offen. **Plausibilität**, **Aufräumen**, **Helfer**, **Import** und **Downloads** stehen unter **Wartung** und öffnen nur die **Projektleitung** und die **Teilnehmendenbetreuung** (und Administrator\*innen des Systems). Der **KI-Zugang** steht ebenfalls unter **Wartung** und hat eine [eigene Seite](./ai-access).
+Diese Seite beschreibt die Werkzeuge, mit denen das Team den Zustand einer Konferenz überblickt und ihre Daten pflegt. Die **Statistiken** stehen oben in der Navigation und sind für jedes Teammitglied offen. **Plausibilität**, **Aufräumen**, **Helfer**, **Import** und **Downloads** stehen unter **Wartung** und öffnen nur die **Projektleitung** und die **Teilnehmendenbetreuung** (und Administrator\*innen des Systems). Das **KI-Protokoll** steht ebenfalls unter **Wartung**. Wie ihr KI-Assistenten nutzt, beschreibt eine [eigene Seite](./ai-access).
 
 ## Statistiken {#statistics}
 

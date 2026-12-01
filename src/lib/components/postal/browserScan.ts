@@ -1,4 +1,4 @@
-import { BarcodeDetector } from 'barcode-detector';
+import { BarcodeDetector } from '#lib/components/scanner/barcodeDetector';
 import { loadSignedCodeKeys } from '#lib/api/signedCodeKeys';
 import type { ScanPlatform } from '#lib/paperScan/intake/pages';
 import type { CheckCode } from '#lib/paperScan/intake/people';

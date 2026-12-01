@@ -1455,21 +1455,16 @@ const schoolPage = {
 	]
 };
 
-const aiAccess = {
-	name: 'aiAccess',
+const aiLog = {
+	name: 'aiLog',
 	nodes: [
 		{
 			class: 'flex w-full flex-col gap-6',
 			children: [
-				paragraph({ lines: 2 }),
 				alert(),
 				{
 					class: 'border-base-300 bg-base-200 rounded-box flex flex-col gap-3 border p-4',
 					children: [toggle('w-64'), block('h-3 w-80 max-w-full rounded-full')]
-				},
-				{
-					class: 'border-base-300 bg-base-200 rounded-box flex flex-col gap-3 border p-4',
-					children: [block('h-4 w-24 rounded-full'), paragraph({ lines: 1 }), block('h-10 w-full')]
 				},
 				{
 					class: 'flex flex-col gap-3',
@@ -1508,7 +1503,7 @@ export const TEAM_SKELETONS = {
 	helper,
 	import: importPage,
 	downloads,
-	aiAccess
+	aiLog
 } satisfies Record<string, SkeletonLayout>;
 
 /**

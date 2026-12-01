@@ -134,6 +134,12 @@ export function createPageCamera({
 	/** The photos read are handed on one after the other, in the order taken. */
 	let handing: Promise<void> = Promise.resolve();
 	let track = startAim();
+	/**
+	 * Whether the next picture is looked at with the light evened out too, should it show no mark as it
+	 * is. With no page in view that is every other picture only: it takes most of the time, and a page
+	 * coming into view is seen sooner.
+	 */
+	let thorough = true;
 
 	function show({ aim, next }: { aim: Parameters<typeof missingMark>[0]; next: AimHint }) {
 		const missing = missingMark(aim);
@@ -254,7 +260,8 @@ export function createPageCamera({
 		if (!aimer || !from || from.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
 		const picture = await previewPicture(from);
 		if (!picture) return;
-		const aim = await aimer.aim(picture);
+		const aim = await aimer.aim({ image: picture, thorough });
+		thorough = aim.marks.length > 0 || !thorough;
 		const next = trackAim({ track, aim, at: performance.now() });
 		track = next.track;
 		show({ aim, next: next.hint });
@@ -313,6 +320,7 @@ export function createPageCamera({
 			aimer ??= createPageReader();
 			readers ??= createPhotoReaders(photoReadersFor(navigator.hardwareConcurrency));
 			track = startAim();
+			thorough = true;
 			last = undefined;
 			wakeLock.hold();
 			stopUnlocking ??= sounds.unlockOnGestures();

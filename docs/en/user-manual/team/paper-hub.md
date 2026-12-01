@@ -155,7 +155,7 @@ In the list you edit or delete a snippet with the buttons in its row.
 
 ## Progress and statistics {#progress}
 
-- **Flag Collection:** every nation and every non-state actor is a flag made of puzzle pieces. A nation has one piece per agenda item of its committees, a non-state actor three. A piece is unlocked when its paper is submitted and found once it has a review. If your review is the first for a piece, DELEGATOR shows you the piece found. You can filter by **All**, **Incomplete**, **Unlocked** and **Complete**.
+- **Flag Collection:** every nation and every non-state actor a delegation holds is a flag made of puzzle pieces, once the assignment is released. Roles nobody holds have no flag. A nation has one piece per agenda item of its committees. A non-state actor has three: its introduction paper and the first two other papers to get a review. A piece is unlocked when a paper for it is submitted and found once it has a review; drafts do not count. If your review uncovers a new piece, DELEGATOR shows you the piece found. The most complete flags come first. You can filter by **All**, **Incomplete**, **Unlocked** and **Complete**.
 - **Reviewer Leaderboard:** the ten people who most often reviewed a paper first, under made-up names. Your own row is marked **You**.
 - **Detailed Paper Statistics:** the papers by status, type and committee, the review progress and the acceptance rate. Below, **Papers over time by committee** shows in 3D where each committee's papers stood week by week: committees along the front, weeks going back, stacked by status. Yellow is what still waits for feedback. **Show as table** gives the figures of all committees per week.
 
