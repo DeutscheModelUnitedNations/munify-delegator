@@ -529,16 +529,22 @@ jobs:
           # "Uploaded files" before that and a failed assembly never reaches the log (v2.1.30 to
           # v2.11.9 uploaded matching ids and Bugsink kept none). One bundle per part keeps each
           # assembly small; `compute/` carries no debug ids and is left out.
+          # A failed part must not keep the other from being uploaded.
+          FAILED=""
           for part in client server; do
             echo "::group::Uploading the $part sourcemaps to Bugsink (project: $SENTRY_PROJECT)"
             sentry-cli --url "$SENTRY_URL" sourcemaps \
               --org bugsinkhasnoorgs \
               --project "$SENTRY_PROJECT" \
               upload --wait "./build-artifacts/build/$part" \
-              || skip "Bugsink did not take the $part sourcemaps (see the sentry-cli output above)"
+              || FAILED="$FAILED $part"
             echo "::endgroup::"
           done
-          echo "Sourcemaps uploaded and assembled by Bugsink"
+          if [ -n "$FAILED" ]; then
+            echo "::warning::Bugsink did not take the sourcemaps of:$FAILED (see the sentry-cli output above)"
+          else
+            echo "Sourcemaps uploaded and assembled by Bugsink"
+          fi
 
       - name: Sourcemap upload skipped
         if: github.ref_type == 'tag' && (env.SENTRY_AUTH_TOKEN == '' || env.SENTRY_URL == '')
