@@ -28,11 +28,15 @@
 	import { enableViewTransitionApi } from '#lib/helpers/viewTransitionApi.svelte';
 	import { onMount } from 'svelte';
 	import { BrandHead } from '@deutschemodelunitednations/munify-brand';
+	import { applyTheme } from '#lib/state/theme.svelte.js';
 
 	let { children }: LayoutProps = $props();
 
 	// Every client-side navigation cross-fades (see `app.css` for the timing and the named parts)
 	enableViewTransitionApi();
+
+	// Light or dark as chosen in the footer, or as the system has it
+	applyTheme();
 
 	// Marks the document once the client has taken over the server-rendered page. The e2e suite
 	// waits for it (`waitForHydration`): a click that lands before hydration attaches its handler is

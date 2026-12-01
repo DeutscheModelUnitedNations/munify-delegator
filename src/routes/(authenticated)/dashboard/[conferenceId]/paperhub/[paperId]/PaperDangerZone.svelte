@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 
 	interface Props {
 		paperId: string;
@@ -27,7 +28,7 @@
 		toast.promise(promise, {
 			loading: m.paperDeleting(),
 			success: m.paperDeletedSuccessfully(),
-			error: (err) => (err instanceof Error ? err.message : null) || m.paperDeleteError()
+			error: errorToastMessage
 		});
 
 		await promise;

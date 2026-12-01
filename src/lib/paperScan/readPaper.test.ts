@@ -39,11 +39,14 @@ const areas: PageAreas = {
 function scan({
 	scale,
 	flipped = false,
-	ink
+	ink,
+	frameOff = () => ({ x: 0, y: 0 })
 }: {
 	scale: number;
 	flipped?: boolean;
 	ink: (pen: (from: Point, to: Point) => void) => void;
+	/** How far from where the code says it is a box's frame is drawn (none for `null`). */
+	frameOff?: (field: string) => Point | null;
 }) {
 	const width = Math.round(A4.width * scale);
 	const height = Math.round(A4.height * scale);
@@ -82,7 +85,10 @@ function scan({
 			})
 		);
 	}
-	for (const { x, y, width: w, height: h, field } of areas.areas) {
+	for (const { width: w, height: h, field, ...placed } of areas.areas) {
+		const off = frameOff(field);
+		if (!off) continue;
+		const [x, y] = [placed.x + off.x, placed.y + off.y];
 		if (field === 'mediaSignature') fill({ x, y: y + h, w, h: 0.25 });
 		else {
 			fill({ x, y, w, h: 0.25 });
@@ -186,6 +192,40 @@ describe('judgeMark', () => {
 	});
 });
 
+describe('judgeMark of a box found by its frame', () => {
+	const framed = (found: { ink: number; mark: number; crossed?: number }) =>
+		judgeMark({ mark: 'checkbox', ink: 0, span: 0, core: 0, framed: { crossed: 0, ...found } });
+
+	it('takes a mark anywhere inside the frame, whatever is in its middle', () => {
+		expect(framed({ ink: 0.12, mark: 0.12 })).toBe('yes');
+		expect(framed({ ink: 0, mark: 0 })).toBe('no');
+		expect(framed({ ink: 0.05, mark: 0.05 })).toBe('unclear');
+	});
+
+	it('leaves ink that only runs along the frame to a person', () => {
+		expect(framed({ ink: 0.15, mark: 0 })).toBe('unclear');
+		expect(framed({ ink: 0.02, mark: 0 })).toBe('no');
+	});
+
+	it('takes less for a mark where a stroke comes in through the frame, and no such box for empty', () => {
+		expect(framed({ ink: 0.05, mark: 0.05, crossed: 0.6 })).toBe('yes');
+		expect(framed({ ink: 0.03, mark: 0.03, crossed: 0.6 })).toBe('unclear');
+		expect(framed({ ink: 0, mark: 0, crossed: 0.6 })).toBe('unclear');
+		expect(framed({ ink: 0, mark: 0, crossed: 0.1 })).toBe('no');
+	});
+
+	it('goes by the middle where the form prints something inside the box', () => {
+		const printed = { ink: 0.1, core: 0.1 };
+		const found = { ink: 0.3, mark: 0.3, crossed: 0 };
+		expect(
+			judgeMark({ mark: 'checkbox', ink: 0.3, span: 1, core: 0.1, framed: found, printed })
+		).toBe('unclear');
+		expect(
+			judgeMark({ mark: 'checkbox', ink: 0.4, span: 1, core: 0.4, framed: found, printed })
+		).toBe('yes');
+	});
+});
+
 describe('readPaper', () => {
 	it('reads a cross and a signature, and leaves the frames and a dot out', () => {
 		const picture = scan({
@@ -212,6 +252,72 @@ describe('readPaper', () => {
 			'yes',
 			'no'
 		]);
+	});
+
+	/** A tick in the box at `top`, moved by `off`: down into its lower left, out through its right side. */
+	const tick = (pen: (from: Point, to: Point) => void, top: number, off = { x: 0, y: 0 }) => {
+		const at = (x: number, y: number) => ({ x: 30 + x + off.x, y: top + y + off.y });
+		pen(at(0.6, 2.8), at(1.8, 4.2));
+		pen(at(1.8, 4.2), at(6.2, 1.8));
+	};
+	const states = (picture: Parameters<typeof readPaper>[0]['picture']) =>
+		readPaper({ picture, areas })?.map(({ state }) => state);
+
+	it('reads a tick that misses the middle of its box', () => {
+		expect(states(scan({ scale: 6, ink: (pen) => tick(pen, 110) }))).toEqual([
+			'no',
+			'yes',
+			'no',
+			'no'
+		]);
+	});
+
+	it('reads boxes where their frames are, on a sheet that does not lie flat', () => {
+		// the further down the page, the further off
+		const offs: Record<string, Point> = {
+			mediaPhoto: { x: 0.8, y: 0.5 },
+			mediaVideo: { x: 1.4, y: 0.9 },
+			mediaByDmun: { x: 2, y: 1.4 }
+		};
+		const frameOff = (field: string) => offs[field] ?? { x: 0, y: 0 };
+		const ticked = scan({
+			scale: 6,
+			frameOff,
+			ink: (pen) => tick(pen, 110, offs.mediaVideo)
+		});
+		expect(states(ticked)).toEqual(['no', 'yes', 'no', 'no']);
+		// the frame of the box above, read where the marks say the box is, is no mark
+		expect(states(scan({ scale: 6, frameOff, ink: () => undefined }))).toEqual([
+			'no',
+			'no',
+			'no',
+			'no'
+		]);
+	});
+
+	it('leaves a box to a person whose frame is not where the others are found', () => {
+		// covered, or bent away farther than a frame is looked for
+		const frameOff = (field: string) => (field === 'mediaVideo' ? null : { x: 0, y: 0 });
+		const picture = scan({ scale: 6, frameOff, ink: (pen) => cross(pen, 110) });
+		expect(states(picture)).toEqual(['no', 'unclear', 'no', 'no']);
+	});
+
+	it('leaves a box to a person whose frame lies farther off than it is read at', () => {
+		const single = { ...areas, areas: [areas.areas[1]] };
+		const picture = scan({
+			scale: 6,
+			frameOff: (field) => (field === 'mediaVideo' ? { x: 4.5, y: 3 } : null),
+			ink: () => undefined
+		});
+		expect(readPaper({ picture, areas: single })).toEqual([
+			{ field: 'mediaVideo', state: 'unclear' }
+		]);
+	});
+
+	it('reads a form without frames by the middle of its boxes', () => {
+		const frameOff = (field: string) => (field === 'mediaSignature' ? { x: 0, y: 0 } : null);
+		const picture = scan({ scale: 6, frameOff, ink: (pen) => cross(pen, 120) });
+		expect(states(picture)).toEqual(['no', 'no', 'yes', 'no']);
 	});
 
 	it('reads nothing without all four markers', () => {
@@ -336,8 +442,33 @@ describe('pageZones', () => {
 			};
 		});
 
-	it('places each field where it is read: inside a box past its frame, above a line', () => {
-		const zones = pageZones({ areas, located: foundAt({ scale: 4, corners: [0, 1, 2, 3] }) });
+	const paper = (scale: number) => {
+		const [width, height] = [Math.round(A4.width * scale), Math.round(A4.height * scale)];
+		return { width, height, data: new Uint8ClampedArray(width * height * 4).fill(255) };
+	};
+
+	it('places a box inside its frame where that is found, wherever it lies', () => {
+		const off = { x: 1.2, y: -0.8 };
+		const picture = scan({ scale: 6, frameOff: () => off, ink: () => undefined });
+		const located = foundAt({ scale: 6, corners: [0, 1, 2, 3] });
+		const [box] = pageZones({ picture, areas, located }) ?? [];
+		const [first] = areas.areas;
+		for (const { x, y } of box.corners) {
+			expect(x / 6).toBeGreaterThan(first.x + off.x + 0.25);
+			expect(x / 6).toBeLessThan(first.x + off.x + first.width - 0.25);
+			expect(y / 6).toBeGreaterThan(first.y + off.y + 0.25);
+			expect(y / 6).toBeLessThan(first.y + off.y + first.height - 0.25);
+		}
+		// most of the box, not its middle alone
+		expect((box.corners[1].x - box.corners[0].x) / 6).toBeGreaterThan(3.5);
+	});
+
+	it('places each field where it is read without a frame: inside a box, above a line', () => {
+		const zones = pageZones({
+			picture: paper(4),
+			areas,
+			located: foundAt({ scale: 4, corners: [0, 1, 2, 3] })
+		});
 		expect(zones?.map(({ field }) => field)).toEqual(areas.areas.map(({ field }) => field));
 		const [box, , , line] = zones ?? [];
 		// a 5 mm box is read 1 mm in from each side
@@ -355,12 +486,18 @@ describe('pageZones', () => {
 	});
 
 	it('aligns on three markers, a thumb on the fourth', () => {
-		expect(pageZones({ areas, located: foundAt({ scale: 3, corners: [0, 1, 3] }) })).toHaveLength(
-			4
-		);
+		expect(
+			pageZones({
+				picture: paper(3),
+				areas,
+				located: foundAt({ scale: 3, corners: [0, 1, 3] })
+			})
+		).toHaveLength(4);
 	});
 
 	it('places nothing where too few markers tell how the page lies', () => {
-		expect(pageZones({ areas, located: foundAt({ scale: 3, corners: [0, 2] }) })).toBeNull();
+		expect(
+			pageZones({ picture: paper(3), areas, located: foundAt({ scale: 3, corners: [0, 2] }) })
+		).toBeNull();
 	});
 });

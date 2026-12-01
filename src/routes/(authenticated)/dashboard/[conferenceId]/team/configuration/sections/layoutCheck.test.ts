@@ -84,7 +84,13 @@ describe('checkFields', () => {
 
 	test("a box with its template's ☐ in its middle does not read empty", () => {
 		expect(boxCheck({ inset: 1.3 })).not.toBe('free');
-		expect(boxCheck({ off: 1.5 })).not.toBe('free');
+	});
+
+	test('a box beside its ☐ is found by it in a scan, and told to be off it', () => {
+		expect(boxCheck({ off: 0.6 })).toBe('off');
+		expect(boxCheck({ off: 1.5 })).toBe('off');
+		// farther than a box is read at: a scan leaves it to a person
+		expect(boxCheck({ off: 4 })).toBe('unclear');
 	});
 
 	test('a field on a page the template does not have is unknown; a certificate has no fields', () => {

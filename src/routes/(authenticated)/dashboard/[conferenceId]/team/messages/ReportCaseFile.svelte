@@ -11,6 +11,7 @@
 	import { liveSnapshot } from '#lib/api/liveSnapshot';
 	import { CHAT_REPORT_NOTE_MAX_LENGTH } from '#lib/helpers/chat';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import ReportCasePerson from './ReportCasePerson.svelte';
 	import type { CaseReport } from './reportCases';
 
@@ -64,7 +65,7 @@
 		toast.promise(promise, {
 			loading: m.chatSaving(),
 			success: m.chatReportResolved(),
-			error: m.chatSaveFailed()
+			error: errorToastMessage
 		});
 		try {
 			await promise;

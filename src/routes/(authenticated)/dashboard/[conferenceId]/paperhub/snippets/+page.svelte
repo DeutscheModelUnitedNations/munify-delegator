@@ -35,7 +35,7 @@
 	import type { JSONContent } from '@tiptap/core';
 	import type { Readable } from 'svelte/store';
 	import Menu from '#lib/components/paper/editor/menu/index';
-	import { checkSnippet, saveErrorMessage } from './snippetValidation';
+	import { checkSnippet } from './snippetValidation';
 	import { PlaceholderHighlight } from '#lib/components/paper/editor/extensions/PlaceholderHighlight';
 	import {
 		isValidTipTapContent,
@@ -148,13 +148,9 @@
 			toast.success(m.detectedPlaceholders());
 		}
 
-		try {
-			await saveSnippet({ name: editName.trim(), content: editContent });
-			toast.success(m.snippetSaved());
-			closeModal();
-		} catch (error: unknown) {
-			toast.error(saveErrorMessage(error));
-		}
+		await saveSnippet({ name: editName.trim(), content: editContent });
+		toast.success(m.snippetSaved());
+		closeModal();
 	}
 
 	function confirmDelete(snippet: { id: string; name: string }) {
@@ -165,15 +161,10 @@
 	async function handleDelete() {
 		if (!deletingSnippet) return;
 
-		try {
-			await client.mutate.deleteReviewerSnippet({ __args: { id: deletingSnippet.id } });
-			toast.success(m.snippetDeleted());
-			deleteConfirmOpen = false;
-			deletingSnippet = null;
-		} catch (error: unknown) {
-			const message = error instanceof Error ? error.message : m.genericError();
-			toast.error(message);
-		}
+		await client.mutate.deleteReviewerSnippet({ __args: { id: deletingSnippet.id } });
+		toast.success(m.snippetDeleted());
+		deleteConfirmOpen = false;
+		deletingSnippet = null;
 	}
 </script>
 

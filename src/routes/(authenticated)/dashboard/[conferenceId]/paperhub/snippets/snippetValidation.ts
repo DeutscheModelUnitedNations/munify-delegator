@@ -21,8 +21,3 @@ export function checkSnippet({ name, content }: { name: string; content: JSONCon
 	if (validation.tooLong.length > 0) return invalid(m.placeholderTooLong());
 	return { error: null, hasPlaceholders: validation.valid.length > 0 };
 }
-
-/** The message to show for a failed save. */
-export function saveErrorMessage(error: unknown): string {
-	return error instanceof Error ? error.message : m.genericError();
-}

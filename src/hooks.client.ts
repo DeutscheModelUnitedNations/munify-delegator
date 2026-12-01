@@ -2,16 +2,20 @@ import * as Sentry from '@sentry/sveltekit';
 import { sentryDataCollection } from '#lib/sentryDataCollection';
 import { dropFailedFetches } from '#lib/sentryNoise';
 import { forwardErrors } from '#lib/logger';
+import { isSurfacedRefusal } from '#lib/api/mutationErrorToast';
 import { building } from '$app/env';
-import { PUBLIC_SENTRY_DSN, PUBLIC_SENTRY_SEND_DEFAULT_PII } from '$app/env/public';
+import { PUBLIC_SENTRY_DSN, PUBLIC_SENTRY_SEND_DEFAULT_PII, PUBLIC_VERSION } from '$app/env/public';
 
 if (!building && PUBLIC_SENTRY_DSN) {
 	Sentry.init({
 		dsn: PUBLIC_SENTRY_DSN,
 		environment: import.meta.env.MODE,
+		release: PUBLIC_VERSION, // the release tag (`VERSION` in the Dockerfile)
 		tracesSampleRate: 0, // Bugsink doesn't support tracing
 		dataCollection: sentryDataCollection(PUBLIC_SENTRY_SEND_DEFAULT_PII ?? false),
-		beforeSend: dropFailedFetches
+		// a refused mutation the person was shown is an answer, not a fault (`isSurfacedRefusal`)
+		beforeSend: (event, hint) =>
+			isSurfacedRefusal(hint.originalException) ? null : dropFailedFetches(event, hint)
 	});
 
 	// Every `logger.error` in the browser becomes an issue, as on the server.
@@ -19,6 +23,13 @@ if (!building && PUBLIC_SENTRY_DSN) {
 		const extra = { ...fields, logMessage: message };
 		if (error) Sentry.captureException(error, { extra });
 		else Sentry.captureMessage(message, { level: 'error', extra });
+	});
+}
+
+// A mutation the API refused was toasted already; a caller need not catch it just to stay quiet.
+if (!building) {
+	window.addEventListener('unhandledrejection', (event) => {
+		if (isSurfacedRefusal(event.reason)) event.preventDefault();
 	});
 }
 

@@ -5,9 +5,7 @@
 	(trusted person).
 -->
 <script lang="ts">
-	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
-	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
 		teamMemberId: string;
@@ -33,8 +31,8 @@
 				});
 			}
 		} catch {
+			// the failure is toasted globally
 			input.checked = !!heldId;
-			toast.error(m.chatSaveFailed());
 		}
 	}
 </script>

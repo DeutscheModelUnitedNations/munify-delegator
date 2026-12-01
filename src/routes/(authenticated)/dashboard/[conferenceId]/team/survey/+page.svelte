@@ -1,12 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { errorToastMessage } from '#lib/utils/toast';
 	import { conflictMessageOf } from '#lib/api/errorCodes';
 	import { logger } from '#lib/logger';
 	import ActionModal from '#lib/components/ActionModal.svelte';
 	import ConfirmDeleteModal from '#lib/components/ConfirmDeleteModal.svelte';
 	import { client } from '#lib/api/rumbleClient/client';
-	import { toast } from 'svelte-sonner';
 	import { flip } from 'svelte/animate';
 	import { crossfade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
@@ -83,7 +81,6 @@
 			createDeadline = '';
 		} catch (error) {
 			logger.error('Failed to create survey', error);
-			toast.error(errorToastMessage(error));
 		} finally {
 			isLoading = false;
 		}
@@ -97,14 +94,9 @@
 			showDeleteModal = false;
 			surveyToDelete = null;
 		} catch (error) {
-			// Refused by what still hangs on it (options, answers, schedule entries): say so.
-			const conflict = conflictMessageOf(error);
-			if (conflict) {
-				toast.error(conflict);
-				return;
-			}
-			toast.error(m.genericToastError());
-			logger.error('Failed to delete survey', error);
+			// A refusal by what still hangs on it (options, answers, schedule entries) is toasted
+			// globally; anything else is logged as well.
+			if (!conflictMessageOf(error)) logger.error('Failed to delete survey', error);
 		} finally {
 			isLoading = false;
 		}

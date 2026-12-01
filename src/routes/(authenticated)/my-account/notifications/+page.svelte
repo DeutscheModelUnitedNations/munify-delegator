@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { dev } from '$app/env';
-	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import NotificationAllButtons from './NotificationAllButtons.svelte';
@@ -39,8 +38,6 @@
 		switching = true;
 		try {
 			await client.mutate.setAllNotificationPreferences({ __args: { conferenceId, enabled } });
-		} catch {
-			toast.error(m.notificationSaveFailed());
 		} finally {
 			switching = false;
 		}

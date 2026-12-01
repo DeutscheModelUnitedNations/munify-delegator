@@ -141,7 +141,7 @@
 			newSchoolName = '';
 			return true;
 		} catch (error) {
-			toast.error(m.cleanupNormalizeSchoolsFailed());
+			// the failure is toasted globally
 			logger.error('Normalizing schools failed', error);
 			return false;
 		} finally {

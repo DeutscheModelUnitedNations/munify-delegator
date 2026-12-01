@@ -14,17 +14,37 @@ own boxes and lines (placed in the layout editor).
   highlight of DMUN's templates is as bright in both as paper. Never bring blue in.
 - `markers.ts`: marks are collected over the variants, their corners refined to a fraction of a pixel.
   At most 5 of 36 bits may be wrong, the dictionary's unique decoding radius.
-- `readPaper.ts`: three of the four marks are enough (least squares over all corners found); boxes
-  outside the triangle they span are left unclear, since the perspective drifts there. A picture
-  too small, noisy or blurred never says a field is _empty_, only "unclear". A box counts as ticked
-  only with ink in its middle, so the frame of a page aligned a little off is no consent.
+- `readPaper.ts`: three of the four marks are enough (least squares over all corners found). A picture
+  too small, noisy or blurred never says a field is _empty_, only "unclear".
+- `boxFrame.ts`: **a box is read inside the form's own frame around it.** The marks say where a box is
+  only on a sheet lying flat under a true lens: a sheet that curls shows its boxes a millimetre or more
+  off, half a box, so the frame of an empty box read as a mark and a mark beside the middle as none. The
+  form's frame (a square, told by its corners, or a ring, of the field's size, which is all the code
+  says of it) is looked for up to 3 mm (`FRAME_REACH`) around where the marks put the box, on a grid of
+  the page there (`InkGrid`, twice as fine as a coarse picture's pixels); a line too faint for ink (out
+  of focus) still counts where it runs all along its side with paper outside it (`FAINT_LINE`). The box
+  is read inside the frame's line, which is measured side by side from its outer edge (`frameLines`),
+  all of it:
+  - **ticked** with ink over 8 % of what is inside, wherever in the box; 4 % are enough where a stroke
+    comes in through the frame (`crossed`: ink right outside it), as a tick's long stroke does;
+  - **empty** with next to none inside and no stroke through the frame;
+  - ink that only runs along the frame right beside it is the frame's own, come out thicker (`mark`
+    leaves it out), unless it goes on into the box there.
+  - **Not found**: on a page where other boxes are found by their frame, or with a frame of its size
+    farther off (up to 7 mm, `FRAME_ASTRAY`: the sheet is bent that far, or this is the next box's
+    frame), the box is left to a person, whatever is where the marks put it. Only a form without any
+    frame is read as before, by the middle of the box where the marks say it is (`judgeMark` without
+    `framed`); so is a box the form prints something into (`printed`), there where its frame is. Boxes
+    outside the triangle three marks span are then left unclear, since the perspective drifts there.
 - `cutPage.ts`: a photo's page cut out of it by its marks (`pageInPicture`), upright, at 300 dpi or as
   sharp as the photo is, and nothing else: the marks give the page as printed, so what is dark from
   the cut's edge up to 6 mm in is the desk beside a page fit to the paper, painted as paper
   (`clearEdges`; the paper stops it, so no print is touched).
-- `pipeline.test.ts` + `scanSimulation.ts` read DMUN's templates back through simulated scans and
-  photos (shadow, blur, noise, covered corner). **A wrong answer is worse than "unclear"**: add a case
-  there for every misreading found.
+- `pipeline/` (tests, one file a scan kind, cases in `pipeline/cases.ts`) + `scanSimulation.ts` read
+  DMUN's templates back through simulated scans and photos (shadow, blur, noise, covered corner, a sheet
+  that curls, a print in black and white), ticked the ways a hand does (`penOn`: a cross through the
+  middle, one beside it, a tick out through the frame). **A wrong answer is worse than "unclear"**: add a
+  case there for every misreading found.
 
 A scan is never compared with the blank form: the template may have changed since the page was printed,
 and print comes back from a scan thicker, thinner and a little off, by more than a signature adds (5 % of a
@@ -33,8 +53,11 @@ each field's print (`printedInkOf`, on the page before codes and marks) and the 
 
 - **Lines**: the field is cut to the highest part without a line of the template (`clear`), so a template's
   line may lie inside it.
-- **Boxes**: told by their middle. A frame inside the box is fine as long as the middle stays clear of it in
-  a scan aligned 0.3 mm off; that takes a placement up to about 0.3 mm off.
+- **Boxes**: found by the form's frame (above), so the print measured is what is inside that; none on
+  DMUN's forms. A box the form prints into, or one of a form without frames, is told by its middle: a
+  frame inside the field is fine as long as the middle stays clear of it in a scan aligned 0.3 mm off.
+  The layout editor tells a box more than 0.5 mm beside its frame (`off`): a scan still finds it, with
+  that much less room for a sheet that does not lie flat.
 - **A span to write in** below 5 mm (`LEAST_ROOM`), or not inside its field, is refused: the client names it,
   and the code signs it. Such a field is left to a person.
 - **Other print** raises what counts as a mark; less is "unclear". No mark is ever made of it.
@@ -167,7 +190,7 @@ whose it is (`people.ts`, only signatures checked), keep it, name what came to n
   pages without a readable code, and scans kept before stay as they lie.
 - **An empty page is told before any code is looked for** (`isBlank`): the back of a sheet scanned on both
   sides, half of a stack, would otherwise go through every variant of `findCodes` (some 0.4 s each). A printed
-  page's marks alone are far more ink than that allows (`pipeline.test.ts`).
+  page's marks alone are far more ink than that allows (`pipeline/photos.test.ts`).
 - **Pages without a code are ignored**, as no documents, except where a person said whose the file is. Only a
   file without any is told of (`noCode`). So a page whose code cannot be read in a stack goes unnoticed.
 - **Pages that are nobody's are not stored**: of another conference, not registered, not readable. In the
@@ -228,8 +251,8 @@ are printed as the app prints them (marks, a code signed with `CERTIFICATE_SECRE
 filled in as planned and scanned a little crooked, so they read as real ones (`postalScans.test.ts`).
 
 **Where the fields were read** is not stored: opening a scan (`ScanPreview`) draws its kept file in the
-browser and looks for its code and marks again (`scanZones` → `pageZones`, the same alignment and boxes
-`readPaper` reads), which on the same file finds the same zones; the stored `readings` colour them.
+browser and looks for its code and marks again (`scanZones` → `pageZones`, the same alignment as
+`readPaper`'s, and each box inside its frame as it finds it), which on the same file finds the same zones; the stored `readings` colour them.
 
 ## Scanners delivering by themselves
 

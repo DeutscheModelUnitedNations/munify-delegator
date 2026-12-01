@@ -30,6 +30,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { hasErrorCode } from '#lib/api/errorCodes';
+	import { markErrorShown } from '#lib/utils/toast';
 	import MessagingTermsModal from './MessagingTermsModal.svelte';
 	import { chatSendError } from './inboxChoice';
 
@@ -80,8 +81,10 @@
 	}
 
 	function onSendFailed(error: unknown) {
-		if (hasErrorCode({ err: error, code: 'TERMS_NOT_ACCEPTED' })) termsOpen = true;
-		else toast.error(chatSendError(error));
+		if (hasErrorCode({ err: error, code: 'TERMS_NOT_ACCEPTED' })) {
+			markErrorShown(error);
+			termsOpen = true;
+		} else toast.error(chatSendError(error));
 	}
 
 	async function send() {

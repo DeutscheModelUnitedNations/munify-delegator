@@ -7,6 +7,7 @@ import {
 } from './postalRegistrationSources';
 import { logger } from '#lib/logger';
 import { passPostalGuide } from '#lib/state/postalGuide.svelte.js';
+import { markErrorShown } from '#lib/utils/toast';
 
 /**
  * Builds and downloads one person's postal registration documents for one conference.
@@ -53,6 +54,7 @@ export async function downloadPostalRegistration({
 		toast.success(m.postalRegistrationPDFGenerated());
 	} catch (error) {
 		logger.error('Error generating PDF', error);
+		markErrorShown(error);
 		toast.error(m.errorGeneratingPostalRegistrationPDF());
 	}
 }

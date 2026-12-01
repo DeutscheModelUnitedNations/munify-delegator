@@ -48,11 +48,7 @@
 	);
 
 	async function analyze() {
-		try {
-			await client.mutate.analyzeSchoolSuggestions({ __args: { conferenceId } });
-		} catch (error) {
-			toast.error(String(error));
-		}
+		await client.mutate.analyzeSchoolSuggestions({ __args: { conferenceId } });
 	}
 
 	// The tables hold what the last analysis found, so look again when the page opens.

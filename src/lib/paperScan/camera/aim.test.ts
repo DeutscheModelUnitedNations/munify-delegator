@@ -119,6 +119,23 @@ describe('trackAim', () => {
 		});
 	});
 
+	test('waits while the page creeps, however often the preview is looked at', () => {
+		let step = trackAim({ track: startAim(), aim: whole(), at: 0 });
+		for (let frame = 1; frame <= 25; frame += 1) {
+			// little between two pictures, too much over a moment
+			step = trackAim({ track: step.track, aim: whole(frame * 0.005), at: frame * 40 });
+			expect(step.hint).toEqual({ kind: 'holdStill' });
+		}
+	});
+
+	test('takes a page lying still seen many times a second', () => {
+		let step = trackAim({ track: startAim(), aim: whole(), at: 0 });
+		for (let frame = 1; step.hint.kind !== 'ready'; frame += 1) {
+			expect(frame * 40).toBeLessThanOrEqual(400);
+			step = trackAim({ track: step.track, aim: whole((frame % 2) * 0.004), at: frame * 40 });
+		}
+	});
+
 	test('waits while the page moves', () => {
 		const first = trackAim({ track: startAim(), aim: whole(), at: 0 });
 		const moved = trackAim({ track: first.track, aim: whole(0.05), at: 400 });

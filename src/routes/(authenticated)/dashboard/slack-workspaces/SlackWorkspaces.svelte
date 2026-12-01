@@ -25,16 +25,14 @@
 	let replacingId = $state<string>();
 	let newToken = $state('');
 
-	const messageOf = (error: unknown) => (error instanceof Error ? error.message : m.genericError());
-
 	async function run(work: () => Promise<unknown>) {
 		saving = true;
 		try {
 			await work();
 			toast.success(m.saved());
 			return true;
-		} catch (error) {
-			toast.error(messageOf(error));
+		} catch {
+			// the failure is toasted globally
 			return false;
 		} finally {
 			saving = false;

@@ -33,6 +33,7 @@ import { upsertParticipant } from './participant';
 import { seatNations, upsertNationRole } from './conferenceRole';
 import { seedSeatPlanning } from './seatPlanning';
 import { seedSeats } from './seats';
+import { seedWaitingListSeats } from './waitingListSeats';
 import { seedAttendance } from './attendance';
 import { seedPaperScanning } from './paperScanning';
 import { seedPostalDeadline } from './postalDeadline';
@@ -1067,6 +1068,7 @@ export default async function seed() {
 
 	await seedSeatPlanning(db);
 	await seedSeats(db);
+	await seedWaitingListSeats(db);
 	await seedAttendance(db);
 	await seedPaperScanning(db);
 	await seedPostalGuide(db);

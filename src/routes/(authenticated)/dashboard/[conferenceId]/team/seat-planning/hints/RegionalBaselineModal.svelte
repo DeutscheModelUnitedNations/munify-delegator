@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { errorToastMessage } from '#lib/utils/toast';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
 	import Modal from '#lib/components/Modal.svelte';
@@ -14,7 +13,6 @@
 		type RegionalBaseline
 	} from '#lib/helpers/seatPlanning/baselines';
 	import { regionalGroups } from '#lib/helpers/seatPlanning/unMembers';
-	import { toast } from 'svelte-sonner';
 
 	interface Props {
 		open: boolean;
@@ -34,15 +32,11 @@
 		baseline: RegionalBaseline;
 		targets?: number[];
 	}) {
-		try {
-			await client.mutate.setCommitteeRegionalBaseline({
-				__args: { committeeId, baseline, targets },
-				regionalBaseline: true,
-				regionalBaselineTargets: true
-			});
-		} catch (error) {
-			toast.error(errorToastMessage(error));
-		}
+		await client.mutate.setCommitteeRegionalBaseline({
+			__args: { committeeId, baseline, targets },
+			regionalBaseline: true,
+			regionalBaselineTargets: true
+		});
 	}
 
 	let editing = $state<string>();

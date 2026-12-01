@@ -1,9 +1,7 @@
 <!-- fallow-ignore-file complexity -->
 <script lang="ts">
-	import { errorToastMessage } from '#lib/utils/toast';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { toast } from 'svelte-sonner';
 	import ConfirmDeleteModal from '#lib/components/ConfirmDeleteModal.svelte';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -47,8 +45,6 @@
 	/** Cells with a write in flight, as `trackId|dayId` */
 	const busy = new SvelteSet<string>();
 
-	const showError = (error: unknown) => toast.error(errorToastMessage(error));
-
 	const cellKey = ({ track, day }: Cell) => `${track.id}|${day.id}`;
 
 	async function setRuns({ cells, runs }: { cells: Cell[]; runs: boolean }) {
@@ -62,8 +58,6 @@
 					})
 				)
 			);
-		} catch (error) {
-			showError(error);
 		} finally {
 			for (const key of keys) busy.delete(key);
 		}
@@ -110,11 +104,7 @@
 			await setRuns({ cells: pending.cells, runs: false });
 			return;
 		}
-		try {
-			await client.mutate.deleteCalendarTrack({ __args: { id: pending.track.id } });
-		} catch (error) {
-			showError(error);
-		}
+		await client.mutate.deleteCalendarTrack({ __args: { id: pending.track.id } });
 	}
 
 	/** The track being dragged and the row index it would land on */
@@ -134,18 +124,14 @@
 
 	async function moveRow({ trackId, toIndex }: { trackId: string; toIndex: number }) {
 		const changes = rowOrderChanges({ tracks, trackId, toIndex });
-		try {
-			await Promise.all(
-				changes.map((change) =>
-					client.mutate.updateCalendarTrack({
-						__args: { id: change.id, sortOrder: change.sortOrder },
-						id: true
-					})
-				)
-			);
-		} catch (error) {
-			showError(error);
-		}
+		await Promise.all(
+			changes.map((change) =>
+				client.mutate.updateCalendarTrack({
+					__args: { id: change.id, sortOrder: change.sortOrder },
+					id: true
+				})
+			)
+		);
 	}
 </script>
 

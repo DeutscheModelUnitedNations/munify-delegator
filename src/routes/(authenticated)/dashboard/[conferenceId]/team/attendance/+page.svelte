@@ -18,7 +18,7 @@
 	import { sessionNamed } from './sessionRows';
 	import { modeIcons, modeLabels, type SessionMode } from './sessionModes';
 	import EditableIdentityField from './EditableIdentityField.svelte';
-	import { genericPromiseToastMessages } from '#lib/utils/toast';
+	import { genericPromiseToastMessages, markErrorShown } from '#lib/utils/toast';
 	import {
 		neverReachedServer,
 		requeueFailed,
@@ -173,6 +173,7 @@
 		syncedScansCounter = 0;
 		// Offline this fails, and the first entry that is sent starts the session instead
 		ensureSessionStarted().catch((err) => {
+			markErrorShown(err);
 			if (isNameTaken(err)) refuseTakenName(session);
 		});
 	}
@@ -309,7 +310,7 @@
 	function endOnServer(session: ScanSession | null) {
 		if (!session?.started) return;
 		Promise.resolve(client.mutate.endAttendanceSession({ __args: { id: session.id } })).catch(
-			() => {}
+			markErrorShown
 		);
 	}
 
@@ -762,6 +763,8 @@
 	}
 
 	function markRejected({ entry, err }: { entry: QueueEntry; err: unknown }) {
+		// shown on the entry, toasted by `markDuplicate` / `markFailed`, or retried
+		markErrorShown(err);
 		// Another device scanned the person in this session first
 		if (isAlreadyScanned(err)) markDuplicate(entry);
 		else markFailed({ entry, err });

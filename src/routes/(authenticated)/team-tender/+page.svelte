@@ -3,6 +3,7 @@
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import { resolve } from '$app/paths';
 
 	// The signed-in person does not change while the page is open.
@@ -25,7 +26,7 @@
 		);
 		toast.promise(promise, {
 			success: value ? m.teamTenderSignUpSuccess() : m.teamTenderUnsubscribeSuccess(),
-			error: m.teamTenderError(),
+			error: errorToastMessage,
 			loading: m.teamTenderLoading()
 		});
 		try {

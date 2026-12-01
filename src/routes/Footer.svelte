@@ -2,6 +2,7 @@
 	import { dmunLogoUrl } from '#lib/helpers/dmunLogo';
 	import { PUBLIC_SHA, PUBLIC_VERSION } from '$app/env/public';
 	import ContrastToggle from '#lib/components/ContrastToggle.svelte';
+	import ThemeSwitcher from '#lib/components/ThemeSwitcher.svelte';
 	import LanguageSwitcher from '#lib/components/LanguageSwitcher.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { resolve } from '$app/paths';
@@ -27,6 +28,7 @@
 		</nav>
 		<div class="flex flex-wrap items-center justify-center gap-4">
 			<LanguageSwitcher />
+			<ThemeSwitcher />
 			<ContrastToggle />
 		</div>
 		<nav aria-label="Social Media">

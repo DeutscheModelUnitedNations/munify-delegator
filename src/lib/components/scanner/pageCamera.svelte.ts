@@ -17,6 +17,7 @@ import type { FieldReading } from '#lib/paperScan/readPaper';
 import { m } from '#lib/paraglide/messages';
 import { looksLikeSignedCode } from '#lib/signedCode/signedCode';
 import { previewPicture, takePhoto } from './camera';
+import { holdHint, type HintHold } from './pageCameraHints';
 import { createScanSounds } from './scanSounds';
 import { createWakeLock } from './wakeLock';
 
@@ -58,8 +59,11 @@ export interface PageAim {
 /** How long the picture flashes, in milliseconds. */
 const FLASH_MS = 700;
 
-/** At most this often the preview is looked at, in milliseconds. */
-const AIM_EVERY = 120;
+/**
+ * At most this often the preview is looked at, in milliseconds: the marks shown follow the page
+ * closely. Whether it lies still is judged over a span of its own (`trackAim`).
+ */
+const AIM_EVERY = 50;
 /**
  * Photos waiting to be read at most: beyond, the camera waits for the readers, so a slow phone's
  * memory does not fill up with them.
@@ -116,7 +120,10 @@ export function createPageCamera({
 	/** The page reader does not work here. */
 	onFailed: (error: unknown) => void;
 }) {
-	let hint = $state<PageCameraHint>({ kind: 'findPage' });
+	/** Raw: replaced whole, and compared by identity with the hint held (`tell`). */
+	let hint = $state.raw<PageCameraHint>({ kind: 'findPage' });
+	/** The hint shown and one about to replace it: the words do not flicker with the marks. */
+	let hintHold: HintHold = { shown: { kind: 'findPage' } };
 	let marks = $state<ShownMark[]>([]);
 	let flash = $state<'success' | 'problem'>();
 	let waiting = $state(0);
@@ -141,13 +148,18 @@ export function createPageCamera({
 	 */
 	let thorough = true;
 
+	function tell(next: PageCameraHint) {
+		hintHold = holdHint({ hold: hintHold, next, at: performance.now() });
+		if (hintHold.shown !== hint) hint = hintHold.shown;
+	}
+
 	function show({ aim, next }: { aim: Parameters<typeof missingMark>[0]; next: AimHint }) {
 		const missing = missingMark(aim);
 		marks = [
 			...aim.marks.map((mark) => ({ ...mark, seen: true })),
 			...(missing ? [{ ...missing, seen: false }] : [])
 		];
-		hint = next;
+		tell(next);
 	}
 
 	const fileOf = (bytes: Uint8Array<ArrayBuffer>): PageFile => ({
@@ -267,7 +279,7 @@ export function createPageCamera({
 		show({ aim, next: next.hint });
 		if (next.hint.kind !== 'ready') return;
 		// the page stays ready while the readers catch up
-		if (waiting >= MOST_WAITING) hint = { kind: 'reading' };
+		if (waiting >= MOST_WAITING) tell({ kind: 'reading' });
 		else await capture({ run, from, seen: aim });
 	}
 
@@ -341,7 +353,8 @@ export function createPageCamera({
 			wakeLock.release();
 			stopUnlocking?.();
 			stopUnlocking = undefined;
-			hint = { kind: 'findPage' };
+			hintHold = { shown: { kind: 'findPage' } };
+			hint = hintHold.shown;
 		}
 	};
 }

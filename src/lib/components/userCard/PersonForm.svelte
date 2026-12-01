@@ -6,6 +6,7 @@
 	} from '#lib/components/form/userFieldOptions';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import { defaults, superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 	import { adminUserFormSchema } from '#lib/schemata/userForm';
@@ -57,7 +58,7 @@
 				toast.promise(promise, {
 					loading: m.genericToastLoading(),
 					success: m.saved(),
-					error: m.httpGenericError()
+					error: errorToastMessage
 				});
 
 				try {

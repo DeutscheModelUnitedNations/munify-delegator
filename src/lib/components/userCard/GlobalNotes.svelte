@@ -2,6 +2,7 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import Modal from '#lib/components/Modal.svelte';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import { toast } from 'svelte-sonner';
 	import { untrack } from 'svelte';
 
@@ -28,7 +29,7 @@
 		});
 		toast.promise(promise, {
 			success: m.saved(),
-			error: m.httpGenericError(),
+			error: errorToastMessage,
 			loading: m.saving()
 		});
 		await promise;

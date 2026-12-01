@@ -60,6 +60,28 @@ describe('partToClear', () => {
 		).toEqual({ kind: 'single', id: 's' });
 	});
 
+	test('keeping role holders, clears only a registration without a role', () => {
+		const single = (assignedRoleId: string | null) => ({
+			participant: { singleParticipant: { id: 's', assignedRoleId } },
+			isTeamMember: false,
+			keepRoleHolders: true
+		});
+		const member = (assignedRoleId: string | null) => ({
+			participant: { delegationMember: { id: 'm', delegation: { assignedRoleId } } },
+			isTeamMember: false,
+			keepRoleHolders: true
+		});
+		expect(partToClear(single(null))).toEqual({ kind: 'single', id: 's' });
+		expect(partToClear(member(null))).toEqual({ kind: 'member', id: 'm' });
+		expect(partToClear(single('role'))).toEqual({ kind: 'refused' });
+		expect(partToClear(member('role'))).toEqual({ kind: 'refused' });
+		// without the option a role holder is moved, as placing into a delegation does
+		expect(partToClear({ ...member('role'), keepRoleHolders: false })).toEqual({
+			kind: 'member',
+			id: 'm'
+		});
+	});
+
 	test('clears nothing for someone without a part', () => {
 		expect(partToClear({ participant: undefined, isTeamMember: false })).toEqual({ kind: 'none' });
 		expect(partToClear({ participant: {}, isTeamMember: false })).toEqual({ kind: 'none' });

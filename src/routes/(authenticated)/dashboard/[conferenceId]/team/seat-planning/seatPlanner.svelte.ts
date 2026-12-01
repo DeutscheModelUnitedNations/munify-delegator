@@ -1,4 +1,3 @@
-import { errorToastMessage } from '#lib/utils/toast';
 import { client } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
@@ -170,9 +169,6 @@ export function createSeatPlanner(source: () => SeatPlannerSource) {
 				__args: { committeeId, nationAlpha3Code, enabled },
 				roles: { id: true }
 			});
-		} catch (error) {
-			toast.error(errorToastMessage(error));
-			return;
 		} finally {
 			end({ key, request });
 		}

@@ -10,6 +10,7 @@
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { hasErrorCode } from '#lib/api/errorCodes';
+	import { markErrorShown } from '#lib/utils/toast';
 	import {
 		allSectionsConfirmed,
 		confirmSection,
@@ -112,6 +113,7 @@
 			onclose();
 			await onAccepted();
 		} catch (error) {
+			markErrorShown(error);
 			toast.error(
 				hasErrorCode({ err: error, code: 'INVALID_INPUT' })
 					? m.chatTermsOutdated()

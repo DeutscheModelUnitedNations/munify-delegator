@@ -7,7 +7,9 @@
 	}
 
 	let { page, ready = false }: Props = $props();
-	const corner = $derived(ready ? 'border-success' : 'border-white');
+	const corner = $derived(
+		`transition-colors duration-200 ${ready ? 'border-success' : 'border-white'}`
+	);
 
 	/** Width over height of what is framed. */
 	const aspect = $derived(page ? 210 / 297 : 1);
@@ -31,9 +33,12 @@
 		></span>
 		<span class="absolute right-0 bottom-0 size-8 rounded-br-2xl border-r-4 border-b-4 {corner}"
 		></span>
-		<span class="absolute top-1/2 left-1/2 h-px w-6 -translate-x-1/2 -translate-y-1/2 bg-white/80"
-		></span>
-		<span class="absolute top-1/2 left-1/2 h-6 w-px -translate-x-1/2 -translate-y-1/2 bg-white/80"
-		></span>
+		<!-- a code is aimed at by its middle; a page by its corners alone -->
+		{#if !page}
+			<span class="absolute top-1/2 left-1/2 h-px w-6 -translate-x-1/2 -translate-y-1/2 bg-white/80"
+			></span>
+			<span class="absolute top-1/2 left-1/2 h-6 w-px -translate-x-1/2 -translate-y-1/2 bg-white/80"
+			></span>
+		{/if}
 	</div>
 </div>

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { errorToastMessage } from '#lib/utils/toast';
 	import { client } from '#lib/api/rumbleClient/client';
 	import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -104,8 +103,6 @@
 		try {
 			const count = await client.mutate.sendOpenEmails({ __args: { conferenceId, kinds: [kind] } });
 			toast.success(m.emailSendingStarted({ count: Number(count) }));
-		} catch (error) {
-			toast.error(errorToastMessage(error));
 		} finally {
 			sending = undefined;
 			actions++;
@@ -123,8 +120,6 @@
 				__args: { conferenceId, kinds: [pending.kind] }
 			});
 			toast.success(m.emailSkippedToast({ count: Number(count) }));
-		} catch (error) {
-			toast.error(errorToastMessage(error));
 		} finally {
 			actions++;
 		}
