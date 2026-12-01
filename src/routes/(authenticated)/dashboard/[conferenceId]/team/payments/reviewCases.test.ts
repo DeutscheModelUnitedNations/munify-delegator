@@ -6,6 +6,7 @@ import {
 	paidDecisions,
 	preselected,
 	namesByPayment,
+	receivedBefore,
 	reviewCases,
 	withPeople
 } from './reviewCases';
@@ -97,6 +98,38 @@ describe('reviewCases', () => {
 		expect(reviewCases([payment({ id: 'p', status: 'DONE', transfers: [transfer()] })])).toEqual(
 			[]
 		);
+	});
+});
+
+describe('receivedBefore', () => {
+	const flagging = transfer({ externalId: 9, result: 'ALREADY_RECEIVED' });
+	const paidTwice = (
+		transfers: CaseTransfer[],
+		recievedAt: string | null = '2026-11-30T00:00:00Z'
+	) => ({
+		transfer: flagging,
+		payments: [{ ...payment({ id: 'p', transfers }), payerParticipantId: 'a', recievedAt }]
+	});
+
+	it('says an earlier transfer brought the money: it came twice', () => {
+		const earlier = transfer({ externalId: 3, result: 'RECEIVED' });
+		expect(receivedBefore(paidTwice([earlier, flagging]))).toEqual({
+			date: '2026-11-30T00:00:00Z',
+			by: 'transfer'
+		});
+	});
+
+	it('says a person marked it received when no earlier transfer is recorded', () => {
+		expect(receivedBefore(paidTwice([flagging]))).toEqual({
+			date: '2026-11-30T00:00:00Z',
+			by: 'hand'
+		});
+		const mismatch = transfer({ externalId: 3, result: 'AMOUNT_MISMATCH' });
+		expect(receivedBefore(paidTwice([mismatch, flagging]))?.by).toBe('hand');
+	});
+
+	it('is nothing for a payment without a receipt date', () => {
+		expect(receivedBefore(paidTwice([flagging], null))).toBeUndefined();
 	});
 });
 

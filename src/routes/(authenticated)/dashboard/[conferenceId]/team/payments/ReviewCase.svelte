@@ -20,7 +20,8 @@
 		type ReviewPayment,
 		type ReviewKind,
 		paidDecisions,
-		preselected
+		preselected,
+		receivedBefore
 	} from './reviewCases';
 
 	interface Props {
@@ -58,9 +59,7 @@
 	const transfer = $derived(reviewCase.transfer);
 	const payerParticipantId = $derived(reviewCase.payments[0]?.payerParticipantId);
 	const references = $derived(reviewCase.payments.map((payment) => payment.id));
-	const receivedBefore = $derived(
-		reviewCase.payments.find((payment) => payment.recievedAt)?.recievedAt
-	);
+	const before = $derived(receivedBefore(reviewCase));
 
 	/** Every write of a decision at once, reported as one toast. */
 	async function decide(writes: () => Promise<unknown>[]) {
@@ -137,10 +136,15 @@
 		<div class="flex min-w-0 flex-col gap-4">
 			<CaseTransfer {transfer} expected={reviewCase.expected} people={people.length} {currency} />
 
-			{#if reviewCase.kind === 'alreadyReceived' && receivedBefore}
+			{#if reviewCase.kind === 'alreadyReceived' && before?.by === 'transfer'}
 				<div role="note" class="alert alert-soft alert-error text-sm">
 					<i aria-hidden="true" class="ph-duotone ph-copy text-xl"></i>
-					{m.paymentCaseAlreadyReceivedOn({ date: longDate(receivedBefore) })}
+					{m.paymentCaseAlreadyReceivedOn({ date: longDate(before.date) })}
+				</div>
+			{:else if reviewCase.kind === 'alreadyReceived' && before}
+				<div role="note" class="alert alert-soft alert-warning text-sm">
+					<i aria-hidden="true" class="ph-duotone ph-hand-pointing text-xl"></i>
+					{m.paymentCaseMarkedPaidByHandOn({ date: longDate(before.date) })}
 				</div>
 			{/if}
 

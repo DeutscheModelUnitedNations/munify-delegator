@@ -25,6 +25,12 @@ BuchhaltungsButler, which pulls DMUN's bank accounts, and settles the payments i
 - **Settled** (`RECEIVED`): all named payments open (no `recievedAt`, nobody covered `DONE`) and the
   transfer's amount their sum (to half a cent). `applyPaymentStatus(DONE)` with the booking day as
   `recievedAt`, so the "payment received" mail follows as from the payments page.
+- **A payment marked received by hand from this very transfer counts as open** (`confirmedByHand`):
+  somebody saw the transfer in the bank before the nightly sync and confirmed it on the payments
+  page. When its `recievedAt` is on or after the booking day, no transfer is recorded for it yet and
+  everybody it covers is `DONE`, the transfer is `RECEIVED` like for an open payment, but nothing
+  is written: the person's status and date stay. Any other settled payment (an earlier transfer,
+  a hand date before the booking day, somebody no longer `DONE`) is still paid twice.
 - **Otherwise everybody covered becomes `NEEDS_HUMAN_REVIEW`**: `AMOUNT_MISMATCH` for open payments,
   `ALREADY_RECEIVED` for settled ones (paid twice; `recievedAt` stays). A person resolves it on the
   payments page (below) or the user card. No mail is sent for the status, and participants and
@@ -58,7 +64,9 @@ BuchhaltungsButler, which pulls DMUN's bank accounts, and settles the payments i
 - **Zur Prüfung**: every payment with somebody covered on `NEEDS_HUMAN_REVIEW`, grouped by the
   newest transfer that did not settle it (`reviewCases`, one case per `externalId`; a payment
   flagged by hand is a case of its own). The kind follows the rows: `ALREADY_RECEIVED` is "paid
-  twice", otherwise the transfer's amount against the payments' sum. Deciding writes through
+  twice", otherwise the transfer's amount against the payments' sum. A paid-twice case says what
+  received the payment before (`receivedBefore`): an earlier `RECEIVED` transfer ("came a second
+  time"), or only a person's hand entry ("marked paid by hand, maybe this very transfer"). Deciding writes through
   `updatePaymentTransaction` (all received, problem, back to pending) or `receivePaymentFor`
   (only some covered people paid: they become `DONE`, the others `PENDING`, the payment stays open;
   `paidDecisions`). Live, so a decided case leaves the list.

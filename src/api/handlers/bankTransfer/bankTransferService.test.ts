@@ -94,17 +94,20 @@ function payment({
 	id,
 	amount = 50,
 	recievedAt = null,
-	statuses = ['PENDING']
+	statuses = ['PENDING'],
+	transfersBefore = []
 }: {
 	id: string;
 	amount?: number;
 	recievedAt?: Date | null;
 	statuses?: string[];
+	transfersBefore?: number[];
 }): NamedPayment {
 	return {
 		id,
 		amount,
 		recievedAt,
+		bankTransfers: transfersBefore.map((externalId) => ({ externalId })),
 		paymentFor: statuses.map((paymentStatus, i) => ({
 			conferenceParticipantId: `${id}-p${i}`,
 			participant: { paymentStatus }
@@ -113,60 +116,121 @@ function payment({
 }
 
 const REFERENCE = 'ACDE-FHJK-MNPR-TUVW';
+const BOOKED = new Date('2026-11-20T00:00:00Z');
 const transfer = {
 	externalId: 42,
 	amount: 50,
-	bookedAt: new Date('2026-11-20T00:00:00Z'),
+	bookedAt: BOOKED,
 	purpose: `Beitrag ${REFERENCE}`,
 	counterparty: 'Förderverein'
 };
 
 describe('decideTransfer', () => {
 	it('settles an open payment whose amount it is', () => {
-		expect(decideTransfer({ amount: 50, payments: [payment({ id: 'a' })] })).toEqual([
-			{ paymentId: 'a', result: 'RECEIVED' }
-		]);
+		expect(
+			decideTransfer({ bookedAt: BOOKED, amount: 50, payments: [payment({ id: 'a' })] })
+		).toEqual([{ paymentId: 'a', result: 'RECEIVED' }]);
 	});
 
 	it('ignores differences below half a cent', () => {
-		expect(decideTransfer({ amount: 50.001, payments: [payment({ id: 'a' })] })[0].result).toBe(
-			'RECEIVED'
-		);
+		expect(
+			decideTransfer({ bookedAt: BOOKED, amount: 50.001, payments: [payment({ id: 'a' })] })[0]
+				.result
+		).toBe('RECEIVED');
 	});
 
 	it('flags a payment whose amount it is not, paid too little or too much', () => {
 		for (const amount of [49.99, 25, 100]) {
-			expect(decideTransfer({ amount, payments: [payment({ id: 'a' })] })[0].result).toBe(
-				'AMOUNT_MISMATCH'
-			);
+			expect(
+				decideTransfer({ bookedAt: BOOKED, amount, payments: [payment({ id: 'a' })] })[0].result
+			).toBe('AMOUNT_MISMATCH');
 		}
 	});
 
 	it('settles several payments named together when it is their sum', () => {
 		const payments = [payment({ id: 'a' }), payment({ id: 'b', amount: 100 })];
-		expect(decideTransfer({ amount: 150, payments }).map((r) => r.result)).toEqual([
-			'RECEIVED',
-			'RECEIVED'
-		]);
-		expect(decideTransfer({ amount: 50, payments }).map((r) => r.result)).toEqual([
-			'AMOUNT_MISMATCH',
-			'AMOUNT_MISMATCH'
-		]);
+		expect(
+			decideTransfer({ bookedAt: BOOKED, amount: 150, payments }).map((r) => r.result)
+		).toEqual(['RECEIVED', 'RECEIVED']);
+		expect(decideTransfer({ bookedAt: BOOKED, amount: 50, payments }).map((r) => r.result)).toEqual(
+			['AMOUNT_MISMATCH', 'AMOUNT_MISMATCH']
+		);
 	});
 
-	it('flags a payment received before as paid twice', () => {
-		const received = payment({ id: 'a', recievedAt: new Date('2026-10-01') });
-		expect(decideTransfer({ amount: 50, payments: [received] })[0].result).toBe('ALREADY_RECEIVED');
+	it('flags a payment an earlier transfer settled as paid twice', () => {
+		const received = payment({
+			id: 'a',
+			recievedAt: new Date('2026-10-01'),
+			statuses: ['DONE'],
+			transfersBefore: [7]
+		});
+		expect(decideTransfer({ bookedAt: BOOKED, amount: 50, payments: [received] })[0].result).toBe(
+			'ALREADY_RECEIVED'
+		);
+	});
+
+	it('flags a payment marked received by hand before the transfer was booked as paid twice', () => {
+		const received = payment({ id: 'a', recievedAt: new Date('2026-10-01'), statuses: ['DONE'] });
+		expect(decideTransfer({ bookedAt: BOOKED, amount: 50, payments: [received] })[0].result).toBe(
+			'ALREADY_RECEIVED'
+		);
+	});
+
+	describe('a payment marked received by hand from this transfer, before the sync saw it', () => {
+		const byHand = (overrides: Partial<Parameters<typeof payment>[0]> = {}) =>
+			payment({ id: 'a', recievedAt: BOOKED, statuses: ['DONE', 'DONE'], ...overrides });
+
+		it('is settled by it, on the booking day or later', () => {
+			for (const recievedAt of [BOOKED, new Date('2026-11-21T00:00:00Z')]) {
+				expect(
+					decideTransfer({ bookedAt: BOOKED, amount: 50, payments: [byHand({ recievedAt })] })
+				).toEqual([{ paymentId: 'a', result: 'RECEIVED' }]);
+			}
+		});
+
+		it('is settled together with an open payment named beside it', () => {
+			const payments = [byHand(), payment({ id: 'b' })];
+			expect(
+				decideTransfer({ bookedAt: BOOKED, amount: 100, payments }).map((r) => r.result)
+			).toEqual(['RECEIVED', 'RECEIVED']);
+		});
+
+		it('is still paid twice when the amount is not its own', () => {
+			expect(
+				decideTransfer({ bookedAt: BOOKED, amount: 100, payments: [byHand()] })[0].result
+			).toBe('ALREADY_RECEIVED');
+		});
+
+		it('is still paid twice once a transfer was recorded for it', () => {
+			expect(
+				decideTransfer({
+					bookedAt: BOOKED,
+					amount: 50,
+					payments: [byHand({ transfersBefore: [7] })]
+				})[0].result
+			).toBe('ALREADY_RECEIVED');
+		});
+
+		it('is still paid twice when not everybody it covers is paid any more', () => {
+			for (const statuses of [['DONE', 'PENDING'], ['DONE', 'PROBLEM'], []]) {
+				expect(
+					decideTransfer({ bookedAt: BOOKED, amount: 50, payments: [byHand({ statuses })] })[0]
+						.result
+				).toBe('ALREADY_RECEIVED');
+			}
+		});
 	});
 
 	it('counts a payment as paid once somebody it covers is marked paid another way', () => {
 		const covered = payment({ id: 'a', statuses: ['DONE', 'PENDING'], amount: 100 });
-		expect(decideTransfer({ amount: 100, payments: [covered] })[0].result).toBe('ALREADY_RECEIVED');
+		expect(decideTransfer({ bookedAt: BOOKED, amount: 100, payments: [covered] })[0].result).toBe(
+			'ALREADY_RECEIVED'
+		);
 	});
 
 	it('settles nothing of a transfer that also names a paid payment', () => {
 		const payments = [payment({ id: 'a', recievedAt: new Date() }), payment({ id: 'b' })];
-		expect(decideTransfer({ amount: 50, payments })).toEqual([
+		expect(decideTransfer({ bookedAt: BOOKED, amount: 50, payments })).toEqual([
 			{ paymentId: 'a', result: 'ALREADY_RECEIVED' },
 			{ paymentId: 'b', result: 'AMOUNT_MISMATCH' }
 		]);
@@ -175,7 +239,9 @@ describe('decideTransfer', () => {
 	it('settles a payment flagged or marked a problem before, once the money fits', () => {
 		for (const status of ['NEEDS_HUMAN_REVIEW', 'PROBLEM']) {
 			const flagged = payment({ id: 'a', statuses: [status] });
-			expect(decideTransfer({ amount: 50, payments: [flagged] })[0].result).toBe('RECEIVED');
+			expect(decideTransfer({ bookedAt: BOOKED, amount: 50, payments: [flagged] })[0].result).toBe(
+				'RECEIVED'
+			);
 		}
 	});
 });
@@ -261,6 +327,20 @@ describe('handleIncomingTransfer', () => {
 				recievedAt: undefined
 			})
 		);
+	});
+
+	it('records a transfer somebody marked received by hand already, keeping their entry', async () => {
+		state.payments = [
+			payment({ id: REFERENCE, recievedAt: new Date('2026-11-21T00:00:00Z'), statuses: ['DONE'] })
+		];
+		expect(await handleIncomingTransfer({ transfer })).toEqual({
+			kind: 'handled',
+			results: [{ paymentId: REFERENCE, result: 'RECEIVED' }]
+		});
+		expect(writePaymentStatus).not.toHaveBeenCalled();
+		expect(inserted).toHaveBeenCalledWith([expect.objectContaining({ result: 'RECEIVED' })]);
+		expect(announced.payments).toHaveBeenCalledWith([REFERENCE]);
+		expect(announced.participants).not.toHaveBeenCalled();
 	});
 
 	it('does nothing for a transfer it handled before, checked under the transfer lock', async () => {
