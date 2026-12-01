@@ -11,3 +11,6 @@ export const containing = (text: string) => ({ ilike: `%${escapeLike(text)}%` })
  * subscribeable but resolves it to the plain number, so this only tells the compiler so.
  */
 export const asCount = (count: unknown): number => Number(count);
+
+/** A string (a URL, an id) the backend answered, as `asCount` for numbers. */
+export const asText = (text: unknown): string => String(text);

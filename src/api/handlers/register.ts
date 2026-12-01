@@ -36,6 +36,7 @@ import './paperReview/paperReview';
 import './paperReviewDraft/paperReviewDraft';
 import './paperVersion/paperVersion';
 import './paymentTransaction/paymentTransaction';
+import './personalDataExport/personalDataExport';
 import './place/place';
 import './possibleDuplicate/possibleDuplicate';
 import './postalScan/postalScan';

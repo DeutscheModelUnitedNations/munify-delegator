@@ -18,6 +18,9 @@
 	} from './badgeSession';
 	import BadgeGeneratorLinks from '../BadgeGeneratorLinks.svelte';
 	import { personBadge } from '#lib/helpers/badgeCsv';
+	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
+	import PersonalDataExportModal from './dataExport/PersonalDataExportModal.svelte';
+	import PersonalDataExportWatcher from './dataExport/PersonalDataExportWatcher.svelte';
 
 	/** The menu of what can be done with the person, whatever tab is open. */
 	interface Props extends UserCardRoles {
@@ -50,6 +53,12 @@
 	const isParticipant = $derived(
 		!!delegationMember || !!singleParticipant || !!conferenceSupervisor
 	);
+
+	// Data exports under GDPR Art. 15 are for system admins only (the API decides too)
+	const canExportData = (await getCurrentUser()).isAdmin;
+	let dataExportOpen = $state(false);
+	/** The export just asked for, watched until it is done. */
+	let watchedExport = $state<string>();
 
 	const copyUserId = async () => {
 		await navigator.clipboard.writeText(userId);
@@ -200,6 +209,14 @@
 				{m.editGlobalNotes()}
 			</button>
 		</li>
+		{#if canExportData}
+			<li>
+				<button onclick={menuAction(() => (dataExportOpen = true))}>
+					<i aria-hidden="true" class="ph-duotone ph-file-zip"></i>
+					{m.dataExportMenuEntry()}
+				</button>
+			</li>
+		{/if}
 		<li>
 			<button onclick={menuAction(copyUserId)}>
 				<i aria-hidden="true" class="ph-duotone ph-copy"></i>
@@ -249,6 +266,23 @@
 		/>
 	</div>
 </Modal>
+
+{#if canExportData}
+	<PersonalDataExportModal
+		bind:open={dataExportOpen}
+		{userId}
+		onRequested={(id) => (watchedExport = id)}
+	/>
+{/if}
+{#if watchedExport}
+	<svelte:boundary>
+		<PersonalDataExportWatcher
+			{userId}
+			exportId={watchedExport}
+			onDone={() => (watchedExport = undefined)}
+		/>
+	</svelte:boundary>
+{/if}
 
 <!-- Delete confirmation modal -->
 <Modal bind:open={deleteModalOpen} title={m.deleteParticipant()}>

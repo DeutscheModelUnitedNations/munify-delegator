@@ -72,6 +72,7 @@ Neben dem Namen öffnen die drei Punkte **Weitere Aktionen**:
 
 - **Namensschild generieren** (nur wenn die Person etwas hat, das auf einem Namensschild steht) öffnet **Namensschild und Länderschild**: **Vorausgefüllt im Badge-Generator öffnen** oder **CSV herunterladen**.
 - **Stellvertretung** meldet dich als diese Person an, wenn du das darfst. Mehr dazu unter [Stellvertretung](./overview#impersonation).
+- **Datenauskunft (DSGVO)** (nur für Systemadministrator\*innen) stellt alles zusammen, was über die Person gespeichert ist. Siehe [Datenauskunft nach Art. 15 DSGVO](#data-export).
 - **Notizen bearbeiten**, **User-ID kopieren** und **Teilnehmende\*n entfernen** (siehe [Teilnahme entfernen](#removing-a-participation)).
 
 :::note Globale Notizen
@@ -131,6 +132,20 @@ Ist die Zuteilung freigegeben und hat die Person einen Platz, macht ein Status E
 **E-Mails zum Verschicken** zeigt der Teilnehmendenbetreuung, was die Person gerade bekommen sollte, mit **Wird automatisch verschickt** oder **Ausgeschaltet** und wann sie zuletzt verschickt wurde. **Verschicken** (bzw. **Erneut verschicken**) fragt **Diese E-Mail verschicken?** und schickt sie sofort, in der Sprache der Person und mit dem Text der Konferenz. Das hilft, wenn eine E-Mail ausgeschaltet ist, nicht angekommen ist, oder eine Erinnerung schon früher rausgehen soll. Eine von Hand verschickte E-Mail gilt als verschickt, nur eine Erinnerung geht zu ihrem Termin trotzdem noch automatisch raus. **E-Mails** darunter listet jede E-Mail, die die Konferenz der Person geschickt hat oder schicken wollte, auch fehlgeschlagene.
 
 **Konferenzen** sind alle anderen, in denen die Person dabei war, mit Rolle und Zeitraum. Konten, die als dieselbe Person bestätigt sind, bringen ihre Konferenzen mit, gekennzeichnet mit **als …** und dem Namen des anderen Kontos. Der Name einer Konferenz öffnet die Karte der Person in dieser Konferenz.
+
+### Datenauskunft nach Art. 15 DSGVO {#data-export}
+
+Bittet jemand um Auskunft über die gespeicherten Daten, öffnet eine Systemadministratorin oder ein Systemadministrator die Karte der Person in einer beliebigen ihrer Konferenzen und wählt unter **Weitere Aktionen** **Datenauskunft (DSGVO)**. Im Fenster wählst du die **Sprache des Berichts** und klickst **Auskunft erstellen**. Die Auskunft entsteht im Hintergrund; du kannst das Fenster schließen, eine Meldung sagt dir, wenn sie fertig ist.
+
+Die Auskunft umfasst alle Konferenzen, nicht nur die geöffnete: ein ZIP-Archiv mit
+
+- einem lesbaren Bericht als PDF, mit den Angaben, die Art. 15 DSGVO verlangt (Zwecke, Empfänger, Speicherdauer, Rechte, Beschwerde, Herkunft),
+- `data.json`, denselben Daten vollständig und maschinenlesbar,
+- den Dateien der Person, etwa den Scans ihrer Anmeldeunterlagen.
+
+Enthalten sind auch die Notizen und Bewertungen des Teams über die Person (globale Notizen, Bewertungen der Bewerbung, Korrekturen ihrer Papiere) und ihr Login-Konto beim Identitätsanbieter. Andere Personen erscheinen nur als Platzhalter wie „Team 1“; aus Chats stehen nur die eigenen Nachrichten der Person darin.
+
+Unter **Bisherige Auskünfte** stehen alle Auskünfte der Person mit Status, wer sie angefordert hat und bis wann sie bereitliegen. **Herunterladen** lädt das Archiv; es liegt sieben Tage bereit und wird dann gelöscht, der Eintrag bleibt als Nachweis. Schick das Archiv der Person auf einem sicheren Weg, zum Beispiel als passwortgeschütztes Archiv mit dem Passwort auf einem anderen Weg.
 
 ### Teilnahme entfernen {#removing-a-participation}
 

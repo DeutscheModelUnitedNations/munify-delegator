@@ -5781,6 +5781,11 @@ type Mutation {
   ): Chat!
 
   """
+  A short-lived download URL of a ready export, recording that it was handed out. FORBIDDEN unless the caller is a system admin acting as themselves, CONFLICT once it expired.
+  """
+  personalDataExportDownloadUrl(id: ID!): String!
+
+  """
   Publishes an announcement to its audience: right away, or from `publishAt` on when that lies ahead (a scheduled one). With `notifyByMail` its audience is mailed once it is out. CONFLICT for one that is published already.
   """
   publishAnnouncement(
@@ -5951,6 +5956,11 @@ type Mutation {
   Makes the link worker read everything of the linked CHASE again now, as on a reconnect (system admins and the linked CHASE). False while no CHASE is linked.
   """
   requestLinkSync: Boolean!
+
+  """
+  Starts an export of everything stored about the person, its readable report in `locale`, and answers its id; it is built in the background (`personalDataExports`). FORBIDDEN unless the caller is a system admin acting as themselves, NOT_FOUND for an unknown account, CONFLICT while one of theirs is being built.
+  """
+  requestPersonalDataExport(locale: String!, userId: ID!): ID!
 
   """
   Asks the linked CHASE to read everything of this instance again now, through CHASE's own requestLinkSync (system admins). False while no CHASE is linked; CONFLICT when CHASE cannot be reached.
@@ -7627,6 +7637,36 @@ A person's name. Unicode letters from any script are allowed, along with space, 
 scalar PersonName
 
 """
+An export of everything stored about a person (GDPR Art. 15): a ZIP of their data as JSON, their files and a readable PDF, built in the background and downloadable for a few days.
+"""
+type PersonalDataExport {
+  createdAt: DateTime!
+
+  """When a download link was last handed out."""
+  downloadedAt: DateTime
+
+  """From then on the archive is gone."""
+  expiresAt: DateTime
+  finishedAt: DateTime
+  id: ID!
+
+  """The language of the readable report."""
+  locale: String!
+
+  """The admin who asked for it; null once their account is gone."""
+  requestedByName: String
+  status: PersonaldataexportstatusEnum!
+}
+
+enum PersonaldataexportstatusEnum {
+  EXPIRED
+  FAILED
+  QUEUED
+  READY
+  RUNNING
+}
+
+"""
 A phone number, validated using real per-country validity rules and represented as a parsed libphonenumber-js PhoneNumber. On the wire it is transported as the E.164 format (https://en.wikipedia.org/wiki/E.164), e.g. +4915123456789. The country calling code is required.
 """
 scalar PhoneNumber
@@ -8653,6 +8693,11 @@ type Query {
     revision: String
     userId: ID!
   ): [PersonEmail!]!
+
+  """
+  The data exports of a person, the latest first. FORBIDDEN unless the caller is a system admin acting as themselves.
+  """
+  personalDataExports(userId: ID!): [PersonalDataExport!]!
 
   """Get a single place by ID"""
   place(id: ID!): Place!
@@ -11222,6 +11267,11 @@ type Subscription {
 
   """List all paymentTransactions"""
   paymentTransactions(limit: Int, offset: Int, orderBy: PaymenttransactionOrderInputArgument, search: PaymenttransactionSearchInputArgument, where: PaymenttransactionWhereInputArgument): [Paymenttransaction!]!
+
+  """
+  The data exports of a person, the latest first. FORBIDDEN unless the caller is a system admin acting as themselves.
+  """
+  personalDataExports(userId: ID!): [PersonalDataExport!]!
 
   """Get a single place by ID"""
   place(id: ID!): Place!

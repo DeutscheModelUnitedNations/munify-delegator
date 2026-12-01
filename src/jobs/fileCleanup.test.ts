@@ -75,7 +75,11 @@ describe('runFileCleanup', () => {
 			return [];
 		};
 
-		await expect(runFileCleanup({ now })).resolves.toEqual({ files: 1, orphans: 1 });
+		await expect(runFileCleanup({ now })).resolves.toEqual({
+			expiredExports: 0,
+			files: 1,
+			orphans: 1
+		});
 
 		expect(storage.delete.mock.calls).toEqual([[['unused-key']], [['stray']]]);
 		const deletes = statements.filter(({ text }) => text.startsWith('delete from "stored_file"'));
@@ -106,9 +110,29 @@ describe('runFileCleanup', () => {
 
 		const result = await runFileCleanup({ now, dryRun: true });
 
-		expect(result).toEqual({ files: 2, orphans: 2 });
+		expect(result).toEqual({ expiredExports: 2, files: 2, orphans: 2 });
 		expect(storage.delete).not.toHaveBeenCalled();
 		expect(statements.some(({ text }) => text.startsWith('delete'))).toBe(false);
+	});
+});
+
+describe('expiring data exports', () => {
+	test('lets go of the archives of exports whose time is up, before collecting unused files', async () => {
+		respond = ({ text }) =>
+			text.startsWith('update "personal_data_export"') ? [['e1'], ['e2']] : [];
+
+		const result = await runFileCleanup({ now });
+
+		expect(result.expiredExports).toBe(2);
+		const index = statements.findIndex(({ text }) =>
+			text.startsWith('update "personal_data_export"')
+		);
+		const expire = statements[index];
+		expect(expire.text).toContain('"file_id" = $');
+		expect(expire.params).toEqual(expect.arrayContaining(['EXPIRED', null, 'READY']));
+		// the files go in the same run: the collection of unused files comes after
+		const collect = statements.findIndex(({ text }) => / for update$/.test(text));
+		expect(collect).toBeGreaterThan(index);
 	});
 });
 

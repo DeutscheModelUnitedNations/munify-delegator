@@ -51,6 +51,7 @@ export const resolutionPubsub = pubsub({ table: 'resolution' });
 export const reviewerSnippetPubsub = pubsub({ table: 'reviewerSnippet' });
 export const roleApplicationPubsub = pubsub({ table: 'roleApplication' });
 export const scannerAccessPubsub = pubsub({ table: 'scannerAccess' });
+export const personalDataExportPubsub = pubsub({ table: 'personalDataExport' });
 export const schoolPubsub = pubsub({ table: 'school' });
 export const schoolSuggestionPubsub = pubsub({ table: 'schoolSuggestion' });
 export const schoolSuggestionVariantPubsub = pubsub({ table: 'schoolSuggestionVariant' });

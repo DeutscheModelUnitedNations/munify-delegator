@@ -130,6 +130,7 @@ bun run preview
 | `user-manual.md`         | `/docs` manual, help links, tours, generated screenshots                                                                                                 |
 | `jobs.md`                | Job CLI, schedule and required variables per job                                                                                                         |
 | `country-information.md` | Country info for delegates/supervisors: globe, world-countries facts, World Bank figures cached by the server (plan: `docs/plans/country-comparison.md`) |
+| `data-export.md`         | GDPR Art. 15 exports: export registry (every table/column decided), pseudonyms, Logto data, report, expiry                                               |
 | `dependencies.md`        | **Read before upgrading anything**: pinned/patched packages and why                                                                                      |
 
 ## GraphQL API (rumble)
@@ -491,6 +492,10 @@ bun run preview
   node where `{{Diskussionspunkte}}` stands, else below the title (`fillPlaceholders`), the PDF as
   a box. MCP: `agenda_item_context` (points + published committee text as Markdown via
   `agendaItemCommitteeText`, `reviewPapers` or `editGuide`). `e2e/papers/discussion-points.spec.ts`.
+- **Personal data exports** (GDPR Art. 15, `docs/architecture/data-export.md`): system admins
+  export a person from their card; `#api/services/dataExport/registry.ts` decides for **every**
+  table and column whether it is exported, left out or pseudonymised. A new table or column does
+  not compile until it has an entry there.
 - Domain specifics (calendar, scanner, age limits, waiting list, certificates, document layouts):
   `docs/architecture/conference-features.md`.
 

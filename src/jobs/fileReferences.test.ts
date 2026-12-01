@@ -17,10 +17,11 @@ describe('fileReferenceColumns', () => {
 				schema.postalScan.fileId,
 				schema.scanTask.fileId,
 				schema.guidePageVersion.pdfFileId,
-				schema.guidePageFile.fileId
+				schema.guidePageFile.fileId,
+				schema.personalDataExport.fileId
 			])
 		);
-		expect(columns).toHaveLength(15);
+		expect(columns).toHaveLength(16);
 	});
 });
 

@@ -318,6 +318,12 @@ const FIELDS: Record<string, TypeClassification> = {
 	MyScanners: { visible: ['allowed'] },
 	AiAssistantConference: { visible: ['canSwitch', 'conferenceId', 'teamRoles'] },
 	NewScannerAccess: { visible: ['id'], redacted: ['name', 'username', 'password'] },
+	// GDPR data exports are for system admins only, never an assistant (FORBIDDEN over MCP); should
+	// that change, who asked stays a person's name.
+	PersonalDataExport: {
+		visible: ['id', 'createdAt', 'locale', 'status', 'finishedAt', 'expiresAt', 'downloadedAt'],
+		redacted: ['requestedByName']
+	},
 	SlackWorkspaceInfo: { visible: ['id', 'name', 'slackTeamName', 'conferenceCount'] },
 	Chatmessage: {
 		visible: [

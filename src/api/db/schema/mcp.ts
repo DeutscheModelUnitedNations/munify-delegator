@@ -10,8 +10,9 @@ export const mcpCallOutcome = pgEnum('mcp_call_outcome', ['OK', 'REFUSED', 'ERRO
 
 /**
  * One tool call an assistant made through the MCP server, kept for the conference's project
- * management. Append-only. The arguments are stored as the assistant sent them, which holds no
- * personal data: the tools take ids and refuse personal values (`src/api/mcp/`).
+ * management. Append-only. The arguments are stored as the assistant sent them: the tools take ids
+ * and refuse personal values (`src/api/mcp/`), but a refused call, and its message quoting it, can
+ * hold one, and the ids name other people. Data exports leave both out.
  */
 export const mcpAuditEntry = snakeCase.table(
 	'mcp_audit_entry',
