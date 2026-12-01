@@ -202,6 +202,29 @@ export function reviewCases<P extends CasePayment>(payments: readonly P[]): Revi
 		});
 }
 
+/** When a payment of a paid-twice case counted as received, and what said so. */
+export interface ReceivedBefore {
+	date: Date | string;
+	/**
+	 * `transfer`: an earlier transfer settled it, so the money came twice. `hand`: a person marked
+	 * it received and no earlier transfer is recorded, so the flagging transfer may be the one
+	 * they saw.
+	 */
+	by: 'transfer' | 'hand';
+}
+
+/** What a paid-twice case says about the receipt before the transfer that flagged it. */
+export function receivedBefore(
+	reviewCase: Pick<ReviewCase<ReviewPayment>, 'payments' | 'transfer'>
+): ReceivedBefore | undefined {
+	const payment = reviewCase.payments.find((p) => p.recievedAt);
+	if (!payment?.recievedAt) return undefined;
+	const byTransfer = payment.bankTransfers.some(
+		(t) => t.result === 'RECEIVED' && t.externalId !== reviewCase.transfer?.externalId
+	);
+	return { date: payment.recievedAt, by: byTransfer ? 'transfer' : 'hand' };
+}
+
 /**
  * Whom a case starts with ticked as paid: for a transfer that brought too little as many people,
  * in order, as its amount pays for at the payments' fee; nobody for a payment paid twice (nothing

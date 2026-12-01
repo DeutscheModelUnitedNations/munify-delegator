@@ -3252,6 +3252,7 @@
 	"paymentCaseKeep": "Nothing to do – stays received",
 	"paymentCaseLookup": "Look up",
 	"paymentCaseMarkPaid": "Mark {count} as received",
+	"paymentCaseMarkedPaidByHandOn": "This payment was marked paid by hand on {date}, but no earlier transfer is recorded for it. If it was this transfer, nothing came twice: just keep it received.",
 	"paymentCaseMessagePayer": "Message the person paying",
 	"paymentCaseNoTransfer": "No bank transfer matched: the payment was flagged for review by hand.",
 	"paymentCasePeople": "People covered",

@@ -3252,6 +3252,7 @@
 	"paymentCaseKeep": "Kein Handlungsbedarf – bleibt erhalten",
 	"paymentCaseLookup": "Nachschlagen",
 	"paymentCaseMarkPaid": "{count} als erhalten markieren",
+	"paymentCaseMarkedPaidByHandOn": "Diese Zahlung wurde am {date} von Hand als bezahlt markiert, eine frühere Überweisung ist für sie aber nicht erfasst. War es diese Überweisung, kam nichts doppelt: dann bleibt sie einfach erhalten.",
 	"paymentCaseMessagePayer": "Nachricht an überweisende Person",
 	"paymentCaseNoTransfer": "Keine Banküberweisung zugeordnet: Die Zahlung wurde von Hand zur Prüfung gestellt.",
 	"paymentCasePeople": "Abgedeckte Personen",

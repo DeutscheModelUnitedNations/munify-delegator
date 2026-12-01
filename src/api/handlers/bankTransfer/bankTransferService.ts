@@ -31,6 +31,8 @@ export interface NamedPayment {
 	amount: number;
 	recievedAt: Date | null;
 	paymentFor: { conferenceParticipantId: string; participant: { paymentStatus: string } }[];
+	/** The transfers recorded for it before. */
+	bankTransfers: { externalId: number }[];
 }
 
 /** Amounts are euros and cents in a double: anything closer than half a cent is the same. */
@@ -44,24 +46,44 @@ const settled = (payment: NamedPayment) =>
 	payment.recievedAt !== null ||
 	payment.paymentFor.some(({ participant }) => participant.paymentStatus === 'DONE');
 
+/** The calendar day of a date, as `YYYY-MM-DD` (UTC): booking days and hand-set dates are days. */
+const day = (date: Date) => date.toISOString().slice(0, 10);
+
 /**
- * What a transfer does to each payment it names. It settles them (`RECEIVED`) when they are all
- * open and its amount is theirs together; otherwise a person has to look at every one of them:
- * those settled before are `ALREADY_RECEIVED`, the others `AMOUNT_MISMATCH`.
+ * A payment somebody marked received by hand on or after the transfer's booking day, with no
+ * transfer recorded for it and everybody it covers paid: a person saw this very transfer in the
+ * bank before the sync did. The transfer confirms their entry; it is no second payment.
+ */
+const confirmedByHand = ({ payment, bookedAt }: { payment: NamedPayment; bookedAt: Date }) =>
+	payment.recievedAt !== null &&
+	payment.bankTransfers.length === 0 &&
+	payment.paymentFor.length > 0 &&
+	payment.paymentFor.every(({ participant }) => participant.paymentStatus === 'DONE') &&
+	day(bookedAt) <= day(payment.recievedAt);
+
+/**
+ * What a transfer does to each payment it names. It settles them (`RECEIVED`) when each is open
+ * or was marked received by hand from this very transfer (`confirmedByHand`), and its amount is
+ * theirs together; otherwise a person has to look at every one of them: those settled before are
+ * `ALREADY_RECEIVED`, the others `AMOUNT_MISMATCH`.
  */
 export function decideTransfer({
 	amount,
+	bookedAt,
 	payments
 }: {
 	amount: number;
+	bookedAt: Date;
 	payments: readonly NamedPayment[];
 }): { paymentId: string; result: BankTransferResult }[] {
-	const anySettled = payments.some(settled);
+	const settles = payments.every(
+		(payment) => !settled(payment) || confirmedByHand({ payment, bookedAt })
+	);
 	const total = payments.reduce((sum, payment) => sum + payment.amount, 0);
-	const fits = !anySettled && sameAmount(total, amount);
+	const fits = settles && sameAmount(total, amount);
 	return payments.map((payment) => ({
 		paymentId: payment.id,
-		result: settled(payment) ? 'ALREADY_RECEIVED' : fits ? 'RECEIVED' : 'AMOUNT_MISMATCH'
+		result: fits ? 'RECEIVED' : settled(payment) ? 'ALREADY_RECEIVED' : 'AMOUNT_MISMATCH'
 	}));
 }
 
@@ -79,6 +101,7 @@ function paymentsNamed({
 		where: { id: { in: [...candidates] } },
 		columns: { id: true, amount: true, recievedAt: true },
 		with: {
+			bankTransfers: { columns: { externalId: true } },
 			paymentFor: {
 				columns: { conferenceParticipantId: true },
 				with: { participant: { columns: { paymentStatus: true } } }
@@ -135,11 +158,17 @@ async function settleTransfer({
 	});
 	// read again under the locks: what the decision rests on can no longer change
 	const payments = await paymentsNamed({ reader: tx, candidates });
-	const results = decideTransfer({ amount: transfer.amount, payments });
+	const results = decideTransfer({
+		amount: transfer.amount,
+		bookedAt: transfer.bookedAt,
+		payments
+	});
 
 	const covered: string[] = [];
 	for (const payment of payments) {
 		const received = results.find((r) => r.paymentId === payment.id)?.result === 'RECEIVED';
+		// marked received by hand from this transfer already: their entry (and date) stays
+		if (received && settled(payment)) continue;
 		covered.push(
 			...(await writePaymentStatus({
 				tx,
@@ -192,7 +221,11 @@ export async function handleIncomingTransfer({
 		if (before) return { kind: 'handledBefore' };
 		return {
 			kind: 'handled',
-			results: decideTransfer({ amount: transfer.amount, payments: named })
+			results: decideTransfer({
+				amount: transfer.amount,
+				bookedAt: transfer.bookedAt,
+				payments: named
+			})
 		};
 	}
 
