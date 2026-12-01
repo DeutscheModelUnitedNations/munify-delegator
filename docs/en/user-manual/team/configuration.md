@@ -38,7 +38,7 @@ The **Settings** page splits the configuration into tabs: **General**, **Status 
 
 ![The conference settings with their tabs and the save button](shot:team/configuration)
 
-**Project Management**, **Participant Care** and **Content Lead** may open the page. Only Project Management may change everything. Participant Care and Content Lead change the status, the feature switches, the links, the postal address, the payment deadline, the templates with their layout, and the resolutions. They see **General** and the rest of **Banking Information** locked, and a note at the top tells them what they can change.
+**Project Management**, **Participant Care** and **Content Lead** may open the page. Only Project Management may change everything. Participant Care and Content Lead change the status, the feature switches, the links, the postal address, the payment deadline, the postal registration deadline, the templates with their layout, and the resolutions. They see **General** and the rest of **Banking Information** locked, and a note at the top tells them what they can change.
 
 ### Saving with a preview {#saving}
 
@@ -161,7 +161,7 @@ The [assignment](./assignment#delegations) warns when a draft breaks a rule and 
 
 The **Documents & Templates** tab holds everything DELEGATOR builds the participants' paperwork from. Project Management, Participant Care and Content Lead may change it.
 
-- **Postal Registration**: the postal address participants send their documents to (**Name**, **Street**, **e.g. Apartment**, **ZIP**, **City**, **Country**). It is shown on the postal registration page and printed as the recipient address on the binding registration.
+- **Postal Registration**: the postal address participants send their documents to (**Name**, **Street**, **e.g. Apartment**, **ZIP**, **City**, **Country**). It is shown on the postal registration page and printed as the recipient address on the binding registration. Next to it the **Postal registration deadline**: by when the documents should have arrived. It is shown on the postal registration page, in the participants' **Personal Status** and in the timeline of the team overview; empty means no deadline. Sending stays possible afterwards, and there is no reminder email for it.
 - **Postal Templates**: one PDF each for **Binding Registration**, **Parental Agreement** (only included for minors), **Media Usage Agreement** and **Terms & Conditions**. Participants can only download their postal registration when all four are stored.
 - **Certificate of participation**: the PDF the certificates are printed on. Without it no certificate can be downloaded.
 

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
-	import { formatMoney, paymentDeadlineState } from '#lib/helpers/paymentFormat';
+	import { formatMoney } from '#lib/helpers/paymentFormat';
+	import { deadlineState as stateOf } from '#lib/helpers/deadline';
 
 	/** What the fee payment is about: how much, until when, how. */
 	interface Props {
@@ -13,7 +14,7 @@
 
 	let { feeAmount, currency, deadline, onRead }: Props = $props();
 
-	const deadlineState = $derived(paymentDeadlineState({ deadline, now: new Date() }));
+	const deadlineState = $derived(stateOf({ deadline, now: new Date() }));
 </script>
 
 <div class="flex flex-col gap-4">

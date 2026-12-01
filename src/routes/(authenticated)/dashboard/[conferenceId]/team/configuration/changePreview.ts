@@ -253,6 +253,11 @@ const fieldDescriptions: Record<SettingsFieldKey, FieldDescription> = {
 	postalZip: { group: 'documents', label: () => m.zipCode() },
 	postalCity: { group: 'documents', label: () => m.city() },
 	postalCountry: { group: 'documents', label: () => m.country() },
+	postalDeadline: {
+		group: 'documents',
+		label: () => m.postalDeadline(),
+		format: formatDateTime
+	},
 	postalLostAfterDays: { group: 'documents', label: () => m.postalLostAfterDays() },
 	contractBasePDF: { group: 'documents', label: () => m.postalTemplateContract() },
 	guardianConsentBasePDF: { group: 'documents', label: () => m.postalTemplateGuardianConsent() },

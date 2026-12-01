@@ -55,6 +55,41 @@ describe('milestonesOf', () => {
 	});
 });
 
+describe('the postal registration deadline', () => {
+	const withPostal = { ...conference, postalDeadline: new Date(2026, 11, 10) };
+	const [postal] = milestonesOf({ conference: withPostal, surveys: [], now }).filter(
+		(milestone) => milestone.kind === 'postalDeadline'
+	);
+	const sight = { postalOpen: 12, seesPayments: true, seesPostals: true, seesSurveys: true };
+
+	test('is a milestone in order, left out without a deadline', () => {
+		expect(milestonesOf({ conference: withPostal, surveys: [], now }).map((m) => m.kind)).toEqual([
+			'applicationDeadline',
+			'assignmentReleased',
+			'paymentDeadline',
+			'postalDeadline',
+			'conferenceStart',
+			'conferenceEnd'
+		]);
+		expect(milestonesOf({ conference, surveys: [], now }).map((m) => m.kind)).not.toContain(
+			'postalDeadline'
+		);
+	});
+
+	test('shows how many have not completed it, to whoever sees the postal registration', () => {
+		expect(detailOf({ milestone: postal, sight })).toEqual({ kind: 'postalOpen', count: 12 });
+		expect(detailOf({ milestone: postal, sight: { ...sight, postalOpen: 0 } })).toBeUndefined();
+		expect(
+			detailOf({ milestone: postal, sight: { ...sight, postalOpen: undefined } })
+		).toBeUndefined();
+	});
+
+	test('links to the postal registration page where the caller may open it', () => {
+		expect(linkOf({ milestone: postal, sight })).toEqual({ page: 'postalRegistration' });
+		expect(linkOf({ milestone: postal, sight: { ...sight, seesPostals: false } })).toBeUndefined();
+	});
+});
+
 describe('visibleMilestones', () => {
 	test('the latest done one and the next three', () => {
 		const shown = visibleMilestones({

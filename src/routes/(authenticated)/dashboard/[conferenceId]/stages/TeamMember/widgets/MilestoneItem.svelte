@@ -27,6 +27,7 @@
 	const TITLES: Record<MilestoneKind, (milestone: Milestone) => string> = {
 		applicationDeadline: () => m.teamWidgetTimelineApplicationDeadline(),
 		paymentDeadline: () => m.teamWidgetTimelinePaymentDeadline(),
+		postalDeadline: () => m.teamWidgetTimelinePostalDeadline(),
 		assignmentReleased: () => m.teamWidgetTimelineAssignmentReleased(),
 		surveyDeadline: (entry) =>
 			m.teamWidgetTimelineSurveyDeadline({ title: entry.survey?.title ?? '' }),
@@ -51,12 +52,16 @@
 	const href = $derived(
 		link?.page === 'payments'
 			? resolve('/(authenticated)/dashboard/[conferenceId]/team/payments', { conferenceId })
-			: link?.page === 'survey'
-				? resolve('/(authenticated)/dashboard/[conferenceId]/team/survey/[surveyId]', {
-						conferenceId,
-						surveyId: link.surveyId
+			: link?.page === 'postalRegistration'
+				? resolve('/(authenticated)/dashboard/[conferenceId]/team/postal-registration', {
+						conferenceId
 					})
-				: undefined
+				: link?.page === 'survey'
+					? resolve('/(authenticated)/dashboard/[conferenceId]/team/survey/[surveyId]', {
+							conferenceId,
+							surveyId: link.surveyId
+						})
+					: undefined
 	);
 </script>
 
@@ -75,9 +80,11 @@
 		<span class="text-base-content/70 text-sm">
 			{detail.kind === 'unpaid'
 				? m.teamWidgetTimelineUnpaid({ count: detail.count })
-				: m.teamWidgetTimelineUnanswered({ count: detail.count })}
+				: detail.kind === 'postalOpen'
+					? m.teamWidgetTimelinePostalOpen({ count: detail.count })
+					: m.teamWidgetTimelineUnanswered({ count: detail.count })}
 		</span>
-		{#if detail.kind === 'unpaid' && sight.unpaidAsOf}
+		{#if (detail.kind === 'unpaid' || detail.kind === 'postalOpen') && sight.unpaidAsOf}
 			<span class="text-base-content/60 text-xs">{sight.unpaidAsOf}</span>
 		{/if}
 	{/if}

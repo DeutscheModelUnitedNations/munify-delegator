@@ -32,8 +32,17 @@ export interface ConferencePlan {
 	summary: string;
 	conference: Pick<typeof schema.conference.$inferInsert, 'title' | 'longTitle' | 'state'> &
 		Partial<typeof schema.conference.$inferInsert>;
-	/** Days from now; negative is in the past. */
-	days: { applicationDeadline: number; startConference: number; endConference: number };
+	/**
+	 * Days from now; negative is in the past. The payment and postal deadlines are left unset
+	 * without a number.
+	 */
+	days: {
+		applicationDeadline: number;
+		startConference: number;
+		endConference: number;
+		paymentDeadline?: number;
+		postalDeadline?: number;
+	};
 	/** Whether seats are handed out: delegations hold nations, singles hold roles. */
 	assigned: boolean;
 	/** Which optional parts of the conference are filled in. */
@@ -168,7 +177,7 @@ export const conferencePlans: ConferencePlan[] = [
 	{
 		key: 'preparation',
 		summary:
-			'PREPARATION: payments, postal and papers unlocked, scans of the paper from every source with their details (complete, unsigned, unclear, unreadable); surveys, invitations, waiting list (vacancies), email log',
+			'PREPARATION: payments, postal and papers unlocked, payment and postal deadlines ahead, scans of the paper from every source with their details (complete, unsigned, unclear, unreadable); surveys, invitations, waiting list (vacancies), email log',
 		conference: {
 			title: 'Seed 5 · Preparation',
 			messagingEnabled: true,
@@ -185,7 +194,13 @@ export const conferencePlans: ConferencePlan[] = [
 			linkToTeamWiki: 'https://example.org/team-wiki',
 			linkToServicesPage: 'https://example.org/services'
 		},
-		days: { applicationDeadline: -30, startConference: 14, endConference: 17 },
+		days: {
+			applicationDeadline: -30,
+			startConference: 14,
+			endConference: 17,
+			paymentDeadline: 5,
+			postalDeadline: 7
+		},
 		assigned: true,
 		with: {
 			templates: true,
@@ -300,7 +315,7 @@ export const conferencePlans: ConferencePlan[] = [
 	{
 		key: 'second',
 		summary:
-			'PREPARATION: a second, smaller conference - dev-admin takes part in none, so its management dashboard shows without a role; no seat limit per school; the birthday switched off on the guardians’ consent',
+			'PREPARATION: a second, smaller conference - dev-admin takes part in none, so its management dashboard shows without a role; no seat limit per school; the birthday switched off on the guardians’ consent; payment and postal deadlines passed',
 		conference: {
 			title: 'Seed 9 · Second conference',
 			longTitle: 'Zweite Seed-Konferenz',
@@ -320,7 +335,14 @@ export const conferencePlans: ConferencePlan[] = [
 				}
 			}
 		},
-		days: { applicationDeadline: -25, startConference: 21, endConference: 24 },
+		// Both deadlines passed: the payment and postal pages show them overdue
+		days: {
+			applicationDeadline: -25,
+			startConference: 21,
+			endConference: 24,
+			paymentDeadline: -3,
+			postalDeadline: -1
+		},
 		assigned: true,
 		with: { ...noExtras, templates: true },
 		crowd: {

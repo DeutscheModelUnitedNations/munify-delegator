@@ -6,6 +6,7 @@
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import FormSection from '#lib/components/form/FormSection.svelte';
 	import FormTextInput from '#lib/components/form/FormTextInput.svelte';
+	import FormDateTimeInput from '#lib/components/form/FormDateTimeInput.svelte';
 	import PdfTemplateHelp from '#lib/components/form/PdfTemplateHelp.svelte';
 	import {
 		downloadCompleteCertificate,
@@ -191,6 +192,13 @@
 		<FormTextInput {form} name="postalCity" placeholder={m.city()} label={m.city()} />
 	</div>
 	<FormTextInput {form} name="postalCountry" placeholder={m.country()} label={m.country()} />
+	<FormDateTimeInput
+		{form}
+		name="postalDeadline"
+		label={m.postalDeadline()}
+		description={m.postalDeadlineDescription()}
+		enableTime
+	/>
 	<FormTextInput
 		{form}
 		name="postalLostAfterDays"

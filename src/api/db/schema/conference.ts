@@ -98,6 +98,12 @@ export const conference = snakeCase.table('conference', {
 	 * count as possibly lost.
 	 */
 	postalLostAfterDays: integer().default(14).notNull(),
+	/**
+	 * Until when the postal documents are to arrive; shown on the postal registration page, the
+	 * participants' status and the team's timeline. `null` for no deadline. Sending stays possible
+	 * after it.
+	 */
+	postalDeadline: timestamp({ precision: 3 }),
 	linkToPaperInbox: text(),
 	contractFileId: fileRef(),
 	certificateFileId: fileRef(),

@@ -104,7 +104,7 @@ With the release you see whom you represent. This is a head delegate's dashboard
 ![A head delegate's dashboard during preparation](shot:participant/dashboard-preparation)
 
 - **Quick Links:** cards for everything there is to do now. Cards marked **!** still need something from you. Greyed out cards have not been unlocked by the team yet.
-- **Personal Status:** your formal steps: **Registration**, **Fee Payment**, **Binding Registration**, for minors the **Parental Agreement**, the **Media Usage Agreement** and open surveys. You cannot take part without all of them. Each step is **Completed**, **Pending**, **Problem** or **Not unlocked yet**. It stays pending until participant care has ticked it off. For **Problem**, contact participant care if they have not already reached out to you.
+- **Personal Status:** your formal steps: **Registration**, **Fee Payment**, **Binding Registration**, for minors the **Parental Agreement**, the **Media Usage Agreement** and open surveys. You cannot take part without all of them. If a step has a deadline (payment, postal registration, survey), it is shown below it. Each step is **Completed**, **Pending**, **Problem** or **Not unlocked yet**. It stays pending until participant care has ticked it off. For **Problem**, contact participant care if they have not already reached out to you.
 - **Delegation Status:** the country or non-state actor your delegation represents, the committees you sit in, the number of members and the delegation name.
 - **Delegation Members:** every member with their committee, email address, payment and registration status, so you can reach each other outside the app too.
 - **Supervisors:** your supervisors, and you can still connect one.
@@ -151,6 +151,8 @@ Check every detail especially carefully and use the right currency. You bear the
 ## Postal registration {#postal-registration}
 
 The **Postal Registration** card lets you download your documents once the team unlocks them. Depending on the conference's settings you then get an email.
+
+If the conference has a **postal registration deadline**, it is shown at the top of the page and in your **Personal Status**: your documents should have arrived by then.
 
 The page takes you through it step by step:
 

@@ -1,15 +1,35 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
+	import { getLocale } from '#lib/paraglide/runtime';
+	import { deadlineState as stateOf } from '#lib/helpers/deadline';
 
-	/** What the postal registration is about. */
+	/** What the postal registration is about, and until when the documents are to arrive. */
 	interface Props {
 		/** Which documents there are and who signs them, as HTML (`postalRegistrationTexts`). */
 		documents: string;
+		/** Until when the documents are to arrive; `null` for no deadline. */
+		deadline: Date | null;
 		onRead: () => void;
 	}
 
-	let { documents, onRead }: Props = $props();
+	let { documents, deadline, onRead }: Props = $props();
+
+	const deadlineState = $derived(stateOf({ deadline, now: new Date() }));
 </script>
+
+{#if deadline}
+	<dl class="mb-4 grid gap-3 sm:grid-cols-3">
+		<div class="bg-base-200 flex flex-col gap-1 p-4" data-testid="postal-deadline">
+			<dt class="text-sm">{m.postalInfoDeadline()}</dt>
+			<dd class="text-primary flex flex-wrap items-center gap-2 text-xl font-bold">
+				{new Date(deadline).toLocaleDateString(getLocale(), { dateStyle: 'medium' })}
+				{#if deadlineState === 'overdue'}
+					<span class="badge badge-warning">{m.paymentDeadlineOverdue()}</span>
+				{/if}
+			</dd>
+		</div>
+	</dl>
+{/if}
 
 <div class="prose max-w-none">
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted: translation strings authored in messages/ -->

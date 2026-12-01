@@ -201,6 +201,7 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 				unlockPayments: nullToUndefined(args.unlockPayments),
 				unlockPostals: nullToUndefined(args.unlockPostals),
 				postalLostAfterDays: nullToUndefined(args.postalLostAfterDays),
+				postalDeadline: args.postalDeadline,
 				feeAmount: args.feeAmount,
 				paymentDeadline: args.paymentDeadline,
 				bankAccountHolder: args.bankAccountHolder,

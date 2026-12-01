@@ -88,6 +88,7 @@
 		postalZip: true,
 		postalCity: true,
 		postalCountry: true,
+		postalDeadline: true,
 		postalLostAfterDays: true
 	});
 
@@ -167,6 +168,7 @@
 		postalZip: storedConference.postalZip ?? undefined,
 		postalCity: storedConference.postalCity ?? undefined,
 		postalCountry: storedConference.postalCountry ?? undefined,
+		postalDeadline: storedConference.postalDeadline ?? undefined,
 		postalLostAfterDays: storedConference.postalLostAfterDays
 	};
 
@@ -240,6 +242,8 @@
 					postalZip: settings.postalZip,
 					postalCity: settings.postalCity,
 					postalCountry: settings.postalCountry,
+					// emptied, the deadline is cleared
+					postalDeadline: settings.postalDeadline ?? null,
 					postalLostAfterDays: settings.postalLostAfterDays,
 					state: settings.state,
 					unlockPayments: settings.unlockPayments,
@@ -267,7 +271,8 @@
 				savedSettings = {
 					...savedSettings,
 					...content,
-					paymentDeadline: settings.paymentDeadline
+					paymentDeadline: settings.paymentDeadline,
+					postalDeadline: settings.postalDeadline
 				};
 				void offerEmailsFor(changedFields);
 				return;
@@ -280,6 +285,7 @@
 					...limitArgs(settings),
 					// emptied, the deadline is cleared
 					paymentDeadline: settings.paymentDeadline ?? null,
+					postalDeadline: settings.postalDeadline ?? null,
 					id: conferenceId,
 					...(await uploadConferenceFiles({
 						conferenceId,

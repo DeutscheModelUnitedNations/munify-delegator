@@ -113,6 +113,7 @@ const CONFERENCE_CONTENT_ARGS: readonly string[] = [
 	'unlockPayments',
 	'paymentDeadline',
 	'unlockPostals',
+	'postalDeadline',
 	'postalLostAfterDays',
 	'isOpenPaperSubmission',
 	'showCalendar',
