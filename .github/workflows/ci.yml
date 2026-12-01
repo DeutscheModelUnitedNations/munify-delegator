@@ -525,14 +525,20 @@ jobs:
           grep -rqs --include='*.js' '//# debugId=' ./build-artifacts/build \
             || skip "the image's scripts carry no debug ids"
 
-          echo "::group::Uploading sourcemaps to Bugsink (project: $SENTRY_PROJECT)"
-          sentry-cli --url "$SENTRY_URL" sourcemaps \
-            --org bugsinkhasnoorgs \
-            --project "$SENTRY_PROJECT" \
-            upload ./build-artifacts/build \
-            || skip "sentry-cli could not upload the sourcemaps to $SENTRY_URL"
-          echo "Sourcemaps uploaded successfully"
-          echo "::endgroup::"
+          # Bugsink assembles a bundle in the background. Without `--wait` sentry-cli reports
+          # "Uploaded files" before that and a failed assembly never reaches the log (v2.1.30 to
+          # v2.11.9 uploaded matching ids and Bugsink kept none). One bundle per part keeps each
+          # assembly small; `compute/` carries no debug ids and is left out.
+          for part in client server; do
+            echo "::group::Uploading the $part sourcemaps to Bugsink (project: $SENTRY_PROJECT)"
+            sentry-cli --url "$SENTRY_URL" sourcemaps \
+              --org bugsinkhasnoorgs \
+              --project "$SENTRY_PROJECT" \
+              upload --wait "./build-artifacts/build/$part" \
+              || skip "Bugsink did not take the $part sourcemaps (see the sentry-cli output above)"
+            echo "::endgroup::"
+          done
+          echo "Sourcemaps uploaded and assembled by Bugsink"
 
       - name: Sourcemap upload skipped
         if: github.ref_type == 'tag' && (env.SENTRY_AUTH_TOKEN == '' || env.SENTRY_URL == '')
