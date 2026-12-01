@@ -56,11 +56,16 @@ export type AimHint =
 	| { kind: 'findPage' | 'dark' | 'nextPage' | 'closer' | 'farther' | 'holdStill' | 'ready' }
 	| { kind: 'covered'; where?: ViewCorner };
 
+/** A picture of the preview and when it was taken, in milliseconds. */
+type Seen = { aim: Aim; at: number };
+
 /** How the aiming went so far. */
 export interface AimTrack {
 	last?: Aim;
 	/** When `last` was taken, in milliseconds. */
 	at?: number;
+	/** The pictures before `last` back to the first at least `STILL_SPAN` older: stillness is judged over them. */
+	earlier?: Seen[];
 	/** Since when the page has lain still. */
 	steadySince?: number;
 	/**
@@ -79,6 +84,11 @@ const STEADY_MS = 350;
 const STEADY_MS_COVERED = 1200;
 /** A mark that moved less than this, as a share of the picture's longer side, lay still. */
 const STILL = 0.012;
+/**
+ * Over how long, in milliseconds, marks have to move less than `STILL`: however often the preview is
+ * looked at, a page slid slowly moves too little between two pictures alone.
+ */
+const STILL_SPAN = 120;
 /**
  * A page taken whose marks moved this far since, as a share of the longer side, was slid away or
  * swapped for the next: a camera held over a stack sees pages slide through without leaving.
@@ -171,9 +181,22 @@ function problemOf(aim: Aim): AimHint | undefined {
 const blocks = (problem: AimHint | undefined) =>
 	problem !== undefined && (problem.kind !== 'covered' || problem.where === undefined);
 
+/** The pictures a new one taken at `at` is compared with: those of the last `STILL_SPAN`, and the one before. */
+function earlierOf({ track, at }: { track: AimTrack; at: number }): Seen[] {
+	if (!track.last || track.at === undefined) return [];
+	const seen = [...(track.earlier ?? []), { aim: track.last, at: track.at }];
+	return seen.slice(
+		Math.max(
+			0,
+			seen.findLastIndex((picture) => at - picture.at >= STILL_SPAN)
+		)
+	);
+}
+
 /** Since when the page has lain still, the previous picture included; `undefined` while it moves. */
-function steadySinceOf({ track, aim }: { track: AimTrack; aim: Aim }) {
-	if (!track.last || movement({ last: track.last, aim }) >= STILL) return undefined;
+function steadySinceOf({ track, aim, earlier }: { track: AimTrack; aim: Aim; earlier: Seen[] }) {
+	if (earlier.length === 0) return undefined;
+	if (earlier.some((picture) => movement({ last: picture.aim, aim }) >= STILL)) return undefined;
 	return track.steadySince ?? track.at;
 }
 
@@ -204,8 +227,9 @@ export function trackAim({ track, aim, at }: { track: AimTrack; aim: Aim; at: nu
 	}
 	const problem = problemOf(aim);
 	const moving = blocks(problem) || slidAway;
-	const steadySince = moving ? undefined : steadySinceOf({ track, aim });
-	const next = { last: aim, at, steadySince, taken: false };
+	const earlier = earlierOf({ track, at });
+	const steadySince = moving ? undefined : steadySinceOf({ track, aim, earlier });
+	const next = { last: aim, at, earlier, steadySince, taken: false };
 	if (readyAt({ aim, at, steadySince })) return { track: next, hint: { kind: 'ready' } };
 	return { track: next, hint: problem ?? { kind: aim.dark ? 'dark' : 'holdStill' } };
 }

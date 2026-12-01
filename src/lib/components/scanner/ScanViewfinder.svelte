@@ -132,9 +132,6 @@
 		<div class="shrink-0">{@render fillBar()}</div>
 	{/if}
 	<div class={filled ? 'relative flex min-h-0 flex-1 items-center justify-center' : 'contents'}>
-		{#if filled}
-			<ScanAlert flash={shownFlash} />
-		{/if}
 		<div class="relative mx-auto overflow-hidden {boxClass}" style={boxStyle}>
 			<video
 				bind:this={videoElem}
@@ -163,8 +160,9 @@
 
 				{#if aim}
 					<PageAimOverlay {aim} />
-				{:else}
-					<ScanAlert {flash} />
+				{/if}
+				{#if !filled}
+					<ScanAlert flash={shownFlash} />
 				{/if}
 			{:else}
 				<ScanCameraOff {starting} {onstart} {page} />
@@ -177,5 +175,9 @@
 				{@render overlay?.()}
 			</div>
 		</div>
+		<!-- taking the whole screen, the flash lies over all of it, otherwise over the picture: one either way -->
+		{#if filled}
+			<ScanAlert flash={shownFlash} />
+		{/if}
 	</div>
 </div>
