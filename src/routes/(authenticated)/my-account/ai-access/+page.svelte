@@ -7,9 +7,10 @@
 	import FormFieldset from '#lib/components/form/FormFieldset.svelte';
 	import AiAccessSwitch from '#lib/components/aiAccess/AiAccessSwitch.svelte';
 	import AiAuditLog from '#lib/components/aiAccess/AiAuditLog.svelte';
+	import McpSetupGuides from '#lib/components/aiAccess/McpSetupGuides.svelte';
 
 	/**
-	 * The person's AI assistant: how to connect it, the conferences it is about (every one they are on
+	 * The person's AI assistant: how to connect it (with a guide per common AI app), the conferences it is about (every one they are on
 	 * the team of, all for a system admin) with the switch of each, and what it did.
 	 */
 
@@ -79,6 +80,9 @@
 			>
 				{serverUrl}
 			</code>
+			<div class="divider my-1"></div>
+			<!-- a scalar result is typed as a subscribable; its value is the address -->
+			<McpSetupGuides serverUrl={String(serverUrl)} />
 		{:else}
 			<p class="text-sm opacity-70">{m.aiAccessNotConfigured()}</p>
 		{/if}
