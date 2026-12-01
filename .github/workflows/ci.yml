@@ -407,7 +407,9 @@ jobs:
   # ============================================
   # LAYER 2: DOCKER BUILD
   # ============================================
-  # On push (main/tags): build, push to registries, then Trivy-scan the image.
+  # Built alongside the checks, not after them: on push (main/tags) the image goes to ghcr only as
+  # `ci-<sha>`, which `publish` copies to the real tags once every check passed (seconds, no
+  # rebuild), and `abort-on-failure` cancels the run as soon as one fails.
   # On pull_request / workflow_dispatch: build the image locally (no push, no
   # registry login) and run the same Trivy image scan, so image-only findings
   # (e.g. Go stdlib CVEs in the bundled esbuild/lefthook binaries under
@@ -416,11 +418,12 @@ jobs:
   # force a fresh dependency install when the GHA cache is serving a stale layer.
 
   docker-build:
-    needs: [format, lint, test, e2e, i18n, security, typecheck, fallow, migration-upgrade]
     runs-on: ubuntu-latest
     env:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_URL: ${{ secrets.SENTRY_URL }}
+      # the image as built, before the checks passed; `publish` gives it its real tags
+      STAGED: ghcr.io/${{ github.repository }}:ci-${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
 
@@ -429,28 +432,15 @@ jobs:
       - if: github.event_name == 'push'
         uses: docker/login-action@v4
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - if: github.event_name == 'push'
-        uses: docker/login-action@v4
-        with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # labels only (source, revision, version); the tags come with `publish`
       - id: meta
         uses: docker/metadata-action@v6
         with:
-          images: |
-            ghcr.io/${{ github.repository }}
-            deutschemodelunitednations/delegator
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+          images: ghcr.io/${{ github.repository }}
 
       # Date-keyed build arg: rebuilds the OS-update layer once a day so the image picks up new
       # Debian security fixes even when the GHA layer cache is older than them.
@@ -466,7 +456,7 @@ jobs:
           load: ${{ github.event_name != 'push' }}
           # no_cache is only set by manual workflow_dispatch runs.
           no-cache: ${{ github.event_name == 'workflow_dispatch' && inputs.no_cache == true }}
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: ${{ env.STAGED }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max' || '' }}
@@ -475,12 +465,9 @@ jobs:
             SHA=${{ github.sha }}
             OS_UPDATES_DATE=${{ steps.os-updates-date.outputs.date }}
 
-      - id: split-tags
-        run: echo "fragment=$(echo "${DOCKER_METADATA_OUTPUT_TAGS}" | head -n 1)" >> "$GITHUB_OUTPUT"
-
       - uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ${{ steps.split-tags.outputs.fragment }}
+          image-ref: ${{ env.STAGED }}
           format: 'table'
           exit-code: '1'
           ignore-unfixed: true
@@ -506,7 +493,7 @@ jobs:
           }
 
           echo "::group::Extracting build artifacts from Docker image"
-          CONTAINER_ID=$(docker create ${{ steps.split-tags.outputs.fragment }}) \
+          CONTAINER_ID=$(docker create "$STAGED") \
             || skip "could not create a container from the built image"
           mkdir -p ./build-artifacts
           docker cp "$CONTAINER_ID:/app/build" ./build-artifacts/ && COPIED=1 || COPIED=0
@@ -556,8 +543,12 @@ jobs:
 
   docker-build-jobs:
     if: github.event_name == 'push'
-    needs: [format, lint, test, e2e, i18n, security, typecheck, fallow, migration-upgrade]
     runs-on: ubuntu-latest
+    env:
+      STAGED: ghcr.io/${{ github.repository }}-jobs:ci-${{ github.sha }}
+    outputs:
+      # whether there is a staged image for `publish` to tag
+      built: ${{ steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -587,18 +578,102 @@ jobs:
       - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
         uses: docker/login-action@v4
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
-        uses: docker/login-action@v4
-        with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
         id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}-jobs
+
+      - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
+        id: os-updates-date
+        run: echo "date=$(date -u +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+
+      - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
+        uses: docker/build-push-action@v7
+        with:
+          file: Dockerfile.jobs
+          push: true
+          tags: ${{ env.STAGED }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=jobs
+          cache-to: type=gha,mode=max,scope=jobs
+          # Date-keyed build arg: rebuilds the OS-update layer once a day (see docker-build).
+          build-args: |
+            OS_UPDATES_DATE=${{ steps.os-updates-date.outputs.date }}
+
+      - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.STAGED }}
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+          trivyignores: .trivyignore
+          version: 'v0.69.3'
+          scanners: 'vuln,secret,misconfig'
+
+  # The staged images under their real tags (main, x.y.z, x.y, x; ghcr + DockerHub), once every
+  # check and both image builds passed. Copies manifests, never rebuilds.
+  publish:
+    if: github.event_name == 'push'
+    needs:
+      [
+        format,
+        lint,
+        test,
+        e2e,
+        i18n,
+        security,
+        typecheck,
+        fallow,
+        migration-upgrade,
+        docker-build,
+        docker-build-jobs
+      ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: app
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ghcr.io/${{ github.repository }}
+            deutschemodelunitednations/delegator
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+
+      - name: Tag the app image
+        env:
+          TAGS: ${{ steps.app.outputs.tags }}
+          STAGED: ghcr.io/${{ github.repository }}:ci-${{ github.sha }}
+        run: |
+          args=()
+          while read -r tag; do [ -n "$tag" ] && args+=(-t "$tag"); done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" "$STAGED"
+
+      - id: jobs
+        if: needs.docker-build-jobs.outputs.built == 'true'
         uses: docker/metadata-action@v6
         with:
           images: |
@@ -610,39 +685,30 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
 
-      - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
-        id: os-updates-date
-        run: echo "date=$(date -u +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+      - name: Tag the jobs image
+        if: needs.docker-build-jobs.outputs.built == 'true'
+        env:
+          TAGS: ${{ steps.jobs.outputs.tags }}
+          STAGED: ghcr.io/${{ github.repository }}-jobs:ci-${{ github.sha }}
+        run: |
+          args=()
+          while read -r tag; do [ -n "$tag" ] && args+=(-t "$tag"); done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" "$STAGED"
 
-      - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
-        uses: docker/build-push-action@v7
-        with:
-          file: Dockerfile.jobs
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=jobs
-          cache-to: type=gha,mode=max,scope=jobs
-          # Date-keyed build arg: rebuilds the OS-update layer once a day (see docker-build).
-          build-args: |
-            OS_UPDATES_DATE=${{ steps.os-updates-date.outputs.date }}
-
-      - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
-        id: split-tags
-        run: echo "fragment=$(echo "${DOCKER_METADATA_OUTPUT_TAGS}" | head -n 1)" >> "$GITHUB_OUTPUT"
-
-      - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ steps.split-tags.outputs.fragment }}
-          format: 'table'
-          exit-code: '1'
-          ignore-unfixed: true
-          vuln-type: 'os,library'
-          severity: 'CRITICAL,HIGH'
-          trivyignores: .trivyignore
-          version: 'v0.69.3'
-          scanners: 'vuln,secret,misconfig'
+  # A quick check failed: the run is cancelled, so the image builds and the long checks stop instead
+  # of finishing for a commit that will not be published; the failed check keeps its red mark. Only
+  # the quick ones: a job waits for all it needs, and by the time the tests or e2e end the images are
+  # built already, so for them the gate is `publish`.
+  abort-on-failure:
+    needs: [format, lint, i18n, security, typecheck]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   # ============================================
   # LAYER 3: DEPLOY (push to main / tag only)
@@ -657,7 +723,7 @@ jobs:
 
   deploy:
     if: github.event_name == 'push'
-    needs: [docker-build]
+    needs: [publish]
     runs-on: ubuntu-latest
     env:
       DOKPLOY_DEPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_DEPLOY_WEBHOOK_URL }}
@@ -697,7 +763,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: [docker-build]
+    needs: [publish]
     runs-on: ubuntu-latest
     permissions:
       contents: write

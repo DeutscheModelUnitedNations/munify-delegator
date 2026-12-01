@@ -640,7 +640,9 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
   `ci`/`build`/`chore` → `PR: Infrastructure`, `deps` → `dependencies`, `test` → `PR: Tests`.
 - **Release** from a clean `main`: `npm version patch|minor|major && git push --follow-tags`. The tag
   runs CI, publishes images (`x.y.z`, `x.y`, `x`; ghcr + DockerHub, app + jobs), uploads sourcemaps
-  to Bugsink, deploys via Dokploy and creates the GitHub release. Never tag by hand.
+  to Bugsink, deploys via Dokploy and creates the GitHub release. Never tag by hand. The images build
+  alongside the checks, pushed to ghcr only as `ci-<sha>`; `publish` gives them their tags once every
+  check passed, and a failed quick check (format, lint, i18n, security, typecheck) cancels the run.
   Before publishing, `migration-upgrade` (CI, also on PRs changing `drizzle/`) applies the
   release's migrations to a database seeded (`db:seed:dev:small`) by an earlier release tag, as a
   matrix (`scripts/migrationBases.sh`): the previous release, which blocks, so a migration that

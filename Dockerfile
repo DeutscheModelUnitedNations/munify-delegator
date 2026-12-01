@@ -1,6 +1,14 @@
+# package.json without its `version`: `npm version` bumps it on every release, and the layers below
+# are keyed by what they copy, so a release would otherwise reinstall every dependency
+FROM oven/bun:1-slim AS manifest
+WORKDIR /build
+COPY package.json ./
+RUN bun -e "const p = await Bun.file('package.json').json(); delete p.version; await Bun.write('package.json', JSON.stringify(p))"
+
 FROM oven/bun:1-slim AS base
 WORKDIR /build
-COPY package.json bun.lock ./
+COPY --from=manifest /build/package.json ./
+COPY bun.lock ./
 COPY patches ./patches
 
 FROM base AS dependencies
