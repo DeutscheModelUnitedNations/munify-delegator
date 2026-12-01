@@ -6,6 +6,12 @@ import {
 	type StoredPreference
 } from '#lib/helpers/teamNotifications';
 import { cooledDown, waitedLongEnough } from '#lib/helpers/notificationSchedule';
+import type { SubmittedPaper } from '#api/handlers/email/paperSubmittedEmail';
+
+/** A version waiting to be told, as the notifications describe it. */
+export interface PendingVersion extends SubmittedPaper {
+	submittedAt: Date;
+}
 
 /** When and on which channels `paperNotices.ts` tells of submitted papers: the pure part. */
 
@@ -140,4 +146,84 @@ export function takeBackFrom({
 	const failed = claims.find((claim) => claim.id === failedId);
 	if (!failed) return [failedId];
 	return claims.filter((claim) => claim.createdAt >= failed.createdAt).map((claim) => claim.id);
+}
+
+const LOOKBACK_DAYS = 7;
+
+/**
+ * From when versions are still to be told: after the newest one told, and a week back at most,
+ * so a member never hears of old papers at once.
+ */
+export function pendingSince({ toldUpTo, now }: { toldUpTo: Date | null; now: Date }) {
+	const floor = new Date(now.getTime() - LOOKBACK_DAYS * 86_400_000);
+	return toldUpTo && toldUpTo > floor ? toldUpTo : floor;
+}
+
+/**
+ * What one notification names of the pending versions: the newest version of each paper, and the
+ * newest version of all (what the log keys it by). Undefined when nothing is pending.
+ */
+export function noticeOf<T extends { paperId: string; versionId: string; submittedAt: Date }>(
+	pending: readonly T[]
+): { papers: readonly [T, ...T[]]; newestVersionId: string } | undefined {
+	const [first, ...rest] = newestPerPaper(pending);
+	const newest = pending.at(-1);
+	if (!first || !newest) return undefined;
+	return { papers: [first, ...rest], newestVersionId: newest.versionId };
+}
+
+/**
+ * The committees and channels a member hears of on submission or in a run: those of
+ * `paperChannelsOf`, of one committee when `committeeId` names it.
+ */
+export function channelsToTell({
+	member,
+	slackAvailable,
+	committeeId
+}: Parameters<typeof paperChannelsOf>[0] & { committeeId?: string }) {
+	const all = paperChannelsOf({ member, slackAvailable });
+	return committeeId ? all.filter((one) => one.committeeId === committeeId) : all;
+}
+
+/** A loaded version as the notifications describe it; none for a paper on no committee's agenda. */
+export function pendingVersionOf({
+	version,
+	conferenceTitle
+}: {
+	version: {
+		id: string;
+		version: number;
+		status: SubmittedPaper['status'];
+		createdAt: Date;
+		paper: {
+			id: string;
+			type: SubmittedPaper['type'];
+			agendaItem: {
+				title: string;
+				committee: { id: string; abbreviation: string } | null;
+			} | null;
+			delegation: { conferenceId: string; assignedRole: SubmittedPaper['role'] | null };
+		};
+	};
+	conferenceTitle: string;
+}): PendingVersion[] {
+	const { paper } = version;
+	const committee = paper.agendaItem?.committee;
+	if (!committee) return [];
+	return [
+		{
+			paperId: paper.id,
+			versionId: version.id,
+			conferenceId: paper.delegation.conferenceId,
+			conferenceTitle,
+			committeeId: committee.id,
+			committeeAbbreviation: committee.abbreviation,
+			agendaItem: paper.agendaItem?.title ?? '',
+			type: paper.type,
+			status: version.status,
+			version: version.version,
+			role: paper.delegation.assignedRole ?? null,
+			submittedAt: version.createdAt
+		}
+	];
 }

@@ -1,3 +1,6 @@
+import { m } from '#lib/paraglide/messages';
+import { notificationTopicLabel } from '#lib/helpers/teamNotificationLabels';
+import { digestDue, type NotificationScheduleSettings } from '#lib/helpers/notificationSchedule';
 import {
 	groupTopicsOf,
 	hearsOfReports,
@@ -191,4 +194,99 @@ export function digestEntriesOf({
 		...paperEntries({ member, papers, since, until, wants }),
 		...(reports ? [{ kind: 'reports' as const, open: openReports }] : [])
 	];
+}
+
+/** One conference of a summary. */
+export interface DigestSection {
+	conferenceId: string;
+	conferenceTitle: string;
+	entries: DigestEntry[];
+}
+
+/** A line of the summary, in the locale it is rendered in. */
+export function digestLine(entry: DigestEntry): string {
+	switch (entry.kind) {
+		case 'inbox':
+			return m.digestLineInbox({
+				inbox: notificationTopicLabel(entry.label),
+				messages: entry.messages,
+				chats: entry.chats
+			});
+		case 'group':
+			return m.digestLineGroup({
+				group: notificationTopicLabel(entry.label),
+				messages: entry.messages
+			});
+		case 'papers':
+			return m.digestLinePapers({
+				committee: entry.committeeAbbreviation,
+				waiting: entry.waiting,
+				fresh: entry.fresh
+			});
+		case 'reports':
+			return m.digestLineReports({ open: entry.open });
+	}
+}
+
+/**
+ * Which way each section of a summary goes on Slack: per workspace the sections of its
+ * conferences, in their order, and those of conferences without one (`unreachable`).
+ */
+export function slackRoutes<W extends { id: string }>({
+	sections,
+	workspaceOf
+}: {
+	sections: readonly DigestSection[];
+	workspaceOf: (conferenceId: string) => W | undefined;
+}) {
+	const byWorkspace = new Map<string, { workspace: W; sections: DigestSection[] }>();
+	const unreachable: DigestSection[] = [];
+	for (const section of sections) {
+		const workspace = workspaceOf(section.conferenceId);
+		if (!workspace) {
+			unreachable.push(section);
+			continue;
+		}
+		const route = byWorkspace.get(workspace.id) ?? { workspace, sections: [] };
+		route.sections.push(section);
+		byWorkspace.set(workspace.id, route);
+	}
+	return { byWorkspace: [...byWorkspace.values()], unreachable };
+}
+
+/**
+ * The sections a summary sends by mail, in the order of the conferences: all of them when the
+ * member wants it by mail, else those Slack could not carry.
+ */
+export const sectionsByMail = ({
+	sections,
+	byMail,
+	missed
+}: {
+	sections: readonly DigestSection[];
+	byMail: boolean;
+	missed: readonly DigestSection[];
+}) => (byMail ? [...sections] : sections.filter((section) => missed.includes(section)));
+
+/** The users whose summary is due at `now`, with their memberships and schedule. */
+export function dueDigests<
+	M,
+	S extends Pick<NotificationScheduleSettings, 'digestIntervalDays' | 'digestHour'> & {
+		lastDigestAt: Date | null;
+	}
+>({
+	byUser,
+	schedules,
+	now
+}: {
+	byUser: ReadonlyMap<string, M[]>;
+	schedules: ReadonlyMap<string, S>;
+	now: Date;
+}) {
+	return [...byUser].flatMap(([userId, memberships]) => {
+		const schedule = schedules.get(userId);
+		return schedule && digestDue({ schedule, lastDigestAt: schedule.lastDigestAt, now })
+			? [{ userId, memberships, schedule }]
+			: [];
+	});
 }

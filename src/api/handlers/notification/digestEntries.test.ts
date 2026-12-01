@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { digestEntriesOf, type DigestMember } from './digestEntries';
+import {
+	digestEntriesOf,
+	digestLine,
+	dueDigests,
+	sectionsByMail,
+	slackRoutes,
+	type DigestMember,
+	type DigestSection
+} from './digestEntries';
 
 const at = (iso: string) => new Date(iso);
 
@@ -165,5 +173,86 @@ describe('digestEntriesOf', () => {
 				until: at('2026-12-01T00:00:00Z')
 			})
 		).toEqual([]);
+	});
+});
+
+describe('digestLine', () => {
+	it('names each kind of entry with its counts', () => {
+		const label = {
+			topic: 'PARTICIPANT_CARE' as const,
+			functionKind: null,
+			committeeAbbreviation: null,
+			roleName: null
+		};
+		expect(digestLine({ kind: 'inbox', label, messages: 4, chats: 2 })).toMatch(/4.*2/);
+		expect(digestLine({ kind: 'group', label, messages: 3 })).toContain('3');
+		expect(
+			digestLine({ kind: 'papers', committeeAbbreviation: 'GV', waiting: 5, fresh: 2 })
+		).toMatch(/GV.*5.*2/);
+		expect(digestLine({ kind: 'reports', open: 7 })).toContain('7');
+	});
+});
+
+const section = (conferenceId: string): DigestSection => ({
+	conferenceId,
+	conferenceTitle: conferenceId,
+	entries: [{ kind: 'reports', open: 1 }]
+});
+
+describe('slackRoutes', () => {
+	it('groups sections per workspace, in order, and keeps those without one apart', () => {
+		const sections = [section('a'), section('b'), section('c'), section('d')];
+		const workspaces: Record<string, { id: string } | undefined> = {
+			a: { id: 'w1' },
+			b: undefined,
+			c: { id: 'w2' },
+			d: { id: 'w1' }
+		};
+		const routes = slackRoutes({ sections, workspaceOf: (id) => workspaces[id] });
+		expect(
+			routes.byWorkspace.map((route) => [
+				route.workspace.id,
+				route.sections.map((one) => one.conferenceId)
+			])
+		).toEqual([
+			['w1', ['a', 'd']],
+			['w2', ['c']]
+		]);
+		expect(routes.unreachable.map((one) => one.conferenceId)).toEqual(['b']);
+	});
+});
+
+describe('sectionsByMail', () => {
+	const sections = [section('a'), section('b'), section('c')];
+
+	it('mails everything when the member wants it by mail', () => {
+		expect(sectionsByMail({ sections, byMail: true, missed: [] })).toEqual(sections);
+	});
+
+	it('else mails what Slack could not carry, in the order of the conferences', () => {
+		const missed = [sections[2], sections[0]].filter((one) => one !== undefined);
+		expect(
+			sectionsByMail({ sections, byMail: false, missed }).map((one) => one.conferenceId)
+		).toEqual(['a', 'c']);
+		expect(sectionsByMail({ sections, byMail: false, missed: [] })).toEqual([]);
+	});
+});
+
+describe('dueDigests', () => {
+	it('lists the users whose summary is due, and nobody without a schedule or a summary', () => {
+		type Schedule = { digestIntervalDays: number | null; digestHour: number; lastDigestAt: null };
+		const schedule: Schedule = { digestIntervalDays: 1, digestHour: 8, lastDigestAt: null };
+		const byUser = new Map([
+			['due', ['m1']],
+			['off', ['m2']],
+			['unknown', ['m3']]
+		]);
+		const schedules = new Map<string, Schedule>([
+			['due', schedule],
+			['off', { ...schedule, digestIntervalDays: null }]
+		]);
+		expect(dueDigests({ byUser, schedules, now: at('2026-12-01T12:00:00Z') })).toEqual([
+			{ userId: 'due', memberships: ['m1'], schedule }
+		]);
 	});
 });

@@ -5,9 +5,12 @@ import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
 import type { NotificationChannel } from '#lib/helpers/teamNotifications';
 import {
-	newestPerPaper,
-	paperChannelsOf,
+	channelsToTell,
+	noticeOf,
+	pendingVersionOf,
 	papersDue,
+	pendingSince,
+	type PendingVersion,
 	takeBackFrom,
 	toldSoFarOf,
 	type TellingStatus
@@ -47,15 +50,9 @@ import { slackEscape } from './slackApi';
  * `paper:<paper>` before, keyed the same; taken back when Slack did not reach the member).
  */
 
-const LOOKBACK_DAYS = 7;
 const SLACK_KEY_PREFIX = 'papers:';
 
 const HANDED_IN = ['SUBMITTED', 'REVISED'] as const;
-
-/** A version waiting to be told, as the notifications describe it. */
-interface PendingVersion extends SubmittedPaper {
-	submittedAt: Date;
-}
 
 /** The members of the conference who may hear of papers, with everything deciding what they hear. */
 async function loadMembers(conferenceId: string) {
@@ -186,27 +183,7 @@ async function pendingVersions({
 		},
 		orderBy: { createdAt: 'asc' }
 	});
-	return versions.flatMap((version): PendingVersion[] => {
-		const { paper } = version;
-		const committee = paper.agendaItem?.committee;
-		if (!paper.agendaItem || !committee) return [];
-		return [
-			{
-				paperId: paper.id,
-				versionId: version.id,
-				conferenceId: paper.delegation.conferenceId,
-				conferenceTitle,
-				committeeId: committee.id,
-				committeeAbbreviation: committee.abbreviation,
-				agendaItem: paper.agendaItem.title,
-				type: paper.type,
-				status: version.status,
-				version: version.version,
-				role: paper.delegation.assignedRole ?? null,
-				submittedAt: version.createdAt
-			}
-		];
-	});
+	return versions.flatMap((version) => pendingVersionOf({ version, conferenceTitle }));
 }
 
 /** Where the committee's papers open. */
@@ -315,20 +292,14 @@ async function duePapers({
 	});
 	// the notification before is still on its way: wait for how it ends
 	if (inFlight) return undefined;
-	const floor = new Date(now.getTime() - LOOKBACK_DAYS * 86_400_000);
-	const after = toldUpTo && toldUpTo > floor ? toldUpTo : floor;
 	const pending = await pendingVersions({
 		tx,
 		committeeId,
-		after,
+		after: pendingSince({ toldUpTo, now }),
 		conferenceTitle: telling.conferenceTitle
 	});
 	if (!papersDue({ pending, lastToldAt, schedule: member.schedule, now })) return undefined;
-	const [first, ...rest] = newestPerPaper(pending);
-	const newest = pending.at(-1);
-	return first && newest
-		? { papers: [first, ...rest], newestVersionId: newest.versionId }
-		: undefined;
+	return noticeOf(pending);
 }
 
 /** The lock per member, committee and channel that claims and takebacks of papers run under. */
@@ -477,30 +448,27 @@ export async function tellPendingPapers({
 	if (!conference) return;
 	let wording: Promise<ConferenceWording> | undefined;
 	const loadOnce = () => (wording ??= loadWording(conferenceId));
-	for (const member of members) {
-		const channels = paperChannelsOf({ member, slackAvailable: !!workspace }).filter(
-			(one) => !committeeId || one.committeeId === committeeId
-		);
-		for (const { committeeId: committee, channel } of channels) {
-			try {
-				await tellPapers({
-					member,
-					conferenceId,
-					committeeId: committee,
-					channel,
-					origin,
-					now,
-					conferenceTitle: conference.title,
-					wording: loadOnce,
-					workspace
-				});
-			} catch (error) {
-				logger.error('Telling submitted papers failed', {
-					error,
-					teamMemberId: member.id,
-					channel
-				});
-			}
+	const tellings = members.flatMap((member) =>
+		channelsToTell({ member, slackAvailable: !!workspace, committeeId }).map((one) => ({
+			member,
+			...one
+		}))
+	);
+	for (const { member, committeeId: committee, channel } of tellings) {
+		try {
+			await tellPapers({
+				member,
+				conferenceId,
+				committeeId: committee,
+				channel,
+				origin,
+				now,
+				conferenceTitle: conference.title,
+				wording: loadOnce,
+				workspace
+			});
+		} catch (error) {
+			logger.error('Telling submitted papers failed', { error, teamMemberId: member.id, channel });
 		}
 	}
 }

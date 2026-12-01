@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+	channelsToTell,
 	countsAsTold,
+	noticeOf,
+	pendingSince,
+	pendingVersionOf,
 	newestPerPaper,
 	paperChannelsOf,
 	papersDue,
@@ -198,5 +202,110 @@ describe('takeBackFrom', () => {
 
 	it('takes back the failed one alone when it is no longer listed', () => {
 		expect(takeBackFrom({ failedId: 'gone', claims })).toEqual(['gone']);
+	});
+});
+
+describe('pendingSince', () => {
+	const now = at('2026-12-01T12:00:00Z');
+
+	it('starts after the newest version told', () => {
+		expect(pendingSince({ toldUpTo: at('2026-11-30T09:00:00Z'), now })).toEqual(
+			at('2026-11-30T09:00:00Z')
+		);
+	});
+
+	it('looks a week back at most', () => {
+		expect(pendingSince({ toldUpTo: null, now })).toEqual(at('2026-11-24T12:00:00Z'));
+		expect(pendingSince({ toldUpTo: at('2026-10-01T00:00:00Z'), now })).toEqual(
+			at('2026-11-24T12:00:00Z')
+		);
+	});
+});
+
+describe('noticeOf', () => {
+	it('names the newest version of each paper and keys by the newest of all', () => {
+		const pending = [
+			{ paperId: 'a', versionId: 'a1', submittedAt: at('2026-12-01T10:00:00Z') },
+			{ paperId: 'b', versionId: 'b1', submittedAt: at('2026-12-01T10:05:00Z') },
+			{ paperId: 'a', versionId: 'a2', submittedAt: at('2026-12-01T10:10:00Z') }
+		];
+		expect(noticeOf(pending)).toEqual({
+			papers: [pending[2], pending[1]],
+			newestVersionId: 'a2'
+		});
+	});
+
+	it('is nothing without pending versions', () => {
+		expect(noticeOf([])).toBeUndefined();
+	});
+});
+
+describe('channelsToTell', () => {
+	const member = {
+		userId: 'u1',
+		role: 'REVIEWER',
+		functions: [
+			{ id: 'f-ga', committeeId: 'ga', kind: 'CHAIR' },
+			{ id: 'f-sc', committeeId: 'sc', kind: 'CHAIR' }
+		],
+		user: { messageNotificationEmails: true },
+		preferences: ['f-ga', 'f-sc'].map((teamFunctionId) => ({
+			topic: 'COMMITTEE_PAPERS' as const,
+			teamFunctionId,
+			channel: 'EMAIL' as const,
+			enabled: true
+		}))
+	};
+
+	it('tells every committee in a run, one committee on its submission', () => {
+		expect(channelsToTell({ member, slackAvailable: false })).toEqual([
+			{ committeeId: 'ga', channel: 'EMAIL' },
+			{ committeeId: 'sc', channel: 'EMAIL' }
+		]);
+		expect(channelsToTell({ member, slackAvailable: false, committeeId: 'sc' })).toEqual([
+			{ committeeId: 'sc', channel: 'EMAIL' }
+		]);
+	});
+});
+
+describe('pendingVersionOf', () => {
+	const version = {
+		id: 'v2',
+		version: 2,
+		status: 'REVISED' as const,
+		createdAt: at('2026-12-01T10:00:00Z'),
+		paper: {
+			id: 'p1',
+			type: 'POSITION_PAPER' as const,
+			agendaItem: { title: 'Klimaschutz', committee: { id: 'ga', abbreviation: 'GV' } },
+			delegation: {
+				conferenceId: 'c1',
+				assignedRole: { id: 'r1', kind: 'NATION' as const, name: null, nationAlpha3Code: 'FRA' }
+			}
+		}
+	};
+
+	it('describes a version the way its notification names it', () => {
+		expect(pendingVersionOf({ version, conferenceTitle: 'MUN-SH' })).toEqual([
+			{
+				paperId: 'p1',
+				versionId: 'v2',
+				conferenceId: 'c1',
+				conferenceTitle: 'MUN-SH',
+				committeeId: 'ga',
+				committeeAbbreviation: 'GV',
+				agendaItem: 'Klimaschutz',
+				type: 'POSITION_PAPER',
+				status: 'REVISED',
+				version: 2,
+				role: version.paper.delegation.assignedRole,
+				submittedAt: version.createdAt
+			}
+		]);
+	});
+
+	it('leaves out a paper on no committee', () => {
+		const loose = { ...version, paper: { ...version.paper, agendaItem: null } };
+		expect(pendingVersionOf({ version: loose, conferenceTitle: 'MUN-SH' })).toEqual([]);
 	});
 });

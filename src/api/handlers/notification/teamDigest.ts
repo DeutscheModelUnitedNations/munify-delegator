@@ -2,8 +2,6 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db, schema } from '#api/db/db';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
-import { digestDue } from '#lib/helpers/notificationSchedule';
-import { notificationTopicLabel } from '#lib/helpers/teamNotificationLabels';
 import type { ChatInbox } from '#lib/helpers/chat';
 import { MAIL_USER } from '#api/handlers/email/announcementEmails';
 import { renderFixedEmail, errorText, sendingError } from '#api/handlers/email/emailDelivery';
@@ -18,7 +16,11 @@ import { deliverSlackMessage } from './slackNotifications';
 import { slackEscape } from './slackApi';
 import {
 	digestEntriesOf,
-	type DigestEntry,
+	digestLine,
+	dueDigests,
+	sectionsByMail,
+	slackRoutes,
+	type DigestSection,
 	type GroupCount,
 	type InboxCount,
 	type WaitingPaper
@@ -157,36 +159,6 @@ async function loadConferenceWaiting(conferenceId: string): Promise<ConferenceWa
 }
 
 /** One conference of a summary. */
-interface DigestSection {
-	conferenceId: string;
-	conferenceTitle: string;
-	entries: DigestEntry[];
-}
-
-/** A line of the summary, in the locale it is rendered in. */
-function digestLine(entry: DigestEntry): string {
-	switch (entry.kind) {
-		case 'inbox':
-			return m.digestLineInbox({
-				inbox: notificationTopicLabel(entry.label),
-				messages: entry.messages,
-				chats: entry.chats
-			});
-		case 'group':
-			return m.digestLineGroup({
-				group: notificationTopicLabel(entry.label),
-				messages: entry.messages
-			});
-		case 'papers':
-			return m.digestLinePapers({
-				committee: entry.committeeAbbreviation,
-				waiting: entry.waiting,
-				fresh: entry.fresh
-			});
-		case 'reports':
-			return m.digestLineReports({ open: entry.open });
-	}
-}
 
 const teamPage = ({ origin, conferenceId }: { origin: string; conferenceId: string }) =>
 	`${origin}/dashboard/${conferenceId}`;
@@ -333,15 +305,10 @@ async function slackDigest({
 	test: boolean;
 }) {
 	const workspaces = await workspacesOfConferences(sections.map((section) => section.conferenceId));
-	const perWorkspace = Map.groupBy(
-		sections,
-		(section) => workspaces.get(section.conferenceId)?.id ?? ''
-	);
-	const missed: DigestSection[] = [...(perWorkspace.get('') ?? [])];
+	const routes = slackRoutes({ sections, workspaceOf: (id) => workspaces.get(id) });
+	const missed: DigestSection[] = [...routes.unreachable];
 	let sent = false;
-	for (const [workspaceId, own] of perWorkspace) {
-		const workspace = workspaceId && own[0] ? workspaces.get(own[0].conferenceId) : undefined;
-		if (!workspace) continue;
+	for (const { workspace, sections: own } of routes.byWorkspace) {
 		const delivered = await deliverSlackMessage({
 			recipients: { workspace },
 			member,
@@ -351,6 +318,19 @@ async function slackDigest({
 		else missed.push(...own);
 	}
 	return { sent, missed };
+}
+
+/** `slackDigest` when the member wants the summary on Slack; nothing missed otherwise. */
+async function slackDigestIf({
+	wanted,
+	...digest
+}: Parameters<typeof slackDigest>[0] & { wanted: boolean }) {
+	return wanted ? slackDigest(digest) : { sent: false, missed: [] };
+}
+
+/** `mailDigest` when any section goes by mail; whether one went out. */
+async function mailDigestIf(digest: Parameters<typeof mailDigest>[0]) {
+	return digest.sections.length > 0 ? mailDigest(digest) : false;
 }
 
 /**
@@ -381,17 +361,15 @@ async function deliverDigest({
 	const sections = await sectionsOf({ memberships, since, until, waitingOf });
 	if (sections.length === 0) return undefined;
 
-	const slack = schedule.digestSlack
-		? await slackDigest({ member: first, sections, origin, test })
-		: { sent: false, missed: [] };
-	// in the order of the conferences, whichever way each came to need the mail
-	const mailed = schedule.digestEmail
-		? sections
-		: sections.filter((section) => slack.missed.includes(section));
-	const mailSent =
-		mailed.length > 0
-			? await mailDigest({ user: first.user, sections: mailed, origin, test })
-			: false;
+	const slack = await slackDigestIf({
+		wanted: schedule.digestSlack,
+		member: first,
+		sections,
+		origin,
+		test
+	});
+	const mailed = sectionsByMail({ sections, byMail: schedule.digestEmail, missed: slack.missed });
+	const mailSent = await mailDigestIf({ user: first.user, sections: mailed, origin, test });
 	return slack.sent || mailSent;
 }
 
@@ -503,9 +481,7 @@ export async function sendDueDigests({ origin, now = new Date() }: { origin: str
 	const schedules = await schedulesOfUsers([...byUser.keys()]);
 	const waitingOf = waitingCache();
 	let sent = 0;
-	for (const [userId, theirs] of byUser) {
-		const schedule = schedules.get(userId);
-		if (!schedule || !digestDue({ schedule, lastDigestAt: schedule.lastDigestAt, now })) continue;
+	for (const { userId, memberships: theirs, schedule } of dueDigests({ byUser, schedules, now })) {
 		try {
 			const went = await sendDigestOf({
 				userId,

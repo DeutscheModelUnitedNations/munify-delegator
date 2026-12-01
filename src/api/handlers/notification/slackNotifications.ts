@@ -1,5 +1,5 @@
-import { and, desc, eq, gt, sql } from 'drizzle-orm';
-import { db, schema } from '#api/db/db';
+import { and, desc, eq, gt, sql, type SQL } from 'drizzle-orm';
+import { db, schema, type Transaction } from '#api/db/db';
 import { localeOfUser, runWithLocale } from '#api/services/requestLocale';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
@@ -16,7 +16,8 @@ import {
 } from '#lib/helpers/teamNotifications';
 import { notificationTopicLabel } from '#lib/helpers/teamNotificationLabels';
 import { preferencesOfMembers, schedulesOfUsers, workspaceOfConference } from './notificationStore';
-import { DEFAULT_NOTIFICATION_SCHEDULE, waitedLongEnough } from '#lib/helpers/notificationSchedule';
+import { DEFAULT_NOTIFICATION_SCHEDULE } from '#lib/helpers/notificationSchedule';
+import { waitingFor } from './waitingRules';
 import { loadGroupUnreadOfTeam, oldestUnreadOfInboxes } from '#api/handlers/email/unreadMessages';
 import { sendSlackDirectMessage, slackEscape } from './slackApi';
 import { decryptSlackToken } from './slackToken';
@@ -116,6 +117,26 @@ const stillUnreadBy = (userId: string) => () => sql`exists (
 	where m.id = ${schema.slackNotification.subjectId}
 		and (r.read_at is null or m.created_at > r.read_at))`;
 
+/** Whether the member was told anything under the key (`mine`) within the last `cooldownMinutes`. */
+async function toldRecently({
+	tx,
+	mine,
+	cooldownMinutes
+}: {
+	tx: Transaction;
+	mine: SQL | undefined;
+	cooldownMinutes: number;
+}) {
+	if (cooldownMinutes <= 0) return false;
+	const log = schema.slackNotification;
+	const [recent] = await tx
+		.select({ id: log.id })
+		.from(log)
+		.where(and(mine, gt(log.createdAt, new Date(Date.now() - cooldownMinutes * 60_000))))
+		.limit(1);
+	return recent !== undefined;
+}
+
 /**
  * Writes down that the member is told about `subjectId` under `key`, unless they were already:
  * about this very subject, or, for an inbox, about a message that still waits, or about anything
@@ -138,32 +159,25 @@ async function claim({
 	waiting?: typeof stillWaiting;
 	cooldownMinutes?: number;
 }) {
+	const log = schema.slackNotification;
+	const mine = and(eq(log.teamMemberId, teamMemberId), eq(log.inboxKey, key));
+	const alreadyTold = and(mine, oncePerSubject ? eq(log.subjectId, subjectId) : waiting());
 	return db.transaction(async (tx) => {
 		await tx.execute(
 			sql`select pg_advisory_xact_lock(hashtextextended(${`slack:${teamMemberId}:${key}`}, 0))`
 		);
-		const log = schema.slackNotification;
-		const mine = and(eq(log.teamMemberId, teamMemberId), eq(log.inboxKey, key));
 		const [told] = await tx
 			.select({ id: log.id })
 			.from(log)
-			.where(and(mine, oncePerSubject ? eq(log.subjectId, subjectId) : waiting()))
+			.where(alreadyTold)
 			.orderBy(desc(log.createdAt))
 			.limit(1);
-		if (told) return undefined;
-		if (cooldownMinutes > 0) {
-			const [recent] = await tx
-				.select({ id: log.id })
-				.from(log)
-				.where(and(mine, gt(log.createdAt, new Date(Date.now() - cooldownMinutes * 60_000))))
-				.limit(1);
-			if (recent) return undefined;
-		}
-		const [row] = await tx
+		if (told || (await toldRecently({ tx, mine, cooldownMinutes }))) return undefined;
+		const rows = await tx
 			.insert(log)
 			.values({ teamMemberId, inboxKey: key, subjectId })
 			.returning({ id: log.id });
-		return row?.id;
+		return rows.at(0)?.id;
 	});
 }
 
@@ -497,30 +511,33 @@ export async function tellWaitingOnSlack({
 		oldestUnreadOfInboxes(conferenceId),
 		loadGroupUnreadOfTeam({ conferenceId, teamMemberIds: waiting.map((member) => member.id) })
 	]);
-	const due = (member: Member, writtenAt: Date) =>
-		waitedLongEnough({ since: writtenAt, now, delayMinutes: member.schedule.delayMinutes });
-	for (const member of waiting) {
-		for (const inbox of inboxes.filter((one) => due(member, one.writtenAt))) {
-			await tellMemberOfInbox({
-				recipients,
-				member,
-				chat: { ...inbox, conferenceId },
-				messageId: inbox.messageId,
-				origin
-			});
-		}
-		for (const group of groups.filter(
-			(one) => one.teamMemberId === member.id && due(member, one.writtenAt)
-		)) {
-			await tellMemberOfGroup({
-				recipients,
-				member,
-				chat: { ...group, id: group.chatId, conferenceId },
-				messageId: group.messageId,
-				origin
-			});
-		}
-	}
+	const tellings = waiting.flatMap((member) => {
+		const due = waitingFor({ member, inboxes, groups, now });
+		return [
+			...due.inboxes.map(
+				(inbox) => () =>
+					tellMemberOfInbox({
+						recipients,
+						member,
+						chat: { ...inbox, conferenceId },
+						messageId: inbox.messageId,
+						origin
+					})
+			),
+			...due.groups.map(
+				(group) => () =>
+					tellMemberOfGroup({
+						recipients,
+						member,
+						chat: { ...group, id: group.chatId, conferenceId },
+						messageId: group.messageId,
+						origin
+					})
+			)
+		];
+	});
+	// one after the other: each takes the member's lock and may ask Slack
+	for (const tellOne of tellings) await tellOne();
 }
 
 /** Tells participant care that a chat was reported. */
