@@ -124,7 +124,7 @@ schemaBuilder.mutationFields((t) => ({
 
 	createAppliedSingleParticipant: t.drizzleField({
 		description:
-			'Participant care placing a user straight into a custom role as a single participant, bypassing the application. A user who already takes part in the conference, or is on its team, is refused with CONFLICT.',
+			'Participant care placing a user straight into a custom role as a single participant, bypassing the application. A registration of the user without a role (a rejected application, e.g. of someone seated from the waiting list) is cleared first; a user whose registration holds a role, a supervisor or a team member is refused with CONFLICT.',
 		type: SingleParticipantRef,
 		args: {
 			userId: t.arg.id({ required: true }),

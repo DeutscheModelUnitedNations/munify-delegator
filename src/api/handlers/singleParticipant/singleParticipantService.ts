@@ -4,10 +4,12 @@ import {
 	ensureConferenceParticipant,
 	setParticipantSchool
 } from '#api/handlers/conferenceParticipant/conferenceParticipantService';
+import { fetchParticipationsAndTeamMembership } from '#api/services/registration/participation';
 import {
-	fetchParticipationsAndTeamMembership,
-	isParticipantOrTeamMember
-} from '#api/services/registration/participation';
+	announceCleared,
+	clearParticipation
+} from '#api/handlers/delegationMember/delegationMemberService';
+import { lockConference } from '#api/db/lockConference';
 import {
 	assertApplicationReady,
 	assertNoApplicationBlockers,
@@ -238,19 +240,26 @@ export async function updateSingleParticipantApplication(update: SingleParticipa
 
 /**
  * Management assigning a user directly as a single participant with a role, which the caller
- * checked (`assertCanCreateAppliedSingleParticipant`). Refuses (CONFLICT) a user who already takes
- * part in the conference or is on its team. Returns the row id.
+ * checked (`assertCanCreateAppliedSingleParticipant`). A registration without a role (a rejected
+ * applicant seated from the waiting list) is cleared first (`clearParticipation`); somebody whose
+ * registration holds a role, a supervisor or a team member is refused (CONFLICT). Returns the row
+ * id.
  */
 export async function createAssignedSingleParticipant(args: {
 	userId: string;
 	conferenceId: string;
 	roleId: string;
 }) {
-	if (await isParticipantOrTeamMember({ userId: args.userId, conferenceId: args.conferenceId })) {
-		throw apiError({ code: 'CONFLICT', message: m.singleParticipantUserHasOtherRole() });
-	}
-
-	const created = await db.transaction(async (tx) => {
+	const { created, cleared } = await db.transaction(async (tx) => {
+		// Placements in one conference wait for each other, as `placeUserInAssignedDelegation`'s do.
+		await lockConference({ tx, conferenceId: args.conferenceId });
+		const cleared = await clearParticipation({
+			tx,
+			conferenceId: args.conferenceId,
+			userId: args.userId,
+			keepRoleHolders: true,
+			refusal: m.singleParticipantUserHasOtherRole
+		});
 		const waiting = await markSeatedFromWaitingList({
 			tx,
 			conferenceId: args.conferenceId,
@@ -276,8 +285,9 @@ export async function createAssignedSingleParticipant(args: {
 			})
 			.returning()
 			.then(assertFirstEntryExists);
-		return participant;
+		return { created: participant, cleared };
 	});
+	announceCleared(cleared);
 	singleParticipantPubsub.created();
 
 	return created.id;

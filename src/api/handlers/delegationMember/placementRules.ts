@@ -23,22 +23,29 @@ export function placementProblem({
 /**
  * What of a person's part in a conference the team clears to seat them elsewhere: their
  * delegation membership or single registration. A supervisor or team member cannot be moved into
- * a seat (`refused`).
+ * a seat (`refused`), and with `keepRoleHolders` neither can somebody whose registration holds a
+ * role: only one without (a rejected or not yet assigned application) is cleared then.
  */
+type ParticipantParts = {
+	delegationMember?: {
+		id: string;
+		delegation?: { assignedRoleId: string | null } | null;
+	} | null;
+	singleParticipant?: { id: string; assignedRoleId?: string | null } | null;
+	conferenceSupervisor?: { id: string } | null;
+};
+
 export function partToClear({
 	participant,
-	isTeamMember
+	isTeamMember,
+	keepRoleHolders = false
 }: {
-	participant:
-		| {
-				delegationMember?: { id: string } | null;
-				singleParticipant?: { id: string } | null;
-				conferenceSupervisor?: { id: string } | null;
-		  }
-		| undefined;
+	participant: ParticipantParts | undefined;
 	isTeamMember: boolean;
+	keepRoleHolders?: boolean;
 }) {
 	if (isTeamMember || participant?.conferenceSupervisor) return { kind: 'refused' } as const;
+	if (keepRoleHolders && holdsRole(participant)) return { kind: 'refused' } as const;
 	if (participant?.delegationMember) {
 		return { kind: 'member', id: participant.delegationMember.id } as const;
 	}
@@ -46,6 +53,14 @@ export function partToClear({
 		return { kind: 'single', id: participant.singleParticipant.id } as const;
 	}
 	return { kind: 'none' } as const;
+}
+
+/** Whether the person's delegation or single registration was given a role. */
+function holdsRole(participant: ParticipantParts | undefined) {
+	return Boolean(
+		participant?.delegationMember?.delegation?.assignedRoleId ||
+		participant?.singleParticipant?.assignedRoleId
+	);
 }
 
 /**

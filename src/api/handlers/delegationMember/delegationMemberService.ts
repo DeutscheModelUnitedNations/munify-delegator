@@ -179,34 +179,40 @@ type ClearedParticipation = { leave?: Leave; removedSingle?: boolean };
 /**
  * Takes the user's delegation membership or single registration in the conference away, in the
  * caller's transaction, so the team can seat them elsewhere; a membership is left as
- * `leaveDelegation` leaves it. Refuses (CONFLICT) a supervisor or team member: they cannot be
- * moved into a seat.
+ * `leaveDelegation` leaves it. Refuses (CONFLICT, `refusal`) a supervisor or team member: they
+ * cannot be moved into a seat; with `keepRoleHolders` also somebody whose registration holds a
+ * role (`partToClear`).
  */
-async function clearParticipation({
+export async function clearParticipation({
 	tx,
 	conferenceId,
-	userId
+	userId,
+	keepRoleHolders,
+	refusal = m.delegationMemberUserAlreadyInConference
 }: {
 	tx: Transaction;
 	conferenceId: string;
 	userId: string;
+	keepRoleHolders?: boolean;
+	refusal?: () => string;
 }): Promise<ClearedParticipation> {
 	const [participant, teamMember] = await Promise.all([
 		tx.query.conferenceParticipant.findFirst({
 			where: { conferenceId, userId },
 			columns: { id: true },
 			with: {
-				delegationMember: { columns: { id: true } },
-				singleParticipant: { columns: { id: true } },
+				delegationMember: {
+					columns: { id: true },
+					with: { delegation: { columns: { assignedRoleId: true } } }
+				},
+				singleParticipant: { columns: { id: true, assignedRoleId: true } },
 				conferenceSupervisor: { columns: { id: true } }
 			}
 		}),
 		tx.query.teamMember.findFirst({ where: { conferenceId, userId }, columns: { id: true } })
 	]);
-	const part = partToClear({ participant, isTeamMember: !!teamMember });
-	if (part.kind === 'refused') {
-		throw apiError({ code: 'CONFLICT', message: m.delegationMemberUserAlreadyInConference() });
-	}
+	const part = partToClear({ participant, isTeamMember: !!teamMember, keepRoleHolders });
+	if (part.kind === 'refused') throw apiError({ code: 'CONFLICT', message: refusal() });
 	if (part.kind === 'member') return { leave: await leaveDelegation({ tx, memberId: part.id }) };
 	if (part.kind === 'single') {
 		await tx
@@ -218,7 +224,7 @@ async function clearParticipation({
 }
 
 /** Announces a committed `clearParticipation`. */
-function announceCleared(cleared: ClearedParticipation) {
+export function announceCleared(cleared: ClearedParticipation) {
 	if (cleared.leave) announceLeave(cleared.leave);
 	if (cleared.removedSingle) singleParticipantPubsub.removed();
 }
