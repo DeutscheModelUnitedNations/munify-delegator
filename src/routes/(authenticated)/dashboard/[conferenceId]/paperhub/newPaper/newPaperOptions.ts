@@ -6,15 +6,22 @@ interface Option<V extends string = string> {
 	label: string;
 }
 
-/** Non-state actors may also write introduction papers; nations only write position papers. */
-export function paperTypeOptions(isNSA: boolean): Option<PapertypeEnum>[] {
-	const positionPaper: Option<PapertypeEnum> = {
-		value: 'POSITION_PAPER',
-		label: m.paperTypePositionPaper()
-	};
-	return isNSA
-		? [{ value: 'INTRODUCTION_PAPER', label: m.paperTypeIntroductionPaper() }, positionPaper]
-		: [positionPaper];
+/** The paper types this form writes: working papers have their own (`newResolution`). */
+export type EditorPaperType = Exclude<PapertypeEnum, 'WORKING_PAPER'>;
+
+const EDITOR_TYPE_LABELS: Record<EditorPaperType, () => string> = {
+	INTRODUCTION_PAPER: m.paperTypeIntroductionPaper,
+	POSITION_PAPER: m.paperTypePositionPaper
+};
+
+/** Of the types the conference lets the delegate start (`fetchWritablePaperTypes`), those this form writes. */
+export function editorPaperTypes(writable: readonly PapertypeEnum[]): EditorPaperType[] {
+	return writable.filter((type): type is EditorPaperType => type !== 'WORKING_PAPER');
+}
+
+/** The type choices of the form, in the order they are offered. */
+export function paperTypeOptions(types: readonly EditorPaperType[]): Option<EditorPaperType>[] {
+	return types.map((type) => ({ value: type, label: EDITOR_TYPE_LABELS[type]() }));
 }
 
 /**

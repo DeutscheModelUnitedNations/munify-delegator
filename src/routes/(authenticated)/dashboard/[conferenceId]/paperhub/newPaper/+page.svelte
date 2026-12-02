@@ -86,7 +86,7 @@
 
 	let isNSA = $derived(delegation?.assignedRole?.kind === 'NON_STATE_ACTOR');
 
-	const typeOptions = $derived(paperTypeOptions(isNSA));
+	const typeOptions = $derived(paperTypeOptions(context.types));
 
 	const agendaItems = $derived(
 		agendaItemOptions({
@@ -135,7 +135,7 @@
 
 <DraftRecoveryModal {draft} />
 
-<NewPaperForm title={m.newPaper()} {form} onSave={saveFile}>
+<NewPaperForm title={m.newPaper()} {form} onSave={saveFile} offered={context.types.length > 0}>
 	{#snippet details()}
 		<FormTextInput {form} name="delegation" disabled label={m.delegation()} />
 		<FormSelect

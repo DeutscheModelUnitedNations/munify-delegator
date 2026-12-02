@@ -23,11 +23,13 @@ Oben wählst du zwischen den Ansichten, die zu dir passen:
 
 ## Papierarten {#paper-types}
 
-Welche Papiere du schreiben kannst, hängt von der Rolle deiner Delegation ab:
+Welche Papiere du schreiben kannst, hängt von der Rolle deiner Delegation ab und davon, welche Papierarten die Konferenz annimmt:
 
-- **Positionspapier:** beschreibt die Haltung deines Staates oder deines nichtstaatlichen Akteurs zu einem Tagesordnungspunkt. Alle Delegationen schreiben Positionspapiere.
-- **Arbeitspapier:** ein Vorschlag für eine Resolution, den du im Gremium verabschiedet sehen möchtest. Arbeitspapiere schreiben alle Delegationen.
+- **Positionspapier:** beschreibt die Haltung deines Staates oder deines nichtstaatlichen Akteurs zu einem Tagesordnungspunkt.
+- **Arbeitspapier:** ein Vorschlag für eine Resolution, den du im Gremium verabschiedet sehen möchtest.
 - **Vorstellungspapier:** stellt deinen nichtstaatlichen Akteur vor, mit seinen Themen und seiner Haltung zu den Vereinten Nationen. Es gehört zu keinem Tagesordnungspunkt. Nur nichtstaatliche Akteure schreiben es.
+
+Das Team legt für Staaten und für nichtstaatliche Akteure getrennt fest, welche dieser Arten sie neu anlegen können. Unter **Papier einreichen** stehen nur diese. Nimmt die Konferenz von deiner Rolle gar keine Papiere an, steht dort ein Hinweis statt der Karten. Papiere, die du schon geschrieben hast, bleiben erhalten und lassen sich weiter überarbeiten, auch wenn ihre Art später abgeschaltet wird.
 
 Vertritt deine Delegation einen Staat, schreibst du nur zu den Tagesordnungspunkten deines eigenen Gremiums. Ein nichtstaatlicher Akteur sitzt in keinem Gremium und wählt aus allen Tagesordnungspunkten der Konferenz.
 

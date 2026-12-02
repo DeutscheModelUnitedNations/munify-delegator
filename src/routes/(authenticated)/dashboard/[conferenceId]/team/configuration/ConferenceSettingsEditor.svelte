@@ -30,6 +30,7 @@
 	import GeneralSettings from './sections/GeneralSettings.svelte';
 	import StatusSettings from './sections/StatusSettings.svelte';
 	import FeatureSettings from './sections/FeatureSettings.svelte';
+	import PaperTypeSettings from './sections/PaperTypeSettings.svelte';
 	import AgeSettings from './sections/AgeSettings.svelte';
 	import LinkSettings from './sections/LinkSettings.svelte';
 	import PaymentSettings from './sections/PaymentSettings.svelte';
@@ -67,6 +68,11 @@
 		linkToTeamWiki: true,
 		linkToServicesPage: true,
 		isOpenPaperSubmission: true,
+		nsaIntroductionPapers: true,
+		nsaPositionPapers: true,
+		nsaWorkingPapers: true,
+		nationPositionPapers: true,
+		nationWorkingPapers: true,
 		showCalendar: true,
 		messagingEnabled: true,
 		groupChatsEnabled: true,
@@ -150,6 +156,11 @@
 		guidePublished: storedConference.guidePublished,
 		qrCorporateDesign: storedConference.qrCorporateDesign,
 		isOpenPaperSubmission: storedConference.isOpenPaperSubmission,
+		nsaIntroductionPapers: storedConference.nsaIntroductionPapers,
+		nsaPositionPapers: storedConference.nsaPositionPapers,
+		nsaWorkingPapers: storedConference.nsaWorkingPapers,
+		nationPositionPapers: storedConference.nationPositionPapers,
+		nationWorkingPapers: storedConference.nationWorkingPapers,
 		linkToPreparationGuide: storedConference.linkToPreparationGuide ?? undefined,
 		linkToTeamWiki: storedConference.linkToTeamWiki ?? undefined,
 		linkToServicesPage: storedConference.linkToServicesPage ?? undefined,
@@ -251,6 +262,11 @@
 					paymentDeadline: settings.paymentDeadline ?? null,
 					unlockPostals: settings.unlockPostals,
 					isOpenPaperSubmission: settings.isOpenPaperSubmission,
+					nsaIntroductionPapers: settings.nsaIntroductionPapers,
+					nsaPositionPapers: settings.nsaPositionPapers,
+					nsaWorkingPapers: settings.nsaWorkingPapers,
+					nationPositionPapers: settings.nationPositionPapers,
+					nationWorkingPapers: settings.nationWorkingPapers,
 					showCalendar: settings.showCalendar,
 					messagingEnabled: settings.messagingEnabled,
 					groupChatsEnabled: settings.groupChatsEnabled,
@@ -501,6 +517,7 @@
 					storedTemplates={storedFiles}
 					onOpenTab={(tab) => setTab(tab)}
 				/>
+				<PaperTypeSettings {form} />
 				<StatusSettings {form} />
 			</div>
 

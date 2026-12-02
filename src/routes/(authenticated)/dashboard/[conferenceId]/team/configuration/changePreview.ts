@@ -204,6 +204,53 @@ const fieldDescriptions: Record<SettingsFieldKey, FieldDescription> = {
 		highImpact: true,
 		note: featureToggleNote
 	},
+	nsaIntroductionPapers: {
+		group: 'status',
+		label: () =>
+			m.paperTypeSettingChange({
+				type: m.paperTypeIntroductionPaper(),
+				role: m.paperTypesForNonStateActors()
+			}),
+		highImpact: true,
+		note: () => m.configChangeWarningPaperTypes()
+	},
+	nsaPositionPapers: {
+		group: 'status',
+		label: () =>
+			m.paperTypeSettingChange({
+				type: m.paperTypePositionPaper(),
+				role: m.paperTypesForNonStateActors()
+			}),
+		highImpact: true,
+		note: () => m.configChangeWarningPaperTypes()
+	},
+	nsaWorkingPapers: {
+		group: 'status',
+		label: () =>
+			m.paperTypeSettingChange({
+				type: m.paperTypeWorkingPaper(),
+				role: m.paperTypesForNonStateActors()
+			}),
+		highImpact: true,
+		note: () => m.configChangeWarningPaperTypes()
+	},
+	nationPositionPapers: {
+		group: 'status',
+		label: () =>
+			m.paperTypeSettingChange({
+				type: m.paperTypePositionPaper(),
+				role: m.paperTypesForNations()
+			}),
+		highImpact: true,
+		note: () => m.configChangeWarningPaperTypes()
+	},
+	nationWorkingPapers: {
+		group: 'status',
+		label: () =>
+			m.paperTypeSettingChange({ type: m.paperTypeWorkingPaper(), role: m.paperTypesForNations() }),
+		highImpact: true,
+		note: () => m.configChangeWarningPaperTypes()
+	},
 	showCalendar: {
 		group: 'status',
 		label: () => m.showCalendar(),

@@ -110,7 +110,7 @@ async function readablePapersGroupedByCommittee({
 schemaBuilder.mutationFields((t) => ({
 	createPaper: t.drizzleField({
 		description:
-			"Writes a new paper with its first version, in the caller's name, for a delegation they are a member of, in that delegation's conference. Refused with FORBIDDEN when the delegation's role does not allow the paper type or agenda item, and with CONFLICT while the conference takes no papers.",
+			"Writes a new paper with its first version, in the caller's name, for a delegation they are a member of, in that delegation's conference. Refused with FORBIDDEN when the delegation's role does not allow the paper type or agenda item, or the conference takes no new papers of that type from the role (`nsa…Papers` / `nation…Papers` on the conference), and with CONFLICT while the conference takes no papers.",
 		type: PaperRef,
 		args: {
 			delegationId: t.arg.id({ required: true }),

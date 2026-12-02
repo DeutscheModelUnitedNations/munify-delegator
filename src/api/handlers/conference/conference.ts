@@ -105,11 +105,16 @@ schemaBuilder.mutationFields((t) => ({
 				'qrCorporateDesign',
 				'unlockPayments',
 				'unlockPostals',
-				'isOpenPaperSubmission'
+				'isOpenPaperSubmission',
+				'nsaIntroductionPapers',
+				'nsaPositionPapers',
+				'nsaWorkingPapers',
+				'nationPositionPapers',
+				'nationWorkingPapers'
 			]
 		}),
 		description:
-			'Changes the given settings of a conference; left out keeps a setting, `null` clears a nullable one. Project management changes everything; the content roles (participant care, content lead) only the links, the announcement, the postal address, the templates, the status and the feature switches - any other argument is refused with FORBIDDEN. Uploaded files (logo, templates) are passed by the id `requestFileUpload` returned. Dates that end up out of order (the application deadline after the start, the start after the end) are refused with INVALID_INPUT.',
+			'Changes the given settings of a conference; left out keeps a setting, `null` clears a nullable one. Project management changes everything; the content roles (participant care, content lead) only the links, the announcement, the postal address, the templates, the status, the feature switches and which paper types delegates may start - any other argument is refused with FORBIDDEN. Uploaded files (logo, templates) are passed by the id `requestFileUpload` returned. Dates that end up out of order (the application deadline after the start, the start after the end) are refused with INVALID_INPUT.',
 		type: ConferenceRef,
 		args: {
 			id: t.arg.id({ required: true }),
@@ -125,6 +130,22 @@ schemaBuilder.mutationFields((t) => ({
 			linkToServicesPage: t.arg.string(),
 			linkToPaperInbox: t.arg.string(),
 			isOpenPaperSubmission: t.arg.boolean(),
+			nsaIntroductionPapers: t.arg.boolean({
+				description:
+					'Whether delegates of non-state actors may start introduction papers (across committees). Papers already written keep working when switched off.'
+			}),
+			nsaPositionPapers: t.arg.boolean({
+				description: 'Whether delegates of non-state actors may start position papers.'
+			}),
+			nsaWorkingPapers: t.arg.boolean({
+				description: 'Whether delegates of non-state actors may start working papers.'
+			}),
+			nationPositionPapers: t.arg.boolean({
+				description: 'Whether delegates of nations may start position papers.'
+			}),
+			nationWorkingPapers: t.arg.boolean({
+				description: 'Whether delegates of nations may start working papers.'
+			}),
 			showCalendar: t.arg.boolean(),
 			guidePublished: t.arg.boolean({
 				description:

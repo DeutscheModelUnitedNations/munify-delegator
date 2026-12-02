@@ -15,6 +15,12 @@ export const conferenceSettingsFormSchema = z
 		linkToTeamWiki: z.string().nullish(),
 		linkToServicesPage: z.string().nullish(),
 		isOpenPaperSubmission: z.boolean().default(false),
+		/** Which papers delegates may start, by the kind of role (`#lib/helpers/paperTypes`). */
+		nsaIntroductionPapers: z.boolean().default(false),
+		nsaPositionPapers: z.boolean().default(true),
+		nsaWorkingPapers: z.boolean().default(false),
+		nationPositionPapers: z.boolean().default(true),
+		nationWorkingPapers: z.boolean().default(true),
 		showCalendar: z.boolean().default(false),
 		messagingEnabled: z.boolean().default(false),
 		groupChatsEnabled: z.boolean().default(false),

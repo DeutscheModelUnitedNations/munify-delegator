@@ -114,6 +114,16 @@ export const conference = snakeCase.table('conference', {
 	documentLayouts: jsonb(),
 	registrationDeadlineGracePeriodMinutes: integer().default(30).notNull(),
 	isOpenPaperSubmission: boolean().default(false).notNull(),
+	/**
+	 * Which papers delegates may start, by the role their delegation holds
+	 * (`#lib/helpers/paperTypes.ts`). Papers already written keep working when a type is switched
+	 * off. Nations never write introduction papers.
+	 */
+	nsaIntroductionPapers: boolean().default(false).notNull(),
+	nsaPositionPapers: boolean().default(true).notNull(),
+	nsaWorkingPapers: boolean().default(false).notNull(),
+	nationPositionPapers: boolean().default(true).notNull(),
+	nationWorkingPapers: boolean().default(true).notNull(),
 	emblemFileId: fileRef(),
 	linkToServicesPage: text(),
 	linkToTeamWiki: text(),

@@ -28,6 +28,12 @@ export const configurationTour: Tour = {
 			side: 'bottom'
 		},
 		{
+			anchor: 'team.configuration.paper-types',
+			title: () => m.tourTeamConfigurationPaperTypesTitle(),
+			body: () => m.tourTeamConfigurationPaperTypesBody(),
+			side: 'top'
+		},
+		{
 			title: () => m.tourTeamConfigurationInstantTitle(),
 			body: () => m.tourTeamConfigurationInstantBody()
 		}

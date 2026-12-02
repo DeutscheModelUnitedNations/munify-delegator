@@ -143,6 +143,14 @@ The cards under **Quick Links** on the participants' dashboard, such as **Fee Pa
 - **Messages between delegations**: unlocks the direct chats between participants of different delegations once the assignment is released (see [Messages](./communication#messages)). Participants always reach the team and their own delegation. Switched off, existing direct chats stay readable, but nobody writes anything new there.
 - **Preparation guide**: participants read the [preparation guide](./communication#guide) in the app once their roles are released; until then the dashboard links the **preparation guide** link. The same switch sits in the guide itself.
 
+### Paper types {#paper-types}
+
+Under **Paper types** you decide which papers delegates can start in the [Paper Hub](../participant/paper-hub#paper-types), separately for **Non-state actors** (introduction, position and working paper) and **Nations** (position and working paper; only non-state actors write introduction papers). The Paper Hub shows only the types switched on, the form offers only them, and DELEGATOR refuses others with "This conference takes no new papers of this type from your role." With everything off for a group, its delegates see a note instead of the cards.
+
+- Papers already written stay when you switch their type off: they can still be revised, submitted and reviewed.
+- A new conference starts with position papers for non-state actors and position and working papers for nations.
+- Project Management, Participant Care and Content Lead may change this, like the switches above. Whether papers are taken at all is still up to **Paper submission**.
+
 :::tip Release first, then the paperwork
 **Participation fee unlocked** and **Postal registration unlocked** only become due once the assignment is released. If you allow payments before that, saving offers no emails. After the release they go out with the next automatic run if the kind is set to automatic. Otherwise they wait on the [Emails](./communication#emails) page until you send them.
 :::
