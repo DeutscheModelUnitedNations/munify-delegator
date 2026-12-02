@@ -5,7 +5,8 @@ import { groupChatsFixture } from '../seed/groupChats';
 // The groups of committees and custom roles as people use them: a delegate opens their
 // committee's group and writes, another reads it with the author's role and mutes it, the chair
 // writes in from the team's messages page, a single participant asks their role's support, and
-// project management hands out the support of a custom role. The specs build on each other's
+// project management hands out the support of a custom role; with the groups closed, the chair
+// reads so in the group. The specs build on each other's
 // chats, so they run in order; the fixture (e2e/seed/groupChats.ts) starts every run without any.
 // Who may read what is e2e/authorization/group-chats.spec.ts.
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
@@ -127,4 +128,36 @@ test('project management hands out the support of a custom role', async ({ brows
 			.getByRole('group', { name: 'Nach Postfach filtern' })
 			.getByRole('button', { name: /^Betreuung/ })
 	).toBeVisible();
+});
+
+const SWITCH = `mutation ($c: ID!, $on: Boolean!) { updateConference(id: $c, groupChatsEnabled: $on) { groupChatsEnabled } }`;
+
+test('while the groups are closed, the team reads so in the group, not on the page', async ({
+	browser
+}) => {
+	const pmPage = await signedIn(browser, { id: management.id, startUrl: TEAM_MESSAGES });
+	const switchGroups = async (on: boolean) => {
+		const res = await pmPage.request.post('/api/graphql', {
+			data: { query: SWITCH, variables: { c: fixture.conferenceId, on } }
+		});
+		expect(await res.json()).toMatchObject({
+			data: { updateConference: { groupChatsEnabled: on } }
+		});
+	};
+
+	await switchGroups(false);
+	try {
+		const chairPage = await signedIn(browser, { id: chair.id, startUrl: TEAM_MESSAGES });
+		await chairPage
+			.getByRole('group', { name: 'Nach Postfach filtern' })
+			.getByRole('button', { name: /^Gruppen/ })
+			.click();
+		await openChat(chairPage, new RegExp(GROUP));
+		await expect(chairPage.getByTestId('chat-thread')).toBeVisible();
+		await expect(chairPage.getByTestId('team-group-closed')).toBeVisible();
+		// the team still writes in; participants read it once the groups open
+		await write(chairPage, 'Vorab: die Tagesordnung steht.');
+	} finally {
+		await switchGroups(true);
+	}
 });
