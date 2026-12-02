@@ -8,16 +8,36 @@
 	import MyPaperRows from './MyPaperRows.svelte';
 	import { client, type PapertypeEnum } from '#lib/api/rumbleClient/client';
 	import type { ResolvedPathname } from '$app/types';
+	import { fetchWritablePaperTypes } from './writablePaperTypes';
 
 	interface Props {
 		conferenceId: string;
-		/** Non-state actors also write introduction papers. */
+		/** Whether the delegation is a non-state actor: the conference offers each kind its own paper types. */
 		isNSA: boolean;
 	}
 
 	let { conferenceId, isNSA }: Props = $props();
 
 	const currentUser = $derived(await getCurrentUser());
+
+	/** The papers the conference lets this delegate start, as tiles. */
+	const writableTypes = $derived(await fetchWritablePaperTypes({ conferenceId, isNSA }));
+
+	const tiles: Record<PapertypeEnum, { description: () => string; href: () => ResolvedPathname }> =
+		{
+			INTRODUCTION_PAPER: {
+				description: m.paperTypeIntroductionPaperDescription,
+				href: () => resolve(`dashboard/${conferenceId}/paperhub/newPaper?type=INTRODUCTION_PAPER`)
+			},
+			POSITION_PAPER: {
+				description: m.paperTypePositionPaperDescription,
+				href: () => resolve(`dashboard/${conferenceId}/paperhub/newPaper?type=POSITION_PAPER`)
+			},
+			WORKING_PAPER: {
+				description: m.paperTypeWorkingPaperDescription,
+				href: () => resolve(`dashboard/${conferenceId}/paperhub/newResolution`)
+			}
+		};
 
 	// The caller's own papers in this conference
 	const paperQueryData = $derived(
@@ -115,26 +135,17 @@
 	<div class="w-full flex flex-col bg-base-200 p-4 rounded-box" data-tour="paperhub.create">
 		<h3 class="text-xl">{m.submitAPaper()}</h3>
 
-		<div class="grid grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-4 mt-4">
-			{#if isNSA}
-				{@render PaperTypeBlock(
-					'INTRODUCTION_PAPER',
-					m.paperTypeIntroductionPaperDescription(),
-					resolve(`dashboard/${conferenceId}/paperhub/newPaper?type=INTRODUCTION_PAPER`)
-				)}
-			{/if}
-
-			{@render PaperTypeBlock(
-				'POSITION_PAPER',
-				m.paperTypePositionPaperDescription(),
-				resolve(`dashboard/${conferenceId}/paperhub/newPaper?type=POSITION_PAPER`)
-			)}
-
-			{@render PaperTypeBlock(
-				'WORKING_PAPER',
-				m.paperTypeWorkingPaperDescription(),
-				resolve(`dashboard/${conferenceId}/paperhub/newResolution`)
-			)}
-		</div>
+		{#if writableTypes.length === 0}
+			<p class="mt-2 flex items-start gap-2 text-sm text-base-content/70">
+				<i aria-hidden="true" class="ph-duotone ph-info mt-0.5 shrink-0"></i>
+				<span>{m.noPaperTypesOffered()}</span>
+			</p>
+		{:else}
+			<div class="grid grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-4 mt-4">
+				{#each writableTypes as type (type)}
+					{@render PaperTypeBlock(type, tiles[type].description(), tiles[type].href())}
+				{/each}
+			</div>
+		{/if}
 	</div>
 </div>

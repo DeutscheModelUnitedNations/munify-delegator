@@ -5,10 +5,12 @@ import { client } from '#lib/api/rumbleClient/client';
 import { paperEntityName } from '../paperDisplay';
 import { conferenceHeaderInfo } from '../conferenceHeaderInfo';
 import { newResolutionSchema } from './form-schema';
+import { fetchWritablePaperTypes } from '../writablePaperTypes';
 
 /**
  * The delegation writing the resolution, the conference's agenda items, the conference its header
- * names, and the form seeded with the delegation's name and committee.
+ * names, the form seeded with the delegation's name and committee, and whether the conference lets
+ * the delegation start working papers at all (`offered`).
  * `defaults` rather than `superValidate`: the resolution is created by a GraphQL mutation in SPA
  * mode, so there is no action to validate against.
  */
@@ -67,8 +69,14 @@ export async function fetchNewResolutionContext({
 		zod4(newResolutionSchema)
 	);
 
+	const writable = await fetchWritablePaperTypes({
+		conferenceId,
+		isNSA: delegationMember.delegation.assignedRole?.kind === 'NON_STATE_ACTOR'
+	});
+
 	return {
 		form,
+		offered: writable.includes('WORKING_PAPER'),
 		delegationMember,
 		conferenceAgendaItems,
 		conference: await conferenceHeaderInfo(conference)

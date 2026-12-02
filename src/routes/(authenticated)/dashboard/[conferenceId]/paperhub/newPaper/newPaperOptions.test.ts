@@ -4,21 +4,30 @@ import {
 	agendaItemOptions,
 	newPaperAgendaItemId,
 	newPaperSaveError,
+	editorPaperTypes,
 	paperTypeOptions
 } from './newPaperOptions';
 
-describe('paperTypeOptions', () => {
-	test('offers non-state actors introduction and position papers', () => {
-		expect(paperTypeOptions(true).map((o) => o.value)).toEqual([
+describe('editorPaperTypes', () => {
+	test('keeps the types this form writes, without working papers', () => {
+		expect(editorPaperTypes(['INTRODUCTION_PAPER', 'POSITION_PAPER', 'WORKING_PAPER'])).toEqual([
 			'INTRODUCTION_PAPER',
 			'POSITION_PAPER'
 		]);
+		expect(editorPaperTypes(['WORKING_PAPER'])).toEqual([]);
 	});
+});
 
-	test('offers nations position papers only', () => {
-		expect(paperTypeOptions(false)).toEqual([
+describe('paperTypeOptions', () => {
+	test('offers the given types with their labels, in order', () => {
+		expect(paperTypeOptions(['INTRODUCTION_PAPER', 'POSITION_PAPER'])).toEqual([
+			{ value: 'INTRODUCTION_PAPER', label: m.paperTypeIntroductionPaper() },
 			{ value: 'POSITION_PAPER', label: m.paperTypePositionPaper() }
 		]);
+	});
+
+	test('offers nothing when no type is offered', () => {
+		expect(paperTypeOptions([])).toEqual([]);
 	});
 });
 

@@ -25,6 +25,7 @@ import { callerFacts, liveRule, liveWhere } from '#api/services/authHelper/calle
 import { m } from '#lib/paraglide/messages';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { apiError } from '#api/services/errors';
+import { writablePaperTypes, type PaperTypeSettings } from '#lib/helpers/paperTypes';
 
 type PaperType = (typeof schema.paper.$inferSelect)['type'];
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
@@ -217,11 +218,13 @@ async function assertParticipantOfConference({
  * committees (an introduction paper, without an agenda item); a nation writes on the agenda items
  * of the member's own committee only. Before the release the caller writes nothing: answering
  * differently per agenda item or paper type would tell them the committee and role their read
- * rules still mask.
+ * rules still mask. Which types the role may start at all is the conference's choice
+ * (`writablePaperTypes`).
  */
 export function paperWriteRefusal({
 	member,
-	paper
+	paper,
+	paperTypes
 }: {
 	member: {
 		assignmentReleased: boolean;
@@ -233,18 +236,26 @@ export function paperWriteRefusal({
 		/** The agenda item's committee, or null for a paper without one. */
 		agendaItemCommitteeId: string | null;
 	};
+	/** The conference's switches for which papers each role kind may start. */
+	paperTypes: PaperTypeSettings;
 }) {
 	const isNSA = member.roleKind === 'NON_STATE_ACTOR';
 	if (!member.assignmentReleased || !(isNSA || member.roleKind === 'NATION')) {
 		return apiError({ code: 'FORBIDDEN', message: m.paperNotYetAssigned() });
 	}
-	return paper.type === 'INTRODUCTION_PAPER'
-		? introductionPaperRefusal({ isNSA, agendaItemCommitteeId: paper.agendaItemCommitteeId })
-		: agendaItemPaperRefusal({
-				isNSA,
-				assignedCommitteeId: member.assignedCommitteeId,
-				agendaItemCommitteeId: paper.agendaItemCommitteeId
-			});
+	const refusal =
+		paper.type === 'INTRODUCTION_PAPER'
+			? introductionPaperRefusal({ isNSA, agendaItemCommitteeId: paper.agendaItemCommitteeId })
+			: agendaItemPaperRefusal({
+					isNSA,
+					assignedCommitteeId: member.assignedCommitteeId,
+					agendaItemCommitteeId: paper.agendaItemCommitteeId
+				});
+	if (refusal) return refusal;
+	if (!writablePaperTypes({ settings: paperTypes, isNSA }).includes(paper.type)) {
+		return apiError({ code: 'FORBIDDEN', message: m.paperTypeNotOffered() });
+	}
+	return undefined;
 }
 
 /** An introduction paper: non-state actors only, and never on an agenda item. */
@@ -284,7 +295,8 @@ function agendaItemPaperRefusal({
 /**
  * Refuses unless the caller is a member of the delegation the paper is for (FORBIDDEN), the agenda
  * item is one of that delegation's conference (INVALID_INPUT; none for an introduction paper), and
- * the agenda item and paper type fit the delegation's role (`paperWriteRefusal`). The author is
+ * the agenda item and paper type fit the delegation's role and the conference offers the type
+ * (`paperWriteRefusal`). The author is
  * always the caller and the conference the delegation's, so neither is an argument. Only checked
  * here, not in the database: a member moved to another committee later keeps the papers they
  * wrote. Returns the caller's participant row, which the paper is written under, and the
@@ -306,7 +318,17 @@ export async function assertCanCreatePaper({
 				columns: {},
 				with: {
 					assignedRole: { columns: { kind: true } },
-					conference: { columns: { id: true, assignmentReleased: true } }
+					conference: {
+						columns: {
+							id: true,
+							assignmentReleased: true,
+							nsaIntroductionPapers: true,
+							nsaPositionPapers: true,
+							nsaWorkingPapers: true,
+							nationPositionPapers: true,
+							nationWorkingPapers: true
+						}
+					}
 				}
 			}
 		}
@@ -324,7 +346,8 @@ export async function assertCanCreatePaper({
 			roleKind: membership.delegation.assignedRole?.kind ?? null,
 			assignedCommitteeId: membership.assignedCommitteeId
 		},
-		paper: { type: args.type, agendaItemCommitteeId }
+		paper: { type: args.type, agendaItemCommitteeId },
+		paperTypes: conference
 	});
 	if (refusal) throw refusal;
 	return { authorParticipantId: membership.conferenceParticipantId, conferenceId: conference.id };

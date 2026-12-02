@@ -12,9 +12,21 @@ const nsa = {
 	assignedCommitteeId: null
 };
 
+/** Every type a role kind can write switched on, so the role rules alone decide. */
+const allTypes = {
+	nsaIntroductionPapers: true,
+	nsaPositionPapers: true,
+	nsaWorkingPapers: true,
+	nationPositionPapers: true,
+	nationWorkingPapers: true
+};
+
 type RefusalArgs = Parameters<typeof paperWriteRefusal>[0];
-const refusalOf = (member: RefusalArgs['member'], paper: RefusalArgs['paper']) =>
-	paperWriteRefusal({ member, paper })?.extensions.code;
+const refusalOf = (
+	member: RefusalArgs['member'],
+	paper: RefusalArgs['paper'],
+	paperTypes: RefusalArgs['paperTypes'] = allTypes
+) => paperWriteRefusal({ member, paper, paperTypes })?.extensions.code;
 
 describe('paperWriteRefusal', () => {
 	test('a nation writes on the agenda items of its own committee only', () => {
@@ -61,6 +73,40 @@ describe('paperWriteRefusal', () => {
 		);
 	});
 
+	test('refuses a type the conference does not offer the role', () => {
+		const onAgendaItem = { type: 'WORKING_PAPER' as const, agendaItemCommitteeId: 'GA' };
+		expect(refusalOf(nsa, onAgendaItem, { ...allTypes, nsaWorkingPapers: false })).toBe(
+			'FORBIDDEN'
+		);
+		expect(refusalOf(nation, onAgendaItem, { ...allTypes, nationWorkingPapers: false })).toBe(
+			'FORBIDDEN'
+		);
+		expect(
+			refusalOf(
+				nsa,
+				{ type: 'INTRODUCTION_PAPER', agendaItemCommitteeId: null },
+				{ ...allTypes, nsaIntroductionPapers: false }
+			)
+		).toBe('FORBIDDEN');
+		expect(
+			refusalOf(
+				nsa,
+				{ type: 'POSITION_PAPER', agendaItemCommitteeId: 'GA' },
+				{ ...allTypes, nsaPositionPapers: false }
+			)
+		).toBe('FORBIDDEN');
+	});
+
+	test("one role kind's switches leave the other alone", () => {
+		const positionPaper = { type: 'POSITION_PAPER' as const, agendaItemCommitteeId: 'GA' };
+		expect(refusalOf(nation, positionPaper, { ...allTypes, nsaPositionPapers: false })).toBe(
+			undefined
+		);
+		expect(refusalOf(nsa, positionPaper, { ...allTypes, nationPositionPapers: false })).toBe(
+			undefined
+		);
+	});
+
 	test('nothing is written before the release or without a delegation role', () => {
 		const paper = { type: 'POSITION_PAPER' as const, agendaItemCommitteeId: 'GA' };
 		expect(refusalOf({ ...nation, assignmentReleased: false }, paper)).toBe('FORBIDDEN');
@@ -77,7 +123,7 @@ describe('assertCanCreatePaper', () => {
 		assignedCommitteeId: 'GA',
 		delegation: {
 			assignedRole: { kind: 'NATION' as const },
-			conference: { id: 'c1', assignmentReleased: true }
+			conference: { id: 'c1', assignmentReleased: true, ...allTypes }
 		}
 	};
 	/** Answers the caller's membership and the agenda item's committee, either of them missing. */
@@ -120,6 +166,20 @@ describe('assertCanCreatePaper', () => {
 			'INVALID_INPUT'
 		);
 		fakeDb({ member: membership, agendaItem: { committeeId: 'SC' } });
+		expect(await codeOf(create({ agendaItemId: 'a1', type: 'POSITION_PAPER' }))).toBe('FORBIDDEN');
+	});
+
+	test("refuses a type the delegation's conference has switched off", async () => {
+		fakeDb({
+			member: {
+				...membership,
+				delegation: {
+					...membership.delegation,
+					conference: { ...membership.delegation.conference, nationPositionPapers: false }
+				}
+			},
+			agendaItem: { committeeId: 'GA' }
+		});
 		expect(await codeOf(create({ agendaItemId: 'a1', type: 'POSITION_PAPER' }))).toBe('FORBIDDEN');
 	});
 

@@ -164,7 +164,7 @@
 
 <DraftRecoveryModal {draft} />
 
-<NewPaperForm title={m.paperTypeWorkingPaper()} {form} onSave={saveFile}>
+<NewPaperForm title={m.paperTypeWorkingPaper()} {form} onSave={saveFile} offered={context.offered}>
 	{#snippet details()}
 		<FormTextInput {form} name="delegation" disabled label={m.delegation()} />
 

@@ -16,36 +16,54 @@
 		details: Snippet;
 		editor: Snippet;
 		onSave: (submit: boolean) => void;
+		/**
+		 * Whether the conference lets the delegate start this paper (`fetchWritablePaperTypes`);
+		 * otherwise a notice stands in for the form, as the API would refuse it.
+		 */
+		offered?: boolean;
 	}
 
-	let { title, form, details, editor, onSave }: Props = $props();
+	let { title, form, details, editor, onSave, offered = true }: Props = $props();
 </script>
 
 <div class="flex flex-col gap-2 w-full">
 	<h2 class="text-2xl font-bold">{title}</h2>
 
-	<Form {form} class="w-full flex flex-col xl:flex-row-reverse gap-4" showSubmitButton={false}>
-		<!-- Below xl the column dissolves, so the buttons can follow the editor -->
-		<div class="contents xl:flex xl:flex-col xl:gap-4 xl:w-1/3">
-			<div class="w-full" data-tour="paperhub.new-paper.details">
-				<FormFieldset title={m.paperDetails()}>
-					{@render details()}
-				</FormFieldset>
-			</div>
+	{#if !offered}
+		<div class="alert alert-info" role="status">
+			<i aria-hidden="true" class="ph-duotone ph-info text-xl"></i>
+			<span>{m.paperTypeNotOfferedHint()}</span>
+		</div>
+	{:else}
+		<Form {form} class="w-full flex flex-col xl:flex-row-reverse gap-4" showSubmitButton={false}>
+			<!-- Below xl the column dissolves, so the buttons can follow the editor -->
+			<div class="contents xl:flex xl:flex-col xl:gap-4 xl:w-1/3">
+				<div class="w-full" data-tour="paperhub.new-paper.details">
+					<FormFieldset title={m.paperDetails()}>
+						{@render details()}
+					</FormFieldset>
+				</div>
 
-			<div class="join join-vertical w-full max-xl:order-last" data-tour="paperhub.new-paper.save">
-				<button class="btn btn-primary btn-outline btn-lg join-item" onclick={() => onSave(false)}>
-					<i aria-hidden="true" class="ph-duotone ph-pencil-simple mr-2"></i>
-					{m.paperSaveDraft()}
-				</button>
-				<button class="btn btn-primary btn-lg join-item" onclick={() => onSave(true)}>
-					<i aria-hidden="true" class="ph-duotone ph-paper-plane-tilt mr-2"></i>
-					{m.paperSubmit()}
-				</button>
+				<div
+					class="join join-vertical w-full max-xl:order-last"
+					data-tour="paperhub.new-paper.save"
+				>
+					<button
+						class="btn btn-primary btn-outline btn-lg join-item"
+						onclick={() => onSave(false)}
+					>
+						<i aria-hidden="true" class="ph-duotone ph-pencil-simple mr-2"></i>
+						{m.paperSaveDraft()}
+					</button>
+					<button class="btn btn-primary btn-lg join-item" onclick={() => onSave(true)}>
+						<i aria-hidden="true" class="ph-duotone ph-paper-plane-tilt mr-2"></i>
+						{m.paperSubmit()}
+					</button>
+				</div>
 			</div>
-		</div>
-		<div class="w-full" data-tour="paperhub.new-paper.editor">
-			{@render editor()}
-		</div>
-	</Form>
+			<div class="w-full" data-tour="paperhub.new-paper.editor">
+				{@render editor()}
+			</div>
+		</Form>
+	{/if}
 </div>

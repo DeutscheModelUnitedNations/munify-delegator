@@ -4,12 +4,14 @@ import { error } from '@sveltejs/kit';
 import { client } from '#lib/api/rumbleClient/client';
 import { paperEntityName } from '../paperDisplay';
 import { newPaperSchema } from './form-schema';
-
-const VALID_TYPES = ['POSITION_PAPER', 'INTRODUCTION_PAPER'] as const;
+import { pickPaperType } from '#lib/helpers/paperTypes';
+import { fetchWritablePaperTypes } from '../writablePaperTypes';
+import { editorPaperTypes } from './newPaperOptions';
 
 /**
  * The delegation writing the paper, the agenda items it can be filed against, and the form seeded
- * with both. `defaults` rather than `superValidate`: the paper is created by a GraphQL mutation in
+ * with both, and the types the conference lets the delegation start here (`types`, empty for none;
+ * the type asked for when it is one of them, else the first). `defaults` rather than `superValidate`: the paper is created by a GraphQL mutation in
  * SPA mode, so there is no action to validate against.
  */
 export async function fetchNewPaperContext({
@@ -49,7 +51,14 @@ export async function fetchNewPaperContext({
 		error(400, 'Delegation member does not exist');
 	}
 
-	const type = VALID_TYPES.find((valid) => valid === typeParam) ?? 'POSITION_PAPER';
+	const types = editorPaperTypes(
+		await fetchWritablePaperTypes({
+			conferenceId,
+			isNSA: delegation.assignedRole?.kind === 'NON_STATE_ACTOR'
+		})
+	);
+	// With nothing to offer the form is not shown; the seeded type then does not matter.
+	const type = pickPaperType({ requested: typeParam, writable: types }) ?? 'POSITION_PAPER';
 
 	const form = defaults(
 		{
@@ -60,5 +69,5 @@ export async function fetchNewPaperContext({
 		zod4(newPaperSchema)
 	);
 
-	return { form, delegationMember, conferenceAgendaItems };
+	return { form, delegationMember, conferenceAgendaItems, types };
 }

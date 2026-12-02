@@ -189,6 +189,9 @@ export const conferencePlans: ConferencePlan[] = [
 			unlockPayments: true,
 			unlockPostals: true,
 			isOpenPaperSubmission: true,
+			// Non-state actors write all three types here (as before the switches); Seed 7 keeps the defaults
+			nsaIntroductionPapers: true,
+			nsaWorkingPapers: true,
 			showCalendar: false,
 			linkToPaperInbox: 'https://example.org/paper-inbox',
 			linkToTeamWiki: 'https://example.org/team-wiki',
@@ -248,7 +251,8 @@ export const conferencePlans: ConferencePlan[] = [
 	},
 	{
 		key: 'active',
-		summary: 'ACTIVE: started yesterday; calendar, attendance, surveys, registration mode',
+		summary:
+			'ACTIVE: started yesterday; calendar, attendance, surveys, registration mode; papers by default types only (non-state actors write position papers, nations no working papers)',
 		conference: {
 			title: 'Seed 7 · Active',
 			messagingEnabled: true,
@@ -260,6 +264,8 @@ export const conferencePlans: ConferencePlan[] = [
 			unlockPayments: true,
 			unlockPostals: true,
 			isOpenPaperSubmission: true,
+			// Nations write position papers only; non-state actors keep the default (position papers)
+			nationWorkingPapers: false,
 			showCalendar: true
 		},
 		days: { applicationDeadline: -60, startConference: -1, endConference: 2 },

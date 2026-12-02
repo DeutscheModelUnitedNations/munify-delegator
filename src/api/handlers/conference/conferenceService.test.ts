@@ -216,6 +216,13 @@ describe('updateConference', () => {
 		expect(stored.row).toMatchObject({ unlockPayments: false, iban: null });
 	});
 
+	test('writes the paper type switches given and keeps the others', async () => {
+		await updateConference({ id: 'c', nsaIntroductionPapers: true, nationWorkingPapers: false });
+		expect(stored.row).toMatchObject({ nsaIntroductionPapers: true, nationWorkingPapers: false });
+		expect(stored.row).not.toHaveProperty('nsaWorkingPapers');
+		expect(published).toEqual(['conference updated']);
+	});
+
 	test('reads agenda items, calendar days and the guide from their tables', async () => {
 		await expect(updateConference({ id: 'c', showCalendar: true })).rejects.toMatchObject({
 			extensions: { code: 'CONFLICT' }

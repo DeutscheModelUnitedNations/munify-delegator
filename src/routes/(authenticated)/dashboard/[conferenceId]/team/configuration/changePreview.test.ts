@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { collectConfigChanges, formatValue, groupConfigChanges } from './changePreview';
 import { getLocale } from '#lib/paraglide/runtime';
+import { m } from '#lib/paraglide/messages';
 
 type ConferenceState = 'PRE' | 'PARTICIPANT_REGISTRATION' | 'PREPARATION' | 'ACTIVE' | 'POST';
 
@@ -52,6 +53,22 @@ describe('collectConfigChanges', () => {
 	test('the guide switch is a high-impact status change, like the other feature switches', () => {
 		const [change] = collect({ ...saved, guidePublished: true }, { guidePublished: true });
 		expect(change).toMatchObject({ key: 'guidePublished', group: 'status', highImpact: true });
+	});
+
+	test('a paper type switch is a high-impact status change naming the type and the role kind', () => {
+		const [change] = collect(
+			{ ...saved, nsaIntroductionPapers: true },
+			{ nsaIntroductionPapers: true }
+		);
+		expect(change).toMatchObject({
+			key: 'nsaIntroductionPapers',
+			group: 'status',
+			highImpact: true,
+			label: m.paperTypeSettingChange({
+				type: m.paperTypeIntroductionPaper(),
+				role: m.paperTypesForNonStateActors()
+			})
+		});
 	});
 
 	test('skips a tainted field whose value did not actually change', () => {
