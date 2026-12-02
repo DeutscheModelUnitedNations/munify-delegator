@@ -7,7 +7,12 @@
 @import '@deutschemodelunitednations/docs-kit/styles.css';
 
 @plugin '@tailwindcss/typography';
-@plugin 'daisyui';
+/* No built-in themes: the DMUN themes below are called `light`/`dark` too, and the build's
+   minifier wraps daisyUI's own `light` rule in `:is(:root:has(…), [data-theme=light])`, whose
+   specificity beats the DMUN rule once `data-theme` is set (`#lib/helpers/theme`). */
+@plugin 'daisyui' {
+	themes: false;
+}
 
 @import '@deutschemodelunitednations/corporate-identity/css/theme/dmun-light';
 @import '@deutschemodelunitednations/corporate-identity/css/theme/dmun-dark';
