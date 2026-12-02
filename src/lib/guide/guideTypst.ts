@@ -43,8 +43,12 @@ function hrefOf(mark: GuideMark) {
 	return typeof href === 'string' ? href : '';
 }
 
+/**
+ * Wraps the content in its marks, in order. The `;` ends the call: without it a following "(" or
+ * "." would continue it (`#strong[a](b)` is an argument list).
+ */
 function applyMarks({ content, marks }: { content: string; marks: GuideMark[] | undefined }) {
-	return (marks ?? []).reduce((out, mark) => {
+	const wrapped = (marks ?? []).reduce((out, mark) => {
 		switch (mark.type) {
 			case 'bold':
 				return `#strong[${out}]`;
@@ -64,12 +68,13 @@ function applyMarks({ content, marks }: { content: string; marks: GuideMark[] | 
 				return out;
 		}
 	}, content);
+	return wrapped === content ? wrapped : `${wrapped};`;
 }
 
 function inline(nodes: readonly GuideNode[] | undefined): string {
 	return (nodes ?? [])
 		.map((node) => {
-			if (node.type === 'hardBreak') return '#linebreak()';
+			if (node.type === 'hardBreak') return '#linebreak();';
 			if (node.type === 'text') {
 				const code = node.marks?.some((mark) => mark.type === 'code');
 				return applyMarks({
