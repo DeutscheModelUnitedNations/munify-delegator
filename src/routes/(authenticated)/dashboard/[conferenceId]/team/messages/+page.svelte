@@ -31,7 +31,6 @@
 		await Promise.all([
 			client.liveQuery.conference({
 				__args: { id: conferenceId },
-				messagingEnabled: true,
 				groupChatsEnabled: true,
 				assignmentReleased: true
 			}),
@@ -98,20 +97,6 @@
 		</h1>
 	</header>
 
-	{#if !conference.messagingEnabled}
-		<div class="alert alert-info" role="status">
-			<i aria-hidden="true" class="ph-duotone ph-info"></i>
-			<span>{m.chatTeamDisabledHint()}</span>
-		</div>
-	{/if}
-
-	{#if !conference.groupChatsEnabled && !reporting && inboxes.some((inbox) => inbox.group)}
-		<div class="alert alert-info" role="status" data-testid="team-groups-closed">
-			<i aria-hidden="true" class="ph-duotone ph-users-four"></i>
-			<span>{m.chatTeamGroupsClosedHint()}</span>
-		</div>
-	{/if}
-
 	{#if reporting}
 		<ReportDesk
 			{conferenceId}
@@ -136,6 +121,7 @@
 			reported={cares ? reviewChats.length : undefined}
 			{paperId}
 			onPaperSent={() => (params.paper = null)}
+			groupsClosed={!conference.groupChatsEnabled}
 		/>
 	{:else}
 		<div class="bg-base-200 text-base-content/70 flex items-start gap-3 rounded-box p-5">
