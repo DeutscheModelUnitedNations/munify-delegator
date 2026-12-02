@@ -1,4 +1,4 @@
-import { isNetworkError } from '#lib/api/errorCodes';
+import { CombinedError } from '@urql/core';
 
 /**
  * What browsers throw at a fetch that was cancelled or never reached the server. Safari says
@@ -27,12 +27,21 @@ export function isFailedFetch(error: unknown) {
 	return error instanceof TypeError && FAILED_FETCH.test(error.message);
 }
 
-/** Whether the visitor's connection failed: a fetch the browser could not send, or urql's answer to one. */
+/** What the proxy answers while the app restarts (a release) or it cannot reach the app. */
+const GATEWAY_STATUSES = new Set([502, 503, 504]);
+
+/**
+ * Whether the request never reached a running app: a fetch the browser could not send, or urql's
+ * answer to one or to the proxy's gateway error. Other error statuses and bodies that are not
+ * JSON are the app's and still reported.
+ */
 function isConnectionError(error: unknown) {
-	return isFailedFetch(error) || isNetworkError(error);
+	if (isFailedFetch(error)) return true;
+	if (!(error instanceof CombinedError) || !error.networkError) return false;
+	return isFailedFetch(error.networkError) || GATEWAY_STATUSES.has(error.response?.status);
 }
 
-/** Sentry's `beforeSend`: drops cancelled and failed requests (`isFailedFetch`, `isNetworkError`). */
+/** Sentry's `beforeSend`: drops requests that never reached a running app (`isConnectionError`). */
 export function dropFailedFetches<Event>(event: Event, hint: { originalException?: unknown }) {
 	return isConnectionError(hint.originalException) ? null : event;
 }

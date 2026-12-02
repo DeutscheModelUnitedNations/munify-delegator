@@ -7,6 +7,8 @@ import { logger } from '#lib/logger';
 // `updated.current`: whether SvelteKit has seen a release newer than this tab's build
 const appState = vi.hoisted(() => ({ updated: { current: false } }));
 vi.mock('$app/state', () => appState);
+const reload = vi.hoisted(() => ({ reloadPage: vi.fn() }));
+vi.mock('#lib/helpers/reloadPage', () => reload);
 
 /** The promise's resolution reaches the boundary a few microtasks later; let them all run */
 async function resolved() {
@@ -33,6 +35,7 @@ describe('PageBoundary', () => {
 		if (app) unmount(app);
 		target.remove();
 		appState.updated.current = false;
+		reload.reloadPage.mockClear();
 	});
 
 	test('shows the skeleton while the page loads, then the page, and a skeleton again for a new key', async () => {
@@ -131,15 +134,12 @@ describe('PageBoundary', () => {
 		const attempts = load.mock.calls.length;
 
 		appState.updated.current = true;
-		// jsdom only reports that it cannot reload; what counts is that the page is not tried again
-		const jsdomNotice = vi.spyOn(console, 'error').mockImplementation(() => {});
-		try {
-			target.querySelector<HTMLButtonElement>('[role="alert"] button')?.click();
-			flushSync();
-			await resolved();
-		} finally {
-			jsdomNotice.mockRestore();
-		}
+		const retry = target.querySelector<HTMLButtonElement>('[role="alert"] button');
+		if (!retry) throw new Error('the failed page has no retry button');
+		retry.click();
+		flushSync();
+		await resolved();
+		expect(reload.reloadPage).toHaveBeenCalledOnce();
 		expect(load.mock.calls.length).toBe(attempts);
 		expect(target.querySelector('[role="alert"]')).not.toBeNull();
 	});

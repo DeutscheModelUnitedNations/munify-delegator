@@ -38,10 +38,30 @@ describe('dropFailedFetches', () => {
 		expect(dropFailedFetches(event, { originalException: new Error('boom') })).toBe(event);
 	});
 
-	test("drops urql's answer to a failed request", () => {
+	test("drops urql's answer to a request that never reached the app", () => {
 		const event = { event_id: '1' };
 		const failed = new CombinedError({ networkError: new TypeError('Load failed') });
 		expect(dropFailedFetches(event, { originalException: failed })).toBe(null);
+		// the proxy's "Bad Gateway" while a release restarts the app
+		const gateway = new CombinedError({
+			networkError: new SyntaxError('JSON Parse error: Unexpected identifier "Bad"'),
+			response: new Response('Bad Gateway', { status: 502 })
+		});
+		expect(dropFailedFetches(event, { originalException: gateway })).toBe(null);
+	});
+
+	test('keeps error statuses and unreadable answers of the app itself', () => {
+		const event = { event_id: '1' };
+		const failing = new CombinedError({
+			networkError: new Error('Internal Server Error'),
+			response: new Response('', { status: 500 })
+		});
+		expect(dropFailedFetches(event, { originalException: failing })).toBe(event);
+		const unreadable = new CombinedError({
+			networkError: new SyntaxError('Unexpected token < in JSON'),
+			response: new Response('<html>', { status: 200 })
+		});
+		expect(dropFailedFetches(event, { originalException: unreadable })).toBe(event);
 	});
 });
 

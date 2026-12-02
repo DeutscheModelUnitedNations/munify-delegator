@@ -3,6 +3,7 @@
 	import { browser } from '$app/env';
 	import { updated } from '$app/state';
 	import LoadError from '#lib/components/LoadError.svelte';
+	import { reloadPage } from '#lib/helpers/reloadPage';
 	import PageSkeleton from './PageSkeleton.svelte';
 	import type { SkeletonLayout } from './skeletonShapes';
 
@@ -31,7 +32,7 @@
 		$props();
 
 	function retry(reset: () => void) {
-		if (updated.current) location.reload();
+		if (updated.current) reloadPage();
 		else reset();
 	}
 </script>
