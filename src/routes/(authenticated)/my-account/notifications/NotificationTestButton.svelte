@@ -7,6 +7,7 @@
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { markErrorShown } from '#lib/utils/toast';
 	import type { NotificationChannel, TopicKey } from '#lib/helpers/teamNotifications';
 	import { notificationTestToast } from './notificationTestToast';
 
@@ -39,7 +40,9 @@
 					__args: { conferenceId, topic: key.topic, teamFunctionId: key.teamFunctionId, channel }
 				})
 			);
-		} catch {
+		} catch (error) {
+			// the test's own toast below says it failed
+			markErrorShown(error);
 			result = undefined;
 		} finally {
 			sending = false;

@@ -3,7 +3,6 @@
 	One channel of one notification line: the switch, saved right away, and the test of it.
 -->
 <script lang="ts">
-	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import type { NotificationChannel, TopicKey } from '#lib/helpers/teamNotifications';
@@ -36,7 +35,7 @@
 				}
 			});
 		} catch {
-			toast.error(m.notificationSaveFailed());
+			// the failure is toasted globally
 			input.checked = !enabled;
 		}
 	}

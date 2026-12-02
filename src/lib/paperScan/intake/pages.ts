@@ -230,7 +230,7 @@ export async function scanZones({
 	if (codes.length === 0) return null;
 	const located = locateMarkers(picture);
 	for (const { rawValue } of codes) {
-		const zones = zonesOfCode({ code: rawValue, located });
+		const zones = zonesOfCode({ picture, code: rawValue, located });
 		if (zones) return zones;
 	}
 	return null;

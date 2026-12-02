@@ -5,7 +5,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ConfirmDeleteModal from '#lib/components/ConfirmDeleteModal.svelte';
-	import { genericPromiseToastMessages } from '#lib/utils/toast';
+	import { errorToastMessage, genericPromiseToastMessages, markErrorShown } from '#lib/utils/toast';
 	import { hasErrorCode } from '#lib/api/errorCodes';
 	import { m } from '#lib/paraglide/messages';
 	import SchoolForm from './SchoolForm.svelte';
@@ -30,10 +30,11 @@
 			...genericPromiseToastMessages,
 			success: m.schoolDeleted(),
 			// named by people of other conferences
-			error: (err: unknown) =>
-				hasErrorCode({ err, code: 'NOT_FOUND' })
-					? m.schoolDeleteNotAllowed()
-					: m.genericToastError()
+			error: (err: unknown) => {
+				if (!hasErrorCode({ err, code: 'NOT_FOUND' })) return errorToastMessage(err);
+				markErrorShown(err);
+				return m.schoolDeleteNotAllowed();
+			}
 		});
 		await promise;
 		confirmingDelete = false;

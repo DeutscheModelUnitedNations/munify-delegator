@@ -10,6 +10,8 @@ import { LOCALE_HEADER } from './localeHeader';
 import { graphcacheKeys } from './cacheKeys';
 import { liveQueryUpdates, staleQueryInvalidations } from './cacheUpdates';
 import { loginRedirectExchange } from './loginRedirect';
+import { reconnectExchange } from './reconnect';
+import { mutationErrorToastExchange } from './mutationErrorToast';
 
 /** `AnyVariables` includes `void` for operations that take none; the remote call wants a record. */
 function toVariables(variables: AnyVariables): Record<string, unknown> | undefined {
@@ -71,12 +73,17 @@ const ssrExchange: Exchange = ({ forward }) => {
  * Each subscription holds a connection. Over HTTP/1.1 a browser allows six per host, so a page with
  * six live queries would queue every later request; production is served over HTTP/2 (the proxy
  * terminates TLS), which multiplexes them over one connection.
+ *
+ * Neither `fetchExchange` nor rumble reconnects a stream that ends; `reconnectExchange` does, with
+ * a backoff, so open pages keep updating across a server restart.
  */
 export const urqlClient = new Client({
 	url: '/api/graphql',
 	// The normalizing cache has to be in place on both sides: the generated client represents
 	// nested fields as functions, and this is what turns a response into plain data.
 	exchanges: [
+		// outermost, so it sees the very error object the mutation's promise rejects with
+		mutationErrorToastExchange,
 		nativeDateExchange,
 		loginRedirectExchange,
 		// Not schema-aware on purpose: with the schema, graphcache answers a query that asks for a
@@ -90,6 +97,8 @@ export const urqlClient = new Client({
 			updates: { ...liveQueryUpdates(schema), Mutation: staleQueryInvalidations }
 		}),
 		ssrExchange,
+		// a live query whose stream dropped (server restart, rolling update) subscribes again
+		reconnectExchange,
 		fetchExchange
 	],
 	// subscriptions over yoga's built-in server-sent events, see above

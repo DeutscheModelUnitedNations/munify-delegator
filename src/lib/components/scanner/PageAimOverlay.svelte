@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import AimMarks from './AimMarks.svelte';
-	import ScanAlert from './ScanAlert.svelte';
 	import type { PageAim } from './pageCamera.svelte';
 
 	/**
-	 * Over the picture while pages are read: their marks, the flash, the photos still to read, and,
+	 * Over the picture while pages are read: their marks, the photos still to read, and,
 	 * while the browser keeps the page silent, that one tap lets it beep.
 	 */
 	interface Props {
@@ -16,7 +15,6 @@
 </script>
 
 <AimMarks marks={aim.marks} />
-<ScanAlert flash={aim.flash} />
 <div class="pointer-events-none absolute top-14 right-3 flex flex-col items-end gap-2">
 	{#if !aim.soundOn}
 		<span

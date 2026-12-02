@@ -8,7 +8,7 @@
 	 * A field read off a scan, on the layout editor's page: a box to tick, drawn as the frame it
 	 * prints with, or a field to write in (a signature, place and date), an outline only, since it
 	 * prints nothing and goes over the template's own line. Its colour says what a scan of the empty
-	 * form would make of it where it is (`checkFields`): free, unclear or already filled. A box is
+	 * form would make of it where it is (`checkFields`): free, off its box, unclear or already filled. A box is
 	 * labelled beside it, a field to write in inside. Moved and resized from its corner.
 	 */
 	interface Props {
@@ -41,6 +41,7 @@
 	const tone = $derived(
 		{
 			free: 'border-success bg-success/10',
+			off: 'border-warning bg-warning/20',
 			unclear: 'border-warning bg-warning/20',
 			filled: 'border-error bg-error/20',
 			unknown: 'border-info bg-info/10'
@@ -49,6 +50,7 @@
 	const verdict = $derived(
 		{
 			free: m.documentLayoutCheckFree,
+			off: m.documentLayoutCheckOff,
 			unclear: m.documentLayoutCheckUnclear,
 			filled: m.documentLayoutCheckFilled,
 			unknown: m.documentLayoutCheckUnknown

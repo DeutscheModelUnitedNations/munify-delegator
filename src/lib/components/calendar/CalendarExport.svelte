@@ -36,9 +36,8 @@
 			feedUrl ??= await Promise.resolve(
 				client.mutate.calendarFeedUrl({ __args: { conferenceId } })
 			).then(asLink);
-		} catch (error) {
+		} catch {
 			feedFailed = true;
-			toast.error(error instanceof Error ? error.message : String(error));
 		}
 	}
 
@@ -56,8 +55,6 @@
 			).then(asLink);
 			toast.success(m.calendarExportResetDone());
 			confirmReset = false;
-		} catch (error) {
-			toast.error(error instanceof Error ? error.message : String(error));
 		} finally {
 			resetting = false;
 		}

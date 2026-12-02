@@ -93,7 +93,7 @@ test('a seeded scan reads as what the seed says was read, its fields found where
 	);
 	const located = locateMarkers(picture);
 	expect(readPageOfCode({ picture, code: code.text, located })).toEqual(page.readings);
-	const zones = zonesOfCode({ code: code.text, located });
+	const zones = zonesOfCode({ picture, code: code.text, located });
 	expect(zones?.map(({ field }) => field)).toEqual(page.areas.map(({ field }) => field));
 	for (const { corners } of zones ?? []) {
 		for (const { x, y } of corners) {

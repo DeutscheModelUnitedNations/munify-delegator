@@ -7,6 +7,7 @@
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { markErrorShown } from '#lib/utils/toast';
 
 	interface Props {
 		conferenceId: string;
@@ -31,7 +32,8 @@
 			const result = String(await client.mutate.sendSlackTestMessage({ __args: { conferenceId } }));
 			if (result === 'CONNECTED') toast.success(m.slackTestSent());
 			else toast.error(result === 'NOT_FOUND' ? m.slackNotFoundShort() : m.slackUnavailable());
-		} catch {
+		} catch (error) {
+			markErrorShown(error);
 			toast.error(m.slackUnavailable());
 		} finally {
 			sending = false;

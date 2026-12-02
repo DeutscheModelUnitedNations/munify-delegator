@@ -7,6 +7,7 @@
 import { browser } from '$app/env';
 import { client } from '#lib/api/rumbleClient/client';
 import { logger } from '#lib/logger';
+import { markErrorShown } from '#lib/utils/toast';
 import { getCurrentUser } from './currentUser.svelte.js';
 
 interface PostalGuideStatus {
@@ -51,6 +52,8 @@ export async function completePostalGuide({ recorded }: PostalGuideStatus): Prom
 	try {
 		await client.mutate.completePostalGuide({ postalGuideCompletedAt: true });
 	} catch (error) {
+		// nothing to tell the person: the guide is simply shown again another time
+		markErrorShown(error);
 		logger.warn('Recording the postal guide as watched failed', error);
 	}
 }

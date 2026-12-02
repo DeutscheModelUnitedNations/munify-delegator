@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { errorToastMessage } from '#lib/utils/toast';
 	import NoCalendarDays from './NoCalendarDays.svelte';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { formatClockMinutes } from '#lib/helpers/formatClock';
-	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import ConfirmDeleteModal from '#lib/components/ConfirmDeleteModal.svelte';
 	import { m } from '#lib/paraglide/messages';
@@ -226,12 +224,8 @@
 
 	async function deleteEntry() {
 		if (!entryToDelete) return;
-		try {
-			await client.mutate.deleteCalendarEntry({ __args: { id: entryToDelete } });
-			entryToDelete = null;
-		} catch (error) {
-			toast.error(errorToastMessage(error));
-		}
+		await client.mutate.deleteCalendarEntry({ __args: { id: entryToDelete } });
+		entryToDelete = null;
 	}
 
 	const dateFormat = new Intl.DateTimeFormat(getLocale(), {

@@ -4,7 +4,6 @@
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { logger } from '#lib/logger';
-	import { errorToastMessage } from '#lib/utils/toast';
 	import DashboardSection from '#lib/components/dashboard/DashboardSection.svelte';
 	import StudentShipmentRow from './StudentShipmentRow.svelte';
 	import { sendable, studentShipmentRows } from './studentShipments';
@@ -62,7 +61,6 @@
 			if (sent) toast.success(m.postalStudentsReported({ count: participantIds.length }));
 		} catch (error) {
 			logger.warn('Reporting the students’ documents as sent failed', error);
-			toast.error(errorToastMessage(error));
 		} finally {
 			busy = false;
 		}

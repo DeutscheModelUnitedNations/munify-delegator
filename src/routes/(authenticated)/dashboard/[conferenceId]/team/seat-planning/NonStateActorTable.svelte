@@ -7,7 +7,7 @@
 	import RoleIconInput from './RoleIconInput.svelte';
 	import RoleInput from './RoleInput.svelte';
 	import RoleSeatInput from './RoleSeatInput.svelte';
-	import { saveField, showError } from './roleEditing';
+	import { saveField } from './roleEditing';
 	import type { SeatPlanner } from './seatPlanner.svelte';
 	import type { NonStateActor } from './nonStateActors';
 
@@ -58,25 +58,16 @@
 
 	async function create() {
 		if (!draftValid) return;
-		try {
-			await client.mutate.createNonStateActor({
-				__args: { conferenceId, ...draft, icon: draft.icon || undefined },
-				name: true
-			});
-		} catch (error) {
-			showError(error);
-			return;
-		}
+		await client.mutate.createNonStateActor({
+			__args: { conferenceId, ...draft, icon: draft.icon || undefined },
+			name: true
+		});
 		draft = emptyDraft();
 	}
 
 	async function remove(id: string) {
 		toDelete = undefined;
-		try {
-			await client.mutate.deleteNonStateActor({ __args: { id } });
-		} catch (error) {
-			showError(error);
-		}
+		await client.mutate.deleteNonStateActor({ __args: { id } });
 	}
 </script>
 

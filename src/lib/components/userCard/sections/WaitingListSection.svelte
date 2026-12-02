@@ -9,8 +9,9 @@
 
 	/**
 	 * The person's waiting list entry: since when they wait, whether they got a seat from it, and
-	 * what they wrote, with the way to a seat while they still wait. Nothing when they never were
-	 * on the list. Only participant care reads the entry, the same roles the seats page wants.
+	 * what they wrote, with the way to a seat while they still wait. The short facts share one line, the
+	 * texts stand beside each other in the section's columns. Nothing when they never were on the list.
+	 * Only participant care reads the entry, the same roles the seats page wants.
 	 */
 	interface Props {
 		userId: string;
@@ -56,7 +57,8 @@
 				</a>
 			{/if}
 		{/snippet}
-		<div class="min-w-0">
+		<!-- The facts are short: one line across the section, so the texts below get the columns -->
+		<div class="col-span-full flex min-w-0 flex-wrap gap-x-12">
 			<Row icon="hourglass-medium" title={m.waitingListSince()}>
 				{formatDate(entry.createdAt)}
 			</Row>
@@ -69,10 +71,14 @@
 		</div>
 		<div class="min-w-0">
 			<QuotedText icon="chat-centered-text" title={m.motivation()} text={entry.motivation} />
-			<QuotedText icon="trophy" title={m.experience()} text={entry.experience} />
-			{#if entry.requests}
-				<QuotedText icon="heart" title={m.userCardWaitingListRequests()} text={entry.requests} />
-			{/if}
 		</div>
+		<div class="min-w-0">
+			<QuotedText icon="trophy" title={m.experience()} text={entry.experience} />
+		</div>
+		{#if entry.requests}
+			<div class="min-w-0">
+				<QuotedText icon="heart" title={m.userCardWaitingListRequests()} text={entry.requests} />
+			</div>
+		{/if}
 	</Section>
 {/if}

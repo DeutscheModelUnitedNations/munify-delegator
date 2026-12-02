@@ -15,6 +15,17 @@
 					document.documentElement.dataset.contrast = 'more';
 				}
 			} catch (e) {}
+			// The same for light and dark. Mirrors resolvedTheme in src/lib/helpers/theme.ts
+			var theme = 'system';
+			try {
+				theme = localStorage.getItem('theme');
+			} catch (e) {}
+			document.documentElement.dataset.theme =
+				theme === 'light' || theme === 'dark'
+					? theme
+					: matchMedia('(prefers-color-scheme: dark)').matches
+						? 'dark'
+						: 'light';
 		</script>
 		%sveltekit.head%
 	</head>

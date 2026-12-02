@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { errorToastMessage } from '#lib/utils/toast';
 	import NoCalendarDays from './NoCalendarDays.svelte';
-	import { toast } from 'svelte-sonner';
 	import ConfirmDeleteModal from '#lib/components/ConfirmDeleteModal.svelte';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -53,12 +51,8 @@
 
 	async function deleteDay() {
 		if (!dayToDelete) return;
-		try {
-			await client.mutate.deleteCalendarDay({ __args: { id: dayToDelete.id } });
-			dayToDelete = null;
-		} catch (error) {
-			toast.error(errorToastMessage(error));
-		}
+		await client.mutate.deleteCalendarDay({ __args: { id: dayToDelete.id } });
+		dayToDelete = null;
 	}
 </script>
 

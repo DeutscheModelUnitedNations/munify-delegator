@@ -15,18 +15,26 @@ import { pageAreas, POSTAL_DOCUMENTS, type PostalDocument } from '#lib/paperScan
 import { areasAsPrinted } from '#lib/paperScan/areas';
 import { PAPER_FIELDS } from '#lib/paperScan/fields';
 import { printedInkOf } from '#lib/paperScan/printedInk';
-import { inkIn, MOST_IN_MIDDLE, readAreas } from '#lib/paperScan/readPaper';
+import { fieldInk, inkIn, MOST_IN_MIDDLE, readAreas } from '#lib/paperScan/readPaper';
 
 /**
  * What the layout editor tells about each field as it is placed: read off the blank template as a
  * scan would be, with the print in it known (`printedInkOf`), it must come out empty. `free`: it does,
  * a box's frame at its edge and the template's lines being kept out; `unclear`: the template's own
- * print touches it, so its scans are left to a person; `filled`: there is as much print as a mark.
+ * print touches it, so its scans are left to a person; `filled`: there is as much print as a mark;
+ * `off`: a box that reads empty, but lies beside the template's own ☐. A scan finds it by that frame,
+ * around where the field says it is: what the field is off is lost to a sheet that does not lie flat.
  * `unknown` until the template's page is there.
  */
-export type FieldCheck = 'free' | 'unclear' | 'filled' | 'unknown';
+export type FieldCheck = 'free' | 'off' | 'unclear' | 'filled' | 'unknown';
+
+/** A box this far (millimetres) from the template's frame around it is off it. */
+const MOST_OFF = 0.5;
 
 type ReadArgs = Parameters<typeof readAreas>[0];
+
+/** How far (millimetres) a box lies from the template's frame around it; nothing without one. */
+const offFrame = (args: Parameters<typeof fieldInk>[0]) => fieldInk(args).framed?.off ?? 0;
 
 /** The check of each of `areas` of a blank page. */
 function checkAreas({ picture, toPicture, areas }: ReadArgs): [string, FieldCheck][] {
@@ -42,8 +50,11 @@ function checkAreas({ picture, toPicture, areas }: ReadArgs): [string, FieldChec
 		// more print in a box's middle, in a scan aligned a little off, than a mark may have to show over
 		const middle = printed[index].printed?.core ?? 0;
 		const isBox = PAPER_FIELDS[field].mark === 'checkbox';
-		if (state === 'no' && !(isBox && middle >= MOST_IN_MIDDLE)) return [field, 'free'];
-		return [field, plain[index].state === 'yes' ? 'filled' : 'unclear'];
+		if (state !== 'no' || (isBox && middle >= MOST_IN_MIDDLE)) {
+			return [field, plain[index].state === 'yes' ? 'filled' : 'unclear'];
+		}
+		const off = isBox ? offFrame({ picture, toPicture, area: printed[index] }) : 0;
+		return [field, off > MOST_OFF ? 'off' : 'free'];
 	});
 }
 

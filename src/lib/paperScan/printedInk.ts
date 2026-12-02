@@ -83,10 +83,11 @@ export function printedInkOf({
 		const inkAt = ({ x, y }: Point) =>
 			fieldInk({ picture, toPicture, area: { ...area, x: area.x + x, y: area.y + y } });
 		const shifted = SHIFTS.map(inkAt);
-		// a frame a shift brings into a box is told by its middle
+		// a frame a shift brings into a box is told by its middle; a box read inside its frame by all in it
+		const [placedAt] = shifted;
 		const ink =
 			mark === 'checkbox'
-				? inkAt({ x: 0, y: 0 }).ink
+				? Math.max(placedAt.ink, placedAt.framed?.ink ?? 0)
 				: Math.max(...shifted.map((each) => each.ink));
 		const core = Math.max(...shifted.map((each) => each.core ?? 0));
 		// half of what still counts as empty changes no reading, and needs no room in the code

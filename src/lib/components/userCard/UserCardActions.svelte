@@ -169,8 +169,6 @@
 			deleteModalOpen = false;
 			toast.success(m.genericToastSuccess());
 			closeUserCard();
-		} catch {
-			toast.error(m.httpGenericError());
 		} finally {
 			deleteLoading = false;
 		}

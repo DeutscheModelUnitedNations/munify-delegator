@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { logger } from '#lib/logger';
 	import { m } from '#lib/paraglide/messages';
+	import { markErrorShown } from '#lib/utils/toast';
 	import ParticipantPaymentWidget from '#lib/components/ParticipantPaymentWidget.svelte';
 	import AccessPanel from '../sections/AccessPanel.svelte';
 	import FormalityRecords from '../sections/FormalityRecords.svelte';
@@ -90,6 +91,7 @@
 			});
 		} catch (error) {
 			logger.error('Error generating PDF', error);
+			markErrorShown(error);
 			toast.error(m.httpGenericError());
 		}
 	};

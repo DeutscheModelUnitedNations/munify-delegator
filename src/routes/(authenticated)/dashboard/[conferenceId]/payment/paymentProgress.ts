@@ -1,5 +1,6 @@
 import { client } from '#lib/api/rumbleClient/client';
 import { logger } from '#lib/logger';
+import { markErrorShown } from '#lib/utils/toast';
 
 /**
  * How far somebody is on their payment page. `recorded` says whether what they do from here on is
@@ -38,6 +39,8 @@ export async function savePaymentInfoRead(conferenceId: string): Promise<void> {
 			paymentInfoRead: true
 		});
 	} catch (error) {
+		// nothing to tell the person: they are asked again another time
+		markErrorShown(error);
 		logger.warn('Keeping the progress of the payment page failed', error);
 	}
 }
@@ -47,6 +50,7 @@ export async function completePaymentGuide(): Promise<void> {
 	try {
 		await client.mutate.completePaymentGuide({ paymentGuideCompletedAt: true });
 	} catch (error) {
+		markErrorShown(error);
 		logger.warn('Recording the payment guide as watched failed', error);
 	}
 }

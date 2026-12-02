@@ -1,5 +1,6 @@
 import { client } from '#lib/api/rumbleClient/client';
 import { nanoid } from '#lib/helpers/nanoid';
+import { markErrorShown } from '#lib/utils/toast';
 
 /** How long a search made on another device stays on offer as a hint. */
 export const HANDOFF_WINDOW_MS = 20_000;
@@ -78,8 +79,9 @@ export async function recordSearch({
 				__args: { conferenceId, originId: historyOrigin(), resultId, label }
 			})
 		);
-	} catch {
+	} catch (error) {
 		// nothing to tell the person: the result opened all the same
+		markErrorShown(error);
 	}
 }
 

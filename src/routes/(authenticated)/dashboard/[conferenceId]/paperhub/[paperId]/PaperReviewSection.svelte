@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { errorToastMessage } from '#lib/utils/toast';
+	import { errorToastMessage, markErrorShown } from '#lib/utils/toast';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
 	import { client, type PaperstatusEnum } from '#lib/api/rumbleClient/client';
@@ -158,17 +158,23 @@
 	// assistant's later change is told apart from this editor's own.
 	const saver = createDraftSaver({
 		save: async ({ comments, status, expectedUpdatedAt }) => {
-			const saved = await client.mutate.savePaperReviewDraft({
-				__args: {
-					paperId,
-					comments,
-					statusAfter: status,
-					expectedUpdatedAt: expectedUpdatedAt === undefined ? null : new Date(expectedUpdatedAt),
-					// kept over an assistant's rewrite for a newer version, the text stays tied to its own
-					paperVersion: editorVersion ?? null
-				},
-				updatedAt: true,
-				paperVersion: true
+			// a failed save shows as the saver's state next to the editor, not as a toast
+			const saved = await Promise.resolve(
+				client.mutate.savePaperReviewDraft({
+					__args: {
+						paperId,
+						comments,
+						statusAfter: status,
+						expectedUpdatedAt: expectedUpdatedAt === undefined ? null : new Date(expectedUpdatedAt),
+						// kept over an assistant's rewrite for a newer version, the text stays tied to its own
+						paperVersion: editorVersion ?? null
+					},
+					updatedAt: true,
+					paperVersion: true
+				})
+			).catch((error: unknown) => {
+				markErrorShown(error);
+				throw error;
 			});
 			return { updatedAt: saved.updatedAt, version: saved.paperVersion };
 		},
@@ -436,7 +442,7 @@
 			toast.promise(promise, {
 				loading: m.submittingReview(),
 				success: m.reviewSubmitted(),
-				error: (err) => (err instanceof Error ? err.message : null) || m.reviewSubmitError()
+				error: errorToastMessage
 			});
 
 			const result = await promise;
@@ -635,8 +641,8 @@
 		animation: shine-pass 2.5s infinite;
 	}
 
-	/* Dark Mode Support (If your app uses class="dark" or media queries) */
-	@media (prefers-color-scheme: dark) {
+	/* Dark theme, chosen or the system's */
+	:global([data-theme='dark']) {
 		.runway-text-swoop {
 			background: linear-gradient(
 				110deg,

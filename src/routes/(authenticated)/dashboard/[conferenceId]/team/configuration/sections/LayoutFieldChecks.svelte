@@ -18,7 +18,8 @@
 	let { fields, pages, selected, onselect, onmove }: Props = $props();
 
 	const problems = $derived(
-		fields.filter(({ check }) => check === 'filled' || check === 'unclear').length
+		fields.filter(({ check }) => check === 'filled' || check === 'unclear' || check === 'off')
+			.length
 	);
 	const loading = $derived(fields.length > 0 && fields.every(({ check }) => check === 'unknown'));
 
@@ -27,6 +28,11 @@
 			icon: 'ph-check-circle',
 			tone: 'text-success',
 			text: () => m.documentLayoutCheckFree()
+		},
+		off: {
+			icon: 'ph-warning',
+			tone: 'text-warning',
+			text: () => m.documentLayoutCheckOff()
 		},
 		unclear: {
 			icon: 'ph-warning',

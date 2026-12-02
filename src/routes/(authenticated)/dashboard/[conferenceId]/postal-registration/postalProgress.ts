@@ -1,5 +1,6 @@
 import { client } from '#lib/api/rumbleClient/client';
 import { logger } from '#lib/logger';
+import { markErrorShown } from '#lib/utils/toast';
 
 export interface PostalProgressUpdate {
 	infoRead?: boolean;
@@ -53,6 +54,7 @@ export async function savePostalProgress({
 			postalConfirmedOfAge: true
 		});
 	} catch (error) {
+		markErrorShown(error);
 		logger.warn('Keeping the progress of the postal registration failed', error);
 	}
 }

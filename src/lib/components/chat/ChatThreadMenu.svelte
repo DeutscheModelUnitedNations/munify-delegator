@@ -8,6 +8,7 @@
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import ReportChatModal from './ReportChatModal.svelte';
 
 	interface Props {
@@ -30,7 +31,7 @@
 		toast.promise(promise, {
 			loading: m.chatSaving(),
 			success: mute ? m.chatMutedDone() : m.chatUnmutedDone(),
-			error: m.chatSaveFailed()
+			error: errorToastMessage
 		});
 		await promise;
 	}
@@ -42,7 +43,7 @@
 		toast.promise(promise, {
 			loading: m.chatSaving(),
 			success: blocked ? m.chatBlockedDone() : m.chatUnblockedDone(),
-			error: m.chatSaveFailed()
+			error: errorToastMessage
 		});
 		await promise;
 	}

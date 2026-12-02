@@ -2,6 +2,7 @@ import { toast } from 'svelte-sonner';
 import { m } from '#lib/paraglide/messages';
 import { logger } from '#lib/logger';
 import { conflictMessageOf } from '#lib/api/errorCodes';
+import { markErrorShown } from '#lib/utils/toast';
 
 /**
  * Runs an invitation mutation, then `onSuccess` with its result. A CONFLICT is toasted with its
@@ -19,6 +20,7 @@ export async function runInvitationAction<R>({
 	try {
 		await onSuccess(await mutation());
 	} catch (error) {
+		markErrorShown(error);
 		// Refused by the invitation's state: already used, already revoked, invited again.
 		const conflict = conflictMessageOf(error);
 		if (conflict) {

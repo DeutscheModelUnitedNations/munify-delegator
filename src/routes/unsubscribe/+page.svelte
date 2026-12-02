@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 
 	// Unsubscribe links carry the address, so the field starts filled in.
 	let email = $state(page.url.searchParams.get('email') ?? '');
@@ -25,7 +26,7 @@
 		);
 		toast.promise(promise, {
 			success: m.unsubscribeSuccess(),
-			error: m.unsubscribeError(),
+			error: errorToastMessage,
 			loading: m.unsubscribeLoading()
 		});
 		await promise;

@@ -163,7 +163,6 @@
 			announceInvitations({ created, errors });
 			handleClose();
 		} catch (error) {
-			toast.error(m.httpGenericError());
 			logger.error('Failed to send invitations', error);
 		} finally {
 			isSending = false;

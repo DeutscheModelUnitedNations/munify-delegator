@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { logger } from '#lib/logger';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { browserPlatform, checkCode } from '#lib/components/postal/browserScan';
 	import { keepScan } from '#lib/components/postal/uploadScan';
@@ -81,7 +82,7 @@
 			return { outcome: await keepScan({ args, source, conferenceId }) };
 		} catch (error) {
 			logger.warn('Saving a scan failed', error);
-			return { outcome: 'failed', error: error instanceof Error ? error.message : String(error) };
+			return { outcome: 'failed', error: errorToastMessage(error) };
 		}
 	}
 

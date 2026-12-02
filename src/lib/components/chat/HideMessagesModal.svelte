@@ -8,6 +8,7 @@
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import Modal from '#lib/components/Modal.svelte';
 	import { CHAT_HIDE_REASON_MAX_LENGTH } from '#lib/helpers/chat';
 	import type { HideTarget } from './hiddenMessages';
@@ -39,7 +40,7 @@
 			toast.promise(promise, {
 				loading: m.chatSaving(),
 				success: (done) => done,
-				error: m.chatSaveFailed()
+				error: errorToastMessage
 			});
 			await promise;
 			reason = '';

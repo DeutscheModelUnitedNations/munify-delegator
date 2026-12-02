@@ -7,6 +7,7 @@
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import Modal from '#lib/components/Modal.svelte';
 	import { CHAT_REPORT_REASON_MAX_LENGTH } from '#lib/helpers/chat';
 
@@ -26,7 +27,7 @@
 			toast.promise(promise, {
 				loading: m.chatReportSending(),
 				success: m.chatReportSent(),
-				error: m.chatReportFailed()
+				error: errorToastMessage
 			});
 			await promise;
 			reason = '';

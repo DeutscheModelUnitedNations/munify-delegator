@@ -33,6 +33,10 @@ public and participant pages, contrast in the high contrast variant, plus keyboa
 - **High contrast** (`#lib/helpers/contrast`, footer `ContrastToggle`, or system "increase
   contrast") sets `data-contrast="more"`; `app.css` darkens semantic colours and lifts muted text.
   Opacity-muted text (`text-base-content/60`, `opacity-50`) is fine; don't hard-code colours around it.
+- **Light/dark** (`#lib/helpers/theme`, `#lib/state/theme.svelte`, footer `ThemeSwitcher` cycling
+  system → light → dark) always sets `data-theme` on `<html>` (`src/app.html` before first paint,
+  `applyTheme` in the root layout after). Style dark with `dark:` or `[data-theme='dark']`, never
+  `prefers-color-scheme`; code reads `currentTheme()`.
 - **Every icon is `aria-hidden="true"`** (Phosphor glyphs are read out as stray characters, even in
   a button's name); `src/lib/icons.test.ts` fails on an empty `<i>` without it.
   `SquareButtonWithLoadingState` takes a required `label`.
