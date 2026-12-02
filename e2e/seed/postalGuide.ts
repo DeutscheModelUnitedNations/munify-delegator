@@ -2,10 +2,11 @@
  * Fixtures for the postal guide (e2e/dashboard/postal-guide.spec.ts).
  *
  * A conference of its own with the postal registration unlocked, and Penny, an adult single
- * participant with a seat. Every run resets her to the first step, with the hints never watched.
+ * participant with a seat. Every run resets her to the first step, with the hints never watched;
+ * the spec resets her again at its start (`resetPostalGuideProgress`), so a retry starts there too.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
 import { makeSeedCustomConferenceRole } from '../../src/api/db/seed-data/conferenceRole';
 import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singleParticipant';
@@ -40,8 +41,7 @@ export async function seedPostalGuide(db: NodePgDatabase) {
 			id: pennyId,
 			givenName: 'Penny',
 			familyName: 'Post',
-			birthday: new Date('1992-04-01'),
-			postalGuideCompletedAt: null
+			birthday: new Date('1992-04-01')
 		}
 	]);
 
@@ -56,10 +56,7 @@ export async function seedPostalGuide(db: NodePgDatabase) {
 		.onConflictDoUpdate({ target: schema.conferenceRole.id, set: role });
 
 	const participantId = await upsertParticipant(db, conferenceId, pennyId);
-	await db
-		.update(schema.conferenceParticipant)
-		.set({ postalInfoRead: false, postalConfirmedDetails: null, postalConfirmedOfAge: null })
-		.where(eq(schema.conferenceParticipant.id, participantId));
+	await resetPostalGuideProgress(db);
 	const single = {
 		...makeSeedSingleParticipant({
 			conferenceParticipantId: participantId,
@@ -72,4 +69,22 @@ export async function seedPostalGuide(db: NodePgDatabase) {
 		.insert(schema.singleParticipant)
 		.values(single)
 		.onConflictDoUpdate({ target: schema.singleParticipant.id, set: single });
+}
+
+/** Penny back at the first step of the postal registration, the hints never watched. */
+export async function resetPostalGuideProgress(db: NodePgDatabase) {
+	const { conferenceId, pennyId } = POSTAL_GUIDE;
+	await db
+		.update(schema.user)
+		.set({ postalGuideCompletedAt: null })
+		.where(eq(schema.user.id, pennyId));
+	await db
+		.update(schema.conferenceParticipant)
+		.set({ postalInfoRead: false, postalConfirmedDetails: null, postalConfirmedOfAge: null })
+		.where(
+			and(
+				eq(schema.conferenceParticipant.conferenceId, conferenceId),
+				eq(schema.conferenceParticipant.userId, pennyId)
+			)
+		);
 }
