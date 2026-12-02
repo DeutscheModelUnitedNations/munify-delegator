@@ -83,7 +83,9 @@ export function liveQueryUpdates(schema: IntrospectionQuery): UpdatesConfig {
  * got the deck from before it, and every card it had recoloured turned grey again.
  */
 const staleAfter: Record<string, string[]> = {
-	upsertAssignmentReview: ['sightingDeck', 'sightingEntries']
+	upsertAssignmentReview: ['sightingDeck', 'sightingEntries'],
+	// "next paper" after a review: else the second review jumps to the paper the first one found
+	createPaperReview: ['findNextPaperToReview']
 };
 
 /** Graphcache's `updates.Mutation`: drops the cached answers a mutation made stale (`staleAfter`). */
