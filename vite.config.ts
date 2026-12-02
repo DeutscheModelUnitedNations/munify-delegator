@@ -190,6 +190,9 @@ export default defineConfig({
 			// before the app loads, and SvelteKit emits spans for handle, loads and remote functions
 			// into it. Both are inert unless OTEL_ENDPOINT_URL is set.
 			tracing: { server: true },
+			// Tabs that stay on one page notice a release within five minutes (default: an hour), so
+			// their next navigation loads the new build (`beforeNavigate` in `src/routes/+layout.svelte`).
+			version: { pollInterval: 5 * 60_000 },
 			// The e2e build skips the .gz/.br copies (`PRECOMPRESS=false`, playwright.config.ts): they
 			// take a quarter of the build, and `vite preview` serves none of them.
 			adapter: adapter({ precompress: process.env.PRECOMPRESS !== 'false' })
