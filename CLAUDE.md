@@ -498,6 +498,11 @@ bun run preview
   node where `{{Diskussionspunkte}}` stands, else below the title (`fillPlaceholders`), the PDF as
   a box. MCP: `agenda_item_context` (points + published committee text as Markdown via
   `agendaItemCommitteeText`, `reviewPapers` or `editGuide`). `e2e/papers/discussion-points.spec.ts`.
+- **Paper types per role** (`#lib/helpers/paperTypes`): five conference switches
+  (`nsaIntroductionPapers`, `nsaPositionPapers`, `nsaWorkingPapers`, `nationPositionPapers`,
+  `nationWorkingPapers`) decide which papers delegates may start; the paperhub tiles, the new paper
+  forms (`fetchWritablePaperTypes`) and `paperWriteRefusal` follow them. Papers already written keep
+  working. New conferences: non-state actors position papers only. `e2e/papers/paper-types.spec.ts`.
 - **Personal data exports** (GDPR Art. 15, `docs/architecture/data-export.md`): system admins
   export a person from their card; `#api/services/dataExport/registry.ts` decides for **every**
   table and column whether it is exported, left out or pseudonymised. A new table or column does

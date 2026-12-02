@@ -143,6 +143,14 @@ Die Karten unter **Schnellzugriff** auf dem Dashboard der Teilnehmenden, etwa **
 - **Nachrichten zwischen Delegationen**: schaltet die Einzelchats zwischen Teilnehmenden verschiedener Delegationen frei, sobald die Zuteilung freigegeben ist (siehe [Nachrichten](./communication#messages)). Das Team und die eigene Delegation erreichen Teilnehmende immer. Ausgeschaltet bleiben bestehende Einzelchats lesbar, aber niemand schreibt dort mehr Neues.
 - **Vorbereitungsleitfaden**: Teilnehmende lesen den [Vorbereitungsleitfaden](./communication#guide) in der App, sobald ihre Rollen verteilt sind; vorher führt die Übersicht zum Link **Vorbereitungsleitfaden**. Derselbe Schalter steht auch im Leitfaden selbst.
 
+### Papierarten {#paper-types}
+
+Unter **Papierarten** legst du fest, welche Papiere Delegierte im [Papier-Hub](../participant/paper-hub#paper-types) neu anlegen können, getrennt für **Nichtstaatliche Akteure** (Vorstellungs-, Positions- und Arbeitspapier) und **Staaten** (Positions- und Arbeitspapier; Vorstellungspapiere schreiben nur nichtstaatliche Akteure). Der Papier-Hub zeigt nur die eingeschalteten Arten, das Formular bietet nur sie an, und DELEGATOR lehnt andere ab mit „Diese Konferenz nimmt von deiner Rolle keine neuen Papiere dieser Art an.“ Ist für eine Gruppe alles aus, sehen ihre Delegierten einen Hinweis statt der Karten.
+
+- Schon geschriebene Papiere bleiben, wenn du ihre Art abschaltest: Sie lassen sich weiter überarbeiten, einreichen und begutachten.
+- Eine neue Konferenz beginnt mit Positionspapieren für nichtstaatliche Akteure und Positions- und Arbeitspapieren für Staaten.
+- Ändern dürfen das Projektleitung, Teilnehmendenbetreuung und Leitung Inhalt, wie die Schalter oben. Ob überhaupt eingereicht wird, entscheidet weiter **Papier-Einreichung**.
+
 :::tip Erst die Freigabe, dann die Formalitäten
 **Teilnahmebeitrag freigeschaltet** und **Postalische Anmeldung freigeschaltet** werden erst fällig, wenn die Zuteilung freigegeben ist. Schaltest du Zahlungen vorher frei, bietet das Speichern keine E-Mails an. Nach der Freigabe gehen sie mit dem nächsten automatischen Lauf raus, wenn die Art auf automatisch steht. Sonst warten sie auf der Seite [E-Mails](./communication#emails), bis du sie verschickst.
 :::

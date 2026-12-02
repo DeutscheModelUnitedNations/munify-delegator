@@ -5237,6 +5237,8 @@
 	"tourTeamConfigurationInstantTitle": "What applies at once",
 	"tourTeamConfigurationIntroBody": "This is where you set up the conference: dates, status and features, links, banking details and templates.",
 	"tourTeamConfigurationIntroTitle": "Settings",
+	"tourTeamConfigurationPaperTypesBody": "On the Status & Features tab you decide which papers delegates of non-state actors and of nations can start. Papers already written stay editable.",
+	"tourTeamConfigurationPaperTypesTitle": "Paper types",
 	"tourTeamConfigurationReadOnlyBody": "Only project management may change everything. This note tells you which parts you can edit. You see the others locked.",
 	"tourTeamConfigurationReadOnlyTitle": "What you can change",
 	"tourTeamConfigurationSaveBody": "At the top each tab says briefly what it is for. Changes are only saved when you click Save Settings, here or at the bottom of the page. First Confirm Save lists every change with its old and new value.",

@@ -43,6 +43,7 @@ import { seedDocumentNumbers } from './documentNumbers';
 import { seedBankTransfers } from './bankTransfers';
 import { seedEmailPace } from './emailPace';
 import { seedFeatureRequirements } from './featureRequirements';
+import { seedPaperTypes } from './paperTypes';
 import { seedInvitations } from './invitations';
 import { seedMcp } from './mcp';
 import { seedAiAccess } from './aiAccess';
@@ -1078,6 +1079,7 @@ export default async function seed() {
 	await seedBankTransfers(db);
 	await seedEmailPace(db);
 	await seedFeatureRequirements(db);
+	await seedPaperTypes(db);
 	await seedInvitations(db);
 	await seedLateSupervisor(db);
 	await seedMakeSupervisor(db);

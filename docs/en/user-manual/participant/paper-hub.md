@@ -23,11 +23,13 @@ At the top you choose between the views that apply to you:
 
 ## Paper types {#paper-types}
 
-Which papers you can write depends on your delegation's role:
+Which papers you can write depends on your delegation's role and on which paper types the conference takes:
 
-- **Position paper:** describes the stance of your state or non-state actor on an agenda item. Every delegation writes position papers.
-- **Working paper:** a proposal for a resolution that you would like the committee to adopt. Every delegation writes working papers.
+- **Position paper:** describes the stance of your state or non-state actor on an agenda item.
+- **Working paper:** a proposal for a resolution that you would like the committee to adopt.
 - **Introduction paper:** introduces your non-state actor, its topics and its stance on the United Nations. It belongs to no agenda item. Only non-state actors write one.
+
+The team decides separately for states and for non-state actors which of these types they can start. **Submit a paper** shows only those. If the conference takes no papers from your role at all, a note stands there instead of the cards. Papers you already wrote are kept and can still be revised, even if their type is switched off later.
 
 If your delegation represents a state, you write only on the agenda items of your own committee. A non-state actor sits in no committee and chooses from every agenda item of the conference.
 

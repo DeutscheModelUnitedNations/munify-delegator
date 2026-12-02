@@ -5237,6 +5237,8 @@
 	"tourTeamConfigurationInstantTitle": "Was sofort gilt",
 	"tourTeamConfigurationIntroBody": "Hier richtest du die Konferenz ein: Daten, Status und Funktionen, Links, Bankdaten und Vorlagen.",
 	"tourTeamConfigurationIntroTitle": "Einstellungen",
+	"tourTeamConfigurationPaperTypesBody": "Im Reiter Status & Funktionen legst du fest, welche Papiere Delegierte nichtstaatlicher Akteure und von Staaten neu anlegen können. Schon geschriebene Papiere bleiben bearbeitbar.",
+	"tourTeamConfigurationPaperTypesTitle": "Papierarten",
 	"tourTeamConfigurationReadOnlyBody": "Alles ändern darf nur die Projektleitung. Dieser Hinweis sagt dir, welche Teile du bearbeiten kannst. Die übrigen siehst du gesperrt.",
 	"tourTeamConfigurationReadOnlyTitle": "Was du ändern kannst",
 	"tourTeamConfigurationSaveBody": "Oben erklärt jeder Reiter kurz, wofür er da ist. Änderungen werden erst gespeichert, wenn du auf Einstellungen speichern klickst, hier oder unten auf der Seite. Vorher zeigt Speichern bestätigen jede Änderung mit altem und neuem Wert.",
