@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
-import { POSTAL_GUIDE } from '../seed/postalGuide';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { POSTAL_GUIDE, resetPostalGuideProgress } from '../seed/postalGuide';
 
 // The postal registration goes step by step: what it is about, one's details and age, how to send
 // the documents (to be watched the first time, skippable from then on), then the download.
@@ -10,6 +11,16 @@ const GUIDE_STEPS = 11;
 const STEP_WATCHED = 6500;
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+// The test saves Penny's progress as it goes: a retry starts again from the first step.
+test.beforeEach(async () => {
+	const db = drizzle(process.env.DATABASE_URL!);
+	try {
+		await resetPostalGuideProgress(db);
+	} finally {
+		await db.$client.end();
+	}
+});
 
 test('the documents come after checking the details and watching the hints, and it remembers where one was', async ({
 	page
@@ -25,7 +36,9 @@ test('the documents come after checking the details and watching the hints, and 
 	await button(page, 'Meine Angaben stimmen').click();
 	await expect(page.getByText(/damit volljährig/)).toBeVisible();
 	await button(page, 'Nein').click();
-	await expect(page.getByRole('link', { name: 'Profil aktualisieren' })).toHaveAttribute(
+	// The details step folds for a moment and has a profile link of its own until it is gone
+	const ageStep = page.getByRole('listitem').filter({ has: step('Volljährigkeit') });
+	await expect(ageStep.getByRole('link', { name: 'Profil aktualisieren' })).toHaveAttribute(
 		'href',
 		/my-account\?redirect=.*postal-registration/
 	);
