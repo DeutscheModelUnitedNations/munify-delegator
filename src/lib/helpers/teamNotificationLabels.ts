@@ -38,6 +38,8 @@ export function notificationTopicLabel({
 			return functionKind === 'ROLE_SUPPORT'
 				? m.notificationTopicRoleGroup({ role: roleName ?? '' })
 				: m.notificationTopicCommitteeGroup({ committee: committeeAbbreviation ?? '' });
+		case 'TEAM_MAILS':
+			return m.notificationTopicTeamMails();
 		case 'COMMITTEE_PAPERS': {
 			const papers =
 				functionKind === 'CONSULTANT'

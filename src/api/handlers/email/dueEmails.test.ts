@@ -682,6 +682,38 @@ describe('unread chat messages', () => {
 		expect(due[0]?.person).toBeUndefined();
 	});
 
+	test("waits a team member's own delay, and their pause after the last such mail", () => {
+		const member = (notifyTiming: SnapshotTeamMember['notifyTiming']): SnapshotTeamMember => ({
+			id: 'tm1',
+			role: 'PARTICIPANT_CARE',
+			user: seated().user,
+			inviterName: null,
+			notifyTiming
+		});
+		const told = (minutes: number, timing: SnapshotTeamMember['notifyTiming']) =>
+			dueEmails({
+				snapshot: {
+					...snapshot([], {}, [], [], [member(timing)]),
+					unreadMessages: [unreadSince(minutes, { teamMemberId: 'tm1' })]
+				},
+				now
+			}).filter((email) => email.kind === 'UNREAD_MESSAGES').length;
+		const relaxed = { delayMinutes: 60, cooldownMinutes: 0, lastUnreadMailAt: null };
+		expect(told(30, relaxed)).toBe(0);
+		expect(told(60, relaxed)).toBe(1);
+		const instant = { delayMinutes: 0, cooldownMinutes: 0, lastUnreadMailAt: null };
+		expect(told(0, instant)).toBe(1);
+		const paused = {
+			delayMinutes: 0,
+			cooldownMinutes: 120,
+			lastUnreadMailAt: new Date(now.getTime() - 90 * MINUTE)
+		};
+		expect(told(10, paused)).toBe(0);
+		expect(told(10, { ...paused, lastUnreadMailAt: new Date(now.getTime() - 120 * MINUTE) })).toBe(
+			1
+		);
+	});
+
 	test('tells participant care of each open report, once per report', () => {
 		const member: SnapshotTeamMember = {
 			id: 'tm1',

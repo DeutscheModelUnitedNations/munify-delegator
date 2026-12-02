@@ -30,7 +30,8 @@ import {
 	inboxSlackText,
 	paperSlackText,
 	reportSlackText,
-	scanProblemSlackText
+	scanProblemSlackText,
+	teamWelcomeSlackText
 } from './slackNotifications';
 
 /**
@@ -61,6 +62,8 @@ export function testEmailKind(topic: NotificationTopic) {
 			return 'PAPER_SUBMITTED' as const;
 		case 'SCAN_PROBLEM':
 			return 'SCAN_PROBLEM' as const;
+		case 'TEAM_MAILS':
+			return 'TEAM_WELCOME' as const;
 	}
 }
 
@@ -139,6 +142,7 @@ async function sendSlackTest(test: TestSetting): Promise<NotificationTestResult>
 	const text = () => {
 		const at = { conferenceTitle: conference.title, conferenceId, origin };
 		if (key.topic === 'CHAT_REPORT') return reportSlackText(at);
+		if (key.topic === 'TEAM_MAILS') return teamWelcomeSlackText(at);
 		if (key.topic === 'SCAN_PROBLEM') {
 			return scanProblemSlackText({ notice: sampleScanProblem(at), origin });
 		}

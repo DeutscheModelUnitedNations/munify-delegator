@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+	allSwitchedTo,
+	defaultPreference,
 	groupTopicsOf,
+	hasDigest,
 	hearsOfReports,
+	teamMailChannels,
+	TEAM_MAILS_KEY,
 	inboxKey,
 	paperTopicsOf,
 	topicOfInbox,
@@ -50,7 +55,8 @@ describe('topicsOf', () => {
 			expect(topicsOf(member)).toEqual([
 				{ topic: 'PARTICIPANT_CARE', teamFunctionId: null },
 				{ topic: 'CHAT_REPORT', teamFunctionId: null },
-				{ topic: 'SCAN_PROBLEM', teamFunctionId: null }
+				{ topic: 'SCAN_PROBLEM', teamFunctionId: null },
+				{ topic: 'TEAM_MAILS', teamFunctionId: null }
 			]);
 		}
 	});
@@ -60,21 +66,24 @@ describe('topicsOf', () => {
 			{ topic: 'COMMITTEE_INBOX', teamFunctionId: 'f-chair-ga' },
 			{ topic: 'COMMITTEE_INBOX', teamFunctionId: 'f-consult-sc' },
 			{ topic: 'CHAT_GROUP', teamFunctionId: 'f-chair-ga' },
-			{ topic: 'CHAT_GROUP', teamFunctionId: 'f-consult-sc' }
+			{ topic: 'CHAT_GROUP', teamFunctionId: 'f-consult-sc' },
+			{ topic: 'TEAM_MAILS', teamFunctionId: null }
 		]);
 	});
 
 	it("gives whoever supports a custom role the role's inbox and group", () => {
 		expect(topicsOf(support)).toEqual([
 			{ topic: 'ROLE_INBOX', teamFunctionId: 'f-press' },
-			{ topic: 'CHAT_GROUP', teamFunctionId: 'f-press' }
+			{ topic: 'CHAT_GROUP', teamFunctionId: 'f-press' },
+			{ topic: 'TEAM_MAILS', teamFunctionId: null }
 		]);
 	});
 
 	it('gives a trusted person the shared chat and their own, apart', () => {
 		expect(topicsOf(trusted)).toEqual([
 			{ topic: 'TRUSTED_SHARED', teamFunctionId: null },
-			{ topic: 'TRUSTED_PERSONAL', teamFunctionId: null }
+			{ topic: 'TRUSTED_PERSONAL', teamFunctionId: null },
+			{ topic: 'TEAM_MAILS', teamFunctionId: null }
 		]);
 	});
 
@@ -85,12 +94,13 @@ describe('topicsOf', () => {
 			{ topic: 'CHAT_GROUP', teamFunctionId: 'f-chair-ga' },
 			{ topic: 'CHAT_GROUP', teamFunctionId: 'f-consult-sc' },
 			{ topic: 'COMMITTEE_PAPERS', teamFunctionId: 'f-chair-ga' },
-			{ topic: 'COMMITTEE_PAPERS', teamFunctionId: 'f-consult-sc' }
+			{ topic: 'COMMITTEE_PAPERS', teamFunctionId: 'f-consult-sc' },
+			{ topic: 'TEAM_MAILS', teamFunctionId: null }
 		]);
 	});
 
-	it('gives nothing to a member who answers no inbox', () => {
-		expect(topicsOf(plain)).toEqual([]);
+	it('gives a member who answers no inbox only the mails to the team', () => {
+		expect(topicsOf(plain)).toEqual([{ topic: 'TEAM_MAILS', teamFunctionId: null }]);
 	});
 
 	it('lists every topic of somebody with a role and functions', () => {
@@ -106,7 +116,8 @@ describe('topicsOf', () => {
 			'TRUSTED_SHARED',
 			'TRUSTED_PERSONAL',
 			'CHAT_REPORT',
-			'SCAN_PROBLEM'
+			'SCAN_PROBLEM',
+			'TEAM_MAILS'
 		]);
 	});
 });
@@ -294,35 +305,31 @@ describe('wantsPaperNotification', () => {
 		channel,
 		enabled: false
 	});
-
-	it('is on by default on both channels', () => {
-		for (const channel of ['EMAIL', 'SLACK'] as const) {
-			expect(
-				wantsPaperNotification({
-					member: twice,
-					committeeId: 'ga',
-					preferences: [],
-					channel,
-					mailByDefault: true
-				})
-			).toBe(true);
-		}
+	const on = (teamFunctionId: string, channel: 'EMAIL' | 'SLACK'): StoredPreference => ({
+		...off(teamFunctionId, channel),
+		enabled: true
 	});
 
-	it('starts mail off for somebody who switched the message mails off', () => {
-		expect(
+	it('is off by default by mail and Slack, and on in the summary', () => {
+		const wants = (channel: 'EMAIL' | 'SLACK' | 'DIGEST') =>
 			wantsPaperNotification({
 				member: twice,
 				committeeId: 'ga',
 				preferences: [],
-				channel: 'EMAIL',
-				mailByDefault: false
-			})
-		).toBe(false);
+				channel,
+				mailByDefault: true
+			});
+		expect(wants('EMAIL')).toBe(false);
+		expect(wants('SLACK')).toBe(false);
+		expect(wants('DIGEST')).toBe(true);
 	});
 
 	it('follows the stored choice per channel', () => {
-		const preferences = [off('f-chair-ga', 'SLACK'), off('f-consult-ga', 'SLACK')];
+		const preferences = [
+			off('f-chair-ga', 'SLACK'),
+			off('f-consult-ga', 'SLACK'),
+			on('f-chair-ga', 'EMAIL')
+		];
 		const wants = (channel: 'EMAIL' | 'SLACK') =>
 			wantsPaperNotification({
 				member: twice,
@@ -340,7 +347,7 @@ describe('wantsPaperNotification', () => {
 			wantsPaperNotification({
 				member: twice,
 				committeeId: 'ga',
-				preferences: [off('f-chair-ga', 'EMAIL')],
+				preferences: [off('f-chair-ga', 'EMAIL'), on('f-consult-ga', 'EMAIL')],
 				channel: 'EMAIL',
 				mailByDefault: true
 			})
@@ -415,5 +422,94 @@ describe('the groups and inboxes of custom roles', () => {
 			});
 		expect(asks([off('f-chair-ga')])).toBe(true);
 		expect(asks([off('f-chair-ga'), off('f-consult-ga')])).toBe(false);
+	});
+});
+
+describe('defaultPreference', () => {
+	const inbox = { topic: 'PARTICIPANT_CARE', teamFunctionId: null } as const;
+	const papers = { topic: 'COMMITTEE_PAPERS', teamFunctionId: 'f' } as const;
+
+	it('puts everything waiting in the summary', () => {
+		expect(defaultPreference({ key: inbox, channel: 'DIGEST', mailByDefault: false })).toBe(true);
+		expect(defaultPreference({ key: papers, channel: 'DIGEST', mailByDefault: true })).toBe(true);
+	});
+
+	it('tells submitted papers only in the summary', () => {
+		expect(defaultPreference({ key: papers, channel: 'EMAIL', mailByDefault: true })).toBe(false);
+		expect(defaultPreference({ key: papers, channel: 'SLACK', mailByDefault: true })).toBe(false);
+	});
+
+	it('sends the mails to the team by mail, whatever the old message switch said', () => {
+		expect(defaultPreference({ key: TEAM_MAILS_KEY, channel: 'EMAIL', mailByDefault: false })).toBe(
+			true
+		);
+		expect(defaultPreference({ key: TEAM_MAILS_KEY, channel: 'SLACK', mailByDefault: true })).toBe(
+			false
+		);
+	});
+});
+
+describe('hasDigest', () => {
+	it('leaves the mails to the team and the scanner problems out of the summary', () => {
+		expect(hasDigest('TEAM_MAILS')).toBe(false);
+		expect(hasDigest('SCAN_PROBLEM')).toBe(false);
+		expect(hasDigest('COMMITTEE_PAPERS')).toBe(true);
+		expect(hasDigest('CHAT_REPORT')).toBe(true);
+	});
+
+	it('never wants a topic without a summary there, even when a row says so', () => {
+		expect(
+			wantsNotification({
+				preferences: [{ ...TEAM_MAILS_KEY, channel: 'DIGEST', enabled: true }],
+				key: TEAM_MAILS_KEY,
+				channel: 'DIGEST',
+				mailByDefault: true
+			})
+		).toBe(false);
+	});
+});
+
+describe('teamMailChannels', () => {
+	const stored = (channel: 'EMAIL' | 'SLACK', enabled: boolean): StoredPreference => ({
+		...TEAM_MAILS_KEY,
+		channel,
+		enabled
+	});
+
+	it('is mail by default', () => {
+		expect(teamMailChannels([])).toEqual({ email: true, slack: false });
+	});
+
+	it('is Slack alone, or both, as chosen', () => {
+		expect(teamMailChannels([stored('SLACK', true), stored('EMAIL', false)])).toEqual({
+			email: false,
+			slack: true
+		});
+		expect(teamMailChannels([stored('SLACK', true)])).toEqual({ email: true, slack: true });
+	});
+
+	it('falls back to mail when both were switched off', () => {
+		expect(teamMailChannels([stored('SLACK', false), stored('EMAIL', false)])).toEqual({
+			email: true,
+			slack: false
+		});
+	});
+});
+
+describe('allSwitchedTo', () => {
+	const line = { topic: 'PARTICIPANT_CARE', email: true, slack: true, digest: true } as const;
+	const teamMails = { topic: 'TEAM_MAILS', email: true, slack: true, digest: null } as const;
+
+	it('asks every channel and the summary', () => {
+		expect(allSwitchedTo({ lines: [line, teamMails], enabled: true })).toBe(true);
+		expect(allSwitchedTo({ lines: [{ ...line, digest: false }], enabled: true })).toBe(false);
+	});
+
+	it('counts the mails to the team as off while they come by mail alone', () => {
+		const off = { ...line, email: false, slack: false, digest: false };
+		expect(allSwitchedTo({ lines: [off, { ...teamMails, slack: false }], enabled: false })).toBe(
+			true
+		);
+		expect(allSwitchedTo({ lines: [off, teamMails], enabled: false })).toBe(false);
 	});
 });

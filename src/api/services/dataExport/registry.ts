@@ -373,6 +373,26 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.from(s.notificationPreference)
 				.where(inArray(s.notificationPreference.teamMemberId, subject.teamMemberIds))
 	}),
+	notificationSchedule: exported(s.notificationSchedule, {
+		title: m.dataExportTableNotificationSchedule,
+		columns: {
+			userId: KEEP,
+			createdAt: KEEP,
+			updatedAt: KEEP,
+			delayMinutes: KEEP,
+			cooldownMinutes: KEEP,
+			digestIntervalDays: KEEP,
+			digestHour: KEEP,
+			digestEmail: KEEP,
+			digestSlack: KEEP,
+			lastDigestAt: KEEP
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.notificationSchedule)
+				.where(eq(s.notificationSchedule.userId, subject.userId))
+	}),
 	slackNotification: exported(s.slackNotification, {
 		title: m.dataExportTableSlackNotification,
 		columns: {

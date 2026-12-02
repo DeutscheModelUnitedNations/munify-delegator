@@ -1,12 +1,16 @@
 /**
  * What a team member is told about, and how: the rules the notification settings page, the mails
- * (`#api/handlers/email/unreadMessages`) and the Slack messages (`#api/handlers/notification/`)
- * share, so the page lists exactly what is sent.
+ * (`#api/handlers/email/unreadMessages`), the Slack messages (`#api/handlers/notification/`) and
+ * the summary (`teamDigest.ts`) share, so the page lists exactly what is sent.
  */
 import { PAPER_ROLES, PARTICIPANT_CARE_ROLES } from '#lib/helpers/teamRoles';
 import type { ChatInbox } from '#lib/helpers/chat';
 
+/** How a notification reaches somebody right when it is due. */
 export type NotificationChannel = 'EMAIL' | 'SLACK';
+
+/** What a stored choice is about: a channel, or whether the topic is in the summary (`DIGEST`). */
+export type PreferenceChannel = NotificationChannel | 'DIGEST';
 
 export type NotificationTopic =
 	| 'PARTICIPANT_CARE'
@@ -17,7 +21,8 @@ export type NotificationTopic =
 	| 'COMMITTEE_PAPERS'
 	| 'SCAN_PROBLEM'
 	| 'ROLE_INBOX'
-	| 'CHAT_GROUP';
+	| 'CHAT_GROUP'
+	| 'TEAM_MAILS';
 
 /**
  * One line of the settings: a topic, and for a committee's inbox, papers or group, or a custom
@@ -27,6 +32,16 @@ export interface TopicKey {
 	topic: NotificationTopic;
 	teamFunctionId: string | null;
 }
+
+/** The mails to the whole team (announcements to the team, the welcome): everybody has it. */
+export const TEAM_MAILS_KEY: TopicKey = { topic: 'TEAM_MAILS', teamFunctionId: null };
+
+/**
+ * Whether a topic can be in the summary: what waits in the app (messages, papers, reports), not the
+ * mails to the team, nor a scanner's problems, which are told once and kept nowhere.
+ */
+export const hasDigest = (topic: NotificationTopic) =>
+	topic !== 'TEAM_MAILS' && topic !== 'SCAN_PROBLEM';
 
 /** A team member as far as the notifications ask: their role and functions. */
 export interface NotifiedMember {
@@ -81,6 +96,7 @@ export function topicsOf(member: NotifiedMember): TopicKey[] {
 		topics.push({ topic: 'CHAT_REPORT', teamFunctionId: null });
 		topics.push({ topic: 'SCAN_PROBLEM', teamFunctionId: null });
 	}
+	topics.push(TEAM_MAILS_KEY);
 	return topics;
 }
 
@@ -169,7 +185,7 @@ export function wantsGroupNotification({
 	member: NotifiedMember;
 	group: NotifiedGroup;
 	preferences: readonly StoredPreference[];
-	channel: NotificationChannel;
+	channel: PreferenceChannel;
 	mailByDefault: boolean;
 }): boolean {
 	return groupTopicsOf({ member, group }).some((key) =>
@@ -214,7 +230,7 @@ export function wantsPaperNotification({
 	member: NotifiedMember;
 	committeeId: string;
 	preferences: readonly StoredPreference[];
-	channel: NotificationChannel;
+	channel: PreferenceChannel;
 	mailByDefault: boolean;
 }): boolean {
 	return paperTopicsOf({ member, committeeId }).some((key) =>
@@ -224,15 +240,33 @@ export function wantsPaperNotification({
 
 /** One stored choice (`notificationPreference`). */
 export interface StoredPreference extends TopicKey {
-	channel: NotificationChannel;
+	channel: PreferenceChannel;
 	enabled: boolean;
 }
 
 /**
- * Whether a member wants to hear of `key` on `channel`: their stored choice, else the default.
- * Every channel is on by default; mail starts off for someone who switched the unread-messages
- * mails off before there were settings per topic (`user.messageNotificationEmails`).
+ * What holds for `key` on `channel` without a stored choice. Everything waiting is in the summary;
+ * a committee's submitted papers are told only there, every other topic by mail and Slack too,
+ * mail starting off for someone who switched the unread-messages mails off before there were
+ * settings per topic (`mailByDefault`, `user.messageNotificationEmails`). The mails to the team
+ * come by mail.
  */
+export function defaultPreference({
+	key,
+	channel,
+	mailByDefault
+}: {
+	key: TopicKey;
+	channel: PreferenceChannel;
+	mailByDefault: boolean;
+}): boolean {
+	if (key.topic === 'TEAM_MAILS') return channel === 'EMAIL';
+	if (channel === 'DIGEST') return true;
+	if (key.topic === 'COMMITTEE_PAPERS') return false;
+	return channel === 'EMAIL' ? mailByDefault : true;
+}
+
+/** Whether a member wants to hear of `key` on `channel`: their stored choice, else the default. */
 export function wantsNotification({
 	preferences,
 	key,
@@ -241,9 +275,10 @@ export function wantsNotification({
 }: {
 	preferences: readonly StoredPreference[];
 	key: TopicKey;
-	channel: NotificationChannel;
+	channel: PreferenceChannel;
 	mailByDefault: boolean;
 }): boolean {
+	if (channel === 'DIGEST' && !hasDigest(key.topic)) return false;
 	const stored = preferences.find(
 		(preference) =>
 			preference.channel === channel &&
@@ -251,7 +286,18 @@ export function wantsNotification({
 			preference.teamFunctionId === key.teamFunctionId
 	);
 	if (stored) return stored.enabled;
-	return channel === 'EMAIL' ? mailByDefault : true;
+	return defaultPreference({ key, channel, mailByDefault });
+}
+
+/**
+ * How the mails to the team reach a member: by mail, on Slack, or both; never neither (a stored
+ * pair of offs, which the settings refuse, reads as mail).
+ */
+export function teamMailChannels(preferences: readonly StoredPreference[]) {
+	const wants = (channel: NotificationChannel) =>
+		wantsNotification({ preferences, key: TEAM_MAILS_KEY, channel, mailByDefault: true });
+	const slack = wants('SLACK');
+	return { email: wants('EMAIL') || !slack, slack };
 }
 
 /** An inbox as one string: the Slack messages tell of each inbox once until it is read. */
@@ -260,3 +306,33 @@ export const inboxKey = ({ inbox, committeeId, roleId, trustedUserId }: Notified
 
 /** A group as one string, for the same purpose. */
 export const groupKey = (chatId: string) => `group:${chatId}`;
+
+/** A line of the settings as the buttons switching everything read it. */
+export interface SwitchedLine {
+	topic: NotificationTopic;
+	email: boolean;
+	slack: boolean;
+	/** Null where the topic is not in the summary. */
+	digest?: boolean | null;
+}
+
+/**
+ * Whether every switch of `lines` already is where switching everything to `enabled` puts it
+ * (`allPreferences` in the API): mail, Slack and the summary alike, except that the mails to the
+ * team keep coming by mail.
+ */
+export function allSwitchedTo({
+	lines,
+	enabled
+}: {
+	lines: readonly SwitchedLine[];
+	enabled: boolean;
+}) {
+	return lines.every((line) =>
+		line.topic === 'TEAM_MAILS'
+			? line.email && line.slack === enabled
+			: line.email === enabled &&
+				line.slack === enabled &&
+				(line.digest === null || line.digest === undefined || line.digest === enabled)
+	);
+}

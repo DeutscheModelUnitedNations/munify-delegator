@@ -23,6 +23,10 @@ vi.mock('./templates/index', () => ({
 	NotificationEmail: undefined
 }));
 vi.mock('#api/services/requestLocale', () => ({ localeOfUser: () => 'de' }));
+// Which mails go to Slack instead is teamMails.ts's, tested there
+vi.mock('#api/handlers/notification/teamMails', () => ({
+	tellTeamMailOnSlack: async () => ({ mail: true })
+}));
 
 const { countOpenEmails, sendDueEmails } = await import('./emailSweep');
 

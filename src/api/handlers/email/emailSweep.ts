@@ -21,8 +21,10 @@ import {
 	deliver,
 	loadWording,
 	renderAutomaticEmail,
+	settleOnSlack,
 	type ConferenceWording
 } from './emailDelivery';
+import { tellTeamMailOnSlack } from '#api/handlers/notification/teamMails';
 import { emailsPerSecondOf, enabledKinds } from './emailSettings';
 import { roundLimit } from './emailPacing';
 import { emailPacer } from './emailPacer';
@@ -182,7 +184,11 @@ async function claim({ conferenceId, email }: { conferenceId: string; email: Due
 	return claimed?.id;
 }
 
-/** Sends one claimed mail; whatever goes wrong is written to its log rows, never thrown. */
+/**
+ * Sends one claimed mail; whatever goes wrong is written to its log rows, never thrown. A mail to
+ * the team a member wants on Slack goes there (`tellTeamMailOnSlack`), and by mail only as well
+ * when they want both or Slack could not reach them.
+ */
 async function send({
 	bundle,
 	snapshot,
@@ -197,6 +203,20 @@ async function send({
 	logIds: string[];
 }) {
 	const [email] = bundle;
+	if (bundle.length === 1) {
+		const { mail } = await tellTeamMailOnSlack({
+			conference: snapshot.conference,
+			email,
+			origin
+		}).catch((error: unknown) => {
+			logger.error('Telling a team mail on Slack failed', error);
+			return { mail: true };
+		});
+		if (!mail) {
+			await settleOnSlack(logIds);
+			return true;
+		}
+	}
 	const error = await deliver({
 		logIds,
 		to: email.recipient.email,

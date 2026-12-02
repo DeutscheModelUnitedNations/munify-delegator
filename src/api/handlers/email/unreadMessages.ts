@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { db } from '#api/db/db';
-import { oldestPerReader, oldestUnreadPerMember } from './unreadInboxes';
+import { oldestPerReader, oldestUnreadPerMember, type UnreadInbox } from './unreadInboxes';
 import { preferencesOfMembers } from '#api/handlers/notification/notificationStore';
 import {
 	hearsOfReports,
@@ -104,24 +104,7 @@ export async function loadUnreadOfTeam({
 }): Promise<SnapshotUnreadMessage[]> {
 	if (teamMemberIds.length === 0) return [];
 	const [inboxes, groups, members, preferences] = await Promise.all([
-		db.execute<{
-			inbox: ChatInbox;
-			committee_id: string | null;
-			role_id: string | null;
-			trusted_user_id: string | null;
-			message_id: string;
-			written: string;
-		}>(
-			sql`
-				select distinct on (c.inbox, c.committee_id, c.role_id, c.trusted_user_id)
-					c.inbox, c.committee_id, c.role_id, c.trusted_user_id, m.id as message_id, extract(epoch from m.created_at) as written
-				from chat c
-					join chat_message m on m.chat_id = c.id and not m.from_team
-						and (c.team_read_at is null or m.created_at > c.team_read_at)
-				where c.conference_id = ${conferenceId} and c.kind = 'TEAM'
-				order by c.inbox, c.committee_id, c.role_id, c.trusted_user_id, m.created_at`,
-			'objects'
-		),
+		oldestUnreadOfInboxes(conferenceId),
 		loadGroupUnreadOfTeam({ conferenceId, teamMemberIds }),
 		db.query.teamMember.findMany({
 			where: { conferenceId, id: { in: teamMemberIds } },
@@ -144,14 +127,7 @@ export async function loadUnreadOfTeam({
 	}));
 	return oldestPerReader([
 		...oldestUnreadPerMember({
-			inboxes: inboxes.map((inbox) => ({
-				inbox: inbox.inbox,
-				committeeId: inbox.committee_id,
-				roleId: inbox.role_id,
-				trustedUserId: inbox.trusted_user_id,
-				messageId: inbox.message_id,
-				writtenAt: written(inbox.written)
-			})),
+			inboxes,
 			members: inboxMembers
 		}),
 		...groups.flatMap((group) => {
@@ -178,12 +154,42 @@ export async function loadUnreadOfTeam({
 	]);
 }
 
+/** Per team inbox of the conference, the oldest message a participant wrote there it has not read. */
+export async function oldestUnreadOfInboxes(conferenceId: string): Promise<UnreadInbox[]> {
+	const rows = await db.execute<{
+		inbox: ChatInbox;
+		committee_id: string | null;
+		role_id: string | null;
+		trusted_user_id: string | null;
+		message_id: string;
+		written: string;
+	}>(
+		sql`
+			select distinct on (c.inbox, c.committee_id, c.role_id, c.trusted_user_id)
+				c.inbox, c.committee_id, c.role_id, c.trusted_user_id, m.id as message_id, extract(epoch from m.created_at) as written
+			from chat c
+				join chat_message m on m.chat_id = c.id and not m.from_team
+					and (c.team_read_at is null or m.created_at > c.team_read_at)
+			where c.conference_id = ${conferenceId} and c.kind = 'TEAM'
+			order by c.inbox, c.committee_id, c.role_id, c.trusted_user_id, m.created_at`,
+		'objects'
+	);
+	return rows.map((inbox) => ({
+		inbox: inbox.inbox,
+		committeeId: inbox.committee_id,
+		roleId: inbox.role_id,
+		trustedUserId: inbox.trusted_user_id,
+		messageId: inbox.message_id,
+		writtenAt: written(inbox.written)
+	}));
+}
+
 /**
  * Per team member of `teamMemberIds` and group they are in by a function (a committee's chairs
  * and consultants, a custom role's support) and did not mute, the oldest message a participant
  * wrote there that they have not read themselves.
  */
-async function loadGroupUnreadOfTeam({
+export async function loadGroupUnreadOfTeam({
 	conferenceId,
 	teamMemberIds
 }: {
@@ -196,6 +202,7 @@ async function loadGroupUnreadOfTeam({
 	);
 	const rows = await db.execute<{
 		team_member_id: string;
+		chat_id: string;
 		kind: 'COMMITTEE' | 'ROLE';
 		committee_id: string | null;
 		role_id: string | null;
@@ -204,7 +211,7 @@ async function loadGroupUnreadOfTeam({
 	}>(
 		sql`
 			select distinct on (tm.id, c.id)
-				tm.id as team_member_id, c.kind, c.committee_id, c.role_id, m.id as message_id,
+				tm.id as team_member_id, c.id as chat_id, c.kind, c.committee_id, c.role_id, m.id as message_id,
 				extract(epoch from m.created_at) as written
 			from team_member tm
 				join team_function f on f.team_member_id = tm.id
@@ -221,6 +228,7 @@ async function loadGroupUnreadOfTeam({
 	);
 	return rows.map((row) => ({
 		teamMemberId: row.team_member_id,
+		chatId: row.chat_id,
 		kind: row.kind,
 		committeeId: row.committee_id,
 		roleId: row.role_id,

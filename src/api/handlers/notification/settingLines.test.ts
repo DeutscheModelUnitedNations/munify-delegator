@@ -28,7 +28,8 @@ describe('settingLines', () => {
 				committeeName: null,
 				roleName: null,
 				email: true,
-				slack: true
+				slack: true,
+				digest: true
 			},
 			{
 				id: 'tm1:COMMITTEE_INBOX:f-ga',
@@ -39,7 +40,8 @@ describe('settingLines', () => {
 				committeeName: 'Generalversammlung',
 				roleName: null,
 				email: true,
-				slack: true
+				slack: true,
+				digest: true
 			},
 			expect.objectContaining({ id: 'tm1:CHAT_GROUP:f-ga', topic: 'CHAT_GROUP' }),
 			{
@@ -50,11 +52,21 @@ describe('settingLines', () => {
 				committeeAbbreviation: 'GA',
 				committeeName: 'Generalversammlung',
 				roleName: null,
-				email: true,
-				slack: true
+				// submitted papers come in the summary until somebody asks for more
+				email: false,
+				slack: false,
+				digest: true
 			},
-			expect.objectContaining({ id: 'tm1:CHAT_REPORT:', topic: 'CHAT_REPORT' }),
-			expect.objectContaining({ id: 'tm1:SCAN_PROBLEM:', topic: 'SCAN_PROBLEM' })
+			expect.objectContaining({ id: 'tm1:CHAT_REPORT:', topic: 'CHAT_REPORT', digest: true }),
+			// a scanner's problems are kept nowhere, so they cannot be summed up
+			expect.objectContaining({ id: 'tm1:SCAN_PROBLEM:', topic: 'SCAN_PROBLEM', digest: null }),
+			expect.objectContaining({
+				id: 'tm1:TEAM_MAILS:',
+				topic: 'TEAM_MAILS',
+				email: true,
+				slack: false,
+				digest: null
+			})
 		]);
 	});
 
@@ -63,23 +75,33 @@ describe('settingLines', () => {
 			member: chair,
 			preferences: [
 				{ topic: 'COMMITTEE_INBOX', teamFunctionId: 'f-ga', channel: 'SLACK', enabled: false },
-				{ topic: 'CHAT_REPORT', teamFunctionId: null, channel: 'EMAIL', enabled: false }
+				{ topic: 'CHAT_REPORT', teamFunctionId: null, channel: 'EMAIL', enabled: false },
+				{ topic: 'CHAT_GROUP', teamFunctionId: 'f-ga', channel: 'DIGEST', enabled: false },
+				{ topic: 'COMMITTEE_PAPERS', teamFunctionId: 'f-ga', channel: 'SLACK', enabled: true }
 			],
 			mailByDefault: true
 		});
-		expect(lines.map(({ topic, email, slack }) => ({ topic, email, slack }))).toEqual([
-			{ topic: 'PARTICIPANT_CARE', email: true, slack: true },
-			{ topic: 'COMMITTEE_INBOX', email: true, slack: false },
-			{ topic: 'CHAT_GROUP', email: true, slack: true },
-			{ topic: 'COMMITTEE_PAPERS', email: true, slack: true },
-			{ topic: 'CHAT_REPORT', email: false, slack: true },
-			{ topic: 'SCAN_PROBLEM', email: true, slack: true }
+		expect(
+			lines.map(({ topic, email, slack, digest }) => ({ topic, email, slack, digest }))
+		).toEqual([
+			{ topic: 'PARTICIPANT_CARE', email: true, slack: true, digest: true },
+			{ topic: 'COMMITTEE_INBOX', email: true, slack: false, digest: true },
+			{ topic: 'CHAT_GROUP', email: true, slack: true, digest: false },
+			{ topic: 'COMMITTEE_PAPERS', email: false, slack: true, digest: true },
+			{ topic: 'CHAT_REPORT', email: false, slack: true, digest: true },
+			{ topic: 'SCAN_PROBLEM', email: true, slack: true, digest: null },
+			{ topic: 'TEAM_MAILS', email: true, slack: false, digest: null }
 		]);
 	});
 
 	it('starts with mail off for whoever switched the unread mails off before', () => {
 		const lines = settingLines({ member: chair, preferences: [], mailByDefault: false });
-		expect(lines.every((line) => !line.email && line.slack)).toBe(true);
+		const messages = lines.filter(
+			(line) => line.topic !== 'COMMITTEE_PAPERS' && line.topic !== 'TEAM_MAILS'
+		);
+		expect(messages.every((line) => !line.email && line.slack)).toBe(true);
+		// the mails to the team never depended on that switch
+		expect(lines.find((line) => line.topic === 'TEAM_MAILS')?.email).toBe(true);
 	});
 
 	it("names the custom role a support function looks after on its inbox's and group's line", () => {
@@ -103,13 +125,18 @@ describe('settingLines', () => {
 			)
 		).toEqual([
 			{ topic: 'ROLE_INBOX', roleName: 'Presse' },
-			{ topic: 'CHAT_GROUP', roleName: 'Presse' }
+			{ topic: 'CHAT_GROUP', roleName: 'Presse' },
+			{ topic: 'TEAM_MAILS', roleName: null }
 		]);
 	});
 
-	it('is empty for a member who answers nothing', () => {
+	it('has only the mails to the team for a member who answers nothing', () => {
 		const plain = { id: 'tm2', userId: 'u2', role: 'MEMBER', functions: [] };
-		expect(settingLines({ member: plain, preferences: [], mailByDefault: true })).toEqual([]);
+		expect(
+			settingLines({ member: plain, preferences: [], mailByDefault: true }).map(
+				(line) => line.topic
+			)
+		).toEqual(['TEAM_MAILS']);
 	});
 
 	it('names a function whose committee was not loaded by its kind alone', () => {
@@ -125,7 +152,8 @@ describe('settingLines', () => {
 		});
 		expect(settingLines({ member: bare, preferences: [], mailByDefault: true })).toEqual([
 			nameless,
-			nameless
+			nameless,
+			expect.objectContaining({ topic: 'TEAM_MAILS' })
 		]);
 	});
 });

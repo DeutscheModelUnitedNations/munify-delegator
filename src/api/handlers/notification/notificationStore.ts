@@ -1,6 +1,10 @@
 import { eq, inArray } from 'drizzle-orm';
 import { db, schema } from '#api/db/db';
-import type { NotificationChannel, StoredPreference } from '#lib/helpers/teamNotifications';
+import type { PreferenceChannel, StoredPreference } from '#lib/helpers/teamNotifications';
+import {
+	DEFAULT_NOTIFICATION_SCHEDULE,
+	type NotificationScheduleSettings
+} from '#lib/helpers/notificationSchedule';
 
 /**
  * Reading the notification tables. They have no relations on purpose: rumble exposes every table
@@ -14,7 +18,7 @@ export async function preferencesOfMembers({
 	channel
 }: {
 	teamMemberIds: readonly string[];
-	channel?: NotificationChannel;
+	channel?: PreferenceChannel;
 }): Promise<Map<string, StoredPreference[]>> {
 	const byMember = new Map<string, StoredPreference[]>();
 	if (teamMemberIds.length === 0) return byMember;
@@ -26,6 +30,35 @@ export async function preferencesOfMembers({
 		byMember.set(teamMemberId, [...(byMember.get(teamMemberId) ?? []), preference]);
 	}
 	return byMember;
+}
+
+/** A member's schedule, the defaults where they stored none, and when their last summary was due. */
+export interface StoredSchedule extends NotificationScheduleSettings {
+	lastDigestAt: Date | null;
+}
+
+/** The schedules of some users (`notificationSchedule`), each with the defaults for what they never set. */
+export async function schedulesOfUsers(
+	userIds: readonly string[]
+): Promise<Map<string, StoredSchedule>> {
+	const rows =
+		userIds.length === 0
+			? []
+			: await db.query.notificationSchedule.findMany({
+					where: { userId: { in: [...new Set(userIds)] } },
+					columns: { createdAt: false, updatedAt: false }
+				});
+	const stored = new Map(rows.map(({ userId, ...schedule }) => [userId, schedule]));
+	return new Map(userIds.map((userId) => [userId, withScheduleDefaults(stored.get(userId))]));
+}
+
+/** A stored schedule, or the defaults where there is none. */
+export const withScheduleDefaults = (stored: StoredSchedule | undefined): StoredSchedule =>
+	stored ?? { ...DEFAULT_NOTIFICATION_SCHEDULE, lastDigestAt: null };
+
+/** One user's schedule (`schedulesOfUsers`). */
+export async function scheduleOfUser(userId: string): Promise<StoredSchedule> {
+	return withScheduleDefaults((await schedulesOfUsers([userId])).get(userId));
 }
 
 /** The workspace each of the conferences picked; a conference without one is not in the map. */

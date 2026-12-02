@@ -9,11 +9,14 @@ vi.mock('#api/handlers/email/emailSettings', () => ({ conferencesSendingEmails }
 vi.mock('#api/handlers/announcement/announcementRelease', () => ({
 	announceReleasedAnnouncements
 }));
+const runTeamNotifications = vi.fn();
+vi.mock('#api/handlers/notification/teamNotificationSweep', () => ({ runTeamNotifications }));
 vi.mock('./config', () => ({
 	sendEmailsConfig: () => ({ APP_URL: 'https://delegator.example.org/some/path' })
 }));
 
 const { runSendEmails } = await import('./sendEmails');
+const { logger } = await import('#lib/logger');
 
 const cursor = { part: 'people', after: 'p500' };
 /** A round that sent `sent` mails and stopped short of the end, or not. */
@@ -23,9 +26,27 @@ beforeEach(() => {
 	sendDueEmails.mockReset();
 	conferencesSendingEmails.mockReset();
 	announceReleasedAnnouncements.mockReset().mockResolvedValue(0);
+	runTeamNotifications.mockReset().mockResolvedValue({ digests: 0 });
 });
 
 describe('runSendEmails', () => {
+	it('still sends the mails when telling the team fails', async () => {
+		runTeamNotifications.mockRejectedValue(new Error('the database went away'));
+		conferencesSendingEmails.mockResolvedValue(['a']);
+		sendDueEmails.mockResolvedValueOnce(round(0, false));
+		const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+		await runSendEmails();
+		expect(logged).toHaveBeenCalledWith('Telling the team failed', expect.any(Error));
+		expect(sendDueEmails).toHaveBeenCalledOnce();
+		logged.mockRestore();
+	});
+
+	it('tells the team what waited and sends the summaries, linking to the origin of APP_URL', async () => {
+		conferencesSendingEmails.mockResolvedValue([]);
+		await runSendEmails();
+		expect(runTeamNotifications).toHaveBeenCalledWith({ origin: 'https://delegator.example.org' });
+	});
+
 	it('sweeps each conference until nothing is left, going on where a round stopped, linking to the origin of APP_URL', async () => {
 		conferencesSendingEmails.mockResolvedValue(['a', 'b']);
 		sendDueEmails

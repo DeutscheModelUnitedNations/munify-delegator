@@ -154,6 +154,53 @@ export function renderNoticeEmail({
 	});
 }
 
+/** What a mail in the app's own words says, asked for in the recipient's language. */
+export interface FixedEmailContent {
+	subject: string;
+	heading: string;
+	paragraphs: string[];
+	items?: string[];
+	button?: { label: string; url: string };
+}
+
+/**
+ * Renders a mail whose text the conference does not change (several submitted papers at once,
+ * the team's summary) in the recipient's language, under `conferenceTitle` and with the
+ * conference's footer when `wording` is given.
+ */
+export function renderFixedEmail({
+	recipient,
+	conferenceTitle,
+	wording,
+	content
+}: {
+	recipient: SnapshotUser;
+	conferenceTitle: string;
+	wording?: ConferenceWording;
+	content: () => FixedEmailContent;
+}): Promise<RenderedEmail> {
+	return runWithLocale({
+		locale: localeOfUser(recipient.locale),
+		fn: async () => {
+			const { subject, heading, paragraphs, items, button } = content();
+			const footer = wording?.footers.find((one) => toLocale(one.locale) === getLocale())?.text;
+			const { html, text } = await renderEmail({
+				component: NotificationEmail,
+				props: {
+					heading,
+					recipientName: recipientName(recipient),
+					paragraphs,
+					items,
+					button,
+					conferenceTitle,
+					conferenceFooter: wording ? emailFooterParagraphs({ footer, conferenceTitle }) : undefined
+				}
+			});
+			return { subject, html, text };
+		}
+	});
+}
+
 /** Why the mail service did not send a mail; `undefined` when it did. */
 export function sendingError(result: { success: boolean; error?: string }) {
 	return result.success ? undefined : (result.error ?? 'unknown error');
@@ -175,6 +222,17 @@ async function settle({ logIds, error }: { logIds: string[]; error: string | und
 		)
 		.where(whereRows({ table: schema.emailLog, filter: { id: { in: logIds } } }));
 	return error;
+}
+
+/**
+ * Records that a claimed mail does not go out because it reached its recipient on Slack, as they
+ * chose (`TEAM_MAILS`): skipped, never sent again.
+ */
+export async function settleOnSlack(logIds: string[]) {
+	await db
+		.update(schema.emailLog)
+		.set({ status: 'SKIPPED', error: null })
+		.where(whereRows({ table: schema.emailLog, filter: { id: { in: logIds } } }));
 }
 
 /**

@@ -1,13 +1,17 @@
 import {
+	hasDigest,
 	topicsOf,
 	wantsNotification,
-	type NotificationChannel,
+	type PreferenceChannel,
 	type NotifiedMember,
 	type StoredPreference,
 	type TopicKey
 } from '#lib/helpers/teamNotifications';
 
-/** One line of somebody's settings: a topic of theirs, and whether mail and Slack tell them. */
+/**
+ * One line of somebody's settings: a topic of theirs, whether mail and Slack tell them, and
+ * whether it is in their summary (null for the mails to the team, which are not).
+ */
 export interface NotificationSetting extends TopicKey {
 	/** Stable per member and topic, so clients can tell the lines apart. */
 	id: string;
@@ -18,6 +22,7 @@ export interface NotificationSetting extends TopicKey {
 	roleName: string | null;
 	email: boolean;
 	slack: boolean;
+	digest: boolean | null;
 }
 
 /** A team member with what the lines show of their functions. */
@@ -58,14 +63,15 @@ export function settingLines({
 }): NotificationSetting[] {
 	return topicsOf(member).map((key) => {
 		const held = member.functions.find((fn) => fn.id === key.teamFunctionId);
-		const wants = (channel: NotificationChannel) =>
+		const wants = (channel: PreferenceChannel) =>
 			wantsNotification({ preferences, key, channel, mailByDefault });
 		return {
 			...key,
 			id: `${member.id}:${key.topic}:${key.teamFunctionId ?? ''}`,
 			...functionLabels(held),
 			email: wants('EMAIL'),
-			slack: wants('SLACK')
+			slack: wants('SLACK'),
+			digest: hasDigest(key.topic) ? wants('DIGEST') : null
 		};
 	});
 }

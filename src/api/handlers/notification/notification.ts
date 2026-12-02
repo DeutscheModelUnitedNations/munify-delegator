@@ -2,6 +2,7 @@ import { enum_, schemaBuilder } from '#api/rumble';
 import {
 	conferenceSlackWorkspacePubsub,
 	notificationPreferencePubsub,
+	notificationSchedulePubsub,
 	slackWorkspacePubsub,
 	teamFunctionPubsub,
 	teamMemberPubsub
@@ -21,6 +22,7 @@ import {
 	listSlackWorkspaces,
 	notificationSettingsOf,
 	sendSlackTestMessage,
+	updateNotificationSchedule,
 	setAllNotificationPreferences,
 	setConferenceSlackWorkspace,
 	setNotificationPreference,
@@ -32,6 +34,11 @@ import {
 } from './notificationService';
 import type { NotificationSetting } from './settingLines';
 import { sendNotificationTest, type NotificationTestResult } from './notificationTest';
+import { scheduleOfUser, type StoredSchedule } from './notificationStore';
+import { sendDigestPreview, type DigestPreviewResult } from './teamDigest';
+import { notificationScheduleChangeSchema } from '#lib/helpers/notificationSchedule';
+import { apiError } from '#api/services/errors';
+import { m } from '#lib/paraglide/messages';
 
 /**
  * How the team hears of what waits for it: each member's settings per topic and channel, and the
@@ -61,6 +68,16 @@ const notificationTestResultEnum = schemaBuilder.enumType('NotificationTestResul
 	values: NOTIFICATION_TEST_RESULTS
 });
 
+const DIGEST_PREVIEW_RESULTS = ['SENT', 'NOTHING', 'UNAVAILABLE'] as const satisfies readonly [
+	DigestPreviewResult,
+	...DigestPreviewResult[]
+];
+const digestPreviewResultEnum = schemaBuilder.enumType('DigestPreviewResult', {
+	description:
+		'How sending the summary by hand went: `SENT`, `NOTHING` when nothing waits, `UNAVAILABLE` when neither the mail service nor Slack took it.',
+	values: DIGEST_PREVIEW_RESULTS
+});
+
 const NotificationSettingRef = schemaBuilder.objectRef<NotificationSetting>('NotificationSetting');
 NotificationSettingRef.implement({
 	description:
@@ -86,7 +103,40 @@ NotificationSettingRef.implement({
 		committeeName: t.string({ nullable: true, resolve: (setting) => setting.committeeName }),
 		roleName: t.string({ nullable: true, resolve: (setting) => setting.roleName }),
 		email: t.boolean({ resolve: (setting) => setting.email }),
-		slack: t.boolean({ resolve: (setting) => setting.slack })
+		slack: t.boolean({ resolve: (setting) => setting.slack }),
+		digest: t.boolean({
+			nullable: true,
+			description:
+				'Whether the topic is in the summary; null for `TEAM_MAILS`, which is not in it.',
+			resolve: (setting) => setting.digest
+		})
+	})
+});
+
+const NotificationScheduleRef = schemaBuilder.objectRef<StoredSchedule & { userId: string }>(
+	'NotificationSchedule'
+);
+NotificationScheduleRef.implement({
+	description:
+		"When the caller is told, in every conference they are on the team of: how long a message or a submitted paper waits first, the least time between two notifications about the same inbox, group or committee's papers, and the summary of what waits (German time). The defaults while they changed nothing.",
+	fields: (t) => ({
+		id: t.id({ description: "The caller's user id.", resolve: (schedule) => schedule.userId }),
+		delayMinutes: t.int({ resolve: (schedule) => schedule.delayMinutes }),
+		cooldownMinutes: t.int({ resolve: (schedule) => schedule.cooldownMinutes }),
+		digestIntervalDays: t.int({
+			nullable: true,
+			description: 'Days between two summaries; null for none.',
+			resolve: (schedule) => schedule.digestIntervalDays
+		}),
+		digestHour: t.int({ resolve: (schedule) => schedule.digestHour }),
+		digestEmail: t.boolean({ resolve: (schedule) => schedule.digestEmail }),
+		digestSlack: t.boolean({ resolve: (schedule) => schedule.digestSlack }),
+		lastDigestAt: t.field({
+			type: 'DateTime',
+			nullable: true,
+			description: 'When the last summary was due.',
+			resolve: (schedule) => schedule.lastDigestAt
+		})
 	})
 });
 
@@ -161,6 +211,17 @@ schemaBuilder.queryFields((t) => ({
 		resolve: (_root, _args, ctx) => notificationSettingsOf(assertOwnNotifications(ctx))
 	}),
 
+	myNotificationSchedule: t.field({
+		description: 'When the caller is told (`NotificationSchedule`). FORBIDDEN for an AI assistant.',
+		type: NotificationScheduleRef,
+		smartSubscription: true,
+		subscribe: (instance) => listenTo({ instance, tables: [notificationSchedulePubsub] }),
+		resolve: async (_root, _args, ctx) => {
+			const userId = assertOwnNotifications(ctx);
+			return { userId, ...(await scheduleOfUser(userId)) };
+		}
+	}),
+
 	mySlackConnection: t.field({
 		description:
 			"Whether the caller's account address is known in the Slack workspace a conference picked, which is how Slack messages find them; null while it has none. NOT_FOUND when they are not on that team.",
@@ -212,13 +273,17 @@ schemaBuilder.queryFields((t) => ({
 schemaBuilder.mutationFields((t) => ({
 	setNotificationPreference: t.field({
 		description:
-			"Switches one of the caller's notifications on or off: a topic of `myNotificationSettings` in a conference, by mail or Slack. NOT_FOUND when they are not on that team, INVALID_INPUT for a topic that is not theirs.",
+			"Switches one of the caller's notifications on or off: a topic of `myNotificationSettings` in a conference, by mail or Slack, or in the summary. NOT_FOUND when they are not on that team, INVALID_INPUT for a topic that is not theirs, for `TEAM_MAILS` in the summary, and for switching off the last channel of `TEAM_MAILS`.",
 		type: 'Boolean',
 		args: {
 			conferenceId: t.arg.id({ required: true }),
 			topic: t.arg({ type: notificationTopicEnum, required: true }),
 			teamFunctionId: t.arg.id({ description: 'For `COMMITTEE_INBOX`: the function.' }),
-			channel: t.arg({ type: notificationChannelEnum, required: true }),
+			channel: t.arg({
+				type: notificationChannelEnum,
+				required: true,
+				description: '`DIGEST`: whether the topic is in the summary.'
+			}),
 			enabled: t.arg.boolean({ required: true })
 		},
 		resolve: async (_root, args, ctx) => {
@@ -236,7 +301,7 @@ schemaBuilder.mutationFields((t) => ({
 
 	setAllNotificationPreferences: t.field({
 		description:
-			"Switches all of the caller's notifications on or off, by mail and Slack: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. NOT_FOUND when they are not on that conference's team.",
+			"Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.",
 		type: 'Boolean',
 		args: {
 			conferenceId: t.arg.id(),
@@ -247,6 +312,34 @@ schemaBuilder.mutationFields((t) => ({
 			await setAllNotificationPreferences({ members, enabled: args.enabled });
 			return true;
 		}
+	}),
+
+	updateNotificationSchedule: t.field({
+		description:
+			'Changes when the caller is told (`myNotificationSchedule`); what is left out stays. `digestIntervalDays: null` switches the summary off. Only the options the settings page offers: delay 0-240 minutes, pause 0-24 hours, a summary every 1-3 days at a full hour. INVALID_INPUT for anything else, and when the summary would come neither by mail nor on Slack.',
+		type: 'Boolean',
+		args: {
+			delayMinutes: t.arg.int(),
+			cooldownMinutes: t.arg.int(),
+			digestIntervalDays: t.arg.int(),
+			digestHour: t.arg.int(),
+			digestEmail: t.arg.boolean(),
+			digestSlack: t.arg.boolean()
+		},
+		validate: notificationScheduleChangeSchema,
+		resolve: async (_root, args, ctx) => {
+			const userId = assertOwnNotifications(ctx);
+			await updateNotificationSchedule({ userId, change: args });
+			return true;
+		}
+	}),
+
+	sendDigestPreview: t.field({
+		description:
+			'Sends the caller their summary right now, marked as a test, on the channels they chose, whatever the schedule says; the next one still comes on time. FORBIDDEN for an AI assistant.',
+		type: digestPreviewResultEnum,
+		resolve: (_root, _args, ctx) =>
+			sendDigestPreview({ userId: assertOwnNotifications(ctx), origin: ctx.requestUrl().origin })
 	}),
 
 	sendSlackTestMessage: t.field({
@@ -272,11 +365,15 @@ schemaBuilder.mutationFields((t) => ({
 		},
 		resolve: async (_root, args, ctx) => {
 			const member = await assertOwnTeamMember({ ctx, conferenceId: args.conferenceId });
+			const { channel } = args;
+			if (channel === 'DIGEST') {
+				throw apiError({ code: 'INVALID_INPUT', message: m.notificationTestNoDigest() });
+			}
 			return sendNotificationTest({
 				member,
 				conferenceId: args.conferenceId,
 				key: { topic: args.topic, teamFunctionId: args.teamFunctionId ?? null },
-				channel: args.channel,
+				channel,
 				origin: ctx.requestUrl().origin
 			});
 		}

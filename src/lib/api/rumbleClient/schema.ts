@@ -23138,6 +23138,21 @@ export const schema = {
         ]
       },
       {
+        "kind": "ENUM",
+        "name": "DigestPreviewResult",
+        "enumValues": [
+          {
+            "name": "NOTHING"
+          },
+          {
+            "name": "SENT"
+          },
+          {
+            "name": "UNAVAILABLE"
+          }
+        ]
+      },
+      {
         "kind": "SCALAR",
         "name": "EmailAddress"
       },
@@ -36308,6 +36323,18 @@ export const schema = {
             ]
           },
           {
+            "name": "sendDigestPreview",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DigestPreviewResult",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "sendNotificationTest",
             "type": {
               "kind": "NON_NULL",
@@ -39503,6 +39530,67 @@ export const schema = {
             ]
           },
           {
+            "name": "updateNotificationSchedule",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "cooldownMinutes",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "delayMinutes",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "digestEmail",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Boolean",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "digestHour",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "digestIntervalDays",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "digestSlack",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Boolean",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
             "name": "updatePaper",
             "type": {
               "kind": "NON_NULL",
@@ -41631,6 +41719,103 @@ export const schema = {
       },
       {
         "kind": "OBJECT",
+        "name": "NotificationSchedule",
+        "fields": [
+          {
+            "name": "cooldownMinutes",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "delayMinutes",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "digestEmail",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "digestHour",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "digestIntervalDays",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Int",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "digestSlack",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "lastDigestAt",
+            "type": {
+              "kind": "SCALAR",
+              "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
         "name": "NotificationSetting",
         "fields": [
           {
@@ -41647,6 +41832,15 @@ export const schema = {
             "type": {
               "kind": "SCALAR",
               "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "digest",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Boolean",
               "ofType": null
             },
             "args": []
@@ -41749,6 +41943,9 @@ export const schema = {
         "name": "NotificationchannelEnum",
         "enumValues": [
           {
+            "name": "DIGEST"
+          },
+          {
             "name": "EMAIL"
           },
           {
@@ -41780,6 +41977,9 @@ export const schema = {
           },
           {
             "name": "SCAN_PROBLEM"
+          },
+          {
+            "name": "TEAM_MAILS"
           },
           {
             "name": "TRUSTED_PERSONAL"
@@ -50898,6 +51098,18 @@ export const schema = {
                 }
               }
             ]
+          },
+          {
+            "name": "myNotificationSchedule",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "NotificationSchedule",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
           },
           {
             "name": "myNotificationSettings",
@@ -66204,6 +66416,18 @@ export const schema = {
                 }
               }
             ]
+          },
+          {
+            "name": "myNotificationSchedule",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "NotificationSchedule",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
           },
           {
             "name": "myNotificationSettings",

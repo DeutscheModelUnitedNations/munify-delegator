@@ -39,6 +39,7 @@ export const guidePageVersionPubsub = pubsub({ table: 'guidePageVersion' });
 export const instanceLinkPubsub = pubsub({ table: 'instanceLink' });
 export const mcpAuditEntryPubsub = pubsub({ table: 'mcpAuditEntry' });
 export const notificationPreferencePubsub = pubsub({ table: 'notificationPreference' });
+export const notificationSchedulePubsub = pubsub({ table: 'notificationSchedule' });
 export const paperPubsub = pubsub({ table: 'paper' });
 export const paperReviewPubsub = pubsub({ table: 'paperReview' });
 export const paperReviewDraftPubsub = pubsub({ table: 'paperReviewDraft' });

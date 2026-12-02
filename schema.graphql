@@ -3565,6 +3565,15 @@ input DelegationmemberWhereInputArgument {
 }
 
 """
+How sending the summary by hand went: `SENT`, `NOTHING` when nothing waits, `UNAVAILABLE` when neither the mail service nor Slack took it.
+"""
+enum DigestPreviewResult {
+  NOTHING
+  SENT
+  UNAVAILABLE
+}
+
+"""
 A field whose value conforms to the standard internet email address format as specified in HTML Spec: https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address. Lowercased.
 """
 scalar EmailAddress @specifiedBy(url: "https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address")
@@ -5009,7 +5018,7 @@ type Mutation {
   ): Delegationmember!
 
   """
-  Participant care placing a user straight into a custom role as a single participant, bypassing the application. A user who already takes part in the conference, or is on its team, is refused with CONFLICT.
+  Participant care placing a user straight into a custom role as a single participant, bypassing the application. A registration of the user without a role (a rejected application, e.g. of someone seated from the waiting list) is cleared first; a user whose registration holds a role, a supervisor or a team member is refused with CONFLICT.
   """
   createAppliedSingleParticipant(
     conferenceId: ID!
@@ -6050,6 +6059,11 @@ type Mutation {
   sendChatMessage(body: String!, chatId: ID!, paperId: ID): Chatmessage!
 
   """
+  Sends the caller their summary right now, marked as a test, on the channels they chose, whatever the schedule says; the next one still comes on time. FORBIDDEN for an AI assistant.
+  """
+  sendDigestPreview: DigestPreviewResult!
+
+  """
   Sends the caller a test of one of their notifications (a topic of `myNotificationSettings`) by mail or Slack, as the real one reads, marked as a test and whatever its switch says. NOT_FOUND when they are not on that team, INVALID_INPUT for a topic that is not theirs, CONFLICT for Slack while the conference has no workspace.
   """
   sendNotificationTest(
@@ -6092,7 +6106,7 @@ type Mutation {
   setAgreementDetail(conferenceParticipantId: ID!, field: AgreementfieldEnum!, state: AgreementstateEnum): Boolean!
 
   """
-  Switches all of the caller's notifications on or off, by mail and Slack: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. NOT_FOUND when they are not on that conference's team.
+  Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.
   """
   setAllNotificationPreferences(conferenceId: ID, enabled: Boolean!): Boolean!
 
@@ -6256,9 +6270,10 @@ type Mutation {
   setMyTableViewDefault(conferenceId: ID!, tableKey: String!, viewId: ID): Boolean!
 
   """
-  Switches one of the caller's notifications on or off: a topic of `myNotificationSettings` in a conference, by mail or Slack. NOT_FOUND when they are not on that team, INVALID_INPUT for a topic that is not theirs.
+  Switches one of the caller's notifications on or off: a topic of `myNotificationSettings` in a conference, by mail or Slack, or in the summary. NOT_FOUND when they are not on that team, INVALID_INPUT for a topic that is not theirs, for `TEAM_MAILS` in the summary, and for switching off the last channel of `TEAM_MAILS`.
   """
   setNotificationPreference(
+    """`DIGEST`: whether the topic is in the summary."""
     channel: NotificationchannelEnum!
     conferenceId: ID!
     enabled: Boolean!
@@ -6743,6 +6758,11 @@ type Mutation {
   ): Conferencerole!
 
   """
+  Changes when the caller is told (`myNotificationSchedule`); what is left out stays. `digestIntervalDays: null` switches the summary off. Only the options the settings page offers: delay 0-240 minutes, pause 0-24 hours, a summary every 1-3 days at a full hour. INVALID_INPUT for anything else, and when the summary would come neither by mail nor on Slack.
+  """
+  updateNotificationSchedule(cooldownMinutes: Int, delayMinutes: Int, digestEmail: Boolean, digestHour: Int, digestIntervalDays: Int, digestSlack: Boolean): Boolean!
+
+  """
   Saves the paper as a new version rather than editing the previous one. Its author and the paper team edit it; CONFLICT while the conference takes no papers.
   """
   updatePaper(
@@ -7125,11 +7145,36 @@ type NewScannerAccess {
 }
 
 """
+When the caller is told, in every conference they are on the team of: how long a message or a submitted paper waits first, the least time between two notifications about the same inbox, group or committee's papers, and the summary of what waits (German time). The defaults while they changed nothing.
+"""
+type NotificationSchedule {
+  cooldownMinutes: Int!
+  delayMinutes: Int!
+  digestEmail: Boolean!
+  digestHour: Int!
+
+  """Days between two summaries; null for none."""
+  digestIntervalDays: Int
+  digestSlack: Boolean!
+
+  """The caller's user id."""
+  id: ID!
+
+  """When the last summary was due."""
+  lastDigestAt: DateTime
+}
+
+"""
 One thing a team member can be told about, and whether mail and Slack tell them: their choice, or the default (both on).
 """
 type NotificationSetting {
   committeeAbbreviation: String
   committeeName: String
+
+  """
+  Whether the topic is in the summary; null for `TEAM_MAILS`, which is not in it.
+  """
+  digest: Boolean
   email: Boolean!
 
   """`COMMITTEE_INBOX`: `CHAIR` or `CONSULTANT`."""
@@ -7155,6 +7200,7 @@ enum NotificationTestResult {
 }
 
 enum NotificationchannelEnum {
+  DIGEST
   EMAIL
   SLACK
 }
@@ -7167,6 +7213,7 @@ enum NotificationtopicEnum {
   PARTICIPANT_CARE
   ROLE_INBOX
   SCAN_PROBLEM
+  TEAM_MAILS
   TRUSTED_PERSONAL
   TRUSTED_SHARED
 }
@@ -8576,6 +8623,11 @@ type Query {
     previewAs: GuidePreviewAudience
     roleId: ID
   ): GuideView
+
+  """
+  When the caller is told (`NotificationSchedule`). FORBIDDEN for an AI assistant.
+  """
+  myNotificationSchedule: NotificationSchedule!
 
   """
   The caller's notification settings: per conference they are on the team of and that is not over, what they can be told about by mail and Slack. Empty for somebody on no team; FORBIDDEN for an AI assistant.
@@ -11228,6 +11280,11 @@ type Subscription {
     previewAs: GuidePreviewAudience
     roleId: ID
   ): GuideView
+
+  """
+  When the caller is told (`NotificationSchedule`). FORBIDDEN for an AI assistant.
+  """
+  myNotificationSchedule: NotificationSchedule!
 
   """
   The caller's notification settings: per conference they are on the team of and that is not over, what they can be told about by mail and Slack. Empty for somebody on no team; FORBIDDEN for an AI assistant.
