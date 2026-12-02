@@ -29,6 +29,8 @@
 		fill?: boolean;
 		paperId?: string | null;
 		onPaperSent?: () => void;
+		/** The team's committee and role groups are still closed to participants (said in an open group) */
+		groupsClosed?: boolean;
 		/**
 		 * The chat on screen, which follows `selectedId` once its view transition swaps it in. Bind it
 		 * where the page around steps back for an open chat, so that moves along with the transition.
@@ -48,6 +50,7 @@
 		fill = false,
 		paperId = null,
 		onPaperSent,
+		groupsClosed = false,
 		shownId = $bindable(untrack(() => selectedId))
 	}: Props = $props();
 
@@ -99,6 +102,7 @@
 					onBack={() => onSelect(null)}
 					{paperId}
 					{onPaperSent}
+					{groupsClosed}
 				/>
 			{/key}
 		{:else if noSelection}

@@ -15,6 +15,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { markErrorShown } from '#lib/utils/toast';
 	import ChatComposer from './ChatComposer.svelte';
+	import ChatGroupClosedBanner from './ChatGroupClosedBanner.svelte';
 	import ChatMessages from './ChatMessages.svelte';
 	import ChatReviewBanner from './ChatReviewBanner.svelte';
 	import ChatThreadHeader from './ChatThreadHeader.svelte';
@@ -37,9 +38,18 @@
 		onPaperSent?: () => void;
 		/** A reported chat participant care reads: its open reports, shown where they were filed */
 		reports?: readonly ThreadReport[];
+		/** The committee and role groups are still closed to participants (the team's messenger) */
+		groupsClosed?: boolean;
 	}
 
-	let { chatId, onBack, paperId = null, onPaperSent, reports = [] }: Props = $props();
+	let {
+		chatId,
+		onBack,
+		paperId = null,
+		onPaperSent,
+		reports = [],
+		groupsClosed = false
+	}: Props = $props();
 
 	const PAGE = 50;
 	let limit = $state(PAGE);
@@ -147,6 +157,7 @@
 		{#if side === 'REVIEW'}
 			<ChatReviewBanner />
 		{/if}
+		<ChatGroupClosedBanner closed={groupsClosed} kind={chat.kind} {side} />
 
 		<div
 			bind:this={scroller}
