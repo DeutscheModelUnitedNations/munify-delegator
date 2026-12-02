@@ -886,7 +886,8 @@ a conference. For the team it draws `ConferenceNavMenu.svelte`: **Übersicht**, 
 `#lib/data/teamRoutes.ts` filtered by what the caller may open, so a page is in the menu exactly
 when the guard (`team/+layout.ts`) lets them in; the command palette reads the same registry. A new
 team page is one registry entry; its `roles` say who may open it. Non-team users get no menu;
-participant pages bring `BackToDashboard`, which hides itself beside the menu.
+participant pages bring `BackToDashboard`, which hides itself beside the menu by CSS
+(`group-has-[[data-conference-menu]]/conference:hidden`).
 
 ### Tabs
 
@@ -964,7 +965,12 @@ a frame share one key because that layout has its own boundary.
 Used in `ConferenceShell` (`DASHBOARD_SKELETON` for the overview, else `teamSkeletonForPath`), the
 assignment layout (below its tabs, `ASSIGNMENT_TAB_SKELETONS`), the paper hub layout (below its back
 link), `dashboard/+layout.svelte`. **A layout keeping state across its pages must not sit inside a
-pathname-keyed boundary**: make it a frame in `boundaryKey` with its own `PageBoundary`.
+pathname-keyed boundary**: make it a frame in `boundaryKey` with its own `PageBoundary`. **A layout's
+`PageBoundary` must not wait for its `await`s**: declare its `key`/`skeleton` before the first
+`await`, and let nothing the pages read come from after it. Otherwise a full load hydrates the page
+only once that data is there, and a link clicked meanwhile hydrates the _next_ page against the old
+page's HTML (error page, `null.nodeType`). `pageBoundaryHydration.test.ts` checks the layouts; the
+guide's waits on purpose (its pages read the seeded draft).
 
 ### PageSkeleton
 

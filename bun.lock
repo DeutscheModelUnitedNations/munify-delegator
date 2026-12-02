@@ -108,6 +108,7 @@
         "@urql/exchange-graphcache": "^9.0.2",
         "@vitejs/plugin-basic-ssl": "^2.3.0",
         "@vitest/coverage-v8": "^5.1.0",
+        "acorn": "8.19.0",
         "any-ascii": "^0.3.3",
         "barcode-detector": "^3.2.4",
         "bidi-js": "1.1.0",

@@ -11,7 +11,6 @@
 	import { hasAnyRole, isOnTeam, NO_TEAM_ACCESS } from '#lib/helpers/teamAccess';
 	import { rememberTeamConference } from '#lib/state/lastTeamConference.svelte.js';
 	import { getOptionalCurrentUser } from '#lib/state/currentUser.svelte.js';
-	import { setConferenceMenu } from '#lib/state/conferenceMenu.svelte.js';
 	import { PARTICIPANT_CARE_ROLES } from '#lib/helpers/teamRoles';
 	import { groupedTeamRoutes, teamRelativePath, teamSkeletonForPath } from '#lib/data/teamRoutes';
 	import ConferenceNavMenu from './ConferenceNavMenu.svelte';
@@ -25,12 +24,24 @@
 	 */
 	let { children, conferenceId }: { children: Snippet; conferenceId: string } = $props();
 
-	// Before the first `await`, where a context can still be set; read only once `onTeam` is there
-	setConferenceMenu({
-		get shown() {
-			return onTeam;
-		}
-	});
+	// Every navigation gets a fresh boundary, so the next page's skeleton shows right away. The
+	// assignment keeps its tabs and draft status across its pages, the guide its tabs, tree and
+	// sidebar draft, the paper hub its back link, and they show the skeleton below that
+	// themselves, so their pages share one key here.
+	//
+	// Declared before the first `await`, so the boundary and the page in it depend on none: the
+	// template waits only for what follows an `await`. While a full page load hydrates, a part that
+	// waits is hydrated once its data is there - and a link clicked before that has already
+	// switched the page, so the next page would be hydrated against the server's HTML of the old
+	// one and fail. Nothing the page renders may therefore come from below.
+	const pathname = $derived(page.url.pathname);
+	const pageKey = $derived(
+		boundaryKey({ pathname, frames: ['team/assignment', 'team/guide', 'paperhub'] })
+	);
+	const relativePath = $derived(teamRelativePath({ pathname, conferenceId }));
+	const skeleton = $derived(
+		relativePath === '' ? DASHBOARD_SKELETON : teamSkeletonForPath(relativePath)
+	);
 
 	// Seeded once: who is signed in does not change while the page is open, and a visitor (who may
 	// look at a conference's dashboard) has no team to ask about.
@@ -46,26 +57,17 @@
 	$effect(() => {
 		if (onTeam) rememberTeamConference(conferenceId);
 	});
-
-	// Every navigation gets a fresh boundary, so the next page's skeleton shows right away. The
-	// assignment keeps its tabs and draft status across its pages, the guide its tabs, tree and
-	// sidebar draft, the paper hub its back link, and they show the skeleton below that
-	// themselves, so their pages share one key here.
-	const pathname = $derived(page.url.pathname);
-	const pageKey = $derived(
-		boundaryKey({ pathname, frames: ['team/assignment', 'team/guide', 'paperhub'] })
-	);
-	const relativePath = $derived(teamRelativePath({ pathname, conferenceId }));
-	const skeleton = $derived(
-		relativePath === '' ? DASHBOARD_SKELETON : teamSkeletonForPath(relativePath)
-	);
 </script>
 
-<div class="flex min-w-0 grow basis-0 overflow-x-clip">
+<!-- `group/conference` + `data-conference-menu`: pages that bring their own way back to the
+overview (`BackToDashboard`) hide it beside the menu, by CSS, since they must not wait for `onTeam` -->
+<div class="group/conference flex min-w-0 grow basis-0 overflow-x-clip">
 	{#if onTeam}
-		<SideNavigationDrawer>
-			<ConferenceNavMenu {conferenceId} {sections} />
-		</SideNavigationDrawer>
+		<div class="contents" data-conference-menu>
+			<SideNavigationDrawer>
+				<ConferenceNavMenu {conferenceId} {sections} />
+			</SideNavigationDrawer>
+		</div>
 	{/if}
 
 	<div class={['flex h-full min-w-0 grow flex-col', onTeam && 'sm:px-3']}>
