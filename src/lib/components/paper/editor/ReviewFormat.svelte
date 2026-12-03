@@ -2,7 +2,8 @@
 	import { promptDialog } from '#lib/state/dialogs.svelte.js';
 	import { onMount, onDestroy } from 'svelte';
 	import type { Writable } from 'svelte/store';
-	import { createEditor, Editor, EditorContent } from 'svelte-tiptap';
+	import { Editor, EditorContent } from 'svelte-tiptap';
+	import { createEditor } from './createEditor';
 	import { getCommonExtensions } from './settings/common.svelte';
 	import { OrderedList, BulletList, ListItem } from '@tiptap/extension-list';
 	import Placeholder from '@tiptap/extension-placeholder';

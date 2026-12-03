@@ -61,7 +61,8 @@ export default ts.config(
 	},
 	{
 		// Errors reach Sentry through `logger.error` (`#lib/logger`), never by hand; only the hooks
-		// set Sentry up.
+		// set Sentry up. Editors come from our `createEditor`, whose store writes no state inside
+		// a transaction (#626).
 		files: ['src/**'],
 		ignores: ['src/hooks.client.ts', 'src/hooks.server.ts', 'src/lib/sentryDataCollection.ts'],
 		rules: {
@@ -72,6 +73,11 @@ export default ts.config(
 						{
 							name: '@sentry/sveltekit',
 							message: "Report errors with `logger.error` from '#lib/logger'."
+						},
+						{
+							name: 'svelte-tiptap',
+							importNames: ['createEditor'],
+							message: "Use `createEditor` from '#lib/components/paper/editor/createEditor'."
 						}
 					]
 				}
