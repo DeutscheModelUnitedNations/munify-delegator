@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { browser } from '$app/env';
-	import { isNetworkError } from '#lib/api/errorCodes';
+	import { updated } from '$app/state';
 	import LoadError from '#lib/components/LoadError.svelte';
-	import { logger } from '#lib/logger';
+	import { reloadPage } from '#lib/helpers/reloadPage';
 	import PageSkeleton from './PageSkeleton.svelte';
 	import type { SkeletonLayout } from './skeletonShapes';
 
@@ -23,25 +23,27 @@
 	 *
 	 * A page whose fetch fails shows a retry here. Without a `failed` snippet the error escaped to
 	 * the root, and Svelte (5.57) still ran the page's template after the failed `await`, against
-	 * script variables that were never assigned, which crashed the page a second time.
+	 * script variables that were never assigned, which crashed the page a second time. The failure
+	 * is not logged here: SvelteKit hands it to `handleError` (`hooks.client.ts`) first, which
+	 * reports it once, and the boundary only gets a stand-in. On a tab whose build a release
+	 * replaced, the retry loads the new build, as the old one would fail again.
 	 */
 	let { key, skeleton, children }: { key: string; skeleton?: SkeletonLayout; children: Snippet } =
 		$props();
 
-	function logFailure(error: unknown) {
-		// a dropped connection is the visitor's, not a bug
-		if (isNetworkError(error)) logger.warn('A page could not reach the API', error);
-		else logger.error('A page failed to load', error);
+	function retry(reset: () => void) {
+		if (updated.current) reloadPage();
+		else reset();
 	}
 </script>
 
 {#key key}
-	<svelte:boundary pending={browser ? placeholder : undefined} onerror={logFailure}>
+	<svelte:boundary pending={browser ? placeholder : undefined}>
 		{@render children()}
 
 		{#snippet failed(_error, reset)}
 			<div class="w-full p-4">
-				<LoadError onretry={reset} />
+				<LoadError onretry={() => retry(reset)} />
 			</div>
 		{/snippet}
 	</svelte:boundary>
