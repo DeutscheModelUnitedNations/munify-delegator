@@ -239,7 +239,13 @@ export default defineConfig({
 		projects: [
 			{
 				extends: true,
-				test: { name: 'unit', ...unitTestOptions, exclude: [MOUNTED_COMPONENT_TESTS] }
+				test: {
+					name: 'unit',
+					...unitTestOptions,
+					exclude: [MOUNTED_COMPONENT_TESTS],
+					// the code reader's WebAssembly from node_modules, not a CDN
+					setupFiles: ['src/tests/zxingWasm.setup.ts']
+				}
 			},
 			{
 				extends: true,
