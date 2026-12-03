@@ -403,6 +403,10 @@ bun run preview
 
 - Paraglide-JS (`url` + `baseLocale` strategy), sources in `messages/`, used as `m.…()` from
   `#lib/paraglide/messages`; translate via Inlang CLI / `bun run i18n:translate`.
+- **Inlang plugins load from `node_modules`, never a CDN**: `project.inlang/settings.json` names
+  `./node_modules/@inlang/plugin-…/dist/index.js` (devDependencies, paths relative to the repo
+  root). With a CDN URL and no cached copy, an unreachable CDN made Paraglide report success
+  while compiling no messages.
 - **The API speaks the caller's locale**: the browser sends `x-locale` (`#lib/api/localeHeader.ts`),
   `hooks.server.ts` runs the request in it (`#api/services/requestLocale.ts`). Every user-facing
   resolver message is `m.…()`, never a literal. Mails use the recipient's `user.locale`
