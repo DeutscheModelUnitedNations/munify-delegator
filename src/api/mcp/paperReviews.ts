@@ -32,8 +32,8 @@ const reviewSchema = z.object({
 	id: z.string(),
 	createdAt: dateTime,
 	reviewerId: z.string().nullable(),
-	statusBefore: z.string(),
-	statusAfter: z.string(),
+	statusBefore: z.string().nullable(),
+	statusAfter: z.string().nullable(),
 	anonymousAs: z.string().nullable(),
 	maskedComments: z.unknown()
 });

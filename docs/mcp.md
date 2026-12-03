@@ -17,7 +17,7 @@ and **personal data never reaches it**.
 - **No personal data.** Names, contact details, address lines, birthdays, gender, pronouns, diet,
   emergency contacts, codes and tokens, and every free text written by or about people (care notes,
   motivation, sighting notes, review comments) read `[redacted]`; `null` stays `null`. The one
-  exception: a review's text as `maskedComments`, with its reviewer's names masked (see "Paper
+  exception: a review's text as `maskedComments`, with its reviewer's names masked best effort (see "Paper
   reviews" below). Visible are
   ids, statuses, roles and seats, the minor flag, school, city and country, and papers and
   resolutions. Counts by gender or diet leave out groups smaller than five (the statistics read
@@ -142,7 +142,7 @@ is how the papierkorrektur skill finds "the next position paper in the SR".
 
 `paper_reviews` (`src/api/mcp/paperReviews.ts`) answers a paper's versions oldest first, each with
 its reviews: date, status before and after, `byYou`, `publishedAs` (the team name it went out
-under) and the text as Markdown. An assistant reads it before reviewing a resubmission, to check
+under) and the text as Markdown. An assistant can read it before reviewing a resubmission (the papierkorrektur skill does not ask for it yet), to check
 the new version against what was asked for. Reviews of other papers are read with `graphql_query`.
 
 The text is `Paperreview.maskedComments` (`#api/handlers/paperReview/reviewNameMask.ts`): `comments`
