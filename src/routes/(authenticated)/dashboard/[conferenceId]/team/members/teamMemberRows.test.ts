@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { functionsByMember, isProfileComplete, toTeamMemberRow } from './teamMemberRows';
+import { isProfileComplete, toTeamMemberRow } from './teamMemberRows';
 
 const user = {
 	id: 'u1',
@@ -58,20 +58,5 @@ describe('toTeamMemberRow', () => {
 		});
 		expect(row.functions).toEqual(['TRUSTED_PERSON', 'CHAIR:c1', 'ROLE_SUPPORT:r1']);
 		expect(row.heldFunctions).toEqual(functions);
-	});
-});
-
-describe('functionsByMember', () => {
-	test('groups the functions by who holds them', () => {
-		const held = functionsByMember([
-			{ id: 'f1', teamMemberId: 't1', kind: 'TRUSTED_PERSON' },
-			{ id: 'f2', teamMemberId: 't2', kind: 'CHAIR', committeeId: 'c1', roleId: null },
-			{ id: 'f3', teamMemberId: 't1', kind: 'ROLE_SUPPORT', roleId: 'r1' }
-		]);
-		expect(held.get('t1')).toEqual([
-			{ id: 'f1', kind: 'TRUSTED_PERSON', committeeId: null, roleId: null },
-			{ id: 'f3', kind: 'ROLE_SUPPORT', committeeId: null, roleId: 'r1' }
-		]);
-		expect(held.get('t2')).toHaveLength(1);
 	});
 });

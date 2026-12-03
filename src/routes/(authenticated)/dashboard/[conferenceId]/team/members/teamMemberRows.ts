@@ -84,21 +84,3 @@ export function toTeamMemberRow({
 		functions: functions.map(functionKey)
 	};
 }
-
-/** The functions as the API answers them, by the team member holding them. */
-export function functionsByMember(
-	functions: readonly {
-		id: string;
-		teamMemberId: string;
-		kind: string;
-		committeeId?: string | null;
-		roleId?: string | null;
-	}[]
-) {
-	const held = new Map<string, HeldFunction[]>();
-	for (const { teamMemberId, id, kind, committeeId, roleId } of functions) {
-		const entry = { id, kind, committeeId: committeeId ?? null, roleId: roleId ?? null };
-		held.set(teamMemberId, [...(held.get(teamMemberId) ?? []), entry]);
-	}
-	return held;
-}
