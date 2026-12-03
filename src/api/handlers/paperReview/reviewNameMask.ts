@@ -131,6 +131,11 @@ const NOT_A_NAME = new Set(
 	].map(foldCase)
 );
 
+/** A word's first letter as a whole code point, also beyond the Basic Multilingual Plane. */
+function firstLetter(word: string) {
+	return [...word][0] ?? '';
+}
+
 function foldCase(text: string) {
 	return text.toLocaleLowerCase('de');
 }
@@ -189,7 +194,7 @@ function addPart({ parts, word, kind }: { parts: NamePart[]; word: string; kind:
 
 /** The initials a person's name can be written as: all parts, and first plus last. */
 function initialsOf(words: string[]) {
-	const letters = words.map((word) => stripMarks(word[0] ?? '').toUpperCase());
+	const letters = words.map((word) => stripMarks(firstLetter(word)).toUpperCase());
 	const all = letters.join('');
 	const firstLast = letters.length >= 2 ? `${letters[0]}${letters[letters.length - 1]}` : '';
 	return [all, firstLast].filter((initials) => initials.length >= 2);
@@ -226,7 +231,7 @@ function addPerson({ matcher, person }: { matcher: NameMatcher; person: MaskedPe
 	for (const word of preferred) addPart({ parts: matcher.parts, word, kind: 'other' });
 	for (const value of initialsOf([...given, ...family])) matcher.initials.add(value);
 	for (const word of [...given, ...family]) {
-		matcher.initialLetters.add(stripMarks(word[0]).toUpperCase());
+		matcher.initialLetters.add(stripMarks(firstLetter(word)).toUpperCase());
 	}
 }
 
@@ -263,7 +268,7 @@ function wordsIn(text: string): Word[] {
 }
 
 function isCapitalised(word: string) {
-	const first = word[0] ?? '';
+	const first = firstLetter(word);
 	return first !== first.toLocaleLowerCase('de') && first === first.toLocaleUpperCase('de');
 }
 
@@ -357,7 +362,26 @@ function isMiddleName({ reading, index }: { reading: Reading; index: number }) {
 	const after = neighbourKind({ reading, index, step: 1 });
 	if (before && after) return true;
 	if (after === 'family') return true;
-	return before === 'given' && endsLine({ text: reading.text, word });
+	return (before === 'given' || before === 'middle') && namesToLineEnd({ reading, index });
+}
+
+/** How many unknown names may follow a given name at the end of a line (Anna Lena Maria). */
+const MAX_TRAILING_NAMES = 3;
+
+/**
+ * Whether the words from `index` to the end of its line are a short run of capitalised words, as a
+ * signature's middle names are: no greeting or team word among them, only spaces between them.
+ */
+function namesToLineEnd({ reading, index }: { reading: Reading; index: number }) {
+	const { words, text } = reading;
+	for (let offset = 0; offset < MAX_TRAILING_NAMES; offset++) {
+		const word = words[index + offset];
+		if (!word || !isCapitalised(word.text) || NOT_A_NAME.has(foldCase(word.text))) return false;
+		if (endsLine({ text, word })) return true;
+		const next = words[index + offset + 1];
+		if (!next || !adjacent({ text, left: word, right: next })) return false;
+	}
+	return false;
 }
 
 /** What a word not matched itself turns out to be next to the names around it. */
@@ -514,10 +538,45 @@ function inlineText(node: ReviewNode) {
 }
 
 /** Masks the inline children of a block together, so a name split by formatting is still found. */
+/**
+ * Attributes with the names in their text values masked: a link's target (`mailto:` an address
+ * with the reviewer's name), an image's alt text, anything a stored document carries.
+ */
+function maskAttrs({
+	matcher,
+	attrs
+}: {
+	matcher: NameMatcher;
+	attrs: Record<string, unknown> | undefined;
+}) {
+	if (!attrs) return undefined;
+	return Object.fromEntries(
+		Object.entries(attrs).map(([key, value]) => [
+			key,
+			typeof value === 'string' ? maskNames({ matcher, text: value }) : value
+		])
+	);
+}
+
+/** A node's own attributes and its marks' attributes masked; its text and content left alone. */
+function maskNodeAttrs({ matcher, node }: { matcher: NameMatcher; node: ReviewNode }) {
+	const masked: ReviewNode = { ...node };
+	if (node.attrs) masked.attrs = maskAttrs({ matcher, attrs: node.attrs });
+	if (node.marks) {
+		masked.marks = node.marks.map((mark) =>
+			mark.attrs ? { ...mark, attrs: maskAttrs({ matcher, attrs: mark.attrs }) } : mark
+		);
+	}
+	return masked;
+}
+
+/**
+ * Masks the inline children of a block together, so a name split by formatting is still found.
+ * A child with content of its own (a block beside text, which the editor does not write) is masked
+ * on its own.
+ */
 function maskInline({ matcher, nodes }: { matcher: NameMatcher; nodes: ReviewNode[] }) {
-	const text = nodes.map(inlineText).join('');
-	const ranges = rangesToMask({ matcher, text });
-	if (ranges.length === 0) return nodes;
+	const ranges = rangesToMask({ matcher, text: nodes.map(inlineText).join('') });
 	const masked: ReviewNode[] = [];
 	let offset = 0;
 	for (const node of nodes) {
@@ -525,9 +584,9 @@ function maskInline({ matcher, nodes }: { matcher: NameMatcher; nodes: ReviewNod
 		if (node.type === 'text') {
 			const value = applyRanges({ text: node.text ?? '', ranges, offset });
 			// TipTap refuses empty text nodes: a name continued from the node before leaves nothing
-			if (value) masked.push({ ...node, text: value });
+			if (value) masked.push({ ...maskNodeAttrs({ matcher, node }), text: value });
 		} else {
-			masked.push(node);
+			masked.push(maskNode({ matcher, node }));
 		}
 		offset += length;
 	}
@@ -535,17 +594,17 @@ function maskInline({ matcher, nodes }: { matcher: NameMatcher; nodes: ReviewNod
 }
 
 function maskNode({ matcher, node }: { matcher: NameMatcher; node: ReviewNode }): ReviewNode {
-	if (!node.content) {
+	const withAttrs = maskNodeAttrs({ matcher, node });
+	if (node.text !== undefined) {
 		// a text node outside a block (not written by the editor): masked on its own
-		return node.type === 'text'
-			? { ...node, text: maskNames({ matcher, text: node.text ?? '' }) }
-			: node;
+		withAttrs.text = maskNames({ matcher, text: node.text });
 	}
+	if (!node.content) return withAttrs;
 	const inline = node.content.some((child) => child.type === 'text');
 	const content = inline
 		? maskInline({ matcher, nodes: node.content })
 		: node.content.map((child) => maskNode({ matcher, node: child }));
-	return { ...node, content };
+	return { ...withAttrs, content };
 }
 
 /**

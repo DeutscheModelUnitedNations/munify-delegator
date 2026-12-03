@@ -5,7 +5,7 @@ description: Letting AI assistants work with a conference without personal data 
 
 # AI access
 
-AI assistants such as Claude or ChatGPT get used anyway. So that nobody has to download participant lists and paste them into a chat, an assistant can connect to DELEGATOR directly. It then works with your account and may do exactly what you may. Personal data never reaches it.
+AI assistants such as Claude or ChatGPT get used anyway. So that nobody has to download participant lists and paste them into a chat, an assistant can connect to DELEGATOR directly. It then works with your account and may do exactly what you may. DELEGATOR keeps personal data from it; only the text of paper reviews can still contain names, see [What an assistant sees](#what-an-assistant-sees).
 
 There are two pages for this:
 
@@ -43,7 +43,7 @@ Everything else about people arrives as `[redacted]`:
 - emergency contacts, access codes such as entry and connection codes, and invitation links
 - every free text by or about people, such as care notes, motivation texts, sighting notes and comments on papers
 
-Reviews of papers are the one exception: an assistant reads their text, but DELEGATOR first replaces the name the reviewer greets or signs with by `[redacted]`. That covers the reviewer's name as stored in their profile, also with typos, other umlaut spellings, initials and middle names, and the name the review was published under. Other names in a review, such as the delegates' or a colleague's, are not recognised and stay in the text. Where DELEGATOR cannot mask a review with confidence, for example because the reviewer has no name stored, the assistant gets no text for it.
+Reviews of papers are the one exception: an assistant reads their text, but DELEGATOR first tries to replace the name the reviewer greets or signs with by `[redacted]`. This works on free text and so is not guaranteed. That covers the reviewer's name as stored in their profile, also with typos, other umlaut spellings, initials and middle names, and the name the review was published under. Other names in a review, such as the delegates' or a colleague's, are not recognised and stay in the text. Where DELEGATOR cannot mask a review with confidence, for example because the reviewer has no name stored, the assistant gets no text for it.
 
 When an assistant counts people by gender or diet, it leaves out groups of fewer than five and writes `<5` there. It counts these two only alone or with each other, never together with a status, school, city, country, committee or role, since it knows those for every person.
 
@@ -74,7 +74,7 @@ An assistant filters, sorts and groups a view only by columns without personal d
 
 ### Review drafts {#review-drafts}
 
-Whoever reviews papers can have the assistant prepare a review. For a revised paper it first reads the earlier reviews, so it can check whether the new version answers what was asked for. The assistant writes a [review draft](./paper-hub#review-drafts) for that: the text with quotes from the paper and the proposed status. It answers with a link to the paper and names the quotes that do not stand word for word in the paper. The assistant can read your drafts, including what you changed in DELEGATOR. Only you can submit it, in the Paper Hub. The assistant cannot submit a review or change a status. Once you edited the draft in DELEGATOR, DELEGATOR refuses when the assistant wants to replace or delete it, until you tell it your changes may go.
+Whoever reviews papers can have the assistant prepare a review. For a revised paper it can read the earlier reviews, to check whether the new version answers what was asked for. The assistant writes a [review draft](./paper-hub#review-drafts) for that: the text with quotes from the paper and the proposed status. It answers with a link to the paper and names the quotes that do not stand word for word in the paper. The assistant can read your drafts, including what you changed in DELEGATOR. Only you can submit it, in the Paper Hub. The assistant cannot submit a review or change a status. Once you edited the draft in DELEGATOR, DELEGATOR refuses when the assistant wants to replace or delete it, until you tell it your changes may go.
 
 ### This manual {#manual}
 

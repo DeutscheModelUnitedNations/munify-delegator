@@ -78,6 +78,17 @@ describe('maskNames', () => {
 		expect(masked({ text: 'Hans-Peter Schmidt-Lüdenscheidt', person })).toBe(MASK);
 	});
 
+	it('masks several unknown middle names closing a signature', () => {
+		expect(masked({ text: 'Viele Grüße\nAnna Lena Maria' })).toBe(`Viele Grüße\n${MASK}`);
+		expect(masked({ text: 'Danke, Anna Lena Maria!' })).toBe(`Danke, ${MASK}!`);
+		expect(masked({ text: 'Anna Lena hat Recht.' })).toBe(`${MASK} Lena hat Recht.`);
+	});
+
+	it('reads initials beyond the Basic Multilingual Plane', () => {
+		const person = { givenName: '\u{10400}na', familyName: 'Müller' };
+		expect(masked({ text: 'Grüße, \u{10400}M', person })).toBe(`Grüße, ${MASK}`);
+	});
+
 	it('masks initials', () => {
 		expect(masked({ text: 'Grüße, A. Müller' })).toBe(`Grüße, ${MASK}`);
 		expect(masked({ text: 'Grüße, Anna M.' })).toBe(`Grüße, ${MASK}`);
@@ -156,6 +167,44 @@ describe('maskReviewDocument', () => {
 				}
 			]
 		});
+	});
+
+	it('masks names in link targets and other attributes', () => {
+		const value = {
+			type: 'doc',
+			content: [
+				{
+					type: 'paragraph',
+					content: [
+						{
+							type: 'text',
+							text: 'Anna Müller',
+							marks: [{ type: 'link', attrs: { href: 'mailto:anna.mueller@example.org' } }]
+						}
+					]
+				},
+				{ type: 'image', attrs: { alt: 'Foto von Anna', src: 'https://example.org/a.png' } }
+			]
+		};
+		const text = JSON.stringify(maskReviewDocument({ value, matcher }));
+		expect(text).not.toMatch(/anna|m(ü|ue)ller/i);
+		expect(text).toContain('https://example.org/a.png');
+	});
+
+	it('masks blocks standing beside text', () => {
+		const value = {
+			type: 'doc',
+			content: [
+				{
+					type: 'paragraph',
+					content: [
+						{ type: 'text', text: 'Gut.' },
+						{ type: 'paragraph', content: [{ type: 'text', text: 'Anna Müller' }] }
+					]
+				}
+			]
+		};
+		expect(JSON.stringify(maskReviewDocument({ value, matcher }))).not.toMatch(/Anna|Müller/);
 	});
 
 	it('masks names in lists and quotes', () => {
