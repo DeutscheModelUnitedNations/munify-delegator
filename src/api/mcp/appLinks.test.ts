@@ -10,6 +10,9 @@ describe('createAppLinks', () => {
 			'https://delegator.example.org/dashboard/c1/team/assignment/sighting?application=d1'
 		);
 		expect(links.paper('p1')).toBe('https://delegator.example.org/dashboard/c1/paperhub/p1');
+		expect(links.paperView('p1')).toBe(
+			'https://delegator.example.org/dashboard/c1/paperhub/view/p1'
+		);
 		expect(links.school('s1')).toBe('https://delegator.example.org/dashboard/c1/team/schools/s1');
 	});
 
