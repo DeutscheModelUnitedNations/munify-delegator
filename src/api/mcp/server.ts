@@ -59,6 +59,12 @@ import {
 	paperQueueFilterSchema
 } from './paperQueue';
 import { PAPER_REVIEWS_QUERY, paperReviews, paperReviewsDataSchema } from './paperReviews';
+import {
+	AGENDA_ITEM_PAPERS_QUERY,
+	agendaItemPapers,
+	agendaItemPapersDataSchema,
+	agendaItemPapersInputSchema
+} from './agendaItemPapers';
 import { readSkillFile, skillInstructions, type SkillSnapshot } from './skills';
 import { findTeamPages, teamPageAnswer, teamPageEntries } from './teamPages';
 import { teamRoutes } from '#lib/data/teamRoutes';
@@ -85,7 +91,7 @@ Personal data never reaches you. Names, contact details, address lines, birthday
 
 How DELEGATOR works, what a page or button does and where something is done is in the user manual: search it with search_manual and read a page or section with read_manual before answering such questions, and give the user the links they answer with. Things you cannot do through these tools are done in the app: find_page names the team page, whether the user may open it, and its manual section.
 
-For reading, prefer the task tools (team_todo, participant_overview, participant_counts, conference_statistics, assignment_overview, paper_queue, paper_reviews, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
+For reading, prefer the task tools (team_todo, participant_overview, participant_counts, conference_statistics, assignment_overview, paper_queue, paper_reviews, agenda_item_context, agenda_item_papers). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
 
 Changes go through the dedicated tools, one per action. Tools whose change reaches people outside the team (participants, the public) answer with a preview first: show it to the user and call again with confirm: true only once they agreed.`;
 
@@ -684,6 +690,43 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 						variables: { agendaItemId }
 					});
 					return agendaItemContext(agendaItemDataSchema.parse(data));
+				}
+			})
+	);
+
+	server.registerTool(
+		'agenda_item_papers',
+		{
+			description:
+				"The papers delegates can read on an agenda item (every submitted one, position and working papers alike), each with its role, the role's UN regional group, region and subregion, its status and version, a read link to the view participants open (`readUrl`, fit for feedback) and the review link. With `relatedTo` (the paper you review) that paper is left out and each other paper says whether its role is a neighbour, in the same subregion or in the same regional group (`relation`), closest first. `textOf` adds the latest text of up to ten papers: list first, then ask for the candidates' texts. `messagingEnabled` says whether delegations can write each other in the app. Use it to find delegations with comparable positions. Needs paper review (`reviewPapers`) in the conference.",
+			inputSchema: z.object({
+				conferenceId: conferenceIdSchema,
+				agendaItemId: z.string().min(1).describe("The agenda item (a paper's agendaItemId)."),
+				...agendaItemPapersInputSchema.shape
+			}),
+			annotations: READ_ONLY
+		},
+		async ({ conferenceId, agendaItemId, relatedTo, textOf }) =>
+			aboutConference({
+				call,
+				tool: 'agenda_item_papers',
+				args: { agendaItemId, relatedTo, textOf },
+				conferenceId,
+				fn: async () => {
+					const data = await runFixedQuery({
+						event: call.event,
+						source: AGENDA_ITEM_PAPERS_QUERY,
+						variables: { agendaItemId, conferenceId }
+					});
+					const answer = agendaItemPapers({
+						data: agendaItemPapersDataSchema.parse(data),
+						input: { relatedTo, textOf },
+						links: createAppLinks({ origin: call.origin, conferenceId })
+					});
+					if (!answer) {
+						throw new McpRefusal('No such agenda item in this conference, or you may not read it.');
+					}
+					return answer;
 				}
 			})
 	);

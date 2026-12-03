@@ -28,6 +28,17 @@ export function createAppLinks({ origin, conferenceId }: { origin: string; confe
 					paperId
 				})
 			),
+		/**
+		 * A paper's read-only view (`paperhub/view/<paperId>`): the page participants open other
+		 * delegations' papers on, so the link to put into feedback that points delegates at a paper.
+		 */
+		paperView: (paperId: string) =>
+			absolute(
+				resolve('/(authenticated)/dashboard/[conferenceId]/paperhub/view/[paperId]', {
+					conferenceId,
+					paperId
+				})
+			),
 		/** A school's page with its people. */
 		school: (schoolId: string) =>
 			absolute(

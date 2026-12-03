@@ -43,6 +43,7 @@ The rules live in `src/api/mcp/` (see CLAUDE.md, "MCP server"). How the team use
 | `paper_queue`                                       | Papers waiting for a review, longest waiting first, with own drafts   |
 | `paper_reviews`                                     | A paper's versions with their reviews, texts with names masked        |
 | `agenda_item_context`                               | An agenda item's points for discussion and published committee text   |
+| `agenda_item_papers`                                | An agenda item's readable papers, placed by region, texts on request  |
 | `graphql_query` / `graphql_schema`                  | Any read-only query, and the schema with redacted fields marked       |
 | `search_manual` / `read_manual`                     | Search the user manual, and read a page or section as Markdown        |
 | `find_page`                                         | The team page where something is done, if the caller may open it      |
@@ -156,6 +157,21 @@ given name at a line's end). It fails closed: without a stored name or for a tex
 document the field reads `[redacted]` as a whole and the tool answers `textWithheld`. Names of
 others the reviewer typed (delegates, colleagues) are not masked, by the owner's decision; the
 manual says so. `comments` and `anonymousName` stay redacted.
+
+### Agenda item papers
+
+`agenda_item_papers` (`src/api/mcp/agendaItemPapers.ts`) lists the papers delegates can read on an
+agenda item: every submitted one (no drafts), position and working papers alike, the paper hub's
+"conference papers". Each comes with its role, the role's UN regional group, region and subregion
+(`@deutschemodelunitednations/world-countries`), its status and version, `readUrl` (the
+participant view `paperhub/view/<id>`, fit to quote in feedback) and `reviewUrl`. With `relatedTo`
+(the paper being reviewed) that paper is left out and every other one carries `relation`:
+`neighbour` (shared border), `sameSubregion` or `sameRegionalGroup`, the closest first. Texts
+(plain, as the diff viewer extracts them) come only for the up to ten papers named in `textOf`, so
+an assistant lists first and reads the candidates second. `messagingEnabled` says whether
+delegations can write each other in the app. The paper correction skill uses it to point a
+delegation at others with a clearly shared position; blocs and non-state actors are the
+assistant's judgement. It reads through the caller's abilities like every task tool.
 
 ### Agenda item context
 
