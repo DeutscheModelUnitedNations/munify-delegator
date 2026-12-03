@@ -22,8 +22,10 @@
 
 	// The base view depends on the conference's state, so it is known before the grid opens.
 	const conference = await client.query.conference({ __args: { id: conferenceId }, state: true });
-	const nations = $derived(await fetchNationOptions(conferenceId));
-	const columns = $derived(participantColumns({ nations }));
+	// Plain values, as the conference never changes here: as deriveds, a refresh of the live queries
+	// while the page was torn down read them before they had a value (`nations.map`, #575).
+	const nations = await fetchNationOptions(conferenceId);
+	const columns = participantColumns({ nations });
 	const source = participantsSource(conferenceId);
 </script>
 

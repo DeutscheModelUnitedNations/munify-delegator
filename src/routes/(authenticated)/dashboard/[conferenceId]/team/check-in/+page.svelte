@@ -19,13 +19,15 @@
 	import type { PageProps } from './$types';
 
 	let { params: routeParams }: PageProps = $props();
-	const conferenceId = $derived(routeParams.conferenceId);
+	// Read once: the team shell keys each page by its pathname, so this instance never changes
+	// conference (a live read re-runs the queries of a page being torn down, #575).
+	const conferenceId = untrack(() => routeParams.conferenceId);
 
 	const schema = z.object({ nametagBinCount: z.number().int().min(1).max(20) });
 
 	// seeds the form once; re-reading it while someone types would discard their edit
 	const stored = await client.query.conference({
-		__args: { id: untrack(() => routeParams.conferenceId) },
+		__args: { id: conferenceId },
 		nametagBinCount: true
 	});
 

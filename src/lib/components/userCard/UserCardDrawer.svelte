@@ -10,18 +10,24 @@
 	} from './userCardState.svelte';
 	import SlidePanel from '#lib/components/SlidePanel.svelte';
 	import UserCardContent from './UserCardContent.svelte';
+	import { keepShownCard, type ShownCard } from './shownCard';
 
 	// Mounted once for the whole authenticated area. Whether it is open is read off the URL.
 	registerUserCardParams(createUserCardParams());
 	const cardState = getUserCardState();
 
 	// The URL loses the ids the instant the card closes. Keep the last ones rendered so the
-	// drawer keeps its content while the exit transition plays.
-	let shown = $state<{ userId: string; conferenceId: string } | null>(null);
-	$effect(() => {
-		if (cardState.userId && cardState.conferenceId) {
-			shown = { userId: cardState.userId, conferenceId: cardState.conferenceId };
-		}
+	// drawer keeps its content while the exit transition plays. Derived, not written by an
+	// effect: the effect's write landed in a batch of its own, and the card's template read
+	// `shown` there while it was still null (#575).
+	let lastShown: ShownCard | null = null;
+	const shown = $derived.by(() => {
+		lastShown = keepShownCard({
+			last: lastShown,
+			userId: cardState.userId,
+			conferenceId: cardState.conferenceId
+		});
+		return lastShown;
 	});
 
 	const handleOpenChange = (open: boolean) => {
