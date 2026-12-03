@@ -81,6 +81,14 @@ export async function seedAnnouncements(db: NodePgDatabase) {
 	await seedAnnouncementsConference(db, announcementsFixture('auth'));
 }
 
+/**
+ * Puts a fixture's announcements back as every run starts with them, nothing read. A serial spec
+ * retried from its first test would otherwise find what the failed attempt published and read.
+ */
+export async function resetAnnouncements(db: NodePgDatabase, tag: 'ui' | 'auth') {
+	await seedRows(db, announcementsFixture(tag));
+}
+
 async function seedAnnouncementsConference(db: NodePgDatabase, fixture: Fixture) {
 	const { id: conferenceId } = await upsertConference(db, {
 		id: fixture.conferenceId,
