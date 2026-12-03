@@ -521,8 +521,11 @@ jobs:
   # LAYER 2: DOCKER BUILD
   # ============================================
   # Built alongside the checks, not after them: on push (main/tags) the image goes to ghcr only as
-  # `ci-<sha>`, which `publish` copies to the real tags once every check passed (seconds, no
-  # rebuild), and `abort-on-failure` cancels the run as soon as one fails.
+  # `ci-<sha>-<run id>`, which `publish` copies to the real tags once every check passed (seconds, no
+  # rebuild), and `abort-on-failure` cancels the run as soon as one fails. The run id keeps the main
+  # and the tag run of one commit apart: both build it, each with its own VERSION, and with the sha
+  # alone the later build replaced the staged image the other run then published (v2.12.6 went out
+  # as `main`).
   # On pull_request / workflow_dispatch: build the image locally (no push, no
   # registry login) and run the same Trivy image scan, so image-only findings
   # (e.g. Go stdlib CVEs in the bundled esbuild/lefthook binaries under
@@ -537,9 +540,10 @@ jobs:
     env:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_URL: ${{ secrets.SENTRY_URL }}
-      # the image as built, before the checks passed; `publish` gives it its real tags. Spelled out
-      # in lowercase (also below): ghcr refuses capitals, and `github.repository` has them
-      STAGED: ghcr.io/deutschemodelunitednations/munify-delegator:ci-${{ github.sha }}
+      # the image as built, before the checks passed; `publish` gives it its real tags. One per run
+      # (see above), not per commit. Spelled out in lowercase (also below): ghcr refuses capitals,
+      # and `github.repository` has them
+      STAGED: ghcr.io/deutschemodelunitednations/munify-delegator:ci-${{ github.sha }}-${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
 
@@ -661,7 +665,7 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     env:
-      STAGED: ghcr.io/deutschemodelunitednations/munify-delegator-jobs:ci-${{ github.sha }}
+      STAGED: ghcr.io/deutschemodelunitednations/munify-delegator-jobs:ci-${{ github.sha }}-${{ github.run_id }}
     outputs:
       # whether there is a staged image for `publish` to tag
       built: ${{ steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag' }}
@@ -782,7 +786,7 @@ jobs:
       - name: Tag the app image
         env:
           TAGS: ${{ steps.app.outputs.tags }}
-          STAGED: ghcr.io/deutschemodelunitednations/munify-delegator:ci-${{ github.sha }}
+          STAGED: ghcr.io/deutschemodelunitednations/munify-delegator:ci-${{ github.sha }}-${{ github.run_id }}
         run: |
           args=()
           while read -r tag; do [ -n "$tag" ] && args+=(-t "$tag"); done <<< "$TAGS"
@@ -805,7 +809,7 @@ jobs:
         if: needs.docker-build-jobs.outputs.built == 'true'
         env:
           TAGS: ${{ steps.jobs.outputs.tags }}
-          STAGED: ghcr.io/deutschemodelunitednations/munify-delegator-jobs:ci-${{ github.sha }}
+          STAGED: ghcr.io/deutschemodelunitednations/munify-delegator-jobs:ci-${{ github.sha }}-${{ github.run_id }}
         run: |
           args=()
           while read -r tag; do [ -n "$tag" ] && args+=(-t "$tag"); done <<< "$TAGS"
