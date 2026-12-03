@@ -16,6 +16,6 @@ test('a missing paper answers 404 instead of failing the page', async ({ page })
 	const response = await page.goto(missingPaper);
 	expect(response?.status()).toBe(404);
 	await expect(
-		page.getByText('Dieses Paper gibt es nicht, oder du hast keinen Zugriff darauf.')
+		page.getByText('Dieses Paper wurde nicht gefunden, oder du hast keinen Zugriff darauf.')
 	).toBeVisible();
 });
