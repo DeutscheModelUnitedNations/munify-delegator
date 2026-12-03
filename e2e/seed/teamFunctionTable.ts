@@ -6,11 +6,9 @@
  * any function. Every run starts with just that one function.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import * as schema from '../../src/api/db/schema';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { upsertConference, upsertGvAndSr } from './conference';
-import { upsertPressRole } from './conferenceRole';
-import { resetTeam } from './teamMember';
+import { resetTeamWithFunctions } from './teamMember';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
 const user = (name: string) => `e2e-tft-${name}`;
@@ -51,12 +49,11 @@ export async function seedTeamFunctionTable(db: NodePgDatabase) {
 			familyName: person.family
 		}))
 	);
-	await upsertPressRole(db, { conferenceId, id: fixture.pressRoleId, name: fixture.pressName });
 	// drops every function a run handed out
-	await resetTeam(db, { conferenceId, team });
-	await db.insert(schema.teamFunction).values({
-		teamMemberId: `e2e-team-${fixture.team.chair.id}`,
-		committeeId: fixture.gvId,
-		kind: 'CHAIR'
+	await resetTeamWithFunctions(db, {
+		conferenceId,
+		team,
+		press: { id: fixture.pressRoleId, name: fixture.pressName },
+		functions: [{ holder: fixture.team.chair.id, committeeId: fixture.gvId, kind: 'CHAIR' }]
 	});
 }

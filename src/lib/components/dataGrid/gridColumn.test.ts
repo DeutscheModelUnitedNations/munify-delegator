@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('#lib/paraglide/runtime', () => ({ getLocale: () => 'de' }));
 vi.mock('#lib/paraglide/messages', () => ({ m: { yes: () => 'Ja', no: () => 'Nein' } }));
 
-const { cellText, exportText, formatValue } = await import('./gridColumn');
+const { cellText, columnSets, exportText, formatValue } = await import('./gridColumn');
 
 describe('formatValue', () => {
 	it('reads each type the way its column says', () => {
@@ -38,5 +38,23 @@ describe('cellText and exportText', () => {
 		expect(cellText({ column: { ...column, text: () => 'Ada' }, row })).toBe('Ada');
 		expect(exportText({ column: { ...column, exportValue: () => 'ADA' }, row })).toBe('ADA');
 		expect(cellText({ column: { id: 'x', type: 'text', label: 'X' }, row })).toBe('');
+	});
+});
+
+describe('columnSets', () => {
+	it("collects the columns of each visibility group, titled by the first one's heading", () => {
+		const sets = columnSets({
+			columns: [
+				{ id: 'name', type: 'text', label: 'Name' },
+				{ id: 'a', type: 'boolean', label: 'A', visibilityGroup: '@fn', group: 'Funktionen' },
+				{ id: 'b', type: 'boolean', label: 'B', visibilityGroup: '@fn', group: 'Anders' },
+				{ id: 'c', type: 'boolean', label: 'C', visibilityGroup: '@other' }
+			],
+			fallback: 'Weitere'
+		});
+		expect(sets.map(({ key, title, columns }) => [key, title, columns.map((c) => c.id)])).toEqual([
+			['@fn', 'Funktionen', ['a', 'b']],
+			['@other', 'Weitere', ['c']]
+		]);
 	});
 });
