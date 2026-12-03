@@ -10,6 +10,8 @@
 		downloadPaperTypst
 	} from './resolutionExport';
 	import { paperExportJob } from './paperExport';
+	import { paperCopyText } from './paperCopyText';
+	import { logger } from '#lib/logger';
 	import type { PaperDetail } from './paperDetail';
 
 	interface Props {
@@ -62,6 +64,26 @@
 			: downloadPaperPdf({ conferenceId, content, meta: job.meta, documentNumber: job.docNumber });
 	}
 
+	/** Copies the paper's text (a resolution laid out like its PDF) to paste elsewhere. */
+	async function copyPaperText() {
+		const text = paperCopyText({
+			type: paper.type,
+			content: exportContent,
+			header: resolutionHeaderData
+		});
+		if (!text) {
+			toast.error(m.copyFailed());
+			return;
+		}
+		try {
+			await navigator.clipboard.writeText(text);
+			toast.success(m.paperTextCopied());
+		} catch (error) {
+			logger.warn('Copying the paper text failed', error);
+			toast.error(m.copyFailed());
+		}
+	}
+
 	async function exportPdf() {
 		if (!exportContent || isExportingPdf) return;
 		isExportingPdf = true;
@@ -92,4 +114,8 @@
 <button class="btn btn-sm btn-ghost" disabled={!exportContent} onclick={exportTypst}>
 	<i aria-hidden="true" class="ph-duotone ph-file-code"></i>
 	{m.paperExportTypst()}
+</button>
+<button class="btn btn-sm btn-ghost" disabled={!exportContent} onclick={copyPaperText}>
+	<i aria-hidden="true" class="ph-duotone ph-copy"></i>
+	{m.paperCopyText()}
 </button>

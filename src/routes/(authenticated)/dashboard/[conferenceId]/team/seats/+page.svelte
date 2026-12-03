@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import ParticipantViewLink from '../ParticipantViewLink.svelte';
 	import NSAs from './sections/NSAs.svelte';
 	import SingleParticipants from './sections/SingleParticipants.svelte';
@@ -20,7 +21,9 @@
 
 	let { params: routeParams }: PageProps = $props();
 
-	let conferenceId = $derived(routeParams.conferenceId);
+	// Read once: the team shell keys each page by its pathname, so this instance never changes
+	// conference (a live read re-runs the queries of a page being torn down, #575).
+	const conferenceId = untrack(() => routeParams.conferenceId);
 	// before the first await: setContext only works while the component initialises
 	const assignUserParam = provideAssignUser();
 	const seatSwitch = provideSeatSwitch();

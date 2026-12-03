@@ -1,0 +1,24 @@
+diff --git a/dist/Layer.svelte b/dist/Layer.svelte
+index 997fc8ab06990944fd55d3c00a9ba83dbddf6cfd..4a180f4b02b04ae9c22d0fdd8134065224edade8 100644
+--- a/dist/Layer.svelte
++++ b/dist/Layer.svelte
+@@ -67,7 +67,18 @@
+   onDestroy(() => {
+     if (layer.value && map) {
+       layerInfo.delete(layer.value);
+-      map.removeLayer(layer.value);
++      // While a new style loads (theme switch) MapLibre refuses removeLayer with "Style is not
++      // done loading", and MapLibre.svelte re-adds this layer once it has. Remove it after that.
++      // A removed map has no style left: nothing to clean up there.
++      const id = layer.value;
++      const target = map;
++      if (target.style?._loaded) {
++        target.removeLayer(id);
++      } else if (target.style) {
++        target.once('style.load', () => {
++          if (target.getLayer(id)) target.removeLayer(id);
++        });
++      }
+     }
+   });
+ 

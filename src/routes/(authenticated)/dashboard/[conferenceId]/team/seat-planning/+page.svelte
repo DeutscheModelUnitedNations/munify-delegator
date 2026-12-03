@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { customRoleRow } from './customRoles';
 	import { nonStateActorRow } from './nonStateActors';
 	import Tab from '#lib/components/tabs/Tab.svelte';
@@ -16,18 +17,22 @@
 
 	let { params: routeParams }: PageProps = $props();
 
+	// Read once: the team shell keys each page by its pathname, so this instance never changes
+	// conference (a live read re-runs the queries of a page being torn down, #575).
+	const conferenceId = untrack(() => routeParams.conferenceId);
+
 	// before the first `await`: the matrix, its filters and the sidebar read it from the context
 	const params = provideSeatPlanningParams();
 
 	const [conference, committees, nonStateActorRoles, customRoleRows, assignments] = $derived(
 		await Promise.all([
 			client.liveQuery.conference({
-				__args: { id: routeParams.conferenceId },
+				__args: { id: conferenceId },
 				state: true
 			}),
 			client.liveQuery.committees({
 				__args: {
-					where: { conferenceId: { eq: routeParams.conferenceId } },
+					where: { conferenceId: { eq: conferenceId } },
 					orderBy: { createdAt: 'asc' }
 				},
 				id: true,
@@ -41,7 +46,7 @@
 			client.liveQuery.conferenceRoles({
 				__args: {
 					where: {
-						conferenceId: { eq: routeParams.conferenceId },
+						conferenceId: { eq: conferenceId },
 						kind: 'NON_STATE_ACTOR'
 					},
 					orderBy: { createdAt: 'asc' }
@@ -55,7 +60,7 @@
 			}),
 			client.liveQuery.conferenceRoles({
 				__args: {
-					where: { conferenceId: { eq: routeParams.conferenceId }, kind: 'CUSTOM' },
+					where: { conferenceId: { eq: conferenceId }, kind: 'CUSTOM' },
 					orderBy: { createdAt: 'asc' }
 				},
 				id: true,
@@ -66,7 +71,7 @@
 				assignedSingleParticipants: { id: true }
 			}),
 			client.liveQuery.seatPlanningAssignments({
-				__args: { conferenceId: routeParams.conferenceId },
+				__args: { conferenceId },
 				committeeSeats: { committeeId: true, nationAlpha3Code: true, memberNames: true },
 				roles: { roleId: true, nationAlpha3Code: true, memberCount: true }
 			})
@@ -79,7 +84,7 @@
 
 	const planner = createSeatPlanner(() => ({ committees, nonStateActors, assignments }));
 
-	const sizeLimits = $derived(createSizeLimitsStore(routeParams.conferenceId));
+	const sizeLimits = $derived(createSizeLimitsStore(conferenceId));
 	// the limits live in the browser storage, which the server cannot read
 	$effect(() => sizeLimits.load());
 </script>
@@ -121,14 +126,9 @@
 		     needs the room for its inputs -->
 		<div class="flex min-h-0 min-w-0 grow flex-col">
 			{#if params.tab === 'nsa'}
-				<NonStateActorTable
-					conferenceId={routeParams.conferenceId}
-					{planner}
-					{nonStateActors}
-					{sizeLimits}
-				/>
+				<NonStateActorTable {conferenceId} {planner} {nonStateActors} {sizeLimits} />
 			{:else if params.tab === 'custom'}
-				<CustomRoleTable conferenceId={routeParams.conferenceId} {customRoles} />
+				<CustomRoleTable {conferenceId} {customRoles} />
 			{:else if committees.length === 0}
 				<div class="alert alert-info">
 					<i aria-hidden="true" class="ph-duotone ph-info"></i>

@@ -202,7 +202,30 @@ async function completeMandatoryProfile(page: Page, claims: TestUserClaims): Pro
 
 	const beforePath = new URL(page.url()).pathname;
 	const saveButton = page.locator('.card-body form button.btn-primary').first();
-	await expect(saveButton).toBeEnabled({ timeout: 5_000 });
+	const savable = await expect(saveButton)
+		.toBeEnabled({ timeout: 5_000 })
+		.then(() => true)
+		.catch(() => false);
+	if (!savable) {
+		await continueWithStoredProfile(page);
+		return;
+	}
 	await saveButton.click();
 	await page.waitForURL((url) => new URL(url).pathname !== beforePath, { timeout: 15_000 });
+}
+
+/**
+ * The form had nothing to save: another worker signing in as the same seeded persona saved the
+ * very same profile while this one's form loaded. The form seeds once from the stored row, so what
+ * was typed equals it, and an untouched form keeps its button disabled (`requireTaintedToSubmit`).
+ * The profile is complete then: go on to where the login was headed.
+ */
+async function continueWithStoredProfile(page: Page): Promise<void> {
+	const current = new URL(page.url());
+	const target = current.searchParams.get('redirect') ?? '/dashboard';
+	await page.goto(target.startsWith('/') ? target : '/dashboard');
+	await expect(
+		page,
+		'the profile form had nothing to save, yet the app asks for it again'
+	).not.toHaveURL(/\/my-account(?:\?|$)/);
 }

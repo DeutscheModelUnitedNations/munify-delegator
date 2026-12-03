@@ -7,6 +7,8 @@ export {
 	ResolutionPreview,
 	// Types
 	type Resolution,
+	type ClauseBlock,
+	type SubClause,
 	type ResolutionHeaderData,
 	// Validation and migration
 	validateResolution,

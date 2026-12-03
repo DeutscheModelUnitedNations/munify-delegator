@@ -1,6 +1,5 @@
 import DiffMatchPatch from 'diff-match-patch';
 import type { DiffResult, DiffSegment } from './types';
-import type { Resolution } from '#lib/components/paper/editor/resolution/index';
 import { migrateResolution, serialize } from '#lib/components/paper/editor/resolution/index';
 
 /** The `type` of a TipTap JSON node, if the value is one. */
@@ -37,19 +36,42 @@ function extractNodeText(node: unknown): string {
 }
 
 /**
- * Check if content is a Resolution (vs TipTap JSON)
+ * Check if content is a Resolution (vs TipTap JSON). Versions saved by older editors may lack
+ * `committeeName` (or carry clauses in a shape the schema no longer accepts); they are still
+ * resolutions, so only the clause lists decide.
  */
-function isResolutionContent(content: unknown): content is Resolution {
+type ResolutionLike = { preamble: unknown[]; operative: unknown[] };
+
+function isResolutionContent(content: unknown): content is ResolutionLike {
 	return (
 		typeof content === 'object' &&
 		content !== null &&
-		'committeeName' in content &&
-		typeof content.committeeName === 'string' &&
 		'preamble' in content &&
 		Array.isArray(content.preamble) &&
 		'operative' in content &&
 		Array.isArray(content.operative)
 	);
+}
+
+/**
+ * Every clause text of a resolution the schema refuses, in document order: clauses and blocks
+ * carry their text in `content` (sub-clauses nest in `blocks`, `items` and legacy `children` /
+ * `subClauses`). Strings anywhere else are structure, not text, and are left out.
+ */
+function collectTexts(value: unknown): string[] {
+	if (Array.isArray(value)) return value.flatMap(collectTexts);
+	if (typeof value !== 'object' || value === null) return [];
+	return Object.entries(value).flatMap(([key, child]) => {
+		if (key === 'content') return typeof child === 'string' ? [child] : [];
+		return Array.isArray(child) ? collectTexts(child) : [];
+	});
+}
+
+/** The clause texts of a resolution, one per line: the form both sides of a diff fall back to. */
+function resolutionPlainText(rawResolution: ResolutionLike): string {
+	return collectTexts([rawResolution.preamble, rawResolution.operative])
+		.filter((text) => text.trim().length > 0)
+		.join('\n');
 }
 
 /**
@@ -61,10 +83,16 @@ function isResolutionContent(content: unknown): content is Resolution {
  * `Key: Value` front-matter block are dropped — the diff starts at the first
  * `== … ==` section so version/metadata churn doesn't pollute the diff.
  */
-function serializeResolutionToText(rawResolution: Resolution): string {
-	// Migrate legacy format if needed, then serialize to canonical RES-Markup.
-	const resolution = migrateResolution(rawResolution) as Resolution;
-	const markup = serialize(resolution);
+function resolutionMarkup(rawResolution: ResolutionLike): string | undefined {
+	// Migrate legacy format if needed, then serialize to canonical RES-Markup. `migrateResolution`
+	// is a strict parse for content that is not legacy, so content the schema refuses has none.
+	// A version saved without `committeeName` is still a resolution; the name is not diffed.
+	let markup: string;
+	try {
+		markup = serialize(migrateResolution({ committeeName: '', ...rawResolution }));
+	} catch {
+		return undefined;
+	}
 
 	// Drop everything before the first section marker (`%RES 1.0` + front-matter).
 	const lines = markup.split('\n');
@@ -85,7 +113,7 @@ export function extractTextFromTipTapJson(content: unknown): string {
 
 	// Check if it's a Resolution
 	if (isResolutionContent(content)) {
-		return serializeResolutionToText(content);
+		return resolutionMarkup(content) ?? resolutionPlainText(content);
 	}
 
 	// Fall back to TipTap extraction
@@ -122,6 +150,26 @@ export function extractTextFromTipTapJson(content: unknown): string {
 }
 
 /**
+ * The texts two versions are compared by. Two resolutions are compared as RES-Markup, unless one
+ * of them has none (the schema refuses it): then both as plain clause texts, so the markup of
+ * the other one is not counted as a change.
+ */
+function comparableTexts({ before, after }: { before: unknown; after: unknown }) {
+	if (isResolutionContent(before) && isResolutionContent(after)) {
+		const beforeMarkup = resolutionMarkup(before);
+		const afterMarkup = resolutionMarkup(after);
+		if (beforeMarkup === undefined || afterMarkup === undefined) {
+			return { beforeText: resolutionPlainText(before), afterText: resolutionPlainText(after) };
+		}
+		return { beforeText: beforeMarkup, afterText: afterMarkup };
+	}
+	return {
+		beforeText: extractTextFromTipTapJson(before),
+		afterText: extractTextFromTipTapJson(after)
+	};
+}
+
+/**
  * Compute diff between two TipTap JSON documents
  * Returns segments for both "before" and "after" panels
  */
@@ -134,8 +182,10 @@ export function computeDiff({
 }): DiffResult {
 	const dmp = new DiffMatchPatch();
 
-	const beforeText = extractTextFromTipTapJson(beforeContent);
-	const afterText = extractTextFromTipTapJson(afterContent);
+	const { beforeText, afterText } = comparableTexts({
+		before: beforeContent,
+		after: afterContent
+	});
 
 	// Compute the diff
 	const diffs = dmp.diff_main(beforeText, afterText);
@@ -173,9 +223,8 @@ export function areContentsEqual({
 	content1: unknown;
 	content2: unknown;
 }): boolean {
-	const text1 = extractTextFromTipTapJson(content1);
-	const text2 = extractTextFromTipTapJson(content2);
-	return text1 === text2;
+	const { beforeText, afterText } = comparableTexts({ before: content1, after: content2 });
+	return beforeText === afterText;
 }
 
 export interface DiffStats {
@@ -196,8 +245,10 @@ export function computeDiffStats({
 }): DiffStats {
 	const dmp = new DiffMatchPatch();
 
-	const beforeText = extractTextFromTipTapJson(beforeContent);
-	const afterText = extractTextFromTipTapJson(afterContent);
+	const { beforeText, afterText } = comparableTexts({
+		before: beforeContent,
+		after: afterContent
+	});
 
 	const diffs = dmp.diff_main(beforeText, afterText);
 	// Apply semantic cleanup to match the visual diff produced by computeDiff

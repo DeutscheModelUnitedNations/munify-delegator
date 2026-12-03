@@ -42,13 +42,15 @@ describe('liveQueryUpdates', () => {
 		);
 	});
 
-	it('invalidates the query instead of linking a result without a key', () => {
-		// `cache.link` would store null for it: the guide read "not yet available" on the next page
+	it('leaves the query of a result without a key alone', () => {
+		// `cache.link` would store null for it, and invalidating it raced its queries in flight
+		// (graphcache answered one with `data: null`): either way the guide read "not yet
+		// available" on the next page (#591)
 		const args = { conferenceId: 'c1' };
 		const myGuide = { __typename: 'GuideView', preview: false, sections: [] };
 		const { link, invalidate } = run('myGuide', { myGuide }, args);
 		expect(link).not.toHaveBeenCalled();
-		expect(invalidate).toHaveBeenCalledWith('Query', 'myGuide', args);
+		expect(invalidate).not.toHaveBeenCalled();
 	});
 
 	it('covers only fields both roots have', () => {

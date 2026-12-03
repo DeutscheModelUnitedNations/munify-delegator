@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { computeDiff, splitIntoDiffLines } from './diffUtils';
+import {
+	computeDiff,
+	computeDiffStats,
+	extractTextFromTipTapJson,
+	splitIntoDiffLines
+} from './diffUtils';
 
 describe('splitIntoDiffLines', () => {
 	it('splits segments at newlines and marks the kind of change per line', () => {
@@ -70,5 +75,67 @@ describe('computeDiff', () => {
 			beforeSegments: [{ text: 'Nothing changed.', type: 'equal' }],
 			afterSegments: [{ text: 'Nothing changed.', type: 'equal' }]
 		});
+	});
+});
+
+/** A resolution in the editor's current format, with one preamble and one operative clause. */
+const resolution = (operative: string) => ({
+	committeeName: 'Security Council',
+	preamble: [{ id: 'p1', content: 'Recalling its resolutions,' }],
+	operative: [{ id: 'o1', blocks: [{ type: 'text', id: 'b1', content: operative }] }]
+});
+
+describe('extractTextFromTipTapJson on resolutions', () => {
+	it('serializes the clauses of a resolution', () => {
+		const text = extractTextFromTipTapJson(resolution('Decides to remain seized.'));
+		expect(text).toContain('Recalling its resolutions,');
+		expect(text).toContain('Decides to remain seized.');
+	});
+
+	it('serializes a version saved without a committee name instead of dropping it', () => {
+		const { committeeName: _committeeName, ...withoutName } = resolution('Urges all states.');
+		expect(extractTextFromTipTapJson(withoutName)).toContain('Urges all states.');
+	});
+
+	it('falls back to the texts of a version the schema refuses instead of throwing', () => {
+		const refused = {
+			committeeName: 'Security Council',
+			preamble: [{ id: 'p1', content: 'Noting with concern,' }],
+			// a text block without an id is not a valid clause
+			operative: [{ id: 'o1', blocks: [{ type: 'text', content: 'Calls upon members.' }] }]
+		};
+		expect(extractTextFromTipTapJson(refused)).toBe('Noting with concern,\nCalls upon members.');
+	});
+
+	it('leaves strings that are structure, not clause text, out of the fallback', () => {
+		const legacy = {
+			preamble: [{ id: 'p1', content: 'Recalling its resolutions,' }],
+			operative: [{ id: 'o1', blocks: 'not a list' }]
+		};
+		expect(extractTextFromTipTapJson(legacy)).toBe('Recalling its resolutions,');
+	});
+
+	it('compares a refused version with a valid one by their texts, not by markup', () => {
+		const valid = {
+			committeeName: 'Security Council',
+			preamble: [{ id: 'p1', content: 'Noting with concern,' }],
+			operative: [
+				{ id: 'o1', blocks: [{ type: 'text', id: 'b1', content: 'Calls upon members.' }] }
+			]
+		};
+		const refused = {
+			...valid,
+			operative: [{ id: 'o1', blocks: [{ type: 'text', content: 'Calls upon members.' }] }]
+		};
+		expect(computeDiffStats({ beforeContent: refused, afterContent: valid })).toEqual({
+			added: 0,
+			removed: 0
+		});
+		expect(
+			computeDiffStats({
+				beforeContent: refused,
+				afterContent: { ...valid, preamble: [{ id: 'p1', content: 'Noting with grave concern,' }] }
+			})
+		).toEqual({ added: 'grave '.length, removed: 0 });
 	});
 });

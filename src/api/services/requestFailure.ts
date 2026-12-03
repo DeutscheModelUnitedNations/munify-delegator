@@ -1,0 +1,90 @@
+import { DrizzleQueryError } from 'drizzle-orm';
+import { logger } from '#lib/logger';
+
+/**
+ * Why a connection to Postgres failed or was cut: the server is down or restarting, or its host
+ * cannot be found or reached (Node's socket errors, Postgres' `admin_shutdown`, `crash_shutdown`
+ * and `cannot_connect_now`).
+ */
+const UNREACHABLE_CODES = new Set([
+	'ECONNREFUSED',
+	'ECONNRESET',
+	'ENOTFOUND',
+	'EAI_AGAIN',
+	'ETIMEDOUT',
+	'EHOSTUNREACH',
+	'57P01',
+	'57P02',
+	'57P03'
+]);
+
+function codeOf(error: unknown) {
+	if (typeof error !== 'object' || error === null || !('code' in error)) return undefined;
+	return typeof error.code === 'string' ? error.code : undefined;
+}
+
+/** What `error` was caused by: its `cause`, or the errors of an `AggregateError` (dual-stack hosts). */
+function causesOf(error: unknown): unknown[] {
+	if (error instanceof AggregateError) return error.errors;
+	return error instanceof Error && error.cause !== undefined ? [error.cause] : [];
+}
+
+/**
+ * What pg rejects pending queries with when the server ends the connection under them (a restart):
+ * a plain error without a code (`pg/lib/client.js`).
+ */
+const CONNECTION_ENDED = /^Connection terminated( unexpectedly)?$/;
+
+function isUnreachable(error: unknown, depth = 0): boolean {
+	if (depth > 5) return false;
+	const code = codeOf(error);
+	if (code && UNREACHABLE_CODES.has(code)) return true;
+	if (!code && error instanceof Error && CONNECTION_ENDED.test(error.message)) return true;
+	return causesOf(error).some((cause) => isUnreachable(cause, depth + 1));
+}
+
+/** Whether a database query failed because Postgres could not be reached, not because of the query. */
+export function isDatabaseUnreachable(error: unknown, depth = 0): boolean {
+	if (depth > 5) return false;
+	if (error instanceof DrizzleQueryError) return isUnreachable(error.cause);
+	return causesOf(error).some((cause) => isDatabaseUnreachable(cause, depth + 1));
+}
+
+/**
+ * Logs an error the app's own code threw while answering a request (`handleError` in
+ * `hooks.server.ts`). Every `logger.error` is a Sentry issue, which is right for a bug, but while
+ * Postgres is gone every request fails the same way (236 issues in 45 minutes once): the first
+ * such failure is reported, the rest of the next `quietMs` are warnings, and the next report says
+ * how many were quieted.
+ */
+export function createRequestFailureLog({
+	quietMs = 5 * 60_000,
+	now = Date.now
+}: { quietMs?: number; now?: () => number } = {}) {
+	let reportedAt: number | undefined;
+	let quieted = 0;
+
+	return function requestFailed({
+		error,
+		method,
+		route
+	}: {
+		error: unknown;
+		method: string;
+		route: string | undefined;
+	}) {
+		if (!isDatabaseUnreachable(error)) {
+			logger.error('Request failed', { err: error, method, route });
+			return;
+		}
+		const at = now();
+		if (reportedAt !== undefined && at - reportedAt < quietMs) {
+			quieted++;
+			logger.warn('Request failed, the database cannot be reached', { method, route });
+			return;
+		}
+		logger.error('The database cannot be reached', { err: error, method, route, quieted });
+		reportedAt = at;
+		quieted = 0;
+	};
+}
