@@ -1,4 +1,5 @@
 import { GraphQLError } from 'graphql';
+import { RumbleErrorSafe } from '@m1212e/rumble';
 import type { ErrorCode } from '#lib/api/errorCodes';
 import { m } from '#lib/paraglide/messages';
 
@@ -142,5 +143,24 @@ export function databaseRuleError(error: GraphQLError): GraphQLError | undefined
 		positions: error.positions,
 		path: error.path,
 		extensions: { code }
+	});
+}
+
+/**
+ * The error a single-row query (`paper(id)`, `assertFindFirstExists`, `assertFirstEntryExists`) is
+ * answered with when the row does not exist or the caller's abilities do not reach it; undefined for
+ * any other error. Rumble throws these without a code, so the client could not tell them from a
+ * fault: pages showed a 500 and Sentry an issue for what is an expected answer (#577).
+ */
+export function missingRowError(error: GraphQLError): GraphQLError | undefined {
+	const original = error.originalError;
+	if (!(original instanceof RumbleErrorSafe)) return undefined;
+	if (!original.message.startsWith('Value not found but required')) return undefined;
+	return new GraphQLError(m.rowNotFound(), {
+		nodes: error.nodes,
+		source: error.source,
+		positions: error.positions,
+		path: error.path,
+		extensions: { code: 'NOT_FOUND' satisfies ErrorCode }
 	});
 }

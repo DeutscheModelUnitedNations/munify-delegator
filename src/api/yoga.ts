@@ -1,6 +1,6 @@
 import { createYoga } from '#api/rumble';
 import { dev } from '$app/env';
-import { databaseRuleError } from '#api/services/errors';
+import { databaseRuleError, missingRowError } from '#api/services/errors';
 
 import '#api/handlers/register';
 
@@ -20,15 +20,18 @@ export const yoga = createYoga({
 	// levels down.
 	armorConfig: { maxDepth: { n: 7 } },
 	plugins: [
-		// Answers a write the database's triggers refused as the input error it is, before masking
-		// would turn it into an unexpected one (yoga runs these plugins ahead of its masking).
+		// Answers a write the database's triggers refused as the input error it is, and a single row
+		// that does not exist (or is not the caller's to read) as NOT_FOUND, before masking would
+		// turn either into an unexpected one (yoga runs these plugins ahead of its masking).
 		{
 			onExecute: () => ({
 				onExecuteDone: ({ result, setResult }) => {
 					if (Symbol.asyncIterator in result || !result.errors) return;
 					setResult({
 						...result,
-						errors: result.errors.map((error) => databaseRuleError(error) ?? error)
+						errors: result.errors.map(
+							(error) => databaseRuleError(error) ?? missingRowError(error) ?? error
+						)
 					});
 				}
 			})

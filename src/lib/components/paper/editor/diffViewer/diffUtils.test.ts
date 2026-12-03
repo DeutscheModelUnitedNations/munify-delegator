@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { computeDiff, splitIntoDiffLines } from './diffUtils';
+import {
+	computeDiff,
+	computeDiffStats,
+	extractTextFromTipTapJson,
+	splitIntoDiffLines
+} from './diffUtils';
 
 describe('splitIntoDiffLines', () => {
 	it('splits segments at newlines and marks the kind of change per line', () => {
@@ -70,5 +75,45 @@ describe('computeDiff', () => {
 			beforeSegments: [{ text: 'Nothing changed.', type: 'equal' }],
 			afterSegments: [{ text: 'Nothing changed.', type: 'equal' }]
 		});
+	});
+});
+
+/** A resolution in the editor's current format, with one preamble and one operative clause. */
+const resolution = (operative: string) => ({
+	committeeName: 'Security Council',
+	preamble: [{ id: 'p1', content: 'Recalling its resolutions,' }],
+	operative: [{ id: 'o1', blocks: [{ type: 'text', id: 'b1', content: operative }] }]
+});
+
+describe('extractTextFromTipTapJson on resolutions', () => {
+	it('serializes the clauses of a resolution', () => {
+		const text = extractTextFromTipTapJson(resolution('Decides to remain seized.'));
+		expect(text).toContain('Recalling its resolutions,');
+		expect(text).toContain('Decides to remain seized.');
+	});
+
+	it('serializes a version saved without a committee name instead of dropping it', () => {
+		const { committeeName: _committeeName, ...withoutName } = resolution('Urges all states.');
+		expect(extractTextFromTipTapJson(withoutName)).toContain('Urges all states.');
+	});
+
+	it('falls back to the texts of a version the schema refuses instead of throwing', () => {
+		const refused = {
+			committeeName: 'Security Council',
+			preamble: [{ id: 'p1', content: 'Noting with concern,' }],
+			// a text block without an id is not a valid clause
+			operative: [{ id: 'o1', blocks: [{ type: 'text', content: 'Calls upon members.' }] }]
+		};
+		expect(extractTextFromTipTapJson(refused)).toBe('Noting with concern,\nCalls upon members.');
+	});
+
+	it('counts the changes between a refused legacy version and a current one', () => {
+		const legacy = {
+			preamble: [{ id: 'p1', content: 'Recalling its resolutions,' }],
+			operative: [{ id: 'o1', blocks: 'not a list' }]
+		};
+		expect(() =>
+			computeDiffStats({ beforeContent: legacy, afterContent: resolution('Decides.') })
+		).not.toThrow();
 	});
 });

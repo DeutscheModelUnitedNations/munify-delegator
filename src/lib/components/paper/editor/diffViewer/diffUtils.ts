@@ -1,6 +1,5 @@
 import DiffMatchPatch from 'diff-match-patch';
 import type { DiffResult, DiffSegment } from './types';
-import type { Resolution } from '#lib/components/paper/editor/resolution/index';
 import { migrateResolution, serialize } from '#lib/components/paper/editor/resolution/index';
 
 /** The `type` of a TipTap JSON node, if the value is one. */
@@ -37,18 +36,35 @@ function extractNodeText(node: unknown): string {
 }
 
 /**
- * Check if content is a Resolution (vs TipTap JSON)
+ * Check if content is a Resolution (vs TipTap JSON). Versions saved by older editors may lack
+ * `committeeName` (or carry clauses in a shape the schema no longer accepts); they are still
+ * resolutions, so only the clause lists decide.
  */
-function isResolutionContent(content: unknown): content is Resolution {
+function isResolutionContent(
+	content: unknown
+): content is { preamble: unknown[]; operative: unknown[] } {
 	return (
 		typeof content === 'object' &&
 		content !== null &&
-		'committeeName' in content &&
-		typeof content.committeeName === 'string' &&
 		'preamble' in content &&
 		Array.isArray(content.preamble) &&
 		'operative' in content &&
 		Array.isArray(content.operative)
+	);
+}
+
+/** Keys of a resolution's nodes that hold structure, not text. */
+const STRUCTURE_KEYS = new Set(['id', 'type']);
+
+/**
+ * Every text of a resolution the schema refuses, in document order, one per line: the diff of a
+ * version that cannot be serialized still shows what changed instead of crashing the history.
+ */
+function collectTexts(value: unknown): string[] {
+	if (Array.isArray(value)) return value.flatMap(collectTexts);
+	if (typeof value !== 'object' || value === null) return [];
+	return Object.entries(value).flatMap(([key, child]) =>
+		STRUCTURE_KEYS.has(key) ? [] : typeof child === 'string' ? [child] : collectTexts(child)
 	);
 }
 
@@ -61,10 +77,21 @@ function isResolutionContent(content: unknown): content is Resolution {
  * `Key: Value` front-matter block are dropped — the diff starts at the first
  * `== … ==` section so version/metadata churn doesn't pollute the diff.
  */
-function serializeResolutionToText(rawResolution: Resolution): string {
-	// Migrate legacy format if needed, then serialize to canonical RES-Markup.
-	const resolution = migrateResolution(rawResolution) as Resolution;
-	const markup = serialize(resolution);
+function serializeResolutionToText(rawResolution: {
+	preamble: unknown[];
+	operative: unknown[];
+}): string {
+	// Migrate legacy format if needed, then serialize to canonical RES-Markup. `migrateResolution`
+	// is a strict parse for content that is not legacy, so content the schema refuses (a version
+	// without `committeeName`, say) falls back to its plain texts.
+	let markup: string;
+	try {
+		markup = serialize(migrateResolution({ committeeName: '', ...rawResolution }));
+	} catch {
+		return collectTexts({ preamble: rawResolution.preamble, operative: rawResolution.operative })
+			.filter((text) => text.trim().length > 0)
+			.join('\n');
+	}
 
 	// Drop everything before the first section marker (`%RES 1.0` + front-matter).
 	const lines = markup.split('\n');
