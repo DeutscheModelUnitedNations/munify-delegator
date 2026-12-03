@@ -35,7 +35,6 @@ jobs:
       test: ${{ github.event_name != 'pull_request' || steps.filter.outputs.test == 'true' }}
       e2e: ${{ github.event_name != 'pull_request' || steps.filter.outputs.e2e == 'true' }}
       i18n: ${{ github.event_name != 'pull_request' || steps.filter.outputs.i18n == 'true' }}
-      security: ${{ github.event_name != 'pull_request' || steps.filter.outputs.security == 'true' }}
       typecheck: ${{ github.event_name != 'pull_request' || steps.filter.outputs.typecheck == 'true' }}
       build: ${{ github.event_name != 'pull_request' || steps.filter.outputs.build == 'true' }}
       fallow: ${{ github.event_name != 'pull_request' || steps.filter.outputs.fallow == 'true' }}
@@ -110,10 +109,6 @@ jobs:
             i18n:
               - *ci
               - *translations
-            # On PRs the filesystem scan looks at dependencies and licenses only
-            security:
-              - *ci
-              - '.trivyignore'
 
   # ============================================
   # LAYER 1: PARALLEL CI JOBS
@@ -428,9 +423,8 @@ jobs:
       - run: bun run i18n:check
       - run: bun run i18n:validate
 
+  # Always runs: dependencies the PR did not touch can have a vulnerability published since.
   security:
-    needs: [changes]
-    if: needs.changes.outputs.security == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

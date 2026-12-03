@@ -654,8 +654,8 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
   open). Feature done (tests, manual, CLAUDE.md/CLAUDE-UI.md updated) → ready for review. Body in
   English (what/why, verification, what's left). Never merge; stop pushing once the person takes over.
 - **PR CI runs only the checks a change can affect**: the `changes` job in `ci.yml` path-filters
-  each job (format always runs); main, tags and manual runs run everything. A job that starts
-  reading new files needs them in its filter.
+  each job (format and the security scan always run); main, tags and manual runs run everything.
+  A job that starts reading new files needs them in its filter.
 - **PRs** need a conventional title **and** a label, set when opening (`pr-lint` fails otherwise):
   `feat` new → `PR: Feature`, `feat` improvement → `PR: Enhancement`, `fix` → `PR: Bug`, `perf` →
   `PR: Performance`, `refactor`/`style` → `PR: Refactor`, `docs` → `documentation`,
