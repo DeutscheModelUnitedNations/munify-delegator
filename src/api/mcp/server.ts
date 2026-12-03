@@ -58,6 +58,7 @@ import {
 	paperQueueDataSchema,
 	paperQueueFilterSchema
 } from './paperQueue';
+import { PAPER_REVIEWS_QUERY, paperReviews, paperReviewsDataSchema } from './paperReviews';
 import { readSkillFile, skillInstructions, type SkillSnapshot } from './skills';
 import { findTeamPages, teamPageAnswer, teamPageEntries } from './teamPages';
 import { teamRoutes } from '#lib/data/teamRoutes';
@@ -84,7 +85,7 @@ Personal data never reaches you. Names, contact details, address lines, birthday
 
 How DELEGATOR works, what a page or button does and where something is done is in the user manual: search it with search_manual and read a page or section with read_manual before answering such questions, and give the user the links they answer with. Things you cannot do through these tools are done in the app: find_page names the team page, whether the user may open it, and its manual section.
 
-For reading, prefer the task tools (team_todo, participant_overview, participant_counts, conference_statistics, assignment_overview, paper_queue, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
+For reading, prefer the task tools (team_todo, participant_overview, participant_counts, conference_statistics, assignment_overview, paper_queue, paper_reviews, agenda_item_context). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
 
 Changes go through the dedicated tools, one per action. Tools whose change reaches people outside the team (participants, the public) answer with a preview first: show it to the user and call again with confirm: true only once they agreed.`;
 
@@ -591,7 +592,7 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 		'paper_queue',
 		{
 			description:
-				"The papers waiting for a review (SUBMITTED, or REVISED after one), the longest waiting first: each with its committee, agenda item, role, version, how many reviews it had, whether you have a review draft of it, and its link in the paper hub; plus a summary of the conference's papers by status and of the waiting ones by committee. Filter by committee, agenda item, type, status, role or papers without your draft. Use it to find the next paper to review; read the paper itself with graphql_query (paper(id)) and its agenda item with agenda_item_context. Needs paper review (`reviewPapers`) in the conference.",
+				"The papers waiting for a review (SUBMITTED, or REVISED after one), the longest waiting first: each with its committee, agenda item, role, version, how many reviews it had, whether you have a review draft of it, and its link in the paper hub; plus a summary of the conference's papers by status and of the waiting ones by committee. Filter by committee, agenda item, type, status, role or papers without your draft. Use it to find the next paper to review; `lastReview` marks a resubmission, whose earlier reviews paper_reviews reads. Read the paper itself with graphql_query (paper(id)) and its agenda item with agenda_item_context. Needs paper review (`reviewPapers`) in the conference.",
 			inputSchema: z.object({
 				conferenceId: conferenceIdSchema,
 				filter: paperQueueFilterSchema.optional(),
@@ -619,6 +620,42 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 						limit,
 						links: createAppLinks({ origin: call.origin, conferenceId })
 					});
+				}
+			})
+	);
+
+	server.registerTool(
+		'paper_reviews',
+		{
+			description:
+				"A paper's history: its versions oldest first, each with its reviews - when, the status before and after, whether you wrote it, whether it went out under a team name (`publishedAs`) - and what each review said, as Markdown, with the names the reviewer greets or signs with replaced by [redacted]. Read it before reviewing a resubmitted paper (REVISED, or `lastReview` in paper_queue) to check whether the new version answers what was asked for. Reviews of other papers are readable with graphql_query (`Paperreview.maskedComments`). Needs paper review (`reviewPapers`) in the conference.",
+			inputSchema: z.object({
+				conferenceId: conferenceIdSchema,
+				paperId: z.string().min(1).describe('The paper (paper_queue answers its paperId).')
+			}),
+			annotations: READ_ONLY
+		},
+		async ({ conferenceId, paperId }) =>
+			aboutConference({
+				call,
+				tool: 'paper_reviews',
+				args: { paperId },
+				conferenceId,
+				fn: async () => {
+					const data = await runFixedQuery({
+						event: call.event,
+						source: PAPER_REVIEWS_QUERY,
+						variables: { paperId }
+					});
+					const answer = paperReviews({
+						data: paperReviewsDataSchema.parse(data),
+						userId: call.principal.userId,
+						links: createAppLinks({ origin: call.origin, conferenceId })
+					});
+					if (!answer) {
+						throw new McpRefusal('No such paper in this conference, or you may not read it.');
+					}
+					return answer;
 				}
 			})
 	);

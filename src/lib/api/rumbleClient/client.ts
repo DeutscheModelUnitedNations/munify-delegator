@@ -5354,6 +5354,7 @@ export type Paperreview = {
   comments: JSON,
   createdAt: DateTime,
   id: ID,
+  maskedComments: JSON,
   paperVersion: (p?: {
     orderBy?: PaperversionOrderInputArgument | null | undefined,
     where?: PaperversionWhereInputArgument | null | undefined

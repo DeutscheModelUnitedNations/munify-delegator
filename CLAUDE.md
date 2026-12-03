@@ -475,6 +475,10 @@ bun run preview
   loads the stored one or keeps theirs) and takes over the old browser-only `reviewDraft_<paperId>` entry;
   `createPaperReview` deletes the draft. No MCP tool sends a review or sets a status; keep it so.
   `e2e/authorization/review-drafts.spec.ts`, `e2e/papers/review-draft.spec.ts`.
+- **Earlier reviews over MCP**: `paper_reviews` (a paper's versions with their reviews) and
+  `Paperreview.maskedComments` give assistants review texts with the reviewer's own names masked
+  (`reviewNameMask.ts`: profile name and `anonymousName`, fuzzy, initials, unknown middle names);
+  fails closed to `[redacted]`. `comments`/`anonymousName` stay redacted. `docs/mcp.md`.
 - **Preparation guide** (`docs/plans/guide.md`; `#api/handlers/guidePage/`, `guideOutline/`,
   `conferenceSeries/`, pure logic in `#lib/guide/`): pages (`guide_page`, draft + published
   versions) shared by scope — everywhere, year, series (`conference_series`, system admins) or one
