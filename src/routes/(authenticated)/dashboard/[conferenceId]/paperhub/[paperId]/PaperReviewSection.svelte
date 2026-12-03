@@ -20,6 +20,7 @@
 	import {
 		changedElsewhere,
 		draftNotice,
+		draftStillStored,
 		legacyBrowserDraft,
 		legacyDraftKey,
 		staleDraftWarning,
@@ -86,13 +87,14 @@
 	const storedDraft = $derived(
 		await client.liveQuery.myPaperReviewDraft({ __args: { paperId }, ...DRAFT_SELECTION })
 	);
-	// The stored draft, unless this editor discarded or sent exactly that one: a live result does
-	// not reliably turn null again, and a later draft (another `updatedAt`) shows up as usual.
+	// The stored draft, unless this editor discarded or sent it (`draftStillStored`): a live result
+	// does not reliably turn null again, nor catch up with this editor's last save before the draft
+	// went, and a later draft shows up as usual.
 	let goneUpdatedAt = $state<number | undefined>(undefined);
 	const storedUpdatedAt = $derived(
 		storedDraft ? new Date(storedDraft.updatedAt).getTime() : undefined
 	);
-	const hasDraft = $derived(storedUpdatedAt !== undefined && storedUpdatedAt !== goneUpdatedAt);
+	const hasDraft = $derived(draftStillStored({ storedUpdatedAt, goneUpdatedAt }));
 	const draftOrigin = $derived(hasDraft ? storedDraft?.origin : undefined);
 	const draftLastEditedVia = $derived(storedDraft?.lastEditedVia);
 	const draftCreatedAt = $derived(storedDraft?.createdAt);

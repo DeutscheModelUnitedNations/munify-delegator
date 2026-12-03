@@ -49,6 +49,24 @@ export function staleDraftWarning({
 }
 
 /**
+ * Whether the stored draft the live result shows is still there: not the one this editor discarded
+ * or sent, nor an earlier revision of it. `goneUpdatedAt` is the latest revision the editor knew
+ * when the draft went; a live result that has not caught up yet can still show an older one (the
+ * assistant's, before the editor's own save), and that one is gone too. Only a later revision is a
+ * new draft (revisions only grow).
+ */
+export function draftStillStored({
+	storedUpdatedAt,
+	goneUpdatedAt
+}: {
+	storedUpdatedAt: number | undefined;
+	goneUpdatedAt: number | undefined;
+}) {
+	if (storedUpdatedAt === undefined) return false;
+	return goneUpdatedAt === undefined || storedUpdatedAt > goneUpdatedAt;
+}
+
+/**
  * Whether the stored draft changed since the editor last loaded or saved it, by somebody else than
  * this editor: an assistant writing it again while the page is open. Only a revision later than
  * the one the editor knows counts (revisions only grow): a live result that has not caught up with

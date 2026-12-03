@@ -3,6 +3,7 @@ import {
 	changedElsewhere,
 	draftNotice,
 	draftSnapshotToSave,
+	draftStillStored,
 	legacyBrowserDraft,
 	startingVerdict,
 	staleDraftWarning
@@ -51,6 +52,31 @@ describe('staleDraftWarning', () => {
 		const warning = staleDraftWarning({ draftVersion: 1, currentVersion: 3 });
 		expect(warning).toContain('1');
 		expect(warning).toContain('3');
+	});
+});
+
+describe('draftStillStored', () => {
+	const assistants = new Date(created).getTime();
+	const editors = new Date(updated).getTime();
+
+	it('shows a stored draft while none went', () => {
+		expect(draftStillStored({ storedUpdatedAt: assistants, goneUpdatedAt: undefined })).toBe(true);
+		expect(draftStillStored({ storedUpdatedAt: undefined, goneUpdatedAt: undefined })).toBe(false);
+	});
+
+	it('hides the draft the editor discarded', () => {
+		expect(draftStillStored({ storedUpdatedAt: editors, goneUpdatedAt: editors })).toBe(false);
+	});
+
+	// #597: the editor saved over an assistant's draft and discarded it; the live result had not
+	// caught up with that save. Shown as still there, the assistant's draft counted as changed
+	// elsewhere and paused saving what the reviewer typed afterwards.
+	it('hides an earlier revision a live result still shows after the discard', () => {
+		expect(draftStillStored({ storedUpdatedAt: assistants, goneUpdatedAt: editors })).toBe(false);
+	});
+
+	it('shows a draft written after the discard', () => {
+		expect(draftStillStored({ storedUpdatedAt: editors + 1, goneUpdatedAt: editors })).toBe(true);
 	});
 });
 
