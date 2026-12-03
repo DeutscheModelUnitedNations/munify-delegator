@@ -9,15 +9,17 @@ export type PersonalDetailKind = 'PHONE' | 'EMAIL' | 'MESSENGER';
 const EMAIL = /[\p{L}\d._%+-]+\s*(?:@|\(at\)|\[at\])\s*[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/iu;
 
 // Starts with "+" or "0" like German and international numbers do. Dots stay out so dates and
-// clause numbers ("01.03.2026", "0.5") are no phone numbers.
-const PHONE_CANDIDATE = /(?<![\p{L}\d.,])(?:\+|0)[\d  \-/()]{5,}\d/gu;
+// clause numbers ("01.03.2026", "0.5") are no phone numbers. What comes before the number is
+// matched rather than looked behind at: Safari before 16.4 cannot parse a lookbehind, and the
+// chat module this is loaded with would fail to load there (`clientRegExps.test.ts`).
+const PHONE_CANDIDATE = /(?:^|[^\p{L}\d.,])((?:\+|0)[\d  \-/()]{5,}\d)/gu;
 const PHONE_DIGITS = { min: 7, max: 15 };
 
 const MESSENGER =
 	/\b(?:wa\.me|chat\.whatsapp\.com|t\.me|telegram\.me|signal\.me|signal\.group|instagram\.com|snapchat\.com|discord\.gg|discord\.com\/invite|tiktok\.com|facebook\.com|threema\.id)\//i;
 
 function hasPhoneNumber(text: string) {
-	for (const [candidate] of text.matchAll(PHONE_CANDIDATE)) {
+	for (const [, candidate] of text.matchAll(PHONE_CANDIDATE)) {
 		const digits = candidate.replace(/\D/g, '').length;
 		if (digits >= PHONE_DIGITS.min && digits <= PHONE_DIGITS.max) return true;
 	}
