@@ -107,13 +107,35 @@ describe('extractTextFromTipTapJson on resolutions', () => {
 		expect(extractTextFromTipTapJson(refused)).toBe('Noting with concern,\nCalls upon members.');
 	});
 
-	it('counts the changes between a refused legacy version and a current one', () => {
+	it('leaves strings that are structure, not clause text, out of the fallback', () => {
 		const legacy = {
 			preamble: [{ id: 'p1', content: 'Recalling its resolutions,' }],
 			operative: [{ id: 'o1', blocks: 'not a list' }]
 		};
-		expect(() =>
-			computeDiffStats({ beforeContent: legacy, afterContent: resolution('Decides.') })
-		).not.toThrow();
+		expect(extractTextFromTipTapJson(legacy)).toBe('Recalling its resolutions,');
+	});
+
+	it('compares a refused version with a valid one by their texts, not by markup', () => {
+		const valid = {
+			committeeName: 'Security Council',
+			preamble: [{ id: 'p1', content: 'Noting with concern,' }],
+			operative: [
+				{ id: 'o1', blocks: [{ type: 'text', id: 'b1', content: 'Calls upon members.' }] }
+			]
+		};
+		const refused = {
+			...valid,
+			operative: [{ id: 'o1', blocks: [{ type: 'text', content: 'Calls upon members.' }] }]
+		};
+		expect(computeDiffStats({ beforeContent: refused, afterContent: valid })).toEqual({
+			added: 0,
+			removed: 0
+		});
+		expect(
+			computeDiffStats({
+				beforeContent: refused,
+				afterContent: { ...valid, preamble: [{ id: 'p1', content: 'Noting with grave concern,' }] }
+			})
+		).toEqual({ added: 'grave '.length, removed: 0 });
 	});
 });

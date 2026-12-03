@@ -40,9 +40,9 @@ function extractNodeText(node: unknown): string {
  * `committeeName` (or carry clauses in a shape the schema no longer accepts); they are still
  * resolutions, so only the clause lists decide.
  */
-function isResolutionContent(
-	content: unknown
-): content is { preamble: unknown[]; operative: unknown[] } {
+type ResolutionLike = { preamble: unknown[]; operative: unknown[] };
+
+function isResolutionContent(content: unknown): content is ResolutionLike {
 	return (
 		typeof content === 'object' &&
 		content !== null &&
@@ -53,19 +53,25 @@ function isResolutionContent(
 	);
 }
 
-/** Keys of a resolution's nodes that hold structure, not text. */
-const STRUCTURE_KEYS = new Set(['id', 'type']);
-
 /**
- * Every text of a resolution the schema refuses, in document order, one per line: the diff of a
- * version that cannot be serialized still shows what changed instead of crashing the history.
+ * Every clause text of a resolution the schema refuses, in document order: clauses and blocks
+ * carry their text in `content` (sub-clauses nest in `blocks`, `items` and legacy `children` /
+ * `subClauses`). Strings anywhere else are structure, not text, and are left out.
  */
 function collectTexts(value: unknown): string[] {
 	if (Array.isArray(value)) return value.flatMap(collectTexts);
 	if (typeof value !== 'object' || value === null) return [];
-	return Object.entries(value).flatMap(([key, child]) =>
-		STRUCTURE_KEYS.has(key) ? [] : typeof child === 'string' ? [child] : collectTexts(child)
-	);
+	return Object.entries(value).flatMap(([key, child]) => {
+		if (key === 'content') return typeof child === 'string' ? [child] : [];
+		return Array.isArray(child) ? collectTexts(child) : [];
+	});
+}
+
+/** The clause texts of a resolution, one per line: the form both sides of a diff fall back to. */
+function resolutionPlainText(rawResolution: ResolutionLike): string {
+	return collectTexts([rawResolution.preamble, rawResolution.operative])
+		.filter((text) => text.trim().length > 0)
+		.join('\n');
 }
 
 /**
@@ -77,20 +83,15 @@ function collectTexts(value: unknown): string[] {
  * `Key: Value` front-matter block are dropped — the diff starts at the first
  * `== … ==` section so version/metadata churn doesn't pollute the diff.
  */
-function serializeResolutionToText(rawResolution: {
-	preamble: unknown[];
-	operative: unknown[];
-}): string {
+function resolutionMarkup(rawResolution: ResolutionLike): string | undefined {
 	// Migrate legacy format if needed, then serialize to canonical RES-Markup. `migrateResolution`
-	// is a strict parse for content that is not legacy, so content the schema refuses (a version
-	// without `committeeName`, say) falls back to its plain texts.
+	// is a strict parse for content that is not legacy, so content the schema refuses has none.
+	// A version saved without `committeeName` is still a resolution; the name is not diffed.
 	let markup: string;
 	try {
 		markup = serialize(migrateResolution({ committeeName: '', ...rawResolution }));
 	} catch {
-		return collectTexts({ preamble: rawResolution.preamble, operative: rawResolution.operative })
-			.filter((text) => text.trim().length > 0)
-			.join('\n');
+		return undefined;
 	}
 
 	// Drop everything before the first section marker (`%RES 1.0` + front-matter).
@@ -112,7 +113,7 @@ export function extractTextFromTipTapJson(content: unknown): string {
 
 	// Check if it's a Resolution
 	if (isResolutionContent(content)) {
-		return serializeResolutionToText(content);
+		return resolutionMarkup(content) ?? resolutionPlainText(content);
 	}
 
 	// Fall back to TipTap extraction
@@ -149,6 +150,26 @@ export function extractTextFromTipTapJson(content: unknown): string {
 }
 
 /**
+ * The texts two versions are compared by. Two resolutions are compared as RES-Markup, unless one
+ * of them has none (the schema refuses it): then both as plain clause texts, so the markup of
+ * the other one is not counted as a change.
+ */
+function comparableTexts({ before, after }: { before: unknown; after: unknown }) {
+	if (isResolutionContent(before) && isResolutionContent(after)) {
+		const beforeMarkup = resolutionMarkup(before);
+		const afterMarkup = resolutionMarkup(after);
+		if (beforeMarkup === undefined || afterMarkup === undefined) {
+			return { beforeText: resolutionPlainText(before), afterText: resolutionPlainText(after) };
+		}
+		return { beforeText: beforeMarkup, afterText: afterMarkup };
+	}
+	return {
+		beforeText: extractTextFromTipTapJson(before),
+		afterText: extractTextFromTipTapJson(after)
+	};
+}
+
+/**
  * Compute diff between two TipTap JSON documents
  * Returns segments for both "before" and "after" panels
  */
@@ -161,8 +182,10 @@ export function computeDiff({
 }): DiffResult {
 	const dmp = new DiffMatchPatch();
 
-	const beforeText = extractTextFromTipTapJson(beforeContent);
-	const afterText = extractTextFromTipTapJson(afterContent);
+	const { beforeText, afterText } = comparableTexts({
+		before: beforeContent,
+		after: afterContent
+	});
 
 	// Compute the diff
 	const diffs = dmp.diff_main(beforeText, afterText);
@@ -200,9 +223,8 @@ export function areContentsEqual({
 	content1: unknown;
 	content2: unknown;
 }): boolean {
-	const text1 = extractTextFromTipTapJson(content1);
-	const text2 = extractTextFromTipTapJson(content2);
-	return text1 === text2;
+	const { beforeText, afterText } = comparableTexts({ before: content1, after: content2 });
+	return beforeText === afterText;
 }
 
 export interface DiffStats {
@@ -223,8 +245,10 @@ export function computeDiffStats({
 }): DiffStats {
 	const dmp = new DiffMatchPatch();
 
-	const beforeText = extractTextFromTipTapJson(beforeContent);
-	const afterText = extractTextFromTipTapJson(afterContent);
+	const { beforeText, afterText } = comparableTexts({
+		before: beforeContent,
+		after: afterContent
+	});
 
 	const diffs = dmp.diff_main(beforeText, afterText);
 	// Apply semantic cleanup to match the visual diff produced by computeDiff
