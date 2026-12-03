@@ -108,10 +108,15 @@ test('a system admin exports a person’s data, other people pseudonymised', asy
 		globalNotes: DATA_EXPORT.careNote
 	});
 	expect(data.database.conferenceParticipant[0].conferenceId).toBe(E2E_CONFERENCE_ID);
-	expect(data.database.possibleDuplicate[0]).toMatchObject({
-		userId: 'Person 1',
+	// Duplicate matching also pairs the subject with e2e users signing in with the same profile
+	// data, so the seeded pair is found by its id, not its place.
+	const seededPair = data.database.possibleDuplicate.find(
+		(pair: { id: string }) => pair.id === DATA_EXPORT.duplicateId
+	);
+	expect(seededPair).toMatchObject({
+		userId: expect.stringMatching(/^Person \d+$/),
 		candidateId: DATA_EXPORT.subjectId,
-		decidedById: 'Team 1'
+		decidedById: expect.stringMatching(/^Team \d+$/)
 	});
 	expect(json).not.toContain(DATA_EXPORT.otherId);
 	expect(json).not.toContain(E2E_MGMT_ADMIN_ID);

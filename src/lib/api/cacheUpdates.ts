@@ -54,8 +54,11 @@ function isKeyed({ link, cache }: { link: Link<Data>; cache: Cache }): boolean {
  *
  * Only keyed entities can be linked: `cache.link` turns an object without a key (a computed view
  * like `GuideView`, stored embedded) into null, and the query field read null from then on - the
- * guide showed "not yet available" on the next page until a reload. Such a query field is
- * invalidated instead, and graphcache fetches it again.
+ * guide showed "not yet available" on the next page until a reload. Such a query field is left
+ * alone: the live query showing it gets the subscription's result itself, and one mounting later
+ * asks the network (`cache-and-network`). Invalidating it instead raced its queries in flight:
+ * graphcache answered one with `data: null`, urql kept that as the query's last result and handed
+ * it to the next reader mounting, and the guide lost its sidebar while paging (#591).
  */
 export function liveQueryUpdates(schema: IntrospectionQuery): UpdatesConfig {
 	const queryType = schema.__schema.queryType?.name;
@@ -68,9 +71,9 @@ export function liveQueryUpdates(schema: IntrospectionQuery): UpdatesConfig {
 		if (!queryFields.has(fieldName)) continue;
 		updaters[fieldName] = (result, args, cache) => {
 			const link = toLink(result[fieldName]);
-			if (link === undefined) return;
-			if (isKeyed({ link, cache })) cache.link(queryType, fieldName, args, link);
-			else cache.invalidate(queryType, fieldName, args);
+			if (link !== undefined && isKeyed({ link, cache })) {
+				cache.link(queryType, fieldName, args, link);
+			}
 		};
 	}
 	return { Subscription: updaters };

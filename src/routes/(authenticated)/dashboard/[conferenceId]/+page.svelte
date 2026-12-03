@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { getOptionalCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 	import { fetchMyParticipation } from '#lib/api/myConferenceParticipation';
@@ -17,14 +18,19 @@
 
 	let { params }: PageProps = $props();
 
+	// Read once: the conference shell keys each page by its pathname, so switching conferences
+	// mounts a new page. Read live, this one re-ran its queries for the next conference while it
+	// was being torn down, and its widgets read results that were not there (#575).
+	const conferenceId = untrack(() => params.conferenceId);
+
 	// Only who the caller is here, and whether the conference exists; every section below fetches
 	// what it shows itself.
 	const [currentUser, participation, existing] = $derived(
 		await Promise.all([
 			getOptionalCurrentUser(),
-			fetchMyParticipation(params.conferenceId),
+			fetchMyParticipation(conferenceId),
 			client.liveQuery.conferences({
-				__args: { where: { id: { eq: params.conferenceId } } },
+				__args: { where: { id: { eq: conferenceId } } },
 				id: true
 			})
 		])
@@ -42,7 +48,6 @@
 	let teamMember = $derived(participation?.teamMember);
 	let status = $derived(participation?.participantStatus ?? null);
 	const teamRoles = $derived(teamMember ? [translateTeamRole(teamMember.role)] : []);
-	const conferenceId = $derived(params.conferenceId);
 
 	// Registered people hear about an age outside the range until the conference is over.
 	const ageRole: AgeRole | undefined = $derived(
