@@ -25,19 +25,20 @@ async function openWithFunctions(page: Page) {
 	await page.keyboard.press('Escape');
 }
 
-const rowOf = (page: Page, family: string) =>
-	page.locator('tbody tr').filter({ has: page.getByText(family, { exact: true }) });
+// by given name: the family name "Mitglied" is also what the role column says
+const rowOf = (page: Page, given: string) =>
+	page.locator('tbody tr').filter({ has: page.getByText(given, { exact: true }) });
 
 test('the function columns show who holds what and switch it in place', async ({ page }) => {
 	await openWithFunctions(page);
 	await expect(page.getByRole('columnheader', { name: fixture.gv })).toBeVisible();
 	await expect(page.getByRole('columnheader', { name: fixture.pressName })).toBeVisible();
 
-	const chair = rowOf(page, 'Chair');
+	const chair = rowOf(page, 'Chris');
 	await expect(chair.getByRole('checkbox', { name: `Vorsitz · ${fixture.gv}` })).toBeChecked();
 	await expect(chair.getByText(`${fixture.gv} Vorsitz`)).toBeVisible();
 
-	const member = rowOf(page, 'Mitglied');
+	const member = rowOf(page, 'Milan');
 	const consultant = member.getByRole('checkbox', { name: `Gremienberatung · ${fixture.sr}` });
 	await expect(consultant).not.toBeChecked();
 	await consultant.check();
@@ -78,6 +79,6 @@ test('the summary column finds everyone without a function', async ({ page }) =>
 		fixedTestUser(management.id, { given_name: management.given, family_name: management.family }),
 		{ startUrl: `${MEMBERS}?state=${encoded}` }
 	);
-	await expect(rowOf(page, 'Projekt')).toBeVisible({ timeout: 20_000 });
-	await expect(rowOf(page, 'Chair')).toHaveCount(0);
+	await expect(rowOf(page, 'Petra')).toBeVisible({ timeout: 20_000 });
+	await expect(rowOf(page, 'Chris')).toHaveCount(0);
 });
