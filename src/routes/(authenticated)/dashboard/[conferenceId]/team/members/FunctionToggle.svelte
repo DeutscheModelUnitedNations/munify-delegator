@@ -2,7 +2,7 @@
 	@component
 	One function of a team member as a switch that saves on its own: in a committee (chair,
 	consultant), for a custom role (its support) or, without either, for the whole conference
-	(trusted person).
+	(trusted person). Used in the functions dialog and in the team table's function columns.
 -->
 <script lang="ts">
 	import { client } from '#lib/api/rumbleClient/client';
@@ -16,9 +16,11 @@
 		/** The function's id while the member holds it */
 		heldId?: string;
 		label: string;
+		/** Smaller, for the switches in the team table */
+		compact?: boolean;
 	}
 
-	let { teamMemberId, kind, committeeId, roleId, heldId, label }: Props = $props();
+	let { teamMemberId, kind, committeeId, roleId, heldId, label, compact = false }: Props = $props();
 
 	async function save(input: HTMLInputElement) {
 		try {
@@ -39,7 +41,7 @@
 
 <input
 	type="checkbox"
-	class="toggle toggle-primary toggle-sm"
+	class="toggle toggle-primary {compact ? 'toggle-xs' : 'toggle-sm'}"
 	checked={!!heldId}
 	aria-label={label}
 	onchange={(event) => save(event.currentTarget)}

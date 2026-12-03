@@ -45,12 +45,14 @@ interface LoadArgs {
 	search?: string | null;
 }
 
-function statementInput(args: LoadArgs): StatementInput {
+async function statementInput(args: LoadArgs): Promise<StatementInput> {
 	if (args.query.path.length > args.query.grouping.length) {
 		throw apiError({ code: 'INVALID_INPUT', message: m.dataTableGroupPathTooDeep() });
 	}
+	const source = DATA_TABLE_SOURCES[args.table];
 	return {
-		source: DATA_TABLE_SOURCES[args.table],
+		source,
+		columns: source.columnsIn ? await source.columnsIn(args.conferenceId) : source.columns,
 		conferenceId: args.conferenceId,
 		access: args.access,
 		query: args.query,
@@ -68,7 +70,7 @@ const totalRows = z.array(z.object({ total: z.number() }));
  * the rows' column values.
  */
 export async function loadDataTablePage(args: LoadArgs & { limit: number; offset: number }) {
-	const input = statementInput(args);
+	const input = await statementInput(args);
 	const [page, count] = await Promise.all([
 		db.execute(pageStatement({ input, limit: args.limit, offset: args.offset }), 'objects'),
 		db.execute(countStatement(input), 'objects')
@@ -90,7 +92,8 @@ async function valuesOf({ input, ids }: { input: StatementInput; ids: string[] }
 		sql`select to_jsonb(t) as value from (${input.source.rows({
 			conferenceId: input.conferenceId,
 			access: input.access,
-			uses: new Set()
+			uses: new Set(),
+			columns: input.columns
 		})}) as t where t.id = any(${sql.param(ids)}::text[])`,
 		'objects'
 	);
@@ -107,7 +110,7 @@ const groupRows = z.array(z.object({ value: z.string().nullable(), count: z.numb
 
 /** The groups of the level below the query's path, each with how many rows it holds. */
 export async function loadDataTableGroups(args: LoadArgs) {
-	const input = statementInput(args);
+	const input = await statementInput(args);
 	const statement = groupsStatement(input);
 	if (!statement) return [];
 	return groupRows.parse(await db.execute(statement, 'objects'));

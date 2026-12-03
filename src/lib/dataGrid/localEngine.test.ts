@@ -119,6 +119,28 @@ describe('sorting', () => {
 		);
 		expect(names(sorted)).toEqual(['Dan', 'Ada', 'Cleo', 'Ben']);
 	});
+
+	it('sorts a multi-enum counted by how many values it holds, empty ones last', () => {
+		type Tagged = { name: string; tags: string[] };
+		const rows: Tagged[] = [
+			{ name: 'none', tags: [] },
+			{ name: 'two', tags: ['B', 'A'] },
+			{ name: 'one', tags: ['Z'] }
+		];
+		const sorted = (desc: boolean) =>
+			[...rows]
+				.sort(
+					createComparator({
+						sorting: [{ id: 'tags', desc }],
+						columns: [
+							{ id: 'tags', type: 'multiEnum', sortByCount: true, value: (row) => row.tags }
+						]
+					})
+				)
+				.map((row) => row.name);
+		expect(sorted(false)).toEqual(['one', 'two', 'none']);
+		expect(sorted(true)).toEqual(['two', 'one', 'none']);
+	});
 });
 
 describe('groups', () => {

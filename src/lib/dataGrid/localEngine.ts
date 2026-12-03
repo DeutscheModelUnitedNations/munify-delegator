@@ -198,6 +198,11 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'bas
 
 type SortKey = string | number | null;
 
+/** A multi-enum sorts by its values' text, or by how many it holds (`sortByCount`). */
+function multiEnumSortKey<Row>({ column, value }: { column: LocalColumn<Row>; value: unknown }) {
+	return column.sortByCount ? list(value).length : list(value).join(', ');
+}
+
 function sortKey<Row>({ column, row }: { column: LocalColumn<Row>; row: Row }): SortKey {
 	const value = column.value(row);
 	if (isEmpty(value)) return null;
@@ -213,7 +218,7 @@ function sortKey<Row>({ column, row }: { column: LocalColumn<Row>; row: Row }): 
 			return index === -1 ? String(value) : index;
 		}
 		case 'multiEnum':
-			return list(value).join(', ');
+			return multiEnumSortKey({ column, value });
 		default:
 			return String(value);
 	}

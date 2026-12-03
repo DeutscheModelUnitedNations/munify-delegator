@@ -4,7 +4,7 @@ import type { FilterCondition, TableState } from '#lib/dataGrid/stateSchema';
 import type { DataTableKey } from '#lib/dataGrid/tableKeys';
 import { PARTICIPANTS_COLUMNS } from '#lib/dataGrid/tables/participants';
 import { SCHOOLS_COLUMNS } from '#lib/dataGrid/tables/schools';
-import { TEAM_MEMBERS_COLUMNS } from '#lib/dataGrid/tables/teamMembers';
+import { TEAM_FUNCTION_COLUMNS, TEAM_MEMBERS_COLUMNS } from '#lib/dataGrid/tables/teamMembers';
 import { WAITING_LIST_COLUMNS } from '#lib/dataGrid/tables/waitingList';
 
 /**
@@ -94,7 +94,9 @@ export const TABLE_COLUMN_CLASSES: Record<DataTableKey, ColumnClassification> = 
 		]
 	},
 	teamMembers: {
-		visible: ['role', 'profileComplete', 'joinedAt'],
+		// a conference's committee and custom role columns are not listed: views naming them are
+		// made in the app; an assistant can switch them all on by `TEAM_FUNCTION_COLUMNS`
+		visible: ['role', 'profileComplete', 'joinedAt', 'functions', 'trustedPerson'],
 		redacted: ['family_name', 'given_name', 'email', 'phone']
 	},
 	schools: {
@@ -120,6 +122,11 @@ export const TABLE_COLUMNS: Record<DataTableKey, readonly ColumnMeta[]> = {
 	waitingList: WAITING_LIST_COLUMNS,
 	teamMembers: TEAM_MEMBERS_COLUMNS,
 	schools: SCHOOLS_COLUMNS
+};
+
+/** The keys switching a set of columns on or off at once (`StateColumn.visibilityGroup`). */
+const VISIBILITY_GROUPS: Partial<Record<DataTableKey, readonly string[]>> = {
+	teamMembers: [TEAM_FUNCTION_COLUMNS]
 };
 
 /** The keys a record value may have, by the operator's input. */
@@ -199,8 +206,9 @@ export function assistantViewStateProblems({
 	const visible = new Set(TABLE_COLUMN_CLASSES[tableKey].visible);
 	const problems: string[] = [];
 
+	const groups = VISIBILITY_GROUPS[tableKey] ?? [];
 	const named = [
-		...Object.keys(state.visibility),
+		...Object.keys(state.visibility).filter((id) => !groups.includes(id)),
 		...state.order,
 		...Object.keys(state.sizes),
 		...state.sorting.map((sort) => sort.id),

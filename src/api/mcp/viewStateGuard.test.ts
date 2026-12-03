@@ -70,6 +70,15 @@ describe('assistantViewStateProblems', () => {
 		).toEqual([]);
 	});
 
+	it("lets an assistant switch the team's function columns on as a set", () => {
+		const fnState = state({ visibility: { '@teamFunctions': true, functions: true } });
+		expect(assistantViewStateProblems({ tableKey: 'teamMembers', state: fnState })).toEqual([]);
+		expect(assistantViewStateProblems({ tableKey: 'schools', state: fnState })).toEqual([
+			'the table has no column @teamFunctions',
+			'the table has no column functions'
+		]);
+	});
+
 	it('refuses filtering, sorting and grouping by personal data', () => {
 		expect(
 			assistantViewStateProblems({

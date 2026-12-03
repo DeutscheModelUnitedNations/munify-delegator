@@ -16,7 +16,9 @@ function sortExpr(column: ColumnMeta): SQL {
 		case 'text':
 			return sql`lower(nullif(btrim(${expr}), ''))`;
 		case 'multiEnum':
-			return sql`nullif(array_to_string(${expr}, ', '), '')`;
+			return column.sortByCount
+				? sql`nullif(cardinality(${expr}), 0)`
+				: sql`nullif(array_to_string(${expr}, ', '), '')`;
 		default:
 			return expr;
 	}

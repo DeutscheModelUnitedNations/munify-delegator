@@ -131,6 +131,28 @@ export function columnGroups<Row>({
 	return [...groups].map(([title, items]) => ({ title, columns: items }));
 }
 
+/**
+ * The sets of columns switched on and off together (`visibilityGroup`), each titled by the heading
+ * of its first column.
+ */
+export function columnSets<Row>({
+	columns,
+	fallback
+}: {
+	columns: readonly GridColumn<Row>[];
+	fallback: string;
+}) {
+	const sets = new Map<string, { key: string; title: string; columns: GridColumn<Row>[] }>();
+	for (const column of columns) {
+		const key = column.visibilityGroup;
+		if (!key) continue;
+		const set = sets.get(key) ?? { key, title: column.group ?? fallback, columns: [] };
+		set.columns.push(column);
+		sets.set(key, set);
+	}
+	return [...sets.values()];
+}
+
 /** What a page adds to a column's shared metadata: everything but id and type. */
 export type ColumnExtras<Row> = Omit<GridColumn<Row>, 'id' | 'type'>;
 
