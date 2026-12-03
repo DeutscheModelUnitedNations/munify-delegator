@@ -29,10 +29,17 @@ function causesOf(error: unknown): unknown[] {
 	return error instanceof Error && error.cause !== undefined ? [error.cause] : [];
 }
 
+/**
+ * What pg rejects pending queries with when the server ends the connection under them (a restart):
+ * a plain error without a code (`pg/lib/client.js`).
+ */
+const CONNECTION_ENDED = /^Connection terminated( unexpectedly)?$/;
+
 function isUnreachable(error: unknown, depth = 0): boolean {
 	if (depth > 5) return false;
 	const code = codeOf(error);
 	if (code && UNREACHABLE_CODES.has(code)) return true;
+	if (!code && error instanceof Error && CONNECTION_ENDED.test(error.message)) return true;
 	return causesOf(error).some((cause) => isUnreachable(cause, depth + 1));
 }
 

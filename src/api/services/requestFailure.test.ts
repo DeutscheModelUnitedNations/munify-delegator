@@ -15,6 +15,10 @@ describe('isDatabaseUnreachable', () => {
 	it('recognises a query that could not reach Postgres', () => {
 		expect(isDatabaseUnreachable(failedQuery(socketError('ECONNREFUSED')))).toBe(true);
 		expect(isDatabaseUnreachable(failedQuery(socketError('57P01')))).toBe(true);
+		// pg ends pending queries without a code when the server goes away under them
+		expect(
+			isDatabaseUnreachable(failedQuery(new Error('Connection terminated unexpectedly')))
+		).toBe(true);
 		// a host with several addresses fails with every one of them
 		const aggregate = new AggregateError([socketError('ECONNREFUSED')], 'connect failed');
 		expect(isDatabaseUnreachable(failedQuery(aggregate))).toBe(true);
@@ -30,6 +34,8 @@ describe('isDatabaseUnreachable', () => {
 		const syntax = Object.assign(new Error('syntax error'), { code: '42601' });
 		expect(isDatabaseUnreachable(failedQuery(syntax))).toBe(false);
 		expect(isDatabaseUnreachable(new Error('boom'))).toBe(false);
+		// the same words outside a database query are not the database
+		expect(isDatabaseUnreachable(new Error('Connection terminated unexpectedly'))).toBe(false);
 		// S3 or the OIDC provider down is not the database
 		expect(
 			isDatabaseUnreachable(new TypeError('fetch failed', { cause: socketError('ECONNREFUSED') }))
