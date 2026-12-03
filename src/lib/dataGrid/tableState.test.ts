@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { baseState, effectiveOrder, moveColumn, stateKey, visibleColumnIds } from './tableState';
+import {
+	baseState,
+	effectiveOrder,
+	moveColumn,
+	setGroupVisibility,
+	stateKey,
+	visibleColumnIds
+} from './tableState';
 
 const columns = [
 	{ id: 'name', alwaysVisible: true },
@@ -33,6 +40,34 @@ describe('columns', () => {
 		expect(
 			moveColumn({ ids: ['name', 'email', 'phone'], id: 'email', delta: 1, locked: ['name'] })
 		).toEqual(['name', 'phone', 'email']);
+	});
+});
+
+describe('visibility groups', () => {
+	const grouped = [
+		{ id: 'name', alwaysVisible: true },
+		{ id: 'committee:a', defaultVisible: false, visibilityGroup: '@fn' },
+		{ id: 'committee:b', defaultVisible: false, visibilityGroup: '@fn' }
+	];
+
+	it('shows a set by its key, unless a column says otherwise', () => {
+		const show = (visibility: Record<string, boolean>) =>
+			visibleColumnIds({ columns: grouped, state: { ...baseState(), visibility } });
+		expect(show({})).toEqual(['name']);
+		expect(show({ '@fn': true })).toEqual(['name', 'committee:a', 'committee:b']);
+		expect(show({ '@fn': true, 'committee:b': false })).toEqual(['name', 'committee:a']);
+		expect(show({ '@fn': false, 'committee:a': true })).toEqual(['name', 'committee:a']);
+	});
+
+	it('switches a set by dropping its columns own entries', () => {
+		expect(
+			setGroupVisibility({
+				visibility: { 'committee:a': false, phone: true },
+				columns: grouped,
+				group: '@fn',
+				visible: true
+			})
+		).toEqual({ phone: true, '@fn': true });
 	});
 });
 

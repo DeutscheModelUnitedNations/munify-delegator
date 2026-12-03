@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import type { ColumnMeta } from '#lib/dataGrid/columnTypes';
 import type { DataQuery } from '#lib/dataGrid/stateSchema';
 import { col, type DataTableSource } from '../source';
 import { countStatement, groupsStatement, pageStatement } from './statements';
@@ -14,7 +15,8 @@ const source: DataTableSource = {
 		{ id: 'name', type: 'text' },
 		{ id: 'size', type: 'number' },
 		{ id: 'kind', type: 'enum', options: ['B', 'A'] },
-		{ id: 'tags', type: 'multiEnum' }
+		{ id: 'tags', type: 'multiEnum' },
+		{ id: 'labels', type: 'multiEnum', sortByCount: true }
 	],
 	rows: ({ uses }) => sql`select 1 as id ${uses.has('size') ? sql`/* size */` : sql``}`,
 	search: (term) => sql`${col('name')} ilike ${term}`,
@@ -30,6 +32,7 @@ const query: DataQuery = {
 
 const input = (overrides: Partial<DataQuery> = {}, search = '') => ({
 	source,
+	columns: source.columns,
 	conferenceId: 'c',
 	access: { teamDetails: false },
 	query: { ...query, ...overrides },
@@ -38,6 +41,29 @@ const input = (overrides: Partial<DataQuery> = {}, search = '') => ({
 });
 
 describe('pageStatement', () => {
+	it('sorts a multi-enum counted by how many values it holds', () => {
+		const { sql: text } = render(
+			pageStatement({
+				input: input({ sorting: [{ id: 'labels', desc: true }] }),
+				limit: 1,
+				offset: 0
+			})
+		);
+		expect(text).toContain('order by nullif(cardinality(t."labels"), 0) desc nulls last');
+	});
+
+	it('reads the columns of the conference, not only the shared ones', () => {
+		const conference = { ...input({ sorting: [{ id: 'extra', desc: false }] }) };
+		const extra: ColumnMeta = { id: 'extra', type: 'boolean' };
+		const withExtra = { ...conference, columns: [...source.columns, extra] };
+		expect(render(pageStatement({ input: conference, limit: 1, offset: 0 })).sql).not.toContain(
+			'"extra"'
+		);
+		expect(render(pageStatement({ input: withExtra, limit: 1, offset: 0 })).sql).toContain(
+			't."extra" asc nulls last'
+		);
+	});
+
 	it('asks one row more than the page, ordered stably', () => {
 		const { sql: text, params } = render(pageStatement({ input: input(), limit: 20, offset: 40 }));
 		expect(text).toContain(

@@ -17,13 +17,12 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
-import { makeSeedCustomConferenceRole } from '../../src/api/db/seed-data/conferenceRole';
 import { makeSeedDelegationMember } from '../../src/api/db/seed-data/delegationMember';
 import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singleParticipant';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { upsertConference, upsertGvAndSr, upsertSeatedDelegations } from './conference';
 import { seedTermsAcceptances } from './messagingTerms';
-import { resetTeam } from './teamMember';
+import { resetTeamWithFunctions } from './teamMember';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
 const NATIONS = { deu: 'de', fra: 'fr' };
@@ -119,30 +118,16 @@ async function seedGroupChatsConference(db: NodePgDatabase, fixture: Fixture) {
 
 	// what a run left: chats (their messages, reads, mutes and reports go along) and functions
 	await db.delete(schema.chat).where(eq(schema.chat.conferenceId, conferenceId));
-	const press = {
-		...makeSeedCustomConferenceRole({ conferenceId }),
-		id: fixture.pressRoleId,
-		name: fixture.pressName,
-		icon: 'newspaper'
-	};
-	await db
-		.insert(schema.conferenceRole)
-		.values(press)
-		.onConflictDoUpdate({ target: schema.conferenceRole.id, set: press });
-	await resetTeam(db, { conferenceId, team: Object.values(fixture.team) });
-	await db.insert(schema.teamFunction).values([
-		{ teamMemberId: `e2e-team-${fixture.team.chair.id}`, committeeId: fixture.gvId, kind: 'CHAIR' },
-		{
-			teamMemberId: `e2e-team-${fixture.team.consultant.id}`,
-			committeeId: fixture.srId,
-			kind: 'CONSULTANT'
-		},
-		{
-			teamMemberId: `e2e-team-${fixture.team.support.id}`,
-			roleId: fixture.pressRoleId,
-			kind: 'ROLE_SUPPORT'
-		}
-	]);
+	await resetTeamWithFunctions(db, {
+		conferenceId,
+		team: Object.values(fixture.team),
+		press: { id: fixture.pressRoleId, name: fixture.pressName },
+		functions: [
+			{ holder: fixture.team.chair.id, committeeId: fixture.gvId, kind: 'CHAIR' },
+			{ holder: fixture.team.consultant.id, committeeId: fixture.srId, kind: 'CONSULTANT' },
+			{ holder: fixture.team.support.id, roleId: fixture.pressRoleId, kind: 'ROLE_SUPPORT' }
+		]
+	});
 
 	await seedSeats(db, fixture);
 }

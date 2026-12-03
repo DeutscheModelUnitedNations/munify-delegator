@@ -25,11 +25,18 @@ export interface SourceArgs {
 	access: DataTableAccess;
 	/** The columns the query filters, sorts or groups by: a source may skip costly joins for others */
 	uses: ReadonlySet<string>;
+	/** Every column of the table in this conference (`DataTableSource.columnsIn`) */
+	columns: readonly ColumnMeta[];
 }
 
 export interface DataTableSource {
 	key: DataTableKey;
 	columns: readonly ColumnMeta[];
+	/**
+	 * The columns in one conference, for a table whose columns follow the conference (a column per
+	 * committee); `columns` where left out
+	 */
+	columnsIn?: (conferenceId: string) => Promise<readonly ColumnMeta[]>;
 	/** The rows: a `select` naming `id` and every column by its id */
 	rows: (args: SourceArgs) => SQL;
 	/** The condition the free-text search adds for a term that is not empty */

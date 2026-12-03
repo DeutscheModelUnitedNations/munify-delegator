@@ -2,7 +2,7 @@ import { db } from '#api/db/db';
 import { enum_, object, query, schemaBuilder } from '#api/rumble';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { deleteIfAllowed } from '#api/services/authHelper/utils';
-import { teamFunctionPubsub } from '#api/pubsub';
+import { teamFunctionPubsub, teamMemberPubsub } from '#api/pubsub';
 import {
 	assertCanGiveTeamFunction,
 	registerTeamFunctionAbilities
@@ -50,8 +50,14 @@ schemaBuilder.mutationFields((t) => ({
 		type: 'Boolean',
 		args: { id: t.arg.id({ required: true }) },
 		resolve: async (_root, args, ctx) => {
+			// whose function it was, to announce them: their rows show what they hold
+			const held = await db.query.teamFunction.findFirst({
+				where: { id: args.id },
+				columns: { teamMemberId: true }
+			});
 			await deleteIfAllowed({ ctx, table: 'teamFunction', id: args.id });
 			teamFunctionPubsub.removed();
+			if (held) teamMemberPubsub.updated(held.teamMemberId);
 			return true;
 		}
 	})

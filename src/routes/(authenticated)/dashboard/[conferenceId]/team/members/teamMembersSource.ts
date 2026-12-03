@@ -4,13 +4,14 @@ import { toTeamMemberRow, type TeamMemberRow } from './teamMemberRows';
 
 /**
  * The team members of the ids given, in that order: fetched live, built by the reader wherever it
- * is called (in a `$derived`, where that is tracked).
+ * is called (in a `$derived`, where that is tracked). Functions are asked for under each member: a
+ * list answers at most 1000 rows, which a page's functions together could pass, one member's not.
+ * Giving or taking a function announces its member, so the rows follow.
  */
 async function rowsFor(ids: string[]): Promise<() => TeamMemberRow[]> {
 	if (ids.length === 0) return () => [];
 	const members = await client.liveQuery.teamMembers({
 		__args: { where: { id: { in: ids } } },
-		id: true,
 		role: true,
 		createdAt: true,
 		user: {
@@ -26,10 +27,13 @@ async function rowsFor(ids: string[]): Promise<() => TeamMemberRow[]> {
 			country: true,
 			gender: true,
 			foodPreference: true
-		}
+		},
+		functions: { kind: true, committeeId: true, roleId: true }
 	});
 	return () => {
-		const byId = new Map(members.map((member) => [member.id, toTeamMemberRow(member)]));
+		const byId = new Map(
+			members.map((member) => [member.id, toTeamMemberRow({ member, functions: member.functions })])
+		);
 		return ids.flatMap((id) => {
 			const row = byId.get(id);
 			return row ? [row] : [];
@@ -37,7 +41,11 @@ async function rowsFor(ids: string[]): Promise<() => TeamMemberRow[]> {
 	};
 }
 
-/** The conference's team members, as a text that changes when one joins or leaves. */
+/**
+ * The conference's team members and their functions, as a text that changes when one joins or
+ * leaves, or gets or loses a function (the function columns filter and sort by them). Functions
+ * are asked for under each member, so no list cap cuts them off.
+ */
 async function memberChanges(conferenceId: string): Promise<() => string> {
 	const members = await client.liveQuery.teamMembers({
 		// newest first: a list answers at most 1000 rows, and a new one has to be among them
@@ -45,10 +53,15 @@ async function memberChanges(conferenceId: string): Promise<() => string> {
 			where: { conferenceId: { eq: conferenceId } },
 			orderBy: { createdAt: 'desc', id: 'desc' }
 		},
-		id: true
+		functions: { kind: true }
 	});
-	// how many, and the newest: any row added or removed changes one of them
-	return () => `${members.length}:${members[0]?.id ?? ''}`;
+	// how many, and the newest: any row added or removed changes one of them; a function given or
+	// taken away changes the list of function ids
+	return () =>
+		`${members.length}:${members[0]?.id ?? ''}:${members
+			.flatMap((member) => member.functions.map((fn) => fn.id))
+			.sort()
+			.join(',')}`;
 }
 
 /** The team table's rows: the API's table engine picks and orders the members. */

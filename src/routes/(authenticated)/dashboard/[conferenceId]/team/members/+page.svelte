@@ -24,7 +24,29 @@
 	// pending batch, which still shows `params` as `{}`, and asked for no conference.
 	const conferenceId = untrack(() => params.conferenceId);
 
-	const columns = teamMemberColumns();
+	// the function columns: a column per committee and custom role, which follow them live
+	const [committees, roles] = $derived(
+		await Promise.all([
+			client.liveQuery.committees({
+				__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { abbreviation: 'asc' } },
+				abbreviation: true,
+				name: true
+			}),
+			client.liveQuery.conferenceRoles({
+				__args: {
+					where: { conferenceId: { eq: conferenceId }, kind: 'CUSTOM' },
+					orderBy: { name: 'asc' }
+				},
+				name: true
+			})
+		])
+	);
+	const columns = $derived(
+		teamMemberColumns({
+			committees: committees.map(({ id, abbreviation, name }) => ({ id, abbreviation, name })),
+			roles: roles.map(({ id, name }) => ({ id, name: name ?? null }))
+		})
+	);
 	const source = teamMembersSource(conferenceId);
 	const isAdmin = $derived((await getCurrentUser()).isAdmin);
 

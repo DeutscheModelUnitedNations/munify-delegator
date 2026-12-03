@@ -687,7 +687,22 @@ where the export differs; `optionLabel` for enums. `defaultVisible: false`, `gro
 `description`, `filterable` / `sortable` / `groupable: false`. A column with (nearly) one value per
 row (names, contact details, ids, free text) is **always `groupable: false`** (a group and a DB
 query per row; `#lib/dataGrid/tables/groupable.test.ts`); a view/URL grouping by one drops that
-level (`applicableGrouping`, grid and API).
+level (`applicableGrouping`, grid and API). A `multiEnum` with `sortByCount` sorts by how many
+values a row holds (both engines).
+
+**Conference-specific columns** (a column per committee): the shared metadata builds them from the
+conference's lists (`teamMembersColumnsOf` in `#lib/dataGrid/tables/teamMembers`); the API source
+answers them via `columnsIn(conferenceId)` (the engine reads `StatementInput.columns`), the page
+builds the same from live queries. Ids never change (`committee:<id>`). Such columns name a
+`visibilityGroup` key (`@teamFunctions`): the column panel shows it under **Spaltengruppen** as one
+switch, `visibility[key]` decides for every member without an own entry, so a global view can show
+columns that differ per conference. The MCP guard (`viewStateGuard.ts`) lists the keys it accepts.
+
+**Team table functions** (`team/members/`): `functions` (badges, filter by function, sort by count)
+and the `@teamFunctions` set: `trustedPerson`, `committee:<id>` (enum `CHAIR` /
+`CHAIR_CONSULTANT` / `CONSULTANT`, cell `CommitteeFunctionCell` with two switches) and
+`roleSupport:<id>`, each a `FunctionToggle` (`compact`) saving on its own, as the modal does. The
+source's `changes` include the function ids, so sorting and filtering follow a switch.
 
 **Sources:**
 

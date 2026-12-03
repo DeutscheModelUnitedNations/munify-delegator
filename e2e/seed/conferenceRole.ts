@@ -1,6 +1,7 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { and, eq } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
+import { makeSeedCustomConferenceRole } from '../../src/api/db/seed-data/conferenceRole';
 
 /**
  * The conference's role for a nation, created if it has none yet. Looked up rather than assumed,
@@ -45,4 +46,16 @@ export async function seatNations(
 			.values({ a: committee.id, b: roleId })
 			.onConflictDoNothing();
 	}
+}
+
+/** A custom role with the newspaper icon (the press), updated in place on reruns. */
+export async function upsertPressRole(
+	db: NodePgDatabase,
+	{ conferenceId, id, name }: { conferenceId: string; id: string; name: string }
+) {
+	const press = { ...makeSeedCustomConferenceRole({ conferenceId }), id, name, icon: 'newspaper' };
+	await db
+		.insert(schema.conferenceRole)
+		.values(press)
+		.onConflictDoUpdate({ target: schema.conferenceRole.id, set: press });
 }

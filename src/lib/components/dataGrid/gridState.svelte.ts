@@ -3,7 +3,12 @@ import type { GroupPath, TableState } from '#lib/dataGrid/stateSchema';
 import { dataQueryOf } from '#lib/dataGrid/stateSchema';
 import { addConditionFor } from '#lib/dataGrid/filterEdit';
 import { applicableGrouping, isGroupOpen, toggleGroup } from '#lib/dataGrid/grouping';
-import { moveColumn, stateKey, visibleColumnIds } from '#lib/dataGrid/tableState';
+import {
+	moveColumn,
+	setGroupVisibility,
+	stateKey,
+	visibleColumnIds
+} from '#lib/dataGrid/tableState';
 import type { ResolvedGrid } from '#lib/dataGrid/urlState';
 import type { SavedView } from '#lib/dataGrid/views';
 import type { GridColumn } from './gridColumn';
@@ -284,6 +289,18 @@ export function createGridState<Row>({
 		},
 		setVisible({ id, visible }: { id: string; visible: boolean }) {
 			edit((current) => ({ ...current, visibility: { ...current.visibility, [id]: visible } }));
+		},
+		/** Shows or hides every column of a `visibilityGroup` at once */
+		setGroupVisible({ group, visible }: { group: string; visible: boolean }) {
+			edit((current) => ({
+				...current,
+				visibility: setGroupVisibility({
+					visibility: current.visibility,
+					columns: columns(),
+					group,
+					visible
+				})
+			}));
 		},
 		moveColumn({ id, delta }: { id: string; delta: -1 | 1 }) {
 			edit((current) => ({

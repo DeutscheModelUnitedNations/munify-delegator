@@ -14,6 +14,8 @@ import { orderSql } from './orderSql';
 
 export interface StatementInput {
 	source: DataTableSource;
+	/** The table's columns in the conference (`DataTableSource.columnsIn`) */
+	columns: readonly ColumnMeta[];
 	conferenceId: string;
 	access: DataTableAccess;
 	query: DataQuery;
@@ -38,7 +40,7 @@ function usedColumns(query: DataQuery, source: DataTableSource) {
 /** The `from … where …` the statements share, and the grouping levels that apply. */
 function matching(input: StatementInput) {
 	const { source, query, search, today } = input;
-	const columns = new Map<string, ColumnMeta>(source.columns.map((column) => [column.id, column]));
+	const columns = new Map<string, ColumnMeta>(input.columns.map((column) => [column.id, column]));
 	const levels = usableGrouping({ grouping: query.grouping, columns });
 	const term = search.trim();
 	const filter = filterSql({ filter: query.filter, columns, today });
@@ -50,7 +52,8 @@ function matching(input: StatementInput) {
 	const rows = source.rows({
 		conferenceId: input.conferenceId,
 		access: input.access,
-		uses: usedColumns(query, source)
+		uses: usedColumns(query, source),
+		columns: input.columns
 	});
 	const from = sql`from (${rows}) as t ${
 		conditions.length > 0 ? sql`where ${sql.join(conditions, sql` and `)}` : sql``

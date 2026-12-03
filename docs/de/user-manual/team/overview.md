@@ -226,8 +226,23 @@ Neben ihrer Rolle kann eine Person im Team Funktionen haben. **Funktionen** in i
 
 - **Vertrauensperson**: Teilnehmende können sich vertraulich an die Vertrauenspersonen wenden, an alle gemeinsam oder an eine einzelne. Diese Nachrichten liest sonst niemand, auch nicht die Teilnehmendenbetreuung oder die Projektleitung. Einzige Ausnahme ist die [Stellvertretung](#impersonation): Wer stellvertretend für eine teilnehmende Person handelt, sieht deren Chats wie sie selbst, auch die mit den Vertrauenspersonen.
 - Unter **In den Gremien** je Gremium **Vorsitz** und **Gremienberatung**.
+- Unter **Betreuung eigener Rollen** je eigener Rolle (Presse, …) die **Betreuung**.
 
 Wer eine Funktion hat, betreut in den [Nachrichten](./communication#messages) das Postfach dieser Funktion und antwortet Teilnehmenden unter dem eigenen Namen. Funktionen vergeben die **Projektleitung** und die **Teamkoordinator\*innen**.
+
+#### Funktionen in der Tabelle {#functions-table}
+
+Für viele Personen auf einmal geht es schneller in der Mitgliedertabelle selbst. Öffne **Spalten** und schalte unter **Spaltengruppen** **Funktionen** ein. Dann zeigt die Tabelle:
+
+- **Vertrauensperson**: ein Schalter je Person.
+- eine Spalte je Gremium, benannt nach seinem Kürzel, mit zwei Schaltern: **Vorsitz** und **Beratung**.
+- eine Spalte je eigener Rolle mit dem Schalter für ihre **Betreuung**.
+
+Jeder Schalter speichert sofort, genau wie im Fenster **Funktionen von …**. Nach jeder Funktionsspalte kannst du sortieren (in einer Gremiumsspalte erst **Vorsitz**, dann **Vorsitz & Beratung**, dann **Beratung**, zuletzt alle ohne Funktion), filtern und gruppieren.
+
+Die Spalte **Funktionen** fasst alle Funktionen einer Person als kurze Abzeichen zusammen, etwa **Vertrauensperson**, **GA Vorsitz** oder **Presse**. Sie lässt sich einzeln einblenden. Mit ihr filterst du nach **enthält eine von** einer Funktion oder nach **ist leer**, um alle ohne Funktion zu finden. Sortiert wird sie nach der Zahl der Funktionen.
+
+Die Spaltengruppe gilt für jede Konferenz, auch wenn die Gremien andere sind. Speicherst du sie in einer geteilten Ansicht, zeigt diese Ansicht in jeder Konferenz deren Funktionsspalten.
 
 ### Die Willkommensmail {#welcome-mail}
 

@@ -24,6 +24,8 @@ export interface ColumnMeta {
 	sortable?: boolean;
 	/** Offered for grouping unless false; a `multiEnum` column never is */
 	groupable?: boolean;
+	/** `multiEnum`: sorts by how many values a row holds, not by their text */
+	sortByCount?: boolean;
 }
 
 /** Whether rows can be grouped by the column. */

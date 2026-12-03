@@ -1,4 +1,13 @@
 import type { TeamroleEnum } from '#lib/api/rumbleClient/client';
+import { functionKey, type FunctionKey } from '#lib/dataGrid/tables/teamMembers';
+
+/** A function a member holds, as the table toggles it. */
+export interface HeldFunction {
+	id: string;
+	kind: string;
+	committeeId: string | null;
+	roleId: string | null;
+}
 
 /** A team member as the table shows them. */
 export interface TeamMemberRow {
@@ -12,6 +21,10 @@ export interface TeamMemberRow {
 	/** Everything the conference asks of its team on paper is filled in */
 	profileComplete: boolean;
 	joinedAt: Date;
+	/** The functions the member holds, for the switches */
+	heldFunctions: HeldFunction[];
+	/** The same as keys (`functionKey`), for the function columns' values */
+	functions: FunctionKey[];
 }
 
 type Maybe<T> = T | null | undefined;
@@ -49,8 +62,14 @@ export function isProfileComplete(user: TeamMemberEntry['user']) {
 	return [birthday, phone, street, zip, city, country, gender, foodPreference].every(filled);
 }
 
-/** One table row. */
-export function toTeamMemberRow(member: TeamMemberEntry): TeamMemberRow {
+/** One table row, with the functions the member holds. */
+export function toTeamMemberRow({
+	member,
+	functions = []
+}: {
+	member: TeamMemberEntry;
+	functions?: readonly HeldFunction[];
+}): TeamMemberRow {
 	return {
 		id: member.id,
 		userId: member.user.id,
@@ -60,6 +79,8 @@ export function toTeamMemberRow(member: TeamMemberEntry): TeamMemberRow {
 		email: member.user.email,
 		phone: member.user.phone ?? null,
 		profileComplete: isProfileComplete(member.user),
-		joinedAt: new Date(member.createdAt)
+		joinedAt: new Date(member.createdAt),
+		heldFunctions: [...functions],
+		functions: functions.map(functionKey)
 	};
 }

@@ -226,8 +226,23 @@ Besides their role, a person on the team can hold functions. **Functions** in th
 
 - **Trusted person**: participants can turn to the trusted persons in confidence, to all of them together or to one of them. Nobody else reads these messages, not participant care and not project management either. The one exception is [impersonation](#impersonation): whoever acts as a participant sees that person's chats as they do, those with the trusted persons included.
 - Under **In the committees**, **Chairs** and **Committee consultants** for each committee.
+- Under **Support of custom roles**, the **Support** of each custom role (the press, …).
 
 Whoever holds a function answers that function's inbox in the [messages](./communication#messages), under their own name. **Project Management** and **Team Coordinators** give functions.
+
+#### Functions in the table {#functions-table}
+
+For many people at once it is quicker in the members table itself. Open **Columns** and switch on **Functions** under **Column sets**. The table then shows:
+
+- **Trusted person**: a switch per person.
+- a column per committee, named by its abbreviation, with two switches: **Chair** and **Consultant**.
+- a column per custom role with the switch for its **Support**.
+
+Each switch saves right away, just like in the **Functions of …** window. You can sort by any function column (in a committee column first **Chair**, then **Chair & consultant**, then **Consultant**, last everyone without a function there), filter and group by it.
+
+The **Functions** column sums up all of a person's functions as short badges, such as **Trusted person**, **GA Chair** or **Press**. It can be shown on its own. With it you filter by **contains any of** a function, or by **is empty** to find everyone without a function. It sorts by the number of functions.
+
+The column set works in every conference, even when the committees differ. Saved in a shared view, that view shows each conference's function columns.
 
 ### The welcome email {#welcome-mail}
 

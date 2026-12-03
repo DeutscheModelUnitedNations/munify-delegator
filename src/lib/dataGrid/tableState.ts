@@ -12,6 +12,11 @@ export interface StateColumn {
 	defaultVisible?: boolean;
 	/** Always shown, and pinned to the left (the column a row is known by) */
 	alwaysVisible?: boolean;
+	/**
+	 * A key of `visibility` switching this column and the others naming it on or off together,
+	 * where the column has no entry of its own (columns that differ between conferences)
+	 */
+	visibilityGroup?: string;
 }
 
 /** What a table's base view starts from, where the page does not say otherwise. */
@@ -46,7 +51,34 @@ function isVisible({
 	state: Pick<TableState, 'visibility'>;
 }) {
 	if (column.alwaysVisible) return true;
-	return state.visibility[column.id] ?? column.defaultVisible !== false;
+	const own = state.visibility[column.id];
+	if (own !== undefined) return own;
+	const group = column.visibilityGroup && state.visibility[column.visibilityGroup];
+	return typeof group === 'boolean' ? group : column.defaultVisible !== false;
+}
+
+/**
+ * The visibility with the group `group` switched on or off: the group's key is set and its
+ * columns' own entries are dropped, so they all follow it.
+ */
+export function setGroupVisibility({
+	visibility,
+	columns,
+	group,
+	visible
+}: {
+	visibility: TableState['visibility'];
+	columns: readonly StateColumn[];
+	group: string;
+	visible: boolean;
+}): TableState['visibility'] {
+	const members = new Set(
+		columns.filter((column) => column.visibilityGroup === group).map((column) => column.id)
+	);
+	return {
+		...Object.fromEntries(Object.entries(visibility).filter(([id]) => !members.has(id))),
+		[group]: visible
+	};
 }
 
 /** The columns in order: the stored order first, then every other one in definition order. */
