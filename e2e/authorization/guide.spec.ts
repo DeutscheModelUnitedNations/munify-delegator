@@ -50,6 +50,7 @@ const UPDATE = `mutation ($id: ID!, $title: String) {
 }`;
 
 const LIBRARY = `query ($c: ID!) { guideLibrary(conferenceId: $c) { id } }`;
+const SCOPED_LIBRARY = `query ($c: ID!) { guideLibrary(conferenceId: $c) { id scope publishedScope } }`;
 
 test.describe('guide pages', () => {
 	test('the content lead creates pages, a reviewer may not', async ({ browser }) => {
@@ -93,17 +94,24 @@ test.describe('guide pages', () => {
 
 	test('shared pages never reach a conference without a series', async ({ browser }) => {
 		const leadC = await signedIn(browser, g.people.contentLeadC);
-		const library = await gql(leadC, LIBRARY, { c: g.conferenceC });
-		expect(library.data?.guideLibrary).toEqual([]);
+		// other specs create conference pages in C (guide-outline-tools), so only shared ones count
+		const library = await gql(leadC, SCOPED_LIBRARY, { c: g.conferenceC });
+		const shared = (
+			library.data?.guideLibrary as { scope: string; publishedScope: string | null }[]
+		).filter(
+			(page) =>
+				page.scope !== 'CONFERENCE' || (page.publishedScope ?? 'CONFERENCE') !== 'CONFERENCE'
+		);
+		expect(shared).toEqual([]);
 		expect(codeOf(await gql(leadC, UPDATE, { id: g.pages.everywhere, title: 'x' }))).toBe(
 			'NOT_FOUND'
 		);
-		const shared = await gql(leadC, CREATE, {
+		const sharedCreate = await gql(leadC, CREATE, {
 			c: g.conferenceC,
 			title: 'E2E created without a series',
 			scope: 'EVERYWHERE'
 		});
-		expect(codeOf(shared)).toBe('INVALID_INPUT');
+		expect(codeOf(sharedCreate)).toBe('INVALID_INPUT');
 	});
 });
 

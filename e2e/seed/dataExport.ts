@@ -6,7 +6,7 @@
  * the deciding team member's. Every run starts without exports of theirs.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { eq } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { upsertParticipant } from './participant';
@@ -37,9 +37,15 @@ export async function seedDataExport(
 	]);
 	await upsertParticipant(db, conferenceId, DATA_EXPORT.subjectId);
 
+	// every pair of the subject: matching pairs them with other e2e users of the same profile data
 	await db
 		.delete(schema.possibleDuplicate)
-		.where(eq(schema.possibleDuplicate.id, DATA_EXPORT.duplicateId));
+		.where(
+			or(
+				eq(schema.possibleDuplicate.userId, DATA_EXPORT.subjectId),
+				eq(schema.possibleDuplicate.candidateId, DATA_EXPORT.subjectId)
+			)
+		);
 	await db.insert(schema.possibleDuplicate).values({
 		id: DATA_EXPORT.duplicateId,
 		userId: DATA_EXPORT.otherId,
