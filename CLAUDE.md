@@ -300,8 +300,8 @@ bun run preview
   that stays pending during first async work; a live update in that window makes derived re-runs
   see `params = {}`). Read through a primitive `$derived` (`const conferenceId = $derived(params.conferenceId)`)
   before awaited deriveds use it, layouts too. Name it `routeParams` where `params` is taken by
-  `sveltekit-search-params`. Pages under a pathname-keyed `PageBoundary` (team pages) read once:
-  `untrack(() => params.conferenceId)`.
+  `sveltekit-search-params`. Pages under a pathname-keyed `PageBoundary` (team pages, the
+  conference overview) read once: `untrack(() => params.conferenceId)` (`pageParams.test.ts`).
 - **Global state in `#lib/state/*.svelte.ts`** (`getCurrentUser()`, `fetchMyParticipation(conferenceId)`).
   Cache singletons **only in the browser** — server module state is shared across requests. For the
   same reason SSR operations are `network-only` (see `requestPolicy` in `src/lib/api/client.ts`).
