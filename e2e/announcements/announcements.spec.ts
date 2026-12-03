@@ -1,7 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
-import { announcementsFixture } from '../seed/announcements';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { announcementsFixture, resetAnnouncements } from '../seed/announcements';
 
 // The announcements as people use them: the feed each reader gets, reading, the team's list and
 // editor with its audience count, publishing right away (an urgent one reaches open pages as a
@@ -34,6 +35,18 @@ async function signedIn(
 	await loginAs(page, fixedTestUser(id, fixture.claims(id)), { startUrl });
 	return page;
 }
+
+// A failed test retries the whole file from the first one (serial mode), which then found what the
+// failed attempt had published and read ("1 ungelesen" instead of 2): each attempt starts from the
+// seeded announcements.
+test.beforeAll(async () => {
+	const db = drizzle(process.env.DATABASE_URL!);
+	try {
+		await resetAnnouncements(db, 'ui');
+	} finally {
+		await db.$client.end();
+	}
+});
 
 // Every open page holds its live queries' connections to the server. Left open, the pages of the
 // earlier tests pile up until a later one no longer gets its answers.
@@ -273,6 +286,9 @@ test('an urgent announcement reaches its audience at once, as a bar on every pag
 	);
 	await expect(dialog).toContainText('Es wird keine E-Mail verschickt.');
 	await carePage.getByTestId('publish-confirm').click();
+	// the dialog closes once the server published it, which can take longer than 5 s on a busy
+	// runner: the row's state was still "Entwurf" then
+	await expect(dialog).toBeHidden({ timeout: 15_000 });
 	await expect(row(carePage, URGENT).getByTestId('announcement-state')).toHaveText(
 		'Veröffentlicht'
 	);

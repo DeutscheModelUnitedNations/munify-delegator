@@ -29,10 +29,15 @@ export async function openPaymentFlow(
 		.catch(() => false);
 	if (infoOpen) {
 		await page.getByRole('button', { name: NEXT }).click();
+		// A done step's content slides away while the next step fades in: until the information is
+		// gone, both steps' "Weiter" are on the page (`FlowStep.svelte`)
+		await expect(info).toHaveCount(0);
 	}
 	if (payForOthers !== undefined) {
-		if (payForOthers) await page.getByLabel(/für andere mitbezahlen|pay for others too/i).check();
+		const forOthers = page.getByLabel(/für andere mitbezahlen|pay for others too/i);
+		if (payForOthers) await forOthers.check();
 		await page.getByRole('button', { name: NEXT }).click();
+		await expect(forOthers).toHaveCount(0);
 	}
 }
 
