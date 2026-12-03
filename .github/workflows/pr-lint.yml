@@ -1,7 +1,9 @@
 name: PR Lint
 
+# `pull_request`, not `pull_request_target` (blocked by default on public repositories). PRs from
+# forks get a read-only token there, so the comment is best effort; the check fails either way.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, labeled, unlabeled, synchronize, edited]
 
 jobs:
@@ -66,53 +68,57 @@ jobs:
               });
             }
 
-            // --- Find existing comment ---
+            // --- Post, update, or delete the comment (best effort: forks get a read-only token) ---
 
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: pr.number,
-            });
-            const existing = comments.find(c => c.body?.includes(MARKER));
-
-            // --- Post, update, or delete comment ---
-
-            if (errors.length > 0) {
-              const body = [
-                MARKER,
-                '## PR Lint',
-                '',
-                ...errors.map(e => [
-                  `### ${e.check}`,
-                  '',
-                  e.message,
-                ].join('\n')),
-              ].join('\n');
-
-              if (existing) {
+            async function syncComment(body) {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+              });
+              const existing = comments.find(c => c.body?.includes(MARKER));
+              if (body && existing) {
                 await github.rest.issues.updateComment({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   comment_id: existing.id,
                   body,
                 });
-              } else {
+              } else if (body) {
                 await github.rest.issues.createComment({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   issue_number: pr.number,
                   body,
                 });
-              }
-
-              core.setFailed(`PR lint failed: ${errors.map(e => e.check).join(', ')}`);
-            } else {
-              if (existing) {
+              } else if (existing) {
                 await github.rest.issues.deleteComment({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   comment_id: existing.id,
                 });
               }
+            }
+
+            const body = errors.length === 0 ? null : [
+              MARKER,
+              '## PR Lint',
+              '',
+              ...errors.map(e => [
+                `### ${e.check}`,
+                '',
+                e.message,
+              ].join('\n')),
+            ].join('\n');
+
+            try {
+              await syncComment(body);
+            } catch (error) {
+              core.warning(`Could not update the PR Lint comment (fork PRs get a read-only token): ${error.message}`);
+            }
+
+            if (errors.length > 0) {
+              core.setFailed(`PR lint failed: ${errors.map(e => e.check).join(', ')}`);
+            } else {
               core.info('PR lint passed');
             }
