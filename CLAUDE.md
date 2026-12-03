@@ -403,6 +403,10 @@ bun run preview
 
 - Paraglide-JS (`url` + `baseLocale` strategy), sources in `messages/`, used as `m.…()` from
   `#lib/paraglide/messages`; translate via Inlang CLI / `bun run i18n:translate`.
+- **Inlang plugins load from `node_modules`, never a CDN**: `project.inlang/settings.json` names
+  `./node_modules/@inlang/plugin-…/dist/index.js` (devDependencies, paths relative to the repo
+  root). With a CDN URL and no cached copy, an unreachable CDN made Paraglide report success
+  while compiling no messages.
 - **The API speaks the caller's locale**: the browser sends `x-locale` (`#lib/api/localeHeader.ts`),
   `hooks.server.ts` runs the request in it (`#api/services/requestLocale.ts`). Every user-facing
   resolver message is `m.…()`, never a literal. Mails use the recipient's `user.locale`
@@ -654,6 +658,9 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
   `bun run check` + affected `bun test` passing) → draft PR (or push + update description: done vs
   open). Feature done (tests, manual, CLAUDE.md/CLAUDE-UI.md updated) → ready for review. Body in
   English (what/why, verification, what's left). Never merge; stop pushing once the person takes over.
+- **PR CI runs only the checks a change can affect**: the `changes` job in `ci.yml` path-filters
+  each job (format and the security scan always run); main, tags and manual runs run everything.
+  A job that starts reading new files needs them in its filter.
 - **PRs** need a conventional title **and** a label, set when opening (`pr-lint` fails otherwise):
   `feat` new → `PR: Feature`, `feat` improvement → `PR: Enhancement`, `fix` → `PR: Bug`, `perf` →
   `PR: Performance`, `refactor`/`style` → `PR: Refactor`, `docs` → `documentation`,

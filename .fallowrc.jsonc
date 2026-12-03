@@ -48,7 +48,16 @@
 	//   openapi-typescript - regenerates the Listmonk API types by hand (src/jobs/apis/listmonk/README.md).
 	//   drizzle-kit        - the release image runs `drizzle-kit migrate` before the app starts
 	//                        (Dockerfile), so it is a production dependency nothing imports.
-	"ignoreDependencies": ["typst", "pg", "@typescript/native", "openapi-typescript", "drizzle-kit"],
+	//   @inlang/plugin-*   - inlang plugins Paraglide loads by path from project.inlang/settings.json.
+	"ignoreDependencies": [
+		"typst",
+		"pg",
+		"@typescript/native",
+		"openapi-typescript",
+		"drizzle-kit",
+		"@inlang/plugin-message-format",
+		"@inlang/plugin-m-function-matcher"
+	],
 	"rules": {
 		// This project deliberately keeps runtime packages in devDependencies
 		// (see CLAUDE.md); SvelteKit bundles them at build time. The rule fires
