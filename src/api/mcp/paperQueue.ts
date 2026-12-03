@@ -11,7 +11,7 @@ import type { AppLinks } from './appLinks';
 const PAPER_FIELDS = `
 	id type status firstSubmittedAt
 	delegation { id assignedRole { kind name nation { alpha3Code } } }
-	versions { version createdAt reviews { id } }`;
+	versions { version createdAt reviews { id createdAt statusAfter } }`;
 
 export const PAPER_QUEUE_QUERY = `
 query McpPaperQueue($conferenceId: ID!) {
@@ -39,26 +39,31 @@ const dateTime = z
 	.union([z.string(), z.date()])
 	.transform((value) => (typeof value === 'string' ? value : value.toISOString()));
 
+/** A paper's delegation and the role it holds, as the paper tools read them. */
+export const paperDelegationSchema = z.object({
+	id: z.string(),
+	assignedRole: z
+		.object({
+			kind: z.string(),
+			name: z.string().nullable(),
+			nation: z.object({ alpha3Code: z.string() }).nullable()
+		})
+		.nullable()
+});
+
 const paperSchema = z.object({
 	id: z.string(),
 	type: z.enum(PAPER_TYPES),
 	status: z.enum(PAPER_STATUSES),
 	firstSubmittedAt: dateTime.nullable(),
-	delegation: z.object({
-		id: z.string(),
-		assignedRole: z
-			.object({
-				kind: z.string(),
-				name: z.string().nullable(),
-				nation: z.object({ alpha3Code: z.string() }).nullable()
-			})
-			.nullable()
-	}),
+	delegation: paperDelegationSchema,
 	versions: z.array(
 		z.object({
 			version: z.number(),
 			createdAt: dateTime,
-			reviews: z.array(z.object({ id: z.string() }))
+			reviews: z.array(
+				z.object({ id: z.string(), createdAt: dateTime, statusAfter: z.enum(PAPER_STATUSES) })
+			)
 		})
 	)
 });
@@ -137,8 +142,8 @@ function latestVersion(paper: Paper) {
 	);
 }
 
-/** What a role goes by: a nation's alpha-3 code, else its name. */
-function roleLabel(paper: Paper) {
+/** What a paper's role goes by: a nation's alpha-3 code, else its name. */
+export function roleLabel(paper: { delegation: z.infer<typeof paperDelegationSchema> }) {
 	const role = paper.delegation.assignedRole;
 	return role?.nation?.alpha3Code ?? role?.name ?? null;
 }
@@ -164,6 +169,24 @@ function matchesFilter({
 		!filter.withoutMyDraft || !drafted.has(paper.id)
 	];
 	return conditions.every(Boolean);
+}
+
+/**
+ * The paper's latest review: the version it answered, when, and the status it gave. A paper
+ * waiting with one is a resubmission; read what the reviews said with `paper_reviews`.
+ */
+function lastReview(paper: Paper) {
+	const reviews = paper.versions.flatMap((version) =>
+		version.reviews.map((review) => ({
+			version: version.version,
+			reviewedAt: review.createdAt,
+			statusAfter: review.statusAfter
+		}))
+	);
+	return reviews.reduce<(typeof reviews)[number] | null>(
+		(latest, review) => (!latest || review.reviewedAt > latest.reviewedAt ? review : latest),
+		null
+	);
 }
 
 /** When a paper started waiting: its latest version, else its first submission. */
@@ -233,6 +256,7 @@ export function paperQueue({
 				waitingSince: waitingSince(paper),
 				reviews,
 				firstReview: reviews === 0,
+				lastReview: lastReview(paper),
 				myDraft: draft ? { updatedAt: draft.updatedAt, lastEditedVia: draft.lastEditedVia } : null
 			};
 		})

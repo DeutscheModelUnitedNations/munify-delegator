@@ -43264,6 +43264,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "maskedComments",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "JSON",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "paperVersion",
             "type": {
               "kind": "NON_NULL",

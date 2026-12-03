@@ -43,6 +43,8 @@ Alles andere über Personen kommt als `[redacted]` an:
 - Notfallkontakte, Zugangscodes wie Eintritts- und Verbindungscodes und Einladungslinks
 - alle Freitexte von oder über Personen, etwa Betreuungsnotizen, Motivationstexte, Notizen aus der Sichtung und Kommentare zu Papieren
 
+Einzige Ausnahme ist das Feedback zu Papieren: Ein Assistent liest seinen Text, aber DELEGATOR ersetzt vorher den Namen, mit dem die begutachtende Person grüßt oder unterschreibt, durch `[redacted]`. Das gilt für den Namen aus ihrem Profil, auch mit Tippfehlern, anderen Umlaut-Schreibweisen, Initialen und Zweitnamen, und für den Namen, unter dem das Feedback veröffentlicht wurde. Andere Namen im Feedback, etwa die der Delegierten oder einer Kolleg\*in, erkennt DELEGATOR nicht, sie bleiben im Text. Kann DELEGATOR ein Feedback nicht sicher maskieren, etwa weil die begutachtende Person keinen Namen hinterlegt hat, bekommt der Assistent dazu keinen Text.
+
 Zählt ein Assistent Personen nach Geschlecht oder Ernährung, lässt er Gruppen unter fünf Personen weg und schreibt dort `<5`. Diese beiden Merkmale zählt er nur allein oder miteinander, nie zusammen mit Status, Schule, Ort, Land, Gremium oder Rolle, da er diese für jede Person kennt.
 
 Nach geschwärzten Angaben kann ein Assistent auch nicht filtern, sortieren oder suchen. Eine Frage wie „Wer heißt Müller?“ lehnt DELEGATOR ab, bevor sie ausgeführt wird.
@@ -53,7 +55,7 @@ Ein Assistent kennt Personen nur als IDs und kann dir nicht sagen, wer gemeint i
 
 ## Was ein Assistent tun kann {#what-an-assistant-can-do}
 
-Für häufige Fragen hat ein Assistent eigene Werkzeuge: was auf den Seiten, die du öffnen kannst, auf dich wartet, wie es die Übersicht des Teams zeigt (ohne die Nachrichten), eine Übersicht der Teilnehmenden mit ihren Formalitäten, Zählungen nach bis zu drei Merkmalen, die Zahlen der Seite **Statistiken** (kleine Gruppen nach Geschlecht oder Ernährung stehen auch dort als `<5`), eine Übersicht der Zuteilung mit Plätzen, Inhaber\*innen, dem Umfang des Entwurfs und Warnungen, die Papiere, die auf ein Feedback warten, die am längsten wartenden zuerst und mit den eigenen Review-Entwürfen markiert, und, wer Papiere begutachtet oder den Leitfaden pflegt, ein Thema mit seinen **Punkten zur Diskussion** und dem veröffentlichten Gremientext aus dem Leitfaden. Darüber hinaus kann er jede lesende Abfrage stellen, die auch die Seiten des Team-Bereichs nutzen.
+Für häufige Fragen hat ein Assistent eigene Werkzeuge: was auf den Seiten, die du öffnen kannst, auf dich wartet, wie es die Übersicht des Teams zeigt (ohne die Nachrichten), eine Übersicht der Teilnehmenden mit ihren Formalitäten, Zählungen nach bis zu drei Merkmalen, die Zahlen der Seite **Statistiken** (kleine Gruppen nach Geschlecht oder Ernährung stehen auch dort als `<5`), eine Übersicht der Zuteilung mit Plätzen, Inhaber\*innen, dem Umfang des Entwurfs und Warnungen, die Papiere, die auf ein Feedback warten, die am längsten wartenden zuerst und mit den eigenen Review-Entwürfen und früherem Feedback markiert, die Fassungen eines Papiers mit dem jeweiligen Feedback, und, wer Papiere begutachtet oder den Leitfaden pflegt, ein Thema mit seinen **Punkten zur Diskussion** und dem veröffentlichten Gremientext aus dem Leitfaden. Darüber hinaus kann er jede lesende Abfrage stellen, die auch die Seiten des Team-Bereichs nutzen.
 
 Ändern kann er vieles, was die Seiten des Teams ändern, jeweils mit einem eigenen Werkzeug:
 
@@ -72,7 +74,7 @@ Eine Ansicht filtert, sortiert und gruppiert ein Assistent nur nach Spalten ohne
 
 ### Review-Entwürfe {#review-drafts}
 
-Wer Papiere begutachtet, kann sich vom Assistenten Feedback vorbereiten lassen. Der Assistent legt dazu einen [Review-Entwurf](./paper-hub#review-drafts) an: den Text mit Zitaten aus dem Papier und den vorgeschlagenen Status. Er antwortet mit einem Link auf das Papier und nennt die Zitate, die nicht wörtlich im Papier stehen. Der Assistent kann deine Entwürfe lesen, auch was du in DELEGATOR daran geändert hast. Abgeben kannst nur du, im Papier-Hub. Der Assistent kann kein Feedback abgeben und keinen Status ändern. Hast du den Entwurf in DELEGATOR bearbeitet, lehnt DELEGATOR es ab, wenn der Assistent ihn ersetzen oder löschen will, bis du ihm sagst, dass deine Änderungen weg dürfen.
+Wer Papiere begutachtet, kann sich vom Assistenten Feedback vorbereiten lassen. Bei einem überarbeiteten Papier liest er zuerst das frühere Feedback, um zu prüfen, ob die neue Fassung darauf eingeht. Der Assistent legt dazu einen [Review-Entwurf](./paper-hub#review-drafts) an: den Text mit Zitaten aus dem Papier und den vorgeschlagenen Status. Er antwortet mit einem Link auf das Papier und nennt die Zitate, die nicht wörtlich im Papier stehen. Der Assistent kann deine Entwürfe lesen, auch was du in DELEGATOR daran geändert hast. Abgeben kannst nur du, im Papier-Hub. Der Assistent kann kein Feedback abgeben und keinen Status ändern. Hast du den Entwurf in DELEGATOR bearbeitet, lehnt DELEGATOR es ab, wenn der Assistent ihn ersetzen oder löschen will, bis du ihm sagst, dass deine Änderungen weg dürfen.
 
 ### Dieses Handbuch {#manual}
 

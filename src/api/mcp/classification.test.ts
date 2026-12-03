@@ -57,6 +57,7 @@ describe('the field classification', () => {
 		['Singleparticipant', 'experience'],
 		['Assignmentreview', 'note'],
 		['Paperreview', 'comments'],
+		['Paperreview', 'anonymousName'],
 		['School', 'contactName'],
 		['School', 'contactEmail'],
 		['School', 'notes'],

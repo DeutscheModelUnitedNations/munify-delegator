@@ -16,7 +16,9 @@ and **personal data never reaches it**.
   no reach beyond such conferences.
 - **No personal data.** Names, contact details, address lines, birthdays, gender, pronouns, diet,
   emergency contacts, codes and tokens, and every free text written by or about people (care notes,
-  motivation, sighting notes, review comments) read `[redacted]`; `null` stays `null`. Visible are
+  motivation, sighting notes, review comments) read `[redacted]`; `null` stays `null`. The one
+  exception: a review's text as `maskedComments`, with its reviewer's names masked (see "Paper
+  reviews" below). Visible are
   ids, statuses, roles and seats, the minor flag, school, city and country, and papers and
   resolutions. Counts by gender or diet leave out groups smaller than five (the statistics read
   `<5` there), and are counted only alone or with each other, never together with a status, school,
@@ -39,6 +41,7 @@ The rules live in `src/api/mcp/` (see CLAUDE.md, "MCP server"). How the team use
 | `conference_statistics`                             | The statistics dashboard by blocks, only aggregates                   |
 | `assignment_overview`                               | Seats and holders per role, warnings, a page of the applications      |
 | `paper_queue`                                       | Papers waiting for a review, longest waiting first, with own drafts   |
+| `paper_reviews`                                     | A paper's versions with their reviews, texts with names masked        |
 | `agenda_item_context`                               | An agenda item's points for discussion and published committee text   |
 | `graphql_query` / `graphql_schema`                  | Any read-only query, and the schema with redacted fields marked       |
 | `search_manual` / `read_manual`                     | Search the user manual, and read a page or section as Markdown        |
@@ -131,8 +134,28 @@ with committee, agenda item, role, version, reviews so far, the caller's own rev
 link in the paper hub, plus the papers by status and the waiting ones by committee. It reads what
 the paper hub reads (`findPapersGroupedByCommittee`, `findIntroductionPapers`,
 `myPaperReviewDrafts`), so the read ability decides which papers it lists. Filters: committee,
-agenda item, type, status, role (alpha-3 code or name), without the caller's draft. It is how the
-papierkorrektur skill finds "the next position paper in the SR".
+agenda item, type, status, role (alpha-3 code or name), without the caller's draft. Each paper
+names its `lastReview` (version, date, status given; no text), so a resubmission is told apart. It
+is how the papierkorrektur skill finds "the next position paper in the SR".
+
+### Paper reviews
+
+`paper_reviews` (`src/api/mcp/paperReviews.ts`) answers a paper's versions oldest first, each with
+its reviews: date, status before and after, `byYou`, `publishedAs` (the team name it went out
+under) and the text as Markdown. An assistant reads it before reviewing a resubmission, to check
+the new version against what was asked for. Reviews of other papers are read with `graphql_query`.
+
+The text is `Paperreview.maskedComments` (`#api/handlers/paperReview/reviewNameMask.ts`): `comments`
+with the names its reviewer greets or signs with replaced by `[redacted]`, computed per request
+from the reviewer's profile (given, family and preferred name) and `anonymousName`, which never
+leave the server. Matching is best effort and leans to masking too much: each name part alone,
+case, accents and umlaut spellings ignored, possessives, edit distance 1 (from 5 letters) or 2
+(from 8) for capitalised words, initials (`A.` next to a name, `AM`, `A.M.`), and unknown middle
+names (a capitalised word between masked words, before a masked family name, or after a masked
+given name at a line's end). It fails closed: without a stored name or for a text that is no
+document the field reads `[redacted]` as a whole and the tool answers `textWithheld`. Names of
+others the reviewer typed (delegates, colleagues) are not masked, by the owner's decision; the
+manual says so. `comments` and `anonymousName` stay redacted.
 
 ### Agenda item context
 
