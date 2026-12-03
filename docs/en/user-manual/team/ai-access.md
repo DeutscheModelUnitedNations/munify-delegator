@@ -43,6 +43,8 @@ Everything else about people arrives as `[redacted]`:
 - emergency contacts, access codes such as entry and connection codes, and invitation links
 - every free text by or about people, such as care notes, motivation texts, sighting notes and comments on papers
 
+Reviews of papers are the one exception: an assistant reads their text, but DELEGATOR first replaces the name the reviewer greets or signs with by `[redacted]`. That covers the reviewer's name as stored in their profile, also with typos, other umlaut spellings, initials and middle names, and the name the review was published under. Other names in a review, such as the delegates' or a colleague's, are not recognised and stay in the text. Where DELEGATOR cannot mask a review with confidence, for example because the reviewer has no name stored, the assistant gets no text for it.
+
 When an assistant counts people by gender or diet, it leaves out groups of fewer than five and writes `<5` there. It counts these two only alone or with each other, never together with a status, school, city, country, committee or role, since it knows those for every person.
 
 An assistant cannot filter, sort or search by redacted details either. A question like "Who is called Miller?" is refused by DELEGATOR before it runs.
@@ -53,7 +55,7 @@ An assistant knows people only as ids and cannot tell you who is meant. Ask it f
 
 ## What an assistant can do {#what-an-assistant-can-do}
 
-For common questions an assistant has tools of its own: what waits for you on the pages you may open, as the team's overview shows it (without the messages), an overview of the participants with their paperwork, counts by up to three attributes, the figures of the **Statistics** page (small groups by gender or diet read `<5` there too), an overview of the assignment with seats, holders, the size of the draft and warnings, the papers waiting for a review, the longest waiting first, with its own review drafts marked, and, for whoever reviews papers or keeps the guide, a topic with its **points for discussion** and its published committee text from the guide. Beyond that it can ask any read query the team area's pages use.
+For common questions an assistant has tools of its own: what waits for you on the pages you may open, as the team's overview shows it (without the messages), an overview of the participants with their paperwork, counts by up to three attributes, the figures of the **Statistics** page (small groups by gender or diet read `<5` there too), an overview of the assignment with seats, holders, the size of the draft and warnings, the papers waiting for a review, the longest waiting first, with its own review drafts and earlier reviews marked, a paper's versions with what each review said, and, for whoever reviews papers or keeps the guide, a topic with its **points for discussion** and its published committee text from the guide. Beyond that it can ask any read query the team area's pages use.
 
 It can change much of what the team's pages change, with one tool for each action:
 
@@ -72,7 +74,7 @@ An assistant filters, sorts and groups a view only by columns without personal d
 
 ### Review drafts {#review-drafts}
 
-Whoever reviews papers can have the assistant prepare a review. The assistant writes a [review draft](./paper-hub#review-drafts) for that: the text with quotes from the paper and the proposed status. It answers with a link to the paper and names the quotes that do not stand word for word in the paper. The assistant can read your drafts, including what you changed in DELEGATOR. Only you can submit it, in the Paper Hub. The assistant cannot submit a review or change a status. Once you edited the draft in DELEGATOR, DELEGATOR refuses when the assistant wants to replace or delete it, until you tell it your changes may go.
+Whoever reviews papers can have the assistant prepare a review. For a revised paper it first reads the earlier reviews, so it can check whether the new version answers what was asked for. The assistant writes a [review draft](./paper-hub#review-drafts) for that: the text with quotes from the paper and the proposed status. It answers with a link to the paper and names the quotes that do not stand word for word in the paper. The assistant can read your drafts, including what you changed in DELEGATOR. Only you can submit it, in the Paper Hub. The assistant cannot submit a review or change a status. Once you edited the draft in DELEGATOR, DELEGATOR refuses when the assistant wants to replace or delete it, until you tell it your changes may go.
 
 ### This manual {#manual}
 

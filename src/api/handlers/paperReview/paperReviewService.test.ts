@@ -1,9 +1,13 @@
 import { describe, expect, test, vi } from 'vitest';
 
-vi.mock('#api/db/db', async () => ({ db: {}, schema: await import('#api/db/schema/index') }));
+const findMany = vi.hoisted(() => vi.fn());
+vi.mock('#api/db/db', async () => ({
+	db: { query: { paperReview: { findMany } } },
+	schema: await import('#api/db/schema/index')
+}));
 vi.mock('#api/pubsub', () => ({}));
 
-const { reviewAnonymityArgsSchema, reviewAnonymousNameSchema } =
+const { maskedReviewComments, reviewAnonymityArgsSchema, reviewAnonymousNameSchema } =
 	await import('./paperReviewService');
 
 describe('reviewAnonymousNameSchema', () => {
@@ -41,5 +45,49 @@ describe('reviewAnonymityArgsSchema', () => {
 		expect(parse({ anonymousAs: 'CUSTOM' }).success).toBe(false);
 		expect(parse({ anonymousAs: 'SECRETARIAT', anonymousName: 'Vorsitz' }).success).toBe(false);
 		expect(parse({ anonymousName: 'Vorsitz' }).success).toBe(false);
+	});
+});
+
+describe('maskedReviewComments', () => {
+	const comments = (text: string) => ({
+		type: 'doc',
+		content: [{ type: 'paragraph', content: [{ type: 'text', text }] }]
+	});
+	const textOf = (document: unknown) => JSON.stringify(document);
+
+	test("masks the reviewer's name and the name the review went out under", async () => {
+		findMany.mockResolvedValueOnce([
+			{
+				id: 'r1',
+				comments: comments('Gut gemacht! Grüße, Anna Lena Müller vom Team Bärenstark'),
+				anonymousName: 'Team Bärenstark',
+				reviewer: { givenName: 'Anna', familyName: 'Müller', preferredUsername: null }
+			}
+		]);
+		const masked = await maskedReviewComments(['r1']);
+		expect(textOf(masked.get('r1'))).toContain('Gut gemacht! Grüße, [redacted] vom [redacted]');
+		expect(textOf(masked.get('r1'))).not.toMatch(/Anna|Lena|Müller|Bärenstark/);
+	});
+
+	test('masks nothing it cannot be sure of: no reviewer, no name, no document', async () => {
+		findMany.mockResolvedValueOnce([
+			{ id: 'gone', comments: comments('Anna'), anonymousName: null, reviewer: null },
+			{
+				id: 'nameless',
+				comments: comments('Anna'),
+				anonymousName: 'Anna',
+				reviewer: { givenName: ' ', familyName: '', preferredUsername: null }
+			},
+			{
+				id: 'broken',
+				comments: 'Anna',
+				anonymousName: null,
+				reviewer: { givenName: 'Anna', familyName: 'Müller', preferredUsername: null }
+			}
+		]);
+		const masked = await maskedReviewComments(['gone', 'nameless', 'broken']);
+		expect(masked.get('gone')).toBeUndefined();
+		expect(masked.get('nameless')).toBeUndefined();
+		expect(masked.get('broken')).toBeUndefined();
 	});
 });

@@ -16,7 +16,11 @@ function paper({
 	status?: string;
 	type?: string;
 	role?: string;
-	versions?: { version: number; createdAt: string; reviews: { id: string }[] }[];
+	versions?: {
+		version: number;
+		createdAt: string;
+		reviews: { id: string; createdAt: string; statusAfter: string }[];
+	}[];
 }) {
 	return {
 		id,
@@ -52,7 +56,17 @@ const data = paperQueueDataSchema.parse({
 							status: 'REVISED',
 							role: 'FRA',
 							versions: [
-								{ version: 1, createdAt: '2026-10-01T10:00:00.000Z', reviews: [{ id: 'r1' }] },
+								{
+									version: 1,
+									createdAt: '2026-10-01T10:00:00.000Z',
+									reviews: [
+										{
+											id: 'r1',
+											createdAt: '2026-10-02T10:00:00.000Z',
+											statusAfter: 'CHANGES_REQUESTED'
+										}
+									]
+								},
 								{ version: 2, createdAt: '2026-11-03T10:00:00.000Z', reviews: [] }
 							]
 						}),
@@ -99,6 +113,7 @@ describe('paperQueue', () => {
 			role: 'DEU',
 			version: 1,
 			firstReview: true,
+			lastReview: null,
 			myDraft: { updatedAt: '2026-11-06T10:00:00.000Z', lastEditedVia: 'MCP' }
 		});
 		expect(revised).toMatchObject({
@@ -106,6 +121,11 @@ describe('paperQueue', () => {
 			waitingSince: '2026-11-03T10:00:00.000Z',
 			reviews: 1,
 			firstReview: false,
+			lastReview: {
+				version: 1,
+				reviewedAt: '2026-10-02T10:00:00.000Z',
+				statusAfter: 'CHANGES_REQUESTED'
+			},
 			myDraft: null
 		});
 	});

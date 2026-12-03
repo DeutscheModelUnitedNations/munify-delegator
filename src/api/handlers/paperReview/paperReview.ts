@@ -1,16 +1,34 @@
-import { enum_, object, schemaBuilder } from '#api/rumble';
+import { enum_, object, schemaBuilder, type ApiContext } from '#api/rumble';
+import { requestBatch } from '#api/services/requestBatch';
 import { editorDocumentSchema } from '#api/handlers/paper/paperService';
 import {
 	createPaperReview,
+	maskedReviewComments,
 	reviewAnonymityArgsSchema,
 	reviewAnonymousNameSchema,
 	reviewVerdictSchema
 } from './paperReviewService';
 import { assertCanReviewPaper, registerPaperReviewAbilities } from './paperReviewPermissions';
+import { MASK, type ReviewDocument } from './reviewNameMask';
 
 registerPaperReviewAbilities();
 
-object({ table: 'paperReview' });
+/** The masked texts of every review a request asks for, in one query. */
+const maskedCommentsOf = requestBatch<ApiContext, ReviewDocument | undefined>(({ keys }) =>
+	maskedReviewComments(keys)
+);
+
+object({
+	table: 'paperReview',
+	adjust: (t) => ({
+		maskedComments: t.field({
+			description: `The review's text (\`comments\`, a TipTap document) with the names its reviewer greets or signs with replaced by "${MASK}": their profile name (also typos, umlaut spellings, initials and middle names next to it) and the name the review was published under. Best effort: other names in the text (the delegates', colleagues') stay. "${MASK}" as a whole when the text cannot be masked with confidence. For AI assistants, which read \`comments\` redacted.`,
+			type: 'JSON',
+			resolve: async (review, _args, ctx) =>
+				(await maskedCommentsOf({ ctx, key: review.id })) ?? MASK
+		})
+	})
+});
 const paperStatusEnum = enum_({ tsName: 'paperStatus' });
 const anonymousAsEnum = enum_({ tsName: 'paperReviewAnonymousAs' });
 

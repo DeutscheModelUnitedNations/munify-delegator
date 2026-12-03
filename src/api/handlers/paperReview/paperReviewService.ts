@@ -13,6 +13,7 @@ import {
 } from '#api/pubsub';
 import { flagOfRole } from '#api/handlers/flagCollection/flagCollectionService';
 import { flagBeforeReview, unlockedPieceOf } from './flagPieces';
+import { createNameMatcher, maskReviewDocument } from './reviewNameMask';
 
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
 
@@ -169,4 +170,29 @@ export async function createPaperReview({
 	paperVersionPubsub.created();
 
 	return result;
+}
+
+/**
+ * The texts of these reviews with the names their reviewer greets or signs with masked
+ * (`reviewNameMask.ts`): the reviewer's profile name and the name the review was published under.
+ * `undefined` for a review whose text cannot be masked with confidence (its reviewer has no name
+ * stored, or the text is no document): show none then. Reads the reviewer's name to mask it, which
+ * never leaves this function; the caller has authorized reading the reviews.
+ */
+export async function maskedReviewComments(reviewIds: string[]) {
+	const reviews = await db.query.paperReview.findMany({
+		where: { id: { in: reviewIds } },
+		columns: { id: true, comments: true, anonymousName: true },
+		with: { reviewer: { columns: { givenName: true, familyName: true, preferredUsername: true } } }
+	});
+	return new Map(
+		reviews.map((review) => {
+			const reviewer = review.reviewer;
+			const named = !!reviewer && /\p{L}/u.test(`${reviewer.givenName}${reviewer.familyName}`);
+			const matcher = named
+				? createNameMatcher({ people: [reviewer], pseudonyms: [review.anonymousName] })
+				: undefined;
+			return [review.id, maskReviewDocument({ value: review.comments, matcher })];
+		})
+	);
 }

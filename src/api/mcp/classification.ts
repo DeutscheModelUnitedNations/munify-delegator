@@ -865,12 +865,17 @@ const FIELDS: Record<string, TypeClassification> = {
 			'anonymousAs',
 			'createdAt',
 			'search_distance',
+			// The text with the reviewer's own names masked (`reviewNameMask.ts`), by the owner's
+			// decision: names of others the reviewer typed (delegates, colleagues) stay in it. The
+			// AI access manual says so.
+			'maskedComments',
 			'paperVersionId',
 			'reviewerId',
 			'statusAfter',
 			'statusBefore'
 		],
-		// What a reviewer wrote to a participant, and the name they signed with (may be a person's).
+		// What a reviewer wrote to a participant unmasked, and the name they signed with (may be a
+		// person's).
 		redacted: ['comments', 'anonymousName']
 	},
 	Paperreviewdraft: {
