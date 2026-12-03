@@ -12,6 +12,7 @@ import { oidcHandle, userInfoHandle } from '#api/services/oidc/OIDC';
 import { paraglideMiddleware } from '#lib/paraglide/server';
 import { impersonationHandle } from '#api/handlers/user/userPermissions';
 import { localeOfRequest, runWithLocale } from '#api/services/requestLocale';
+import { createRequestFailureLog } from '#api/services/requestFailure';
 import { building } from '$app/env';
 import { startScanQueue } from '#api/handlers/postalScan/scanQueue';
 import { resumeLinkWorker } from '#api/handlers/chaseLink/linkWorker';
@@ -76,19 +77,18 @@ const SCAN_ROUTE = '/api/scans/[...path]';
 const paraglideHandle: Handle = (input) =>
 	input.event.route.id === SCAN_ROUTE ? input.resolve(input.event) : localisedHandle(input);
 
+const requestFailed = createRequestFailureLog();
 /**
  * An error the app's own code threw while answering a request (a hook, a load, an endpoint) as one
  * log line, which `pinoIntegration` makes the Sentry issue. Sentry's own `handleErrorWithSentry`
  * would capture it as well and print it through `console.error`, outside the JSON log. Errors
  * thrown with `error(...)`, SvelteKit's 404s and validation failures are expected and stay out.
+ * While Postgres cannot be reached, one report stands for every request that fails for it
+ * (`#api/services/requestFailure`).
  */
 export const handleError: HandleServerError = ({ error, event, kind }) => {
 	if (kind !== 'unknown') return;
-	logger.error('Request failed', {
-		err: error,
-		method: event.request.method,
-		route: event.route.id ?? undefined
-	});
+	requestFailed({ error, method: event.request.method, route: event.route.id ?? undefined });
 };
 // The linked CHASE calls with a token of its own instead of a session; whether it grants the
 // `chase` role is checked once here, and the context hands it on as that role.
