@@ -31,6 +31,12 @@ describe('findPersonalDetails', () => {
 		expect(findPersonalDetails('Code ABC01711234567')).toEqual([]);
 	});
 
+	test('finds a number at the start of the text and after a word that runs into another', () => {
+		expect(findPersonalDetails('01711234567')).toEqual(['PHONE']);
+		expect(findPersonalDetails('ABC0815 und 0171 1234567')).toEqual(['PHONE']);
+		expect(findPersonalDetails('(0171) 1234567')).toEqual(['PHONE']);
+	});
+
 	test('finds email addresses, also with "(at)"', () => {
 		expect(findPersonalDetails('schreib an anna.muster@example.org')).toEqual(['EMAIL']);
 		expect(findPersonalDetails('anna (at) example.de')).toEqual(['EMAIL']);

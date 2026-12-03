@@ -62,7 +62,12 @@ const paperSchema = z.object({
 			version: z.number(),
 			createdAt: dateTime,
 			reviews: z.array(
-				z.object({ id: z.string(), createdAt: dateTime, statusAfter: z.enum(PAPER_STATUSES) })
+				z.object({
+					id: z.string(),
+					createdAt: dateTime,
+					// nullable in the schema: a review without one must not break the queue
+					statusAfter: z.enum(PAPER_STATUSES).nullable()
+				})
 			)
 		})
 	)

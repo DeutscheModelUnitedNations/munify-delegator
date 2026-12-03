@@ -5,7 +5,7 @@ description: KI-Assistenten mit einer Konferenz arbeiten lassen, ohne dass perso
 
 # KI-Zugang
 
-KI-Assistenten wie Claude oder ChatGPT werden ohnehin genutzt. Damit dafür niemand Teilnehmendenlisten herunterladen und in einen Chat kopieren muss, kann sich ein Assistent direkt mit DELEGATOR verbinden. Er arbeitet dann mit deinem Konto und darf genau das, was du darfst. Personenbezogene Daten erreichen ihn dabei nie.
+KI-Assistenten wie Claude oder ChatGPT werden ohnehin genutzt. Damit dafür niemand Teilnehmendenlisten herunterladen und in einen Chat kopieren muss, kann sich ein Assistent direkt mit DELEGATOR verbinden. Er arbeitet dann mit deinem Konto und darf genau das, was du darfst. Personenbezogene Daten hält DELEGATOR von ihm fern; nur im Text von Feedback zu Papieren können noch Namen stehen, siehe [Was ein Assistent sieht](#what-an-assistant-sees).
 
 Dafür gibt es zwei Seiten:
 
@@ -43,7 +43,7 @@ Alles andere über Personen kommt als `[redacted]` an:
 - Notfallkontakte, Zugangscodes wie Eintritts- und Verbindungscodes und Einladungslinks
 - alle Freitexte von oder über Personen, etwa Betreuungsnotizen, Motivationstexte, Notizen aus der Sichtung und Kommentare zu Papieren
 
-Einzige Ausnahme ist das Feedback zu Papieren: Ein Assistent liest seinen Text, aber DELEGATOR ersetzt vorher den Namen, mit dem die begutachtende Person grüßt oder unterschreibt, durch `[redacted]`. Das gilt für den Namen aus ihrem Profil, auch mit Tippfehlern, anderen Umlaut-Schreibweisen, Initialen und Zweitnamen, und für den Namen, unter dem das Feedback veröffentlicht wurde. Andere Namen im Feedback, etwa die der Delegierten oder einer Kolleg\*in, erkennt DELEGATOR nicht, sie bleiben im Text. Kann DELEGATOR ein Feedback nicht sicher maskieren, etwa weil die begutachtende Person keinen Namen hinterlegt hat, bekommt der Assistent dazu keinen Text.
+Einzige Ausnahme ist das Feedback zu Papieren: Ein Assistent liest seinen Text, aber DELEGATOR versucht vorher, den Namen, mit dem die begutachtende Person grüßt oder unterschreibt, durch `[redacted]` zu ersetzen. Das geschieht in freiem Text und ist daher nicht garantiert. Das gilt für den Namen aus ihrem Profil, auch mit Tippfehlern, anderen Umlaut-Schreibweisen, Initialen und Zweitnamen, und für den Namen, unter dem das Feedback veröffentlicht wurde. Andere Namen im Feedback, etwa die der Delegierten oder einer Kolleg\*in, erkennt DELEGATOR nicht, sie bleiben im Text. Kann DELEGATOR ein Feedback nicht sicher maskieren, etwa weil die begutachtende Person keinen Namen hinterlegt hat, bekommt der Assistent dazu keinen Text.
 
 Zählt ein Assistent Personen nach Geschlecht oder Ernährung, lässt er Gruppen unter fünf Personen weg und schreibt dort `<5`. Diese beiden Merkmale zählt er nur allein oder miteinander, nie zusammen mit Status, Schule, Ort, Land, Gremium oder Rolle, da er diese für jede Person kennt.
 
@@ -74,7 +74,7 @@ Eine Ansicht filtert, sortiert und gruppiert ein Assistent nur nach Spalten ohne
 
 ### Review-Entwürfe {#review-drafts}
 
-Wer Papiere begutachtet, kann sich vom Assistenten Feedback vorbereiten lassen. Bei einem überarbeiteten Papier liest er zuerst das frühere Feedback, um zu prüfen, ob die neue Fassung darauf eingeht. Der Assistent legt dazu einen [Review-Entwurf](./paper-hub#review-drafts) an: den Text mit Zitaten aus dem Papier und den vorgeschlagenen Status. Er antwortet mit einem Link auf das Papier und nennt die Zitate, die nicht wörtlich im Papier stehen. Der Assistent kann deine Entwürfe lesen, auch was du in DELEGATOR daran geändert hast. Abgeben kannst nur du, im Papier-Hub. Der Assistent kann kein Feedback abgeben und keinen Status ändern. Hast du den Entwurf in DELEGATOR bearbeitet, lehnt DELEGATOR es ab, wenn der Assistent ihn ersetzen oder löschen will, bis du ihm sagst, dass deine Änderungen weg dürfen.
+Wer Papiere begutachtet, kann sich vom Assistenten Feedback vorbereiten lassen. Bei einem überarbeiteten Papier kann er das frühere Feedback lesen, um zu prüfen, ob die neue Fassung darauf eingeht. Der Assistent legt dazu einen [Review-Entwurf](./paper-hub#review-drafts) an: den Text mit Zitaten aus dem Papier und den vorgeschlagenen Status. Er antwortet mit einem Link auf das Papier und nennt die Zitate, die nicht wörtlich im Papier stehen. Der Assistent kann deine Entwürfe lesen, auch was du in DELEGATOR daran geändert hast. Abgeben kannst nur du, im Papier-Hub. Der Assistent kann kein Feedback abgeben und keinen Status ändern. Hast du den Entwurf in DELEGATOR bearbeitet, lehnt DELEGATOR es ab, wenn der Assistent ihn ersetzen oder löschen will, bis du ihm sagst, dass deine Änderungen weg dürfen.
 
 ### Dieses Handbuch {#manual}
 

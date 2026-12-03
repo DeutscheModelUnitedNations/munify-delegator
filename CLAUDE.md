@@ -478,9 +478,10 @@ bun run preview
 - **Earlier reviews over MCP**: `paper_reviews` (a paper's versions with their reviews) and
   `Paperreview.maskedComments` give assistants review texts with the reviewer's own names masked
   (`reviewNameMask.ts`: profile name and `anonymousName`, fuzzy, initials, unknown middle names);
-  fails closed to `[redacted]`. `comments`/`anonymousName` stay redacted. `agenda_item_papers` lists
-  an agenda item's papers delegates can read, placed by region (texts on request), for pointing
-  authors at comparable positions. `docs/mcp.md`.
+  fails closed: `maskedComments` reads `[redacted]` whole, `paper_reviews` answers `text: null`,
+  `textWithheld: true`. Masks link targets and other attributes too. `comments`/`anonymousName`
+  stay redacted. `agenda_item_papers` lists an agenda item's papers delegates can read, placed by
+  region (texts on request), for pointing authors at comparable positions. `docs/mcp.md`.
 - **Preparation guide** (`docs/plans/guide.md`; `#api/handlers/guidePage/`, `guideOutline/`,
   `conferenceSeries/`, pure logic in `#lib/guide/`): pages (`guide_page`, draft + published
   versions) shared by scope — everywhere, year, series (`conference_series`, system admins) or one

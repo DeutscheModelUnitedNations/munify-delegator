@@ -19,7 +19,7 @@ function paper({
 	versions?: {
 		version: number;
 		createdAt: string;
-		reviews: { id: string; createdAt: string; statusAfter: string }[];
+		reviews: { id: string; createdAt: string; statusAfter: string | null }[];
 	}[];
 }) {
 	return {
@@ -139,6 +139,27 @@ describe('paperQueue', () => {
 		expect(queue({ role: 'fra' })).toEqual(['revised']);
 		expect(queue({ withoutMyDraft: true })).toEqual(['revised', 'intro', 'late']);
 		expect(queue({ agendaItemId: 'other' })).toEqual([]);
+	});
+
+	it('takes a review without a verdict', () => {
+		const withoutVerdict = paperQueueDataSchema.parse({
+			findPapersGroupedByCommittee: [],
+			findIntroductionPapers: [
+				paper({
+					id: 'old',
+					versions: [
+						{
+							version: 1,
+							createdAt: '2026-10-01T10:00:00.000Z',
+							reviews: [{ id: 'r', createdAt: '2026-10-02T10:00:00.000Z', statusAfter: null }]
+						}
+					]
+				})
+			],
+			myPaperReviewDrafts: []
+		});
+		const [old] = paperQueue({ data: withoutVerdict, filter: {}, offset: 0, limit: 1 }).papers;
+		expect(old.lastReview).toMatchObject({ version: 1, statusAfter: null });
 	});
 
 	it('pages the list', () => {
