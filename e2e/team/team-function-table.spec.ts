@@ -20,7 +20,8 @@ async function openWithFunctions(page: Page) {
 	await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 20_000 });
 	await page.getByRole('button', { name: 'Spalten', exact: true }).click();
 	await page.getByTestId('column-set-@teamFunctions').check();
-	await page.getByLabel('Funktionen', { exact: true }).check();
+	// the summary column; its name carries its description, the set switch above is named alike
+	await page.getByRole('checkbox', { name: /^Funktionen Alle Funktionen der Person/ }).check();
 	await page.keyboard.press('Escape');
 }
 
