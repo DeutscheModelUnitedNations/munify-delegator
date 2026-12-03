@@ -25,7 +25,8 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import { toast } from 'svelte-sonner';
 	import Modal from '#lib/components/Modal.svelte';
-	import { createEditor, EditorContent, type Editor } from 'svelte-tiptap';
+	import { EditorContent, type Editor } from 'svelte-tiptap';
+	import { createEditor } from '#lib/components/paper/editor/createEditor';
 	import Placeholder from '@tiptap/extension-placeholder';
 	import Heading from '@tiptap/extension-heading';
 	import Blockquote from '@tiptap/extension-blockquote';

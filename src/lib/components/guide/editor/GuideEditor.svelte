@@ -2,7 +2,8 @@
 	import { errorToastMessage } from '#lib/utils/toast';
 	import { onDestroy, onMount } from 'svelte';
 	import type { Readable } from 'svelte/store';
-	import { createEditor, EditorContent, type Editor } from 'svelte-tiptap';
+	import { EditorContent, type Editor } from 'svelte-tiptap';
+	import { createEditor } from '#lib/components/paper/editor/createEditor';
 	import { toast } from 'svelte-sonner';
 	import MenuButton from '#lib/components/paper/editor/menu/Button.svelte';
 	import MenuDivider from '#lib/components/paper/editor/menu/Divider.svelte';

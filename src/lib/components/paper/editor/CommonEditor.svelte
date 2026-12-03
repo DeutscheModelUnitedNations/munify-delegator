@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount, onDestroy, type Snippet } from 'svelte';
 	import type { Readable } from 'svelte/store';
-	import { createEditor, Editor, EditorContent, BubbleMenu } from 'svelte-tiptap';
+	import { Editor, EditorContent, BubbleMenu } from 'svelte-tiptap';
+	import { createEditor } from './createEditor';
 	import { editorContentStore } from './editorStore';
 	import { paperStatsStore, type PaperStats } from './paperStatsStore';
 	import { m } from '#lib/paraglide/messages';

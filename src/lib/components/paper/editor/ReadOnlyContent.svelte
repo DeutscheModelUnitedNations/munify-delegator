@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { createEditor, EditorContent, type Editor } from 'svelte-tiptap';
+	import { EditorContent, type Editor } from 'svelte-tiptap';
+	import { createEditor } from './createEditor';
 	import { getCommonExtensions } from './settings/common.svelte';
 	import { OrderedList, BulletList, ListItem } from '@tiptap/extension-list';
 	import Link from '@tiptap/extension-link';
