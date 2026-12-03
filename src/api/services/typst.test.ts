@@ -148,6 +148,53 @@ describe('templates', () => {
 	});
 });
 
+describe('marks followed by brackets', () => {
+	// #572: the text after a mark read as more arguments of its call
+	const followed = {
+		type: 'paragraph',
+		content: [
+			{ type: 'text', text: 'Artikel 113 ', marks: [{ type: 'bold' }] },
+			{ type: 'text', text: '(Quelle 6) ' },
+			{ type: 'text', text: 'a', marks: [{ type: 'italic' }] },
+			{ type: 'text', text: '.b ' },
+			{ type: 'text', text: 'c', marks: [{ type: 'underline' }] },
+			{ type: 'text', text: '[d]' },
+			{ type: 'hardBreak' },
+			{ type: 'text', text: '(e)' }
+		]
+	};
+
+	test('a paper compiles', { timeout: 30_000 }, async () => {
+		const source = paperToTypst({
+			content: { type: 'doc', content: [followed] },
+			meta: {
+				paperType: 'Positionspapier',
+				committeeLabel: 'Gremium',
+				topicLabel: 'Thema',
+				disclaimer: 'Simulation'
+			},
+			branding: { conferenceName: 'MUN-SH 2027', brand: 'mun-sh', lang: 'de' }
+		});
+		expect(pdfText(await compileTypst({ dir, source })).startsWith('%PDF')).toBe(true);
+	});
+
+	test('a committee text compiles', { timeout: 30_000 }, async () => {
+		const source = committeeTextToTypst({
+			doc: { type: 'doc', content: [followed] },
+			images: new Map(),
+			header: {
+				conference: 'MUNBW 2027',
+				committee: 'GV',
+				agendaItem: 'Cyberraum',
+				agendaItemLabel: 'Thema',
+				brand: 'munbw',
+				lang: 'de'
+			}
+		});
+		expect(pdfText(await compileTypst({ dir, source })).startsWith('%PDF')).toBe(true);
+	});
+});
+
 describe('every script', () => {
 	test('a missing glyph is counted', { timeout: 30_000 }, async () => {
 		// a private-use character no font has, between letters Outfit and Go Noto have

@@ -67,6 +67,38 @@ describe('committeeTextToTypst', () => {
 		expect(source).toContain(' und Schritt 5');
 	});
 
+	// #572: a mark followed by "(" or "." continued the call and failed to compile
+	test('ends marks and line breaks so the text after them cannot continue the call', () => {
+		const ended = committeeTextToTypst({
+			doc: {
+				type: 'doc',
+				content: [
+					{
+						type: 'paragraph',
+						content: [
+							{ type: 'text', text: 'Artikel 113 ', marks: [{ type: 'bold' }] },
+							{ type: 'text', text: '(Quelle 6) ' },
+							{ type: 'text', text: 'x', marks: [{ type: 'code' }] },
+							{ type: 'text', text: '.y' },
+							{ type: 'hardBreak' },
+							{ type: 'text', text: '(z)' }
+						]
+					}
+				]
+			},
+			images: new Map(),
+			header: {
+				conference: 'MUN-SH 2027',
+				committee: 'SR',
+				agendaItem: 'Klima',
+				agendaItemLabel: 'Thema',
+				brand: 'munbw',
+				lang: 'de'
+			}
+		});
+		expect(ended).toContain('#strong[Artikel 113 ];(Quelle 6) #raw("x");.y#linebreak();(z)');
+	});
+
 	test('renders the guide blocks', () => {
 		expect(source).toContain('#heading(level: 1)[Zusammenfassung]');
 		expect(source).toContain('#figure(image("image-0.png", width: 80%), caption: [Karte])');
