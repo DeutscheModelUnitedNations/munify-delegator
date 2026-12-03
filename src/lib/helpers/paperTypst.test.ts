@@ -87,6 +87,23 @@ describe('paperToTypst', () => {
 		).toContain('[\\$100 \\@ \\<home\\>]');
 	});
 
+	// #572: `#strong[Artikel 113 ](Quelle 6)` read the brackets as more arguments and failed to compile
+	test('ends marks and line breaks so the text after them cannot continue the call', () => {
+		const content = [
+			paragraph(
+				text('Artikel 113 ', [{ type: 'bold' }]),
+				text('(Quelle 6) '),
+				text('a', [{ type: 'italic' }, { type: 'bold' }]),
+				text('.b'),
+				{ type: 'hardBreak' },
+				text('(c)')
+			)
+		];
+		expect(body({ content })).toBe(
+			'#strong[Artikel 113 ];(Quelle 6) #strong[#emph[a]];.b#linebreak();(c)'
+		);
+	});
+
 	test('wraps text in every supported mark, in order', () => {
 		const marked = text('x', [
 			{ type: 'bold' },
@@ -97,7 +114,7 @@ describe('paperToTypst', () => {
 			{ type: 'unknown' }
 		]);
 		expect(body({ content: [paragraph(marked)] })).toBe(
-			'#sub[#super[#underline[#emph[#strong[x]]]]]'
+			'#sub[#super[#underline[#emph[#strong[x]]]]];'
 		);
 	});
 
@@ -105,7 +122,7 @@ describe('paperToTypst', () => {
 		const linked = text('here', [{ type: 'link', attrs: { href: 'https://x.org/"q"' } }]);
 		const unlinked = text('there', [{ type: 'link', attrs: { href: 42 } }]);
 		expect(body({ content: [paragraph(linked, unlinked)] })).toBe(
-			'#link("https://x.org/\\"q\\"")[here]#link("")[there]'
+			'#link("https://x.org/\\"q\\"")[here];#link("")[there];'
 		);
 	});
 
@@ -119,7 +136,7 @@ describe('paperToTypst', () => {
 				{ type: 'text' }
 			)
 		];
-		expect(body({ content })).toBe('a#linebreak()bc');
+		expect(body({ content })).toBe('a#linebreak();bc');
 	});
 
 	test('renders an empty paragraph as nothing, and drops it between blocks', () => {

@@ -26,7 +26,18 @@ test('after a review, the reviewer jumps to the next paper of the agenda item', 
 		.getByRole('button', { name: /bewertung abgeben|submit review/i })
 		.click();
 
-	await page.locator('[data-tour="paperhub.review.next"]').click();
+	// The first review of the queue unlocks a flag piece (the seed removes earlier reviews), and its
+	// modal covers "next". A retry finds the piece already found and no modal. Both open in the
+	// same update, so once "next" shows it is decided whether the modal is there.
+	const next = page.locator('[data-tour="paperhub.review.next"]');
+	await expect(next).toBeVisible({ timeout: 15_000 });
+	const pieceFound = page.getByRole('dialog').filter({ hasText: /stück gefunden|piece found/i });
+	if (await pieceFound.isVisible()) {
+		await pieceFound.getByRole('button', { name: /weiter bewerten|continue reviewing/i }).click();
+		await expect(pieceFound).toBeHidden();
+	}
+
+	await next.click();
 	await page.waitForURL(new RegExp(`/paperhub/${e.papers.next}$`), { timeout: 15_000 });
 
 	await expect(

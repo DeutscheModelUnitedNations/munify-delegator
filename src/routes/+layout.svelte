@@ -48,9 +48,12 @@
 
 	// After a deploy, a tab still running the old build asks the API for fields that are gone
 	// ("Cannot query field ...") and loads chunks that no longer exist ("Failed to fetch dynamically
-	// imported module"). Once SvelteKit has noticed the new version, the next navigation loads it.
-	beforeNavigate(({ willUnload, to }) => {
-		if (updated.current && !willUnload && to?.url) location.href = to.url.href;
+	// imported module"). Once SvelteKit has noticed the new version, the next navigation loads it,
+	// instead of the client-side one, which would still import the old chunks.
+	beforeNavigate(({ willUnload, to, cancel }) => {
+		if (!updated.current || willUnload || !to?.url) return;
+		cancel();
+		location.href = to.url.href;
 	});
 </script>
 

@@ -1,9 +1,11 @@
 import * as Sentry from '@sentry/sveltekit';
 import { sentryDataCollection } from '#lib/sentryDataCollection';
-import { dropFailedFetches } from '#lib/sentryNoise';
-import { forwardErrors } from '#lib/logger';
+import { clientErrorHandler, dropFailedFetches } from '#lib/sentryNoise';
+import { forwardErrors, logger } from '#lib/logger';
 import { isSurfacedRefusal } from '#lib/api/mutationErrorToast';
+import type { HandleClientError } from '@sveltejs/kit/hooks';
 import { building } from '$app/env';
+import { updated } from '$app/state';
 import { PUBLIC_SENTRY_DSN, PUBLIC_SENTRY_SEND_DEFAULT_PII, PUBLIC_VERSION } from '$app/env/public';
 
 if (!building && PUBLIC_SENTRY_DSN) {
@@ -33,4 +35,9 @@ if (!building) {
 	});
 }
 
-export const handleError = Sentry.handleErrorWithSentry();
+// Failed connections and tabs on an outdated build are logged, not reported (`clientErrorHandler`).
+export const handleError: HandleClientError = clientErrorHandler({
+	report: Sentry.handleErrorWithSentry<HandleClientError>(),
+	newVersionOut: () => updated.check(),
+	warn: (message, error) => logger.warn(message, error)
+});

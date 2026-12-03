@@ -105,7 +105,10 @@ const MARK_WRAPPERS = new Map<string, (content: string, mark: TipTapMark) => str
 	]
 ]);
 
-/** Wraps the content in its marks, in order; unknown marks are left out. */
+/**
+ * Wraps the content in its marks, in order; unknown marks are left out. The `;` ends the call:
+ * without it a following "(" or "." would continue it (`#strong[a](b)` is an argument list).
+ */
 function applyMarks({
 	content,
 	marks
@@ -113,10 +116,11 @@ function applyMarks({
 	content: string;
 	marks: TipTapMark[] | undefined;
 }): string {
-	return (marks ?? []).reduce(
-		(out, mark) => MARK_WRAPPERS.get(mark.type)?.(out, mark) ?? out,
+	const out = (marks ?? []).reduce(
+		(wrapped, mark) => MARK_WRAPPERS.get(mark.type)?.(wrapped, mark) ?? wrapped,
 		content
 	);
+	return out === content ? out : `${out};`;
 }
 
 function isTextNode(node: TipTapNode): boolean {
@@ -125,7 +129,7 @@ function isTextNode(node: TipTapNode): boolean {
 
 /** Render one inline node (text or hardBreak) into Typst content. */
 function renderInlineNode(node: TipTapNode): string {
-	if (node.type === 'hardBreak') return '#linebreak()';
+	if (node.type === 'hardBreak') return '#linebreak();';
 	// Unexpected inline child — fall back to its own inline content.
 	if (!isTextNode(node)) return renderInline(node.content);
 	return applyMarks({ content: escapeText(node.text ?? ''), marks: node.marks });
