@@ -81,7 +81,21 @@ export async function webhooksByIds(ids: readonly string[]): Promise<Map<string,
 	return new Map(rows.map((row) => [row.id, row]));
 }
 
-const nameTaken = (error: unknown) => isUniqueViolationOn({ error, column: 'name' });
+/** Runs a write, answering CONFLICT when it would give a second webhook of the owner a name. */
+async function withUniqueName<T>(write: () => Promise<T>): Promise<T> {
+	try {
+		return await write();
+	} catch (error) {
+		if (isUniqueViolationOn({ error, column: 'name' })) {
+			throw apiError({ code: 'CONFLICT', message: m.webhookNameTaken() });
+		}
+		throw error;
+	}
+}
+
+/** The column a new token goes into; nothing when the token stays. */
+const sealedToken = async (token: string | undefined) =>
+	token === undefined ? {} : { tokenCiphertext: await tokenBox.seal(token) };
 
 /** Saves a webhook (its input checked by `webhookInputSchema`); CONFLICT for a name already taken. */
 export async function createWebhook({
@@ -97,18 +111,16 @@ export async function createWebhook({
 	url: string;
 	token: string;
 }) {
-	try {
-		const [row] = await db
+	const tokenCiphertext = await tokenBox.seal(token);
+	const [row] = await withUniqueName(() =>
+		db
 			.insert(schema.notificationWebhook)
-			.values({ userId, name, kind, url, tokenCiphertext: await tokenBox.seal(token) })
-			.returning({ id: schema.notificationWebhook.id });
-		if (!row) throw new Error('createWebhook: the insert returned no row');
-		notificationWebhookPubsub.created();
-		return row.id;
-	} catch (error) {
-		if (nameTaken(error)) throw apiError({ code: 'CONFLICT', message: m.webhookNameTaken() });
-		throw error;
-	}
+			.values({ userId, name, kind, url, tokenCiphertext })
+			.returning({ id: schema.notificationWebhook.id })
+	);
+	if (!row) throw new Error('createWebhook: the insert returned no row');
+	notificationWebhookPubsub.created();
+	return row.id;
 }
 
 /**
@@ -131,21 +143,19 @@ export async function updateWebhook({
 }) {
 	const issue = webhookChangeIssue({ kind: webhook.kind, url, token });
 	if (issue) throw apiError({ code: 'INVALID_INPUT', message: issue });
-	try {
-		await db
+	const set = {
+		name,
+		url,
+		...(await sealedToken(token)),
+		...switchedOf({ enabled, now: new Date() }),
+		updatedAt: new Date()
+	};
+	await withUniqueName(() =>
+		db
 			.update(schema.notificationWebhook)
-			.set({
-				name,
-				url,
-				...(token === undefined ? {} : { tokenCiphertext: await tokenBox.seal(token) }),
-				...switchedOf({ enabled, now: new Date() }),
-				updatedAt: new Date()
-			})
-			.where(eq(schema.notificationWebhook.id, webhook.id));
-	} catch (error) {
-		if (nameTaken(error)) throw apiError({ code: 'CONFLICT', message: m.webhookNameTaken() });
-		throw error;
-	}
+			.set(set)
+			.where(eq(schema.notificationWebhook.id, webhook.id))
+	);
 	notificationWebhookPubsub.updated(webhook.id);
 }
 
