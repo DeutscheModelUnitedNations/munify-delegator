@@ -285,8 +285,6 @@ interface Telling {
 	channel: PaperChannel;
 	/** `WEBHOOK`: the member's webhook the agenda item calls. */
 	webhook: StoredWebhook | undefined;
-	/** Whether the conference lets AI assistants work in it (`mcpEnabled`), which webhooks need. */
-	aiAllowed: boolean;
 	origin: string;
 	now: Date;
 	conferenceTitle: string;
@@ -490,7 +488,7 @@ async function slackPapers({ telling, claimed }: { telling: Telling; claimed: Cl
  * wait, so the papers stay due once the wait is over.
  */
 async function webhookPapers({ telling, claimed }: { telling: Telling; claimed: Claimed }) {
-	const { webhook, origin, now } = telling;
+	const { webhook, origin } = telling;
 	const { due, logId } = claimed;
 	if (!webhook) return;
 	const answer = await fireWebhook({
@@ -504,7 +502,8 @@ async function webhookPapers({ telling, claimed }: { telling: Telling; claimed: 
 	const { outcome, sessionUrl } = await recordWebhookAnswer({
 		webhook,
 		answer,
-		now,
+		// a wait the target asks for starts when it answered, not when the run began
+		now: new Date(),
 		conferenceTitle: telling.conferenceTitle,
 		origin
 	});
@@ -535,12 +534,25 @@ async function tellPapers(telling: Telling) {
 	else await slackPapers({ telling, claimed });
 }
 
+/** Whether the conference lets AI assistants work in it right now. */
+async function aiAllowedNow(conferenceId: string) {
+	const conference = await db.query.conference.findFirst({
+		where: { id: conferenceId },
+		columns: { mcpEnabled: true }
+	});
+	return conference?.mcpEnabled === true;
+}
+
 /**
  * The webhook as it is now, while it may still be called: a call earlier in this run (for another
- * agenda item using it) may have made it wait or switched it off.
+ * agenda item using it) may have made it wait or switched it off, and AI assistants may have been
+ * switched off in the conference since the run began.
  */
-async function webhookNow({ webhook, aiAllowed, now }: Telling) {
-	const current = webhook ? await webhookById(webhook.id) : undefined;
+async function webhookNow({ webhook, conferenceId, now }: Telling) {
+	const [current, aiAllowed] = await Promise.all([
+		webhook ? webhookById(webhook.id) : undefined,
+		aiAllowedNow(conferenceId)
+	]);
 	return webhookUsable({ webhook: current, aiAllowed, now }) ? current : undefined;
 }
 
@@ -597,7 +609,6 @@ export async function tellPendingPapers({
 				agendaItemId: item,
 				channel,
 				webhook: webhookId ? webhooks.get(webhookId) : undefined,
-				aiAllowed: conference.mcpEnabled,
 				origin,
 				now,
 				conferenceTitle: conference.title,
