@@ -57,6 +57,37 @@ export interface DigestAgendaItem {
 	committeeAbbreviation: string;
 }
 
+/** The followed agenda items of each member, from their follows and the agenda items they name. */
+export function followedItemsByMember({
+	subscriptions,
+	items
+}: {
+	subscriptions: readonly { teamMemberId: string; agendaItemId: string }[];
+	items: readonly {
+		id: string;
+		title: string;
+		committeeId: string;
+		committee: { abbreviation: string } | null;
+	}[];
+}): Map<string, DigestAgendaItem[]> {
+	const itemById = new Map(items.map((item) => [item.id, item]));
+	const byMember = new Map<string, DigestAgendaItem[]>();
+	for (const { teamMemberId, agendaItemId } of subscriptions) {
+		const item = itemById.get(agendaItemId);
+		if (!item) continue;
+		byMember.set(teamMemberId, [
+			...(byMember.get(teamMemberId) ?? []),
+			{
+				agendaItemId,
+				title: item.title,
+				committeeId: item.committeeId,
+				committeeAbbreviation: item.committee?.abbreviation ?? ''
+			}
+		]);
+	}
+	return byMember;
+}
+
 export interface DigestMember extends NotifiedMember {
 	id: string;
 	functions: readonly DigestFunction[];

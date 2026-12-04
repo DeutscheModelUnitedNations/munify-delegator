@@ -2,6 +2,11 @@ import { and, eq } from 'drizzle-orm';
 import { db, schema } from '#api/db/db';
 import { agendaItemSubscriptionPubsub } from '#api/pubsub';
 import { FOLLOW_DEFAULTS } from '#lib/helpers/agendaItemSubscriptions';
+import {
+	followableItemsOf,
+	newFollowOf,
+	type FollowableAgendaItem
+} from './agendaItemSubscriptionRules';
 
 /**
  * The agenda items team members follow (`agendaItemSubscription`): the papers handed in there
@@ -9,22 +14,6 @@ import { FOLLOW_DEFAULTS } from '#lib/helpers/agendaItemSubscriptions';
  * Who may follow which is `agendaItemSubscriptionPermissions.ts`'s; telling them is
  * `#api/handlers/notification/paperNotices.ts`'s.
  */
-
-/** An agenda item of the conference, and whether and how the member follows it. */
-export interface FollowableAgendaItem {
-	id: string;
-	title: string;
-	committeeId: string;
-	committeeAbbreviation: string;
-	committeeName: string;
-	/** The member holds a chair's or consultant's function in its committee. */
-	ownCommittee: boolean;
-	following: boolean;
-	email: boolean;
-	slack: boolean;
-	digest: boolean;
-	webhookId: string | null;
-}
 
 /**
  * Every agenda item of the member's conference, by committee and title, each with the member's
@@ -47,32 +36,7 @@ export async function followableAgendaItemsOf(member: {
 			columns: { agendaItemId: true, email: true, slack: true, digest: true, webhookId: true }
 		})
 	]);
-	const own = new Set(
-		member.functions
-			.filter((held) => held.kind === 'CHAIR' || held.kind === 'CONSULTANT')
-			.flatMap((held) => (held.committeeId ? [held.committeeId] : []))
-	);
-	const followed = new Map(subscriptions.map((one) => [one.agendaItemId, one]));
-	return committees
-		.toSorted((a, b) => Number(own.has(b.id)) - Number(own.has(a.id)))
-		.flatMap((committee) =>
-			committee.agendaItems.map((item) => {
-				const subscription = followed.get(item.id);
-				return {
-					id: item.id,
-					title: item.title,
-					committeeId: committee.id,
-					committeeAbbreviation: committee.abbreviation,
-					committeeName: committee.name,
-					ownCommittee: own.has(committee.id),
-					following: subscription !== undefined,
-					email: subscription?.email ?? FOLLOW_DEFAULTS.email,
-					slack: subscription?.slack ?? FOLLOW_DEFAULTS.slack,
-					digest: subscription?.digest ?? FOLLOW_DEFAULTS.digest,
-					webhookId: subscription?.webhookId ?? null
-				};
-			})
-		);
+	return followableItemsOf({ committees, functions: member.functions, subscriptions });
 }
 
 /** The member follows the agenda item, with the defaults when they did not before. */
@@ -125,10 +89,7 @@ export async function updateAgendaItemSubscription({
 		.values({
 			teamMemberId,
 			agendaItemId,
-			email: change.email ?? FOLLOW_DEFAULTS.email,
-			slack: change.slack ?? FOLLOW_DEFAULTS.slack,
-			digest: change.digest ?? FOLLOW_DEFAULTS.digest,
-			webhookId: change.webhookId ?? null
+			...newFollowOf(change)
 		})
 		.onConflictDoUpdate({
 			target: [table.teamMemberId, table.agendaItemId],

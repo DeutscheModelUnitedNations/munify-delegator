@@ -143,12 +143,9 @@ export async function seedPaperNotifications(db: NodePgDatabase) {
 
 	// the team with its functions; the choices went along with the functions a run before
 	const teamMemberIds = await resetTeam(db, { conferenceId, team: Object.values(fixture.team) });
-	await db
-		.delete(schema.notificationPreference)
-		.where(inArray(schema.notificationPreference.teamMemberId, teamMemberIds));
-	await db
-		.delete(schema.agendaItemSubscription)
-		.where(inArray(schema.agendaItemSubscription.teamMemberId, teamMemberIds));
+	for (const table of [schema.notificationPreference, schema.agendaItemSubscription]) {
+		await db.delete(table).where(inArray(table.teamMemberId, teamMemberIds));
+	}
 	const functionOf = (
 		person: keyof typeof fixture.functionIds,
 		committeeId: string,

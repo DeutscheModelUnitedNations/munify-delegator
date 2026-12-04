@@ -10,18 +10,14 @@ import { errorText, renderFixedEmail, sendingError } from '#api/handlers/email/e
 import { mailTransport } from '#api/handlers/email/mailTransport';
 import { callWebhook, type WebhookAnswer } from './webhookCall';
 import {
-	disabledReasonOf,
-	outcomeOf,
-	retryAfterOf,
-	sessionUrlOf,
+	answerChangeOf,
+	switchedOf,
+	testResultOf,
 	type WebhookOutcome,
-	type WebhookPayload
+	type WebhookPayload,
+	type WebhookTestResult
 } from './webhookRules';
-import {
-	webhookTokenIssue,
-	webhookUrlIssue,
-	type WebhookKind
-} from '#lib/schemata/notificationWebhook';
+import { webhookChangeIssue, type WebhookKind } from '#lib/schemata/notificationWebhook';
 
 /**
  * The webhooks somebody saved (`notificationWebhook`): keeping them, testing them, and what an
@@ -133,20 +129,8 @@ export async function updateWebhook({
 	token?: string;
 	enabled?: boolean;
 }) {
-	if (url !== undefined) {
-		const issue = webhookUrlIssue({ kind: webhook.kind, url });
-		if (issue) throw apiError({ code: 'INVALID_INPUT', message: issue });
-	}
-	if (token !== undefined) {
-		const issue = webhookTokenIssue({ kind: webhook.kind, token });
-		if (issue) throw apiError({ code: 'INVALID_INPUT', message: issue });
-	}
-	const switched =
-		enabled === undefined
-			? {}
-			: enabled
-				? { disabledAt: null, disabledReason: null, retryAfter: null }
-				: { disabledAt: new Date(), disabledReason: null };
+	const issue = webhookChangeIssue({ kind: webhook.kind, url, token });
+	if (issue) throw apiError({ code: 'INVALID_INPUT', message: issue });
 	try {
 		await db
 			.update(schema.notificationWebhook)
@@ -154,7 +138,7 @@ export async function updateWebhook({
 				name,
 				url,
 				...(token === undefined ? {} : { tokenCiphertext: await tokenBox.seal(token) }),
-				...switched,
+				...switchedOf({ enabled, now: new Date() }),
 				updatedAt: new Date()
 			})
 			.where(eq(schema.notificationWebhook.id, webhook.id));
@@ -227,20 +211,10 @@ export async function recordWebhookAnswer({
 	conferenceTitle: string;
 	origin: string;
 }): Promise<{ outcome: WebhookOutcome; sessionUrl: string | undefined }> {
-	const outcome = answer.status === 0 ? 'FAILED' : outcomeOf(answer.status);
-	const reason =
-		outcome === 'DISABLE' ? disabledReasonOf({ status: answer.status, body: answer.body }) : null;
+	const { outcome, reason, sessionUrl, set } = answerChangeOf({ answer, now });
 	await db
 		.update(schema.notificationWebhook)
-		.set({
-			lastFiredAt: now,
-			lastStatus: answer.status,
-			...(outcome === 'WAIT'
-				? { retryAfter: retryAfterOf({ header: answer.retryAfter, now }) }
-				: {}),
-			...(reason ? { disabledAt: now, disabledReason: reason } : {}),
-			updatedAt: now
-		})
+		.set(set)
 		.where(
 			and(
 				eq(schema.notificationWebhook.id, webhook.id),
@@ -253,10 +227,7 @@ export async function recordWebhookAnswer({
 		logger.warn('A webhook was switched off', { webhookId: webhook.id, status: answer.status });
 		await mailDisabled({ webhook, reason, conferenceTitle, origin });
 	}
-	return {
-		outcome,
-		sessionUrl: outcome === 'SENT' ? sessionUrlOf(answer.body) : undefined
-	};
+	return { outcome, sessionUrl };
 }
 
 /** Calls the webhook about `payload` with its token. */
@@ -274,15 +245,6 @@ export async function fireWebhook({
 		return { status: 0, body: 'The stored token cannot be read.', retryAfter: null };
 	}
 	return callWebhook({ kind: webhook.kind, url: webhook.url, token, payload });
-}
-
-/** How the test from the settings page went. */
-export interface WebhookTestResult {
-	status: number;
-	outcome: WebhookOutcome;
-	sessionUrl: string | null;
-	/** What the target answered, shortened, unless it was taken. */
-	message: string | null;
 }
 
 /**
@@ -308,12 +270,5 @@ export async function testWebhook(webhook: StoredWebhook): Promise<WebhookTestRe
 		.set({ lastFiredAt: now, lastStatus: answer.status, updatedAt: now })
 		.where(eq(schema.notificationWebhook.id, webhook.id));
 	notificationWebhookPubsub.updated(webhook.id);
-	const outcome = answer.status === 0 ? 'FAILED' : outcomeOf(answer.status);
-	return {
-		status: answer.status,
-		outcome,
-		sessionUrl: outcome === 'SENT' ? (sessionUrlOf(answer.body) ?? null) : null,
-		message:
-			outcome === 'SENT' ? null : disabledReasonOf({ status: answer.status, body: answer.body })
-	};
+	return testResultOf(answer);
 }

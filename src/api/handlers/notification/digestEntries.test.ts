@@ -3,6 +3,7 @@ import {
 	digestEntriesOf,
 	digestLine,
 	dueDigests,
+	followedItemsByMember,
 	sectionsByMail,
 	slackRoutes,
 	type DigestMember,
@@ -319,5 +320,38 @@ describe('dueDigests', () => {
 		expect(dueDigests({ byUser, schedules, now: at('2026-12-01T12:00:00Z') })).toEqual([
 			{ userId: 'due', memberships: ['m1'], schedule }
 		]);
+	});
+});
+
+describe('followedItemsByMember', () => {
+	it('gives each member the agenda items they follow, leaving out ones that are gone', () => {
+		const byMember = followedItemsByMember({
+			subscriptions: [
+				{ teamMemberId: 'tm1', agendaItemId: 'climate' },
+				{ teamMemberId: 'tm1', agendaItemId: 'cyber' },
+				{ teamMemberId: 'tm2', agendaItemId: 'climate' },
+				{ teamMemberId: 'tm3', agendaItemId: 'gone' }
+			],
+			items: [
+				{
+					id: 'climate',
+					title: 'Klimaschutz',
+					committeeId: 'ga',
+					committee: { abbreviation: 'GV' }
+				},
+				{ id: 'cyber', title: 'Cyber', committeeId: 'sc', committee: null }
+			]
+		});
+		expect(byMember.get('tm1')).toEqual([
+			{
+				agendaItemId: 'climate',
+				title: 'Klimaschutz',
+				committeeId: 'ga',
+				committeeAbbreviation: 'GV'
+			},
+			{ agendaItemId: 'cyber', title: 'Cyber', committeeId: 'sc', committeeAbbreviation: '' }
+		]);
+		expect(byMember.get('tm2')).toHaveLength(1);
+		expect(byMember.has('tm3')).toBe(false);
 	});
 });

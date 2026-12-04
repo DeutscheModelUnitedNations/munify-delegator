@@ -7,9 +7,9 @@ import {
 	testWebhook,
 	updateWebhook,
 	webhooksOf,
-	type WebhookInfo,
-	type WebhookTestResult
+	type WebhookInfo
 } from './notificationWebhookService';
+import { webhookUpdateArgsOf, type WebhookTestResult } from './webhookRules';
 import { webhookInputSchema, webhookNameSchema } from '#lib/schemata/notificationWebhook';
 
 /**
@@ -139,13 +139,7 @@ schemaBuilder.mutationFields((t) => ({
 		},
 		resolve: async (_root, args, ctx) => {
 			const webhook = await assertOwnWebhook({ ctx, id: args.id });
-			await updateWebhook({
-				webhook,
-				name: args.name ?? undefined,
-				url: args.url?.trim() ?? undefined,
-				token: args.token?.trim() ?? undefined,
-				enabled: args.enabled ?? undefined
-			});
+			await updateWebhook({ webhook, ...webhookUpdateArgsOf(args) });
 			return true;
 		}
 	}),

@@ -15,9 +15,9 @@ import {
 	followAgendaItem,
 	followableAgendaItemsOf,
 	unfollowAgendaItem,
-	updateAgendaItemSubscription,
-	type FollowableAgendaItem
+	updateAgendaItemSubscription
 } from './agendaItemSubscriptionService';
+import type { FollowableAgendaItem } from './agendaItemSubscriptionRules';
 import { sendAgendaItemTest } from '#api/handlers/notification/notificationTest';
 import { notificationTestResultEnum } from '#api/handlers/notification/notification';
 

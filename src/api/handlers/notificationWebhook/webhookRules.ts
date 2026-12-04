@@ -140,3 +140,99 @@ export function disabledReasonOf({ status, body }: { status: number; body: strin
 	const short = message.replace(/\s+/g, ' ').trim().slice(0, 200);
 	return short ? `HTTP ${status}: ${short}` : `HTTP ${status}`;
 }
+
+/** An answer of a webhook (`webhookCall.ts`); status 0 when nobody answered. */
+interface Answer {
+	status: number;
+	body: string;
+	retryAfter: string | null;
+}
+
+/** What an answer means; nobody answering is a failure, tried again later. */
+const answerOutcomeOf = (answer: Answer): WebhookOutcome =>
+	answer.status === 0 ? 'FAILED' : outcomeOf(answer.status);
+
+/**
+ * What an answer does to the webhook: the columns to write (when it was called and how it went, a
+ * wait after a 429, switched off with its reason when it is wrong for good), the outcome, why it
+ * was switched off, and for a routine the session it started.
+ */
+export function answerChangeOf({ answer, now }: { answer: Answer; now: Date }) {
+	const outcome = answerOutcomeOf(answer);
+	const reason =
+		outcome === 'DISABLE' ? disabledReasonOf({ status: answer.status, body: answer.body }) : null;
+	return {
+		outcome,
+		reason,
+		sessionUrl: outcome === 'SENT' ? sessionUrlOf(answer.body) : undefined,
+		set: {
+			lastFiredAt: now,
+			lastStatus: answer.status,
+			...(outcome === 'WAIT'
+				? { retryAfter: retryAfterOf({ header: answer.retryAfter, now }) }
+				: {}),
+			...(reason ? { disabledAt: now, disabledReason: reason } : {}),
+			updatedAt: now
+		}
+	};
+}
+
+/** How the test from the settings page went. */
+export interface WebhookTestResult {
+	status: number;
+	outcome: WebhookOutcome;
+	sessionUrl: string | null;
+	/** What the target answered, shortened, unless it was taken. */
+	message: string | null;
+}
+
+/** The test's answer as the settings page shows it. */
+export function testResultOf(answer: Answer): WebhookTestResult {
+	const outcome = answerOutcomeOf(answer);
+	const sent = outcome === 'SENT';
+	return {
+		status: answer.status,
+		outcome,
+		sessionUrl: sent ? (sessionUrlOf(answer.body) ?? null) : null,
+		message: sent ? null : disabledReasonOf({ status: answer.status, body: answer.body })
+	};
+}
+
+/** How a paper call's log row (`webhookFire`) ends after an answer that was not a wait. */
+export const fireLogOf = ({
+	outcome,
+	status,
+	sessionUrl
+}: {
+	outcome: WebhookOutcome;
+	status: number;
+	sessionUrl: string | undefined;
+}): { status: 'SENT' | 'FAILED'; httpStatus: number; sessionUrl: string | null } => ({
+	status: outcome === 'SENT' ? 'SENT' : 'FAILED',
+	httpStatus: status,
+	sessionUrl: sessionUrl ?? null
+});
+
+/**
+ * The columns switching a webhook on (forgetting why it was off and any wait) or off; none when
+ * the change leaves it as it is.
+ */
+export function switchedOf({ enabled, now }: { enabled: boolean | undefined; now: Date }) {
+	if (enabled === undefined) return {};
+	return enabled
+		? { disabledAt: null, disabledReason: null, retryAfter: null }
+		: { disabledAt: now, disabledReason: null };
+}
+
+/** The arguments of `updateNotificationWebhook` as a change: left out what was not given, trimmed. */
+export const webhookUpdateArgsOf = (args: {
+	name?: string | null;
+	url?: string | null;
+	token?: string | null;
+	enabled?: boolean | null;
+}) => ({
+	name: args.name ?? undefined,
+	url: args.url?.trim(),
+	token: args.token?.trim(),
+	enabled: args.enabled ?? undefined
+});

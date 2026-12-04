@@ -21,6 +21,7 @@ import {
 	dueDigests,
 	sectionsByMail,
 	slackRoutes,
+	followedItemsByMember,
 	type DigestAgendaItem,
 	type DigestSection,
 	type GroupCount,
@@ -242,34 +243,19 @@ const digestSlackText = ({
 async function followedAgendaItemsOf(
 	memberships: readonly Membership[]
 ): Promise<Map<string, DigestAgendaItem[]>> {
-	const byMember = new Map<string, DigestAgendaItem[]>();
 	const following = memberships.filter((member) => mayFollowAgendaItems(member.role));
-	if (following.length === 0) return byMember;
+	if (following.length === 0) return new Map();
 	const subscriptions = await db.query.agendaItemSubscription.findMany({
 		where: { teamMemberId: { in: following.map((member) => member.id) }, digest: true },
 		columns: { teamMemberId: true, agendaItemId: true }
 	});
-	if (subscriptions.length === 0) return byMember;
+	if (subscriptions.length === 0) return new Map();
 	const items = await db.query.committeeAgendaItem.findMany({
 		where: { id: { in: [...new Set(subscriptions.map((one) => one.agendaItemId))] } },
 		columns: { id: true, title: true, committeeId: true },
 		with: { committee: { columns: { abbreviation: true } } }
 	});
-	const itemById = new Map(items.map((item) => [item.id, item]));
-	for (const { teamMemberId, agendaItemId } of subscriptions) {
-		const item = itemById.get(agendaItemId);
-		if (!item) continue;
-		byMember.set(teamMemberId, [
-			...(byMember.get(teamMemberId) ?? []),
-			{
-				agendaItemId,
-				title: item.title,
-				committeeId: item.committeeId,
-				committeeAbbreviation: item.committee?.abbreviation ?? ''
-			}
-		]);
-	}
-	return byMember;
+	return followedItemsByMember({ subscriptions, items });
 }
 
 /** What a user's summary holds now, conference by conference (none without anything waiting). */

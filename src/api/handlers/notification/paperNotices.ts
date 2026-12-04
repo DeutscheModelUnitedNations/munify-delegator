@@ -14,8 +14,10 @@ import {
 	type PendingVersion,
 	takeBackFrom,
 	toldSoFarOf,
-	type TellingStatus
+	type TellingStatus,
+	webhookPayloadOf
 } from './paperNoticeRules';
+import { fireLogOf } from '#api/handlers/notificationWebhook/webhookRules';
 import { MAIL_USER } from '#api/handlers/email/announcementEmails';
 import {
 	loadWording,
@@ -481,22 +483,13 @@ async function webhookPapers({ telling, claimed }: { telling: Telling; claimed: 
 	const { webhook, origin, now } = telling;
 	const { due, logId } = claimed;
 	if (!webhook) return;
-	const [first] = due.papers;
 	const answer = await fireWebhook({
 		webhook,
-		payload: {
-			conferenceId: telling.conferenceId,
-			conferenceTitle: telling.conferenceTitle,
-			agendaItemId: telling.agendaItemId,
-			agendaItemTitle: first.agendaItem,
-			committeeAbbreviation: first.committeeAbbreviation,
-			papers: due.papers.map((paper) => ({
-				paperId: paper.paperId,
-				versionId: paper.versionId,
-				version: paper.version,
-				url: submittedPaperUrl({ origin, paper })
-			}))
-		}
+		payload: webhookPayloadOf({
+			telling,
+			papers: due.papers,
+			urlOf: (paper) => submittedPaperUrl({ origin, paper })
+		})
 	});
 	const { outcome, sessionUrl } = await recordWebhookAnswer({
 		webhook,
@@ -513,12 +506,7 @@ async function webhookPapers({ telling, claimed }: { telling: Telling; claimed: 
 	}
 	await db
 		.update(log)
-		.set({
-			status: outcome === 'SENT' ? 'SENT' : 'FAILED',
-			httpStatus: answer.status,
-			sessionUrl: sessionUrl ?? null,
-			updatedAt: new Date()
-		})
+		.set({ ...fireLogOf({ outcome, status: answer.status, sessionUrl }), updatedAt: new Date() })
 		.where(eq(log.id, logId));
 	if (outcome !== 'SENT') {
 		logger.warn('Calling a webhook about papers failed', {

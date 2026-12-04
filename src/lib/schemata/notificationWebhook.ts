@@ -55,6 +55,22 @@ export function webhookTokenIssue({ kind, token }: { kind: WebhookKind; token: s
 	return undefined;
 }
 
+/** What is wrong with a change of a stored webhook of `kind`: a new URL or token that does not fit. */
+export function webhookChangeIssue({
+	kind,
+	url,
+	token
+}: {
+	kind: WebhookKind;
+	url?: string;
+	token?: string;
+}) {
+	return (
+		(url === undefined ? undefined : webhookUrlIssue({ kind, url })) ??
+		(token === undefined ? undefined : webhookTokenIssue({ kind, token }))
+	);
+}
+
 /**
  * A webhook as its form enters it, checked as a whole: the URL and token have to fit its kind. When
  * changing one, an empty token keeps the stored one (`tokenRequired: false`).

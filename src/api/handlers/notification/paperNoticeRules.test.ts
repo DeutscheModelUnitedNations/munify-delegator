@@ -9,7 +9,9 @@ import {
 	papersDue,
 	takeBackFrom,
 	toldSoFarOf,
-	withoutDrafted
+	webhookPayloadOf,
+	withoutDrafted,
+	type PendingVersion
 } from './paperNoticeRules';
 
 const at = (iso: string) => new Date(iso);
@@ -286,5 +288,43 @@ describe('pendingVersionOf', () => {
 	it('leaves out a paper on no committee', () => {
 		const loose = { ...version, paper: { ...version.paper, agendaItem: null } };
 		expect(pendingVersionOf({ version: loose, conferenceTitle: 'MUN-SH' })).toEqual([]);
+	});
+});
+
+describe('webhookPayloadOf', () => {
+	const paper = (paperId: string, version: number): PendingVersion => ({
+		paperId,
+		versionId: `${paperId}-v${version}`,
+		conferenceId: 'c1',
+		conferenceTitle: 'MUN-SH',
+		committeeId: 'ga',
+		agendaItemId: 'climate',
+		committeeAbbreviation: 'GV',
+		agendaItem: 'Klimaschutz',
+		type: 'POSITION_PAPER',
+		status: 'SUBMITTED',
+		version,
+		role: null,
+		submittedAt: at('2026-12-01T10:00:00Z')
+	});
+
+	it('names the agenda item and links every paper, nothing more', () => {
+		expect(
+			webhookPayloadOf({
+				telling: { conferenceId: 'c1', conferenceTitle: 'MUN-SH 2027', agendaItemId: 'climate' },
+				papers: [paper('p1', 1), paper('p2', 3)],
+				urlOf: (one) => `https://delegator.example/${one.paperId}`
+			})
+		).toEqual({
+			conferenceId: 'c1',
+			conferenceTitle: 'MUN-SH 2027',
+			agendaItemId: 'climate',
+			agendaItemTitle: 'Klimaschutz',
+			committeeAbbreviation: 'GV',
+			papers: [
+				{ paperId: 'p1', versionId: 'p1-v1', version: 1, url: 'https://delegator.example/p1' },
+				{ paperId: 'p2', versionId: 'p2-v3', version: 3, url: 'https://delegator.example/p2' }
+			]
+		});
 	});
 });

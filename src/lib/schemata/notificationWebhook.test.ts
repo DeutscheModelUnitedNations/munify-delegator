@@ -3,6 +3,7 @@ import {
 	ipVersion,
 	isPrivateAddress,
 	isPrivateHost,
+	webhookChangeIssue,
 	webhookChangeOf,
 	webhookFormSchema,
 	webhookInputSchema,
@@ -164,5 +165,20 @@ describe('webhookChangeOf', () => {
 		expect(
 			webhookChangeOf({ stored, entered: { name: 'Neu', url: ROUTINE_URL, token: 'abc' } })
 		).toEqual({ name: 'Neu', url: undefined, token: 'abc' });
+	});
+});
+
+describe('webhookChangeIssue', () => {
+	it('checks only what the change gives, against the stored kind', () => {
+		expect(webhookChangeIssue({ kind: 'CLAUDE_ROUTINE' })).toBeUndefined();
+		expect(webhookChangeIssue({ kind: 'CLAUDE_ROUTINE', url: ROUTINE_URL })).toBeUndefined();
+		expect(webhookChangeIssue({ kind: 'CLAUDE_ROUTINE', url: 'https://example.org/x' })).toBe(
+			webhookUrlIssue({ kind: 'CLAUDE_ROUTINE', url: 'https://example.org/x' })
+		);
+		expect(webhookChangeIssue({ kind: 'CLAUDE_ROUTINE', token: ROUTINE_TOKEN })).toBeUndefined();
+		expect(webhookChangeIssue({ kind: 'CLAUDE_ROUTINE', token: 'generic-token' })).toBe(
+			webhookTokenIssue({ kind: 'CLAUDE_ROUTINE', token: 'generic-token' })
+		);
+		expect(webhookChangeIssue({ kind: 'GENERIC', token: 'generic-token' })).toBeUndefined();
 	});
 });

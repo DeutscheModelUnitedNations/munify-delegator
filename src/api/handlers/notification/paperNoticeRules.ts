@@ -5,6 +5,7 @@ import {
 	type WebhookState
 } from '#lib/helpers/agendaItemSubscriptions';
 import type { SubmittedPaper } from '#api/handlers/email/paperSubmittedEmail';
+import type { WebhookPayload } from '#api/handlers/notificationWebhook/webhookRules';
 
 /** A version waiting to be told, as the notifications describe it. */
 export interface PendingVersion extends SubmittedPaper {
@@ -247,4 +248,30 @@ export function pendingVersionOf({
 			submittedAt: version.createdAt
 		}
 	];
+}
+
+/** What a webhook is told about the papers due on an agenda item: links, no texts. */
+export function webhookPayloadOf({
+	telling,
+	papers,
+	urlOf
+}: {
+	telling: { conferenceId: string; conferenceTitle: string; agendaItemId: string };
+	papers: readonly [SubmittedPaper, ...SubmittedPaper[]];
+	urlOf: (paper: SubmittedPaper) => string;
+}): WebhookPayload {
+	const [first] = papers;
+	return {
+		conferenceId: telling.conferenceId,
+		conferenceTitle: telling.conferenceTitle,
+		agendaItemId: telling.agendaItemId,
+		agendaItemTitle: first.agendaItem,
+		committeeAbbreviation: first.committeeAbbreviation,
+		papers: papers.map((paper) => ({
+			paperId: paper.paperId,
+			versionId: paper.versionId,
+			version: paper.version,
+			url: urlOf(paper)
+		}))
+	};
 }
