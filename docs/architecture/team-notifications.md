@@ -1,7 +1,7 @@
 # Team notifications
 
 How a team member hears of what waits for them: messages in the inboxes and groups they answer,
-reported chats, submitted papers, their scanner's problems, and the mails to the whole team. Code
+reported chats, submitted papers (by committee, and per agenda item they follow), their scanner's problems, and the mails to the whole team. Code
 in `src/api/handlers/notification/`, rules shared with the settings page in
 `#lib/helpers/teamNotifications` and `#lib/helpers/notificationSchedule`. The settings page is
 `/my-account/notifications`.
@@ -17,7 +17,9 @@ in `src/api/handlers/notification/`, rules shared with the settings page in
   channel; without a row `defaultPreference` holds:
   - `DIGEST` on for every topic that has one (`hasDigest`: not `TEAM_MAILS`, not `SCAN_PROBLEM`,
     which is told once and kept nowhere);
-  - `COMMITTEE_PAPERS` off by mail and Slack (only in the summary);
+  - `COMMITTEE_PAPERS` has no mail or Slack at all (`hasInstantChannels`): it is only the summary
+    switch of a committee function's papers; instant notices come from followed agenda items
+    (below), and `setNotificationPreference` refuses its mail/Slack (`INVALID_INPUT`);
   - `TEAM_MAILS` by mail, not on Slack;
   - everything else on, mail off for whoever switched `user.messageNotificationEmails` off before
     there were topics.
@@ -48,19 +50,57 @@ Where it is applied:
   (`tellWaitingOnSlack`, oldest unread per inbox / group), which also catches what a pause held
   back. Once until read stays (`claim` against
   `slack_notification`), the pause is checked in the same claim.
-- **Submitted papers** (`paperNotices.ts`, rules in `paperNoticeRules.ts`), mail and Slack: per
-  member, committee and channel, under an advisory lock, what was handed in (versions `SUBMITTED` /
-  `REVISED`, not the team's edits, paper still waiting for a review, at most a week back) since the
-  newest version already told. The log is the watermark: `email_log` (`PAPER_SUBMITTED`, manual,
-  `subjectKey` = newest version told) and `slack_notification` (`papers:<committee>`, and the older
-  `paper:<paper>` rows). Due once the oldest waited the delay and the pause is over; one paper is the
-  usual mail / message, several a list. The lock only covers writing the log row (`claimPapers`);
-  the mail and the Slack message go out after it commits, so no transaction waits for a second
-  pooled connection. A failed mail does not count as told until it failed `MAX_MAIL_ATTEMPTS`
-  times; a Slack row is taken back when Slack did not reach the member. Runs right after a
-  submission (`announcePaperSubmission`, members without a delay) and in the job. Known gap: the
-  watermark is `created_at`, so of two versions in one committee whose transactions overlap, one
-  committing after the other was told can be missed by the notification (not by the summary).
+- **Submitted papers** (`paperNotices.ts`, rules in `paperNoticeRules.ts`): see "Following
+  agenda items" below.
+
+## Following agenda items (`agenda_item_subscription`)
+
+Who may review papers in a conference (`reviewPapers`, `mayFollowAgendaItems`) follows any of its
+agenda items, in committees with or without a function of theirs: one row per team member and
+agenda item with `email` / `slack` / `digest` and an optional `webhookId` (`FOLLOW_DEFAULTS` for a
+new one: mail and summary). Nobody follows anything until they choose; the `paper_webhooks`
+migration turned the old per-committee mail/Slack choices into follows of the committee's agenda
+items. A follow whose role lost `reviewPapers` stays but tells nothing (`subscriptionChannels`).
+API in `#api/handlers/agendaItemSubscription/` (`myFollowableAgendaItems`, `followAgendaItem`,
+`updateAgendaItemSubscription`, `sendAgendaItemNotificationTest`), only for the caller themselves
+and never for an AI assistant.
+
+Telling (`paperNotices.ts`, `tellPendingPapers`): per member, agenda item and channel (`EMAIL`,
+`SLACK`, `WEBHOOK`), under an advisory lock, what was handed in there (versions `SUBMITTED` /
+`REVISED`, not the team's edits, paper still waiting for a review, at most a week back) since the
+newest version already told. The log is the watermark: `email_log` (`PAPER_SUBMITTED`, manual,
+`subjectKey` = newest version told), `slack_notification` (`papers:<agendaItem>`) and `webhook_fire`.
+Due once the oldest waited the delay and the pause is over; one paper is the usual mail / message,
+several a list. The lock only covers writing the log row; the mail, Slack message or webhook call
+goes out after it commits. A failed mail or call does not count as told until it failed
+`MAX_MAIL_ATTEMPTS` times; a Slack row is taken back when Slack did not reach the member. Runs
+right after a submission (`announcePaperSubmission`, members without a delay) and in the job. Known
+gap: the watermark is `created_at`, so of two versions on one agenda item whose transactions
+overlap, one committing after the other was told can be missed (not by the summary).
+
+## Webhooks (`notification_webhook`, `webhook_fire`)
+
+A user's named webhooks (`#api/handlers/notificationWebhook/`), the same in every conference, picked
+per followed agenda item:
+
+- **Kinds**: `CLAUDE_ROUTINE` (a Claude Code routine's API trigger: fire URL
+  `https://api.anthropic.com/v1/claude_code/routines/trig_…/fire`, token `sk-ant-oat01-…`; called
+  with `anthropic-version` / `anthropic-beta` headers and `{ text }`, the text naming conference,
+  agenda item and paper links, at most `ROUTINE_TEXT_LIMIT`) and `GENERIC` (any https URL outside a
+  private network, JSON with the links, token as bearer). What each takes:
+  `#lib/schemata/notificationWebhook` (shared with the form); requests and answers:
+  `webhookRules.ts`; the call (DNS checked again for generic ones, no redirects, 15 s):
+  `webhookCall.ts`.
+- **Token** encrypted with `createSecretBox('munify-webhook-token-1')` (`#api/services/secretBox`,
+  as Slack's bot tokens); never answered by the API.
+- **Guards**: called only in conferences with `mcpEnabled`; papers that already have a review draft
+  (anybody's) are left out (`withoutDrafted`), and nothing is called when none is left; 429 sets
+  `retryAfter` (Retry-After, 1 min to 6 h) and the claim is given back; 400/401/403/404/410 switch the
+  webhook off (`disabledAt`, `disabledReason`) and mail its owner; anything else counts as a failed
+  attempt. `testNotificationWebhook` calls it with `test: true` and no papers and never switches it
+  off.
+- **Log**: `webhook_fire` per call (member, webhook, agenda item, newest version as `subjectId`,
+  the papers, status, HTTP status, a routine's session URL). It is the watermark above.
 
 ## Summary (`teamDigest.ts`, entries in `digestEntries.ts`)
 
@@ -71,8 +111,9 @@ set back (`releaseDigest`) when nothing of it went out. A summary that went out 
 other counts as sent. Papers count as new when handed in after the last summary and up to this
 one's time. One
 summary covers all conferences the user is on the team of and that are not over: unread messages
-per inbox and group, papers per committee waiting for a review (new since `lastDigestAt`), open
-reports, only for topics with `DIGEST` on. Nothing waiting: nothing is sent (the period still
+per inbox and group, papers per committee waiting for a review (new since `lastDigestAt`), papers
+per followed agenda item (`digest` on) outside those committees, open reports, only for topics
+with `DIGEST` on. Nothing waiting: nothing is sent (the period still
 counts). Mail goes straight through `mailTransport` (no conference, so no `email_log` row and no
 conference text); Slack is one message per workspace, and what Slack cannot carry comes by mail.
 `sendDigestPreview` sends it now as a test without touching `lastDigestAt`.
@@ -90,4 +131,5 @@ as well when mail is chosen too or Slack could not reach them, else its log rows
 `send-emails` (`src/jobs/sendEmails.ts`) runs `runTeamNotifications` (`teamNotificationSweep.ts`)
 before the mail sweeps (a failure is logged and the mails still go out): `tellWaitingOnSlack` and `tellPendingPapers` per conference not over, then
 `sendDueDigests`. It needs the app's Slack secret (`CERTIFICATE_SECRET`, which encrypts the bot
-tokens) and network access to `slack.com`.
+tokens and webhook tokens) and network access to `slack.com` and `api.anthropic.com` (and the
+hosts of generic webhooks).

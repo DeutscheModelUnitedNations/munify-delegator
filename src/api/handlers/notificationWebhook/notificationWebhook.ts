@@ -16,7 +16,7 @@ import { webhookInputSchema, webhookNameSchema } from '#lib/schemata/notificatio
  * Webhooks somebody on a team saves once and picks per agenda item they follow
  * (`#api/handlers/agendaItemSubscription/`), so papers handed in there start something elsewhere:
  * a Claude Code routine preparing a review draft, or any service taking JSON. See
- * "Team notifications" in CLAUDE.md. Never for an AI assistant.
+ * `docs/architecture/team-notifications.md`. Never for an AI assistant.
  */
 
 const webhookKindEnum = enum_({ tsName: 'notificationWebhookKind' });

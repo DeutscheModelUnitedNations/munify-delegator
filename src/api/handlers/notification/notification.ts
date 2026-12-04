@@ -43,7 +43,7 @@ import { mayFollowAgendaItems } from '#lib/helpers/agendaItemSubscriptions';
 
 /**
  * How the team hears of what waits for it: each member's settings per topic and channel, and the
- * Slack workspaces the direct messages go through. See "Team notifications" in CLAUDE.md.
+ * Slack workspaces the direct messages go through. See `docs/architecture/team-notifications.md`.
  */
 
 const notificationTopicEnum = enum_({ tsName: 'notificationTopic' });

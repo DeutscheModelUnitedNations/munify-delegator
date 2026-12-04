@@ -12,7 +12,7 @@ const LINKED_WORKSPACE = 'seed-slack-workspace-linked';
 const ROUTINE_WEBHOOK = 'seed-webhook-routine';
 
 /**
- * Two Slack workspaces (see "Team notifications" in CLAUDE.md) on the system admins' page, and
+ * Two Slack workspaces (see `docs/architecture/team-notifications.md`) on the system admins' page, and
  * who the linked one knows: `dev-team-care`, `dev-team-member` and `dev-team-content-lead` are in
  * it, `dev-team-reviewer` is not (the settings page says so), and `dev-team-pm` was never looked
  * up. The tokens are placeholders that decrypt to nothing, so a message the team is told about

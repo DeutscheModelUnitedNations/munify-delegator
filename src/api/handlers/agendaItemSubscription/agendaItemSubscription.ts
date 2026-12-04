@@ -24,7 +24,7 @@ import { notificationTestResultEnum } from '#api/handlers/notification/notificat
 /**
  * Following agenda items: whoever may review papers in a conference picks agenda items, in their
  * committee or another, and hears of the papers handed in there right away, by mail, on Slack,
- * through a webhook, and in the summary. See "Team notifications" in CLAUDE.md. Never for an AI
+ * through a webhook, and in the summary. See `docs/architecture/team-notifications.md`. Never for an AI
  * assistant.
  */
 

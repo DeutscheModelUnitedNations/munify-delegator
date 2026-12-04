@@ -5771,7 +5771,7 @@
 	"webhookUrlRoutineHint": "The fire URL of your routine's API trigger.",
 	"webhooks": "Webhooks",
 	"webhooksEmpty": "You have no webhook yet.",
-	"webhooksIntro": "A webhook is called about new papers on an agenda item you follow, once per batch, with links only. It leaves out papers you already have a review draft for. It works only in conferences allowing AI assistants.",
+	"webhooksIntro": "A webhook is called about new papers on an agenda item you follow, once per batch, with links only. It leaves out papers somebody already has a review draft for. It works only in conferences allowing AI assistants.",
 	"website": "Website",
 	"weighting": "Weighting",
 	"whichRoleDoIWantToTakeInTheConference": "What role do I want to take on at the conference?",

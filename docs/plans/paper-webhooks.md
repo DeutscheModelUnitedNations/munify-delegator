@@ -8,7 +8,8 @@ are replaced by these subscriptions; the summary stays.
 
 ## Status
 
-Planned, nothing built. Settled with the product owner:
+Built (PR #649); `docs/architecture/team-notifications.md` describes what exists. Settled with the
+product owner:
 
 - "Topic" means a notification topic. Papers are followed per **agenda item**, in any committee of
   the conference, by anyone with `reviewPapers` there.

@@ -5771,7 +5771,7 @@
 	"webhookUrlRoutineHint": "Die Fire-URL des API-Triggers deiner Routine.",
 	"webhooks": "Webhooks",
 	"webhooksEmpty": "Du hast noch keinen Webhook.",
-	"webhooksIntro": "Ein Webhook wird bei neuen Papieren eines Tagesordnungspunkts aufgerufen, dem du folgst, einmal je Schwung, nur mit Links. Papiere, zu denen du schon einen Korrekturentwurf hast, lässt er aus. Er gilt nur in Konferenzen, die KI-Assistenten erlauben.",
+	"webhooksIntro": "Ein Webhook wird bei neuen Papieren eines Tagesordnungspunkts aufgerufen, dem du folgst, einmal je Schwung, nur mit Links. Papiere, zu denen schon jemand einen Korrekturentwurf hat, lässt er aus. Er gilt nur in Konferenzen, die KI-Assistenten erlauben.",
 	"website": "Webseite",
 	"weighting": "Gewichtung",
 	"whichRoleDoIWantToTakeInTheConference": "Welche Rolle möchte ich auf der Konferenz einnehmen?",
