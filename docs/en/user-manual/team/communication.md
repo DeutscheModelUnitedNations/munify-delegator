@@ -290,7 +290,7 @@ A webhook calls another service about new papers on an agenda item you follow, f
 
 Under **Webhooks**, **Add webhook** creates one: a name, the **kind**, and address and token. For a **Claude Code routine** these are the fire URL and the token (`sk-ant-oat01-…`) of its API trigger. A **generic webhook** is an https address outside a private network; it receives JSON with conference, agenda item and the links, and the token as bearer token. The token is stored encrypted and never shown again. When changing a webhook, leave it empty to keep it.
 
-The paper plane calls the webhook as a test, without papers; a routine starts a session for it that you can open from the message. If the target refuses a real call because the address or token is wrong, the webhook switches itself off, you get an email and it shows as **Refused** in the list. If the target asks to wait, it is tried again later. The switch on its line turns it back on.
+The paper plane calls the webhook as a test, without papers; a routine starts a session for it that you can open from the message. If the target refuses a real call because the address or token is wrong, the webhook switches itself off, you get an email and it shows as **Refused** in the list. If the target asks to wait, it is tried again later. The switch on its line turns it back on. Should you no longer be allowed to follow agenda items, your webhooks stay in the list so you can change or delete them.
 
 A routine gets the call's text in `<routine-fire-payload>`, with conference, agenda item and the links. An example of its instructions:
 

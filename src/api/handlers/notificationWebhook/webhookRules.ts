@@ -105,21 +105,23 @@ const MAX_WAIT_SECONDS = 6 * 3600;
 
 /** Until when to wait after a 429: its `Retry-After` (seconds or a date), a minute without one. */
 export function retryAfterOf({ header, now }: { header: string | null; now: Date }) {
-	const seconds = header === null ? NaN : Number(header);
-	let wait = Number.isFinite(seconds) && seconds >= 0 ? seconds : NaN;
-	if (Number.isNaN(wait) && header) {
-		const at = Date.parse(header);
+	const value = header?.trim() ?? '';
+	let wait = /^\d+$/.test(value) ? Number(value) : NaN;
+	if (Number.isNaN(wait) && value) {
+		const at = Date.parse(value);
 		if (!Number.isNaN(at)) wait = Math.max(0, (at - now.getTime()) / 1000);
 	}
 	if (Number.isNaN(wait)) wait = DEFAULT_WAIT_SECONDS;
 	return new Date(now.getTime() + Math.min(wait, MAX_WAIT_SECONDS) * 1000);
 }
 
-/** The session a routine started, from its answer; undefined for any other answer. */
+/** The session a routine started (an https link), from its answer; undefined for any other answer. */
 export function sessionUrlOf(body: string) {
 	try {
 		const parsed: unknown = JSON.parse(body);
-		const url = z.object({ claude_code_session_url: z.url() }).safeParse(parsed);
+		const url = z
+			.object({ claude_code_session_url: z.url({ protocol: /^https$/ }) })
+			.safeParse(parsed);
 		return url.success ? url.data.claude_code_session_url : undefined;
 	} catch {
 		return undefined;

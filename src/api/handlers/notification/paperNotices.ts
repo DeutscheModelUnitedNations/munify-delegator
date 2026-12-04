@@ -3,7 +3,7 @@ import { emailLogPubsub } from '#api/pubsub';
 import { db, schema, type Transaction } from '#api/db/db';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
-import type { PaperChannel } from '#lib/helpers/agendaItemSubscriptions';
+import { webhookUsable, type PaperChannel } from '#lib/helpers/agendaItemSubscriptions';
 import {
 	channelsToTell,
 	noticeOf,
@@ -36,6 +36,7 @@ import { schedulesOfUsers, workspaceOfConference } from './notificationStore';
 import {
 	fireWebhook,
 	recordWebhookAnswer,
+	webhookById,
 	webhooksByIds,
 	type StoredWebhook
 } from '#api/handlers/notificationWebhook/notificationWebhookService';
@@ -283,6 +284,8 @@ interface Telling {
 	channel: PaperChannel;
 	/** `WEBHOOK`: the member's webhook the agenda item calls. */
 	webhook: StoredWebhook | undefined;
+	/** Whether the conference lets AI assistants work in it (`mcpEnabled`), which webhooks need. */
+	aiAllowed: boolean;
 	origin: string;
 	now: Date;
 	conferenceTitle: string;
@@ -518,11 +521,29 @@ async function webhookPapers({ telling, claimed }: { telling: Telling; claimed: 
 
 /** Tells one member on one channel what waits on the agenda item, if it is due. */
 async function tellPapers(telling: Telling) {
+	if (telling.channel === 'WEBHOOK') return tellWebhook(telling);
 	const claimed = await claimPapers(telling);
 	if (!claimed) return;
 	if (telling.channel === 'EMAIL') await mailPapers({ telling, claimed });
-	else if (telling.channel === 'SLACK') await slackPapers({ telling, claimed });
-	else await webhookPapers({ telling, claimed });
+	else await slackPapers({ telling, claimed });
+}
+
+/**
+ * The webhook as it is now, while it may still be called: a call earlier in this run (for another
+ * agenda item using it) may have made it wait or switched it off.
+ */
+async function webhookNow({ webhook, aiAllowed, now }: Telling) {
+	const current = webhook ? await webhookById(webhook.id) : undefined;
+	return webhookUsable({ webhook: current, aiAllowed, now }) ? current : undefined;
+}
+
+/** Calls the member's webhook about what is due on the agenda item, if it may still be called. */
+async function tellWebhook(telling: Telling) {
+	const webhook = await webhookNow(telling);
+	if (!webhook) return;
+	const current = { ...telling, webhook };
+	const claimed = await claimPapers(current);
+	if (claimed) await webhookPapers({ telling: current, claimed });
 }
 
 /**
@@ -575,6 +596,7 @@ export async function tellPendingPapers({
 				agendaItemId: item,
 				channel,
 				webhook: webhookId ? webhooks.get(webhookId) : undefined,
+				aiAllowed: conference.mcpEnabled,
 				origin,
 				now,
 				conferenceTitle: conference.title,

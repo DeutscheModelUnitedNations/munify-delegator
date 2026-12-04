@@ -5753,6 +5753,7 @@
 	"webhookStatusRefused": "Refused",
 	"webhookStatusWaiting": "Waiting",
 	"webhookTest": "Test {name}",
+	"webhookTestError": "The target answered with an error (HTTP {status})",
 	"webhookTestFailed": "The test could not be sent.",
 	"webhookTestRefused": "The target refused the test (HTTP {status})",
 	"webhookTestSent": "The test arrived.",

@@ -60,7 +60,9 @@ agenda items, in committees with or without a function of theirs: one row per te
 agenda item with `email` / `slack` / `digest` and an optional `webhookId` (`FOLLOW_DEFAULTS` for a
 new one: mail and summary). Nobody follows anything until they choose; the `paper_webhooks`
 migration turned the old per-committee mail/Slack choices into follows of the committee's agenda
-items. A follow whose role lost `reviewPapers` stays but tells nothing (`subscriptionChannels`).
+items, kept out of the summary (the committee's summary choice still lists those papers). A follow whose role lost `reviewPapers` stays but tells nothing (`subscriptionChannels`). "All
+on/off" (`setAllNotificationPreferences`) switches the follows' mail, Slack and summary too; the
+follows and their webhooks stay.
 API in `#api/handlers/agendaItemSubscription/` (`myFollowableAgendaItems`, `followAgendaItem`,
 `updateAgendaItemSubscription`, `sendAgendaItemNotificationTest`), only for the caller themselves
 and never for an AI assistant.
@@ -89,18 +91,25 @@ per followed agenda item:
   agenda item and paper links, at most `ROUTINE_TEXT_LIMIT`) and `GENERIC` (any https URL outside a
   private network, JSON with the links, token as bearer). What each takes:
   `#lib/schemata/notificationWebhook` (shared with the form); requests and answers:
-  `webhookRules.ts`; the call (DNS checked again for generic ones, no redirects, 15 s):
-  `webhookCall.ts`.
+  `webhookRules.ts`; the call (no redirects, 15 s, answer read up to 4 KiB): `webhookCall.ts`.
+  A generic one connects through `publicLookup`, which resolves the host and refuses it when any
+  address is private, so the connection goes to the address that was checked (no DNS rebinding);
+  addresses are judged by value (IPv4-mapped, NAT64, 6to4 and Teredo IPv6 by the IPv4 inside).
 - **Token** encrypted with `createSecretBox('munify-webhook-token-1')` (`#api/services/secretBox`,
   as Slack's bot tokens); never answered by the API.
 - **Guards**: called only in conferences with `mcpEnabled`; papers that already have a review draft
   (anybody's) are left out (`withoutDrafted`), and nothing is called when none is left; 429 sets
   `retryAfter` (Retry-After, 1 min to 6 h) and the claim is given back; 400/401/403/404/410 switch the
   webhook off (`disabledAt`, `disabledReason`) and mail its owner; anything else counts as a failed
-  attempt. `testNotificationWebhook` calls it with `test: true` and no papers and never switches it
+  attempt. An answer counts only while the webhook's URL and token are still the ones called, and
+  each call re-reads the webhook first (another agenda item's call may have made it wait or switched
+  it off). `testNotificationWebhook` calls it with `test: true` and no papers and never switches it
   off.
 - **Log**: `webhook_fire` per call (member, webhook, agenda item, newest version as `subjectId`,
-  the papers, status, HTTP status, a routine's session URL). It is the watermark above.
+  the papers, status, HTTP status, a routine's session URL). It is the watermark above, of the
+  member and agenda item, so it outlives a deleted webhook (`webhookId` set null) and a replacement
+  is not told the same papers again. Personal data exports give the webhook's origin only, without
+  `disabledReason` (either may carry a secret).
 
 ## Summary (`teamDigest.ts`, entries in `digestEntries.ts`)
 

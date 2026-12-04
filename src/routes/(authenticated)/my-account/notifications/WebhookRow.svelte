@@ -31,6 +31,13 @@
 
 	const dateOf = (value: Date | string | null | undefined) => (value ? new Date(value) : null);
 
+	// a wait the target asked for ends without the webhook changing: the clock moves on its own
+	let now = $state(new Date());
+	$effect(() => {
+		const tick = setInterval(() => (now = new Date()), 30_000);
+		return () => clearInterval(tick);
+	});
+
 	const STATUS: Record<WebhookStatus, { label: () => string; badge: string; icon: string }> = {
 		ACTIVE: { label: m.webhookStatusActive, badge: 'badge-success', icon: 'check-circle' },
 		WAITING: { label: m.webhookStatusWaiting, badge: 'badge-warning', icon: 'hourglass' },
@@ -45,7 +52,7 @@
 				disabledReason: webhook.disabledReason ?? null,
 				retryAfter: dateOf(webhook.retryAfter)
 			},
-			now: new Date()
+			now
 		})
 	);
 	const lastFiredAt = $derived(

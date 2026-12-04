@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
 	ipVersion,
+	ipv6Words,
 	isPrivateAddress,
 	isPrivateHost,
 	webhookChangeIssue,
 	webhookChangeOf,
 	webhookFormSchema,
 	webhookInputSchema,
+	webhookOriginOf,
 	webhookTokenIssue,
 	webhookUrlIssue
 } from './notificationWebhook';
@@ -114,14 +116,39 @@ describe('isPrivateAddress / isPrivateHost', () => {
 			'::1',
 			'fd00::1',
 			'fe80::1',
-			'::ffff:10.0.0.1'
+			'::ffff:10.0.0.1',
+			// as the URL parser writes them
+			'::ffff:7f00:1',
+			'::ffff:a9fe:a9fe',
+			'0:0:0:0:0:0:0:1',
+			'::',
+			'::127.0.0.1',
+			'64:ff9b::a00:1',
+			'2002:c0a8:101::1',
+			'2001:0:4136:e378::1',
+			'fc00::1',
+			'febf::1',
+			'ff02::1',
+			'192.0.0.8'
 		]) {
 			expect(isPrivateAddress(address)).toBe(true);
 		}
-		for (const address of ['8.8.8.8', '172.32.0.1', '2001:4860:4860::8888', '::ffff:8.8.8.8']) {
+		for (const address of [
+			'8.8.8.8',
+			'172.32.0.1',
+			'2001:4860:4860::8888',
+			'::ffff:8.8.8.8',
+			'::ffff:808:808',
+			'64:ff9b::808:808',
+			'2002:808:808::1',
+			'2a00:1450:4001::1'
+		]) {
 			expect(isPrivateAddress(address)).toBe(false);
 		}
 		expect(isPrivateAddress('not an address')).toBe(true);
+		expect(isPrivateAddress('1:2:3:4:5:6:7:8:9')).toBe(true);
+		expect(isPrivateAddress('1::2::3')).toBe(true);
+		expect(isPrivateAddress('::ffff:999.0.0.1')).toBe(true);
 	});
 
 	it('takes host names with a dot as public until they resolve', () => {
@@ -129,6 +156,8 @@ describe('isPrivateAddress / isPrivateHost', () => {
 		expect(isPrivateHost('localhost')).toBe(true);
 		expect(isPrivateHost('printer.local')).toBe(true);
 		expect(isPrivateHost('[::1]')).toBe(true);
+		expect(isPrivateHost(new URL('https://[::ffff:127.0.0.1]/').hostname)).toBe(true);
+		expect(isPrivateHost(new URL('https://[::ffff:169.254.169.254]/').hostname)).toBe(true);
 	});
 });
 
@@ -141,6 +170,17 @@ describe('webhookFormSchema', () => {
 			webhookFormSchema({ tokenRequired: false }).safeParse({ ...change, token: 'xoxb-12345678' })
 				.success
 		).toBe(false);
+	});
+});
+
+describe('ipv6Words', () => {
+	it('reads every way of writing an IPv6 address', () => {
+		expect(ipv6Words('::1')).toEqual([0, 0, 0, 0, 0, 0, 0, 1]);
+		expect(ipv6Words('::ffff:10.0.0.1')).toEqual([0, 0, 0, 0, 0, 0xffff, 0x0a00, 1]);
+		expect(ipv6Words('2001:DB8::')).toEqual([0x2001, 0xdb8, 0, 0, 0, 0, 0, 0]);
+		expect(ipv6Words('1:2:3:4:5:6:7:8')).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+		expect(ipv6Words('12345::')).toBeUndefined();
+		expect(ipv6Words('1:2:3')).toBeUndefined();
 	});
 });
 
@@ -180,5 +220,14 @@ describe('webhookChangeIssue', () => {
 			webhookTokenIssue({ kind: 'CLAUDE_ROUTINE', token: 'generic-token' })
 		);
 		expect(webhookChangeIssue({ kind: 'GENERIC', token: 'generic-token' })).toBeUndefined();
+	});
+});
+
+describe('webhookOriginOf', () => {
+	it('keeps the scheme and host, drops what may carry a secret', () => {
+		expect(webhookOriginOf('https://hooks.example.org/x/s3cret?key=abc')).toBe(
+			'https://hooks.example.org'
+		);
+		expect(webhookOriginOf('not a url')).toBe('');
 	});
 });

@@ -196,7 +196,8 @@ async function mailDisabled({
 /**
  * What an answer does to the webhook: when it was last called and how it went; a 429 makes it
  * wait (`retryAfter`), a refused token or a target that is gone switches it off and tells its owner
- * by mail. Answers the outcome and, for a routine, the session it started.
+ * by mail. An answer for an address or token changed since the call changes nothing. Answers the
+ * outcome and, for a routine, the session it started.
  */
 export async function recordWebhookAnswer({
 	webhook,
@@ -212,16 +213,19 @@ export async function recordWebhookAnswer({
 	origin: string;
 }): Promise<{ outcome: WebhookOutcome; sessionUrl: string | undefined }> {
 	const { outcome, reason, sessionUrl, set } = answerChangeOf({ answer, now });
-	await db
+	const updated = await db
 		.update(schema.notificationWebhook)
 		.set(set)
 		.where(
 			and(
 				eq(schema.notificationWebhook.id, webhook.id),
-				// a token replaced meanwhile is not switched off for the old one's answer
+				// an address or token replaced meanwhile is not switched off for the old one's answer
+				eq(schema.notificationWebhook.url, webhook.url),
 				eq(schema.notificationWebhook.tokenCiphertext, webhook.tokenCiphertext)
 			)
-		);
+		)
+		.returning({ id: schema.notificationWebhook.id });
+	if (updated.length === 0) return { outcome, sessionUrl };
 	notificationWebhookPubsub.updated(webhook.id);
 	if (reason) {
 		logger.warn('A webhook was switched off', { webhookId: webhook.id, status: answer.status });

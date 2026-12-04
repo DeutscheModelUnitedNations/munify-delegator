@@ -34,7 +34,7 @@ CREATE TABLE "webhook_fire" (
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	"updated_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	"team_member_id" text NOT NULL,
-	"webhook_id" text NOT NULL,
+	"webhook_id" text,
 	"agenda_item_id" text NOT NULL,
 	"subject_id" text NOT NULL,
 	"paper_ids" text[] NOT NULL,
@@ -53,7 +53,7 @@ ALTER TABLE "agenda_item_subscription" ADD CONSTRAINT "agenda_item_subscription_
 ALTER TABLE "agenda_item_subscription" ADD CONSTRAINT "agenda_item_subscription_HMsQ9sRTZn1A_fkey" FOREIGN KEY ("webhook_id") REFERENCES "notification_webhook"("id") ON DELETE SET NULL ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "notification_webhook" ADD CONSTRAINT "notification_webhook_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "webhook_fire" ADD CONSTRAINT "webhook_fire_team_member_id_team_member_id_fkey" FOREIGN KEY ("team_member_id") REFERENCES "team_member"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
-ALTER TABLE "webhook_fire" ADD CONSTRAINT "webhook_fire_webhook_id_notification_webhook_id_fkey" FOREIGN KEY ("webhook_id") REFERENCES "notification_webhook"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
+ALTER TABLE "webhook_fire" ADD CONSTRAINT "webhook_fire_webhook_id_notification_webhook_id_fkey" FOREIGN KEY ("webhook_id") REFERENCES "notification_webhook"("id") ON DELETE SET NULL ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "webhook_fire" ADD CONSTRAINT "webhook_fire_agenda_item_id_committee_agenda_item_id_fkey" FOREIGN KEY ("agenda_item_id") REFERENCES "committee_agenda_item"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
 -- A followed agenda item and a webhook call stay in the conference of the team member they are for
 -- (`assert_same_conference`, from the `conference_anchor` migration).
@@ -70,14 +70,45 @@ CREATE CONSTRAINT TRIGGER "agenda_item_subscription_same_conference" AFTER INSER
 	DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "agenda_item_subscription_same_conference"();--> statement-breakpoint
 CREATE CONSTRAINT TRIGGER "webhook_fire_same_conference" AFTER INSERT OR UPDATE ON "webhook_fire"
 	DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "agenda_item_subscription_same_conference"();--> statement-breakpoint
+-- Neither moves to another conference with a link changed later (`conference_reach_unchanged`):
+-- the team member keeps its conference, and the agenda item may change only within it.
+CREATE FUNCTION "agenda_item_conference_is_immutable"() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+	before_id text;
+	after_id text;
+BEGIN
+	SELECT c.conference_id INTO before_id FROM committee_agenda_item ai
+		JOIN committee c ON c.id = ai.committee_id WHERE ai.id = OLD.agenda_item_id;
+	SELECT c.conference_id INTO after_id FROM committee_agenda_item ai
+		JOIN committee c ON c.id = ai.committee_id WHERE ai.id = NEW.agenda_item_id;
+	-- a missing agenda item is the foreign key's to refuse
+	IF before_id IS NOT NULL AND after_id IS NOT NULL AND before_id <> after_id THEN
+		RAISE EXCEPTION 'the conference of a % row cannot change', TG_TABLE_NAME
+			USING ERRCODE = 'check_violation', CONSTRAINT = TG_TABLE_NAME || '_conference_immutable';
+	END IF;
+	RETURN NEW;
+END $$;--> statement-breakpoint
+CREATE TRIGGER "agenda_item_subscription_member_conference_immutable" BEFORE UPDATE OF "team_member_id" ON "agenda_item_subscription"
+	FOR EACH ROW WHEN (OLD."team_member_id" IS DISTINCT FROM NEW."team_member_id")
+	EXECUTE FUNCTION reached_conference_is_immutable('team_member', 'team_member_id');--> statement-breakpoint
+CREATE TRIGGER "agenda_item_subscription_item_conference_immutable" BEFORE UPDATE OF "agenda_item_id" ON "agenda_item_subscription"
+	FOR EACH ROW WHEN (OLD."agenda_item_id" IS DISTINCT FROM NEW."agenda_item_id")
+	EXECUTE FUNCTION "agenda_item_conference_is_immutable"();--> statement-breakpoint
+CREATE TRIGGER "webhook_fire_member_conference_immutable" BEFORE UPDATE OF "team_member_id" ON "webhook_fire"
+	FOR EACH ROW WHEN (OLD."team_member_id" IS DISTINCT FROM NEW."team_member_id")
+	EXECUTE FUNCTION reached_conference_is_immutable('team_member', 'team_member_id');--> statement-breakpoint
+CREATE TRIGGER "webhook_fire_item_conference_immutable" BEFORE UPDATE OF "agenda_item_id" ON "webhook_fire"
+	FOR EACH ROW WHEN (OLD."agenda_item_id" IS DISTINCT FROM NEW."agenda_item_id")
+	EXECUTE FUNCTION "agenda_item_conference_is_immutable"();--> statement-breakpoint
 -- Instant notices about a committee's papers are gone: whoever had them by mail or on Slack follows
 -- every agenda item of that committee on the same channels instead. Only the summary stays per
--- committee.
+-- committee, so these follows stay out of it (`digest` false): the committee's papers would be
+-- listed twice, and a summary switched off for the committee would list them anyway.
 INSERT INTO "agenda_item_subscription" ("id", "team_member_id", "agenda_item_id", "email", "slack", "digest")
 SELECT gen_random_uuid()::text, tf.team_member_id, ai.id,
 	bool_or(np.channel = 'EMAIL' AND np.enabled),
 	bool_or(np.channel = 'SLACK' AND np.enabled),
-	true
+	false
 FROM "notification_preference" np
 	JOIN "team_function" tf ON tf.id = np.team_function_id
 	JOIN "committee_agenda_item" ai ON ai.committee_id = tf.committee_id

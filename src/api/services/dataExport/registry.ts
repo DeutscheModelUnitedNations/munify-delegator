@@ -3,6 +3,7 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 import { db } from '#api/db/db';
 import * as schema from '#api/db/schema/index';
 import { m } from '#lib/paraglide/messages';
+import { webhookOriginOf } from '#lib/schemata/notificationWebhook';
 import type { PseudonymRole } from './pseudonyms';
 import type { ExportSubject } from './subject';
 
@@ -415,19 +416,22 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			userId: KEEP,
 			name: KEEP,
 			kind: KEEP,
+			// only the origin: a path or query may carry a secret of the target
 			url: KEEP,
 			tokenCiphertext: { omit: 'the secret calling the webhook, encrypted' },
 			disabledAt: KEEP,
-			disabledReason: KEEP,
+			disabledReason: { omit: "the target's answer, which may repeat the secret" },
 			retryAfter: KEEP,
 			lastFiredAt: KEEP,
 			lastStatus: KEEP
 		},
-		rows: (subject) =>
-			db
-				.select()
-				.from(s.notificationWebhook)
-				.where(eq(s.notificationWebhook.userId, subject.userId))
+		rows: async (subject) =>
+			(
+				await db
+					.select()
+					.from(s.notificationWebhook)
+					.where(eq(s.notificationWebhook.userId, subject.userId))
+			).map((row) => ({ ...row, url: webhookOriginOf(row.url) }))
 	}),
 	agendaItemSubscription: exported(s.agendaItemSubscription, {
 		title: m.dataExportTableAgendaItemSubscription,

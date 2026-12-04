@@ -135,14 +135,17 @@
 				</svelte:boundary>
 			{/each}
 		</section>
-
-		<svelte:boundary>
-			<WebhooksSection />
-			{#snippet pending()}
-				<div class="skeleton h-24 w-full"></div>
-			{/snippet}
-		</svelte:boundary>
 	{/if}
+
+	<!-- also for owners who may no longer follow anything: they still change or remove their webhooks -->
+	<svelte:boundary>
+		<WebhooksSection canFollow={following.length > 0} />
+		{#snippet pending()}
+			{#if following.length > 0}
+				<div class="skeleton h-24 w-full"></div>
+			{/if}
+		{/snippet}
+	</svelte:boundary>
 
 	<p class="text-base-content/70 text-sm">{m.notificationsContentNote()}</p>
 </div>

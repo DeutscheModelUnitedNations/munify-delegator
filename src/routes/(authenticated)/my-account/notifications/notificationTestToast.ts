@@ -29,6 +29,14 @@ export function notificationTestToast({
  * What the page says after testing a webhook: `result` is `testNotificationWebhook`'s answer, or
  * undefined when the request failed. A routine's session is linked from the toast.
  */
+/** Why a test did not arrive: nobody answered, the target refused it, or it answered with an error. */
+function failureOf({ status, outcome }: { status: number; outcome: string }) {
+	if (status === 0) return m.webhookTestUnreachable();
+	return outcome === 'DISABLE'
+		? m.webhookTestRefused({ status: String(status) })
+		: m.webhookTestError({ status: String(status) });
+}
+
 export function webhookTestToast(
 	result:
 		| { status: number; outcome: string; message?: string | null; sessionUrl?: string | null }
@@ -46,9 +54,6 @@ export function webhookTestToast(
 	const detail = result.message ? `: ${result.message}` : '';
 	return {
 		success: false,
-		message:
-			result.status === 0
-				? m.webhookTestUnreachable()
-				: m.webhookTestRefused({ status: String(result.status) }) + detail
+		message: failureOf(result) + detail
 	};
 }

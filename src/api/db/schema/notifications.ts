@@ -296,9 +296,11 @@ export const webhookFire = snakeCase.table(
 		teamMemberId: text()
 			.notNull()
 			.references(() => teamMember.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
-		webhookId: text()
-			.notNull()
-			.references(() => notificationWebhook.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		/** Null once the webhook was deleted: the row stays the member's watermark. */
+		webhookId: text().references(() => notificationWebhook.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		}),
 		agendaItemId: text()
 			.notNull()
 			.references(() => committeeAgendaItem.id, { onDelete: 'cascade', onUpdate: 'cascade' }),

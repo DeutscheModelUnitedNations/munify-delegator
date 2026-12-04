@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "af00a269-c80f-4ad8-b256-13e3c50c82e2",
+  "id": "51e99105-7265-40b2-8cb7-9eb991ff16ca",
   "prevIds": [
     "d0fc6659-0f60-489e-b1e3-7d6b3a30e2a7"
   ],
@@ -843,7 +843,7 @@
         "name": "webhook_id",
         "type": "text",
         "typeSchema": null,
-        "notNull": true,
+        "notNull": false,
         "dimensions": 0,
         "default": null,
         "generated": null,
@@ -1211,7 +1211,7 @@
           "id"
         ],
         "onUpdate": "CASCADE",
-        "onDelete": "CASCADE",
+        "onDelete": "SET NULL",
         "entityType": "fks"
       }
     },

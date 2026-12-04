@@ -103,6 +103,14 @@ describe('retryAfterOf', () => {
 		expect(retryAfterOf({ header: 'soon', now })).toEqual(new Date('2026-12-04T12:01:00Z'));
 		expect(retryAfterOf({ header: '999999', now })).toEqual(new Date('2026-12-04T18:00:00Z'));
 	});
+
+	it('takes an empty header as none, and only whole seconds as seconds', () => {
+		const minute = new Date('2026-12-04T12:01:00Z');
+		expect(retryAfterOf({ header: '', now })).toEqual(minute);
+		expect(retryAfterOf({ header: '   ', now })).toEqual(minute);
+		expect(retryAfterOf({ header: '0x10', now })).toEqual(minute);
+		expect(retryAfterOf({ header: '0', now })).toEqual(now);
+	});
 });
 
 describe('sessionUrlOf', () => {
@@ -118,6 +126,8 @@ describe('sessionUrlOf', () => {
 		).toBe('https://claude.ai/code/session_1');
 		expect(sessionUrlOf('ok')).toBeUndefined();
 		expect(sessionUrlOf('{"claude_code_session_url": 3}')).toBeUndefined();
+		expect(sessionUrlOf('{"claude_code_session_url": "javascript:alert(1)"}')).toBeUndefined();
+		expect(sessionUrlOf('{"claude_code_session_url": "http://claude.ai/code/s"}')).toBeUndefined();
 	});
 });
 

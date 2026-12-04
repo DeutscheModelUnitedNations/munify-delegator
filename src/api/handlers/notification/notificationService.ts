@@ -1,7 +1,8 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema, type Transaction } from '#api/db/db';
 import {
+	agendaItemSubscriptionPubsub,
 	conferenceSlackWorkspacePubsub,
 	notificationPreferencePubsub,
 	notificationSchedulePubsub,
@@ -200,7 +201,10 @@ function allPreferences({
 	});
 }
 
-/** Switches every topic of the members on or off (`allPreferences`). */
+/**
+ * Switches every topic of the members on or off (`allPreferences`), and how the agenda items they
+ * follow tell them: mail, Slack and the summary. They keep following them, with their webhooks.
+ */
 export async function setAllNotificationPreferences({
 	members,
 	enabled
@@ -208,15 +212,17 @@ export async function setAllNotificationPreferences({
 	members: readonly (NotifiedMember & { id: string })[];
 	enabled: boolean;
 }) {
+	const memberIds = members.map((member) => member.id).toSorted();
+	if (memberIds.length === 0) return;
 	const values = members.flatMap((member) => allPreferences({ member, enabled }));
-	if (values.length === 0) return;
-
 	const table = schema.notificationPreference;
-	await db.transaction(async (tx) => {
+	const follows = schema.agendaItemSubscription;
+	const changedFollows = await db.transaction(async (tx) => {
 		// the same lock per member as a single switch, taken in one order so two calls cannot deadlock
-		for (const memberId of members.map((member) => member.id).toSorted()) {
+		for (const memberId of memberIds) {
 			await lockPreferencesOf({ tx, memberId });
 		}
+		// every member has a topic (`TEAM_MAILS`), so there is something to write
 		await tx
 			.insert(table)
 			.values(values)
@@ -224,8 +230,16 @@ export async function setAllNotificationPreferences({
 				target: [table.teamMemberId, table.topic, table.teamFunctionId, table.channel],
 				set: { enabled: sql`excluded.enabled`, updatedAt: new Date() }
 			});
+		return tx
+			.update(follows)
+			.set({ email: enabled, slack: enabled, digest: enabled, updatedAt: new Date() })
+			.where(inArray(follows.teamMemberId, memberIds))
+			.returning({ id: follows.id });
 	});
 	notificationPreferencePubsub.updated();
+	if (changedFollows.length > 0) {
+		agendaItemSubscriptionPubsub.updated(changedFollows.map((row) => row.id));
+	}
 }
 
 /** A change of the schedule: what it names is written, what it leaves out stays. */

@@ -92,12 +92,22 @@ export function webhookFormSchema({ tokenRequired }: { tokenRequired: boolean })
 		});
 }
 
+/** The scheme and host of a webhook's address, without the path or query that may carry a secret. */
+export function webhookOriginOf(url: string) {
+	try {
+		return new URL(url).origin;
+	} catch {
+		return '';
+	}
+}
+
 /** A new webhook: everything given. */
 export const webhookInputSchema = webhookFormSchema({ tokenRequired: true });
 
 /**
  * The IPv4 ranges nobody outside reaches, as [first address, prefix length]: this network,
- * private, shared (carrier-grade NAT), loopback, link-local, benchmarking, multicast and reserved.
+ * private, shared (carrier-grade NAT), loopback, link-local, IETF protocol assignments,
+ * benchmarking, multicast and reserved.
  */
 const PRIVATE_IPV4: readonly [string, number][] = [
 	['0.0.0.0', 8],
@@ -106,6 +116,7 @@ const PRIVATE_IPV4: readonly [string, number][] = [
 	['127.0.0.0', 8],
 	['169.254.0.0', 16],
 	['172.16.0.0', 12],
+	['192.0.0.0', 24],
 	['192.168.0.0', 16],
 	['198.18.0.0', 15],
 	['224.0.0.0', 3]
@@ -131,25 +142,75 @@ export function ipVersion(address: string) {
 	return address.includes(':') && /^[0-9a-f:.]+$/i.test(address) ? 6 : 0;
 }
 
+/** An IPv6 address with a dotted IPv4 tail (`::ffff:1.2.3.4`) written in hex words only. */
+function withoutIpv4Tail(address: string) {
+	const tail = /(\d+\.\d+\.\d+\.\d+)$/.exec(address);
+	if (!tail?.[1]) return address;
+	if (!IPV4.test(tail[1])) return undefined;
+	const value = ipv4Number(tail[1]);
+	const high = Math.floor(value / 0x10000).toString(16);
+	return `${address.slice(0, tail.index)}${high}:${(value % 0x10000).toString(16)}`;
+}
+
+const HEX_WORD = /^[0-9a-f]{1,4}$/;
+
+/** The eight 16-bit words of an IPv6 address, however it is written; undefined when it is none. */
+export function ipv6Words(address: string): number[] | undefined {
+	const text = withoutIpv4Tail(address.toLowerCase());
+	const halves = text?.split('::') ?? [];
+	if (halves.length < 1 || halves.length > 2) return undefined;
+	const [head, rest] = halves.map((half) => (half ? half.split(':') : []));
+	const gap = halves.length === 2 ? 8 - (head?.length ?? 0) - (rest?.length ?? 0) : 0;
+	const words = [...(head ?? []), ...Array.from({ length: gap }, () => '0'), ...(rest ?? [])];
+	if (words.length !== 8 || !words.every((word) => HEX_WORD.test(word))) return undefined;
+	return words.map((word) => parseInt(word, 16));
+}
+
+/** The IPv4 address two 16-bit words hold. */
+const ipv4Of = (high: number, low: number) =>
+	[Math.floor(high / 256), high % 256, Math.floor(low / 256), low % 256].join('.');
+
+const allZero = (words: readonly number[]) => words.every((word) => word === 0);
+
+/**
+ * The IPv4 address an IPv6 address stands for, which decides for it: unspecified, loopback,
+ * compatible and mapped (`::a.b.c.d`, `::ffff:a.b.c.d`), NAT64 (`64:ff9b::/96`), 6to4 (`2002::/16`).
+ */
+function embeddedIpv4(words: readonly number[]) {
+	const [w0 = 0, w1 = 0, w2 = 0, , , w5 = 0, w6 = 0, w7 = 0] = words;
+	if (allZero(words.slice(0, 5)) && (w5 === 0 || w5 === 0xffff)) return ipv4Of(w6, w7);
+	if (w0 === 0x64 && w1 === 0xff9b && allZero(words.slice(2, 6))) return ipv4Of(w6, w7);
+	if (w0 === 0x2002) return ipv4Of(w1, w2);
+	return undefined;
+}
+
+/**
+ * The IPv6 ranges nobody outside reaches, as [first word, mask of it]: Teredo (`2001::/32`, its
+ * second word 0, checked apart), unique local (`fc00::/7`), link-local (`fe80::/10`), multicast.
+ */
+const PRIVATE_IPV6_FIRST_WORD: readonly [number, number][] = [
+	[0xfc00, 0xfe00],
+	[0xfe80, 0xffc0],
+	[0xff00, 0xff00]
+];
+
+function isPrivateIpv6(words: readonly number[]) {
+	const embedded = embeddedIpv4(words);
+	if (embedded) return isPrivateIpv4(embedded);
+	const [w0 = 0, w1 = 0] = words;
+	if (w0 === 0x2001 && w1 === 0) return true;
+	return PRIVATE_IPV6_FIRST_WORD.some(
+		([first, mask]) => Math.floor(w0 / (0x10000 - mask)) === Math.floor(first / (0x10000 - mask))
+	);
+}
+
 /** Whether an IP address (v4 or v6) is one only the network inside reaches. */
 export function isPrivateAddress(address: string) {
 	const version = ipVersion(address);
 	if (version === 4) return isPrivateIpv4(address);
 	if (version !== 6) return true;
-	const lower = address.toLowerCase();
-	const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-	if (mapped?.[1]) return isPrivateIpv4(mapped[1]);
-	return (
-		lower === '::' ||
-		lower === '::1' ||
-		lower.startsWith('fc') ||
-		lower.startsWith('fd') ||
-		lower.startsWith('fe8') ||
-		lower.startsWith('fe9') ||
-		lower.startsWith('fea') ||
-		lower.startsWith('feb') ||
-		lower.startsWith('ff')
-	);
+	const words = ipv6Words(address);
+	return words ? isPrivateIpv6(words) : true;
 }
 
 /**

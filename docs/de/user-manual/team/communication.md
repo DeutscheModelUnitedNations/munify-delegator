@@ -290,7 +290,7 @@ Ein Webhook ruft bei neuen Papieren eines Tagesordnungspunkts, dem du folgst, ei
 
 Unter **Webhooks** legst du mit **Webhook hinzufügen** einen an: einen Namen, die **Art** und Adresse und Token. Für eine **Claude-Code-Routine** sind das die Fire-URL und das Token (`sk-ant-oat01-…`) ihres API-Triggers. Ein **Allgemeiner Webhook** ist eine https-Adresse außerhalb eines privaten Netzes; er bekommt JSON mit Konferenz, Tagesordnungspunkt und den Links und das Token als Bearer-Token. Das Token wird verschlüsselt gespeichert und nie wieder angezeigt. Beim Ändern lässt du es leer, um es zu behalten.
 
-Der Papierflieger ruft den Webhook zur Probe auf, ohne Papiere; eine Routine startet dabei eine Sitzung, die du aus der Meldung öffnen kannst. Lehnt das Ziel einen echten Aufruf ab, weil Adresse oder Token nicht stimmen, schaltet sich der Webhook aus, du bekommst eine E-Mail und er steht als **Abgelehnt** in der Liste. Bittet das Ziel zu warten, wird es später erneut versucht. Mit dem Schalter in seiner Zeile schaltest du ihn wieder ein.
+Der Papierflieger ruft den Webhook zur Probe auf, ohne Papiere; eine Routine startet dabei eine Sitzung, die du aus der Meldung öffnen kannst. Lehnt das Ziel einen echten Aufruf ab, weil Adresse oder Token nicht stimmen, schaltet sich der Webhook aus, du bekommst eine E-Mail und er steht als **Abgelehnt** in der Liste. Bittet das Ziel zu warten, wird es später erneut versucht. Mit dem Schalter in seiner Zeile schaltest du ihn wieder ein. Darfst du keinen Tagesordnungspunkten mehr folgen, bleiben deine Webhooks in der Liste, damit du sie ändern oder löschen kannst.
 
 Eine Routine bekommt den Text des Aufrufs in `<routine-fire-payload>` mit Konferenz, Tagesordnungspunkt und den Links. Ein Beispiel für ihren Auftrag:
 

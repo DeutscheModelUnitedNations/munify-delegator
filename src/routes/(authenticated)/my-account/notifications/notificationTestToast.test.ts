@@ -44,6 +44,11 @@ describe('webhookTestToast', () => {
 		expect(refused.success).toBe(false);
 		expect(refused.message).toContain('401');
 		expect(refused.message).toContain('Invalid token');
+		expect(refused.message).toContain(m.webhookTestRefused({ status: '401' }));
+		// an error of the target is no refusal
+		expect(webhookTestToast({ status: 500, outcome: 'FAILED' }).message).toBe(
+			m.webhookTestError({ status: '500' })
+		);
 		expect(webhookTestToast({ status: 0, outcome: 'FAILED' }).message).not.toContain('0');
 		expect(webhookTestToast(undefined).success).toBe(false);
 	});
