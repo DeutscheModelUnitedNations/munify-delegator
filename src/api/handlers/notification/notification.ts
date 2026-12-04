@@ -39,6 +39,7 @@ import { sendDigestPreview, type DigestPreviewResult } from './teamDigest';
 import { notificationScheduleChangeSchema } from '#lib/helpers/notificationSchedule';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
+import { mayFollowAgendaItems } from '#lib/helpers/agendaItemSubscriptions';
 
 /**
  * How the team hears of what waits for it: each member's settings per topic and channel, and the
@@ -62,7 +63,7 @@ const NOTIFICATION_TEST_RESULTS = ['SENT', 'NOT_FOUND', 'UNAVAILABLE'] as const 
 	NotificationTestResult,
 	...NotificationTestResult[]
 ];
-const notificationTestResultEnum = schemaBuilder.enumType('NotificationTestResult', {
+export const notificationTestResultEnum = schemaBuilder.enumType('NotificationTestResult', {
 	description:
 		"How a test notification went: `SENT`, `NOT_FOUND` when Slack knows nobody by the account's address, `UNAVAILABLE` when the mail service or Slack refused it.",
 	values: NOTIFICATION_TEST_RESULTS
@@ -102,8 +103,17 @@ NotificationSettingRef.implement({
 		}),
 		committeeName: t.string({ nullable: true, resolve: (setting) => setting.committeeName }),
 		roleName: t.string({ nullable: true, resolve: (setting) => setting.roleName }),
-		email: t.boolean({ resolve: (setting) => setting.email }),
-		slack: t.boolean({ resolve: (setting) => setting.slack }),
+		email: t.boolean({
+			nullable: true,
+			description:
+				"Whether mail tells right away; null for a committee's papers, which are only in the summary (papers reach the caller right away through the agenda items they follow).",
+			resolve: (setting) => setting.email
+		}),
+		slack: t.boolean({
+			nullable: true,
+			description: 'Whether Slack tells right away; null as for `email`.',
+			resolve: (setting) => setting.slack
+		}),
 		digest: t.boolean({
 			nullable: true,
 			description:
@@ -152,6 +162,11 @@ ConferenceNotificationSettingsRef.implement({
 		}),
 		conferenceId: t.id({ resolve: (conference) => conference.conferenceId }),
 		conferenceTitle: t.string({ resolve: (conference) => conference.conferenceTitle }),
+		canFollowAgendaItems: t.boolean({
+			description:
+				'Whether the caller may follow agenda items there (`myFollowableAgendaItems`): they review papers.',
+			resolve: (conference) => mayFollowAgendaItems(conference.teamRole)
+		}),
 		slackWorkspaceName: t.string({
 			nullable: true,
 			description:

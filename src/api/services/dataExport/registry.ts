@@ -408,6 +408,63 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.from(s.slackNotification)
 				.where(inArray(s.slackNotification.teamMemberId, subject.teamMemberIds))
 	}),
+	notificationWebhook: exported(s.notificationWebhook, {
+		title: m.dataExportTableNotificationWebhook,
+		columns: {
+			...ROW,
+			userId: KEEP,
+			name: KEEP,
+			kind: KEEP,
+			url: KEEP,
+			tokenCiphertext: { omit: 'the secret calling the webhook, encrypted' },
+			disabledAt: KEEP,
+			disabledReason: KEEP,
+			retryAfter: KEEP,
+			lastFiredAt: KEEP,
+			lastStatus: KEEP
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.notificationWebhook)
+				.where(eq(s.notificationWebhook.userId, subject.userId))
+	}),
+	agendaItemSubscription: exported(s.agendaItemSubscription, {
+		title: m.dataExportTableAgendaItemSubscription,
+		columns: {
+			...ROW,
+			teamMemberId: KEEP,
+			agendaItemId: KEEP,
+			email: KEEP,
+			slack: KEEP,
+			digest: KEEP,
+			webhookId: KEEP
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.agendaItemSubscription)
+				.where(inArray(s.agendaItemSubscription.teamMemberId, subject.teamMemberIds))
+	}),
+	webhookFire: exported(s.webhookFire, {
+		title: m.dataExportTableWebhookFire,
+		columns: {
+			...ROW,
+			teamMemberId: KEEP,
+			webhookId: KEEP,
+			agendaItemId: KEEP,
+			subjectId: KEEP,
+			paperIds: KEEP,
+			status: KEEP,
+			httpStatus: KEEP,
+			sessionUrl: KEEP
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.webhookFire)
+				.where(inArray(s.webhookFire.teamMemberId, subject.teamMemberIds))
+	}),
 	slackUserLookup: exported(s.slackUserLookup, {
 		title: m.dataExportTableSlackUserLookup,
 		columns: {

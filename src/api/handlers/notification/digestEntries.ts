@@ -34,6 +34,7 @@ export interface GroupCount extends NotifiedGroup {
 /** A paper of a committee waiting for a review, and when its last version was handed in. */
 export interface WaitingPaper {
 	committeeId: string;
+	agendaItemId: string;
 	paperId: string;
 	handedInAt: Date;
 }
@@ -48,9 +49,19 @@ export interface DigestFunction {
 	role?: { name: string | null } | null;
 }
 
+/** An agenda item the member follows with the summary on (`agendaItemSubscription.digest`). */
+export interface DigestAgendaItem {
+	agendaItemId: string;
+	title: string;
+	committeeId: string;
+	committeeAbbreviation: string;
+}
+
 export interface DigestMember extends NotifiedMember {
 	id: string;
 	functions: readonly DigestFunction[];
+	/** The agenda items they follow in the summary; none when left out. */
+	followedAgendaItems?: readonly DigestAgendaItem[];
 }
 
 /** What a line is about, named as the settings page names its topic. */
@@ -65,6 +76,13 @@ export type DigestEntry =
 	| { kind: 'inbox'; label: DigestLabel; messages: number; chats: number }
 	| { kind: 'group'; label: DigestLabel; messages: number }
 	| { kind: 'papers'; committeeAbbreviation: string; waiting: number; fresh: number }
+	| {
+			kind: 'agendaItemPapers';
+			agendaItemTitle: string;
+			committeeAbbreviation: string;
+			waiting: number;
+			fresh: number;
+	  }
 	| { kind: 'reports'; open: number };
 
 const labelOf = ({ key, member }: { key: TopicKey; member: DigestMember }): DigestLabel => {
@@ -128,6 +146,28 @@ function paperCommittees({ member, wants }: { member: DigestMember; wants: Wants
 	return committees;
 }
 
+/** How many of the papers wait, and how many of them are new since the last summary. */
+function counted({
+	waiting,
+	since,
+	until
+}: {
+	waiting: readonly WaitingPaper[];
+	since: Date | null;
+	until: Date;
+}) {
+	// new: handed in after the last summary, up to this one's time; what came while it was put
+	// together is the next one's news
+	const fresh = waiting.filter(
+		(paper) => (since === null || paper.handedInAt > since) && paper.handedInAt <= until
+	);
+	return { waiting: waiting.length, fresh: fresh.length };
+}
+
+/**
+ * The papers waiting in the member's committees (a line per committee), then those of the agenda
+ * items they follow elsewhere (a line per agenda item): each paper once.
+ */
 function paperEntries({
 	member,
 	papers,
@@ -141,20 +181,29 @@ function paperEntries({
 	until: Date;
 	wants: Wants;
 }): DigestEntry[] {
-	return [...paperCommittees({ member, wants })].flatMap(
+	const committees = paperCommittees({ member, wants });
+	const ofCommittees = [...committees].flatMap(
 		([committeeId, committeeAbbreviation]): DigestEntry[] => {
 			const waiting = papers.filter((paper) => paper.committeeId === committeeId);
 			if (waiting.length === 0) return [];
-			// new: handed in after the last summary, up to this one's time; what came while it was
-			// put together is the next one's news
-			const fresh = waiting.filter(
-				(paper) => (since === null || paper.handedInAt > since) && paper.handedInAt <= until
-			);
-			return [
-				{ kind: 'papers', committeeAbbreviation, waiting: waiting.length, fresh: fresh.length }
-			];
+			return [{ kind: 'papers', committeeAbbreviation, ...counted({ waiting, since, until }) }];
 		}
 	);
+	const ofAgendaItems = (member.followedAgendaItems ?? [])
+		.filter((item) => !committees.has(item.committeeId))
+		.flatMap((item): DigestEntry[] => {
+			const waiting = papers.filter((paper) => paper.agendaItemId === item.agendaItemId);
+			if (waiting.length === 0) return [];
+			return [
+				{
+					kind: 'agendaItemPapers',
+					agendaItemTitle: item.title,
+					committeeAbbreviation: item.committeeAbbreviation,
+					...counted({ waiting, since, until })
+				}
+			];
+		});
+	return [...ofCommittees, ...ofAgendaItems];
 }
 
 /**
@@ -219,6 +268,13 @@ export function digestLine(entry: DigestEntry): string {
 			});
 		case 'papers':
 			return m.digestLinePapers({
+				committee: entry.committeeAbbreviation,
+				waiting: entry.waiting,
+				fresh: entry.fresh
+			});
+		case 'agendaItemPapers':
+			return m.digestLineAgendaItemPapers({
+				agendaItem: entry.agendaItemTitle,
 				committee: entry.committeeAbbreviation,
 				waiting: entry.waiting,
 				fresh: entry.fresh

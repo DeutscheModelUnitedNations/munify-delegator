@@ -12,6 +12,7 @@ import { runWithLocale, localeOfUser } from '#api/services/requestLocale';
 import { m } from '#lib/paraglide/messages';
 import {
 	hasDigest,
+	hasInstantChannels,
 	teamMailChannels,
 	topicsOf,
 	type NotificationTopic,
@@ -56,6 +57,8 @@ export interface ConferenceNotificationSettings {
 	id: string;
 	conferenceId: string;
 	conferenceTitle: string;
+	/** The caller's team role there. */
+	teamRole: string;
 	/** The workspace the conference picked; null while it has none, and Slack tells nobody. */
 	workspaceName: string | null;
 	settings: NotificationSetting[];
@@ -96,6 +99,7 @@ export async function notificationSettingsOf(
 			id: member.id,
 			conferenceId: member.conferenceId,
 			conferenceTitle: member.conference.title,
+			teamRole: member.role,
 			workspaceName: workspaceOf.get(member.conferenceId)?.name ?? null,
 			settings: settingLines({
 				member,
@@ -136,6 +140,9 @@ export async function setNotificationPreference({
 	if (!theirs) throw apiError({ code: 'INVALID_INPUT', message: m.notificationTopicNotYours() });
 	if (channel === 'DIGEST' && !hasDigest(topic)) {
 		throw apiError({ code: 'INVALID_INPUT', message: m.notificationTopicNoDigest() });
+	}
+	if (channel !== 'DIGEST' && !hasInstantChannels(topic)) {
+		throw apiError({ code: 'INVALID_INPUT', message: m.notificationTopicOnlyDigest() });
 	}
 	const table = schema.notificationPreference;
 	// under a lock per member, so two requests switching off one channel each cannot leave the
@@ -179,9 +186,10 @@ function allPreferences({
 	enabled: boolean;
 }) {
 	return topicsOf(member).flatMap(({ topic, teamFunctionId }) => {
-		const channels: PreferenceChannel[] = hasDigest(topic)
-			? ['EMAIL', 'SLACK', 'DIGEST']
-			: ['EMAIL', 'SLACK'];
+		const channels: PreferenceChannel[] = [
+			...(hasInstantChannels(topic) ? (['EMAIL', 'SLACK'] as const) : []),
+			...(hasDigest(topic) ? (['DIGEST'] as const) : [])
+		];
 		return channels.map((channel) => ({
 			teamMemberId: member.id,
 			topic,
