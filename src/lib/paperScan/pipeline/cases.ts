@@ -77,6 +77,41 @@ export type ScanName = keyof typeof SCANS;
 type BoxMark = 'cross' | 'looseCross' | 'tick' | 'filledIn' | 'scribbled';
 
 /**
+ * The template's page as printed before anything is drawn on it, rendered at 6 px per millimetre,
+ * and the print measured in its fields where they are on the form. Both depend on the page alone,
+ * and take about a second, as long as the scan and its reading: every case of a file reuses them.
+ */
+const blankPages = new Map<
+	string,
+	Promise<{ blank: Pixels; printedInk: ReturnType<typeof printedInkOf> }>
+>();
+
+const toPicture = ({ x, y }: Point) => ({ x: x * 6, y: y * 6 });
+
+function blankPage({
+	document,
+	page,
+	bytes,
+	areas
+}: {
+	document: PostalDocument;
+	page: number;
+	bytes: () => Promise<Uint8Array>;
+	areas: readonly PaperArea[];
+}) {
+	const key = `${document}:${page}`;
+	let blankPage = blankPages.get(key);
+	if (!blankPage) {
+		blankPage = (async () => {
+			const blank = await renderPdfPage({ bytes: await bytes(), dpi: 6 * 25.4 });
+			return { blank, printedInk: printedInkOf({ picture: blank, toPicture, areas }) };
+		})();
+		blankPages.set(key, blankPage);
+	}
+	return blankPage;
+}
+
+/**
  * Page `page` of `document`'s template with what the generator draws for it, filled in: the
  * fields of `filled` ticked or written in.
  */
@@ -102,10 +137,13 @@ export async function filledPage({
 	const size = copy.getSize();
 	const onForm = pageAreas({ document, layout, page, size }).areas;
 	const areas = onForm.map(placed);
-	// what the form prints in its fields, as its code carries it
-	const blank = await renderPdfPage({ bytes: await pdf.save(), dpi: 6 * 25.4 });
-	const toPicture = ({ x, y }: Point) => ({ x: x * 6, y: y * 6 });
-	const printedInk = printedInkOf({ picture: blank, toPicture, areas });
+	// what the form prints in its fields, as its code carries it: measured where the fields are
+	// placed, which is the form's own place unless a case moves them
+	const unplaced = await blankPage({ document, page, bytes: () => pdf.save(), areas: onForm });
+	const movedAny = areas.some((area, index) => area !== onForm[index]);
+	const printedInk = movedAny
+		? printedInkOf({ picture: unplaced.blank, toPicture, areas })
+		: unplaced.printedInk;
 	drawPaperPage({ page: copy, document, layout, pageIndex: page });
 	const pen = penOn(copy);
 	for (const area of onForm.filter(({ field }) => filled.includes(field))) {
