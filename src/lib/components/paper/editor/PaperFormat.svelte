@@ -33,7 +33,7 @@
 {#if settings}
 	<CommonEditor {settings} {editable} {onQuoteSelection} showStats>
 		{#snippet fixedMenu(editor)}
-			<Menu.Wrapper>
+			<Menu.Wrapper sticky>
 				<Menu.Button
 					onClick={() => editor.commands.undo()}
 					label={m.undo()}
