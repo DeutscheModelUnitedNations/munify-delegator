@@ -6171,7 +6171,7 @@ type Mutation {
   setAgreementDetail(conferenceParticipantId: ID!, field: AgreementfieldEnum!, state: AgreementstateEnum): Boolean!
 
   """
-  Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.
+  Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The agenda items they follow are switched alike (mail, Slack, summary); they keep following them, and their webhooks stay. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.
   """
   setAllNotificationPreferences(conferenceId: ID, enabled: Boolean!): Boolean!
 
@@ -7652,7 +7652,7 @@ type Paperversion {
   content: JSON!
 
   """
-  Lets the editor tell whether the version it holds still matches the stored one: the hash of `JSON.stringify(content)`, which the editor computes over its own content the same way (`hashEditorContent`). Empty for a version without content.
+  Lets the editor tell whether the version it holds still matches the stored one: the hash of the content as JSON with sorted keys (`jsonb` reorders them), which the editor computes over its own content the same way (`hashEditorContent`). Empty for a version without content.
   """
   contentHash: String!
   createdAt: DateTime!
@@ -8599,7 +8599,7 @@ type Query {
   findIntroductionPapers(conferenceId: ID!): [Paper!]!
 
   """
-  The paper a reviewer should pick up next for an agenda item: the least recently touched one, with never-reviewed submissions taking precedence over revisions. NOT_FOUND when none waits for a review. For the paper team only (FORBIDDEN otherwise).
+  The paper a reviewer should pick up next for an agenda item: one an AI assistant drafted the caller's review for, then never-reviewed submissions, then revisions; the least recently touched within each. NOT_FOUND when none waits for a review. For the paper team only (FORBIDDEN otherwise).
   """
   findNextPaperToReview(agendaItemId: ID!): Paper!
 
