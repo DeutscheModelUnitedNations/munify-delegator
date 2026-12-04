@@ -7277,13 +7277,19 @@ type NotificationSetting {
   Whether the topic is in the summary; null for `TEAM_MAILS`, which is not in it.
   """
   digest: Boolean
-  email: Boolean!
+
+  """
+  Whether mail tells right away; null for a committee's papers, which are only in the summary (papers reach the caller right away through the agenda items they follow).
+  """
+  email: Boolean
 
   """`COMMITTEE_INBOX`: `CHAIR` or `CONSULTANT`."""
   functionKind: String
   id: ID!
   roleName: String
-  slack: Boolean!
+
+  """Whether Slack tells right away; null as for `email`."""
+  slack: Boolean
 
   """
   `COMMITTEE_INBOX`: the caller's function whose inbox this is, to pass to `setNotificationPreference`.

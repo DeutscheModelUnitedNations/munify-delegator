@@ -14,12 +14,14 @@ import {
 	outcomeOf,
 	retryAfterOf,
 	sessionUrlOf,
-	webhookTokenIssue,
-	webhookUrlIssue,
-	type WebhookKind,
 	type WebhookOutcome,
 	type WebhookPayload
 } from './webhookRules';
+import {
+	webhookTokenIssue,
+	webhookUrlIssue,
+	type WebhookKind
+} from '#lib/schemata/notificationWebhook';
 
 /**
  * The webhooks somebody saved (`notificationWebhook`): keeping them, testing them, and what an

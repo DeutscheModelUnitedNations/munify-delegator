@@ -5246,11 +5246,11 @@ export type NotificationSetting = {
   committeeAbbreviation: String | null,
   committeeName: String | null,
   digest: Boolean | null,
-  email: Boolean,
+  email: Boolean | null,
   functionKind: String | null,
   id: ID,
   roleName: String | null,
-  slack: Boolean,
+  slack: Boolean | null,
   teamFunctionId: ID | null,
   topic: NotificationtopicEnum    
 };

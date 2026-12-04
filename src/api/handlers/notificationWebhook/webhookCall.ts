@@ -1,12 +1,11 @@
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { webhookRequest, type WebhookPayload } from './webhookRules';
 import {
 	isPrivateAddress,
 	isPrivateHost,
-	webhookRequest,
-	type WebhookKind,
-	type WebhookPayload
-} from './webhookRules';
+	type WebhookKind
+} from '#lib/schemata/notificationWebhook';
 
 /**
  * Calls a webhook: one POST, given 15 seconds. A generic webhook's host is resolved first and

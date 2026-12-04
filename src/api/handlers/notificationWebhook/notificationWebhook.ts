@@ -10,7 +10,7 @@ import {
 	type WebhookInfo,
 	type WebhookTestResult
 } from './notificationWebhookService';
-import { webhookInputSchema, webhookNameSchema } from './webhookRules';
+import { webhookInputSchema, webhookNameSchema } from '#lib/schemata/notificationWebhook';
 
 /**
  * Webhooks somebody on a team saves once and picks per agenda item they follow

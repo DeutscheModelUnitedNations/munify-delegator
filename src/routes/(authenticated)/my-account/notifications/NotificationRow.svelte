@@ -15,8 +15,9 @@
 		committeeAbbreviation?: string | null;
 		committeeName?: string | null;
 		roleName?: string | null;
-		email: boolean;
-		slack: boolean;
+		/** Null where the topic tells only in the summary (papers: per agenda item instead). */
+		email: boolean | null;
+		slack: boolean | null;
 		digest?: boolean | null;
 	}
 </script>
@@ -38,9 +39,16 @@
 	const label = $derived(notificationTopicLabel(setting));
 	const key = $derived({ topic: setting.topic, teamFunctionId: setting.teamFunctionId ?? null });
 	/** Why a channel of the mails to the team cannot go off: it is the only one on. */
-	const lockedIfLast = (on: boolean, other: boolean) =>
+	const lockedIfLast = (on: boolean, other: boolean | null) =>
 		setting.topic === 'TEAM_MAILS' && on && !other ? m.notificationsTeamMailsLocked() : undefined;
 </script>
+
+{#snippet none(text: string)}
+	<td class="text-base-content/50 text-center text-xs">
+		<span aria-hidden="true">–</span>
+		<span class="sr-only">{text}</span>
+	</td>
+{/snippet}
 
 <tr data-testid="notification-row" data-topic={`${setting.topic}:${setting.teamFunctionId ?? ''}`}>
 	<th scope="row" class="pl-8 font-normal">
@@ -49,28 +57,33 @@
 			<span class="text-base-content/70 block text-xs">{setting.committeeName}</span>
 		{/if}
 	</th>
-	<NotificationChannelCell
-		{conferenceId}
-		{key}
-		channel="EMAIL"
-		{label}
-		checked={setting.email}
-		locked={lockedIfLast(setting.email, setting.slack)}
-	/>
-	<NotificationChannelCell
-		{conferenceId}
-		{key}
-		channel="SLACK"
-		{label}
-		checked={setting.slack}
-		testUnavailable={slackTestUnavailable}
-		locked={lockedIfLast(setting.slack, setting.email)}
-	/>
+	{#if setting.email === null}
+		{@render none(m.notificationsOnlyDigest())}
+	{:else}
+		<NotificationChannelCell
+			{conferenceId}
+			{key}
+			channel="EMAIL"
+			{label}
+			checked={setting.email}
+			locked={lockedIfLast(setting.email, setting.slack)}
+		/>
+	{/if}
+	{#if setting.slack === null}
+		{@render none(m.notificationsOnlyDigest())}
+	{:else}
+		<NotificationChannelCell
+			{conferenceId}
+			{key}
+			channel="SLACK"
+			{label}
+			checked={setting.slack}
+			testUnavailable={slackTestUnavailable}
+			locked={lockedIfLast(setting.slack, setting.email)}
+		/>
+	{/if}
 	{#if setting.digest === null || setting.digest === undefined}
-		<td class="text-base-content/50 text-center text-xs">
-			<span aria-hidden="true">–</span>
-			<span class="sr-only">{m.notificationsNoDigest()}</span>
-		</td>
+		{@render none(m.notificationsNoDigest())}
 	{:else}
 		<NotificationChannelCell
 			{conferenceId}

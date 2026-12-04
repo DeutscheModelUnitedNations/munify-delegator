@@ -9,6 +9,7 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
 const LINKED_WORKSPACE = 'seed-slack-workspace-linked';
+const ROUTINE_WEBHOOK = 'seed-webhook-routine';
 
 /**
  * Two Slack workspaces (see "Team notifications" in CLAUDE.md) on the system admins' page, and
@@ -36,6 +37,7 @@ export function addSlackWorkspaces(batch: SeedBatch) {
 		}
 	);
 	addNotificationSchedules(batch);
+	addWebhooks(batch);
 	const now = Date.now();
 	for (const [userId, slackUserId] of [
 		['dev-team-care', 'U0SEEDCARE'],
@@ -51,6 +53,39 @@ export function addSlackWorkspaces(batch: SeedBatch) {
 			checkedAt: new Date(now - (slackUserId ? 24 * HOUR : 0))
 		});
 	}
+}
+
+/**
+ * The consultant's (`dev-team-reviewer`) webhooks: a Claude Code routine that last took a call, and
+ * a generic one switched off because its target refused the token. The tokens are placeholders
+ * that decrypt to nothing, so a call fails until a real token is entered on the page.
+ */
+function addWebhooks(batch: SeedBatch) {
+	const now = Date.now();
+	batch.notificationWebhook.push(
+		{
+			id: ROUTINE_WEBHOOK,
+			userId: 'dev-team-reviewer',
+			name: 'Papierkorrektur',
+			kind: 'CLAUDE_ROUTINE',
+			url: 'https://api.anthropic.com/v1/claude_code/routines/trig_01SEEDPAPERREVIEW/fire',
+			tokenCiphertext: 'seed-placeholder',
+			lastFiredAt: new Date(now - 3 * HOUR),
+			lastStatus: 200
+		},
+		{
+			id: 'seed-webhook-generic',
+			userId: 'dev-team-reviewer',
+			name: 'Eigener Dienst',
+			kind: 'GENERIC',
+			url: 'https://hooks.example.org/delegator/papers',
+			tokenCiphertext: 'seed-placeholder',
+			disabledAt: new Date(now - 26 * HOUR),
+			disabledReason: 'HTTP 401: Invalid token',
+			lastFiredAt: new Date(now - 26 * HOUR),
+			lastStatus: 401
+		}
+	);
 }
 
 /**
@@ -79,8 +114,8 @@ function addNotificationSchedules(batch: SeedBatch) {
  * The team's notification choices where there are inboxes to answer: participant care hears of
  * its inbox on Slack only, of reports by mail only and of scans nobody was found for by mail only, the chair (`dev-team-member`) gets no mails
  * about their committee and no Slack about the trusted persons' shared chat, the consultant
- * (`dev-team-reviewer`) no Slack about the second committee but mail about the papers of the
- * first, and the content lead the mails to the team on Slack alone. Everything else is the default.
+ * (`dev-team-reviewer`) no Slack about the second committee, follows an agenda item of the first
+ * (through their routine) and one of a third committee, not theirs, and the content lead the mails to the team on Slack alone. Everything else is the default.
  * `dev-team-content-lead` switched the old unread-messages mail off (`addMessagingAccountSettings`),
  * so their mails start off.
  *
@@ -128,19 +163,26 @@ export function addNotifications(cs: ConferenceSeed) {
 		})
 	});
 	choice({ userId: 'dev-team-member', topic: 'TRUSTED_SHARED', channel: 'SLACK', enabled: false });
-	// the consultant wants the papers of the first committee by mail too, not only in the summary
-	choice({
-		userId: 'dev-team-reviewer',
-		topic: 'COMMITTEE_PAPERS',
-		channel: 'EMAIL',
-		enabled: true,
-		teamFunctionId: teamFunctionId({
-			cs,
-			userId: 'dev-team-reviewer',
-			kind: 'CONSULTANT',
-			committeeId: first.id
-		})
-	});
+	// the consultant follows the first agenda item of their first committee by mail and through
+	// their routine, and one of a committee not theirs on Slack and in the summary
+	const follow = ({
+		agendaItemId,
+		...channels
+	}: {
+		agendaItemId: string | undefined;
+		email?: boolean;
+		slack?: boolean;
+		webhookId?: string;
+	}) => {
+		if (!agendaItemId) return;
+		cs.batch.agendaItemSubscription.push({
+			teamMemberId: teamMemberId({ cs, userId: 'dev-team-reviewer' }),
+			agendaItemId,
+			...channels
+		});
+	};
+	follow({ agendaItemId: first.agendaItemIds[0], webhookId: ROUTINE_WEBHOOK });
+	follow({ agendaItemId: cs.committees[2]?.agendaItemIds[0], email: false, slack: true });
 	// content lead takes the mails to the team on Slack alone, and the groups out of the summary
 	choice({ userId: 'dev-team-content-lead', topic: 'TEAM_MAILS', channel: 'SLACK', enabled: true });
 	choice({

@@ -64,3 +64,20 @@ export function subscriptionChannels({
 	}
 	return channels;
 }
+
+/**
+ * How a webhook stands, for its owner: `ACTIVE`, `WAITING` (the target asked to wait),
+ * `OFF` (switched off by its owner) or `REFUSED` (switched off because the target refused it).
+ */
+export type WebhookStatus = 'ACTIVE' | 'WAITING' | 'OFF' | 'REFUSED';
+
+export function webhookStatusOf({
+	webhook,
+	now
+}: {
+	webhook: WebhookState & { disabledReason: string | null };
+	now: Date;
+}): WebhookStatus {
+	if (webhook.disabledAt) return webhook.disabledReason ? 'REFUSED' : 'OFF';
+	return webhook.retryAfter && webhook.retryAfter > now ? 'WAITING' : 'ACTIVE';
+}

@@ -3,6 +3,7 @@ import {
 	FOLLOW_DEFAULTS,
 	mayFollowAgendaItems,
 	subscriptionChannels,
+	webhookStatusOf,
 	webhookUsable
 } from './agendaItemSubscriptions';
 
@@ -68,5 +69,21 @@ describe('subscriptionChannels', () => {
 
 	it('tells nobody who may no longer review papers', () => {
 		expect(subscriptionChannels({ ...base, role: 'MEMBER' })).toEqual([]);
+	});
+});
+
+describe('webhookStatusOf', () => {
+	const webhook = { disabledAt: null, disabledReason: null, retryAfter: null };
+
+	it('tells on, waiting, switched off and refused apart', () => {
+		expect(webhookStatusOf({ webhook, now })).toBe('ACTIVE');
+		expect(
+			webhookStatusOf({ webhook: { ...webhook, retryAfter: new Date(now.getTime() + 1000) }, now })
+		).toBe('WAITING');
+		expect(webhookStatusOf({ webhook: { ...webhook, retryAfter: now }, now })).toBe('ACTIVE');
+		expect(webhookStatusOf({ webhook: { ...webhook, disabledAt: now }, now })).toBe('OFF');
+		expect(
+			webhookStatusOf({ webhook: { ...webhook, disabledAt: now, disabledReason: 'HTTP 401' }, now })
+		).toBe('REFUSED');
 	});
 });

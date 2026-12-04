@@ -5,6 +5,8 @@
 	import NotificationAllButtons from './NotificationAllButtons.svelte';
 	import NotificationConferenceGroup from './NotificationConferenceGroup.svelte';
 	import NotificationScheduleSection from './NotificationScheduleSection.svelte';
+	import AgendaItemFollows from './AgendaItemFollows.svelte';
+	import WebhooksSection from './WebhooksSection.svelte';
 
 	/**
 	 * The caller's notification settings: when they are told and their summary
@@ -12,6 +14,8 @@
 	 * row group, with whether Slack reaches them there), what mail and Slack tell them about, each
 	 * with a test, and what is in the summary. A switch saves right away, as do the buttons switching a whole conference or
 	 * everything; the list is live, so a function handed out or a workspace picked meanwhile shows up.
+	 * Who reviews papers somewhere then picks agenda items to follow there (`AgendaItemFollows`),
+	 * and keeps the webhooks those may call (`WebhooksSection`).
 	 */
 
 	const conferences = $derived(
@@ -19,6 +23,7 @@
 			conferenceId: true,
 			conferenceTitle: true,
 			slackWorkspaceName: true,
+			canFollowAgendaItems: true,
 			settings: {
 				topic: true,
 				teamFunctionId: true,
@@ -33,6 +38,7 @@
 		})
 	);
 
+	const following = $derived(conferences.filter((conference) => conference.canFollowAgendaItems));
 	const allSettings = $derived(conferences.flatMap((conference) => conference.settings));
 	let switching = $state(false);
 
@@ -104,6 +110,38 @@
 
 	{#if allSettings.length > 0}
 		<p class="text-base-content/70 text-xs">{m.notificationsTestNote()}</p>
+	{/if}
+
+	{#if following.length > 0}
+		<section
+			class="flex flex-col gap-3"
+			data-testid="agenda-items-section"
+			data-tour="notifications.agendaItems"
+		>
+			<div>
+				<h2 class="text-xl font-bold">{m.followAgendaItems()}</h2>
+				<p class="text-base-content/70 text-sm">{m.followAgendaItemsIntro()}</p>
+			</div>
+			{#each following as conference (conference.conferenceId)}
+				<svelte:boundary>
+					<AgendaItemFollows
+						conferenceId={conference.conferenceId}
+						conferenceTitle={conference.conferenceTitle}
+						slackWorkspaceName={conference.slackWorkspaceName}
+					/>
+					{#snippet pending()}
+						<div class="skeleton h-24 w-full"></div>
+					{/snippet}
+				</svelte:boundary>
+			{/each}
+		</section>
+
+		<svelte:boundary>
+			<WebhooksSection />
+			{#snippet pending()}
+				<div class="skeleton h-24 w-full"></div>
+			{/snippet}
+		</svelte:boundary>
 	{/if}
 
 	<p class="text-base-content/70 text-sm">{m.notificationsContentNote()}</p>
