@@ -6,6 +6,7 @@ import { m } from '#lib/paraglide/messages';
 import { webhookUsable, type PaperChannel } from '#lib/helpers/agendaItemSubscriptions';
 import {
 	channelsToTell,
+	loadedOnce,
 	noticeOf,
 	withoutDrafted,
 	pendingVersionOf,
@@ -363,55 +364,61 @@ interface Claimed {
 	logId: string;
 }
 
+type ClaimRow = (args: { tx: Tx; telling: Telling; due: DuePapers }) => Promise<{ id: string }[]>;
+
+/** Per channel, the row a claim writes: the webhook's fire, the mail's log row, the Slack row. */
+const CLAIM_ROWS: Record<PaperChannel, ClaimRow> = {
+	WEBHOOK: async ({ tx, telling: { member, agendaItemId, webhook }, due }) =>
+		webhook
+			? tx
+					.insert(schema.webhookFire)
+					.values({
+						teamMemberId: member.id,
+						webhookId: webhook.id,
+						agendaItemId,
+						subjectId: due.newestVersionId,
+						paperIds: due.papers.map((paper) => paper.paperId),
+						status: 'SENDING'
+					})
+					.returning({ id: schema.webhookFire.id })
+			: [],
+	EMAIL: async ({ tx, telling: { member, conferenceId }, due }) =>
+		tx
+			.insert(schema.emailLog)
+			.values({
+				conferenceId,
+				kind: 'PAPER_SUBMITTED',
+				userId: member.userId,
+				subjectKey: due.newestVersionId,
+				trigger: 'MANUAL',
+				sentById: null,
+				status: 'SENDING',
+				attempts: 1,
+				email: member.user.email
+			})
+			.returning({ id: schema.emailLog.id }),
+	SLACK: async ({ tx, telling: { member, agendaItemId }, due }) =>
+		tx
+			.insert(schema.slackNotification)
+			.values({
+				teamMemberId: member.id,
+				inboxKey: `${SLACK_KEY_PREFIX}${agendaItemId}`,
+				subjectId: due.newestVersionId
+			})
+			.returning({ id: schema.slackNotification.id })
+};
+
 /**
  * Writes down what is due as told, under the lock: the mail's log row (`SENDING`) or the Slack
  * row. A run after this one sees it and tells nothing twice. Nothing is sent here, so the
  * transaction needs no second connection and holds the lock only briefly.
  */
 async function claimPapers(telling: Telling): Promise<Claimed | undefined> {
-	const { member, conferenceId, agendaItemId, channel, webhook } = telling;
 	return db.transaction(async (tx) => {
 		await lockPapers({ tx, telling });
 		const due = await duePapers({ tx, telling });
 		if (!due) return undefined;
-		const [row] =
-			channel === 'WEBHOOK'
-				? webhook
-					? await tx
-							.insert(schema.webhookFire)
-							.values({
-								teamMemberId: member.id,
-								webhookId: webhook.id,
-								agendaItemId,
-								subjectId: due.newestVersionId,
-								paperIds: due.papers.map((paper) => paper.paperId),
-								status: 'SENDING'
-							})
-							.returning({ id: schema.webhookFire.id })
-					: []
-				: channel === 'EMAIL'
-					? await tx
-							.insert(schema.emailLog)
-							.values({
-								conferenceId,
-								kind: 'PAPER_SUBMITTED',
-								userId: member.userId,
-								subjectKey: due.newestVersionId,
-								trigger: 'MANUAL',
-								sentById: null,
-								status: 'SENDING',
-								attempts: 1,
-								email: member.user.email
-							})
-							.returning({ id: schema.emailLog.id })
-					: await tx
-							.insert(schema.slackNotification)
-							.values({
-								teamMemberId: member.id,
-								inboxKey: `${SLACK_KEY_PREFIX}${agendaItemId}`,
-								subjectId: due.newestVersionId
-							})
-							.returning({ id: schema.slackNotification.id });
+		const [row] = await CLAIM_ROWS[telling.channel]({ tx, telling, due });
 		return row ? { due, logId: row.id } : undefined;
 	});
 }
@@ -571,13 +578,7 @@ export async function tellPendingPapers({
 		})
 	]);
 	if (!conference) return;
-	let wording: Promise<ConferenceWording> | undefined;
-	// a failed load is not kept: the next telling tries again, instead of every mail failing
-	const loadOnce = () =>
-		(wording ??= loadWording(conferenceId).catch((error: unknown) => {
-			wording = undefined;
-			throw error;
-		}));
+	const loadOnce = loadedOnce(() => loadWording(conferenceId));
 	const tellings = members.flatMap((member) =>
 		channelsToTell({
 			member,

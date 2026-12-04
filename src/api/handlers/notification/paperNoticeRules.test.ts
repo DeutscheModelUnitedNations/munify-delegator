@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	channelsToTell,
+	loadedOnce,
 	countsAsTold,
 	noticeOf,
 	pendingSince,
@@ -326,5 +327,26 @@ describe('webhookPayloadOf', () => {
 				{ paperId: 'p2', versionId: 'p2-v3', version: 3, url: 'https://delegator.example/p2' }
 			]
 		});
+	});
+});
+
+describe('loadedOnce', () => {
+	it('loads at the first use and keeps the result for the later ones', async () => {
+		let loads = 0;
+		const load = loadedOnce(async () => ++loads);
+		expect(await load()).toBe(1);
+		expect(await load()).toBe(1);
+		expect(loads).toBe(1);
+	});
+
+	it('loads again after a failed load', async () => {
+		let loads = 0;
+		const load = loadedOnce(async () => {
+			loads += 1;
+			if (loads === 1) throw new Error('unreachable');
+			return loads;
+		});
+		await expect(load()).rejects.toThrow('unreachable');
+		expect(await load()).toBe(2);
 	});
 });

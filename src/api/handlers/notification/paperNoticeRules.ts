@@ -275,3 +275,16 @@ export function webhookPayloadOf({
 		}))
 	};
 }
+
+/**
+ * A load run at its first use and kept for the later ones. A failed load is not kept: the next
+ * use tries again, instead of every mail failing.
+ */
+export function loadedOnce<T>(load: () => Promise<T>): () => Promise<T> {
+	let loaded: Promise<T> | undefined;
+	return () =>
+		(loaded ??= load().catch((error: unknown) => {
+			loaded = undefined;
+			throw error;
+		}));
+}

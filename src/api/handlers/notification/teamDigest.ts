@@ -281,23 +281,20 @@ async function sectionsOf({
 	for (const member of memberships.toSorted(
 		(a, b) => a.conference.startConference.getTime() - b.conference.startConference.getTime()
 	)) {
-		const waiting = await waitingOf(member.conferenceId);
 		const entries = digestEntriesOf({
 			member: { ...member, followedAgendaItems: followed.get(member.id) ?? [] },
 			preferences: preferences.get(member.id) ?? [],
-			...waiting,
+			...(await waitingOf(member.conferenceId)),
 			since,
 			until
 		});
-		if (entries.length > 0) {
-			sections.push({
-				conferenceId: member.conferenceId,
-				conferenceTitle: member.conference.title,
-				entries
-			});
-		}
+		sections.push({
+			conferenceId: member.conferenceId,
+			conferenceTitle: member.conference.title,
+			entries
+		});
 	}
-	return sections;
+	return sections.filter((section) => section.entries.length > 0);
 }
 
 /** Sends the summary by mail; whether it went out. */
