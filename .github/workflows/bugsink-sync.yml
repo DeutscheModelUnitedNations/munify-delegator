@@ -2,7 +2,8 @@ name: Bugsink Sync
 
 # Resolves the Bugsink issues a GitHub issue names (`bugsink-issue: <uuid>` lines or Bugsink issue
 # links) when it is closed, and reopens them when it is reopened. A manual run catches up on every
-# issue closed since a given day. The logic is `scripts/bugsinkSync.ts`.
+# issue closed since a given day. Only closes and reopens by people with triage access or more count.
+# The logic is `scripts/bugsinkSync.ts`.
 #
 # Needs the secrets BUGSINK_TOKEN (a Bugsink API token with `issues:triage`, plus `issues:comment`
 # for the comments linking back here) and SENTRY_URL (the Bugsink base URL, shared with the
@@ -17,7 +18,7 @@ on:
         description: 'Sync every issue closed since this day (YYYY-MM-DD)'
         required: true
       dry_run:
-        description: 'Only list what would change'
+        description: 'Only list the requests, send none to Bugsink'
         type: boolean
         default: false
 

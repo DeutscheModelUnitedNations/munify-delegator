@@ -7,19 +7,23 @@
  * closed as a duplicate leaves them alone: the issue it duplicates carries the work. Each change gets
  * a comment in Bugsink linking the GitHub issue.
  *
+ * Only a close or reopen by someone with triage, write, maintain or admin access counts: anyone may
+ * open an issue and close it again, and must not be able to resolve Bugsink issues that way.
+ *
  *   bun scripts/bugsinkSync.ts event                  the `issues` event in $GITHUB_EVENT_PATH
  *   bun scripts/bugsinkSync.ts backfill <YYYY-MM-DD>  every issue closed since that day
  *
  * Environment: BUGSINK_URL (base URL of the instance), BUGSINK_TOKEN (an API token with
  * `issues:triage`; `issues:comment` for the comments, which are skipped without it), GITHUB_TOKEN
- * and GITHUB_REPOSITORY for `backfill`, DRY_RUN=true to only print what would change.
+ * and GITHUB_REPOSITORY, DRY_RUN=true to only list the requests it would send.
  * Run by `.github/workflows/bugsink-sync.yml`.
  */
 import { appendFileSync, readFileSync } from 'node:fs';
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const MARKER = new RegExp(`^\\s*bugsink-issue:\\s*(${UUID})\\s*$`, 'gim');
-const LINK = new RegExp(`/issues/issue/(${UUID})(?![0-9a-f-])`, 'gi');
+// The id must end its path segment: `…/<uuid>g/` names no issue.
+const LINK = new RegExp(`/issues/issue/(${UUID})(?=[/?#)\\]>\\s"']|$)`, 'gim');
 
 /** The Bugsink issue ids a GitHub issue body names, each once, in order of appearance. */
 export function bugsinkIssueIds(body: string | null | undefined): string[] {
@@ -46,7 +50,24 @@ export function bugsinkActionFor({
 	return stateReason === 'duplicate' ? null : 'resolve';
 }
 
-export type SyncOutcome = 'changed' | 'unchanged' | 'not-found' | 'failed';
+/**
+ * Whether a repository role may decide over Bugsink issues: anyone who may close other people's
+ * issues (triage and up). `role_name` names custom and `maintain`/`triage` roles, `permission` only
+ * the classic ones.
+ */
+export function isTrustedRole({
+	permission,
+	role_name
+}: {
+	permission?: string | null;
+	role_name?: string | null;
+}): boolean {
+	const trusted = ['admin', 'maintain', 'write', 'triage'];
+	return trusted.includes(role_name ?? '') || trusted.includes(permission ?? '');
+}
+
+export type SyncOutcome =
+	'changed' | 'unchanged' | 'not-found' | 'failed' | 'comment-failed' | 'planned';
 
 /**
  * Reads Bugsink's answer to a resolve/reopen. It refuses with 400 when the issue is already in the
@@ -80,16 +101,70 @@ type GithubIssue = {
 	title: string;
 	body: string | null;
 	html_url: string;
+	state?: string;
 	state_reason?: string | null;
 	closed_at?: string | null;
+	closed_by?: { login: string } | null;
 	pull_request?: unknown;
 };
+
+type Row = { issue: GithubIssue; action: BugsinkAction; id: string; outcome: SyncOutcome };
 
 function requireEnv(name: string): string {
 	const value = process.env[name];
 	if (!value) throw new Error(`${name} is not set`);
 	return value;
 }
+
+function createGithub({ repository, token }: { repository: string; token: string }) {
+	// Actions sets GITHUB_API_URL (GitHub Enterprise answers elsewhere)
+	const api = `${process.env.GITHUB_API_URL ?? 'https://api.github.com'}/repos/${repository}`;
+	const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
+	const trusted = new Map<string, boolean>();
+
+	async function get<T>(path: string): Promise<T> {
+		const response = await fetch(`${api}${path}`, { headers });
+		if (!response.ok) throw new Error(`GET ${path}: ${response.status} ${await response.text()}`);
+		return response.json();
+	}
+
+	return {
+		/** Whether this account may decide over Bugsink issues; nobody without a login does. */
+		async trusts(login: string | null | undefined): Promise<boolean> {
+			if (!login) return false;
+			const known = trusted.get(login);
+			if (known !== undefined) return known;
+			const response = await fetch(`${api}/collaborators/${encodeURIComponent(login)}/permission`, {
+				headers
+			});
+			// 404: not a collaborator. Any other refusal stops the run rather than skipping silently.
+			if (!response.ok && response.status !== 404) {
+				throw new Error(
+					`Reading ${login}'s permission: ${response.status} ${await response.text()}`
+				);
+			}
+			const answer = response.ok && isTrustedRole(await response.json());
+			trusted.set(login, answer);
+			return answer;
+		},
+		issue: (number: number) => get<GithubIssue>(`/issues/${number}`),
+		/** Issues closed since that day; `since` filters by last update, at or after the close. */
+		async closedIssueNumbersSince(since: string): Promise<number[]> {
+			const numbers: number[] = [];
+			for (let page = 1; ; page++) {
+				const batch = await get<GithubIssue[]>(
+					`/issues?state=closed&since=${since}T00:00:00Z&per_page=100&page=${page}`
+				);
+				for (const issue of batch) {
+					if (!issue.pull_request && (issue.closed_at ?? '') >= since) numbers.push(issue.number);
+				}
+				if (batch.length < 100) return numbers;
+			}
+		}
+	};
+}
+
+type Github = ReturnType<typeof createGithub>;
 
 function createBugsink({ url, token, dryRun }: { url: string; token: string; dryRun: boolean }) {
 	const api = `${url.replace(/\/+$/, '')}/api/canonical/0`;
@@ -100,81 +175,125 @@ function createBugsink({ url, token, dryRun }: { url: string; token: string; dry
 	};
 	let commentsAllowed = true;
 
+	async function comment({ id, text }: { id: string; text: string }): Promise<boolean> {
+		if (!commentsAllowed) return true;
+		const response = await fetch(`${api}/issue-comments/`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({ issue: id, comment: text })
+		});
+		if (response.ok) return true;
+		if (response.status === 401 || response.status === 403) {
+			commentsAllowed = false;
+			console.log(
+				'::warning::The Bugsink token may not comment (issues:comment); skipping comments'
+			);
+			return true;
+		}
+		console.log(`::error::Comment on ${id} failed: ${response.status}`);
+		return false;
+	}
+
 	return {
-		async apply({ id, action }: { id: string; action: BugsinkAction }): Promise<SyncOutcome> {
-			if (dryRun) return 'changed';
+		/** Changes one Bugsink issue and, when it changed, comments where the change came from. */
+		async apply({
+			id,
+			action,
+			commentText
+		}: {
+			id: string;
+			action: BugsinkAction;
+			commentText: string;
+		}): Promise<SyncOutcome> {
+			if (dryRun) return 'planned';
 			const response = await fetch(`${api}/issues/${id}/${action}/`, { method: 'POST', headers });
 			const body = await response.text();
 			const outcome = outcomeOf({ status: response.status, body });
-			if (outcome === 'failed')
+			if (outcome === 'failed') {
 				console.log(`::error::${action} ${id}: ${response.status} ${body.slice(0, 300)}`);
-			return outcome;
-		},
-		async comment({ id, comment }: { id: string; comment: string }) {
-			if (dryRun || !commentsAllowed) return;
-			const response = await fetch(`${api}/issue-comments/`, {
-				method: 'POST',
-				headers,
-				body: JSON.stringify({ issue: id, comment })
-			});
-			if (response.ok) return;
-			if (response.status === 401 || response.status === 403) {
-				commentsAllowed = false;
-				console.log(
-					'::warning::The Bugsink token may not comment (issues:comment); skipping comments'
-				);
-				return;
 			}
-			console.log(`::warning::Comment on ${id} failed: ${response.status}`);
+			if (outcome !== 'changed') return outcome;
+			return (await comment({ id, text: commentText })) ? outcome : 'comment-failed';
 		}
 	};
 }
 
 type Bugsink = ReturnType<typeof createBugsink>;
 
+/**
+ * Syncs one GitHub issue's Bugsink issues, as asked by `action` (a GitHub event action) and done by
+ * `actor`. Untrusted actors change nothing.
+ */
 async function syncIssue({
+	github,
 	bugsink,
 	issue,
-	action
+	action,
+	actor
 }: {
+	github: Github;
 	bugsink: Bugsink;
 	issue: GithubIssue;
-	action: BugsinkAction;
-}): Promise<{ id: string; outcome: SyncOutcome }[]> {
-	const results = [];
-	for (const id of bugsinkIssueIds(issue.body)) {
-		const outcome = await bugsink.apply({ id, action });
-		if (outcome === 'changed')
-			await bugsink.comment({ id, comment: commentFor({ action, issue }) });
-		results.push({ id, outcome });
-	}
-	return results;
-}
-
-async function closedIssuesSince(since: string): Promise<GithubIssue[]> {
-	const repository = requireEnv('GITHUB_REPOSITORY');
-	const headers = {
-		Authorization: `Bearer ${requireEnv('GITHUB_TOKEN')}`,
-		Accept: 'application/vnd.github+json'
-	};
-	const issues: GithubIssue[] = [];
-	// `since` filters by last update, which is at or after the close; closed_at narrows it down.
-	for (let page = 1; ; page++) {
-		const url = `https://api.github.com/repos/${repository}/issues?state=closed&since=${since}T00:00:00Z&per_page=100&page=${page}`;
-		const response = await fetch(url, { headers });
-		if (!response.ok)
-			throw new Error(`Listing issues failed: ${response.status} ${await response.text()}`);
-		const batch: GithubIssue[] = await response.json();
-		issues.push(
-			...batch.filter((issue) => !issue.pull_request && (issue.closed_at ?? '') >= since)
+	action: string;
+	actor: string | null | undefined;
+}): Promise<Row[]> {
+	const bugsinkAction = bugsinkActionFor({ action, stateReason: issue.state_reason });
+	const ids = bugsinkIssueIds(issue.body);
+	if (!bugsinkAction || ids.length === 0) return [];
+	if (!(await github.trusts(actor))) {
+		console.log(
+			`::notice::#${issue.number} was ${action} by ${actor ?? 'nobody known'}, who may not change Bugsink issues; skipped`
 		);
-		if (batch.length < 100) return issues;
+		return [];
 	}
+	const commentText = commentFor({ action: bugsinkAction, issue });
+	const rows: Row[] = [];
+	for (const id of ids) {
+		const outcome = await bugsink.apply({ id, action: bugsinkAction, commentText });
+		rows.push({ issue, action: bugsinkAction, id, outcome });
+	}
+	return rows;
 }
 
-function report(
-	rows: { issue: GithubIssue; action: BugsinkAction; id: string; outcome: SyncOutcome }[]
-) {
+function syncEvent({ github, bugsink }: { github: Github; bugsink: Bugsink }): Promise<Row[]> {
+	const event = JSON.parse(readFileSync(requireEnv('GITHUB_EVENT_PATH'), 'utf8'));
+	return syncIssue({
+		github,
+		bugsink,
+		issue: event.issue,
+		action: event.action,
+		actor: event.sender?.login
+	});
+}
+
+async function syncBackfill({
+	github,
+	bugsink,
+	since
+}: {
+	github: Github;
+	bugsink: Bugsink;
+	since: string;
+}): Promise<Row[]> {
+	const rows: Row[] = [];
+	for (const number of await github.closedIssueNumbersSince(since)) {
+		// Read again right before acting: an issue reopened since the listing keeps its reopen.
+		const issue = await github.issue(number);
+		if (issue.state !== 'closed') continue;
+		rows.push(
+			...(await syncIssue({
+				github,
+				bugsink,
+				issue,
+				action: 'closed',
+				actor: issue.closed_by?.login
+			}))
+		);
+	}
+	return rows;
+}
+
+function report(rows: Row[]) {
 	const lines = [
 		'| GitHub issue | Bugsink issue | Action | Outcome |',
 		'| --- | --- | --- | --- |',
@@ -183,52 +302,40 @@ function report(
 				`| #${issue.number} | \`${id}\` | ${action} | ${outcome} |`
 		)
 	];
-	const text = rows.length ? lines.join('\n') : 'No Bugsink issues named.';
+	const text = rows.length ? lines.join('\n') : 'No Bugsink issues to change.';
 	console.log(text);
 	const summary = process.env.GITHUB_STEP_SUMMARY;
 	if (summary) appendFileSync(summary, `## Bugsink sync\n\n${text}\n`);
-}
-
-async function main(argv: string[]) {
-	const [mode, since] = argv;
-	const dryRun = process.env.DRY_RUN === 'true';
-	const bugsink = createBugsink({
-		url: requireEnv('BUGSINK_URL'),
-		token: requireEnv('BUGSINK_TOKEN'),
-		dryRun
-	});
-
-	let work: { issue: GithubIssue; action: BugsinkAction }[];
-	if (mode === 'event') {
-		const event = JSON.parse(readFileSync(requireEnv('GITHUB_EVENT_PATH'), 'utf8'));
-		const action = bugsinkActionFor({
-			action: event.action,
-			stateReason: event.issue?.state_reason
-		});
-		work = action ? [{ issue: event.issue, action }] : [];
-	} else if (mode === 'backfill' && since && /^\d{4}-\d{2}-\d{2}$/.test(since)) {
-		const issues = await closedIssuesSince(since);
-		work = issues.flatMap((issue) => {
-			const action = bugsinkActionFor({ action: 'closed', stateReason: issue.state_reason });
-			return action ? [{ issue, action }] : [];
-		});
-	} else {
-		throw new Error('Usage: bugsinkSync.ts event | backfill <YYYY-MM-DD>');
-	}
-
-	const rows = [];
-	for (const { issue, action } of work) {
-		for (const result of await syncIssue({ bugsink, issue, action }))
-			rows.push({ issue, action, ...result });
-	}
-	if (dryRun) console.log('Dry run: nothing was changed in Bugsink.');
-	report(rows);
 	for (const { issue, id } of rows.filter((row) => row.outcome === 'not-found')) {
 		console.log(
 			`::warning::Bugsink has no issue ${id} (named by #${issue.number}), or the token cannot see it`
 		);
 	}
-	if (rows.some((row) => row.outcome === 'failed')) process.exitCode = 1;
+}
+
+async function main([mode, since]: string[]) {
+	const dryRun = process.env.DRY_RUN === 'true';
+	const github = createGithub({
+		repository: requireEnv('GITHUB_REPOSITORY'),
+		token: requireEnv('GITHUB_TOKEN')
+	});
+	const bugsink = createBugsink({
+		url: requireEnv('BUGSINK_URL'),
+		token: requireEnv('BUGSINK_TOKEN'),
+		dryRun
+	});
+	const backfill = mode === 'backfill' && /^\d{4}-\d{2}-\d{2}$/.test(since ?? '');
+	if (mode !== 'event' && !backfill)
+		throw new Error('Usage: bugsinkSync.ts event | backfill <YYYY-MM-DD>');
+
+	const rows = backfill
+		? await syncBackfill({ github, bugsink, since })
+		: await syncEvent({ github, bugsink });
+	if (dryRun) console.log('Dry run: these requests were not sent to Bugsink.');
+	report(rows);
+	if (rows.some((row) => row.outcome === 'failed' || row.outcome === 'comment-failed')) {
+		process.exitCode = 1;
+	}
 }
 
 if (import.meta.main) await main(process.argv.slice(2));

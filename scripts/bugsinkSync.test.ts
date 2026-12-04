@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bugsinkActionFor, bugsinkIssueIds, commentFor, outcomeOf } from './bugsinkSync';
+import {
+	bugsinkActionFor,
+	bugsinkIssueIds,
+	commentFor,
+	isTrustedRole,
+	outcomeOf
+} from './bugsinkSync';
 
 const A = '02c4c61e-7ac1-4f4b-807b-6fccbf42ba36';
 const B = '5f54ffad-fe0a-4f5d-9fee-0bfdd2a01e38';
@@ -27,9 +33,19 @@ describe('bugsinkIssueIds', () => {
 		const body = [
 			'bugsink-issue: 2930a85a-4',
 			`The trace id ${A} is unrelated.`,
-			`See /issues/issue/${B}0/ (one digit too many)`
+			`See /issues/issue/${B}0/ (one digit too many)`,
+			`and /issues/issue/${C}g/ (a letter after the id)`
 		].join('\n');
 		expect(bugsinkIssueIds(body)).toEqual([]);
+	});
+
+	it('reads links ending the path, a query, a bracket or the line', () => {
+		const body = [
+			`https://bugsink.dmun.de/issues/issue/${A}`,
+			`(https://bugsink.dmun.de/issues/issue/${B}?event=1)`,
+			`<https://bugsink.dmun.de/issues/issue/${C}>`
+		].join('\n');
+		expect(bugsinkIssueIds(body)).toEqual([A, B, C]);
 	});
 
 	it('answers nothing for an empty body', () => {
@@ -52,6 +68,21 @@ describe('bugsinkActionFor', () => {
 	it('reopens on a reopen and ignores other actions', () => {
 		expect(bugsinkActionFor({ action: 'reopened', stateReason: 'reopened' })).toBe('reopen');
 		expect(bugsinkActionFor({ action: 'edited', stateReason: null })).toBeNull();
+	});
+});
+
+describe('isTrustedRole', () => {
+	it("trusts those who may close other people's issues", () => {
+		expect(isTrustedRole({ permission: 'admin', role_name: 'admin' })).toBe(true);
+		expect(isTrustedRole({ permission: 'write', role_name: 'maintain' })).toBe(true);
+		expect(isTrustedRole({ permission: 'write', role_name: 'write' })).toBe(true);
+		expect(isTrustedRole({ permission: 'read', role_name: 'triage' })).toBe(true);
+	});
+
+	it('does not trust readers and people outside the repository', () => {
+		expect(isTrustedRole({ permission: 'read', role_name: 'read' })).toBe(false);
+		expect(isTrustedRole({ permission: 'none', role_name: null })).toBe(false);
+		expect(isTrustedRole({})).toBe(false);
 	});
 });
 
