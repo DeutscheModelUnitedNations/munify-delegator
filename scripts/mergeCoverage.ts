@@ -24,6 +24,7 @@ import { join } from 'node:path';
 import libCoverage, { type FileCoverageData, type Range } from 'istanbul-lib-coverage';
 import libReport from 'istanbul-lib-report';
 import reports from 'istanbul-reports';
+import { capCounts } from './coverageCounts';
 import { isMeasured } from './coverageScope';
 
 const OUT_DIR = 'coverage';
@@ -171,7 +172,8 @@ const merged = Object.fromEntries(
 		)
 	])
 );
-writeFileSync(join(OUT_DIR, 'coverage-final.json'), JSON.stringify(merged));
+// capped: summed over shards, a hot loop's count no longer fits the 32 bits fallow reads
+writeFileSync(join(OUT_DIR, 'coverage-final.json'), JSON.stringify(merged, capCounts));
 
 const coverageMap = libCoverage.createCoverageMap(merged);
 const context = libReport.createContext({ dir: join(OUT_DIR, 'report'), coverageMap });
