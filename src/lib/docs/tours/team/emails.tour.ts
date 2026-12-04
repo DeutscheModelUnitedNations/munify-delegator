@@ -19,12 +19,6 @@ export const emailsTour: Tour = {
 			side: 'top'
 		},
 		{
-			anchor: 'team.emails.save',
-			title: () => m.tourTeamEmailsSaveTitle(),
-			body: () => m.tourTeamEmailsSaveBody(),
-			side: 'left'
-		},
-		{
 			anchor: 'team.emails.footer',
 			title: () => m.tourTeamEmailsFooterTitle(),
 			body: () => m.tourTeamEmailsFooterBody(),

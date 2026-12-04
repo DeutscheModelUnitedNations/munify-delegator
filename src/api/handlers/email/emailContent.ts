@@ -273,6 +273,15 @@ const CONTENT: Record<DueEmail['kind'], ContentBuilder> = {
 			url: `${origin}/dashboard/${conference.id}/payment`
 		}
 	}),
+	POSTAL_DEADLINE_REMINDER: ({ conference, origin }) => ({
+		values: {
+			date: conference.postalDeadline ? day(conference.postalDeadline, conference.timezone) : ''
+		},
+		button: {
+			label: m.emailAutoPostalReminderButton(),
+			url: `${origin}/dashboard/${conference.id}/postal-registration`
+		}
+	}),
 	OPEN_ISSUES_REMINDER: ({ email, conference, dashboard }) => ({
 		values: { date: day(conference.startConference) },
 		items: [

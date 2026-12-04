@@ -87,7 +87,7 @@ An empty field hides the link. Project Management, Participant Care and Content 
 
 ### Banking Information {#payment-details}
 
-Under **Participation fee** you find **Fee** and **Currency** (three letters, EUR to begin with), under **Bank account** the **Account Holder**, **Bank Name**, **IBAN** (22 characters without spaces) and **BIC**. Only Project Management changes them. Participants see these details when they [pay their fee](../participant/dashboard#payment), along with a QR code for the transfer. Participant Care and Content Lead may change the **Payment deadline** below too. It is optional: it is shown on the payment page, marked **Deadline passed** once it is over, and a few days before it an email reminds everyone whose fee is still missing. Paying stays possible afterwards.
+Under **Participation fee** you find **Fee** and **Currency** (three letters, EUR to begin with), under **Bank account** the **Account Holder**, **Bank Name**, **IBAN** (22 characters without spaces) and **BIC**. Only Project Management changes them. Participants see these details when they [pay their fee](../participant/dashboard#payment), along with a QR code for the transfer. Participant Care and Content Lead may change the **Payment deadline** below too. It is optional: it is shown on the payment page, marked **Deadline passed** once it is over, and from two weeks before it an email reminds everyone whose fee is still missing and who reported no transfer, every 3 days. Paying stays possible afterwards.
 
 ## Status and stages {#stages}
 
@@ -136,7 +136,7 @@ Switching off always works. If a feature that is on later lacks something, say b
 
 The cards under **Quick Links** on the participants' dashboard, such as **Fee Payment**, **Postal Registration**, **Paper Hub** or **Schedule**, only appear for people with a seat and for supervisors of someone with a seat. And only in **Preparation Phase** and **Active Conference** after the assignment is released. A switch you turn on earlier only shows from then on.
 
-- **Payments**: participants see [how and where to pay](../participant/dashboard#payment). For everyone with a seat who has not paid yet, the email **Participation fee unlocked** becomes due once the assignment is released. Open payments are also named in the reminder 14 days before the conference.
+- **Payments**: participants see [how and where to pay](../participant/dashboard#payment). For everyone with a seat who has not paid yet, the email **Participation fee unlocked** becomes due once the assignment is released. Open payments are also named in the reminders from 21 days before the conference.
 - **Postal registration**: participants download their [postal registration](../participant/dashboard#postal-registration). This only works when all four [templates](#documents) are stored. For everyone with a seat whose documents are not complete yet, **Postal registration unlocked** becomes due.
 - **Paper submission**: participants create papers on their committees' agenda items in the [Paper Hub](../participant/paper-hub) and save new versions. With the switch off, DELEGATOR refuses both with "Paper cannot be submitted because the paper mailbox is closed.", and the **Paper Hub** is missing from the quick links.
 - **Calendar**: participants see the [schedule](./communication#calendar). The team always sees it.

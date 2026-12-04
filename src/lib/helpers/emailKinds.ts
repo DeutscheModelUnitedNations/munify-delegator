@@ -5,10 +5,18 @@ import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
  * which) and the e-mail page (which explains them), so the two describe the same rules.
  */
 
-/** Days before the end of the application phase the reminder to finish an application goes out. */
-export const APPLICATION_REMINDER_DAYS = 3;
-/** Days before the conference the reminder of open paperwork and payment goes out. */
-export const OPEN_ISSUES_REMINDER_DAYS = 14;
+/**
+ * Days between two rounds of a repeating reminder (application, payment, postal, open issues, survey;
+ * the CHASE intro and the phone are said once; `#api/handlers/email/reminderRounds`): from the
+ * start of its window it is owed again every this many days, until its cause is fixed or its date comes.
+ * Only the current round is owed, so rounds missed (switched off, skipped) never pile up. The gap
+ * between two reminders to one person (`REMINDER_GAP_DAYS`) can push a round a day later.
+ */
+export const REMINDER_REPEAT_DAYS = 3;
+/** Days before the end of the application phase the reminders to finish an application start. */
+export const APPLICATION_REMINDER_DAYS = 7;
+/** Days before the conference the reminders of open paperwork and payment start. */
+export const OPEN_ISSUES_REMINDER_DAYS = 21;
 /**
  * Days before the conference the invitation to look around MUNify CHASE goes out; only while an
  * instance is linked (`docs/plans/chase-link.md`).
@@ -21,10 +29,17 @@ export const PHONE_READY_REMINDER_DAYS = 7;
  * sweep after them, unless its window closes before (`#api/handlers/email/reminderSpacing`).
  */
 export const REMINDER_GAP_DAYS = 2;
-/** Days before a survey's deadline the reminder to answer it goes out. */
-export const SURVEY_REMINDER_DAYS = 3;
-/** Days before the payment deadline the reminder to pay the fee goes out. */
-export const PAYMENT_REMINDER_DAYS = 5;
+/** Days before a survey's deadline the reminders to answer it start. */
+export const SURVEY_REMINDER_DAYS = 6;
+/**
+ * Days after the payer reported a transfer that has not arrived (`transferReportedAt`) the
+ * reminders to pay start again: a transfer takes a few days, one this late may be lost.
+ */
+export const TRANSFER_LOST_AFTER_DAYS = 7;
+/** Days before the postal deadline the reminders to send the documents start. */
+export const POSTAL_REMINDER_DAYS = 14;
+/** Days before the payment deadline the reminders to pay the fee start. */
+export const PAYMENT_REMINDER_DAYS = 14;
 
 /**
  * The mails sent where they happen, which always go out (and are logged like any mail sent by
@@ -101,6 +116,7 @@ export function settingsEmailKinds(changedFields: readonly string[]): EmailkindE
 export const REMINDER_KINDS = [
 	'APPLICATION_DEADLINE_REMINDER',
 	'PAYMENT_DEADLINE_REMINDER',
+	'POSTAL_DEADLINE_REMINDER',
 	'OPEN_ISSUES_REMINDER',
 	'CHASE_INTRO_REMINDER',
 	'PHONE_READY_REMINDER',

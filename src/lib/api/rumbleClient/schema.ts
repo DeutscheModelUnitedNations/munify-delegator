@@ -23478,6 +23478,9 @@ export const schema = {
             "name": "PHONE_READY_REMINDER"
           },
           {
+            "name": "POSTAL_DEADLINE_REMINDER"
+          },
+          {
             "name": "POSTAL_RECEIVED"
           },
           {

@@ -7,6 +7,9 @@ import {
 	CHASE_INTRO_REMINDER_DAYS,
 	SURVEY_REMINDER_DAYS,
 	PAYMENT_REMINDER_DAYS,
+	POSTAL_REMINDER_DAYS,
+	REMINDER_REPEAT_DAYS,
+	TRANSFER_LOST_AFTER_DAYS,
 	type EmailGroupId
 } from '#lib/helpers/emailKinds';
 import { UNREAD_MESSAGE_MAIL_MINUTES } from '#lib/helpers/chat';
@@ -119,19 +122,38 @@ const TEXTS: Record<EmailkindEnum, () => EmailKindTexts> = {
 	}),
 	APPLICATION_DEADLINE_REMINDER: () => ({
 		title: m.emailKindApplicationReminderTitle(),
-		trigger: m.emailKindApplicationReminderTrigger({ days: APPLICATION_REMINDER_DAYS }),
+		trigger: m.emailKindApplicationReminderTrigger({
+			days: APPLICATION_REMINDER_DAYS,
+			repeat: REMINDER_REPEAT_DAYS
+		}),
 		recipients: m.emailKindApplicationReminderRecipients(),
 		content: m.emailKindApplicationReminderContent()
 	}),
 	PAYMENT_DEADLINE_REMINDER: () => ({
 		title: m.emailKindPaymentReminderTitle(),
-		trigger: m.emailKindPaymentReminderTrigger({ days: PAYMENT_REMINDER_DAYS }),
+		trigger: m.emailKindPaymentReminderTrigger({
+			days: PAYMENT_REMINDER_DAYS,
+			repeat: REMINDER_REPEAT_DAYS,
+			lost: TRANSFER_LOST_AFTER_DAYS
+		}),
 		recipients: m.emailKindPaymentReminderRecipients(),
 		content: m.emailKindPaymentReminderContent()
 	}),
+	POSTAL_DEADLINE_REMINDER: () => ({
+		title: m.emailKindPostalReminderTitle(),
+		trigger: m.emailKindPostalReminderTrigger({
+			days: POSTAL_REMINDER_DAYS,
+			repeat: REMINDER_REPEAT_DAYS
+		}),
+		recipients: m.emailKindPostalReminderRecipients(),
+		content: m.emailKindPostalReminderContent()
+	}),
 	OPEN_ISSUES_REMINDER: () => ({
 		title: m.emailKindOpenIssuesTitle(),
-		trigger: m.emailKindOpenIssuesTrigger({ days: OPEN_ISSUES_REMINDER_DAYS }),
+		trigger: m.emailKindOpenIssuesTrigger({
+			days: OPEN_ISSUES_REMINDER_DAYS,
+			repeat: REMINDER_REPEAT_DAYS
+		}),
 		recipients: m.emailKindOpenIssuesRecipients(),
 		content: m.emailKindOpenIssuesContent()
 	}),
@@ -149,7 +171,10 @@ const TEXTS: Record<EmailkindEnum, () => EmailKindTexts> = {
 	}),
 	SURVEY_REMINDER: () => ({
 		title: m.emailKindSurveyReminderTitle(),
-		trigger: m.emailKindSurveyReminderTrigger({ days: SURVEY_REMINDER_DAYS }),
+		trigger: m.emailKindSurveyReminderTrigger({
+			days: SURVEY_REMINDER_DAYS,
+			repeat: REMINDER_REPEAT_DAYS
+		}),
 		recipients: m.emailKindSurveyReminderRecipients(),
 		content: m.emailKindSurveyReminderContent()
 	}),

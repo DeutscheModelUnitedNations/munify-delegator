@@ -82,6 +82,7 @@ function snapshot(
 			unlockPayments: false,
 			applicationDeadline: new Date(now.getTime() - 30 * DAY),
 			paymentDeadline: null,
+			postalDeadline: null,
 			startConference: new Date(now.getTime() + 60 * DAY),
 			timezone: 'Europe/Berlin',
 			certificateAvailable: false,
@@ -219,36 +220,81 @@ describe('paperwork and payment', () => {
 });
 
 describe('reminders', () => {
-	test('reminds unsent applications in the last days of the application phase', () => {
+	test('reminds unsent applications every few days in the last week of the application phase', () => {
 		const a = unsent();
 		const sent = person({
 			delegation: membership({ applied: true, role: null, committee: null, committeeId: null })
 		});
-		const deadline = new Date(now.getTime() + 2 * DAY);
+		const deadline = new Date(now.getTime() + 7 * DAY);
 		const snap = snapshot([a, sent], {
 			state: 'PARTICIPANT_REGISTRATION',
 			assignmentReleased: false,
 			applicationDeadline: deadline
 		});
 		const kinds = ['APPLICATION_DEADLINE_REMINDER'];
-		expect(onlyKinds({ snap, kinds })).toEqual([
-			`APPLICATION_DEADLINE_REMINDER:${a.user.id}:${deadline.toISOString().slice(0, 10)}`
-		]);
-		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() - 5 * DAY) })).toEqual([]);
+		const key = `APPLICATION_DEADLINE_REMINDER:${a.user.id}:${deadline.toISOString().slice(0, 10)}`;
+		// the first round keeps the key the single reminder had; each later round has its own
+		expect(onlyKinds({ snap, kinds })).toEqual([key]);
+		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 2 * DAY) })).toEqual([key]);
+		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 3 * DAY) })).toEqual([`${key}#1`]);
+		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 6 * DAY) })).toEqual([`${key}#2`]);
+		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() - DAY) })).toEqual([]);
 	});
 
-	test('reminds of the payment deadline in its last days whoever has not paid', () => {
+	test('reminds of the payment deadline whoever has not paid nor reported a transfer lately', () => {
 		const open = seated();
 		const paid = { ...seated(), paymentStatus: 'DONE' as const };
-		const deadline = new Date(now.getTime() + 3 * DAY);
-		const snap = snapshot([open, paid], { unlockPayments: true, paymentDeadline: deadline });
+		const reported = { ...seated(), transferReportedAt: new Date(now.getTime() - DAY) };
+		const deadline = new Date(now.getTime() + 14 * DAY);
+		const snap = snapshot([open, paid, reported], {
+			unlockPayments: true,
+			paymentDeadline: deadline
+		});
 		const kinds = ['PAYMENT_DEADLINE_REMINDER'];
 		expect(onlyKinds({ snap, kinds })).toEqual([
 			`PAYMENT_DEADLINE_REMINDER:${open.user.id}:${deadline.toISOString().slice(0, 10)}`
 		]);
+		// a transfer reported a week ago and not arrived may be lost: reminded again
+		const sixDaysOn = new Date(now.getTime() + 5 * DAY);
+		expect(onlyKinds({ snap, kinds, at: sixDaysOn })).toHaveLength(1);
+		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 6 * DAY) })).toEqual(
+			[open, reported].map(
+				(p) => `PAYMENT_DEADLINE_REMINDER:${p.user.id}:${deadline.toISOString().slice(0, 10)}#2`
+			)
+		);
 		// not before its window, not after the deadline
-		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() - 5 * DAY) })).toEqual([]);
-		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 4 * DAY) })).toEqual([]);
+		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() - DAY) })).toEqual([]);
+		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 15 * DAY) })).toEqual([]);
+	});
+
+	test('reminds of the postal deadline whoever still owes documents, not while they are posted', () => {
+		const open = seated();
+		const posted = { ...seated(), postalSentAt: new Date(now.getTime() - DAY) };
+		const lost = { ...seated(), postalSentAt: new Date(now.getTime() - 20 * DAY) };
+		const done = {
+			...seated(),
+			termsAndConditions: 'DONE' as const,
+			mediaConsent: 'DONE' as const,
+			guardianConsent: 'DONE' as const
+		};
+		const deadline = new Date(now.getTime() + 14 * DAY);
+		const snap = snapshot([open, posted, lost, done], {
+			unlockPostals: true,
+			postalLostAfterDays: 14,
+			postalDeadline: deadline
+		});
+		const kinds = ['POSTAL_DEADLINE_REMINDER'];
+		const key = deadline.toISOString().slice(0, 10);
+		expect(onlyKinds({ snap, kinds })).toEqual(
+			[open, lost].map((p) => `POSTAL_DEADLINE_REMINDER:${p.user.id}:${key}`)
+		);
+		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 3 * DAY) })).toContain(
+			`POSTAL_DEADLINE_REMINDER:${open.user.id}:${key}#1`
+		);
+		// not without a deadline, nor while postal registration is locked, nor after the deadline
+		expect(onlyKinds({ snap: snapshot([open], { unlockPostals: true }), kinds })).toEqual([]);
+		expect(onlyKinds({ snap: snapshot([open], { postalDeadline: deadline }), kinds })).toEqual([]);
+		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 15 * DAY) })).toEqual([]);
 	});
 
 	test('reminds of no payment deadline without one or while payments are locked', () => {
@@ -264,14 +310,15 @@ describe('reminders', () => {
 		).toEqual([]);
 	});
 
-	test('reminds open issues two weeks and the phone one week before the start', () => {
+	test('reminds open issues from three weeks and the phone one week before the start', () => {
 		const a = seated();
 		const snap = snapshot([a], {
 			unlockPayments: true,
 			startConference: new Date(now.getTime() + 10 * DAY)
 		});
 		const kinds = kindsOf(snap);
-		expect(kinds).toContain(`OPEN_ISSUES_REMINDER:${a.user.id}:open-issues`);
+		// eleven days into the three-week window: the fourth round
+		expect(kinds).toContain(`OPEN_ISSUES_REMINDER:${a.user.id}:open-issues#3`);
 		expect(kinds).not.toContain(`PHONE_READY_REMINDER:${a.user.id}:phone`);
 		expect(kindsOf(snap, new Date(now.getTime() + 5 * DAY))).toContain(
 			`PHONE_READY_REMINDER:${a.user.id}:phone`
@@ -301,8 +348,30 @@ describe('reminders', () => {
 		});
 		const reminded = kindsOf(snap).filter((k) => k.startsWith('OPEN_ISSUES_REMINDER'));
 		expect(reminded).toEqual(
-			[open, lost, problem].map((p) => `OPEN_ISSUES_REMINDER:${p.user.id}:open-issues`)
+			[open, lost, problem].map((p) => `OPEN_ISSUES_REMINDER:${p.user.id}:open-issues#3`)
 		);
+	});
+
+	test('owe only the current round, so rounds missed never pile up', () => {
+		const open = seated();
+		const deadline = new Date(now.getTime() + 14 * DAY);
+		const snap = snapshot([open], { unlockPayments: true, paymentDeadline: deadline });
+		// switched on after three rounds went by unsent: one reminder, of the round now
+		const late = dueEmails({ snapshot: snap, now: new Date(now.getTime() + 10 * DAY) }).filter(
+			(email) => email.kind === 'PAYMENT_DEADLINE_REMINDER'
+		);
+		expect(late.map((email) => email.subjectKey)).toEqual([
+			`${deadline.toISOString().slice(0, 10)}#3`
+		]);
+	});
+
+	test('pause the open issues while the fee is reported as transferred', () => {
+		const reported = { ...seated(), transferReportedAt: new Date(now.getTime() - DAY) };
+		const snap = snapshot([reported], {
+			unlockPayments: true,
+			startConference: new Date(now.getTime() + 10 * DAY)
+		});
+		expect(kindsOf(snap).some((k) => k.startsWith('OPEN_ISSUES_REMINDER'))).toBe(false);
 	});
 
 	test('are owed any time before their date when sent by hand, while what they remind of holds', () => {
@@ -343,7 +412,7 @@ describe('survey reminders', () => {
 	const surveyKinds = (snap: EmailSnapshot, at = now) =>
 		kindsOf(snap, at).filter((k) => k.startsWith('SURVEY_REMINDER'));
 
-	test('remind everybody seated who has not answered, in the last days before the deadline', () => {
+	test('remind everybody seated who has not answered, every few days before the deadline', () => {
 		const answered = seated();
 		const open = seated();
 		const unseated = person({
@@ -352,7 +421,7 @@ describe('survey reminders', () => {
 		const deadline = new Date(now.getTime() + 2 * DAY);
 		const snap = snapshot([answered, open, unseated], {}, [], [survey(deadline, [answered])]);
 		expect(surveyKinds(snap)).toEqual([
-			`SURVEY_REMINDER:${open.user.id}:s1:${deadline.toISOString().slice(0, 10)}`
+			`SURVEY_REMINDER:${open.user.id}:s1:${deadline.toISOString().slice(0, 10)}#1`
 		]);
 		// not yet, and not once it has closed
 		expect(surveyKinds(snap, new Date(now.getTime() - 5 * DAY))).toEqual([]);

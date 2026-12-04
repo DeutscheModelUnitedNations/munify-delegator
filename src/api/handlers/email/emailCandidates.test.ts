@@ -23,6 +23,7 @@ const conference: EmailSnapshot['conference'] = {
 	unlockPayments: false,
 	applicationDeadline: new Date(now.getTime() - 30 * DAY),
 	paymentDeadline: null,
+	postalDeadline: null,
 	startConference: new Date(now.getTime() + 60 * DAY),
 	timezone: 'Europe/Berlin',
 	certificateAvailable: false,
@@ -75,8 +76,9 @@ describe('participantCandidates', () => {
 			applicationDeadline: new Date(now.getTime() + 2 * DAY)
 		};
 		const reminder = render(filter(['APPLICATION_DEADLINE_REMINDER'], deadline));
-		// keyed by the deadline's day, as `dueEmails` keys it
-		expect(reminder.params).toContain('2026-11-03');
+		// keyed by the deadline's day and the round, as `dueEmails` keys it: two days before the
+		// deadline is the second round of a one-week window
+		expect(reminder.params).toContain('2026-11-03#1');
 		expect(render(filter(['APPLICATION_DEADLINE_REMINDER'])).sql).toBe('false');
 	});
 

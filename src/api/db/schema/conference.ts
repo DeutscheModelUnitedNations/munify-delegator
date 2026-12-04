@@ -159,8 +159,11 @@ export const conference = snakeCase.table('conference', {
 	participantMinAge: integer().default(15),
 	participantMaxAge: integer().default(21),
 	supervisorMinAge: integer().default(21),
-	/** How many mails a sweep sends per second at most. Empty means as fast as it can. */
-	emailsPerSecond: integer(),
+	/**
+	 * How many mails a sweep sends per second at most; a new conference starts at 30, which most
+	 * mail services accept. Empty means as fast as it can.
+	 */
+	emailsPerSecond: integer().default(30),
 	/**
 	 * Whether the team may reach the conference through AI assistants (the MCP server,
 	 * `src/api/mcp/`). Project management switches it on; off, no assistant sees anything of it.

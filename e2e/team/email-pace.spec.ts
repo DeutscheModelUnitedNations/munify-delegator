@@ -3,7 +3,7 @@ import { fixedTestUser, loginAs } from '../support/auth';
 import { E2E_EMAIL_PACE_CARE_ID, E2E_EMAIL_PACE_CONFERENCE_ID } from '../seed/emailPace';
 
 // Participant care limits how many mails per second the conference's sweeps send, on the team's
-// e-mail page; the value waits for the save button like the switches next to it.
+// e-mail page; the value saves when the field is left.
 
 type GraphQLResult = { data?: Record<string, unknown> | null; errors?: { message: string }[] };
 
@@ -44,23 +44,14 @@ test('participant care sets and lifts the sending pace', async ({ page }) => {
 
 	await field.fill('5');
 	await expect(page.getByRole('alert').filter({ hasText: /1000/ })).toHaveCount(0);
-	await page
-		.getByRole('button', { name: /einstellungen speichern|save settings/i })
-		.last()
-		.click();
-	const dialog = page.locator('.modal-open, dialog[open]').first();
-	await expect(dialog.getByText(/Versandgeschwindigkeit|Sending speed/)).toBeVisible();
-	await dialog.getByRole('button', { name: /^(speichern|save)$/i }).click();
+	// leaving the field saves
+	await field.press('Tab');
 	await expect.poll(() => storedPace(page)).toBe(5);
-	// the page has caught up with the save: the field follows the stored value, nothing is pending
-	const save = page.getByRole('button', { name: /einstellungen speichern|save settings/i }).last();
 	await expect(field).toHaveValue('5');
-	await expect(save).toBeDisabled();
 
 	// emptied, the limit is lifted
 	await field.fill('');
-	await save.click();
-	await dialog.getByRole('button', { name: /^(speichern|save)$/i }).click();
+	await field.press('Tab');
 	await expect.poll(() => storedPace(page)).toBeNull();
 });
 

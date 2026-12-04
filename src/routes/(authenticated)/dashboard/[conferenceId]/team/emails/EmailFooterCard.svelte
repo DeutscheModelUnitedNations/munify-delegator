@@ -20,10 +20,10 @@
 </script>
 
 <div
-	class="bg-base-100 rounded-box border-base-300 flex flex-col gap-2 border p-4"
+	class="flex flex-col gap-1 border-l-4 border-transparent py-1 pl-3"
 	data-tour="team.emails.footer"
 >
-	<div class="flex flex-wrap items-center gap-3">
+	<div class="flex flex-wrap items-center gap-2">
 		<i aria-hidden="true" class="ph-duotone ph-signature text-primary"></i>
 		<span class="font-semibold">{m.emailFooterTitle()}</span>
 		{#if written}
@@ -35,5 +35,7 @@
 			{m.emailTextEdit()}
 		</button>
 	</div>
-	<p class="text-sm">{written ? m.emailFooterDescription() : m.emailFooterNone()}</p>
+	<p class="text-base-content/70 text-sm">
+		{written ? m.emailFooterDescription() : m.emailFooterNone()}
+	</p>
 </div>

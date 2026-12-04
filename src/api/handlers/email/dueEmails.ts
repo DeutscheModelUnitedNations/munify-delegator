@@ -1,3 +1,4 @@
+import { currentRoundKey } from './reminderRounds';
 import type * as schema from '#api/db/schema/index';
 import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
 import { DEFAULT_POSTAL_LOST_AFTER_DAYS, postalShipmentOf } from '#lib/helpers/postalShipment';
@@ -6,9 +7,11 @@ import {
 	APPLICATION_REMINDER_DAYS,
 	CHASE_INTRO_REMINDER_DAYS,
 	PAYMENT_REMINDER_DAYS,
+	POSTAL_REMINDER_DAYS,
 	OPEN_ISSUES_REMINDER_DAYS,
 	PHONE_READY_REMINDER_DAYS,
 	SURVEY_REMINDER_DAYS,
+	TRANSFER_LOST_AFTER_DAYS,
 	type AlwaysSentKind
 } from '#lib/helpers/emailKinds';
 import { chaseRoleOf } from '#lib/helpers/chaseLinks';
@@ -56,6 +59,8 @@ export interface SnapshotPerson {
 	postalSentAt?: Date | null;
 	/** When the first of them arrived. */
 	postalArrivedAt?: Date | null;
+	/** When the payer of a payment covering the person last said they transferred it; left out where unknown. */
+	transferReportedAt?: Date | null;
 	didAttend: boolean;
 	delegation: {
 		id: string;
@@ -179,6 +184,8 @@ export interface EmailSnapshot {
 		applicationDeadline: Date;
 		/** Until when the fee is to be paid; `null` for no deadline. */
 		paymentDeadline: Date | null;
+		/** Until when the postal documents are to arrive; `null` for no deadline. */
+		postalDeadline: Date | null;
 		startConference: Date;
 		/** The conference's IANA time zone, which times in its mails are given in. */
 		timezone: string;
@@ -299,6 +306,16 @@ const email = ({
 }): DueEmail => ({ kind, recipient: person.user, person, subjectKey, ...extra });
 
 const paid = (person: SnapshotPerson) => person.paymentStatus === 'DONE';
+/**
+ * The fee still has to be paid: not arrived, and no transfer reported in the last
+ * `TRANSFER_LOST_AFTER_DAYS` (one reported longer ago may be lost).
+ */
+const paymentOwed = ({ person, now }: { person: SnapshotPerson; now: Date }) =>
+	!paid(person) &&
+	!(
+		person.transferReportedAt &&
+		now.getTime() - person.transferReportedAt.getTime() < TRANSFER_LOST_AFTER_DAYS * DAY
+	);
 const joinedAt = (person: SnapshotPerson) => person.delegation?.joinedAt.getTime() ?? 0;
 
 function ruleContext({
@@ -494,31 +511,64 @@ const paperworkProblems: Rule = ({ ofAge }, person) => {
 };
 
 /**
- * The reminder to pay the fee in the last days before the payment deadline, while payments are
- * open and the fee has not arrived. Keyed by the deadline: a deadline moved later reminds again.
+ * The reminders to pay the fee before the payment deadline, every few days (`reminderRounds.ts`)
+ * while payments are open, the fee has not arrived and nobody said they transferred it. Keyed by
+ * the deadline: a deadline moved later reminds again.
  */
-const paymentReminder: Rule = ({ conference, remindBefore }, person) => {
+const paymentReminder: Rule = ({ conference, now, remindBefore }, person) => {
 	const deadline = conference.paymentDeadline;
 	return conference.unlockPayments &&
 		deadline &&
-		!paid(person) &&
+		paymentOwed({ person, now }) &&
 		remindBefore({ date: deadline, days: PAYMENT_REMINDER_DAYS })
 		? [
 				email({
 					kind: 'PAYMENT_DEADLINE_REMINDER',
 					person,
-					subjectKey: deadline.toISOString().slice(0, 10),
+					subjectKey: currentRoundKey({
+						key: deadline.toISOString().slice(0, 10),
+						now,
+						date: deadline,
+						days: PAYMENT_REMINDER_DAYS
+					}),
 					extra: { remindsOf: deadline }
 				})
 			]
 		: [];
 };
 
-/** The reminders before the conference: open tasks, then the phone. */
-const conferenceReminders: Rule = ({ conference, remindBefore, postalOwed }, person) => {
+/**
+ * The reminders to send the documents before the postal deadline, every few days while postal
+ * registration is open and the person still owes them (`postalOwed`: not while they are reported
+ * as posted, again once possibly lost). Keyed by the deadline: a deadline moved later reminds again.
+ */
+const postalReminder: Rule = ({ conference, now, remindBefore, postalOwed }, person) => {
+	const deadline = conference.postalDeadline;
+	return conference.unlockPostals &&
+		deadline &&
+		postalOwed(person) &&
+		remindBefore({ date: deadline, days: POSTAL_REMINDER_DAYS })
+		? [
+				email({
+					kind: 'POSTAL_DEADLINE_REMINDER',
+					person,
+					subjectKey: currentRoundKey({
+						key: deadline.toISOString().slice(0, 10),
+						now,
+						date: deadline,
+						days: POSTAL_REMINDER_DAYS
+					}),
+					extra: { remindsOf: deadline }
+				})
+			]
+		: [];
+};
+
+/** The reminders before the conference: open tasks (every few days while open), then the phone. */
+const conferenceReminders: Rule = ({ conference, now, remindBefore, postalOwed }, person) => {
 	const openIssues =
 		(conference.unlockPostals && postalOwed(person)) ||
-		(conference.unlockPayments && !paid(person));
+		(conference.unlockPayments && paymentOwed({ person, now }));
 	const remindsOf = conference.startConference;
 	const within = (days: number) => remindBefore({ date: remindsOf, days });
 	return [
@@ -527,7 +577,12 @@ const conferenceReminders: Rule = ({ conference, remindBefore, postalOwed }, per
 					email({
 						kind: 'OPEN_ISSUES_REMINDER',
 						person,
-						subjectKey: 'open-issues',
+						subjectKey: currentRoundKey({
+							key: 'open-issues',
+							now,
+							date: remindsOf,
+							days: OPEN_ISSUES_REMINDER_DAYS
+						}),
 						extra: { remindsOf }
 					})
 				]
@@ -576,10 +631,10 @@ const surveyPublished: Rule = ({ conference, now, surveys }, person) =>
 		: [];
 
 /**
- * Every survey the person has not answered, in the last days before its deadline. Only those
+ * Every survey the person has not answered, every few days before its deadline. Only those
  * holding a seat owe an answer - the same people the results page lists as not having answered.
  */
-const surveyReminders: Rule = ({ conference, remindBefore, surveys }, person) =>
+const surveyReminders: Rule = ({ conference, now, remindBefore, surveys }, person) =>
 	conference.assignmentReleased && seatOf(person)
 		? surveys
 				.filter(
@@ -592,7 +647,12 @@ const surveyReminders: Rule = ({ conference, remindBefore, surveys }, person) =>
 					email({
 						kind: 'SURVEY_REMINDER',
 						person,
-						subjectKey: `${survey.id}:${survey.deadline.toISOString().slice(0, 10)}`,
+						subjectKey: currentRoundKey({
+							key: `${survey.id}:${survey.deadline.toISOString().slice(0, 10)}`,
+							now,
+							date: survey.deadline,
+							days: SURVEY_REMINDER_DAYS
+						}),
 						extra: { survey, remindsOf: survey.deadline }
 					})
 				)
@@ -601,12 +661,17 @@ const surveyReminders: Rule = ({ conference, remindBefore, surveys }, person) =>
 /** Everything an accepted person gets once the assignment is released. */
 const acceptedEmails: Rule = (ctx, person) =>
 	ctx.conference.assignmentReleased && ctx.accepted(person)
-		? [paperworkSteps, paperworkProblems, paymentReminder, conferenceReminders].flatMap((rule) =>
-				rule(ctx, person)
-			)
+		? [
+				paperworkSteps,
+				paperworkProblems,
+				paymentReminder,
+				postalReminder,
+				conferenceReminders
+			].flatMap((rule) => rule(ctx, person))
 		: [];
 
-const applicationReminder: Rule = ({ conference, remindBefore }, person) =>
+/** Every few days before the application deadline, while the person's application is not sent. */
+const applicationReminder: Rule = ({ conference, now, remindBefore }, person) =>
 	conference.state === 'PARTICIPANT_REGISTRATION' &&
 	hasUnsentApplication(person) &&
 	remindBefore({ date: conference.applicationDeadline, days: APPLICATION_REMINDER_DAYS })
@@ -615,7 +680,12 @@ const applicationReminder: Rule = ({ conference, remindBefore }, person) =>
 				email({
 					kind: 'APPLICATION_DEADLINE_REMINDER',
 					person,
-					subjectKey: conference.applicationDeadline.toISOString().slice(0, 10),
+					subjectKey: currentRoundKey({
+						key: conference.applicationDeadline.toISOString().slice(0, 10),
+						now,
+						date: conference.applicationDeadline,
+						days: APPLICATION_REMINDER_DAYS
+					}),
 					extra: { remindsOf: conference.applicationDeadline }
 				})
 			]

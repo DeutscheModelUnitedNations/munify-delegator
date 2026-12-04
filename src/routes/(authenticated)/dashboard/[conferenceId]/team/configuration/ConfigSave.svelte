@@ -1,6 +1,6 @@
 <!--
 	@component
-	The save button at the bottom of the settings and the e-mail page, and the "Confirm save" it
+	The save button at the bottom of the settings, and the "Confirm save" it
 	opens with the preview of every pending change. Bind `open` to open it from elsewhere too.
 	Confirming closes it and calls `onconfirm`, which does the saving.
 -->

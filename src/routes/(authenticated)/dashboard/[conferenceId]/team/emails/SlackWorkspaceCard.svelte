@@ -43,28 +43,27 @@
 
 {#if stored}
 	<div
-		class="bg-base-100 rounded-box border-base-300 flex flex-col gap-2 border p-4"
+		class="flex flex-col gap-2 border-l-4 border-transparent py-1 pl-3"
 		data-testid="slack-workspace-card"
 		data-tour="team.emails.slack"
 	>
-		<div class="flex flex-wrap items-center gap-3">
+		<div class="flex items-center gap-2">
 			<i aria-hidden="true" class="ph-duotone ph-slack-logo text-primary"></i>
 			<label class="font-semibold" for="slack-workspace">{m.slackWorkspaceOfConference()}</label>
-			<span class="flex-1"></span>
-			<select
-				id="slack-workspace"
-				class="select select-sm w-auto max-w-full"
-				value={pickedId}
-				onchange={(event) => pick(event.currentTarget.value)}
-				disabled={workspaces.length === 0}
-			>
-				<option value="">{m.slackWorkspaceNone()}</option>
-				{#each workspaces as workspace (workspace.id)}
-					<option value={workspace.id}>{workspace.name}</option>
-				{/each}
-			</select>
 		</div>
-		<p class="text-sm">
+		<select
+			id="slack-workspace"
+			class="select select-sm w-full"
+			value={pickedId}
+			onchange={(event) => pick(event.currentTarget.value)}
+			disabled={workspaces.length === 0}
+		>
+			<option value="">{m.slackWorkspaceNone()}</option>
+			{#each workspaces as workspace (workspace.id)}
+				<option value={workspace.id}>{workspace.name}</option>
+			{/each}
+		</select>
+		<p class="text-base-content/70 text-sm">
 			{workspaces.length === 0
 				? m.slackWorkspaceNoneAvailable()
 				: m.slackWorkspaceOfConferenceDescription()}

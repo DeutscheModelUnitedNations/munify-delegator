@@ -272,6 +272,17 @@ const TEMPLATES: Record<EmailkindEnum, KindTemplate> = {
 			)
 		})
 	},
+	POSTAL_DEADLINE_REMINDER: {
+		placeholders: ['date'],
+		text: (locale) => ({
+			subject: m.emailAutoPostalReminderSubject({ conference: P.conference }, { locale }),
+			heading: m.emailAutoPostalReminderHeading({}, { locale }),
+			body: paragraphs(
+				m.emailAutoPostalReminderBody({ conference: P.conference, date: P.date }, { locale }),
+				m.emailAutoPostalReminderClosing({}, { locale })
+			)
+		})
+	},
 	OPEN_ISSUES_REMINDER: {
 		placeholders: ['date', 'list'],
 		text: (locale) => ({

@@ -94,6 +94,7 @@ export async function loadEmailConference(
 			unlockPayments: true,
 			applicationDeadline: true,
 			paymentDeadline: true,
+			postalDeadline: true,
 			startConference: true,
 			timezone: true,
 			certificateFileId: true
@@ -264,6 +265,45 @@ function neighbourIds({
 	];
 }
 
+/** The waiting list entries these users were seated from. */
+async function seatedFromWaitingList({
+	conferenceId,
+	userIds
+}: {
+	conferenceId: string;
+	userIds: string[];
+}) {
+	if (userIds.length === 0) return [];
+	return db.query.waitingListEntry.findMany({
+		where: { conferenceId, assignedAt: { isNotNull: true }, userId: { in: userIds } },
+		columns: { id: true, userId: true }
+	});
+}
+
+/**
+ * When the payer of a payment covering each participant last said they transferred it
+ * (`transferReportedAt`), payments given up on left out: their word pauses the reminders to pay,
+ * as `postalSentAt` does for the post.
+ */
+async function transferReportedFor(participantIds: string[]) {
+	const reported = new Map<string, Date>();
+	if (participantIds.length === 0) return reported;
+	const covers = await db.query.userReferenceInPaymentTransaction.findMany({
+		where: {
+			conferenceParticipantId: { in: participantIds },
+			paymentTransaction: { transferReportedAt: { isNotNull: true }, discardedAt: { isNull: true } }
+		},
+		columns: { conferenceParticipantId: true },
+		with: { paymentTransaction: { columns: { transferReportedAt: true } } }
+	});
+	for (const cover of covers) {
+		const at = cover.paymentTransaction.transferReportedAt;
+		const previous = reported.get(cover.conferenceParticipantId);
+		if (at && (!previous || previous < at)) reported.set(cover.conferenceParticipantId, at);
+	}
+	return reported;
+}
+
 /** Turns loaded participants into people, with the waiting list entry each was seated from. */
 async function toPeople({
 	conferenceId,
@@ -275,13 +315,11 @@ async function toPeople({
 	const userIds = participants.flatMap((participant) =>
 		participant.user ? [participant.user.id] : []
 	);
-	const seatedEntries =
-		userIds.length > 0
-			? await db.query.waitingListEntry.findMany({
-					where: { conferenceId, assignedAt: { isNotNull: true }, userId: { in: userIds } },
-					columns: { id: true, userId: true }
-				})
-			: [];
+	const participantIds = participants.map((participant) => participant.id);
+	const [seatedEntries, reportedAt] = await Promise.all([
+		seatedFromWaitingList({ conferenceId, userIds }),
+		transferReportedFor(participantIds)
+	]);
 	const seatedFrom = new Map(seatedEntries.map((entry) => [entry.userId, entry.id]));
 	return participants.flatMap((participant): SnapshotPerson[] => {
 		const user = participant.user;
@@ -297,6 +335,7 @@ async function toPeople({
 				mediaConsent: participant.mediaConsent,
 				postalSentAt: participant.postalSentAt,
 				postalArrivedAt: participant.postalArrivedAt,
+				transferReportedAt: reportedAt.get(participant.id) ?? null,
 				didAttend: participant.didAttend,
 				delegation: delegationPart(participant.delegationMember),
 				single: singlePart(participant.singleParticipant),

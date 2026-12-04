@@ -1,0 +1,2 @@
+ALTER TYPE "email_kind" ADD VALUE 'POSTAL_DEADLINE_REMINDER' BEFORE 'CHASE_INTRO_REMINDER';--> statement-breakpoint
+ALTER TABLE "conference" ALTER COLUMN "emails_per_second" SET DEFAULT 30;

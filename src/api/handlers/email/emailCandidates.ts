@@ -4,11 +4,13 @@ import { birthdayBoundsForAge } from '#lib/helpers/ageChecker';
 import {
 	APPLICATION_REMINDER_DAYS,
 	PAYMENT_REMINDER_DAYS,
+	POSTAL_REMINDER_DAYS,
 	CHASE_INTRO_REMINDER_DAYS,
 	OPEN_ISSUES_REMINDER_DAYS,
 	PHONE_READY_REMINDER_DAYS,
 	SURVEY_REMINDER_DAYS
 } from '#lib/helpers/emailKinds';
+import { currentRoundKey } from './reminderRounds';
 import { inWindowBefore, type AutomaticEmailKind, type EmailSnapshot } from './dueEmails';
 
 /**
@@ -299,7 +301,12 @@ const PARTICIPANT_PREDICATES: Record<
 				sql`((${memberOf(ctx, sql`not d.applied`)} or ${singleOf(ctx, sql`not sp.applied`)}) and ${ctx.open(
 					{
 						kind: 'APPLICATION_DEADLINE_REMINDER',
-						key: dateKey(ctx.conference.applicationDeadline)
+						key: currentRoundKey({
+							key: dateKey(ctx.conference.applicationDeadline),
+							now: ctx.now,
+							date: ctx.conference.applicationDeadline,
+							days: APPLICATION_REMINDER_DAYS
+						})
 					}
 				)})`
 		),
@@ -313,7 +320,31 @@ const PARTICIPANT_PREDICATES: Record<
 			() =>
 				sql`(${accepted(ctx)} and ${paymentIs(ctx, false)} and ${ctx.open({
 					kind: 'PAYMENT_DEADLINE_REMINDER',
-					key: dateKey(paymentDeadline ?? new Date(0))
+					key: currentRoundKey({
+						key: dateKey(paymentDeadline ?? new Date(0)),
+						now: ctx.now,
+						date: paymentDeadline ?? new Date(0),
+						days: PAYMENT_REMINDER_DAYS
+					})
+				})})`
+		);
+	},
+	POSTAL_DEADLINE_REMINDER: (ctx) => {
+		const { unlockPostals, postalDeadline } = ctx.conference;
+		return when(
+			released(ctx) &&
+				unlockPostals &&
+				!!postalDeadline &&
+				inWindowBefore({ now: ctx.now, date: postalDeadline, days: POSTAL_REMINDER_DAYS }),
+			() =>
+				sql`(${accepted(ctx)} and ${postal(ctx).maybeOpen} and ${ctx.open({
+					kind: 'POSTAL_DEADLINE_REMINDER',
+					key: currentRoundKey({
+						key: dateKey(postalDeadline ?? new Date(0)),
+						now: ctx.now,
+						date: postalDeadline ?? new Date(0),
+						days: POSTAL_REMINDER_DAYS
+					})
 				})})`
 		);
 	},
@@ -328,7 +359,15 @@ const PARTICIPANT_PREDICATES: Record<
 				open.length > 0 &&
 				inWindowBefore({ now: ctx.now, date: startConference, days: OPEN_ISSUES_REMINDER_DAYS }),
 			() =>
-				sql`(${accepted(ctx)} and (${sql.join(open, sql` or `)}) and ${ctx.open({ kind: 'OPEN_ISSUES_REMINDER', key: 'open-issues' })})`
+				sql`(${accepted(ctx)} and (${sql.join(open, sql` or `)}) and ${ctx.open({
+					kind: 'OPEN_ISSUES_REMINDER',
+					key: currentRoundKey({
+						key: 'open-issues',
+						now: ctx.now,
+						date: startConference,
+						days: OPEN_ISSUES_REMINDER_DAYS
+					})
+				})})`
 		);
 	},
 	PHONE_READY_REMINDER: (ctx) =>

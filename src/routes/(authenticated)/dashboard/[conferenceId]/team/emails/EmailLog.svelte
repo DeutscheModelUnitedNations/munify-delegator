@@ -31,7 +31,7 @@
 </script>
 
 <section class="flex flex-col gap-2" data-tour="team.emails.log">
-	<h3 class="text-lg font-bold">{m.emailSettingsLog()}</h3>
+	<h2 class="text-lg font-bold">{m.emailSettingsLog()}</h2>
 	<p class="text-base-content/70 text-sm">{m.emailSettingsLogDescription()}</p>
 	<EmailLogTable {entries} empty={m.emailSettingsLogEmpty()} class="max-h-96 overflow-y-auto" />
 </section>

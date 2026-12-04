@@ -87,7 +87,7 @@ Ein leeres Feld blendet den Link aus. Ändern dürfen das Projektleitung, Teilne
 
 ### Überweisungsinformationen {#payment-details}
 
-Unter **Teilnahmegebühr** stehen **Teilnahmebeitrag** und **Währung** (drei Buchstaben, anfangs EUR), unter **Bankkonto** **Kontoinhaber\*in**, **Name der Bank**, **IBAN** (22 Zeichen ohne Leerzeichen) und **BIC**. Nur die Projektleitung ändert sie. Teilnehmende sehen diese Angaben, wenn sie [ihren Beitrag zahlen](../participant/dashboard#payment), samt einem QR-Code für die Überweisung. Die **Zahlungsfrist** darunter dürfen auch Teilnehmendenbetreuung und Leitung Inhalt ändern. Sie ist freiwillig: Sie steht auf der Zahlungsseite, nach ihrem Ablauf als **Frist überschritten**, und wenige Tage davor erinnert eine E-Mail alle, deren Beitrag noch fehlt. Bezahlen bleibt auch danach möglich.
+Unter **Teilnahmegebühr** stehen **Teilnahmebeitrag** und **Währung** (drei Buchstaben, anfangs EUR), unter **Bankkonto** **Kontoinhaber\*in**, **Name der Bank**, **IBAN** (22 Zeichen ohne Leerzeichen) und **BIC**. Nur die Projektleitung ändert sie. Teilnehmende sehen diese Angaben, wenn sie [ihren Beitrag zahlen](../participant/dashboard#payment), samt einem QR-Code für die Überweisung. Die **Zahlungsfrist** darunter dürfen auch Teilnehmendenbetreuung und Leitung Inhalt ändern. Sie ist freiwillig: Sie steht auf der Zahlungsseite, nach ihrem Ablauf als **Frist überschritten**, und ab zwei Wochen davor erinnert eine E-Mail alle 3 Tage alle, deren Beitrag noch fehlt und die keine Überweisung gemeldet haben. Bezahlen bleibt auch danach möglich.
 
 ## Status und Phasen {#stages}
 
@@ -136,7 +136,7 @@ Ausschalten geht immer. Fehlt einer eingeschalteten Funktion später etwas, etwa
 
 Die Karten unter **Schnellzugriff** auf dem Dashboard der Teilnehmenden, etwa **Beitragszahlung**, **Postalische Anmeldung**, **Papier-Hub** oder **Zeitplan**, erscheinen nur für Personen mit Platz und für Betreuende mit einer betreuten Person mit Platz. Und das nur in **Vorbereitung** und **Aktive Konferenz** nach der Freigabe der Zuteilung. Ein Schalter, den du vorher einschaltest, zeigt sich also erst dann.
 
-- **Zahlungen**: Teilnehmende sehen, [wie und wohin sie zahlen](../participant/dashboard#payment). Für alle mit Platz, die noch nicht bezahlt haben, wird die E-Mail **Teilnahmebeitrag freigeschaltet** fällig, nach der Freigabe der Zuteilung. Offene Zahlungen nennt außerdem die Erinnerung 14 Tage vor der Konferenz.
+- **Zahlungen**: Teilnehmende sehen, [wie und wohin sie zahlen](../participant/dashboard#payment). Für alle mit Platz, die noch nicht bezahlt haben, wird die E-Mail **Teilnahmebeitrag freigeschaltet** fällig, nach der Freigabe der Zuteilung. Offene Zahlungen nennen außerdem die Erinnerungen ab 21 Tagen vor der Konferenz.
 - **Postalische Anmeldung**: Teilnehmende laden ihre [postalische Anmeldung](../participant/dashboard#postal-registration) herunter. Das klappt nur, wenn alle vier [Vorlagen](#documents) hinterlegt sind. Für alle mit Platz, deren Unterlagen noch nicht vollständig sind, wird **Postalische Anmeldung freigeschaltet** fällig.
 - **Papier-Einreichung**: Teilnehmende legen im [Papier-Hub](../participant/paper-hub) Papiere zu den Themen ihrer Gremien an und speichern neue Fassungen. Ist der Schalter aus, lehnt DELEGATOR beides ab mit „Papier kann nicht eingereicht werden, weil das Papier-Postfach geschlossen ist.“, und der **Papier-Hub** fehlt im Schnellzugriff.
 - **Kalender**: Teilnehmende sehen den [Zeitplan](./communication#calendar). Das Team sieht ihn immer.

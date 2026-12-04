@@ -81,7 +81,7 @@ The list shows every announcement with its state (**Draft**, **Scheduled**, **Pu
 
 When **Notify the audience by mail** is on, the next automatic run after publication sends an email to everybody in the audience at that time, for a scheduled announcement at its time. The email holds the title, the full text, the names of the attachments and a link to the announcements; without **Include the text in the mail** only the title and the link. It is owed for 24 hours. Whoever joins the audience after that only finds the announcement on the dashboard.
 
-This email needs no switch on the [Emails](#emails) page: the decision is made on the announcement. Its card there carries **Decided per announcement**, and you change its text there like any other.
+This email needs no switch on the [Emails](#emails) page: the decision is made on the announcement. Its row there carries **Decided per announcement**, and you change its text there like any other.
 
 :::warning Emails cannot be recalled
 An email that went out stays with its recipients, even if you edit, take back or delete the announcement afterwards. Check the text and the audience first, ideally with **Test mail to me**. Whoever already got the email does not get it again when you take the announcement back and publish it once more. That is what **Notify again** is for.
@@ -284,14 +284,14 @@ DELEGATOR writes to participants, supervisors and the team at important steps. W
 
 ### The cards
 
-The **Emails** page shows each kind of email as a card, grouped by topics such as **Application**, **Assignment result**, **Waiting list** or **Reminders**. Each card explains under **When**, **To whom** and **Content** what it does, and counts how many were sent, failed or skipped. A card with a changed text carries **Own text**.
+The **Emails** page shows each kind of email as a row, grouped by topics such as **Application**, **Assignment result**, **Waiting list** or **Reminders**. Each row says when the email is due and counts how many were sent, failed or skipped; the arrow at its end unfolds **To whom** and **Content**. A row with a changed text carries **Own text**. Footer, sending speed and Slack workspace sit beside them under **For all emails**.
 
 ### Sending or skipping open emails
 
-When a card shows, say, **3 open**, three people should get this email right now.
+When a row shows, say, **3 open**, three people should get this email right now. At the top of the page, **Open emails** sums up every kind with open emails; a click jumps to its row.
 
 - **Send now** sends them in the background, even if the kind is not switched to automatic. A message says how many there are. You can leave the page meanwhile.
-- **Skip** asks first and then marks them as skipped. These people will not get the email any more, not automatically either. People who meet the condition later still get it.
+- **Skip** asks first and then marks them as skipped. These people will not get the email any more, not automatically either. People who meet the condition later still get it. **Skip all** under **Open emails** does this for every open email at once, after asking.
 
 :::warning Skipping is final
 Skipped emails cannot be reopened. If you do need one of them, send it to the person by hand from their [user card](./participants#user-card).
@@ -301,57 +301,57 @@ When an email fails, DELEGATOR tries it up to three times. That does not apply t
 
 ### Sending automatically
 
-With **Send automatically** a kind goes out on its own regularly. A new conference sends nothing automatically until you switch it on.
+While a kind's switch is on **Automatic**, it goes out on its own regularly; on **By hand** you send it with **Send now**. A new conference sends nothing automatically until you switch it on.
 
-1. Switch on **Send automatically** on the card.
-2. If people already meet the condition, the page asks whether they get the email with the next automatic run (**Send to all 3 automatically**) or only people for whom it happens from then on (**Only future cases**). With **Only future cases**, the emails already due are skipped when you save.
-3. The card gets a yellow border. Save with the button at the top right. **Confirm Save** lists every change and says for each switch how many people the email then goes to.
+1. Switch the row to **Automatic**.
+2. If people already meet the condition, the page asks whether they get the email with the next automatic run (**Send to all 3 automatically**) or only people for whom it happens from then on (**Only future cases**). With **Only future cases**, the emails already due are skipped.
 
-The switches and the sending speed only take effect when you save, as in the [settings](./configuration#saving). Texts and the footer save right away in their own windows.
+Switches, sending speed, texts and footer save right away. The sending speed saves as soon as you leave the field.
 
 Four kinds have no switch. **Announcement** carries **Decided per announcement** and goes out automatically when an announcement notifies by mail. **Team invitation** and **Badge found** carry **Sent by hand** and always go out when someone triggers the action: the invitation when a person without an account is invited in [Team Management](./overview#team-management) and whenever it is sent again, the found badge on every press of **Badge found** in the user card. **Paper submitted in a committee** carries **Sent on submission** and goes out whenever a delegation submits a version of a paper on an agenda item, after the recipients' delay and as one mail for several papers. Chairs and consultants decide for themselves under **Notifications** whether they get it (see [Notifications](#notifications)).
 
 ### All kinds at a glance
 
-| Email                                      | Who gets it                                                                                           | When it becomes due                                                                             |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Delegation created**                     | the head delegate, with the code to join                                                              | when a delegation is created, while applications are open and the application has not been sent |
-| **Joined a delegation**                    | the person who joined                                                                                 | on joining, under the same conditions                                                           |
-| **New member in the delegation**           | every member who was in the delegation before                                                         | on every join, under the same conditions                                                        |
-| **Application received**                   | every member of the delegation, or the single participant                                             | when the application is sent, until the assignment is released                                  |
-| **Acceptance**                             | delegates and single participants with a role, except those moving up from the waiting list           | when the assignment is released, and for everyone who gets a seat afterwards                    |
-| **Rejection**                              | whoever sent an application and got no seat                                                           | when the assignment is released                                                                 |
-| **Summary for supervisors**                | supervisors with at least one supervised person who applied                                           | when the assignment is released, once only                                                      |
-| **Signed up for the waiting list**         | the person on the waiting list                                                                        | on signing up, as long as they have no seat                                                     |
-| **Moved up from the waiting list**         | the person who moved up                                                                               | when the team gives them a seat and the assignment is released                                  |
-| **Postal registration unlocked**           | seated people and supervisors coming along whose documents are not complete                           | as soon as **Postal registration** is on, also for everyone who gets a seat later               |
-| **Participation fee unlocked**             | seated people and supervisors coming along whose payment has not arrived                              | as soon as **Payments** is on, also for everyone who gets a seat later                          |
-| **Documents received**                     | the person whose documents are complete                                                               | as soon as all documents they need are marked as done                                           |
-| **Payment received**                       | the person whose payment arrived                                                                      | as soon as the payment is marked as done                                                        |
-| **Problem with documents or payment**      | the person concerned, at most once per document                                                       | as soon as a status is set to "Problem"                                                         |
-| **New survey**                             | seated people who have not answered the survey                                                        | as soon as a survey is published, until its deadline                                            |
-| **Application not completed**              | people in an application that has not been sent                                                       | 3 days before the application phase ends                                                        |
-| **Reminder of open documents and payment** | seated people and supervisors coming along with open paperwork or payment, as far as unlocked         | 14 days before the conference starts                                                            |
-| **Get to know MUNify CHASE**               | everyone seated who is part of CHASE                                                                  | 10 days before the conference starts, only while CHASE is linked                                |
-| **MUNify DELEGATOR on the phone**          | everyone seated and supervisors coming along                                                          | 7 days before the conference starts                                                             |
-| **Reminder of open surveys**               | seated people who have not answered the survey                                                        | 3 days before a survey's deadline                                                               |
-| **Feedback on a paper**                    | whoever wrote the paper, once per review                                                              | as soon as someone from the team gives feedback on the paper                                    |
-| **Paper submitted in a committee**         | the committee's chairs and consultants whose team role may read papers, if they switched the email on | after the recipients' delay, for submitted versions on an agenda item, several as one list      |
-| **Unread messages**                        | participants and team members with unread messages, unless they switched the email off                | when a message stays unread: 15 minutes for participants, their delay for team members          |
-| **Reported chat**                          | participant care, unless the person switched the email off                                            | when somebody reports a chat, while the report is open                                          |
-| **Announcement**                           | everybody in the audience at the next automatic run after publication                                 | on publication with email and on **Notify again**, for 24 hours                                 |
-| **Badge found**                            | the person the badge belongs to                                                                       | on every press of **Badge found**                                                               |
-| **Certificate available**                  | people marked as attended                                                                             | as soon as the conference is **After the conference** and a certificate template is uploaded    |
-| **New person to supervise**                | the supervisor, once per newly connected person                                                       | when someone connects using the supervisor code                                                 |
-| **Supervisor connected**                   | the supervised person, once per supervisor                                                            | when someone connects using the supervisor code                                                 |
-| **Welcome to the team**                    | whoever joins the team                                                                                | when added with an existing account, or on accepting an invitation                              |
-| **Team invitation**                        | the invited email address                                                                             | when a person without an account is invited, and when the invitation is sent again              |
+| Email                                      | Who gets it                                                                                           | When it becomes due                                                                                 |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Delegation created**                     | the head delegate, with the code to join                                                              | when a delegation is created, while applications are open and the application has not been sent     |
+| **Joined a delegation**                    | the person who joined                                                                                 | on joining, under the same conditions                                                               |
+| **New member in the delegation**           | every member who was in the delegation before                                                         | on every join, under the same conditions                                                            |
+| **Application received**                   | every member of the delegation, or the single participant                                             | when the application is sent, until the assignment is released                                      |
+| **Acceptance**                             | delegates and single participants with a role, except those moving up from the waiting list           | when the assignment is released, and for everyone who gets a seat afterwards                        |
+| **Rejection**                              | whoever sent an application and got no seat                                                           | when the assignment is released                                                                     |
+| **Summary for supervisors**                | supervisors with at least one supervised person who applied                                           | when the assignment is released, once only                                                          |
+| **Signed up for the waiting list**         | the person on the waiting list                                                                        | on signing up, as long as they have no seat                                                         |
+| **Moved up from the waiting list**         | the person who moved up                                                                               | when the team gives them a seat and the assignment is released                                      |
+| **Postal registration unlocked**           | seated people and supervisors coming along whose documents are not complete                           | as soon as **Postal registration** is on, also for everyone who gets a seat later                   |
+| **Participation fee unlocked**             | seated people and supervisors coming along whose payment has not arrived                              | as soon as **Payments** is on, also for everyone who gets a seat later                              |
+| **Documents received**                     | the person whose documents are complete                                                               | as soon as all documents they need are marked as done                                               |
+| **Payment received**                       | the person whose payment arrived                                                                      | as soon as the payment is marked as done                                                            |
+| **Problem with documents or payment**      | the person concerned, at most once per document                                                       | as soon as a status is set to "Problem"                                                             |
+| **New survey**                             | seated people who have not answered the survey                                                        | as soon as a survey is published, until its deadline                                                |
+| **Application not completed**              | people in an application that has not been sent                                                       | from 7 days before the application phase ends, every 3 days until it is sent                        |
+| **Postal registration deadline reminder**  | seated people and supervisors coming along whose documents are missing or have a problem              | from 14 days before the postal registration deadline, every 3 days until the documents are complete |
+| **Reminder of open documents and payment** | seated people and supervisors coming along with open paperwork or payment, as far as unlocked         | from 21 days before the conference starts, every 3 days until all is done or reported as sent       |
+| **Get to know MUNify CHASE**               | everyone seated who is part of CHASE                                                                  | 10 days before the conference starts, only while CHASE is linked                                    |
+| **MUNify DELEGATOR on the phone**          | everyone seated and supervisors coming along                                                          | 7 days before the conference starts                                                                 |
+| **Reminder of open surveys**               | seated people who have not answered the survey                                                        | from 6 days before a survey's deadline, every 3 days until it is answered                           |
+| **Feedback on a paper**                    | whoever wrote the paper, once per review                                                              | as soon as someone from the team gives feedback on the paper                                        |
+| **Paper submitted in a committee**         | the committee's chairs and consultants whose team role may read papers, if they switched the email on | after the recipients' delay, for submitted versions on an agenda item, several as one list          |
+| **Unread messages**                        | participants and team members with unread messages, unless they switched the email off                | when a message stays unread: 15 minutes for participants, their delay for team members              |
+| **Reported chat**                          | participant care, unless the person switched the email off                                            | when somebody reports a chat, while the report is open                                              |
+| **Announcement**                           | everybody in the audience at the next automatic run after publication                                 | on publication with email and on **Notify again**, for 24 hours                                     |
+| **Badge found**                            | the person the badge belongs to                                                                       | on every press of **Badge found**                                                                   |
+| **Certificate available**                  | people marked as attended                                                                             | as soon as the conference is **After the conference** and a certificate template is uploaded        |
+| **New person to supervise**                | the supervisor, once per newly connected person                                                       | when someone connects using the supervisor code                                                     |
+| **Supervisor connected**                   | the supervised person, once per supervisor                                                            | when someone connects using the supervisor code                                                     |
+| **Welcome to the team**                    | whoever joins the team                                                                                | when added with an existing account, or on accepting an invitation                                  |
+| **Team invitation**                        | the invited email address                                                                             | when a person without an account is invited, and when the invitation is sent again                  |
 
 **Get to know MUNify CHASE** only shows on the page while a CHASE instance is linked. When a person has several emails of one kind open at once, such as several new supervised people or several open surveys, the sending bundles them into one email that names them all.
 
 ### Reminders
 
-Reminders go out in their last days before a date, and only while there is still something to remind of. So nobody gets several at once, at least 2 days pass between two reminders to the same person. A later one waits that long, except on its last day: then it goes out anyway. If a deadline is moved, such as the end of the application phase or of a survey, the reminder goes out once more before the new date.
+Reminders about something still to do (application, fee, postal registration, open documents, surveys) go out every 3 days from their period before a date until it is done or the date comes. A reported transfer or documents posted pause them. If the transfer has not arrived after 7 days, or the post after the days under **Possibly lost after (days)**, they go on. Missed rounds are not made up: if you switch a reminder on later or skip it, the person gets one with the next round, not several. For these reminders, skipping covers only the current round. **Get to know MUNify CHASE** and **MUNify DELEGATOR on the phone** go out once. So nobody gets several at once, at least 2 days pass between two reminders to the same person. A later one waits that long, except on its last day: then it goes out anyway. If a deadline is moved, such as the end of the application phase or of a survey, the reminders start over before the new date.
 
 ### Texts and placeholders
 
@@ -495,7 +495,7 @@ Distributed answers count like chosen ones. They take effect right away on annou
 
 ### Survey emails
 
-Two automatic emails belong to surveys, both only to seated people who have not answered yet, and never for drafts and archived surveys: **New survey**, as soon as a survey is published, and **Reminder of open surveys**, 3 days before the deadline. If you move the deadline, DELEGATOR reminds once more before the new one. You switch both to automatic on the [Emails](#emails) page.
+Two automatic emails belong to surveys, both only to seated people who have not answered yet, and never for drafts and archived surveys: **New survey**, as soon as a survey is published, and **Reminder of open surveys**, every 3 days from 6 days before the deadline. If you move the deadline, the reminders start over before the new one. You switch both to automatic on the [Emails](#emails) page.
 
 ### Where survey answers also count
 
