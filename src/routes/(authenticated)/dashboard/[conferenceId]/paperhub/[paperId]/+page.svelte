@@ -105,7 +105,7 @@
 	$effect(() => {
 		if (paperData && hasCurrentContent && !loaded.validationError) {
 			compareEditorContentHash({
-				content: JSON.stringify(currentContent),
+				content: currentContent,
 				hash: latestContentHash
 			}).then((areEqual) => {
 				unsavedChanges = !areEqual;
