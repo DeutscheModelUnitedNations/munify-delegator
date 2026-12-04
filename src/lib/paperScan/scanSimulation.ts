@@ -314,6 +314,20 @@ export function penOn(page: PDFPage) {
 			line({ x: x + width * 0.1, y: y + boxHeight * 0.6 }, low);
 			line(low, { x: x + width * 1.35, y: y + boxHeight * 0.3 });
 		},
+		/** A box blacked out to take its cross back: filled in all over, stroke beside stroke. */
+		filledIn({ x, y, width, height: boxHeight }: Box) {
+			for (let down = 0.5; down <= boxHeight - 0.5; down += 0.25) {
+				line({ x: x + 0.5, y: y + down }, { x: x + width - 0.5, y: y + down });
+			}
+		},
+		/** A cross taken back by scribbling over it: a zigzag to and fro across the whole box. */
+		scribbled({ x, y, width, height: boxHeight }: Box) {
+			this.cross({ x, y, width, height: boxHeight });
+			for (let down = 0.6; down + 0.6 <= boxHeight - 0.6; down += 0.6) {
+				line({ x: x + 0.6, y: y + down }, { x: x + width - 0.6, y: y + down + 0.6 });
+				line({ x: x + width - 0.6, y: y + down + 0.6 }, { x: x + 0.6, y: y + down + 0.6 });
+			}
+		},
 		/** Handwriting `length` millimetres long, a little above `line`, from `x` on. */
 		write({ x, line: baseline, length }: { x: number; line: number; length: number }) {
 			let last = { x, y: baseline - 1.5 };

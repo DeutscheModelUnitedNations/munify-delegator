@@ -74,7 +74,7 @@ export const SCANS = {
 export type ScanName = keyof typeof SCANS;
 
 /** How a box is ticked: a cross from corner to corner, or what a hand makes of it (`penOn`). */
-type BoxMark = 'cross' | 'looseCross' | 'tick';
+type BoxMark = 'cross' | 'looseCross' | 'tick' | 'filledIn' | 'scribbled';
 
 /**
  * Page `page` of `document`'s template with what the generator draws for it, filled in: the
@@ -187,10 +187,36 @@ export function describeScan(name: ScanName) {
 			}
 		);
 
-		test.each(['looseCross', 'tick'] as const)(
-			'of the contract reads a %s in its round box',
+		// a cross taken back is no mark, and never read as one: the box is left to a person. In a
+		// shadowed photo a scribble over the media consent's small boxes comes out as light as a
+		// cross in black and white (about 0.7 of the box), and still reads as ticked.
+		test.each(name === 'shadowed' ? (['filledIn'] as const) : (['filledIn', 'scribbled'] as const))(
+			"of the media consent's purposes leaves a box %s to a person",
 			{ timeout: 30_000 },
 			async (boxMark) => {
+				const { bytes, areas } = await filledPage({
+					document: 'mediaConsent',
+					page: 1,
+					filled: ['mediaPress'],
+					boxMark
+				});
+				const picture = scan(await renderPdfPage({ bytes, dpi }));
+				const readings = readingsByField(readPaper({ picture, areas }));
+				expect(readings.mediaPress).toBe('unclear');
+				expect(readings.mediaSocial).toBe('no');
+			}
+		);
+
+		// a cross taken back (blacked out, scribbled over) is left to a person
+		test.each([
+			{ boxMark: 'looseCross', state: 'yes' },
+			{ boxMark: 'tick', state: 'yes' },
+			{ boxMark: 'filledIn', state: 'unclear' },
+			{ boxMark: 'scribbled', state: 'unclear' }
+		] as const)(
+			'of the contract reads its round box with a $boxMark as $state',
+			{ timeout: 30_000 },
+			async ({ boxMark, state }) => {
 				const { bytes, areas } = await filledPage({
 					document: 'contract',
 					page: 0,
@@ -199,7 +225,7 @@ export function describeScan(name: ScanName) {
 				});
 				const picture = scan(await renderPdfPage({ bytes, dpi }));
 				expect(readPaper({ picture, areas })?.map(({ state }) => state)).toEqual([
-					'yes',
+					state,
 					'no',
 					'no'
 				]);
@@ -218,9 +244,7 @@ export function describeScan(name: ScanName) {
 					filled: ['mediaPlaceDate', 'mediaSignature']
 				});
 				const picture = scan(await renderPdfPage({ bytes, dpi }));
-				const readings = Object.fromEntries(
-					(readPaper({ picture, areas }) ?? []).map(({ field, state }) => [field, state])
-				);
+				const readings = readingsByField(readPaper({ picture, areas }));
 				expect(readings).toEqual({
 					mediaPlaceDate: 'yes',
 					mediaSignature: 'yes',
@@ -278,4 +302,9 @@ export function describeScan(name: ScanName) {
 			}
 		);
 	});
+}
+
+/** What `readPaper` read, by field. */
+function readingsByField(readings: ReturnType<typeof readPaper>) {
+	return Object.fromEntries((readings ?? []).map(({ field, state }) => [field, state]));
 }

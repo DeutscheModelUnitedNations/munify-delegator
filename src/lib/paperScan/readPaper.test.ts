@@ -214,6 +214,14 @@ describe('judgeMark of a box found by its frame', () => {
 		expect(framed({ ink: 0, mark: 0, crossed: 0.1 })).toBe('no');
 	});
 
+	it('leaves a box blacked out or scribbled over to a person: a cross taken back', () => {
+		// a cross in a small box scanned in black and white is still one
+		expect(framed({ ink: 0.73, mark: 0.73 })).toBe('yes');
+		expect(framed({ ink: 0.85, mark: 0.85 })).toBe('unclear');
+		expect(framed({ ink: 1, mark: 0.8 })).toBe('unclear');
+		expect(framed({ ink: 0.95, mark: 0.95, crossed: 0.6 })).toBe('unclear');
+	});
+
 	it('goes by the middle where the form prints something inside the box', () => {
 		const printed = { ink: 0.1, core: 0.1 };
 		const found = { ink: 0.3, mark: 0.3, crossed: 0 };
@@ -345,6 +353,20 @@ describe('judgeMark against the print in a field', () => {
 		expect(line(0.02)).toBe('yes');
 		expect(line(0.02, { ink: 0.02, core: 0 })).toBe('unclear');
 		expect(line(0.06, { ink: 0.02, core: 0 })).toBe('yes');
+	});
+
+	it('leaves a box blacked out to a person, by what the print leaves blank of it', () => {
+		expect(box(0.6)).toBe('yes');
+		expect(box(0.85)).toBe('unclear');
+		expect(box(1)).toBe('unclear');
+		// a frame inside the box takes 0.3 of it: a cross over the rest is still one
+		const frame = { ink: 0.3, core: 0 };
+		expect(judgeMark({ mark: 'checkbox', ink: 0.7, core: 0.6, span: 1, printed: frame })).toBe(
+			'yes'
+		);
+		expect(judgeMark({ mark: 'checkbox', ink: 0.9, core: 1, span: 1, printed: frame })).toBe(
+			'unclear'
+		);
 	});
 
 	it('looks at the middle of a box on its own', () => {

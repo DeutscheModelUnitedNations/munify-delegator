@@ -28,6 +28,10 @@ own boxes and lines (placed in the layout editor).
   - **ticked** with ink over 8 % of what is inside, wherever in the box; 4 % are enough where a stroke
     comes in through the frame (`crossed`: ink right outside it), as a tick's long stroke does;
   - **empty** with next to none inside and no stroke through the frame;
+  - **blacked out** with ink over 80 % of it (`BLACKED_OUT`, of what the form leaves blank there, on
+    every path a box is read by): a cross taken back by filling the box or scribbling over it is left
+    to a person. A cross comes to about 75 % of the media consent's small boxes in a black-and-white
+    scan, so there is little room: a lighter scribble in a shadowed photo still reads as ticked;
   - ink that only runs along the frame right beside it is the frame's own, come out thicker (`mark`
     leaves it out), unless it goes on into the box there.
   - **Not found**: on a page where other boxes are found by their frame, or with a frame of its size
@@ -43,7 +47,7 @@ own boxes and lines (placed in the layout editor).
 - `pipeline/` (tests, one file a scan kind, cases in `pipeline/cases.ts`) + `scanSimulation.ts` read
   DMUN's templates back through simulated scans and photos (shadow, blur, noise, covered corner, a sheet
   that curls, a print in black and white), ticked the ways a hand does (`penOn`: a cross through the
-  middle, one beside it, a tick out through the frame). **A wrong answer is worse than "unclear"**: add a
+  middle, one beside it, a tick out through the frame; and taken back: `filledIn`, `scribbled`). **A wrong answer is worse than "unclear"**: add a
   case there for every misreading found.
 
 A scan is never compared with the blank form: the template may have changed since the page was printed,

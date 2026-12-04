@@ -386,6 +386,13 @@ const OF_PRINT = 1.5;
 const FRAME_VARIES = 0.15;
 /** More print than this in a box's middle (a share of it) is no frame, whatever a scan shows. */
 export const MOST_IN_MIDDLE = 0.25;
+/**
+ * A box this much in ink (a share of what the form leaves blank in it) is blacked out or scribbled
+ * over, the way a hand takes its cross back: no mark, whatever else it says. A cross covers up to
+ * about 0.75 of the small boxes of DMUN's media consent, scanned in black and white, where its
+ * strokes come out thickest; a tick or a loose cross half of that.
+ */
+const BLACKED_OUT = 0.8;
 /** A stroke goes through a box's frame from this much (millimetres along the frame) in ink right outside it. */
 const CROSSED = 0.25;
 /** A stroke that comes in through the frame is a mark with this share of the ink a mark inside has. */
@@ -405,6 +412,8 @@ const NOTHING = { ink: 0, core: 0 };
  * the page prints there itself: only clearly more than it is a mark (in a box's middle, which its
  * frame stays out of, or on a line), and a box with its frame inside is empty while its middle is.
  * It never makes a mark of what is none without it.
+ *
+ * A box blacked out or scribbled over all of it is a cross taken back: a person decides.
  */
 export function judgeMark({
 	mark,
@@ -424,7 +433,11 @@ export function judgeMark({
 	if (framed && printed.ink === 0 && printed.core === 0) return judgeFramed(framed);
 	const { yes, no } = INK_OF[mark];
 	if (ink < no) return 'no';
-	if (mark === 'checkbox') return judgeMiddle({ ink, core, printed });
+	if (mark === 'checkbox') {
+		return isBlackedOut({ ink, printed: printed.ink })
+			? 'unclear'
+			: judgeMiddle({ ink, core, printed });
+	}
 	return ink >= yes + printed.ink * OF_PRINT && span >= LEAST_SPAN ? 'yes' : 'unclear';
 }
 
@@ -434,9 +447,16 @@ type FramedInk = { ink: number; mark: number; crossed: number };
 /** `judgeMark` of a box found by its frame, on a form that prints nothing inside it. */
 function judgeFramed({ ink, mark, crossed }: FramedInk): FieldState {
 	const { yes, no } = INK_OF.checkbox;
+	if (isBlackedOut({ ink, printed: 0 })) return 'unclear';
 	const through = crossed >= CROSSED;
 	if (mark >= (through ? yes * THROUGH : yes)) return 'yes';
 	return ink < no && !through ? 'no' : 'unclear';
+}
+
+/** Whether a box with `ink` in it, `printed` of that the form's own print, is blacked out (`BLACKED_OUT`). */
+function isBlackedOut({ ink, printed }: { ink: number; printed: number }) {
+	const blank = 1 - printed;
+	return blank > 0 && (ink - printed) / blank >= BLACKED_OUT;
 }
 
 /** `judgeMark` of a box that is not empty, by its middle. */
