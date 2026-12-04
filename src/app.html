@@ -3,6 +3,13 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!--
+			Safari on iOS wraps what looks like a phone number, date, address or email in a link of its
+			own, changing the server's markup before Svelte hydrates it. Hydration then finds nodes it
+			did not render and fails (`hydration_mismatch`, #576). Numbers that should be links are
+			`tel:` / `mailto:` links already.
+		-->
+		<meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
 		<script>
 			// High contrast before the first paint, so the page never flashes in the other look.
 			// Mirrors contrastIsMore in src/lib/helpers/contrast.ts
