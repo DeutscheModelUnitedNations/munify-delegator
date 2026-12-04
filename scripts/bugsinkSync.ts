@@ -119,7 +119,7 @@ function requireEnv(name: string): string {
 	return value;
 }
 
-function createGithub({ repository, token }: { repository: string; token: string }) {
+export function createGithub({ repository, token }: { repository: string; token: string }) {
 	// Actions sets GITHUB_API_URL (GitHub Enterprise answers elsewhere)
 	const api = `${process.env.GITHUB_API_URL ?? 'https://api.github.com'}/repos/${repository}`;
 	const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
@@ -169,7 +169,15 @@ function createGithub({ repository, token }: { repository: string; token: string
 
 type Github = ReturnType<typeof createGithub>;
 
-function createBugsink({ url, token, dryRun }: { url: string; token: string; dryRun: boolean }) {
+export function createBugsink({
+	url,
+	token,
+	dryRun
+}: {
+	url: string;
+	token: string;
+	dryRun: boolean;
+}) {
 	const api = `${url.replace(/\/+$/, '')}/api/canonical/0`;
 	const headers = {
 		Authorization: `Bearer ${token}`,
@@ -269,7 +277,7 @@ function syncEvent({ github, bugsink }: { github: Github; bugsink: Bugsink }): P
 	});
 }
 
-async function syncBackfill({
+export async function syncBackfill({
 	github,
 	bugsink,
 	since

@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	bugsinkActionFor,
+	createBugsink,
+	createGithub,
 	bugsinkIssueIds,
 	commentFor,
 	isTrustedRole,
-	outcomeOf
+	outcomeOf,
+	syncBackfill
 } from './bugsinkSync';
 
 const A = '02c4c61e-7ac1-4f4b-807b-6fccbf42ba36';
@@ -123,5 +126,125 @@ describe('commentFor', () => {
 		expect(commentFor({ action: 'reopen', issue })).toBe(
 			'Reopened by GitHub issue #627 (Stale chunks): https://github.com/o/r/issues/627'
 		);
+	});
+});
+
+describe('syncBackfill', () => {
+	const GITHUB = 'https://api.github.test';
+	const BUGSINK = 'https://bugsink.test';
+	const roles: Record<string, string> = {
+		maintainer: 'maintain',
+		helper: 'triage',
+		reader: 'read'
+	};
+	// GitHub's classic `permission` for each role
+	const classicPermission: Record<string, string> = {
+		maintain: 'write',
+		triage: 'read',
+		read: 'read'
+	};
+
+	function closedIssue({
+		number,
+		author,
+		closer
+	}: {
+		number: number;
+		author: string;
+		closer: string;
+	}) {
+		return {
+			number,
+			title: `Issue ${number}`,
+			html_url: `https://github.test/o/r/issues/${number}`,
+			body: `bugsink-issue: ${A}`,
+			state: 'closed',
+			state_reason: 'completed',
+			closed_at: '2026-12-03T10:00:00Z',
+			user: { login: author },
+			closed_by: { login: closer }
+		};
+	}
+
+	/** Answers GitHub and Bugsink as a stand-in, recording every Bugsink request. */
+	function stubServices(issues: ReturnType<typeof closedIssue>[]) {
+		const bugsinkRequests: string[] = [];
+		vi.stubGlobal('fetch', async (input: string, init?: Parameters<typeof fetch>[1]) => {
+			const url = new URL(input);
+			const path = url.pathname;
+			if (url.origin === BUGSINK) {
+				bugsinkRequests.push(`${init?.method ?? 'GET'} ${path}`);
+				return Response.json({});
+			}
+			const permission = /\/collaborators\/([^/]+)\/permission$/.exec(path);
+			if (permission) {
+				const role = roles[permission[1]];
+				return role
+					? Response.json({ permission: classicPermission[role], role_name: role })
+					: new Response('', { status: 404 });
+			}
+			if (path === '/repos/o/r/issues') return Response.json(issues);
+			const one = issues.find((issue) => path === `/repos/o/r/issues/${issue.number}`);
+			return one ? Response.json(one) : new Response('', { status: 404 });
+		});
+		return bugsinkRequests;
+	}
+
+	async function runBackfill() {
+		vi.stubEnv('GITHUB_API_URL', GITHUB);
+		vi.spyOn(console, 'log').mockImplementation(() => {});
+		const github = createGithub({ repository: 'o/r', token: 'g' });
+		const bugsink = createBugsink({ url: BUGSINK, token: 'b', dryRun: false });
+		return syncBackfill({ github, bugsink, since: '2026-12-01' });
+	}
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.unstubAllEnvs();
+		vi.restoreAllMocks();
+	});
+
+	it('resolves what a trusted author wrote and a trusted person closed', async () => {
+		const requests = stubServices([
+			closedIssue({ number: 1, author: 'maintainer', closer: 'helper' })
+		]);
+		const rows = await runBackfill();
+		expect(rows.map(({ id, outcome }) => ({ id, outcome }))).toEqual([
+			{ id: A, outcome: 'changed' }
+		]);
+		expect(requests).toEqual([
+			`POST /api/canonical/0/issues/${A}/resolve/`,
+			'POST /api/canonical/0/issue-comments/'
+		]);
+	});
+
+	it('sends nothing for an untrusted author, even when a maintainer closed the issue', async () => {
+		const requests = stubServices([
+			closedIssue({ number: 2, author: 'reader', closer: 'maintainer' })
+		]);
+		expect(await runBackfill()).toEqual([]);
+		expect(requests).toEqual([]);
+	});
+
+	it("sends nothing for an untrusted closer, even of a trusted author's issue", async () => {
+		const requests = stubServices([
+			closedIssue({ number: 3, author: 'maintainer', closer: 'outsider' })
+		]);
+		expect(await runBackfill()).toEqual([]);
+		expect(requests).toEqual([]);
+	});
+
+	it('leaves an issue alone that was reopened since the listing', async () => {
+		const issue = closedIssue({ number: 4, author: 'maintainer', closer: 'maintainer' });
+		const requests = stubServices([issue]);
+		vi.stubGlobal(
+			'fetch',
+			((original) => async (input: string, init?: Parameters<typeof fetch>[1]) =>
+				new URL(input).pathname === '/repos/o/r/issues/4'
+					? Response.json({ ...issue, state: 'open' })
+					: original(input, init))(globalThis.fetch)
+		);
+		expect(await runBackfill()).toEqual([]);
+		expect(requests).toEqual([]);
 	});
 });
