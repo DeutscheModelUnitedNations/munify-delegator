@@ -186,7 +186,7 @@
 
 <div class="flex w-full flex-col" bind:this={editorElement}>
 	{#if $editor}
-		<Menu.Wrapper>
+		<Menu.Wrapper sticky>
 			<Menu.Button
 				onClick={() => $editor.commands.undo()}
 				label={m.undo()}
