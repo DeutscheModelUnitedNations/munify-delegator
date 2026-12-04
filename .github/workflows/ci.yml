@@ -601,6 +601,8 @@ jobs:
         # Best effort: a Bugsink outage or sentry-cli failure must never fail the
         # release pipeline. Problems are reported as warnings instead.
         continue-on-error: true
+        # retries wait for Bugsink; an unreachable one must not hold up the release for long
+        timeout-minutes: 15
         if: github.ref_type == 'tag' && env.SENTRY_AUTH_TOKEN != '' && env.SENTRY_URL != ''
         env:
           # Bugsink (2.2+) takes the project's slug, not its name
@@ -627,31 +629,14 @@ jobs:
           npm install -g @sentry/cli@2 || skip "sentry-cli could not be installed"
           echo "::endgroup::"
 
-          # The Vite build injected the debug ids (`debugIds` in vite.config.ts): only ids
-          # in the files the app serves let Bugsink match an event to its sourcemap.
-          grep -rqs --include='*.js' '//# debugId=' ./build-artifacts/build \
-            || skip "the image's scripts carry no debug ids"
-
-          # Bugsink assembles a bundle in the background. Without `--wait` sentry-cli reports
-          # "Uploaded files" before that and a failed assembly never reaches the log (v2.1.30 to
-          # v2.11.9 uploaded matching ids and Bugsink kept none). One bundle per part keeps each
-          # assembly small; `compute/` carries no debug ids and is left out.
-          # A failed part must not keep the other from being uploaded.
-          FAILED=""
-          for part in client server; do
-            echo "::group::Uploading the $part sourcemaps to Bugsink (project: $SENTRY_PROJECT)"
-            sentry-cli --url "$SENTRY_URL" sourcemaps \
-              --org bugsinkhasnoorgs \
-              --project "$SENTRY_PROJECT" \
-              upload --wait "./build-artifacts/build/$part" \
-              || FAILED="$FAILED $part"
-            echo "::endgroup::"
-          done
-          if [ -n "$FAILED" ]; then
-            echo "::warning::Bugsink did not take the sourcemaps of:$FAILED (see the sentry-cli output above)"
-          else
-            echo "Sourcemaps uploaded and assembled by Bugsink"
-          fi
+          # Only scripts with debug ids, in batches with retries: see the script's header
+          UPLOAD=0
+          bash scripts/uploadSourcemaps.sh ./build-artifacts/build || UPLOAD=$?
+          case $UPLOAD in
+            0) ;;
+            2) skip "the image's scripts carry no debug ids" ;;
+            *) echo "::warning::Bugsink did not take every sourcemap batch (see the batches above)" ;;
+          esac
 
       - name: Sourcemap upload skipped
         if: github.ref_type == 'tag' && (env.SENTRY_AUTH_TOKEN == '' || env.SENTRY_URL == '')
