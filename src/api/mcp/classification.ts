@@ -294,7 +294,33 @@ const FIELDS: Record<string, TypeClassification> = {
 	// Somebody's own notification choices; an assistant is refused them (`assertOwnNotifications`).
 	// Nothing here is about a person: a conference, an inbox, two switches.
 	ConferenceNotificationSettings: {
-		visible: ['id', 'conferenceId', 'conferenceTitle', 'slackWorkspaceName']
+		visible: ['id', 'conferenceId', 'conferenceTitle', 'slackWorkspaceName', 'canFollowAgendaItems']
+	},
+	// Agenda items somebody follows, and their webhooks: their own, refused to an assistant too
+	// (`assertCanFollowIn`, `assertOwnWebhooks`). A webhook's name, address and the target's answer
+	// are the person's own words and may hold secrets (a query string), so they stay redacted.
+	FollowableAgendaItem: {
+		visible: [
+			'id',
+			'title',
+			'committeeId',
+			'committeeAbbreviation',
+			'committeeName',
+			'ownCommittee',
+			'following',
+			'email',
+			'slack',
+			'digest',
+			'webhookId'
+		]
+	},
+	NotificationWebhook: {
+		visible: ['id', 'kind', 'disabledAt', 'retryAfter', 'lastFiredAt', 'lastStatus'],
+		redacted: ['name', 'url', 'disabledReason']
+	},
+	WebhookTestResult: {
+		visible: ['status', 'outcome'],
+		redacted: ['sessionUrl', 'message']
 	},
 	NotificationSetting: {
 		visible: [
