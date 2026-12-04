@@ -18,6 +18,7 @@ import {
 	groupPapersByCommittee,
 	handsVersionIn,
 	newPaperRows,
+	pickNextPaper,
 	newPaperStatusSchema,
 	paperSubmissionChanges,
 	reviewStatsFrom
@@ -303,5 +304,35 @@ describe('handsVersionIn', () => {
 		expect(handsVersionIn('DRAFT')).toBe(false);
 		expect(handsVersionIn(undefined)).toBe(false);
 		expect(handsVersionIn(null)).toBe(false);
+	});
+});
+
+describe('pickNextPaper', () => {
+	// least recently touched first, as the query loads them
+	const papers = [
+		{ id: 'revised-old', status: 'REVISED' as const },
+		{ id: 'submitted-old', status: 'SUBMITTED' as const },
+		{ id: 'revised-drafted', status: 'REVISED' as const },
+		{ id: 'submitted-drafted', status: 'SUBMITTED' as const }
+	];
+
+	test('takes a paper an assistant drafted the review for first, the oldest of them', () => {
+		expect(
+			pickNextPaper({
+				papers,
+				assistantDraftPaperIds: new Set(['submitted-drafted', 'revised-drafted'])
+			})
+		).toBe('revised-drafted');
+	});
+
+	test('without drafts, a never-reviewed submission before a revision', () => {
+		expect(pickNextPaper({ papers, assistantDraftPaperIds: new Set() })).toBe('submitted-old');
+	});
+
+	test('falls back to the oldest revision, and to nothing', () => {
+		expect(
+			pickNextPaper({ papers: [papers[0], papers[2]], assistantDraftPaperIds: new Set() })
+		).toBe('revised-old');
+		expect(pickNextPaper({ papers: [], assistantDraftPaperIds: new Set() })).toBeUndefined();
 	});
 });
