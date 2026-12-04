@@ -533,6 +533,10 @@ bun run preview
   the first failing request and warns about the rest for five minutes
   (`#api/services/requestFailure`). **Never report to Sentry by hand**: only the hooks and
   `sentryDataCollection.ts` import `@sentry/sveltekit` (ESLint enforces). Mask personal data in fields.
+- **GitHub issues tracking Bugsink issues name them** (`bugsink-issue: <uuid>` lines or
+  `…/issues/issue/<uuid>/` links): closing the GitHub issue resolves them, reopening reopens them
+  (`.github/workflows/bugsink-sync.yml`, `scripts/bugsinkSync.ts`; duplicates are left alone). Don't
+  resolve them by hand.
 - Tests spy on the logger (`vi.spyOn(logger, 'error')`). `console` only in `scripts/` and the seed
   overview.
 

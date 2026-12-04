@@ -1,0 +1,55 @@
+name: Bugsink Sync
+
+# Resolves the Bugsink issues a GitHub issue names (`bugsink-issue: <uuid>` lines or Bugsink issue
+# links) when it is closed, and reopens them when it is reopened. A manual run catches up on every
+# issue closed since a given day. The logic is `scripts/bugsinkSync.ts`.
+#
+# Needs the secrets BUGSINK_TOKEN (a Bugsink API token with `issues:triage`, plus `issues:comment`
+# for the comments linking back here) and SENTRY_URL (the Bugsink base URL, shared with the
+# sourcemap upload in ci.yml; BUGSINK_URL overrides it).
+
+on:
+  issues:
+    types: [closed, reopened]
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'Sync every issue closed since this day (YYYY-MM-DD)'
+        required: true
+      dry_run:
+        description: 'Only list what would change'
+        type: boolean
+        default: false
+
+concurrency:
+  group: bugsink-sync-${{ github.event.issue.number || 'backfill' }}
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  sync:
+    # Issue bodies without a Bugsink reference need no run
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.issue.body, '/issues/issue/') || contains(github.event.issue.body, 'bugsink-issue:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/bugsinkSync.ts
+          sparse-checkout-cone-mode: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Sync Bugsink
+        env:
+          BUGSINK_URL: ${{ secrets.BUGSINK_URL || secrets.SENTRY_URL }}
+          BUGSINK_TOKEN: ${{ secrets.BUGSINK_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            bun scripts/bugsinkSync.ts backfill "$SINCE"
+          else
+            bun scripts/bugsinkSync.ts event
+          fi
