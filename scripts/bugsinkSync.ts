@@ -8,7 +8,9 @@
  * a comment in Bugsink linking the GitHub issue.
  *
  * Only a close or reopen by someone with triage, write, maintain or admin access counts: anyone may
- * open an issue and close it again, and must not be able to resolve Bugsink issues that way.
+ * open an issue and close it again, and must not be able to resolve Bugsink issues that way. A backfill
+ * reads issue texts as they are now, which their authors may have edited since the close, so it
+ * also requires a trusted author.
  *
  *   bun scripts/bugsinkSync.ts event                  the `issues` event in $GITHUB_EVENT_PATH
  *   bun scripts/bugsinkSync.ts backfill <YYYY-MM-DD>  every issue closed since that day
@@ -104,6 +106,7 @@ type GithubIssue = {
 	state?: string;
 	state_reason?: string | null;
 	closed_at?: string | null;
+	user?: { login: string } | null;
 	closed_by?: { login: string } | null;
 	pull_request?: unknown;
 };
@@ -280,6 +283,16 @@ async function syncBackfill({
 		// Read again right before acting: an issue reopened since the listing keeps its reopen.
 		const issue = await github.issue(number);
 		if (issue.state !== 'closed') continue;
+		// The body is read now, not as it was at the close: its author may have edited it since, so
+		// the author must be trusted as well as the closer.
+		if (!(await github.trusts(issue.user?.login))) {
+			if (bugsinkIssueIds(issue.body).length > 0) {
+				console.log(
+					`::notice::#${issue.number} was opened by ${issue.user?.login ?? 'nobody known'}, whose text may have changed since the close; skipped (closing it again syncs it)`
+				);
+			}
+			continue;
+		}
 		rows.push(
 			...(await syncIssue({
 				github,
