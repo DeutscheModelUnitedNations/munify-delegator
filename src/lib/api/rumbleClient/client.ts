@@ -1927,6 +1927,7 @@ export type ConferenceFeatureContent = {
 };
 		
 export type ConferenceNotificationSettings = {
+  canFollowAgendaItems: Boolean,
   conferenceId: ID,
   conferenceTitle: String,
   id: ID,
@@ -3116,6 +3117,20 @@ export type FloatWhereInputArgument = {
   notLike?: String | null | undefined    
 };
 		
+export type FollowableAgendaItem = {
+  committeeAbbreviation: String,
+  committeeId: ID,
+  committeeName: String,
+  digest: Boolean,
+  email: Boolean,
+  following: Boolean,
+  id: ID,
+  ownCommittee: Boolean,
+  slack: Boolean,
+  title: String,
+  webhookId: ID | null    
+};
+		
 export type FoodpreferenceEnum = "OMNIVORE" | "VEGAN" | "VEGETARIAN";
 		
 export type GenderEnum = "DIVERSE" | "FEMALE" | "MALE" | "NO_STATEMENT";
@@ -4065,6 +4080,12 @@ export type Mutation = {
     name: String,
     seatAmount: Int
   }) => Conferencerole,
+  createNotificationWebhook: (p: {
+    kind: NotificationwebhookkindEnum,
+    name: String,
+    token: String,
+    url: String
+  }) => ID,
   createPaper: (p: {
     agendaItemId?: ID | null | undefined,
     content: JSON,
@@ -4203,6 +4224,9 @@ export type Mutation = {
   deleteNonStateActor: (p: {
     id: ID
   }) => Boolean,
+  deleteNotificationWebhook: (p: {
+    id: ID
+  }) => Boolean,
   deletePaper: (p: {
     id: ID
   }) => Boolean,
@@ -4282,6 +4306,9 @@ export type Mutation = {
     agendaItemId?: ID | null | undefined,
     committeeId?: ID | null | undefined
   }) => Guidepage,
+  followAgendaItem: (p: {
+    agendaItemId: ID
+  }) => Boolean,
   giveTeamFunction: (p: {
     committeeId?: ID | null | undefined,
     kind: TeamfunctionkindEnum,
@@ -4523,6 +4550,10 @@ export type Mutation = {
   seedNewConference: (p: {
     data: JSON
   }) => Conference,
+  sendAgendaItemNotificationTest: (p: {
+    agendaItemId: ID,
+    channel: NotificationchannelEnum
+  }) => NotificationTestResult,
   sendAnnouncementTestMail: (p: {
     id: ID
   }) => Boolean,
@@ -4714,8 +4745,14 @@ export type Mutation = {
     targetCommitteeId?: ID | null | undefined,
     targetRoleId?: ID | null | undefined
   }) => Delegationmember[],
+  testNotificationWebhook: (p: {
+    id: ID
+  }) => WebhookTestResult,
   undoDelegationSplit: (p: {
     delegationId: ID
+  }) => Boolean,
+  unfollowAgendaItem: (p: {
+    agendaItemId: ID
   }) => Boolean,
   unregisterParticipant: (p: {
     conferenceId: ID,
@@ -4727,6 +4764,13 @@ export type Mutation = {
     teaserText?: String | null | undefined,
     title?: String | null | undefined
   }) => Committeeagendaitem,
+  updateAgendaItemSubscription: (p: {
+    agendaItemId: ID,
+    digest?: Boolean | null | undefined,
+    email?: Boolean | null | undefined,
+    slack?: Boolean | null | undefined,
+    webhookId?: ID | null | undefined
+  }) => Boolean,
   updateAllConferenceParticipants: (p: {
     conferenceId: ID,
     didAttend?: Boolean | null | undefined
@@ -4911,6 +4955,13 @@ export type Mutation = {
     digestHour?: Int | null | undefined,
     digestIntervalDays?: Int | null | undefined,
     digestSlack?: Boolean | null | undefined
+  }) => Boolean,
+  updateNotificationWebhook: (p: {
+    enabled?: Boolean | null | undefined,
+    id: ID,
+    name?: String | null | undefined,
+    token?: String | null | undefined,
+    url?: String | null | undefined
   }) => Boolean,
   updatePaper: (p: {
     content: JSON,
@@ -5195,20 +5246,34 @@ export type NotificationSetting = {
   committeeAbbreviation: String | null,
   committeeName: String | null,
   digest: Boolean | null,
-  email: Boolean,
+  email: Boolean | null,
   functionKind: String | null,
   id: ID,
   roleName: String | null,
-  slack: Boolean,
+  slack: Boolean | null,
   teamFunctionId: ID | null,
   topic: NotificationtopicEnum    
 };
 		
 export type NotificationTestResult = "NOT_FOUND" | "SENT" | "UNAVAILABLE";
 		
+export type NotificationWebhook = {
+  disabledAt: DateTime | null,
+  disabledReason: String | null,
+  id: ID,
+  kind: NotificationwebhookkindEnum,
+  lastFiredAt: DateTime | null,
+  lastStatus: Int | null,
+  name: String,
+  retryAfter: DateTime | null,
+  url: String    
+};
+		
 export type NotificationchannelEnum = "DIGEST" | "EMAIL" | "SLACK";
 		
 export type NotificationtopicEnum = "CHAT_GROUP" | "CHAT_REPORT" | "COMMITTEE_INBOX" | "COMMITTEE_PAPERS" | "PARTICIPANT_CARE" | "ROLE_INBOX" | "SCAN_PROBLEM" | "TEAM_MAILS" | "TRUSTED_PERSONAL" | "TRUSTED_SHARED";
+		
+export type NotificationwebhookkindEnum = "CLAUDE_ROUTINE" | "GENERIC";
 		
 export type NsaCard = {
   cardNumber: Int,
@@ -6325,6 +6390,9 @@ export type Query = {
     role: AgeRole
   }) => AgeNotice | null,
   myAiAssistantConferences: () => AiAssistantConference[],
+  myFollowableAgendaItems: (p: {
+    conferenceId: ID
+  }) => FollowableAgendaItem[],
   myGuide: (p: {
     committeeId?: ID | null | undefined,
     conferenceId: ID,
@@ -6334,6 +6402,7 @@ export type Query = {
   }) => GuideView | null,
   myNotificationSchedule: () => NotificationSchedule,
   myNotificationSettings: () => ConferenceNotificationSettings[],
+  myNotificationWebhooks: () => NotificationWebhook[],
   myOIDCRoles: OIDCRolesEnum[],
   myPaperReviewDraft: (p: {
     paperId: ID
@@ -8172,6 +8241,9 @@ export type Subscription = {
     id: ID
   }) => Mcpauditentry,
   myAiAssistantConferences: () => AiAssistantConference[],
+  myFollowableAgendaItems: (p: {
+    conferenceId: ID
+  }) => FollowableAgendaItem[],
   myGuide: (p: {
     committeeId?: ID | null | undefined,
     conferenceId: ID,
@@ -8181,6 +8253,7 @@ export type Subscription = {
   }) => GuideView | null,
   myNotificationSchedule: () => NotificationSchedule,
   myNotificationSettings: () => ConferenceNotificationSettings[],
+  myNotificationWebhooks: () => NotificationWebhook[],
   myPaperReviewDraft: (p: {
     paperId: ID
   }) => Paperreviewdraft | null,
@@ -9321,6 +9394,15 @@ export type WaitinglistentryWhereInputArgument = {
   userId?: IDWhereInputArgument | null | undefined    
 };
 		
+export type WebhookOutcome = "DISABLE" | "FAILED" | "SENT" | "WAIT";
+		
+export type WebhookTestResult = {
+  message: String | null,
+  outcome: WebhookOutcome,
+  sessionUrl: String | null,
+  status: Int    
+};
+		
 export const defaultOptions: ConstructorParameters<Client>[0] = {
   url: "/api/graphql",
   fetchSubscriptions: true,
@@ -9342,7 +9424,7 @@ export const client = {
    */
   liveQuery: makeLiveQuery<Query, false, 'id'>({
 	  urqlClient,
-	  availableSubscriptions: new Set(["agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
+	  availableSubscriptions: new Set(["agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
 		schema,
     autoIncludeIdField: 'id'
   }),

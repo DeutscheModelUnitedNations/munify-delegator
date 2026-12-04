@@ -324,34 +324,36 @@ describe('wantsPaperNotification', () => {
 		expect(wants('DIGEST')).toBe(true);
 	});
 
-	it('follows the stored choice per channel', () => {
-		const preferences = [
-			off('f-chair-ga', 'SLACK'),
-			off('f-consult-ga', 'SLACK'),
-			on('f-chair-ga', 'EMAIL')
-		];
+	it('never tells right away, whatever is stored: papers come through followed agenda items', () => {
 		const wants = (channel: 'EMAIL' | 'SLACK') =>
 			wantsPaperNotification({
 				member: twice,
 				committeeId: 'ga',
-				preferences,
+				preferences: [on('f-chair-ga', 'EMAIL'), on('f-chair-ga', 'SLACK')],
 				channel,
 				mailByDefault: true
 			});
+		expect(wants('EMAIL')).toBe(false);
 		expect(wants('SLACK')).toBe(false);
-		expect(wants('EMAIL')).toBe(true);
 	});
 
-	it('tells somebody with two functions there when either wants it', () => {
-		expect(
+	it('keeps the summary when either function wants it', () => {
+		const digest = (teamFunctionId: string, enabled: boolean): StoredPreference => ({
+			topic: 'COMMITTEE_PAPERS',
+			teamFunctionId,
+			channel: 'DIGEST',
+			enabled
+		});
+		const wants = (preferences: StoredPreference[]) =>
 			wantsPaperNotification({
 				member: twice,
 				committeeId: 'ga',
-				preferences: [off('f-chair-ga', 'EMAIL'), on('f-consult-ga', 'EMAIL')],
-				channel: 'EMAIL',
+				preferences,
+				channel: 'DIGEST',
 				mailByDefault: true
-			})
-		).toBe(true);
+			});
+		expect(wants([digest('f-chair-ga', false), digest('f-consult-ga', true)])).toBe(true);
+		expect(wants([digest('f-chair-ga', false), digest('f-consult-ga', false)])).toBe(false);
 	});
 
 	it('is false for a member the committee does not concern', () => {

@@ -1,79 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
 	channelsToTell,
+	loadedOnce,
 	countsAsTold,
 	noticeOf,
 	pendingSince,
 	pendingVersionOf,
 	newestPerPaper,
-	paperChannelsOf,
 	papersDue,
 	takeBackFrom,
-	toldSoFarOf
+	toldSoFarOf,
+	webhookPayloadOf,
+	withoutDrafted,
+	type PendingVersion
 } from './paperNoticeRules';
 
 const at = (iso: string) => new Date(iso);
-
-describe('paperChannelsOf', () => {
-	const chair = {
-		userId: 'u1',
-		role: 'REVIEWER',
-		functions: [
-			{ id: 'f-ga', committeeId: 'ga', kind: 'CHAIR' },
-			{ id: 'f-ga-2', committeeId: 'ga', kind: 'CONSULTANT' },
-			{ id: 'f-sc', committeeId: 'sc', kind: 'CONSULTANT' }
-		],
-		user: { messageNotificationEmails: true },
-		preferences: []
-	};
-
-	it('tells nothing right away by default: papers are in the summary', () => {
-		expect(paperChannelsOf({ member: chair, slackAvailable: true })).toEqual([]);
-	});
-
-	it('names each committee once per channel switched on, Slack only with a workspace', () => {
-		const member = {
-			...chair,
-			preferences: [
-				{
-					topic: 'COMMITTEE_PAPERS' as const,
-					teamFunctionId: 'f-ga',
-					channel: 'EMAIL' as const,
-					enabled: true
-				},
-				{
-					topic: 'COMMITTEE_PAPERS' as const,
-					teamFunctionId: 'f-ga-2',
-					channel: 'SLACK' as const,
-					enabled: true
-				}
-			]
-		};
-		expect(paperChannelsOf({ member, slackAvailable: true })).toEqual([
-			{ committeeId: 'ga', channel: 'EMAIL' },
-			{ committeeId: 'ga', channel: 'SLACK' }
-		]);
-		expect(paperChannelsOf({ member, slackAvailable: false })).toEqual([
-			{ committeeId: 'ga', channel: 'EMAIL' }
-		]);
-	});
-
-	it('tells nobody off the paper team', () => {
-		const member = {
-			...chair,
-			role: 'MEMBER',
-			preferences: [
-				{
-					topic: 'COMMITTEE_PAPERS' as const,
-					teamFunctionId: 'f-ga',
-					channel: 'EMAIL' as const,
-					enabled: true
-				}
-			]
-		};
-		expect(paperChannelsOf({ member, slackAvailable: true })).toEqual([]);
-	});
-});
 
 describe('newestPerPaper', () => {
 	it('keeps the newest version of each paper, in the order the papers came', () => {
@@ -241,30 +183,65 @@ describe('noticeOf', () => {
 });
 
 describe('channelsToTell', () => {
-	const member = {
-		userId: 'u1',
+	const now = at('2026-12-01T12:00:00Z');
+	const reviewer = {
 		role: 'REVIEWER',
-		functions: [
-			{ id: 'f-ga', committeeId: 'ga', kind: 'CHAIR' },
-			{ id: 'f-sc', committeeId: 'sc', kind: 'CHAIR' }
-		],
-		user: { messageNotificationEmails: true },
-		preferences: ['f-ga', 'f-sc'].map((teamFunctionId) => ({
-			topic: 'COMMITTEE_PAPERS' as const,
-			teamFunctionId,
-			channel: 'EMAIL' as const,
-			enabled: true
-		}))
+		subscriptions: [
+			{ agendaItemId: 'climate', email: true, slack: true, webhookId: 'hook' },
+			{ agendaItemId: 'water', email: false, slack: false, webhookId: null }
+		]
 	};
+	const webhooks = new Map([['hook', { disabledAt: null, retryAfter: null }]]);
+	const base = { member: reviewer, slackAvailable: true, webhooks, aiAllowed: true, now };
 
-	it('tells every committee in a run, one committee on its submission', () => {
-		expect(channelsToTell({ member, slackAvailable: false })).toEqual([
-			{ committeeId: 'ga', channel: 'EMAIL' },
-			{ committeeId: 'sc', channel: 'EMAIL' }
+	it('tells every followed agenda item in a run, on each channel chosen', () => {
+		expect(channelsToTell(base)).toEqual([
+			{ agendaItemId: 'climate', channel: 'EMAIL', webhookId: null },
+			{ agendaItemId: 'climate', channel: 'SLACK', webhookId: null },
+			{ agendaItemId: 'climate', channel: 'WEBHOOK', webhookId: 'hook' }
 		]);
-		expect(channelsToTell({ member, slackAvailable: false, committeeId: 'sc' })).toEqual([
-			{ committeeId: 'sc', channel: 'EMAIL' }
+	});
+
+	it('tells one agenda item on its submission', () => {
+		expect(channelsToTell({ ...base, agendaItemId: 'water' })).toEqual([]);
+		expect(channelsToTell({ ...base, agendaItemId: 'climate' })).toHaveLength(3);
+	});
+
+	it('leaves out Slack without a workspace', () => {
+		expect(channelsToTell({ ...base, slackAvailable: false }).map((one) => one.channel)).toEqual([
+			'EMAIL',
+			'WEBHOOK'
 		]);
+	});
+
+	it('calls no webhook where the conference allows no AI, nor one switched off or waiting', () => {
+		const channels = (args: Partial<Parameters<typeof channelsToTell>[0]>) =>
+			channelsToTell({ ...base, ...args }).map((one) => one.channel);
+		expect(channels({ aiAllowed: false })).not.toContain('WEBHOOK');
+		expect(
+			channels({ webhooks: new Map([['hook', { disabledAt: now, retryAfter: null }]]) })
+		).not.toContain('WEBHOOK');
+		const later = at('2026-12-01T12:05:00Z');
+		expect(
+			channels({ webhooks: new Map([['hook', { disabledAt: null, retryAfter: later }]]) })
+		).not.toContain('WEBHOOK');
+		expect(
+			channels({ webhooks: new Map([['hook', { disabledAt: null, retryAfter: now }]]) })
+		).toContain('WEBHOOK');
+	});
+
+	it('tells nobody who may not review papers', () => {
+		expect(channelsToTell({ ...base, member: { ...reviewer, role: 'MEMBER' } })).toEqual([]);
+	});
+});
+
+describe('withoutDrafted', () => {
+	it('leaves out the papers somebody prepares a review draft for', () => {
+		const pending = [{ paperId: 'p1' }, { paperId: 'p2' }, { paperId: 'p1' }];
+		expect(withoutDrafted({ pending, draftedPaperIds: new Set(['p1']) })).toEqual([
+			{ paperId: 'p2' }
+		]);
+		expect(withoutDrafted({ pending, draftedPaperIds: new Set() })).toEqual(pending);
 	});
 });
 
@@ -277,7 +254,11 @@ describe('pendingVersionOf', () => {
 		paper: {
 			id: 'p1',
 			type: 'POSITION_PAPER' as const,
-			agendaItem: { title: 'Klimaschutz', committee: { id: 'ga', abbreviation: 'GV' } },
+			agendaItem: {
+				id: 'climate',
+				title: 'Klimaschutz',
+				committee: { id: 'ga', abbreviation: 'GV' }
+			},
 			delegation: {
 				conferenceId: 'c1',
 				assignedRole: { id: 'r1', kind: 'NATION' as const, name: null, nationAlpha3Code: 'FRA' }
@@ -293,6 +274,7 @@ describe('pendingVersionOf', () => {
 				conferenceId: 'c1',
 				conferenceTitle: 'MUN-SH',
 				committeeId: 'ga',
+				agendaItemId: 'climate',
 				committeeAbbreviation: 'GV',
 				agendaItem: 'Klimaschutz',
 				type: 'POSITION_PAPER',
@@ -307,5 +289,64 @@ describe('pendingVersionOf', () => {
 	it('leaves out a paper on no committee', () => {
 		const loose = { ...version, paper: { ...version.paper, agendaItem: null } };
 		expect(pendingVersionOf({ version: loose, conferenceTitle: 'MUN-SH' })).toEqual([]);
+	});
+});
+
+describe('webhookPayloadOf', () => {
+	const paper = (paperId: string, version: number): PendingVersion => ({
+		paperId,
+		versionId: `${paperId}-v${version}`,
+		conferenceId: 'c1',
+		conferenceTitle: 'MUN-SH',
+		committeeId: 'ga',
+		agendaItemId: 'climate',
+		committeeAbbreviation: 'GV',
+		agendaItem: 'Klimaschutz',
+		type: 'POSITION_PAPER',
+		status: 'SUBMITTED',
+		version,
+		role: null,
+		submittedAt: at('2026-12-01T10:00:00Z')
+	});
+
+	it('names the agenda item and links every paper, nothing more', () => {
+		expect(
+			webhookPayloadOf({
+				telling: { conferenceId: 'c1', conferenceTitle: 'MUN-SH 2027', agendaItemId: 'climate' },
+				papers: [paper('p1', 1), paper('p2', 3)],
+				urlOf: (one) => `https://delegator.example/${one.paperId}`
+			})
+		).toEqual({
+			conferenceId: 'c1',
+			conferenceTitle: 'MUN-SH 2027',
+			agendaItemId: 'climate',
+			agendaItemTitle: 'Klimaschutz',
+			committeeAbbreviation: 'GV',
+			papers: [
+				{ paperId: 'p1', versionId: 'p1-v1', version: 1, url: 'https://delegator.example/p1' },
+				{ paperId: 'p2', versionId: 'p2-v3', version: 3, url: 'https://delegator.example/p2' }
+			]
+		});
+	});
+});
+
+describe('loadedOnce', () => {
+	it('loads at the first use and keeps the result for the later ones', async () => {
+		let loads = 0;
+		const load = loadedOnce(async () => ++loads);
+		expect(await load()).toBe(1);
+		expect(await load()).toBe(1);
+		expect(loads).toBe(1);
+	});
+
+	it('loads again after a failed load', async () => {
+		let loads = 0;
+		const load = loadedOnce(async () => {
+			loads += 1;
+			if (loads === 1) throw new Error('unreachable');
+			return loads;
+		});
+		await expect(load()).rejects.toThrow('unreachable');
+		expect(await load()).toBe(2);
 	});
 });

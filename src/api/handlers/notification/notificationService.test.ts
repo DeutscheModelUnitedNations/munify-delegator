@@ -23,6 +23,8 @@ class SlackApiError extends Error {
 	}
 }
 
+const followsSwitched = vi.fn();
+const followsAnnounced = vi.fn();
 const storedPreferences = vi.fn(async (): Promise<unknown[]> => []);
 const insertInto = () => ({
 	values: (values: unknown) => ({
@@ -40,7 +42,17 @@ vi.mock('#api/db/db', () => ({
 			work({
 				execute: async () => undefined,
 				query: { notificationPreference: { findMany: storedPreferences } },
-				insert: insertInto
+				insert: insertInto,
+				update: () => ({
+					set: (values: unknown) => ({
+						where: () => ({
+							returning: async () => {
+								followsSwitched(values);
+								return [{ id: 'follow-1' }];
+							}
+						})
+					})
+				})
 			}),
 		query: {
 			slackWorkspace: { findFirst: findWorkspace },
@@ -57,11 +69,16 @@ vi.mock('#api/db/db', () => ({
 			})
 		})
 	},
-	schema: { slackWorkspace: { id: 'id' }, notificationPreference: {} }
+	schema: {
+		slackWorkspace: { id: 'id' },
+		notificationPreference: {},
+		agendaItemSubscription: { id: 'id', teamMemberId: 'team_member_id' }
+	}
 }));
 vi.mock('#api/pubsub', () => ({
 	slackWorkspacePubsub: { updated: announced },
-	notificationPreferencePubsub: { updated: preferencesAnnounced }
+	notificationPreferencePubsub: { updated: preferencesAnnounced },
+	agendaItemSubscriptionPubsub: { updated: followsAnnounced }
 }));
 vi.mock('./notificationStore', () => ({
 	workspaceOfConference,
@@ -244,6 +261,11 @@ describe('setAllNotificationPreferences', () => {
 			...row('m2', 'TEAM_MAILS', null, ['EMAIL', 'SLACK'])
 		]);
 		expect(preferencesAnnounced).toHaveBeenCalledOnce();
+		// the agenda items they follow stop telling too, and they keep following them
+		expect(followsSwitched).toHaveBeenCalledWith(
+			expect.objectContaining({ email: false, slack: false, digest: false })
+		);
+		expect(followsAnnounced).toHaveBeenCalledWith(['follow-1']);
 	});
 
 	test('writes nothing without members', async () => {

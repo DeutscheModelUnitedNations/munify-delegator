@@ -255,14 +255,14 @@ Die Teilnehmendenbetreuung und die Projektleitung erfahren auf beiden Wegen auch
 
 Eine Benachrichtigung nennt nur das Postfach und führt in die App. Der Text einer Nachricht und wer sie geschrieben hat, stehen nie in einer E-Mail oder in Slack.
 
-Vorsitz und Gremienberatung können außerdem von den Papieren erfahren, die in ihrem Gremium eingereicht werden, sofern ihre Teamrolle Papiere lesen darf (siehe [Wer von neuen Papieren erfährt](./paper-hub#committee-notification)). Anfangs stehen sie nur in der [Zusammenfassung](#notifications). Schaltest du E-Mail für sie ein, kommt die E-Mail **Papier im Gremium eingereicht** ohne Schalter auf der Seite [E-Mails](#emails).
+Von eingereichten Papieren erfährst du sofort, wenn du ihrem Tagesordnungspunkt folgst (siehe [Tagesordnungspunkte folgen](#follow-agenda-items) und [Wer von neuen Papieren erfährt](./paper-hub#committee-notification)). Die Papiere deiner Gremien stehen außerdem in deiner [Zusammenfassung](#notifications). Die E-Mail dazu heißt **Papier im Gremium eingereicht** und hat keinen Schalter auf der Seite [E-Mails](#emails).
 
-**Für dich einstellen:** Im Menü hinter dem Personensymbol oben rechts öffnest du **Mein Konto** und dort den Reiter **Benachrichtigungen**. Den Reiter gibt es, sobald du in einem Team bist. Die Seite zeigt jede Konferenz, in deren Team du bist, mit einer Zeile pro Thema: jedes Postfach, das du betreust, jede Gruppe, in der du bist, je Gremium **Papiere Vorsitz** oder **Papiere Gremienberatung**, wenn deine Teamrolle Papiere lesen darf, für die Teilnehmendenbetreuung **Gemeldete Chats** und für alle **Ankündigungen und weitere Mails an das Team**. Je Zeile schaltest du **E-Mail** und **Slack** an oder aus und wählst mit **Zusammenfassung**, ob das Thema in deiner Zusammenfassung steht. **Probleme mit meinem Scanner** und **Ankündigungen und weitere Mails an das Team** haben keinen Schalter für die Zusammenfassung. Ein Schalter speichert sofort und gilt nur für dich. Anfangs ist alles an, mit zwei Ausnahmen: Papiere kommen allein in der Zusammenfassung, und Mails an das Team kommen nur per E-Mail, Slack ist dort aus. Hattest du **E-Mail bei ungelesenen Nachrichten** schon vorher ausgeschaltet, beginnt **E-Mail** bei den Nachrichten ausgeschaltet. Schalte sie in der Zeile ein, in der du sie haben willst. Slack ist auch dann an.
+**Für dich einstellen:** Im Menü hinter dem Personensymbol oben rechts öffnest du **Mein Konto** und dort den Reiter **Benachrichtigungen**. Den Reiter gibt es, sobald du in einem Team bist. Die Seite zeigt jede Konferenz, in deren Team du bist, mit einer Zeile pro Thema: jedes Postfach, das du betreust, jede Gruppe, in der du bist, je Gremium **Papiere Vorsitz** oder **Papiere Gremienberatung**, wenn deine Teamrolle Papiere lesen darf (diese Zeilen haben nur den Schalter für die Zusammenfassung), für die Teilnehmendenbetreuung **Gemeldete Chats** und für alle **Ankündigungen und weitere Mails an das Team**. Je Zeile schaltest du **E-Mail** und **Slack** an oder aus und wählst mit **Zusammenfassung**, ob das Thema in deiner Zusammenfassung steht. **Probleme mit meinem Scanner** und **Ankündigungen und weitere Mails an das Team** haben keinen Schalter für die Zusammenfassung. Ein Schalter speichert sofort und gilt nur für dich. Anfangs ist alles an, nur Mails an das Team kommen nur per E-Mail, Slack ist dort aus. Hattest du **E-Mail bei ungelesenen Nachrichten** schon vorher ausgeschaltet, beginnt **E-Mail** bei den Nachrichten ausgeschaltet. Schalte sie in der Zeile ein, in der du sie haben willst. Slack ist auch dann an.
 
 **Wann du benachrichtigt wirst:** Oben auf der Seite stellst du für alle deine Konferenzen ein:
 
-- **Benachrichtigen nach**: wie lange eine Nachricht oder ein eingereichtes Papier wartet, bevor du per E-Mail oder Slack davon erfährst, von **Sofort** bis 4 Stunden. Kommen in der Zeit mehrere Papiere in einem Gremium, nennt eine Benachrichtigung sie alle.
-- **Pause zwischen Benachrichtigungen**: Nach einer Benachrichtigung zu einem Postfach, einer Gruppe oder den Papieren eines Gremiums kommt die nächste dazu frühestens nach dieser Pause, von **Keine Pause** bis 24 Stunden, auch wenn du zwischendurch gelesen hast.
+- **Benachrichtigen nach**: wie lange eine Nachricht oder ein eingereichtes Papier wartet, bevor du per E-Mail oder Slack davon erfährst, von **Sofort** bis 4 Stunden. Kommen in der Zeit mehrere Papiere zu einem Tagesordnungspunkt, nennt eine Benachrichtigung sie alle.
+- **Pause zwischen Benachrichtigungen**: Nach einer Benachrichtigung zu einem Postfach, einer Gruppe oder den Papieren eines Tagesordnungspunkts kommt die nächste dazu frühestens nach dieser Pause, von **Keine Pause** bis 24 Stunden, auch wenn du zwischendurch gelesen hast.
 
 Gemeldete Chats und Probleme mit deinem Scanner kommen immer sofort.
 
@@ -274,9 +274,32 @@ Gemeldete Chats und Probleme mit deinem Scanner kommen immer sofort.
 
 Slack findet dich über die E-Mail-Adresse deines DELEGATOR-Kontos. Du musst nichts verbinden. Die Seite **Benachrichtigungen** zeigt je Konferenz, ob Slack dich erreicht, und schickt dir mit **Testnachricht senden** eine Nachricht zur Probe. Bist du im Workspace mit einer anderen Adresse angemeldet, findet Slack dich nicht und du bekommst nur E-Mails.
 
-Um eine Benachrichtigung auszuprobieren, klickst du in ihrer Zeile auf den Papierflieger neben dem Schalter für E-Mail oder Slack. Du bekommst sie dann genau so, wie sie sonst ankommt, mit dem Text deiner Konferenz und als Test markiert, auch wenn der Schalter aus ist. Für die Papiere eines Gremiums beschreibt die Probe ein Beispielpapier zum ersten Thema des Gremiums.
+Um eine Benachrichtigung auszuprobieren, klickst du in ihrer Zeile auf den Papierflieger neben dem Schalter für E-Mail oder Slack. Du bekommst sie dann genau so, wie sie sonst ankommt, mit dem Text deiner Konferenz und als Test markiert, auch wenn der Schalter aus ist. Für einen Tagesordnungspunkt, dem du folgst, beschreibt die Probe ein Beispielpapier zu ihm.
 
 Teilnehmende bekommen nur die E-Mail. Sie schalten sie unter ihren Chats mit **E-Mail bei ungelesenen Nachrichten** für sich ab, für ihre Gruppen allein mit **Auch über Gruppen benachrichtigen**.
+
+### Tagesordnungspunkte folgen {#follow-agenda-items}
+
+Darf deine Teamrolle Papiere lesen, zeigt die Seite **Benachrichtigungen** unter **Tagesordnungspunkte folgen** je Konferenz alle Gremien mit ihren Tagesordnungspunkten, deine eigenen Gremien zuerst. Folgst du einem, erfährst du von jedem Papier, das dort eingereicht wird, auch in Gremien, in denen du keine Funktion hast, etwa wenn du beim Korrigieren aushilfst. Anfangs bist du keinem gefolgt.
+
+Je Tagesordnungspunkt wählst du **E-Mail**, **Slack** und **Zusammenfassung** (eine neue Folge beginnt mit E-Mail und Zusammenfassung) und einen deiner **Webhooks**. Der Papierflieger neben E-Mail und Slack schickt dir eine Probe. Es gelten dieselbe Wartezeit und Pause wie für Nachrichten. Verliert deine Teamrolle das Recht, Papiere zu lesen, kommt nichts mehr.
+
+### Webhooks {#webhooks}
+
+Ein Webhook ruft bei neuen Papieren eines Tagesordnungspunkts, dem du folgst, einen anderen Dienst auf, zum Beispiel eine **Claude-Code-Routine**, die die Papiere mit dem Skill Papierkorrektur liest und Korrekturentwürfe anlegt. Er bekommt nur Links zu den Papieren, nie ihren Text, einmal je Schwung. Papiere, zu denen schon jemand einen Korrekturentwurf hat, lässt er aus, damit nichts doppelt korrigiert wird. Webhooks werden nur in Konferenzen aufgerufen, deren Projektleitung KI-Assistenten erlaubt.
+
+Unter **Webhooks** legst du mit **Webhook hinzufügen** einen an: einen Namen, die **Art** und Adresse und Token. Für eine **Claude-Code-Routine** sind das die Fire-URL und das Token (`sk-ant-oat01-…`) ihres API-Triggers. Ein **Allgemeiner Webhook** ist eine https-Adresse außerhalb eines privaten Netzes; er bekommt JSON mit Konferenz, Tagesordnungspunkt und den Links und das Token als Bearer-Token. Das Token wird verschlüsselt gespeichert und nie wieder angezeigt. Beim Ändern lässt du es leer, um es zu behalten.
+
+Der Papierflieger ruft den Webhook zur Probe auf, ohne Papiere; eine Routine startet dabei eine Sitzung, die du aus der Meldung öffnen kannst. Lehnt das Ziel einen echten Aufruf ab, weil Adresse oder Token nicht stimmen, schaltet sich der Webhook aus, du bekommst eine E-Mail und er steht als **Abgelehnt** in der Liste. Bittet das Ziel zu warten, wird es später erneut versucht. Mit dem Schalter in seiner Zeile schaltest du ihn wieder ein. Darfst du keinen Tagesordnungspunkten mehr folgen, bleiben deine Webhooks in der Liste, damit du sie ändern oder löschen kannst.
+
+Eine Routine bekommt den Text des Aufrufs in `<routine-fire-payload>` mit Konferenz, Tagesordnungspunkt und den Links. Ein Beispiel für ihren Auftrag:
+
+```text
+Du bekommst neue Papiere aus dem MUNify DELEGATOR in <routine-fire-payload>.
+Ist es ein Test, antworte nur „Test erhalten“.
+Sonst: Korrigiere jedes verlinkte Papier mit dem Skill papierkorrektur
+und lege für jedes einen Korrekturentwurf im DELEGATOR an. Schicke keine Korrektur ab.
+```
 
 ## E-Mails {#emails}
 

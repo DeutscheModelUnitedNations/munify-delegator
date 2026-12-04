@@ -116,7 +116,7 @@ bun run preview
 | `emails.md`              | Automatic emails: `dueEmails`, snapshot paging, sweep, log, texts, footers, pacing                                                                       |
 | `messages.md`            | Chats, inboxes, trusted persons, committee/role groups, reports, hiding messages, write rules, messaging terms                                           |
 | `announcements.md`       | Announcement states, audiences, feed, reads, mails                                                                                                       |
-| `team-notifications.md`  | Per-topic/channel team notifications, delay and pause, the summary, team mails on Slack, Slack workspaces                                                |
+| `team-notifications.md`  | Per-topic/channel team notifications, delay and pause, the summary, team mails on Slack, Slack workspaces, followed agenda items, paper webhooks         |
 | `data-tables.md`         | DataGrid model, table engine sources, saved views, presets                                                                                               |
 | `chase-link.md`          | Link to MUNify CHASE, link worker, sync, NSA cards (plan: `docs/plans/chase-link.md`)                                                                    |
 | `mcp-server.md`          | `/mcp` for AI assistants: auth, confinement, classification/redaction, tools                                                                             |
@@ -509,6 +509,14 @@ bun run preview
   node where `{{Diskussionspunkte}}` stands, else below the title (`fillPlaceholders`), the PDF as
   a box. MCP: `agenda_item_context` (points + published committee text as Markdown via
   `agendaItemCommitteeText`, `reviewPapers` or `editGuide`). `e2e/papers/discussion-points.spec.ts`.
+- **Followed agenda items and paper webhooks** (`team-notifications.md`; `#api/handlers/agendaItemSubscription/`,
+  `notificationWebhook/`): papers reach somebody right away only through agenda items they follow
+  (`reviewPapers`, any committee; mail, Slack, summary, one of their webhooks), never through a
+  committee function (`COMMITTEE_PAPERS` is summary-only). A webhook (Claude Code routine or generic
+  JSON) gets links only, once per batch, skips papers with a review draft, runs only where
+  `mcpEnabled`, switches off on 400/401/403/404/410 and mails its owner. Tokens are sealed with
+  `createSecretBox` (`#api/services/secretBox`) and never answered. All of it is the caller's own,
+  never an AI assistant's. `e2e/authorization/agenda-item-follows.spec.ts`.
 - **Paper types per role** (`#lib/helpers/paperTypes`): five conference switches
   (`nsaIntroductionPapers`, `nsaPositionPapers`, `nsaWorkingPapers`, `nationPositionPapers`,
   `nationWorkingPapers`) decide which papers delegates may start; the paperhub tiles, the new paper

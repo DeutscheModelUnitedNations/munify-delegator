@@ -6,6 +6,7 @@ import type { ChatInbox } from '#lib/helpers/chat';
 import { MAIL_USER } from '#api/handlers/email/announcementEmails';
 import { renderFixedEmail, errorText, sendingError } from '#api/handlers/email/emailDelivery';
 import { mailTransport } from '#api/handlers/email/mailTransport';
+import { mayFollowAgendaItems } from '#lib/helpers/agendaItemSubscriptions';
 import {
 	preferencesOfMembers,
 	schedulesOfUsers,
@@ -20,6 +21,8 @@ import {
 	dueDigests,
 	sectionsByMail,
 	slackRoutes,
+	followedItemsByMember,
+	type DigestAgendaItem,
 	type DigestSection,
 	type GroupCount,
 	type InboxCount,
@@ -29,8 +32,9 @@ import {
 /**
  * The summary of what waits for a team member, every 1-3 days at their hour (German time), by mail
  * and/or on Slack (`notificationSchedule`): per conference they are on the team of and that is not
- * over, the unread messages of their inboxes and groups, the papers of their committees waiting
- * for a review (and how many of them came since the last summary), the open reports. Only the
+ * over, the unread messages of their inboxes and groups, the papers of their committees and of the
+ * agenda items they follow waiting for a review (and how many of them came since the last
+ * summary), the open reports. Only the
  * topics they left in the summary; nothing at all when nothing waits. Like every notification it
  * names inboxes, committees and counts, never a person or a word of a message.
  *
@@ -116,16 +120,22 @@ async function loadConferenceWaiting(conferenceId: string): Promise<ConferenceWa
 				group by tm.id, c.id, c.kind, c.committee_id, c.role_id`,
 			'objects'
 		),
-		db.execute<{ committee_id: string; paper_id: string; handed_in: string }>(
+		db.execute<{
+			committee_id: string;
+			agenda_item_id: string;
+			paper_id: string;
+			handed_in: string;
+		}>(
 			sql`
-				select ai.committee_id, p.id as paper_id, extract(epoch from max(pv.created_at)) as handed_in
+				select ai.committee_id, ai.id as agenda_item_id, p.id as paper_id,
+					extract(epoch from max(pv.created_at)) as handed_in
 				from paper p
 					join committee_agenda_item ai on ai.id = p.agenda_item_id
 					join delegation d on d.id = p.delegation_id
 					join paper_version pv on pv.paper_id = p.id
 						and pv.status in ('SUBMITTED', 'REVISED') and not pv.edited_by_team
 				where d.conference_id = ${conferenceId} and p.status in ('SUBMITTED', 'REVISED')
-				group by ai.committee_id, p.id`,
+				group by ai.committee_id, ai.id, p.id`,
 			'objects'
 		),
 		db.query.chatReport.findMany({
@@ -151,6 +161,7 @@ async function loadConferenceWaiting(conferenceId: string): Promise<ConferenceWa
 		})),
 		papers: papers.map((row) => ({
 			committeeId: row.committee_id,
+			agendaItemId: row.agenda_item_id,
 			paperId: row.paper_id,
 			handedInAt: new Date(Number(row.handed_in) * 1000)
 		})),
@@ -225,6 +236,28 @@ const digestSlackText = ({
 		])
 	].join('\n');
 
+/**
+ * The agenda items each member follows with the summary on, while they may follow them
+ * (`mayFollowAgendaItems`), per member.
+ */
+async function followedAgendaItemsOf(
+	memberships: readonly Membership[]
+): Promise<Map<string, DigestAgendaItem[]>> {
+	const following = memberships.filter((member) => mayFollowAgendaItems(member.role));
+	if (following.length === 0) return new Map();
+	const subscriptions = await db.query.agendaItemSubscription.findMany({
+		where: { teamMemberId: { in: following.map((member) => member.id) }, digest: true },
+		columns: { teamMemberId: true, agendaItemId: true }
+	});
+	if (subscriptions.length === 0) return new Map();
+	const items = await db.query.committeeAgendaItem.findMany({
+		where: { id: { in: [...new Set(subscriptions.map((one) => one.agendaItemId))] } },
+		columns: { id: true, title: true, committeeId: true },
+		with: { committee: { columns: { abbreviation: true } } }
+	});
+	return followedItemsByMember({ subscriptions, items });
+}
+
 /** What a user's summary holds now, conference by conference (none without anything waiting). */
 async function sectionsOf({
 	memberships,
@@ -237,31 +270,31 @@ async function sectionsOf({
 	until: Date;
 	waitingOf: (conferenceId: string) => Promise<ConferenceWaiting>;
 }): Promise<DigestSection[]> {
-	const preferences = await preferencesOfMembers({
-		teamMemberIds: memberships.map((member) => member.id),
-		channel: 'DIGEST'
-	});
+	const [preferences, followed] = await Promise.all([
+		preferencesOfMembers({
+			teamMemberIds: memberships.map((member) => member.id),
+			channel: 'DIGEST'
+		}),
+		followedAgendaItemsOf(memberships)
+	]);
 	const sections: DigestSection[] = [];
 	for (const member of memberships.toSorted(
 		(a, b) => a.conference.startConference.getTime() - b.conference.startConference.getTime()
 	)) {
-		const waiting = await waitingOf(member.conferenceId);
 		const entries = digestEntriesOf({
-			member,
+			member: { ...member, followedAgendaItems: followed.get(member.id) ?? [] },
 			preferences: preferences.get(member.id) ?? [],
-			...waiting,
+			...(await waitingOf(member.conferenceId)),
 			since,
 			until
 		});
-		if (entries.length > 0) {
-			sections.push({
-				conferenceId: member.conferenceId,
-				conferenceTitle: member.conference.title,
-				entries
-			});
-		}
+		sections.push({
+			conferenceId: member.conferenceId,
+			conferenceTitle: member.conference.title,
+			entries
+		});
 	}
-	return sections;
+	return sections.filter((section) => section.entries.length > 0);
 }
 
 /** Sends the summary by mail; whether it went out. */

@@ -3,6 +3,7 @@ import {
 	digestEntriesOf,
 	digestLine,
 	dueDigests,
+	followedItemsByMember,
 	sectionsByMail,
 	slackRoutes,
 	type DigestMember,
@@ -33,9 +34,24 @@ const inboxes = [
 	{ inbox: 'CHAIR' as const, committeeId: 'sc', trustedUserId: null, messages: 9, chats: 3 }
 ];
 const papers = [
-	{ committeeId: 'ga', paperId: 'p1', handedInAt: at('2026-11-28T10:00:00Z') },
-	{ committeeId: 'ga', paperId: 'p2', handedInAt: at('2026-11-30T10:00:00Z') },
-	{ committeeId: 'sc', paperId: 'p3', handedInAt: at('2026-11-30T10:00:00Z') }
+	{
+		committeeId: 'ga',
+		agendaItemId: 'climate',
+		paperId: 'p1',
+		handedInAt: at('2026-11-28T10:00:00Z')
+	},
+	{
+		committeeId: 'ga',
+		agendaItemId: 'water',
+		paperId: 'p2',
+		handedInAt: at('2026-11-30T10:00:00Z')
+	},
+	{
+		committeeId: 'sc',
+		agendaItemId: 'peace',
+		paperId: 'p3',
+		handedInAt: at('2026-11-30T10:00:00Z')
+	}
 ];
 const groups = [
 	{
@@ -160,6 +176,47 @@ describe('digestEntriesOf', () => {
 		});
 	});
 
+	it('lists the agenda items followed outside the own committees, each paper once', () => {
+		const entries = digestEntriesOf({
+			member: {
+				...member,
+				role: 'REVIEWER',
+				followedAgendaItems: [
+					// in the own committee: already in its line
+					{
+						agendaItemId: 'climate',
+						title: 'Klima',
+						committeeId: 'ga',
+						committeeAbbreviation: 'GV'
+					},
+					{
+						agendaItemId: 'peace',
+						title: 'Frieden',
+						committeeId: 'sc',
+						committeeAbbreviation: 'SR'
+					}
+				]
+			},
+			preferences: [],
+			inboxes: [],
+			groups: [],
+			papers,
+			openReports: 0,
+			since: at('2026-11-29T00:00:00Z'),
+			until: at('2026-12-01T00:00:00Z')
+		});
+		expect(entries).toEqual([
+			{ kind: 'papers', committeeAbbreviation: 'GV', waiting: 2, fresh: 1 },
+			{
+				kind: 'agendaItemPapers',
+				agendaItemTitle: 'Frieden',
+				committeeAbbreviation: 'SR',
+				waiting: 1,
+				fresh: 1
+			}
+		]);
+	});
+
 	it('is empty when nothing waits', () => {
 		expect(
 			digestEntriesOf({
@@ -189,6 +246,15 @@ describe('digestLine', () => {
 		expect(
 			digestLine({ kind: 'papers', committeeAbbreviation: 'GV', waiting: 5, fresh: 2 })
 		).toMatch(/GV.*5.*2/);
+		expect(
+			digestLine({
+				kind: 'agendaItemPapers',
+				agendaItemTitle: 'Frieden',
+				committeeAbbreviation: 'SR',
+				waiting: 3,
+				fresh: 1
+			})
+		).toMatch(/Frieden.*SR.*3.*1/);
 		expect(digestLine({ kind: 'reports', open: 7 })).toContain('7');
 	});
 });
@@ -254,5 +320,38 @@ describe('dueDigests', () => {
 		expect(dueDigests({ byUser, schedules, now: at('2026-12-01T12:00:00Z') })).toEqual([
 			{ userId: 'due', memberships: ['m1'], schedule }
 		]);
+	});
+});
+
+describe('followedItemsByMember', () => {
+	it('gives each member the agenda items they follow, leaving out ones that are gone', () => {
+		const byMember = followedItemsByMember({
+			subscriptions: [
+				{ teamMemberId: 'tm1', agendaItemId: 'climate' },
+				{ teamMemberId: 'tm1', agendaItemId: 'cyber' },
+				{ teamMemberId: 'tm2', agendaItemId: 'climate' },
+				{ teamMemberId: 'tm3', agendaItemId: 'gone' }
+			],
+			items: [
+				{
+					id: 'climate',
+					title: 'Klimaschutz',
+					committeeId: 'ga',
+					committee: { abbreviation: 'GV' }
+				},
+				{ id: 'cyber', title: 'Cyber', committeeId: 'sc', committee: null }
+			]
+		});
+		expect(byMember.get('tm1')).toEqual([
+			{
+				agendaItemId: 'climate',
+				title: 'Klimaschutz',
+				committeeId: 'ga',
+				committeeAbbreviation: 'GV'
+			},
+			{ agendaItemId: 'cyber', title: 'Cyber', committeeId: 'sc', committeeAbbreviation: '' }
+		]);
+		expect(byMember.get('tm2')).toHaveLength(1);
+		expect(byMember.has('tm3')).toBe(false);
 	});
 });

@@ -52,9 +52,9 @@ describe('settingLines', () => {
 				committeeAbbreviation: 'GA',
 				committeeName: 'Generalversammlung',
 				roleName: null,
-				// submitted papers come in the summary until somebody asks for more
-				email: false,
-				slack: false,
+				// a committee's papers are only in the summary: right away, followed agenda items tell
+				email: null,
+				slack: null,
 				digest: true
 			},
 			expect.objectContaining({ id: 'tm1:CHAT_REPORT:', topic: 'CHAT_REPORT', digest: true }),
@@ -87,7 +87,8 @@ describe('settingLines', () => {
 			{ topic: 'PARTICIPANT_CARE', email: true, slack: true, digest: true },
 			{ topic: 'COMMITTEE_INBOX', email: true, slack: false, digest: true },
 			{ topic: 'CHAT_GROUP', email: true, slack: true, digest: false },
-			{ topic: 'COMMITTEE_PAPERS', email: false, slack: true, digest: true },
+			// an old stored choice for Slack tells nothing any more
+			{ topic: 'COMMITTEE_PAPERS', email: null, slack: null, digest: true },
 			{ topic: 'CHAT_REPORT', email: false, slack: true, digest: true },
 			{ topic: 'SCAN_PROBLEM', email: true, slack: true, digest: null },
 			{ topic: 'TEAM_MAILS', email: true, slack: false, digest: null }

@@ -48,6 +48,8 @@ export interface SeedBatch {
 	conferenceSlackWorkspace: (typeof schema.conferenceSlackWorkspace.$inferInsert)[];
 	slackUserLookup: (typeof schema.slackUserLookup.$inferInsert)[];
 	notificationPreference: (typeof schema.notificationPreference.$inferInsert)[];
+	notificationWebhook: (typeof schema.notificationWebhook.$inferInsert)[];
+	agendaItemSubscription: (typeof schema.agendaItemSubscription.$inferInsert)[];
 	notificationSchedule: (typeof schema.notificationSchedule.$inferInsert)[];
 	slackNotification: (typeof schema.slackNotification.$inferInsert)[];
 	waitingListEntry: (typeof schema.waitingListEntry.$inferInsert)[];
@@ -130,6 +132,8 @@ export function emptyBatch(): SeedBatch {
 		conferenceSlackWorkspace: [],
 		slackUserLookup: [],
 		notificationPreference: [],
+		notificationWebhook: [],
+		agendaItemSubscription: [],
 		notificationSchedule: [],
 		slackNotification: [],
 		waitingListEntry: [],
@@ -498,6 +502,14 @@ export async function insertBatch({ db, batch }: { db: NodePgDatabase; batch: Se
 	await insertChunked({
 		rows: batch.notificationPreference,
 		insert: (rows) => db.insert(s.notificationPreference).values(rows)
+	});
+	await insertChunked({
+		rows: batch.notificationWebhook,
+		insert: (rows) => db.insert(s.notificationWebhook).values(rows)
+	});
+	await insertChunked({
+		rows: batch.agendaItemSubscription,
+		insert: (rows) => db.insert(s.agendaItemSubscription).values(rows)
 	});
 	await insertChunked({
 		rows: batch.notificationSchedule,

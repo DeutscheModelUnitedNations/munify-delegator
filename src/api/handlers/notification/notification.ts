@@ -39,10 +39,11 @@ import { sendDigestPreview, type DigestPreviewResult } from './teamDigest';
 import { notificationScheduleChangeSchema } from '#lib/helpers/notificationSchedule';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
+import { mayFollowAgendaItems } from '#lib/helpers/agendaItemSubscriptions';
 
 /**
  * How the team hears of what waits for it: each member's settings per topic and channel, and the
- * Slack workspaces the direct messages go through. See "Team notifications" in CLAUDE.md.
+ * Slack workspaces the direct messages go through. See `docs/architecture/team-notifications.md`.
  */
 
 const notificationTopicEnum = enum_({ tsName: 'notificationTopic' });
@@ -62,7 +63,7 @@ const NOTIFICATION_TEST_RESULTS = ['SENT', 'NOT_FOUND', 'UNAVAILABLE'] as const 
 	NotificationTestResult,
 	...NotificationTestResult[]
 ];
-const notificationTestResultEnum = schemaBuilder.enumType('NotificationTestResult', {
+export const notificationTestResultEnum = schemaBuilder.enumType('NotificationTestResult', {
 	description:
 		"How a test notification went: `SENT`, `NOT_FOUND` when Slack knows nobody by the account's address, `UNAVAILABLE` when the mail service or Slack refused it.",
 	values: NOTIFICATION_TEST_RESULTS
@@ -102,8 +103,17 @@ NotificationSettingRef.implement({
 		}),
 		committeeName: t.string({ nullable: true, resolve: (setting) => setting.committeeName }),
 		roleName: t.string({ nullable: true, resolve: (setting) => setting.roleName }),
-		email: t.boolean({ resolve: (setting) => setting.email }),
-		slack: t.boolean({ resolve: (setting) => setting.slack }),
+		email: t.boolean({
+			nullable: true,
+			description:
+				"Whether mail tells right away; null for a committee's papers, which are only in the summary (papers reach the caller right away through the agenda items they follow).",
+			resolve: (setting) => setting.email
+		}),
+		slack: t.boolean({
+			nullable: true,
+			description: 'Whether Slack tells right away; null as for `email`.',
+			resolve: (setting) => setting.slack
+		}),
 		digest: t.boolean({
 			nullable: true,
 			description:
@@ -152,6 +162,11 @@ ConferenceNotificationSettingsRef.implement({
 		}),
 		conferenceId: t.id({ resolve: (conference) => conference.conferenceId }),
 		conferenceTitle: t.string({ resolve: (conference) => conference.conferenceTitle }),
+		canFollowAgendaItems: t.boolean({
+			description:
+				'Whether the caller may follow agenda items there (`myFollowableAgendaItems`): they review papers.',
+			resolve: (conference) => mayFollowAgendaItems(conference.teamRole)
+		}),
 		slackWorkspaceName: t.string({
 			nullable: true,
 			description:
@@ -301,7 +316,7 @@ schemaBuilder.mutationFields((t) => ({
 
 	setAllNotificationPreferences: t.field({
 		description:
-			"Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.",
+			"Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The agenda items they follow are switched alike (mail, Slack, summary); they keep following them, and their webhooks stay. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.",
 		type: 'Boolean',
 		args: {
 			conferenceId: t.arg.id(),

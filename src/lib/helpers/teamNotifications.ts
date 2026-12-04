@@ -43,6 +43,13 @@ export const TEAM_MAILS_KEY: TopicKey = { topic: 'TEAM_MAILS', teamFunctionId: n
 export const hasDigest = (topic: NotificationTopic) =>
 	topic !== 'TEAM_MAILS' && topic !== 'SCAN_PROBLEM';
 
+/**
+ * Whether a topic is told right away, by mail and on Slack. A committee's papers are only in the
+ * summary: papers reach somebody right away through the agenda items they follow
+ * (`agendaItemSubscription`, `#lib/helpers/agendaItemSubscriptions`).
+ */
+export const hasInstantChannels = (topic: NotificationTopic) => topic !== 'COMMITTEE_PAPERS';
+
 /** A team member as far as the notifications ask: their role and functions. */
 export interface NotifiedMember {
 	userId: string;
@@ -279,6 +286,7 @@ export function wantsNotification({
 	mailByDefault: boolean;
 }): boolean {
 	if (channel === 'DIGEST' && !hasDigest(key.topic)) return false;
+	if (channel !== 'DIGEST' && !hasInstantChannels(key.topic)) return false;
 	const stored = preferences.find(
 		(preference) =>
 			preference.channel === channel &&
@@ -310,8 +318,9 @@ export const groupKey = (chatId: string) => `group:${chatId}`;
 /** A line of the settings as the buttons switching everything read it. */
 export interface SwitchedLine {
 	topic: NotificationTopic;
-	email: boolean;
-	slack: boolean;
+	/** Null where the topic is only in the summary. */
+	email: boolean | null;
+	slack: boolean | null;
 	/** Null where the topic is not in the summary. */
 	digest?: boolean | null;
 }
@@ -331,8 +340,8 @@ export function allSwitchedTo({
 	return lines.every((line) =>
 		line.topic === 'TEAM_MAILS'
 			? line.email && line.slack === enabled
-			: line.email === enabled &&
-				line.slack === enabled &&
+			: (line.email === null || line.email === enabled) &&
+				(line.slack === null || line.slack === enabled) &&
 				(line.digest === null || line.digest === undefined || line.digest === enabled)
 	);
 }

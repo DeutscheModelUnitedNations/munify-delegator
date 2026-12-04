@@ -17,6 +17,7 @@ import { userRef } from './users';
 import { conferenceRef } from './conference';
 import { teamMember } from './team';
 import { teamFunction } from './messages';
+import { committeeAgendaItem } from './committees';
 
 /**
  * How the team hears of what waits for it in the app: by mail, or as a direct message from the
@@ -203,5 +204,120 @@ export const slackNotification = snakeCase.table(
 			table.inboxKey,
 			table.createdAt
 		)
+	]
+);
+
+/**
+ * How a webhook is called (`#api/handlers/notificationWebhook/`): `CLAUDE_ROUTINE` fires a Claude
+ * Code routine (its fire URL and token; the app sets the headers and sends the links as `text`),
+ * `GENERIC` posts JSON with the token as bearer.
+ */
+export const notificationWebhookKind = pgEnum('notification_webhook_kind', [
+	'CLAUDE_ROUTINE',
+	'GENERIC'
+]);
+
+/**
+ * A webhook somebody on a team saved once and picks per agenda item they follow, so the papers
+ * handed in there start something elsewhere (an AI assistant preparing a review draft). Theirs
+ * alone, the same in every conference. The token is encrypted (`webhookToken.ts`) and never read
+ * back. `disabledAt` is set when the target refused the token or is gone; `retryAfter` while it
+ * asked to wait.
+ */
+export const notificationWebhook = snakeCase.table(
+	'notification_webhook',
+	{
+		...defaultIdAndTimestamps,
+		userId: userRef('cascade'),
+		name: text().notNull(),
+		kind: notificationWebhookKind().notNull(),
+		url: text().notNull(),
+		tokenCiphertext: text().notNull(),
+		disabledAt: timestamp({ precision: 3 }),
+		/** Why it was switched off: the HTTP status and what the target answered, shortened. */
+		disabledReason: text(),
+		retryAfter: timestamp({ precision: 3 }),
+		lastFiredAt: timestamp({ precision: 3 }),
+		/** The HTTP status of the last call; 0 when it reached nobody. */
+		lastStatus: integer()
+	},
+	(table) => [
+		uniqueIndex('notification_webhook_user_id_name_key').on(table.userId, table.name),
+		check('notification_webhook_name_check', sql`length(${table.name}) between 1 and 80`)
+	]
+);
+
+/**
+ * An agenda item a team member follows: the papers handed in for it reach them by mail, on Slack,
+ * in the summary and through one of their webhooks, as they chose. Anybody who may review papers
+ * there may follow any agenda item of the conference, in their committee or another
+ * (`agendaItemSubscriptionPermissions.ts`).
+ */
+export const agendaItemSubscription = snakeCase.table(
+	'agenda_item_subscription',
+	{
+		...defaultIdAndTimestamps,
+		teamMemberId: text()
+			.notNull()
+			.references(() => teamMember.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		agendaItemId: text()
+			.notNull()
+			.references(() => committeeAgendaItem.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		email: boolean().default(true).notNull(),
+		slack: boolean().default(false).notNull(),
+		digest: boolean().default(true).notNull(),
+		/** One of the member's own webhooks (checked where it is set), or none. */
+		webhookId: text().references(() => notificationWebhook.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		})
+	},
+	(table) => [
+		uniqueIndex('agenda_item_subscription_team_member_id_agenda_item_id_key').on(
+			table.teamMemberId,
+			table.agendaItemId
+		),
+		index('agenda_item_subscription_agenda_item_id_idx').on(table.agendaItemId)
+	]
+);
+
+export const webhookFireStatus = pgEnum('webhook_fire_status', ['SENDING', 'SENT', 'FAILED']);
+
+/**
+ * A webhook called about the papers of an agenda item: what it told (`subjectId`, the newest
+ * version, which is the watermark like the mail log's) and how the target answered. A failed call
+ * is tried again in a later run, three times at most; one the target asked to wait for is taken
+ * back. No foreign key on `subjectId`: a log row outliving its version only means telling again.
+ */
+export const webhookFire = snakeCase.table(
+	'webhook_fire',
+	{
+		...defaultIdAndTimestamps,
+		teamMemberId: text()
+			.notNull()
+			.references(() => teamMember.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		/** Null once the webhook was deleted: the row stays the member's watermark. */
+		webhookId: text().references(() => notificationWebhook.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		}),
+		agendaItemId: text()
+			.notNull()
+			.references(() => committeeAgendaItem.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		subjectId: text().notNull(),
+		/** The papers it named. */
+		paperIds: text().array().notNull(),
+		status: webhookFireStatus().notNull(),
+		httpStatus: integer(),
+		/** For a Claude Code routine: the session it started. */
+		sessionUrl: text()
+	},
+	(table) => [
+		index('webhook_fire_team_member_id_agenda_item_id_idx').on(
+			table.teamMemberId,
+			table.agendaItemId,
+			table.createdAt
+		),
+		index('webhook_fire_webhook_id_idx').on(table.webhookId)
 	]
 );

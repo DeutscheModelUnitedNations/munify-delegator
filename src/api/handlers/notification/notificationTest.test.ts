@@ -38,7 +38,7 @@ vi.mock('./slackApi', () => ({
 vi.mock('./slackToken', () => ({ decryptSlackToken: vi.fn() }));
 vi.mock('./slackUsers', () => ({ slackUserOf: vi.fn() }));
 
-const { isTopicOf, samplePaper, sendNotificationTest, testEmailKind } =
+const { isTopicOf, samplePaper, sendAgendaItemTest, sendNotificationTest, testEmailKind } =
 	await import('./notificationTest');
 
 const chair = { id: 'f1', committeeId: 'k1', kind: 'CHAIR' };
@@ -192,13 +192,26 @@ describe('sendNotificationTest', () => {
 		expect(rendered.subject).not.toBe('Unread');
 	});
 
-	test('mails the committee papers as a submitted paper of that committee', async () => {
-		expect(await send({ topic: 'COMMITTEE_PAPERS', teamFunctionId: 'f1', channel: 'EMAIL' })).toBe(
-			'SENT'
-		);
+	test("refuses a committee's papers, which are only in the summary", async () => {
+		await expect(
+			send({ topic: 'COMMITTEE_PAPERS', teamFunctionId: 'f1', channel: 'EMAIL' })
+		).rejects.toMatchObject({ extensions: { code: 'INVALID_INPUT' } });
+		expect(sendByHand).not.toHaveBeenCalled();
+	});
+
+	test('mails a followed agenda item as a submitted paper there', async () => {
+		expect(
+			await sendAgendaItemTest({
+				member,
+				conferenceId: 'c1',
+				agendaItem: { title: 'Water', committeeId: 'k1' },
+				channel: 'EMAIL',
+				origin: 'https://app.example'
+			})
+		).toBe('SENT');
 		expect(renderPaperSubmittedEmail).toHaveBeenCalledWith(
 			expect.objectContaining({
-				paper: expect.objectContaining({ committeeAbbreviation: 'GA', agendaItem: 'Climate' }),
+				paper: expect.objectContaining({ committeeAbbreviation: 'GA', agendaItem: 'Water' }),
 				url: 'https://app.example/dashboard/c1/paperhub'
 			})
 		);
