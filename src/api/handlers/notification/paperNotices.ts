@@ -599,16 +599,20 @@ export async function tellPendingPapers({
 			aiAllowed: conference.mcpEnabled,
 			now,
 			agendaItemId
-		}).map((one) => ({ member, ...one }))
+		}).map(({ webhookId, ...one }) => ({
+			member,
+			...one,
+			webhook: webhookId ? webhooks.get(webhookId) : undefined
+		}))
 	);
-	for (const { member, agendaItemId: item, channel, webhookId } of tellings) {
+	for (const { member, agendaItemId: item, channel, webhook } of tellings) {
 		try {
 			await tellPapers({
 				member,
 				conferenceId,
 				agendaItemId: item,
 				channel,
-				webhook: webhookId ? webhooks.get(webhookId) : undefined,
+				webhook,
 				origin,
 				now,
 				conferenceTitle: conference.title,
