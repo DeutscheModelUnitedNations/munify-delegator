@@ -43,6 +43,8 @@
 					entryCode: true,
 					applied: true,
 					members: { id: true },
+					// null for team members who may not read the assignment draft
+					assignmentReview: { id: true, required: true },
 					assignedRole: {
 						kind: true,
 						name: true,
@@ -138,6 +140,12 @@
 				>
 			{:else if nonStateActor}
 				<span class="text-base-content/60 text-xs">({nonStateActor.name})</span>
+			{/if}
+			{#if delegation.assignmentReview?.required}
+				<span class="badge badge-success badge-xs ml-1 gap-1">
+					<i aria-hidden="true" class="ph-duotone ph-push-pin"></i>
+					{m.assignmentRequired()}
+				</span>
 			{/if}
 		</div>
 		{#if schools}

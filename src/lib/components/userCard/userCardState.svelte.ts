@@ -5,13 +5,14 @@ import { queryParameters } from 'sveltekit-search-params';
  * The open card's user id lives in the `userCard` query parameter. `queryParameters` is the
  * reactive state: a read comes from the URL (so a reload or a shared link opens the card), and a
  * write is held locally at once and written back to the URL, so open and close take effect
- * immediately. History entries are replaced, so the card never leaves one behind.
+ * immediately. Opening, closing and pointing the card at someone else each push a history entry,
+ * so the browser's back button steps back through them.
  *
  * It sets up an effect, so it cannot be created at module level: the one `UserCardDrawer` makes
  * it while it initialises and hands it over here.
  */
 export function createUserCardParams() {
-	return queryParameters({ userCard: true }, { pushHistory: false });
+	return queryParameters({ userCard: true }, { pushHistory: true });
 }
 
 type UserCardParams = ReturnType<typeof createUserCardParams>;

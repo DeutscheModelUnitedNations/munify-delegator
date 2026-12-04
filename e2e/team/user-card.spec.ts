@@ -35,3 +35,23 @@ test('the user card opens on what is to do and keeps the person beside every tab
 		await expect(person.getByText(label)).toBeVisible();
 	await expect(person.locator('input, select, textarea')).toHaveCount(0);
 });
+
+test('opening and closing the user card are steps in the browser history', async ({ page }) => {
+	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID), {
+		startUrl: `/dashboard/${E2E_CONFERENCE_ID}/team/participants?userCard=${E2E_MGMT_TARGET_USER_ID}`
+	});
+
+	const card = page.getByRole('dialog').filter({ has: page.getByRole('tablist') });
+	await expect(card).toBeVisible({ timeout: 15_000 });
+
+	await card.getByRole('button', { name: /schließen|close/i }).click();
+	await expect(card).toBeHidden();
+	await expect(page).not.toHaveURL(/userCard=/);
+
+	await page.goBack();
+	await expect(page).toHaveURL(new RegExp(`userCard=${E2E_MGMT_TARGET_USER_ID}`));
+	await expect(card).toBeVisible();
+
+	await page.goForward();
+	await expect(card).toBeHidden();
+});
