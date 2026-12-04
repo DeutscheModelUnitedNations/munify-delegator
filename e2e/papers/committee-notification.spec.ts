@@ -3,9 +3,9 @@ import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { paperNotificationsFixture as fixture } from '../seed/paperNotifications';
 
-// A paper handed in on an agenda item tells the committee's chairs and consultants on the paper
-// team who want it by mail and have no delay right away (`announcePaperSubmission`,
-// `paperNotices.ts`): a PAPER_SUBMITTED mail each, logged as sent by hand without a sender, and a
+// A paper handed in on an agenda item tells whoever on the paper team follows it by mail and has no
+// delay right away (`announcePaperSubmission`, `paperNotices.ts`), in the committee or not: a
+// PAPER_SUBMITTED mail each, logged as sent by hand without a sender, and a
 // Slack message (no workspace here, so only the mails show). Each submitted version tells again,
 // a draft never. The specs build on each other's paper, so they
 // run in order. Mails are matched to the version they are about (`subjectKey`), so a retry, which
@@ -89,8 +89,8 @@ async function save(status: 'DRAFT' | 'SUBMITTED', text: string) {
 /** The mails go out in the background: give a draft the time a submission's would take. */
 const settle = () => carePage.waitForTimeout(3_000);
 
-const { chair, consultant, care } = fixture.team;
-const told = [chair.id, consultant.id].sort();
+const { chair, consultant, helper, care } = fixture.team;
+const told = [chair.id, consultant.id, helper.id].sort();
 
 let author: Page;
 let carePage: Page;
@@ -118,15 +118,16 @@ test('a draft tells nobody', async () => {
 	expect(await mailsAbout(draftVersionId)).toEqual([]);
 });
 
-test("submitting tells the committee's chairs and consultants on the paper team, without a sender", async () => {
+test('submitting tells who follows the agenda item on the paper team, without a sender', async () => {
 	const submitted = await save('SUBMITTED', 'The submitted committee notification paper.');
 
-	// not the member chairing the GV, not the SR's chair, not who left the mail off
+	// the helper outside the committee too; not the member chairing the GV, not the SR's chair,
+	// not who left the mail off
 	await expect
 		.poll(async () => recipientsOf(await mailsAbout(submitted)), { timeout: 20_000 })
 		.toEqual(told);
 	const rows = await mailsAbout(submitted);
-	expect(rows).toHaveLength(2);
+	expect(rows).toHaveLength(3);
 	expect(rows.every((row) => row.trigger === 'MANUAL' && row.sentById === null)).toBe(true);
 	// the draft before it still told nobody
 	expect(await mailsAbout(draftVersionId)).toEqual([]);
@@ -141,12 +142,12 @@ test('each further submitted version tells again, a draft save does not', async 
 	await expect
 		.poll(async () => recipientsOf(await mailsAbout(resubmitted)), { timeout: 20_000 })
 		.toEqual(told);
-	expect(await mailsAbout(resubmitted)).toHaveLength(2);
+	expect(await mailsAbout(resubmitted)).toHaveLength(3);
 	// the draft before it still told nobody, now that the resubmission's mails are there
 	expect(await mailsAbout(draft)).toEqual([]);
 });
 
-test("a paper in another committee tells that committee's chair", async ({ browser }) => {
+test('a paper on another agenda item tells who follows that one', async ({ browser }) => {
 	const srAuthor = await signedIn(browser, fixture.srAuthor.id);
 	const created = await gql<{ createPaper: { id: string } }>(srAuthor, CREATE, {
 		d: fixture.delegationId,
@@ -161,37 +162,52 @@ test("a paper in another committee tells that committee's chair", async ({ brows
 		.toEqual([fixture.team.srChair.id]);
 });
 
-test('the notification settings offer the papers to chairs and consultants on the paper team only', async ({
+test('the papers of a committee are only in the summary; reviewers follow agenda items instead', async ({
 	browser
 }) => {
-	const SETTINGS = `{ myNotificationSettings { conferenceId settings { topic teamFunctionId } } }`;
+	const SETTINGS = `{ myNotificationSettings { conferenceId canFollowAgendaItems settings { topic teamFunctionId email slack digest } } }`;
 	type Settings = {
 		myNotificationSettings: {
 			conferenceId: string;
-			settings: { topic: string; teamFunctionId: string | null }[];
+			canFollowAgendaItems: boolean;
+			settings: {
+				topic: string;
+				teamFunctionId: string | null;
+				email: boolean | null;
+				slack: boolean | null;
+				digest: boolean | null;
+			}[];
 		}[];
 	};
-	const papersOf = async (id: string) => {
+	const settingsOf = async (id: string) => {
 		const page = await signedIn(browser, id);
 		const result = await gql<Settings>(page, SETTINGS);
 		expect(result.errors, JSON.stringify(result)).toBeUndefined();
-		return (
-			result.data?.myNotificationSettings
-				.find((entry) => entry.conferenceId === fixture.conferenceId)
-				?.settings.filter((line) => line.topic === 'COMMITTEE_PAPERS') ?? []
+		return result.data?.myNotificationSettings.find(
+			(entry) => entry.conferenceId === fixture.conferenceId
 		);
 	};
 
-	expect(await papersOf(chair.id)).toEqual([
-		{ topic: 'COMMITTEE_PAPERS', teamFunctionId: fixture.functionIds.chair }
+	const chairSettings = await settingsOf(chair.id);
+	expect(chairSettings?.canFollowAgendaItems).toBe(true);
+	expect(chairSettings?.settings.filter((line) => line.topic === 'COMMITTEE_PAPERS')).toEqual([
+		{
+			topic: 'COMMITTEE_PAPERS',
+			teamFunctionId: fixture.functionIds.chair,
+			email: null,
+			slack: null,
+			digest: true
+		}
 	]);
-	expect(await papersOf(fixture.team.member.id)).toEqual([]);
+	const memberSettings = await settingsOf(fixture.team.member.id);
+	expect(memberSettings?.canFollowAgendaItems).toBe(false);
+	expect(memberSettings?.settings.filter((line) => line.topic === 'COMMITTEE_PAPERS')).toEqual([]);
 
-	const page = await signedIn(browser, chair.id);
+	const page = await signedIn(browser, helper.id);
 	await page.goto('/my-account/notifications');
-	await expect(
-		page.locator(
-			`[data-testid="notification-row"][data-topic="COMMITTEE_PAPERS:${fixture.functionIds.chair}"]`
-		)
-	).toBeVisible({ timeout: 15_000 });
+	const followed = page.locator(
+		`[data-testid="agenda-item-follow"][data-title="E2E Topic ${fixture.gvId.slice(-1)}"]`
+	);
+	await expect(followed.getByRole('checkbox').first()).toBeChecked({ timeout: 15_000 });
+	await expect(page.getByTestId('webhooks-empty')).toBeVisible();
 });
