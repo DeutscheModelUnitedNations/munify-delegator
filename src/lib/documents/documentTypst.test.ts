@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { signedDocumentToTypst, type SignedDocumentInput } from './documentTypst';
-import { ID, mediaDocument } from './testContent';
+import { ID, INFO_ID, infoDocument, mediaDocument } from './testContent';
 
 const input = (overrides: Partial<SignedDocumentInput> = {}): SignedDocumentInput => ({
 	title: 'Einwilligung Bildnutzung',
@@ -65,7 +65,7 @@ describe('signedDocumentToTypst', () => {
 		expect(source).toContain('Fassung 3 · abcdef01');
 	});
 
-	it('hides a section whose condition does not hold and shows minors their questions', () => {
+	it('hides fields whose condition does not hold and shows minors their questions', () => {
 		const adult = signedDocumentToTypst(input({ answers: {} }));
 		expect(adult).not.toContain('Presse');
 		const minor = signedDocumentToTypst(
@@ -116,31 +116,25 @@ describe('signedDocumentToTypst', () => {
 						{ type: 'blockquote', content: [{ type: 'paragraph', content: [text('Zitat')] }] },
 						{ type: 'horizontalRule' },
 						{
-							type: 'documentSection',
-							attrs: { sectionId: ID.terms, title: ' ' },
-							content: [
-								{
-									type: 'documentField',
-									attrs: {
-										fieldId: ID.reason,
-										fieldType: 'date',
-										label: 'Tag',
-										required: false
-									}
-								},
-								{
-									type: 'documentField',
-									attrs: {
-										fieldId: ID.optSocial,
-										fieldType: 'number',
-										label: 'Zahl',
-										required: false,
-										integer: true
-									}
-								},
-								{ type: 'documentField', attrs: { fieldId: 'broken' } }
-							]
-						}
+							type: 'documentField',
+							attrs: {
+								fieldId: ID.reason,
+								fieldType: 'date',
+								label: 'Tag',
+								required: false
+							}
+						},
+						{
+							type: 'documentField',
+							attrs: {
+								fieldId: ID.optSocial,
+								fieldType: 'number',
+								label: 'Zahl',
+								required: false,
+								integer: true
+							}
+						},
+						{ type: 'documentField', attrs: { fieldId: 'broken' } }
 					]
 				},
 				answers: { [ID.reason]: '2027-03-01', [ID.optSocial]: 4 }
@@ -164,5 +158,19 @@ describe('signedDocumentToTypst', () => {
 			input({ facts: { minor: true, participation: 'DELEGATE' }, answers: { [ID.photo]: true } })
 		);
 		expect(source).toContain('keine Angabe');
+	});
+});
+
+describe('signedDocumentToTypst with sentences and info blocks', () => {
+	it('prints an answer inside its sentence and info text only for whom it showed', () => {
+		const typst = (facts: SignedDocumentInput['facts'], answers: SignedDocumentInput['answers']) =>
+			signedDocumentToTypst(input({ content: infoDocument(), facts, answers }));
+		const adult = typst({ minor: false, participation: 'SINGLE' }, { [INFO_ID.city]: 'Kiel' });
+		expect(adult).toContain('Ich wohne in #underline[Kiel] und komme gern.');
+		expect(adult).not.toContain('Nur für Minderjährige');
+		const minor = typst({ minor: true, participation: 'SINGLE' }, {});
+		expect(minor).toContain('Nur für Minderjährige');
+		// nothing answered: a line to write on
+		expect(minor).toContain('#box(width: 3cm, stroke: (bottom: 0.6pt))[]');
 	});
 });

@@ -9,7 +9,6 @@ export interface BadgeSessionBody {
 	committee?: string;
 	pronouns?: string;
 	id?: string;
-	mediaConsentStatus?: string;
 }
 
 /** The known values only: empty strings and nullish values are dropped. */
@@ -21,7 +20,6 @@ export function badgeSessionBody(values: {
 	committee?: string | null;
 	pronouns?: string | null;
 	id?: string | null;
-	mediaConsentStatus?: string | null;
 }): BadgeSessionBody {
 	const { givenName, familyName, ...rest } = values;
 	const entries = Object.entries({

@@ -37,13 +37,6 @@ export const administrativeStatus = pgEnum('administrative_status', [
 	'NEEDS_HUMAN_REVIEW'
 ]);
 
-export const mediaConsentStatus = pgEnum('media_consent_status', [
-	'NOT_SET',
-	'ALLOWED_ALL',
-	'PARTIALLY_ALLOWED',
-	'NOT_ALLOWED'
-]);
-
 /**
  * A person's part in a conference: one row per user and conference, created when they first
  * register there - as a delegate, single participant or supervisor - and kept while they take part.
@@ -60,7 +53,6 @@ export const conferenceParticipant = snakeCase.table(
 		conferenceId: conferenceRef('restrict'),
 		paymentStatus: administrativeStatus().default('PENDING').notNull(),
 		didAttend: boolean().default(false).notNull(),
-		mediaConsentStatus: mediaConsentStatus().default('NOT_SET').notNull(),
 		// The database column keeps the original typo; the code and the API do not.
 		assignedDocumentNumber: integer('assigend_document_number'),
 		accessCardId: text(),
@@ -134,10 +126,10 @@ export const conferenceParticipant = snakeCase.table(
 );
 
 /**
- * The paper registration's three statuses of a person, kept only for the conversion to application
- * documents (`documentConversion.ts`), which runs when the server starts. The migration that took
- * them off `conferenceParticipant` copied them here; the next release drops the table. Without
- * relations or a handler, so it stays out of the GraphQL schema.
+ * The paper registration's three statuses of a person, kept as the record of the paper flow: the
+ * application documents do not take them over, nothing reads them but the personal data export.
+ * The migration that took them off `conferenceParticipant` copied them here. Without relations or
+ * a handler, so it stays out of the GraphQL schema.
  */
 export const legacyPostalStatus = snakeCase.table('legacy_postal_status', {
 	conferenceParticipantId: text()

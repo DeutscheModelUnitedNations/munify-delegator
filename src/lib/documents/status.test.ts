@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { factKeysOf } from './conditions';
 import {
 	documentApplies,
 	documentStatusOf,
@@ -49,13 +50,31 @@ describe('documentsStatusOf', () => {
 });
 
 describe('documentApplies', () => {
+	const doc = {
+		kind: 'SIGNED',
+		audience: ['DELEGATE'],
+		conditionFacts: null,
+		published: true,
+		minor: false
+	} as const;
+
 	it('needs a signed, published document for the person’s part', () => {
-		const doc = { kind: 'SIGNED', audience: ['DELEGATE'], published: true } as const;
 		expect(documentApplies({ ...doc, participation: 'DELEGATE' })).toBe(true);
 		expect(documentApplies({ ...doc, participation: 'SUPERVISOR' })).toBe(false);
 		expect(documentApplies({ ...doc, participation: undefined })).toBe(false);
 		expect(documentApplies({ ...doc, published: false, participation: 'DELEGATE' })).toBe(false);
 		expect(documentApplies({ ...doc, kind: 'REFERENCE', participation: 'DELEGATE' })).toBe(false);
+	});
+
+	it('follows its condition, at either age while the age is unknown', () => {
+		const forMinors = {
+			...doc,
+			participation: 'DELEGATE',
+			conditionFacts: factKeysOf({ minor: true })
+		} as const;
+		expect(documentApplies({ ...forMinors, minor: true })).toBe(true);
+		expect(documentApplies({ ...forMinors, minor: false })).toBe(false);
+		expect(documentApplies({ ...forMinors, minor: undefined })).toBe(true);
 	});
 });
 

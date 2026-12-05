@@ -193,7 +193,7 @@ Under **CSV Export Settings** you choose the **Delimiter** and **Encoding** of t
 - **Supervisors**: only those with at least one supervised person holding a seat.
 - **Placards (all committees)**: one placard for every seat at a committee's table, that is every nation of the committee and every non-state actor with someone in it, without names. Non-state actors without a committee get one placard each.
 
-Besides name, pronouns and role, every nametag row carries the person's id and their photo consent in this conference. Rows are sorted by role, then by family name.
+Besides name, pronouns and role, every nametag row carries the person's id. Rows are sorted by role, then by family name.
 
 **NSA cards (PDF)** prints a card for every member of a non-state actor delegation, A6, four to an A4 sheet with cut lines. It carries the names, the actor and its icon and a signed QR code that the scanner in CHASE checks. The card is valid until the day after the conference ends. Downloading again voids nothing and gives the same cards. A lost card is replaced one at a time in the user card with **New card**. After that, the person's earlier cards no longer scan.
 
@@ -214,7 +214,7 @@ The columns **Fee Payment** and **Application documents** are empty when everyth
 
 ### Participant status {#participant-status}
 
-**Download Participant Statuses** gives a CSV with one row per person holding a seat: members of nation and actor delegations, single participants with a role, and supervisors who attend themselves. It holds id, email address, name, role, committee, the supervisors, the state of the application documents in one `documentsStatus` column, the media status, the payment, the attendance and a summary of which of documents and payment are still open. Column names and values are in English.
+**Download Participant Statuses** gives a CSV with one row per person holding a seat: members of nation and actor delegations, single participants with a role, and supervisors who attend themselves. It holds id, email address, name, role, committee, the supervisors, the state of the application documents in one `documentsStatus` column, the payment, the attendance and a summary of which of documents and payment are still open. Column names and values are in English.
 
 ### Digital nametag QR code {#nametag-qr}
 

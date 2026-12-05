@@ -3,14 +3,15 @@
 	import GuideText from '#lib/components/guide/nodes/GuideText.svelte';
 	import GuideBasicBlock from '#lib/components/guide/nodes/GuideBasicBlock.svelte';
 	import DocumentNodes from './DocumentNodes.svelte';
-	import DocumentSectionNode from './DocumentSectionNode.svelte';
 	import DocumentFieldNode from './DocumentFieldNode.svelte';
 	import DocumentInlineNode from './DocumentInlineNode.svelte';
+	import DocumentInlineFieldNode from './DocumentInlineFieldNode.svelte';
+	import DocumentInfoNode from './DocumentInfoNode.svelte';
 
 	/**
 	 * Renders a document's nodes for the person filling it in (`DocumentView`): text as in the
-	 * guide, sections and fields only while their conditions hold, placeholders with the person's
-	 * values, links to reference documents as buttons.
+	 * guide, fields (blocks or inside sentences) and info blocks only while their conditions hold,
+	 * placeholders with the person's values, links to reference documents as buttons.
 	 */
 	let { nodes }: { nodes: readonly GuideNode[] | undefined } = $props();
 </script>
@@ -22,10 +23,12 @@
 		<hr />
 	{:else if node.type === 'text'}
 		<GuideText {node} />
-	{:else if node.type === 'documentSection'}
-		<DocumentSectionNode {node}><DocumentNodes nodes={node.content} /></DocumentSectionNode>
 	{:else if node.type === 'documentField'}
 		<DocumentFieldNode {node} />
+	{:else if node.type === 'documentInlineField'}
+		<DocumentInlineFieldNode {node} />
+	{:else if node.type === 'documentInfo'}
+		<DocumentInfoNode {node} />
 	{:else if node.type === 'placeholder' || node.type === 'documentLink'}
 		<DocumentInlineNode {node} />
 	{:else}

@@ -71,16 +71,19 @@
 	/** Participant care settles guardian readings. */
 	const canSettle = $derived(canManageParticipants(teamAccess));
 
+	const validSignatureOf = (documentId: string) =>
+		participant?.documentSignatures.find(
+			(signature) => signature.documentId === documentId && !signature.invalidatedAt
+		);
+	/** Documents the person is asked, and those asking nobody they hold a signature of (a record). */
 	const rows = $derived(
 		statuses
-			.filter((entry) => entry.status !== 'NOT_REQUIRED')
+			.filter((entry) => entry.status !== 'NOT_REQUIRED' || validSignatureOf(entry.documentId))
 			.map((entry) => ({
 				documentId: entry.documentId,
 				status: asDocumentStatus(entry.status),
 				title: documents.find((document) => document.id === entry.documentId)?.title ?? '',
-				signature: participant?.documentSignatures.find(
-					(signature) => signature.documentId === entry.documentId && !signature.invalidatedAt
-				),
+				signature: validSignatureOf(entry.documentId),
 				review: participant?.documentReviews.find(
 					(review) => review.documentId === entry.documentId
 				)?.review
@@ -130,6 +133,7 @@
 		<ul class="flex flex-col gap-2">
 			{#each rows as row (row.documentId)}
 				<SignedDocumentRow
+					{participantId}
 					title={row.title}
 					status={row.status}
 					signature={row.signature}

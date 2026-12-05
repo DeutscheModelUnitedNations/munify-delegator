@@ -18,6 +18,8 @@ import { participantRef } from './participants';
 import { postalScan } from './postal';
 import { fileRef } from './storedFile';
 import { user } from './users';
+import type { Condition } from '#lib/documents/conditions';
+import { DOCUMENT_STEPS } from '#lib/documents/steps';
 
 /**
  * Application documents signed in the app (`docs/plans/digital-documents.md`): a global set of
@@ -31,12 +33,10 @@ export const documentParticipation = pgEnum('document_participation', [
 	'SINGLE',
 	'SUPERVISOR'
 ]);
-/** How a signature came about: in the app, on paper recorded by the team, or converted from the old flow. */
-export const documentSignatureVia = pgEnum('document_signature_via', [
-	'DIGITAL',
-	'PAPER',
-	'MIGRATED'
-]);
+/** How a signature came about: in the app, or on paper recorded by the team. */
+/** A fixed step of the participant's flow a document row stands for (`#lib/documents/steps`). */
+export const documentStep = pgEnum('document_step', DOCUMENT_STEPS);
+export const documentSignatureVia = pgEnum('document_signature_via', ['DIGITAL', 'PAPER']);
 export const documentInvalidation = pgEnum('document_invalidation', [
 	'NEW_VERSION',
 	'DETAILS_CHANGED',
@@ -58,6 +58,13 @@ const documentSettings = {
 		.array()
 		.notNull()
 		.default(sql`'{}'`),
+	/** When it is asked of a person at all, by facts (`documentConditionSchema`); null: always. */
+	condition: jsonb().$type<Condition>(),
+	/**
+	 * The `participation:minor` keys the condition holds for (`factKeysOf`), written with it so
+	 * SQL decides whom a document asks without reading the condition; null without one.
+	 */
+	conditionFacts: text().array(),
 	/** A minor's guardians sign it on the guardian sheet. */
 	needsGuardianSignature: boolean().notNull().default(false),
 	guardianCount: integer().notNull().default(2),
@@ -94,6 +101,8 @@ export const conferenceDocument = snakeCase.table(
 			onUpdate: 'cascade'
 		}),
 		...documentSettings,
+		/** A fixed step of the flow: never removed, its text an intro above the step's own part. */
+		step: documentStep(),
 		draftContent: jsonb().notNull(),
 		draftUpdatedAt: timestamp({ precision: 3 })
 			.default(sql`CURRENT_TIMESTAMP`)
@@ -106,7 +115,10 @@ export const conferenceDocument = snakeCase.table(
 	},
 	(table) => [
 		guardianCountCheck('conference_document_guardian_count', table.guardianCount),
-		index('conference_document_conference_id_idx').on(table.conferenceId, table.sortOrder)
+		index('conference_document_conference_id_idx').on(table.conferenceId, table.sortOrder),
+		uniqueIndex('conference_document_step_key')
+			.on(table.conferenceId, table.step)
+			.where(sql`${table.step} is not null`)
 	]
 );
 
@@ -155,8 +167,7 @@ export const documentProgress = snakeCase.table(
 				onDelete: 'cascade',
 				onUpdate: 'cascade'
 			}),
-		answers: jsonb().notNull(),
-		sectionIndex: integer().notNull().default(0)
+		answers: jsonb().notNull()
 	},
 	(table) => [
 		uniqueIndex('document_progress_participant_document_key').on(
@@ -216,7 +227,7 @@ export const documentSignature = snakeCase.table(
 	]
 );
 
-/** The scans a paper or migrated signature was recorded from. */
+/** The scans a paper signature was recorded from. */
 export const documentSignatureScan = snakeCase.table(
 	'document_signature_scan',
 	{

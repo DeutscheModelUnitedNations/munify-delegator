@@ -9,7 +9,6 @@ import {
 
 const done: StatusData = {
 	documentsStatus: 'COMPLETE',
-	mediaConsentStatus: 'ALLOWED_ALL',
 	paymentStatus: 'DONE',
 	didAttend: true
 };
@@ -63,7 +62,6 @@ describe('exportRow', () => {
 			'GA',
 			'T',
 			'COMPLETE',
-			'ALLOWED_ALL',
 			'DONE',
 			'true',
 			'Both not pending'

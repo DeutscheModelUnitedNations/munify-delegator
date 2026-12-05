@@ -1,17 +1,12 @@
 import { m } from '#lib/paraglide/messages';
-import { sectionsOf, type ContentIssue, type DocumentContent } from '#lib/documents/schema';
+import { fieldsOf, infosOf, type ContentIssue, type DocumentContent } from '#lib/documents/schema';
 
-/** What a field's or section's id is called in the text, for messages. */
-function nameOf({ content, id }: { content: DocumentContent; id: string }) {
-	for (const section of sectionsOf(content)) {
-		if (section.sectionId === id) return section.title || m.documentSectionUntitled();
-		const field = section.fields.find((candidate) => candidate.fieldId === id);
-		if (field) return field.label;
-	}
-	return id;
-}
+/** What a field's or an info block's id is called in the text, for messages. */
+const nameOf = ({ content, id }: { content: DocumentContent; id: string }) =>
+	fieldsOf(content).find((field) => field.fieldId === id)?.label ??
+	(infosOf(content).some((info) => info.infoId === id) ? m.documentInfoTitle() : id);
 
-/** A content issue in words, naming the field or section it is about. */
+/** A content issue in words, naming the field it is about. */
 export function contentIssueText({
 	issue,
 	content
@@ -23,8 +18,6 @@ export function contentIssueText({
 		case 'tooDeep':
 		case 'tooLong':
 			return m.documentIssueTooLarge();
-		case 'nestedSection':
-			return m.documentIssueNestedSection();
 		case 'badAttributes':
 			return m.documentIssueBadAttributes();
 		case 'duplicateId':
@@ -42,7 +35,5 @@ export function contentIssueText({
 			return m.documentIssueBoundsReversed({ name: nameOf({ content, id: issue.id }) });
 		case 'fieldsInReference':
 			return m.documentIssueFieldsInReference();
-		case 'meaningOnWrongType':
-			return m.documentIssueMeaningOnWrongType({ name: nameOf({ content, id: issue.id }) });
 	}
 }

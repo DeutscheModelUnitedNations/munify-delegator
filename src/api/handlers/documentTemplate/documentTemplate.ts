@@ -11,6 +11,8 @@ import {
 import {
 	createDocumentTemplate,
 	deleteDocumentTemplate,
+	reorderDocumentTemplates,
+	documentConditionArgSchema,
 	documentContentArgSchema,
 	documentTitleSchema,
 	guardianTextSchema,
@@ -44,10 +46,10 @@ export function documentSettingsArgs(
 	return {
 		title: t.arg.string().validate(documentTitleSchema.nullish()),
 		audience: t.arg({ type: [documentParticipationEnum] }),
+		condition: t.arg({ type: 'JSON' }).validate(documentConditionArgSchema.nullish()),
 		needsGuardianSignature: t.arg.boolean(),
 		guardianCount: t.arg.int().validate(z.union([z.literal(1), z.literal(2)]).nullish()),
-		guardianText: t.arg.string().validate(guardianTextSchema.nullish()),
-		sortOrder: t.arg.int()
+		guardianText: t.arg.string().validate(guardianTextSchema.nullish())
 	};
 }
 
@@ -111,6 +113,18 @@ schemaBuilder.mutationFields((t) => ({
 		resolve: async (_root, args, ctx) => {
 			assertCanManageDocumentTemplates(ctx);
 			await deleteDocumentTemplate(args.id);
+			return true;
+		}
+	}),
+
+	reorderDocumentTemplates: t.field({
+		description:
+			'Puts the global documents in the order of `ids`, top first; others follow in their present order. System admins only (FORBIDDEN otherwise).',
+		type: 'Boolean',
+		args: { ids: t.arg.idList({ required: true }) },
+		resolve: async (_root, args, ctx) => {
+			assertCanManageDocumentTemplates(ctx);
+			await reorderDocumentTemplates(args.ids.map(String));
 			return true;
 		}
 	})

@@ -13327,15 +13327,6 @@ export const schema = {
             ]
           },
           {
-            "name": "documentsConvertedAt",
-            "type": {
-              "kind": "SCALAR",
-              "name": "DateTime",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
             "name": "emailsPerSecond",
             "type": {
               "kind": "SCALAR",
@@ -14833,14 +14824,6 @@ export const schema = {
             }
           },
           {
-            "name": "documentsConvertedAt",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "emailsPerSecond",
             "type": {
               "kind": "ENUM",
@@ -15664,14 +15647,6 @@ export const schema = {
             }
           },
           {
-            "name": "documentsConvertedAt",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "DateTimeWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "emailsPerSecond",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -16232,6 +16207,30 @@ export const schema = {
             "args": []
           },
           {
+            "name": "condition",
+            "type": {
+              "kind": "SCALAR",
+              "name": "JSON",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "conditionFacts",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "String",
+                  "kind": "SCALAR",
+                  "ofType": null
+                }
+              }
+            },
+            "args": []
+          },
+          {
             "name": "conference",
             "type": {
               "kind": "NON_NULL",
@@ -16490,6 +16489,15 @@ export const schema = {
             "args": []
           },
           {
+            "name": "step",
+            "type": {
+              "kind": "ENUM",
+              "name": "DocumentstepEnum",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "template",
             "type": {
               "kind": "OBJECT",
@@ -16632,6 +16640,22 @@ export const schema = {
             }
           },
           {
+            "name": "condition",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "conditionFacts",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "conferenceId",
             "type": {
               "kind": "ENUM",
@@ -16728,6 +16752,14 @@ export const schema = {
             }
           },
           {
+            "name": "step",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "templateId",
             "type": {
               "kind": "ENUM",
@@ -16757,6 +16789,9 @@ export const schema = {
         "kind": "ENUM",
         "name": "ConferencedocumentSearchFieldEnum",
         "enumValues": [
+          {
+            "name": "conditionFacts"
+          },
           {
             "name": "conferenceId"
           },
@@ -16856,6 +16891,22 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "DocumentparticipationEnumWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "condition",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "conditionFacts",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringArrayWhereInputArgument",
               "ofType": null
             }
           },
@@ -16976,6 +17027,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IntWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "step",
+            "type": {
+              "kind": "ENUM",
+              "name": "DocumentstepEnum",
               "ofType": null
             }
           },
@@ -18988,18 +19047,6 @@ export const schema = {
             "args": []
           },
           {
-            "name": "mediaConsentStatus",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "MediaconsentstatusEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
             "name": "messagingSuspended",
             "type": {
               "kind": "NON_NULL",
@@ -19413,14 +19460,6 @@ export const schema = {
             }
           },
           {
-            "name": "mediaConsentStatus",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "messagingSuspended",
             "type": {
               "kind": "ENUM",
@@ -19733,14 +19772,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsentStatus",
-            "type": {
-              "kind": "ENUM",
-              "name": "MediaconsentstatusEnum",
               "ofType": null
             }
           },
@@ -24584,18 +24615,6 @@ export const schema = {
             "args": []
           },
           {
-            "name": "sectionIndex",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
             "name": "updatedAt",
             "type": {
               "kind": "NON_NULL",
@@ -24689,14 +24708,6 @@ export const schema = {
           },
           {
             "name": "participantId",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "sectionIndex",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -24863,14 +24874,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "sectionIndex",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IntWhereInputArgument",
               "ofType": null
             }
           },
@@ -26638,10 +26641,31 @@ export const schema = {
             "name": "DIGITAL"
           },
           {
-            "name": "MIGRATED"
+            "name": "PAPER"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentstepEnum",
+        "enumValues": [
+          {
+            "name": "AGE"
           },
           {
-            "name": "PAPER"
+            "name": "DETAILS"
+          },
+          {
+            "name": "DONE"
+          },
+          {
+            "name": "GUARDIAN_POST"
+          },
+          {
+            "name": "GUARDIAN_SHEET"
+          },
+          {
+            "name": "INFO"
           }
         ]
       },
@@ -26662,6 +26686,30 @@ export const schema = {
                     "kind": "ENUM",
                     "ofType": null
                   }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "condition",
+            "type": {
+              "kind": "SCALAR",
+              "name": "JSON",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "conditionFacts",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "String",
+                  "kind": "SCALAR",
+                  "ofType": null
                 }
               }
             },
@@ -26844,6 +26892,22 @@ export const schema = {
             }
           },
           {
+            "name": "condition",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "conditionFacts",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "content",
             "type": {
               "kind": "ENUM",
@@ -26978,6 +27042,22 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "DocumentparticipationEnumWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "condition",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "conditionFacts",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringArrayWhereInputArgument",
               "ofType": null
             }
           },
@@ -35749,24 +35829,6 @@ export const schema = {
         ]
       },
       {
-        "kind": "ENUM",
-        "name": "MediaconsentstatusEnum",
-        "enumValues": [
-          {
-            "name": "ALLOWED_ALL"
-          },
-          {
-            "name": "NOT_ALLOWED"
-          },
-          {
-            "name": "NOT_SET"
-          },
-          {
-            "name": "PARTIALLY_ALLOWED"
-          }
-        ]
-      },
-      {
         "kind": "OBJECT",
         "name": "MessagingTerms",
         "fields": [
@@ -41346,6 +41408,77 @@ export const schema = {
             ]
           },
           {
+            "name": "reorderConferenceDocuments",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "ids",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "kind": "LIST",
+                    "ofType": {
+                      "kind": "NON_NULL",
+                      "ofType": {
+                        "name": "ID",
+                        "kind": "SCALAR",
+                        "ofType": null
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "reorderDocumentTemplates",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "ids",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "kind": "LIST",
+                    "ofType": {
+                      "kind": "NON_NULL",
+                      "ofType": {
+                        "name": "ID",
+                        "kind": "SCALAR",
+                        "ofType": null
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "reportChat",
             "type": {
               "kind": "NON_NULL",
@@ -41935,17 +42068,6 @@ export const schema = {
                   "kind": "NON_NULL",
                   "ofType": {
                     "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              },
-              {
-                "name": "sectionIndex",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Int",
                     "kind": "SCALAR",
                     "ofType": null
                   }
@@ -45132,6 +45254,14 @@ export const schema = {
                 }
               },
               {
+                "name": "condition",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "JSON",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "draftContent",
                 "type": {
                   "kind": "SCALAR",
@@ -45179,14 +45309,6 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "Boolean",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "sortOrder",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
                   "ofType": null
                 }
               },
@@ -45456,6 +45578,14 @@ export const schema = {
                 }
               },
               {
+                "name": "condition",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "JSON",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "content",
                 "type": {
                   "kind": "SCALAR",
@@ -45495,14 +45625,6 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "Boolean",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "sortOrder",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
                   "ofType": null
                 }
               },
@@ -47299,14 +47421,6 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "ID",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "mediaConsentStatus",
-                "type": {
-                  "kind": "ENUM",
-                  "name": "MediaconsentstatusEnum",
                   "ofType": null
                 }
               },

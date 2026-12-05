@@ -171,7 +171,6 @@
 				'committeeAssignment',
 				'supervisors',
 				'documentsStatus',
-				'mediaConsentStatus',
 				'paymentStatus',
 				'didAttend',
 				'combinedStatus'

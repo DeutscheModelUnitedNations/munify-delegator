@@ -1,16 +1,20 @@
 import type { GuideNode } from '#lib/guide/document';
 import type { Condition, ParticipationKind } from './conditions';
-import type { FieldMeaning } from './meanings';
+import { walk } from '#lib/guide/document';
 import {
 	DOCUMENT_NODES,
-	sectionsOf,
+	fieldAttrsSchema,
+	infoAttrsSchema,
+	isFieldNode,
+	isInlineFieldType,
 	type DocumentContent,
 	type DocumentField,
+	type DocumentInfo,
 	type FieldType
 } from './schema';
 
 /**
- * What the team's editor needs beside the content model: new fields and sections, the editor's
+ * What the team's editor needs beside the content model: new fields, the editor's
  * JSON brought back into the stored shape, and conditions as a flat list of rules the condition
  * builder can show.
  */
@@ -42,7 +46,7 @@ export function newField({
 		case 'text':
 			return { ...base, fieldType, multiline: false, maxLength: 500 };
 		case 'number':
-			return { ...base, fieldType, integer: true };
+			return { ...base, fieldType, integer: true, min: 0 };
 		case 'date':
 			return { ...base, fieldType };
 	}
@@ -69,24 +73,42 @@ export function fromEditorJson(content: DocumentContent): DocumentContent {
 	return { ...content, content: content.content?.map(clean) };
 }
 
-/** The fields before a node, which its condition may read. */
+/** A new info block's attributes: shown always until it gets a condition. */
+export const newInfo = (id: () => string = () => crypto.randomUUID()): DocumentInfo => ({
+	infoId: id()
+});
+
+/** Whether a field of this kind may sit inside a sentence (a one-line text, a number, a date). */
+export const canBeInline = (field: DocumentField) =>
+	isInlineFieldType(field.fieldType) && !(field.fieldType === 'text' && field.multiline);
+
+/**
+ * The fields before a node, which its condition may read: a field's or an info block's (whose
+ * own fields come after it).
+ */
 export function fieldsBefore({
 	content,
 	id
 }: {
 	content: DocumentContent;
-	/** A field's or a section's id. */
+	/** A field's or an info block's id. */
 	id: string;
 }): DocumentField[] {
-	const before: DocumentField[] = [];
-	for (const section of sectionsOf(content)) {
-		if (section.sectionId === id) return before;
-		for (const field of section.fields) {
-			if (field.fieldId === id) return before;
-			before.push(field);
+	const fields: DocumentField[] = [];
+	let reached = false;
+	walk(content, (node) => {
+		if (reached) return;
+		if (isFieldNode(node.type)) {
+			const field = fieldAttrsSchema.safeParse(node.attrs);
+			if (!field.success) return;
+			if (field.data.fieldId === id) reached = true;
+			else fields.push(field.data);
+		} else if (node.type === 'documentInfo') {
+			const info = infoAttrsSchema.safeParse(node.attrs);
+			if (info.success && info.data.infoId === id) reached = true;
 		}
-	}
-	return before;
+	});
+	return fields;
 }
 
 /** One line of the condition builder. */
@@ -221,46 +243,20 @@ export function toggledParticipation({
 
 type ChoiceOption = Extract<DocumentField, { fieldType: 'choice' }>['options'][number];
 
-/** The options with one relabelled or given a meaning (`null` takes the meaning away). */
+/** The options with one relabelled. */
 export function withOption({
 	options,
 	index,
-	label,
-	meaning
+	label
 }: {
 	options: readonly ChoiceOption[];
 	index: number;
-	label?: string;
-	meaning?: FieldMeaning | null;
+	label: string;
 }): ChoiceOption[] {
-	return options.map((option, i) => {
-		if (i !== index) return option;
-		const next = label === undefined ? option : { ...option, label };
-		if (meaning === undefined) return next;
-		const { meaning: _old, ...rest } = next;
-		return meaning ? { ...rest, meaning } : rest;
-	});
+	return options.map((option, i) => (i === index ? { ...option, label } : option));
 }
 
-/** Where a new section goes: after the section around the cursor, else after its top block. */
-export function sectionInsertPos({
-	cursor,
-	docSize
-}: {
-	cursor: {
-		depth: number;
-		after: (depth: number) => number;
-		node: (depth: number) => { type: { name: string } };
-	};
-	docSize: number;
-}) {
-	if (cursor.depth === 0) return docSize;
-	for (let depth = 1; depth <= cursor.depth; depth++)
-		if (cursor.node(depth).type.name === 'documentSection') return cursor.after(depth);
-	return cursor.after(1);
-}
-
-/** The fields before the selected field or section, which its condition may read. */
+/** The fields before the selected field, which its condition may read. */
 export function fieldsBeforeSelection({
 	content,
 	id

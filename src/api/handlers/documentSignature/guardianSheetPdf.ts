@@ -24,8 +24,7 @@ function answerSummary({
 		facts: { minor: true, participation: participation ?? 'DELEGATE' },
 		answers: rawAnswersSchema.catch({}).parse(answers)
 	});
-	return visible.sections
-		.flatMap((section) => section.fields)
+	return visible.fields
 		.filter((field) => field.fieldType === 'checkbox' || field.fieldType === 'choice')
 		.map(
 			(field) =>

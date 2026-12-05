@@ -68,12 +68,6 @@
 	// --- Badge generation ---
 	const openBadgeGenerator = async () => {
 		try {
-			// Only the badge needs it, so it is read when a badge is asked for.
-			const [status] = await client.query.conferenceParticipants({
-				__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
-				id: true,
-				mediaConsentStatus: true
-			});
 			const body = badgeSessionBody({
 				givenName,
 				familyName,
@@ -82,8 +76,7 @@
 					countryName: getFullTranslatedCountryNameFromISO3Code
 				}),
 				pronouns,
-				id: userId,
-				mediaConsentStatus: status?.mediaConsentStatus
+				id: userId
 			});
 			window.open(
 				await requestBadgeSession({ baseUrl: PUBLIC_BADGE_GENERATOR_URL, body }),
@@ -116,22 +109,10 @@
 	);
 
 	/** The person's nametag as the one row of a badge CSV. */
-	const badgeRows = async () => {
-		if (!badgeSeat) return [];
-		const [status] = await client.query.conferenceParticipants({
-			__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
-			id: true,
-			mediaConsentStatus: true
-		});
-		// The team is photographed anyway; a participant's own consent decides for them
-		const mediaConsentStatus = teamMember ? 'ALLOWED_ALL' : status?.mediaConsentStatus;
-		return [
-			personBadge({
-				person: { name: badgeName, pronouns, id: userId, mediaConsentStatus },
-				seat: badgeSeat
-			})
-		];
-	};
+	const badgeRows = () =>
+		badgeSeat
+			? [personBadge({ person: { name: badgeName, pronouns, id: userId }, seat: badgeSeat })]
+			: [];
 
 	let badgeModalOpen = $state(false);
 	let actionsOpen = $state(false);

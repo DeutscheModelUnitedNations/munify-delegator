@@ -53,7 +53,11 @@ import { addMessages, addMessagingAccountSettings } from './seed-dev/messages';
 import { addAnnouncements } from './seed-dev/announcements';
 import { addNotifications, addSlackWorkspaces } from './seed-dev/notifications';
 import { addGuide, addGuideBasics } from './seed-dev/guide';
-import { addConferenceDocuments, addDocumentTemplates } from './seed-dev/documents';
+import {
+	addConferenceDocuments,
+	addDocumentTemplates,
+	addStepDocuments
+} from './seed-dev/documents';
 import { logger } from '#lib/logger';
 
 // Run outside SvelteKit, so the connection string comes straight off the process rather than
@@ -118,6 +122,7 @@ for (const plan of conferencePlans) {
 	}
 	addTeam(cs);
 	addConferenceDocuments(cs);
+	addStepDocuments(cs);
 	// Personas before the crowd: their fixed codes and nation are reserved first.
 	if (plan.assigned) addAssignedPersonas(cs);
 	else addRegistrationPersonas(cs);

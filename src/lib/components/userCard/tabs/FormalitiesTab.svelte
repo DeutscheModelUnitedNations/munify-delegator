@@ -4,7 +4,6 @@
 	import AccessPanel from '../sections/AccessPanel.svelte';
 	import FormalityRecords from '../sections/FormalityRecords.svelte';
 	import PaymentStatusRow from '../sections/PaymentStatusRow.svelte';
-	import PhotoStatus from '../sections/PhotoStatus.svelte';
 	import SignedDocuments from '../sections/SignedDocuments.svelte';
 	import Empty from '../ui/Empty.svelte';
 	import Section from '../ui/Section.svelte';
@@ -76,9 +75,6 @@
 			: undefined}
 	>
 		{#if status}
-			<InfoRow icon="camera" title={m.mediaConsentStatus()}>
-				<PhotoStatus {status} {change} />
-			</InfoRow>
 			<InfoRow icon="truck" title={m.postalShipment()} hint={m.postalShipmentHint()}>
 				<span>
 					<PostalShipmentBadge

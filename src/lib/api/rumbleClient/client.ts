@@ -1709,7 +1709,6 @@ export type Conference = {
     search?: ConferencedocumentSearchInputArgument | null | undefined,
     where?: ConferencedocumentWhereInputArgument | null | undefined
   }) => Conferencedocument[],
-  documentsConvertedAt: DateTime | null,
   emailsPerSecond: Int | null,
   emblemFile: (p?: {
     orderBy?: StoredfileOrderInputArgument | null | undefined,
@@ -1880,7 +1879,6 @@ export type ConferenceOrderInputArgument = {
   createdAt?: SortingParameter | null | undefined,
   currency?: SortingParameter | null | undefined,
   documentLayouts?: SortingParameter | null | undefined,
-  documentsConvertedAt?: SortingParameter | null | undefined,
   emailsPerSecond?: SortingParameter | null | undefined,
   emblemFileId?: SortingParameter | null | undefined,
   endConference?: SortingParameter | null | undefined,
@@ -1976,7 +1974,6 @@ export type ConferenceWhereInputArgument = {
   delegations?: DelegationWhereInputArgument | null | undefined,
   documentLayouts?: JSONWhereInputArgument | null | undefined,
   documents?: ConferencedocumentWhereInputArgument | null | undefined,
-  documentsConvertedAt?: DateTimeWhereInputArgument | null | undefined,
   emailsPerSecond?: IntWhereInputArgument | null | undefined,
   emblemFile?: StoredfileWhereInputArgument | null | undefined,
   emblemFileId?: IDWhereInputArgument | null | undefined,
@@ -2048,6 +2045,8 @@ export type ConferenceWhereInputArgument = {
 		
 export type Conferencedocument = {
   audience: DocumentparticipationEnum[],
+  condition: JSON | null,
+  conditionFacts: String[],
   conference: (p?: {
     orderBy?: ConferenceOrderInputArgument | null | undefined,
     where?: ConferenceWhereInputArgument | null | undefined
@@ -2076,6 +2075,7 @@ export type Conferencedocument = {
     where?: DocumentsignatureWhereInputArgument | null | undefined
   }) => Documentsignature[],
   sortOrder: Int,
+  step: DocumentstepEnum | null,
   template: (p?: {
     orderBy?: DocumenttemplateOrderInputArgument | null | undefined,
     where?: DocumenttemplateWhereInputArgument | null | undefined
@@ -2095,6 +2095,8 @@ export type Conferencedocument = {
 		
 export type ConferencedocumentOrderInputArgument = {
   audience?: SortingParameter | null | undefined,
+  condition?: SortingParameter | null | undefined,
+  conditionFacts?: SortingParameter | null | undefined,
   conferenceId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   currentVersionId?: SortingParameter | null | undefined,
@@ -2107,12 +2109,13 @@ export type ConferencedocumentOrderInputArgument = {
   kind?: SortingParameter | null | undefined,
   needsGuardianSignature?: SortingParameter | null | undefined,
   sortOrder?: SortingParameter | null | undefined,
+  step?: SortingParameter | null | undefined,
   templateId?: SortingParameter | null | undefined,
   title?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined    
 };
 		
-export type ConferencedocumentSearchFieldEnum = "conferenceId" | "currentVersionId" | "draftUpdatedById" | "guardianText" | "id" | "templateId" | "title";
+export type ConferencedocumentSearchFieldEnum = "conditionFacts" | "conferenceId" | "currentVersionId" | "draftUpdatedById" | "guardianText" | "id" | "templateId" | "title";
 		
 export type ConferencedocumentSearchInputArgument = {
   fields?: ConferencedocumentSearchFieldEnum[] | undefined,
@@ -2124,6 +2127,8 @@ export type ConferencedocumentWhereInputArgument = {
   NOT?: ConferencedocumentWhereInputArgument | null | undefined,
   OR?: ConferencedocumentWhereInputArgument[] | undefined,
   audience?: DocumentparticipationEnumWhereInputArgument | null | undefined,
+  condition?: JSONWhereInputArgument | null | undefined,
+  conditionFacts?: StringArrayWhereInputArgument | null | undefined,
   conference?: ConferenceWhereInputArgument | null | undefined,
   conferenceId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
@@ -2139,6 +2144,7 @@ export type ConferencedocumentWhereInputArgument = {
   needsGuardianSignature?: BooleanWhereInputArgument | null | undefined,
   signatures?: DocumentsignatureWhereInputArgument | null | undefined,
   sortOrder?: IntWhereInputArgument | null | undefined,
+  step?: DocumentstepEnum | null | undefined,
   template?: DocumenttemplateWhereInputArgument | null | undefined,
   templateId?: IDWhereInputArgument | null | undefined,
   title?: StringWhereInputArgument | null | undefined,
@@ -2399,7 +2405,6 @@ export type Conferenceparticipant = {
     where?: GuardiansheetWhereInputArgument | null | undefined
   }) => Guardiansheet[],
   id: ID,
-  mediaConsentStatus: MediaconsentstatusEnum,
   messagingSuspended: Boolean,
   nsaCardNumber: Int,
   ofAgeAtConference: Boolean,
@@ -2450,7 +2455,6 @@ export type ConferenceparticipantOrderInputArgument = {
   createdAt?: SortingParameter | null | undefined,
   didAttend?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
-  mediaConsentStatus?: SortingParameter | null | undefined,
   messagingSuspended?: SortingParameter | null | undefined,
   nsaCardNumber?: SortingParameter | null | undefined,
   paymentInfoRead?: SortingParameter | null | undefined,
@@ -2491,7 +2495,6 @@ export type ConferenceparticipantWhereInputArgument = {
   documentSignatures?: DocumentsignatureWhereInputArgument | null | undefined,
   guardianSheets?: GuardiansheetWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
-  mediaConsentStatus?: MediaconsentstatusEnum | null | undefined,
   messagingSuspended?: BooleanWhereInputArgument | null | undefined,
   nsaCardNumber?: IntWhereInputArgument | null | undefined,
   paymentInfoRead?: BooleanWhereInputArgument | null | undefined,
@@ -3098,7 +3101,6 @@ export type Documentprogress = {
   }) => Conferenceparticipant,
   participantId: ID,
   search_distance: Float | null,
-  sectionIndex: Int,
   updatedAt: DateTime,
   version: (p?: {
     orderBy?: ConferencedocumentversionOrderInputArgument | null | undefined,
@@ -3113,7 +3115,6 @@ export type DocumentprogressOrderInputArgument = {
   documentId?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   participantId?: SortingParameter | null | undefined,
-  sectionIndex?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
   versionId?: SortingParameter | null | undefined    
 };
@@ -3136,7 +3137,6 @@ export type DocumentprogressWhereInputArgument = {
   id?: IDWhereInputArgument | null | undefined,
   participant?: ConferenceparticipantWhereInputArgument | null | undefined,
   participantId?: IDWhereInputArgument | null | undefined,
-  sectionIndex?: IntWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   version?: ConferencedocumentversionWhereInputArgument | null | undefined,
   versionId?: IDWhereInputArgument | null | undefined    
@@ -3368,10 +3368,14 @@ export type DocumentsignaturescanWhereInputArgument = {
   signatureId?: IDWhereInputArgument | null | undefined    
 };
 		
-export type DocumentsignatureviaEnum = "DIGITAL" | "MIGRATED" | "PAPER";
+export type DocumentsignatureviaEnum = "DIGITAL" | "PAPER";
+		
+export type DocumentstepEnum = "AGE" | "DETAILS" | "DONE" | "GUARDIAN_POST" | "GUARDIAN_SHEET" | "INFO";
 		
 export type Documenttemplate = {
   audience: DocumentparticipationEnum[],
+  condition: JSON | null,
+  conditionFacts: String[],
   content: JSON,
   createdAt: DateTime,
   guardianCount: Int,
@@ -3392,6 +3396,8 @@ export type Documenttemplate = {
 		
 export type DocumenttemplateOrderInputArgument = {
   audience?: SortingParameter | null | undefined,
+  condition?: SortingParameter | null | undefined,
+  conditionFacts?: SortingParameter | null | undefined,
   content?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   guardianCount?: SortingParameter | null | undefined,
@@ -3410,6 +3416,8 @@ export type DocumenttemplateWhereInputArgument = {
   NOT?: DocumenttemplateWhereInputArgument | null | undefined,
   OR?: DocumenttemplateWhereInputArgument[] | undefined,
   audience?: DocumentparticipationEnumWhereInputArgument | null | undefined,
+  condition?: JSONWhereInputArgument | null | undefined,
+  conditionFacts?: StringArrayWhereInputArgument | null | undefined,
   content?: JSONWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   guardianCount?: IntWhereInputArgument | null | undefined,
@@ -4528,8 +4536,6 @@ export type McpauditentryWhereInputArgument = {
 		
 export type McpcalloutcomeEnum = "ERROR" | "OK" | "REFUSED";
 		
-export type MediaconsentstatusEnum = "ALLOWED_ALL" | "NOT_ALLOWED" | "NOT_SET" | "PARTIALLY_ALLOWED";
-		
 export type MessagingTerms = {
   confirmations: () => MessagingTermsConfirmation[],
   contentHash: String,
@@ -5165,6 +5171,13 @@ export type Mutation = {
   reopenAttendanceSession: (p: {
     id: ID
   }) => Boolean,
+  reorderConferenceDocuments: (p: {
+    conferenceId: ID,
+    ids: ID[]
+  }) => Boolean,
+  reorderDocumentTemplates: (p: {
+    ids: ID[]
+  }) => Boolean,
   reportChat: (p: {
     chatId: ID,
     reason: String
@@ -5232,7 +5245,6 @@ export type Mutation = {
   saveDocumentProgress: (p: {
     answers: JSON,
     documentId: ID,
-    sectionIndex: Int,
     versionId: ID
   }) => Documentprogress,
   savePaperReviewDraft: (p: {
@@ -5595,13 +5607,13 @@ export type Mutation = {
   }) => Conference,
   updateConferenceDocument: (p: {
     audience?: DocumentparticipationEnum[] | null | undefined,
+    condition?: JSON | null | undefined,
     draftContent?: JSON | null | undefined,
     expectedDraftUpdatedAt?: DateTime | null | undefined,
     guardianCount?: Int | null | undefined,
     guardianText?: String | null | undefined,
     id: ID,
     needsGuardianSignature?: Boolean | null | undefined,
-    sortOrder?: Int | null | undefined,
     title?: String | null | undefined
   }) => Conferencedocument,
   updateConferenceSeries: (p: {
@@ -5634,12 +5646,12 @@ export type Mutation = {
   }) => Delegationmember,
   updateDocumentTemplate: (p: {
     audience?: DocumentparticipationEnum[] | null | undefined,
+    condition?: JSON | null | undefined,
     content?: JSON | null | undefined,
     guardianCount?: Int | null | undefined,
     guardianText?: String | null | undefined,
     id: ID,
     needsGuardianSignature?: Boolean | null | undefined,
-    sortOrder?: Int | null | undefined,
     title?: String | null | undefined
   }) => Documenttemplate,
   updateGuideEntry: (p: {
@@ -5860,7 +5872,6 @@ export type Mutation = {
     conferenceId: ID,
     didAttend?: Boolean | null | undefined,
     id?: ID | null | undefined,
-    mediaConsentStatus?: MediaconsentstatusEnum | null | undefined,
     paymentStatus?: AdministrativestatusEnum | null | undefined,
     userEmail?: EmailAddress | null | undefined,
     userId?: ID | null | undefined

@@ -91,11 +91,6 @@ export const conference = snakeCase.table('conference', {
 	unlockPayments: boolean().default(false).notNull(),
 	unlockPostals: boolean().default(false).notNull(),
 	/**
-	 * When the paper registration's statuses were turned into application documents
-	 * (`documentConversion.ts`); conferences created since start converted.
-	 */
-	documentsConvertedAt: timestamp({ precision: 3 }),
-	/**
 	 * After how many days documents said to be in the post (`postalSentAt`) that have not arrived
 	 * count as possibly lost.
 	 */

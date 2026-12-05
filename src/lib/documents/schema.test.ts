@@ -3,39 +3,19 @@ import {
 	contentIssues,
 	documentContentSchemaFor,
 	fieldsOf,
-	IMPLICIT_SECTION_ID,
-	meaningsOf,
-	sectionsOf,
 	type DocumentContent,
 	copiesByTemplate
 } from './schema';
 import { ID, mediaDocument } from './testContent';
 
-describe('sectionsOf', () => {
-	it('puts text outside sections into an implicit first section', () => {
-		const sections = sectionsOf(mediaDocument());
-		expect(sections.map((s) => s.sectionId)).toEqual([IMPLICIT_SECTION_ID, ID.intro, ID.purposes]);
-		expect(sections[0].implicit).toBe(true);
+describe('fieldsOf', () => {
+	it('lists every field in order, however deep', () => {
 		expect(fieldsOf(mediaDocument()).map((f) => f.fieldId)).toEqual([
 			ID.photo,
 			ID.press,
 			ID.channel,
 			ID.reason
 		]);
-	});
-
-	it('leaves the implicit section out when only sections exist', () => {
-		const doc = mediaDocument();
-		doc.content = doc.content?.slice(1);
-		expect(sectionsOf(doc)[0].sectionId).toBe(ID.intro);
-	});
-});
-
-describe('meaningsOf', () => {
-	it('collects field and option meanings', () => {
-		expect(meaningsOf(mediaDocument()).sort()).toEqual(
-			['mediaPhoto', 'mediaPress', 'mediaSocial', 'mediaWebsite'].sort()
-		);
 	});
 });
 
@@ -61,13 +41,13 @@ describe('contentIssues', () => {
 	it('refuses conditions on later or unknown fields', () => {
 		const doc: DocumentContent = JSON.parse(
 			JSON.stringify(mediaDocument()).replace(
-				`"title":"Formen"`,
-				`"title":"Formen","condition":{"field":"${ID.reason}","filled":true}`
+				`"label":"Fotos"`,
+				`"label":"Fotos","condition":{"field":"${ID.reason}","filled":true}`
 			)
 		);
 		expect(contentIssues({ content: doc, kind: 'SIGNED' })).toContainEqual({
 			code: 'conditionReadsLaterField',
-			id: ID.intro,
+			id: ID.photo,
 			field: ID.reason
 		});
 		const unknown = JSON.parse(
@@ -75,20 +55,17 @@ describe('contentIssues', () => {
 		);
 		expect(contentIssues({ content: unknown, kind: 'SIGNED' })).toContainEqual({
 			code: 'conditionReadsUnknownField',
-			id: ID.purposes,
+			id: ID.press,
 			field: 'nope'
 		});
 	});
 
-	it('refuses nested sections and bad attributes', () => {
-		const doc = mediaDocument();
-		const nested: DocumentContent = {
+	it('refuses bad attributes and nodes it does not know (former sections)', () => {
+		const section = {
 			type: 'doc',
-			content: [{ ...doc.content![1], content: [doc.content![2]] }]
+			content: [{ type: 'documentSection', attrs: {}, content: [{ type: 'paragraph' }] }]
 		};
-		expect(contentIssues({ content: nested, kind: 'SIGNED' })).toContainEqual({
-			code: 'nestedSection'
-		});
+		expect(documentContentSchemaFor('SIGNED').safeParse(section).success).toBe(false);
 		const bad: DocumentContent = {
 			type: 'doc',
 			content: [{ type: 'documentField', attrs: { fieldType: 'checkbox' } }]

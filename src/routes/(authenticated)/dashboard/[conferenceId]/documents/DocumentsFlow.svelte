@@ -17,7 +17,7 @@
 	import DocumentView from '#lib/components/documents/DocumentView.svelte';
 	import { postalRegistrationTexts } from '#lib/helpers/postalRegistrationTexts';
 	import { PARTICIPATION_KINDS } from '#lib/documents/conditions';
-	import { parseDocumentContent } from '#lib/documents/schema';
+	import { parseDocumentContent, type DocumentContent } from '#lib/documents/schema';
 	import { parsePlaceholderValues } from '#lib/documents/placeholders';
 	import AgeQuestion from './AgeQuestion.svelte';
 	import DetailsCheck from './DetailsCheck.svelte';
@@ -35,7 +35,8 @@
 	import DocumentsDeadline from './DocumentsDeadline.svelte';
 	import AddressBox from './AddressBox.svelte';
 	import { postalShipmentOf } from '#lib/helpers/postalShipment';
-	import { documentStep, documentSteps, type DocumentStep } from './documentSteps';
+	import { formatDeadlineDay } from '#lib/helpers/deadline';
+	import { documentStep, documentSteps, STEP_KEYS, type DocumentStep } from './documentSteps';
 
 	interface Props {
 		userId: string;
@@ -65,7 +66,9 @@
 				title: true,
 				kind: true,
 				audience: true,
+				conditionFacts: true,
 				needsGuardianSignature: true,
+				step: true,
 				currentVersion: { number: true, title: true, content: true }
 			}),
 			client.liveQuery.user({ __args: { id: userId }, ...DETAILS_FIELDS }),
@@ -79,7 +82,7 @@
 					invalidatedReason: true,
 					pdfFile: { url: true, fileName: true }
 				},
-				documentProgress: { documentId: true, versionId: true, answers: true, sectionIndex: true },
+				documentProgress: { documentId: true, versionId: true, answers: true },
 				conference: {
 					startConference: true,
 					postalLostAfterDays: true,
@@ -112,6 +115,7 @@
 		documentsToSign({
 			documents,
 			participation,
+			minor: situation.minor ?? undefined,
 			signatures: participant?.documentSignatures ?? [],
 			progress: participant?.documentProgress ?? []
 		})
@@ -183,34 +187,63 @@
 			documents: toSign.map((document) => ({ id: document.id, signed: !!document.signed })),
 			guardians: needsGuardians
 				? { issued: !!sheet, posted: !!sentAt || !!arrivedAt || !!sheet?.received }
-				: undefined
+				: undefined,
+			list: documents.map((document) => ({
+				id: document.id,
+				step: document.step ?? null,
+				kind: document.kind,
+				needsGuardianSignature: document.needsGuardianSignature
+			}))
 		})
+	);
+
+	/** The row of each fixed step the team wrote: its title and published intro text. */
+	const stepRows = $derived(
+		new Map<DocumentStep, { title: string; content: DocumentContent | undefined }>(
+			documents.flatMap((document) => {
+				const key = document.step ? STEP_KEYS[document.step] : undefined;
+				if (!key) return [];
+				const content = document.currentVersion
+					? parseDocumentContent(document.currentVersion.content)
+					: undefined;
+				return [[key, { title: document.title, content }] as const];
+			})
+		)
+	);
+	const titleOf = (step: DocumentStep, fallback: string) => stepRows.get(step)?.title || fallback;
+
+	const deadline = $derived(participant?.conference.postalDeadline ?? null);
+	const timezone = $derived(participant?.conference.timezone ?? 'Europe/Berlin');
+	const deadlineDay = $derived(
+		deadline ? formatDeadlineDay({ deadline, timezone, locale: getLocale() }) : undefined
 	);
 
 	const looks: Record<DocumentStep, StepLook> = $derived({
 		info: {
-			title: m.documentsInfoTitle(),
-			summary: m.documentsInfoRead(),
+			title: titleOf('info', m.documentsInfoTitle()),
+			summary: deadlineDay
+				? m.documentsInfoReadUntil({ date: deadlineDay })
+				: m.documentsInfoRead(),
 			reopen: progress.reopenInfo,
 			editLabel: m.postalRegistrationLookAgain(),
 			editIcon: 'eye'
 		},
 		details: {
-			title: m.postalRegistrationDetailsTitle(),
+			title: titleOf('details', m.postalRegistrationDetailsTitle()),
 			summary: detailsSummary(user),
 			reopen: progress.reopenDetails
 		},
 		age: {
-			title: m.postalRegistrationAgeTitle(),
+			title: titleOf('age', m.postalRegistrationAgeTitle()),
 			summary: texts.age?.summary ?? '',
 			reopen: progress.reopenAge
 		},
 		guardians: {
-			title: m.guardianSheetStepTitle(),
+			title: titleOf('guardians', m.guardianSheetStepTitle()),
 			summary: sheet ? m.guardianSheetFor({ names: sheet.guardianNames.join(', ') }) : ''
 		},
 		post: {
-			title: m.guardianSheetPostTitle(),
+			title: titleOf('post', m.guardianSheetPostTitle()),
 			summary: sentAt
 				? sentByOther
 					? m.postalSentReportedBySupervisor({ date: onDate(sentAt) })
@@ -220,7 +253,7 @@
 			editLabel: m.postalSentUndo(),
 			editIcon: 'arrow-u-up-left'
 		},
-		done: { title: m.documentsDoneTitle(), summary: '' },
+		done: { title: titleOf('done', m.documentsDoneTitle()), summary: '' },
 		...Object.fromEntries(
 			toSign.map((document) => [
 				documentStep(document.id),
@@ -238,13 +271,6 @@
 	const reference = $derived(documents.find((document) => document.id === openReference));
 </script>
 
-{#if participant}
-	<DocumentsDeadline
-		deadline={participant.conference.postalDeadline ?? null}
-		timezone={participant.conference.timezone}
-	/>
-{/if}
-
 {#if !situation.unlocked}
 	<div role="status" class="alert alert-info alert-soft">
 		<i aria-hidden="true" class="ph-duotone ph-lock text-xl"></i>
@@ -261,46 +287,39 @@
 		onclickcapture={() => flow.start()}
 		onkeydowncapture={() => flow.start()}
 	>
-		<ShownFlowStep shown={steps.shown} step="info" look={looks.info} children={info} />
-		<ShownFlowStep shown={steps.shown} step="details" look={looks.details}>
-			<DetailsCheck details={user} onConfirm={progress.confirmDetails} />
-		</ShownFlowStep>
-		<ShownFlowStep shown={steps.shown} step="age" look={looks.age}>
-			<AgeQuestion age={texts.age} birthday={user.birthday} onConfirm={progress.confirmAge} />
-		</ShownFlowStep>
-		{#each toSign as document (document.id)}
-			<ShownFlowStep
-				shown={steps.shown}
-				step={documentStep(document.id)}
-				look={looks[documentStep(document.id)]}
-			>
-				<SignStep
-					{document}
-					{facts}
-					{placeholders}
-					recorded={progress.recorded}
-					onOpenLink={(id) => (openReference = id)}
-				/>
+		{#each steps.shown as { step } (step)}
+			<ShownFlowStep shown={steps.shown} {step} look={looks[step]}>
+				{@render stepIntro(step)}
+				{#if step === 'info'}
+					{@render info()}
+				{:else if step === 'details'}
+					<DetailsCheck details={user} onConfirm={progress.confirmDetails} />
+				{:else if step === 'age'}
+					<AgeQuestion age={texts.age} birthday={user.birthday} onConfirm={progress.confirmAge} />
+				{:else if step === 'guardians'}
+					{@render guardians()}
+				{:else if step === 'post'}
+					<GuardianPostStep
+						{conferenceId}
+						pdfFile={sheet?.pdfFile ?? null}
+						recorded={progress.recorded}
+					/>
+				{:else if step === 'done'}
+					{@render done()}
+				{:else}
+					{@const document = toSign.find((candidate) => documentStep(candidate.id) === step)}
+					{#if document}
+						<SignStep
+							{document}
+							{facts}
+							{placeholders}
+							recorded={progress.recorded}
+							onOpenLink={(id) => (openReference = id)}
+						/>
+					{/if}
+				{/if}
 			</ShownFlowStep>
 		{/each}
-		{#if needsGuardians}
-			<ShownFlowStep
-				shown={steps.shown}
-				step="guardians"
-				look={looks.guardians}
-				children={guardians}
-			/>
-		{/if}
-		{#if needsGuardians}
-			<ShownFlowStep shown={steps.shown} step="post" look={looks.post}>
-				<GuardianPostStep
-					{conferenceId}
-					pdfFile={sheet?.pdfFile ?? null}
-					recorded={progress.recorded}
-				/>
-			</ShownFlowStep>
-		{/if}
-		<ShownFlowStep shown={steps.shown} step="done" look={looks.done} children={done} />
 	</ol>
 {/if}
 
@@ -325,14 +344,25 @@
 </Drawer>
 
 {#snippet info()}
-	<div class="flex flex-col gap-3">
+	<div class="flex flex-col gap-5">
 		<p>{m.documentsInfoBody({ count: toSign.length })}</p>
-		<ul class="list-inside list-disc">
+		<ul class="flex flex-col gap-2">
 			{#each toSign as document (document.id)}
-				<li>{document.title}</li>
+				<li class="rounded-box border-base-300 flex items-center gap-3 border p-3">
+					<span
+						class="bg-primary/15 text-primary grid size-10 shrink-0 place-items-center rounded-full"
+					>
+						<i aria-hidden="true" class="ph-duotone ph-signature text-xl"></i>
+					</span>
+					<span class="font-semibold">{document.title}</span>
+				</li>
 			{/each}
 		</ul>
-		<p class="text-base-content/70 text-sm">{m.documentsInfoMinors()}</p>
+		<DocumentsDeadline {deadline} {timezone} />
+		<div class="flex items-start gap-3 text-sm">
+			<i aria-hidden="true" class="ph-duotone ph-envelope-simple text-info mt-0.5 text-lg"></i>
+			<p class="text-base-content/70">{m.documentsInfoMinors()}</p>
+		</div>
 		<div class="flex justify-end">
 			<button type="button" class="btn btn-primary" onclick={progress.confirmRead}>
 				{m.documentsInfoContinue()}
@@ -340,6 +370,24 @@
 			</button>
 		</div>
 	</div>
+{/snippet}
+
+{#snippet stepIntro(step: DocumentStep)}
+	{@const intro = stepRows.get(step)?.content}
+	{#if intro && facts}
+		<div class="prose mb-4 max-w-none">
+			<DocumentView
+				content={intro}
+				{facts}
+				answers={{}}
+				{placeholders}
+				issues={[]}
+				disabled
+				onAnswer={() => {}}
+				onOpenLink={(id) => (openReference = id)}
+			/>
+		</div>
+	{/if}
 {/snippet}
 
 {#snippet guardians()}

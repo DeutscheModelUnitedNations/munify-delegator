@@ -92,7 +92,6 @@ const FIELDS: Record<string, TypeClassification> = {
 			'assignedDocumentNumber',
 			'checkIssues',
 			'didAttend',
-			'mediaConsentStatus',
 			'ofAgeAtConference',
 			'paymentStatus',
 			'nsaCardNumber',
@@ -525,7 +524,6 @@ const FIELDS: Record<string, TypeClassification> = {
 			'certificateFileId',
 			'currency',
 			'documentLayouts',
-			'documentsConvertedAt',
 			'emailsPerSecond',
 			'emblemFileId',
 			'endConference',
@@ -1131,6 +1129,8 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: [
 			...ROW,
 			'audience',
+			'condition',
+			'conditionFacts',
 			'conferenceId',
 			'currentVersionId',
 			'draftContent',
@@ -1165,6 +1165,8 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: [
 			...ROW,
 			'audience',
+			'condition',
+			'conditionFacts',
 			'content',
 			'guardianCount',
 			'guardianText',
@@ -1176,7 +1178,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	Documentprogress: {
-		visible: [...ROW, 'documentId', 'participantId', 'sectionIndex', 'versionId'],
+		visible: [...ROW, 'documentId', 'participantId', 'versionId'],
 		redacted: ['answers']
 	},
 	Documentsignature: {

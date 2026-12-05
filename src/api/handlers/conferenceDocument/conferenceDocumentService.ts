@@ -9,7 +9,6 @@ import {
 	documentSignaturePubsub,
 	guardianSheetPubsub
 } from '#api/pubsub';
-import { syncMediaConsent } from '../documentSignature/mediaConsentService';
 import { supersedeSheetsOf } from '#api/handlers/documentSignature/guardianSheetService';
 import { apiError, isForeignKeyViolation } from '#api/services/errors';
 import { versionHash } from '#lib/documents/fingerprint';
@@ -27,8 +26,12 @@ import { m } from '#lib/paraglide/messages';
 import {
 	DEFAULT_AUDIENCE,
 	settingsSet,
+	writeSortOrders,
 	type DocumentSettingsUpdate
 } from '#api/handlers/documentTemplate/documentTemplateService';
+import { sortOrderChanges } from '#lib/documents/order';
+import { STEP_DEFAULTS, stepOrderIssue } from '#lib/documents/steps';
+import { stepOrderIssueText } from '#lib/documents/stepOrderText';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -93,6 +96,8 @@ export async function copyDocumentTemplates({
 				title: template.title,
 				kind: template.kind,
 				audience: template.audience,
+				condition: template.condition,
+				conditionFacts: template.conditionFacts,
 				needsGuardianSignature: template.needsGuardianSignature,
 				guardianCount: template.guardianCount,
 				guardianText: template.guardianText,
@@ -125,6 +130,24 @@ export async function copyDocumentTemplates({
 			.where(eq(schema.conferenceDocument.id, copy.id));
 	}
 	return created.map(({ id }) => id);
+}
+
+/** Gives a conference the rows of the flow's fixed steps it lacks (a new one: all of them). */
+export async function addStepDocuments({ tx, conferenceId }: { tx: Tx; conferenceId: string }) {
+	await tx
+		.insert(schema.conferenceDocument)
+		.values(
+			STEP_DEFAULTS.map((step) => ({
+				conferenceId,
+				title: step.title,
+				kind: 'REFERENCE' as const,
+				audience: [],
+				step: step.step,
+				sortOrder: step.sortOrder,
+				draftContent: EMPTY_DOCUMENT_CONTENT
+			}))
+		)
+		.onConflictDoNothing();
 }
 
 /** `copyDocumentTemplates` on its own: "add from template". */
@@ -177,10 +200,12 @@ export async function updateConferenceDocument({
 		) {
 			throw apiError({ code: 'CONFLICT', message: m.documentChangedMeanwhile() });
 		}
+		// a step keeps the settings of no document: only its title and text change
+		const set = document.step ? { title: settings.title ?? undefined } : settingsSet(settings);
 		await tx
 			.update(schema.conferenceDocument)
 			.set({
-				...settingsSet(settings),
+				...set,
 				...(draftContent
 					? { draftContent, draftUpdatedAt: new Date(), draftUpdatedById: editorId }
 					: {})
@@ -211,6 +236,8 @@ export async function resetConferenceDocumentToTemplate({
 		.set({
 			title: template.title,
 			audience: template.audience,
+			condition: template.condition,
+			conditionFacts: template.conditionFacts,
 			needsGuardianSignature: template.needsGuardianSignature,
 			guardianCount: template.guardianCount,
 			guardianText: template.guardianText,
@@ -222,8 +249,13 @@ export async function resetConferenceDocumentToTemplate({
 	conferenceDocumentPubsub.updated(id);
 }
 
-/** Deletes a document never published (CONFLICT once it has versions). */
+/** Deletes a document never published (CONFLICT once it has versions, and for a step). */
 export async function deleteConferenceDocument(id: string) {
+	const document = await db.query.conferenceDocument.findFirst({
+		where: { id },
+		columns: { step: true }
+	});
+	if (document?.step) throw apiError({ code: 'CONFLICT', message: m.documentStepNotRemovable() });
 	try {
 		await db
 			.delete(schema.conferenceDocument)
@@ -269,7 +301,7 @@ async function pinnedReferences({
 	const linkedIds = linkedDocumentIdsOf(content);
 	if (linkedIds.length === 0) return [];
 	const linked = await tx.query.conferenceDocument.findMany({
-		where: { id: { in: linkedIds }, conferenceId, kind: 'REFERENCE' },
+		where: { id: { in: linkedIds }, conferenceId, kind: 'REFERENCE', step: { isNull: true } },
 		columns: { id: true },
 		with: { currentVersion: { columns: { id: true, hash: true } } }
 	});
@@ -343,10 +375,7 @@ function invalidateForNewVersion({
 				isNull(schema.documentSignature.invalidatedAt)
 			)
 		)
-		.returning({
-			id: schema.documentSignature.id,
-			participantId: schema.documentSignature.participantId
-		});
+		.returning({ id: schema.documentSignature.id });
 }
 
 /**
@@ -364,7 +393,7 @@ export async function publishConferenceDocument({
 	requiresResign: boolean;
 	editorId: string | null;
 }) {
-	const { versionId, invalidated, superseded, people } = await db.transaction(async (tx) => {
+	const { versionId, invalidated, superseded } = await db.transaction(async (tx) => {
 		const document = await lockDocument({ tx, id });
 		const content = publishableContent(document);
 		const pinned = await pinnedReferences({ tx, conferenceId: document.conferenceId, content });
@@ -385,8 +414,7 @@ export async function publishConferenceDocument({
 		return {
 			versionId: version.id,
 			invalidated: signatureIds,
-			superseded,
-			people: invalidated.map((s) => s.participantId)
+			superseded
 		};
 	});
 	conferenceDocumentVersionPubsub.created();
@@ -397,7 +425,6 @@ export async function publishConferenceDocument({
 		documentSignaturePubsub.created();
 	}
 	if (superseded.length > 0) guardianSheetPubsub.updated(superseded);
-	await syncMediaConsent(people);
 	return versionId;
 }
 
@@ -410,4 +437,39 @@ export async function validSignatureCount(documentId: string) {
 			isNull(schema.documentSignature.invalidatedAt)
 		)
 	);
+}
+
+/**
+ * Puts the conference's documents in the order of `ids` (the list's, top first); others follow in
+ * their present order, ids of other conferences are ignored.
+ */
+export async function reorderConferenceDocuments({
+	conferenceId,
+	ids
+}: {
+	conferenceId: string;
+	ids: readonly string[];
+}) {
+	const changed = await db.transaction(async (tx) => {
+		const current = await tx.query.conferenceDocument.findMany({
+			where: { conferenceId },
+			columns: {
+				id: true,
+				sortOrder: true,
+				step: true,
+				kind: true,
+				needsGuardianSignature: true
+			},
+			orderBy: { sortOrder: 'asc', title: 'asc' }
+		});
+		const changes = sortOrderChanges({ current, wanted: ids });
+		const orderOf = new Map(current.map((row) => [row.id, row.sortOrder]));
+		for (const change of changes) orderOf.set(change.id, change.sortOrder);
+		const issue = stepOrderIssue(
+			current.toSorted((a, b) => (orderOf.get(a.id) ?? 0) - (orderOf.get(b.id) ?? 0))
+		);
+		if (issue) throw apiError({ code: 'INVALID_INPUT', message: stepOrderIssueText[issue]() });
+		return writeSortOrders({ tx, table: schema.conferenceDocument, changes });
+	});
+	if (changed.length > 0) conferenceDocumentPubsub.updated(changed);
 }

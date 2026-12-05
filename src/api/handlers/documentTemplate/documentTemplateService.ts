@@ -1,4 +1,5 @@
 import { assertFirstEntryExists } from '@m1212e/rumble';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '#api/db/db';
 import { whereRows } from '#api/db/whereRows';
@@ -10,7 +11,13 @@ import {
 	type DocumentContent,
 	type DocumentKind
 } from '#lib/documents/schema';
-import type { ParticipationKind } from '#lib/documents/conditions';
+import {
+	documentConditionSchema,
+	factKeysOf,
+	type Condition,
+	type ParticipationKind
+} from '#lib/documents/conditions';
+import { sortOrderChanges } from '#lib/documents/order';
 import { m } from '#lib/paraglide/messages';
 
 export const documentTitleSchema = z
@@ -26,6 +33,13 @@ export const documentContentArgSchema = jsonDocument({
 	schema: draftContentSchema,
 	malformed: () => m.documentContentMalformed(),
 	invalid: (details) => m.documentContentInvalid({ details })
+});
+
+/** A document's own condition as an argument: facts only (`documentConditionSchema`). */
+export const documentConditionArgSchema = jsonDocument({
+	schema: documentConditionSchema,
+	malformed: () => m.documentContentMalformed(),
+	invalid: (details) => m.documentConditionInvalid({ details })
 });
 
 /** Who signs a new signed document unless the team says otherwise. */
@@ -59,11 +73,12 @@ export async function createDocumentTemplate({
 export type DocumentSettingsUpdate = {
 	title?: string | null;
 	audience?: ParticipationKind[] | null;
+	/** null clears it: the document is asked of everyone in its audience. */
+	condition?: Condition | null;
 	needsGuardianSignature?: boolean | null;
 	guardianCount?: number | null;
 	/** null clears it (the default text prints). */
 	guardianText?: string | null;
-	sortOrder?: number | null;
 };
 
 /** The columns of a granular update of the settings: left out keeps a field, null clears a nullable one. */
@@ -71,10 +86,16 @@ export function settingsSet(update: DocumentSettingsUpdate) {
 	return {
 		title: update.title ?? undefined,
 		audience: update.audience ?? undefined,
+		condition: update.condition,
+		conditionFacts:
+			update.condition === undefined
+				? undefined
+				: update.condition === null
+					? null
+					: factKeysOf(update.condition),
 		needsGuardianSignature: update.needsGuardianSignature ?? undefined,
 		guardianCount: update.guardianCount ?? undefined,
-		guardianText: update.guardianText,
-		sortOrder: update.sortOrder ?? undefined
+		guardianText: update.guardianText
 	};
 }
 
@@ -102,4 +123,41 @@ export async function deleteDocumentTemplate(id: string) {
 		.delete(schema.documentTemplate)
 		.where(whereRows({ table: schema.documentTemplate, filter: { id } }));
 	documentTemplatePubsub.removed();
+}
+
+/**
+ * Puts the templates in the order of `ids` (the list's, top first); others follow in their present
+ * order, unknown ids are ignored.
+ */
+export async function reorderDocumentTemplates(ids: readonly string[]) {
+	const changed = await db.transaction(async (tx) => {
+		const current = await tx.query.documentTemplate.findMany({
+			columns: { id: true, sortOrder: true },
+			orderBy: { sortOrder: 'asc', title: 'asc' }
+		});
+		return writeSortOrders({
+			tx,
+			table: schema.documentTemplate,
+			changes: sortOrderChanges({ current, wanted: ids })
+		});
+	});
+	if (changed.length > 0) documentTemplatePubsub.updated(changed);
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Writes the sort orders of `changes` into `table`; answers the ids written. */
+export async function writeSortOrders({
+	tx,
+	table,
+	changes
+}: {
+	tx: Tx;
+	table: typeof schema.documentTemplate | typeof schema.conferenceDocument;
+	changes: readonly { id: string; sortOrder: number }[];
+}) {
+	for (const { id, sortOrder } of changes) {
+		await tx.update(table).set({ sortOrder }).where(eq(table.id, id));
+	}
+	return changes.map(({ id }) => id);
 }

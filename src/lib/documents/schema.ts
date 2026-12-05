@@ -1,10 +1,9 @@
 import { z } from 'zod';
 import { nodeSchemaOf, walk, type GuideDocument, type GuideNode } from '#lib/guide/document';
 import { conditionSchema, fieldsReadBy, isConditionTooDeep, type Condition } from './conditions';
-import { FIELD_MEANINGS, type FieldMeaning } from './meanings';
 
 /**
- * A document's content: a TipTap document of the guide's nodes plus sections, fields, placeholders
+ * A document's content: a TipTap document of the guide's nodes plus fields, placeholders
  * and links to reference documents. Field ids stay the same across versions, so answers and
  * conditions survive an edit of the text.
  */
@@ -29,6 +28,15 @@ export type DocumentPlaceholder = (typeof DOCUMENT_PLACEHOLDERS)[number];
 export const FIELD_TYPES = ['checkbox', 'choice', 'text', 'number', 'date'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
+/** The field types that sit inside a sentence (`documentInlineField`); the others are blocks. */
+export const INLINE_FIELD_TYPES = [
+	'text',
+	'number',
+	'date'
+] as const satisfies readonly FieldType[];
+export const isInlineFieldType = (type: FieldType) =>
+	(INLINE_FIELD_TYPES as readonly FieldType[]).includes(type);
+
 const isoDay = z.iso.date();
 
 const fieldBase = {
@@ -36,22 +44,19 @@ const fieldBase = {
 	label: z.string().trim().min(1).max(2000),
 	help: z.string().max(4000).optional(),
 	required: z.boolean(),
-	condition: conditionSchema.optional(),
-	meaning: z.enum(FIELD_MEANINGS).optional()
+	condition: conditionSchema.optional()
 };
 
 const optionSchema = z.strictObject({
 	optionId: z.uuid(),
-	label: z.string().trim().min(1).max(500),
-	meaning: z.enum(FIELD_MEANINGS).optional()
+	label: z.string().trim().min(1).max(500)
 });
 
 /** The attributes of a field node, by its type. */
 export const fieldAttrsSchema = z.discriminatedUnion('fieldType', [
 	z.strictObject({
 		...fieldBase,
-		fieldType: z.literal('checkbox'),
-		consent: z.boolean().optional()
+		fieldType: z.literal('checkbox')
 	}),
 	z.strictObject({
 		...fieldBase,
@@ -81,12 +86,20 @@ export const fieldAttrsSchema = z.discriminatedUnion('fieldType', [
 ]);
 export type DocumentField = z.infer<typeof fieldAttrsSchema>;
 
-export const sectionAttrsSchema = z.strictObject({
-	sectionId: z.uuid(),
-	title: z.string().trim().max(500),
+/** A field inside a sentence: the same attributes, of an inline type. */
+const inlineFieldAttrsSchema = fieldAttrsSchema.refine(
+	(field) => isInlineFieldType(field.fieldType) && !(field.fieldType === 'text' && field.multiline)
+);
+
+/**
+ * A text block shown only while its condition holds (`documentInfo`). Fields inside it show only
+ * while it does, on top of their own condition.
+ */
+export const infoAttrsSchema = z.strictObject({
+	infoId: z.uuid(),
 	condition: conditionSchema.optional()
 });
-export type DocumentSectionAttrs = z.infer<typeof sectionAttrsSchema>;
+export type DocumentInfo = z.infer<typeof infoAttrsSchema>;
 
 const placeholderAttrsSchema = z.strictObject({ name: z.enum(DOCUMENT_PLACEHOLDERS) });
 const linkAttrsSchema = z.strictObject({
@@ -95,11 +108,16 @@ const linkAttrsSchema = z.strictObject({
 });
 
 export const DOCUMENT_NODES = [
-	'documentSection',
 	'documentField',
+	'documentInlineField',
+	'documentInfo',
 	'placeholder',
 	'documentLink'
 ] as const;
+
+/** The node types a field is stored as: a block, or inside a sentence. */
+export const FIELD_NODES = ['documentField', 'documentInlineField'] as const;
+export const isFieldNode = (type: string) => (FIELD_NODES as readonly string[]).includes(type);
 
 const TEXT_NODES = [
 	'doc',
@@ -121,102 +139,80 @@ export type DocumentContent = GuideDocument;
 
 const nodeSchema = nodeSchemaOf([...TEXT_NODES, ...DOCUMENT_NODES], MARKS);
 
-/** A section of a document with the fields inside it, in order. */
-export type ParsedSection = DocumentSectionAttrs & {
-	/** Text before the first section forms an implicit one, which has no id of its own. */
-	implicit: boolean;
-	fields: DocumentField[];
-	/** The reference documents the section's text links. */
-	linkedDocumentIds: string[];
-};
-
 function depthOf(node: GuideNode | GuideDocument): number {
 	return 1 + Math.max(0, ...(node.content ?? []).map(depthOf));
 }
 
-export const IMPLICIT_SECTION_ID = '00000000-0000-0000-0000-000000000000';
-
-/**
- * The sections of a document with their fields, as `documentContentSchema` checked them. Text
- * outside every section belongs to the implicit first one; it is left out when it holds nothing.
- */
-export function sectionsOf(content: DocumentContent): ParsedSection[] {
-	const implicit: ParsedSection = {
-		sectionId: IMPLICIT_SECTION_ID,
-		title: '',
-		implicit: true,
-		fields: [],
-		linkedDocumentIds: []
-	};
-	let implicitUsed = false;
-	const sections: ParsedSection[] = [];
-	const collect = (node: GuideNode, into: ParsedSection) => {
-		if (node.type === 'documentField') {
-			const field = fieldAttrsSchema.safeParse(node.attrs);
-			if (field.success) into.fields.push(field.data);
-		}
-		if (node.type === 'documentLink') {
-			const link = linkAttrsSchema.safeParse(node.attrs);
-			if (link.success && !into.linkedDocumentIds.includes(link.data.documentId))
-				into.linkedDocumentIds.push(link.data.documentId);
-		}
-	};
-	for (const node of content.content ?? []) {
-		if (node.type === 'documentSection') {
-			const attrs = sectionAttrsSchema.safeParse(node.attrs);
-			if (!attrs.success) continue;
-			const section: ParsedSection = {
-				...attrs.data,
-				implicit: false,
-				fields: [],
-				linkedDocumentIds: []
-			};
-			walk(node, (child) => collect(child, section));
-			sections.push(section);
-			continue;
-		}
-		implicitUsed = true;
-		collect(node, implicit);
-		walk(node, (child) => collect(child, implicit));
-	}
-	return implicitUsed ? [implicit, ...sections] : sections;
+/** Every field of a document, in order, as `documentContentSchema` checked them. */
+export function fieldsOf(content: DocumentContent): DocumentField[] {
+	return scopedFieldsOf(content).map(({ field }) => field);
 }
 
-/** Every field of a document, in order. */
-export const fieldsOf = (content: DocumentContent) => sectionsOf(content).flatMap((s) => s.fields);
+/** Every info block of a document, in order. */
+export function infosOf(content: DocumentContent): DocumentInfo[] {
+	const infos: DocumentInfo[] = [];
+	walk(content, (node) => {
+		if (node.type !== 'documentInfo') return;
+		const info = infoAttrsSchema.safeParse(node.attrs);
+		if (info.success) infos.push(info.data);
+	});
+	return infos;
+}
+
+/**
+ * Every field in order, with the conditions of the info blocks around it (outermost first): it
+ * shows only while all of them and its own hold.
+ */
+export function scopedFieldsOf(
+	content: DocumentContent
+): { field: DocumentField; scope: Condition[] }[] {
+	const found: { field: DocumentField; scope: Condition[] }[] = [];
+	const visit = (nodes: readonly GuideNode[] | undefined, scope: Condition[]) => {
+		for (const node of nodes ?? []) {
+			if (isFieldNode(node.type)) {
+				const field = fieldAttrsSchema.safeParse(node.attrs);
+				if (field.success) found.push({ field: field.data, scope });
+				continue;
+			}
+			if (node.type === 'documentInfo') {
+				const info = infoAttrsSchema.safeParse(node.attrs);
+				const condition = info.success ? info.data.condition : undefined;
+				visit(node.content, condition ? [...scope, condition] : scope);
+				continue;
+			}
+			visit(node.content, scope);
+		}
+	};
+	visit(content.content, []);
+	return found;
+}
 
 /** The reference documents a document links, each once. */
-export const linkedDocumentIdsOf = (content: DocumentContent) => [
-	...new Set(sectionsOf(content).flatMap((s) => s.linkedDocumentIds))
-];
-
-/** The meanings a document's fields and options carry. */
-export function meaningsOf(content: DocumentContent): FieldMeaning[] {
-	const found = new Set<FieldMeaning>();
-	for (const field of fieldsOf(content)) {
-		if (field.meaning) found.add(field.meaning);
-		if (field.fieldType === 'choice')
-			for (const option of field.options) if (option.meaning) found.add(option.meaning);
-	}
-	return [...found];
+export function linkedDocumentIdsOf(content: DocumentContent): string[] {
+	const ids = new Set<string>();
+	walk(content, (node) => {
+		if (node.type !== 'documentLink') return;
+		const link = linkAttrsSchema.safeParse(node.attrs);
+		if (link.success) ids.add(link.data.documentId);
+	});
+	return [...ids];
 }
 
 export type ContentIssue =
 	| { code: 'tooDeep' }
 	| { code: 'tooLong' }
-	| { code: 'nestedSection' }
 	| { code: 'badAttributes'; node: string }
 	| { code: 'duplicateId'; id: string }
 	| { code: 'conditionTooDeep'; id: string }
 	| { code: 'conditionReadsLaterField'; id: string; field: string }
 	| { code: 'conditionReadsUnknownField'; id: string; field: string }
 	| { code: 'boundsReversed'; id: string }
-	| { code: 'fieldsInReference' }
-	| { code: 'meaningOnWrongType'; id: string };
+	| { code: 'fieldsInReference' };
 
 const ATTRS_OF: Record<(typeof DOCUMENT_NODES)[number], z.ZodType> = {
-	documentSection: sectionAttrsSchema,
 	documentField: fieldAttrsSchema,
+	documentInlineField: inlineFieldAttrsSchema,
+	documentInfo: infoAttrsSchema,
 	placeholder: placeholderAttrsSchema,
 	documentLink: linkAttrsSchema
 };
@@ -224,58 +220,51 @@ const ATTRS_OF: Record<(typeof DOCUMENT_NODES)[number], z.ZodType> = {
 const isDocumentNode = (type: string): type is (typeof DOCUMENT_NODES)[number] =>
 	(DOCUMENT_NODES as readonly string[]).includes(type);
 
-/** Nodes with attributes of the wrong shape, and sections inside others. */
+/** Nodes with attributes of the wrong shape. */
 function shapeIssues(content: DocumentContent): ContentIssue[] {
 	const issues: ContentIssue[] = [];
-	const topLevel = new Set(content.content ?? []);
 	walk(content, (node) => {
 		if (isDocumentNode(node.type) && !ATTRS_OF[node.type].safeParse(node.attrs).success)
 			issues.push({ code: 'badAttributes', node: node.type });
-		if (node.type === 'documentSection' && !topLevel.has(node))
-			issues.push({ code: 'nestedSection' });
 	});
 	return issues;
 }
 
-/** Ids of sections, fields and options used twice. */
+/** Ids of fields, options and info blocks used twice. */
 function duplicateIds({
-	sections,
-	fields
+	fields,
+	infos
 }: {
-	sections: readonly ParsedSection[];
 	fields: readonly DocumentField[];
+	infos: readonly DocumentInfo[];
 }): ContentIssue[] {
 	const ids = [
-		...sections.filter((s) => !s.implicit).map((s) => s.sectionId),
 		...fields.flatMap((f) => [
 			f.fieldId,
 			...(f.fieldType === 'choice' ? f.options.map((o) => o.optionId) : [])
-		])
+		]),
+		...infos.map((info) => info.infoId)
 	];
 	return ids.flatMap((id, index): ContentIssue[] =>
 		ids.indexOf(id) < index ? [{ code: 'duplicateId', id }] : []
 	);
 }
 
-/** A field's own problems: bounds the wrong way round, a meaning on a field that cannot carry it. */
+/** A field's own problems: bounds the wrong way round. */
 function fieldIssues(field: DocumentField): ContentIssue[] {
 	const issues: ContentIssue[] = [];
 	const bounded = field.fieldType === 'number' || field.fieldType === 'date';
 	if (bounded && field.min !== undefined && field.max !== undefined && field.min > field.max)
 		issues.push({ code: 'boundsReversed', id: field.fieldId });
-	if (field.meaning && field.fieldType !== 'checkbox')
-		issues.push({ code: 'meaningOnWrongType', id: field.fieldId });
 	return issues;
 }
 
-/** Conditions too deep, or reading fields that do not exist or come later. */
-function conditionIssues({
-	sections,
-	fieldIds
-}: {
-	sections: readonly ParsedSection[];
-	fieldIds: ReadonlySet<string>;
-}): ContentIssue[] {
+/**
+ * Conditions of fields and info blocks too deep, or reading fields that do not exist or come later
+ * (an info block reads the fields before it, not those inside).
+ */
+function conditionIssues(content: DocumentContent): ContentIssue[] {
+	const fieldIds = new Set(fieldsOf(content).map((f) => f.fieldId));
 	const issues: ContentIssue[] = [];
 	const before = new Set<string>();
 	const check = (id: string, condition: Condition | undefined) => {
@@ -286,13 +275,17 @@ function conditionIssues({
 			else if (!before.has(field)) issues.push({ code: 'conditionReadsLaterField', id, field });
 		}
 	};
-	for (const section of sections) {
-		check(section.sectionId, section.condition);
-		for (const field of section.fields) {
-			check(field.fieldId, field.condition);
-			before.add(field.fieldId);
+	walk(content, (node) => {
+		if (isFieldNode(node.type)) {
+			const field = fieldAttrsSchema.safeParse(node.attrs);
+			if (!field.success) return;
+			check(field.data.fieldId, field.data.condition);
+			before.add(field.data.fieldId);
+		} else if (node.type === 'documentInfo') {
+			const info = infoAttrsSchema.safeParse(node.attrs);
+			if (info.success) check(info.data.infoId, info.data.condition);
 		}
-	}
+	});
 	return issues;
 }
 
@@ -309,13 +302,13 @@ export function contentIssues({
 	const shapes = shapeIssues(content);
 	if (shapes.length > 0) return shapes;
 
-	const sections = sectionsOf(content);
-	const fields = sections.flatMap((s) => s.fields);
-	const fieldIds = new Set(fields.map((f) => f.fieldId));
+	const fields = fieldsOf(content);
+	const infos = infosOf(content);
+	const conditional = fields.length > 0 || infos.length > 0;
 	return [
-		...(kind === 'REFERENCE' && fields.length > 0 ? [{ code: 'fieldsInReference' as const }] : []),
-		...duplicateIds({ sections, fields }),
-		...conditionIssues({ sections, fieldIds }),
+		...(kind === 'REFERENCE' && conditional ? [{ code: 'fieldsInReference' as const }] : []),
+		...duplicateIds({ fields, infos }),
+		...conditionIssues(content),
 		...fields.flatMap(fieldIssues)
 	];
 }
@@ -333,7 +326,6 @@ export const documentContentSchemaFor = (kind: DocumentKind) =>
 const STRUCTURAL_ISSUES: ReadonlySet<ContentIssue['code']> = new Set([
 	'tooDeep',
 	'tooLong',
-	'nestedSection',
 	'badAttributes'
 ]);
 

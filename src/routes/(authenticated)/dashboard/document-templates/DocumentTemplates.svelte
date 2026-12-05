@@ -12,7 +12,7 @@
 	import { confirmDialog } from '#lib/state/dialogs.svelte.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import { documentKindLabel } from '#lib/components/documents/labels';
-	import { genericPromiseToastMessages } from '#lib/utils/toast';
+	import { errorToastMessage, genericPromiseToastMessages } from '#lib/utils/toast';
 	import {
 		DOCUMENT_KINDS,
 		draftContentSchema,
@@ -22,6 +22,8 @@
 	} from '#lib/documents/schema';
 	import DocumentList from '#lib/components/documents/DocumentList.svelte';
 	import DocumentWorkspace from '#lib/components/documents/DocumentWorkspace.svelte';
+	import HoverRail from '#lib/components/documents/HoverRail.svelte';
+	import LoadError from '#lib/components/LoadError.svelte';
 	import { settingsOf, type DocumentSettings } from '#lib/components/documents/documentSettings';
 
 	const params = queryParameters({ template: true });
@@ -31,13 +33,12 @@
 			title: true,
 			kind: true,
 			audience: true,
-			needsGuardianSignature: true,
-			sortOrder: true
+			condition: true,
+			needsGuardianSignature: true
 		})
 	);
-	const selectedId = $derived(
-		templates.find((template) => template.id === params.template)?.id ?? templates[0]?.id
-	);
+	/** Nothing until one is picked from the list. */
+	const selectedId = $derived(templates.find((template) => template.id === params.template)?.id);
 	const referenceDocuments = $derived(
 		templates
 			.filter((template) => template.kind === 'REFERENCE' && template.id !== selectedId)
@@ -50,10 +51,10 @@
 			title: true,
 			kind: true,
 			audience: true,
+			condition: true,
 			needsGuardianSignature: true,
 			guardianCount: true,
 			guardianText: true,
-			sortOrder: true,
 			content: true
 		});
 		return all.find((template) => template.id === id);
@@ -63,6 +64,8 @@
 		draftContentSchema.safeParse(value).data ?? EMPTY_DOCUMENT_CONTENT;
 
 	let createOpen = $state(false);
+	/** Raised by "try again" when a template failed to load, which loads it afresh. */
+	let retry = $state(0);
 	let newTitle = $state('');
 	let newKind = $state<DocumentKind>('SIGNED');
 
@@ -91,11 +94,12 @@
 			__args: { id, content, ...settings },
 			updatedAt: true
 		});
-		toast.promise(promise, genericPromiseToastMessages);
 		try {
 			await promise;
 			return true;
-		} catch {
+		} catch (error) {
+			// saved automatically: only a failure is worth a toast
+			toast.error(errorToastMessage(error));
 			return false;
 		}
 	}
@@ -107,23 +111,41 @@
 		await promise;
 		params.template = null;
 	}
+
+	/** Saves the list's new order; only a failure is worth a toast. */
+	async function reorder(ids: string[]) {
+		try {
+			await client.mutate.reorderDocumentTemplates({ __args: { ids } });
+		} catch (error) {
+			toast.error(errorToastMessage(error));
+			throw error;
+		}
+	}
 </script>
 
-<div class="flex flex-wrap items-start gap-8">
-	<div class="max-w-sm min-w-0 grow basis-76">
-		<DocumentList
-			documents={templates}
-			{selectedId}
-			versioned={false}
-			onSelect={(id) => (params.template = id)}
-			onAdd={() => (createOpen = true)}
-		/>
-	</div>
-	<div class="min-w-0 grow-999 basis-160">
-		{#if selectedId}
-			{#key selectedId}
+<div class="flex items-start gap-6">
+	<HoverRail pinned={!selectedId}>
+		{#snippet children(collapsed)}
+			<DocumentList
+				documents={templates}
+				{selectedId}
+				{collapsed}
+				versioned={false}
+				onSelect={(id) => (params.template = id)}
+				onAdd={() => (createOpen = true)}
+				onReorder={reorder}
+			/>
+		{/snippet}
+	</HoverRail>
+	{#if selectedId}
+		<div class="min-w-0 flex-1">
+			{#key `${selectedId}:${retry}`}
 				{@const id = selectedId}
-				{#await loadSeed(id) then seed}
+				{#await loadSeed(id)}
+					<div class="flex items-center justify-center py-24">
+						<span class="loading loading-spinner" aria-label={m.genericToastLoading()}></span>
+					</div>
+				{:then seed}
 					{#if seed}
 						<DocumentWorkspace
 							kind={seed.kind}
@@ -131,24 +153,22 @@
 							{referenceDocuments}
 							save={(change) => save({ id, ...change })}
 						>
-							{#snippet actions()}
-								<button
-									type="button"
-									class="btn btn-ghost btn-sm text-error"
-									onclick={() => remove(id)}
-								>
-									<i aria-hidden="true" class="ph-duotone ph-trash"></i>
-									{m.delete()}
-								</button>
+							{#snippet menuActions()}
+								<li>
+									<button type="button" class="text-error" onclick={() => remove(id)}>
+										<i aria-hidden="true" class="ph-duotone ph-trash"></i>
+										{m.delete()}
+									</button>
+								</li>
 							{/snippet}
 						</DocumentWorkspace>
 					{/if}
+				{:catch}
+					<LoadError onretry={() => (retry += 1)} />
 				{/await}
 			{/key}
-		{:else}
-			<p class="bg-base-200 rounded-box p-6 text-center opacity-70">{m.documentsEmpty()}</p>
-		{/if}
-	</div>
+		</div>
+	{/if}
 </div>
 
 <Modal bind:open={createOpen} title={m.documentAdd()}>

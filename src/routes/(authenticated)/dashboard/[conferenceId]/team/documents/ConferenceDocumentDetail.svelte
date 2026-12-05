@@ -1,11 +1,13 @@
 <!--
 	@component
 	One conference document on the team's documents page: its state (published version, signatures),
-	the workspace to edit draft and settings, and publish, reset to template and delete.
+	the workspace to edit draft and settings, and publish, reset to template and delete. A fixed step
+	of the flow (`step`) has a title and an intro text only, and stays.
 -->
 <script lang="ts">
 	import DocumentStatusHeader from './DocumentStatusHeader.svelte';
-	import { untrack } from 'svelte';
+	import PublishButton from './PublishButton.svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -15,6 +17,7 @@
 	import DocumentWorkspace from '#lib/components/documents/DocumentWorkspace.svelte';
 	import { settingsOf } from '#lib/components/documents/documentSettings';
 	import PublishDocumentModal from './PublishDocumentModal.svelte';
+	import { stepDescription } from '#lib/components/documents/labels';
 
 	interface Props {
 		id: string;
@@ -35,10 +38,11 @@
 			title: true,
 			kind: true,
 			audience: true,
+			condition: true,
 			needsGuardianSignature: true,
 			guardianCount: true,
 			guardianText: true,
-			sortOrder: true,
+			step: true,
 			draftContent: true,
 			draftUpdatedAt: true
 		});
@@ -56,15 +60,24 @@
 			__args: { conferenceId },
 			title: true,
 			kind: true,
+			step: true,
 			templateId: true,
 			validSignatureCount: true,
 			currentVersion: { number: true, createdAt: true, hash: true }
 		})
 	);
 	const live = $derived(documents.find((document) => document.id === id));
+	/** The current version's hash of each published document, as a publish would pin it. */
+	const referenceHashes = $derived(
+		new Map(
+			documents.flatMap((document) =>
+				document.currentVersion ? [[document.id, document.currentVersion.hash] as const] : []
+			)
+		)
+	);
 	const referenceDocuments = $derived(
 		documents
-			.filter((document) => document.kind === 'REFERENCE' && document.id !== id)
+			.filter((document) => document.kind === 'REFERENCE' && !document.step && document.id !== id)
 			.map((document) => ({ id: document.id, title: document.title }))
 	);
 
@@ -82,11 +95,12 @@
 			__args: { id, draftContent: content, expectedDraftUpdatedAt: savedAt, ...settings },
 			draftUpdatedAt: true
 		});
-		toast.promise(promise, genericPromiseToastMessages);
 		try {
 			savedAt = new Date((await promise).draftUpdatedAt);
 			return true;
-		} catch {
+		} catch (error) {
+			// saved automatically: only a failure is worth a toast
+			toast.error(errorToastMessage(error));
 			return false;
 		}
 	}
@@ -133,15 +147,42 @@
 	}
 </script>
 
-<section class="flex flex-col gap-4" aria-labelledby="document-heading">
+{#snippet statusHeader(title: Snippet, actions?: Snippet)}
 	<DocumentStatusHeader
-		title={live?.title ?? seed.title}
+		{title}
+		{actions}
 		kind={seed.kind}
+		step={!!seed.step}
 		version={live?.currentVersion}
 		signatures={live?.validSignatureCount}
 	/>
+{/snippet}
 
+{#snippet documentMenu()}
+	{#if live?.templateId}
+		<li>
+			<button type="button" onclick={resetToTemplate}>
+				<i aria-hidden="true" class="ph-duotone ph-arrow-u-up-left"></i>
+				{m.documentResetToTemplate()}
+			</button>
+		</li>
+	{/if}
+	{#if !live?.currentVersion && !seed.step}
+		<li>
+			<button type="button" class="text-error" onclick={remove}>
+				<i aria-hidden="true" class="ph-duotone ph-trash"></i>
+				{m.delete()}
+			</button>
+		</li>
+	{/if}
+{/snippet}
+
+<section class="flex flex-col gap-4" aria-labelledby="document-heading">
 	{#if !canEdit}
+		{#snippet plainTitle()}
+			<h2 id="document-heading" class="text-xl font-bold">{live?.title ?? seed.title}</h2>
+		{/snippet}
+		{@render statusHeader(plainTitle)}
 		<p class="alert alert-info">{m.documentReadOnly()}</p>
 	{:else}
 		{#key generation}
@@ -150,29 +191,29 @@
 				initial={{ content: parseContent(seed.draftContent), settings: settingsOf(seed) }}
 				{referenceDocuments}
 				{save}
+				menuActions={live?.templateId || (!live?.currentVersion && !seed.step)
+					? documentMenu
+					: undefined}
+				header={statusHeader}
 			>
-				{#snippet actions({ flush, content })}
-					{#if live?.templateId}
-						<button type="button" class="btn btn-ghost btn-sm" onclick={resetToTemplate}>
-							<i aria-hidden="true" class="ph-duotone ph-arrow-u-up-left"></i>
-							{m.documentResetToTemplate()}
-						</button>
+				{#snippet intro()}
+					{#if seed.step}
+						<div role="note" class="alert alert-soft alert-info items-start">
+							<i aria-hidden="true" class="ph-duotone ph-info text-xl"></i>
+							<span>{stepDescription[seed.step]()}</span>
+						</div>
 					{/if}
-					{#if !live?.currentVersion}
-						<button type="button" class="btn btn-ghost btn-sm text-error" onclick={remove}>
-							<i aria-hidden="true" class="ph-duotone ph-trash"></i>
-							{m.delete()}
-						</button>
-					{/if}
-					<button
-						type="button"
-						class="btn btn-success btn-sm"
-						data-tour="team.documents.publish"
+				{/snippet}
+				{#snippet primaryAction({ dirty, flush, content, title })}
+					<PublishButton
+						kind={seed.kind}
+						{title}
+						{content}
+						{dirty}
+						currentHash={live?.currentVersion?.hash}
+						{referenceHashes}
 						onclick={() => openPublish({ flush, content })}
-					>
-						<i aria-hidden="true" class="ph-duotone ph-paper-plane-tilt"></i>
-						{m.documentPublish()}
-					</button>
+					/>
 				{/snippet}
 			</DocumentWorkspace>
 		{/key}

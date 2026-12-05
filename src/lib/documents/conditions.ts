@@ -98,3 +98,27 @@ export function evaluate({
 		return Array.isArray(value) ? value.includes(condition.includes) : value === condition.includes;
 	return value === condition.equals;
 }
+
+/** The combinations of facts a document's condition can be asked about. */
+export const FACT_COMBINATIONS: readonly DocumentFacts[] = PARTICIPATION_KINDS.flatMap(
+	(participation) => [true, false].map((minor) => ({ participation, minor }))
+);
+
+/**
+ * A document's own condition: whether it is asked of a person at all, decided before they answer
+ * anything, so it reads facts only (the fields are inside documents).
+ */
+export const documentConditionSchema = conditionSchema
+	.refine((condition) => fieldsReadBy(condition).length === 0, { error: 'conditionReadsField' })
+	.refine((condition) => !isConditionTooDeep(condition), { error: 'conditionTooDeep' });
+
+/**
+ * The fact combinations, as `participation:minor` keys, a document's condition holds for: stored
+ * beside the condition so SQL decides whom a document asks without reading the condition.
+ */
+export const factKeysOf = (condition: Condition | undefined | null) =>
+	FACT_COMBINATIONS.filter((facts) =>
+		evaluate({ condition: condition ?? undefined, facts, answers: {} })
+	).map(factKey);
+
+export const factKey = ({ participation, minor }: DocumentFacts) => `${participation}:${minor}`;

@@ -647,7 +647,6 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			conferenceId: KEEP,
 			paymentStatus: KEEP,
 			didAttend: KEEP,
-			mediaConsentStatus: KEEP,
 			assignedDocumentNumber: KEEP,
 			accessCardId: KEEP,
 			nsaCardNumber: KEEP,
@@ -971,6 +970,8 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			title: KEEP,
 			kind: KEEP,
 			audience: KEEP,
+			condition: KEEP,
+			conditionFacts: KEEP,
 			needsGuardianSignature: KEEP,
 			guardianCount: KEEP,
 			guardianText: { omit: 'template content; that they edited it is what is about them' },
@@ -990,10 +991,13 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			title: KEEP,
 			kind: KEEP,
 			audience: KEEP,
+			condition: KEEP,
+			conditionFacts: KEEP,
 			needsGuardianSignature: KEEP,
 			guardianCount: KEEP,
 			guardianText: { omit: 'conference content; that they edited it is what is about them' },
 			sortOrder: KEEP,
+			step: KEEP,
 			draftContent: { omit: 'conference content; that they edited it is what is about them' },
 			draftUpdatedAt: KEEP,
 			draftUpdatedById: KEEP,
@@ -1032,8 +1036,7 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			participantId: KEEP,
 			documentId: KEEP,
 			versionId: KEEP,
-			answers: KEEP,
-			sectionIndex: KEEP
+			answers: KEEP
 		},
 		rows: (subject) =>
 			db

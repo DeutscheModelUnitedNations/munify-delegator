@@ -1,20 +1,29 @@
 <!--
 	@component
 	One application document in the user card: its title, when and how it was signed, its status,
-	the PDF, and for participant care the review mark and taking it back or recording paper.
+	the PDF (or, without one, the answers), and for participant care the review mark and taking it
+	back or recording paper.
 -->
 <script lang="ts">
 	import PdfLink from '#lib/components/documents/PdfLink.svelte';
+	import LoadBoundary from '#lib/components/LoadBoundary.svelte';
+	import SignatureAnswers from './SignatureAnswers.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { documentStatusBadge, documentStatusLabel } from '#lib/components/documents/labels';
 	import type { DocumentReview, DocumentStatus } from '#lib/documents/status';
 
 	interface Props {
+		participantId: string;
 		title: string;
 		status: DocumentStatus;
 		signature:
-			| { via: string; signedAt: Date; pdfFile?: { url: string; fileName?: string | null } | null }
+			| {
+					id: string;
+					via: string;
+					signedAt: Date;
+					pdfFile?: { url: string; fileName?: string | null } | null;
+			  }
 			| undefined;
 		review: string | null | undefined;
 		/** Whether the caller is participant care, who marks, takes back and records. */
@@ -26,6 +35,7 @@
 	}
 
 	let {
+		participantId,
 		title,
 		status,
 		signature,
@@ -45,6 +55,7 @@
 	const asReview = (value: string) =>
 		REVIEWS.find((candidate) => candidate.value === value)?.value || null;
 	const pdf = $derived(signature?.pdfFile);
+	let answersOpen = $state(false);
 </script>
 
 <li class="flex flex-wrap items-center justify-between gap-2">
@@ -63,7 +74,7 @@
 		<span class={['badge badge-sm badge-soft', documentStatusBadge[status]]}>
 			{documentStatusLabel[status]()}
 		</span>
-		{#if canSettle}
+		{#if canSettle && status !== 'NOT_REQUIRED'}
 			<select
 				class="select select-xs w-auto"
 				aria-label={`${title} · ${m.documentTeamReview()}`}
@@ -91,4 +102,16 @@
 			<PdfLink file={pdf} iconOnly />
 		{/if}
 	</span>
+	{#if signature && !pdf}
+		<details class="w-full" bind:open={answersOpen}>
+			<summary class="cursor-pointer text-sm opacity-70">{m.documentAnswersShow()}</summary>
+			{#if answersOpen}
+				<div class="pt-2">
+					<LoadBoundary pendingClass="p-2">
+						<SignatureAnswers {participantId} signatureId={signature.id} />
+					</LoadBoundary>
+				</div>
+			{/if}
+		</details>
+	{/if}
 </li>

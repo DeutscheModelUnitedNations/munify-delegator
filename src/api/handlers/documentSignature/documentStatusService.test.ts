@@ -7,6 +7,7 @@ const { statusesOfPerson, summaryByParticipant } = await import('./documentStatu
 const contract = {
 	id: 'contract',
 	audience: ['DELEGATE', 'SINGLE'] as const,
+	conditionFacts: null,
 	needsGuardianSignature: true,
 	guardianCount: 2
 };

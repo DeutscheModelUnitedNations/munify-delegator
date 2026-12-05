@@ -162,12 +162,7 @@ export function addSupervisor({ cs, plan }: { cs: ConferenceSeed; plan: Supervis
 export type StatusPlan = Partial<
 	Pick<
 		typeof schema.conferenceParticipant.$inferInsert,
-		| 'paymentStatus'
-		| 'mediaConsentStatus'
-		| 'didAttend'
-		| 'accessCardId'
-		| 'postalSentAt'
-		| 'postalSentById'
+		'paymentStatus' | 'didAttend' | 'accessCardId' | 'postalSentAt' | 'postalSentById'
 	>
 > & { withDocumentNumber?: boolean; withAccessCard?: boolean };
 
@@ -194,7 +189,6 @@ export function addStatus({
 /** Paid, with a document number, as most people are once the conference runs. */
 export const allDone: StatusPlan = {
 	paymentStatus: 'DONE',
-	mediaConsentStatus: 'ALLOWED_ALL',
 	withDocumentNumber: true
 };
 

@@ -12,7 +12,6 @@ export async function fetchParticipantStatusesByUser(conferenceId: string) {
 			__args: { where: { conferenceId: { eq: conferenceId } } },
 			id: true,
 			userId: true,
-			mediaConsentStatus: true,
 			paymentStatus: true,
 			didAttend: true
 		}),
@@ -27,7 +26,6 @@ export async function fetchParticipantStatusesByUser(conferenceId: string) {
 		statuses.map((status) => [
 			status.userId,
 			{
-				mediaConsentStatus: status.mediaConsentStatus,
 				paymentStatus: status.paymentStatus,
 				didAttend: status.didAttend,
 				// no entries: the conference asks this person to sign nothing

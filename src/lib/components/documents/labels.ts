@@ -1,8 +1,14 @@
 import { m } from '#lib/paraglide/messages';
 import { DOCUMENT_STATUSES, type DocumentStatus } from '#lib/documents/status';
-import type { AnswerValue, ParticipationKind } from '#lib/documents/conditions';
-import type { FieldMeaning } from '#lib/documents/meanings';
-import type { DocumentField, DocumentKind, FieldType } from '#lib/documents/schema';
+import type { AnswerValue, Condition, ParticipationKind } from '#lib/documents/conditions';
+import { toRuleList } from '#lib/documents/editing';
+import type { DocumentStepKind } from '#lib/documents/steps';
+import type {
+	DocumentField,
+	DocumentKind,
+	DocumentPlaceholder,
+	FieldType
+} from '#lib/documents/schema';
 
 /** The words for the documents' closed lists, shared by the team's and the participants' views. */
 
@@ -10,6 +16,13 @@ export const participationLabel: Record<ParticipationKind, () => string> = {
 	DELEGATE: () => m.documentParticipationDelegate(),
 	SINGLE: () => m.documentParticipationSingle(),
 	SUPERVISOR: () => m.documentParticipationSupervisor()
+};
+
+/** The icon of each participation kind, as the dashboard's cards show the roles. */
+export const participationIcon: Record<ParticipationKind, string> = {
+	DELEGATE: 'users',
+	SINGLE: 'user',
+	SUPERVISOR: 'chalkboard-teacher'
 };
 
 export const documentKindLabel: Record<DocumentKind, () => string> = {
@@ -23,22 +36,6 @@ export const fieldTypeLabel: Record<FieldType, () => string> = {
 	text: () => m.documentFieldTypeText(),
 	number: () => m.documentFieldTypeNumber(),
 	date: () => m.documentFieldTypeDate()
-};
-
-export const meaningLabel: Record<FieldMeaning, () => string> = {
-	termsAccepted: () => m.documentMeaningTermsAccepted(),
-	mediaPhoto: () => m.documentMeaningMediaPhoto(),
-	mediaVideo: () => m.documentMeaningMediaVideo(),
-	mediaByDmun: () => m.documentMeaningMediaByDmun(),
-	mediaByOthers: () => m.documentMeaningMediaByOthers(),
-	mediaInternal: () => m.documentMeaningMediaInternal(),
-	mediaDocumentation: () => m.documentMeaningMediaDocumentation(),
-	mediaPapers: () => m.documentMeaningMediaPapers(),
-	mediaPress: () => m.documentMeaningMediaPress(),
-	mediaWebsite: () => m.documentMeaningMediaWebsite(),
-	mediaSocial: () => m.documentMeaningMediaSocial(),
-	mediaSearch: () => m.documentMeaningMediaSearch(),
-	mediaAdvertising: () => m.documentMeaningMediaAdvertising()
 };
 
 /** An answer as the review and the team's views show it; "–" when there is none. */
@@ -101,3 +98,40 @@ export const documentStatusBadge: Record<DocumentStatus, string> = {
 /** Narrows a status the API answers as text; unknown ones read as open. */
 export const asDocumentStatus = (value: string): DocumentStatus =>
 	DOCUMENT_STATUSES.find((status) => status === value) ?? 'OPEN';
+
+/** What each placeholder prints, as the editor lists them. */
+export const placeholderMeaning: Record<DocumentPlaceholder, () => string> = {
+	Name: m.documentPlaceholderName,
+	Geburtsdatum: m.documentPlaceholderBirthday,
+	Adresse: m.documentPlaceholderAddress,
+	Konferenz: m.documentPlaceholderConference,
+	Konferenzbeginn: m.documentPlaceholderStart,
+	Konferenzende: m.documentPlaceholderEnd,
+	Gebühr: m.documentPlaceholderFee,
+	Bankverbindung: m.documentPlaceholderBankAccount,
+	Postanschrift: m.documentPlaceholderPostalAddress
+};
+
+/**
+ * A document's condition in a few words, for its badge: the one rule it has, or "only under a
+ * condition" for more.
+ */
+export function conditionSummary(condition: Condition): string {
+	const list = toRuleList(condition);
+	const rule = list?.rules.length === 1 ? list.rules[0] : undefined;
+	if (rule?.kind === 'minor')
+		return rule.minor ? m.documentConditionMinorYes() : m.documentConditionMinorNo();
+	if (rule?.kind === 'participation')
+		return rule.participation.map((kind) => participationLabel[kind]()).join(', ');
+	return m.documentConditional();
+}
+
+/** What a fixed step of the participants' flow does below the text the team writes for it. */
+export const stepDescription: Record<DocumentStepKind, () => string> = {
+	INFO: () => m.documentStepInfo(),
+	DETAILS: () => m.documentStepDetails(),
+	AGE: () => m.documentStepAge(),
+	GUARDIAN_SHEET: () => m.documentStepGuardianSheet(),
+	GUARDIAN_POST: () => m.documentStepGuardianPost(),
+	DONE: () => m.documentStepDone()
+};

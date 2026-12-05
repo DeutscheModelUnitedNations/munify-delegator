@@ -3,13 +3,22 @@
  *
  * Conference A has a published contract (SIGNED, with a required checkbox) linking a published
  * terms document (REFERENCE), a content lead, a reviewer and a delegate who signed the contract.
- * Conference B has a content lead and an unpublished document of its own.
+ * Conference B has a content lead and an unpublished document of its own, and the paper
+ * registration's record (asking nobody) with a PAPER signature of its delegate holding a photo status,
+ * which participant care reads on the delegate's card (e2e/documents/paper-record.spec.ts).
  *
  * Every run puts documents, versions and signatures back as they are here.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, inArray } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
+import {
+	PAPER_RECORD_CONTENT,
+	PAPER_RECORD_PHOTO,
+	PAPER_RECORD_TITLE,
+	paperRecordAnswer,
+	paperRecordFieldId
+} from '../../src/api/db/seed-data/paperRecord';
 import { makeSeedDelegationMember } from '../../src/api/db/seed-data/delegationMember';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { upsertConference, upsertSeatedDelegations } from './conference';
@@ -26,17 +35,19 @@ export const E2E_DOCUMENTS = {
 		contract: 'e2e00000document000000001',
 		terms: 'e2e00000document000000002',
 		draftB: 'e2e00000document000000003',
-		contractC: 'e2e00000document000000004'
+		contractC: 'e2e00000document000000004',
+		recordB: 'e2e00000document000000005'
 	},
 	versions: {
 		contract: 'e2e00000docversion0000001',
 		terms: 'e2e00000docversion0000002',
-		contractC: 'e2e00000docversion0000003'
+		contractC: 'e2e00000docversion0000003',
+		recordB: 'e2e00000docversion0000004'
 	},
 	signature: 'e2e00000docsignature00001',
+	recordSignatureB: 'e2e00000docsignature00002',
 	fields: {
-		accepted: '7e2e0000-0000-4000-8000-000000000001',
-		section: '7e2e0000-0000-4000-8000-000000000002'
+		accepted: '7e2e0000-0000-4000-8000-000000000001'
 	},
 	people: {
 		contentLeadA: 'e2e-documents-content-lead-a',
@@ -45,6 +56,7 @@ export const E2E_DOCUMENTS = {
 		otherDelegateA: 'e2e-documents-other-delegate-a',
 		contentLeadB: 'e2e-documents-content-lead-b',
 		delegateB: 'e2e-documents-delegate-b',
+		careB: 'e2e-documents-care-b',
 		signerC: 'e2e-documents-signer-c'
 	}
 } as const;
@@ -53,33 +65,26 @@ const d = E2E_DOCUMENTS;
 
 const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
 
-/** The contract: a section with the required "terms accepted" checkbox and a link to the terms. */
+/** The contract: the required "terms accepted" checkbox and a link to the terms. */
 export const E2E_CONTRACT_CONTENT = {
 	type: 'doc',
 	content: [
+		paragraph('Ich melde mich verbindlich an.'),
 		{
-			type: 'documentSection',
-			attrs: { sectionId: d.fields.section, title: 'Anmeldung' },
+			type: 'paragraph',
 			content: [
-				paragraph('Ich melde mich verbindlich an.'),
-				{
-					type: 'paragraph',
-					content: [
-						{ type: 'text', text: 'Es gelten die ' },
-						{ type: 'documentLink', attrs: { documentId: d.documents.terms, label: 'Bedingungen' } }
-					]
-				},
-				{
-					type: 'documentField',
-					attrs: {
-						fieldId: d.fields.accepted,
-						fieldType: 'checkbox',
-						label: 'Ich nehme die Bedingungen an.',
-						required: true,
-						meaning: 'termsAccepted'
-					}
-				}
+				{ type: 'text', text: 'Es gelten die ' },
+				{ type: 'documentLink', attrs: { documentId: d.documents.terms, label: 'Bedingungen' } }
 			]
+		},
+		{
+			type: 'documentField',
+			attrs: {
+				fieldId: d.fields.accepted,
+				fieldType: 'checkbox',
+				label: 'Ich nehme die Bedingungen an.',
+				required: true
+			}
 		}
 	]
 };
@@ -153,7 +158,8 @@ export async function seedDocuments(db: NodePgDatabase) {
 	await upsertTeamMember(db, d.conferenceB, d.people.contentLeadB, 'CONTENT_LEAD');
 	const delegate = await upsertParticipant(db, d.conferenceA, d.people.delegateA);
 	await upsertParticipant(db, d.conferenceA, d.people.otherDelegateA);
-	await upsertParticipant(db, d.conferenceB, d.people.delegateB);
+	await upsertTeamMember(db, d.conferenceB, d.people.careB, 'PARTICIPANT_CARE');
+	const delegateB = await upsertParticipant(db, d.conferenceB, d.people.delegateB);
 
 	await db.insert(schema.conferenceDocument).values([
 		{
@@ -228,7 +234,48 @@ export async function seedDocuments(db: NodePgDatabase) {
 		detailsSnapshot: { placeholders: {}, minor: false }
 	});
 
+	await seedPaperRecord(db, delegateB);
 	await seedSigningConference(db);
+}
+
+/** Conference B: the paper registration's record, as the migration left it, for its delegate. */
+async function seedPaperRecord(db: NodePgDatabase, participantId: string) {
+	await db.insert(schema.conferenceDocument).values({
+		id: d.documents.recordB,
+		conferenceId: d.conferenceB,
+		title: PAPER_RECORD_TITLE,
+		kind: 'SIGNED',
+		draftContent: PAPER_RECORD_CONTENT,
+		sortOrder: 1000
+	});
+	await db.insert(schema.conferenceDocumentVersion).values({
+		id: d.versions.recordB,
+		documentId: d.documents.recordB,
+		number: 1,
+		title: PAPER_RECORD_TITLE,
+		content: PAPER_RECORD_CONTENT,
+		hash: 'e2e-record',
+		requiresResign: false
+	});
+	await db
+		.update(schema.conferenceDocument)
+		.set({ currentVersionId: d.versions.recordB })
+		.where(eq(schema.conferenceDocument.id, d.documents.recordB));
+	await db.insert(schema.documentSignature).values({
+		id: d.recordSignatureB,
+		participantId,
+		documentId: d.documents.recordB,
+		versionId: d.versions.recordB,
+		via: 'PAPER',
+		answers: {
+			[paperRecordFieldId(PAPER_RECORD_PHOTO.n)]: paperRecordAnswer({
+				field: PAPER_RECORD_PHOTO,
+				value: 'PARTIALLY_ALLOWED'
+			})
+		},
+		signedAt: new Date(),
+		detailsSnapshot: { placeholders: {}, minor: false }
+	});
 }
 
 const C_DELEGATION = 'e2e00000docdelegation0001';
@@ -280,32 +327,26 @@ async function seedSigningConference(db: NodePgDatabase) {
 		.where(eq(schema.conferenceDocument.id, d.documents.contractC));
 }
 
-/** Conference C's contract: one section, the name printed and a required checkbox. */
+/** Conference C's contract: the name printed and a required checkbox. */
 const E2E_CONTRACT_C_CONTENT = {
 	type: 'doc',
 	content: [
 		{
-			type: 'documentSection',
-			attrs: { sectionId: '7e2e0000-0000-4000-8000-000000000003', title: 'Anmeldung' },
+			type: 'paragraph',
 			content: [
-				{
-					type: 'paragraph',
-					content: [
-						{ type: 'text', text: 'Ich, ' },
-						{ type: 'placeholder', attrs: { name: 'Name' } },
-						{ type: 'text', text: ', melde mich verbindlich an.' }
-					]
-				},
-				{
-					type: 'documentField',
-					attrs: {
-						fieldId: '7e2e0000-0000-4000-8000-000000000004',
-						fieldType: 'checkbox',
-						label: 'Ich nehme die Bedingungen an.',
-						required: true
-					}
-				}
+				{ type: 'text', text: 'Ich, ' },
+				{ type: 'placeholder', attrs: { name: 'Name' } },
+				{ type: 'text', text: ', melde mich verbindlich an.' }
 			]
+		},
+		{
+			type: 'documentField',
+			attrs: {
+				fieldId: '7e2e0000-0000-4000-8000-000000000004',
+				fieldType: 'checkbox',
+				label: 'Ich nehme die Bedingungen an.',
+				required: true
+			}
 		}
 	]
 };

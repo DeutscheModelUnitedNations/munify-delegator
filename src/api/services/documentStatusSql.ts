@@ -5,7 +5,7 @@ import { DOCUMENT_SUMMARY_ORDER } from '#lib/documents/status';
  * A person's application documents summed up in SQL, as `documentsStatusOf` sums up
  * `documentStatusOf` (`#lib/documents/status`, `documentStatusService.ts`), for queries that sort,
  * filter or page by it (the participants table, the mail sweep). Per published document asking the
- * person's part: the team's review first, then a valid signature (waiting for a minor's guardians
+ * person's part (its audience, and its condition by `condition_facts`, as `documentApplies`): the team's review first, then a valid signature (waiting for a minor's guardians
  * until every guardian on the current sheet signed), a taken back one, saved answers; the
  * weightiest of those wins, `NOT_REQUIRED` when no document asks.
  */
@@ -61,6 +61,9 @@ export function documentsStatusSql({
 		where ${participantId} is not null and doc.conference_id = ${conferenceId}
 			and doc.kind = 'SIGNED' and doc.current_version_id is not null
 			and (${participation})::document_participation = any(doc.audience)
+			and (doc.condition_facts is null
+				or ((${participation})::text || ':' || coalesce((${minor})::text, 'true')) = any(doc.condition_facts)
+				or ((${minor}) is null and ((${participation})::text || ':false') = any(doc.condition_facts)))
 	) x)`;
 }
 

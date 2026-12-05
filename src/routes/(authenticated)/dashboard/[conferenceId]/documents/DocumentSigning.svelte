@@ -1,6 +1,6 @@
 <!--
 	@component
-	One document to sign, a section at a time: its text and the fields that show, then all answers at
+	One document to sign: its text and the fields that show, then all answers at
 	a glance, then signing with the full name and a drawn signature. Answers are kept as the person
 	goes (`saveDocumentProgress`), so they can leave and come back.
 -->
@@ -30,8 +30,8 @@
 		content: DocumentContent;
 		facts: DocumentFacts;
 		placeholders: DocumentPlaceholderValues;
-		/** Kept answers of this version, and the section the person was at. */
-		kept: { answers: Answers; sectionIndex: number } | undefined;
+		/** Kept answers of this version. */
+		kept: { answers: Answers } | undefined;
 		/** False while impersonating: nothing is kept or signed. */
 		recorded: boolean;
 		onOpenLink: (documentId: string) => void;
@@ -50,28 +50,25 @@
 	}: Props = $props();
 
 	let answers = $state<Answers>(untrack(() => kept?.answers ?? {}));
-	let position = $state(untrack(() => kept?.sectionIndex ?? 0));
+	let step = $state<'text' | 'review' | 'sign'>('text');
 	let issues = $state<AnswerIssue[]>([]);
 	let heading: HTMLElement | undefined = $state();
 
 	const visible = $derived(visibleDocument({ content, facts, answers }));
-	const sections = $derived(visible.sections);
-	const reviewAt = $derived(sections.length);
-	const signAt = $derived(sections.length + 1);
-	const at = $derived(Math.min(position, signAt));
-	const section = $derived(at < reviewAt ? sections[at] : undefined);
+	const STEPS = ['text', 'review', 'sign'] as const;
+	const at = $derived(STEPS.indexOf(step));
 
 	function answer({ fieldId, value }: { fieldId: string; value: AnswerValue | undefined }) {
 		answers = withAnswer({ content, facts, answers, fieldId, value });
 		if (issues.length > 0) issues = issues.filter((issue) => issue.fieldId !== fieldId);
 	}
 
-	async function keep(sectionIndex: number) {
+	async function keep() {
 		if (!recorded) return;
 		try {
 			await client.mutate.saveDocumentProgress({
-				__args: { documentId, versionId, answers, sectionIndex },
-				sectionIndex: true
+				__args: { documentId, versionId, answers },
+				updatedAt: true
 			});
 		} catch (error) {
 			// keeping is a convenience: the answers are still on screen and go with the signature
@@ -80,58 +77,40 @@
 		}
 	}
 
-	function goTo(next: number) {
-		position = next;
-		void keep(next);
+	function goTo(next: typeof step) {
+		step = next;
+		void keep();
 		heading?.focus();
 		heading?.scrollIntoView({ block: 'nearest' });
 	}
 
+	/** To the review once every field that shows is answered as it must be. */
 	function next() {
-		const own = new Set(section?.fields.map((field) => field.fieldId));
-		const found = answerIssues({ content, facts, answers }).filter((issue) =>
-			own.has(issue.fieldId)
-		);
-		issues = found;
-		if (found.length === 0) goTo(at + 1);
-	}
-
-	function review() {
-		const found = answerIssues({ content, facts, answers });
-		const firstSection = sections.findIndex((candidate) =>
-			candidate.fields.some((field) => found.some((issue) => issue.fieldId === field.fieldId))
-		);
-		issues = found;
-		if (firstSection >= 0) goTo(firstSection);
-		else goTo(signAt);
+		issues = answerIssues({ content, facts, answers });
+		if (issues.length === 0) goTo('review');
 	}
 </script>
 
 <div class="flex flex-col gap-4" data-testid="document-signing">
 	<ol class="steps steps-horizontal w-full text-xs" aria-label={m.documentSigningProgress()}>
-		{#each sections as candidate, index (candidate.sectionId)}
-			<li class={['step', index <= at && 'step-primary']}>
-				<span class="sr-only">{candidate.title || title}</span>
-			</li>
-		{/each}
-		<li class={['step', at >= reviewAt && 'step-primary']}>{m.documentReview()}</li>
-		<li class={['step', at >= signAt && 'step-primary']}>{m.documentSign()}</li>
+		<li class="step step-primary">{m.documentStepText()}</li>
+		<li class={['step', at >= 1 && 'step-primary']}>{m.documentReview()}</li>
+		<li class={['step', at >= 2 && 'step-primary']}>{m.documentSign()}</li>
 	</ol>
 
 	<h3 class="text-lg font-semibold" tabindex="-1" bind:this={heading}>
-		{#if section}
-			{section.title || title}
-		{:else if at === reviewAt}
+		{#if step === 'text'}
+			{title}
+		{:else if step === 'review'}
 			{m.documentReviewTitle()}
 		{:else}
 			{m.documentSignTitle()}
 		{/if}
 	</h3>
 
-	{#if section}
+	{#if step === 'text'}
 		<DocumentView
 			{content}
-			sectionId={section.sectionId}
 			{facts}
 			{answers}
 			{placeholders}
@@ -142,27 +121,23 @@
 		/>
 		{#if issues.length > 0}
 			<p role="alert" class="alert alert-warning alert-soft">
-				{m.documentSectionIncomplete({ count: issues.length })}
+				{m.documentIncomplete({ count: issues.length })}
 			</p>
 		{/if}
-		<div class="flex justify-between gap-2">
-			<button type="button" class="btn btn-ghost" disabled={at === 0} onclick={() => goTo(at - 1)}>
-				<i aria-hidden="true" class="ph-bold ph-arrow-left"></i>
-				{m.back()}
-			</button>
+		<div class="flex justify-end gap-2">
 			<button type="button" class="btn btn-primary" onclick={next}>
 				{m.next()}
 				<i aria-hidden="true" class="ph-bold ph-arrow-right"></i>
 			</button>
 		</div>
-	{:else if at === reviewAt}
-		<AnswerReview {sections} {title} answers={visible.answers} onEdit={goTo} />
+	{:else if step === 'review'}
+		<AnswerReview fields={visible.fields} answers={visible.answers} onEdit={() => goTo('text')} />
 		<div class="flex justify-between gap-2">
-			<button type="button" class="btn btn-ghost" onclick={() => goTo(Math.max(0, reviewAt - 1))}>
+			<button type="button" class="btn btn-ghost" onclick={() => goTo('text')}>
 				<i aria-hidden="true" class="ph-bold ph-arrow-left"></i>
 				{m.back()}
 			</button>
-			<button type="button" class="btn btn-primary" onclick={review}>
+			<button type="button" class="btn btn-primary" onclick={() => goTo('sign')}>
 				{m.documentToSigning()}
 				<i aria-hidden="true" class="ph-bold ph-arrow-right"></i>
 			</button>
@@ -177,7 +152,7 @@
 			{recorded}
 		>
 			{#snippet back()}
-				<button type="button" class="btn btn-ghost" onclick={() => goTo(reviewAt)}>
+				<button type="button" class="btn btn-ghost" onclick={() => goTo('review')}>
 					<i aria-hidden="true" class="ph-bold ph-arrow-left"></i>
 					{m.back()}
 				</button>

@@ -1,7 +1,8 @@
 <!--
 	@component
-	What a document is beside its text: title, who signs it, whether a minor's guardians sign it
-	too (how many, and what they agree to), and its place in the order.
+	What a signed document is beside its text (its title is edited at its heading): who signs it,
+	when it is asked at all (by age and part), whether a minor's guardians sign it too (how many,
+	and what they agree to). Its place in the order is set by dragging in the list.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
@@ -9,6 +10,7 @@
 	import type { DocumentKind } from '#lib/documents/schema';
 	import type { DocumentSettings } from './documentSettings';
 	import { participationLabel } from './labels';
+	import ConditionBuilder from './editor/ConditionBuilder.svelte';
 
 	interface Props {
 		kind: DocumentKind;
@@ -28,17 +30,7 @@
 	}
 </script>
 
-<div class="flex max-w-2xl flex-col gap-4" data-tour="team.documents.settings">
-	<label class="floating-label">
-		<span>{m.documentTitle()}</span>
-		<input
-			class="input w-full"
-			placeholder={m.documentTitle()}
-			value={settings.title}
-			oninput={(event) => set({ title: event.currentTarget.value })}
-		/>
-	</label>
-
+<div class="grid gap-x-10 gap-y-4 pt-2 xl:grid-cols-3" data-tour="team.documents.settings">
 	{#if kind === 'SIGNED'}
 		<fieldset class="fieldset">
 			<legend class="fieldset-legend">{m.documentAudience()}</legend>
@@ -55,12 +47,23 @@
 					</label>
 				{/each}
 			</div>
-			<p class="label">{m.documentAudienceHint()}</p>
+			<p class="label whitespace-normal">{m.documentAudienceHint()}</p>
 		</fieldset>
+
+		<div>
+			<ConditionBuilder
+				condition={settings.condition ?? undefined}
+				fields={[]}
+				label={m.documentConditionDocumentLabel()}
+				alwaysText={m.documentConditionDocumentAlways()}
+				onChange={(condition) => set({ condition: condition ?? null })}
+			/>
+			<p class="label text-xs whitespace-normal">{m.documentConditionDocumentHint()}</p>
+		</div>
 
 		<fieldset class="fieldset">
 			<legend class="fieldset-legend">{m.documentGuardians()}</legend>
-			<label class="label">
+			<label class="label whitespace-normal">
 				<input
 					type="checkbox"
 					class="toggle toggle-sm"
@@ -95,15 +98,4 @@
 			{/if}
 		</fieldset>
 	{/if}
-
-	<label class="floating-label">
-		<span>{m.documentSortOrder()}</span>
-		<input
-			type="number"
-			class="input w-32"
-			step="1"
-			value={settings.sortOrder}
-			oninput={(event) => set({ sortOrder: Math.trunc(Number(event.currentTarget.value) || 0) })}
-		/>
-	</label>
 </div>

@@ -70,13 +70,12 @@ const BulkStatusUpdateResult = schemaBuilder.simpleObject(
 query({ table: 'conferenceParticipant' });
 
 const administrativeStatusEnum = enum_({ tsName: 'administrativeStatus' });
-const mediaConsentStatusEnum = enum_({ tsName: 'mediaConsentStatus' });
 
 schemaBuilder.mutationFields((t) => ({
 	upsertConferenceParticipant: t.drizzleField({
 		// A status a mail follows from (payment received, documents complete, the certificate).
 		extensions: mcpTool({
-			outwardArguments: ['paymentStatus', 'mediaConsentStatus', 'didAttend']
+			outwardArguments: ['paymentStatus', 'didAttend']
 		}),
 		description:
 			"Writes the given fields of a person's status in a conference (participant care); fields left out or `null` stay as they are. The row is addressed by id, or by conference plus user id or email: a person without a row gets one if they take part in the conference or are on its team. An unknown email answers NOT_FOUND, an access card another participant carries or a document number another one has CONFLICT.",
@@ -86,7 +85,6 @@ schemaBuilder.mutationFields((t) => ({
 			conferenceId: t.arg.id({ required: true }),
 			userId: t.arg.id(),
 			userEmail: t.arg({ type: 'EmailAddress' }),
-			mediaConsentStatus: t.arg({ type: mediaConsentStatusEnum }),
 			paymentStatus: t.arg({ type: administrativeStatusEnum }),
 			didAttend: t.arg.boolean(),
 			assignedDocumentNumber: t.arg.int(),

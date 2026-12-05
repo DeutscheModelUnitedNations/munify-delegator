@@ -1,5 +1,6 @@
 import { DOCUMENT_TEMPLATES } from '../seed-data/documentTemplates';
-import { mapDocumentLinks } from '#lib/documents/schema';
+import { EMPTY_DOCUMENT_CONTENT, mapDocumentLinks } from '#lib/documents/schema';
+import { STEP_DEFAULTS } from '#lib/documents/steps';
 import type { SeedBatch } from './batch';
 import type { ConferenceSeed } from './context';
 
@@ -20,6 +21,8 @@ export function addConferenceDocuments(cs: ConferenceSeed) {
 			title: template.title,
 			kind: template.kind,
 			audience: template.audience,
+			condition: template.condition,
+			conditionFacts: template.conditionFacts,
 			needsGuardianSignature: template.needsGuardianSignature,
 			guardianCount: template.guardianCount,
 			guardianText: template.guardianText,
@@ -28,6 +31,22 @@ export function addConferenceDocuments(cs: ConferenceSeed) {
 				content: template.content,
 				target: (id) => (templateIds.has(id) ? copyId(id) : undefined)
 			})
+		});
+	}
+}
+
+/** The rows of the flow's fixed steps, as a new conference gets them. */
+export function addStepDocuments(cs: ConferenceSeed) {
+	for (const step of STEP_DEFAULTS) {
+		cs.world.batch.conferenceDocument.push({
+			id: cs.rowId(`document-step-${step.step}`),
+			conferenceId: cs.id,
+			title: step.title,
+			kind: 'REFERENCE',
+			audience: [],
+			step: step.step,
+			sortOrder: step.sortOrder,
+			draftContent: EMPTY_DOCUMENT_CONTENT
 		});
 	}
 }

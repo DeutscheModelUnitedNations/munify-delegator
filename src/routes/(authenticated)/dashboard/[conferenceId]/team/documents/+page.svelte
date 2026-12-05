@@ -7,6 +7,6 @@
 	const conferenceId = untrack(() => params.conferenceId);
 </script>
 
-<div class="flex w-full flex-col gap-10 py-4 sm:p-10">
+<div class="flex w-full flex-col gap-10 px-6 py-8">
 	<DocumentsManager {conferenceId} />
 </div>

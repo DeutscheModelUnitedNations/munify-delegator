@@ -257,12 +257,6 @@ function crowdStatus(cs: ConferenceSeed): StatusPlan {
 	const didAttend = cs.plan.with.attendance ? faker.datatype.boolean(0.9) : false;
 	return {
 		paymentStatus: pick(),
-		mediaConsentStatus: faker.helpers.arrayElement([
-			'NOT_SET',
-			'ALLOWED_ALL',
-			'PARTIALLY_ALLOWED',
-			'NOT_ALLOWED'
-		] as const),
 		didAttend,
 		// Whoever showed up got a card at the door
 		withAccessCard: didAttend,

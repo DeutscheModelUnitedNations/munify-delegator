@@ -1,6 +1,6 @@
 <!--
 	@component
-	When a field or section shows: rules joined by "all" or "any" (age, participation, earlier
+	When a field shows, or a document is asked at all: rules joined by "all" or "any" (age, participation, earlier
 	answers). A condition it cannot show as rules (written elsewhere, nested) is shown read only,
 	with a button to remove it.
 -->
@@ -10,10 +10,10 @@
 	import {
 		fromRuleList,
 		ruleOfKind,
-		toRuleList,
 		type ConditionRule,
 		type RuleList
 	} from '#lib/documents/editing';
+	import { shownRuleList } from './fieldDraft';
 	import type { DocumentField } from '#lib/documents/schema';
 	import ConditionRuleRow from './ConditionRuleRow.svelte';
 
@@ -22,13 +22,27 @@
 		/** The fields before the node, which the condition may read. */
 		fields: readonly DocumentField[];
 		onChange: (condition: Condition | undefined) => void;
+		/** The legend and the text without rules, when not a field's. */
+		label?: string;
+		alwaysText?: string;
 	}
 
-	let { condition, fields, onChange }: Props = $props();
+	let {
+		condition,
+		fields,
+		onChange,
+		label = m.documentConditionLabel(),
+		alwaysText = m.documentConditionAlways()
+	}: Props = $props();
 
-	const list = $derived(toRuleList(condition));
+	/** Its own list: keeps "any" with one rule and a participation rule with nothing ticked yet. */
+	let local = $state<RuleList>();
+	const list = $derived(shownRuleList({ local, condition }));
 
-	const write = (next: RuleList) => onChange(fromRuleList(next));
+	function write(next: RuleList) {
+		local = next;
+		onChange(fromRuleList(next));
+	}
 
 	function setRule({ index, rule }: { index: number; rule: ConditionRule }) {
 		if (list) write({ ...list, rules: list.rules.map((old, i) => (i === index ? rule : old)) });
@@ -45,7 +59,7 @@
 </script>
 
 <fieldset class="fieldset">
-	<legend class="fieldset-legend">{m.documentConditionLabel()}</legend>
+	<legend class="fieldset-legend">{label}</legend>
 	{#if !list}
 		<p class="text-sm opacity-70">{m.documentConditionComplex()}</p>
 		<button type="button" class="btn btn-sm" onclick={() => onChange(undefined)}>
@@ -54,12 +68,12 @@
 		</button>
 	{:else}
 		{#if list.rules.length === 0}
-			<p class="text-sm opacity-70">{m.documentConditionAlways()}</p>
+			<p class="text-sm opacity-70">{alwaysText}</p>
 		{/if}
 		{#if list.rules.length > 1}
 			<select
 				class="select select-sm"
-				aria-label={m.documentConditionLabel()}
+				aria-label={label}
 				value={list.mode}
 				onchange={(event) =>
 					write({ ...list, mode: event.currentTarget.value === 'any' ? 'any' : 'all' })}

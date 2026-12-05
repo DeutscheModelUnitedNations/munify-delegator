@@ -1,20 +1,13 @@
 import type { GuideNode } from '#lib/guide/document';
 import { canonicalJson } from './fingerprint';
-import {
-	IMPLICIT_SECTION_ID,
-	sectionAttrsSchema,
-	sectionsOf,
-	type DocumentContent,
-	type DocumentField
-} from './schema';
+import { fieldsOf, type DocumentContent, type DocumentField } from './schema';
 
 /**
- * What publishing a draft changes against the last version, for the publish dialog: text per
- * section, and fields added, removed or changed. The team decides from it whether people sign again.
+ * What publishing a draft changes against the last version, for the publish dialog: the text, and
+ * fields added, removed or changed. The team decides from it whether people sign again.
  */
 export type DocumentChange =
-	| { kind: 'sectionAdded' | 'sectionRemoved' | 'sectionText' | 'sectionCondition'; title: string }
-	| { kind: 'fieldAdded' | 'fieldRemoved' | 'fieldChanged'; label: string };
+	{ kind: 'text' } | { kind: 'fieldAdded' | 'fieldRemoved' | 'fieldChanged'; label: string };
 
 /** The plain text of nodes, placeholders as `{{Name}}`, fields left out. */
 function textOf(nodes: readonly GuideNode[]): string {
@@ -23,67 +16,28 @@ function textOf(nodes: readonly GuideNode[]): string {
 			if (node.type === 'text') return node.text ?? '';
 			if (node.type === 'placeholder') return `{{${String(node.attrs?.name ?? '')}}}`;
 			if (node.type === 'documentLink') return `[${String(node.attrs?.documentId ?? '')}]`;
-			if (node.type === 'documentField' || node.type === 'documentSection') return '';
+			if (node.type === 'documentField' || node.type === 'documentInlineField') return '';
+			// a changed condition changes who reads the text: it counts as a text change
+			if (node.type === 'documentInfo')
+				return `[info ${canonicalJson(node.attrs?.condition ?? null)}]\n${textOf(node.content ?? [])}\n`;
 			return `${textOf(node.content ?? [])}\n`;
 		})
 		.join('');
 }
 
-/** Each section's id with its own text (the implicit one's: everything outside sections). */
-function sectionTexts(content: DocumentContent): Map<string, string> {
-	const texts = new Map<string, string>();
-	const outside: GuideNode[] = [];
-	for (const node of content.content ?? []) {
-		const attrs =
-			node.type === 'documentSection' ? sectionAttrsSchema.safeParse(node.attrs) : undefined;
-		if (attrs?.success) texts.set(attrs.data.sectionId, textOf(node.content ?? []).trim());
-		else if (node.type !== 'documentSection') outside.push(node);
-	}
-	const implicit = textOf(outside).trim();
-	if (implicit) texts.set(IMPLICIT_SECTION_ID, implicit);
-	return texts;
-}
-
-const sectionTitle = (title: string, implicit: boolean) => (implicit ? '' : title);
-
-function sectionChanges({
+function textChanges({
 	before,
 	after
 }: {
 	before: DocumentContent;
 	after: DocumentContent;
 }): DocumentChange[] {
-	const changes: DocumentChange[] = [];
-	const oldSections = new Map(sectionsOf(before).map((s) => [s.sectionId, s]));
-	const newSections = sectionsOf(after);
-	const oldTexts = sectionTexts(before);
-	const newTexts = sectionTexts(after);
-	for (const section of newSections) {
-		const title = sectionTitle(section.title, section.implicit);
-		const old = oldSections.get(section.sectionId);
-		if (!old) changes.push({ kind: 'sectionAdded', title });
-		else {
-			if (oldTexts.get(section.sectionId) !== newTexts.get(section.sectionId))
-				changes.push({ kind: 'sectionText', title });
-			if (canonicalJson(old.condition ?? null) !== canonicalJson(section.condition ?? null))
-				changes.push({ kind: 'sectionCondition', title });
-		}
-	}
-	const kept = new Set(newSections.map((s) => s.sectionId));
-	const removed = [...oldSections.values()].filter((old) => !kept.has(old.sectionId));
-	return [
-		...changes,
-		...removed.map((old) => ({
-			kind: 'sectionRemoved' as const,
-			title: sectionTitle(old.title, old.implicit)
-		}))
-	];
+	const text = (content: DocumentContent) => textOf(content.content ?? []).trim();
+	return text(before) === text(after) ? [] : [{ kind: 'text' }];
 }
 
 const fieldsById = (content: DocumentContent) =>
-	new Map(
-		sectionsOf(content).flatMap((s) => s.fields.map((f): [string, DocumentField] => [f.fieldId, f]))
-	);
+	new Map(fieldsOf(content).map((f): [string, DocumentField] => [f.fieldId, f]));
 
 function fieldChanges({
 	before,
@@ -115,5 +69,5 @@ export function documentChanges({
 	before: DocumentContent;
 	after: DocumentContent;
 }): DocumentChange[] {
-	return [...sectionChanges({ before, after }), ...fieldChanges({ before, after })];
+	return [...textChanges({ before, after }), ...fieldChanges({ before, after })];
 }

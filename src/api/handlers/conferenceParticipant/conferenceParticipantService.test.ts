@@ -83,13 +83,11 @@ describe('statusFields', () => {
 	it('writes the fields given, and null keeps a field like leaving it out', () => {
 		expect(
 			statusFields({
-				mediaConsentStatus: 'PARTIALLY_ALLOWED',
 				paymentStatus: null,
 				didAttend: false,
 				accessCardId: 'card'
 			})
 		).toEqual({
-			mediaConsentStatus: 'PARTIALLY_ALLOWED',
 			paymentStatus: undefined,
 			didAttend: false
 		});

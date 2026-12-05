@@ -1,15 +1,18 @@
 <!--
 	@component
 	The editor of a document's text (`docs/plans/digital-documents.md`, "Team side"): TipTap with
-	sections, fields, placeholders and links to reference documents. Fields show as chips; the panel
-	beside the text edits the selected field, or the section around the cursor. Used for conference
+	fields, info blocks, placeholders and links to reference documents (listed beside the text, a
+	click inserts one at the cursor, a drag where it is dropped). Fields show as chips, on a line of
+	their own or inside a sentence; the panel beside the text edits the selected one, or the
+	condition of the info block the cursor is in. The toolbar spans the width; below it the text on the left, the panel, fields, placeholders
+	and references in a column on the right. The preview takes the whole width. Used for conference
 	documents and the global templates alike.
 -->
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import { EditorContent, type Editor } from 'svelte-tiptap';
-	import { NodeSelection } from '@tiptap/pm/state';
+	import { NodeSelection, Selection, type EditorState } from '@tiptap/pm/state';
 	import { createEditor } from '#lib/components/paper/editor/createEditor';
 	import MenuButton from '#lib/components/paper/editor/menu/Button.svelte';
 	import MenuDivider from '#lib/components/paper/editor/menu/Divider.svelte';
@@ -17,30 +20,35 @@
 	import BlockButtons from '#lib/components/paper/editor/menu/BlockButtons.svelte';
 	import HistoryButtons from '#lib/components/paper/editor/menu/HistoryButtons.svelte';
 	import { createEditorTools } from '#lib/components/paper/editor/menu/editorTools';
-	import { promptDialog } from '#lib/state/dialogs.svelte.js';
 	import { m } from '#lib/paraglide/messages';
 	import {
+		canBeInline,
 		fieldsBeforeSelection,
 		fromEditorJson,
 		newField,
-		sectionInsertPos,
+		newInfo,
 		withoutNulls
 	} from '#lib/documents/editing';
 	import {
 		DOCUMENT_PLACEHOLDERS,
 		FIELD_TYPES,
 		fieldAttrsSchema,
-		sectionAttrsSchema,
+		infoAttrsSchema,
+		isFieldNode,
 		type DocumentContent,
 		type DocumentField,
-		type DocumentPlaceholder,
-		type DocumentKind,
-		type FieldType
+		type DocumentInfo,
+		type DocumentKind
 	} from '#lib/documents/schema';
 	import { documentExtensions, FIELD_TYPE_ICONS } from './documentExtensions';
 	import FieldPanel from './FieldPanel.svelte';
-	import InsertMenu from './InsertMenu.svelte';
-	import SectionPanel from './SectionPanel.svelte';
+	import InfoPanel from './InfoPanel.svelte';
+	import InsertList from './InsertList.svelte';
+	import { removeInfo, setFieldAttrs, setFieldInline, setInfoAttrs } from './fieldCommands';
+	import { INSERT_DRAG_TYPE, insertDragOf, type InsertDrag } from './insertDrag';
+	import type { EditorView } from '@tiptap/pm/view';
+	import type { JSONContent } from '@tiptap/core';
+	import { placeholderMeaning } from '../labels';
 	import { fieldTypeLabel } from '../labels';
 	import './documentEditor.css';
 
@@ -50,9 +58,19 @@
 		/** The reference documents its text may link. */
 		referenceDocuments: readonly { id: string; title: string }[];
 		onChange: (content: DocumentContent) => void;
+		/** Shows `preview` in place of the text (the editor stays, hidden), without the editing tools. */
+		previewing?: boolean;
+		preview?: Snippet;
 	}
 
-	let { content, kind, referenceDocuments, onChange }: Props = $props();
+	let {
+		content,
+		kind,
+		referenceDocuments,
+		onChange,
+		previewing = false,
+		preview
+	}: Props = $props();
 
 	let editor = $state<Readable<Editor>>();
 	/** The editor's content as last reported, for the panel's "fields before". */
@@ -63,12 +81,15 @@
 		editor = createEditor({
 			extensions: documentExtensions({
 				placeholder: m.documentEditorPlaceholder(),
-				untitledSection: m.documentSectionUntitled(),
-				conditional: m.documentConditional(),
-				requiredLabel: m.documentFieldRequired()
+				requiredLabel: m.documentFieldRequired(),
+				conditionalLabel: m.documentConditional(),
+				removeLabel: m.documentFieldRemove(),
+				requiredLockedLabel: m.documentFieldRequiredLocked(),
+				infoTitle: m.documentInfoTitle()
 			}),
 			content,
 			editorProps: {
+				handleDrop: (view, event) => handleDrop(view, event),
 				attributes: {
 					class: 'prose max-w-none focus:outline-none p-4 min-h-96',
 					'aria-label': m.documentEditorLabel()
@@ -89,104 +110,156 @@
 	const tools = createEditorTools(() => $editor);
 	const { run, isActive } = tools;
 
-	/** The field node selected, with its position. */
+	/** The field node selected, with its position and whether it sits inside a sentence. */
 	const selectedField = $derived.by(() => {
 		const selection = $editor?.state.selection;
-		if (!(selection instanceof NodeSelection) || selection.node.type.name !== 'documentField')
+		if (!(selection instanceof NodeSelection) || !isFieldNode(selection.node.type.name))
 			return undefined;
 		const parsed = fieldAttrsSchema.safeParse(withoutNulls(selection.node.attrs));
-		return parsed.success ? { pos: selection.from, field: parsed.data } : undefined;
+		return parsed.success
+			? { pos: selection.from, field: parsed.data, inline: selection.node.isInline }
+			: undefined;
 	});
 
-	/** The section around the cursor, when no field is selected. */
-	const selectedSection = $derived.by(() => {
-		if (selectedField || !$editor?.isActive('documentSection')) return undefined;
-		const parsed = sectionAttrsSchema.safeParse(
-			withoutNulls($editor.getAttributes('documentSection'))
-		);
-		return parsed.success ? parsed.data : undefined;
-	});
+	/** The innermost info block the cursor is in, with its position. */
+	function infoAt(state: EditorState): { pos: number; info: DocumentInfo } | undefined {
+		const from = state.selection.$from;
+		for (let depth = from.depth; depth > 0; depth--) {
+			const node = from.node(depth);
+			if (node.type.name !== 'documentInfo') continue;
+			const parsed = infoAttrsSchema.safeParse(withoutNulls(node.attrs));
+			return parsed.success ? { pos: from.before(depth), info: parsed.data } : undefined;
+		}
+		return undefined;
+	}
+	const selectedInfo = $derived($editor && !selectedField ? infoAt($editor.state) : undefined);
+
+	/**
+	 * Leaves a selected field: the cursor goes to the nearest text after it (or before it), so the
+	 * column beside the text shows the lists to insert from again.
+	 */
+	function deselect() {
+		const active = $editor;
+		const selection = active?.state.selection;
+		if (!active || !(selection instanceof NodeSelection)) return;
+		active
+			.chain()
+			.command(({ tr }) => {
+				const at = tr.doc.resolve(selection.to);
+				const near = Selection.findFrom(at, 1, true) ?? Selection.findFrom(at, -1, true);
+				if (!near) return false;
+				tr.setSelection(near);
+				return true;
+			})
+			.run();
+	}
+
+	/** Toolbar and text with the column beside it: a press anywhere else leaves a selected field. */
+	let toolbar = $state<HTMLElement>();
+	let area = $state<HTMLElement>();
+
+	function pressedElsewhere(event: PointerEvent) {
+		if (!selectedField || !(event.target instanceof Node)) return;
+		if (toolbar?.contains(event.target) || area?.contains(event.target)) return;
+		// a dialog opened from the panel is part of it
+		if (event.target instanceof Element && event.target.closest('dialog, [role="dialog"]')) return;
+		deselect();
+	}
+
+	/** Escape in the text or the panel leaves a selected field. */
+	function escape(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || !selectedField || !(event.target instanceof Node)) return;
+		if (area?.contains(event.target)) deselect();
+	}
 
 	const panelFieldsBefore = $derived(
 		fieldsBeforeSelection({
 			content: current,
-			id: selectedField?.field.fieldId ?? selectedSection?.sectionId
+			id: selectedField?.field.fieldId ?? selectedInfo?.info.infoId
 		})
 	);
 
 	function updateField({ pos, field }: { pos: number; field: DocumentField }) {
-		run((chain) =>
-			chain.command(({ tr }) => {
-				tr.setNodeMarkup(pos, undefined, field);
-				tr.setSelection(NodeSelection.create(tr.doc, pos));
-				return true;
-			})
-		);
+		if ($editor) setFieldAttrs({ editor: $editor, pos, field });
 	}
 
-	function removeField(pos: number) {
-		run((chain) => chain.setNodeSelection(pos).deleteSelection());
+	/**
+	 * The node something from the lists beside the text becomes; `inSentence` when it goes into a
+	 * paragraph with text, where a field that can sits inside the sentence.
+	 */
+	function nodeOf({
+		insert,
+		inSentence
+	}: {
+		insert: InsertDrag;
+		inSentence: boolean;
+	}): JSONContent {
+		switch (insert.kind) {
+			case 'field': {
+				const field = newField({
+					fieldType: insert.key,
+					label: m.documentFieldNew(),
+					optionLabel: m.documentFieldOptionNew({ number: 1 })
+				});
+				const inline = inSentence && canBeInline(field);
+				return { type: inline ? 'documentInlineField' : 'documentField', attrs: field };
+			}
+			case 'info':
+				return {
+					type: 'documentInfo',
+					attrs: newInfo(),
+					content: [{ type: 'paragraph', content: [{ type: 'text', text: m.documentInfoNew() }] }]
+				};
+			case 'placeholder':
+				return { type: 'placeholder', attrs: { name: insert.key } };
+			case 'link': {
+				const label = referenceDocuments.find((reference) => reference.id === insert.key)?.title;
+				return { type: 'documentLink', attrs: { documentId: insert.key, label } };
+			}
+		}
 	}
 
-	function insertField(fieldType: FieldType) {
-		const field = newField({
-			fieldType,
-			label: m.documentFieldNew(),
-			optionLabel: m.documentFieldOptionNew({ number: 1 })
-		});
-		run((chain) => chain.insertContent({ type: 'documentField', attrs: field }));
+	/** Whether a position is in a paragraph that already has text. */
+	const inSentenceAt = (state: EditorState, pos: number) => {
+		const parent = state.doc.resolve(pos).parent;
+		return parent.isTextblock && parent.content.size > 0;
+	};
+
+	/**
+	 * Inserts at the cursor (a click in the lists beside the text); an info block wraps the
+	 * paragraphs of a selected stretch of text.
+	 */
+	function insert(what: InsertDrag) {
+		const state = $editor?.state;
+		if (!state) return;
+		const { selection } = state;
+		if (what.kind === 'info' && !selection.empty && !(selection instanceof NodeSelection)) {
+			run((chain) => chain.wrapIn('documentInfo', newInfo()));
+			return;
+		}
+		const inSentence = selection.empty && inSentenceAt(state, selection.from);
+		run((chain) => chain.insertContent(nodeOf({ insert: what, inSentence })));
 	}
 
-	const insertPlaceholder = (name: DocumentPlaceholder) =>
-		run((chain) => chain.insertContent({ type: 'placeholder', attrs: { name } }));
-
-	function insertLink(documentId: string) {
-		const label = referenceDocuments.find((reference) => reference.id === documentId)?.title;
-		run((chain) => chain.insertContent({ type: 'documentLink', attrs: { documentId, label } }));
+	/** Takes a drop from the lists beside the text where the drop cursor shows it. */
+	function handleDrop(view: EditorView, event: DragEvent) {
+		const dropped = insertDragOf(event.dataTransfer?.getData(INSERT_DRAG_TYPE));
+		if (!dropped) return false;
+		const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+		if (!at) return false;
+		event.preventDefault();
+		const inSentence = inSentenceAt(view.state, at.pos);
+		run((chain) => chain.insertContentAt(at.pos, nodeOf({ insert: dropped, inSentence })));
+		return true;
 	}
-
-	/** Inserts a section below the section around the cursor (sections do not nest). */
-	async function insertSection() {
-		const title = await promptDialog({
-			title: m.documentSectionAdd(),
-			text: m.documentSectionTitle()
-		});
-		if (title === null || !$editor) return;
-		const pos = sectionInsertPos({
-			cursor: $editor.state.selection.$from,
-			docSize: $editor.state.doc.content.size
-		});
-		run((chain) =>
-			chain.insertContentAt(pos, {
-				type: 'documentSection',
-				attrs: { sectionId: crypto.randomUUID(), title: title.trim() },
-				content: [{ type: 'paragraph' }]
-			})
-		);
-	}
-
-	async function renameSection(title: string) {
-		const next = await promptDialog({
-			title: m.documentSectionTitle(),
-			text: m.documentSectionTitle(),
-			initialValue: title
-		});
-		if (next !== null)
-			run((chain) => chain.updateAttributes('documentSection', { title: next.trim() }));
-	}
-
-	const setSectionCondition = (condition: DocumentField['condition']) =>
-		run((chain) => chain.updateAttributes('documentSection', { condition: condition ?? null }));
-
-	/** Lifts the content out of the section around the cursor. */
-	const unwrapSection = () => run((chain) => chain.lift('documentSection'));
 
 	const setLink = () =>
 		tools.setLink({ title: m.guideEditorLink(), text: m.documentEditorLinkPrompt() });
 </script>
 
-{#if $editor}
+{#if $editor && !previewing}
 	<ul
+		bind:this={toolbar}
 		class="menu menu-horizontal bg-base-100 border-base-300 rounded-box sticky top-16 z-10 w-full flex-wrap gap-1 border shadow-sm"
 		aria-label={m.documentEditorToolbar()}
 		data-tour="team.documents.toolbar"
@@ -201,83 +274,125 @@
 			onClick={setLink}
 		/>
 		<MenuDivider />
-		<MenuButton
-			label={m.documentSectionAdd()}
-			icon="square-split-vertical"
-			onClick={insertSection}
-		/>
-		{#if kind === 'SIGNED'}
-			<InsertMenu
-				label={m.documentFieldAdd()}
-				icon="textbox"
-				showLabel
-				tourAnchor="team.documents.addField"
-				items={FIELD_TYPES.map((key) => ({
-					key,
-					label: fieldTypeLabel[key](),
-					icon: FIELD_TYPE_ICONS[key]
-				}))}
-				onPick={insertField}
-			/>
-		{/if}
-		<InsertMenu
-			label={m.documentPlaceholders()}
-			icon="brackets-curly"
-			items={DOCUMENT_PLACEHOLDERS.map((key) => ({ key, label: `{{${key}}}` }))}
-			onPick={insertPlaceholder}
-		/>
-		{#if referenceDocuments.length > 0}
-			<InsertMenu
-				label={m.documentLinkAdd()}
-				icon="file-text"
-				widthClass="w-64"
-				items={referenceDocuments.map((reference) => ({
-					key: reference.id,
-					label: reference.title
-				}))}
-				onPick={insertLink}
-			/>
-		{/if}
-		<MenuDivider />
 		<HistoryButtons {tools} />
 	</ul>
 {/if}
 
-<div class="mt-2 flex flex-wrap items-start gap-4">
-	<div
-		class="rounded-box border-base-content/30 bg-base-100 focus-within:border-primary focus-within:ring-primary/40 min-w-0 grow-999 basis-128 border focus-within:ring-2"
-		data-testid="document-editor"
-	>
-		{#if $editor}
-			<EditorContent editor={$editor} />
-		{/if}
+<svelte:document onpointerdown={pressedElsewhere} onkeydown={escape} />
+
+<div
+	bind:this={area}
+	class={[
+		'mt-2 grid items-start gap-4',
+		!previewing && 'grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]'
+	]}
+>
+	<div class="flex min-w-0 flex-col gap-2">
+		<div
+			hidden={previewing}
+			class="rounded-box border-base-content/30 bg-base-100 focus-within:border-primary focus-within:ring-primary/40 border focus-within:ring-2"
+			data-testid="document-editor"
+		>
+			{#if $editor}
+				<EditorContent editor={$editor} />
+			{:else}
+				<div class="flex min-h-96 items-center justify-center">
+					<span class="loading loading-spinner" aria-label={m.genericToastLoading()}></span>
+				</div>
+			{/if}
+		</div>
+		{#if previewing}{@render preview?.()}{/if}
 	</div>
 
-	<aside
-		class="border-base-300 bg-base-100 rounded-box sticky top-32 grow basis-72 border p-4"
-		aria-label={m.documentEditorPanel()}
-	>
-		{#if selectedField}
-			{@const { pos, field } = selectedField}
-			{#key field.fieldId}
-				<FieldPanel
-					{field}
-					fieldsBefore={panelFieldsBefore}
-					onChange={(next) => updateField({ pos, field: next })}
-					onRemove={() => removeField(pos)}
+	{#if !previewing}
+		<div class="sticky top-32 flex max-h-[calc(100dvh-9rem)] flex-col gap-6 overflow-y-auto py-2">
+			{#if selectedField}
+				{@const { pos, field, inline } = selectedField}
+				<aside aria-label={m.documentEditorPanel()}>
+					{#key field.fieldId}
+						<FieldPanel
+							{field}
+							{inline}
+							fieldsBefore={panelFieldsBefore}
+							onChange={(next) => updateField({ pos, field: next })}
+							onInline={(next) => {
+								if ($editor) setFieldInline({ editor: $editor, pos, field, inline: next });
+							}}
+							onClose={deselect}
+						/>
+					{/key}
+				</aside>
+			{:else}
+				{#if selectedInfo && $editor}
+					{@const { pos, info } = selectedInfo}
+					{@const active = $editor}
+					<aside aria-label={m.documentEditorPanel()}>
+						{#key info.infoId}
+							<InfoPanel
+								{info}
+								fieldsBefore={panelFieldsBefore}
+								onChange={(next) => setInfoAttrs({ editor: active, pos, info: next })}
+								onRemove={(keepText) => removeInfo({ editor: active, pos, keepText })}
+							/>
+						{/key}
+					</aside>
+				{/if}
+				<p class="flex items-center gap-2 text-sm opacity-70">
+					<i aria-hidden="true" class="ph-duotone ph-hand-grabbing"></i>
+					{m.documentInsertHint()}
+				</p>
+				{#if kind === 'SIGNED'}
+					<InsertList
+						title={m.documentFieldsTitle()}
+						icon="textbox"
+						hint={m.documentFieldsHint()}
+						items={FIELD_TYPES.map((key) => ({
+							key,
+							chip: fieldTypeLabel[key](),
+							icon: FIELD_TYPE_ICONS[key]
+						}))}
+						dragKind="field"
+						onInsert={(key) => insert({ kind: 'field', key })}
+						tourAnchor="team.documents.addField"
+					/>
+					<InsertList
+						title={m.documentInfoTitle()}
+						icon="info"
+						hint={m.documentInfoHint()}
+						items={[{ key: 'info' as const, chip: m.documentInfoTitle(), icon: 'info' }]}
+						dragKind="info"
+						onInsert={() => insert({ kind: 'info', key: 'info' })}
+					/>
+				{/if}
+				<InsertList
+					title={m.documentPlaceholders()}
+					icon="brackets-curly"
+					hint={m.documentPlaceholdersHint()}
+					items={DOCUMENT_PLACEHOLDERS.map((key) => ({
+						key,
+						chip: `{{${key}}}`,
+						description: placeholderMeaning[key]()
+					}))}
+					dragKind="placeholder"
+					onInsert={(key) => insert({ kind: 'placeholder', key })}
+					tourAnchor="team.documents.placeholders"
 				/>
-			{/key}
-		{:else if selectedSection}
-			{@const section = selectedSection}
-			<SectionPanel
-				{section}
-				fieldsBefore={panelFieldsBefore}
-				onRename={() => renameSection(section.title)}
-				onUnwrap={unwrapSection}
-				onCondition={setSectionCondition}
-			/>
-		{:else}
-			<p class="text-sm opacity-70">{m.documentEditorPanelHint()}</p>
-		{/if}
-	</aside>
+				{#if referenceDocuments.length > 0}
+					<InsertList
+						title={m.documentLinksTitle()}
+						icon="file-text"
+						hint={m.documentLinksHint()}
+						items={referenceDocuments.map((reference) => ({
+							key: reference.id,
+							chip: reference.title,
+							link: true,
+							icon: 'file-text'
+						}))}
+						dragKind="link"
+						onInsert={(key) => insert({ kind: 'link', key })}
+					/>
+				{/if}
+			{/if}
+		</div>
+	{/if}
 </div>

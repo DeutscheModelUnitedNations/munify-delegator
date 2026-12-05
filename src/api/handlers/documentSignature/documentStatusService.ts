@@ -26,6 +26,7 @@ export type DocumentStatusEntry = {
 type StatusDocument = {
 	id: string;
 	audience: readonly ParticipationKind[];
+	conditionFacts: readonly string[] | null;
 	needsGuardianSignature: boolean;
 	guardianCount: number;
 };
@@ -67,8 +68,10 @@ export function statusesOfPerson({
 			applies: documentApplies({
 				kind: 'SIGNED',
 				audience: document.audience,
+				conditionFacts: document.conditionFacts,
 				published: true,
-				participation: person.participation
+				participation: person.participation,
+				minor: person.minor
 			}),
 			review: person.reviews.find(({ documentId }) => documentId === document.id)?.review,
 			signed: signatures.some(({ invalidatedAt }) => !invalidatedAt),
@@ -95,6 +98,7 @@ export async function signedDocumentsOf(conferenceId: string) {
 			id: true,
 			title: true,
 			audience: true,
+			conditionFacts: true,
 			needsGuardianSignature: true,
 			guardianCount: true,
 			sortOrder: true

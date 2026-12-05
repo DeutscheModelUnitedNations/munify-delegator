@@ -33,6 +33,7 @@ export {
 	documentKind,
 	documentParticipation,
 	documentSignatureVia,
+	documentStep,
 	documentInvalidation,
 	documentReview,
 	guardianReadingValue,
@@ -55,7 +56,6 @@ export { regionalBaseline, reviewHelpStatus, committee, committeeAgendaItem } fr
 export { nation, conferenceRoleKind, conferenceRole, committeeToRole } from './roles';
 export {
 	administrativeStatus,
-	mediaConsentStatus,
 	conferenceParticipant,
 	legacyPostalStatus,
 	conferenceSupervisor,

@@ -193,7 +193,7 @@ Unter **CSV-Export-Einstellungen** wählst du **Trennzeichen** und **Zeichenkodi
 - **Betreuer\*innen**: nur, wer mindestens eine betreute Person mit Platz hat.
 - **Länderschilder (alle Gremien)**: ein Schild für jeden Platz am Gremientisch, also jeden Staat des Gremiums und jeden nichtstaatlichen Akteur mit jemandem darin, ohne Namen. Nichtstaatliche Akteure ohne Gremium bekommen je ein Schild.
 
-Jede Zeile eines Namensschilds trägt neben Name, Pronomen und Rolle die ID der Person und ihre Einwilligung zur Bildnutzung in dieser Konferenz. Sortiert ist nach Rolle, dann nach Nachname.
+Jede Zeile eines Namensschilds trägt neben Name, Pronomen und Rolle die ID der Person. Sortiert ist nach Rolle, dann nach Nachname.
 
 **NSA-Karten (PDF)** druckt für jedes Mitglied einer Delegation eines nichtstaatlichen Akteurs eine Karte im Format A6, vier auf einer A4-Seite mit Schnittlinien. Sie trägt Namen, Akteur und Symbol sowie einen signierten QR-Code, den der Scanner in CHASE prüft. Die Karte gilt bis zum Tag nach dem Konferenzende. Ein erneuter Download macht nichts ungültig und liefert dieselben Karten. Eine verlorene Karte ersetzt du einzeln in der Teilnehmendenkarte mit **Neue Karte**. Danach lassen sich die früheren Karten dieser Person nicht mehr scannen.
 
@@ -214,7 +214,7 @@ Die Spalten **Beitragszahlung** und **Anmeldeunterlagen** sind leer, wenn alles 
 
 ### Teilnehmendenstatus {#participant-status}
 
-**Teilnehmendenstatus herunterladen** liefert eine CSV mit einer Zeile je Person mit Platz: Mitglieder von Staaten- und Akteursdelegationen, Einzelteilnehmende mit Rolle und Betreuer\*innen, die selbst kommen. Sie enthält ID, E-Mail-Adresse, Name, Rolle, Gremium, die Betreuer\*innen, den Stand der Anmeldeunterlagen in einer Spalte `documentsStatus`, den Fotostatus, die Zahlung, die Anwesenheit und eine Zusammenfassung, welche von Unterlagen und Zahlung noch offen sind. Spaltennamen und Werte sind englisch.
+**Teilnehmendenstatus herunterladen** liefert eine CSV mit einer Zeile je Person mit Platz: Mitglieder von Staaten- und Akteursdelegationen, Einzelteilnehmende mit Rolle und Betreuer\*innen, die selbst kommen. Sie enthält ID, E-Mail-Adresse, Name, Rolle, Gremium, die Betreuer\*innen, den Stand der Anmeldeunterlagen in einer Spalte `documentsStatus`, die Zahlung, die Anwesenheit und eine Zusammenfassung, welche von Unterlagen und Zahlung noch offen sind. Spaltennamen und Werte sind englisch.
 
 ### QR-Code für das digitale Namensschild {#nametag-qr}
 

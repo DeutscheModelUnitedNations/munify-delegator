@@ -9,7 +9,6 @@ import {
 	ruleOfKind,
 	toggledParticipation,
 	fieldsBeforeSelection,
-	sectionInsertPos,
 	toRuleList,
 	withOption
 } from './editing';
@@ -27,6 +26,16 @@ describe('newField', () => {
 			expect(fieldAttrsSchema.safeParse(field).success).toBe(true);
 		}
 	);
+
+	it('starts a number at 0, with no upper bound', () => {
+		expect(newField({ fieldType: 'number', label: 'Alter', optionLabel: '', id })).toMatchObject({
+			min: 0,
+			integer: true
+		});
+		expect(
+			newField({ fieldType: 'number', label: 'Alter', optionLabel: '', id })
+		).not.toHaveProperty('max');
+	});
 });
 
 describe('fromEditorJson', () => {
@@ -55,8 +64,8 @@ describe('fromEditorJson', () => {
 describe('fieldsBefore', () => {
 	it('lists the fields a node may read', () => {
 		const content = mediaDocument();
-		expect(fieldsBefore({ content, id: ID.intro }).map((f) => f.fieldId)).toEqual([]);
-		expect(fieldsBefore({ content, id: ID.purposes }).map((f) => f.fieldId)).toEqual([ID.photo]);
+		expect(fieldsBefore({ content, id: ID.photo }).map((f) => f.fieldId)).toEqual([]);
+		expect(fieldsBefore({ content, id: ID.press }).map((f) => f.fieldId)).toEqual([ID.photo]);
 		expect(fieldsBefore({ content, id: ID.reason }).map((f) => f.fieldId)).toEqual([
 			ID.photo,
 			ID.press,
@@ -156,7 +165,7 @@ describe('condition rules', () => {
 
 describe('withOption', () => {
 	const options = [
-		{ optionId: 'a', label: 'A', meaning: 'mediaPhoto' as const },
+		{ optionId: 'a', label: 'A' },
 		{ optionId: 'b', label: 'B' }
 	];
 
@@ -165,39 +174,6 @@ describe('withOption', () => {
 			options[0],
 			{ optionId: 'b', label: 'Bee' }
 		]);
-	});
-
-	it('gives and takes meanings', () => {
-		expect(withOption({ options, index: 1, meaning: 'mediaVideo' })[1]).toEqual({
-			optionId: 'b',
-			label: 'B',
-			meaning: 'mediaVideo'
-		});
-		expect(withOption({ options, index: 0, meaning: null })[0]).toEqual({
-			optionId: 'a',
-			label: 'A'
-		});
-	});
-});
-
-describe('sectionInsertPos', () => {
-	const cursorIn = (names: string[]) => ({
-		depth: names.length,
-		after: (depth: number) => depth * 100,
-		node: (depth: number) => ({ type: { name: names[depth - 1] } })
-	});
-
-	it('puts a section after the section around the cursor', () => {
-		expect(
-			sectionInsertPos({ cursor: cursorIn(['documentSection', 'paragraph']), docSize: 999 })
-		).toBe(100);
-		expect(
-			sectionInsertPos({ cursor: cursorIn(['bulletList', 'listItem', 'paragraph']), docSize: 999 })
-		).toBe(100);
-	});
-
-	it('appends at the top of the document', () => {
-		expect(sectionInsertPos({ cursor: cursorIn([]), docSize: 999 })).toBe(999);
 	});
 });
 

@@ -62,8 +62,8 @@ export const postalScan = snakeCase.table(
 );
 
 /**
- * What DMUN's old paper forms asked to tick, write or sign, as `agreement_detail` stored it. Only
- * the conversion to application documents reads them.
+ * What DMUN's old paper forms asked to tick, write or sign, as `agreement_detail` stored it. Kept
+ * as the record of the paper flow; nothing reads them any more.
  */
 export const agreementField = pgEnum('agreement_field', [
 	'termsAccepted',

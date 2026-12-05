@@ -20,7 +20,6 @@ export function fetchParticipantStatus({
 		__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
 		id: true,
 		paymentStatus: true,
-		mediaConsentStatus: true,
 		didAttend: true,
 		assignedDocumentNumber: true,
 		accessCardId: true,
@@ -89,7 +88,6 @@ export async function changeParticipantStatus({
 	const promise = client.mutate.upsertConferenceParticipant({
 		__args: { ...input, ...target },
 		id: true,
-		mediaConsentStatus: true,
 		paymentStatus: true,
 		didAttend: true,
 		assignedDocumentNumber: true,

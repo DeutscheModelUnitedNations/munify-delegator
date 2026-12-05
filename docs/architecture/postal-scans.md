@@ -193,8 +193,9 @@ earlier report stays; documents that arrived are refused (CONFLICT) either way.
   (`handledScans`).
 - Pages of a guardian sheet fill in its readings (`applyGuardianSheetReadings`, see below); every other
   page is only kept. Deleting a scan removes the page and nothing else.
-- `agreement_detail` and `legacy_postal_status` hold what the old paper flow recorded. Nothing but the
-  conversion to application documents (`documentConversion.ts`, at server start) reads them.
+- `agreement_detail` and `legacy_postal_status` hold what the old paper flow recorded; the
+  migration `digital_documents` copied both into answers of the record document "Papieranmeldung
+  (bisher)" (`documents.md`). Nothing but the personal data export reads the tables.
 
 The dev seed (`seed-dev/postalScans.ts`, `scannerAccesses.ts`) has scans for personas and scanner logins on
 profiles; it prints one that works. Its sheets are printed as the app prints them (marks, a code signed with

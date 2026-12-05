@@ -35,7 +35,7 @@
 {#each committees as committee (committee.id)}
 	<BadgeGeneratorLinks
 		variant="tile"
-		badges={() => committeeBadges({ conferenceId, committeeId: committee.id })}
+		badges={() => committeeBadges(committee.id)}
 		filename="{committee.name}_badges_{stamp}"
 		label={committee.name}
 	/>

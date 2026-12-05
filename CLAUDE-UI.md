@@ -327,7 +327,7 @@ name, opened large in `ScanPreview` with where the fields are read laid over it,
 detected, warning colour not; deleted there), with `UploadScanButton`. The formalities tab shows it
 across the whole width below its columns, as always-open tabs (`userCard/sections/FormalityRecords`):
 scans and `AttendanceLog` (with a confirmed place). Its columns: payment (`PaymentStatusRow`),
-documents (media consent, post, document number) and on site; the person's documents one by one
+documents (post, document number) and on site; the person's documents one by one
 below (`SignedDocuments`). The sidebar's open formalities are the payment and the documents as one
 (`formalitiesOf`).
 
@@ -544,47 +544,88 @@ Application documents (`docs/plans/digital-documents.md`). Logic lives in `#lib/
 components only show it.
 
 - **`DocumentWorkspace`**: the editor shell shared by `team/documents` and the admin's
-  `dashboard/document-templates`: tabs Text / Settings / Preview, one **Save** for draft and
-  settings (`changedSettings` sends only what changed), content issues as a warning. Seeded once
-  from `initial`; extra buttons (publish, reset, delete) come in through the `actions` snippet, whose
-  `flush()` saves first.
-- **`editor/DocumentEditor`**: TipTap (`createEditor`) with `documentExtensions.ts`: sections,
-  fields (atom chips), placeholders, document links. The aside edits the selected field
-  (`FieldPanel`) or the section around the cursor; conditions through `ConditionBuilder` (rules
-  joined by all/any, `toRuleList`/`fromRuleList`; anything else read only). TipTap writes unset
-  attributes as null, `fromEditorJson` drops them before saving. Sections never nest: a new one
-  goes below the current one (`sectionInsertPos`). Parts: `InsertMenu` (toolbar dropdown of fields,
-  placeholders, links), `SectionPanel`, `FieldPanel` (`ChoiceOptions`, `FieldBounds`,
-  `MeaningSelect`), `ConditionRuleRow` (`YesNoSelect`, `FieldSelect`).
+  `dashboard/document-templates`: the title as heading with a pen (`EditableTitle`; `header` wraps
+  it in the status badges), the settings of signed documents folded below the heading, above the tabs (they concern the whole document; `DocumentSettingsForm` in three columns on wide screens,
+  summed up in the summary line), tabs Text / Preview, autosave for draft and settings (1.5 s
+  after the last change; `changedSettings` sends only what changed; a status shows saving, saved
+  or failed with retry, a failed state is not retried on its own; navigating away saves, a
+  workspace dropped otherwise discards), content issues as a warning. Seeded once
+  from `initial`; the final step (publish) comes in through `primaryAction`, whose `flush()` saves
+  first, rarer ones (reset, delete) as `<li>` entries of `menuActions`, shown in a "…" menu (pass it
+  only when it has entries).
+- **`editor/DocumentEditor`**: the toolbar over the full width, below it two columns at every width: the text on the left, the panel, fields,
+  placeholders and references in a sticky column on the right; `preview` takes the whole width while
+  `previewing`. TipTap (`createEditor`) with `documentExtensions.ts`: fields (atom
+  chips, blocks or inside a sentence), info blocks (framed text under a condition), placeholders,
+  document links; no sections (a part signed apart is its own document). The
+  toolbar only formats. Fields (signed documents), placeholders and references are `InsertList`
+  boxes under the panel (no frame; chip + description): a click inserts at the cursor (`run` refocuses, the
+  selection survives the blur), a drag (`insertDrag.ts`, own MIME type) drops it where the drop
+  cursor shows (`handleDrop` in `editorProps`). The column follows the selection: a selected field shows only its `FieldPanel` (× or Escape
+  leaves it, as does a press outside toolbar, text and column: `deselect` moves the cursor to the
+  nearest text); nothing selected shows the insert lists, under `InfoPanel` while the cursor is in an
+  info block (its condition; remove the frame or the block with its text). A field inserted into a
+  paragraph with text goes inside the sentence when its type can (`canBeInline`); the panel's
+  toggle moves it in or out (`setFieldInline`). Inserting an info block over selected text frames
+  it (`wrapIn`). A field's box in the text has
+  its own delete button (node view `fieldView` in `documentExtensions.ts`), switched off for a required field;
+  `keepRequiredFields` (`requiredFields.ts`) refuses any transaction removing one). The panel names the selected field (`PanelHeading`,
+  `FieldPanel`); conditions through `ConditionBuilder` (rules joined by all/any,
+  `toRuleList`/`fromRuleList`; anything else read only; `label`/`alwaysText` for a document's own
+  condition in `DocumentSettingsForm`, which offers no field rules). TipTap writes unset attributes
+  as null, `fromEditorJson` drops them before saving. The panel and `ConditionBuilder` edit their own copy (`fieldDraft.ts`): the editor
+  only ever gets fields the schema accepts (otherwise the inputs are marked and a note says so), and
+  the copy stays shown until the editor reports the write, so quick changes build on each other.
+  Parts: `InsertList`, `PanelHeading`, `FieldPanel` (`ChoiceOptions`, `FieldBounds`),
+  `ConditionRuleRow` (`YesNoSelect`, `FieldSelect`).
+- **Fixed steps in the document list**: `DocumentList` shows the flow's steps (`step` on the entry)
+  with their own icon (`documentIconOf`, `STEP_ICONS`) and a "Fester Schritt" badge; no settings,
+  no delete, an untouched one shows no "unpublished" badge. `ConferenceDocumentDetail` puts what
+  the step does (`stepDescription`) into `DocumentWorkspace`'s `intro` slot. `DocumentsManager`
+  refuses an order `stepOrderIssue` rejects before saving it. The participant's `DocumentsFlow`
+  renders `documentSteps(...).shown` in that order, each fixed step with its published intro.
 - **`DocumentView`** / `DocumentNodes` / `DocumentFieldInput`: a document as the person filling it
-  in sees it, whole or one section (`sectionNodes`), with fields shown by `evaluate` (`showsIn`).
-  One component per node kind (`DocumentSectionNode`, `DocumentFieldNode`, `DocumentInlineNode`);
-  a section's content comes in as children, so no node component imports `DocumentNodes` back. Context (`documentView.ts`)
+  in sees it, with fields shown by `evaluate` (`showsIn`). One component per node kind
+  (`DocumentFieldNode`, `DocumentInlineFieldNode`: a compact input in the line, label as its
+  accessible name; `DocumentInfoNode`, `DocumentInlineNode`). Context (`documentView.ts`)
   carries facts, answers, issues, placeholder values (absent: names shown) and `onAnswer`. Used by
   `DocumentPreview` (team, nothing saved) and the participant flow.
-- **`DocumentList`**: the list beside the workspace (kind, audience, guardians, version, signed),
-  one `DocumentListItem` per document (`draftStateOf`, `listFactsOf`).
+- **`HoverRail`**: holds the `DocumentList` on both documents pages. Nothing picked (`pinned`): the
+  list spans the whole width. Otherwise a 3.5rem column that widens to 24rem while hovered or
+  keyboard-focused (short open/close delays, width transition) and pushes the workspace aside; the
+  snippet gets `collapsed`. Collapsed, `DocumentList` shows its narrow column (kind icon, a dot for
+  an unpublished draft, `initialsOf` the title, the title as tooltip; pointer only, `aria-hidden`),
+  the full list stays mounted but hidden so the keyboard reaches it and opens the rail.
+- **`DocumentList`**: the list beside the workspace, the kind as the icon before the title, the
+  other attributes as small badges with tooltips (an icon per part via `participationIcon`, condition
+  via `conditionSummary`, guardians, version, signed),
+  one `DocumentListItem` per document (`draftStateOf`, `listFactsOf`). With `onReorder` it is ordered by dragging
+  or Alt+↑/↓ (`movedBefore`/`movedBy` in `#lib/documents/order`; the API's `reorderConferenceDocuments` /
+  `reorderDocumentTemplates` write `sortOrder`, the order participants sign in), showing the new order until
+  the live list arrives in it.
 - **`PdfLink`**: the download link of a stored PDF (`rel="external"`, presigned), with label or
   icon only (`iconOnly`).
 - **`SignaturePad`**: draws a signature with mouse, pen or finger (pointer events, `touch-none`),
   bound as strokes in pad units (`SIGNATURE_WIDTH` × `SIGNATURE_HEIGHT`), with undo and clear. The
   server builds the SVG from the numbers (`signatureSvg`); a browser never sends markup. Always
   next to the "I cannot draw" choice, which signs with the typed name alone.
-- Labels for the closed lists (participation, kind, field type, meaning, status) and
+- Labels for the closed lists (participation, kind, field type, status) and
   `answerLabel` (an answer as text, for reviews and the team) are in `labels.ts`, with
   `documentStatusBadge` (badge colour per status) and `asDocumentStatus` (a status read as text).
 - **User card** (`userCard/sections/SignedDocuments.svelte`, in `FormalitiesTab`): a row per
   document with status badge, signing day and PDF; participant care also gets the review select,
   "take signature back" (an `ActionModal`) and "signed on paper" (`PaperSignatureModal`: the
   document in a `DocumentView` to enter the paper's answers, plus the day), one
-  `SignedDocumentRow` each. Below, the current guardian sheet (`GuardianSheetReadings`) with a
+  `SignedDocumentRow` each. A document asking nobody shows only when the person holds a signature
+  of it (the paper registration's record), without the review select; a signature without a PDF
+  opens its answers (`SignatureAnswers`, loaded when opened). Below, the current guardian sheet (`GuardianSheetReadings`) with a
   select per guardian, document and line (`GuardianReadingRow`).
 - **Statistics**: `team/stats/widgets/DocumentProgress.svelte`, a stacked bar per document and the
   signatures per day; hidden while nothing is published.
 - **Participant flow** (`dashboard/[conferenceId]/documents/`): `DocumentsFlow` frames info,
   details and age (reusing the postal registration's steps and progress) and one step per document
-  (`documentSteps.ts`, `documentsToSign.ts`); `DocumentSigning` walks a document section by
-  section, then a review (`AnswerReview`), then signing (`SignatureForm`). Reference documents open from links in a `Drawer`.
+  (`documentSteps.ts`, `documentsToSign.ts`); `DocumentSigning` shows a document's text and
+  fields, then a review (`AnswerReview`), then signing (`SignatureForm`). Reference documents open from links in a `Drawer`.
 
 ## Points for Discussion (`#lib/components/discussionPoints/`)
 

@@ -19,7 +19,7 @@
  * rows.
  */
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { eq, and, inArray, isNull } from 'drizzle-orm';
+import { eq, and, inArray } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
 import { makeSeedConference } from '../../src/api/db/seed-data/conference';
 import { makeSeedCustomConferenceRole } from '../../src/api/db/seed-data/conferenceRole';
@@ -1105,13 +1105,6 @@ export default async function seed() {
 	await seedConferencePapers(db);
 	await seedSupervisedPapers(db);
 	await seedSchools(db, { otherConferenceId: E2E_PREP_CONFERENCE_ID });
-
-	// Every fixture conference counts as created in the app: the server's start-up conversion to the
-	// application documents (`startDocumentConversion`) leaves them as the fixtures set them.
-	await db
-		.update(schema.conference)
-		.set({ documentsConvertedAt: new Date() })
-		.where(isNull(schema.conference.documentsConvertedAt));
 
 	console.log(`[e2e seed] ready: conference=${conference.id} role=${role.id}`);
 }

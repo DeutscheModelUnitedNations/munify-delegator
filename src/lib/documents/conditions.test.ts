@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	conditionSchema,
+	documentConditionSchema,
+	factKeysOf,
 	evaluate,
 	fieldsReadBy,
 	isConditionTooDeep,
@@ -64,5 +66,16 @@ describe('fieldsReadBy and depth', () => {
 		let condition: Condition = { minor: true };
 		for (let i = 0; i < 6; i++) condition = { not: condition };
 		expect(isConditionTooDeep(condition)).toBe(true);
+	});
+});
+
+describe('document conditions', () => {
+	it('read facts only, and know which facts they hold for', () => {
+		expect(documentConditionSchema.safeParse({ minor: true }).success).toBe(true);
+		expect(documentConditionSchema.safeParse({ field: 'x', filled: true }).success).toBe(false);
+		expect(factKeysOf(null)).toHaveLength(6);
+		expect(factKeysOf({ all: [{ minor: false }, { participation: ['SUPERVISOR'] }] })).toEqual([
+			'SUPERVISOR:false'
+		]);
 	});
 });

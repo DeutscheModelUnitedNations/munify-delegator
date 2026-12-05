@@ -159,8 +159,6 @@ async function nextDocumentNumber({ tx, conferenceId }: { tx: Transaction; confe
 }
 
 export type StatusUpdateArgs = {
-	mediaConsentStatus?:
-		(typeof schema.conferenceParticipant.$inferInsert)['mediaConsentStatus'] | null;
 	paymentStatus?: (typeof schema.conferenceParticipant.$inferInsert)['paymentStatus'] | null;
 	didAttend?: boolean | null;
 	assignedDocumentNumber?: number | null;
@@ -189,7 +187,6 @@ async function assertAccessCardFree({
 /** The plain status fields to write; `null` keeps a field, like leaving it out. */
 export function statusFields(args: StatusUpdateArgs) {
 	return {
-		mediaConsentStatus: args.mediaConsentStatus ?? undefined,
 		paymentStatus: args.paymentStatus ?? undefined,
 		didAttend: args.didAttend ?? undefined
 	};

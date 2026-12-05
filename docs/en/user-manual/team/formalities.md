@@ -93,29 +93,30 @@ The status on the user card applies to this one person only, the reference stays
 
 The **Application documents** page sets what participants sign in the app: the binding registration, the media consent and the terms they refer to. **Project management**, **participant care** and the **content lead** edit them.
 
-Every new conference starts with copies of the [document templates](#document-templates) as drafts. The plus above the list adds more from the templates or creates an empty document. A document is either **to be signed** or a **reference document** (such as the terms), which other documents only link to.
+Every new conference starts with copies of the [document templates](#document-templates) as drafts. Participants sign each document in one step; whatever should be signed separately, or put to only some people, becomes a document of its own. The list shows each document's attributes as badges: kind, who signs, when it is asked, whether guardians sign too, the published version and how many have signed. The plus above the list adds more from the templates or creates an empty document. A document is either **to be signed** or a **reference document** (such as the terms), which other documents only link to. Participants sign the documents in the order of the list. To change it, drag a document to another place, or select it and press Alt+↑ or Alt+↓.
 
-### Text, sections and fields
+### Text and fields
 
-In the **Text** tab you write the document as in a word processor, with these additions:
+In the **Text** tab you write the document as in a word processor. Fields, placeholders and references are listed to the right of the text. A click inserts one at the cursor, or drag it with the mouse to its place in the text:
 
-- **Sections**: participants go through them one at a time. A section can have a condition and then shows only while it holds.
-- **Fields**: checkboxes, choices, text, numbers and dates. Select a field to set it up on the right: label, help text, required, condition and a **meaning**.
+- **Fields**: checkboxes, choices, text, numbers and dates. Click a field to set it up on the right: label, help text, required and condition.
 - **Placeholders** such as `{{Name}}` or `{{Gebühr}}`, filled with each person's details.
-- **Links** to the conference's reference documents.
+- **References** to the conference's reference documents.
 
-A condition is made of rules: a minor or of age at the conference, the kind of participation, or an answer further up in the document. The meaning states what a checkbox or option stands for, for example "Media: press". Nametags, CHASE and the overviews read answers through these meanings, however the document is laid out.
+Click a field in the text and the right column shows only its settings; the × or a click elsewhere closes them and brings back the lists to insert from. Each field has its own bin in the text to remove it; a required field can only be removed once you turn off **Required**. Headings structure the text; participants read it in one go.
 
-Under **Settings** you choose who signs (delegates, single participants, supervisors) and whether a minor's guardians sign too, with the text they confirm. The **Preview** shows the document as participants see it. You can switch between minor and of age and the kind of participation, and **Check** shows what would still be missing before signing. Nothing is saved there.
+A condition is made of rules: a minor or of age at the conference, the kind of participation, or an answer further up in the document. What someone ticked stays with the document, in the version they signed; you can read it on the person's card.
+
+Change the title with the pen next to the heading; Enter keeps it, Escape cancels. The **Settings** of a document to be signed sit folded below the heading, above the text and the preview, as they apply to the whole document; their line says who signs, when it is asked and whether guardians sign too. Unfolded, you choose who signs (delegates, single participants, supervisors), under **Ask only when** whether the document is put to only some of them (for example minors only), and whether a minor's guardians sign too, with the text they confirm. The **Preview** shows the document as participants see it. You can switch between minor and of age and the kind of participation, and **Check** shows what would still be missing before signing. Nothing is saved there.
 
 ### Publishing
 
-Participants only see published versions. **Save** stores your changes to the draft; **Publish** turns the draft into the next version. The dialog shows what changed against the last version and asks whether everyone has to sign again:
+Participants only see published versions. Changes to the draft are saved on their own shortly after you stop typing; the top then reads **Saved**. If that fails, it reads **Not saved** with **Try again**. Only **Publish** turns the draft into the next version; the button is off while the draft equals the published version. The dialog shows what changed against the last version and asks whether everyone has to sign again:
 
 - For typos and wording, earlier signatures stay valid.
 - When what people agree to changes, choose **Everyone signs again**. Their signatures become invalid and they sign the new version.
 
-A document that was never published can be deleted. **Reset to template** replaces the draft with the current template; published versions are not touched.
+The **…** menu next to it deletes a document that was never published. **Reset to template** replaces the draft with the current template; published versions are not touched.
 
 ### Who is how far
 
@@ -144,7 +145,6 @@ The sheet carries a QR code that names the person, the conference and the sheet'
 
 On the [user card](./participants#user-card), the **Formalities & access** tab shows under **Documents** how many of the documents are complete, and below that:
 
-- **Media Status**: **Not set yet**, **No photos allowed**, **Partially allowed – check the consent form for details** or **Photos allowed without restriction**. DELEGATOR sets it from the answers about media use in the signed documents. It is part of the data for the printed nametags on the [Downloads](./maintenance#downloads) page.
 - **Shipment**: whether the sheet was sent and whether it arrived. The person or their supervisor reports it as sent; it counts as arrived with the first scan.
 - **Filing number**: the number the original is filed under. **Assign next filing number** gives the number after the highest one in the conference.
 

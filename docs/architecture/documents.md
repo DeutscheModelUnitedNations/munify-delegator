@@ -6,14 +6,29 @@ The plan with its decisions and progress is `docs/plans/digital-documents.md`.
 
 ## Model (`#lib/documents/`)
 
-- A document's content is TipTap JSON (`schema.ts`) with field, section, placeholder and link
-  nodes. Fields have a type, an optional condition (`conditions.ts`: minor or adult, participation
-  kind, an earlier answer) and an optional **meaning** (`meanings.ts`), a closed list
-  (`termsAccepted`, the media forms and purposes). Features across conferences read answers through
-  meanings, never field ids.
+- A document's content is TipTap JSON (`schema.ts`) with field, placeholder and link nodes; no
+  sections: a part signed apart is its own document. A document may carry its own **condition**
+  (`documentConditionSchema`: facts only, minor/of age and participation), stored with
+  `condition_facts` (`factKeysOf`, the `participation:minor` keys it holds for) so `documentApplies`
+  and `documentsStatusSql` decide whom it asks without evaluating it. Fields have a type and an optional condition (`conditions.ts`: minor or adult, participation
+  kind, an earlier answer). They stand for nothing outside their document: a signature carries its
+  answers with the version they were given to, and that is the whole record. No column elsewhere is
+  written from them. A field is a block (`documentField`) or sits inside a sentence
+  (`documentInlineField`: one-line text, number, date). **Info blocks** (`documentInfo`, an id and
+  an optional condition) hold text shown only while their condition holds; fields inside one show
+  only with it (`scopedFieldsOf`, used by `visibleDocument`), and its condition reads only fields
+  before it. A changed info condition counts as a text change when publishing.
+- **Fixed steps** (`#lib/documents/steps`): what follows, the details, the age, the guardian
+  sheet, posting it and "all signed" are rows of the document list too (`conference_document.step`,
+  kind `REFERENCE`, unique per conference; the migration and `addStepDocuments` give every
+  conference all six). They are never deleted, keep no settings and link nowhere; the team writes a
+  title and an intro text, published like a document, shown above the step's own part. They move
+  like documents within `stepOrderIssue` (details and age before the first signed document, the
+  sheet after the last one asking guardians, posting after the sheet, "all signed" last), checked
+  in the list and by `reorderConferenceDocuments`. The participant flow goes through `flowOrder`:
+  the list's order, missing steps at their usual places, a list broken since put right.
 - `answers.ts`: what a person sees (`visibleDocument`), what is missing (`answerIssues`), the schema
-  a signing is checked with (`answersSchemaFor`), and the meanings they agreed to
-  (`agreedMeaningsOf`).
+  a signing is checked with (`answersSchemaFor`).
 - `status.ts`: one document's status (`documentStatusOf`) and a person's summary
   (`documentsStatusOf`, weightiest first by `DOCUMENT_SUMMARY_ORDER`).
 - `fingerprint.ts`: a version's hash over its canonical JSON and the hashes of the references it pins.
@@ -22,7 +37,7 @@ The plan with its decisions and progress is `docs/plans/digital-documents.md`.
 
 `document_template` (global, system admins) → `conference_document` (draft) →
 `conference_document_version` (published, immutable) ← `document_signature` (one valid per person and
-document; `DIGITAL`, `PAPER` or `MIGRATED`; taken back with a reason). Around them:
+document; `DIGITAL` or `PAPER`; taken back with a reason). Around them:
 `document_progress` (saved answers), `document_signature_change`, `document_signature_scan`,
 `participant_document_review` (the team's `PROBLEM` / `NEEDS_HUMAN_REVIEW` mark) and the guardian
 sheet (`guardian_sheet`, its signatures and readings).
@@ -67,9 +82,9 @@ the marks, lines and a `print` code with a `sheetId` claim on the last page
 
 ## What reads the documents elsewhere
 
-- **Media consent**: `mediaConsentService.ts` writes `conference_participant.media_consent_status`
-  from the valid signatures' meanings after every change, so nametags, CHASE, badges and exports keep
-  reading that column. A taken back signature counts as no consent until signed again.
+- **Media consent** is no status of its own: what a person allowed is in the answers of their
+  signed media consent, read there (user card, PDF). Nametags, badges, CHASE and the exports carry
+  no media mark.
 - **Mails**: `postalOwed` and the SQL candidates count documents to sign, problems and guardian
   sheets not posted (or possibly lost); without a published document nothing is owed. A problem
   sends `PAPERWORK_PROBLEM` with the field `documents`.
@@ -78,20 +93,16 @@ the marks, lines and a `print` code with a `sheetId` claim on the last page
   check, announcement audiences, MCP. Co-delegates see only each other's payment.
 - **Statistics**: `documentProgress`; **team overview** and `team_todo`: `documentTodo`.
 
-## Conversion
+## The paper flow
 
-The server's start (`startDocumentConversion` in `hooks.server.ts`, `conversionOnStart.ts`) and the
-`convert-documents` job (jobs CLI) both run `documentConversion.ts`, which turns each conference's
-paper registration into documents once (`conference.documents_converted_at`; new conferences start converted). It
-inserts the global templates, copies and publishes them, then per person writes `MIGRATED`
-signatures for `DONE` statuses (from `legacy_postal_status`; answers from `agreement_detail` or the media summary, scans
-attached), a completed guardian sheet with `MANUAL` readings for a minor's `DONE` guardian consent,
-and the team's review for `PROBLEM`. On start it runs in the background under a Postgres advisory
-lock, so of several instances one converts and the others then find nothing left; later runs do
-nothing. The e2e seed marks its conferences converted, so the start leaves the fixtures alone; the dev
-seed does not, so starting the dev server converts its conferences.
-
-The paper flow itself is gone: no template uploads, no layout editor for the forms, no reading of
-the old forms, no statuses for them. Its statuses moved to `legacy_postal_status` (migration
-`copy_legacy_postal_status`, only rows not all pending), which, like `agreement_detail`, has no
-GraphQL type and only the conversion reads. Both can be dropped once every instance converted.
+The paper flow is gone: no template uploads, no layout editor for the forms, no reading of the old
+forms, no statuses for them. What it recorded became answers once (migration `digital_documents`):
+every conference with recorded values got the document "Papieranmeldung (bisher)"
+(`seed-data/paperRecord.ts`, which `paperRecord.test.ts` keeps equal to the migration's JSON, hash
+and value mapping), asking nobody, so it counts for no status, and every person with values a
+`PAPER` signature whose answers are their three statuses, their photo status and the readings of
+their scans. The user card lists a document asking nobody when the person holds a signature of it,
+and shows a signature's answers when it has no PDF (`SignatureAnswers`, `answerLines`).
+`legacy_postal_status` (filled by the same migration) and `agreement_detail` stay as they
+were, without GraphQL types, read only by the personal data export. Ticks are recorded in the app
+now, so a scan is read for the guardian sheet's signature and date lines only.

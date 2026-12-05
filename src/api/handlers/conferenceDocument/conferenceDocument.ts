@@ -1,6 +1,6 @@
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { db } from '#api/db/db';
-import { object, schemaBuilder, type ApiContext } from '#api/rumble';
+import { enum_, object, schemaBuilder, type ApiContext } from '#api/rumble';
 import { conferenceDocumentPubsub, conferenceDocumentVersionPubsub } from '#api/pubsub';
 import { editorIdOf } from '#api/handlers/guidePage/guidePagePermissions';
 import {
@@ -22,6 +22,7 @@ import {
 	createConferenceDocument,
 	deleteConferenceDocument,
 	publishConferenceDocument,
+	reorderConferenceDocuments,
 	resetConferenceDocumentToTemplate,
 	updateConferenceDocument,
 	validSignatureCount
@@ -29,6 +30,9 @@ import {
 import { hasTeamPermission } from '#api/services/authHelper/rules';
 
 registerConferenceDocumentAbilities();
+
+/** Which fixed step of the participants' flow a document row stands for; null for a document. */
+enum_({ tsName: 'documentStep' });
 
 const ConferenceDocumentRef = object({
 	table: 'conferenceDocument',
@@ -212,6 +216,24 @@ schemaBuilder.mutationFields((t) => ({
 		resolve: async (_root, args, ctx) => {
 			await assertCanDeleteConferenceDocument({ ctx, id: args.id });
 			await deleteConferenceDocument(args.id);
+			return true;
+		}
+	}),
+
+	reorderConferenceDocuments: t.field({
+		description:
+			"Puts a conference's documents in the order of `ids`, top first (participants sign in this order); others follow in their present order. For whoever holds `editConferenceContent` there (FORBIDDEN otherwise).",
+		type: 'Boolean',
+		args: {
+			conferenceId: t.arg.id({ required: true }),
+			ids: t.arg.idList({ required: true })
+		},
+		resolve: async (_root, args, ctx) => {
+			await assertCanCreateConferenceDocument({ ctx, conferenceId: args.conferenceId });
+			await reorderConferenceDocuments({
+				conferenceId: args.conferenceId,
+				ids: args.ids.map(String)
+			});
 			return true;
 		}
 	})

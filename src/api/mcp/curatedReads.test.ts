@@ -18,7 +18,6 @@ function participant(overrides: Record<string, unknown> = {}) {
 		userId: 'u',
 		ofAgeAtConference: true,
 		paymentStatus: 'DONE',
-		mediaConsentStatus: 'ALLOWED_ALL',
 		didAttend: false,
 		checkIssues: [],
 		school: null,

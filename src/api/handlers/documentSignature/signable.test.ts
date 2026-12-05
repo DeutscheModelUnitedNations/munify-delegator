@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { signableOf, signingRefusal, situationAnswer } from './signable';
 
 const facts = { minor: false, participation: 'DELEGATE' as const };
-const document = { kind: 'SIGNED' as const, audience: ['DELEGATE' as const], currentVersion: 'v2' };
+const document = {
+	kind: 'SIGNED' as const,
+	audience: ['DELEGATE' as const],
+	conditionFacts: null,
+	currentVersion: 'v2'
+};
 
 describe('signableOf', () => {
 	it('answers the current version for the people it asks', () => {

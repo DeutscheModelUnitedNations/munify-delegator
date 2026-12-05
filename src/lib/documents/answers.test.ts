@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agreedMeaningsOf, answerIssues, answersSchemaFor, visibleDocument } from './answers';
+import { answerIssues, answerLines, answersSchemaFor, visibleDocument } from './answers';
 import type { AnswerValue } from './conditions';
 import type { DocumentContent } from './schema';
 import { ID, mediaDocument } from './testContent';
@@ -9,11 +9,11 @@ const minor = { minor: true, participation: 'SINGLE' } as const;
 const content = mediaDocument();
 
 describe('visibleDocument', () => {
-	it('hides a section until the field it reads is answered', () => {
-		expect(visibleDocument({ content, facts: adult, answers: {} }).sections).toHaveLength(2);
-		const shown = visibleDocument({ content, facts: adult, answers: { [ID.photo]: true } });
-		expect(shown.sections).toHaveLength(3);
-		expect(shown.sections[2].fields.map((f) => f.fieldId)).toEqual([ID.press, ID.channel]);
+	it('hides fields until the field they read is answered', () => {
+		const ids = (answers: Record<string, AnswerValue>) =>
+			visibleDocument({ content, facts: adult, answers }).fields.map((f) => f.fieldId);
+		expect(ids({})).toEqual([ID.photo]);
+		expect(ids({ [ID.photo]: true })).toEqual([ID.photo, ID.press, ID.channel]);
 	});
 
 	it('drops answers of fields that are hidden', () => {
@@ -66,17 +66,6 @@ describe('answersSchemaFor', () => {
 	});
 });
 
-describe('agreedMeaningsOf', () => {
-	it('collects ticked boxes and chosen options', () => {
-		expect(
-			agreedMeaningsOf({
-				content,
-				answers: { [ID.photo]: true, [ID.press]: false, [ID.channel]: [ID.optSocial] }
-			}).sort()
-		).toEqual(['mediaPhoto', 'mediaSocial']);
-	});
-});
-
 describe('number answers', () => {
 	const AGE = '50000000-0000-4000-8000-000000000001';
 	const numbers: DocumentContent = {
@@ -109,5 +98,21 @@ describe('number answers', () => {
 		expect(issueOf(26)).toBe('invalid');
 		expect(issueOf(Number.NaN)).toBe('invalid');
 		expect(issueOf('16')).toBe('invalid');
+	});
+});
+
+describe('answerLines', () => {
+	it('reads answers back in field order, choices by their labels, unanswered left out', () => {
+		const lines = answerLines({
+			content,
+			answers: { [ID.channel]: [ID.optSocial], [ID.photo]: true, unknown: 'x' }
+		});
+		expect(lines.map((line) => line.fieldId)).toEqual([ID.photo, ID.channel]);
+		expect(lines[0]?.value).toBe(true);
+		expect(lines[1]?.value).toBe('Social Media');
+	});
+
+	it('gives nothing for answers that are not answers', () => {
+		expect(answerLines({ content, answers: 'broken' })).toEqual([]);
 	});
 });

@@ -32,7 +32,6 @@ query McpParticipants($conferenceId: ID!, $limit: Int!, $offset: Int!) {
 		userId
 		ofAgeAtConference
 		paymentStatus
-		mediaConsentStatus
 		didAttend
 		checkIssues
 		school { id name city }
@@ -76,7 +75,6 @@ const participantRowSchema = z.object({
 	userId: z.string(),
 	ofAgeAtConference: z.boolean().nullable().optional(),
 	paymentStatus: z.string(),
-	mediaConsentStatus: nullableString,
 	didAttend: z.boolean(),
 	checkIssues: z.array(z.string()).nullable().optional(),
 	school: z.object({ id: z.string(), name: z.string(), city: nullableString }).nullable(),
@@ -211,7 +209,6 @@ export function participantOverview({
 			minor: isMinorOrUnknown(row),
 			paymentStatus: row.paymentStatus,
 			documentsStatus: row.documentsStatus,
-			mediaConsentStatus: row.mediaConsentStatus ?? null,
 			didAttend: row.didAttend,
 			checkIssues: row.checkIssues ?? [],
 			school: row.school ? { id: row.school.id, name: row.school.name } : null,

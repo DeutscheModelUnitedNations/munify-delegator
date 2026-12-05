@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { OrderEntry } from '#lib/documents/steps';
 import { documentSteps } from './documentSteps';
 
 const base = {
@@ -55,5 +56,31 @@ describe('documentSteps', () => {
 		expect(at({ issued: false, posted: false })).toBe('guardians');
 		expect(at({ issued: true, posted: false })).toBe('post');
 		expect(at({ issued: true, posted: true })).toBe('done');
+	});
+});
+
+describe('documentSteps in the order of the team list', () => {
+	const entry = (id: string, step: OrderEntry['step'] = null): OrderEntry => ({
+		id,
+		step,
+		kind: step ? 'REFERENCE' : 'SIGNED',
+		needsGuardianSignature: false
+	});
+
+	it('puts the steps where the list has them and skips documents the person does not sign', () => {
+		const { shown } = documentSteps({
+			...base,
+			read: false,
+			list: [
+				entry('d', 'DETAILS'),
+				entry('a', 'AGE'),
+				entry('contract'),
+				entry('i', 'INFO'),
+				entry('other'),
+				entry('media'),
+				entry('x', 'DONE')
+			]
+		});
+		expect(shown.map((step) => step.step)).toEqual(['details', 'age', 'document:contract', 'info']);
 	});
 });

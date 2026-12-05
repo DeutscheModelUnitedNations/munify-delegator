@@ -1,8 +1,6 @@
 import type { GuideNode } from '#lib/guide/document';
-import type { Condition } from '#lib/documents/conditions';
 import type { DocumentContent, DocumentKind, DocumentPlaceholder } from '#lib/documents/schema';
-import type { FieldMeaning } from '#lib/documents/meanings';
-import type { ParticipationKind } from '#lib/documents/conditions';
+import type { Condition, ParticipationKind } from '#lib/documents/conditions';
 
 /**
  * The global application documents, written from DMUN's former paper forms: the dev seed inserts
@@ -36,14 +34,6 @@ export const TEMPLATE_FIELD_ID = {
 	mediaAdvertising: id(27)
 } as const;
 
-const SECTION_ID = {
-	contractDetails: id(100),
-	contractTerms: id(101),
-	mediaForms: id(110),
-	mediaPurposes: id(111),
-	mediaRevocation: id(112)
-} as const;
-
 type Inline = string | GuideNode;
 
 const text = (value: string): GuideNode => ({ type: 'text', text: value });
@@ -73,38 +63,18 @@ const h = (title: string): GuideNode => ({
 	content: [text(title)]
 });
 
-function section({
-	sectionId,
-	title,
-	condition,
-	content
-}: {
-	sectionId: string;
-	title: string;
-	condition?: Condition;
-	content: GuideNode[];
-}): GuideNode {
-	return {
-		type: 'documentSection',
-		attrs: { sectionId, title, ...(condition ? { condition } : {}) },
-		content
-	};
-}
-
 function checkbox({
 	fieldId,
 	label,
-	meaning,
 	required = false
 }: {
 	fieldId: string;
 	label: string;
-	meaning: FieldMeaning;
 	required?: boolean;
 }): GuideNode {
 	return {
 		type: 'documentField',
-		attrs: { fieldId, fieldType: 'checkbox', label, required, consent: required, meaning }
+		attrs: { fieldId, fieldType: 'checkbox', label, required }
 	};
 }
 
@@ -117,6 +87,8 @@ export type DocumentTemplateSeed = {
 	title: string;
 	kind: DocumentKind;
 	audience: ParticipationKind[];
+	condition: Condition | null;
+	conditionFacts: string[] | null;
 	needsGuardianSignature: boolean;
 	guardianCount: number;
 	guardianText: string | null;
@@ -129,56 +101,47 @@ const contract: DocumentTemplateSeed = {
 	title: 'Verbindliche Anmeldung',
 	kind: 'SIGNED',
 	audience: ['DELEGATE', 'SINGLE', 'SUPERVISOR'],
+	condition: null,
+	conditionFacts: null,
 	needsGuardianSignature: true,
 	guardianCount: 2,
 	guardianText:
 		'Hiermit stimmen wir bzw. stimme ich als gesetzliche Vertretung nach §§ 1626, 1629 BGB der Teilnahme der oben genannten Person an der Konferenz zu. Die Vertragsbedingungen haben wir bzw. habe ich zur Kenntnis genommen.',
 	sortOrder: 0,
 	content: doc(
-		section({
-			sectionId: SECTION_ID.contractDetails,
-			title: 'Anmeldung',
-			content: [
-				p(
-					'Verbindliche Anmeldung von ',
-					ph('Name'),
-					', geboren am ',
-					ph('Geburtsdatum'),
-					', wohnhaft ',
-					ph('Adresse'),
-					', zu ',
-					ph('Konferenz'),
-					'.'
-				),
-				p(
-					'Mit meiner Unterschrift bestätige ich, alle Angaben in diesem Anmeldeformular sowie der ergänzenden Online-Anmeldung wahrheitsgemäß getätigt zu haben. Ich bestätige weiter, binnen zwei Wochen nach Erhalt der Bestätigung meiner Anmeldung die Teilnahmegebühr in Höhe von ',
-					ph('Gebühr'),
-					' zu überweisen. Dafür generiere ich mir im Anmeldeportal eine Überweisungsreferenz und sende den Beitrag an das folgende Konto:'
-				),
-				p(ph('Bankverbindung')),
-				p('Verwendungszweck: die Überweisungsreferenz aus dem Anmeldeportal.')
-			]
-		}),
-		section({
-			sectionId: SECTION_ID.contractTerms,
-			title: 'Vertragsbedingungen',
-			content: [
-				p(
-					'Die ',
-					docLink({ documentId: TEMPLATE_ID.terms, label: 'Vertragsbedingungen' }),
-					' und die ',
-					docLink({ documentId: TEMPLATE_ID.privacy, label: 'Datenschutzhinweise' }),
-					' habe ich zur Kenntnis genommen. Mit meiner Unterschrift stimme ich den Vertragsbedingungen zu und melde mich hiermit verbindlich zu ',
-					ph('Konferenz'),
-					' an.'
-				),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.termsAccepted,
-					label: 'Ich habe die Vertragsbedingungen gelesen und akzeptiere sie.',
-					meaning: 'termsAccepted',
-					required: true
-				})
-			]
+		h('Anmeldung'),
+		p(
+			'Verbindliche Anmeldung von ',
+			ph('Name'),
+			', geboren am ',
+			ph('Geburtsdatum'),
+			', wohnhaft ',
+			ph('Adresse'),
+			', zu ',
+			ph('Konferenz'),
+			'.'
+		),
+		p(
+			'Mit meiner Unterschrift bestätige ich, alle Angaben in diesem Anmeldeformular sowie der ergänzenden Online-Anmeldung wahrheitsgemäß getätigt zu haben. Ich bestätige weiter, binnen zwei Wochen nach Erhalt der Bestätigung meiner Anmeldung die Teilnahmegebühr in Höhe von ',
+			ph('Gebühr'),
+			' zu überweisen. Dafür generiere ich mir im Anmeldeportal eine Überweisungsreferenz und sende den Beitrag an das folgende Konto:'
+		),
+		p(ph('Bankverbindung')),
+		p('Verwendungszweck: die Überweisungsreferenz aus dem Anmeldeportal.'),
+		h('Vertragsbedingungen'),
+		p(
+			'Die ',
+			docLink({ documentId: TEMPLATE_ID.terms, label: 'Vertragsbedingungen' }),
+			' und die ',
+			docLink({ documentId: TEMPLATE_ID.privacy, label: 'Datenschutzhinweise' }),
+			' habe ich zur Kenntnis genommen. Mit meiner Unterschrift stimme ich den Vertragsbedingungen zu und melde mich hiermit verbindlich zu ',
+			ph('Konferenz'),
+			' an.'
+		),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.termsAccepted,
+			label: 'Ich habe die Vertragsbedingungen gelesen und akzeptiere sie.',
+			required: true
 		})
 	)
 };
@@ -188,6 +151,8 @@ const media: DocumentTemplateSeed = {
 	title: 'Einwilligung Bildnutzung',
 	kind: 'SIGNED',
 	audience: ['DELEGATE', 'SINGLE', 'SUPERVISOR'],
+	condition: null,
+	conditionFacts: null,
 	needsGuardianSignature: true,
 	guardianCount: 2,
 	guardianText:
@@ -209,111 +174,82 @@ const media: DocumentTemplateSeed = {
 			ph('Adresse'),
 			', willige ein, dass DMUN meinen Vor- und Nachnamen sowie mein Bildnis in folgender Form verwendet:'
 		),
-		section({
-			sectionId: SECTION_ID.mediaForms,
-			title: 'Form',
-			content: [
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaPhoto,
-					label: 'als Foto (Lichtbild)',
-					meaning: 'mediaPhoto'
-				}),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaVideo,
-					label: 'als Video oder Videosequenz (Abfolge von Videobildern)',
-					meaning: 'mediaVideo'
-				}),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaByDmun,
-					label: 'das DMUN erstellt oder erstellen lassen hat',
-					meaning: 'mediaByDmun'
-				}),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaByOthers,
-					label: 'das ich oder andere Teilnehmende erstellt und DMUN zur Verfügung gestellt haben',
-					meaning: 'mediaByOthers'
-				}),
-				p(
-					'Soweit sich aus dem Foto oder Video Hinweise auf meine ethnische Herkunft, Religion oder Gesundheit ergeben (z. B. Hautfarbe, Kopfbedeckung, Brille), bezieht sich meine Einwilligung auch auf diese Angaben.'
-				),
-				p(
-					'Die Einwilligung ist freiwillig. Ich kann sie ohne Angabe von Gründen verweigern, ohne dass mir dadurch Nachteile entstehen.'
-				),
-				p(
-					'Meine Einwilligung umfasst, dass DMUN das Foto oder Video mit meinem Bildnis im Original oder in bearbeiteter Form inhaltlich, zeitlich und räumlich unbeschränkt verarbeiten, speichern, nutzen, bearbeiten, weiterentwickeln, veröffentlichen, vervielfältigen, verbreiten, verwerten, öffentlich vorführen oder wiedergeben oder öffentlich auch zum wiederholten Abruf zur Verfügung stellen darf. Diese Berechtigung bezieht sich auch auf alle akustischen, sprachlichen oder visuellen Darstellungsformen.'
-				)
-			]
+		h('Form'),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaPhoto,
+			label: 'als Foto (Lichtbild)'
 		}),
-		section({
-			sectionId: SECTION_ID.mediaPurposes,
-			title: 'Zwecke',
-			content: [
-				p(
-					'Die Nutzung meines Vor- und Nachnamens und Bildnisses darf zu folgenden Zwecken erfolgen:'
-				),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaInternal,
-					label:
-						'zur internen Kommunikation innerhalb der DMUN-Teams und mit anderen Teilnehmenden über Videokonferenzen oder Software zur Zusammenarbeit (Google Drive, Slack)',
-					meaning: 'mediaInternal'
-				}),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaDocumentation,
-					label: 'zur Dokumentation meiner Teilnahme an einer DMUN-Veranstaltung (auch online)',
-					meaning: 'mediaDocumentation'
-				}),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaPapers,
-					label:
-						'zur Veröffentlichung in Positions- und Arbeitspapieren, Gremienberichten und Dokumentation',
-					meaning: 'mediaPapers'
-				}),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaPress,
-					label: 'zur Berichterstattung auf DMUN-Veranstaltungen (Konferenzpresse)',
-					meaning: 'mediaPress'
-				}),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaWebsite,
-					label:
-						'zur Darstellung und Veröffentlichung auf den Internetseiten von DMUN einschließlich MUNBW und MUN-SH sowie der öffentlichen Online-Galerie von DMUN',
-					meaning: 'mediaWebsite'
-				}),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaSocial,
-					label: 'zur Darstellung in Profilen von DMUN in sozialen Netzwerken (YouTube, Instagram)',
-					meaning: 'mediaSocial'
-				}),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaSearch,
-					label: 'zur Darstellung bei Einträgen in Suchmaschinen',
-					meaning: 'mediaSearch'
-				}),
-				checkbox({
-					fieldId: TEMPLATE_FIELD_ID.mediaAdvertising,
-					label:
-						'zur Darstellung in internetbasierter, digitaler oder gedruckter Eigen- oder Fremdwerbung oder medialen Berichterstattung von DMUN, online oder als Druckwerk',
-					meaning: 'mediaAdvertising'
-				}),
-				p(
-					'Bei Videos (insbesondere Tanzvideos auf den Konferenzen): Sofern ich bei der Teilnahme am Video ausübende*r Künstler*in bin, räume ich DMUN hiermit das Recht ein, dieses unter Verwendung meiner Darbietung auf eine Nutzungsart zu nutzen, die Kunstschaffenden nach dem Gesetz vorbehalten ist (§§ 77, 78 UrhG). Dies betrifft insbesondere das Recht zur Aufnahme der Darbietung, deren Nutzung, Vervielfältigung, Bearbeitung, Verbreitung, öffentliche Zugänglich- und Wahrnehmbarmachung. Die Befugnisse sind unentgeltlich. Sie gelten für alle bekannten und unbekannten Nutzungsarten. Ein Verkauf meines Bildnisses ist nicht erlaubt.'
-				)
-			]
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaVideo,
+			label: 'als Video oder Videosequenz (Abfolge von Videobildern)'
 		}),
-		section({
-			sectionId: SECTION_ID.mediaRevocation,
-			title: 'Widerruf',
-			content: [
-				p(
-					'Ich habe das Recht, meine Einwilligung jederzeit mit Wirkung für die Zukunft zu widerrufen. Dabei bleibt die Rechtmäßigkeit der aufgrund der Einwilligung bis zum Widerruf erfolgten Verarbeitung unberührt. Für den Widerruf reicht eine einfache, formlose Erklärung an DMUN. Bis zum Widerruf bleibt meine Einwilligung wirksam.'
-				),
-				p(
-					'Es gelten die ',
-					docLink({ documentId: TEMPLATE_ID.privacy, label: 'Datenschutzhinweise' }),
-					'.'
-				)
-			]
-		})
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaByDmun,
+			label: 'das DMUN erstellt oder erstellen lassen hat'
+		}),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaByOthers,
+			label: 'das ich oder andere Teilnehmende erstellt und DMUN zur Verfügung gestellt haben'
+		}),
+		p(
+			'Soweit sich aus dem Foto oder Video Hinweise auf meine ethnische Herkunft, Religion oder Gesundheit ergeben (z. B. Hautfarbe, Kopfbedeckung, Brille), bezieht sich meine Einwilligung auch auf diese Angaben.'
+		),
+		p(
+			'Die Einwilligung ist freiwillig. Ich kann sie ohne Angabe von Gründen verweigern, ohne dass mir dadurch Nachteile entstehen.'
+		),
+		p(
+			'Meine Einwilligung umfasst, dass DMUN das Foto oder Video mit meinem Bildnis im Original oder in bearbeiteter Form inhaltlich, zeitlich und räumlich unbeschränkt verarbeiten, speichern, nutzen, bearbeiten, weiterentwickeln, veröffentlichen, vervielfältigen, verbreiten, verwerten, öffentlich vorführen oder wiedergeben oder öffentlich auch zum wiederholten Abruf zur Verfügung stellen darf. Diese Berechtigung bezieht sich auch auf alle akustischen, sprachlichen oder visuellen Darstellungsformen.'
+		),
+		h('Zwecke'),
+		p('Die Nutzung meines Vor- und Nachnamens und Bildnisses darf zu folgenden Zwecken erfolgen:'),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaInternal,
+			label:
+				'zur internen Kommunikation innerhalb der DMUN-Teams und mit anderen Teilnehmenden über Videokonferenzen oder Software zur Zusammenarbeit (Google Drive, Slack)'
+		}),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaDocumentation,
+			label: 'zur Dokumentation meiner Teilnahme an einer DMUN-Veranstaltung (auch online)'
+		}),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaPapers,
+			label:
+				'zur Veröffentlichung in Positions- und Arbeitspapieren, Gremienberichten und Dokumentation'
+		}),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaPress,
+			label: 'zur Berichterstattung auf DMUN-Veranstaltungen (Konferenzpresse)'
+		}),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaWebsite,
+			label:
+				'zur Darstellung und Veröffentlichung auf den Internetseiten von DMUN einschließlich MUNBW und MUN-SH sowie der öffentlichen Online-Galerie von DMUN'
+		}),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaSocial,
+			label: 'zur Darstellung in Profilen von DMUN in sozialen Netzwerken (YouTube, Instagram)'
+		}),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaSearch,
+			label: 'zur Darstellung bei Einträgen in Suchmaschinen'
+		}),
+		checkbox({
+			fieldId: TEMPLATE_FIELD_ID.mediaAdvertising,
+			label:
+				'zur Darstellung in internetbasierter, digitaler oder gedruckter Eigen- oder Fremdwerbung oder medialen Berichterstattung von DMUN, online oder als Druckwerk'
+		}),
+		p(
+			'Bei Videos (insbesondere Tanzvideos auf den Konferenzen): Sofern ich bei der Teilnahme am Video ausübende*r Künstler*in bin, räume ich DMUN hiermit das Recht ein, dieses unter Verwendung meiner Darbietung auf eine Nutzungsart zu nutzen, die Kunstschaffenden nach dem Gesetz vorbehalten ist (§§ 77, 78 UrhG). Dies betrifft insbesondere das Recht zur Aufnahme der Darbietung, deren Nutzung, Vervielfältigung, Bearbeitung, Verbreitung, öffentliche Zugänglich- und Wahrnehmbarmachung. Die Befugnisse sind unentgeltlich. Sie gelten für alle bekannten und unbekannten Nutzungsarten. Ein Verkauf meines Bildnisses ist nicht erlaubt.'
+		),
+		h('Widerruf'),
+		p(
+			'Ich habe das Recht, meine Einwilligung jederzeit mit Wirkung für die Zukunft zu widerrufen. Dabei bleibt die Rechtmäßigkeit der aufgrund der Einwilligung bis zum Widerruf erfolgten Verarbeitung unberührt. Für den Widerruf reicht eine einfache, formlose Erklärung an DMUN. Bis zum Widerruf bleibt meine Einwilligung wirksam.'
+		),
+		p(
+			'Es gelten die ',
+			docLink({ documentId: TEMPLATE_ID.privacy, label: 'Datenschutzhinweise' }),
+			'.'
+		)
 	)
 };
 
@@ -324,6 +260,8 @@ const terms: DocumentTemplateSeed = {
 	title: 'Vertragsbedingungen',
 	kind: 'REFERENCE',
 	audience: [],
+	condition: null,
+	conditionFacts: null,
 	needsGuardianSignature: false,
 	guardianCount: 2,
 	guardianText: null,
@@ -402,6 +340,8 @@ const privacy: DocumentTemplateSeed = {
 	title: 'Datenschutzhinweise',
 	kind: 'REFERENCE',
 	audience: [],
+	condition: null,
+	conditionFacts: null,
 	needsGuardianSignature: false,
 	guardianCount: 2,
 	guardianText: null,

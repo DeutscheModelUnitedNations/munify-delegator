@@ -178,7 +178,7 @@ async function seedPart({
 		.where(eq(schema.postalScan.conferenceParticipantId, participantId));
 	await db
 		.update(schema.conferenceParticipant)
-		.set({ mediaConsentStatus: 'NOT_SET', postalArrivedAt: null })
+		.set({ postalArrivedAt: null })
 		.where(eq(schema.conferenceParticipant.id, participantId));
 
 	// signed on paper, so the guardian sheet can be printed

@@ -13,7 +13,12 @@ export function signableOf<V, F extends DocumentFacts>({
 }: {
 	unlocked: boolean;
 	document:
-		| { kind: DocumentKind; audience: readonly ParticipationKind[]; currentVersion: V | null }
+		| {
+				kind: DocumentKind;
+				audience: readonly ParticipationKind[];
+				conditionFacts: readonly string[] | null;
+				currentVersion: V | null;
+		  }
 		| undefined;
 	facts: F | undefined;
 }): { refusal: 'locked' | 'missing' | 'notForYou' } | { version: V; facts: F } {
@@ -24,8 +29,10 @@ export function signableOf<V, F extends DocumentFacts>({
 	const applies = documentApplies({
 		kind: document.kind,
 		audience: document.audience,
+		conditionFacts: document.conditionFacts,
 		published: true,
-		participation: facts.participation
+		participation: facts.participation,
+		minor: facts.minor
 	});
 	return applies ? { version, facts } : { refusal: 'notForYou' };
 }

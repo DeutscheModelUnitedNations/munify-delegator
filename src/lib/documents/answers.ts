@@ -4,13 +4,10 @@ import {
 	isFilled,
 	type AnswerValue,
 	type Answers,
+	type Condition,
 	type DocumentFacts
 } from './conditions';
-import type { FieldMeaning } from './meanings';
-import { sectionsOf, type DocumentContent, type DocumentField, type ParsedSection } from './schema';
-
-/** A section as it shows for one person: only when its condition holds, with the fields that do. */
-export type VisibleSection = Omit<ParsedSection, 'fields'> & { fields: DocumentField[] };
+import { fieldsOf, scopedFieldsOf, type DocumentContent, type DocumentField } from './schema';
 
 /**
  * What a person sees of a document, and their answers to it. Conditions read earlier fields'
@@ -25,21 +22,18 @@ export function visibleDocument({
 	content: DocumentContent;
 	facts: DocumentFacts;
 	answers: Answers;
-}): { sections: VisibleSection[]; answers: Record<string, AnswerValue> } {
+}): { fields: DocumentField[]; answers: Record<string, AnswerValue> } {
 	const kept: Record<string, AnswerValue> = {};
-	const sections: VisibleSection[] = [];
-	for (const section of sectionsOf(content)) {
-		if (!evaluate({ condition: section.condition, facts, answers: kept })) continue;
-		const fields: DocumentField[] = [];
-		for (const field of section.fields) {
-			if (!evaluate({ condition: field.condition, facts, answers: kept })) continue;
-			fields.push(field);
-			const value = answers[field.fieldId];
-			if (value !== undefined) kept[field.fieldId] = value;
-		}
-		sections.push({ ...section, fields });
+	const fields: DocumentField[] = [];
+	const holds = (condition: Condition | undefined) => evaluate({ condition, facts, answers: kept });
+	for (const { field, scope } of scopedFieldsOf(content)) {
+		// a field inside an info block shows only while the block does
+		if (!scope.every(holds) || !holds(field.condition)) continue;
+		fields.push(field);
+		const value = answers[field.fieldId];
+		if (value !== undefined) kept[field.fieldId] = value;
 	}
-	return { sections, answers: kept };
+	return { fields, answers: kept };
 }
 
 export type AnswerIssue = { fieldId: string; code: 'required' | 'invalid' };
@@ -115,7 +109,7 @@ export function answerIssues({
 }): AnswerIssue[] {
 	const visible = visibleDocument({ content, facts, answers });
 	const issues: AnswerIssue[] = [];
-	for (const field of visible.sections.flatMap((s) => s.fields)) {
+	for (const field of visible.fields) {
 		const value = visible.answers[field.fieldId];
 		if (value !== undefined && !valueFits({ field, value }))
 			issues.push({ fieldId: field.fieldId, code: 'invalid' });
@@ -153,37 +147,6 @@ export const answersSchemaFor = ({
 		})
 		.transform((answers) => visibleDocument({ content, facts, answers }).answers);
 
-/** The meanings one answer agrees to: a ticked box's, or the chosen options'. */
-function meaningsChosen({
-	field,
-	value
-}: {
-	field: DocumentField;
-	value: AnswerValue | undefined;
-}): FieldMeaning[] {
-	if (field.fieldType === 'checkbox') return field.meaning && value === true ? [field.meaning] : [];
-	if (field.fieldType !== 'choice') return [];
-	const chosen = Array.isArray(value) ? value : [value];
-	return field.options.flatMap((option) =>
-		option.meaning && chosen.includes(option.optionId) ? [option.meaning] : []
-	);
-}
-
-/** The meanings a person agreed to: ticked boxes and chosen options that carry one. */
-export function agreedMeaningsOf({
-	content,
-	answers
-}: {
-	content: DocumentContent;
-	answers: Answers;
-}): FieldMeaning[] {
-	const agreed = new Set<FieldMeaning>();
-	for (const field of sectionsOf(content).flatMap((s) => s.fields))
-		for (const meaning of meaningsChosen({ field, value: answers[field.fieldId] }))
-			agreed.add(meaning);
-	return [...agreed];
-}
-
 /** The answers with one changed, without those it hides (an answer can hide fields after it). */
 export function withAnswer({
 	content,
@@ -199,4 +162,34 @@ export function withAnswer({
 	value: AnswerValue | undefined;
 }): Answers {
 	return visibleDocument({ content, facts, answers: { ...answers, [fieldId]: value } }).answers;
+}
+
+/** One answered field as the team reads it back: its label and the answer, options by their labels. */
+export type AnswerLine = { fieldId: string; label: string; value: string | number | boolean };
+
+/**
+ * A signature's answers in the order of its version's fields, each choice as its options' labels;
+ * unanswered fields are left out. Answers that are not answers at all give nothing.
+ */
+export function answerLines({
+	content,
+	answers
+}: {
+	content: DocumentContent;
+	answers: unknown;
+}): AnswerLine[] {
+	const parsed = rawAnswersSchema.safeParse(answers);
+	if (!parsed.success) return [];
+	return fieldsOf(content).flatMap((field): AnswerLine[] => {
+		const value = parsed.data[field.fieldId];
+		if (value === undefined) return [];
+		const line = { fieldId: field.fieldId, label: field.label };
+		if (field.fieldType === 'choice') {
+			const labelOf = (id: string) =>
+				field.options.find((option) => option.optionId === id)?.label ?? id;
+			const ids = Array.isArray(value) ? value : [String(value)];
+			return [{ ...line, value: ids.map(labelOf).join(', ') }];
+		}
+		return [{ ...line, value: Array.isArray(value) ? value.join(', ') : value }];
+	});
 }

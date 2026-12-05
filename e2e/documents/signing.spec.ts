@@ -3,7 +3,7 @@ import { fixedTestUser, loginAs } from '../support/auth';
 import { E2E_DOCUMENTS } from '../seed/documents';
 
 // Signing application documents in the app (`dashboard/[conferenceId]/documents/`,
-// docs/plans/digital-documents.md): the frame (info, details, age), a document section by section
+// docs/plans/digital-documents.md): the frame (info, details, age), a document's text
 // with its required field, the review, and signing with the typed name and a drawn signature.
 
 const d = E2E_DOCUMENTS;
@@ -20,7 +20,7 @@ test('a delegate of age signs the contract in the app', async ({ page }) => {
 	// the placeholder prints the name from the profile
 	await expect(signing).toContainText('Sina Signer');
 
-	// the required checkbox holds the section back until it is ticked
+	// the required checkbox holds the document back until it is ticked
 	await signing.getByRole('button', { name: 'Next' }).click();
 	await expect(signing.getByRole('alert')).toBeVisible();
 	await signing.getByLabel('Ich nehme die Bedingungen an.').check();

@@ -152,7 +152,6 @@ const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 10
 
 const NSA_PREPARATION_STATUS: StatusPlan = {
 	paymentStatus: 'DONE',
-	mediaConsentStatus: 'ALLOWED_ALL',
 	withDocumentNumber: true
 };
 
@@ -164,24 +163,20 @@ const preparationStatuses: Statuses = {
 	'dev-head-delegate': {
 		// their transfer paid too little: the bank payment sync flagged it
 		paymentStatus: 'NEEDS_HUMAN_REVIEW',
-		mediaConsentStatus: 'NOT_SET',
 		// in the post, as their supervisor said, which sent the delegation's papers together
 		postalSentAt: daysAgo(3),
 		postalSentById: 'dev-supervisor'
 	},
 	'dev-delegate': {
 		paymentStatus: 'DONE',
-		mediaConsentStatus: 'PARTIALLY_ALLOWED',
 		withDocumentNumber: true
 	},
 	'dev-delegate-minor': {
-		paymentStatus: 'DONE',
-		mediaConsentStatus: 'ALLOWED_ALL'
+		paymentStatus: 'DONE'
 	},
 	'dev-nsa-delegate': NSA_PREPARATION_STATUS,
 	'dev-single': {
-		paymentStatus: 'PROBLEM',
-		mediaConsentStatus: 'NOT_SET'
+		paymentStatus: 'PROBLEM'
 	},
 	// Nothing came of what the supervisor said they sent three weeks ago: possibly lost.
 	'dev-supervisor': { postalSentAt: daysAgo(21), postalSentById: 'dev-supervisor' }
@@ -191,12 +186,10 @@ const preparationStatuses: Statuses = {
 const conferenceStatuses: Statuses = {
 	'dev-head-delegate': doneAndPresent({ accessCardId: 'CARD-0001' }),
 	'dev-delegate': doneAndPresent({
-		accessCardId: 'CARD-0002',
-		mediaConsentStatus: 'PARTIALLY_ALLOWED'
+		accessCardId: 'CARD-0002'
 	}),
 	'dev-delegate-minor': doneAndPresent({
 		didAttend: false,
-		mediaConsentStatus: 'NOT_ALLOWED',
 		withDocumentNumber: false
 	}),
 	'dev-nsa-delegate': doneAndPresent({ accessCardId: 'CARD-0003' }),

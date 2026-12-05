@@ -1,18 +1,25 @@
 <!--
 	@component
 	The team's documents page (`team/documents`): the conference's application documents in a list,
-	the one picked beside it in the editor (`?document=`). Content roles add documents (empty or
-	copied from the global templates), edit drafts and publish versions.
+	the one picked beside it in the editor (`?document=`; none at first, a hint asks to pick one). Content roles add documents (empty or
+	copied from the global templates), edit drafts and publish versions. The flow's fixed steps are
+	entries too (`#lib/documents/steps`): moved like documents within the limits the flow needs.
 -->
 <script lang="ts">
 	import { queryParameters } from 'sveltekit-search-params';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { fetchTeamAccess } from '#lib/api/teamAccess';
 	import { canEditConferenceContent } from '#lib/helpers/teamAccess';
+	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import DocumentList from '#lib/components/documents/DocumentList.svelte';
 	import ConferenceDocumentDetail from './ConferenceDocumentDetail.svelte';
+	import LoadBoundary from '#lib/components/LoadBoundary.svelte';
 	import AddDocumentModal from './AddDocumentModal.svelte';
+	import HoverRail from '#lib/components/documents/HoverRail.svelte';
+	import { stepOrderIssue } from '#lib/documents/steps';
+	import { stepOrderIssueText } from '#lib/documents/stepOrderText';
 
 	let { conferenceId }: { conferenceId: string } = $props();
 
@@ -25,10 +32,12 @@
 				title: true,
 				kind: true,
 				audience: true,
+				condition: true,
 				needsGuardianSignature: true,
-				sortOrder: true,
 				templateId: true,
+				step: true,
 				draftUpdatedAt: true,
+				draftUpdatedById: true,
 				validSignatureCount: true,
 				currentVersion: { number: true, createdAt: true }
 			}),
@@ -43,19 +52,43 @@
 			title: document.title,
 			kind: document.kind,
 			audience: document.audience,
+			condition: document.condition,
 			needsGuardianSignature: document.needsGuardianSignature,
 			version: document.currentVersion?.number,
 			unpublishedChanges:
 				!document.currentVersion ||
 				new Date(document.draftUpdatedAt) > new Date(document.currentVersion.createdAt),
-			signatures: document.validSignatureCount ?? undefined
+			signatures: document.validSignatureCount ?? undefined,
+			step: document.step,
+			edited: document.draftUpdatedById !== null
 		}))
 	);
-	const selectedId = $derived(
-		documents.find((document) => document.id === params.document)?.id ?? documents[0]?.id
-	);
+	/** Nothing until one is picked from the list. */
+	const selectedId = $derived(documents.find((document) => document.id === params.document)?.id);
 
 	let addOpen = $state(false);
+
+	/** Saves the list's new order, which participants sign in; only a failure is worth a toast. */
+	async function reorder(ids: string[]) {
+		// refused here already: the flow cannot follow this order
+		const byId = new Map(entries.map((entry) => [entry.id, entry]));
+		const issue = stepOrderIssue(
+			ids.flatMap((id) => {
+				const entry = byId.get(id);
+				return entry ? [{ ...entry, step: entry.step ?? null }] : [];
+			})
+		);
+		if (issue) {
+			toast.error(stepOrderIssueText[issue]());
+			throw new Error(issue);
+		}
+		try {
+			await client.mutate.reorderConferenceDocuments({ __args: { conferenceId, ids } });
+		} catch (error) {
+			toast.error(errorToastMessage(error));
+			throw error;
+		}
+	}
 </script>
 
 <div class="flex flex-col gap-6">
@@ -64,30 +97,34 @@
 		<p class="max-w-3xl opacity-70">{m.documentsIntro()}</p>
 	</div>
 
-	<div class="flex flex-wrap items-start gap-8">
-		<div class="max-w-sm min-w-0 grow basis-76">
-			<DocumentList
-				documents={entries}
-				{selectedId}
-				onSelect={(id) => (params.document = id)}
-				onAdd={canEdit ? () => (addOpen = true) : undefined}
-			/>
-		</div>
+	<div class="flex items-start gap-6">
+		<HoverRail pinned={!selectedId}>
+			{#snippet children(collapsed)}
+				<DocumentList
+					documents={entries}
+					{selectedId}
+					{collapsed}
+					onSelect={(id) => (params.document = id)}
+					onAdd={canEdit ? () => (addOpen = true) : undefined}
+					onReorder={canEdit ? reorder : undefined}
+				/>
+			{/snippet}
+		</HoverRail>
 
-		<div class="min-w-0 grow-999 basis-160">
-			{#if selectedId}
+		{#if selectedId}
+			<div class="min-w-0 flex-1">
 				{#key selectedId}
-					<ConferenceDocumentDetail
-						id={selectedId}
-						{conferenceId}
-						{canEdit}
-						onDeleted={() => (params.document = null)}
-					/>
+					<LoadBoundary pendingClass="py-24">
+						<ConferenceDocumentDetail
+							id={selectedId}
+							{conferenceId}
+							{canEdit}
+							onDeleted={() => (params.document = null)}
+						/>
+					</LoadBoundary>
 				{/key}
-			{:else}
-				<p class="bg-base-200 rounded-box p-6 text-center opacity-70">{m.documentsEmpty()}</p>
-			{/if}
-		</div>
+			</div>
+		{/if}
 	</div>
 </div>
 

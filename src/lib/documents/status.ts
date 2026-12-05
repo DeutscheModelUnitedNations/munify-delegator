@@ -1,4 +1,4 @@
-import type { ParticipationKind } from './conditions';
+import { factKey, type ParticipationKind } from './conditions';
 import type { DocumentKind } from './schema';
 
 /**
@@ -19,24 +19,31 @@ export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
 
 export type DocumentReview = 'PROBLEM' | 'NEEDS_HUMAN_REVIEW';
 
-/** Whether a document asks this person for a signature at all. */
+/**
+ * Whether a document asks this person for a signature at all: signed, published, for their part,
+ * and its condition (`conditionFacts`, see `factKeysOf`) holds. With the age unknown it asks when
+ * it would at either age; the birthday is needed before signing anyway.
+ */
 export function documentApplies({
 	kind,
 	audience,
+	conditionFacts,
 	published,
-	participation
+	participation,
+	minor
 }: {
 	kind: DocumentKind;
 	audience: readonly ParticipationKind[];
+	conditionFacts: readonly string[] | null;
 	published: boolean;
 	participation: ParticipationKind | undefined;
+	minor: boolean | undefined;
 }) {
-	return (
-		kind === 'SIGNED' &&
-		published &&
-		participation !== undefined &&
-		audience.includes(participation)
-	);
+	if (kind !== 'SIGNED' || !published || !participation || !audience.includes(participation))
+		return false;
+	if (!conditionFacts) return true;
+	const ages = minor === undefined ? [true, false] : [minor];
+	return ages.some((age) => conditionFacts.includes(factKey({ participation, minor: age })));
 }
 
 export function documentStatusOf({

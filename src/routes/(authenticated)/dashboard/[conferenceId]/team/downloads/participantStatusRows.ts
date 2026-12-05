@@ -1,7 +1,4 @@
-import type {
-	AdministrativestatusEnum,
-	MediaconsentstatusEnum
-} from '#lib/api/rumbleClient/client';
+import type { AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
 import type { DocumentStatus } from '#lib/documents/status';
 import { documentsOpen } from '../participants/dataTransform';
 
@@ -9,7 +6,6 @@ import { documentsOpen } from '../participants/dataTransform';
 export interface StatusData {
 	/** All of the person's application documents as one (`documentsStatusOf`). */
 	documentsStatus: DocumentStatus;
-	mediaConsentStatus: MediaconsentstatusEnum;
 	paymentStatus: AdministrativestatusEnum;
 	didAttend: boolean;
 }
@@ -17,7 +13,6 @@ export interface StatusData {
 /** What a person without a status row counts as. */
 export const defaultStatus: StatusData = {
 	documentsStatus: 'NOT_REQUIRED',
-	mediaConsentStatus: 'NOT_SET',
 	paymentStatus: 'PENDING',
 	didAttend: false
 };
@@ -76,7 +71,6 @@ export function exportRow({
 		role.committee ?? '',
 		role.supervisors ?? '',
 		status.documentsStatus,
-		status.mediaConsentStatus,
 		status.paymentStatus,
 		status.didAttend.toString(),
 		calculateCombinedStatus(status)

@@ -10,6 +10,7 @@ interface Document {
 	title: string;
 	kind: 'SIGNED' | 'REFERENCE';
 	audience: readonly Audience[];
+	conditionFacts?: readonly string[] | null;
 	currentVersion?: { id: string; number: number; content: unknown } | null;
 }
 
@@ -25,7 +26,6 @@ interface Progress {
 	documentId: string;
 	versionId: string;
 	answers: unknown;
-	sectionIndex: number;
 }
 
 /**
@@ -35,11 +35,14 @@ interface Progress {
 export function documentsToSign({
 	documents,
 	participation,
+	minor,
 	signatures,
 	progress
 }: {
 	documents: readonly Document[];
 	participation: ParticipationKind | undefined;
+	/** Unknown while the birthday is. */
+	minor: boolean | undefined;
 	signatures: readonly Signature[];
 	progress: readonly Progress[];
 }) {
@@ -48,8 +51,10 @@ export function documentsToSign({
 		const applies = documentApplies({
 			kind: document.kind,
 			audience: document.audience,
+			conditionFacts: document.conditionFacts ?? null,
 			published: !!version,
-			participation
+			participation,
+			minor
 		});
 		if (!version || !applies) return [];
 		const own = signatures.filter((signature) => signature.documentId === document.id);
@@ -67,10 +72,7 @@ export function documentsToSign({
 				signed,
 				invalidated: signed ? undefined : own.find((signature) => signature.invalidatedAt),
 				kept: kept
-					? {
-							answers: rawAnswersSchema.catch({}).parse(kept.answers) satisfies Answers,
-							sectionIndex: kept.sectionIndex
-						}
+					? { answers: rawAnswersSchema.catch({}).parse(kept.answers) satisfies Answers }
 					: undefined
 			}
 		];

@@ -3,10 +3,8 @@ import {
 	contentIssues,
 	fieldsOf,
 	linkedDocumentIdsOf,
-	mapDocumentLinks,
-	meaningsOf
+	mapDocumentLinks
 } from '#lib/documents/schema';
-import { MEDIA_FORMS, MEDIA_PURPOSES } from '#lib/documents/meanings';
 import { DOCUMENT_TEMPLATES, TEMPLATE_ID } from './documentTemplates';
 
 describe('DOCUMENT_TEMPLATES', () => {
@@ -25,14 +23,12 @@ describe('DOCUMENT_TEMPLATES', () => {
 			for (const id of linkedDocumentIdsOf(template.content)) expect(references.has(id)).toBe(true);
 	});
 
-	it('asks for every media meaning, and the contract for accepted terms', () => {
+	it('asks the contract to accept the terms, and the media consent for every form and purpose', () => {
 		const byId = new Map(DOCUMENT_TEMPLATES.map((t) => [t.id, t]));
-		expect(meaningsOf(byId.get(TEMPLATE_ID.media)!.content).sort()).toEqual(
-			[...MEDIA_FORMS, ...MEDIA_PURPOSES].sort()
-		);
 		const contractFields = fieldsOf(byId.get(TEMPLATE_ID.contract)!.content);
 		expect(contractFields).toHaveLength(1);
-		expect(contractFields[0]).toMatchObject({ meaning: 'termsAccepted', required: true });
+		expect(contractFields[0]).toMatchObject({ fieldType: 'checkbox', required: true });
+		expect(fieldsOf(byId.get(TEMPLATE_ID.media)!.content)).toHaveLength(12);
 	});
 
 	it('keeps field ids unique across templates', () => {

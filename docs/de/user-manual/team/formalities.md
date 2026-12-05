@@ -93,29 +93,30 @@ Der Status in der Teilnehmendenkarte gilt nur für diese eine Person, die Refere
 
 Auf der Seite **Anmeldeunterlagen** legst du fest, was Teilnehmende in der App unterschreiben: die verbindliche Anmeldung, die Einwilligung zur Bildnutzung und die Bedingungen, auf die sie verweisen. Bearbeiten dürfen sie **Projektleitung**, **Teilnehmendenbetreuung** und **Inhaltsleitung**.
 
-Jede neue Konferenz startet mit Kopien der [Dokumentvorlagen](#document-templates) als Entwürfe. Mit dem Plus über der Liste fügst du weitere aus den Vorlagen hinzu oder legst ein leeres Dokument an. Ein Dokument ist entweder **zu unterschreiben** oder ein **Nachschlagedokument** (etwa die Vertragsbedingungen), das andere Dokumente nur verlinken.
+Jede neue Konferenz startet mit Kopien der [Dokumentvorlagen](#document-templates) als Entwürfe. Jedes Dokument unterschreiben Teilnehmende in einem Schritt; was getrennt unterschrieben oder nur manchen vorgelegt werden soll, wird ein eigenes Dokument. Die Liste zeigt die Eigenschaften jedes Dokuments als Plaketten: Art, wer unterschreibt, wann es gefragt wird, ob Erziehungsberechtigte mit unterschreiben, die veröffentlichte Fassung und wie viele unterschrieben haben. Mit dem Plus über der Liste fügst du weitere aus den Vorlagen hinzu oder legst ein leeres Dokument an. Ein Dokument ist entweder **zu unterschreiben** oder ein **Nachschlagedokument** (etwa die Vertragsbedingungen), das andere Dokumente nur verlinken. In der Reihenfolge der Liste unterschreiben Teilnehmende die Dokumente; du änderst sie, indem du ein Dokument an eine andere Stelle ziehst oder es auswählst und Alt+↑ oder Alt+↓ drückst.
 
-### Text, Abschnitte und Felder
+### Text und Felder
 
-Im Reiter **Text** schreibst du das Dokument wie in einem Textprogramm. Dazu kommen:
+Im Reiter **Text** schreibst du das Dokument wie in einem Textprogramm. Felder, Platzhalter und Verweise stehen in Listen rechts neben dem Text. Ein Klick fügt sie an der Stelle des Cursors ein, oder du ziehst sie mit der Maus an ihre Stelle im Text:
 
-- **Abschnitte**: Teilnehmende gehen sie einzeln durch. Ein Abschnitt kann eine Bedingung haben, dann erscheint er nur, wenn sie zutrifft.
-- **Felder**: Ankreuzfelder, Auswahl, Text, Zahl und Datum. Wählst du ein Feld aus, stellst du es rechts daneben ein: Beschriftung, Hilfetext, Pflichtfeld, Bedingung und eine **Bedeutung**.
+- **Felder**: Ankreuzfelder, Auswahl, Text, Zahl und Datum. Klickst du ein Feld an, stellst du es rechts daneben ein: Beschriftung, Hilfetext, Pflichtfeld und Bedingung.
 - **Platzhalter** wie `{{Name}}` oder `{{Gebühr}}`, die für jede Person mit ihren Angaben gefüllt werden.
-- **Links** auf Nachschlagedokumente der Konferenz.
+- **Verweise** auf Nachschlagedokumente der Konferenz.
 
-Eine Bedingung besteht aus Regeln: minderjährig oder volljährig zur Konferenz, die Teilnahmeart, oder eine Antwort weiter oben im Dokument. Die Bedeutung sagt, wofür ein Ankreuzfeld oder eine Option steht, etwa „Bildnutzung: Presse“. Namensschilder, CHASE und die Übersichten lesen Antworten über diese Bedeutungen, egal wie das Dokument aufgebaut ist.
+Klickst du ein Feld im Text an, stehen rechts nur noch seine Einstellungen; das × oder ein Klick daneben schließt sie wieder, und rechts erscheinen wieder die Listen zum Einfügen. Den Papierkorb zum Entfernen hat jedes Feld im Text selbst; ein Pflichtfeld lässt sich erst entfernen, wenn du **Pflichtfeld** ausschaltest. Zwischenüberschriften gliedern den Text; Teilnehmende lesen ihn am Stück.
 
-Unter **Einstellungen** legst du fest, wer unterschreibt (Delegierte, Einzelteilnehmende, Betreuende) und ob bei Minderjährigen auch die Erziehungsberechtigten unterschreiben, mit dem Text, den sie bestätigen. Die **Vorschau** zeigt das Dokument wie für Teilnehmende; du kannst minderjährig oder volljährig und die Teilnahmeart umschalten und mit **Prüfen** sehen, was vor dem Unterschreiben noch fehlt. Gespeichert wird dabei nichts.
+Eine Bedingung besteht aus Regeln: minderjährig oder volljährig zur Konferenz, die Teilnahmeart, oder eine Antwort weiter oben im Dokument. Was jemand angekreuzt hat, bleibt mit der unterschriebenen Fassung beim Dokument; nachlesen kannst du es auf der Personenkarte.
+
+Den Titel änderst du mit dem Stift neben der Überschrift; Enter übernimmt ihn, Escape bricht ab. Die **Einstellungen** eines Dokuments zum Unterschreiben stehen zugeklappt unter der Überschrift, über Text und Vorschau, denn sie gelten für das ganze Dokument; ihre Zeile nennt, wer unterschreibt, wann es gefragt wird und ob Erziehungsberechtigte mit unterschreiben. Aufgeklappt legst du fest, wer unterschreibt (Delegierte, Einzelteilnehmende, Betreuende), unter **Nur fragen, wenn** ob das Dokument nur manchen davon vorgelegt wird (etwa nur Minderjährigen) und ob bei Minderjährigen auch die Erziehungsberechtigten unterschreiben, mit dem Text, den sie bestätigen. Die **Vorschau** zeigt das Dokument wie für Teilnehmende; du kannst minderjährig oder volljährig und die Teilnahmeart umschalten und mit **Prüfen** sehen, was vor dem Unterschreiben noch fehlt. Gespeichert wird dabei nichts.
 
 ### Veröffentlichen
 
-Teilnehmende sehen nur veröffentlichte Fassungen. Änderungen am Entwurf speicherst du mit **Speichern**; erst **Veröffentlichen** macht daraus die nächste Fassung. Der Dialog zeigt, was sich gegenüber der letzten Fassung geändert hat, und fragt, ob alle neu unterschreiben müssen:
+Teilnehmende sehen nur veröffentlichte Fassungen. Änderungen am Entwurf werden kurz nach deiner letzten Eingabe von selbst gespeichert; oben steht dann **Gespeichert**. Klappt das nicht, steht dort **Nicht gespeichert** mit **Erneut versuchen**. Erst **Veröffentlichen** macht aus dem Entwurf die nächste Fassung; der Knopf ist aus, solange der Entwurf der veröffentlichten Fassung gleicht. Der Dialog zeigt, was sich gegenüber der letzten Fassung geändert hat, und fragt, ob alle neu unterschreiben müssen:
 
 - Bei Tippfehlern und Formulierungen gelten bisherige Unterschriften weiter.
 - Ändert sich, wozu Personen zustimmen, wählst du **Alle unterschreiben neu**. Ihre Unterschriften werden ungültig, und sie unterschreiben die neue Fassung.
 
-Ein Dokument, das noch nie veröffentlicht wurde, kannst du löschen. **Auf Vorlage zurücksetzen** ersetzt den Entwurf durch die aktuelle Vorlage; veröffentlichte Fassungen bleiben davon unberührt.
+Im Menü **…** daneben kannst du ein Dokument löschen, das noch nie veröffentlicht wurde. **Auf Vorlage zurücksetzen** ersetzt den Entwurf durch die aktuelle Vorlage; veröffentlichte Fassungen bleiben davon unberührt.
 
 ### Wer wie weit ist
 
@@ -144,7 +145,6 @@ Auf dem Blatt steht ein QR-Code, der die Person, die Konferenz und die Felder de
 
 In der [Teilnehmendenkarte](./participants#user-card) stehen im Reiter **Formalitäten & Zugang** unter **Unterlagen**, wie viele der Dokumente vollständig sind, darunter:
 
-- **Fotostatus**: **Noch nicht festgelegt**, **Keine Fotos erlaubt**, **Teilweise erlaubt – Einwilligung im Einzelnen prüfen** oder **Fotos uneingeschränkt erlaubt**. DELEGATOR setzt ihn aus den Antworten zur Bildnutzung in den unterschriebenen Dokumenten. Er steht in den Daten für die gedruckten Namensschilder auf der Seite [Downloads](./maintenance#downloads).
 - **Postweg**: ob das Blatt abgeschickt und ob es angekommen ist. Abgeschickt meldet die Person oder ihre Betreuungsperson, angekommen ist es mit dem ersten Scan.
 - **Ablagenummer**: die Nummer, unter der das Original abgeheftet ist. **Nächste Ablagenummer vergeben** vergibt die Zahl nach der höchsten Nummer der Konferenz.
 

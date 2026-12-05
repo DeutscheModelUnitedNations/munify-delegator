@@ -11,7 +11,7 @@ import {
 import { evaluate, type AnswerValue, type Answers, type DocumentFacts } from './conditions';
 import {
 	fieldAttrsSchema,
-	sectionAttrsSchema,
+	infoAttrsSchema,
 	type DocumentContent,
 	type DocumentField
 } from './schema';
@@ -20,7 +20,7 @@ import { shortHash } from './fingerprint';
 
 /**
  * A signed document as Typst source (`docs/plans/digital-documents.md`, "Signing"): the version's
- * text as the person saw it (sections and fields that showed for them, placeholders filled, their
+ * text as the person saw it (the fields that showed for them, placeholders filled, their
  * answers), then a page proving the signature: who, when, from where, which version with its hash
  * and the versions of the documents it links. The labels come translated from the caller.
  */
@@ -86,6 +86,11 @@ function inline({ nodes, context }: { nodes: readonly GuideNode[] | undefined; c
 				const label = node.attrs?.label;
 				return `#emph[${escapeText(typeof label === 'string' ? label : '')}];`;
 			}
+			if (node.type === 'documentInlineField') {
+				const parsed = fieldAttrsSchema.safeParse(node.attrs);
+				if (!parsed.success || !shows({ condition: parsed.data.condition, context })) return '';
+				return inlineAnswer({ value: context.answers[parsed.data.fieldId], context });
+			}
 			return inline({ nodes: node.content, context });
 		})
 		.join('');
@@ -111,6 +116,12 @@ function answerText({
 	return escapeText(String(value));
 }
 
+/** An answer inside a sentence, underlined; a blank line to write on when there is none. */
+function inlineAnswer({ value, context }: { value: AnswerValue | undefined; context: Context }) {
+	if (value === undefined || value === '') return '#box(width: 3cm, stroke: (bottom: 0.6pt))[]';
+	return `#underline[${answerText({ value, labels: context.labels })}]`;
+}
+
 function field({ field, context }: { field: DocumentField; context: Context }) {
 	const value = context.answers[field.fieldId];
 	const label = escapeText(field.label);
@@ -131,10 +142,13 @@ function field({ field, context }: { field: DocumentField; context: Context }) {
 	}
 }
 
-function shows({ condition, context }: { condition: unknown; context: Context }) {
-	const parsed = sectionAttrsSchema.shape.condition.safeParse(condition);
-	return evaluate({ condition: parsed.data, facts: context.facts, answers: context.answers });
-}
+const shows = ({
+	condition,
+	context
+}: {
+	condition: DocumentField['condition'];
+	context: Context;
+}) => evaluate({ condition, facts: context.facts, answers: context.answers });
 
 function listItems({ node, context }: { node: GuideNode; context: Context }) {
 	return (node.content ?? [])
@@ -158,19 +172,16 @@ function block({ node, context }: { node: GuideNode; context: Context }): string
 			return `#quote(block: true)[${blocks({ nodes: node.content, context })}]`;
 		case 'horizontalRule':
 			return '#line(length: 100%, stroke: 0.75pt + black)';
-		case 'documentSection': {
-			if (!shows({ condition: node.attrs?.condition, context })) return '';
-			const title = node.attrs?.title;
-			const heading =
-				typeof title === 'string' && title.trim()
-					? `#heading(level: 2)[${escapeText(title)}]\n\n`
-					: '';
-			return `${heading}${blocks({ nodes: node.content, context })}`;
-		}
 		case 'documentField': {
 			const parsed = fieldAttrsSchema.safeParse(node.attrs);
 			if (!parsed.success || !shows({ condition: parsed.data.condition, context })) return '';
 			return field({ field: parsed.data, context });
+		}
+		case 'documentInfo': {
+			// shown like the text around it while its condition holds, with the fields inside
+			const parsed = infoAttrsSchema.safeParse(node.attrs);
+			if (!parsed.success || !shows({ condition: parsed.data.condition, context })) return '';
+			return blocks({ nodes: node.content, context });
 		}
 		default:
 			return blocks({ nodes: node.content, context });

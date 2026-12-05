@@ -31,7 +31,6 @@ import { m } from '#lib/paraglide/messages';
 import { readStoredFile, storeGeneratedFile } from '../storedFile/storedFileService';
 import { sendDocumentsSignedEmail } from './documentsSignedEmail';
 import { supersedeSheetsOf } from './guardianSheetService';
-import { syncMediaConsent } from './mediaConsentService';
 import { isSnapshot, signaturePdfInput } from './signaturePdf';
 import { signableOf, signingRefusal, situationAnswer } from './signable';
 /**
@@ -129,7 +128,7 @@ async function signableVersion({
 }) {
 	const document = await db.query.conferenceDocument.findFirst({
 		where: { id: documentId, conferenceId: participant.conferenceId },
-		columns: { kind: true, audience: true },
+		columns: { kind: true, audience: true, conditionFacts: true },
 		with: { currentVersion: { columns: { id: true, content: true, number: true, hash: true } } }
 	});
 	const signable = signableOf({ unlocked: participant.conference.unlockPostals, document, facts });
@@ -152,14 +151,12 @@ export async function saveDocumentProgress({
 	participantId,
 	documentId,
 	versionId,
-	answers,
-	sectionIndex
+	answers
 }: {
 	participantId: string;
 	documentId: string;
 	versionId: string;
 	answers: Answers;
-	sectionIndex: number;
 }) {
 	const participant = await loadParticipant(participantId);
 	if (!participant) throw apiError({ code: 'NOT_FOUND', message: m.userNotInConference() });
@@ -170,7 +167,7 @@ export async function saveDocumentProgress({
 	});
 	if (version.id !== versionId)
 		throw apiError({ code: 'CONFLICT', message: m.documentVersionOutdated() });
-	const values = { answers: rawAnswersSchema.parse(answers), sectionIndex, versionId };
+	const values = { answers: rawAnswersSchema.parse(answers), versionId };
 	const [row] = await db
 		.insert(schema.documentProgress)
 		.values({ participantId, documentId, ...values })
@@ -212,7 +209,6 @@ async function insertSignature(values: typeof schema.documentSignature.$inferIns
 	}
 	documentSignaturePubsub.created();
 	documentProgressPubsub.removed();
-	await syncMediaConsent([values.participantId]);
 	return signatureId;
 }
 /** The birthday and every detail the document prints are known. */
@@ -352,7 +348,13 @@ async function openDocumentIds(participantId: string) {
 	const { facts } = situationOf(participant);
 	const documents = await db.query.conferenceDocument.findMany({
 		where: { conferenceId: participant.conferenceId, kind: 'SIGNED' },
-		columns: { id: true, kind: true, audience: true, currentVersionId: true }
+		columns: {
+			id: true,
+			kind: true,
+			audience: true,
+			conditionFacts: true,
+			currentVersionId: true
+		}
 	});
 	const signed = await db.query.documentSignature.findMany({
 		where: { participantId, invalidatedAt: { isNull: true } },
@@ -364,8 +366,10 @@ async function openDocumentIds(participantId: string) {
 			documentApplies({
 				kind: document.kind,
 				audience: document.audience,
+				conditionFacts: document.conditionFacts,
 				published: !!document.currentVersionId,
-				participation: facts?.participation
+				participation: facts?.participation,
+				minor: facts?.minor
 			})
 		)
 		.filter((document) => !signedIds.has(document.id))
@@ -578,7 +582,6 @@ async function invalidateChangedDetails(scope: { userId: string } | { conference
 	}
 	if (invalidated.length === 0) return 0;
 	await takeBackForChangedDetails({ invalidated, participantIds: participantsWithChanges });
-	await syncMediaConsent(participantsWithChanges);
 	return invalidated.length;
 }
 /** Runs `invalidateChangedDetails` without ever failing the write that triggered it. */
@@ -612,7 +615,7 @@ export async function recordPaperSignature({
 	const situation = situationOf(participant);
 	const document = await db.query.conferenceDocument.findFirst({
 		where: { id: documentId, conferenceId: participant.conferenceId },
-		columns: { kind: true, audience: true },
+		columns: { kind: true, audience: true, conditionFacts: true },
 		with: { currentVersion: { columns: { id: true, content: true } } }
 	});
 	const signable = signableOf({ unlocked: true, document, facts: situation.facts });
@@ -659,7 +662,6 @@ export async function invalidateSignatureByTeam(signatureId: string) {
 	documentSignaturePubsub.updated(signatureId);
 	documentSignaturePubsub.created();
 	if (result.superseded.length > 0) guardianSheetPubsub.updated(result.superseded);
-	await syncMediaConsent([result.participantId]);
 	return signatureId;
 }
 async function clearDocumentReview({

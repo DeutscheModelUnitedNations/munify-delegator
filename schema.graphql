@@ -2139,7 +2139,6 @@ type Conference {
 
   """Get the conferenceDocuments related to this conference"""
   documents(limit: Int, offset: Int, orderBy: ConferencedocumentOrderInputArgument, search: ConferencedocumentSearchInputArgument, where: ConferencedocumentWhereInputArgument): [Conferencedocument!]!
-  documentsConvertedAt: DateTime
   emailsPerSecond: Int
 
   """Get the storedFiles related to this conference"""
@@ -2312,7 +2311,6 @@ input ConferenceOrderInputArgument {
   createdAt: SortingParameter
   currency: SortingParameter
   documentLayouts: SortingParameter
-  documentsConvertedAt: SortingParameter
   emailsPerSecond: SortingParameter
   emblemFileId: SortingParameter
   endConference: SortingParameter
@@ -2445,7 +2443,6 @@ input ConferenceWhereInputArgument {
   delegations: DelegationWhereInputArgument
   documentLayouts: JSONWhereInputArgument
   documents: ConferencedocumentWhereInputArgument
-  documentsConvertedAt: DateTimeWhereInputArgument
   emailsPerSecond: IntWhereInputArgument
   emblemFile: StoredfileWhereInputArgument
   emblemFileId: IDWhereInputArgument
@@ -2517,6 +2514,8 @@ input ConferenceWhereInputArgument {
 
 type Conferencedocument {
   audience: [DocumentparticipationEnum!]!
+  condition: JSON
+  conditionFacts: [String!]
 
   """Get the conferences related to this conferenceDocument"""
   conference(orderBy: ConferenceOrderInputArgument, where: ConferenceWhereInputArgument): Conference!
@@ -2543,6 +2542,7 @@ type Conferencedocument {
   """Get the documentSignatures related to this conferenceDocument"""
   signatures(limit: Int, offset: Int, orderBy: DocumentsignatureOrderInputArgument, search: DocumentsignatureSearchInputArgument, where: DocumentsignatureWhereInputArgument): [Documentsignature!]!
   sortOrder: Int!
+  step: DocumentstepEnum
 
   """Get the documentTemplates related to this conferenceDocument"""
   template(orderBy: DocumenttemplateOrderInputArgument, where: DocumenttemplateWhereInputArgument): Documenttemplate
@@ -2561,6 +2561,8 @@ type Conferencedocument {
 
 input ConferencedocumentOrderInputArgument {
   audience: SortingParameter
+  condition: SortingParameter
+  conditionFacts: SortingParameter
   conferenceId: SortingParameter
   createdAt: SortingParameter
   currentVersionId: SortingParameter
@@ -2573,6 +2575,7 @@ input ConferencedocumentOrderInputArgument {
   kind: SortingParameter
   needsGuardianSignature: SortingParameter
   sortOrder: SortingParameter
+  step: SortingParameter
   templateId: SortingParameter
   title: SortingParameter
   updatedAt: SortingParameter
@@ -2580,6 +2583,7 @@ input ConferencedocumentOrderInputArgument {
 
 """A column of conferenceDocument the search can look at"""
 enum ConferencedocumentSearchFieldEnum {
+  conditionFacts
   conferenceId
   currentVersionId
   draftUpdatedById
@@ -2605,6 +2609,8 @@ input ConferencedocumentWhereInputArgument {
   NOT: ConferencedocumentWhereInputArgument
   OR: [ConferencedocumentWhereInputArgument!]
   audience: DocumentparticipationEnumWhereInputArgument
+  condition: JSONWhereInputArgument
+  conditionFacts: StringArrayWhereInputArgument
   conference: ConferenceWhereInputArgument
   conferenceId: IDWhereInputArgument
   createdAt: DateTimeWhereInputArgument
@@ -2620,6 +2626,7 @@ input ConferencedocumentWhereInputArgument {
   needsGuardianSignature: BooleanWhereInputArgument
   signatures: DocumentsignatureWhereInputArgument
   sortOrder: IntWhereInputArgument
+  step: DocumentstepEnum
   template: DocumenttemplateWhereInputArgument
   templateId: IDWhereInputArgument
   title: StringWhereInputArgument
@@ -2922,7 +2929,6 @@ type Conferenceparticipant {
   """Get the guardianSheets related to this conferenceParticipant"""
   guardianSheets(limit: Int, offset: Int, orderBy: GuardiansheetOrderInputArgument, search: GuardiansheetSearchInputArgument, where: GuardiansheetWhereInputArgument): [Guardiansheet!]!
   id: ID!
-  mediaConsentStatus: MediaconsentstatusEnum!
   messagingSuspended: Boolean!
   nsaCardNumber: Int!
 
@@ -2970,7 +2976,6 @@ input ConferenceparticipantOrderInputArgument {
   createdAt: SortingParameter
   didAttend: SortingParameter
   id: SortingParameter
-  mediaConsentStatus: SortingParameter
   messagingSuspended: SortingParameter
   nsaCardNumber: SortingParameter
   paymentInfoRead: SortingParameter
@@ -3026,7 +3031,6 @@ input ConferenceparticipantWhereInputArgument {
   documentSignatures: DocumentsignatureWhereInputArgument
   guardianSheets: GuardiansheetWhereInputArgument
   id: IDWhereInputArgument
-  mediaConsentStatus: MediaconsentstatusEnum
   messagingSuspended: BooleanWhereInputArgument
   nsaCardNumber: IntWhereInputArgument
   paymentInfoRead: BooleanWhereInputArgument
@@ -3763,7 +3767,6 @@ type Documentprogress {
   The search distance of the object. If a search is provided, this field will be populated with the search distance.
   """
   search_distance: Float
-  sectionIndex: Int!
   updatedAt: DateTime!
 
   """Get the conferenceDocumentVersions related to this documentProgress"""
@@ -3777,7 +3780,6 @@ input DocumentprogressOrderInputArgument {
   documentId: SortingParameter
   id: SortingParameter
   participantId: SortingParameter
-  sectionIndex: SortingParameter
   updatedAt: SortingParameter
   versionId: SortingParameter
 }
@@ -3812,7 +3814,6 @@ input DocumentprogressWhereInputArgument {
   id: IDWhereInputArgument
   participant: ConferenceparticipantWhereInputArgument
   participantId: IDWhereInputArgument
-  sectionIndex: IntWhereInputArgument
   updatedAt: DateTimeWhereInputArgument
   version: ConferencedocumentversionWhereInputArgument
   versionId: IDWhereInputArgument
@@ -4085,12 +4086,22 @@ input DocumentsignaturescanWhereInputArgument {
 
 enum DocumentsignatureviaEnum {
   DIGITAL
-  MIGRATED
   PAPER
+}
+
+enum DocumentstepEnum {
+  AGE
+  DETAILS
+  DONE
+  GUARDIAN_POST
+  GUARDIAN_SHEET
+  INFO
 }
 
 type Documenttemplate {
   audience: [DocumentparticipationEnum!]!
+  condition: JSON
+  conditionFacts: [String!]
   content: JSON!
   createdAt: DateTime!
   guardianCount: Int!
@@ -4114,6 +4125,8 @@ type Documenttemplate {
 
 input DocumenttemplateOrderInputArgument {
   audience: SortingParameter
+  condition: SortingParameter
+  conditionFacts: SortingParameter
   content: SortingParameter
   createdAt: SortingParameter
   guardianCount: SortingParameter
@@ -4132,6 +4145,8 @@ input DocumenttemplateWhereInputArgument {
   NOT: DocumenttemplateWhereInputArgument
   OR: [DocumenttemplateWhereInputArgument!]
   audience: DocumentparticipationEnumWhereInputArgument
+  condition: JSONWhereInputArgument
+  conditionFacts: StringArrayWhereInputArgument
   content: JSONWhereInputArgument
   createdAt: DateTimeWhereInputArgument
   guardianCount: IntWhereInputArgument
@@ -5615,13 +5630,6 @@ enum McpcalloutcomeEnum {
   REFUSED
 }
 
-enum MediaconsentstatusEnum {
-  ALLOWED_ALL
-  NOT_ALLOWED
-  NOT_SET
-  PARTIALLY_ALLOWED
-}
-
 """The message service's terms as they stand, in the reader's locale."""
 type MessagingTerms {
   confirmations: [MessagingTermsConfirmation!]!
@@ -6778,6 +6786,16 @@ type Mutation {
   reopenAttendanceSession(id: ID!): Boolean!
 
   """
+  Puts a conference's documents in the order of `ids`, top first (participants sign in this order); others follow in their present order. For whoever holds `editConferenceContent` there (FORBIDDEN otherwise).
+  """
+  reorderConferenceDocuments(conferenceId: ID!, ids: [ID!]!): Boolean!
+
+  """
+  Puts the global documents in the order of `ids`, top first; others follow in their present order. System admins only (FORBIDDEN otherwise).
+  """
+  reorderDocumentTemplates(ids: [ID!]!): Boolean!
+
+  """
   Asks participant care to look at a direct chat or a delegation group the caller is a party of (FORBIDDEN otherwise): while the report is open, participant care reads the chat.
   """
   reportChat(chatId: ID!, reason: String!): Boolean!
@@ -6885,9 +6903,9 @@ type Mutation {
   rotateSupervisorConnectionCode(id: ID!): Conferencesupervisor!
 
   """
-  Keeps the answers given so far to a document and the section the caller is at, unchecked but for their shape. Only for the caller themselves, never while impersonating (FORBIDDEN); CONFLICT when `versionId` is no longer the current version.
+  Keeps the answers given so far to a document, unchecked but for their shape. Only for the caller themselves, never while impersonating (FORBIDDEN); CONFLICT when `versionId` is no longer the current version.
   """
-  saveDocumentProgress(answers: JSON!, documentId: ID!, sectionIndex: Int!, versionId: ID!): Documentprogress!
+  saveDocumentProgress(answers: JSON!, documentId: ID!, versionId: ID!): Documentprogress!
 
   """
   Saves the caller's review draft of a paper as the review editor holds it, creating it on the first change; a draft written by an assistant keeps the version it was written for. CONFLICT when the draft changed since the editor saw it (`expectedUpdatedAt`) or the paper is still a draft. For whoever may review the paper (NOT_FOUND otherwise).
@@ -7525,6 +7543,7 @@ type Mutation {
   """
   updateConferenceDocument(
     audience: [DocumentparticipationEnum!]
+    condition: JSON
     draftContent: JSON
 
     """The `draftUpdatedAt` the editor last saw."""
@@ -7533,7 +7552,6 @@ type Mutation {
     guardianText: String
     id: ID!
     needsGuardianSignature: Boolean
-    sortOrder: Int
     title: String
   ): Conferencedocument!
 
@@ -7591,7 +7609,7 @@ type Mutation {
   """
   Changes a global document; left out keeps a field. Conferences that copied it keep their copy. System admins only (FORBIDDEN otherwise).
   """
-  updateDocumentTemplate(audience: [DocumentparticipationEnum!], content: JSON, guardianCount: Int, guardianText: String, id: ID!, needsGuardianSignature: Boolean, sortOrder: Int, title: String): Documenttemplate!
+  updateDocumentTemplate(audience: [DocumentparticipationEnum!], condition: JSON, content: JSON, guardianCount: Int, guardianText: String, id: ID!, needsGuardianSignature: Boolean, title: String): Documenttemplate!
 
   """
   Changes the entry of a page in a section (its first, should the section list the page twice): its label or its own audience. Left out stays, `null` clears (the page title; the section's audience). Changes the conference's sidebar draft (participants see it once published). `editGuide` in the conference (FORBIDDEN otherwise); NOT_FOUND when what it names is not in the draft; INVALID_INPUT when the result does not fit (pages that do not reach the conference, roles that are not its custom roles). Answers the draft and its `draftUpdatedAt`; with `expectedDraftUpdatedAt` a draft changed since then is left alone (CONFLICT): read `guideOutlineOf` again.
@@ -7930,7 +7948,6 @@ type Mutation {
     conferenceId: ID!
     didAttend: Boolean
     id: ID
-    mediaConsentStatus: MediaconsentstatusEnum
     paymentStatus: AdministrativestatusEnum
     userEmail: EmailAddress
     userId: ID

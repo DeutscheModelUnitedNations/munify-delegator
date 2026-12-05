@@ -107,10 +107,7 @@ function requestFacts(ctx: ApiContext) {
 	return { ip, userAgent: ctx.event.request.headers.get('user-agent') };
 }
 
-const progressSchema = z.looseObject({
-	answers: rawAnswersSchema,
-	sectionIndex: z.number().int().min(0).max(500)
-});
+const progressSchema = z.looseObject({ answers: rawAnswersSchema });
 
 const signSchema = z.looseObject({
 	answers: rawAnswersSchema,
@@ -251,13 +248,12 @@ schemaBuilder.queryFields((t) => ({
 schemaBuilder.mutationFields((t) => ({
 	saveDocumentProgress: t.drizzleField({
 		description:
-			'Keeps the answers given so far to a document and the section the caller is at, unchecked but for their shape. Only for the caller themselves, never while impersonating (FORBIDDEN); CONFLICT when `versionId` is no longer the current version.',
+			'Keeps the answers given so far to a document, unchecked but for their shape. Only for the caller themselves, never while impersonating (FORBIDDEN); CONFLICT when `versionId` is no longer the current version.',
 		type: DocumentProgressRef,
 		args: {
 			documentId: t.arg.id({ required: true }),
 			versionId: t.arg.id({ required: true }),
-			answers: t.arg({ type: 'JSON', required: true }),
-			sectionIndex: t.arg.int({ required: true })
+			answers: t.arg({ type: 'JSON', required: true })
 		},
 		validate: progressSchema,
 		resolve: async (query, _root, args, ctx) => {
@@ -269,8 +265,7 @@ schemaBuilder.mutationFields((t) => ({
 				participantId,
 				documentId: String(args.documentId),
 				versionId: String(args.versionId),
-				answers: rawAnswersSchema.parse(args.answers),
-				sectionIndex: args.sectionIndex
+				answers: rawAnswersSchema.parse(args.answers)
 			});
 			return db.query.documentProgress
 				.findFirst(

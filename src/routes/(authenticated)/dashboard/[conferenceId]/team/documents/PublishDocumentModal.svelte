@@ -57,18 +57,13 @@
 	let publishing = $state(false);
 
 	const CHANGE_TEXT: Record<DocumentChange['kind'], (name: string) => string> = {
-		sectionAdded: (name) => m.documentChangeSectionAdded({ name }),
-		sectionRemoved: (name) => m.documentChangeSectionRemoved({ name }),
-		sectionText: (name) => m.documentChangeSectionText({ name }),
-		sectionCondition: (name) => m.documentChangeSectionCondition({ name }),
+		text: () => m.documentChangeText(),
 		fieldAdded: (name) => m.documentChangeFieldAdded({ name }),
 		fieldRemoved: (name) => m.documentChangeFieldRemoved({ name }),
 		fieldChanged: (name) => m.documentChangeFieldChanged({ name })
 	};
 	const changeText = (change: DocumentChange) =>
-		CHANGE_TEXT[change.kind](
-			('title' in change ? change.title : change.label) || m.documentSectionUntitled()
-		);
+		CHANGE_TEXT[change.kind]('label' in change ? change.label : '');
 
 	async function publish() {
 		publishing = true;

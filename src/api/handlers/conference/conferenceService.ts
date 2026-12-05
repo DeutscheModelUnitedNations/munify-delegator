@@ -29,7 +29,10 @@ import {
 	delegationPubsub,
 	singleParticipantPubsub
 } from '#api/pubsub';
-import { copyDocumentTemplates } from '#api/handlers/conferenceDocument/conferenceDocumentService';
+import {
+	addStepDocuments,
+	copyDocumentTemplates
+} from '#api/handlers/conferenceDocument/conferenceDocumentService';
 
 /** Everyone who actually holds a seat - delegates of assigned delegations plus role holders. */
 export async function countSeatedParticipants(conferenceId: string) {
@@ -487,7 +490,7 @@ export async function seedConference(data: ConferenceSeedingData) {
 	const created = await db.transaction(async (tx) => {
 		const conference = await tx
 			.insert(schema.conference)
-			.values({ ...data.conference, documentsConvertedAt: new Date() })
+			.values(data.conference)
 			.returning({ id: schema.conference.id })
 			.then(assertFirstEntryExists);
 
@@ -518,6 +521,7 @@ export async function seedConference(data: ConferenceSeedingData) {
 
 		// every conference starts with the global application documents as drafts
 		await copyDocumentTemplates({ tx, conferenceId: conference.id });
+		await addStepDocuments({ tx, conferenceId: conference.id });
 
 		return conference;
 	});

@@ -52,11 +52,11 @@ they map onto the code. When it is implemented, it becomes `docs/architecture/do
 | Guardians             | A **per-document flag** "guardians sign for minors" with 1 or 2 guardians; one generated sheet covers every flagged document                                                  |
 | Guardian names        | The minor enters them online; they are printed on the sheet; changing them issues a new sheet                                                                                 |
 | Statuses              | One **status per document per person**, mostly derived; fields can carry a closed "meaning" tag (media purposes, …) for cross-conference features                             |
-| Conditions            | On sections and fields: minor/of age, participation kind, other answers                                                                                                       |
+| Conditions            | On documents (minor/of age, participation kind) and fields (also other answers); a part asked of some only is its own document                                                |
 | Field types           | Checkbox/consent, single/multi choice, short/long text, number, date; signature at the end of each signed document                                                            |
 | Changes after signing | **Team only**: participant care records a change (e.g. a withdrawn media consent), logged; nothing for participants to edit                                                   |
 | Timing & audience     | Unlocked by the existing switch (`unlockPostals`, renamed); each document has an audience by participation kind                                                               |
-| Flow                  | Fixed frame (info, details, age) → per document: sections, fields, review, sign → for minors: guardian names, sheet, hints, send, arrival                                     |
+| Flow                  | Fixed frame (info, details, age) → per document: text and fields, review, sign → for minors: guardian names, sheet, hints, send, arrival                                      |
 | Paper check           | Guardian sheet keeps QR, ArUco marks and the whole scan pipeline; it reads only the guardian lines; unclear ones go to a person                                               |
 | Fallback              | Participant care can record "signed on paper" per document and attach the scan; no print-everything option for participants                                                   |
 | Data changes          | A signature keeps the details it was given on. If printed details or minor status change, the affected documents fall back to "sign again"                                    |
@@ -70,12 +70,12 @@ they map onto the code. When it is implemented, it becomes `docs/architecture/do
 A document's content is a TipTap document (the guide's editor and node set, `#lib/guide/`, extended
 with these nodes):
 
-- `documentSection`: `{ sectionId, title, condition? }`, a block holding paragraphs and fields. The
-  participant flow shows a document section by section. Text outside sections forms an implicit first
-  section.
+- No sections (dropped 2026-12-05): a document is one step for participants. What is signed apart
+  or asked of some people only is its own document, with its own `condition` (facts only) beside
+  audience and guardians in its settings.
 - `documentField`: `{ fieldId (uuid, stable across versions), type, label, help?, required,
 condition?, meaning?, … }`, a block node per type:
-  - `checkbox`: `{ consent?: boolean }`. A required checkbox is an "I accept" box.
+  - `checkbox`: no attributes of its own. A required checkbox is an "I accept" box.
   - `choice`: `{ multiple, options: [{ optionId, label, meaning? }] }`
   - `text`: `{ multiline, maxLength }`
   - `number`: `{ min?, max?, integer }`
@@ -85,7 +85,7 @@ condition?, meaning?, … }`, a block node per type:
   list (`DOCUMENT_PLACEHOLDERS`), filled per person on display and in the PDF. This covers what the
   layout editor's text elements print today.
 - `documentLink`: inline link to a reference document of the same conference. A required checkbox in
-  the same section stays disabled until every linked document was opened in the flow.
+  the same document stays disabled until every linked document was opened in the flow.
 
 Pure logic, each unit tested:
 
@@ -121,8 +121,8 @@ conference)`. The snapshot holds what the placeholders print plus the minor stat
 - `conferenceDocumentVersion`: `documentId`, `number`, `content` (frozen), `hash`, `publishedAt`,
   `publishedById`, `requiresResign`, and the pinned versions of the reference documents it links
   (`referencedVersionIds`). Immutable.
-- `documentProgress`: `participantId`, `documentId`, `versionId`, `answers` (draft), `sectionIndex`,
-  `updatedAt`. It lets the flow resume where the person left off, and is deleted on signing.
+- `documentProgress`: `participantId`, `documentId`, `versionId`, `answers` (draft), `updatedAt`.
+  It keeps the answers when the person leaves, and is deleted on signing.
 - `documentSignature`: `participantId`, `versionId`, `answers`, `signerName`, `signatureFileId`
   (drawn, SVG in the bucket), `signedAt`, `ip`, `userAgent`, `detailsSnapshot`, `pdfFileId`, `via`
   (`DIGITAL` | `PAPER` | `MIGRATED`), `recordedById?` (team member for paper/migrated), `scanIds?`
@@ -216,10 +216,9 @@ progress is kept, and reopening a step undoes nothing kept.
    conditions.
 4. **Per document in the person's audience, in `sortOrder`** (reference documents are not steps; they
    open from links in a drawer and are marked as read):
-   - one sub-step per visible section: the text, then its visible fields (Formsnap fields built from
-     the field nodes, `#lib/components/form/`). The draft answers save to `documentProgress` as the
-     person goes;
-   - **review**: all answers of the document at a glance, with links back to their sections;
+   - the text with its visible fields (Formsnap fields built from the field nodes,
+     `#lib/components/form/`). The draft answers save to `documentProgress` as the person goes;
+   - **review**: all answers of the document at a glance, with a link back to the text;
    - **sign**: typed name, drawn signature, "verbindlich unterschreiben". Done shows the signed date
      and a PDF download.
 5. **Only for minors with a flagged document**:
@@ -329,7 +328,7 @@ Each phase ends type-checked (`bun run check`), with its unit tests and the affe
 1. **Model**: `#lib/documents/` (schemas, conditions, answers, meanings, status, fingerprint,
    Markdown), schema and migration (without the conversion), handlers with permissions, and the
    global template seed.
-2. **Authoring**: TipTap field/section/placeholder/link nodes, the team page with editor, preview and
+2. **Authoring**: TipTap field/placeholder/link nodes, the team page with editor, preview and
    publish, the admin template page, copy on conference creation, tour and manual.
 3. **Signing**: the participant flow, `SignaturePad`, `signDocument`, Typst PDF and audit page, PDF
    sweep, confirmation mail, invalidation on version and detail changes.
@@ -347,7 +346,7 @@ Each phase ends type-checked (`bun run check`), with its unit tests and the affe
 **Phase 1 (model) is done** (2026-12-04), except the authorization e2e spec:
 
 - `#lib/documents/`: `schema.ts` (node attributes, `documentContentSchemaFor` for publishing,
-  `draftContentSchema` for saving, `sectionsOf`, `mapDocumentLinks`), `conditions.ts`, `answers.ts`
+  `draftContentSchema` for saving, `fieldsOf`, `mapDocumentLinks`), `conditions.ts`, `answers.ts`
   (`visibleDocument`, `answerIssues`, `answersSchemaFor`, `agreedMeaningsOf`), `meanings.ts`
   (`mediaConsentOf`), `status.ts`, `fingerprint.ts`, with unit tests.
 - `src/api/db/schema/documents.ts` and the `digital_documents` migration, with same-conference
@@ -378,7 +377,7 @@ Where phase 1 differs from the plan above:
 
 - `e2e/authorization/documents.spec.ts` with its fixture `e2e/seed/documents.ts` (written, not run
   yet).
-- Editor: `#lib/components/documents/editor/` (`documentExtensions.ts` with section, field,
+- Editor: `#lib/components/documents/editor/` (`documentExtensions.ts` with field,
   placeholder and document link nodes; `FieldPanel`, `ConditionBuilder`), the shared
   `DocumentWorkspace` (text, settings, preview, one save), `DocumentView` (the participant's
   rendering, reused by the flow in phase 3), `DocumentPreview`. Pure helpers in
@@ -510,6 +509,19 @@ rows not all pending), which has no GraphQL type; it and `agreement_detail` are 
 conversion and can be dropped once every instance converted. Everything that showed the three
 statuses (table, downloads, entrance check, mails, announcements, MCP, supervisors) shows the
 documents summary now; mails about documents are due only once one is published.
+
+**Fields stand for themselves; no conversion** (2026-12-05): fields and options lose their
+meaning tag, and nothing outside a document reads its answers. A signature keeps its answers with the
+version it was given to, and that is the record (media consent included). Gone with it:
+`mediaConsentService.ts` and the `conference_participant.media_consent_status` column with everything
+that showed it (user card, nametag CSV, status download, MCP, CHASE), and the conversion
+(`documentConversion.ts`, `conversionOnStart.ts`, the `convert-documents` job,
+`conference.documents_converted_at`, the `MIGRATED` signature kind; earlier ones count as `PAPER`).
+Instead the migration copies what was recorded into answers: the document "Papieranmeldung
+(bisher)", asking nobody, with a `PAPER` signature per person holding their statuses, photo status
+and scan readings, shown on the user card. `legacy_postal_status` and `agreement_detail` stay, read
+only by the personal data export. Ticks are recorded in the app, so scans are read for the guardian sheet's
+signature and date lines only. The sections above describe the plan as it was.
 
 ## Open points
 
