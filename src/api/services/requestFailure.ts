@@ -35,18 +35,22 @@ function causesOf(error: unknown): unknown[] {
  */
 const CONNECTION_ENDED = /^Connection terminated( unexpectedly)?$/;
 
-function isUnreachable(error: unknown, depth = 0): boolean {
+/**
+ * Whether a connection error itself (not a query's) says Postgres went away or cannot be reached:
+ * an unreachable code, pg's uncoded "Connection terminated", or a cause of either.
+ */
+export function isConnectionLost(error: unknown, depth = 0): boolean {
 	if (depth > 5) return false;
 	const code = codeOf(error);
 	if (code && UNREACHABLE_CODES.has(code)) return true;
 	if (!code && error instanceof Error && CONNECTION_ENDED.test(error.message)) return true;
-	return causesOf(error).some((cause) => isUnreachable(cause, depth + 1));
+	return causesOf(error).some((cause) => isConnectionLost(cause, depth + 1));
 }
 
 /** Whether a database query failed because Postgres could not be reached, not because of the query. */
 export function isDatabaseUnreachable(error: unknown, depth = 0): boolean {
 	if (depth > 5) return false;
-	if (error instanceof DrizzleQueryError) return isUnreachable(error.cause);
+	if (error instanceof DrizzleQueryError) return isConnectionLost(error.cause);
 	return causesOf(error).some((cause) => isDatabaseUnreachable(cause, depth + 1));
 }
 
