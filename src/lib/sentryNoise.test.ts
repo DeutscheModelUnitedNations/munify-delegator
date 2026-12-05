@@ -50,6 +50,16 @@ describe('dropFailedFetches', () => {
 		expect(dropFailedFetches(event, { originalException: gateway })).toBe(null);
 	});
 
+	test('drops answers carrying only resolver errors the API masked and reported', () => {
+		const event = { event_id: '1' };
+		const masked = new CombinedError({
+			graphQLErrors: [
+				{ message: 'Unexpected error.', extensions: { code: 'INTERNAL_SERVER_ERROR' } }
+			]
+		});
+		expect(dropFailedFetches(event, { originalException: masked })).toBe(null);
+	});
+
 	test('keeps error statuses and unreadable answers of the app itself', () => {
 		const event = { event_id: '1' };
 		const failing = new CombinedError({
@@ -118,6 +128,18 @@ describe('clientErrorHandler', () => {
 		expect(report).not.toHaveBeenCalled();
 		expect(newVersionOut).not.toHaveBeenCalled();
 		expect(warn).toHaveBeenCalledTimes(2);
+	});
+
+	test('only warns about resolver errors the API masked and reported', async () => {
+		const { handle, report, warn } = setup(false);
+		const masked = new CombinedError({
+			graphQLErrors: [
+				{ message: 'Unexpected error.', extensions: { code: 'INTERNAL_SERVER_ERROR' } }
+			]
+		});
+		await handle({ error: masked });
+		expect(report).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith('A resolver failed, the API reported it', masked);
 	});
 
 	test('only warns about a tab on an old build once a newer one is out', async () => {

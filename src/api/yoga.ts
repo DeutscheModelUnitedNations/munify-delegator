@@ -1,6 +1,8 @@
 import { createYoga } from '#api/rumble';
 import { dev } from '$app/env';
 import { databaseRuleError, missingRowError } from '#api/services/errors';
+import { reportingMaskError } from '#api/services/maskErrors';
+import { createResolverFailureLog } from '#api/services/requestFailure';
 
 import '#api/handlers/register';
 
@@ -14,7 +16,11 @@ import '#api/handlers/register';
  */
 export const yoga = createYoga({
 	graphqlEndpoint: '/api/graphql',
-	maskedErrors: !dev,
+	// Unexpected errors are masked in production, and reported where they are masked: the answer,
+	// and every page reporting it, would carry only "Unexpected error." (`reportingMaskError`).
+	maskedErrors: dev
+		? false
+		: { maskError: reportingMaskError({ report: createResolverFailureLog() }) },
 	// GraphQL Armor guards production only (development serves the API docs instead). Its default
 	// depth of 6 refused the paper hub's papers by committee, which name each paper's nation seven
 	// levels down.
