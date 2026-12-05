@@ -2,16 +2,22 @@
 	import { m } from '#lib/paraglide/messages';
 	import EmailLogSection from '../sections/EmailLogSection.svelte';
 	import OtherConferences from '../sections/OtherConferences.svelte';
+	import AccountActionLog from '../sections/AccountActionLog.svelte';
 
-	/** What reached the person by mail, and the other conferences they took part in. */
+	/**
+	 * What reached the person by mail, the other conferences they took part in and, for whoever may
+	 * manage their login, what the team changed on it.
+	 */
 	interface Props {
 		userId: string;
 		conferenceId: string;
 		/** The person has a part in this conference, so it may have written to them */
 		emails: boolean;
+		/** The caller may manage the person's login, so reads what was changed on it */
+		accountLog: boolean;
 	}
 
-	let { userId, conferenceId, emails }: Props = $props();
+	let { userId, conferenceId, emails, accountLog }: Props = $props();
 </script>
 
 <div
@@ -24,4 +30,7 @@
 		<h3 class="text-lg font-bold">{m.conferences()}</h3>
 		<OtherConferences {userId} {conferenceId} />
 	</section>
+	{#if accountLog}
+		<AccountActionLog {userId} {conferenceId} />
+	{/if}
 </div>

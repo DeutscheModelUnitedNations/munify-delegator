@@ -14,7 +14,8 @@ const none: UserCardTabFlags = {
 	access: false,
 	team: false,
 	papers: false,
-	narrow: false
+	narrow: false,
+	account: false
 };
 
 describe('visibleUserCardTabs', () => {
@@ -49,6 +50,27 @@ describe('visibleUserCardTabs', () => {
 		const team = { ...none, access: true, team: true };
 		expect(visibleUserCardTabs(team)).toEqual(['history']);
 		expect(visibleUserCardTabs({ ...team, participant: true })).toEqual(['formalities', 'history']);
+	});
+});
+
+describe('the account tab', () => {
+	it('is offered last, only to whoever may manage the login', () => {
+		expect(visibleUserCardTabs({ ...none, registered: true, account: true })).toEqual([
+			'registration',
+			'history',
+			'account'
+		]);
+		expect(visibleUserCardTabs({ ...none, registered: true })).not.toContain('account');
+	});
+
+	it('is never loaded in the background', () => {
+		expect(
+			nextUserCardTabToPrefetch({
+				visible: ['history', 'account'],
+				shown: 'history',
+				loaded: new Set()
+			})
+		).toBeUndefined();
 	});
 });
 

@@ -54,7 +54,7 @@ export async function callManagementApi({
 	body
 }: {
 	path: string;
-	method?: 'GET' | 'POST';
+	method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
 	body?: unknown;
 }) {
 	const { issuer } = OIDC.core.configuration.serverMetadata();
@@ -90,6 +90,11 @@ export async function isAccountActive(userId: string): Promise<boolean> {
 		until: Date.now() + (active === undefined ? UNKNOWN_MS : ACCOUNT_CHECK_MS)
 	});
 	return active ?? true;
+}
+
+/** Drops what is known about an account, after the team suspended or unsuspended it. */
+export function forgetAccountState(userId: string) {
+	accounts.delete(userId);
 }
 
 /** Whether the provider says an account is active; `undefined` when it cannot be asked. */

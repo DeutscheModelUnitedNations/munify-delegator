@@ -29,6 +29,7 @@
 	import UserCardNotFound from './UserCardNotFound.svelte';
 	import PrefetchedTab from './PrefetchedTab.svelte';
 	import TabReady from './TabReady.svelte';
+	import { fetchCanManageAccount } from './tabs/managedAccount';
 
 	interface Props {
 		userId: string;
@@ -40,11 +41,12 @@
 
 	let { userId, conferenceId, mode, activeTab = $bindable() }: Props = $props();
 
-	const [roles, me, teamAccess] = $derived(
+	const [roles, me, teamAccess, manageAccount] = $derived(
 		await Promise.all([
 			fetchUserCardRoles({ userId, conferenceId }),
 			getCurrentUser(),
-			fetchTeamAccess(conferenceId)
+			fetchTeamAccess(conferenceId),
+			fetchCanManageAccount({ userId, conferenceId })
 		])
 	);
 
@@ -102,7 +104,8 @@
 		access,
 		team: !!teamMember,
 		papers,
-		narrow
+		narrow,
+		account: manageAccount
 	});
 	const tabs = $derived(visibleUserCardTabs(tabFlags));
 	const shownTab = $derived(
@@ -199,6 +202,7 @@
 			papers={papers || !!delegationId}
 			waiting={stage === 'waitingList'}
 			applying={isApplicationTime(conferenceState)}
+			{manageAccount}
 		/>
 	{/if}
 {/snippet}

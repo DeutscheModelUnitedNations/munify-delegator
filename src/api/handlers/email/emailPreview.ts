@@ -6,6 +6,7 @@ import type { DueEmail, EmailKind, EmailSnapshot, SnapshotPerson, SnapshotUser }
 import { loadEmailConference } from './emailSnapshot';
 import type { EmailTextOverride } from './emailText';
 import { renderBadgeFoundEmail } from './badgeFoundEmail';
+import { renderAccountChangedEmail } from './accountChangedEmail';
 import { renderPaperSubmittedEmail } from './paperSubmittedEmail';
 import { renderScanProblemEmail, sampleScanProblem } from './scanProblemEmail';
 import { renderTeamInvitationEmail } from './teamInvitationEmail';
@@ -40,6 +41,16 @@ export async function previewEmail({
 		texts: draft ? [{ kind, locale, ...draft }] : stored.texts,
 		footers: footerDraft === undefined ? stored.footers : [{ locale, text: footerDraft }]
 	};
+	if (kind === 'ACCOUNT_CHANGED')
+		return renderAccountChangedEmail({
+			recipient: user,
+			conferenceTitle: conference.title,
+			wording,
+			changes: [
+				{ kind: 'PASSWORD_RESET', temporaryPassword: 'Abcd-2345-Efgh-6789' },
+				{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'MacBook' }
+			]
+		});
 	if (kind === 'BADGE_FOUND')
 		return renderBadgeFoundEmail({
 			recipient: user,

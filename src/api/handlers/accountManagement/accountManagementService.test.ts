@@ -1,0 +1,178 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+vi.mock('$app/env/private', () => ({
+	DATABASE_URL: '',
+	DATABASE_POOL_SIZE: 1,
+	REDIS_URL: undefined
+}));
+
+const inserted: unknown[] = [];
+vi.mock('#api/db/db', () => ({
+	db: {
+		query: { conference: { findFirst: async () => ({ title: 'MUN-SH 2027' }) } },
+		insert: () => ({ values: async (row: unknown) => inserted.push(row) })
+	},
+	schema: { accountAction: {} }
+}));
+vi.mock('#api/pubsub', () => ({ accountActionPubsub: { created: () => undefined } }));
+vi.mock('#api/services/oidc/managementApi', () => ({ managementApiConfigured: () => true }));
+
+const provider = {
+	expirationEnabled: true,
+	passwords: [] as string[],
+	removed: [] as string[],
+	signedOut: [] as string[],
+	factors: [] as { id: string; type: string; name?: string }[]
+};
+vi.mock('#api/services/oidc/providerAccount', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#api/services/oidc/providerAccount')>()),
+	passwordExpirationEnabled: async () => provider.expirationEnabled,
+	setTemporaryPassword: async ({ password }: { password: string }) => {
+		provider.passwords.push(password);
+	},
+	readProviderAccount: async () => ({
+		account: { identities: {} },
+		factors: provider.factors,
+		signIns: []
+	}),
+	removeFactor: async ({ factorId }: { factorId: string }) => {
+		provider.removed.push(factorId);
+	},
+	setSuspended: async () => undefined,
+	signOutEverywhere: async (userId: string) => {
+		provider.signedOut.push(userId);
+		return 1;
+	}
+}));
+
+const mails: { changes: unknown[] }[] = [];
+vi.mock('#api/handlers/email/accountChangedEmail', () => ({
+	sendAccountChangedEmail: async (args: { changes: unknown[] }) => {
+		mails.push(args);
+		return undefined;
+	}
+}));
+
+const { accountActionReasonSchema, factorsToRemove, performAccountAction, resetLink } =
+	await import('./accountManagementService');
+
+const person = {
+	id: 'ada',
+	email: 'ada@example.org',
+	givenName: 'Ada',
+	familyName: 'Lovelace',
+	locale: 'de',
+	birthday: null
+};
+const act = (action: Parameters<typeof performAccountAction>[0]['action']) =>
+	performAccountAction({
+		conferenceId: 'c1',
+		actorId: 'care',
+		person,
+		action,
+		reason: 'Called from her school, asked for it',
+		origin: 'https://delegator.example'
+	});
+
+beforeEach(() => {
+	inserted.length = 0;
+	mails.length = 0;
+	provider.expirationEnabled = true;
+	provider.passwords.length = 0;
+	provider.removed.length = 0;
+	provider.signedOut.length = 0;
+	provider.factors = [];
+});
+
+describe('factorsToRemove', () => {
+	const totp = { id: 't', type: 'Totp' as const };
+	const passkey = { id: 'p', type: 'WebAuthn' as const };
+	const codes = { id: 'b', type: 'BackupCode' as const };
+
+	test('removes the backup codes with the last factor they stand in for', () => {
+		expect(factorsToRemove({ factors: [totp, codes], factorId: 't' })).toEqual([totp, codes]);
+	});
+
+	test('keeps them while another factor remains', () => {
+		expect(factorsToRemove({ factors: [totp, passkey, codes], factorId: 't' })).toEqual([totp]);
+	});
+
+	test('removes backup codes on their own', () => {
+		expect(factorsToRemove({ factors: [totp, codes], factorId: 'b' })).toEqual([codes]);
+	});
+
+	test('is undefined for a factor the account does not have', () => {
+		expect(factorsToRemove({ factors: [totp], factorId: 'x' })).toBeUndefined();
+	});
+});
+
+describe('accountActionReasonSchema', () => {
+	test('wants a few words, trimmed', () => {
+		expect(accountActionReasonSchema.safeParse('  ok  ').success).toBe(false);
+		expect(accountActionReasonSchema.parse('  Lost her phone  ')).toBe('Lost her phone');
+		expect(accountActionReasonSchema.safeParse('x'.repeat(1001)).success).toBe(false);
+	});
+});
+
+describe('performAccountAction', () => {
+	test('resets the password, logs it and mails the temporary one, answered once', async () => {
+		const result = await act({ kind: 'PASSWORD_RESET' });
+		expect(provider.passwords).toHaveLength(1);
+		expect(result).toEqual({
+			mailSent: true,
+			mailError: null,
+			resetLinkSent: false,
+			temporaryPassword: provider.passwords[0]
+		});
+		expect(inserted).toMatchObject([
+			{ conferenceId: 'c1', userId: 'ada', actorId: 'care', kind: 'PASSWORD_RESET' }
+		]);
+		expect(mails[0]?.changes).toEqual([
+			{ kind: 'PASSWORD_RESET', temporaryPassword: provider.passwords[0] }
+		]);
+	});
+
+	test('mails a link instead where the provider cannot make the password expire', async () => {
+		provider.expirationEnabled = false;
+		const result = await act({ kind: 'PASSWORD_RESET' });
+		expect(provider.passwords).toEqual([]);
+		expect(result).toMatchObject({ resetLinkSent: true, temporaryPassword: null });
+		expect(inserted).toMatchObject([{ kind: 'RESET_LINK_SENT' }]);
+		expect(mails[0]?.changes).toEqual([
+			{
+				kind: 'RESET_LINK_SENT',
+				link: 'https://delegator.example/auth/reset-password?email=ada%40example.org'
+			}
+		]);
+	});
+
+	test('a reset link names the address to fill in', () => {
+		expect(resetLink({ origin: 'https://a.example/', email: 'a+b@example.org' })).toBe(
+			'https://a.example/auth/reset-password?email=a%2Bb%40example.org'
+		);
+	});
+
+	test('removes a factor with the orphaned backup codes, naming both', async () => {
+		provider.factors = [
+			{ id: 'p', type: 'WebAuthn', name: 'Laptop' },
+			{ id: 'b', type: 'BackupCode' }
+		];
+		await act({ kind: 'FACTOR_REMOVED', factorId: 'p' });
+		expect(provider.removed).toEqual(['p', 'b']);
+		expect(inserted).toMatchObject([{ detail: 'WebAuthn: Laptop, BackupCode' }]);
+	});
+
+	test('answers NOT_FOUND for a factor that is not there', async () => {
+		await expect(act({ kind: 'FACTOR_REMOVED', factorId: 'x' })).rejects.toMatchObject({
+			extensions: { code: 'NOT_FOUND' }
+		});
+		expect(inserted).toEqual([]);
+	});
+
+	test('signs the person out when suspending', async () => {
+		await act({ kind: 'SUSPENDED' });
+		expect(provider.signedOut).toEqual(['ada']);
+		expect(inserted).toMatchObject([{ kind: 'SUSPENDED' }]);
+	});
+});
