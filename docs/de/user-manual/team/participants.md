@@ -142,7 +142,7 @@ Der Reiter **Login** zeigt das Konto der Person beim Anmeldedienst, für die Tei
 
 Was du ändern kannst:
 
-- **Passwort zurücksetzen** gibt dem Konto ein vorläufiges Passwort. Bei der nächsten Anmeldung muss die Person ein neues wählen. Das vorläufige Passwort steht in der E-Mail an die Person und wird dir einmal angezeigt, damit du es am Telefon vorlesen kannst.
+- **Passwort zurücksetzen** gibt dem Konto ein vorläufiges Passwort. Bei der nächsten Anmeldung muss die Person ein neues wählen. Das vorläufige Passwort steht in der E-Mail an die Person und wird dir einmal angezeigt, damit du es am Telefon vorlesen kannst. Wo der Anmeldedienst ein Passwort nicht ablaufen lassen kann, bekommt die Person stattdessen eine E-Mail mit einem Link, mit dem sie selbst ein neues Passwort wählt (mit einem Code an ihre Adresse); die Rückfrage sagt dir vorher, was davon passiert.
 - **Zweiten Faktor entfernen** (Mülleimer) entfernt einen Passkey, die Authenticator-App oder die Backup-Codes. Mit dem letzten Passkey bzw. der letzten Authenticator-App gehen auch die Backup-Codes.
 - **Verknüpfung trennen** löst ein Social Login vom Konto.
 - **Überall abmelden** beendet jede Sitzung der Person, auf jedem Gerät.

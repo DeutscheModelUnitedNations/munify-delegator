@@ -142,7 +142,7 @@ The **Login** tab shows the person's account at the sign-in service, for Partici
 
 What you can change:
 
-- **Reset password** gives the account a temporary password. The person has to choose a new one at their next sign-in. The temporary password is in the email to the person and shown to you once, so you can read it out on the phone.
+- **Reset password** gives the account a temporary password. The person has to choose a new one at their next sign-in. The temporary password is in the email to the person and shown to you once, so you can read it out on the phone. Where the sign-in service cannot make a password expire, the person instead gets an email with a link to choose a new password themselves (with a code sent to their address); the confirmation tells you beforehand which of the two happens.
 - **Remove second factor** (bin icon) removes one passkey, the authenticator app or the backup codes. With the last passkey or authenticator app the backup codes go too.
 - **Unlink** separates a social login from the account.
 - **Sign out everywhere** ends every session of the person, on every device.

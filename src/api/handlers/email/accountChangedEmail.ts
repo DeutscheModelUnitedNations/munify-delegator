@@ -20,6 +20,7 @@ const KIND = 'ACCOUNT_CHANGED';
 /** One change as the mail names it; the factor's and login's names as the provider has them. */
 export type AccountChange =
 	| { kind: 'PASSWORD_RESET'; temporaryPassword: string }
+	| { kind: 'RESET_LINK_SENT'; link: string }
 	| { kind: 'FACTOR_REMOVED'; factorType: string; factorName?: string }
 	| { kind: 'IDENTITY_UNLINKED'; target: string }
 	| { kind: 'SUSPENDED' }
@@ -34,6 +35,8 @@ function accountChangeLines(change: AccountChange): string[] {
 				m.emailAccountChangedPasswordReset(),
 				m.emailAccountChangedTemporaryPassword({ password: change.temporaryPassword })
 			];
+		case 'RESET_LINK_SENT':
+			return [m.emailAccountChangedResetLink({ link: change.link })];
 		case 'FACTOR_REMOVED':
 			return [
 				change.factorName
@@ -74,12 +77,14 @@ export function renderAccountChangedEmail({
 	wording: ConferenceWording;
 	changes: readonly AccountChange[];
 }) {
+	const resetLink = changes.find((change) => change.kind === 'RESET_LINK_SENT')?.link;
 	return renderNoticeEmail({
 		kind: KIND,
 		recipient,
 		conferenceTitle,
 		wording,
-		items: () => changes.flatMap(accountChangeLines)
+		items: () => changes.flatMap(accountChangeLines),
+		button: resetLink ? () => ({ label: m.accountChooseNewPassword(), url: resetLink }) : undefined
 	});
 }
 

@@ -14,6 +14,7 @@ import { makeLiveQuery, makeMutation, makeSubscription, makeQuery } from '@m1212
 export type AccountActionResult = {
   mailError: String | null,
   mailSent: Boolean,
+  resetLinkSent: Boolean,
   temporaryPassword: String | null    
 };
 		
@@ -94,7 +95,7 @@ export type AccountactionWhereInputArgument = {
   userId?: IDWhereInputArgument | null | undefined    
 };
 		
-export type AccountactionkindEnum = "FACTOR_REMOVED" | "IDENTITY_UNLINKED" | "PASSWORD_RESET" | "SIGNED_OUT" | "SUSPENDED" | "UNSUSPENDED";
+export type AccountactionkindEnum = "FACTOR_REMOVED" | "IDENTITY_UNLINKED" | "PASSWORD_RESET" | "RESET_LINK_SENT" | "SIGNED_OUT" | "SUSPENDED" | "UNSUSPENDED";
 		
 export type Address = {
   countryCode: String | null,
@@ -3897,6 +3898,7 @@ export type ManagedAccount = {
   lastSignInAt: Date | null,
   signIns: () => AccountSignIn[],
   ssoIdentities: String[],
+  temporaryPasswords: Boolean | null,
   username: String | null    
 };
 		

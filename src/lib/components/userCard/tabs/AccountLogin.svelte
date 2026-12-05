@@ -30,7 +30,10 @@
 		<dd>{formatAccountDate(account.createdAt)}</dd>
 	</dl>
 	<div class="mt-2 flex flex-wrap gap-2" data-tour="team.userCard.account.actions">
-		<button class="btn btn-sm" onclick={() => ask({ kind: 'resetPassword' })}>
+		<button
+			class="btn btn-sm"
+			onclick={() => ask({ kind: 'resetPassword', byLink: account.temporaryPasswords === false })}
+		>
 			<i aria-hidden="true" class="ph-duotone ph-password"></i>
 			{m.accountResetPassword()}
 		</button>

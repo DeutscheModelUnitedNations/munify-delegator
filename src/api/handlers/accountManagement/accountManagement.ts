@@ -56,6 +56,11 @@ const ManagedAccount = schemaBuilder.simpleObject('ManagedAccount', {
 		username: t.string({ nullable: true }),
 		email: t.string({ nullable: true, description: 'The address the login uses.' }),
 		hasPassword: t.boolean({ nullable: true }),
+		temporaryPasswords: t.boolean({
+			nullable: true,
+			description:
+				'Whether a reset gives a temporary password (the provider can make it expire); a link to choose a new one is mailed otherwise.'
+		}),
 		isSuspended: t.boolean({ nullable: true }),
 		lastSignInAt: t.field({ type: 'Date', nullable: true }),
 		createdAt: t.field({ type: 'Date', nullable: true }),
@@ -69,6 +74,10 @@ const ManagedAccount = schemaBuilder.simpleObject('ManagedAccount', {
 const AccountActionResult = schemaBuilder.simpleObject('AccountActionResult', {
 	fields: (t) => ({
 		mailSent: t.boolean(),
+		resetLinkSent: t.boolean({
+			description:
+				'Whether a reset mailed a link to choose a new password instead of a temporary password.'
+		}),
 		mailError: t.string({ nullable: true, description: 'Why the mail service did not send it.' }),
 		temporaryPassword: t.string({
 			nullable: true,
@@ -99,7 +108,8 @@ async function change({
 		actorId,
 		person,
 		action,
-		reason: args.reason
+		reason: args.reason,
+		origin: ctx.requestUrl().origin
 	});
 }
 
@@ -134,6 +144,7 @@ schemaBuilder.queryFields((t) => ({
 						username: null,
 						email: null,
 						hasPassword: null,
+						temporaryPasswords: null,
 						isSuspended: null,
 						lastSignInAt: null,
 						createdAt: null,

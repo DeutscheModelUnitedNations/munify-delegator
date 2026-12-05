@@ -4,6 +4,11 @@ type AccountActionResult {
   mailSent: Boolean!
 
   """
+  Whether a reset mailed a link to choose a new password instead of a temporary password.
+  """
+  resetLinkSent: Boolean!
+
+  """
   The new temporary password of a reset, answered this once to read out should the mail not arrive.
   """
   temporaryPassword: String
@@ -119,6 +124,7 @@ enum AccountactionkindEnum {
   FACTOR_REMOVED
   IDENTITY_UNLINKED
   PASSWORD_RESET
+  RESET_LINK_SENT
   SIGNED_OUT
   SUSPENDED
   UNSUSPENDED
@@ -4907,6 +4913,11 @@ type ManagedAccount {
 
   """Linked single sign-on issuers."""
   ssoIdentities: [String!]
+
+  """
+  Whether a reset gives a temporary password (the provider can make it expire); a link to choose a new one is mailed otherwise.
+  """
+  temporaryPasswords: Boolean
   username: String
 }
 

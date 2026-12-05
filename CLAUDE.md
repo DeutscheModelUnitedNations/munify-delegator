@@ -383,7 +383,8 @@ bun run preview
   the caller, system roles only those both hold. `e2e/authorization/impersonation.spec.ts`.
 - **Managing logins** (`#api/handlers/accountManagement/`, user card tab **Login**): participant care
   (`manageAccounts`) resets passwords to a temporary one that Logto expires (needs Logto's password
-  expiration policy; refused with nothing changed otherwise), removes second factors, unlinks social
+  expiration policy; otherwise it mails a link to `/auth/reset-password`, which starts sign-in on
+  Logto's `first_screen=reset_password` with `login_hint`, `redirectToPasswordReset`), removes second factors, unlinks social
   logins, suspends (and signs out) and signs out everywhere, for the people `lookedAfterBy` lets them
   impersonate; Logto calls in `#api/services/oidc/providerAccount.ts`. Each change takes a reason, is
   logged (`account_action`, history tab) and mailed (`ACCOUNT_CHANGED`, always sent, holds the

@@ -1,4 +1,4 @@
-CREATE TYPE "account_action_kind" AS ENUM('PASSWORD_RESET', 'FACTOR_REMOVED', 'IDENTITY_UNLINKED', 'SUSPENDED', 'UNSUSPENDED', 'SIGNED_OUT');--> statement-breakpoint
+CREATE TYPE "account_action_kind" AS ENUM('PASSWORD_RESET', 'RESET_LINK_SENT', 'FACTOR_REMOVED', 'IDENTITY_UNLINKED', 'SUSPENDED', 'UNSUSPENDED', 'SIGNED_OUT');--> statement-breakpoint
 ALTER TYPE "email_kind" ADD VALUE 'ACCOUNT_CHANGED';--> statement-breakpoint
 CREATE TABLE "account_action" (
 	"id" text PRIMARY KEY,

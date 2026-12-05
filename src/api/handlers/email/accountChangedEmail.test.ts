@@ -55,6 +55,17 @@ describe('the account changed mail', () => {
 		expect(mail.html).toContain('Ab3d-efgh-ijkm-npqr');
 	});
 
+	test('carries a button for a reset link', async () => {
+		const mail = await renderAccountChangedEmail({
+			recipient,
+			conferenceTitle: 'MUN-SH 2027',
+			wording: noWording,
+			changes: [{ kind: 'RESET_LINK_SENT', link: 'https://app.example/auth/reset-password' }]
+		});
+		expect(mail.html).toContain('href="https://app.example/auth/reset-password"');
+		expect(mail.text).toContain('Neues Passwort wählen');
+	});
+
 	test("is written in the recipient's language", async () => {
 		const mail = await renderAccountChangedEmail({
 			recipient: { ...recipient, locale: 'en' },

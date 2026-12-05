@@ -46,6 +46,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "resetLinkSent",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "temporaryPassword",
             "type": {
               "kind": "SCALAR",
@@ -654,6 +666,9 @@ export const schema = {
           },
           {
             "name": "PASSWORD_RESET"
+          },
+          {
+            "name": "RESET_LINK_SENT"
           },
           {
             "name": "SIGNED_OUT"
@@ -30901,6 +30916,15 @@ export const schema = {
                   "ofType": null
                 }
               }
+            },
+            "args": []
+          },
+          {
+            "name": "temporaryPasswords",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Boolean",
+              "ofType": null
             },
             "args": []
           },

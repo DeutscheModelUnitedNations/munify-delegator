@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "3ccf2baa-6e15-4b8f-ade8-14085d470888",
+  "id": "9bc2ed01-e618-45dc-88d1-2edadf98a8a3",
   "prevIds": [
     "51e99105-7265-40b2-8cb7-9eb991ff16ca"
   ],
@@ -167,6 +167,7 @@
         "name": "account_action_kind",
         "values": [
           "PASSWORD_RESET",
+          "RESET_LINK_SENT",
           "FACTOR_REMOVED",
           "IDENTITY_UNLINKED",
           "SUSPENDED",

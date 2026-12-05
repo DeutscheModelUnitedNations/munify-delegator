@@ -54,7 +54,7 @@ vi.mock('#api/handlers/email/accountChangedEmail', () => ({
 	}
 }));
 
-const { accountActionReasonSchema, factorsToRemove, performAccountAction } =
+const { accountActionReasonSchema, factorsToRemove, performAccountAction, resetLink } =
 	await import('./accountManagementService');
 
 const person = {
@@ -71,7 +71,8 @@ const act = (action: Parameters<typeof performAccountAction>[0]['action']) =>
 		actorId: 'care',
 		person,
 		action,
-		reason: 'Called from her school, asked for it'
+		reason: 'Called from her school, asked for it',
+		origin: 'https://delegator.example'
 	});
 
 beforeEach(() => {
@@ -121,6 +122,7 @@ describe('performAccountAction', () => {
 		expect(result).toEqual({
 			mailSent: true,
 			mailError: null,
+			resetLinkSent: false,
 			temporaryPassword: provider.passwords[0]
 		});
 		expect(inserted).toMatchObject([
@@ -131,14 +133,24 @@ describe('performAccountAction', () => {
 		]);
 	});
 
-	test('changes nothing when the provider cannot make the password expire', async () => {
+	test('mails a link instead where the provider cannot make the password expire', async () => {
 		provider.expirationEnabled = false;
-		await expect(act({ kind: 'PASSWORD_RESET' })).rejects.toMatchObject({
-			extensions: { code: 'CONFLICT' }
-		});
+		const result = await act({ kind: 'PASSWORD_RESET' });
 		expect(provider.passwords).toEqual([]);
-		expect(inserted).toEqual([]);
-		expect(mails).toEqual([]);
+		expect(result).toMatchObject({ resetLinkSent: true, temporaryPassword: null });
+		expect(inserted).toMatchObject([{ kind: 'RESET_LINK_SENT' }]);
+		expect(mails[0]?.changes).toEqual([
+			{
+				kind: 'RESET_LINK_SENT',
+				link: 'https://delegator.example/auth/reset-password?email=ada%40example.org'
+			}
+		]);
+	});
+
+	test('a reset link names the address to fill in', () => {
+		expect(resetLink({ origin: 'https://a.example/', email: 'a+b@example.org' })).toBe(
+			'https://a.example/auth/reset-password?email=a%2Bb%40example.org'
+		);
 	});
 
 	test('removes a factor with the orphaned backup codes, naming both', async () => {

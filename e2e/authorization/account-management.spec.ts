@@ -91,3 +91,22 @@ test('nobody manages logins while acting as somebody else', async ({ page }) => 
 		await graphql(page, 'mutation { stopImpersonation }');
 	}
 });
+
+test("the reset link opens the provider's forgot-password screen, the address filled in", async ({
+	page
+}) => {
+	const res = await page.request.get('/auth/reset-password?email=ada%40example.org', {
+		maxRedirects: 0
+	});
+	expect(res.status()).toBe(302);
+	const location = new URL(res.headers()['location'] ?? '');
+	expect(location.searchParams.get('first_screen')).toBe('reset_password');
+	expect(location.searchParams.get('login_hint')).toBe('ada@example.org');
+	expect(location.searchParams.get('code_challenge_method')).toBe('S256');
+
+	// an address that is none is left out rather than passed on
+	const odd = await page.request.get('/auth/reset-password?email=%3Cscript%3E', {
+		maxRedirects: 0
+	});
+	expect(new URL(odd.headers()['location'] ?? '').searchParams.has('login_hint')).toBe(false);
+});

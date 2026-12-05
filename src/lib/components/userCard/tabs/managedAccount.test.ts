@@ -42,7 +42,7 @@ const base = { userId: 'ada', conferenceId: 'c1', reason: 'Lost her phone' };
 describe('performAccountAction', () => {
 	test('calls the mutation of each change with what it needs', async () => {
 		called.length = 0;
-		await performAccountAction({ ...base, request: { kind: 'resetPassword' } });
+		await performAccountAction({ ...base, request: { kind: 'resetPassword', byLink: false } });
 		await performAccountAction({
 			...base,
 			request: { kind: 'removeFactor', factorId: 'f1', label: 'Passkey' }
@@ -64,7 +64,10 @@ describe('performAccountAction', () => {
 
 describe('the words for it', () => {
 	test('every change has a title and an explanation, naming what it removes', () => {
-		const kinds = ['resetPassword', 'suspend', 'unsuspend', 'signOut'] as const;
+		expect(accountActionText({ kind: 'resetPassword', byLink: true }).text).not.toBe(
+			accountActionText({ kind: 'resetPassword', byLink: false }).text
+		);
+		const kinds = ['suspend', 'unsuspend', 'signOut'] as const;
 		for (const kind of kinds) {
 			const text = accountActionText({ kind });
 			expect(text.title, kind).not.toBe('');
@@ -108,6 +111,8 @@ describe('announceAccountAction', () => {
 		announceAccountAction({ mailSent: true });
 		announceAccountAction({ mailSent: false, mailError: 'SMTP down' });
 		expect(toastCalls.map(([kind]) => kind)).toEqual(['success', 'warning']);
+		announceAccountAction({ mailSent: true, resetLinkSent: true });
+		expect(toastCalls[2]?.[1]).not.toBe(toastCalls[0]?.[1]);
 		expect(toastCalls[1]?.[1]).toContain('SMTP down');
 	});
 });

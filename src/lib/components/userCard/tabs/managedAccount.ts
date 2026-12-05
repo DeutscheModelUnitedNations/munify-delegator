@@ -36,6 +36,7 @@ export function fetchManagedAccount({
 		username: true,
 		email: true,
 		hasPassword: true,
+		temporaryPasswords: true,
 		isSuspended: true,
 		lastSignInAt: true,
 		createdAt: true,
@@ -60,7 +61,8 @@ export type ManagedAccountSignIn = NonNullable<ManagedAccount['signIns']>[number
 
 /** What each change the tab can make needs besides the reason. */
 interface ActionData {
-	resetPassword: object;
+	/** `byLink`: the provider cannot make a password expire, so a link to choose one is mailed. */
+	resetPassword: { byLink: boolean };
 	removeFactor: { factorId: string; label: string };
 	unlinkIdentity: { target: string };
 	suspend: object;
@@ -73,7 +75,12 @@ type RequestOf<K extends keyof ActionData> = { kind: K } & ActionData[K];
 /** A change the tab can make. */
 export type AccountActionRequest = { [K in keyof ActionData]: RequestOf<K> }[keyof ActionData];
 
-const RESULT = { mailSent: true, mailError: true, temporaryPassword: true } as const;
+const RESULT = {
+	mailSent: true,
+	mailError: true,
+	resetLinkSent: true,
+	temporaryPassword: true
+} as const;
 
 interface ActionArgs {
 	userId: string;
@@ -98,7 +105,7 @@ const ACTIONS: {
 	resetPassword: {
 		perform: ({ base }) => client.mutate.resetAccountPassword({ __args: base, ...RESULT }),
 		title: () => m.accountResetPassword(),
-		text: () => m.accountResetPasswordText()
+		text: (request) => (request.byLink ? m.accountResetLinkText() : m.accountResetPasswordText())
 	},
 	removeFactor: {
 		perform: ({ request, base }) =>
@@ -176,6 +183,7 @@ export function signInEventLabel(key: string) {
 
 const ACTION_KINDS: Record<string, () => string> = {
 	PASSWORD_RESET: () => m.accountActionPasswordReset(),
+	RESET_LINK_SENT: () => m.accountActionResetLinkSent(),
 	FACTOR_REMOVED: () => m.accountActionFactorRemoved(),
 	IDENTITY_UNLINKED: () => m.accountActionIdentityUnlinked(),
 	SUSPENDED: () => m.accountActionSuspended(),
@@ -198,7 +206,12 @@ export const formatAccountDate = (date: Date | null | undefined) =>
 		: m.accountNever();
 
 /** Tells the team member the change was made, and whether the mail about it went out. */
-export function announceAccountAction(result: { mailSent: boolean; mailError?: string | null }) {
-	if (result.mailSent) toast.success(m.accountChangeDone());
+export function announceAccountAction(result: {
+	mailSent: boolean;
+	mailError?: string | null;
+	resetLinkSent?: boolean;
+}) {
+	if (result.mailSent)
+		toast.success(result.resetLinkSent ? m.accountResetLinkSent() : m.accountChangeDone());
 	else toast.warning(m.accountChangeMailFailed({ error: result.mailError ?? '' }));
 }

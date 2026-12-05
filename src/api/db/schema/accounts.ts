@@ -9,9 +9,13 @@ import { conferenceRef } from './conference';
  * what, when and why.
  */
 
-/** What was changed: a new temporary password, a second factor or a linked login removed, … */
+/**
+ * What was changed: a new temporary password (or, where the provider cannot make one expire, a
+ * link to choose a new one mailed), a second factor or a linked login removed, …
+ */
 export const accountActionKind = pgEnum('account_action_kind', [
 	'PASSWORD_RESET',
+	'RESET_LINK_SENT',
 	'FACTOR_REMOVED',
 	'IDENTITY_UNLINKED',
 	'SUSPENDED',

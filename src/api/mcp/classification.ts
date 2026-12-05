@@ -1310,6 +1310,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'username',
 			'email',
 			'hasPassword',
+			'temporaryPasswords',
 			'isSuspended',
 			'lastSignInAt',
 			'createdAt',
@@ -1321,7 +1322,10 @@ const FIELDS: Record<string, TypeClassification> = {
 		redacted: ['id', 'type', 'name', 'agent', 'createdAt', 'lastUsedAt', 'remainingCodes']
 	},
 	AccountSignIn: { redacted: ['id', 'key', 'at', 'success', 'device'] },
-	AccountActionResult: { visible: ['mailSent'], redacted: ['mailError', 'temporaryPassword'] },
+	AccountActionResult: {
+		visible: ['mailSent', 'resetLinkSent'],
+		redacted: ['mailError', 'temporaryPassword']
+	},
 	ImpersonationStatus: { visible: ['isImpersonating'] },
 	ImpersonationUser: {
 		visible: ['sub'],

@@ -59,12 +59,16 @@ function providerFailure(error: unknown) {
 export async function readManagedAccount(userId: string) {
 	if (!managementApiConfigured()) return { configured: false as const };
 	try {
-		const { account, factors, signIns } = await readProviderAccount(userId);
+		const [{ account, factors, signIns }, temporaryPasswords] = await Promise.all([
+			readProviderAccount(userId),
+			passwordExpirationEnabled()
+		]);
 		return {
 			configured: true as const,
 			username: account.username,
 			email: account.primaryEmail,
 			hasPassword: account.hasPassword ?? null,
+			temporaryPasswords,
 			isSuspended: account.isSuspended,
 			lastSignInAt: account.lastSignInAt === null ? null : new Date(account.lastSignInAt),
 			createdAt: account.createdAt === undefined ? null : new Date(account.createdAt),
@@ -104,6 +108,25 @@ export type AccountActionInput = { [K in keyof ActionData]: InputOf<K> }[keyof A
 interface Applied {
 	changes: AccountChange[];
 	detail: string | null;
+	/** What the log calls it, where that is not the change asked for. */
+	logged?: 'RESET_LINK_SENT';
+}
+
+/** What a change needs to know besides its own arguments. */
+interface ChangeContext {
+	person: SnapshotUser;
+	/** The app's address, for links in the mail. */
+	origin: string;
+}
+
+/**
+ * The link that starts the provider's "forgot password" flow for `email`
+ * (`src/routes/auth/reset-password`).
+ */
+export function resetLink({ origin, email }: { origin: string; email: string }) {
+	const url = new URL('/auth/reset-password', origin);
+	url.searchParams.set('email', email);
+	return url.toString();
 }
 
 /**
@@ -129,11 +152,19 @@ export function factorsToRemove<F extends Pick<ProviderFactor, 'id' | 'type'>>({
 
 /** Per change: makes it at the provider, answers what the mail and the log say of it. */
 const APPLY: {
-	[K in keyof ActionData]: (args: { userId: string; action: InputOf<K> }) => Promise<Applied>;
+	[K in keyof ActionData]: (
+		args: { userId: string; action: InputOf<K> } & ChangeContext
+	) => Promise<Applied>;
 } = {
-	PASSWORD_RESET: async ({ userId }) => {
+	PASSWORD_RESET: async ({ userId, person, origin }) => {
 		if (!(await passwordExpirationEnabled())) {
-			throw apiError({ code: 'CONFLICT', message: m.accountPasswordExpirationOff() });
+			// Nothing to change at the provider: the person chooses the new password themselves
+			const link = resetLink({ origin, email: person.email });
+			return {
+				changes: [{ kind: 'RESET_LINK_SENT', link }],
+				detail: null,
+				logged: 'RESET_LINK_SENT'
+			};
 		}
 		const password = temporaryPassword();
 		await setTemporaryPassword({ userId, password });
@@ -185,13 +216,14 @@ const APPLY: {
 /** Makes the change at the provider, telling its refusal as the team member is told it. */
 async function applyAtProvider<K extends keyof ActionData>({
 	userId,
-	action
+	action,
+	...context
 }: {
 	userId: string;
 	action: InputOf<K>;
-}) {
+} & ChangeContext) {
 	try {
-		return await APPLY[action.kind]({ userId, action });
+		return await APPLY[action.kind]({ userId, action, ...context });
 	} catch (error) {
 		if (error instanceof ProviderAccountError) throw providerFailure(error);
 		throw error;
@@ -201,20 +233,23 @@ async function applyAtProvider<K extends keyof ActionData>({
 /**
  * Changes the login of `person` at the provider, logs it with `reason` and mails the person. The
  * temporary password of a reset is answered once, for the team member to read out should the
- * mail not arrive. A failed mail does not undo the change: `mailError` says why it failed.
+ * mail not arrive; where the provider cannot make one expire, the reset mails a link to choose a
+ * new password instead. A failed mail does not undo the change: `mailError` says why it failed.
  */
 export async function performAccountAction({
 	conferenceId,
 	actorId,
 	person,
 	action,
-	reason
+	reason,
+	origin
 }: {
 	conferenceId: string;
 	actorId: string;
 	person: SnapshotUser;
 	action: AccountActionInput;
 	reason: string;
+	origin: string;
 }) {
 	assertConfigured();
 	const conference = await db.query.conference.findFirst({
@@ -223,13 +258,13 @@ export async function performAccountAction({
 	});
 	if (!conference) throw apiError({ code: 'NOT_FOUND', message: m.notFound() });
 
-	const applied = await applyAtProvider({ userId: person.id, action });
+	const applied = await applyAtProvider({ userId: person.id, action, person, origin });
 
 	await db.insert(schema.accountAction).values({
 		conferenceId,
 		userId: person.id,
 		actorId,
-		kind: action.kind,
+		kind: applied.logged ?? action.kind,
 		detail: applied.detail,
 		reason
 	});
@@ -246,6 +281,7 @@ export async function performAccountAction({
 	return {
 		mailSent: mailError === undefined,
 		mailError: mailError ?? null,
+		resetLinkSent: applied.logged === 'RESET_LINK_SENT',
 		temporaryPassword: reset?.temporaryPassword ?? null
 	};
 }
