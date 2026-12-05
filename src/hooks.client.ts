@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/sveltekit';
 import { sentryDataCollection } from '#lib/sentryDataCollection';
-import { clientErrorHandler, dropFailedFetches } from '#lib/sentryNoise';
+import { clientErrorHandler, clientNoiseFilter, probeAsset } from '#lib/sentryNoise';
 import { forwardErrors, logger } from '#lib/logger';
 import { isSurfacedRefusal } from '#lib/api/mutationErrorToast';
 import type { HandleClientError } from '@sveltejs/kit/hooks';
@@ -8,7 +8,16 @@ import { building } from '$app/env';
 import { updated } from '$app/state';
 import { PUBLIC_SENTRY_DSN, PUBLIC_SENTRY_SEND_DEFAULT_PII, PUBLIC_VERSION } from '$app/env/public';
 
+// What tells a tab on an outdated build, or an import that failed on the way, from a broken one
+const staleBuildChecks = {
+	newVersionOut: () => updated.check(),
+	probe: probeAsset,
+	warn: (message: string, error: unknown) => logger.warn(message, error)
+};
+
 if (!building && PUBLIC_SENTRY_DSN) {
+	// Unhandled rejections (an uncaught lazy import) reach `beforeSend` without `handleError`
+	const dropNoise = clientNoiseFilter(staleBuildChecks);
 	Sentry.init({
 		dsn: PUBLIC_SENTRY_DSN,
 		environment: import.meta.env.MODE,
@@ -17,7 +26,7 @@ if (!building && PUBLIC_SENTRY_DSN) {
 		dataCollection: sentryDataCollection(PUBLIC_SENTRY_SEND_DEFAULT_PII ?? false),
 		// a refused mutation the person was shown is an answer, not a fault (`isSurfacedRefusal`)
 		beforeSend: (event, hint) =>
-			isSurfacedRefusal(hint.originalException) ? null : dropFailedFetches(event, hint)
+			isSurfacedRefusal(hint.originalException) ? null : dropNoise(event, hint)
 	});
 
 	// Every `logger.error` in the browser becomes an issue, as on the server.
@@ -38,6 +47,5 @@ if (!building) {
 // Failed connections and tabs on an outdated build are logged, not reported (`clientErrorHandler`).
 export const handleError: HandleClientError = clientErrorHandler({
 	report: Sentry.handleErrorWithSentry<HandleClientError>(),
-	newVersionOut: () => updated.check(),
-	warn: (message, error) => logger.warn(message, error)
+	...staleBuildChecks
 });
