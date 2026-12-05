@@ -11,8 +11,11 @@ import { PAPER_FIELDS } from './fields';
 import type { FieldReading } from './readPaper';
 
 describe('the details', () => {
+	// a guardian sheet's lines go to its readings (`#lib/documents/guardianSheet`), never here
 	test("are every field of the documents but the child's name, which the form prints", () => {
-		const fields = Object.keys(PAPER_FIELDS).filter((field) => field !== 'guardianChildName');
+		const fields = Object.keys(PAPER_FIELDS).filter(
+			(field) => field !== 'guardianChildName' && !field.startsWith('sheetGuardian')
+		);
 		expect([...AGREEMENT_FIELDS].sort()).toEqual(fields.sort());
 		expect([...agreementField.enumValues].sort()).toEqual(fields.sort());
 	});

@@ -51,6 +51,7 @@ import { seedReviewDrafts } from './reviewDrafts';
 import { seedDiscussionPoints } from './discussionPoints';
 import { seedReviewerEdits } from './reviewerEdits';
 import { seedGuide } from './guide';
+import { seedDocuments } from './documents';
 import { seedMessages } from './messages';
 import { seedGroupChats } from './groupChats';
 import { seedTeamFunctionTable } from './teamFunctionTable';
@@ -1091,6 +1092,7 @@ export default async function seed() {
 	await seedDiscussionPoints(db);
 	await seedReviewerEdits(db);
 	await seedGuide(db);
+	await seedDocuments(db);
 	await seedMessages(db);
 	await seedGroupChats(db);
 	await seedTeamFunctionTable(db);

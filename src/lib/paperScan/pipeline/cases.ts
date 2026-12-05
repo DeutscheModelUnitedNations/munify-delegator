@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, expect, test } from 'vitest';
-import { defaultLayout } from '#lib/helpers/documentLayout';
+import { guardianLines, SHEET_NAME_Y, SHEET_PAGE, sheetAreas } from '#lib/documents/guardianSheet';
+import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
+import { defaultLayout, POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import { drawPaperPage } from '../drawPaper';
 import type { PaperField } from '../fields';
 import { pageAreas, type PostalDocument } from '../pageAreas';
@@ -119,6 +121,37 @@ export async function filledPage({
 			areas: areasAsPrinted({ areas, printedInk })
 		}
 	};
+}
+
+/**
+ * A guardian sheet's last page (`#lib/documents/guardianSheet`) as the server draws it, with the
+ * names printed above the lines as Typst prints them, and the `signed` lines written on.
+ */
+async function guardianSheetPage({
+	guardians,
+	signed
+}: {
+	guardians: number;
+	signed: readonly PaperField[];
+}) {
+	const pdf = await PDFDocument.create();
+	const page = pdf.addPage([SHEET_PAGE.width * POINTS_PER_MM, SHEET_PAGE.height * POINTS_PER_MM]);
+	const font = await pdf.embedFont(StandardFonts.Helvetica);
+	const top = (millimetres: number) => (SHEET_PAGE.height - millimetres) * POINTS_PER_MM;
+	for (const line of guardianLines(guardians)) {
+		const x = line.x * POINTS_PER_MM;
+		page.drawText('Erziehungsberechtigte*r', { x, y: top(SHEET_NAME_Y + 3), size: 8.5, font });
+		page.drawText('Gabi Mustermann', { x, y: top(SHEET_NAME_Y + 7), size: 10, font });
+		page.drawText('Ort, Datum', { x, y: top(line.placeDateY + 4), size: 8, font });
+		page.drawText('Unterschrift', { x, y: top(line.signatureY + 4), size: 8, font });
+	}
+	drawGuardianSheetLines({ page, guardianCount: guardians });
+	const areas = sheetAreas(guardians);
+	const pen = penOn(page);
+	for (const area of areas.areas.filter(({ field }) => signed.includes(field))) {
+		pen.write({ x: area.x + 2, line: area.y + area.height, length: area.width * 0.6 });
+	}
+	return { bytes: await pdf.save(), areas };
 }
 
 /** The forms read back from a `name` scan: filled in, left blank, and with fields placed off. */
@@ -254,6 +287,29 @@ export function describeScan(name: ScanName) {
 					mediaGuardian1Signature: 'no',
 					mediaGuardian2Signature: 'no'
 				});
+			}
+		);
+	});
+
+	describe(`a guardian sheet in a ${name} scan`, () => {
+		test.each([
+			{ guardians: 2, signed: ['sheetGuardian1PlaceDate', 'sheetGuardian1Signature'] },
+			{ guardians: 2, signed: [] },
+			{
+				guardians: 1,
+				signed: ['sheetGuardian1PlaceDate', 'sheetGuardian1Signature']
+			}
+		] as const)(
+			'for $guardians guardian(s) reads what was signed: $signed',
+			{ timeout: 30_000 },
+			async ({ guardians, signed }) => {
+				const { bytes, areas } = await guardianSheetPage({ guardians, signed });
+				const picture = scan(await renderPdfPage({ bytes, dpi }));
+				const readings = readPaper({ picture, areas });
+				expect(readings).toHaveLength(guardians * 2);
+				for (const { field, state } of readings ?? []) {
+					expect(state, field).toBe(signed.some((one) => one === field) ? 'yes' : 'no');
+				}
 			}
 		);
 	});

@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { logger } from '#lib/logger';
 	import ShownFlowStep from '#lib/components/flowSteps/ShownFlowStep.svelte';
 	import type { StepLook } from '#lib/components/flowSteps/shownSteps';
-	import { setFlowInteraction } from '#lib/components/flowSteps/flowInteraction';
+	import { trackFlowStart } from '#lib/components/flowSteps/flowStart.svelte.js';
 	import Selection from '#lib/components/selection/index';
 	import { sortByNames } from '#lib/helpers/formatNames';
 	import { formatMoney } from '#lib/helpers/paymentFormat';
@@ -47,12 +47,7 @@
 
 	// Set by the first click or key press, after which opened steps scroll to view. Before the first
 	// `await`, after which no context can be set.
-	let started = $state(false);
-	setFlowInteraction({
-		get started() {
-			return started;
-		}
-	});
+	const flow = trackFlowStart();
 
 	// Where they left off, once: reopening a step does not undo what is kept.
 	const keptProgress = fetchPaymentProgress(untrack(() => ({ userId, conferenceId })));
@@ -224,23 +219,17 @@
 <ol
 	class="flex flex-col"
 	{@attach showOpenStep}
-	onclickcapture={() => (started = true)}
-	onkeydowncapture={() => (started = true)}
+	onclickcapture={() => flow.start()}
+	onkeydowncapture={() => flow.start()}
 >
 	<!-- One by one rather than in an `each`, whose removed steps stay in the page -->
-	{@render frame({ step: 'info', content: info })}
-	{@render frame({ step: 'who', content: who })}
-	{@render frame({ step: 'reference', content: reference })}
-	{@render frame({ step: 'hints', content: hints })}
-	{@render frame({ step: 'transfer', content: transfer })}
-	{@render frame({ step: 'arrival', content: arrival })}
+	<ShownFlowStep shown={steps.shown} step="info" look={looks.info} children={info} />
+	<ShownFlowStep shown={steps.shown} step="who" look={looks.who} children={who} />
+	<ShownFlowStep shown={steps.shown} step="reference" look={looks.reference} children={reference} />
+	<ShownFlowStep shown={steps.shown} step="hints" look={looks.hints} children={hints} />
+	<ShownFlowStep shown={steps.shown} step="transfer" look={looks.transfer} children={transfer} />
+	<ShownFlowStep shown={steps.shown} step="arrival" look={looks.arrival} children={arrival} />
 </ol>
-
-{#snippet frame({ step, content }: { step: PaymentStep; content: Snippet })}
-	<ShownFlowStep entry={steps.shown.find((shown) => shown.step === step)} look={looks[step]}>
-		{@render content()}
-	</ShownFlowStep>
-{/snippet}
 
 {#snippet info()}
 	<PaymentInfo

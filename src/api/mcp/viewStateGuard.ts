@@ -50,6 +50,7 @@ export const TABLE_COLUMN_CLASSES: Record<DataTableKey, ColumnClassification> = 
 			'termsAndConditions',
 			'guardianConsent',
 			'mediaConsent',
+			'documentsStatus',
 			'accepted',
 			'hasOpenIssue',
 			'participationCount'

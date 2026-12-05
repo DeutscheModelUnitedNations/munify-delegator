@@ -40,6 +40,8 @@ type ScanSource = (typeof schema.postalScan.$inferInsert)['source'];
 export interface PrintedScanPage {
 	pageKey: string;
 	fields: PaperField[];
+	/** The guardian sheet the page is of, which its code names. */
+	sheetId?: string;
 }
 
 /**
@@ -70,7 +72,11 @@ export async function printedPage({
 		throw apiError({ code: 'INVALID_INPUT', message: m.postalScanWrongCode() });
 	}
 	const fields = fieldsOfCode(checked.code);
-	return { pageKey: await pageKeyOf({ code: checked.code, fields, contentKey }), fields };
+	return {
+		pageKey: await pageKeyOf({ code: checked.code, fields, contentKey }),
+		fields,
+		sheetId: checked.claims.sheetId
+	};
 }
 
 /** The scan of a page a person has already, if any. */

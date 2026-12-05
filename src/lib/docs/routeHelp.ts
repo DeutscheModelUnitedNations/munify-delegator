@@ -78,6 +78,9 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 	'/(authenticated)/dashboard/[conferenceId]/payment': {
 		docs: 'user-manual/participant/dashboard#payment'
 	},
+	'/(authenticated)/dashboard/[conferenceId]/documents': {
+		docs: 'user-manual/participant/dashboard#documents'
+	},
 	'/(authenticated)/dashboard/[conferenceId]/postal-registration': {
 		docs: 'user-manual/participant/dashboard#postal-registration'
 	},
@@ -141,6 +144,9 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 	'/(authenticated)/dashboard/chase-link': { docs: 'user-manual/team/overview#chase-link' },
 	'/(authenticated)/dashboard/slack-workspaces': {
 		docs: 'user-manual/team/overview#slack-workspaces'
+	},
+	'/(authenticated)/dashboard/document-templates': {
+		docs: 'user-manual/team/formalities#document-templates'
 	},
 	'/(authenticated)/dashboard/conference-series': {
 		docs: 'user-manual/team/communication#guide'
@@ -211,6 +217,10 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 	'/(authenticated)/dashboard/[conferenceId]/team/payments': {
 		docs: 'user-manual/team/formalities#payments',
 		tour: async () => (await import('./tours/team/payments.tour')).paymentsTour
+	},
+	'/(authenticated)/dashboard/[conferenceId]/team/documents': {
+		docs: 'user-manual/team/formalities#documents',
+		tour: async () => (await import('./tours/team/documents.tour')).documentsTour
 	},
 	'/(authenticated)/dashboard/[conferenceId]/team/postal-registration': {
 		docs: 'user-manual/team/formalities#postal-registration',

@@ -342,12 +342,165 @@ Each phase ends type-checked (`bun run check`), with its unit tests and the affe
    `docs/architecture/documents.md`, `postal-scans.md`, CLAUDE.md, CLAUDE-UI.md and the manual (de/en,
    screenshots).
 
+## Progress
+
+**Phase 1 (model) is done** (2026-12-04), except the authorization e2e spec:
+
+- `#lib/documents/`: `schema.ts` (node attributes, `documentContentSchemaFor` for publishing,
+  `draftContentSchema` for saving, `sectionsOf`, `mapDocumentLinks`), `conditions.ts`, `answers.ts`
+  (`visibleDocument`, `answerIssues`, `answersSchemaFor`, `agreedMeaningsOf`), `meanings.ts`
+  (`mediaConsentOf`), `status.ts`, `fingerprint.ts`, with unit tests.
+- `src/api/db/schema/documents.ts` and the `digital_documents` migration, with same-conference
+  triggers for every new table and `…_version_of_document` (a signature or progress row names a
+  version of its own document), mapped in `databaseRuleError`.
+- Handlers: `documentTemplate` (system admins), `conferenceDocument` (create, add from templates,
+  update draft and settings with `expectedDraftUpdatedAt`, reset to template, publish with
+  `requiresResign`, delete while unpublished), `documentSignature` (read abilities only: own rows,
+  participant care, supervisors without answers or names, no AI assistant).
+- Global templates in `src/api/db/seed-data/documentTemplates.ts`; the dev seed inserts them and
+  copies them into every conference as unpublished drafts. Data export registry entries for every
+  table.
+
+Where phase 1 differs from the plan above:
+
+- The templates are TypeScript builders (fixed ids), not Markdown. `markdown.ts` waits for the MCP
+  tool that edits drafts; the conversion migration can render its JSON from the builders.
+- Document links hold any document id (conference documents have nanoids, not UUIDs).
+  Copying templates points their links at the conference's copies.
+- The status has `IN_REVIEW` (the team review `NEEDS_HUMAN_REVIEW`) next to `PROBLEM`.
+- The data export keeps IP and user agent: they are the person's own data. AI assistants never
+  read them (no MCP rule reaches signatures).
+- The guardian sheet tables (`guardianSheet`, `guardianSheetSignature`, `guardianSheetReading`)
+  and `documentSignatureScan` / `documentSignatureChange` exist already, so phase 4 needs no
+  schema change.
+
+**Phase 2 (authoring) is done** (2026-12-04):
+
+- `e2e/authorization/documents.spec.ts` with its fixture `e2e/seed/documents.ts` (written, not run
+  yet).
+- Editor: `#lib/components/documents/editor/` (`documentExtensions.ts` with section, field,
+  placeholder and document link nodes; `FieldPanel`, `ConditionBuilder`), the shared
+  `DocumentWorkspace` (text, settings, preview, one save), `DocumentView` (the participant's
+  rendering, reused by the flow in phase 3), `DocumentPreview`. Pure helpers in
+  `#lib/documents/editing.ts` (new fields, rule lists) and `diff.ts` (what publishing changes).
+- `team/documents/` (registry entry, skeleton, tour, manual section `formalities#documents`) with
+  add (from templates or empty), publish (changes, re-sign choice with the count from the new
+  `validSignatureCount` field), reset to template, delete while unpublished.
+- `dashboard/document-templates/` for system admins, in the account menu. Content roles of any
+  conference now read the templates (to add them); only system admins write them.
+- `seedConference` copies every template into a new conference in its transaction.
+
+**Phase 3 (signing) is done** (2026-12-04):
+
+- `documentSignatureService.ts`: `saveDocumentProgress`, `signDocument` (current version only,
+  answers through `answersSchemaFor`, the typed name against the profile with `signerNameMatches`,
+  printed details complete), the PDF (`#lib/documents/documentTypst.ts`, audit page with IP, user
+  agent, version hash and the pinned references), `invalidateChangedDetails` (called after
+  `updateUser` and `updateConference` touch printed details; supersedes guardian sheets).
+- GraphQL: `myDocumentSituation`, `saveDocumentProgress`, `signDocument` (FORBIDDEN while
+  impersonating or for an AI assistant). Signed PDFs and drawn signatures are readable by the
+  person and participant care (`storedFilePermissions`).
+- Participant page `dashboard/[conferenceId]/documents/` (dashboard tile, manual section
+  `participant/dashboard#documents`), `SignaturePad`, e2e `e2e/documents/signing.spec.ts` with
+  conference C in `e2e/seed/documents.ts` (written, not run yet).
+- Deviations from the text above: the pad sends **strokes** (numbers), the server draws the SVG,
+  so nothing needs sanitising. The PDF sweep runs **in the server** every five minutes
+  (`signaturePdfSweep.ts`), since the jobs image has no Typst. The `DOCUMENTS_SIGNED` mail
+  **lists** the documents and links the page instead of attaching the PDFs (no mail attaches files
+  yet). The frame reuses the postal registration's progress columns (`postalInfoRead`, …);
+  `postal-registration/` stays until the guardian sheet replaces it (phase 4).
+
+**Phase 4 (guardian sheet) is done** (2026-12-04):
+
+- `#lib/documents/guardianSheet.ts` fixes where the sheet's marks, lines and code sit. It also
+  holds the areas the code carries (`sheetAreas`), the readings per guardian and
+  `guardianPartComplete`. The sheet is drawn by `guardianSheetDraw.ts`, its text by
+  `guardianSheetTypst.ts`.
+- `guardianSheetService.ts` provides `issueGuardianSheet`, `renderGuardianSheetPdf`,
+  `applyGuardianSheetReadings` (a person's `MANUAL` word stays, and a worse scan never takes back a
+  `YES`), `setGuardianReading` and `supersedeSheetsOf`. Publishing with a re-sign supersedes the
+  sheets of the signatures it takes back.
+- GraphQL: `issueGuardianSheet` (the minor themselves) and `setGuardianReading` (participant care).
+- Scans: `takeInPage` sends a sheet's page to its readings and never to the old statuses. Camera,
+  WebDAV, folder and upload need no change. A pipeline case per sheet shape runs in every simulated
+  scan.
+- The participant flow gets a `guardians` step after the documents. It takes the names and then
+  shows the PDF, a re-issue button and whether the sheet arrived.
+- Deviations:
+  - **No new code kind.** The sheet's page carries a `print` code with an optional `sheetId` claim
+    (`s`), so every scanner path keeps working.
+  - **One signature block for all documents** on the sheet: per guardian, one place/date line and
+    one signature line (fields `sheetGuardian1PlaceDate` … `sheetGuardian2Signature`). The reading
+    is written for every document the sheet stands for.
+  - **Typst 0.10 sets only the text.** pdf-lib draws the marks, lines and code on the last page at
+    exact millimetres, as the open point allowed. Typst 0.10 has no `context`, so the last page is
+    found with `locate`.
+  - Only the last page carries marks and a code. A long sheet's other pages are text only.
+- Left for phase 5 and 6: settling readings in the user card (done in phase 5), the supervisors'
+  view of their students' sheets, and trimming `team/postal-registration/` to sheets.
+
+**Phase 5 (team views) is done** (2026-12-04):
+
+- `documentStatusService.ts` works out every document's status for many people at once
+  (`documentStatusesOf`, `summaryByParticipant`). GraphQL: `documentStatuses` (the team, or a
+  person and their supervisors) and `documentTodo` (participant care). They listen to list signals
+  only, so writes that change a status also announce `created`.
+- `#api/services/documentStatusSql` is the same summary in SQL. The participants table's
+  `documentsStatus` column and the mail sweep use it. A throwaway Postgres confirmed it matches the
+  JS rules (signed, open, minor without sheet, minor with both guardians, team problem).
+- User card (`sections/SignedDocuments.svelte`): status, signing day and PDF per document, the review
+  mark, "take signature back" (`invalidateDocumentSignature`), "signed on paper"
+  (`PaperSignatureModal`, `recordPaperSignature`, answers entered on the document itself) and the
+  guardian sheet with its readings settled by hand.
+- Team overview and `team_todo`: unclear guardian sheets, documents in review, signatures whose
+  PDF is still missing after an hour.
+- Statistics: `documentProgress` (per document, a count per status and signatures per day), the
+  `DocumentProgress` widget, and the MCP statistics block.
+- Mails: once a conference has published documents, `postalOwed` means a document to sign, a
+  problem, or a minor's sheet not posted or possibly lost. `POSTAL_RECEIVED` means every document
+  complete. The SQL candidates follow the same rule.
+- Supervisors' tables show the documents summary in place of the paper status.
+- Deviations:
+  - **No new mail kinds.** The postal reminders keep their kinds and switch what they count. Their
+    texts still speak of the post; phase 6 rewrites them with the conversion.
+  - **`mediaConsentStatus` stays as a written-through column.** `mediaConsentService.ts` sets it
+    from the valid signatures' meanings after every signing, recording, taking back and re-sign
+    publish. Nametags, CHASE, badges and exports keep reading it unchanged. A taken back signature
+    counts as no consent (`NOT_SET`) until signed again. People who never signed a media document
+    keep the paper flow's value.
+- Left for phase 6: per-document columns in the table (only the summary exists), the mail texts,
+  and the supervisors' download of their students' sheets.
+
+**Phase 6 (conversion) is done for this release; the removal follows in the next** (2026-12-04):
+
+- The conversion is the `convert-documents` job (`documentConversion.ts`), not a SQL migration. A
+  migration cannot rebuild the copies' links and version hashes (`canonicalJson`, SHA-256) the way
+  the app does. The job copies and publishes the templates through the same services and is
+  idempotent (`conference.documents_converted_at`; new conferences start converted). It ran against
+  a throwaway Postgres with old-flow people: done statuses became `MIGRATED` signatures, a minor's
+  guardian consent a completed sheet, a media detail its answer, a problem a review, and a second
+  run did nothing.
+- Who signed for a minor's guardians was never recorded, so a migrated sheet has one line (`–`)
+  with `MANUAL` readings.
+- Media answers without details come from `mediaConsentStatus`: `ALLOWED_ALL` agrees to every
+  purpose, anything else to none.
+- **Not removed yet**: the old statuses, `agreement_detail`, the template uploads, the layout
+  editor, `pdfGenerator`'s postal part and the full `team/postal-registration/`. The job reads them,
+  so they can only go once it has run in production. The release after it drops the columns and
+  tables (step 4), the old code path (step 5) and this code, and rewrites the postal reminder texts.
+- Docs: `docs/architecture/documents.md`, a note in `postal-scans.md`, the CLAUDE.md index, and the
+  manual's "who is how far" (de/en). No new screenshots.
+
 ## Open points
 
 - **Drawn signature and accessibility**: should "I cannot draw" (typed name only) be allowed for
   everyone, or only behind an accessibility hint? Vision-impaired participants attend.
 - **Legal review**: DMUN should confirm the audit record, the guardian sheet wording and storing IP
   and user agent (purpose, retention) with whoever advises it on data protection.
+- **§ 9 (II) of the Vertragsbedingungen** demands written form (Schriftform) for accepting them,
+  which a signature in the app does not meet. The template words it for signing in the portal
+  (guardians still in writing, individual agreements in text form); DMUN has to confirm or replace
+  that wording before any conference uses it.
 - **Who publishes forced re-signs**: today `editConferenceContent` may do everything. Should
   requiring re-signatures stay with project management?
 - **Typst 0.10 placement precision** for the marks and lines must be measured against `readPaper`

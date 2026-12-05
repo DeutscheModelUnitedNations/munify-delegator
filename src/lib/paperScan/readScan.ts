@@ -35,6 +35,12 @@ export function readPageOfCode({
 	return areas ? readPaper({ picture, areas, located }) : [];
 }
 
+/** The guardian sheet a page's code names (`docs/plans/digital-documents.md`), if it is one's. */
+export function sheetIdOfCode(code: string | null): string | undefined {
+	const claims = code ? parseSignedCode(code)?.claims : undefined;
+	return claims?.kind === 'print' ? claims.sheetId : undefined;
+}
+
 /** The fields printed on the page whose code is `code`; none for a page without any. */
 export const fieldsOfCode = (code: string): PaperField[] =>
 	areasOfCode(code)?.areas.map(({ field }) => field) ?? [];

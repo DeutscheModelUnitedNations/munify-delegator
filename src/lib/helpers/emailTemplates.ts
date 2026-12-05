@@ -360,6 +360,18 @@ const TEMPLATES: Record<EmailkindEnum, KindTemplate> = {
 			)
 		})
 	},
+	DOCUMENTS_SIGNED: {
+		placeholders: ['list'],
+		text: (locale) => ({
+			subject: m.emailAutoDocumentsSignedSubject({ conference: P.conference }, { locale }),
+			heading: m.emailAutoDocumentsSignedHeading({}, { locale }),
+			body: paragraphs(
+				m.emailAutoDocumentsSignedBody({ conference: P.conference }, { locale }),
+				'{list}',
+				m.emailAutoDocumentsSignedClosing({}, { locale })
+			)
+		})
+	},
 	SCAN_PROBLEM: {
 		placeholders: ['scanner', 'list'],
 		text: (locale) => ({

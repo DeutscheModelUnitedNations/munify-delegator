@@ -1,3 +1,5 @@
+import { documentStatsOf } from './documentStats';
+import { documentStatusesOf, signedDocumentsOf } from '../documentSignature/documentStatusService';
 import { db } from '#api/db/db';
 import { schemaBuilder } from '#api/rumble';
 import { assertFindFirstExists } from '@m1212e/rumble';
@@ -48,6 +50,7 @@ import {
 	paymentTransfersType,
 	postalPaymentProgressType,
 	postalShipmentsType,
+	documentProgressType,
 	supervisorStatsType,
 	waitingListStats
 } from './progressTypes';
@@ -228,6 +231,22 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 				'The money on its way: transfers said to be made and not received yet. Current; ignores the filter.',
 			resolve: async ({ conferenceId }) =>
 				paymentTransferStatsOf({ rows: await paymentTransferRowsOf(conferenceId) })
+		}),
+		documentProgress: t.field({
+			type: [documentProgressType],
+			description:
+				'How far people are with each published application document. Current; ignores the filter.',
+			resolve: async ({ conferenceId }) => {
+				const [documents, entries, signatures] = await Promise.all([
+					signedDocumentsOf(conferenceId),
+					documentStatusesOf({ conferenceId }),
+					db.query.documentSignature.findMany({
+						where: { invalidatedAt: { isNull: true }, participant: { conferenceId } },
+						columns: { documentId: true, signedAt: true }
+					})
+				]);
+				return documentStatsOf({ documents, entries, signedAt: signatures, now: new Date() });
+			}
 		}),
 		paperStats: t.field({
 			type: paperStatsType,

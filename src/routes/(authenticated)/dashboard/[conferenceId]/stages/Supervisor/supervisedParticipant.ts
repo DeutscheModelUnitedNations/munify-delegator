@@ -25,6 +25,7 @@ export interface SupervisedUser {
 	email: string;
 	birthday: Date | null;
 	conferenceParticipants: {
+		id: string;
 		termsAndConditions: AdministrativestatusEnum;
 		guardianConsent: AdministrativestatusEnum;
 		mediaConsent: AdministrativestatusEnum;

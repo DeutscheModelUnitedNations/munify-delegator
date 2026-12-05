@@ -36,6 +36,11 @@ vi.mock('./emailCandidates', () => ({
 }));
 vi.mock('#api/handlers/chaseLink/linkAuth', () => ({ linkConfig: vi.fn() }));
 vi.mock('./unreadMessages', () => unread);
+// conferences without published documents: the paper flow's statuses decide
+vi.mock('../documentSignature/documentStatusService', () => ({
+	documentStatusesOf: async () => [],
+	summaryByParticipant: () => new Map()
+}));
 vi.mock('./announcementEmails', () => ({ loadAnnouncementMails }));
 
 const { emailPages, loadUserSnapshot } = await import('./emailSnapshot');

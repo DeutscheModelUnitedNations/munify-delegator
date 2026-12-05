@@ -1,3 +1,4 @@
+import { owesSignature, postalStatusOfDocuments, type DocumentStatus } from '#lib/documents/status';
 import { currentRoundKey } from './reminderRounds';
 import type * as schema from '#api/db/schema/index';
 import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
@@ -59,6 +60,11 @@ export interface SnapshotPerson {
 	postalSentAt?: Date | null;
 	/** When the first of them arrived. */
 	postalArrivedAt?: Date | null;
+	/**
+	 * All their application documents in one status (`documentsStatusOf`); left out while the
+	 * conference has published none, so the paper flow's statuses decide.
+	 */
+	documents?: DocumentStatus;
 	/** When the payer of a payment covering the person last said they transferred it; left out where unknown. */
 	transferReportedAt?: Date | null;
 	didAttend: boolean;
@@ -363,6 +369,7 @@ function ruleContext({
 }
 
 function postalStatusOf({ person, ofAge }: { person: SnapshotPerson; ofAge: boolean }) {
+	if (person.documents) return postalStatusOfDocuments(person.documents);
 	return getSimplifiedPostalStatus({
 		participantStatus: {
 			termsAndConditions: person.termsAndConditions,
@@ -376,7 +383,8 @@ function postalStatusOf({ person, ofAge }: { person: SnapshotPerson; ofAge: bool
 /**
  * Whether the person still has to do something about their documents: not done, and not with the
  * team or on their way there (`postalShipmentOf`), unless something of them is a problem. Documents
- * possibly lost are owed again.
+ * possibly lost are owed again. Once the conference publishes documents to sign, that is a document
+ * to sign or a problem, or a minor's guardian sheet not posted (or possibly lost).
  */
 export function postalOwed({
 	person,
@@ -389,6 +397,8 @@ export function postalOwed({
 	now: Date;
 	ofAge: boolean;
 }) {
+	if (person.documents && person.documents !== 'AWAITING_GUARDIAN')
+		return owesSignature(person.documents) || person.documents === 'PROBLEM';
 	const status = postalStatusOf({ person, ofAge });
 	if (status === 'DONE') return false;
 	if (status === 'PROBLEM') return true;

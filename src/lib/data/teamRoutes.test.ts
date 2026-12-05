@@ -79,6 +79,7 @@ describe('who sees what', () => {
 			'settings',
 			'seatPlanning',
 			'committees',
+			'documents',
 			'attendance',
 			'announcement',
 			'guide',

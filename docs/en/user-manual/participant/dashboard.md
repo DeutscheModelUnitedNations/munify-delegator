@@ -148,6 +148,14 @@ Once your payment has arrived and the team has ticked it off, the page says **Yo
 Check every detail especially carefully and use the right currency. You bear the cost of an international transfer yourself. It must not be deducted from the amount that arrives. If you cannot make a SWIFT transfer, contact participant care first.
 :::
 
+## Application documents {#documents}
+
+The **Application documents** card lets you sign the contract and consents right in the app once the team unlocks them. First you check the details the documents print (name, birthday, address) and your age when the conference starts. Then you go through each document section by section and answer its questions. Your answers are saved as you go, so you can stop and continue later. Links in the text open the terms the document refers to.
+
+At the end you see all answers at a glance. To sign, you type your given and family name as it is in your profile and draw your signature with mouse, pen or finger. If you cannot draw, choose **I cannot draw a signature** and sign with your name only. You can then download every signed document as a PDF, with a proof of the signature on its last page. Once everything is signed you get a confirmation by email.
+
+If the details a document prints change, or the team changes a document so that everyone has to sign again, the document is open again. The page tells you why.
+
 ## Postal registration {#postal-registration}
 
 The **Postal Registration** card lets you download your documents once the team unlocks them. Depending on the conference's settings you then get an email.

@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
 	import ShownFlowStep from '#lib/components/flowSteps/ShownFlowStep.svelte';
 	import type { StepLook } from '#lib/components/flowSteps/shownSteps';
-	import { setFlowInteraction } from '#lib/components/flowSteps/flowInteraction';
+	import { trackFlowStart } from '#lib/components/flowSteps/flowStart.svelte.js';
 	import { postalRegistrationTexts } from '#lib/helpers/postalRegistrationTexts';
 	import { postalShipmentOf } from '#lib/helpers/postalShipment';
 	import { logger } from '#lib/logger';
@@ -16,12 +16,9 @@
 	import PostalArrival from './PostalArrival.svelte';
 	import PostalInfo from './PostalInfo.svelte';
 	import SendingHints from './SendingHints.svelte';
-	import { detailsFingerprint, detailsSummary } from './postalDetails';
-	import {
-		fetchPostalProgress,
-		savePostalProgress,
-		type PostalProgressUpdate
-	} from './postalProgress';
+	import { DETAILS_FIELDS, detailsSummary } from './postalDetails';
+	import { fetchPostalProgress } from './postalProgress';
+	import { createKeptSteps } from './keptSteps.svelte.js';
 	import { postalSteps, type PostalStep } from './postalSteps';
 
 	/**
@@ -40,12 +37,7 @@
 
 	// Set by the first click or key press, after which opened steps scroll to view. Before
 	// the first `await`, after which no context can be set.
-	let started = $state(false);
-	setFlowInteraction({
-		get started() {
-			return started;
-		}
-	});
+	const flow = trackFlowStart();
 
 	// Where they left off, once: reopening a step does not undo what is kept.
 	const keptProgress = fetchPostalProgress(untrack(() => ({ userId, conferenceId })));
@@ -59,17 +51,7 @@
 				postalDeadline: true,
 				timezone: true
 			}),
-			client.liveQuery.user({
-				__args: { id: userId },
-				givenName: true,
-				familyName: true,
-				street: true,
-				apartment: true,
-				zip: true,
-				city: true,
-				country: true,
-				birthday: true
-			}),
+			client.liveQuery.user({ __args: { id: userId }, ...DETAILS_FIELDS }),
 			client.liveQuery.conferenceParticipants({
 				__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
 				postalSentAt: true,
@@ -97,27 +79,15 @@
 			conferenceStart: onDate(conference.startConference)
 		})
 	);
-	const details = $derived(detailsFingerprint(user));
 
 	const kept = await keptProgress;
-	let read = $state(kept.read);
-	let confirmedDetails = $state(kept.confirmedDetails);
-	let confirmedOfAge = $state(kept.confirmedOfAge);
+	const progress = createKeptSteps({
+		kept,
+		conferenceId: untrack(() => conferenceId),
+		user: () => user,
+		ofAge: () => texts.age?.ofAge
+	});
 	let hintsSeen = $state(kept.hintsSeen);
-
-	function keep(progress: PostalProgressUpdate) {
-		if (kept.recorded) void savePostalProgress({ conferenceId, progress });
-	}
-
-	function confirmRead() {
-		read = true;
-		keep({ infoRead: true });
-	}
-
-	function confirmDetails() {
-		confirmedDetails = details;
-		keep({ confirmedDetails: details });
-	}
 
 	async function reportSent(sent: boolean) {
 		try {
@@ -127,18 +97,13 @@
 		}
 	}
 
-	function confirmAge() {
-		confirmedOfAge = texts.age?.ofAge;
-		keep({ confirmedOfAge: texts.age?.ofAge });
-	}
-
 	const steps = $derived(
 		postalSteps({
-			read,
-			details,
-			confirmedDetails,
+			read: progress.read,
+			details: progress.details,
+			confirmedDetails: progress.confirmedDetails,
 			ofAge: texts.age?.ofAge,
-			confirmedOfAge,
+			confirmedOfAge: progress.confirmedOfAge,
 			hintsSeen,
 			sent: !!sentAt,
 			arrived: !!arrivedAt
@@ -158,18 +123,18 @@
 		info: {
 			title: m.postalRegistrationInfoTitle(),
 			summary: m.postalRegistrationInfoRead(),
-			reopen: () => (read = false),
+			reopen: progress.reopenInfo,
 			...lookAgain
 		},
 		details: {
 			title: m.postalRegistrationDetailsTitle(),
 			summary: detailsSummary(user),
-			reopen: () => (confirmedDetails = undefined)
+			reopen: progress.reopenDetails
 		},
 		age: {
 			title: m.postalRegistrationAgeTitle(),
 			summary: texts.age?.summary ?? '',
-			reopen: () => (confirmedOfAge = undefined)
+			reopen: progress.reopenAge
 		},
 		hints: {
 			title: m.postalRegistrationHintsTitle(),
@@ -195,41 +160,33 @@
 <ol
 	class="flex flex-col"
 	{@attach showOpenStep}
-	onclickcapture={() => (started = true)}
-	onkeydowncapture={() => (started = true)}
+	onclickcapture={() => flow.start()}
+	onkeydowncapture={() => flow.start()}
 >
 	<!-- One by one rather than in an `each`, whose removed steps stay in the page -->
-	{@render frame({ step: 'info', content: info })}
-	{@render frame({ step: 'details', content: check })}
-	{@render frame({ step: 'age', content: age })}
-	{@render frame({ step: 'hints', content: hints })}
-	{@render frame({ step: 'send', content: send })}
-	{@render frame({ step: 'arrival', content: arrival })}
+	<ShownFlowStep shown={steps.shown} step="info" look={looks.info} children={info} />
+	<ShownFlowStep shown={steps.shown} step="details" look={looks.details} children={check} />
+	<ShownFlowStep shown={steps.shown} step="age" look={looks.age} children={age} />
+	<ShownFlowStep shown={steps.shown} step="hints" look={looks.hints} children={hints} />
+	<ShownFlowStep shown={steps.shown} step="send" look={looks.send} children={send} />
+	<ShownFlowStep shown={steps.shown} step="arrival" look={looks.arrival} children={arrival} />
 </ol>
-
-{#snippet frame({ step, content }: { step: PostalStep; content: Snippet })}
-	<ShownFlowStep entry={steps.shown.find((shown) => shown.step === step)} look={looks[step]}>
-		{@render content()}
-	</ShownFlowStep>
-{/snippet}
 
 {#snippet info()}
 	<PostalInfo
 		documents={texts.documents}
 		deadline={conference.postalDeadline ?? null}
 		timezone={conference.timezone}
-		onRead={confirmRead}
+		onRead={progress.confirmRead}
 	/>
 {/snippet}
 
 {#snippet check()}
-	<DetailsCheck details={user} complete={details !== undefined} onConfirm={confirmDetails} />
+	<DetailsCheck details={user} onConfirm={progress.confirmDetails} />
 {/snippet}
 
 {#snippet age()}
-	{#if texts.age}
-		<AgeQuestion age={texts.age} birthday={onDate(user.birthday)} onConfirm={confirmAge} />
-	{/if}
+	<AgeQuestion age={texts.age} birthday={user.birthday} onConfirm={progress.confirmAge} />
 {/snippet}
 
 {#snippet hints()}

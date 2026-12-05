@@ -1,3 +1,7 @@
+import {
+	documentStatusesOf,
+	summaryByParticipant
+} from '../documentSignature/documentStatusService';
 import { and, eq, inArray, max, type SQL } from 'drizzle-orm';
 import { db, schema } from '#api/db/db';
 import { schedulesOfUsers } from '#api/handlers/notification/notificationStore';
@@ -316,10 +320,14 @@ async function toPeople({
 		participant.user ? [participant.user.id] : []
 	);
 	const participantIds = participants.map((participant) => participant.id);
-	const [seatedEntries, reportedAt] = await Promise.all([
+	const [seatedEntries, reportedAt, documentStatuses] = await Promise.all([
 		seatedFromWaitingList({ conferenceId, userIds }),
-		transferReportedFor(participantIds)
+		transferReportedFor(participantIds),
+		participantIds.length > 0
+			? documentStatusesOf({ conferenceId, participantIds })
+			: Promise.resolve([])
 	]);
+	const documents = summaryByParticipant(documentStatuses);
 	const seatedFrom = new Map(seatedEntries.map((entry) => [entry.userId, entry.id]));
 	return participants.flatMap((participant): SnapshotPerson[] => {
 		const user = participant.user;
@@ -335,6 +343,7 @@ async function toPeople({
 				mediaConsent: participant.mediaConsent,
 				postalSentAt: participant.postalSentAt,
 				postalArrivedAt: participant.postalArrivedAt,
+				documents: documents.get(participant.id),
 				transferReportedAt: reportedAt.get(participant.id) ?? null,
 				didAttend: participant.didAttend,
 				delegation: delegationPart(participant.delegationMember),

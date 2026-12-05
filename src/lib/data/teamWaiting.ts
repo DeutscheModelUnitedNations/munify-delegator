@@ -34,6 +34,12 @@ export interface WaitingCounts {
 	failedEmails: number;
 	/** Postal documents said to be sent long enough ago that they should have come (participant care) */
 	possiblyLostPost: number;
+	/** Guardian sheets with a signature a scan could not tell (participant care) */
+	unclearGuardianSheets: number;
+	/** People whose application documents the team marked for review (participant care) */
+	documentsInReview: number;
+	/** Signed documents whose PDF could not be made (participant care) */
+	failedDocumentPdfs: number;
 }
 
 export const NOTHING_WAITING: WaitingCounts = {
@@ -47,7 +53,10 @@ export const NOTHING_WAITING: WaitingCounts = {
 	reviewHelpNeeded: 0,
 	waitingList: 0,
 	failedEmails: 0,
-	possiblyLostPost: 0
+	possiblyLostPost: 0,
+	unclearGuardianSheets: 0,
+	documentsInReview: 0,
+	failedDocumentPdfs: 0
 };
 
 export interface WaitingItem {
@@ -88,6 +97,21 @@ const ITEMS: {
 		routeId: 'participants',
 		query: `view=${POSTAL_LOST_VIEW_ID}`,
 		label: (count) => m.teamWaitingPossiblyLostPost({ count })
+	},
+	{
+		id: 'unclearGuardianSheets',
+		routeId: 'participants',
+		label: (count) => m.teamWaitingUnclearGuardianSheets({ count })
+	},
+	{
+		id: 'documentsInReview',
+		routeId: 'participants',
+		label: (count) => m.teamWaitingDocumentsInReview({ count })
+	},
+	{
+		id: 'failedDocumentPdfs',
+		routeId: 'participants',
+		label: (count) => m.teamWaitingFailedDocumentPdfs({ count })
 	},
 	{
 		id: 'waitingList',

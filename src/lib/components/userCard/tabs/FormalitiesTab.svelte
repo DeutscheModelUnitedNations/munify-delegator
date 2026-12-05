@@ -6,6 +6,7 @@
 	import AccessPanel from '../sections/AccessPanel.svelte';
 	import FormalityRecords from '../sections/FormalityRecords.svelte';
 	import FormalityRow from '../sections/FormalityRow.svelte';
+	import SignedDocuments from '../sections/SignedDocuments.svelte';
 	import Empty from '../ui/Empty.svelte';
 	import Section from '../ui/Section.svelte';
 	import { CARD_COLUMNS } from '../ui/columns';
@@ -167,6 +168,9 @@
 		{@render onSiteSection()}
 	{/if}
 	{#if statusId}
+		<div class="col-span-full min-w-0">
+			<SignedDocuments {conferenceId} participantId={statusId} />
+		</div>
 		<!-- Across the columns, as scans and agreement details stand side by side -->
 		<div class="border-base-content/15 col-span-full min-w-0 border-t pt-3">
 			<FormalityRecords

@@ -30,5 +30,9 @@ export const fieldLabel: Record<PaperField, () => string> = {
 	mediaGuardian2Name: () => m.paperFieldGuardianName({ number: 2 }),
 	mediaGuardianPlaceDate: () => m.paperFieldGuardianPlaceDate(),
 	mediaGuardian1Signature: () => m.paperFieldGuardianSignature({ number: 1 }),
-	mediaGuardian2Signature: () => m.paperFieldGuardianSignature({ number: 2 })
+	mediaGuardian2Signature: () => m.paperFieldGuardianSignature({ number: 2 }),
+	sheetGuardian1PlaceDate: () => m.paperFieldGuardianPlaceDateOf({ number: 1 }),
+	sheetGuardian2PlaceDate: () => m.paperFieldGuardianPlaceDateOf({ number: 2 }),
+	sheetGuardian1Signature: () => m.paperFieldGuardianSignature({ number: 1 }),
+	sheetGuardian2Signature: () => m.paperFieldGuardianSignature({ number: 2 })
 };

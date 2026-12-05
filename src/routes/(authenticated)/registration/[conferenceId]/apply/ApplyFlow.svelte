@@ -10,7 +10,7 @@
 	import IndividualSteps from './IndividualSteps.svelte';
 	import SupervisorSteps from './SupervisorSteps.svelte';
 	import type { ApplyPath } from './applyPaths';
-	import { setFlowInteraction } from '#lib/components/flowSteps/flowInteraction';
+	import { trackFlowStart } from '#lib/components/flowSteps/flowStart.svelte.js';
 	import AgeNotice from '#lib/components/registration/AgeNotice.svelte';
 
 	/**
@@ -36,12 +36,7 @@
 	const code = createEntryCodeInput(untrack(() => initialCode ?? ''));
 
 	// Set by the first click or key press inside the form, after which opened steps scroll to view.
-	let started = $state(false);
-	setFlowInteraction({
-		get started() {
-			return started;
-		}
-	});
+	const flow = trackFlowStart();
 
 	const options = $derived([
 		{
@@ -86,11 +81,7 @@
 	/>
 {/snippet}
 
-<ol
-	class="flex flex-col"
-	onclickcapture={() => (started = true)}
-	onkeydowncapture={() => (started = true)}
->
+<ol class="flex flex-col" onclickcapture={() => flow.start()} onkeydowncapture={() => flow.start()}>
 	<FlowStep
 		number={1}
 		title={m.registrationStepChoosePath()}

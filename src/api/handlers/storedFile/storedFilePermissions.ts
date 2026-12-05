@@ -17,8 +17,11 @@ import { callerUserId } from '#api/services/authHelper/utils';
 import { calendarConference } from '#api/handlers/calendar/calendarDayPermissions';
 import { m } from '#lib/paraglide/messages';
 import type { TeamPermission } from '#lib/helpers/teamRoles';
-import { findFileSource, type FileField, type FileKind } from './fileSources';
-import { objectKey } from './storageClient';
+import {
+	caredForRows,
+	ownRows
+} from '#api/handlers/documentSignature/documentSignaturePermissions';
+import { fileClaimable, findFileSource, type FileField, type FileKind } from './fileSources';
 
 /** Masks who uploaded a file: only the uploader (and a system admin) reads it. */
 const WITHOUT_UPLOADER = { uploadedById: false };
@@ -37,7 +40,8 @@ const WITHOUT_UPLOADER = { uploadedById: false };
  * - a place's site plan: to whoever reads the conference's calendar, like the place;
  * - a resolution's PDF: to the people with a part in its conference, like the resolution;
  * - a scan of somebody's application documents: to participant care, who reads the scan itself;
- * - an announcement's attachments: to its editors (readers get them through their feed).
+ * - an announcement's attachments: to its editors (readers get them through their feed);
+ * - a signed document's PDF, drawn signature and guardian sheet: to the person and participant care.
  */
 export function registerStoredFileAbilities() {
 	abilityBuilder.storedFile.allow('read').when(systemAdmin);
@@ -105,6 +109,25 @@ export function registerStoredFileAbilities() {
 		})
 	);
 
+	// Signed documents, drawn signatures and guardian sheets: the person and participant care,
+	// never an AI assistant (`documentSignaturePermissions`).
+	abilityBuilder.storedFile.allow('read').when(
+		liveRule((args) => {
+			const rows = [ownRows(args), caredForRows(args)].filter((row) => row !== undefined);
+			if (rows.length === 0) return undefined;
+			return {
+				where: {
+					OR: rows.flatMap((row) => [
+						{ signaturePdfOf: row },
+						{ signatureImageOf: row },
+						{ guardianSheetPdfOf: row }
+					])
+				},
+				columns: WITHOUT_UPLOADER
+			};
+		})
+	);
+
 	// Resolution PDFs: the conference's participants and team.
 	abilityBuilder.storedFile.allow('read').when(
 		liveRule((args) => {
@@ -155,7 +178,7 @@ export async function assertCanClaimFile<K extends FileKind>({
 	fileId: string | null | undefined;
 	target: { kind: K; field: FileField<K>; conferenceId: string };
 }) {
-	if (fileId === null || fileId === undefined) return;
+	if (!fileId) return;
 	const user = ctx.mustBeLoggedIn();
 	const source = findFileSource({ kind: target.kind, field: target.field });
 
@@ -164,14 +187,12 @@ export async function assertCanClaimFile<K extends FileKind>({
 		columns: { key: true, purpose: true, uploadedById: true }
 	});
 	if (
-		!source ||
-		!file ||
-		file.purpose !== source.purpose ||
-		file.uploadedById !== user.sub ||
-		!file.key.startsWith(
-			objectKey({ conferenceId: target.conferenceId, purpose: source.purpose, uniqueId: '' })
-		)
-	) {
+		!fileClaimable({
+			file,
+			purpose: source?.purpose,
+			userId: user.sub,
+			conferenceId: target.conferenceId
+		})
+	)
 		throw apiError({ code: 'INVALID_INPUT', message: m.fileUploadNotUsable() });
-	}
 }

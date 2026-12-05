@@ -3,7 +3,7 @@ import type { TeamPermission } from '#lib/helpers/teamRoles';
 import { MAX_POSTAL_SCAN_SIZE } from '#lib/paperScan/limits';
 import { MAX_RESOLUTION_FILE_SIZE } from '#lib/helpers/resolutionUpload';
 import { m } from '#lib/paraglide/messages';
-import { filePurpose } from './storageClient';
+import { filePurpose, objectKey } from './storageClient';
 
 /**
  * Every file the app stores, by the kind of row and the field it belongs to.
@@ -168,4 +168,24 @@ function uploadRefusal({
 /** "10 MB", for the size limit in an error message. */
 export function formatMegabytes(bytes: number) {
 	return `${Math.round(bytes / 100_000) / 10} MB`;
+}
+
+/** The caller uploaded the file themselves, for that field (`purpose`) of that conference. */
+export function fileClaimable({
+	file,
+	purpose,
+	userId,
+	conferenceId
+}: {
+	file: { key: string; purpose: string; uploadedById: string | null } | undefined;
+	purpose: string | undefined;
+	userId: string;
+	conferenceId: string;
+}) {
+	if (!file || !purpose) return false;
+	return (
+		file.purpose === purpose &&
+		file.uploadedById === userId &&
+		file.key.startsWith(objectKey({ conferenceId, purpose, uniqueId: '' }))
+	);
 }

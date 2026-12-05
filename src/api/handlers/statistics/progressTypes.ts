@@ -211,3 +211,32 @@ export const paymentTransfersType = schemaBuilder.simpleObject('StatisticsResult
 		})
 	})
 });
+
+const documentProgressDay = schemaBuilder.simpleObject('StatisticsResultDocumentDay', {
+	description: 'One day of a document timeline.',
+	fields: (t) => ({
+		date: t.field({ type: 'Date', description: 'The day (UTC).' }),
+		signed: t.int({ description: 'Valid signatures made that day.' })
+	})
+});
+
+export const documentProgressType = schemaBuilder.simpleObject('StatisticsResultDocumentProgress', {
+	description:
+		'How far the people a published document asks are with it, by its status (`documentStatuses`). Current; ignores the filter.',
+	fields: (t) => ({
+		documentId: t.string(),
+		title: t.string(),
+		asked: t.int({ description: 'Everybody the document asks for a signature.' }),
+		open: t.int(),
+		inProgress: t.int({ description: 'Answers saved, not signed.' }),
+		resign: t.int({ description: 'Their signature was taken back; to sign again.' }),
+		awaitingGuardian: t.int({ description: 'Signed by a minor, the guardians have not yet.' }),
+		inReview: t.int({ description: 'Marked for review by the team.' }),
+		problem: t.int({ description: 'Marked as a problem by the team.' }),
+		complete: t.int(),
+		timeline: t.field({
+			type: [documentProgressDay],
+			description: 'Valid signatures per day, the last six weeks.'
+		})
+	})
+});

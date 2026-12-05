@@ -112,6 +112,21 @@ const sendEmails = defineCommand({
 		})
 });
 
+const convertDocuments = defineCommand({
+	meta: {
+		description:
+			'Turn the paper registration of conferences not converted yet into application documents'
+	},
+	run: () =>
+		runJob({
+			job: 'convert-documents',
+			async run() {
+				const { runConvertDocuments } = await import('./convertDocuments');
+				await runConvertDocuments();
+			}
+		})
+});
+
 const bankPaymentSync = defineCommand({
 	meta: {
 		description:
@@ -159,6 +174,7 @@ const main = defineCommand({
 	},
 	subCommands: {
 		'bank-payment-sync': bankPaymentSync,
+		'convert-documents': convertDocuments,
 		'file-cleanup': fileCleanup,
 		'invitation-cleanup': invitationCleanup,
 		'mail-sync': mailSync,

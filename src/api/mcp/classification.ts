@@ -1105,6 +1105,122 @@ const FIELDS: Record<string, TypeClassification> = {
 		redacted: ['accessCardId', 'birthday', 'familyName', 'givenName']
 	},
 
+	// --- Application documents (`docs/plans/digital-documents.md`) ------------------------------
+	// The documents' texts are the team's, not about anybody; what a person answered, typed, drew
+	// or sent from, and their guardians' names, are theirs.
+	Conferencedocument: {
+		visible: [
+			...ROW,
+			'audience',
+			'conferenceId',
+			'currentVersionId',
+			'draftContent',
+			'draftUpdatedAt',
+			'draftUpdatedById',
+			'guardianCount',
+			'guardianText',
+			'kind',
+			'needsGuardianSignature',
+			'sortOrder',
+			'templateId',
+			'title',
+			'validSignatureCount'
+		]
+	},
+	Conferencedocumentversion: {
+		visible: [
+			'id',
+			'createdAt',
+			'search_distance',
+			'content',
+			'documentId',
+			'hash',
+			'number',
+			'publishedById',
+			'referencedVersionIds',
+			'requiresResign',
+			'title'
+		]
+	},
+	Documenttemplate: {
+		visible: [
+			...ROW,
+			'audience',
+			'content',
+			'guardianCount',
+			'guardianText',
+			'kind',
+			'needsGuardianSignature',
+			'sortOrder',
+			'title',
+			'updatedById'
+		]
+	},
+	Documentprogress: {
+		visible: [...ROW, 'documentId', 'participantId', 'sectionIndex', 'versionId'],
+		redacted: ['answers']
+	},
+	Documentsignature: {
+		visible: [
+			...ROW,
+			'documentId',
+			'participantId',
+			'versionId',
+			'via',
+			'signedAt',
+			'invalidatedAt',
+			'invalidatedReason',
+			'invalidatedById',
+			'recordedById'
+		],
+		redacted: [
+			'answers',
+			'signerName',
+			'signatureFileId',
+			'pdfFileId',
+			'ip',
+			'userAgent',
+			'detailsSnapshot'
+		]
+	},
+	Documentsignaturechange: {
+		visible: ['id', 'createdAt', 'search_distance', 'signatureId', 'fieldId', 'changedById'],
+		redacted: ['before', 'after', 'reason']
+	},
+	Documentsignaturescan: {
+		visible: ['id', 'createdAt', 'search_distance', 'signatureId', 'scanId']
+	},
+	DocumentSituation: {
+		visible: ['unlocked', 'participation', 'minor', 'birthdayKnown'],
+		redacted: ['placeholders']
+	},
+	Guardiansheet: {
+		visible: ['id', 'createdAt', 'search_distance', 'participantId', 'supersededAt'],
+		redacted: ['guardianNames', 'pdfFileId']
+	},
+	Guardiansheetsignature: {
+		visible: ['id', 'createdAt', 'search_distance', 'sheetId', 'signatureId']
+	},
+	Guardiansheetreading: {
+		visible: [
+			...ROW,
+			'sheetId',
+			'documentId',
+			'guardianIndex',
+			'signed',
+			'placeDate',
+			'source',
+			'scanId',
+			'readById'
+		]
+	},
+	DocumentStatusEntry: { visible: ['participantId', 'documentId', 'status'] },
+	DocumentTodo: { visible: ['unclearGuardianSheets', 'documentsInReview', 'failedDocumentPdfs'] },
+	Participantdocumentreview: {
+		visible: [...ROW, 'documentId', 'participantId', 'review', 'reviewedById'],
+		redacted: ['note']
+	},
+
 	// --- Statistics -----------------------------------------------------------------------------
 	StatisticsResult: { visible: ['refreshedAt'] },
 	StatisticsResultAddresses: {
@@ -1248,6 +1364,21 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	StatisticsResultPostalShipmentDay: { visible: ['arrived', 'date', 'sent'] },
+	StatisticsResultDocumentProgress: {
+		visible: [
+			'documentId',
+			'title',
+			'asked',
+			'open',
+			'inProgress',
+			'resign',
+			'awaitingGuardian',
+			'inReview',
+			'problem',
+			'complete'
+		]
+	},
+	StatisticsResultDocumentDay: { visible: ['date', 'signed'] },
 	StatisticsResultPaymentTransfers: {
 		visible: [
 			'inTransitAmount',

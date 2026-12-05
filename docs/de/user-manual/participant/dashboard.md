@@ -148,6 +148,14 @@ Ist deine Zahlung eingegangen und vom Team abgehakt, steht dort **Dein Teilnahme
 Prüfe alle Angaben besonders genau und achte auf die richtige Währung. Die Kosten einer Auslandsüberweisung trägst du selbst. Sie dürfen nicht vom Betrag abgezogen werden, der ankommt. Kannst du keine SWIFT-Überweisung machen, wende dich zuerst an die Teilnehmendenbetreuung.
 :::
 
+## Anmeldeunterlagen {#documents}
+
+Über die Karte **Anmeldeunterlagen** unterschreibst du Vertrag und Einwilligungen direkt in der App, sobald das Team sie freischaltet. Zuerst prüfst du die Angaben, die in den Dokumenten stehen (Name, Geburtsdatum, Adresse), und dein Alter zu Konferenzbeginn. Danach gehst du jedes Dokument Abschnitt für Abschnitt durch und beantwortest die Fragen darin. Deine Antworten werden dabei gespeichert, du kannst also unterbrechen und später weitermachen. Links im Text öffnen die Bedingungen, auf die das Dokument verweist.
+
+Am Ende siehst du alle Antworten im Überblick. Zum Unterschreiben tippst du deinen Vor- und Nachnamen so, wie er in deinem Profil steht, und zeichnest deine Unterschrift mit Maus, Stift oder Finger. Kannst du nicht zeichnen, wählst du **Ich kann keine Unterschrift zeichnen** und unterschreibst nur mit deinem Namen. Jedes unterschriebene Dokument kannst du danach als PDF herunterladen, mit einem Nachweis der Unterschrift auf der letzten Seite. Sobald alles unterschrieben ist, bekommst du eine Bestätigung per E-Mail.
+
+Ändern sich die Angaben, die ein Dokument druckt, oder ändert das Team ein Dokument so, dass alle neu unterschreiben müssen, steht das Dokument wieder offen. Die Seite sagt dir dann, warum.
+
 ## Postalische Anmeldung {#postal-registration}
 
 Über die Karte **Postalische Anmeldung** lädst du deine Unterlagen herunter, sobald das Team sie freischaltet. Je nach Einstellung der Konferenz bekommst du dann eine E-Mail.

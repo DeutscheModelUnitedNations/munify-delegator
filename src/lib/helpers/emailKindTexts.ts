@@ -232,6 +232,12 @@ const TEXTS: Record<EmailkindEnum, () => EmailKindTexts> = {
 		recipients: m.emailKindPaperSubmittedRecipients(),
 		content: m.emailKindPaperSubmittedContent()
 	}),
+	DOCUMENTS_SIGNED: () => ({
+		title: m.emailKindDocumentsSignedTitle(),
+		trigger: m.emailKindDocumentsSignedTrigger(),
+		recipients: m.emailKindDocumentsSignedRecipients(),
+		content: m.emailKindDocumentsSignedContent()
+	}),
 	SCAN_PROBLEM: () => ({
 		title: m.emailKindScanProblemTitle(),
 		trigger: m.emailKindScanProblemTrigger(),

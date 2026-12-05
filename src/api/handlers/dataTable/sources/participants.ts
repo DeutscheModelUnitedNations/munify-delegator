@@ -3,6 +3,7 @@ import type { ColumnMeta } from '#lib/dataGrid/columnTypes';
 import { PARTICIPANTS_COLUMNS } from '#lib/dataGrid/tables/participants';
 import { col, wordsIn, type DataTableSource, type SourceArgs } from '../source';
 import { participationCountJoin } from './participationCount';
+import { documentsStatusSql } from '#api/services/documentStatusSql';
 
 /**
  * The participants table: everyone with a part in the conference - delegation members, single
@@ -83,6 +84,18 @@ const postalStatus = sql`(case
 		and (s.guardian_consent = 'DONE' or coalesce(date_part('year', age(c.start_conference, u.birthday)), 0) >= 18) then 'DONE'
 	else 'PENDING' end)`;
 
+/** All of a person's application documents in one status (`documentsStatusSql`). */
+const documentsStatus = documentsStatusSql({
+	participantId: sql`s.id`,
+	conferenceId: sql`c.id`,
+	participation: sql`(case reg.role
+		when 'DELEGATION_MEMBER' then 'DELEGATE'
+		when 'SINGLE_PARTICIPANT' then 'SINGLE'
+		when 'SUPERVISOR' then (case when reg.plans_own_attendance then 'SUPERVISOR' end)
+	end)`,
+	minor: sql`(u.birthday is not null and date_part('year', age(c.start_conference, u.birthday)) < 18)`
+});
+
 const paymentStatus = sql`coalesce(s.payment_status::text, 'PENDING')`;
 
 /** Where the documents are, as `postalShipmentOf` says. */
@@ -133,6 +146,7 @@ const VALUES: Record<string, { expr: SQL; teammatePrivate?: true }> = {
 	guardianConsent: { expr: sql`coalesce(s.guardian_consent::text, 'PENDING')` },
 	mediaConsent: { expr: sql`coalesce(s.media_consent::text, 'PENDING')` },
 	postalRegistrationStatus: { expr: postalStatus },
+	documentsStatus: { expr: documentsStatus },
 	postalShipment: { expr: postalShipment },
 	postalSentAt: { expr: sql`s.postal_sent_at` },
 	postalArrivedAt: { expr: sql`s.postal_arrived_at` },

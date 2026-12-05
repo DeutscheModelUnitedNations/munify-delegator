@@ -1,3 +1,4 @@
+import { documentsStatusSql, hasSignedDocumentsSql } from '#api/services/documentStatusSql';
 import { sql, type SQL } from 'drizzle-orm';
 import type { schema } from '#api/db/db';
 import { birthdayBoundsForAge } from '#lib/helpers/ageChecker';
@@ -131,7 +132,28 @@ function postal(ctx: Ctx) {
 	) => sql`(${row.termsAndConditions} = 'DONE' and ${row.mediaConsent} = 'DONE'
 		and (${row.guardianConsent} = 'DONE'
 			or exists (select 1 from "user" u where u.id = ${row.userId} and ${adult})))`;
-	return { maybeDone: done(age.maybe), maybeOpen: sql`not ${done(age.surely)}` };
+	// once documents are published, `dueEmails` reads their summary (`postalOwed`, `postalStatusOf`)
+	const documents = (minor: SQL) =>
+		documentsStatusSql({
+			participantId: ctx.id,
+			conferenceId: ctx.conference.id,
+			participation: sql`(case
+				when ${memberOf(ctx, sql`true`)} then 'DELEGATE'
+				when ${singleOf(ctx, sql`true`)} then 'SINGLE'
+				when ${supervisorOf(ctx, sql`cs.plans_own_attendence_at_conference`)} then 'SUPERVISOR'
+			end)`,
+			minor
+		});
+	const adult = (bound: SQL) =>
+		sql`exists (select 1 from "user" u where u.id = ${row.userId} and ${bound})`;
+	const published = hasSignedDocumentsSql(ctx.conference.id);
+	// a guardian sheet already in the post is not owed: `dueEmails` tells, from its shipment
+	const maybeOwed = sql`${documents(sql`not ${adult(age.surely)}`)} in ('PROBLEM', 'RESIGN', 'IN_PROGRESS', 'OPEN', 'AWAITING_GUARDIAN')`;
+	const maybeComplete = sql`${documents(sql`not ${adult(age.maybe)}`)} = 'COMPLETE'`;
+	return {
+		maybeDone: sql`(case when ${published} then ${maybeComplete} else ${done(age.maybe)} end)`,
+		maybeOpen: sql`(case when ${published} then ${maybeOwed} else not ${done(age.surely)} end)`
+	};
 }
 
 const paymentIs = (ctx: Ctx, done: boolean) =>

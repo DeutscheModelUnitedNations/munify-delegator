@@ -1,0 +1,1 @@
+ALTER TABLE "conference" ADD COLUMN "documents_converted_at" timestamp(3);

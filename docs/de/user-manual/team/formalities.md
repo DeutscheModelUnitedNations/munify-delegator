@@ -5,14 +5,15 @@ description: Zahlungen und postalische Anmeldung abhaken, den Check-in vorbereit
 
 # Formalitäten und Konferenz vor Ort
 
-Bevor jemand an der Konferenz teilnimmt, müssen der Beitrag bezahlt und die Unterlagen per Post eingegangen sein. Vor Ort holen die Teilnehmenden ihre Namensschilder ab, das Team scannt sie bei Check-ins, und nach der Konferenz gibt es Zertifikate. Dafür gibt es im Team-Bereich unter **Arbeitsabläufe** vier Seiten:
+Bevor jemand an der Konferenz teilnimmt, müssen der Beitrag bezahlt und die Unterlagen per Post eingegangen sein. Vor Ort holen die Teilnehmenden ihre Namensschilder ab, das Team scannt sie bei Check-ins, und nach der Konferenz gibt es Zertifikate. Dafür gibt es im Team-Bereich unter **Arbeitsabläufe** fünf Seiten:
 
-| Seite                     | Wofür                                           | Wer sie öffnen darf                            |
-| ------------------------- | ----------------------------------------------- | ---------------------------------------------- |
-| **Beitragszahlung**       | Überweisungen zuordnen und bestätigen           | **Projektleitung**, **Teilnehmendenbetreuung** |
-| **Postalische Anmeldung** | eingegangene Briefe abhaken                     | **Projektleitung**, **Teilnehmendenbetreuung** |
-| **Anmeldung vor Ort**     | Namensschild-Tische und QR-Code für den Eingang | **Projektleitung**, **Teilnehmendenbetreuung** |
-| **Einlass & Anwesenheit** | Scanner: Personen prüfen und Check-ins erfassen | das ganze Team                                 |
+| Seite                     | Wofür                                           | Wer sie öffnen darf                                                |
+| ------------------------- | ----------------------------------------------- | ------------------------------------------------------------------ |
+| **Beitragszahlung**       | Überweisungen zuordnen und bestätigen           | **Projektleitung**, **Teilnehmendenbetreuung**                     |
+| **Anmeldeunterlagen**     | was Teilnehmende in der App unterschreiben      | **Projektleitung**, **Teilnehmendenbetreuung**, **Inhaltsleitung** |
+| **Postalische Anmeldung** | eingegangene Briefe abhaken                     | **Projektleitung**, **Teilnehmendenbetreuung**                     |
+| **Anmeldung vor Ort**     | Namensschild-Tische und QR-Code für den Eingang | **Projektleitung**, **Teilnehmendenbetreuung**                     |
+| **Einlass & Anwesenheit** | Scanner: Personen prüfen und Check-ins erfassen | das ganze Team                                                     |
 
 Was auf diesen Seiten der **Teilnehmendenbetreuung** vorbehalten ist, darf auch die **Projektleitung**. Alle Status einer Person findest du außerdem in ihrer [Teilnehmendenkarte](./participants#user-card): Zahlung, Unterlagen, Zugangsausweis und Anwesenheit im Reiter **Formalitäten & Zugang**.
 
@@ -87,6 +88,51 @@ Auf der Seite **Beitragszahlung** lässt sich eine bestätigte Referenz nicht zu
 :::warning Was sich nicht zurückholen lässt
 Der Status in der Teilnehmendenkarte gilt nur für diese eine Person, die Referenz bleibt als erhalten markiert. Eine E-Mail, die schon verschickt ist, holt das Zurücksetzen nicht zurück. Steht die Person wieder auf **Ausstehend**, kann sie eine neue Referenz erstellen.
 :::
+
+## Anmeldeunterlagen {#documents}
+
+Auf der Seite **Anmeldeunterlagen** legst du fest, was Teilnehmende in der App unterschreiben: die verbindliche Anmeldung, die Einwilligung zur Bildnutzung und die Bedingungen, auf die sie verweisen. Bearbeiten dürfen sie **Projektleitung**, **Teilnehmendenbetreuung** und **Inhaltsleitung**.
+
+Jede neue Konferenz startet mit Kopien der [Dokumentvorlagen](#document-templates) als Entwürfe. Mit dem Plus über der Liste fügst du weitere aus den Vorlagen hinzu oder legst ein leeres Dokument an. Ein Dokument ist entweder **zu unterschreiben** oder ein **Nachschlagedokument** (etwa die Vertragsbedingungen), das andere Dokumente nur verlinken.
+
+### Text, Abschnitte und Felder
+
+Im Reiter **Text** schreibst du das Dokument wie in einem Textprogramm. Dazu kommen:
+
+- **Abschnitte**: Teilnehmende gehen sie einzeln durch. Ein Abschnitt kann eine Bedingung haben, dann erscheint er nur, wenn sie zutrifft.
+- **Felder**: Ankreuzfelder, Auswahl, Text, Zahl und Datum. Wählst du ein Feld aus, stellst du es rechts daneben ein: Beschriftung, Hilfetext, Pflichtfeld, Bedingung und eine **Bedeutung**.
+- **Platzhalter** wie `{{Name}}` oder `{{Gebühr}}`, die für jede Person mit ihren Angaben gefüllt werden.
+- **Links** auf Nachschlagedokumente der Konferenz.
+
+Eine Bedingung besteht aus Regeln: minderjährig oder volljährig zur Konferenz, die Teilnahmeart, oder eine Antwort weiter oben im Dokument. Die Bedeutung sagt, wofür ein Ankreuzfeld oder eine Option steht, etwa „Bildnutzung: Presse“. Namensschilder, CHASE und die Übersichten lesen Antworten über diese Bedeutungen, egal wie das Dokument aufgebaut ist.
+
+Unter **Einstellungen** legst du fest, wer unterschreibt (Delegierte, Einzelteilnehmende, Betreuende) und ob bei Minderjährigen auch die Erziehungsberechtigten unterschreiben, mit dem Text, den sie bestätigen. Die **Vorschau** zeigt das Dokument wie für Teilnehmende; du kannst minderjährig oder volljährig und die Teilnahmeart umschalten und mit **Prüfen** sehen, was vor dem Unterschreiben noch fehlt. Gespeichert wird dabei nichts.
+
+### Veröffentlichen
+
+Teilnehmende sehen nur veröffentlichte Fassungen. Änderungen am Entwurf speicherst du mit **Speichern**; erst **Veröffentlichen** macht daraus die nächste Fassung. Der Dialog zeigt, was sich gegenüber der letzten Fassung geändert hat, und fragt, ob alle neu unterschreiben müssen:
+
+- Bei Tippfehlern und Formulierungen gelten bisherige Unterschriften weiter.
+- Ändert sich, wozu Personen zustimmen, wählst du **Alle unterschreiben neu**. Ihre Unterschriften werden ungültig, und sie unterschreiben die neue Fassung.
+
+Ein Dokument, das noch nie veröffentlicht wurde, kannst du löschen. **Auf Vorlage zurücksetzen** ersetzt den Entwurf durch die aktuelle Vorlage; veröffentlichte Fassungen bleiben davon unberührt.
+
+### Wer wie weit ist
+
+In der Teilnehmendenliste zeigt die Spalte **Anmeldeunterlagen** für jede Person einen Stand: offen, begonnen, neu zu unterschreiben, wartet auf Erziehungsberechtigte, in Prüfung, Problem oder vollständig. Die Statistik zeigt denselben Stand pro Dokument und die Unterschriften pro Tag.
+
+Auf der Personenkarte stehen unter **Formalitäten** alle Dokumente der Person mit Stand, Datum und PDF. Die Teilnehmendenbetreuung kann dort:
+
+- ein Dokument **zur Prüfung** oder als **Problem** markieren. Die Markierung steht über jeder Unterschrift und taucht in der Übersicht auf.
+- eine Unterschrift **zurücknehmen**. Die Person unterschreibt dann neu, und ein Blatt der Erziehungsberechtigten dazu wird ersetzt.
+- **Auf Papier unterschrieben** eintragen: du füllst das Dokument so aus, wie es auf dem Papier steht, und gibst den Tag an.
+- beim Blatt der Erziehungsberechtigten festhalten, ob unterschrieben und Ort und Datum eingetragen wurden, wenn der Scan es nicht sicher lesen konnte. Unklare Blätter stehen in der Übersicht.
+
+Erinnerungsmails zählen ab der ersten Veröffentlichung, was die Person noch unterschreiben muss oder ob ihr Blatt der Erziehungsberechtigten noch nicht abgeschickt oder verloren ist.
+
+## Dokumentvorlagen {#document-templates}
+
+Systemadmins pflegen die Vorlagen unter **Dokumentvorlagen** im Kontomenü, mit demselben Editor, aber ohne Fassungen. Eine geänderte Vorlage erreicht neue Konferenzen sofort. Bestehende Konferenzen übernehmen sie über **Auf Vorlage zurücksetzen** oder fügen sie über **Aus Vorlagen** neu hinzu.
 
 ## Postalische Anmeldung {#postal-registration}
 

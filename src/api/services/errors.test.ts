@@ -97,6 +97,7 @@ describe('databaseRuleError', () => {
 		['resolution_conference_id_immutable', 'INVALID_INPUT'],
 		['delegation_role_kind', 'INVALID_INPUT'],
 		['calendar_entry_track_runs_on_day', 'INVALID_INPUT'],
+		['document_signature_version_of_document', 'INVALID_INPUT'],
 		['one_part_per_conference', 'CONFLICT'],
 		['chat_message_hidden_is_final', 'CONFLICT'],
 		['chat_message_hidden_not_in_team_chat', 'FORBIDDEN']

@@ -89,7 +89,12 @@ vi.mock('#api/pubsub', () => ({
 		updated: () => published.push('conference updated')
 	},
 	committeePubsub: { created: () => published.push('committee') },
-	conferenceRolePubsub: { created: () => published.push('role') }
+	conferenceRolePubsub: { created: () => published.push('role') },
+	conferenceDocumentPubsub: { created: () => published.push('documents') }
+}));
+const copyDocumentTemplates = vi.hoisted(() => vi.fn(async () => []));
+vi.mock('#api/handlers/conferenceDocument/conferenceDocumentService', () => ({
+	copyDocumentTemplates
 }));
 vi.mock('#api/handlers/storedFile/storedFileService', () => ({ ensureUploadComplete: vi.fn() }));
 
@@ -139,7 +144,8 @@ describe('seedConference', () => {
 			{ a: 'GA', b: 'role-fra' },
 			{ conferenceId: 'conference', abbreviation: 'SC' }
 		]);
-		expect(published).toEqual(['conference', 'committee', 'role']);
+		expect(copyDocumentTemplates).toHaveBeenCalledWith({ tx, conferenceId: 'conference' });
+		expect(published).toEqual(['conference', 'documents', 'committee', 'role']);
 	});
 
 	test('refuses nations there are no rows for, naming them all', async () => {

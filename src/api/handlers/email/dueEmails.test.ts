@@ -267,6 +267,32 @@ describe('reminders', () => {
 		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 15 * DAY) })).toEqual([]);
 	});
 
+	test('reads the documents once the conference published some', () => {
+		const toSign = { ...seated(), documents: 'OPEN' as const };
+		const signed = { ...seated(), documents: 'COMPLETE' as const };
+		const inReview = { ...seated(), documents: 'IN_REVIEW' as const };
+		const sheetOwed = { ...seated(), documents: 'AWAITING_GUARDIAN' as const };
+		const sheetPosted = {
+			...seated(),
+			documents: 'AWAITING_GUARDIAN' as const,
+			postalSentAt: new Date(now.getTime() - DAY)
+		};
+		const deadline = new Date(now.getTime() + 14 * DAY);
+		const snap = snapshot([toSign, signed, inReview, sheetOwed, sheetPosted], {
+			unlockPostals: true,
+			postalLostAfterDays: 14,
+			postalDeadline: deadline
+		});
+		const key = deadline.toISOString().slice(0, 10);
+		expect(onlyKinds({ snap, kinds: ['POSTAL_DEADLINE_REMINDER'] })).toEqual(
+			[toSign, sheetOwed].map((p) => `POSTAL_DEADLINE_REMINDER:${p.user.id}:${key}`)
+		);
+		// the paper flow's statuses no longer matter
+		expect(onlyKinds({ snap, kinds: ['POSTAL_RECEIVED'] })).toEqual([
+			`POSTAL_RECEIVED:${signed.user.id}:postal`
+		]);
+	});
+
 	test('reminds of the postal deadline whoever still owes documents, not while they are posted', () => {
 		const open = seated();
 		const posted = { ...seated(), postalSentAt: new Date(now.getTime() - DAY) };

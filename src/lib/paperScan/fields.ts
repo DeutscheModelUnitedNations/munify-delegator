@@ -37,7 +37,12 @@ export const PAPER_FIELDS = {
 	mediaGuardian2Name: { code: 25, mark: 'line' },
 	mediaGuardianPlaceDate: { code: 26, mark: 'line' },
 	mediaGuardian1Signature: { code: 27, mark: 'line' },
-	mediaGuardian2Signature: { code: 28, mark: 'line' }
+	mediaGuardian2Signature: { code: 28, mark: 'line' },
+	// the guardian sheet of the digital documents: one place/date and signature line per guardian
+	sheetGuardian1PlaceDate: { code: 29, mark: 'line' },
+	sheetGuardian2PlaceDate: { code: 30, mark: 'line' },
+	sheetGuardian1Signature: { code: 31, mark: 'line' },
+	sheetGuardian2Signature: { code: 32, mark: 'line' }
 } as const satisfies Record<string, { code: number; mark: PaperMark }>;
 
 export type PaperField = keyof typeof PAPER_FIELDS;

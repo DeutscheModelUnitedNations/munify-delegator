@@ -230,6 +230,29 @@ export const teamRoutes: readonly TeamRoute[] = [
 		roles: PARTICIPANT_CARE_ROLES
 	},
 	{
+		id: 'documents',
+		skeleton: TEAM_SKELETONS.documents,
+		path: teamPath('documents'),
+		title: () => m.documentsTitle(),
+		description: () => m.documentsDescription(),
+		icon: 'ph-signature',
+		group: 'workflows',
+		category: 'workflows',
+		keywords: [
+			'dokumente',
+			'documents',
+			'vertrag',
+			'contract',
+			'einwilligung',
+			'consent',
+			'unterschrift',
+			'signature',
+			'vertragsbedingungen',
+			'terms'
+		],
+		roles: CONFERENCE_CONTENT_ROLES
+	},
+	{
 		id: 'payments',
 		skeleton: TEAM_SKELETONS.payments,
 		path: teamPath('payments'),

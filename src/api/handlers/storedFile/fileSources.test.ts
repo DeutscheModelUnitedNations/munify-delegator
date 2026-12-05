@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { findFileSource, formatMegabytes, uploadArgsSchema } from './fileSources';
+import { fileClaimable, findFileSource, formatMegabytes, uploadArgsSchema } from './fileSources';
 import { rolesWithTeamPermission } from '#lib/helpers/teamRoles';
 
 describe('findFileSource', () => {
@@ -74,5 +74,26 @@ describe('formatMegabytes', () => {
 	test('rounds to a tenth', () => {
 		expect(formatMegabytes(10_000_000)).toBe('10 MB');
 		expect(formatMegabytes(1_250_000)).toBe('1.3 MB');
+	});
+});
+
+describe('fileClaimable', () => {
+	const file = {
+		key: 'conferences/c1/conference/logo/f1',
+		purpose: 'conference/logo',
+		uploadedById: 'u1'
+	};
+	const claim = { file, purpose: 'conference/logo', userId: 'u1', conferenceId: 'c1' };
+
+	test("takes the caller's own upload for that field of that conference", () => {
+		expect(fileClaimable(claim)).toBe(true);
+	});
+
+	test('refuses other uploaders, fields, conferences and unknown files', () => {
+		expect(fileClaimable({ ...claim, userId: 'u2' })).toBe(false);
+		expect(fileClaimable({ ...claim, purpose: 'conference/emblem' })).toBe(false);
+		expect(fileClaimable({ ...claim, conferenceId: 'c2' })).toBe(false);
+		expect(fileClaimable({ ...claim, file: undefined })).toBe(false);
+		expect(fileClaimable({ ...claim, purpose: undefined })).toBe(false);
 	});
 });

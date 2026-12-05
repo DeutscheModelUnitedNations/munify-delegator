@@ -47,7 +47,13 @@ function hrefOf(mark: GuideMark) {
  * Wraps the content in its marks, in order. The `;` ends the call: without it a following "(" or
  * "." would continue it (`#strong[a](b)` is an argument list).
  */
-function applyMarks({ content, marks }: { content: string; marks: GuideMark[] | undefined }) {
+export function applyMarks({
+	content,
+	marks
+}: {
+	content: string;
+	marks: GuideMark[] | undefined;
+}) {
 	const wrapped = (marks ?? []).reduce((out, mark) => {
 		switch (mark.type) {
 			case 'bold':

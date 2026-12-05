@@ -29,6 +29,26 @@ export {
 	calendarEntryToSurveyOption,
 	calendarFeed
 } from './calendar';
+export {
+	documentKind,
+	documentParticipation,
+	documentSignatureVia,
+	documentInvalidation,
+	documentReview,
+	guardianReadingValue,
+	guardianReadingSource,
+	documentTemplate,
+	conferenceDocument,
+	conferenceDocumentVersion,
+	documentProgress,
+	documentSignature,
+	documentSignatureScan,
+	documentSignatureChange,
+	guardianSheet,
+	guardianSheetSignature,
+	guardianSheetReading,
+	participantDocumentReview
+} from './documents';
 export { surveyQuestion, surveyOption, surveyAnswer } from './surveys';
 export { teamRole, teamMember, teamMemberInvitation, searchHistory } from './team';
 export { regionalBaseline, reviewHelpStatus, committee, committeeAgendaItem } from './committees';

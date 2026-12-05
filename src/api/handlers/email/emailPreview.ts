@@ -1,3 +1,7 @@
+import {
+	renderDocumentsSignedEmail,
+	sampleDocumentsSigned
+} from '../documentSignature/documentsSignedEmail';
 import { localeOfUser } from '#api/services/requestLocale';
 import { m } from '#lib/paraglide/messages';
 import { isAlwaysSent } from '#lib/helpers/emailKinds';
@@ -62,6 +66,13 @@ export async function previewEmail({
 				version: 2,
 				role: { id: 'sample', kind: 'NATION', name: null, nationAlpha3Code: 'FRA' }
 			},
+			origin,
+			wording
+		});
+	if (kind === 'DOCUMENTS_SIGNED')
+		return renderDocumentsSignedEmail({
+			recipient: user,
+			notice: sampleDocumentsSigned({ conferenceId, conferenceTitle: conference.title }),
 			origin,
 			wording
 		});

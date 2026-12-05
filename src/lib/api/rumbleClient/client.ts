@@ -1762,6 +1762,13 @@ export type Conference = {
     where?: DelegationWhereInputArgument | null | undefined
   }) => Delegation[],
   documentLayouts: JSON | null,
+  documents: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: ConferencedocumentOrderInputArgument | null | undefined,
+    search?: ConferencedocumentSearchInputArgument | null | undefined,
+    where?: ConferencedocumentWhereInputArgument | null | undefined
+  }) => Conferencedocument[],
   emailsPerSecond: Int | null,
   emblemFile: (p?: {
     orderBy?: StoredfileOrderInputArgument | null | undefined,
@@ -2045,6 +2052,7 @@ export type ConferenceWhereInputArgument = {
   delegationMembers?: DelegationmemberWhereInputArgument | null | undefined,
   delegations?: DelegationWhereInputArgument | null | undefined,
   documentLayouts?: JSONWhereInputArgument | null | undefined,
+  documents?: ConferencedocumentWhereInputArgument | null | undefined,
   emailsPerSecond?: IntWhereInputArgument | null | undefined,
   emblemFile?: StoredfileWhereInputArgument | null | undefined,
   emblemFileId?: IDWhereInputArgument | null | undefined,
@@ -2118,6 +2126,166 @@ export type ConferenceWhereInputArgument = {
   unlockPostals?: BooleanWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   website?: StringWhereInputArgument | null | undefined    
+};
+		
+export type Conferencedocument = {
+  audience: DocumentparticipationEnum[],
+  conference: (p?: {
+    orderBy?: ConferenceOrderInputArgument | null | undefined,
+    where?: ConferenceWhereInputArgument | null | undefined
+  }) => Conference,
+  conferenceId: ID,
+  createdAt: DateTime,
+  currentVersion: (p?: {
+    orderBy?: ConferencedocumentversionOrderInputArgument | null | undefined,
+    where?: ConferencedocumentversionWhereInputArgument | null | undefined
+  }) => Conferencedocumentversion | null,
+  currentVersionId: ID | null,
+  draftContent: JSON,
+  draftUpdatedAt: DateTime,
+  draftUpdatedById: ID | null,
+  guardianCount: Int,
+  guardianText: String | null,
+  id: ID,
+  kind: DocumentkindEnum,
+  needsGuardianSignature: Boolean,
+  search_distance: Float | null,
+  signatures: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: DocumentsignatureOrderInputArgument | null | undefined,
+    search?: DocumentsignatureSearchInputArgument | null | undefined,
+    where?: DocumentsignatureWhereInputArgument | null | undefined
+  }) => Documentsignature[],
+  sortOrder: Int,
+  template: (p?: {
+    orderBy?: DocumenttemplateOrderInputArgument | null | undefined,
+    where?: DocumenttemplateWhereInputArgument | null | undefined
+  }) => Documenttemplate | null,
+  templateId: ID | null,
+  title: String,
+  updatedAt: DateTime,
+  validSignatureCount: Int | null,
+  versions: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: ConferencedocumentversionOrderInputArgument | null | undefined,
+    search?: ConferencedocumentversionSearchInputArgument | null | undefined,
+    where?: ConferencedocumentversionWhereInputArgument | null | undefined
+  }) => Conferencedocumentversion[]    
+};
+		
+export type ConferencedocumentOrderInputArgument = {
+  audience?: SortingParameter | null | undefined,
+  conferenceId?: SortingParameter | null | undefined,
+  createdAt?: SortingParameter | null | undefined,
+  currentVersionId?: SortingParameter | null | undefined,
+  draftContent?: SortingParameter | null | undefined,
+  draftUpdatedAt?: SortingParameter | null | undefined,
+  draftUpdatedById?: SortingParameter | null | undefined,
+  guardianCount?: SortingParameter | null | undefined,
+  guardianText?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  kind?: SortingParameter | null | undefined,
+  needsGuardianSignature?: SortingParameter | null | undefined,
+  sortOrder?: SortingParameter | null | undefined,
+  templateId?: SortingParameter | null | undefined,
+  title?: SortingParameter | null | undefined,
+  updatedAt?: SortingParameter | null | undefined    
+};
+		
+export type ConferencedocumentSearchFieldEnum = "conferenceId" | "currentVersionId" | "draftUpdatedById" | "guardianText" | "id" | "templateId" | "title";
+		
+export type ConferencedocumentSearchInputArgument = {
+  fields?: ConferencedocumentSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type ConferencedocumentWhereInputArgument = {
+  AND?: ConferencedocumentWhereInputArgument[] | undefined,
+  NOT?: ConferencedocumentWhereInputArgument | null | undefined,
+  OR?: ConferencedocumentWhereInputArgument[] | undefined,
+  audience?: DocumentparticipationEnumWhereInputArgument | null | undefined,
+  conference?: ConferenceWhereInputArgument | null | undefined,
+  conferenceId?: IDWhereInputArgument | null | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  currentVersion?: ConferencedocumentversionWhereInputArgument | null | undefined,
+  currentVersionId?: IDWhereInputArgument | null | undefined,
+  draftContent?: JSONWhereInputArgument | null | undefined,
+  draftUpdatedAt?: DateTimeWhereInputArgument | null | undefined,
+  draftUpdatedById?: IDWhereInputArgument | null | undefined,
+  guardianCount?: IntWhereInputArgument | null | undefined,
+  guardianText?: StringWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  kind?: DocumentkindEnum | null | undefined,
+  needsGuardianSignature?: BooleanWhereInputArgument | null | undefined,
+  signatures?: DocumentsignatureWhereInputArgument | null | undefined,
+  sortOrder?: IntWhereInputArgument | null | undefined,
+  template?: DocumenttemplateWhereInputArgument | null | undefined,
+  templateId?: IDWhereInputArgument | null | undefined,
+  title?: StringWhereInputArgument | null | undefined,
+  updatedAt?: DateTimeWhereInputArgument | null | undefined,
+  versions?: ConferencedocumentversionWhereInputArgument | null | undefined    
+};
+		
+export type Conferencedocumentversion = {
+  content: JSON,
+  createdAt: DateTime,
+  document: (p?: {
+    orderBy?: ConferencedocumentOrderInputArgument | null | undefined,
+    where?: ConferencedocumentWhereInputArgument | null | undefined
+  }) => Conferencedocument,
+  documentId: ID,
+  hash: String,
+  id: ID,
+  number: Int,
+  publishedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  publishedById: ID | null,
+  referencedVersionIds: String[],
+  requiresResign: Boolean,
+  search_distance: Float | null,
+  title: String    
+};
+		
+export type ConferencedocumentversionOrderInputArgument = {
+  content?: SortingParameter | null | undefined,
+  createdAt?: SortingParameter | null | undefined,
+  documentId?: SortingParameter | null | undefined,
+  hash?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  number?: SortingParameter | null | undefined,
+  publishedById?: SortingParameter | null | undefined,
+  referencedVersionIds?: SortingParameter | null | undefined,
+  requiresResign?: SortingParameter | null | undefined,
+  title?: SortingParameter | null | undefined    
+};
+		
+export type ConferencedocumentversionSearchFieldEnum = "documentId" | "hash" | "id" | "publishedById" | "referencedVersionIds" | "title";
+		
+export type ConferencedocumentversionSearchInputArgument = {
+  fields?: ConferencedocumentversionSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type ConferencedocumentversionWhereInputArgument = {
+  AND?: ConferencedocumentversionWhereInputArgument[] | undefined,
+  NOT?: ConferencedocumentversionWhereInputArgument | null | undefined,
+  OR?: ConferencedocumentversionWhereInputArgument[] | undefined,
+  content?: JSONWhereInputArgument | null | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  document?: ConferencedocumentWhereInputArgument | null | undefined,
+  documentId?: IDWhereInputArgument | null | undefined,
+  hash?: StringWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  number?: IntWhereInputArgument | null | undefined,
+  publishedBy?: UserWhereInputArgument | null | undefined,
+  publishedById?: IDWhereInputArgument | null | undefined,
+  referencedVersionIds?: StringArrayWhereInputArgument | null | undefined,
+  requiresResign?: BooleanWhereInputArgument | null | undefined,
+  title?: StringWhereInputArgument | null | undefined    
 };
 		
 export type Conferenceemailfooter = {
@@ -2291,7 +2459,35 @@ export type Conferenceparticipant = {
     where?: DelegationmemberWhereInputArgument | null | undefined
   }) => Delegationmember | null,
   didAttend: Boolean,
+  documentProgress: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: DocumentprogressOrderInputArgument | null | undefined,
+    search?: DocumentprogressSearchInputArgument | null | undefined,
+    where?: DocumentprogressWhereInputArgument | null | undefined
+  }) => Documentprogress[],
+  documentReviews: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: ParticipantdocumentreviewOrderInputArgument | null | undefined,
+    search?: ParticipantdocumentreviewSearchInputArgument | null | undefined,
+    where?: ParticipantdocumentreviewWhereInputArgument | null | undefined
+  }) => Participantdocumentreview[],
+  documentSignatures: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: DocumentsignatureOrderInputArgument | null | undefined,
+    search?: DocumentsignatureSearchInputArgument | null | undefined,
+    where?: DocumentsignatureWhereInputArgument | null | undefined
+  }) => Documentsignature[],
   guardianConsent: AdministrativestatusEnum,
+  guardianSheets: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: GuardiansheetOrderInputArgument | null | undefined,
+    search?: GuardiansheetSearchInputArgument | null | undefined,
+    where?: GuardiansheetWhereInputArgument | null | undefined
+  }) => Guardiansheet[],
   id: ID,
   mediaConsent: AdministrativestatusEnum,
   mediaConsentStatus: MediaconsentstatusEnum,
@@ -2386,7 +2582,11 @@ export type ConferenceparticipantWhereInputArgument = {
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   delegationMember?: DelegationmemberWhereInputArgument | null | undefined,
   didAttend?: BooleanWhereInputArgument | null | undefined,
+  documentProgress?: DocumentprogressWhereInputArgument | null | undefined,
+  documentReviews?: ParticipantdocumentreviewWhereInputArgument | null | undefined,
+  documentSignatures?: DocumentsignatureWhereInputArgument | null | undefined,
   guardianConsent?: AdministrativestatusEnum | null | undefined,
+  guardianSheets?: GuardiansheetWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   mediaConsent?: AdministrativestatusEnum | null | undefined,
   mediaConsentStatus?: MediaconsentstatusEnum | null | undefined,
@@ -2941,6 +3141,388 @@ export type DelegationmemberWhereInputArgument = {
 		
 export type DigestPreviewResult = "NOTHING" | "SENT" | "UNAVAILABLE";
 		
+export type DocumentSituation = {
+  birthdayKnown: Boolean,
+  minor: Boolean | null,
+  participation: String | null,
+  placeholders: JSON,
+  unlocked: Boolean    
+};
+		
+export type DocumentStatusEntry = {
+  documentId: ID,
+  participantId: ID,
+  status: String    
+};
+		
+export type DocumentTodo = {
+  documentsInReview: Int,
+  failedDocumentPdfs: Int,
+  unclearGuardianSheets: Int    
+};
+		
+export type DocumentinvalidationEnum = "DETAILS_CHANGED" | "NEW_VERSION" | "TEAM";
+		
+export type DocumentkindEnum = "REFERENCE" | "SIGNED";
+		
+export type DocumentparticipationEnum = "DELEGATE" | "SINGLE" | "SUPERVISOR";
+		
+export type DocumentparticipationEnumWhereInputArgument = {
+  AND?: DocumentparticipationEnumWhereInputArgument[] | undefined,
+  NOT?: DocumentparticipationEnumWhereInputArgument | null | undefined,
+  OR?: DocumentparticipationEnumWhereInputArgument[] | undefined,
+  arrayContained?: DocumentparticipationEnum[] | undefined,
+  arrayContains?: DocumentparticipationEnum[] | undefined,
+  arrayOverlaps?: DocumentparticipationEnum[] | undefined,
+  eq?: DocumentparticipationEnum[] | undefined,
+  in?: DocumentparticipationEnum[] | undefined,
+  isNotNull?: Boolean | null | undefined,
+  isNull?: Boolean | null | undefined,
+  ne?: DocumentparticipationEnum[] | undefined,
+  notIn?: DocumentparticipationEnum[] | undefined    
+};
+		
+export type Documentprogress = {
+  answers: JSON,
+  createdAt: DateTime,
+  document: (p?: {
+    orderBy?: ConferencedocumentOrderInputArgument | null | undefined,
+    where?: ConferencedocumentWhereInputArgument | null | undefined
+  }) => Conferencedocument,
+  documentId: ID,
+  id: ID,
+  participant: (p?: {
+    orderBy?: ConferenceparticipantOrderInputArgument | null | undefined,
+    where?: ConferenceparticipantWhereInputArgument | null | undefined
+  }) => Conferenceparticipant,
+  participantId: ID,
+  search_distance: Float | null,
+  sectionIndex: Int,
+  updatedAt: DateTime,
+  version: (p?: {
+    orderBy?: ConferencedocumentversionOrderInputArgument | null | undefined,
+    where?: ConferencedocumentversionWhereInputArgument | null | undefined
+  }) => Conferencedocumentversion,
+  versionId: ID    
+};
+		
+export type DocumentprogressOrderInputArgument = {
+  answers?: SortingParameter | null | undefined,
+  createdAt?: SortingParameter | null | undefined,
+  documentId?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  participantId?: SortingParameter | null | undefined,
+  sectionIndex?: SortingParameter | null | undefined,
+  updatedAt?: SortingParameter | null | undefined,
+  versionId?: SortingParameter | null | undefined    
+};
+		
+export type DocumentprogressSearchFieldEnum = "documentId" | "id" | "participantId" | "versionId";
+		
+export type DocumentprogressSearchInputArgument = {
+  fields?: DocumentprogressSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type DocumentprogressWhereInputArgument = {
+  AND?: DocumentprogressWhereInputArgument[] | undefined,
+  NOT?: DocumentprogressWhereInputArgument | null | undefined,
+  OR?: DocumentprogressWhereInputArgument[] | undefined,
+  answers?: JSONWhereInputArgument | null | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  document?: ConferencedocumentWhereInputArgument | null | undefined,
+  documentId?: IDWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  participant?: ConferenceparticipantWhereInputArgument | null | undefined,
+  participantId?: IDWhereInputArgument | null | undefined,
+  sectionIndex?: IntWhereInputArgument | null | undefined,
+  updatedAt?: DateTimeWhereInputArgument | null | undefined,
+  version?: ConferencedocumentversionWhereInputArgument | null | undefined,
+  versionId?: IDWhereInputArgument | null | undefined    
+};
+		
+export type DocumentreviewEnum = "NEEDS_HUMAN_REVIEW" | "PROBLEM";
+		
+export type Documentsignature = {
+  answers: JSON,
+  changes: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: DocumentsignaturechangeOrderInputArgument | null | undefined,
+    search?: DocumentsignaturechangeSearchInputArgument | null | undefined,
+    where?: DocumentsignaturechangeWhereInputArgument | null | undefined
+  }) => Documentsignaturechange[],
+  createdAt: DateTime,
+  detailsSnapshot: JSON,
+  document: (p?: {
+    orderBy?: ConferencedocumentOrderInputArgument | null | undefined,
+    where?: ConferencedocumentWhereInputArgument | null | undefined
+  }) => Conferencedocument,
+  documentId: ID,
+  id: ID,
+  invalidatedAt: DateTime | null,
+  invalidatedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  invalidatedById: ID | null,
+  invalidatedReason: DocumentinvalidationEnum | null,
+  ip: String | null,
+  participant: (p?: {
+    orderBy?: ConferenceparticipantOrderInputArgument | null | undefined,
+    where?: ConferenceparticipantWhereInputArgument | null | undefined
+  }) => Conferenceparticipant,
+  participantId: ID,
+  pdfFile: (p?: {
+    orderBy?: StoredfileOrderInputArgument | null | undefined,
+    where?: StoredfileWhereInputArgument | null | undefined
+  }) => Storedfile | null,
+  pdfFileId: ID | null,
+  recordedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  recordedById: ID | null,
+  scans: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: DocumentsignaturescanOrderInputArgument | null | undefined,
+    search?: DocumentsignaturescanSearchInputArgument | null | undefined,
+    where?: DocumentsignaturescanWhereInputArgument | null | undefined
+  }) => Documentsignaturescan[],
+  search_distance: Float | null,
+  signatureFile: (p?: {
+    orderBy?: StoredfileOrderInputArgument | null | undefined,
+    where?: StoredfileWhereInputArgument | null | undefined
+  }) => Storedfile | null,
+  signatureFileId: ID | null,
+  signedAt: DateTime,
+  signerName: String | null,
+  updatedAt: DateTime,
+  userAgent: String | null,
+  version: (p?: {
+    orderBy?: ConferencedocumentversionOrderInputArgument | null | undefined,
+    where?: ConferencedocumentversionWhereInputArgument | null | undefined
+  }) => Conferencedocumentversion,
+  versionId: ID,
+  via: DocumentsignatureviaEnum    
+};
+		
+export type DocumentsignatureOrderInputArgument = {
+  answers?: SortingParameter | null | undefined,
+  createdAt?: SortingParameter | null | undefined,
+  detailsSnapshot?: SortingParameter | null | undefined,
+  documentId?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  invalidatedAt?: SortingParameter | null | undefined,
+  invalidatedById?: SortingParameter | null | undefined,
+  invalidatedReason?: SortingParameter | null | undefined,
+  ip?: SortingParameter | null | undefined,
+  participantId?: SortingParameter | null | undefined,
+  pdfFileId?: SortingParameter | null | undefined,
+  recordedById?: SortingParameter | null | undefined,
+  signatureFileId?: SortingParameter | null | undefined,
+  signedAt?: SortingParameter | null | undefined,
+  signerName?: SortingParameter | null | undefined,
+  updatedAt?: SortingParameter | null | undefined,
+  userAgent?: SortingParameter | null | undefined,
+  versionId?: SortingParameter | null | undefined,
+  via?: SortingParameter | null | undefined    
+};
+		
+export type DocumentsignatureSearchFieldEnum = "documentId" | "id" | "invalidatedById" | "ip" | "participantId" | "pdfFileId" | "recordedById" | "signatureFileId" | "signerName" | "userAgent" | "versionId";
+		
+export type DocumentsignatureSearchInputArgument = {
+  fields?: DocumentsignatureSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type DocumentsignatureWhereInputArgument = {
+  AND?: DocumentsignatureWhereInputArgument[] | undefined,
+  NOT?: DocumentsignatureWhereInputArgument | null | undefined,
+  OR?: DocumentsignatureWhereInputArgument[] | undefined,
+  answers?: JSONWhereInputArgument | null | undefined,
+  changes?: DocumentsignaturechangeWhereInputArgument | null | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  detailsSnapshot?: JSONWhereInputArgument | null | undefined,
+  document?: ConferencedocumentWhereInputArgument | null | undefined,
+  documentId?: IDWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  invalidatedAt?: DateTimeWhereInputArgument | null | undefined,
+  invalidatedBy?: UserWhereInputArgument | null | undefined,
+  invalidatedById?: IDWhereInputArgument | null | undefined,
+  invalidatedReason?: DocumentinvalidationEnum | null | undefined,
+  ip?: StringWhereInputArgument | null | undefined,
+  participant?: ConferenceparticipantWhereInputArgument | null | undefined,
+  participantId?: IDWhereInputArgument | null | undefined,
+  pdfFile?: StoredfileWhereInputArgument | null | undefined,
+  pdfFileId?: IDWhereInputArgument | null | undefined,
+  recordedBy?: UserWhereInputArgument | null | undefined,
+  recordedById?: IDWhereInputArgument | null | undefined,
+  scans?: DocumentsignaturescanWhereInputArgument | null | undefined,
+  signatureFile?: StoredfileWhereInputArgument | null | undefined,
+  signatureFileId?: IDWhereInputArgument | null | undefined,
+  signedAt?: DateTimeWhereInputArgument | null | undefined,
+  signerName?: StringWhereInputArgument | null | undefined,
+  updatedAt?: DateTimeWhereInputArgument | null | undefined,
+  userAgent?: StringWhereInputArgument | null | undefined,
+  version?: ConferencedocumentversionWhereInputArgument | null | undefined,
+  versionId?: IDWhereInputArgument | null | undefined,
+  via?: DocumentsignatureviaEnum | null | undefined    
+};
+		
+export type Documentsignaturechange = {
+  after: JSON | null,
+  before: JSON | null,
+  changedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  changedById: ID | null,
+  createdAt: DateTime,
+  fieldId: ID,
+  id: ID,
+  reason: String,
+  search_distance: Float | null,
+  signature: (p?: {
+    orderBy?: DocumentsignatureOrderInputArgument | null | undefined,
+    where?: DocumentsignatureWhereInputArgument | null | undefined
+  }) => Documentsignature,
+  signatureId: ID    
+};
+		
+export type DocumentsignaturechangeOrderInputArgument = {
+  after?: SortingParameter | null | undefined,
+  before?: SortingParameter | null | undefined,
+  changedById?: SortingParameter | null | undefined,
+  createdAt?: SortingParameter | null | undefined,
+  fieldId?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  reason?: SortingParameter | null | undefined,
+  signatureId?: SortingParameter | null | undefined    
+};
+		
+export type DocumentsignaturechangeSearchFieldEnum = "changedById" | "fieldId" | "id" | "reason" | "signatureId";
+		
+export type DocumentsignaturechangeSearchInputArgument = {
+  fields?: DocumentsignaturechangeSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type DocumentsignaturechangeWhereInputArgument = {
+  AND?: DocumentsignaturechangeWhereInputArgument[] | undefined,
+  NOT?: DocumentsignaturechangeWhereInputArgument | null | undefined,
+  OR?: DocumentsignaturechangeWhereInputArgument[] | undefined,
+  after?: JSONWhereInputArgument | null | undefined,
+  before?: JSONWhereInputArgument | null | undefined,
+  changedBy?: UserWhereInputArgument | null | undefined,
+  changedById?: IDWhereInputArgument | null | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  fieldId?: IDWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  reason?: StringWhereInputArgument | null | undefined,
+  signature?: DocumentsignatureWhereInputArgument | null | undefined,
+  signatureId?: IDWhereInputArgument | null | undefined    
+};
+		
+export type Documentsignaturescan = {
+  createdAt: DateTime,
+  id: ID,
+  scan: (p?: {
+    orderBy?: PostalscanOrderInputArgument | null | undefined,
+    where?: PostalscanWhereInputArgument | null | undefined
+  }) => Postalscan,
+  scanId: ID,
+  search_distance: Float | null,
+  signature: (p?: {
+    orderBy?: DocumentsignatureOrderInputArgument | null | undefined,
+    where?: DocumentsignatureWhereInputArgument | null | undefined
+  }) => Documentsignature,
+  signatureId: ID    
+};
+		
+export type DocumentsignaturescanOrderInputArgument = {
+  createdAt?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  scanId?: SortingParameter | null | undefined,
+  signatureId?: SortingParameter | null | undefined    
+};
+		
+export type DocumentsignaturescanSearchFieldEnum = "id" | "scanId" | "signatureId";
+		
+export type DocumentsignaturescanSearchInputArgument = {
+  fields?: DocumentsignaturescanSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type DocumentsignaturescanWhereInputArgument = {
+  AND?: DocumentsignaturescanWhereInputArgument[] | undefined,
+  NOT?: DocumentsignaturescanWhereInputArgument | null | undefined,
+  OR?: DocumentsignaturescanWhereInputArgument[] | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  scan?: PostalscanWhereInputArgument | null | undefined,
+  scanId?: IDWhereInputArgument | null | undefined,
+  signature?: DocumentsignatureWhereInputArgument | null | undefined,
+  signatureId?: IDWhereInputArgument | null | undefined    
+};
+		
+export type DocumentsignatureviaEnum = "DIGITAL" | "MIGRATED" | "PAPER";
+		
+export type Documenttemplate = {
+  audience: DocumentparticipationEnum[],
+  content: JSON,
+  createdAt: DateTime,
+  guardianCount: Int,
+  guardianText: String | null,
+  id: ID,
+  kind: DocumentkindEnum,
+  needsGuardianSignature: Boolean,
+  search_distance: Float | null,
+  sortOrder: Int,
+  title: String,
+  updatedAt: DateTime,
+  updatedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  updatedById: ID | null    
+};
+		
+export type DocumenttemplateOrderInputArgument = {
+  audience?: SortingParameter | null | undefined,
+  content?: SortingParameter | null | undefined,
+  createdAt?: SortingParameter | null | undefined,
+  guardianCount?: SortingParameter | null | undefined,
+  guardianText?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  kind?: SortingParameter | null | undefined,
+  needsGuardianSignature?: SortingParameter | null | undefined,
+  sortOrder?: SortingParameter | null | undefined,
+  title?: SortingParameter | null | undefined,
+  updatedAt?: SortingParameter | null | undefined,
+  updatedById?: SortingParameter | null | undefined    
+};
+		
+export type DocumenttemplateWhereInputArgument = {
+  AND?: DocumenttemplateWhereInputArgument[] | undefined,
+  NOT?: DocumenttemplateWhereInputArgument | null | undefined,
+  OR?: DocumenttemplateWhereInputArgument[] | undefined,
+  audience?: DocumentparticipationEnumWhereInputArgument | null | undefined,
+  content?: JSONWhereInputArgument | null | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  guardianCount?: IntWhereInputArgument | null | undefined,
+  guardianText?: StringWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  kind?: DocumentkindEnum | null | undefined,
+  needsGuardianSignature?: BooleanWhereInputArgument | null | undefined,
+  sortOrder?: IntWhereInputArgument | null | undefined,
+  title?: StringWhereInputArgument | null | undefined,
+  updatedAt?: DateTimeWhereInputArgument | null | undefined,
+  updatedBy?: UserWhereInputArgument | null | undefined,
+  updatedById?: IDWhereInputArgument | null | undefined    
+};
+		
 export type EmailAddress = string;
 		
 export type EmailKindStats = {
@@ -2960,7 +3542,7 @@ export type EmailStatusResult = {
   status: TeamInvitationEmailStatus    
 };
 		
-export type EmailkindEnum = "ANNOUNCEMENT" | "APPLICATION_DEADLINE_REMINDER" | "APPLICATION_SENT" | "ASSIGNMENT_ACCEPTED" | "ASSIGNMENT_REJECTED" | "BADGE_FOUND" | "CERTIFICATE_AVAILABLE" | "CHASE_INTRO_REMINDER" | "CHAT_REPORTED" | "DELEGATION_CREATED" | "DELEGATION_JOINED" | "DELEGATION_MEMBER_JOINED" | "OPEN_ISSUES_REMINDER" | "PAPERWORK_PROBLEM" | "PAPER_REVIEWED" | "PAPER_SUBMITTED" | "PAYMENT_DEADLINE_REMINDER" | "PAYMENT_RECEIVED" | "PAYMENT_UNLOCKED" | "PHONE_READY_REMINDER" | "POSTAL_DEADLINE_REMINDER" | "POSTAL_RECEIVED" | "POSTAL_UNLOCKED" | "SCAN_PROBLEM" | "SUPERVISOR_ASSIGNMENT_SUMMARY" | "SUPERVISOR_CONNECTED" | "SUPERVISOR_STUDENT_LINKED" | "SURVEY_PUBLISHED" | "SURVEY_REMINDER" | "TEAM_INVITATION" | "TEAM_WELCOME" | "UNREAD_MESSAGES" | "WAITING_LIST_REGISTERED" | "WAITING_LIST_SEATED";
+export type EmailkindEnum = "ANNOUNCEMENT" | "APPLICATION_DEADLINE_REMINDER" | "APPLICATION_SENT" | "ASSIGNMENT_ACCEPTED" | "ASSIGNMENT_REJECTED" | "BADGE_FOUND" | "CERTIFICATE_AVAILABLE" | "CHASE_INTRO_REMINDER" | "CHAT_REPORTED" | "DELEGATION_CREATED" | "DELEGATION_JOINED" | "DELEGATION_MEMBER_JOINED" | "DOCUMENTS_SIGNED" | "OPEN_ISSUES_REMINDER" | "PAPERWORK_PROBLEM" | "PAPER_REVIEWED" | "PAPER_SUBMITTED" | "PAYMENT_DEADLINE_REMINDER" | "PAYMENT_RECEIVED" | "PAYMENT_UNLOCKED" | "PHONE_READY_REMINDER" | "POSTAL_DEADLINE_REMINDER" | "POSTAL_RECEIVED" | "POSTAL_UNLOCKED" | "SCAN_PROBLEM" | "SUPERVISOR_ASSIGNMENT_SUMMARY" | "SUPERVISOR_CONNECTED" | "SUPERVISOR_STUDENT_LINKED" | "SURVEY_PUBLISHED" | "SURVEY_REMINDER" | "TEAM_INVITATION" | "TEAM_WELCOME" | "UNREAD_MESSAGES" | "WAITING_LIST_REGISTERED" | "WAITING_LIST_SEATED";
 		
 export type Emaillog = {
   attempts: Int,
@@ -3119,6 +3701,189 @@ export type FloatWhereInputArgument = {
 export type FoodpreferenceEnum = "OMNIVORE" | "VEGAN" | "VEGETARIAN";
 		
 export type GenderEnum = "DIVERSE" | "FEMALE" | "MALE" | "NO_STATEMENT";
+		
+export type GuardianreadingsourceEnum = "MANUAL" | "SCAN";
+		
+export type GuardianreadingvalueEnum = "NO" | "UNCLEAR" | "YES";
+		
+export type Guardiansheet = {
+  createdAt: DateTime,
+  guardianNames: String[],
+  id: ID,
+  participant: (p?: {
+    orderBy?: ConferenceparticipantOrderInputArgument | null | undefined,
+    where?: ConferenceparticipantWhereInputArgument | null | undefined
+  }) => Conferenceparticipant,
+  participantId: ID,
+  pdfFile: (p?: {
+    orderBy?: StoredfileOrderInputArgument | null | undefined,
+    where?: StoredfileWhereInputArgument | null | undefined
+  }) => Storedfile | null,
+  pdfFileId: ID | null,
+  readings: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: GuardiansheetreadingOrderInputArgument | null | undefined,
+    search?: GuardiansheetreadingSearchInputArgument | null | undefined,
+    where?: GuardiansheetreadingWhereInputArgument | null | undefined
+  }) => Guardiansheetreading[],
+  search_distance: Float | null,
+  signatures: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: GuardiansheetsignatureOrderInputArgument | null | undefined,
+    search?: GuardiansheetsignatureSearchInputArgument | null | undefined,
+    where?: GuardiansheetsignatureWhereInputArgument | null | undefined
+  }) => Guardiansheetsignature[],
+  supersededAt: DateTime | null    
+};
+		
+export type GuardiansheetOrderInputArgument = {
+  createdAt?: SortingParameter | null | undefined,
+  guardianNames?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  participantId?: SortingParameter | null | undefined,
+  pdfFileId?: SortingParameter | null | undefined,
+  supersededAt?: SortingParameter | null | undefined    
+};
+		
+export type GuardiansheetSearchFieldEnum = "guardianNames" | "id" | "participantId" | "pdfFileId";
+		
+export type GuardiansheetSearchInputArgument = {
+  fields?: GuardiansheetSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type GuardiansheetWhereInputArgument = {
+  AND?: GuardiansheetWhereInputArgument[] | undefined,
+  NOT?: GuardiansheetWhereInputArgument | null | undefined,
+  OR?: GuardiansheetWhereInputArgument[] | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  guardianNames?: StringArrayWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  participant?: ConferenceparticipantWhereInputArgument | null | undefined,
+  participantId?: IDWhereInputArgument | null | undefined,
+  pdfFile?: StoredfileWhereInputArgument | null | undefined,
+  pdfFileId?: IDWhereInputArgument | null | undefined,
+  readings?: GuardiansheetreadingWhereInputArgument | null | undefined,
+  signatures?: GuardiansheetsignatureWhereInputArgument | null | undefined,
+  supersededAt?: DateTimeWhereInputArgument | null | undefined    
+};
+		
+export type Guardiansheetreading = {
+  createdAt: DateTime,
+  document: (p?: {
+    orderBy?: ConferencedocumentOrderInputArgument | null | undefined,
+    where?: ConferencedocumentWhereInputArgument | null | undefined
+  }) => Conferencedocument,
+  documentId: ID,
+  guardianIndex: Int,
+  id: ID,
+  placeDate: GuardianreadingvalueEnum,
+  readBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  readById: ID | null,
+  scan: (p?: {
+    orderBy?: PostalscanOrderInputArgument | null | undefined,
+    where?: PostalscanWhereInputArgument | null | undefined
+  }) => Postalscan | null,
+  scanId: ID | null,
+  search_distance: Float | null,
+  sheet: (p?: {
+    orderBy?: GuardiansheetOrderInputArgument | null | undefined,
+    where?: GuardiansheetWhereInputArgument | null | undefined
+  }) => Guardiansheet,
+  sheetId: ID,
+  signed: GuardianreadingvalueEnum,
+  source: GuardianreadingsourceEnum,
+  updatedAt: DateTime    
+};
+		
+export type GuardiansheetreadingOrderInputArgument = {
+  createdAt?: SortingParameter | null | undefined,
+  documentId?: SortingParameter | null | undefined,
+  guardianIndex?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  placeDate?: SortingParameter | null | undefined,
+  readById?: SortingParameter | null | undefined,
+  scanId?: SortingParameter | null | undefined,
+  sheetId?: SortingParameter | null | undefined,
+  signed?: SortingParameter | null | undefined,
+  source?: SortingParameter | null | undefined,
+  updatedAt?: SortingParameter | null | undefined    
+};
+		
+export type GuardiansheetreadingSearchFieldEnum = "documentId" | "id" | "readById" | "scanId" | "sheetId";
+		
+export type GuardiansheetreadingSearchInputArgument = {
+  fields?: GuardiansheetreadingSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type GuardiansheetreadingWhereInputArgument = {
+  AND?: GuardiansheetreadingWhereInputArgument[] | undefined,
+  NOT?: GuardiansheetreadingWhereInputArgument | null | undefined,
+  OR?: GuardiansheetreadingWhereInputArgument[] | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  document?: ConferencedocumentWhereInputArgument | null | undefined,
+  documentId?: IDWhereInputArgument | null | undefined,
+  guardianIndex?: IntWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  placeDate?: GuardianreadingvalueEnum | null | undefined,
+  readBy?: UserWhereInputArgument | null | undefined,
+  readById?: IDWhereInputArgument | null | undefined,
+  scan?: PostalscanWhereInputArgument | null | undefined,
+  scanId?: IDWhereInputArgument | null | undefined,
+  sheet?: GuardiansheetWhereInputArgument | null | undefined,
+  sheetId?: IDWhereInputArgument | null | undefined,
+  signed?: GuardianreadingvalueEnum | null | undefined,
+  source?: GuardianreadingsourceEnum | null | undefined,
+  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+};
+		
+export type Guardiansheetsignature = {
+  createdAt: DateTime,
+  id: ID,
+  search_distance: Float | null,
+  sheet: (p?: {
+    orderBy?: GuardiansheetOrderInputArgument | null | undefined,
+    where?: GuardiansheetWhereInputArgument | null | undefined
+  }) => Guardiansheet,
+  sheetId: ID,
+  signature: (p?: {
+    orderBy?: DocumentsignatureOrderInputArgument | null | undefined,
+    where?: DocumentsignatureWhereInputArgument | null | undefined
+  }) => Documentsignature,
+  signatureId: ID    
+};
+		
+export type GuardiansheetsignatureOrderInputArgument = {
+  createdAt?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  sheetId?: SortingParameter | null | undefined,
+  signatureId?: SortingParameter | null | undefined    
+};
+		
+export type GuardiansheetsignatureSearchFieldEnum = "id" | "sheetId" | "signatureId";
+		
+export type GuardiansheetsignatureSearchInputArgument = {
+  fields?: GuardiansheetsignatureSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type GuardiansheetsignatureWhereInputArgument = {
+  AND?: GuardiansheetsignatureWhereInputArgument[] | undefined,
+  NOT?: GuardiansheetsignatureWhereInputArgument | null | undefined,
+  OR?: GuardiansheetsignatureWhereInputArgument[] | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  sheet?: GuardiansheetWhereInputArgument | null | undefined,
+  sheetId?: IDWhereInputArgument | null | undefined,
+  signature?: DocumentsignatureWhereInputArgument | null | undefined,
+  signatureId?: IDWhereInputArgument | null | undefined    
+};
 		
 export type GuideAudienceInput = {
   roleIds?: ID[] | undefined,
@@ -3884,6 +4649,10 @@ export type Mutation = {
     revision: Int,
     version: Int
   }) => Boolean,
+  addConferenceDocumentsFromTemplates: (p: {
+    conferenceId: ID,
+    templateIds: ID[]
+  }) => Conferencedocument[],
   addGuideEntry: (p: {
     audience?: GuideAudienceInput | null | undefined,
     conferenceId: ID,
@@ -4019,6 +4788,11 @@ export type Mutation = {
     name: String,
     numOfSeatsPerDelegation: Int
   }) => Committee,
+  createConferenceDocument: (p: {
+    conferenceId: ID,
+    kind: DocumentkindEnum,
+    title: String
+  }) => Conferencedocument,
   createConferenceSeries: (p: {
     abbreviation: String,
     name: String
@@ -4050,6 +4824,10 @@ export type Mutation = {
     schoolId?: ID | null | undefined,
     schoolName?: String | null | undefined
   }) => Delegationmember,
+  createDocumentTemplate: (p: {
+    kind: DocumentkindEnum,
+    title: String
+  }) => Documenttemplate,
   createGuidePage: (p: {
     conferenceId: ID,
     content?: JSON | null | undefined,
@@ -4185,6 +4963,9 @@ export type Mutation = {
   deleteCommittee: (p: {
     id: ID
   }) => Boolean,
+  deleteConferenceDocument: (p: {
+    id: ID
+  }) => Boolean,
   deleteConferenceSeries: (p: {
     id: ID
   }) => Boolean,
@@ -4195,6 +4976,9 @@ export type Mutation = {
     id: ID
   }) => Boolean,
   deleteDelegationMember: (p: {
+    id: ID
+  }) => Boolean,
+  deleteDocumentTemplate: (p: {
     id: ID
   }) => Boolean,
   deleteGuidePage: (p: {
@@ -4310,12 +5094,19 @@ export type Mutation = {
     source: PostalscansourceEnum,
     userId: ID
   }) => PostalScanOutcome | null,
+  invalidateDocumentSignature: (p: {
+    signatureId: ID
+  }) => Documentsignature,
   issueDocumentCodes: (p: {
     conferenceId: ID,
     layouts?: JSON | null | undefined,
     pages: PrintedPageInput[],
     userId: ID
   }) => SignedCode[],
+  issueGuardianSheet: (p: {
+    conferenceId: ID,
+    guardianNames: PersonName[]
+  }) => Guardiansheet,
   issueNametagCode: (p: {
     conferenceId: ID
   }) => SignedCode,
@@ -4391,6 +5182,10 @@ export type Mutation = {
     id: ID,
     publishAt?: DateTime | null | undefined
   }) => Announcement,
+  publishConferenceDocument: (p: {
+    id: ID,
+    requiresResign: Boolean
+  }) => Conferencedocument,
   publishGuideChanges: (p: {
     conferenceId: ID,
     pageIds?: ID[] | null | undefined
@@ -4412,6 +5207,12 @@ export type Mutation = {
     readings: PaperReadingInput[],
     userId: ID
   }) => Boolean,
+  recordPaperSignature: (p: {
+    answers: JSON,
+    documentId: ID,
+    participantId: ID,
+    signedAt: Date
+  }) => Documentsignature,
   recordSearch: (p: {
     conferenceId: ID,
     label: String,
@@ -4486,6 +5287,9 @@ export type Mutation = {
   resetCalendarFeedUrl: (p: {
     conferenceId: ID
   }) => String,
+  resetConferenceDocumentToTemplate: (p: {
+    id: ID
+  }) => Conferencedocument,
   resolveChatReport: (p: {
     id: ID
   }) => Chatreport,
@@ -4510,6 +5314,12 @@ export type Mutation = {
   rotateSupervisorConnectionCode: (p: {
     id: ID
   }) => Conferencesupervisor,
+  saveDocumentProgress: (p: {
+    answers: JSON,
+    documentId: ID,
+    sectionIndex: Int,
+    versionId: ID
+  }) => Documentprogress,
   savePaperReviewDraft: (p: {
     comments: JSON,
     expectedUpdatedAt?: DateTime | null | undefined,
@@ -4631,9 +5441,22 @@ export type Mutation = {
     document: LayoutDocument,
     layout?: JSON | null | undefined
   }) => Conference,
+  setDocumentReview: (p: {
+    documentId: ID,
+    note?: String | null | undefined,
+    participantId: ID,
+    review?: DocumentreviewEnum | null | undefined
+  }) => Boolean,
   setGroupMessageNotificationEmails: (p: {
     enabled: Boolean
   }) => Boolean,
+  setGuardianReading: (p: {
+    documentId: ID,
+    guardianIndex: Int,
+    placeDate: GuardianreadingvalueEnum,
+    sheetId: ID,
+    signed: GuardianreadingvalueEnum
+  }) => Guardiansheetreading,
   setGuidePageScope: (p: {
     conferenceId: ID,
     id: ID,
@@ -4683,6 +5506,13 @@ export type Mutation = {
     id: ID,
     isDefault: Boolean
   }) => Tableview,
+  signDocument: (p: {
+    answers: JSON,
+    documentId: ID,
+    signerName: String,
+    strokes?: JSON | null | undefined,
+    versionId: ID
+  }) => Documentsignature,
   skipOpenEmails: (p: {
     conferenceId: ID,
     kinds: EmailkindEnum[]
@@ -4840,6 +5670,17 @@ export type Mutation = {
     unlockPostals?: Boolean | null | undefined,
     website?: String | null | undefined
   }) => Conference,
+  updateConferenceDocument: (p: {
+    audience?: DocumentparticipationEnum[] | null | undefined,
+    draftContent?: JSON | null | undefined,
+    expectedDraftUpdatedAt?: DateTime | null | undefined,
+    guardianCount?: Int | null | undefined,
+    guardianText?: String | null | undefined,
+    id: ID,
+    needsGuardianSignature?: Boolean | null | undefined,
+    sortOrder?: Int | null | undefined,
+    title?: String | null | undefined
+  }) => Conferencedocument,
   updateConferenceSeries: (p: {
     abbreviation?: String | null | undefined,
     id: ID,
@@ -4868,6 +5709,16 @@ export type Mutation = {
     assignedCommitteeId: ID,
     id: ID
   }) => Delegationmember,
+  updateDocumentTemplate: (p: {
+    audience?: DocumentparticipationEnum[] | null | undefined,
+    content?: JSON | null | undefined,
+    guardianCount?: Int | null | undefined,
+    guardianText?: String | null | undefined,
+    id: ID,
+    needsGuardianSignature?: Boolean | null | undefined,
+    sortOrder?: Int | null | undefined,
+    title?: String | null | undefined
+  }) => Documenttemplate,
   updateGuideEntry: (p: {
     audience?: GuideAudienceInput | null | undefined,
     conferenceId: ID,
@@ -5499,6 +6350,65 @@ export type PaperversionWhereInputArgument = {
   version?: IntWhereInputArgument | null | undefined    
 };
 		
+export type Participantdocumentreview = {
+  createdAt: DateTime,
+  document: (p?: {
+    orderBy?: ConferencedocumentOrderInputArgument | null | undefined,
+    where?: ConferencedocumentWhereInputArgument | null | undefined
+  }) => Conferencedocument,
+  documentId: ID,
+  id: ID,
+  note: String | null,
+  participant: (p?: {
+    orderBy?: ConferenceparticipantOrderInputArgument | null | undefined,
+    where?: ConferenceparticipantWhereInputArgument | null | undefined
+  }) => Conferenceparticipant,
+  participantId: ID,
+  review: DocumentreviewEnum,
+  reviewedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  reviewedById: ID | null,
+  search_distance: Float | null,
+  updatedAt: DateTime    
+};
+		
+export type ParticipantdocumentreviewOrderInputArgument = {
+  createdAt?: SortingParameter | null | undefined,
+  documentId?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  note?: SortingParameter | null | undefined,
+  participantId?: SortingParameter | null | undefined,
+  review?: SortingParameter | null | undefined,
+  reviewedById?: SortingParameter | null | undefined,
+  updatedAt?: SortingParameter | null | undefined    
+};
+		
+export type ParticipantdocumentreviewSearchFieldEnum = "documentId" | "id" | "note" | "participantId" | "reviewedById";
+		
+export type ParticipantdocumentreviewSearchInputArgument = {
+  fields?: ParticipantdocumentreviewSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type ParticipantdocumentreviewWhereInputArgument = {
+  AND?: ParticipantdocumentreviewWhereInputArgument[] | undefined,
+  NOT?: ParticipantdocumentreviewWhereInputArgument | null | undefined,
+  OR?: ParticipantdocumentreviewWhereInputArgument[] | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  document?: ConferencedocumentWhereInputArgument | null | undefined,
+  documentId?: IDWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  note?: StringWhereInputArgument | null | undefined,
+  participant?: ConferenceparticipantWhereInputArgument | null | undefined,
+  participantId?: IDWhereInputArgument | null | undefined,
+  review?: DocumentreviewEnum | null | undefined,
+  reviewedBy?: UserWhereInputArgument | null | undefined,
+  reviewedById?: IDWhereInputArgument | null | undefined,
+  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+};
+		
 export type Paymenttransaction = {
   amount: Float,
   bankTransfers: (p?: {
@@ -6076,6 +6986,9 @@ export type Query = {
   conference: (p: {
     id: ID
   }) => Conference,
+  conferenceDocuments: (p: {
+    conferenceId: ID
+  }) => Conferencedocument[],
   conferenceEmailFooter: (p: {
     id: ID
   }) => Conferenceemailfooter,
@@ -6199,6 +7112,17 @@ export type Query = {
   delegationsCount: (p?: {
     where?: DelegationWhereInputArgument | null | undefined
   }) => Int,
+  documentSituationOf: (p: {
+    participantId: ID
+  }) => DocumentSituation,
+  documentStatuses: (p: {
+    conferenceId: ID,
+    participantIds?: ID[] | null | undefined
+  }) => DocumentStatusEntry[],
+  documentTemplates: () => Documenttemplate[],
+  documentTodo: (p: {
+    conferenceId: ID
+  }) => DocumentTodo,
   emailLog: (p: {
     id: ID
   }) => Emaillog,
@@ -6325,6 +7249,9 @@ export type Query = {
     role: AgeRole
   }) => AgeNotice | null,
   myAiAssistantConferences: () => AiAssistantConference[],
+  myDocumentSituation: (p: {
+    conferenceId: ID
+  }) => DocumentSituation,
   myGuide: (p: {
     committeeId?: ID | null | undefined,
     conferenceId: ID,
@@ -7326,6 +8253,7 @@ export type StatisticsResult = {
   committeeFillRates: () => StatisticsResultCommitteeFillRate[],
   countdowns: () => StatisticsResultCountdowns,
   diet: () => StatisticsResultRegisteredParticipantDiet,
+  documentProgress: () => StatisticsResultDocumentProgress[],
   gender: () => StatisticsResultRegisteredParticipantGender,
   nationalityDistribution: () => StatisticsResultNationality[],
   paperStats: () => StatisticsResultPaperStats,
@@ -7406,6 +8334,25 @@ export type StatisticsResultCommitteeFillRate = {
 export type StatisticsResultCountdowns = {
   daysUntilConference: Int,
   daysUntilEndRegistration: Int    
+};
+		
+export type StatisticsResultDocumentDay = {
+  date: Date,
+  signed: Int    
+};
+		
+export type StatisticsResultDocumentProgress = {
+  asked: Int,
+  awaitingGuardian: Int,
+  complete: Int,
+  documentId: String,
+  inProgress: Int,
+  inReview: Int,
+  open: Int,
+  problem: Int,
+  resign: Int,
+  timeline: () => StatisticsResultDocumentDay[],
+  title: String    
 };
 		
 export type StatisticsResultNationality = {
@@ -7688,6 +8635,13 @@ export type Storedfile = {
     search?: ConferenceSearchInputArgument | null | undefined,
     where?: ConferenceWhereInputArgument | null | undefined
   }) => Conference[],
+  guardianSheetPdfOf: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: GuardiansheetOrderInputArgument | null | undefined,
+    search?: GuardiansheetSearchInputArgument | null | undefined,
+    where?: GuardiansheetWhereInputArgument | null | undefined
+  }) => Guardiansheet[],
   guidePageFileOf: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -7735,6 +8689,20 @@ export type Storedfile = {
     where?: ResolutionWhereInputArgument | null | undefined
   }) => Resolution[],
   search_distance: Float | null,
+  signatureImageOf: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: DocumentsignatureOrderInputArgument | null | undefined,
+    search?: DocumentsignatureSearchInputArgument | null | undefined,
+    where?: DocumentsignatureWhereInputArgument | null | undefined
+  }) => Documentsignature[],
+  signaturePdfOf: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: DocumentsignatureOrderInputArgument | null | undefined,
+    search?: DocumentsignatureSearchInputArgument | null | undefined,
+    where?: DocumentsignatureWhereInputArgument | null | undefined
+  }) => Documentsignature[],
   sitePlanOf: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -7779,6 +8747,7 @@ export type StoredfileWhereInputArgument = {
   emblemOf?: ConferenceWhereInputArgument | null | undefined,
   fileName?: StringWhereInputArgument | null | undefined,
   guardianConsentOf?: ConferenceWhereInputArgument | null | undefined,
+  guardianSheetPdfOf?: GuardiansheetWhereInputArgument | null | undefined,
   guidePageFileOf?: GuidepagefileWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   imageOf?: ConferenceWhereInputArgument | null | undefined,
@@ -7789,6 +8758,8 @@ export type StoredfileWhereInputArgument = {
   postalScanOf?: PostalscanWhereInputArgument | null | undefined,
   purpose?: StringWhereInputArgument | null | undefined,
   resolutionOf?: ResolutionWhereInputArgument | null | undefined,
+  signatureImageOf?: DocumentsignatureWhereInputArgument | null | undefined,
+  signaturePdfOf?: DocumentsignatureWhereInputArgument | null | undefined,
   sitePlanOf?: PlaceWhereInputArgument | null | undefined,
   size?: IntWhereInputArgument | null | undefined,
   termsAndConditionsOf?: ConferenceWhereInputArgument | null | undefined,
@@ -8019,6 +8990,9 @@ export type Subscription = {
   conference: (p: {
     id: ID
   }) => Conference,
+  conferenceDocuments: (p: {
+    conferenceId: ID
+  }) => Conferencedocument[],
   conferenceEmailFooter: (p: {
     id: ID
   }) => Conferenceemailfooter,
@@ -8116,6 +9090,14 @@ export type Subscription = {
   delegationsCount: (p?: {
     where?: DelegationWhereInputArgument | null | undefined
   }) => Int,
+  documentStatuses: (p: {
+    conferenceId: ID,
+    participantIds?: ID[] | null | undefined
+  }) => DocumentStatusEntry[],
+  documentTemplates: () => Documenttemplate[],
+  documentTodo: (p: {
+    conferenceId: ID
+  }) => DocumentTodo,
   emailLog: (p: {
     id: ID
   }) => Emaillog,
@@ -8172,6 +9154,9 @@ export type Subscription = {
     id: ID
   }) => Mcpauditentry,
   myAiAssistantConferences: () => AiAssistantConference[],
+  myDocumentSituation: (p: {
+    conferenceId: ID
+  }) => DocumentSituation,
   myGuide: (p: {
     committeeId?: ID | null | undefined,
     conferenceId: ID,
@@ -9342,7 +10327,7 @@ export const client = {
    */
   liveQuery: makeLiveQuery<Query, false, 'id'>({
 	  urqlClient,
-	  availableSubscriptions: new Set(["agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
+	  availableSubscriptions: new Set(["agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceDocuments", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "documentStatuses", "documentTemplates", "documentTodo", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myDocumentSituation", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
 		schema,
     autoIncludeIdField: 'id'
   }),

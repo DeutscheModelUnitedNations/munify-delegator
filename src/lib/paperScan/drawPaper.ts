@@ -15,7 +15,7 @@ import { pageAreas, type PostalDocument } from './pageAreas';
  * The alignment marks (`./markers`) centred at `centers` (millimetres), each on white a cell wider
  * than it, so whatever the template has there does not touch it.
  */
-function drawAlignmentMarks({ page, centers }: { page: PDFPage; centers: Point[] }) {
+export function drawAlignmentMarks({ page, centers }: { page: PDFPage; centers: Point[] }) {
 	const { height } = page.getSize();
 	const cell = (MARKER.side / MARKER_CELLS) * POINTS_PER_MM;
 	const side = MARKER_CELLS * cell;

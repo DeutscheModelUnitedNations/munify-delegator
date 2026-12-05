@@ -151,6 +151,8 @@ function statusFields({
 		termsAndConditions: status?.termsAndConditions ?? 'PENDING',
 		guardianConsent: status?.guardianConsent ?? 'PENDING',
 		mediaConsent: status?.mediaConsent ?? 'PENDING',
+		// computed by the table engine only (`documentsStatus` in the participants source)
+		documentsStatus: null,
 		postalShipment: postalShipmentOf({
 			sentAt: postalSentAt,
 			arrivedAt: postalArrivedAt,

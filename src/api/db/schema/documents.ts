@@ -1,0 +1,336 @@
+import {
+	snakeCase,
+	pgEnum,
+	text,
+	integer,
+	boolean,
+	jsonb,
+	timestamp,
+	index,
+	uniqueIndex,
+	check,
+	type AnyPgColumn
+} from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { defaultIdAndCreatedAt, defaultIdAndTimestamps } from './helpers';
+import { conferenceRef } from './conference';
+import { participantRef } from './participants';
+import { postalScan } from './postal';
+import { fileRef } from './storedFile';
+import { user } from './users';
+
+/**
+ * Application documents signed in the app (`docs/plans/digital-documents.md`): a global set of
+ * templates, copied into each conference as its documents, published in immutable versions that
+ * people sign. Only a minor's guardians still sign on paper, on one generated sheet per person.
+ */
+
+export const documentKind = pgEnum('document_kind', ['SIGNED', 'REFERENCE']);
+export const documentParticipation = pgEnum('document_participation', [
+	'DELEGATE',
+	'SINGLE',
+	'SUPERVISOR'
+]);
+/** How a signature came about: in the app, on paper recorded by the team, or converted from the old flow. */
+export const documentSignatureVia = pgEnum('document_signature_via', [
+	'DIGITAL',
+	'PAPER',
+	'MIGRATED'
+]);
+export const documentInvalidation = pgEnum('document_invalidation', [
+	'NEW_VERSION',
+	'DETAILS_CHANGED',
+	'TEAM'
+]);
+export const documentReview = pgEnum('document_review', ['PROBLEM', 'NEEDS_HUMAN_REVIEW']);
+export const guardianReadingValue = pgEnum('guardian_reading_value', ['YES', 'NO', 'UNCLEAR']);
+export const guardianReadingSource = pgEnum('guardian_reading_source', ['SCAN', 'MANUAL']);
+
+const userSetNull = () =>
+	text().references(() => user.id, { onDelete: 'set null', onUpdate: 'cascade' });
+
+/** What a document is, shared by templates and conference documents. */
+const documentSettings = {
+	title: text().notNull(),
+	kind: documentKind().notNull(),
+	/** Who signs it, by part; empty for reference documents. */
+	audience: documentParticipation()
+		.array()
+		.notNull()
+		.default(sql`'{}'`),
+	/** A minor's guardians sign it on the guardian sheet. */
+	needsGuardianSignature: boolean().notNull().default(false),
+	guardianCount: integer().notNull().default(2),
+	/** What guardians agree to for this document, printed on the sheet. */
+	guardianText: text(),
+	sortOrder: integer().notNull().default(0)
+};
+
+const guardianCountCheck = (name: string, column: AnyPgColumn) =>
+	check(name, sql`${column} in (1, 2)`);
+
+/** The global documents, edited by system admins and copied into new conferences. */
+export const documentTemplate = snakeCase.table(
+	'document_template',
+	{
+		...defaultIdAndTimestamps,
+		...documentSettings,
+		/** A TipTap document (`#lib/documents/schema`). */
+		content: jsonb().notNull(),
+		updatedById: userSetNull()
+	},
+	(table) => [guardianCountCheck('document_template_guardian_count', table.guardianCount)]
+);
+
+/** A conference's document, holding its draft; people sign its published versions. */
+export const conferenceDocument = snakeCase.table(
+	'conference_document',
+	{
+		...defaultIdAndTimestamps,
+		conferenceId: conferenceRef('cascade'),
+		/** The template it was copied from, for "reset to template". */
+		templateId: text().references(() => documentTemplate.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		}),
+		...documentSettings,
+		draftContent: jsonb().notNull(),
+		draftUpdatedAt: timestamp({ precision: 3 })
+			.default(sql`CURRENT_TIMESTAMP`)
+			.notNull(),
+		draftUpdatedById: userSetNull(),
+		currentVersionId: text().references((): AnyPgColumn => conferenceDocumentVersion.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		})
+	},
+	(table) => [
+		guardianCountCheck('conference_document_guardian_count', table.guardianCount),
+		index('conference_document_conference_id_idx').on(table.conferenceId, table.sortOrder)
+	]
+);
+
+/** A published version: frozen text, never changed, the thing a signature names. */
+export const conferenceDocumentVersion = snakeCase.table(
+	'conference_document_version',
+	{
+		...defaultIdAndCreatedAt,
+		documentId: text()
+			.notNull()
+			.references((): AnyPgColumn => conferenceDocument.id, {
+				onDelete: 'restrict',
+				onUpdate: 'cascade'
+			}),
+		number: integer().notNull(),
+		title: text().notNull(),
+		content: jsonb().notNull(),
+		/** `versionHash` of the content and the pinned reference versions. */
+		hash: text().notNull(),
+		/** Publishing it made every earlier signature of the document invalid. */
+		requiresResign: boolean().notNull(),
+		/** The reference documents' versions its links named when it was published. */
+		referencedVersionIds: text()
+			.array()
+			.notNull()
+			.default(sql`'{}'`),
+		publishedById: userSetNull()
+	},
+	(table) => [
+		uniqueIndex('conference_document_version_number_key').on(table.documentId, table.number)
+	]
+);
+
+/** Answers saved while filling in a document, until it is signed. */
+export const documentProgress = snakeCase.table(
+	'document_progress',
+	{
+		...defaultIdAndTimestamps,
+		participantId: participantRef('cascade'),
+		documentId: text()
+			.notNull()
+			.references(() => conferenceDocument.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		versionId: text()
+			.notNull()
+			.references(() => conferenceDocumentVersion.id, {
+				onDelete: 'cascade',
+				onUpdate: 'cascade'
+			}),
+		answers: jsonb().notNull(),
+		sectionIndex: integer().notNull().default(0)
+	},
+	(table) => [
+		uniqueIndex('document_progress_participant_document_key').on(
+			table.participantId,
+			table.documentId
+		)
+	]
+);
+
+/** A person's signature of one version, with what proves it. */
+export const documentSignature = snakeCase.table(
+	'document_signature',
+	{
+		...defaultIdAndTimestamps,
+		participantId: participantRef('restrict'),
+		/** Copied from the version, so "one valid signature per document" is an index. */
+		documentId: text()
+			.notNull()
+			.references(() => conferenceDocument.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+		versionId: text()
+			.notNull()
+			.references(() => conferenceDocumentVersion.id, {
+				onDelete: 'restrict',
+				onUpdate: 'cascade'
+			}),
+		via: documentSignatureVia().notNull(),
+		answers: jsonb().notNull(),
+		/** The full name typed when signing; null for paper and migrated signatures. */
+		signerName: text(),
+		/** The drawn signature (SVG); null when typed only, on paper or migrated. */
+		signatureFileId: fileRef(),
+		signedAt: timestamp({ precision: 3 }).notNull(),
+		ip: text(),
+		userAgent: text(),
+		/** `DetailsSnapshot`: what the placeholders printed and whether the person was a minor. */
+		detailsSnapshot: jsonb().notNull(),
+		pdfFileId: fileRef(),
+		/** The team member who recorded a paper or migrated signature. */
+		recordedById: userSetNull(),
+		invalidatedAt: timestamp({ precision: 3 }),
+		invalidatedReason: documentInvalidation(),
+		invalidatedById: userSetNull()
+	},
+	(table) => [
+		uniqueIndex('document_signature_valid_key')
+			.on(table.participantId, table.documentId)
+			.where(sql`${table.invalidatedAt} is null`),
+		index('document_signature_document_id_idx').on(table.documentId),
+		check(
+			'document_signature_digital_signer',
+			sql`${table.via} <> 'DIGITAL' or ${table.signerName} is not null`
+		),
+		check(
+			'document_signature_invalidation',
+			sql`(${table.invalidatedAt} is null) = (${table.invalidatedReason} is null)`
+		)
+	]
+);
+
+/** The scans a paper or migrated signature was recorded from. */
+export const documentSignatureScan = snakeCase.table(
+	'document_signature_scan',
+	{
+		...defaultIdAndCreatedAt,
+		signatureId: text()
+			.notNull()
+			.references(() => documentSignature.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		scanId: text()
+			.notNull()
+			.references(() => postalScan.id, { onDelete: 'restrict', onUpdate: 'cascade' })
+	},
+	(table) => [
+		uniqueIndex('document_signature_scan_key').on(table.signatureId, table.scanId),
+		index('document_signature_scan_scan_id_idx').on(table.scanId)
+	]
+);
+
+/** A change the team made to signed answers (a withdrawn media consent, …). */
+export const documentSignatureChange = snakeCase.table(
+	'document_signature_change',
+	{
+		...defaultIdAndCreatedAt,
+		signatureId: text()
+			.notNull()
+			.references(() => documentSignature.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		fieldId: text().notNull(),
+		before: jsonb(),
+		after: jsonb(),
+		reason: text().notNull(),
+		changedById: userSetNull()
+	},
+	(table) => [index('document_signature_change_signature_id_idx').on(table.signatureId)]
+);
+
+/** The one paper a minor's guardians sign, covering every document that asks for them. */
+export const guardianSheet = snakeCase.table(
+	'guardian_sheet',
+	{
+		...defaultIdAndCreatedAt,
+		participantId: participantRef('restrict'),
+		guardianNames: text().array().notNull(),
+		pdfFileId: fileRef(),
+		/** A newer sheet replaced it: its codes complete nothing any more. */
+		supersededAt: timestamp({ precision: 3 })
+	},
+	(table) => [
+		uniqueIndex('guardian_sheet_current_key')
+			.on(table.participantId)
+			.where(sql`${table.supersededAt} is null`),
+		check('guardian_sheet_guardian_count', sql`cardinality(${table.guardianNames}) between 1 and 2`)
+	]
+);
+
+/** The signatures a guardian sheet stands for. */
+export const guardianSheetSignature = snakeCase.table(
+	'guardian_sheet_signature',
+	{
+		...defaultIdAndCreatedAt,
+		sheetId: text()
+			.notNull()
+			.references(() => guardianSheet.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		signatureId: text()
+			.notNull()
+			.references(() => documentSignature.id, { onDelete: 'cascade', onUpdate: 'cascade' })
+	},
+	(table) => [
+		uniqueIndex('guardian_sheet_signature_key').on(table.sheetId, table.signatureId),
+		index('guardian_sheet_signature_signature_id_idx').on(table.signatureId)
+	]
+);
+
+/** What was read of one guardian's lines for one document on a sheet. */
+export const guardianSheetReading = snakeCase.table(
+	'guardian_sheet_reading',
+	{
+		...defaultIdAndTimestamps,
+		sheetId: text()
+			.notNull()
+			.references(() => guardianSheet.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		documentId: text()
+			.notNull()
+			.references(() => conferenceDocument.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		/** 0 or 1: the guardian's place on the sheet. */
+		guardianIndex: integer().notNull(),
+		signed: guardianReadingValue().notNull(),
+		placeDate: guardianReadingValue().notNull(),
+		source: guardianReadingSource().notNull(),
+		scanId: text().references(() => postalScan.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+		readById: userSetNull()
+	},
+	(table) => [
+		uniqueIndex('guardian_sheet_reading_key').on(
+			table.sheetId,
+			table.documentId,
+			table.guardianIndex
+		),
+		check('guardian_sheet_reading_guardian_index', sql`${table.guardianIndex} in (0, 1)`)
+	]
+);
+
+/** The team's word on a person's document where nothing can be derived. */
+export const participantDocumentReview = snakeCase.table(
+	'participant_document_review',
+	{
+		...defaultIdAndTimestamps,
+		participantId: participantRef('cascade'),
+		documentId: text()
+			.notNull()
+			.references(() => conferenceDocument.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		review: documentReview().notNull(),
+		note: text(),
+		reviewedById: userSetNull()
+	},
+	(table) => [
+		uniqueIndex('participant_document_review_key').on(table.participantId, table.documentId)
+	]
+);

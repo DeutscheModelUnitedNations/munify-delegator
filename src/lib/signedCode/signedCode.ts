@@ -30,6 +30,7 @@ const CLAIM_KIND = 'k';
 const CLAIM_CONFERENCE = 'c';
 const CLAIM_CARD_NUMBER = 'v';
 const CLAIM_AREAS = 'a';
+const CLAIM_SHEET = 's';
 
 /** How long a live code counts, counted from when it was issued. */
 export const LIVE_CODE_VALIDITY_SECONDS = 10 * 60;
@@ -42,7 +43,8 @@ const CLOCK_SKEW_SECONDS = 2 * 60;
  *   screenshot passed on is of little use;
  * - `print`: the application documents, printed and sent by post, good for as long as the paper.
  *   One per page; on a page with fields it carries where its alignment marks and fields are
- *   (`areas`, `#lib/paperScan/areas`), so a scan is read as that page was printed;
+ *   (`areas`, `#lib/paperScan/areas`), so a scan is read as that page was printed. A guardian
+ *   sheet's page names the sheet (`sheetId`), so a sheet replaced since completes nothing;
  * - `certificate`: a participation certificate, which anybody may check (`/validateCertificate`);
  * - `nsaCard`: a non-state actor's printed card, which MUNify CHASE's chairs scan to check them in
  *   and out of committees (`docs/plans/chase-link.md`). Good until the day after the conference
@@ -66,6 +68,8 @@ export type SignedCodeClaims =
 			issuedAt: number;
 			/** The page's fields (`encodeAreas`), on a page with any. */
 			areas?: number[];
+			/** The guardian sheet the page is of (`docs/plans/digital-documents.md`). */
+			sheetId?: string;
 	  }
 	| {
 			kind: 'nsaCard';
@@ -102,6 +106,7 @@ function claimsMap(claims: SignedCodeClaims): Map<number | string, unknown> {
 	if (claims.kind === 'live' || claims.kind === 'nsaCard') map.set(CLAIM_EXP, claims.expiresAt);
 	if (claims.kind === 'nsaCard') map.set(CLAIM_CARD_NUMBER, claims.cardNumber);
 	if (claims.kind === 'print' && claims.areas) map.set(CLAIM_AREAS, claims.areas);
+	if (claims.kind === 'print' && claims.sheetId) map.set(CLAIM_SHEET, claims.sheetId);
 	return map;
 }
 
@@ -135,8 +140,11 @@ function printClaims({
 	issuedAt: number;
 }): SignedCodeClaims | null {
 	const areas = map.get(CLAIM_AREAS);
-	if (areas === undefined) return { kind: 'print', ...claims };
-	return isWholeNumbers(areas) ? { kind: 'print', ...claims, areas } : null;
+	const sheetId = map.get(CLAIM_SHEET);
+	if (sheetId !== undefined && !isId(sheetId)) return null;
+	const sheet = sheetId === undefined ? {} : { sheetId };
+	if (areas === undefined) return { kind: 'print', ...claims, ...sheet };
+	return isWholeNumbers(areas) ? { kind: 'print', ...claims, areas, ...sheet } : null;
 }
 
 /** The claims of a code naming a participant (`print`, `live` or `nsaCard`), or `null`. */

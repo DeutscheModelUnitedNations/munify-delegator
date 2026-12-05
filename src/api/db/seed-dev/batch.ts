@@ -19,6 +19,8 @@ export interface SeedBatch {
 	storedObject: { key: string; bytes: Uint8Array; mimeType: string }[];
 	conferenceSeries: (typeof schema.conferenceSeries.$inferInsert)[];
 	conference: (typeof schema.conference.$inferInsert)[];
+	documentTemplate: (typeof schema.documentTemplate.$inferInsert)[];
+	conferenceDocument: (typeof schema.conferenceDocument.$inferInsert)[];
 	committee: (typeof schema.committee.$inferInsert)[];
 	conferenceRole: (typeof schema.conferenceRole.$inferInsert)[];
 	committeeToRole: (typeof schema.committeeToRole.$inferInsert)[];
@@ -101,6 +103,8 @@ export function emptyBatch(): SeedBatch {
 		storedObject: [],
 		conferenceSeries: [],
 		conference: [],
+		documentTemplate: [],
+		conferenceDocument: [],
 		committee: [],
 		conferenceRole: [],
 		committeeToRole: [],
@@ -251,6 +255,14 @@ export async function insertBatch({ db, batch }: { db: NodePgDatabase; batch: Se
 				.where(whereRows({ table: s.conference, filter: { id: row.id } }));
 		}
 	}
+	await insertChunked({
+		rows: batch.documentTemplate,
+		insert: (rows) => db.insert(s.documentTemplate).values(rows)
+	});
+	await insertChunked({
+		rows: batch.conferenceDocument,
+		insert: (rows) => db.insert(s.conferenceDocument).values(rows)
+	});
 	await insertChunked({
 		rows: batch.committee,
 		insert: (rows) => db.insert(s.committee).values(rows)

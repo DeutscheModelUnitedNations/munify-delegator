@@ -46,6 +46,7 @@ export interface ParticipantRow {
 	termsAndConditions: AdministrativeStatus | null;
 	guardianConsent: AdministrativeStatus | null;
 	mediaConsent: AdministrativeStatus | null;
+	documentsStatus: string | null;
 	didAttend: boolean | null;
 	documentNumber: number | null;
 	accessCardId: string | null;

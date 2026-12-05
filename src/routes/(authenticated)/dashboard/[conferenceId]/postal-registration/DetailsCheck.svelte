@@ -2,17 +2,18 @@
 	import { m } from '#lib/paraglide/messages';
 	import ProfileLink from '#lib/components/ProfileLink.svelte';
 	import PersonalDetails from './PersonalDetails.svelte';
-	import type { PostalDetails } from './postalDetails';
+	import { detailsFingerprint, type PostalDetails } from './postalDetails';
 
 	/** The person checks what the documents print about them. */
 	interface Props {
 		details: PostalDetails;
-		/** Whether nothing the documents need is missing. */
-		complete: boolean;
 		onConfirm: () => void;
 	}
 
-	let { details, complete, onConfirm }: Props = $props();
+	let { details, onConfirm }: Props = $props();
+
+	/** Whether nothing the documents need is missing. */
+	const complete = $derived(detailsFingerprint(details) !== undefined);
 </script>
 
 {#if complete}

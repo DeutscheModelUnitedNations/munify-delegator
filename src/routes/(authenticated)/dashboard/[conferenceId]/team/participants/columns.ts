@@ -12,6 +12,7 @@ import {
 	translateTeamRole
 } from '#lib/utils/enumTranslations';
 import type { ParticipantRow } from './types';
+import { asDocumentStatus, documentStatusLabel } from '#lib/components/documents/labels';
 import RoleBadge from './RoleBadge.svelte';
 import StatusIcon from './StatusIcon.svelte';
 import FlagCell from './FlagCell.svelte';
@@ -310,6 +311,12 @@ export function participantColumns({
 				optionLabel: translateAdministrativeStatus,
 				value: (row) => row.mediaConsent,
 				cell: (row) => statusCell(row.mediaConsent)
+			},
+			documentsStatus: {
+				label: m.userCardSignedDocuments(),
+				group: status,
+				optionLabel: (value) => documentStatusLabel[asDocumentStatus(value)](),
+				value: (row) => row.documentsStatus
 			},
 			documentNumber: {
 				label: m.documentNumber(),

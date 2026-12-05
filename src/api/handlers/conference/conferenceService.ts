@@ -1,4 +1,5 @@
 import { db, schema, type Transaction } from '#api/db/db';
+import { recheckSignedDetails } from '../documentSignature/documentSignatureService';
 import { assertAgeRangeInOrder, assertConferenceDatesInOrder } from './conferenceSettings';
 import { assertFindFirstExists, assertFirstEntryExists } from '@m1212e/rumble';
 import { ConferenceSeedingSchema } from '#lib/seeding/seedSchema';
@@ -21,12 +22,14 @@ import {
 import { featureLabel, featureRequirementLabel } from '#lib/helpers/conferenceFeatureLabels';
 import {
 	committeePubsub,
+	conferenceDocumentPubsub,
 	conferencePubsub,
 	conferenceRolePubsub,
 	delegationMemberPubsub,
 	delegationPubsub,
 	singleParticipantPubsub
 } from '#api/pubsub';
+import { copyDocumentTemplates } from '#api/handlers/conferenceDocument/conferenceDocumentService';
 
 /** Everyone who actually holds a seat - delegates of assigned delegations plus role holders. */
 export async function countSeatedParticipants(conferenceId: string) {
@@ -254,7 +257,30 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 	});
 	conferencePubsub.updated(args.id);
 	if (args.assignmentReleased !== undefined) await announceReleaseVisibility(args.id);
+	if (SIGNED_CONFERENCE_DETAILS.some((key) => args[key] !== undefined))
+		await recheckSignedDetails({ conferenceId: args.id });
 }
+
+/** What signed documents print of a conference, or decide by (its start: who is a minor). */
+const SIGNED_CONFERENCE_DETAILS = [
+	'title',
+	'longTitle',
+	'startConference',
+	'endConference',
+	'timezone',
+	'feeAmount',
+	'currency',
+	'bankAccountHolder',
+	'bankName',
+	'iban',
+	'bic',
+	'postalName',
+	'postalStreet',
+	'postalApartment',
+	'postalZip',
+	'postalCity',
+	'postalCountry'
+] as const satisfies readonly (keyof ConferenceUpdateArgs)[];
 
 /** The conference columns the feature switches and their requirements are decided on. */
 const featureColumns = {
@@ -466,7 +492,7 @@ export async function seedConference(data: ConferenceSeedingData) {
 	const created = await db.transaction(async (tx) => {
 		const conference = await tx
 			.insert(schema.conference)
-			.values(data.conference)
+			.values({ ...data.conference, documentsConvertedAt: new Date() })
 			.returning({ id: schema.conference.id })
 			.then(assertFirstEntryExists);
 
@@ -495,9 +521,13 @@ export async function seedConference(data: ConferenceSeedingData) {
 			}
 		}
 
+		// every conference starts with the global application documents as drafts
+		await copyDocumentTemplates({ tx, conferenceId: conference.id });
+
 		return conference;
 	});
 	conferencePubsub.created();
+	conferenceDocumentPubsub.created();
 	// with its committees and roles
 	committeePubsub.created();
 	conferenceRolePubsub.created();

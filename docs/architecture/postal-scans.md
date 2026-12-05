@@ -329,3 +329,9 @@ large a file may be:
 - Node gives up a request after 5 minutes (`server.requestTimeout`, no variable), so a file must be through by
   then: some 3.7 GB at 100 Mbit/s. A proxy has limits of its own (Traefik: `readTimeout`, 60 s by default).
 - The bucket should drop unfinished multipart uploads (a lifecycle rule): those of a process that died are left.
+
+## Guardian sheets
+
+Pages of a guardian sheet (`docs/architecture/documents.md`) carry a `print` code with a `sheetId`
+claim. `takeInPage` sends them to `applyGuardianSheetReadings` and never to the old statuses; every
+scanner path (camera, upload, WebDAV, folder) works unchanged.

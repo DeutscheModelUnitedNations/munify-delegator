@@ -12,6 +12,18 @@ export interface PostalDetails {
 	birthday: Date | null | undefined;
 }
 
+/** The selection of a person's `PostalDetails`. */
+export const DETAILS_FIELDS = {
+	givenName: true,
+	familyName: true,
+	street: true,
+	apartment: true,
+	zip: true,
+	city: true,
+	country: true,
+	birthday: true
+} as const;
+
 /**
  * Tells whether the details changed (32-bit FNV-1a, as hex); undefined while some are missing. It is
  * kept on the server and hides nothing: whoever knows most of the details finds the rest by trying, so

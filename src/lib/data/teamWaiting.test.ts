@@ -20,7 +20,10 @@ const everything: WaitingCounts = {
 	reviewHelpNeeded: 8,
 	waitingList: 9,
 	failedEmails: 10,
-	possiblyLostPost: 11
+	possiblyLostPost: 11,
+	unclearGuardianSheets: 12,
+	documentsInReview: 13,
+	failedDocumentPdfs: 14
 };
 const ids = ({ counts, access }: { counts: WaitingCounts; access: WaitingAccess }) =>
 	waitingItems({ counts, access }).map((item) => item.id);
@@ -39,6 +42,9 @@ describe('waitingItems', () => {
 			'openDuplicates',
 			'schoolSuggestions',
 			'possiblyLostPost',
+			'unclearGuardianSheets',
+			'documentsInReview',
+			'failedDocumentPdfs',
 			'waitingList',
 			'failedEmails',
 			'openEmails',

@@ -5,14 +5,15 @@ description: Ticking off payments and postal registration, preparing the check-i
 
 # Formalities and the conference on site
 
-Before anyone takes part in the conference, their fee has to be paid and their documents have to arrive by post. On site, participants collect their nametags, the team scans them at check-ins, and after the conference there are certificates. The team area has four pages for this under **Workflows**:
+Before anyone takes part in the conference, their fee has to be paid and their documents have to arrive by post. On site, participants collect their nametags, the team scans them at check-ins, and after the conference there are certificates. The team area has five pages for this under **Workflows**:
 
-| Page                      | What for                                         | Who may open it                              |
-| ------------------------- | ------------------------------------------------ | -------------------------------------------- |
-| **Fee Payment**           | matching and confirming transfers                | **Project Management**, **Participant Care** |
-| **Postal Registration**   | ticking off incoming letters                     | **Project Management**, **Participant Care** |
-| **On-site check-in**      | nametag tables and the QR code for the entrance  | **Project Management**, **Participant Care** |
-| **Entrance & Attendance** | scanner: checking people and recording check-ins | the whole team                               |
+| Page                      | What for                                         | Who may open it                                                |
+| ------------------------- | ------------------------------------------------ | -------------------------------------------------------------- |
+| **Fee Payment**           | matching and confirming transfers                | **Project Management**, **Participant Care**                   |
+| **Application documents** | what participants sign in the app                | **Project Management**, **Participant Care**, **Content Lead** |
+| **Postal Registration**   | ticking off incoming letters                     | **Project Management**, **Participant Care**                   |
+| **On-site check-in**      | nametag tables and the QR code for the entrance  | **Project Management**, **Participant Care**                   |
+| **Entrance & Attendance** | scanner: checking people and recording check-ins | the whole team                                                 |
 
 Whatever these pages leave to **Participant Care**, **Project Management** may do as well. You also find all of a person's statuses on their [user card](./participants#user-card): payment, documents, access card and attendance in the **Formalities & access** tab.
 
@@ -87,6 +88,51 @@ The **Fee Payment** page cannot reset a confirmed reference: it then shows **The
 :::warning What cannot be taken back
 The status on the user card applies to this one person only, the reference stays marked as received. Resetting does not take back an email that was already sent. Once the person is back on **Pending**, they can create a new reference.
 :::
+
+## Application documents {#documents}
+
+The **Application documents** page sets what participants sign in the app: the binding registration, the media consent and the terms they refer to. **Project management**, **participant care** and the **content lead** edit them.
+
+Every new conference starts with copies of the [document templates](#document-templates) as drafts. The plus above the list adds more from the templates or creates an empty document. A document is either **to be signed** or a **reference document** (such as the terms), which other documents only link to.
+
+### Text, sections and fields
+
+In the **Text** tab you write the document as in a word processor, with these additions:
+
+- **Sections**: participants go through them one at a time. A section can have a condition and then shows only while it holds.
+- **Fields**: checkboxes, choices, text, numbers and dates. Select a field to set it up on the right: label, help text, required, condition and a **meaning**.
+- **Placeholders** such as `{{Name}}` or `{{Gebühr}}`, filled with each person's details.
+- **Links** to the conference's reference documents.
+
+A condition is made of rules: a minor or of age at the conference, the kind of participation, or an answer further up in the document. The meaning states what a checkbox or option stands for, for example "Media: press". Nametags, CHASE and the overviews read answers through these meanings, however the document is laid out.
+
+Under **Settings** you choose who signs (delegates, single participants, supervisors) and whether a minor's guardians sign too, with the text they confirm. The **Preview** shows the document as participants see it. You can switch between minor and of age and the kind of participation, and **Check** shows what would still be missing before signing. Nothing is saved there.
+
+### Publishing
+
+Participants only see published versions. **Save** stores your changes to the draft; **Publish** turns the draft into the next version. The dialog shows what changed against the last version and asks whether everyone has to sign again:
+
+- For typos and wording, earlier signatures stay valid.
+- When what people agree to changes, choose **Everyone signs again**. Their signatures become invalid and they sign the new version.
+
+A document that was never published can be deleted. **Reset to template** replaces the draft with the current template; published versions are not touched.
+
+### Who is how far
+
+In the participants list, the **Application documents** column shows one state per person: open, started, to sign again, awaiting guardians, in review, problem or complete. The statistics show the same per document, with the signatures per day.
+
+On a person's card, **Formalities** lists all their documents with state, date and PDF. Participant care can:
+
+- mark a document **for review** or as a **problem**. The mark stands above any signature and shows on the overview.
+- **take a signature back**. The person signs again, and a guardian sheet covering it is replaced.
+- record **signed on paper**: fill in the document as the paper says and give the day.
+- settle on the guardian sheet whether each guardian signed and wrote place and date, where the scan could not tell. Unclear sheets show on the overview.
+
+From the first publication on, reminder mails count what the person still has to sign, or whether their guardian sheet has not been sent or may be lost.
+
+## Document templates {#document-templates}
+
+System admins keep the templates under **Document templates** in the account menu, with the same editor but without versions. A changed template reaches new conferences right away. Existing conferences take it over with **Reset to template** or add it again with **From templates**.
 
 ## Postal registration {#postal-registration}
 

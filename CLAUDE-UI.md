@@ -160,6 +160,12 @@ postal registration), in an `<ol>`: open while worked on, folded to its `summary
 `await`) lets opened steps scroll into view. Show steps with `{#if}`, not in an `{#each}`, whose removed
 steps stay in the page.
 
+Flows built on `shownSteps` (payment, postal registration, documents) render each step through
+`ShownFlowStep` (`shown`, `step`, `look`, the step's content as children; nothing while the step does
+not show) and set the interaction context with `trackFlowStart()` (`onclickcapture={() =>
+flow.start()}`). The info, details and age steps the postal registration and the documents share keep
+their progress in `postal-registration/keptSteps.svelte.ts` (`createKeptSteps`).
+
 ## Postal Guide
 
 `#lib/components/postalGuide/`: what whoever downloads postal documents watches first, animated step
@@ -496,7 +502,9 @@ The preparation guide (`docs/plans/guide.md`) lives in `src/lib/components/guide
   component per node type in `nodes/` (a lookup, not one big `{#if}` chain); children come in as
   a snippet so the node components never import `GuideNodes` back. Videos (`GuideEmbed`) load
   only after a click.
-- **`editor/GuideEditor`** — the WYSIWYG editor (TipTap, `guideExtensions.ts`): marks, headings
+- **`editor/GuideEditor`** — the WYSIWYG editor (TipTap, `guideExtensions.ts`; toolbar parts shared
+  with `DocumentEditor`: `MarkButtons`, `BlockButtons`, `HistoryButtons` over `createEditorTools` in
+  `#lib/components/paper/editor/menu/`): marks, headings
   2–4, lists, quotes, rules, links (`guide:<id>`, `file:<id>`), uploads as guide files, callouts (Phosphor icon via `IconPicker` + colour, `CalloutControls.svelte`),
   toggles, buttons, embeds, placeholders. Block attributes are changed through `promptDialog`.
 - **`nodes/GuideDiscussionPoints`** — the reader-only `discussionPoints` node that
@@ -528,6 +536,54 @@ of `#lib/guide/outlineEditing` and reads `#lib/guide/workspace`.
   overview's row opens `TopicReadersModal`.
 - **`committees/`** — the template as a matrix (`committeeMatrix`): shared pages span the columns,
   missing committee/agenda item pages are created in place (`ensureGuidePageOf`).
+
+## Document Components (`#lib/components/documents/`)
+
+Application documents (`docs/plans/digital-documents.md`). Logic lives in `#lib/documents/`; the
+components only show it.
+
+- **`DocumentWorkspace`**: the editor shell shared by `team/documents` and the admin's
+  `dashboard/document-templates`: tabs Text / Settings / Preview, one **Save** for draft and
+  settings (`changedSettings` sends only what changed), content issues as a warning. Seeded once
+  from `initial`; extra buttons (publish, reset, delete) come in through the `actions` snippet, whose
+  `flush()` saves first.
+- **`editor/DocumentEditor`**: TipTap (`createEditor`) with `documentExtensions.ts`: sections,
+  fields (atom chips), placeholders, document links. The aside edits the selected field
+  (`FieldPanel`) or the section around the cursor; conditions through `ConditionBuilder` (rules
+  joined by all/any, `toRuleList`/`fromRuleList`; anything else read only). TipTap writes unset
+  attributes as null, `fromEditorJson` drops them before saving. Sections never nest: a new one
+  goes below the current one (`sectionInsertPos`). Parts: `InsertMenu` (toolbar dropdown of fields,
+  placeholders, links), `SectionPanel`, `FieldPanel` (`ChoiceOptions`, `FieldBounds`,
+  `MeaningSelect`), `ConditionRuleRow` (`YesNoSelect`, `FieldSelect`).
+- **`DocumentView`** / `DocumentNodes` / `DocumentFieldInput`: a document as the person filling it
+  in sees it, whole or one section (`sectionNodes`), with fields shown by `evaluate` (`showsIn`).
+  One component per node kind (`DocumentSectionNode`, `DocumentFieldNode`, `DocumentInlineNode`);
+  a section's content comes in as children, so no node component imports `DocumentNodes` back. Context (`documentView.ts`)
+  carries facts, answers, issues, placeholder values (absent: names shown) and `onAnswer`. Used by
+  `DocumentPreview` (team, nothing saved) and the participant flow.
+- **`DocumentList`**: the list beside the workspace (kind, audience, guardians, version, signed),
+  one `DocumentListItem` per document (`draftStateOf`, `listFactsOf`).
+- **`PdfLink`**: the download link of a stored PDF (`rel="external"`, presigned), with label or
+  icon only (`iconOnly`).
+- **`SignaturePad`**: draws a signature with mouse, pen or finger (pointer events, `touch-none`),
+  bound as strokes in pad units (`SIGNATURE_WIDTH` × `SIGNATURE_HEIGHT`), with undo and clear. The
+  server builds the SVG from the numbers (`signatureSvg`); a browser never sends markup. Always
+  next to the "I cannot draw" choice, which signs with the typed name alone.
+- Labels for the closed lists (participation, kind, field type, meaning, status) and
+  `answerLabel` (an answer as text, for reviews and the team) are in `labels.ts`, with
+  `documentStatusBadge` (badge colour per status) and `asDocumentStatus` (a status read as text).
+- **User card** (`userCard/sections/SignedDocuments.svelte`, in `FormalitiesTab`): a row per
+  document with status badge, signing day and PDF; participant care also gets the review select,
+  "take signature back" (an `ActionModal`) and "signed on paper" (`PaperSignatureModal`: the
+  document in a `DocumentView` to enter the paper's answers, plus the day), one
+  `SignedDocumentRow` each. Below, the current guardian sheet (`GuardianSheetReadings`) with a
+  select per guardian, document and line (`GuardianReadingRow`).
+- **Statistics**: `team/stats/widgets/DocumentProgress.svelte`, a stacked bar per document and the
+  signatures per day; hidden while nothing is published.
+- **Participant flow** (`dashboard/[conferenceId]/documents/`): `DocumentsFlow` frames info,
+  details and age (reusing the postal registration's steps and progress) and one step per document
+  (`documentSteps.ts`, `documentsToSign.ts`); `DocumentSigning` walks a document section by
+  section, then a review (`AnswerReview`), then signing (`SignatureForm`). Reference documents open from links in a `Drawer`.
 
 ## Points for Discussion (`#lib/components/discussionPoints/`)
 
@@ -861,7 +917,7 @@ conference** ("Übersicht" and below). "Dashboard" names neither in the UI.
   members (`my-account/notifications`: `NotificationScheduleSection` with delay, pause and summary as
   selects saving on change, then the matrix of `NotificationRow`s with mail, Slack and summary
   toggles; the mails to the team lock their last channel on), scanners for participant care, "KI-Zugang" for team members of any conference and system
-  admins: MCP address with `McpSetupGuides` (a guide per common AI app, `mcpClientGuides.ts`), the conferences their assistant reaches with `AiAccessSwitch`, own
+  admins: MCP address as a `CopySnippet` (also the guides' commands) with `McpSetupGuides` (a guide per common AI app, `mcpClientGuides.ts`), the conferences their assistant reaches with `AiAccessSwitch`, own
   `AiAuditLog`; both in `#lib/components/aiAccess/`, shared with the team page `team/ai-log`),
   "Konferenzen", "Administration" for system admins (create conference, CHASE link, Slack
   workspaces), feedback, logout, language.

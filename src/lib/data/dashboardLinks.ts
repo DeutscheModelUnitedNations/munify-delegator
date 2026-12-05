@@ -102,6 +102,21 @@ const dashboardLinks: DashboardLink[] = [
 		isImportant: () => true
 	},
 	{
+		id: 'documents',
+		icon: 'signature',
+		getTitle: () => m.documentsTitle(),
+		getDescription: () => m.documentsLinkDescription(),
+		getHref: (ctx) =>
+			resolve('/(authenticated)/dashboard/[conferenceId]/documents', {
+				conferenceId: ctx.conferenceId
+			}),
+		showFor: ['delegation', 'singleParticipant', 'supervisor'],
+		// signed in the app; who has nothing to sign of their own is told so on the page
+		isVisible: (ctx) => ctx.owesOwnFormalities !== false,
+		isDisabled: (ctx) => !ctx.unlockPostals,
+		isImportant: () => true
+	},
+	{
 		id: 'postalRegistration',
 		icon: 'envelope-simple',
 		getTitle: () => m.postalRegistration(),

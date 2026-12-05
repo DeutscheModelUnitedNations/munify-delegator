@@ -19,6 +19,7 @@
 	import SupervisorStats from './widgets/SupervisorStats.svelte';
 	import PostalPaymentProgress from './widgets/PostalPaymentProgress.svelte';
 	import PostalShipments from './widgets/PostalShipments.svelte';
+	import DocumentProgress from './widgets/DocumentProgress.svelte';
 	import PaymentTransfers from './widgets/PaymentTransfers.svelte';
 	import PaperStats from './widgets/PaperStats.svelte';
 	import Maps from './widgets/Maps.svelte';
@@ -64,6 +65,7 @@
 	<RolePopularity {conferenceId} />
 
 	<PostalPaymentProgress {conferenceId} />
+	<DocumentProgress {conferenceId} />
 	<PostalShipments {conferenceId} />
 	<PaymentTransfers {conferenceId} />
 

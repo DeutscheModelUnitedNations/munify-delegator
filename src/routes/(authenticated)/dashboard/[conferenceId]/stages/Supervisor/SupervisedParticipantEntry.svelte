@@ -4,6 +4,9 @@
 	import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 	import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
 	import { downloadPostalRegistration } from '#lib/api/postalRegistrationPdf';
+	import { client } from '#lib/api/rumbleClient/client';
+	import { asDocumentStatus } from '#lib/components/documents/labels';
+	import { documentsStatusOf, postalStatusOfDocuments } from '#lib/documents/status';
 	import type { PostalConference, SupervisedUser } from './supervisedParticipant';
 
 	/**
@@ -35,6 +38,29 @@
 	const participantStatus = $derived(
 		user.conferenceParticipants.find((x) => x.conference.id === conferenceId)
 	);
+	const participantId = $derived(participantStatus?.id);
+	const documentStatuses = $derived(
+		participantId
+			? await client.liveQuery.documentStatuses({
+					__args: { conferenceId, participantIds: [participantId] },
+					status: true
+				})
+			: []
+	);
+	/** Once the conference publishes documents to sign, they decide; before, the paper flow. */
+	const postalStatus = $derived(
+		documentStatuses.length > 0
+			? postalStatusOfDocuments(
+					documentsStatusOf(documentStatuses.map((entry) => asDocumentStatus(entry.status)))
+				)
+			: getSimplifiedPostalStatus({
+					participantStatus,
+					ofAge: ofAgeAtConference({
+						startConference: conference.startConference,
+						dateOfBirth: user.birthday
+					})
+				})
+	);
 </script>
 
 <DelegationStatusTableEntry
@@ -53,12 +79,6 @@
 	downloadPostalDocuments={conference.unlockPostals
 		? () => downloadPostalRegistration({ userId: user.id, conferenceId })
 		: undefined}
-	postalSatus={getSimplifiedPostalStatus({
-		participantStatus,
-		ofAge: ofAgeAtConference({
-			startConference: conference.startConference,
-			dateOfBirth: user.birthday
-		})
-	})}
+	postalSatus={postalStatus}
 	paymentStatus={participantStatus?.paymentStatus}
 />

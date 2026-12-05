@@ -2240,6 +2240,9 @@ type Conference {
   """Get the delegations related to this conference"""
   delegations(limit: Int, offset: Int, orderBy: DelegationOrderInputArgument, search: DelegationSearchInputArgument, where: DelegationWhereInputArgument): [Delegation!]!
   documentLayouts: JSON
+
+  """Get the conferenceDocuments related to this conference"""
+  documents(limit: Int, offset: Int, orderBy: ConferencedocumentOrderInputArgument, search: ConferencedocumentSearchInputArgument, where: ConferencedocumentWhereInputArgument): [Conferencedocument!]!
   emailsPerSecond: Int
 
   """Get the storedFiles related to this conference"""
@@ -2558,6 +2561,7 @@ input ConferenceWhereInputArgument {
   delegationMembers: DelegationmemberWhereInputArgument
   delegations: DelegationWhereInputArgument
   documentLayouts: JSONWhereInputArgument
+  documents: ConferencedocumentWhereInputArgument
   emailsPerSecond: IntWhereInputArgument
   emblemFile: StoredfileWhereInputArgument
   emblemFileId: IDWhereInputArgument
@@ -2631,6 +2635,194 @@ input ConferenceWhereInputArgument {
   unlockPostals: BooleanWhereInputArgument
   updatedAt: DateTimeWhereInputArgument
   website: StringWhereInputArgument
+}
+
+type Conferencedocument {
+  audience: [DocumentparticipationEnum!]!
+
+  """Get the conferences related to this conferenceDocument"""
+  conference(orderBy: ConferenceOrderInputArgument, where: ConferenceWhereInputArgument): Conference!
+  conferenceId: ID!
+  createdAt: DateTime!
+
+  """Get the conferenceDocumentVersions related to this conferenceDocument"""
+  currentVersion(orderBy: ConferencedocumentversionOrderInputArgument, where: ConferencedocumentversionWhereInputArgument): Conferencedocumentversion
+  currentVersionId: ID
+  draftContent: JSON!
+  draftUpdatedAt: DateTime!
+  draftUpdatedById: ID
+  guardianCount: Int!
+  guardianText: String
+  id: ID!
+  kind: DocumentkindEnum!
+  needsGuardianSignature: Boolean!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+
+  """Get the documentSignatures related to this conferenceDocument"""
+  signatures(limit: Int, offset: Int, orderBy: DocumentsignatureOrderInputArgument, search: DocumentsignatureSearchInputArgument, where: DocumentsignatureWhereInputArgument): [Documentsignature!]!
+  sortOrder: Int!
+
+  """Get the documentTemplates related to this conferenceDocument"""
+  template(orderBy: DocumenttemplateOrderInputArgument, where: DocumenttemplateWhereInputArgument): Documenttemplate
+  templateId: ID
+  title: String!
+  updatedAt: DateTime!
+
+  """
+  How many people hold a valid signature of it, which publishing with `requiresResign` would invalidate. Null for anyone without `editConferenceContent`.
+  """
+  validSignatureCount: Int
+
+  """Get the conferenceDocumentVersions related to this conferenceDocument"""
+  versions(limit: Int, offset: Int, orderBy: ConferencedocumentversionOrderInputArgument, search: ConferencedocumentversionSearchInputArgument, where: ConferencedocumentversionWhereInputArgument): [Conferencedocumentversion!]!
+}
+
+input ConferencedocumentOrderInputArgument {
+  audience: SortingParameter
+  conferenceId: SortingParameter
+  createdAt: SortingParameter
+  currentVersionId: SortingParameter
+  draftContent: SortingParameter
+  draftUpdatedAt: SortingParameter
+  draftUpdatedById: SortingParameter
+  guardianCount: SortingParameter
+  guardianText: SortingParameter
+  id: SortingParameter
+  kind: SortingParameter
+  needsGuardianSignature: SortingParameter
+  sortOrder: SortingParameter
+  templateId: SortingParameter
+  title: SortingParameter
+  updatedAt: SortingParameter
+}
+
+"""A column of conferenceDocument the search can look at"""
+enum ConferencedocumentSearchFieldEnum {
+  conferenceId
+  currentVersionId
+  draftUpdatedById
+  guardianText
+  id
+  templateId
+  title
+}
+
+"""
+Fuzzy search on conferenceDocument, ranked by how close the columns are to the term
+"""
+input ConferencedocumentSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [ConferencedocumentSearchFieldEnum!]
+  term: String!
+}
+
+input ConferencedocumentWhereInputArgument {
+  AND: [ConferencedocumentWhereInputArgument!]
+  NOT: ConferencedocumentWhereInputArgument
+  OR: [ConferencedocumentWhereInputArgument!]
+  audience: DocumentparticipationEnumWhereInputArgument
+  conference: ConferenceWhereInputArgument
+  conferenceId: IDWhereInputArgument
+  createdAt: DateTimeWhereInputArgument
+  currentVersion: ConferencedocumentversionWhereInputArgument
+  currentVersionId: IDWhereInputArgument
+  draftContent: JSONWhereInputArgument
+  draftUpdatedAt: DateTimeWhereInputArgument
+  draftUpdatedById: IDWhereInputArgument
+  guardianCount: IntWhereInputArgument
+  guardianText: StringWhereInputArgument
+  id: IDWhereInputArgument
+  kind: DocumentkindEnum
+  needsGuardianSignature: BooleanWhereInputArgument
+  signatures: DocumentsignatureWhereInputArgument
+  sortOrder: IntWhereInputArgument
+  template: DocumenttemplateWhereInputArgument
+  templateId: IDWhereInputArgument
+  title: StringWhereInputArgument
+  updatedAt: DateTimeWhereInputArgument
+  versions: ConferencedocumentversionWhereInputArgument
+}
+
+type Conferencedocumentversion {
+  content: JSON!
+  createdAt: DateTime!
+
+  """Get the conferenceDocuments related to this conferenceDocumentVersion"""
+  document(orderBy: ConferencedocumentOrderInputArgument, where: ConferencedocumentWhereInputArgument): Conferencedocument!
+  documentId: ID!
+  hash: String!
+  id: ID!
+  number: Int!
+
+  """Get the users related to this conferenceDocumentVersion"""
+  publishedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  publishedById: ID
+  referencedVersionIds: [String!]!
+  requiresResign: Boolean!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+  title: String!
+}
+
+input ConferencedocumentversionOrderInputArgument {
+  content: SortingParameter
+  createdAt: SortingParameter
+  documentId: SortingParameter
+  hash: SortingParameter
+  id: SortingParameter
+  number: SortingParameter
+  publishedById: SortingParameter
+  referencedVersionIds: SortingParameter
+  requiresResign: SortingParameter
+  title: SortingParameter
+}
+
+"""A column of conferenceDocumentVersion the search can look at"""
+enum ConferencedocumentversionSearchFieldEnum {
+  documentId
+  hash
+  id
+  publishedById
+  referencedVersionIds
+  title
+}
+
+"""
+Fuzzy search on conferenceDocumentVersion, ranked by how close the columns are to the term
+"""
+input ConferencedocumentversionSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [ConferencedocumentversionSearchFieldEnum!]
+  term: String!
+}
+
+input ConferencedocumentversionWhereInputArgument {
+  AND: [ConferencedocumentversionWhereInputArgument!]
+  NOT: ConferencedocumentversionWhereInputArgument
+  OR: [ConferencedocumentversionWhereInputArgument!]
+  content: JSONWhereInputArgument
+  createdAt: DateTimeWhereInputArgument
+  document: ConferencedocumentWhereInputArgument
+  documentId: IDWhereInputArgument
+  hash: StringWhereInputArgument
+  id: IDWhereInputArgument
+  number: IntWhereInputArgument
+  publishedBy: UserWhereInputArgument
+  publishedById: IDWhereInputArgument
+  referencedVersionIds: StringArrayWhereInputArgument
+  requiresResign: BooleanWhereInputArgument
+  title: StringWhereInputArgument
 }
 
 type Conferenceemailfooter {
@@ -2840,7 +3032,21 @@ type Conferenceparticipant {
   """Get the delegationMembers related to this conferenceParticipant"""
   delegationMember(orderBy: DelegationmemberOrderInputArgument, where: DelegationmemberWhereInputArgument): Delegationmember
   didAttend: Boolean!
+
+  """Get the documentProgresses related to this conferenceParticipant"""
+  documentProgress(limit: Int, offset: Int, orderBy: DocumentprogressOrderInputArgument, search: DocumentprogressSearchInputArgument, where: DocumentprogressWhereInputArgument): [Documentprogress!]!
+
+  """
+  Get the participantDocumentReviews related to this conferenceParticipant
+  """
+  documentReviews(limit: Int, offset: Int, orderBy: ParticipantdocumentreviewOrderInputArgument, search: ParticipantdocumentreviewSearchInputArgument, where: ParticipantdocumentreviewWhereInputArgument): [Participantdocumentreview!]!
+
+  """Get the documentSignatures related to this conferenceParticipant"""
+  documentSignatures(limit: Int, offset: Int, orderBy: DocumentsignatureOrderInputArgument, search: DocumentsignatureSearchInputArgument, where: DocumentsignatureWhereInputArgument): [Documentsignature!]!
   guardianConsent: AdministrativestatusEnum!
+
+  """Get the guardianSheets related to this conferenceParticipant"""
+  guardianSheets(limit: Int, offset: Int, orderBy: GuardiansheetOrderInputArgument, search: GuardiansheetSearchInputArgument, where: GuardiansheetWhereInputArgument): [Guardiansheet!]!
   id: ID!
   mediaConsent: AdministrativestatusEnum!
   mediaConsentStatus: MediaconsentstatusEnum!
@@ -2947,7 +3153,11 @@ input ConferenceparticipantWhereInputArgument {
   createdAt: DateTimeWhereInputArgument
   delegationMember: DelegationmemberWhereInputArgument
   didAttend: BooleanWhereInputArgument
+  documentProgress: DocumentprogressWhereInputArgument
+  documentReviews: ParticipantdocumentreviewWhereInputArgument
+  documentSignatures: DocumentsignatureWhereInputArgument
   guardianConsent: AdministrativestatusEnum
+  guardianSheets: GuardiansheetWhereInputArgument
   id: IDWhereInputArgument
   mediaConsent: AdministrativestatusEnum
   mediaConsentStatus: MediaconsentstatusEnum
@@ -3589,6 +3799,489 @@ enum DigestPreviewResult {
 }
 
 """
+What the caller's application documents depend on in one conference: whether they are unlocked, what the caller takes part as and whether they are a minor then, and what the placeholders print for them.
+"""
+type DocumentSituation {
+  """
+  Without a birthday nothing can be signed: the questions depend on the age.
+  """
+  birthdayKnown: Boolean!
+
+  """
+  Under 18 on the first day of the conference; null without a participation.
+  """
+  minor: Boolean
+
+  """
+  DELEGATE, SINGLE or SUPERVISOR (attending supervisors only); null for anyone who signs nothing.
+  """
+  participation: String
+
+  """What each placeholder prints, by name (`Name`, `Geburtsdatum`, …)."""
+  placeholders: JSON!
+
+  """The team unlocked the documents for signing."""
+  unlocked: Boolean!
+}
+
+"""
+Where a person stands with one published document: NOT_REQUIRED, OPEN, IN_PROGRESS, RESIGN (a signature taken back), AWAITING_GUARDIAN (a minor's guardian sheet is not complete), IN_REVIEW, PROBLEM or COMPLETE.
+"""
+type DocumentStatusEntry {
+  documentId: ID!
+  participantId: ID!
+  status: String!
+}
+
+"""
+What waits for participant care in a conference's application documents.
+"""
+type DocumentTodo {
+  """People whose documents the team marked for review."""
+  documentsInReview: Int!
+
+  """
+  Signatures signed in the app over an hour ago whose PDF could not be made.
+  """
+  failedDocumentPdfs: Int!
+
+  """Current guardian sheets with a signature nobody could read yet."""
+  unclearGuardianSheets: Int!
+}
+
+enum DocumentinvalidationEnum {
+  DETAILS_CHANGED
+  NEW_VERSION
+  TEAM
+}
+
+enum DocumentkindEnum {
+  REFERENCE
+  SIGNED
+}
+
+enum DocumentparticipationEnum {
+  DELEGATE
+  SINGLE
+  SUPERVISOR
+}
+
+input DocumentparticipationEnumWhereInputArgument {
+  AND: [DocumentparticipationEnumWhereInputArgument!]
+  NOT: DocumentparticipationEnumWhereInputArgument
+  OR: [DocumentparticipationEnumWhereInputArgument!]
+  arrayContained: [DocumentparticipationEnum!]
+  arrayContains: [DocumentparticipationEnum!]
+  arrayOverlaps: [DocumentparticipationEnum!]
+  eq: [DocumentparticipationEnum!]
+  in: [[DocumentparticipationEnum!]!]
+  isNotNull: Boolean
+  isNull: Boolean
+  ne: [DocumentparticipationEnum!]
+  notIn: [[DocumentparticipationEnum!]!]
+}
+
+type Documentprogress {
+  answers: JSON!
+  createdAt: DateTime!
+
+  """Get the conferenceDocuments related to this documentProgress"""
+  document(orderBy: ConferencedocumentOrderInputArgument, where: ConferencedocumentWhereInputArgument): Conferencedocument!
+  documentId: ID!
+  id: ID!
+
+  """Get the conferenceParticipants related to this documentProgress"""
+  participant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
+  participantId: ID!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+  sectionIndex: Int!
+  updatedAt: DateTime!
+
+  """Get the conferenceDocumentVersions related to this documentProgress"""
+  version(orderBy: ConferencedocumentversionOrderInputArgument, where: ConferencedocumentversionWhereInputArgument): Conferencedocumentversion!
+  versionId: ID!
+}
+
+input DocumentprogressOrderInputArgument {
+  answers: SortingParameter
+  createdAt: SortingParameter
+  documentId: SortingParameter
+  id: SortingParameter
+  participantId: SortingParameter
+  sectionIndex: SortingParameter
+  updatedAt: SortingParameter
+  versionId: SortingParameter
+}
+
+"""A column of documentProgress the search can look at"""
+enum DocumentprogressSearchFieldEnum {
+  documentId
+  id
+  participantId
+  versionId
+}
+
+"""
+Fuzzy search on documentProgress, ranked by how close the columns are to the term
+"""
+input DocumentprogressSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [DocumentprogressSearchFieldEnum!]
+  term: String!
+}
+
+input DocumentprogressWhereInputArgument {
+  AND: [DocumentprogressWhereInputArgument!]
+  NOT: DocumentprogressWhereInputArgument
+  OR: [DocumentprogressWhereInputArgument!]
+  answers: JSONWhereInputArgument
+  createdAt: DateTimeWhereInputArgument
+  document: ConferencedocumentWhereInputArgument
+  documentId: IDWhereInputArgument
+  id: IDWhereInputArgument
+  participant: ConferenceparticipantWhereInputArgument
+  participantId: IDWhereInputArgument
+  sectionIndex: IntWhereInputArgument
+  updatedAt: DateTimeWhereInputArgument
+  version: ConferencedocumentversionWhereInputArgument
+  versionId: IDWhereInputArgument
+}
+
+enum DocumentreviewEnum {
+  NEEDS_HUMAN_REVIEW
+  PROBLEM
+}
+
+type Documentsignature {
+  answers: JSON!
+
+  """Get the documentSignatureChanges related to this documentSignature"""
+  changes(limit: Int, offset: Int, orderBy: DocumentsignaturechangeOrderInputArgument, search: DocumentsignaturechangeSearchInputArgument, where: DocumentsignaturechangeWhereInputArgument): [Documentsignaturechange!]!
+  createdAt: DateTime!
+  detailsSnapshot: JSON!
+
+  """Get the conferenceDocuments related to this documentSignature"""
+  document(orderBy: ConferencedocumentOrderInputArgument, where: ConferencedocumentWhereInputArgument): Conferencedocument!
+  documentId: ID!
+  id: ID!
+  invalidatedAt: DateTime
+
+  """Get the users related to this documentSignature"""
+  invalidatedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  invalidatedById: ID
+  invalidatedReason: DocumentinvalidationEnum
+  ip: String
+
+  """Get the conferenceParticipants related to this documentSignature"""
+  participant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
+  participantId: ID!
+
+  """Get the storedFiles related to this documentSignature"""
+  pdfFile(orderBy: StoredfileOrderInputArgument, where: StoredfileWhereInputArgument): Storedfile
+  pdfFileId: ID
+
+  """Get the users related to this documentSignature"""
+  recordedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  recordedById: ID
+
+  """Get the documentSignatureScans related to this documentSignature"""
+  scans(limit: Int, offset: Int, orderBy: DocumentsignaturescanOrderInputArgument, search: DocumentsignaturescanSearchInputArgument, where: DocumentsignaturescanWhereInputArgument): [Documentsignaturescan!]!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+
+  """Get the storedFiles related to this documentSignature"""
+  signatureFile(orderBy: StoredfileOrderInputArgument, where: StoredfileWhereInputArgument): Storedfile
+  signatureFileId: ID
+  signedAt: DateTime!
+  signerName: String
+  updatedAt: DateTime!
+  userAgent: String
+
+  """Get the conferenceDocumentVersions related to this documentSignature"""
+  version(orderBy: ConferencedocumentversionOrderInputArgument, where: ConferencedocumentversionWhereInputArgument): Conferencedocumentversion!
+  versionId: ID!
+  via: DocumentsignatureviaEnum!
+}
+
+input DocumentsignatureOrderInputArgument {
+  answers: SortingParameter
+  createdAt: SortingParameter
+  detailsSnapshot: SortingParameter
+  documentId: SortingParameter
+  id: SortingParameter
+  invalidatedAt: SortingParameter
+  invalidatedById: SortingParameter
+  invalidatedReason: SortingParameter
+  ip: SortingParameter
+  participantId: SortingParameter
+  pdfFileId: SortingParameter
+  recordedById: SortingParameter
+  signatureFileId: SortingParameter
+  signedAt: SortingParameter
+  signerName: SortingParameter
+  updatedAt: SortingParameter
+  userAgent: SortingParameter
+  versionId: SortingParameter
+  via: SortingParameter
+}
+
+"""A column of documentSignature the search can look at"""
+enum DocumentsignatureSearchFieldEnum {
+  documentId
+  id
+  invalidatedById
+  ip
+  participantId
+  pdfFileId
+  recordedById
+  signatureFileId
+  signerName
+  userAgent
+  versionId
+}
+
+"""
+Fuzzy search on documentSignature, ranked by how close the columns are to the term
+"""
+input DocumentsignatureSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [DocumentsignatureSearchFieldEnum!]
+  term: String!
+}
+
+input DocumentsignatureWhereInputArgument {
+  AND: [DocumentsignatureWhereInputArgument!]
+  NOT: DocumentsignatureWhereInputArgument
+  OR: [DocumentsignatureWhereInputArgument!]
+  answers: JSONWhereInputArgument
+  changes: DocumentsignaturechangeWhereInputArgument
+  createdAt: DateTimeWhereInputArgument
+  detailsSnapshot: JSONWhereInputArgument
+  document: ConferencedocumentWhereInputArgument
+  documentId: IDWhereInputArgument
+  id: IDWhereInputArgument
+  invalidatedAt: DateTimeWhereInputArgument
+  invalidatedBy: UserWhereInputArgument
+  invalidatedById: IDWhereInputArgument
+  invalidatedReason: DocumentinvalidationEnum
+  ip: StringWhereInputArgument
+  participant: ConferenceparticipantWhereInputArgument
+  participantId: IDWhereInputArgument
+  pdfFile: StoredfileWhereInputArgument
+  pdfFileId: IDWhereInputArgument
+  recordedBy: UserWhereInputArgument
+  recordedById: IDWhereInputArgument
+  scans: DocumentsignaturescanWhereInputArgument
+  signatureFile: StoredfileWhereInputArgument
+  signatureFileId: IDWhereInputArgument
+  signedAt: DateTimeWhereInputArgument
+  signerName: StringWhereInputArgument
+  updatedAt: DateTimeWhereInputArgument
+  userAgent: StringWhereInputArgument
+  version: ConferencedocumentversionWhereInputArgument
+  versionId: IDWhereInputArgument
+  via: DocumentsignatureviaEnum
+}
+
+type Documentsignaturechange {
+  after: JSON
+  before: JSON
+
+  """Get the users related to this documentSignatureChange"""
+  changedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  changedById: ID
+  createdAt: DateTime!
+  fieldId: ID!
+  id: ID!
+  reason: String!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+
+  """Get the documentSignatures related to this documentSignatureChange"""
+  signature(orderBy: DocumentsignatureOrderInputArgument, where: DocumentsignatureWhereInputArgument): Documentsignature!
+  signatureId: ID!
+}
+
+input DocumentsignaturechangeOrderInputArgument {
+  after: SortingParameter
+  before: SortingParameter
+  changedById: SortingParameter
+  createdAt: SortingParameter
+  fieldId: SortingParameter
+  id: SortingParameter
+  reason: SortingParameter
+  signatureId: SortingParameter
+}
+
+"""A column of documentSignatureChange the search can look at"""
+enum DocumentsignaturechangeSearchFieldEnum {
+  changedById
+  fieldId
+  id
+  reason
+  signatureId
+}
+
+"""
+Fuzzy search on documentSignatureChange, ranked by how close the columns are to the term
+"""
+input DocumentsignaturechangeSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [DocumentsignaturechangeSearchFieldEnum!]
+  term: String!
+}
+
+input DocumentsignaturechangeWhereInputArgument {
+  AND: [DocumentsignaturechangeWhereInputArgument!]
+  NOT: DocumentsignaturechangeWhereInputArgument
+  OR: [DocumentsignaturechangeWhereInputArgument!]
+  after: JSONWhereInputArgument
+  before: JSONWhereInputArgument
+  changedBy: UserWhereInputArgument
+  changedById: IDWhereInputArgument
+  createdAt: DateTimeWhereInputArgument
+  fieldId: IDWhereInputArgument
+  id: IDWhereInputArgument
+  reason: StringWhereInputArgument
+  signature: DocumentsignatureWhereInputArgument
+  signatureId: IDWhereInputArgument
+}
+
+type Documentsignaturescan {
+  createdAt: DateTime!
+  id: ID!
+
+  """Get the postalScans related to this documentSignatureScan"""
+  scan(orderBy: PostalscanOrderInputArgument, where: PostalscanWhereInputArgument): Postalscan!
+  scanId: ID!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+
+  """Get the documentSignatures related to this documentSignatureScan"""
+  signature(orderBy: DocumentsignatureOrderInputArgument, where: DocumentsignatureWhereInputArgument): Documentsignature!
+  signatureId: ID!
+}
+
+input DocumentsignaturescanOrderInputArgument {
+  createdAt: SortingParameter
+  id: SortingParameter
+  scanId: SortingParameter
+  signatureId: SortingParameter
+}
+
+"""A column of documentSignatureScan the search can look at"""
+enum DocumentsignaturescanSearchFieldEnum {
+  id
+  scanId
+  signatureId
+}
+
+"""
+Fuzzy search on documentSignatureScan, ranked by how close the columns are to the term
+"""
+input DocumentsignaturescanSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [DocumentsignaturescanSearchFieldEnum!]
+  term: String!
+}
+
+input DocumentsignaturescanWhereInputArgument {
+  AND: [DocumentsignaturescanWhereInputArgument!]
+  NOT: DocumentsignaturescanWhereInputArgument
+  OR: [DocumentsignaturescanWhereInputArgument!]
+  createdAt: DateTimeWhereInputArgument
+  id: IDWhereInputArgument
+  scan: PostalscanWhereInputArgument
+  scanId: IDWhereInputArgument
+  signature: DocumentsignatureWhereInputArgument
+  signatureId: IDWhereInputArgument
+}
+
+enum DocumentsignatureviaEnum {
+  DIGITAL
+  MIGRATED
+  PAPER
+}
+
+type Documenttemplate {
+  audience: [DocumentparticipationEnum!]!
+  content: JSON!
+  createdAt: DateTime!
+  guardianCount: Int!
+  guardianText: String
+  id: ID!
+  kind: DocumentkindEnum!
+  needsGuardianSignature: Boolean!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+  sortOrder: Int!
+  title: String!
+  updatedAt: DateTime!
+
+  """Get the users related to this documentTemplate"""
+  updatedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  updatedById: ID
+}
+
+input DocumenttemplateOrderInputArgument {
+  audience: SortingParameter
+  content: SortingParameter
+  createdAt: SortingParameter
+  guardianCount: SortingParameter
+  guardianText: SortingParameter
+  id: SortingParameter
+  kind: SortingParameter
+  needsGuardianSignature: SortingParameter
+  sortOrder: SortingParameter
+  title: SortingParameter
+  updatedAt: SortingParameter
+  updatedById: SortingParameter
+}
+
+input DocumenttemplateWhereInputArgument {
+  AND: [DocumenttemplateWhereInputArgument!]
+  NOT: DocumenttemplateWhereInputArgument
+  OR: [DocumenttemplateWhereInputArgument!]
+  audience: DocumentparticipationEnumWhereInputArgument
+  content: JSONWhereInputArgument
+  createdAt: DateTimeWhereInputArgument
+  guardianCount: IntWhereInputArgument
+  guardianText: StringWhereInputArgument
+  id: IDWhereInputArgument
+  kind: DocumentkindEnum
+  needsGuardianSignature: BooleanWhereInputArgument
+  sortOrder: IntWhereInputArgument
+  title: StringWhereInputArgument
+  updatedAt: DateTimeWhereInputArgument
+  updatedBy: UserWhereInputArgument
+  updatedById: IDWhereInputArgument
+}
+
+"""
 A field whose value conforms to the standard internet email address format as specified in HTML Spec: https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address. Lowercased.
 """
 scalar EmailAddress @specifiedBy(url: "https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address")
@@ -3625,6 +4318,7 @@ enum EmailkindEnum {
   DELEGATION_CREATED
   DELEGATION_JOINED
   DELEGATION_MEMBER_JOINED
+  DOCUMENTS_SIGNED
   OPEN_ISSUES_REMINDER
   PAPERWORK_PROBLEM
   PAPER_REVIEWED
@@ -3860,6 +4554,228 @@ enum GenderEnum {
   FEMALE
   MALE
   NO_STATEMENT
+}
+
+enum GuardianreadingsourceEnum {
+  MANUAL
+  SCAN
+}
+
+enum GuardianreadingvalueEnum {
+  NO
+  UNCLEAR
+  YES
+}
+
+type Guardiansheet {
+  createdAt: DateTime!
+  guardianNames: [String!]!
+  id: ID!
+
+  """Get the conferenceParticipants related to this guardianSheet"""
+  participant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
+  participantId: ID!
+
+  """Get the storedFiles related to this guardianSheet"""
+  pdfFile(orderBy: StoredfileOrderInputArgument, where: StoredfileWhereInputArgument): Storedfile
+  pdfFileId: ID
+
+  """Get the guardianSheetReadings related to this guardianSheet"""
+  readings(limit: Int, offset: Int, orderBy: GuardiansheetreadingOrderInputArgument, search: GuardiansheetreadingSearchInputArgument, where: GuardiansheetreadingWhereInputArgument): [Guardiansheetreading!]!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+
+  """Get the guardianSheetSignatures related to this guardianSheet"""
+  signatures(limit: Int, offset: Int, orderBy: GuardiansheetsignatureOrderInputArgument, search: GuardiansheetsignatureSearchInputArgument, where: GuardiansheetsignatureWhereInputArgument): [Guardiansheetsignature!]!
+  supersededAt: DateTime
+}
+
+input GuardiansheetOrderInputArgument {
+  createdAt: SortingParameter
+  guardianNames: SortingParameter
+  id: SortingParameter
+  participantId: SortingParameter
+  pdfFileId: SortingParameter
+  supersededAt: SortingParameter
+}
+
+"""A column of guardianSheet the search can look at"""
+enum GuardiansheetSearchFieldEnum {
+  guardianNames
+  id
+  participantId
+  pdfFileId
+}
+
+"""
+Fuzzy search on guardianSheet, ranked by how close the columns are to the term
+"""
+input GuardiansheetSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [GuardiansheetSearchFieldEnum!]
+  term: String!
+}
+
+input GuardiansheetWhereInputArgument {
+  AND: [GuardiansheetWhereInputArgument!]
+  NOT: GuardiansheetWhereInputArgument
+  OR: [GuardiansheetWhereInputArgument!]
+  createdAt: DateTimeWhereInputArgument
+  guardianNames: StringArrayWhereInputArgument
+  id: IDWhereInputArgument
+  participant: ConferenceparticipantWhereInputArgument
+  participantId: IDWhereInputArgument
+  pdfFile: StoredfileWhereInputArgument
+  pdfFileId: IDWhereInputArgument
+  readings: GuardiansheetreadingWhereInputArgument
+  signatures: GuardiansheetsignatureWhereInputArgument
+  supersededAt: DateTimeWhereInputArgument
+}
+
+type Guardiansheetreading {
+  createdAt: DateTime!
+
+  """Get the conferenceDocuments related to this guardianSheetReading"""
+  document(orderBy: ConferencedocumentOrderInputArgument, where: ConferencedocumentWhereInputArgument): Conferencedocument!
+  documentId: ID!
+  guardianIndex: Int!
+  id: ID!
+  placeDate: GuardianreadingvalueEnum!
+
+  """Get the users related to this guardianSheetReading"""
+  readBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  readById: ID
+
+  """Get the postalScans related to this guardianSheetReading"""
+  scan(orderBy: PostalscanOrderInputArgument, where: PostalscanWhereInputArgument): Postalscan
+  scanId: ID
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+
+  """Get the guardianSheets related to this guardianSheetReading"""
+  sheet(orderBy: GuardiansheetOrderInputArgument, where: GuardiansheetWhereInputArgument): Guardiansheet!
+  sheetId: ID!
+  signed: GuardianreadingvalueEnum!
+  source: GuardianreadingsourceEnum!
+  updatedAt: DateTime!
+}
+
+input GuardiansheetreadingOrderInputArgument {
+  createdAt: SortingParameter
+  documentId: SortingParameter
+  guardianIndex: SortingParameter
+  id: SortingParameter
+  placeDate: SortingParameter
+  readById: SortingParameter
+  scanId: SortingParameter
+  sheetId: SortingParameter
+  signed: SortingParameter
+  source: SortingParameter
+  updatedAt: SortingParameter
+}
+
+"""A column of guardianSheetReading the search can look at"""
+enum GuardiansheetreadingSearchFieldEnum {
+  documentId
+  id
+  readById
+  scanId
+  sheetId
+}
+
+"""
+Fuzzy search on guardianSheetReading, ranked by how close the columns are to the term
+"""
+input GuardiansheetreadingSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [GuardiansheetreadingSearchFieldEnum!]
+  term: String!
+}
+
+input GuardiansheetreadingWhereInputArgument {
+  AND: [GuardiansheetreadingWhereInputArgument!]
+  NOT: GuardiansheetreadingWhereInputArgument
+  OR: [GuardiansheetreadingWhereInputArgument!]
+  createdAt: DateTimeWhereInputArgument
+  document: ConferencedocumentWhereInputArgument
+  documentId: IDWhereInputArgument
+  guardianIndex: IntWhereInputArgument
+  id: IDWhereInputArgument
+  placeDate: GuardianreadingvalueEnum
+  readBy: UserWhereInputArgument
+  readById: IDWhereInputArgument
+  scan: PostalscanWhereInputArgument
+  scanId: IDWhereInputArgument
+  sheet: GuardiansheetWhereInputArgument
+  sheetId: IDWhereInputArgument
+  signed: GuardianreadingvalueEnum
+  source: GuardianreadingsourceEnum
+  updatedAt: DateTimeWhereInputArgument
+}
+
+type Guardiansheetsignature {
+  createdAt: DateTime!
+  id: ID!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+
+  """Get the guardianSheets related to this guardianSheetSignature"""
+  sheet(orderBy: GuardiansheetOrderInputArgument, where: GuardiansheetWhereInputArgument): Guardiansheet!
+  sheetId: ID!
+
+  """Get the documentSignatures related to this guardianSheetSignature"""
+  signature(orderBy: DocumentsignatureOrderInputArgument, where: DocumentsignatureWhereInputArgument): Documentsignature!
+  signatureId: ID!
+}
+
+input GuardiansheetsignatureOrderInputArgument {
+  createdAt: SortingParameter
+  id: SortingParameter
+  sheetId: SortingParameter
+  signatureId: SortingParameter
+}
+
+"""A column of guardianSheetSignature the search can look at"""
+enum GuardiansheetsignatureSearchFieldEnum {
+  id
+  sheetId
+  signatureId
+}
+
+"""
+Fuzzy search on guardianSheetSignature, ranked by how close the columns are to the term
+"""
+input GuardiansheetsignatureSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [GuardiansheetsignatureSearchFieldEnum!]
+  term: String!
+}
+
+input GuardiansheetsignatureWhereInputArgument {
+  AND: [GuardiansheetsignatureWhereInputArgument!]
+  NOT: GuardiansheetsignatureWhereInputArgument
+  OR: [GuardiansheetsignatureWhereInputArgument!]
+  createdAt: DateTimeWhereInputArgument
+  id: IDWhereInputArgument
+  sheet: GuardiansheetWhereInputArgument
+  sheetId: IDWhereInputArgument
+  signature: DocumentsignatureWhereInputArgument
+  signatureId: IDWhereInputArgument
 }
 
 input GuideAudienceInput {
@@ -4867,6 +5783,11 @@ type Mutation {
   acceptMessagingTerms(confirmationIds: [String!]!, contentHash: String!, revision: Int!, version: Int!): Boolean!
 
   """
+  Copies global documents into a conference as unpublished drafts and answers them. For whoever holds `editConferenceContent` there (FORBIDDEN otherwise).
+  """
+  addConferenceDocumentsFromTemplates(conferenceId: ID!, templateIds: [ID!]!): [Conferencedocument!]!
+
+  """
   Lists a page in a section, last or before the entry at `position`. The page has to reach the conference (`guideLibrary`). Changes the conference's sidebar draft (participants see it once published). `editGuide` in the conference (FORBIDDEN otherwise); NOT_FOUND when what it names is not in the draft; INVALID_INPUT when the result does not fit (pages that do not reach the conference, roles that are not its custom roles). Answers the draft and its `draftUpdatedAt`; with `expectedDraftUpdatedAt` a draft changed since then is left alone (CONFLICT): read `guideOutlineOf` again.
   """
   addGuideEntry(
@@ -5117,6 +6038,11 @@ type Mutation {
     numOfSeatsPerDelegation: Int!
   ): Committee!
 
+  """
+  Adds an empty document to a conference, unpublished. For whoever holds `editConferenceContent` there (FORBIDDEN otherwise).
+  """
+  createConferenceDocument(conferenceId: ID!, kind: DocumentkindEnum!, title: String!): Conferencedocument!
+
   """Adds a conference series. System admins only (FORBIDDEN otherwise)."""
   createConferenceSeries(abbreviation: String!, name: String!): Conferenceseries!
 
@@ -5192,6 +6118,11 @@ type Mutation {
     """The name of a school to find (ignoring case and spacing) or create."""
     schoolName: String
   ): Delegationmember!
+
+  """
+  Adds an empty global document. System admins only (FORBIDDEN otherwise).
+  """
+  createDocumentTemplate(kind: DocumentkindEnum!, title: String!): Documenttemplate!
 
   """
   Creates a guide page (a draft; nobody reads it before it is published and a sidebar names it), shared as `scope` says, seen from the conference: EVERYWHERE, YEAR or SERIES need the conference to belong to a series (INVALID_INPUT otherwise). `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
@@ -5470,6 +6401,11 @@ type Mutation {
   deleteCommittee(id: ID!): Boolean!
 
   """
+  Deletes a document that was never published (CONFLICT once it was). For the content roles (NOT_FOUND otherwise).
+  """
+  deleteConferenceDocument(id: ID!): Boolean!
+
+  """
   Deletes a conference series no conference and no guide page belongs to (CONFLICT otherwise). System admins only (FORBIDDEN otherwise).
   """
   deleteConferenceSeries(id: ID!): Boolean!
@@ -5488,6 +6424,11 @@ type Mutation {
   Removes a delegate: the member themselves or their head delegate until the delegation has applied, participant care at any time. If the head delegate leaves, another member is promoted; if nobody is left, the delegation itself goes.
   """
   deleteDelegationMember(id: ID!): Boolean!
+
+  """
+  Deletes a global document; conferences keep their copies. System admins only (FORBIDDEN otherwise).
+  """
+  deleteDocumentTemplate(id: ID!): Boolean!
 
   """
   Deletes a general page with its versions. CONFLICT while a published sidebar names it; committee and agenda item pages go with their committee or agenda item (INVALID_INPUT). For whoever may change the page (NOT_FOUND otherwise).
@@ -5665,6 +6606,11 @@ type Mutation {
   importPostalScan(code: String, conferenceId: ID!, contentKey: String!, fileId: ID, readings: [PaperReadingInput!], source: PostalscansourceEnum!, userId: ID!): PostalScanOutcome
 
   """
+  Takes a valid signature back (participant care): the person signs again, and a guardian sheet covering it is replaced. CONFLICT when it was taken back already.
+  """
+  invalidateDocumentSignature(signatureId: ID!): Documentsignature!
+
+  """
   The codes printed on the pages of a person's application documents in the conference, one per page in the order given, for the holder themselves, their supervisors and participant care (FORBIDDEN for anybody else). Each carries where its page's alignment marks and fields are. `layouts` stand in for the stored ones in a test print of a layout being edited, for those who may edit it (FORBIDDEN otherwise). It writes nothing, so it publishes nothing.
   """
   issueDocumentCodes(
@@ -5677,6 +6623,11 @@ type Mutation {
     """The holder's user id."""
     userId: ID!
   ): [SignedCode!]!
+
+  """
+  Issues the caller's guardian sheet for one or two guardians (their names as they sign), replacing the current one, and renders its PDF (`pdfFile`, missing if rendering failed: issue again). Only for a minor (INVALID_INPUT) who signed every document asking for guardians (CONFLICT), for themselves (FORBIDDEN while impersonating).
+  """
+  issueGuardianSheet(conferenceId: ID!, guardianNames: [PersonName!]!): Guardiansheet!
 
   """
   A fresh code for the caller's digital nametag in the conference, good for ten minutes, to show as a QR code for the team to scan. A mutation so no client cache can hand back an old, expired one; it writes nothing, so it publishes nothing. Only ever the caller's own id is signed.
@@ -5821,6 +6772,11 @@ type Mutation {
   ): Announcement!
 
   """
+  Publishes the draft as the next version (INVALID_INPUT when it is not complete, or links a reference document that is not published). With `requiresResign` every earlier signature of the document stops counting and its signers sign again. For the content roles (NOT_FOUND otherwise).
+  """
+  publishConferenceDocument(id: ID!, requiresResign: Boolean!): Conferencedocument!
+
+  """
   Publishes the guide's changes like the workspace's "publish changes": first the pages waiting to be published (`guidePendingChanges`; `pageIds` picks some of them), then the sidebar draft. Participants of every conference a published page reaches read it from now on. Read `guidePendingChanges` (and `guidePagePublishPreview` for shared pages) and show it first. Pages already published stay so when the sidebar fails (CONFLICT, naming pages it uses that are still unpublished). `editGuide` in the conference (FORBIDDEN otherwise).
   """
   publishGuideChanges(conferenceId: ID!, pageIds: [ID!]): GuidePublishedChanges!
@@ -5854,6 +6810,11 @@ type Mutation {
   Takes in what the pages of a person's application documents say, as read off them (participant care): the details of what they agreed to, and the postal statuses those make. `confirm`: a person looked at it, so a choice may replace the stored one; otherwise nothing stored is taken back. A detail set by hand always stays. Answers whether a status changed. Somebody without a part in the conference answers NOT_FOUND.
   """
   recordPaperReadings(conferenceId: ID!, confirm: Boolean!, readings: [PaperReadingInput!]!, userId: ID!): Boolean!
+
+  """
+  Records that the person signed the document's current version on paper (participant care), with the answers the paper gives and the day they signed. INVALID_INPUT for missing or unfitting answers, CONFLICT when a valid signature exists.
+  """
+  recordPaperSignature(answers: JSON!, documentId: ID!, participantId: ID!, signedAt: Date!): Documentsignature!
 
   """
   Records a result the caller picked in the search. Picking the same result again moves it to the top instead of listing it twice, and only the newest entries are kept. Every team member records their own searches; FORBIDDEN for anyone else.
@@ -6001,6 +6962,11 @@ type Mutation {
   resetCalendarFeedUrl(conferenceId: ID!): String!
 
   """
+  Puts the global template's text and settings back into the draft (CONFLICT for a document not copied from one). For the content roles (NOT_FOUND otherwise).
+  """
+  resetConferenceDocumentToTemplate(id: ID!): Conferencedocument!
+
+  """
   Settles a report. Once none of its reports is open the chat is private again. Participant care of its conference only (NOT_FOUND otherwise).
   """
   resolveChatReport(id: ID!): Chatreport!
@@ -6034,6 +7000,11 @@ type Mutation {
   Gives the supervisor a new connection code: the supervisor, or participant care. The old one stops working; people already connected stay so.
   """
   rotateSupervisorConnectionCode(id: ID!): Conferencesupervisor!
+
+  """
+  Keeps the answers given so far to a document and the section the caller is at, unchecked but for their shape. Only for the caller themselves, never while impersonating (FORBIDDEN); CONFLICT when `versionId` is no longer the current version.
+  """
+  saveDocumentProgress(answers: JSON!, documentId: ID!, sectionIndex: Int!, versionId: ID!): Documentprogress!
 
   """
   Saves the caller's review draft of a paper as the review editor holds it, creating it on the first change; a draft written by an assistant keeps the version it was written for. CONFLICT when the draft changed since the editor saw it (`expectedUpdatedAt`) or the paper is still a draft. For whoever may review the paper (NOT_FOUND otherwise).
@@ -6228,9 +7199,19 @@ type Mutation {
   ): Conference!
 
   """
+  Marks a person's document as a problem or for review (participant care), with an optional note; `review: null` clears the mark. A marked document shows that status above any signature.
+  """
+  setDocumentReview(documentId: ID!, note: String, participantId: ID!, review: DocumentreviewEnum): Boolean!
+
+  """
   Whether the mail about unread messages also tells the caller about the groups of their committee or custom role.
   """
   setGroupMessageNotificationEmails(enabled: Boolean!): Boolean!
+
+  """
+  Settles what a guardian's lines on a sheet say for one of its documents (participant care): whether they signed and wrote place and date. It stands over any scan. `guardianIndex` is 0 or 1.
+  """
+  setGuardianReading(documentId: ID!, guardianIndex: Int!, placeDate: GuardianreadingvalueEnum!, sheetId: ID!, signed: GuardianreadingvalueEnum!): Guardiansheetreading!
 
   """
   Sets where a general page's draft is shared, seen from the conference (`scope` reaching it); takes effect with the next publish. Committee and agenda item pages stay in their conference (INVALID_INPUT). `editGuide` in the conference, and the page reaching one of the caller's (NOT_FOUND / FORBIDDEN otherwise).
@@ -6319,6 +7300,11 @@ type Mutation {
   Makes a shared view the default its table opens with in its conference (or, for a global view, in every conference without one of its own), or takes that from it. Who may is as for `updateTableView`; a personal view is refused with INVALID_INPUT (pick it with `setMyTableViewDefault`).
   """
   setTableViewDefault(id: ID!, isDefault: Boolean!): Tableview!
+
+  """
+  Signs the document's current version (`versionId`, CONFLICT when it is no longer current or already signed) with the answers, the full name as in the profile and the drawn strokes (null: typed name only, for anyone who cannot draw). INVALID_INPUT for missing or unfitting answers, another name or details the document prints that are missing. Only for the caller themselves, never while impersonating (FORBIDDEN), once the documents are unlocked and the document asks them. The PDF follows (`pdfFile`); once nothing is left to sign a confirmation mail goes out.
+  """
+  signDocument(answers: JSON!, documentId: ID!, signerName: String!, strokes: JSON, versionId: ID!): Documentsignature!
 
   """
   Marks everything of `kinds` the conference owes right now as skipped, so it is never sent. Answers how many mails that was.
@@ -6657,6 +7643,23 @@ type Mutation {
   ): Conference!
 
   """
+  Changes a document's settings and/or draft; left out keeps a field. Published versions stay as they are until the next publish. CONFLICT when the draft changed since `expectedDraftUpdatedAt`. For the content roles (NOT_FOUND otherwise).
+  """
+  updateConferenceDocument(
+    audience: [DocumentparticipationEnum!]
+    draftContent: JSON
+
+    """The `draftUpdatedAt` the editor last saw."""
+    expectedDraftUpdatedAt: DateTime
+    guardianCount: Int
+    guardianText: String
+    id: ID!
+    needsGuardianSignature: Boolean
+    sortOrder: Int
+    title: String
+  ): Conferencedocument!
+
+  """
   Renames a conference series; left out keeps a field. System admins only (FORBIDDEN otherwise).
   """
   updateConferenceSeries(abbreviation: String, id: ID!, name: String): Conferenceseries!
@@ -6706,6 +7709,11 @@ type Mutation {
   Moves a delegate into a committee that seats their delegation's role. When the committee is already full for the delegation, participant care displaces the longest-untouched occupant into the seat this member leaves; a head delegate is refused with CONFLICT.
   """
   updateDelegationMemberCommittee(assignedCommitteeId: ID!, id: ID!): Delegationmember!
+
+  """
+  Changes a global document; left out keeps a field. Conferences that copied it keep their copy. System admins only (FORBIDDEN otherwise).
+  """
+  updateDocumentTemplate(audience: [DocumentparticipationEnum!], content: JSON, guardianCount: Int, guardianText: String, id: ID!, needsGuardianSignature: Boolean, sortOrder: Int, title: String): Documenttemplate!
 
   """
   Changes the entry of a page in a section (its first, should the section list the page twice): its label or its own audience. Left out stays, `null` clears (the page title; the section's audience). Changes the conference's sidebar draft (participants see it once published). `editGuide` in the conference (FORBIDDEN otherwise); NOT_FOUND when what it names is not in the draft; INVALID_INPUT when the result does not fit (pages that do not reach the conference, roles that are not its custom roles). Answers the draft and its `draftUpdatedAt`; with `expectedDraftUpdatedAt` a draft changed since then is left alone (CONFLICT): read `guideOutlineOf` again.
@@ -7618,6 +8626,81 @@ input PaperversionWhereInputArgument {
   version: IntWhereInputArgument
 }
 
+type Participantdocumentreview {
+  createdAt: DateTime!
+
+  """Get the conferenceDocuments related to this participantDocumentReview"""
+  document(orderBy: ConferencedocumentOrderInputArgument, where: ConferencedocumentWhereInputArgument): Conferencedocument!
+  documentId: ID!
+  id: ID!
+  note: String
+
+  """
+  Get the conferenceParticipants related to this participantDocumentReview
+  """
+  participant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
+  participantId: ID!
+  review: DocumentreviewEnum!
+
+  """Get the users related to this participantDocumentReview"""
+  reviewedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  reviewedById: ID
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+  updatedAt: DateTime!
+}
+
+input ParticipantdocumentreviewOrderInputArgument {
+  createdAt: SortingParameter
+  documentId: SortingParameter
+  id: SortingParameter
+  note: SortingParameter
+  participantId: SortingParameter
+  review: SortingParameter
+  reviewedById: SortingParameter
+  updatedAt: SortingParameter
+}
+
+"""A column of participantDocumentReview the search can look at"""
+enum ParticipantdocumentreviewSearchFieldEnum {
+  documentId
+  id
+  note
+  participantId
+  reviewedById
+}
+
+"""
+Fuzzy search on participantDocumentReview, ranked by how close the columns are to the term
+"""
+input ParticipantdocumentreviewSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [ParticipantdocumentreviewSearchFieldEnum!]
+  term: String!
+}
+
+input ParticipantdocumentreviewWhereInputArgument {
+  AND: [ParticipantdocumentreviewWhereInputArgument!]
+  NOT: ParticipantdocumentreviewWhereInputArgument
+  OR: [ParticipantdocumentreviewWhereInputArgument!]
+  createdAt: DateTimeWhereInputArgument
+  document: ConferencedocumentWhereInputArgument
+  documentId: IDWhereInputArgument
+  id: IDWhereInputArgument
+  note: StringWhereInputArgument
+  participant: ConferenceparticipantWhereInputArgument
+  participantId: IDWhereInputArgument
+  review: DocumentreviewEnum
+  reviewedBy: UserWhereInputArgument
+  reviewedById: IDWhereInputArgument
+  updatedAt: DateTimeWhereInputArgument
+}
+
 type Paymenttransaction {
   amount: Float!
 
@@ -8310,6 +9393,11 @@ type Query {
   """Get a single conference by ID"""
   conference(id: ID!): Conference!
 
+  """
+  A conference's application documents in their order: what people sign, and the reference documents (terms) they link. The draft is for the content roles only.
+  """
+  conferenceDocuments(conferenceId: ID!): [Conferencedocument!]!
+
   """Get a single conferenceEmailFooter by ID"""
   conferenceEmailFooter(id: ID!): Conferenceemailfooter!
 
@@ -8449,6 +9537,26 @@ type Query {
 
   """Count all delegations"""
   delegationsCount(where: DelegationWhereInputArgument): Int!
+
+  """
+  What a person's documents depend on (`DocumentSituation`), for participant care recording a paper signature. NOT_FOUND for anyone else.
+  """
+  documentSituationOf(participantId: ID!): DocumentSituation!
+
+  """
+  Every published document's status per person in a conference, from signatures, saved answers, the current guardian sheet and the team's reviews: everybody's for the team, otherwise the caller's own and their students'. `participantIds` narrows it.
+  """
+  documentStatuses(conferenceId: ID!, participantIds: [ID!]): [DocumentStatusEntry!]!
+
+  """
+  The global application documents, which new conferences copy. For system admins and the content roles of any conference (empty otherwise).
+  """
+  documentTemplates: [Documenttemplate!]!
+
+  """
+  What waits for participant care in the conference's application documents (team members who manage participants).
+  """
+  documentTodo(conferenceId: ID!): DocumentTodo!
 
   """Get a single emailLog by ID"""
   emailLog(id: ID!): Emaillog!
@@ -8644,6 +9752,11 @@ type Query {
   The conferences the caller's AI assistant is about, newest first: those they are on the team of, every one for a system admin. Empty for somebody on no team; FORBIDDEN for an AI assistant (it has `whoami`).
   """
   myAiAssistantConferences: [AiAssistantConference!]!
+
+  """
+  What the caller's documents in the conference depend on (`DocumentSituation`). NOT_FOUND without a part there.
+  """
+  myDocumentSituation(conferenceId: ID!): DocumentSituation!
 
   """
   The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
@@ -10047,6 +11160,11 @@ type StatisticsResult {
   """
   diet: StatisticsResultRegisteredParticipantDiet!
 
+  """
+  How far people are with each published application document. Current; ignores the filter.
+  """
+  documentProgress: [StatisticsResultDocumentProgress!]!
+
   """Genders, of the registrations the filter selects and of the team."""
   gender: StatisticsResultRegisteredParticipantGender!
 
@@ -10273,6 +11391,45 @@ type StatisticsResultCountdowns {
 
   """Days until the application deadline; negative once it has passed."""
   daysUntilEndRegistration: Int!
+}
+
+"""One day of a document timeline."""
+type StatisticsResultDocumentDay {
+  """The day (UTC)."""
+  date: Date!
+
+  """Valid signatures made that day."""
+  signed: Int!
+}
+
+"""
+How far the people a published document asks are with it, by its status (`documentStatuses`). Current; ignores the filter.
+"""
+type StatisticsResultDocumentProgress {
+  """Everybody the document asks for a signature."""
+  asked: Int!
+
+  """Signed by a minor, the guardians have not yet."""
+  awaitingGuardian: Int!
+  complete: Int!
+  documentId: String!
+
+  """Answers saved, not signed."""
+  inProgress: Int!
+
+  """Marked for review by the team."""
+  inReview: Int!
+  open: Int!
+
+  """Marked as a problem by the team."""
+  problem: Int!
+
+  """Their signature was taken back; to sign again."""
+  resign: Int!
+
+  """Valid signatures per day, the last six weeks."""
+  timeline: [StatisticsResultDocumentDay!]!
+  title: String!
 }
 
 """Delegation members and single participants living in one country."""
@@ -10933,6 +12090,9 @@ type Storedfile {
   """Get the conferences related to this storedFile"""
   guardianConsentOf(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
 
+  """Get the guardianSheets related to this storedFile"""
+  guardianSheetPdfOf(limit: Int, offset: Int, orderBy: GuardiansheetOrderInputArgument, search: GuardiansheetSearchInputArgument, where: GuardiansheetWhereInputArgument): [Guardiansheet!]!
+
   """Get the guidePageFiles related to this storedFile"""
   guidePageFileOf(limit: Int, offset: Int, orderBy: GuidepagefileOrderInputArgument, search: GuidepagefileSearchInputArgument, where: GuidepagefileWhereInputArgument): [Guidepagefile!]!
   id: ID!
@@ -10959,6 +12119,12 @@ type Storedfile {
   The search distance of the object. If a search is provided, this field will be populated with the search distance.
   """
   search_distance: Float
+
+  """Get the documentSignatures related to this storedFile"""
+  signatureImageOf(limit: Int, offset: Int, orderBy: DocumentsignatureOrderInputArgument, search: DocumentsignatureSearchInputArgument, where: DocumentsignatureWhereInputArgument): [Documentsignature!]!
+
+  """Get the documentSignatures related to this storedFile"""
+  signaturePdfOf(limit: Int, offset: Int, orderBy: DocumentsignatureOrderInputArgument, search: DocumentsignatureSearchInputArgument, where: DocumentsignatureWhereInputArgument): [Documentsignature!]!
 
   """Get the places related to this storedFile"""
   sitePlanOf(limit: Int, offset: Int, orderBy: PlaceOrderInputArgument, search: PlaceSearchInputArgument, where: PlaceWhereInputArgument): [Place!]!
@@ -11003,6 +12169,7 @@ input StoredfileWhereInputArgument {
   emblemOf: ConferenceWhereInputArgument
   fileName: StringWhereInputArgument
   guardianConsentOf: ConferenceWhereInputArgument
+  guardianSheetPdfOf: GuardiansheetWhereInputArgument
   guidePageFileOf: GuidepagefileWhereInputArgument
   id: IDWhereInputArgument
   imageOf: ConferenceWhereInputArgument
@@ -11013,6 +12180,8 @@ input StoredfileWhereInputArgument {
   postalScanOf: PostalscanWhereInputArgument
   purpose: StringWhereInputArgument
   resolutionOf: ResolutionWhereInputArgument
+  signatureImageOf: DocumentsignatureWhereInputArgument
+  signaturePdfOf: DocumentsignatureWhereInputArgument
   sitePlanOf: PlaceWhereInputArgument
   size: IntWhereInputArgument
   termsAndConditionsOf: ConferenceWhereInputArgument
@@ -11175,6 +12344,11 @@ type Subscription {
   """Get a single conference by ID"""
   conference(id: ID!): Conference!
 
+  """
+  A conference's application documents in their order: what people sign, and the reference documents (terms) they link. The draft is for the content roles only.
+  """
+  conferenceDocuments(conferenceId: ID!): [Conferencedocument!]!
+
   """Get a single conferenceEmailFooter by ID"""
   conferenceEmailFooter(id: ID!): Conferenceemailfooter!
 
@@ -11244,6 +12418,21 @@ type Subscription {
   """Count all delegations"""
   delegationsCount(where: DelegationWhereInputArgument): Int!
 
+  """
+  Every published document's status per person in a conference, from signatures, saved answers, the current guardian sheet and the team's reviews: everybody's for the team, otherwise the caller's own and their students'. `participantIds` narrows it.
+  """
+  documentStatuses(conferenceId: ID!, participantIds: [ID!]): [DocumentStatusEntry!]!
+
+  """
+  The global application documents, which new conferences copy. For system admins and the content roles of any conference (empty otherwise).
+  """
+  documentTemplates: [Documenttemplate!]!
+
+  """
+  What waits for participant care in the conference's application documents (team members who manage participants).
+  """
+  documentTodo(conferenceId: ID!): DocumentTodo!
+
   """Get a single emailLog by ID"""
   emailLog(id: ID!): Emaillog!
 
@@ -11301,6 +12490,11 @@ type Subscription {
   The conferences the caller's AI assistant is about, newest first: those they are on the team of, every one for a system admin. Empty for somebody on no team; FORBIDDEN for an AI assistant (it has `whoami`).
   """
   myAiAssistantConferences: [AiAssistantConference!]!
+
+  """
+  What the caller's documents in the conference depend on (`DocumentSituation`). NOT_FOUND without a part there.
+  """
+  myDocumentSituation(conferenceId: ID!): DocumentSituation!
 
   """
   The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
