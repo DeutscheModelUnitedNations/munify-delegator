@@ -5,6 +5,7 @@
 		type ConferenceGroupKey
 	} from './conferenceGroups';
 	import ConferenceSelectorCard from '#lib/components/dashboard/ConferenceSelectorCard.svelte';
+	import LoadError from '#lib/components/LoadError.svelte';
 
 	interface Props {
 		groupKey: ConferenceGroupKey;
@@ -31,7 +32,13 @@
 	</div>
 	<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 		{#each conferenceIds as conferenceId (conferenceId)}
-			<ConferenceSelectorCard {conferenceId} muted={past} />
+			<!-- a card that cannot load fails alone, not the whole list -->
+			<svelte:boundary>
+				<ConferenceSelectorCard {conferenceId} muted={past} />
+				{#snippet failed(_error, reset)}
+					<LoadError onretry={reset} />
+				{/snippet}
+			</svelte:boundary>
 		{/each}
 	</div>
 </section>

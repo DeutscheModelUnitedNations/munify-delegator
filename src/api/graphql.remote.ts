@@ -19,12 +19,16 @@ const contexts = new WeakMap<App.Locals, Promise<unknown>>();
  * per context, and a page renders a few dozen operations at once: with a context each, the user
  * read rules (eleven relational lookups) ran ten times in parallel for one dashboard render and
  * took 0.7 s each. Every remote call sees its own copy of the request event, but they all share
- * its `locals`. SSR only reads, so no operation needs the abilities refreshed after a write.
+ * its `locals`. SSR only reads, so no operation needs the abilities refreshed after a write, nor
+ * the caller's facts loaded again (`keepFirstLoad`).
  */
 function sharedContext({ locals, envelop }: { locals: App.Locals; envelop: Enveloped }) {
 	let context = contexts.get(locals);
 	if (!context) {
-		context = Promise.resolve(envelop.contextFactory());
+		context = Promise.resolve(envelop.contextFactory()).then((value) => {
+			value.callerFactsCache.keepFirstLoad = true;
+			return value;
+		});
 		contexts.set(locals, context);
 	}
 	return context;
