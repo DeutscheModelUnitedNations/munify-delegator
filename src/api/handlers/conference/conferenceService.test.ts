@@ -96,8 +96,10 @@ vi.mock('#api/pubsub', () => ({
 	conferenceDocumentPubsub: { created: () => published.push('documents') }
 }));
 const copyDocumentTemplates = vi.hoisted(() => vi.fn(async () => []));
+const addStepDocuments = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('#api/handlers/conferenceDocument/conferenceDocumentService', () => ({
-	copyDocumentTemplates
+	copyDocumentTemplates,
+	addStepDocuments
 }));
 vi.mock('#api/handlers/storedFile/storedFileService', () => ({ ensureUploadComplete: vi.fn() }));
 
@@ -148,6 +150,7 @@ describe('seedConference', () => {
 			{ conferenceId: 'conference', abbreviation: 'SC' }
 		]);
 		expect(copyDocumentTemplates).toHaveBeenCalledWith({ tx, conferenceId: 'conference' });
+		expect(addStepDocuments).toHaveBeenCalledWith({ tx, conferenceId: 'conference' });
 		expect(published).toEqual(['conference', 'documents', 'committee', 'role']);
 	});
 

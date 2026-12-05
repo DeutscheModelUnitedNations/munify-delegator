@@ -1141,6 +1141,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'kind',
 			'needsGuardianSignature',
 			'sortOrder',
+			'step',
 			'templateId',
 			'title',
 			'validSignatureCount'
