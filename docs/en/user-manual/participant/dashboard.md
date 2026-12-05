@@ -17,7 +17,7 @@ The conference header with its title, dates and stage is always at the top, foll
 
 - **Registration:** your application, your delegation's members, your delegation preferences and your texts.
 - **After the deadline:** the notice **Selection process in progress**, then **The assignment is still in progress** until the team releases the assignment.
-- **Preparation:** your role, the **Quick Links** with payment, postal registration and digital nametag, your **Personal Status** and the surveys.
+- **Preparation:** your role, the **Quick Links** with payment, application documents and digital nametag, your **Personal Status** and the surveys.
 - **During the conference:** the same, plus the check-in at the entrance.
 - **After the conference:** your **Certificate of participation**.
 
@@ -104,7 +104,7 @@ With the release you see whom you represent. This is a head delegate's dashboard
 ![A head delegate's dashboard during preparation](shot:participant/dashboard-preparation)
 
 - **Quick Links:** cards for everything there is to do now. Cards marked **!** still need something from you. Greyed out cards have not been unlocked by the team yet.
-- **Personal Status:** your formal steps: **Registration**, **Fee Payment**, **Binding Registration**, for minors the **Parental Agreement**, the **Media Usage Agreement** and open surveys. You cannot take part without all of them. If a step has a deadline (payment, postal registration, survey), it is shown below it. Each step is **Completed**, **Pending**, **Problem** or **Not unlocked yet**. It stays pending until participant care has ticked it off. For **Problem**, contact participant care if they have not already reached out to you.
+- **Personal Status:** your formal steps: **Registration**, **Fee Payment**, every document you sign, and open surveys. You cannot take part without all of them. If a step has a deadline (payment, application documents, survey), it is shown below it. Each step is **Completed**, **Pending**, **Problem** or **Not unlocked yet**. It stays pending until participant care has ticked it off. For **Problem**, contact participant care if they have not already reached out to you.
 - **Delegation Status:** the country or non-state actor your delegation represents, the committees you sit in, the number of members and the delegation name.
 - **Delegation Members:** every member with their committee, email address, payment and registration status, so you can reach each other outside the app too.
 - **Supervisors:** your supervisors, and you can still connect one.
@@ -131,7 +131,7 @@ Before that the card links the guide on an external site, if the conference gave
 
 ## Payment {#payment}
 
-The **Fee Payment** card opens the payment page once the team unlocks payments. Depending on the conference's settings you then get an email. You pay the participation fee by bank transfer. The page takes you through it step by step, like the postal registration, and remembers how far you got:
+The **Fee Payment** card opens the payment page once the team unlocks payments. Depending on the conference's settings you then get an email. You pay the participation fee by bank transfer. The page takes you through it step by step, like the application documents, and remembers how far you got:
 
 1. **What it is about:** the fee per person, the **payment deadline** if the conference has one, and the payment method.
 2. **Who are you paying for?** Only if you are in a delegation or a supervisor: **Pay for others too** lets you cover several people with one transfer. Anyone who has already paid is listed with **(already paid)** and cannot be selected.
@@ -156,27 +156,15 @@ At the end you see all answers at a glance. To sign, you type your given and fam
 
 If the details a document prints change, or the team changes a document so that everyone has to sign again, the document is open again. The page tells you why.
 
-## Postal registration {#postal-registration}
+### The guardian sheet {#guardian-sheet}
 
-The **Postal Registration** card lets you download your documents once the team unlocks them. Depending on the conference's settings you then get an email.
+If you are not of legal age when the conference starts, your parents or guardians agree to the documents on a single sheet. Once you have signed everything, you enter their names and download the sheet. Print it on A4 without scaling, have it signed and send it by post to the address on the page. Mind the postage when sending from abroad. If you create the sheet again, for example with other names, it replaces the old one: then only send the new one.
 
-If the conference has a **postal registration deadline**, it is shown at the top of the page and in your **Personal Status**: your documents should have arrived by then.
+Say **I have posted the sheet** once it is on its way. The page then shows whether it has arrived. If it has not arrived after a few days, it tells you what to do. If you did not send it after all, take it back with **Not sent after all**.
 
-The page takes you through it step by step:
+If the conference has a **deadline for the application documents**, it is shown at the top of the page and in your **Personal Status**: everything should be signed and the sheet should have arrived by then.
 
-1. Check your address and date of birth. If something is missing, you can only go on once you have added it with **Update Profile**. Then confirm whether you are of legal age at the start of the conference.
-2. Watch the short hints on sending the documents. The first time they are part of it, later you can skip them.
-3. Click **Download Documents**. The PDF contains:
-   - the **binding registration**, which you sign yourself,
-   - the **declaration of consent from all parents or guardians**, if you are not of legal age when the conference starts. Normally both parents sign it,
-   - the **declaration of consent for image use**, signed by you and, for minors, by your parents too.
-4. Print the documents, fill them in, sign them and send the originals by post to the address on the page. Mind the postage when sending from abroad.
-
-A scan or an electronic signature is not enough. You should read the terms and conditions at the end of the PDF, but you need not print them.
-
-Once your documents have arrived complete, participant care ticks off the steps in your **Personal Status**, and depending on the conference's settings you get a confirmation by email. If something is wrong with a document or the payment, the step shows **Problem**, and you may get an email saying which document is affected. You sort out the details with participant care.
-
-Supervisors who do not attend in person send no documents of their own. The page tells them so.
+Supervisors who do not attend in person sign nothing themselves. On the same page they find their students who have a sheet and say which sheets they sent together.
 
 ## Committee assignment {#committee-assignment}
 
@@ -277,7 +265,7 @@ The QR code is signed and only counts for a few minutes. While the page is open 
 Scan the QR code at the entrance with your phone. It opens your ticket:
 
 - If everything is settled, its top part tells you which **Table** to go to, and for which initial letters of the nations it is. Press, individual roles and non-state actors have a table of their own.
-- If something is still open for you, it says **Please go to participant care** with what is missing, for example **Payment is still open**, **Binding registration is still open** or **Under 18, the guardian's consent is missing**. Without a seat it says **You have no seat assigned yet.**
+- If something is still open for you, it says **Please go to participant care** with what is missing, for example **Payment is still open** or that your application documents are not complete yet. Without a seat it says **You have no seat assigned yet.**
 - The bottom part holds your QR code, which the team scans. For an hour afterwards the page shows **Already checked in** with the time of the scan.
 
 If you lose your access badge and someone hands it in at participant care, they send you an email so you can pick it up there.
@@ -301,7 +289,7 @@ As a supervisor you follow how your students are doing. For privacy reasons you 
 
 After the deadline you see which of your students take part in the selection process. Until the release it then says **The assignment is still in progress**. Depending on the conference's settings you get a single email with the release, listing the role of every student you supervise.
 
-After that the dashboard only lists the students with a seat, with their committee, payment and registration status and the number of their papers. Once postal registration is unlocked, **Download documents for postal registration** gives you each person's documents. If a delegation represents a country, **Country information** next to its role opens the same information on the country the delegation sees. The **Delegation Statistics** show how many have paid, sent their documents and submitted papers. The **Personal Status** section shows your own steps if you come along, until everyone has paid.
+After that the dashboard only lists the students with a seat, with their committee, payment and registration status and the number of their papers. If a delegation represents a country, **Country information** next to its role opens the same information on the country the delegation sees. The **Delegation Statistics** show how many have paid, completed their application documents and submitted papers. The **Personal Status** section shows your own steps if you come along, until everyone has paid.
 
 Once at least one student has a seat, you get the **Quick Links**. Through **Fee Payment** you can also pay for your students and for other supervisors of the same students, and you see the **Paper Hub** from the supervisor's side (see [Paper Hub](./paper-hub)). Messages and surveys are not for supervisors. If a committee assignment is still missing in one of your delegations, the dashboard points it out.
 
@@ -314,7 +302,7 @@ For many steps the conference can send you an email. Which of them go out automa
 - **Application:** the code for the head delegate, a confirmation when you join, a note to the earlier members about each new member, the confirmation of the completed application, and a reminder three days before the application deadline while the application is still open.
 - **Result:** the acceptance with your role, or the rejection with a pointer to the waiting list, once the assignment is released. Supervisors get an overview of their students.
 - **Waiting list:** the confirmation of your entry and, if you move up, your new role.
-- **Formalities:** when payment or postal registration is unlocked, when they have arrived, when there is a problem, a few days before the payment deadline a reminder of the fee, and two weeks before the conference a reminder of everything still open.
+- **Formalities:** when payment or the application documents are unlocked, when they have arrived, when there is a problem, a few days before the payment deadline a reminder of the fee, and two weeks before the conference a reminder of everything still open.
 - **Preparation:** new surveys and a reminder three days before their deadline, feedback on your papers, announcements, unread messages, the invitation to MUNify CHASE and, a week before, the request to set up your phone.
 - **Supervision:** to supervisors for every newly connected person, to the person about their supervisor.
 - **Afterwards:** that your certificate is ready, if you attended.

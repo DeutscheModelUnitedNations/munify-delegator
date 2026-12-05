@@ -1,11 +1,10 @@
 <script lang="ts">
-	import { logger } from '#lib/logger';
 	import { m } from '#lib/paraglide/messages';
-	import { markErrorShown } from '#lib/utils/toast';
 	import ParticipantPaymentWidget from '#lib/components/ParticipantPaymentWidget.svelte';
 	import AccessPanel from '../sections/AccessPanel.svelte';
 	import FormalityRecords from '../sections/FormalityRecords.svelte';
-	import FormalityRow from '../sections/FormalityRow.svelte';
+	import PaymentStatusRow from '../sections/PaymentStatusRow.svelte';
+	import PhotoStatus from '../sections/PhotoStatus.svelte';
 	import SignedDocuments from '../sections/SignedDocuments.svelte';
 	import Empty from '../ui/Empty.svelte';
 	import Section from '../ui/Section.svelte';
@@ -14,47 +13,32 @@
 	import InfoRow from '../sections/InfoRow.svelte';
 	import PostalShipmentBadge from '#lib/components/postal/PostalShipmentBadge.svelte';
 	import { postalShipmentOf } from '#lib/helpers/postalShipment';
-	import { toast } from 'svelte-sonner';
-	import {
-		downloadPostalRegistrationDocuments,
-		fetchPostalRegistrationSources
-	} from '#lib/api/postalRegistrationSources';
-	import { postalRecipient } from '#lib/api/postalRegistrationData';
-	import { careTeamPostalParticipant, documentFileName, hasPostalAddress } from './statusDownloads';
-	import { formalitiesOf, needsGuardian, postalProgress } from '../formalities';
+	import { documentsProgress } from '../formalities';
 	import {
 		changeParticipantStatus,
-		fetchStatusWithAge,
+		fetchFormalities,
 		type StatusChange
 	} from './participantStatus';
 
 	/**
-	 * What has to be settled with the person, one column per topic: the payment, the signed papers, and
+	 * What has to be settled with the person, one column per topic: the payment, the documents, and
 	 * them at the conference, which comes first once it runs. What is rarely needed is folded.
 	 */
 	interface Props {
 		userId: string;
 		conferenceId: string;
-		isConferenceSupervisor: boolean;
 		/** A confirmed place at the conference, which the access card and attendance go with */
 		access: boolean;
 		/** The conference runs or is over, so letting the person in comes first */
 		onSite: boolean;
 	}
 
-	let { userId, conferenceId, isConferenceSupervisor, access, onSite }: Props = $props();
+	let { userId, conferenceId, access, onSite }: Props = $props();
 
-	const data = $derived(await fetchStatusWithAge({ userId, conferenceId }));
+	const data = $derived(await fetchFormalities({ userId, conferenceId }));
 	const status = $derived(data.statuses.at(0));
 	const statusId = $derived(status?.id);
-	const guardian = $derived(
-		needsGuardian({
-			isConferenceSupervisor,
-			birthday: data.user.birthday,
-			startConference: data.conference.startConference
-		})
-	);
-	const postal = $derived(postalProgress(formalitiesOf({ status, needsGuardian: guardian })));
+	const progress = $derived(documentsProgress(data.documents));
 	const shipment = $derived(
 		postalShipmentOf({
 			sentAt: status?.postalSentAt,
@@ -65,37 +49,6 @@
 
 	const change = (input: StatusChange) =>
 		changeParticipantStatus({ target: { id: statusId, conferenceId, userId }, input });
-
-	/** Everything the postal documents need is read when they are asked for, not kept live. */
-	const downloadPostalDocs = async () => {
-		try {
-			const { user, conference, issueCodes } = await fetchPostalRegistrationSources({
-				userId,
-				conferenceId
-			});
-			if (!hasPostalAddress(conference)) {
-				toast.error(m.httpGenericError());
-				return;
-			}
-			const postal = careTeamPostalParticipant(user);
-			if (!postal) {
-				toast.error(m.httpMissingRequiredData());
-				return;
-			}
-			await downloadPostalRegistrationDocuments({
-				conference,
-				birthday: postal.birthday,
-				participant: postal.participant,
-				issueCodes,
-				recipient: postalRecipient(conference),
-				fileName: documentFileName({ user, document: 'postal_registration' })
-			});
-		} catch (error) {
-			logger.error('Error generating PDF', error);
-			markErrorShown(error);
-			toast.error(m.httpGenericError());
-		}
-	};
 </script>
 
 {#snippet onSiteSection()}
@@ -106,7 +59,7 @@
 
 {#snippet paymentSection()}
 	<Section icon="money" title={m.userCardPayment()}>
-		<FormalityRow formality="paymentStatus" {status} {change} />
+		<PaymentStatusRow {status} {change} />
 		<ParticipantPaymentWidget {userId} {conferenceId} />
 		{#if !status}
 			<Empty icon="info" text={m.noParticipantStatusYet()} />
@@ -114,18 +67,18 @@
 	</Section>
 {/snippet}
 
-{#snippet postalSection()}
+{#snippet documentsSection()}
 	<Section
 		icon="envelope-open"
-		title={m.postalRegistration()}
-		subtitle={m.userCardDoneOf({ count: postal.done, total: postal.total })}
+		title={m.userCardDocuments()}
+		subtitle={progress.total > 0
+			? m.userCardDoneOf({ count: progress.done, total: progress.total })
+			: undefined}
 	>
-		<FormalityRow formality="termsAndConditions" {status} {change} />
-		{#if guardian}
-			<FormalityRow formality="guardianConsent" {status} {change} />
-		{/if}
-		<FormalityRow formality="mediaConsent" {status} {change} />
 		{#if status}
+			<InfoRow icon="camera" title={m.mediaConsentStatus()}>
+				<PhotoStatus {status} {change} />
+			</InfoRow>
 			<InfoRow icon="truck" title={m.postalShipment()} hint={m.postalShipmentHint()}>
 				<span>
 					<PostalShipmentBadge
@@ -141,13 +94,6 @@
 			onSave={(number) =>
 				change({ assignedDocumentNumber: number, assignNextDocumentNumber: !number })}
 		/>
-		<!-- Its icon below the texts of the rows -->
-		<div class="pt-1 pl-6">
-			<button class="btn btn-sm btn-ghost text-primary" onclick={downloadPostalDocs}>
-				<i aria-hidden="true" class="ph-duotone ph-download-simple text-lg"></i>
-				{m.userCardDownloadDocuments()}
-			</button>
-		</div>
 	</Section>
 {/snippet}
 
@@ -159,11 +105,11 @@
 			{@render paymentSection()}
 		{:else}
 			{@render paymentSection()}
-			{@render postalSection()}
+			{@render documentsSection()}
 		{/if}
 	</div>
 	{#if onSite}
-		{@render postalSection()}
+		{@render documentsSection()}
 	{:else}
 		{@render onSiteSection()}
 	{/if}
@@ -171,14 +117,13 @@
 		<div class="col-span-full min-w-0">
 			<SignedDocuments {conferenceId} participantId={statusId} />
 		</div>
-		<!-- Across the columns, as scans and agreement details stand side by side -->
+		<!-- Across the columns, the scans and the attendance one tab at a time -->
 		<div class="border-base-content/15 col-span-full min-w-0 border-t pt-3">
 			<FormalityRecords
 				{userId}
 				{conferenceId}
 				conferenceParticipantId={statusId}
 				access={access && !!status}
-				guardianNeeded={guardian}
 			/>
 		</div>
 	{/if}

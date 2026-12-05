@@ -14,7 +14,7 @@ You find your details under **My Account**: click the person icon at the top rig
 Under **Personal Data** DELEGATOR asks for:
 
 - **Contact Info:** first and last name, phone number and **Emergency Contacts**. Under **Legal Name**, enter your name as it appears on your ID document. Some conferences need it for access to government buildings. As an emergency contact, give at least one person with name, phone number and email, so the team can reach someone close to you in an emergency.
-- **Address:** which fields are needed depends on the country. The address later appears on your documents for the [postal registration](./dashboard#postal-registration).
+- **Address:** which fields are needed depends on the country. The address later appears in your [application documents](./dashboard#documents).
 - **About you:** **Birth Date**, **Gender**, **Pronouns** (optional) and **Diet**. You must be at least 13 years old. Your birth date decides whether you need your guardians' consent for a conference and whether you fit its age limits. Your pronouns appear next to your name, for example in your delegation's list.
 - **Newsletter:** see [Newsletters](#newsletters).
 

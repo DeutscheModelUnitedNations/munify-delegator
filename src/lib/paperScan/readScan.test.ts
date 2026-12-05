@@ -33,7 +33,7 @@ describe('readPageOfCode', () => {
 		const areas = encodeAreas({
 			page: { width: 210, height: 297 },
 			markers,
-			areas: [{ field: 'termsSignature', x: 20, y: 230, width: 80, height: 10 }]
+			areas: [{ field: 'sheetGuardian1Signature', x: 20, y: 230, width: 80, height: 10 }]
 		});
 		expect(readPageOfCode({ picture: blank, code: await sign({ ...print, areas }) })).toBeNull();
 	});

@@ -35,6 +35,14 @@ describe('waitingItems', () => {
 		);
 	});
 
+	test('gives every tile its own title, also where several open one page', () => {
+		const titles = waitingItems({
+			counts: everything,
+			access: { isAdmin: true, roles: [] }
+		}).map((item) => item.title);
+		expect(new Set(titles).size).toBe(titles.length);
+	});
+
 	test('lists everything for an admin, reports first', () => {
 		expect(ids({ counts: everything, access: { isAdmin: true, roles: [] } })).toEqual([
 			'reportedChats',

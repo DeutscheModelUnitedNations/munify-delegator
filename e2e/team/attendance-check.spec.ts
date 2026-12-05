@@ -92,7 +92,7 @@ test('a checking session stores the verdict the server reaches', async ({ page }
 
 	const first = await lookup(page, sessionId);
 	expect(first.data?.scanLookup).toMatchObject({
-		issues: ['paymentOpen', 'termsOpen'],
+		issues: ['paymentOpen'],
 		checkPassed: false,
 		mayRecordAnyway: true
 	});
@@ -103,7 +103,7 @@ test('a checking session stores the verdict the server reaches', async ({ page }
 	// Scanned again, the earlier scan is open too, and that one cannot be overridden
 	const again = await lookup(page, sessionId);
 	expect(again.data?.scanLookup).toMatchObject({
-		issues: ['paymentOpen', 'termsOpen', 'alreadyScanned'],
+		issues: ['paymentOpen', 'alreadyScanned'],
 		checkPassed: false,
 		mayRecordAnyway: false
 	});

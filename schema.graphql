@@ -97,100 +97,6 @@ type AgendaItemPaperGroup {
   papers: [Paper!]!
 }
 
-type Agreementdetail {
-  conferenceParticipantId: ID!
-  createdAt: DateTime!
-  field: AgreementfieldEnum!
-  id: ID!
-
-  """Get the conferenceParticipants related to this agreementDetail"""
-  participant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
-
-  """
-  The search distance of the object. If a search is provided, this field will be populated with the search distance.
-  """
-  search_distance: Float
-  source: AgreementsourceEnum!
-  state: AgreementstateEnum!
-  updatedAt: DateTime!
-}
-
-input AgreementdetailOrderInputArgument {
-  conferenceParticipantId: SortingParameter
-  createdAt: SortingParameter
-  field: SortingParameter
-  id: SortingParameter
-  source: SortingParameter
-  state: SortingParameter
-  updatedAt: SortingParameter
-}
-
-"""A column of agreementDetail the search can look at"""
-enum AgreementdetailSearchFieldEnum {
-  conferenceParticipantId
-  id
-}
-
-"""
-Fuzzy search on agreementDetail, ranked by how close the columns are to the term
-"""
-input AgreementdetailSearchInputArgument {
-  """
-  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
-  """
-  fields: [AgreementdetailSearchFieldEnum!]
-  term: String!
-}
-
-input AgreementdetailWhereInputArgument {
-  AND: [AgreementdetailWhereInputArgument!]
-  NOT: AgreementdetailWhereInputArgument
-  OR: [AgreementdetailWhereInputArgument!]
-  conferenceParticipantId: IDWhereInputArgument
-  createdAt: DateTimeWhereInputArgument
-  field: AgreementfieldEnum
-  id: IDWhereInputArgument
-  participant: ConferenceparticipantWhereInputArgument
-  source: AgreementsourceEnum
-  state: AgreementstateEnum
-  updatedAt: DateTimeWhereInputArgument
-}
-
-enum AgreementfieldEnum {
-  guardian1Name
-  guardian1Signature
-  guardian2Name
-  guardian2Signature
-  guardianPlaceDate
-  mediaAdvertising
-  mediaByDmun
-  mediaByOthers
-  mediaDocumentation
-  mediaGuardian1Name
-  mediaGuardian1Signature
-  mediaGuardian2Name
-  mediaGuardian2Signature
-  mediaGuardianPlaceDate
-  mediaInternal
-  mediaPapers
-  mediaPhoto
-  mediaPlaceDate
-  mediaPress
-  mediaSearch
-  mediaSignature
-  mediaSocial
-  mediaVideo
-  mediaWebsite
-  termsAccepted
-  termsPlaceDate
-  termsSignature
-}
-
-enum AgreementsourceEnum {
-  MANUAL
-  SCAN
-}
-
 enum AgreementstateEnum {
   no
   unclear
@@ -1995,12 +1901,6 @@ enum ChatreportstatusEnum {
   RESOLVED
 }
 
-"""A part of a field, in millimetres from its top."""
-input ClearSpanInput {
-  bottom: Float!
-  top: Float!
-}
-
 """
 The applied students of one supervisor from one school, with every member from that school of a delegation the supervisor is linked to through any member, as long as there are at most `conference.maxCollectiveGroupSize` of them: they all get a seat or none.
 """
@@ -2227,10 +2127,6 @@ type Conference {
 
   """Get the conferenceSupervisors related to this conference"""
   conferenceSupervisors(limit: Int, offset: Int, orderBy: ConferencesupervisorOrderInputArgument, search: ConferencesupervisorSearchInputArgument, where: ConferencesupervisorWhereInputArgument): [Conferencesupervisor!]!
-
-  """Get the storedFiles related to this conference"""
-  contractFile(orderBy: StoredfileOrderInputArgument, where: StoredfileWhereInputArgument): Storedfile
-  contractFileId: ID
   createdAt: DateTime!
   currency: String
 
@@ -2243,6 +2139,7 @@ type Conference {
 
   """Get the conferenceDocuments related to this conference"""
   documents(limit: Int, offset: Int, orderBy: ConferencedocumentOrderInputArgument, search: ConferencedocumentSearchInputArgument, where: ConferencedocumentWhereInputArgument): [Conferencedocument!]!
+  documentsConvertedAt: DateTime
   emailsPerSecond: Int
 
   """Get the storedFiles related to this conference"""
@@ -2251,10 +2148,6 @@ type Conference {
   endConference: DateTime!
   feeAmount: Float
   groupChatsEnabled: Boolean!
-
-  """Get the storedFiles related to this conference"""
-  guardianConsentFile(orderBy: StoredfileOrderInputArgument, where: StoredfileWhereInputArgument): Storedfile
-  guardianConsentFileId: ID
 
   """Get the guideOutlines related to this conference"""
   guideOutline(orderBy: GuideoutlineOrderInputArgument, where: GuideoutlineWhereInputArgument): Guideoutline
@@ -2281,10 +2174,6 @@ type Conference {
   maxForeignGuaranteedSeatsPercent: Int
   maxGuaranteedSeatsPerForeignSchool: Int
   mcpEnabled: Boolean!
-
-  """Get the storedFiles related to this conference"""
-  mediaConsentFile(orderBy: StoredfileOrderInputArgument, where: StoredfileWhereInputArgument): Storedfile
-  mediaConsentFileId: ID
   messagingEnabled: Boolean!
   nametagBinCount: Int!
   nationPositionPapers: Boolean!
@@ -2350,10 +2239,6 @@ type Conference {
 
   """Get the teamMembers related to this conference"""
   teamMembers(limit: Int, offset: Int, orderBy: TeammemberOrderInputArgument, search: TeammemberSearchInputArgument, where: TeammemberWhereInputArgument): [Teammember!]!
-
-  """Get the storedFiles related to this conference"""
-  termsAndConditionsFile(orderBy: StoredfileOrderInputArgument, where: StoredfileWhereInputArgument): Storedfile
-  termsAndConditionsFileId: ID
   timezone: String!
   title: String!
 
@@ -2383,6 +2268,9 @@ type ConferenceFeatureContent {
 
   """The calendar has a day (calendar)."""
   hasCalendarDay: Boolean!
+
+  """A document to sign is published (application documents)."""
+  hasPublishedDocument: Boolean!
 
   """The guide sidebar is published (guide)."""
   hasPublishedGuide: Boolean!
@@ -2417,16 +2305,15 @@ input ConferenceOrderInputArgument {
   bankName: SortingParameter
   bic: SortingParameter
   certificateFileId: SortingParameter
-  contractFileId: SortingParameter
   createdAt: SortingParameter
   currency: SortingParameter
   documentLayouts: SortingParameter
+  documentsConvertedAt: SortingParameter
   emailsPerSecond: SortingParameter
   emblemFileId: SortingParameter
   endConference: SortingParameter
   feeAmount: SortingParameter
   groupChatsEnabled: SortingParameter
-  guardianConsentFileId: SortingParameter
   guidePublished: SortingParameter
   iban: SortingParameter
   id: SortingParameter
@@ -2444,7 +2331,6 @@ input ConferenceOrderInputArgument {
   maxForeignGuaranteedSeatsPercent: SortingParameter
   maxGuaranteedSeatsPerForeignSchool: SortingParameter
   mcpEnabled: SortingParameter
-  mediaConsentFileId: SortingParameter
   messagingEnabled: SortingParameter
   nametagBinCount: SortingParameter
   nationPositionPapers: SortingParameter
@@ -2470,7 +2356,6 @@ input ConferenceOrderInputArgument {
   startConference: SortingParameter
   state: SortingParameter
   supervisorMinAge: SortingParameter
-  termsAndConditionsFileId: SortingParameter
   timezone: SortingParameter
   title: SortingParameter
   unlockPayments: SortingParameter
@@ -2496,10 +2381,8 @@ enum ConferenceSearchFieldEnum {
   bankName
   bic
   certificateFileId
-  contractFileId
   currency
   emblemFileId
-  guardianConsentFileId
   iban
   id
   imageFileId
@@ -2511,7 +2394,6 @@ enum ConferenceSearchFieldEnum {
   location
   logoFileId
   longTitle
-  mediaConsentFileId
   postalApartment
   postalCity
   postalCountry
@@ -2519,7 +2401,6 @@ enum ConferenceSearchFieldEnum {
   postalStreet
   postalZip
   seriesId
-  termsAndConditionsFileId
   timezone
   title
   website
@@ -2554,22 +2435,19 @@ input ConferenceWhereInputArgument {
   committees: CommitteeWhereInputArgument
   conferenceParticipants: ConferenceparticipantWhereInputArgument
   conferenceSupervisors: ConferencesupervisorWhereInputArgument
-  contractFile: StoredfileWhereInputArgument
-  contractFileId: IDWhereInputArgument
   createdAt: DateTimeWhereInputArgument
   currency: StringWhereInputArgument
   delegationMembers: DelegationmemberWhereInputArgument
   delegations: DelegationWhereInputArgument
   documentLayouts: JSONWhereInputArgument
   documents: ConferencedocumentWhereInputArgument
+  documentsConvertedAt: DateTimeWhereInputArgument
   emailsPerSecond: IntWhereInputArgument
   emblemFile: StoredfileWhereInputArgument
   emblemFileId: IDWhereInputArgument
   endConference: DateTimeWhereInputArgument
   feeAmount: FloatWhereInputArgument
   groupChatsEnabled: BooleanWhereInputArgument
-  guardianConsentFile: StoredfileWhereInputArgument
-  guardianConsentFileId: IDWhereInputArgument
   guideOutline: GuideoutlineWhereInputArgument
   guidePublished: BooleanWhereInputArgument
   iban: StringWhereInputArgument
@@ -2590,8 +2468,6 @@ input ConferenceWhereInputArgument {
   maxForeignGuaranteedSeatsPercent: IntWhereInputArgument
   maxGuaranteedSeatsPerForeignSchool: IntWhereInputArgument
   mcpEnabled: BooleanWhereInputArgument
-  mediaConsentFile: StoredfileWhereInputArgument
-  mediaConsentFileId: IDWhereInputArgument
   messagingEnabled: BooleanWhereInputArgument
   nametagBinCount: IntWhereInputArgument
   nationPositionPapers: BooleanWhereInputArgument
@@ -2627,8 +2503,6 @@ input ConferenceWhereInputArgument {
   surveyQuestions: SurveyquestionWhereInputArgument
   teamMemberInvitations: TeammemberinvitationWhereInputArgument
   teamMembers: TeammemberWhereInputArgument
-  termsAndConditionsFile: StoredfileWhereInputArgument
-  termsAndConditionsFileId: IDWhereInputArgument
   timezone: StringWhereInputArgument
   title: StringWhereInputArgument
   unlockPayments: BooleanWhereInputArgument
@@ -3008,9 +2882,6 @@ input ConferenceemailtextWhereInputArgument {
 
 type Conferenceparticipant {
   accessCardId: ID
-
-  """Get the agreementDetails related to this conferenceParticipant"""
-  agreementDetails(limit: Int, offset: Int, orderBy: AgreementdetailOrderInputArgument, search: AgreementdetailSearchInputArgument, where: AgreementdetailWhereInputArgument): [Agreementdetail!]!
   assignedDocumentNumber: Int
 
   """Get the attendanceEntries related to this conferenceParticipant"""
@@ -3043,12 +2914,10 @@ type Conferenceparticipant {
 
   """Get the documentSignatures related to this conferenceParticipant"""
   documentSignatures(limit: Int, offset: Int, orderBy: DocumentsignatureOrderInputArgument, search: DocumentsignatureSearchInputArgument, where: DocumentsignatureWhereInputArgument): [Documentsignature!]!
-  guardianConsent: AdministrativestatusEnum!
 
   """Get the guardianSheets related to this conferenceParticipant"""
   guardianSheets(limit: Int, offset: Int, orderBy: GuardiansheetOrderInputArgument, search: GuardiansheetSearchInputArgument, where: GuardiansheetWhereInputArgument): [Guardiansheet!]!
   id: ID!
-  mediaConsent: AdministrativestatusEnum!
   mediaConsentStatus: MediaconsentstatusEnum!
   messagingSuspended: Boolean!
   nsaCardNumber: Int!
@@ -3083,7 +2952,6 @@ type Conferenceparticipant {
 
   """Get the conferenceSupervisors related to this conferenceParticipant"""
   supervisors(limit: Int, offset: Int, orderBy: ConferencesupervisorOrderInputArgument, search: ConferencesupervisorSearchInputArgument, where: ConferencesupervisorWhereInputArgument): [Conferencesupervisor!]!
-  termsAndConditions: AdministrativestatusEnum!
   updatedAt: DateTime!
 
   """Get the users related to this conferenceParticipant"""
@@ -3097,9 +2965,7 @@ input ConferenceparticipantOrderInputArgument {
   conferenceId: SortingParameter
   createdAt: SortingParameter
   didAttend: SortingParameter
-  guardianConsent: SortingParameter
   id: SortingParameter
-  mediaConsent: SortingParameter
   mediaConsentStatus: SortingParameter
   messagingSuspended: SortingParameter
   nsaCardNumber: SortingParameter
@@ -3112,7 +2978,6 @@ input ConferenceparticipantOrderInputArgument {
   postalSentAt: SortingParameter
   postalSentById: SortingParameter
   schoolId: SortingParameter
-  termsAndConditions: SortingParameter
   updatedAt: SortingParameter
   userId: SortingParameter
 }
@@ -3144,7 +3009,6 @@ input ConferenceparticipantWhereInputArgument {
   NOT: ConferenceparticipantWhereInputArgument
   OR: [ConferenceparticipantWhereInputArgument!]
   accessCardId: IDWhereInputArgument
-  agreementDetails: AgreementdetailWhereInputArgument
   assignedDocumentNumber: IntWhereInputArgument
   attendanceEntries: AttendanceentryWhereInputArgument
   conference: ConferenceWhereInputArgument
@@ -3156,10 +3020,8 @@ input ConferenceparticipantWhereInputArgument {
   documentProgress: DocumentprogressWhereInputArgument
   documentReviews: ParticipantdocumentreviewWhereInputArgument
   documentSignatures: DocumentsignatureWhereInputArgument
-  guardianConsent: AdministrativestatusEnum
   guardianSheets: GuardiansheetWhereInputArgument
   id: IDWhereInputArgument
-  mediaConsent: AdministrativestatusEnum
   mediaConsentStatus: MediaconsentstatusEnum
   messagingSuspended: BooleanWhereInputArgument
   nsaCardNumber: IntWhereInputArgument
@@ -3176,7 +3038,6 @@ input ConferenceparticipantWhereInputArgument {
   schoolId: IDWhereInputArgument
   singleParticipant: SingleparticipantWhereInputArgument
   supervisors: ConferencesupervisorWhereInputArgument
-  termsAndConditions: AdministrativestatusEnum
   updatedAt: DateTimeWhereInputArgument
   user: UserWhereInputArgument
   userId: IDWhereInputArgument
@@ -4459,7 +4320,7 @@ type EntranceSummary {
   expected: Int!
 
   """
-  Of them, how many are under 18 at the conference's start and their guardians' consent is not done.
+  Of them, how many are under 18 at the conference's start and their application documents are not complete.
   """
   minorsWithoutConsent: Int!
 }
@@ -5638,9 +5499,6 @@ type JWK {
 
 enum LayoutDocument {
   certificate
-  contract
-  guardianConsent
-  mediaConsent
 }
 
 """The locale in the format of a BCP 47 (RFC 5646) standard string"""
@@ -6601,7 +6459,7 @@ type Mutation {
   importGuideFile(conferenceId: ID!, url: String!): ImportedGuideFile!
 
   """
-  Keeps an uploaded file (`postalScan`/`scan`) as the scan of one page of a person's application documents (participant care) and takes in what was read off it, unattended (`recordPaperReadings` without `confirm`). `code` is the code printed on the page, which says which page it is: the same paper scanned again is kept only if it says more. It has to be one of this person's documents in this conference (INVALID_INPUT otherwise); without one the page is named by its file (`contentKey`, the file's SHA-256 and the page's number). `readings` is null when the fields were not readable; `source` is UPLOAD, FOLDER or CAMERA. Asked without `fileId` first, so nothing is uploaded in vain: null then means that the file is needed, and nothing was changed. Somebody without a part in the conference answers NOT_FOUND.
+  Keeps an uploaded file (`postalScan`/`scan`) as the scan of one page of a person's guardian sheet (participant care) and takes in what was read off it, unattended. `code` is the code printed on the page, which says which page it is: the same paper scanned again is kept only if it says more. It has to be one of this person's codes in this conference (INVALID_INPUT otherwise); without one the page is named by its file (`contentKey`, the file's SHA-256 and the page's number). `readings` is null when the fields were not readable; `source` is UPLOAD, FOLDER or CAMERA. Asked without `fileId` first, so nothing is uploaded in vain: null then means that the file is needed, and nothing was changed. Somebody without a part in the conference answers NOT_FOUND.
   """
   importPostalScan(code: String, conferenceId: ID!, contentKey: String!, fileId: ID, readings: [PaperReadingInput!], source: PostalscansourceEnum!, userId: ID!): PostalScanOutcome
 
@@ -6609,20 +6467,6 @@ type Mutation {
   Takes a valid signature back (participant care): the person signs again, and a guardian sheet covering it is replaced. CONFLICT when it was taken back already.
   """
   invalidateDocumentSignature(signatureId: ID!): Documentsignature!
-
-  """
-  The codes printed on the pages of a person's application documents in the conference, one per page in the order given, for the holder themselves, their supervisors and participant care (FORBIDDEN for anybody else). Each carries where its page's alignment marks and fields are. `layouts` stand in for the stored ones in a test print of a layout being edited, for those who may edit it (FORBIDDEN otherwise). It writes nothing, so it publishes nothing.
-  """
-  issueDocumentCodes(
-    conferenceId: ID!
-
-    """A test print: the layouts being edited."""
-    layouts: JSON
-    pages: [PrintedPageInput!]!
-
-    """The holder's user id."""
-    userId: ID!
-  ): [SignedCode!]!
 
   """
   Issues the caller's guardian sheet for one or two guardians (their names as they sign), replacing the current one, and renders its PDF (`pdfFile`, missing if rendering failed: issue again). Only for a minor (INVALID_INPUT) who signed every document asking for guardians (CONFLICT), for themselves (FORBIDDEN while impersonating).
@@ -6805,11 +6649,6 @@ type Mutation {
     """
     recievedAt: DateTime
   ): Paymenttransaction!
-
-  """
-  Takes in what the pages of a person's application documents say, as read off them (participant care): the details of what they agreed to, and the postal statuses those make. `confirm`: a person looked at it, so a choice may replace the stored one; otherwise nothing stored is taken back. A detail set by hand always stays. Answers whether a status changed. Somebody without a part in the conference answers NOT_FOUND.
-  """
-  recordPaperReadings(conferenceId: ID!, confirm: Boolean!, readings: [PaperReadingInput!]!, userId: ID!): Boolean!
 
   """
   Records that the person signed the document's current version on paper (participant care), with the answers the paper gives and the day they signed. INVALID_INPUT for missing or unfitting answers, CONFLICT when a valid signature exists.
@@ -7086,11 +6925,6 @@ type Mutation {
   Marks whether an agenda item's papers need more reviewers. Paper reviewers may set it without being able to edit the agenda item otherwise.
   """
   setAgendaItemReviewHelpStatus(agendaItemId: ID!, status: ReviewhelpstatusEnum!): Committeeagendaitem!
-
-  """
-  Sets one detail of what a person agreed to on paper by hand (participant care); scans leave it alone from then on. `null` takes it back, so scans fill it in again. The postal statuses stay as they are.
-  """
-  setAgreementDetail(conferenceParticipantId: ID!, field: AgreementfieldEnum!, state: AgreementstateEnum): Boolean!
 
   """
   Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.
@@ -7478,11 +7312,6 @@ type Mutation {
     """
     certificateFileId: ID
 
-    """
-    A file uploaded through `requestFileUpload` for this field of this conference; `null` removes the stored one, left out keeps it.
-    """
-    contractFileId: ID
-
     """A three letter code, such as `EUR`."""
     currency: String
 
@@ -7497,11 +7326,6 @@ type Mutation {
     Whether the groups of the committees and custom roles are open to the participants seated there, once their seat is released. The team in a group writes any time.
     """
     groupChatsEnabled: Boolean
-
-    """
-    A file uploaded through `requestFileUpload` for this field of this conference; `null` removes the stored one, left out keeps it.
-    """
-    guardianConsentFileId: ID
 
     """
     Whether participants read the conference's preparation guide in the app, once their roles are released too; off, the dashboard links `linkToPreparationGuide`.
@@ -7546,11 +7370,6 @@ type Mutation {
     How many people of one Auslandsschule may be given a guaranteed seat before the assignment warns; `null` for no limit.
     """
     maxGuaranteedSeatsPerForeignSchool: Int
-
-    """
-    A file uploaded through `requestFileUpload` for this field of this conference; `null` removes the stored one, left out keeps it.
-    """
-    mediaConsentFileId: ID
 
     """
     Whether the people of the conference can write each other in the chats.
@@ -7628,11 +7447,6 @@ type Mutation {
     How old supervisors are at least on the first conference day; `null` for no limit.
     """
     supervisorMinAge: Int
-
-    """
-    A file uploaded through `requestFileUpload` for this field of this conference; `null` removes the stored one, left out keeps it.
-    """
-    termsAndConditionsFileId: ID
 
     """An IANA time zone, such as `Europe/Berlin`."""
     timezone: String
@@ -8046,12 +7860,9 @@ type Mutation {
     assignedDocumentNumber: Int
     conferenceId: ID!
     didAttend: Boolean
-    guardianConsent: AdministrativestatusEnum
     id: ID
-    mediaConsent: AdministrativestatusEnum
     mediaConsentStatus: MediaconsentstatusEnum
     paymentStatus: AdministrativestatusEnum
-    termsAndConditions: AdministrativestatusEnum
     userEmail: EmailAddress
     userId: ID
   ): Conferenceparticipant!
@@ -9049,12 +8860,6 @@ enum PossibleduplicatestatusEnum {
   OPEN
 }
 
-enum PostalDocument {
-  contract
-  guardianConsent
-  mediaConsent
-}
-
 """
 `stored`: kept. `replaced`: kept in place of an earlier scan of the page, which said less. `known`: that one says as much already. `differs`: something there before is missing now; the earlier scan stays.
 """
@@ -9165,36 +8970,6 @@ type PreviewConferenceSupervisor {
 }
 
 """
-What a page prints in one of its fields itself, as shares of the field.
-"""
-input PrintedInkInput {
-  """The part of a line's field between the template's own lines."""
-  clear: ClearSpanInput
-
-  """The share of its middle."""
-  core: Float!
-  field: String!
-  ink: Float!
-}
-
-"""A page of the application documents."""
-input PrintedPageInput {
-  document: PostalDocument!
-  height: Float!
-
-  """Which page of the document's template, from 0."""
-  page: Int!
-
-  """
-  The fields the page prints something in before anybody fills them in. Null when nobody measured it: a person looks at all fields of the page then.
-  """
-  printedInk: [PrintedInkInput!]
-
-  """The page size in points."""
-  width: Float!
-}
-
-"""
 A field of the account form (`userFormSchema`), named as the form names it.
 """
 enum ProfileField {
@@ -9226,12 +9001,6 @@ type Query {
   The published committee text of an agenda item (its guide page's published version) as Markdown, for judging its papers; null while nothing is published. `reviewPapers` or `editGuide` in its conference (NOT_FOUND otherwise).
   """
   agendaItemCommitteeText(agendaItemId: ID!): AgendaItemCommitteeText
-
-  """Get a single agreementDetail by ID"""
-  agreementDetail(id: ID!): Agreementdetail!
-
-  """List all agreementDetails"""
-  agreementDetails(limit: Int, offset: Int, orderBy: AgreementdetailOrderInputArgument, search: AgreementdetailSearchInputArgument, where: AgreementdetailWhereInputArgument): [Agreementdetail!]!
 
   """Get a single announcement by ID"""
   announcement(id: ID!): Announcement!
@@ -10427,8 +10196,10 @@ enum ScanIssue {
   """The session holds a scan of the person already."""
   alreadyScanned
 
-  """A minor whose guardian consent is not in."""
-  guardianConsentOpen
+  """
+  The application documents are not complete: a signature, a minor's guardians or the team's review is missing.
+  """
+  documentsOpen
 
   """The person has no part in the conference as a participant."""
   notInConference
@@ -10441,13 +10212,10 @@ enum ScanIssue {
 
   """A team member: shown, but never scanned in."""
   teamMember
-
-  """The terms and conditions are not signed."""
-  termsOpen
 }
 
 """
-What the entrance scanner shows of a scanned person: who they are, what they are in the conference and what is still open. When nothing was found, every field but `found` is empty, false or PENDING.
+What the entrance scanner shows of a scanned person: who they are, what they are in the conference and what is still open. When nothing was found, every field but `found` is empty, false, null or PENDING.
 """
 type ScanLookupResult {
   """
@@ -10467,6 +10235,11 @@ type ScanLookupResult {
   """Whether their attendance has been recorded."""
   didAttend: Boolean!
 
+  """
+  All their application documents in one status (as `documentStatuses`); null when the conference published none.
+  """
+  documentsStatus: String
+
   """The person's family name."""
   familyName: String
 
@@ -10475,9 +10248,6 @@ type ScanLookupResult {
 
   """The person's given name."""
   givenName: String
-
-  """Their guardian's consent; only checked for minors."""
-  guardianConsent: AdministrativestatusEnum!
 
   """
   Whether the person takes part as a participant (delegate, single participant, supervisor or on the waiting list); not for the team.
@@ -10526,9 +10296,6 @@ type ScanLookupResult {
 
   """A single participant's custom role."""
   singleRoleName: String
-
-  """Their signed terms and conditions."""
-  termsAndConditions: AdministrativestatusEnum!
 
   """The person's user id."""
   userId: String
@@ -12078,17 +11845,11 @@ type Storedfile {
 
   """Get the conferences related to this storedFile"""
   certificateOf(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
-
-  """Get the conferences related to this storedFile"""
-  contractOf(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
   createdAt: DateTime!
 
   """Get the conferences related to this storedFile"""
   emblemOf(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
   fileName: String
-
-  """Get the conferences related to this storedFile"""
-  guardianConsentOf(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
 
   """Get the guardianSheets related to this storedFile"""
   guardianSheetPdfOf(limit: Int, offset: Int, orderBy: GuardiansheetOrderInputArgument, search: GuardiansheetSearchInputArgument, where: GuardiansheetWhereInputArgument): [Guardiansheet!]!
@@ -12103,9 +11864,6 @@ type Storedfile {
 
   """Get the conferences related to this storedFile"""
   logoOf(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
-
-  """Get the conferences related to this storedFile"""
-  mediaConsentOf(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
   mimeType: String!
 
   """Get the postalScans related to this storedFile"""
@@ -12129,9 +11887,6 @@ type Storedfile {
   """Get the places related to this storedFile"""
   sitePlanOf(limit: Int, offset: Int, orderBy: PlaceOrderInputArgument, search: PlaceSearchInputArgument, where: PlaceWhereInputArgument): [Place!]!
   size: Int!
-
-  """Get the conferences related to this storedFile"""
-  termsAndConditionsOf(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
   updatedAt: DateTime!
 
   """
@@ -12164,18 +11919,15 @@ input StoredfileWhereInputArgument {
   OR: [StoredfileWhereInputArgument!]
   announcementAttachmentOf: AnnouncementattachmentWhereInputArgument
   certificateOf: ConferenceWhereInputArgument
-  contractOf: ConferenceWhereInputArgument
   createdAt: DateTimeWhereInputArgument
   emblemOf: ConferenceWhereInputArgument
   fileName: StringWhereInputArgument
-  guardianConsentOf: ConferenceWhereInputArgument
   guardianSheetPdfOf: GuardiansheetWhereInputArgument
   guidePageFileOf: GuidepagefileWhereInputArgument
   id: IDWhereInputArgument
   imageOf: ConferenceWhereInputArgument
   key: StringWhereInputArgument
   logoOf: ConferenceWhereInputArgument
-  mediaConsentOf: ConferenceWhereInputArgument
   mimeType: StringWhereInputArgument
   postalScanOf: PostalscanWhereInputArgument
   purpose: StringWhereInputArgument
@@ -12184,7 +11936,6 @@ input StoredfileWhereInputArgument {
   signaturePdfOf: DocumentsignatureWhereInputArgument
   sitePlanOf: PlaceWhereInputArgument
   size: IntWhereInputArgument
-  termsAndConditionsOf: ConferenceWhereInputArgument
   updatedAt: DateTimeWhereInputArgument
   uploadedById: IDWhereInputArgument
 }
@@ -12228,12 +11979,6 @@ input StringWhereInputArgument {
 }
 
 type Subscription {
-  """Get a single agreementDetail by ID"""
-  agreementDetail(id: ID!): Agreementdetail!
-
-  """List all agreementDetails"""
-  agreementDetails(limit: Int, offset: Int, orderBy: AgreementdetailOrderInputArgument, search: AgreementdetailSearchInputArgument, where: AgreementdetailWhereInputArgument): [Agreementdetail!]!
-
   """Get a single announcement by ID"""
   announcement(id: ID!): Announcement!
 

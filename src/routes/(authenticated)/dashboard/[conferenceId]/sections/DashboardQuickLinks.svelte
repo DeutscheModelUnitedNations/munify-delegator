@@ -9,7 +9,6 @@
 		type DashboardLinkContext,
 		type UserType
 	} from '#lib/data/dashboardLinks';
-	import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
 	import type { MyConferenceParticipation } from '#lib/api/myConferenceParticipation';
 	import LoadError from '#lib/components/LoadError.svelte';
 	import NextEntries from './NextEntries.svelte';
@@ -20,12 +19,11 @@
 		userType: UserType;
 		user: { sub: string; email: string };
 		status: MyConferenceParticipation['participantStatus'];
-		ofAgeAtConference: boolean;
 		/** Role-specific context only the caller knows, such as whether a delegation has a nation. */
 		extraContext?: Partial<DashboardLinkContext>;
 	}
 
-	let { conferenceId, userType, user, status, ofAgeAtConference, extraContext }: Props = $props();
+	let { conferenceId, userType, user, status, extraContext }: Props = $props();
 
 	const conference = $derived(
 		await client.liveQuery.conference({
@@ -54,10 +52,6 @@
 		showCalendar: conference.showCalendar,
 		linkToPaperInbox: conference.linkToPaperInbox,
 		paymentStatus: status?.paymentStatus,
-		postalRegistrationStatus: getSimplifiedPostalStatus({
-			participantStatus: status,
-			ofAge: ofAgeAtConference
-		}),
 		user,
 		...extraContext
 	});

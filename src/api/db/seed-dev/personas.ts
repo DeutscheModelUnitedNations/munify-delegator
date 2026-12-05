@@ -152,20 +152,18 @@ const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 10
 
 const NSA_PREPARATION_STATUS: StatusPlan = {
 	paymentStatus: 'DONE',
-	termsAndConditions: 'DONE',
-	mediaConsent: 'DONE',
-	guardianConsent: 'DONE',
 	mediaConsentStatus: 'ALLOWED_ALL',
 	withDocumentNumber: true
 };
 
-/** Preparation: every combination of done, pending and problem somewhere among the personas. */
+/**
+ * Preparation: payment done, pending and in trouble somewhere among the personas. Their documents'
+ * state comes from signatures, not from these rows.
+ */
 const preparationStatuses: Statuses = {
 	'dev-head-delegate': {
 		// their transfer paid too little: the bank payment sync flagged it
 		paymentStatus: 'NEEDS_HUMAN_REVIEW',
-		termsAndConditions: 'PENDING',
-		mediaConsent: 'PENDING',
 		mediaConsentStatus: 'NOT_SET',
 		// in the post, as their supervisor said, which sent the delegation's papers together
 		postalSentAt: daysAgo(3),
@@ -173,23 +171,16 @@ const preparationStatuses: Statuses = {
 	},
 	'dev-delegate': {
 		paymentStatus: 'DONE',
-		termsAndConditions: 'PROBLEM',
-		mediaConsent: 'DONE',
 		mediaConsentStatus: 'PARTIALLY_ALLOWED',
 		withDocumentNumber: true
 	},
 	'dev-delegate-minor': {
 		paymentStatus: 'DONE',
-		termsAndConditions: 'DONE',
-		mediaConsent: 'DONE',
-		guardianConsent: 'PENDING',
 		mediaConsentStatus: 'ALLOWED_ALL'
 	},
 	'dev-nsa-delegate': NSA_PREPARATION_STATUS,
 	'dev-single': {
 		paymentStatus: 'PROBLEM',
-		termsAndConditions: 'DONE',
-		mediaConsent: 'PENDING',
 		mediaConsentStatus: 'NOT_SET'
 	},
 	// Nothing came of what the supervisor said they sent three weeks ago: possibly lost.
@@ -214,7 +205,7 @@ const conferenceStatuses: Statuses = {
 };
 
 /** The personas' statuses in a conference of this state. */
-export const personaStatuses = (state: ConferenceSeed['plan']['conference']['state']) =>
+const personaStatuses = (state: ConferenceSeed['plan']['conference']['state']) =>
 	state === 'PREPARATION' ? preparationStatuses : conferenceStatuses;
 
 /** Whose status rows the tables above may describe, in a typed order to walk them in. */

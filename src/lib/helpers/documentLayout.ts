@@ -1,28 +1,18 @@
 import { z } from 'zod';
-import { PAPER_FIELDS, type PaperField, type PaperMark } from '#lib/paperScan/fields';
-import { MARKER } from '#lib/paperScan/markerGeometry';
 
 /**
- * Where the generated parts of a document go on the conference's own template: a certificate's
- * name, sessions and QR code; the contract's recipient, name and birthday; the consents' fields;
- * and on every page of the application documents their signed code (with the person's name and
- * id below it) and the page number. The team places them in the layout editor
+ * Where the generated parts of the certificate go on the conference's own template: the holder's
+ * name, the sessions they were at and the QR code. The team places them in the layout editor
  * (`DocumentLayoutEditor.svelte`); the PDF generator and the editor read the same values, stored
- * per document in `conference.documentLayouts`. The page number is fixed in the bottom right
- * corner (`fixed`), the terms and conditions' pages too. The application documents also carry four
- * alignment marks (fixed, clear of DMUN's banner and footer) and the fields a scan is read for,
- * each named as its `#lib/paperScan/fields` field (what is ticked, written and signed), each on a
- * page of its template (`#lib/paperScan`).
+ * per document in `conference.documentLayouts`.
  *
  * Everything is a fraction of the page, measured from the top-left corner, so a layout survives a
  * template uploaded again at another size: `x`/`y` 0 is the left/top edge, 1 the right/bottom.
- * Four shapes of element exist:
+ * Three shapes of element exist:
  * - `text`: a line (or lines) of text; `x`/`y` is where its baseline starts (left aligned) or its
  *   centre (centred), `size` the font size in points;
  * - `box`: an area something is laid out in, its top-left corner, width and height;
- * - `square`: a code, its top-left corner and its side as a fraction of the page's width;
- * - `field`: a box to tick or a line to sign on, drawn by us and read off a scan, on the page of
- *   its template `page` says (counted from 0).
+ * - `square`: a code, its top-left corner and its side as a fraction of the page's width.
  *
  * What is inserted for a person to read (a text, the certificate's sessions) can be switched off
  * (`hidden`) where a template has no use for it; its placement is kept for switching it on again.
@@ -41,28 +31,19 @@ const textPlacement = z.object({
 });
 const boxPlacement = z.object({ ...area, hidden });
 const squarePlacement = z.object({ x: fraction, y: fraction, size: fraction });
-const fieldPlacement = z.object({ ...area, page: z.number().int().min(0).max(99) });
 
 export type TextPlacement = z.infer<typeof textPlacement>;
 export type BoxPlacement = z.infer<typeof boxPlacement>;
 export type SquarePlacement = z.infer<typeof squarePlacement>;
-export type FieldPlacement = z.infer<typeof fieldPlacement>;
 
 /**
  * A code is never printed smaller than its `minSide` (millimetres), so a phone still reads it off
  * paper; the PDF generator grows it further when its content needs more (`#lib/helpers/qrSize`).
- * Its caption (`caption`) goes above it or below it. A `fixed` box (the page number) always stays
- * at its default: the editor shows it, nothing may be placed over it, and it is never stored.
+ * Its caption (`caption`) goes above it or below it.
  */
 type ElementSpec =
 	| { shape: 'text'; align: 'left' | 'center'; lines?: number; default: TextPlacement }
-	| {
-			shape: 'box';
-			list?: boolean;
-			fixed?: boolean;
-			default: BoxPlacement;
-	  }
-	| { shape: 'field'; field: PaperField; default: FieldPlacement }
+	| { shape: 'box'; list?: boolean; default: BoxPlacement }
 	| {
 			shape: 'square';
 			caption: 'above' | 'below';
@@ -77,171 +58,8 @@ const mm = (millimetres: number) => (millimetres * A4.long) / 297;
 /** Portrait A4: a fraction of the width or height from points. */
 const portrait = { x: (pt: number) => pt / A4.short, y: (pt: number) => pt / A4.long };
 
-/**
- * The side of the footer code by default, in points: larger than its minimum, so the densest
- * pages' codes (six to eight fields: 34.7 mm) print at the size the editor shows.
- */
-const FOOTER_CODE = mm(35);
-/**
- * Where the footer sits by default: the right margin and the bottom one, in points. The right one
- * keeps the page number and the code clear of the bottom right alignment mark.
- */
-const FOOTER = { right: 54, bottom: 20 };
-/** The page number: a fixed area in the bottom right corner, the code by default just above. */
-const PAGE_NUMBER = { width: 80, height: 14, gap: 6 };
-/** The page number's upper edge, in points from the page's lower one. */
-export const PAGE_NUMBER_TOP = FOOTER.bottom + PAGE_NUMBER.height;
-/** The room the code's caption takes below it, in points (`#lib/helpers/codeCaption`). */
-const CAPTION_HEIGHT = 16;
-
-/**
- * What every page of an application document carries: the page number, fixed in the bottom right
- * corner, and the signed code with the person's id and name below it, by default above it.
- */
-const footer = {
-	code: {
-		shape: 'square',
-		caption: 'below',
-		minSide: 28,
-		default: {
-			x: portrait.x(A4.short - FOOTER.right - FOOTER_CODE),
-			y: portrait.y(A4.long - PAGE_NUMBER_TOP - PAGE_NUMBER.gap - CAPTION_HEIGHT - FOOTER_CODE),
-			size: portrait.x(FOOTER_CODE)
-		}
-	},
-	pageNumber: {
-		shape: 'box',
-		fixed: true,
-		default: {
-			x: portrait.x(A4.short - FOOTER.right - PAGE_NUMBER.width),
-			y: portrait.y(A4.long - FOOTER.bottom - PAGE_NUMBER.height),
-			width: portrait.x(PAGE_NUMBER.width),
-			height: portrait.y(PAGE_NUMBER.height)
-		}
-	}
-} as const satisfies Record<string, ElementSpec>;
-
-/**
- * The footer with the code higher up, `top` millimetres into the page, for DMUN's forms whose
- * signatures reach down to where the footer's code is.
- */
-const withCodeAt = (top: number) =>
-	({
-		...footer,
-		code: { ...footer.code, default: { ...footer.code.default, y: portrait.y(mm(top)) } }
-	}) as const satisfies Record<string, ElementSpec>;
-
-/**
- * An alignment mark (`#lib/paperScan/markers`) centred `x`/`y` millimetres into the page, fixed
- * like the page number: nothing is placed over it, and it is never moved, so a mark dragged into
- * the text cannot make pages hard to read. Each page's code still says where its marks are, so
- * moving these defaults never breaks a page printed before.
- */
-const markerBox = ({ x, y }: { x: number; y: number }) =>
-	({
-		shape: 'box',
-		fixed: true,
-		default: {
-			x: portrait.x(mm(x - MARKER.side / 2)),
-			y: portrait.y(mm(y - MARKER.side / 2)),
-			width: portrait.x(mm(MARKER.side)),
-			height: portrait.y(mm(MARKER.side))
-		}
-	}) as const satisfies ElementSpec;
-/** The marks by default: near the corners, below DMUN's banner and above its footer. */
-const markers = {
-	markerTopLeft: markerBox({ x: 13, y: 31 }),
-	markerTopRight: markerBox({ x: 197, y: 31 }),
-	markerBottomRight: markerBox({ x: 197, y: 266 }),
-	markerBottomLeft: markerBox({ x: 13, y: 266 })
-} as const satisfies Record<string, ElementSpec>;
-
-/** A field to read off a scan, by default where DMUN's forms have it (millimetres, `page` from 0). */
-const paperField = ({
-	field,
-	left,
-	top,
-	width,
-	height,
-	page = 0
-}: {
-	field: PaperField;
-	left: number;
-	top: number;
-	width: number;
-	height: number;
-	page?: number;
-}) =>
-	({
-		shape: 'field',
-		field,
-		default: {
-			x: portrait.x(mm(left)),
-			y: portrait.y(mm(top)),
-			width: portrait.x(mm(width)),
-			height: portrait.y(mm(height)),
-			page
-		}
-	}) as const satisfies ElementSpec;
-
-/**
- * A box to tick at `left`/`top` (millimetres), by default exactly over the forms' ☐ (2.6 mm), so
- * the frame we print lies on the form's own and reading skips both.
- */
-const checkbox = ({
-	field,
-	top,
-	left = 20.45,
-	size = 2.6,
-	page = 0
-}: {
-	field: PaperField;
-	top: number;
-	left?: number;
-	size?: number;
-	page?: number;
-}) => paperField({ field, left, top, width: size, height: size, page });
-
-/** A line to write on from `left` to `right`, `line` millimetres down, with `height` room above it. */
-const writingLine = ({
-	field,
-	left,
-	right,
-	line,
-	height,
-	page = 0
-}: {
-	field: PaperField;
-	left: number;
-	right: number;
-	line: number;
-	height: number;
-	page?: number;
-}) => paperField({ field, left, top: line - height, width: right - left, height, page });
-
-/** The smallest a field may be drawn, in millimetres: a box still to tick, a line to write on. */
-const MIN_FIELD_MM: Record<PaperMark, { width: number; height: number }> = {
-	checkbox: { width: 2.5, height: 2.5 },
-	line: { width: 25, height: 4 }
-};
-
 /** The certificate's code by default, in points. */
 const CERTIFICATE_CODE = mm(36);
-
-/** A participant's name and birthday, the birthday `gap` points below, in the custom font. */
-const nameAndBirthday = ({ top, gap }: { top: number; gap: number }) =>
-	({
-		name: {
-			shape: 'text',
-			align: 'left',
-			default: { x: portrait.x(70), y: portrait.y(top), size: 14 }
-		},
-		birthday: {
-			shape: 'text',
-			align: 'left',
-			default: { x: portrait.x(70), y: portrait.y(top + gap), size: 14 }
-		}
-	}) as const satisfies Record<string, ElementSpec>;
 
 /**
  * Every document whose template the team can lay out, and its elements, with the positions the
@@ -271,169 +89,13 @@ export const DOCUMENT_ELEMENTS = {
 				size: portrait.x(CERTIFICATE_CODE)
 			}
 		}
-	},
-	contract: {
-		recipient: {
-			shape: 'text',
-			align: 'left',
-			lines: 4,
-			default: { x: portrait.x(mm(25)), y: portrait.y(mm(60) + 15), size: 11 }
-		},
-		...nameAndBirthday({ top: 320, gap: 60 }),
-		// right of the recipient, clear of where a letter is folded
-		...withCodeAt(56),
-		...markers,
-		// the form's ◯, which reading inside its square leaves out
-		termsAccepted: checkbox({ field: 'termsAccepted', left: 20.07, top: 231.1, size: 3.7 }),
-		termsPlaceDate: writingLine({
-			field: 'termsPlaceDate',
-			left: 20,
-			right: 70.4,
-			line: 251.9,
-			height: 8
-		}),
-		termsSignature: writingLine({
-			field: 'termsSignature',
-			left: 75.8,
-			right: 184.4,
-			line: 251.9,
-			height: 8
-		})
-	},
-	guardianConsent: {
-		...nameAndBirthday({ top: 184, gap: 60 }),
-		...footer,
-		...markers,
-		guardianPlaceDate: writingLine({
-			field: 'guardianPlaceDate',
-			left: 20,
-			right: 74.3,
-			line: 164.1,
-			height: 8
-		}),
-		guardian1Name: writingLine({
-			field: 'guardian1Name',
-			left: 20,
-			right: 95.6,
-			line: 182.3,
-			height: 10
-		}),
-		guardian2Name: writingLine({
-			field: 'guardian2Name',
-			left: 104.2,
-			right: 179.8,
-			line: 182.3,
-			height: 10
-		}),
-		guardian1Signature: writingLine({
-			field: 'guardian1Signature',
-			left: 20,
-			right: 95.6,
-			line: 204,
-			height: 12
-		}),
-		guardian2Signature: writingLine({
-			field: 'guardian2Signature',
-			left: 104.2,
-			right: 179.8,
-			line: 204,
-			height: 12
-		})
-	},
-	mediaConsent: {
-		...nameAndBirthday({ top: 225, gap: 42 }),
-		// the one place free on all three pages
-		...withCodeAt(84),
-		address: {
-			shape: 'text',
-			align: 'left',
-			default: { x: portrait.x(70), y: portrait.y(225 + 84), size: 10 }
-		},
-		...markers,
-		// the first page: how the person may be shown
-		mediaPhoto: checkbox({ field: 'mediaPhoto', top: 138.6 }),
-		mediaVideo: checkbox({ field: 'mediaVideo', top: 146.56 }),
-		mediaByDmun: checkbox({ field: 'mediaByDmun', top: 154.52 }),
-		mediaByOthers: checkbox({ field: 'mediaByOthers', top: 162.52 }),
-		// the second: what for
-		mediaInternal: checkbox({ field: 'mediaInternal', top: 59.44, page: 1 }),
-		mediaDocumentation: checkbox({ field: 'mediaDocumentation', top: 76.28, page: 1 }),
-		mediaPapers: checkbox({ field: 'mediaPapers', top: 88.69, page: 1 }),
-		mediaPress: checkbox({ field: 'mediaPress', top: 101.13, page: 1 }),
-		mediaWebsite: checkbox({ field: 'mediaWebsite', top: 109.09, page: 1 }),
-		mediaSocial: checkbox({ field: 'mediaSocial', top: 125.98, page: 1 }),
-		mediaSearch: checkbox({ field: 'mediaSearch', top: 138.39, page: 1 }),
-		mediaAdvertising: checkbox({ field: 'mediaAdvertising', top: 146.35, page: 1 }),
-		// the third: signed by the person, and for a minor by the guardians
-		mediaPlaceDate: writingLine({
-			field: 'mediaPlaceDate',
-			left: 20,
-			right: 93.2,
-			line: 103.5,
-			height: 8,
-			page: 2
-		}),
-		mediaSignature: writingLine({
-			field: 'mediaSignature',
-			left: 20,
-			right: 138.1,
-			line: 127.8,
-			height: 8,
-			page: 2
-		}),
-		mediaGuardian1Name: writingLine({
-			field: 'mediaGuardian1Name',
-			left: 26.6,
-			right: 88.6,
-			line: 166.5,
-			height: 4.5,
-			page: 2
-		}),
-		mediaGuardian2Name: writingLine({
-			field: 'mediaGuardian2Name',
-			left: 85.2,
-			// the form's "[Vor- und Nachname" follows the line at once
-			right: 148.3,
-			line: 177.8,
-			height: 4.5,
-			page: 2
-		}),
-		mediaGuardianPlaceDate: writingLine({
-			field: 'mediaGuardianPlaceDate',
-			left: 20,
-			right: 97.5,
-			line: 228.4,
-			height: 8,
-			page: 2
-		}),
-		mediaGuardian1Signature: writingLine({
-			field: 'mediaGuardian1Signature',
-			left: 20,
-			right: 95.6,
-			line: 252.8,
-			height: 10,
-			page: 2
-		}),
-		mediaGuardian2Signature: writingLine({
-			field: 'mediaGuardian2Signature',
-			left: 104.2,
-			right: 180.9,
-			line: 252.8,
-			height: 10,
-			page: 2
-		})
 	}
 } as const satisfies Record<string, Record<string, ElementSpec>>;
 
 export type LayoutDocument = keyof typeof DOCUMENT_ELEMENTS;
 
 /** The documents, as a list (the GraphQL enum of `setDocumentLayout`). */
-export const LAYOUT_DOCUMENTS = [
-	'certificate',
-	'contract',
-	'guardianConsent',
-	'mediaConsent'
-] as const satisfies readonly LayoutDocument[];
+export const LAYOUT_DOCUMENTS = ['certificate'] as const satisfies readonly LayoutDocument[];
 // A document added above and left out here fails to compile.
 type Missing = Exclude<LayoutDocument, (typeof LAYOUT_DOCUMENTS)[number]>;
 const everyDocumentListed: Missing extends never ? true : Missing = true;
@@ -444,9 +106,7 @@ type Placement<S extends ElementSpec> = S extends { shape: 'text' }
 	? TextPlacement
 	: S extends { shape: 'box' }
 		? BoxPlacement
-		: S extends { shape: 'field' }
-			? FieldPlacement
-			: SquarePlacement;
+		: SquarePlacement;
 export type DocumentLayout<D extends LayoutDocument> = {
 	[E in keyof (typeof DOCUMENT_ELEMENTS)[D]]: (typeof DOCUMENT_ELEMENTS)[D][E] extends ElementSpec
 		? Placement<(typeof DOCUMENT_ELEMENTS)[D][E]>
@@ -457,16 +117,11 @@ export type ElementOf<D extends LayoutDocument> = keyof DocumentLayout<D> & stri
 const placementSchema = {
 	text: textPlacement,
 	box: boxPlacement,
-	square: squarePlacement,
-	field: fieldPlacement
+	square: squarePlacement
 };
 
-/**
- * Whether an element is put in for a person to read and can be switched off: a text, or a box that
- * is not fixed. Codes, marks, the page number and the fields read off a scan always stay.
- */
-const isInsertion = (spec: ElementSpec) =>
-	spec.shape === 'text' || (spec.shape === 'box' && !isFixed(spec));
+/** Whether an element is put in for a person to read and can be switched off: a text or a box. Codes stay. */
+const isInsertion = (spec: ElementSpec) => spec.shape === 'text' || spec.shape === 'box';
 
 /** The insertions of a document, in the order they are declared, and whether `layout` shows each. */
 export function insertionsOf({
@@ -493,12 +148,8 @@ export function withHidden<P extends AnyPlacement>({
 	placement: P;
 	hidden: boolean;
 }): P {
-	if ('page' in placement) return placement;
 	return { ...placement, hidden: hidden || undefined };
 }
-
-/** Whether an element stays at its default, whatever was stored. */
-const isFixed = (spec: ElementSpec) => spec.shape === 'box' && spec.fixed === true;
 
 function specsOf(document: LayoutDocument): [string, ElementSpec][] {
 	return Object.entries(DOCUMENT_ELEMENTS[document]);
@@ -507,44 +158,13 @@ function specsOf(document: LayoutDocument): [string, ElementSpec][] {
 /** What `setDocumentLayout` accepts for a document: every element, placed. */
 export function documentLayoutSchema(document: LayoutDocument) {
 	return z.object(
-		Object.fromEntries(
-			specsOf(document)
-				.filter(([, spec]) => !isFixed(spec))
-				.map(([id, spec]) => [id, placementSchema[spec.shape]])
-		)
+		Object.fromEntries(specsOf(document).map(([id, spec]) => [id, placementSchema[spec.shape]]))
 	);
 }
 
 /** The elements of a document in the order they are declared. */
 export const elementsOf = <D extends LayoutDocument>(document: D) =>
 	specsOf(document).map(([id, spec]) => ({ id, spec }));
-
-/** A box as the editor lists it: what it holds, and whether it may be moved. */
-const boxEntry = ({
-	id,
-	placement,
-	spec
-}: {
-	id: string;
-	placement: BoxPlacement;
-	spec: Extract<ElementSpec, { shape: 'box' }>;
-}) => ({
-	id,
-	placement,
-	list: spec.list ?? false,
-	fixed: spec.fixed ?? false
-});
-
-/** A field as the editor and the generator list it: with what is drawn for it. */
-const fieldEntry = ({
-	id,
-	placement,
-	field
-}: {
-	id: string;
-	placement: FieldPlacement;
-	field: PaperField;
-}) => ({ id, placement, field, mark: PAPER_FIELDS[field].mark });
 
 /**
  * The elements of a document by shape, each with its placement in `layout` (the layout editor draws
@@ -559,23 +179,17 @@ export function elementsByShape({
 	layout: Readonly<Record<string, AnyPlacement>>;
 }) {
 	const texts: { id: string; align: 'left' | 'center'; placement: TextPlacement }[] = [];
-	const boxes: ReturnType<typeof boxEntry>[] = [];
+	const boxes: { id: string; placement: BoxPlacement; list: boolean }[] = [];
 	const squares: { id: string; placement: SquarePlacement; caption: 'above' | 'below' }[] = [];
 	for (const { id, spec } of elements) {
 		const placement = layout[id];
-		if (!placement || 'page' in placement || isHidden(placement)) continue;
+		if (!placement || isHidden(placement)) continue;
 		if ('width' in placement) {
-			if (spec.shape === 'box') boxes.push(boxEntry({ id, placement, spec }));
+			if (spec.shape === 'box') boxes.push({ id, placement, list: spec.list ?? false });
 		} else if (spec.shape === 'text') texts.push({ id, align: spec.align, placement });
 		else if (spec.shape === 'square') squares.push({ id, placement, caption: spec.caption });
 	}
-	const fields = elements.flatMap(({ id, spec }) => {
-		const placement = layout[id];
-		return spec.shape === 'field' && placement && 'page' in placement
-			? [fieldEntry({ id, placement, field: spec.field })]
-			: [];
-	});
-	return { texts, boxes, squares, fields };
+	return { texts, boxes, squares };
 }
 
 /** The default layout of a document. */
@@ -601,7 +215,7 @@ export function resolveDocumentLayout<D extends LayoutDocument>({
 	const layout: Record<string, AnyPlacement> = {};
 	for (const [id, spec] of specsOf(document)) {
 		const parsed = placementSchema[spec.shape].safeParse(placed?.success ? placed.data[id] : null);
-		layout[id] = parsed.success && !isFixed(spec) ? parsed.data : spec.default;
+		layout[id] = parsed.success ? parsed.data : spec.default;
 	}
 	return toLayout({ document, layout });
 }
@@ -656,7 +270,7 @@ export function pageMargin(page: { width: number; height: number }): PageMargin 
 	};
 }
 
-type AnyPlacement = TextPlacement | BoxPlacement | SquarePlacement | FieldPlacement;
+type AnyPlacement = TextPlacement | BoxPlacement | SquarePlacement;
 
 /** A drag of `start` by `dx`/`dy`; `aspect` is the page's width over its height. */
 type PlacementDrag<P extends AnyPlacement> = {
@@ -682,7 +296,7 @@ export function movePlacement<P extends AnyPlacement>({
 	aspect,
 	margin = NO_MARGIN
 }: PlacementDrag<P>): P {
-	if ((shape === 'box' || shape === 'field') && 'width' in start) {
+	if (shape === 'box' && 'width' in start) {
 		return {
 			...start,
 			x: clampToPage({ position: start.x + dx, size: start.width, margin: margin.x }),
@@ -742,38 +356,6 @@ export function placementRect({
 }
 
 /**
- * Whether `placement` of the element `id` would cover one of the document's fixed areas (the page
- * number, the alignment marks); the editor refuses such a move. Texts are left out: their extent
- * depends on the text.
- */
-export function coversFixedArea({
-	document,
-	id,
-	shape,
-	placement,
-	aspect
-}: {
-	document: LayoutDocument;
-	id: string;
-	shape: ElementSpec['shape'];
-	placement: AnyPlacement;
-	aspect: number;
-}) {
-	if (shape === 'text') return false;
-	const area = areaOf({ placement, aspect });
-	return elementsOf(document).some(({ id: other, spec }) => {
-		if (other === id || !isFixed(spec)) return false;
-		const fixed = areaOf({ placement: spec.default, aspect });
-		return (
-			area.x < fixed.x + fixed.width &&
-			fixed.x < area.x + area.width &&
-			area.y < fixed.y + fixed.height &&
-			fixed.y < area.y + area.height
-		);
-	});
-}
-
-/**
  * The layout with every code at least its `minSide` on a page `pageWidth` points wide (grown from
  * its top-left corner), so the editor shows and saves what will print. A layout whose codes are
  * all large enough is the same object.
@@ -797,14 +379,11 @@ export function withMinimumSizes<L extends Record<string, AnyPlacement>>({
 	return grown;
 }
 
-/** The smallest a box may be resized to, as fractions of the page's width and height. */
-type MinBox = { width: number; height: number };
-
 /**
- * Resizes a box or field (or a square, which stays square, following the larger of the two) from
- * its bottom right corner by `dx`/`dy`, never past `margin` off the page's edge nor below `minSize` (a square's,
- * as a fraction of the page's width) or `minBox` (a field's, `fieldMinimum`). A text keeps its
- * placement: its size is its font's (`resizeText`).
+ * Resizes a box (or a square, which stays square, following the larger of the two) from its bottom
+ * right corner by `dx`/`dy`, never past `margin` off the page's edge nor below `minSize` (a square's,
+ * as a fraction of the page's width). A text keeps its placement: its size is its font's
+ * (`resizeText`).
  */
 export function resizePlacement<P extends AnyPlacement>({
 	shape,
@@ -813,16 +392,15 @@ export function resizePlacement<P extends AnyPlacement>({
 	dy,
 	aspect,
 	minSize = MIN_BOX,
-	minBox = { width: MIN_BOX, height: MIN_BOX },
 	margin = NO_MARGIN
-}: PlacementDrag<P> & { minSize?: number; minBox?: MinBox }): P {
+}: PlacementDrag<P> & { minSize?: number }): P {
 	const right = 1 - margin.x;
 	const bottom = 1 - margin.y;
-	if ((shape === 'box' || shape === 'field') && 'width' in start) {
+	if (shape === 'box' && 'width' in start) {
 		return {
 			...start,
-			width: clamp({ value: start.width + dx, min: minBox.width, max: right - start.x }),
-			height: clamp({ value: start.height + dy, min: minBox.height, max: bottom - start.y })
+			width: clamp({ value: start.width + dx, min: MIN_BOX, max: right - start.x }),
+			height: clamp({ value: start.height + dy, min: MIN_BOX, max: bottom - start.y })
 		};
 	}
 	if (shape === 'square' && 'size' in start) {
@@ -847,7 +425,6 @@ export function dragPlacement<P extends AnyPlacement>({
 	dy,
 	aspect,
 	minSize,
-	minBox,
 	margin
 }: {
 	shape: ElementSpec['shape'];
@@ -860,27 +437,10 @@ export function dragPlacement<P extends AnyPlacement>({
 	margin?: PageMargin;
 	/** A square's smallest size (`minSquareSize`). */
 	minSize?: number;
-	/** A field's smallest size (`fieldMinimum`). */
-	minBox?: MinBox;
 }): P {
 	return resize
-		? resizePlacement({ shape, start, dx, dy, aspect, minSize, minBox, margin })
+		? resizePlacement({ shape, start, dx, dy, aspect, minSize, margin })
 		: movePlacement({ shape, start, dx, dy, aspect, margin });
-}
-
-/** The smallest a field of `mark` may be on a page of `page` (points), as fractions of it. */
-export function fieldMinimum({
-	mark,
-	page
-}: {
-	mark: PaperMark;
-	page: { width: number; height: number };
-}): MinBox {
-	const min = MIN_FIELD_MM[mark];
-	return {
-		width: Math.min(1, (min.width * POINTS_PER_MM) / page.width),
-		height: Math.min(1, (min.height * POINTS_PER_MM) / page.height)
-	};
 }
 
 /** A text's font size, a step at a time, within what a layout allows. */

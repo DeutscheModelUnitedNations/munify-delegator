@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
 	documentApplies,
-	documentsStatusOf,
 	documentStatusOf,
-	postalStatusOfDocuments
+	documentsStatusOf,
+	postalStatusOfDocuments,
+	postalStatusOfEntries
 } from './status';
 
 const base = {
@@ -64,5 +65,22 @@ describe('postalStatusOfDocuments', () => {
 		expect(postalStatusOfDocuments('PROBLEM')).toBe('PROBLEM');
 		expect(postalStatusOfDocuments('AWAITING_GUARDIAN')).toBe('PENDING');
 		expect(postalStatusOfDocuments('IN_REVIEW')).toBe('PENDING');
+	});
+});
+
+describe('postalStatusOfEntries', () => {
+	it('sums the entries up as done, pending or a problem', () => {
+		expect(postalStatusOfEntries([{ status: 'COMPLETE' }, { status: 'NOT_REQUIRED' }])).toBe(
+			'DONE'
+		);
+		expect(postalStatusOfEntries([{ status: 'COMPLETE' }, { status: 'AWAITING_GUARDIAN' }])).toBe(
+			'PENDING'
+		);
+		expect(postalStatusOfEntries([{ status: 'PROBLEM' }, { status: 'OPEN' }])).toBe('PROBLEM');
+	});
+
+	it('knows nothing without entries, and reads an unknown status as open', () => {
+		expect(postalStatusOfEntries([])).toBeUndefined();
+		expect(postalStatusOfEntries([{ status: 'SOMETHING_NEW' }])).toBe('PENDING');
 	});
 });

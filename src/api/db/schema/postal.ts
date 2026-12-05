@@ -62,8 +62,8 @@ export const postalScan = snakeCase.table(
 );
 
 /**
- * What an application document asks to tick, write or sign: the fields of `#lib/paperScan/fields`
- * but the child's name, which the form itself prints.
+ * What DMUN's old paper forms asked to tick, write or sign, as `agreement_detail` stored it. Only
+ * the conversion to application documents reads them.
  */
 export const agreementField = pgEnum('agreement_field', [
 	'termsAccepted',

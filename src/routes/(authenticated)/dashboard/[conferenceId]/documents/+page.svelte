@@ -6,6 +6,7 @@
 	import { owesOwnFormalities } from '#lib/helpers/owesOwnFormalities';
 	import type { PageProps } from './$types';
 	import DocumentsFlow from './DocumentsFlow.svelte';
+	import StudentShipments from './StudentShipments.svelte';
 
 	let { params }: PageProps = $props();
 
@@ -23,12 +24,22 @@
 
 	{#if signs}
 		{#key conferenceId}
-			<DocumentsFlow userId={currentUser.sub} {conferenceId} />
+			<DocumentsFlow
+				userId={currentUser.sub}
+				{conferenceId}
+				canMessage={!participation?.supervisor}
+			/>
 		{/key}
 	{:else}
 		<div role="status" class="alert alert-info alert-soft">
 			<i aria-hidden="true" class="ph-duotone ph-info text-xl"></i>
 			<span>{m.documentsNotNeededSupervisor()}</span>
 		</div>
+	{/if}
+
+	{#if participation?.supervisor}
+		{#key conferenceId}
+			<StudentShipments userId={currentUser.sub} {conferenceId} />
+		{/key}
 	{/if}
 </div>

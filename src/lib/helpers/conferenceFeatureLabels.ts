@@ -18,7 +18,7 @@ const REQUIREMENT_LABELS: Record<FeatureRequirement, () => string> = {
 	bankAccountHolder: m.featureRequirementBankAccountHolder,
 	iban: m.featureRequirementIban,
 	postalAddress: m.featureRequirementPostalAddress,
-	postalTemplates: m.featureRequirementPostalTemplates,
+	publishedDocument: m.featureRequirementPublishedDocument,
 	agendaItem: m.featureRequirementAgendaItem,
 	calendarDay: m.featureRequirementCalendarDay,
 	publishedGuide: m.featureRequirementPublishedGuide

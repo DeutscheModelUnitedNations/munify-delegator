@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { getOptionalCurrentUser } from '#lib/state/currentUser.svelte.js';
-	import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 	import { fetchMyParticipation } from '#lib/api/myConferenceParticipation';
 	import NoConferenceIndicator from '#lib/components/NoConferenceIndicator.svelte';
 	import ParticipationStages from './stages/ParticipationStages.svelte';
@@ -34,12 +33,6 @@
 				id: true
 			})
 		])
-	);
-	const isOfAgeAtConference = $derived(
-		ofAgeAtConference({
-			startConference: participation?.conference?.startConference,
-			dateOfBirth: participation?.user?.birthday
-		})
 	);
 	let conference = $derived(participation?.conference);
 	let delegationMember = $derived(participation?.delegationMember);
@@ -102,7 +95,6 @@
 							supervisorId={supervisor?.id}
 							user={currentUser}
 							{status}
-							ofAge={isOfAgeAtConference}
 						/>
 					{/snippet}
 				</DashboardConferenceOverview>
@@ -125,7 +117,6 @@
 						isTeamMember={!!teamMember}
 						user={currentUser}
 						{status}
-						ofAge={isOfAgeAtConference}
 					/>
 				</div>
 			{:else}

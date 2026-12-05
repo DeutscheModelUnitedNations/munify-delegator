@@ -4,7 +4,7 @@
 	import Tab from '#lib/components/tabs/Tab.svelte';
 	import type { PostalMode } from './postalMode';
 
-	/** The postal registration's three ways of working, a tab each. */
+	/** The postal registration's two ways of taking in scans, a tab each. */
 	interface Props {
 		mode: PostalMode;
 		onopen: (mode: PostalMode) => void;
@@ -13,7 +13,6 @@
 	let { mode, onopen }: Props = $props();
 
 	const TABS: { mode: PostalMode; title: () => string; icon: string }[] = [
-		{ mode: 'person', title: m.paperScanTabPerson, icon: 'ph-user-focus' },
 		{ mode: 'pages', title: m.paperScanTabPages, icon: 'ph-camera' },
 		{ mode: 'files', title: m.paperScanTabFiles, icon: 'ph-files' }
 	];

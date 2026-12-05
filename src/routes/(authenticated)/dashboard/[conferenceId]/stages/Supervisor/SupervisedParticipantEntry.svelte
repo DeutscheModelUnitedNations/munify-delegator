@@ -1,13 +1,9 @@
 <script lang="ts">
 	import DelegationStatusTableEntry from '#lib/components/delegationStatusTable/Entry.svelte';
 	import formatNames from '#lib/helpers/formatNames';
-	import { ofAgeAtConference } from '#lib/helpers/ageChecker';
-	import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
-	import { downloadPostalRegistration } from '#lib/api/postalRegistrationPdf';
 	import { client } from '#lib/api/rumbleClient/client';
-	import { asDocumentStatus } from '#lib/components/documents/labels';
-	import { documentsStatusOf, postalStatusOfDocuments } from '#lib/documents/status';
-	import type { PostalConference, SupervisedUser } from './supervisedParticipant';
+	import { postalStatusOfEntries } from '#lib/documents/status';
+	import type { SupervisedUser } from './supervisedParticipant';
 
 	/**
 	 * A supervised participant's row in a status table. Postal and payment status only matter once
@@ -16,7 +12,6 @@
 	interface Props {
 		user: SupervisedUser;
 		conferenceId: string;
-		conference: PostalConference;
 		isStateParticipantRegistration: boolean;
 		headDelegate?: boolean;
 		committee?: string;
@@ -27,7 +22,6 @@
 	let {
 		user,
 		conferenceId,
-		conference,
 		isStateParticipantRegistration,
 		headDelegate,
 		committee,
@@ -47,20 +41,8 @@
 				})
 			: []
 	);
-	/** Once the conference publishes documents to sign, they decide; before, the paper flow. */
-	const postalStatus = $derived(
-		documentStatuses.length > 0
-			? postalStatusOfDocuments(
-					documentsStatusOf(documentStatuses.map((entry) => asDocumentStatus(entry.status)))
-				)
-			: getSimplifiedPostalStatus({
-					participantStatus,
-					ofAge: ofAgeAtConference({
-						startConference: conference.startConference,
-						dateOfBirth: user.birthday
-					})
-				})
-	);
+	/** Pending while the conference published no documents to sign. */
+	const postalStatus = $derived(postalStatusOfEntries(documentStatuses));
 </script>
 
 <DelegationStatusTableEntry
@@ -76,9 +58,6 @@
 	withPostalStatus={!isStateParticipantRegistration}
 	{withPaperCount}
 	{paperCount}
-	downloadPostalDocuments={conference.unlockPostals
-		? () => downloadPostalRegistration({ userId: user.id, conferenceId })
-		: undefined}
 	postalSatus={postalStatus}
 	paymentStatus={participantStatus?.paymentStatus}
 />

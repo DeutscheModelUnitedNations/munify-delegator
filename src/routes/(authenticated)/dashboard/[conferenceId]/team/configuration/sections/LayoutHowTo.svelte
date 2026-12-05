@@ -7,11 +7,9 @@
 		withoutSessions: boolean;
 		/** The smallest side of the document's code, in millimetres, if it has one. */
 		codeMinimum: number | undefined;
-		/** Whether the document has fields a scan reads. */
-		hasFields: boolean;
 	}
 
-	let { withoutSessions, codeMinimum, hasFields }: Props = $props();
+	let { withoutSessions, codeMinimum }: Props = $props();
 </script>
 
 <details class="collapse-arrow bg-base-200 rounded-box collapse">
@@ -25,9 +23,6 @@
 		</p>
 		{#if codeMinimum !== undefined}
 			<p>{m.documentLayoutCodeMinimum({ size: codeMinimum })}</p>
-		{/if}
-		{#if hasFields}
-			<p>{m.documentLayoutFieldsHint()}</p>
 		{/if}
 		<p>{m.documentLayoutSnapHint()}</p>
 		<p>{m.documentLayoutNudgeHint()}</p>

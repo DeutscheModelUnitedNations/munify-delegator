@@ -1,7 +1,11 @@
 import { db } from '#api/db/db';
 import type * as schema from '#api/db/schema/index';
 import { ofAgeAtConference } from '#lib/helpers/ageChecker';
-import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
+import { postalStatusOfDocuments, type DocumentStatus } from '#lib/documents/status';
+import {
+	documentStatusesOf,
+	summaryByParticipant
+} from '#api/handlers/documentSignature/documentStatusService';
 import {
 	inAudience,
 	type Audience,
@@ -33,9 +37,8 @@ export interface ParticipantFacts {
 	userId: string;
 	birthday: Date | null;
 	paymentStatus: Status;
-	termsAndConditions: Status;
-	guardianConsent: Status;
-	mediaConsent: Status;
+	/** All their documents in one status; undefined while the conference published none. */
+	documents: DocumentStatus | undefined;
 	delegation: { roleId: string | null; committeeId: string | null } | null;
 	single: { roleId: string | null } | null;
 	/** Whether a supervisor comes along themselves, and whether any of their students holds a seat. */
@@ -72,16 +75,9 @@ function partOf(person: ParticipantFacts) {
 	return undefined;
 }
 
-/** Whether the person's paperwork is in, with the guardian's consent for a minor. */
-const postalDone = ({ person, ofAge }: { person: ParticipantFacts; ofAge: boolean }) =>
-	getSimplifiedPostalStatus({
-		participantStatus: {
-			termsAndConditions: person.termsAndConditions,
-			guardianConsent: person.guardianConsent,
-			mediaConsent: person.mediaConsent
-		},
-		ofAge
-	}) === 'DONE';
+/** Whether the person still has documents to sign or a problem with them. */
+const paperworkOpen = (person: ParticipantFacts) =>
+	!!person.documents && postalStatusOfDocuments(person.documents) !== 'DONE';
 
 const WITHOUT_SEAT = { seated: false, roleId: null, committeeId: null } as const;
 
@@ -120,7 +116,7 @@ function subjectOf({
 		...seat,
 		surveyOptionIds: person.surveyOptionIds,
 		paymentOpen: seat.seated && person.paymentStatus !== 'DONE',
-		paperworkOpen: seat.seated && !postalDone({ person, ofAge: ofAge ?? false }),
+		paperworkOpen: seat.seated && paperworkOpen(person),
 		ofAge,
 		teamRoles: []
 	};
@@ -157,9 +153,6 @@ export interface ParticipantRow {
 	id: string;
 	userId: string;
 	paymentStatus: Status;
-	termsAndConditions: Status;
-	guardianConsent: Status;
-	mediaConsent: Status;
 	user: { birthday: Date | null };
 	delegationMember: {
 		assignedCommitteeId: string | null;
@@ -184,10 +177,12 @@ const holdsSeat = (
 /** The row as the subjects are built from it, with the survey options the person picked. */
 export function participantFacts({
 	row,
-	surveyOptionIds
+	surveyOptionIds,
+	documents
 }: {
 	row: ParticipantRow;
 	surveyOptionIds: readonly string[];
+	documents?: DocumentStatus;
 }): ParticipantFacts {
 	const { delegationMember: member, singleParticipant: single, conferenceSupervisor } = row;
 	return {
@@ -195,9 +190,7 @@ export function participantFacts({
 		userId: row.userId,
 		birthday: row.user.birthday,
 		paymentStatus: row.paymentStatus,
-		termsAndConditions: row.termsAndConditions,
-		guardianConsent: row.guardianConsent,
-		mediaConsent: row.mediaConsent,
+		documents,
 		delegation: member && {
 			roleId: member.delegation.assignedRoleId,
 			committeeId: member.assignedCommitteeId
@@ -238,16 +231,13 @@ export async function loadAudiencePeople({
 	if (!conference) return undefined;
 	const own = userId ? { userId } : {};
 
-	const [participants, answers, waiting, team] = await Promise.all([
+	const [participants, answers, waiting, team, documentStatuses] = await Promise.all([
 		db.query.conferenceParticipant.findMany({
 			where: { conferenceId, ...own },
 			columns: {
 				id: true,
 				userId: true,
-				paymentStatus: true,
-				termsAndConditions: true,
-				guardianConsent: true,
-				mediaConsent: true
+				paymentStatus: true
 			},
 			with: {
 				user: { columns: { birthday: true } },
@@ -286,8 +276,10 @@ export async function loadAudiencePeople({
 		db.query.teamMember.findMany({
 			where: { conferenceId, ...own },
 			columns: { id: true, userId: true, role: true }
-		})
+		}),
+		documentStatusesOf({ conferenceId })
 	]);
+	const documents = summaryByParticipant(documentStatuses);
 
 	const optionsOf = Map.groupBy(answers, (answer) => answer.conferenceParticipantId);
 	const people = participantSubjects({
@@ -295,7 +287,8 @@ export async function loadAudiencePeople({
 		participants: participants.map((row) =>
 			participantFacts({
 				row,
-				surveyOptionIds: (optionsOf.get(row.id) ?? []).map((answer) => answer.optionId)
+				surveyOptionIds: (optionsOf.get(row.id) ?? []).map((answer) => answer.optionId),
+				documents: documents.get(row.id)
 			})
 		)
 	});

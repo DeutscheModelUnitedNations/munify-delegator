@@ -1,5 +1,10 @@
 import { db } from '#api/db/db';
 import { splitRole } from '#lib/helpers/conferenceRole';
+import type { DocumentStatus } from '#lib/documents/status';
+import {
+	documentStatusesOf,
+	summaryByParticipant
+} from '#api/handlers/documentSignature/documentStatusService';
 import { mayRecordAnyway, scanIssues, type ScanIssue } from './scanCheck';
 
 const NOTHING_FOUND = {
@@ -22,8 +27,7 @@ const NOTHING_FOUND = {
 	accessCardId: null,
 	didAttend: false,
 	paymentStatus: 'PENDING',
-	termsAndConditions: 'PENDING',
-	guardianConsent: 'PENDING',
+	documentsStatus: null,
 	missingSurveyOptions: [],
 	issues: [],
 	checkPassed: false,
@@ -111,16 +115,24 @@ function describeSeat(person: ScannedPerson) {
 	};
 }
 
-const NO_STATUS = {
-	didAttend: false,
-	paymentStatus: 'PENDING',
-	termsAndConditions: 'PENDING',
-	guardianConsent: 'PENDING'
-} as const;
+const NO_STATUS = { didAttend: false, paymentStatus: 'PENDING' } as const;
 
 function describeStatus(status: ScannedStatus) {
-	const { didAttend, paymentStatus, termsAndConditions, guardianConsent } = status ?? NO_STATUS;
-	return { didAttend, paymentStatus, termsAndConditions, guardianConsent };
+	const { didAttend, paymentStatus } = status ?? NO_STATUS;
+	return { didAttend, paymentStatus };
+}
+
+/** All of the person's documents in one status; undefined without a row or published documents. */
+async function documentsStatusOf({
+	conferenceId,
+	participantId
+}: {
+	conferenceId: string;
+	participantId: string | undefined;
+}): Promise<DocumentStatus | undefined> {
+	if (!participantId) return undefined;
+	const entries = await documentStatusesOf({ conferenceId, participantIds: [participantId] });
+	return summaryByParticipant(entries).get(participantId);
 }
 
 function describePerson({ person, status }: { person: ScannedPerson; status: ScannedStatus }) {
@@ -265,16 +277,18 @@ export async function lookupScan({
 	});
 	const alreadyScanned =
 		asScan && !!sessionId && (await scannedInSession({ sessionId, participantId: status?.id }));
+	const documentsStatus = await documentsStatusOf({ conferenceId, participantId: status?.id });
 	const issues = scanIssues({
 		inConference: described.inConference,
 		isTeamMember: described.isTeamMember,
-		status: status ?? null,
-		birthday: person.birthday,
+		paymentStatus: status?.paymentStatus,
+		documentsStatus,
 		missingSurveyOptions: missing,
 		alreadyScanned
 	});
 	return {
 		...described,
+		documentsStatus: documentsStatus ?? null,
 		accessCardId: await cardForSession({ conferenceId, sessionId, status }),
 		missingSurveyOptions: missing,
 		...checkResult(issues)

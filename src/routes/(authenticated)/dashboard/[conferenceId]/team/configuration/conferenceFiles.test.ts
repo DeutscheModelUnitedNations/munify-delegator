@@ -23,17 +23,15 @@ describe('uploadConferenceFiles', () => {
 			await uploadConferenceFiles({
 				conferenceId: 'c1',
 				files: {
-					logo: undefined,
-					contract: pdf,
-					guardianConsent: undefined,
-					mediaConsent: null,
-					termsAndConditions: undefined
+					image: undefined,
+					logo: null,
+					certificate: pdf
 				}
 			})
-		).toStrictEqual({ contractFileId: 'contract-id', mediaConsentFileId: null });
+		).toStrictEqual({ logoFileId: null, certificateFileId: 'certificate-id' });
 		expect(uploadFile).toHaveBeenCalledWith({
 			file: pdf,
-			target: { kind: 'conference', field: 'contract', conferenceId: 'c1' }
+			target: { kind: 'conference', field: 'certificate', conferenceId: 'c1' }
 		});
 	});
 

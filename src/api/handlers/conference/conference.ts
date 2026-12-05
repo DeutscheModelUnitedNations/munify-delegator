@@ -256,10 +256,6 @@ schemaBuilder.mutationFields((t) => ({
 			imageFileId: t.arg.id({ description: fileArgDescription }),
 			emblemFileId: t.arg.id({ description: fileArgDescription }),
 			logoFileId: t.arg.id({ description: fileArgDescription }),
-			contractFileId: t.arg.id({ description: fileArgDescription }),
-			guardianConsentFileId: t.arg.id({ description: fileArgDescription }),
-			mediaConsentFileId: t.arg.id({ description: fileArgDescription }),
-			termsAndConditionsFileId: t.arg.id({ description: fileArgDescription }),
 			certificateFileId: t.arg.id({ description: fileArgDescription })
 		},
 		resolve: async (query, _root, args, ctx) => {
@@ -341,7 +337,10 @@ const ConferenceFeatureContent = schemaBuilder.simpleObject('ConferenceFeatureCo
 			description: 'Some committee has an agenda item (paper submission).'
 		}),
 		hasCalendarDay: t.boolean({ description: 'The calendar has a day (calendar).' }),
-		hasPublishedGuide: t.boolean({ description: 'The guide sidebar is published (guide).' })
+		hasPublishedGuide: t.boolean({ description: 'The guide sidebar is published (guide).' }),
+		hasPublishedDocument: t.boolean({
+			description: 'A document to sign is published (application documents).'
+		})
 	})
 });
 

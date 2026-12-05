@@ -42,8 +42,7 @@ export type TemplatePicture = { width: number; height: number; perMm: number; pi
 
 /**
  * Every page of a PDF template rendered off screen at `perMm` pixels to the millimetre, for the
- * layout editor to read its fields off as a scan would (`checkFields`), and for what a page prints in
- * them (`measurePrintedInk`).
+ * layout editor to see what the template prints where the generated parts go (`checkLayout`).
  */
 export async function templatePictures({
 	source,

@@ -210,11 +210,11 @@ Vier CSV-Dateien, sortiert nach Rolle und Namen:
 - **Einzelteilnehmer\*innen**: mit zugeteilter Rolle.
 - **Betreuer\*innen**: alle, mit der Spalte **Betreuer\*in plant eigene Anwesenheit**.
 
-Die Spalten **Beitragszahlung**, **Teilnahmebedingungen**, **Einwilligung der Erziehungsberechtigten** und **Einwilligung Bildnutzung** sind leer, wenn alles erledigt ist, tragen `X`, solange etwas aussteht, und `P` bei einem Problem. Für Volljährige bleibt die Einwilligung der Erziehungsberechtigten leer. **Volljährig** zeigt `Y` oder `N`.
+Die Spalten **Beitragszahlung** und **Anmeldeunterlagen** sind leer, wenn alles erledigt ist, tragen `X`, solange etwas aussteht, und `P` bei einem Problem. Die Anmeldeunterlagen bleiben auch leer, wenn die Person nichts unterschreiben muss. **Volljährig** zeigt `Y` oder `N`.
 
 ### Teilnehmendenstatus {#participant-status}
 
-**Teilnehmendenstatus herunterladen** liefert eine CSV mit einer Zeile je Person mit Platz: Mitglieder von Staaten- und Akteursdelegationen, Einzelteilnehmende mit Rolle und Betreuer\*innen, die selbst kommen. Sie enthält ID, E-Mail-Adresse, Name, Rolle, Gremium, die Betreuer\*innen, jeden einzelnen Status der Formalitäten, die Einwilligung zur Bildnutzung, die Zahlung, die Anwesenheit und zwei Zusammenfassungen: den Stand der postalischen Unterlagen und welche von Post und Zahlung noch offen sind. Spaltennamen und Werte sind englisch.
+**Teilnehmendenstatus herunterladen** liefert eine CSV mit einer Zeile je Person mit Platz: Mitglieder von Staaten- und Akteursdelegationen, Einzelteilnehmende mit Rolle und Betreuer\*innen, die selbst kommen. Sie enthält ID, E-Mail-Adresse, Name, Rolle, Gremium, die Betreuer\*innen, den Stand der Anmeldeunterlagen in einer Spalte `documentsStatus`, den Fotostatus, die Zahlung, die Anwesenheit und eine Zusammenfassung, welche von Unterlagen und Zahlung noch offen sind. Spaltennamen und Werte sind englisch.
 
 ### QR-Code für das digitale Namensschild {#nametag-qr}
 

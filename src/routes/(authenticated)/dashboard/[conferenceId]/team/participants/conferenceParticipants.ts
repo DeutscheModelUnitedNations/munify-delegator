@@ -91,9 +91,6 @@ export async function fetchConferenceParticipants({
 			},
 			user: { id: true },
 			paymentStatus: true,
-			termsAndConditions: true,
-			guardianConsent: true,
-			mediaConsent: true,
 			didAttend: true,
 			assignedDocumentNumber: true,
 			accessCardId: true,
@@ -111,6 +108,17 @@ export async function fetchConferenceParticipants({
 		})
 	]);
 
+	// the documents of these people's participant rows, once the rows are known
+	const participantIds = participantStatuses.map((status) => status.id);
+	const documentStatuses =
+		participantIds.length > 0
+			? await client.liveQuery.documentStatuses({
+					__args: { conferenceId, participantIds },
+					participantId: true,
+					status: true
+				})
+			: [];
+
 	return {
 		conference,
 		delegationMembers,
@@ -118,7 +126,8 @@ export async function fetchConferenceParticipants({
 		singleParticipants,
 		teamMembers,
 		participantStatuses,
-		waitingListEntries
+		waitingListEntries,
+		documentStatuses
 	};
 }
 

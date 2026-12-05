@@ -194,10 +194,6 @@ async function insertChunked<T>({
 
 const nullFileColumns = {
 	imageFileId: null,
-	guardianConsentFileId: null,
-	mediaConsentFileId: null,
-	termsAndConditionsFileId: null,
-	contractFileId: null,
 	certificateFileId: null,
 	emblemFileId: null,
 	logoFileId: null
@@ -206,10 +202,6 @@ const nullFileColumns = {
 function conferenceFileColumns(row: typeof schema.conference.$inferInsert) {
 	return {
 		imageFileId: row.imageFileId ?? null,
-		guardianConsentFileId: row.guardianConsentFileId ?? null,
-		mediaConsentFileId: row.mediaConsentFileId ?? null,
-		termsAndConditionsFileId: row.termsAndConditionsFileId ?? null,
-		contractFileId: row.contractFileId ?? null,
 		certificateFileId: row.certificateFileId ?? null,
 		emblemFileId: row.emblemFileId ?? null,
 		logoFileId: row.logoFileId ?? null

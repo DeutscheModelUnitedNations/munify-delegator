@@ -1,8 +1,8 @@
 import { abilityBuilder, type ApiContext } from '#api/rumble';
-import { handledScans, systemAdmin } from '#api/services/authHelper/rules';
+import { assertTeamPermission, handledScans, systemAdmin } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { assertAllowed } from '#api/services/authHelper/utils';
-import { assertCanRecordPaper } from '#api/handlers/agreementDetail/agreementDetailPermissions';
+import { partIn } from '#api/handlers/conferenceParticipant/conferenceParticipantPermissions';
 import { assertCanClaimFile } from '#api/handlers/storedFile/storedFilePermissions';
 
 /**
@@ -30,7 +30,8 @@ export async function assertCanImportPostalScan({
 	userId: string;
 	fileId: string | null | undefined;
 }) {
-	const { participantId } = await assertCanRecordPaper({ ctx, conferenceId, userId });
+	await assertTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' });
+	const { participantId } = await partIn({ conferenceId, userId });
 	if (fileId) {
 		const target = { kind: 'postalScan', field: 'scan', conferenceId } as const;
 		await assertCanClaimFile({ ctx, fileId, target });

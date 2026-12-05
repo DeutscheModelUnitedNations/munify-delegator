@@ -18,7 +18,7 @@ describe('findFileSource', () => {
 	});
 
 	test('lets the content roles upload templates, but only project management the pictures', () => {
-		expect(findFileSource({ kind: 'conference', field: 'contract' })?.permission).toBe(
+		expect(findFileSource({ kind: 'conference', field: 'certificate' })?.permission).toBe(
 			'editConferenceContent'
 		);
 		expect(rolesWithTeamPermission('editConferenceContent')).toContain('CONTENT_LEAD');
@@ -40,8 +40,8 @@ describe('uploadArgsSchema', () => {
 	const contract = {
 		conferenceId: 'c1',
 		kind: 'conference',
-		field: 'contract',
-		fileName: ' contract.pdf ',
+		field: 'certificate',
+		fileName: ' certificate.pdf ',
 		mimeType: 'application/pdf',
 		size: 1000
 	};
@@ -49,9 +49,9 @@ describe('uploadArgsSchema', () => {
 	test('hands over the field and the file to record', () => {
 		const parsed = uploadArgsSchema.parse(contract);
 		expect(parsed.conferenceId).toBe('c1');
-		expect(parsed.source).toMatchObject({ purpose: 'conference/contract' });
+		expect(parsed.source).toMatchObject({ purpose: 'conference/certificate' });
 		expect(parsed.file).toEqual({
-			fileName: 'contract.pdf',
+			fileName: 'certificate.pdf',
 			mimeType: 'application/pdf',
 			size: 1000
 		});

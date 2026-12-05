@@ -7,6 +7,7 @@
 	} from '#lib/components/dashboard/StatusChecklist.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
+	import { documentChecklist } from './documentChecklist';
 	import {
 		participantFacingStatus,
 		type AdministrativeStatus
@@ -15,12 +16,25 @@
 	interface Props {
 		conferenceId: string;
 		status?: MyConferenceParticipation['participantStatus'];
-		ofAgeAtConference: boolean;
 		/** The participant whose survey answers count as steps; supervisors answer no surveys. */
 		surveyUserId?: string;
 	}
 
-	let { conferenceId, status, ofAgeAtConference, surveyUserId }: Props = $props();
+	let { conferenceId, status, surveyUserId }: Props = $props();
+
+	const participantId = $derived(status?.id);
+	const [documentStatuses, documents] = $derived(
+		participantId
+			? await Promise.all([
+					client.liveQuery.documentStatuses({
+						__args: { conferenceId, participantIds: [participantId] },
+						documentId: true,
+						status: true
+					}),
+					client.liveQuery.conferenceDocuments({ __args: { conferenceId }, title: true })
+				])
+			: [[], []]
+	);
 
 	const [conference, surveys, answers] = $derived(
 		await Promise.all([
@@ -112,26 +126,11 @@
 			status: stepStatus({ unlocked: unlockPayment, value: status?.paymentStatus }),
 			hint: paymentHint
 		},
-		{
-			task: m.userAgreement(),
-			status: stepStatus({ unlocked: unlockPostals, value: status?.termsAndConditions }),
-			hint: postalHint
-		},
-		// Only minors need their guardian's consent
-		...(ofAgeAtConference
-			? []
-			: [
-					{
-						task: m.guardianAgreement(),
-						status: stepStatus({ unlocked: unlockPostals, value: status?.guardianConsent }),
-						hint: postalHint
-					}
-				]),
-		{
-			task: m.mediaAgreement(),
-			status: stepStatus({ unlocked: unlockPostals, value: status?.mediaConsent }),
-			hint: postalHint
-		},
+		...documentChecklist({
+			unlocked: unlockPostals,
+			entries: documentStatuses,
+			titleOf: (id) => documents.find((document) => document.id === id)?.title
+		}).map((step) => ({ ...step, hint: postalHint })),
 		...surveySteps
 	]);
 </script>

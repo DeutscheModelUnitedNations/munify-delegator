@@ -210,11 +210,11 @@ Four CSV files, sorted by role and name:
 - **Single Participants**: with an assigned role.
 - **Supervisors**: all of them, with the column **Supervisor plans own attendance**.
 
-The columns **Fee Payment**, **Terms & Conditions**, **Parental Agreement** and **Media Usage Agreement** are empty when everything is done, read `X` while something is pending and `P` on a problem. For adults the parental agreement stays empty. **Of Age** shows `Y` or `N`.
+The columns **Fee Payment** and **Application documents** are empty when everything is done, read `X` while something is pending and `P` on a problem. The application documents also stay empty when the person has nothing to sign. **Of Age** shows `Y` or `N`.
 
 ### Participant status {#participant-status}
 
-**Download Participant Statuses** gives a CSV with one row per person holding a seat: members of nation and actor delegations, single participants with a role, and supervisors who attend themselves. It holds id, email address, name, role, committee, the supervisors, every single paperwork status, the photo consent, the payment, the attendance and two summaries: the state of the postal documents and which of postal and payment are still open. Column names and values are in English.
+**Download Participant Statuses** gives a CSV with one row per person holding a seat: members of nation and actor delegations, single participants with a role, and supervisors who attend themselves. It holds id, email address, name, role, committee, the supervisors, the state of the application documents in one `documentsStatus` column, the media status, the payment, the attendance and a summary of which of documents and payment are still open. Column names and values are in English.
 
 ### Digital nametag QR code {#nametag-qr}
 

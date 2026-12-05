@@ -2,8 +2,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { participantFacingStatus } from '#lib/helpers/administrativeStatus';
 	import { client, type AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
-	import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
-	import { ofAgeAtConference } from '#lib/helpers/ageChecker';
+	import { postalStatusOfEntries } from '#lib/documents/status';
 
 	interface Props {
 		conferenceId: string;
@@ -12,18 +11,14 @@
 
 	let { conferenceId, supervisorId }: Props = $props();
 
-	const [supervisor, conference] = $derived(
+	const [supervisor, documentStatuses] = $derived(
 		await Promise.all([
 			client.liveQuery.conferenceSupervisor({
 				__args: { id: supervisorId },
 				supervisedDelegationMembers: {
 					id: true,
 					user: {
-						birthday: true,
 						conferenceParticipants: {
-							termsAndConditions: true,
-							guardianConsent: true,
-							mediaConsent: true,
 							paymentStatus: true,
 							conference: { id: true }
 						}
@@ -35,10 +30,15 @@
 					}
 				}
 			}),
-			client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true })
+			// the caller's own and their students'
+			client.liveQuery.documentStatuses({
+				__args: { conferenceId },
+				participantId: true,
+				status: true
+			})
 		])
 	);
-	const conferenceStartDate = $derived(conference.startConference);
+	const documentsOf = $derived(Map.groupBy(documentStatuses, (entry) => entry.participantId));
 
 	/** Only students who got a role count: the charts are about preparing for the conference. */
 	const members = $derived(
@@ -70,22 +70,13 @@
 		countStatuses((member) => participantStatusOf(member)?.paymentStatus ?? 'PENDING')
 	);
 
-	// Calculate postal status counts (using simplified status)
+	/** Each student's documents in one status; pending while the conference published none. */
 	let postalStats = $derived(
-		countStatuses((member) => {
-			const isOfAge = conferenceStartDate
-				? ofAgeAtConference({
-						startConference: conferenceStartDate,
-						dateOfBirth: member.user.birthday
-					})
-				: true;
-			return (
-				getSimplifiedPostalStatus({
-					participantStatus: participantStatusOf(member),
-					ofAge: isOfAge
-				}) ?? 'PENDING'
-			);
-		})
+		countStatuses(
+			(member) =>
+				postalStatusOfEntries(documentsOf.get(participantStatusOf(member)?.id ?? '') ?? []) ??
+				'PENDING'
+		)
 	);
 
 	// Calculate paper status counts
@@ -136,11 +127,11 @@
 		</div>
 	</div>
 
-	<!-- Postal Status -->
+	<!-- Documents -->
 	<div class="bg-base-100 rounded-box p-3 flex-1 min-w-[200px]">
 		<div class="flex items-center gap-2 mb-2">
 			<i aria-hidden="true" class="ph-duotone ph-envelope-simple text-primary"></i>
-			<span class="text-sm font-medium">{m.postalRegistration()}</span>
+			<span class="text-sm font-medium">{m.userCardSignedDocuments()}</span>
 		</div>
 		<div class="flex h-2 rounded-full overflow-hidden">
 			{#if total(postalStats) > 0}

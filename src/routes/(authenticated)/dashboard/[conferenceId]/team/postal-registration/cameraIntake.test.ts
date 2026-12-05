@@ -18,14 +18,14 @@ vi.mock('#lib/components/postal/uploadScan', () => ({ keepScan }));
 vi.mock('#lib/components/scanner/scanAcceptance', () => ({
 	userIdOfCode: (code: string) => code.split('/')[0]
 }));
-vi.mock('#lib/paperScan/readScan', () => ({ fieldsOfCode: () => ['termsSignature'] }));
+vi.mock('#lib/paperScan/readScan', () => ({ fieldsOfCode: () => ['sheetGuardian1Signature'] }));
 
 const pageOf = (readings: CameraPage['readings']): CameraPage => ({
 	code: 'ada/1',
 	readings,
 	file: { name: 'camera.jpg', type: 'image/jpeg', bytes: new Uint8Array([1, 2, 3]) }
 });
-const signed = [{ field: 'termsSignature' as const, state: 'yes' as const }];
+const signed = [{ field: 'sheetGuardian1Signature' as const, state: 'yes' as const }];
 const take = (readings: CameraPage['readings']) =>
 	takeCameraPage({ page: pageOf(readings), conferenceId: 'conference' });
 
@@ -38,7 +38,7 @@ describe('takeCameraPage', () => {
 			conferenceId: 'conference',
 			args: {
 				userId: 'ada',
-				page: { page: 1, code: 'ada/1', fields: ['termsSignature'], readings: signed },
+				page: { page: 1, code: 'ada/1', fields: ['sheetGuardian1Signature'], readings: signed },
 				contentKey: expect.stringMatching(/^[0-9a-f]{64}:1$/),
 				file: pageOf(signed).file
 			}
@@ -52,7 +52,7 @@ describe('takeCameraPage', () => {
 
 	test('lists unclear fields, which the camera told of itself', async () => {
 		keepScan.mockResolvedValue('stored');
-		const taken = await take([{ field: 'termsSignature', state: 'unclear' }]);
+		const taken = await take([{ field: 'sheetGuardian1Signature', state: 'unclear' }]);
 		expect(taken).toMatchObject({ outcome: 'stored', newProblem: false });
 		expect(taken.problem).toBeTruthy();
 		expect((await take(null)).problem).toBeTruthy();

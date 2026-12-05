@@ -101,7 +101,7 @@
 
 	type ParticipantStatusData = Awaited<ReturnType<typeof fetchParticipantStatuses>>;
 
-	/** The payment and paperwork columns, and whether the person is of age. */
+	/** The payment and documents columns, and whether the person is of age. */
 	function statusColumns({
 		participantStatusData,
 		user
@@ -120,9 +120,7 @@
 		m.familyName(),
 		m.givenName(),
 		m.payment(),
-		m.termsAndConditions(),
-		m.guardianAgreement(),
-		m.mediaAgreement(),
+		m.userCardSignedDocuments(),
 		m.ofAge()
 	];
 
@@ -229,8 +227,7 @@
 			m.familyName(),
 			m.givenName(),
 			m.payment(),
-			m.termsAndConditions(),
-			m.mediaAgreement(),
+			m.userCardSignedDocuments(),
 			m.supervisorPlansOwnAttendance()
 		];
 

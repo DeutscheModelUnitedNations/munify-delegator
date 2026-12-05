@@ -39,9 +39,9 @@ describe('idTarget', () => {
 		);
 	});
 
-	test('the application documents open on the postal registration, for participant care only', () => {
+	test("a guardian sheet opens the person's user card, for participant care only", () => {
 		expect(idTarget({ claims: print, code: 'C', access: as('PARTICIPANT_CARE') })).toBe(
-			'/dashboard/mun/team/postal-registration?queryUserId=alice'
+			'/dashboard/mun/team/user/alice'
 		);
 		expect(idTarget({ claims: print, code: 'C', access: as('MEMBER') })).toBeNull();
 	});

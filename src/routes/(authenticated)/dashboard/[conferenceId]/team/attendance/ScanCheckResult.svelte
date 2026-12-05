@@ -60,8 +60,7 @@
 		teamMember: m.scanTeamMemberNotRecorded,
 		notInConference: m.notInConference,
 		paymentOpen: m.scanIssuePaymentOpen,
-		termsOpen: m.scanIssueTermsOpen,
-		guardianConsentOpen: m.scanIssueGuardianConsentOpen,
+		documentsOpen: m.scanIssueDocumentsOpen,
 		surveyOptionMissing: () =>
 			m.scanIssueSurveyOptionMissing({
 				options: new Intl.ListFormat(getLocale(), { type: 'disjunction' }).format(

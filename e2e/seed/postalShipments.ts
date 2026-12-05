@@ -1,10 +1,11 @@
 /**
- * Fixtures for documents in the post (e2e/dashboard/postal-shipments.spec.ts).
+ * Fixtures for guardian sheets in the post (e2e/dashboard/postal-shipments.spec.ts).
  *
- * A conference of its own with the postal registration unlocked: Pia, an adult single participant
- * who went through every step but sending; Sam, a supervisor who does not come along, with two
- * students, Sven (nothing sent) and Sina (sent a month ago, never arrived: possibly lost); and Cara
- * of participant care. Every run resets what the spec changes.
+ * A conference of its own with the documents unlocked and one published contract the guardians of
+ * minors agree to: Pia, a minor single participant who signed it and printed her guardian sheet,
+ * standing before sending it; Sam, a supervisor who does not come along, with two students who
+ * printed theirs, Sven (nothing sent) and Sina (sent a month ago, never arrived: possibly lost); and
+ * Cara of participant care. Every run resets what the spec changes.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, inArray } from 'drizzle-orm';
@@ -12,8 +13,9 @@ import * as schema from '../../src/api/db/schema';
 import { makeSeedCustomConferenceRole } from '../../src/api/db/seed-data/conferenceRole';
 import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singleParticipant';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
-import { detailsFingerprint } from '../../src/routes/(authenticated)/dashboard/[conferenceId]/postal-registration/postalDetails';
+import { detailsFingerprint } from '../../src/routes/(authenticated)/dashboard/[conferenceId]/documents/postalDetails';
 import { upsertConference } from './conference';
+import { publishGuardianContract } from './documents';
 import { upsertParticipant } from './participant';
 import { upsertTeamMember } from './teamMember';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
@@ -26,7 +28,9 @@ export const POSTAL_SHIPMENTS = {
 	samId: 'e2e-pst-sam',
 	svenId: 'e2e-pst-sven',
 	sinaId: 'e2e-pst-sina',
-	caraId: 'e2e-pst-cara'
+	caraId: 'e2e-pst-cara',
+	documentId: 'e2e00000pstdocument000001',
+	versionId: 'e2e00000pstversion0000001'
 } as const;
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -42,7 +46,12 @@ export async function seedPostalShipments(db: NodePgDatabase) {
 	});
 	await db
 		.update(schema.conference)
-		.set({ unlockPostals: true, postalLostAfterDays: 14 })
+		.set({
+			unlockPostals: true,
+			postalLostAfterDays: 14,
+			startConference: new Date('2027-03-01'),
+			endConference: new Date('2027-03-04')
+		})
 		.where(eq(schema.conference.id, conferenceId));
 
 	const person = (id: string, givenName: string, familyName: string) => ({
@@ -52,8 +61,8 @@ export async function seedPostalShipments(db: NodePgDatabase) {
 		id,
 		givenName,
 		familyName,
-		birthday: new Date('1992-04-01'),
-		postalGuideCompletedAt: new Date()
+		// minors at the conference: their guardians agree on a sheet
+		birthday: new Date('2012-04-01')
 	});
 	const pia = person(piaId, 'Pia', 'Post');
 	await upsertUsers(db, [
@@ -99,9 +108,6 @@ export async function seedPostalShipments(db: NodePgDatabase) {
 
 	// Pia stands before sending; nothing of anybody's arrived
 	const fresh = {
-		termsAndConditions: 'PENDING',
-		guardianConsent: 'PENDING',
-		mediaConsent: 'PENDING',
 		postalSentAt: null,
 		postalSentById: null,
 		postalArrivedAt: null
@@ -115,7 +121,7 @@ export async function seedPostalShipments(db: NodePgDatabase) {
 		.set({
 			postalInfoRead: true,
 			postalConfirmedDetails: detailsFingerprint(pia),
-			postalConfirmedOfAge: true
+			postalConfirmedOfAge: false
 		})
 		.where(eq(schema.conferenceParticipant.id, participants.pia));
 	await db
@@ -140,4 +146,43 @@ export async function seedPostalShipments(db: NodePgDatabase) {
 			{ a: supervisorId, b: participants.sina }
 		])
 		.onConflictDoNothing();
+
+	await seedGuardianSheets(db, participants);
+}
+
+/** The contract, Pia's signature of it, and a current guardian sheet for Pia, Sven and Sina. */
+async function seedGuardianSheets(
+	db: NodePgDatabase,
+	participants: { pia: string; sven: string; sina: string }
+) {
+	const { conferenceId, documentId, versionId } = POSTAL_SHIPMENTS;
+	const people = [participants.pia, participants.sven, participants.sina];
+	await db.delete(schema.guardianSheet).where(inArray(schema.guardianSheet.participantId, people));
+	await db
+		.delete(schema.documentSignature)
+		.where(eq(schema.documentSignature.documentId, documentId));
+
+	await publishGuardianContract({ db, conferenceId, documentId, versionId });
+
+	const [signature] = await db
+		.insert(schema.documentSignature)
+		.values({
+			participantId: participants.pia,
+			documentId,
+			versionId,
+			via: 'PAPER',
+			answers: {},
+			signedAt: new Date(),
+			detailsSnapshot: { placeholders: {}, minor: true }
+		})
+		.returning({ id: schema.documentSignature.id });
+	const sheets = await db
+		.insert(schema.guardianSheet)
+		.values(people.map((participantId) => ({ participantId, guardianNames: ['Erika Muster'] })))
+		.returning({ id: schema.guardianSheet.id, participantId: schema.guardianSheet.participantId });
+	const piaSheet = sheets.find((sheet) => sheet.participantId === participants.pia);
+	if (signature && piaSheet)
+		await db
+			.insert(schema.guardianSheetSignature)
+			.values({ sheetId: piaSheet.id, signatureId: signature.id });
 }

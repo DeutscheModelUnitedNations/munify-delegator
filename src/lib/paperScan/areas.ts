@@ -8,8 +8,9 @@ import type { Point } from './markerGeometry';
  * tenths of a millimetre, field codes as they are. First the page's width and height, then the
  * marks' centres (x, y each, corner by corner clockwise from the top left), then per field its
  * code, left, top, width and height. A field the page prints something in has a second record: its
- * code and `PRINTED`, the ink and the ink of its middle in thousandths, and two zeros. To a version
- * that knows none of it that is a field it does not know, which it leaves out.
+ * code and `PRINTED`, the ink in thousandths, and three zeros (the old paper forms put the ink of a
+ * box's middle in the second, which is not read any more). To a version that knows none of it that
+ * is a field it does not know, which it leaves out.
  */
 
 /**
@@ -22,7 +23,7 @@ export type PaperArea = {
 	y: number;
 	width: number;
 	height: number;
-	printed?: { ink: number; core: number };
+	printed?: { ink: number };
 };
 /** A part of a field from one height to another, in millimetres from its top. */
 export type ClearSpan = { top: number; bottom: number };
@@ -31,13 +32,12 @@ export type ClearSpan = { top: number; bottom: number };
 export type PrintedInk = {
 	field: PaperField;
 	ink: number;
-	core: number;
-	/** The part of a line's field between the template's own lines. */
+	/** The part of the field between the template's own lines. */
 	clear?: ClearSpan | null;
 };
 
 /** Print nobody could measure: whatever is in such a field, a person looks at it. */
-export const UNKNOWN_PRINT = { ink: 1, core: 1 };
+export const UNKNOWN_PRINT = { ink: 1 };
 /** Below this height (millimetres) there is no room to write between two lines. */
 export const LEAST_ROOM = 5;
 /** Less than this (shares) is none, as a code carries it. */
@@ -48,9 +48,9 @@ const hasRoom = ({ span, area }: { span: ClearSpan; area: PaperArea }) =>
 	span.top >= 0 && span.bottom <= area.height && span.bottom - span.top >= LEAST_ROOM;
 
 /**
- * The fields of a page as `printedInk` says it is printed: a line's field only where it is clear, and
- * each with the print in it. Without it (`undefined`: not measured) each has `UNKNOWN_PRINT`, and so has a
- * line's field said to be clear where it cannot be: whoever prints says so.
+ * The fields of a page as `printedInk` says it is printed: each only where it is clear, and with the
+ * print in it. Without it (`undefined`: not measured) each has `UNKNOWN_PRINT`, and so has a field
+ * said to be clear where it cannot be: whoever prints says so.
  */
 export function areasAsPrinted({
 	areas,
@@ -63,13 +63,12 @@ export function areasAsPrinted({
 		if (!printedInk) return { ...area, printed: UNKNOWN_PRINT };
 		const found = printedInk.find(({ field }) => field === area.field);
 		if (!found) return area;
-		const { ink, core, clear } = found;
-		const span = PAPER_FIELDS[area.field].mark === 'line' ? clear : undefined;
-		if (span && !hasRoom({ span, area })) return { ...area, printed: UNKNOWN_PRINT };
+		const { ink, clear } = found;
+		if (clear && !hasRoom({ span: clear, area })) return { ...area, printed: UNKNOWN_PRINT };
 		return {
 			...area,
-			...(span ? { y: area.y + span.top, height: span.bottom - span.top } : {}),
-			...(ink >= LEAST_PRINT || core >= LEAST_PRINT ? { printed: { ink, core } } : {})
+			...(clear ? { y: area.y + clear.top, height: clear.bottom - clear.top } : {}),
+			...(ink >= LEAST_PRINT ? { printed: { ink } } : {})
 		};
 	});
 }
@@ -98,22 +97,14 @@ export function encodeAreas({ page, markers, areas }: PageAreas): number[] {
 		tenths(page.height),
 		...markers.flatMap(({ x, y }) => [tenths(x), tenths(y)]),
 		...areas.flatMap(({ field, x, y, width, height }) => [
-			PAPER_FIELDS[field].code,
+			PAPER_FIELDS[field],
 			tenths(x),
 			tenths(y),
 			tenths(width),
 			tenths(height)
 		]),
 		...areas.flatMap(({ field, printed }) =>
-			printed
-				? [
-						PAPER_FIELDS[field].code + PRINTED,
-						thousandths(printed.ink),
-						thousandths(printed.core),
-						0,
-						0
-					]
-				: []
+			printed ? [PAPER_FIELDS[field] + PRINTED, thousandths(printed.ink), 0, 0, 0] : []
 		)
 	];
 }
@@ -136,7 +127,7 @@ export function decodeAreas(values: readonly number[]): PageAreas | null {
 			continue;
 		}
 		const printedIn = areas.find((area) => area.field === fieldOfCode(values[at] - PRINTED));
-		if (printedIn) printedIn.printed = { ink: values[at + 1] / 1000, core: values[at + 2] / 1000 };
+		if (printedIn) printedIn.printed = { ink: values[at + 1] / 1000 };
 	}
 	return { page, markers, areas };
 }

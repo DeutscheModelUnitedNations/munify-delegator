@@ -12,8 +12,10 @@ export const ScanIssueEnum = schemaBuilder.enumType('ScanIssue', {
 		teamMember: { description: 'A team member: shown, but never scanned in.' },
 		notInConference: { description: 'The person has no part in the conference as a participant.' },
 		paymentOpen: { description: 'The payment is not complete.' },
-		termsOpen: { description: 'The terms and conditions are not signed.' },
-		guardianConsentOpen: { description: 'A minor whose guardian consent is not in.' },
+		documentsOpen: {
+			description:
+				"The application documents are not complete: a signature, a minor's guardians or the team's review is missing."
+		},
 		surveyOptionMissing: {
 			description: 'The person picked none of the survey options the session expects.'
 		},
@@ -23,7 +25,7 @@ export const ScanIssueEnum = schemaBuilder.enumType('ScanIssue', {
 
 const ScanLookupResult = schemaBuilder.simpleObject('ScanLookupResult', {
 	description:
-		'What the entrance scanner shows of a scanned person: who they are, what they are in the conference and what is still open. When nothing was found, every field but `found` is empty, false or PENDING.',
+		'What the entrance scanner shows of a scanned person: who they are, what they are in the conference and what is still open. When nothing was found, every field but `found` is empty, false, null or PENDING.',
 	fields: (t) => ({
 		found: t.boolean({
 			description: 'Whether the code leads to somebody with a part in the conference.'
@@ -68,13 +70,10 @@ const ScanLookupResult = schemaBuilder.simpleObject('ScanLookupResult', {
 		}),
 		didAttend: t.boolean({ description: 'Whether their attendance has been recorded.' }),
 		paymentStatus: t.field({ type: administrativeStatusEnum, description: 'Their payment.' }),
-		termsAndConditions: t.field({
-			type: administrativeStatusEnum,
-			description: 'Their signed terms and conditions.'
-		}),
-		guardianConsent: t.field({
-			type: administrativeStatusEnum,
-			description: "Their guardian's consent; only checked for minors."
+		documentsStatus: t.string({
+			nullable: true,
+			description:
+				'All their application documents in one status (as `documentStatuses`); null when the conference published none.'
 		}),
 		missingSurveyOptions: t.stringList({
 			description:

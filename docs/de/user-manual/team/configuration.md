@@ -27,7 +27,7 @@ Diese Reihenfolge ergibt sich aus dem, was DELEGATOR in den einzelnen Phasen zul
 4. Sitze planen (Projektleitung, Leitung Inhalt): Staaten in den Gremien, nichtstaatliche Akteure und Einzelrollen. Das geht am besten jetzt, solange die Konferenz **Vor Bewerbungsstart** steht. Danach ist jede Änderung sofort öffentlich und kann Bewerbungen entfernen.
 5. Links eintragen, vor allem den Link zur inhaltlichen Vorbereitung, den auch Besuchende ohne Anmeldung sehen.
 6. **Überweisungsinformationen** eintragen (Projektleitung), bevor du Zahlungen freischaltest.
-7. Postadresse und Vorlagen hinterlegen: die vier Vorlagen der postalischen Anmeldung, die Felder darauf platzieren und mit **Testdokument** prüfen. Die Zertifikatsvorlage brauchst du erst nach der Konferenz.
+7. Die Postadresse hinterlegen und die [Anmeldeunterlagen](./formalities#documents) vorbereiten, die Teilnehmende in der App unterschreiben. Die Zertifikatsvorlage brauchst du erst nach der Konferenz.
 8. Den Status auf **Bewerbungsphase** setzen und speichern. Ab jetzt ist die Konferenz öffentlich und Bewerbungen sind möglich.
 
 Wie es danach weitergeht, steht unter [Typischer Ablauf](#typical-sequence).
@@ -38,7 +38,7 @@ Die Seite **Einstellungen** bündelt die Konfiguration in Reitern: **Allgemeines
 
 ![Die Konferenzeinstellungen mit ihren Reitern und dem Speichern-Knopf](shot:team/configuration)
 
-Öffnen dürfen die Seite **Projektleitung**, **Teilnehmendenbetreuung** und **Leitung Inhalt**. Alles ändern darf nur die Projektleitung. Teilnehmendenbetreuung und Leitung Inhalt ändern den Status, die Funktionsschalter, die Links, die Postadresse, die Zahlungsfrist, die Frist für die postalische Anmeldung, die Vorlagen samt Anordnung und die Resolutionen. **Allgemeines** und den Rest der **Überweisungsinformationen** sehen sie gesperrt, und oben steht ein Hinweis, was sie ändern können.
+Öffnen dürfen die Seite **Projektleitung**, **Teilnehmendenbetreuung** und **Leitung Inhalt**. Alles ändern darf nur die Projektleitung. Teilnehmendenbetreuung und Leitung Inhalt ändern den Status, die Funktionsschalter, die Links, die Postadresse, die Zahlungsfrist, die Frist für die postalische Anmeldung, die Zertifikatsvorlage samt Anordnung und die Resolutionen. **Allgemeines** und den Rest der **Überweisungsinformationen** sehen sie gesperrt, und oben steht ein Hinweis, was sie ändern können.
 
 ### Speichern mit Vorschau {#saving}
 
@@ -52,10 +52,10 @@ Eine neu gewählte Datei ersetzt die bisher hinterlegte, eine entfernte steht al
 
 Liegt das Ende der Bewerbungsphase nach dem Konferenzbeginn, der Beginn nach dem Ende oder das Mindestalter der Teilnehmenden über ihrem Höchstalter, lässt sich nicht speichern. Die Meldung steht am betroffenen Feld.
 
-Hat das Speichern E-Mails fällig gemacht, fragt die Seite danach **E-Mails jetzt verschicken?** und nennt, welche Arten wie oft offen sind. Das passiert bei **Zahlungen**, **Postalische Anmeldung**, beim Status **Nach der Konferenz** und bei einer neuen Zertifikatsvorlage. **{count} E-Mails jetzt verschicken** schickt sie ab, mit **Später** findest du sie auf der Seite [E-Mails](./communication#emails) wieder. Die Frage sehen nur Projektleitung und Teilnehmendenbetreuung, die die E-Mails verwalten dürfen.
+Hat das Speichern E-Mails fällig gemacht, fragt die Seite danach **E-Mails jetzt verschicken?** und nennt, welche Arten wie oft offen sind. Das passiert bei **Zahlungen**, **Anmeldeunterlagen**, beim Status **Nach der Konferenz** und bei einer neuen Zertifikatsvorlage. **{count} E-Mails jetzt verschicken** schickt sie ab, mit **Später** findest du sie auf der Seite [E-Mails](./communication#emails) wieder. Die Frage sehen nur Projektleitung und Teilnehmendenbetreuung, die die E-Mails verwalten dürfen.
 
 :::note Außerhalb des Formulars
-Resolutionen und die Anordnung auf den Vorlagen speichern in ihren eigenen Fenstern sofort. Der Speichern-Knopf gilt nur für die Formularfelder.
+Resolutionen und die Anordnung auf der Zertifikatsvorlage speichern in ihren eigenen Fenstern sofort. Der Speichern-Knopf gilt nur für die Formularfelder.
 :::
 
 ### Allgemeines {#general}
@@ -115,7 +115,7 @@ Die Phasen machen auch E-Mails fällig. In der Bewerbungsphase wird drei Tage vo
 2. Nach dem Ende der Bewerbungsphase die Bewerbungen [sichten](./assignment#sighting), die Plätze [zuteilen](./assignment#delegations) und die Zuteilung [übernehmen](./assignment#finish-and-release).
 3. **Vorbereitung** setzen. Damit öffnet die Warteliste.
 4. Die Zuteilung [freigeben](./assignment#releasing). Erst jetzt sehen Teilnehmende ihre Rollen und den Schnellzugriff.
-5. **Zahlungen** und **Postalische Anmeldung** einschalten, dazu je nach Bedarf Kalender, Papier-Einreichung und Nachrichten.
+5. **Zahlungen** und **Anmeldeunterlagen** einschalten, dazu je nach Bedarf Kalender, Papier-Einreichung und Nachrichten.
 6. Zur Konferenz **Aktive Konferenz** setzen.
 7. Danach die Zertifikatsvorlage hinterlegen und **Nach der Konferenz** setzen. Die Seite bietet dann die Zertifikats-E-Mail an.
 
@@ -126,18 +126,18 @@ Unter **Funktionen** schaltest du einzelne Teile unabhängig von der Phase frei,
 Eine Funktion lässt sich erst einschalten, wenn eingerichtet ist, was sie braucht. Bis dahin ist ihr Schalter gesperrt, die Karte nennt unter **Braucht noch** das Fehlende und führt mit **Einrichten** dorthin. Du kannst beides in einem Rutsch erledigen: Bankdaten eintragen, Zahlungen einschalten, einmal speichern.
 
 - **Zahlungen**: Teilnahmebeitrag, Währung, Kontoinhaber\*in und IBAN
-- **Postalische Anmeldung**: die vollständige Postanschrift und alle vier [Vorlagen](#documents)
+- **Anmeldeunterlagen**: die vollständige Postanschrift und ein veröffentlichtes [Dokument zum Unterschreiben](./formalities#documents)
 - **Papier-Einreichung**: ein Gremium mit Tagesordnungspunkt
 - **Kalender**: mindestens ein Kalendertag
 - **Vorbereitungsleitfaden**: eine veröffentlichte Seitenleiste im [Leitfaden](./communication#guide)
 - **Nachrichten zwischen Delegationen** braucht nichts.
 
-Ausschalten geht immer. Fehlt einer eingeschalteten Funktion später etwas, etwa weil eine Vorlage entfernt wurde, bleibt sie an und ihre Karte warnt **Eingeschaltet, aber es fehlt**. Etwas wegnehmen, das eine eingeschaltete Funktion braucht, etwa die IBAN löschen, lehnt das Speichern ab. Schalte die Funktion dann zuerst aus.
+Ausschalten geht immer. Fehlt einer eingeschalteten Funktion später etwas, etwa weil der letzte Kalendertag gelöscht wurde, bleibt sie an und ihre Karte warnt **Eingeschaltet, aber es fehlt**. Etwas wegnehmen, das eine eingeschaltete Funktion braucht, etwa die IBAN löschen, lehnt das Speichern ab. Schalte die Funktion dann zuerst aus.
 
-Die Karten unter **Schnellzugriff** auf dem Dashboard der Teilnehmenden, etwa **Beitragszahlung**, **Postalische Anmeldung**, **Papier-Hub** oder **Zeitplan**, erscheinen nur für Personen mit Platz und für Betreuende mit einer betreuten Person mit Platz. Und das nur in **Vorbereitung** und **Aktive Konferenz** nach der Freigabe der Zuteilung. Ein Schalter, den du vorher einschaltest, zeigt sich also erst dann.
+Die Karten unter **Schnellzugriff** auf dem Dashboard der Teilnehmenden, etwa **Beitragszahlung**, **Anmeldeunterlagen**, **Papier-Hub** oder **Zeitplan**, erscheinen nur für Personen mit Platz und für Betreuende mit einer betreuten Person mit Platz. Und das nur in **Vorbereitung** und **Aktive Konferenz** nach der Freigabe der Zuteilung. Ein Schalter, den du vorher einschaltest, zeigt sich also erst dann.
 
 - **Zahlungen**: Teilnehmende sehen, [wie und wohin sie zahlen](../participant/dashboard#payment). Für alle mit Platz, die noch nicht bezahlt haben, wird die E-Mail **Teilnahmebeitrag freigeschaltet** fällig, nach der Freigabe der Zuteilung. Offene Zahlungen nennen außerdem die Erinnerungen ab 21 Tagen vor der Konferenz.
-- **Postalische Anmeldung**: Teilnehmende laden ihre [postalische Anmeldung](../participant/dashboard#postal-registration) herunter. Das klappt nur, wenn alle vier [Vorlagen](#documents) hinterlegt sind. Für alle mit Platz, deren Unterlagen noch nicht vollständig sind, wird **Postalische Anmeldung freigeschaltet** fällig.
+- **Anmeldeunterlagen**: Teilnehmende unterschreiben die veröffentlichten [Anmeldeunterlagen](../participant/dashboard#documents) in der App. Nur das [Blatt der Erziehungsberechtigten](../participant/dashboard#guardian-sheet) von Minderjährigen kommt per Post. Für alle mit Platz, deren Unterlagen noch nicht vollständig sind, wird **Postalische Anmeldung freigeschaltet** fällig.
 - **Papier-Einreichung**: Teilnehmende legen im [Papier-Hub](../participant/paper-hub) Papiere zu den Themen ihrer Gremien an und speichern neue Fassungen. Ist der Schalter aus, lehnt DELEGATOR beides ab mit „Papier kann nicht eingereicht werden, weil das Papier-Postfach geschlossen ist.“, und der **Papier-Hub** fehlt im Schnellzugriff.
 - **Kalender**: Teilnehmende sehen den [Zeitplan](./communication#calendar). Das Team sieht ihn immer.
 - **Nachrichten zwischen Delegationen**: schaltet die Einzelchats zwischen Teilnehmenden verschiedener Delegationen frei, sobald die Zuteilung freigegeben ist (siehe [Nachrichten](./communication#messages)). Das Team und die eigene Delegation erreichen Teilnehmende immer. Ausgeschaltet bleiben bestehende Einzelchats lesbar, aber niemand schreibt dort mehr Neues.
@@ -152,7 +152,7 @@ Unter **Papierarten** legst du fest, welche Papiere Delegierte im [Papier-Hub](.
 - Ändern dürfen das Projektleitung, Teilnehmendenbetreuung und Leitung Inhalt, wie die Schalter oben. Ob überhaupt eingereicht wird, entscheidet weiter **Papier-Einreichung**.
 
 :::tip Erst die Freigabe, dann die Formalitäten
-**Teilnahmebeitrag freigeschaltet** und **Postalische Anmeldung freigeschaltet** werden erst fällig, wenn die Zuteilung freigegeben ist. Schaltest du Zahlungen vorher frei, bietet das Speichern keine E-Mails an. Nach der Freigabe gehen sie mit dem nächsten automatischen Lauf raus, wenn die Art auf automatisch steht. Sonst warten sie auf der Seite [E-Mails](./communication#emails), bis du sie verschickst.
+**Teilnahmebeitrag freigeschaltet** und **Postalische Anmeldung freigeschaltet** werden erst fällig, wenn die Zuteilung freigegeben ist, die zweite außerdem erst, wenn ein Dokument veröffentlicht ist. Schaltest du Zahlungen vorher frei, bietet das Speichern keine E-Mails an. Nach der Freigabe gehen sie mit dem nächsten automatischen Lauf raus, wenn die Art auf automatisch steht. Sonst warten sie auf der Seite [E-Mails](./communication#emails), bis du sie verschickst.
 :::
 
 ### Schulregeln {#school-rules}
@@ -167,47 +167,41 @@ Die [Zuteilung](./assignment#delegations) warnt, wenn ein Entwurf eine Regel ver
 
 ## Dokumente und Vorlagen {#documents}
 
-Der Reiter **Dokumente & Vorlagen** hält alles, woraus DELEGATOR die Papiere der Teilnehmenden erzeugt. Ändern dürfen ihn Projektleitung, Teilnehmendenbetreuung und Leitung Inhalt.
+Der Reiter **Dokumente & Vorlagen** hält die Postadresse und die Vorlage für die Zertifikate. Ändern dürfen ihn Projektleitung, Teilnehmendenbetreuung und Leitung Inhalt. Was Teilnehmende unterschreiben, legst du auf der eigenen Seite [Anmeldeunterlagen](./formalities#documents) fest.
 
-- **Postalische Anmeldung**: die Postadresse, an die Teilnehmende ihre Unterlagen schicken (**Name**, **Straße und Hausnummer**, **ggf. Adresszusatz**, **Postleitzahl**, **Stadt**, **Land**). Sie steht auf der Seite der postalischen Anmeldung und als Empfängeradresse auf der verbindlichen Anmeldung. Dazu die **Frist für die postalische Anmeldung**: bis wann die Unterlagen angekommen sein sollen. Sie steht auf der Seite der postalischen Anmeldung, im **Persönlichen Status** der Teilnehmenden und im Fahrplan der Team-Übersicht; leer heißt keine Frist. Einsenden bleibt auch danach möglich, eine Erinnerungsmail gibt es dafür nicht.
-- **Postversand-Vorlagen**: je eine PDF für **Verbindliche Anmeldung**, **Einwilligung der Erziehungsberechtigten** (nur für Minderjährige im Paket), **Einwilligung Bildnutzung** und **Teilnahmebedingungen**. Teilnehmende können ihre postalische Anmeldung nur herunterladen, wenn alle vier hinterlegt sind.
+- **Postalische Anmeldung**: die Postadresse, an die Minderjährige das [Blatt ihrer Erziehungsberechtigten](../participant/dashboard#guardian-sheet) schicken (**Name**, **Straße und Hausnummer**, **ggf. Adresszusatz**, **Postleitzahl**, **Stadt**, **Land**). Sie steht auf der Seite der Anmeldeunterlagen. Dazu die **Frist für die postalische Anmeldung**: bis wann alles unterschrieben und das Blatt angekommen sein soll. Sie steht auf der Seite der Anmeldeunterlagen, im **Persönlichen Status** der Teilnehmenden und im Fahrplan der Team-Übersicht; leer heißt keine Frist. Einsenden bleibt auch danach möglich. Unter **Möglicherweise verloren nach (Tagen)** legst du fest, ab wann ein abgeschicktes Blatt, das nicht angekommen ist, als möglicherweise verloren gilt.
 - **Teilnahmezertifikat**: die PDF, auf die die Zertifikate gedruckt werden. Ohne sie lässt sich kein Zertifikat herunterladen.
 
-Jede Vorlage hat eine eigene Karte, die mit dem Symbol unten rechts zeigt (der Name steht, wenn du darauf zeigst), ob sie **Hinterlegt** ist, **Fehlt noch**, **Wird beim Speichern hochgeladen** oder **Wird beim Speichern entfernt**. Auf der Karte:
+Die Karte der Vorlage zeigt mit dem Symbol unten rechts (der Name steht, wenn du darauf zeigst), ob sie **Hinterlegt** ist, **Fehlt noch**, **Wird beim Speichern hochgeladen** oder **Wird beim Speichern entfernt**. Auf der Karte:
 
 - **PDF auswählen oder hierher ziehen** (bei einer hinterlegten Vorlage **PDF ersetzen**) nimmt eine Datei bis 10 MB, per Klick oder indem du sie auf die Karte ziehst. Die Karte zeigt die erste Seite und wie viele Seiten die PDF hat. Hochgeladen wird sie erst mit **Einstellungen speichern**.
 - Das Auge (**Hinterlegte Vorlage ansehen**) öffnet die hinterlegte Datei.
 - Der Papierkorb (**Vorlage entfernen**) entfernt sie beim nächsten Speichern, **Entfernen rückgängig machen** nimmt das zurück.
-- **Felder platzieren** und **Testdokument** gehen erst, wenn die Vorlage gespeichert ist („Erst eine Vorlage hochladen und speichern“, „Erst die neue Vorlage speichern“). Die vier Vorlagen der postalischen Anmeldung haben ein gemeinsames **Testdokument generieren** unter ihren Karten, das alle vier braucht.
+- **Felder platzieren** und **Testdokument** gehen erst, wenn die Vorlage gespeichert ist („Erst eine Vorlage hochladen und speichern“, „Erst die neue Vorlage speichern“). **Testdokument** druckt ein Zertifikat mit erfundenen Angaben, als wäre die Person bei allen Sitzungen gewesen.
 
-Das Fragezeichen neben den Überschriften (**Hilfe zu den PDF-Vorlagen**) erklärt, was auf welcher Vorlage steht.
+Das Fragezeichen neben der Überschrift (**Hilfe zu den PDF-Vorlagen**) erklärt, was auf der Vorlage steht.
 
-:::warning Vorlagen ersetzen oder entfernen
-Eine neue Vorlage gilt sofort für alle Dokumente, die danach erzeugt werden. Entfernst du eine Vorlage der postalischen Anmeldung, können Teilnehmende ihre Unterlagen nicht mehr herunterladen. Ohne Zertifikatsvorlage gibt es keine Zertifikate.
+:::warning Vorlage ersetzen oder entfernen
+Eine neue Vorlage gilt sofort für alle Zertifikate, die danach erzeugt werden. Ohne Zertifikatsvorlage gibt es keine Zertifikate.
 :::
 
 ### Felder auf der Vorlage platzieren {#document-layouts}
 
-Die Vorlagen enthalten keine Platzhalter. DELEGATOR schreibt die Angaben der Person in der Schrift Space Mono auf die erste Seite der PDF, und wohin, legst du mit **Felder platzieren** fest. Das Fenster **Anordnung auf der Vorlage:** mit dem Namen des Dokuments zeigt die Seite, auf der du jedes Feld an seine Stelle ziehst, bis auf 10 mm an den Rand (die gestrichelte Linie; Drucker lassen den Rand frei). Mit der Lupe über der Seite (oder Strg und dem Mausrad) vergrößerst du sie, um kleine Kästchen genau zu treffen:
+Die Vorlage enthält keine Platzhalter. DELEGATOR schreibt die Angaben der Person auf die erste Seite der PDF, und wohin, legst du mit **Felder platzieren** fest. Das Fenster **Anordnung auf der Vorlage: Teilnahmezertifikat** zeigt die Seite, auf der du jedes Feld an seine Stelle ziehst, bis auf 10 mm an den Rand (die gestrichelte Linie; Drucker lassen den Rand frei). Mit der Lupe über der Seite (oder Strg und dem Mausrad) vergrößerst du sie, um genau zu treffen. Die Felder sind:
 
-| Dokument                                    | Felder                                                                                                                                      |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Teilnahmezertifikat**                     | **Name** (zentriert), **Check-in-Liste** mit den Check-ins, bei denen die Person war, **QR-Code** zur Echtheitsprüfung                      |
-| **Verbindliche Anmeldung**                  | **Empfängeradresse** (vier Zeilen für das Fenster eines Umschlags), **Name**, **Geburtsdatum**, **QR-Code mit Name und ID**, **Seitenzahl** |
-| **Einwilligung der Erziehungsberechtigten** | **Name**, **Geburtsdatum**, **QR-Code mit Name und ID**, **Seitenzahl**                                                                     |
-| **Einwilligung Bildnutzung**                | **Name**, **Geburtsdatum**, **Adresse**, **QR-Code mit Name und ID**, **Seitenzahl**                                                        |
+- **Name**, zentriert,
+- **Check-in-Liste** mit den Check-ins, bei denen die Person war. Sie fehlt, solange keine Sitzung für die Zertifikate ausgewählt ist; das tust du unter [Einlass & Anwesenheit](./formalities#sessions).
+- **QR-Code** zur Echtheitsprüfung.
 
-Die Check-in-Liste und die QR-Codes änderst du an ihrer Ecke unten rechts in der Größe, die Schriftgröße der Texte mit Minus und Plus unter **Schriftgrößen** in der Spalte neben der Seite. Was deine Vorlage nicht braucht, etwa die Adresse oder die Check-in-Liste, schaltest du unter **Eingesetzte Angaben** aus; QR-Code, Seitenzahl, Markierungen und die ausgelesenen Felder bleiben immer. **Standard** setzt alles auf die Standardpositionen zurück, die auch gelten, solange du nichts platzierst. **Testdokument generieren** druckt ein Beispiel mit erfundenen Angaben schon mit der ungespeicherten Anordnung. **Speichern** übernimmt sie sofort für alle Dokumente, die danach erzeugt werden.
-
-Die Teilnahmebedingungen werden unverändert hinten angehängt, dort wird nichts platziert. Jede Seite der postalischen Anmeldung bekommt den signierten QR-Code mit ID und Name darunter dort, wo ihr Dokument ihn platziert, und unten rechts die Seitenzahl, auch die Seiten der Teilnahmebedingungen. Das Zertifikat kann jede Seitengröße haben, auch quer.
+Die Check-in-Liste und den QR-Code änderst du an ihrer Ecke unten rechts in der Größe, die Schriftgröße mit Minus und Plus unter **Schriftgrößen** in der Spalte neben der Seite. Was deine Vorlage nicht braucht, etwa die Check-in-Liste, schaltest du unter **Eingesetzte Angaben** aus. **Standard** setzt alles auf die Standardpositionen zurück, die auch gelten, solange du nichts platzierst. **Testdokument generieren** druckt ein Beispiel schon mit der ungespeicherten Anordnung. **Speichern** übernimmt sie sofort für alle Zertifikate, die danach erzeugt werden. Das Zertifikat kann jede Seitengröße haben, auch quer.
 
 :::tip Platz lassen
-Lass auf deiner Vorlage an den Stellen der Felder Platz frei. **Lesbarkeit** neben der Seite sagt dir, wo sich Teile überdecken oder auf dem Text der Vorlage liegen. Liegt dabei der QR-Code, eine Markierung oder ein Feld, geht **Speichern** erst, wenn du es verschoben hast. Das Testdokument zeigt das Ergebnis mit erfundenen Angaben und der Postadresse, wie sie gerade im Formular steht.
+Lass auf deiner Vorlage an den Stellen der Felder Platz frei. **Lesbarkeit** neben der Seite sagt dir, wo sich Teile überdecken oder auf dem Text der Vorlage liegen. Liegt dabei der QR-Code, geht **Speichern** erst, wenn du ihn verschoben hast.
 :::
 
 ### Verabschiedete Resolutionen {#resolutions}
 
-Unter den Vorlagen lädst du im Abschnitt **Verabschiedete Resolutionen** die Resolutionen als PDF hoch. Ändern dürfen das Projektleitung, Teilnehmendenbetreuung und Leitung Inhalt.
+Unter der Zertifikatsvorlage lädst du im Abschnitt **Verabschiedete Resolutionen** die Resolutionen als PDF hoch. Ändern dürfen das Projektleitung, Teilnehmendenbetreuung und Leitung Inhalt.
 
 1. Wähle unter **Einem Gremium zuordnen (optional)** ein Gremium oder **Kein Gremium**.
 2. Wähle unter **Resolutionen hochladen (PDF)** eine oder mehrere Dateien, höchstens 50 auf einmal und je höchstens 10 MB.

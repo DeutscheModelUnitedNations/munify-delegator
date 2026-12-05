@@ -16,6 +16,7 @@ import { createRequestFailureLog } from '#api/services/requestFailure';
 import { building } from '$app/env';
 import { startScanQueue } from '#api/handlers/postalScan/scanQueue';
 import { startSignaturePdfSweep } from '#api/handlers/documentSignature/signaturePdfSweep';
+import { startDocumentConversion } from '#api/handlers/conferenceDocument/conversionOnStart';
 import { resumeLinkWorker } from '#api/handlers/chaseLink/linkWorker';
 import { LINK_TOKEN_HEADER } from '#api/handlers/chaseLink/linkAuth';
 import { isLinkCall } from '#api/handlers/chaseLink/linkCaller';
@@ -41,12 +42,14 @@ if (!building && SENTRY_DSN) {
 }
 
 // Picks the CHASE link up again (`docs/plans/chase-link.md`) and takes in scans that were delivered;
-// never in the way of starting. Signed documents whose PDF failed are rendered again.
+// never in the way of starting. Signed documents whose PDF failed are rendered again, and conferences
+// still on the paper registration are converted to the application documents.
 export const init: ServerInit = async () => {
 	if (building) return;
 	await resumeLinkWorker().catch((error) => logger.error('Resuming the CHASE link failed', error));
 	startScanQueue();
 	startSignaturePdfSweep();
+	startDocumentConversion();
 };
 
 // creating a handle to use the paraglide middleware

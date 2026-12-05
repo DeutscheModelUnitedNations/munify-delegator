@@ -1,14 +1,15 @@
 // @vitest-environment node
 import { PDFDocument } from 'pdf-lib';
 import { describe, expect, test } from 'vitest';
-import { defaultLayout } from '#lib/helpers/documentLayout';
+import { SHEET_PAGE } from '#lib/documents/guardianSheet';
+import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
+import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import { cutPage } from '../cutPage';
-import { drawPaperPage } from '../drawPaper';
 import { isBlank } from '../intake/blank';
 import { centerOf, locateMarkers, locateMarkersNear, uprightTurn } from '../markers';
 import { readPaper } from '../readPaper';
 import { renderPdfPage, simulatePhoto, simulateScan, type Pixels } from '../scanSimulation';
-import { filledPage, SCANS } from './cases';
+import { guardianSheetPage, SCANS } from './cases';
 
 /** The mean brightness of the outermost `band` pixels all around `picture` (all of it, given its size). */
 function edgeBrightness({ picture, band }: { picture: Pixels; band: number }) {
@@ -47,8 +48,10 @@ describe('a phone photo cut to its page', () => {
 		'$name is the page alone, upright, and reads as the photo did',
 		{ timeout: 30_000 },
 		async ({ photo }) => {
-			const filled = ['termsAccepted', 'termsSignature'] as const;
-			const { bytes, areas } = await filledPage({ document: 'contract', page: 0, filled });
+			const { bytes, areas } = await guardianSheetPage({
+				guardians: 2,
+				signed: ['sheetGuardian1Signature', 'sheetGuardian2PlaceDate']
+			});
 			const picture = photo(await renderPdfPage({ bytes, dpi: 150 }));
 			const located = locateMarkers(picture);
 			const cut = cutPage({ picture, areas, located });
@@ -64,9 +67,10 @@ describe('a phone photo cut to its page', () => {
 			expect(uprightTurn(marks)).toBe(0);
 			expect(readPaper({ picture: cut, areas })).toEqual(readPaper({ picture, areas }));
 			expect(readPaper({ picture: cut, areas })).toEqual([
-				{ field: 'termsAccepted', state: 'yes' },
-				{ field: 'termsPlaceDate', state: 'no' },
-				{ field: 'termsSignature', state: 'yes' }
+				{ field: 'sheetGuardian1PlaceDate', state: 'no' },
+				{ field: 'sheetGuardian1Signature', state: 'yes' },
+				{ field: 'sheetGuardian2PlaceDate', state: 'yes' },
+				{ field: 'sheetGuardian2Signature', state: 'no' }
 			]);
 		}
 	);
@@ -75,7 +79,7 @@ describe('a phone photo cut to its page', () => {
 		'is not cut where the marks do not tell how the page lies',
 		{ timeout: 30_000 },
 		async () => {
-			const { bytes, areas } = await filledPage({ document: 'contract', page: 0, filled: [] });
+			const { bytes, areas } = await guardianSheetPage({ guardians: 2, signed: [] });
 			const picture = simulatePhoto({ picture: await renderPdfPage({ bytes, dpi: 150 }) });
 			expect(cutPage({ picture, areas, located: locateMarkers(picture).slice(0, 2) })).toBeNull();
 		}
@@ -84,7 +88,7 @@ describe('a phone photo cut to its page', () => {
 
 describe('marks looked for where a preview saw them', () => {
 	test('are found as in the whole picture', { timeout: 30_000 }, async () => {
-		const { bytes } = await filledPage({ document: 'contract', page: 0, filled: [] });
+		const { bytes } = await guardianSheetPage({ guardians: 2, signed: [] });
 		const picture = simulatePhoto({
 			picture: await renderPdfPage({ bytes, dpi: 150 }),
 			tilt: 0.04,
@@ -108,26 +112,32 @@ describe('marks looked for where a preview saw them', () => {
 	});
 
 	test('are missing where the preview was wrong', { timeout: 30_000 }, async () => {
-		const { bytes } = await filledPage({ document: 'contract', page: 0, filled: [] });
+		const { bytes } = await guardianSheetPage({ guardians: 2, signed: [] });
 		const picture = simulatePhoto({ picture: await renderPdfPage({ bytes, dpi: 150 }) });
 		const middle = { x: picture.width / 2, y: picture.height / 2 };
 		expect(locateMarkersNear({ picture, expected: [{ corner: 0, at: middle }] })).toEqual([]);
 	});
 });
 
-// A blank page is not searched for a code (`readScanPage`): what a printed page carries besides its text, its
-// marks alone, must never look blank, however faintly it is scanned.
-test('a page with nothing but its marks is no blank page', { timeout: 30_000 }, async () => {
-	const pdf = await PDFDocument.create();
-	const page = pdf.addPage([595.28, 841.89]);
-	drawPaperPage({ page, document: 'contract', layout: defaultLayout('contract'), pageIndex: 0 });
-	const bytes = await pdf.save();
-	for (const { scan } of Object.values(SCANS)) {
-		expect(isBlank(scan(await renderPdfPage({ bytes, dpi: 100 })))).toBe(false);
+// A blank page is not searched for a code (`readScanPage`): what a guardian sheet carries besides its
+// text, its marks and lines alone, must never look blank, however faintly it is scanned.
+test(
+	'a sheet with nothing but its marks and lines is no blank page',
+	{ timeout: 30_000 },
+	async () => {
+		const pdf = await PDFDocument.create();
+		const page = pdf.addPage([SHEET_PAGE.width * POINTS_PER_MM, SHEET_PAGE.height * POINTS_PER_MM]);
+		drawGuardianSheetLines({ page, guardianCount: 2 });
+		const bytes = await pdf.save();
+		for (const [name, { scan }] of Object.entries(SCANS)) {
+			expect(isBlank(scan(await renderPdfPage({ bytes, dpi: 100 }))), name).toBe(false);
+		}
+		const empty = await PDFDocument.create();
+		empty.addPage([595.28, 841.89]);
+		expect(
+			isBlank(
+				simulateScan({ picture: await renderPdfPage({ bytes: await empty.save(), dpi: 100 }) })
+			)
+		).toBe(true);
 	}
-	const empty = await PDFDocument.create();
-	empty.addPage([595.28, 841.89]);
-	expect(
-		isBlank(simulateScan({ picture: await renderPdfPage({ bytes: await empty.save(), dpi: 100 }) }))
-	).toBe(true);
-});
+);

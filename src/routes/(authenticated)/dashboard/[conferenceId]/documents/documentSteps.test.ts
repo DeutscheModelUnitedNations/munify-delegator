@@ -48,12 +48,12 @@ describe('documentSteps', () => {
 		expect(documentSteps({ ...base, documents: [] }).open).toBe('done');
 	});
 
-	it('asks for the guardian sheet once everything is signed', () => {
+	it('asks for the guardian sheet once everything is signed, then for posting it', () => {
 		const signed = base.documents.map((document) => ({ ...document, signed: true }));
-		const steps = documentSteps({ ...base, documents: signed, guardians: { issued: false } });
-		expect(steps.open).toBe('guardians');
-		expect(documentSteps({ ...base, documents: signed, guardians: { issued: true } }).open).toBe(
-			'done'
-		);
+		const at = (guardians: { issued: boolean; posted: boolean }) =>
+			documentSteps({ ...base, documents: signed, guardians }).open;
+		expect(at({ issued: false, posted: false })).toBe('guardians');
+		expect(at({ issued: true, posted: false })).toBe('post');
+		expect(at({ issued: true, posted: true })).toBe('done');
 	});
 });

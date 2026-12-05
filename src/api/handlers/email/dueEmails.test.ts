@@ -50,9 +50,6 @@ function person(overrides: Partial<SnapshotPerson> = {}): SnapshotPerson {
 			birthday: new Date('2000-01-01')
 		},
 		paymentStatus: 'PENDING',
-		termsAndConditions: 'PENDING',
-		guardianConsent: 'PENDING',
-		mediaConsent: 'PENDING',
 		didAttend: false,
 		delegation: null,
 		single: null,
@@ -173,13 +170,8 @@ describe('the assignment result', () => {
 
 describe('paperwork and payment', () => {
 	test('asks only the accepted with something open, once unlocked', () => {
-		const open = seated();
-		const done = person({
-			...seated(),
-			paymentStatus: 'DONE',
-			termsAndConditions: 'DONE',
-			mediaConsent: 'DONE'
-		});
+		const open = person({ ...seated(), documents: 'OPEN' });
+		const done = person({ ...seated(), paymentStatus: 'DONE', documents: 'COMPLETE' });
 		const kinds = kindsOf(
 			snapshot([open, done, rejected()], { unlockPostals: true, unlockPayments: true })
 		);
@@ -192,17 +184,23 @@ describe('paperwork and payment', () => {
 		expect(kinds).toContain(`PAYMENT_RECEIVED:${done.user.id}:payment`);
 	});
 
-	test('needs the guardians only for minors', () => {
-		const minor = person({
+	test('tells of a problem with the documents or the payment', () => {
+		const problem = person({
 			...seated(),
-			user: { ...seated().user, id: 'minor', birthday: new Date('2012-01-01') },
-			termsAndConditions: 'DONE',
-			mediaConsent: 'DONE',
-			guardianConsent: 'PROBLEM'
+			user: { ...seated().user, id: 'problem' },
+			paymentStatus: 'PROBLEM',
+			documents: 'PROBLEM'
 		});
-		const kinds = kindsOf(snapshot([minor]));
-		expect(kinds).toContain('PAPERWORK_PROBLEM:minor:guardianConsent');
-		expect(kinds).not.toContain('POSTAL_RECEIVED:minor:postal');
+		const kinds = kindsOf(snapshot([problem]));
+		expect(kinds).toContain('PAPERWORK_PROBLEM:problem:documents');
+		expect(kinds).toContain('PAPERWORK_PROBLEM:problem:paymentStatus');
+		expect(kinds).not.toContain('POSTAL_RECEIVED:problem:postal');
+	});
+
+	test('asks for no documents while the conference published none', () => {
+		const open = seated();
+		const kinds = kindsOf(snapshot([open], { unlockPostals: true }));
+		expect(kinds.filter((kind) => kind.startsWith('POSTAL'))).toEqual([]);
 	});
 
 	test('counts a supervisor who comes along with a seated student as accepted', () => {
@@ -287,22 +285,21 @@ describe('reminders', () => {
 		expect(onlyKinds({ snap, kinds: ['POSTAL_DEADLINE_REMINDER'] })).toEqual(
 			[toSign, sheetOwed].map((p) => `POSTAL_DEADLINE_REMINDER:${p.user.id}:${key}`)
 		);
-		// the paper flow's statuses no longer matter
 		expect(onlyKinds({ snap, kinds: ['POSTAL_RECEIVED'] })).toEqual([
 			`POSTAL_RECEIVED:${signed.user.id}:postal`
 		]);
 	});
 
 	test('reminds of the postal deadline whoever still owes documents, not while they are posted', () => {
-		const open = seated();
-		const posted = { ...seated(), postalSentAt: new Date(now.getTime() - DAY) };
-		const lost = { ...seated(), postalSentAt: new Date(now.getTime() - 20 * DAY) };
-		const done = {
+		const sheet = 'AWAITING_GUARDIAN' as const;
+		const open = { ...seated(), documents: sheet };
+		const posted = { ...seated(), documents: sheet, postalSentAt: new Date(now.getTime() - DAY) };
+		const lost = {
 			...seated(),
-			termsAndConditions: 'DONE' as const,
-			mediaConsent: 'DONE' as const,
-			guardianConsent: 'DONE' as const
+			documents: sheet,
+			postalSentAt: new Date(now.getTime() - 20 * DAY)
 		};
+		const done = { ...seated(), documents: 'COMPLETE' as const };
 		const deadline = new Date(now.getTime() + 14 * DAY);
 		const snap = snapshot([open, posted, lost, done], {
 			unlockPostals: true,
@@ -357,16 +354,16 @@ describe('reminders', () => {
 
 	test('ask for no documents that are on their way, nor ones that arrived, but again once lost', () => {
 		const start = new Date(now.getTime() + 10 * DAY);
-		const open = seated();
-		const onItsWay = seated();
+		const sheetOwed = () => ({ ...seated(), documents: 'AWAITING_GUARDIAN' as const });
+		const open = sheetOwed();
+		const onItsWay = sheetOwed();
 		onItsWay.postalSentAt = new Date(now.getTime() - 3 * DAY);
-		const lost = seated();
+		const lost = sheetOwed();
 		lost.postalSentAt = new Date(now.getTime() - 20 * DAY);
-		const arrived = seated();
+		const arrived = sheetOwed();
 		arrived.postalArrivedAt = new Date(now.getTime() - DAY);
-		const problem = seated();
+		const problem = { ...seated(), documents: 'PROBLEM' as const };
 		problem.postalArrivedAt = new Date(now.getTime() - DAY);
-		problem.mediaConsent = 'PROBLEM';
 		const snap = snapshot([open, onItsWay, lost, arrived, problem], {
 			unlockPostals: true,
 			postalLostAfterDays: 14,

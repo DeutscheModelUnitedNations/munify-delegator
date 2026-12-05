@@ -57,6 +57,7 @@ export {
 	administrativeStatus,
 	mediaConsentStatus,
 	conferenceParticipant,
+	legacyPostalStatus,
 	conferenceSupervisor,
 	supervision
 } from './participants';

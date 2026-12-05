@@ -16,7 +16,7 @@ const complete: ConferenceFeatureFacts = {
 	postalZip: '12345',
 	postalCity: 'Berlin',
 	postalCountry: 'Deutschland',
-	postalTemplates: true,
+	hasPublishedDocument: true,
 	hasAgendaItem: true,
 	hasCalendarDay: true,
 	hasPublishedGuide: true
@@ -32,7 +32,7 @@ const empty: ConferenceFeatureFacts = {
 	postalZip: null,
 	postalCity: null,
 	postalCountry: null,
-	postalTemplates: false,
+	hasPublishedDocument: false,
 	hasAgendaItem: false,
 	hasCalendarDay: false,
 	hasPublishedGuide: false
@@ -65,7 +65,7 @@ describe('missingFeatureRequirements', () => {
 	test('lists every unmet requirement; blank text counts as missing', () => {
 		expect(missingFeatureRequirements(empty)).toEqual({
 			unlockPayments: ['feeAmount', 'currency', 'bankAccountHolder', 'iban'],
-			unlockPostals: ['postalAddress', 'postalTemplates'],
+			unlockPostals: ['postalAddress', 'publishedDocument'],
 			isOpenPaperSubmission: ['agendaItem'],
 			showCalendar: ['calendarDay'],
 			messagingEnabled: [],
@@ -95,9 +95,9 @@ describe('newlyUnmetFeatures', () => {
 		expect(
 			newlyUnmetFeatures({
 				before: { switches: on, facts: complete },
-				after: { switches: on, facts: { ...complete, postalTemplates: false } }
+				after: { switches: on, facts: { ...complete, hasPublishedDocument: false } }
 			})
-		).toEqual([{ feature: 'unlockPostals', missing: ['postalTemplates'] }]);
+		).toEqual([{ feature: 'unlockPostals', missing: ['publishedDocument'] }]);
 	});
 
 	test('setting up and switching on in one change passes', () => {

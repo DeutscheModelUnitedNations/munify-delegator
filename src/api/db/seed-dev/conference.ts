@@ -55,12 +55,8 @@ const AGENDA_TOPICS = [
 
 const REVIEW_HELP = ['UNSPECIFIED', 'HELP_NEEDED', 'NO_HELP_WANTED'] as const;
 
-/** The PDF templates a conference prints its documents on. */
+/** The PDF templates a conference prints its documents on: its certificate. */
 export interface ConferenceTemplates {
-	contract: Uint8Array;
-	guardianConsent: Uint8Array;
-	mediaConsent: Uint8Array;
-	termsAndConditions: Uint8Array;
 	certificate: Uint8Array;
 }
 
@@ -119,10 +115,6 @@ export function buildConferenceStructure({
 		feeAmount: 85,
 		linkToPreparationGuide: 'https://example.org/vorbereitung',
 		imageFileId: file({ field: 'image', bytes: conferenceImageJpeg, mimeType: 'image/jpeg' }),
-		contractFileId: template('contract'),
-		guardianConsentFileId: template('guardianConsent'),
-		mediaConsentFileId: template('mediaConsent'),
-		termsAndConditionsFileId: template('termsAndConditions'),
 		certificateFileId: template('certificate'),
 		unlockPayments: false,
 		unlockPostals: false,
@@ -265,9 +257,6 @@ function crowdStatus(cs: ConferenceSeed): StatusPlan {
 	const didAttend = cs.plan.with.attendance ? faker.datatype.boolean(0.9) : false;
 	return {
 		paymentStatus: pick(),
-		termsAndConditions: pick(),
-		guardianConsent: pick(),
-		mediaConsent: pick(),
 		mediaConsentStatus: faker.helpers.arrayElement([
 			'NOT_SET',
 			'ALLOWED_ALL',

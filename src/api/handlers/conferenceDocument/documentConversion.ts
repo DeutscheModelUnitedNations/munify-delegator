@@ -1,4 +1,5 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { db, schema, type Transaction } from '#api/db/db';
 import { DOCUMENT_TEMPLATES } from '#api/db/seed-data/documentTemplates';
 import {
@@ -23,7 +24,7 @@ import { copyDocumentTemplates, publishConferenceDocument } from './conferenceDo
  * the global templates copied and published, then per person a `MIGRATED` signature for each
  * document whose paper part is `DONE` (answers from `agreementDetail`, or the media summary), a
  * minor's guardian consent as a completed sheet, and `PROBLEM`s as the team's review.
- * Conferences created since start converted. Run by the `convert-documents` job; safe to repeat.
+ * Conferences created since start converted. Run when the server starts (`conversionOnStart.ts`); safe to repeat.
  */
 
 const MEDIA: ReadonlySet<FieldMeaning> = new Set([...MEDIA_FORMS, ...MEDIA_PURPOSES]);
@@ -66,14 +67,76 @@ async function publishTemplates(conferenceId: string) {
 	return copied.length;
 }
 
+/**
+ * The conference's people with what their paper said: the statuses (`legacyPostalStatus`, all
+ * pending without a row) and the details read off it.
+ */
 async function loadParticipants(conferenceId: string) {
+	const inConference = (column: AnyPgColumn) =>
+		inArray(
+			column,
+			db
+				.select({ id: schema.conferenceParticipant.id })
+				.from(schema.conferenceParticipant)
+				.where(eq(schema.conferenceParticipant.conferenceId, conferenceId))
+		);
+	const [participants, statuses, details] = await Promise.all([
+		loadPeople(conferenceId),
+		db
+			.select()
+			.from(schema.legacyPostalStatus)
+			.where(inConference(schema.legacyPostalStatus.conferenceParticipantId)),
+		db
+			.select({
+				conferenceParticipantId: schema.agreementDetail.conferenceParticipantId,
+				field: schema.agreementDetail.field,
+				state: schema.agreementDetail.state
+			})
+			.from(schema.agreementDetail)
+			.where(inConference(schema.agreementDetail.conferenceParticipantId))
+	]);
+	return withPaperRecords({ participants, statuses, details });
+}
+
+type PaperStatus = (typeof schema.legacyPostalStatus.$inferSelect)['termsAndConditions'];
+
+/** Each person with their old statuses (all pending without a row) and the details read off their paper. */
+export function withPaperRecords<
+	P extends { id: string },
+	D extends { conferenceParticipantId: string }
+>({
+	participants,
+	statuses,
+	details
+}: {
+	participants: readonly P[];
+	statuses: readonly {
+		conferenceParticipantId: string;
+		termsAndConditions: PaperStatus;
+		mediaConsent: PaperStatus;
+		guardianConsent: PaperStatus;
+	}[];
+	details: readonly D[];
+}) {
+	const statusOf = new Map(statuses.map((row) => [row.conferenceParticipantId, row]));
+	const detailsOf = Map.groupBy(details, (row) => row.conferenceParticipantId);
+	return participants.map((participant) => {
+		const status = statusOf.get(participant.id);
+		return {
+			...participant,
+			termsAndConditions: status?.termsAndConditions ?? 'PENDING',
+			mediaConsent: status?.mediaConsent ?? 'PENDING',
+			guardianConsent: status?.guardianConsent ?? 'PENDING',
+			agreementDetails: detailsOf.get(participant.id) ?? []
+		};
+	});
+}
+
+function loadPeople(conferenceId: string) {
 	return db.query.conferenceParticipant.findMany({
 		where: { conferenceId },
 		columns: {
 			id: true,
-			termsAndConditions: true,
-			mediaConsent: true,
-			guardianConsent: true,
 			mediaConsentStatus: true,
 			postalArrivedAt: true,
 			updatedAt: true
@@ -83,7 +146,6 @@ async function loadParticipants(conferenceId: string) {
 			delegationMember: { columns: { id: true } },
 			singleParticipant: { columns: { id: true } },
 			conferenceSupervisor: { columns: { plansOwnAttendenceAtConference: true } },
-			agreementDetails: { columns: { field: true, state: true } },
 			postalScans: { columns: { id: true } },
 			documentSignatures: { columns: { documentId: true } }
 		}

@@ -9,10 +9,7 @@ import type { StatusOption } from '../ui/StateMenu.svelte';
 /** What each formality is called and its icon. Functions, so the labels follow the locale. */
 export const FORMALITY_META: Record<FormalityKey, { icon: string; title: () => string }> = {
 	paymentStatus: { icon: 'money', title: () => m.payment() },
-	termsAndConditions: { icon: 'signature', title: () => m.userAgreement() },
-	guardianConsent: { icon: 'shield-check', title: () => m.guardianAgreement() },
-	mediaConsent: { icon: 'camera', title: () => m.mediaAgreement() },
-	mediaConsentStatus: { icon: 'camera-slash', title: () => m.mediaConsentStatus() }
+	documents: { icon: 'signature', title: () => m.userCardDocuments() }
 };
 
 export const administrativeOptions = (): StatusOption<AdministrativestatusEnum>[] => [

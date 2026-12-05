@@ -1,7 +1,8 @@
 <!--
 	@component
 	The application documents, step by step: what follows, the printed details, the age, then every
-	document the person signs in its order, then everything signed with the PDFs. Steps already done
+	document the person signs in its order, for a minor the guardian sheet and posting it, then
+	everything signed with the PDFs (and where the sheet is). Steps already done
 	collapse; reopening one undoes nothing kept.
 -->
 <script lang="ts">
@@ -18,24 +19,32 @@
 	import { PARTICIPATION_KINDS } from '#lib/documents/conditions';
 	import { parseDocumentContent } from '#lib/documents/schema';
 	import { parsePlaceholderValues } from '#lib/documents/placeholders';
-	import AgeQuestion from '../postal-registration/AgeQuestion.svelte';
-	import DetailsCheck from '../postal-registration/DetailsCheck.svelte';
-	import { DETAILS_FIELDS, detailsSummary } from '../postal-registration/postalDetails';
-	import { fetchPostalProgress } from '../postal-registration/postalProgress';
-	import { createKeptSteps } from '../postal-registration/keptSteps.svelte.js';
+	import AgeQuestion from './AgeQuestion.svelte';
+	import DetailsCheck from './DetailsCheck.svelte';
+	import { DETAILS_FIELDS, detailsSummary } from './postalDetails';
+	import { fetchPostalProgress } from './postalProgress';
+	import { createKeptSteps } from './keptSteps.svelte.js';
+	import { logger } from '#lib/logger';
 	import { guardianPartComplete } from '#lib/documents/guardianSheet';
 	import SignStep from './SignStep.svelte';
 	import SignedList from './SignedList.svelte';
 	import { documentsToSign } from './documentsToSign';
 	import GuardianSheetStep from './GuardianSheetStep.svelte';
+	import GuardianPostStep from './GuardianPostStep.svelte';
+	import PostalArrival from './PostalArrival.svelte';
+	import DocumentsDeadline from './DocumentsDeadline.svelte';
+	import AddressBox from './AddressBox.svelte';
+	import { postalShipmentOf } from '#lib/helpers/postalShipment';
 	import { documentStep, documentSteps, type DocumentStep } from './documentSteps';
 
 	interface Props {
 		userId: string;
 		conferenceId: string;
+		/** Supervisors take no part in the chats. */
+		canMessage: boolean;
 	}
 
-	let { userId, conferenceId }: Props = $props();
+	let { userId, conferenceId, canMessage }: Props = $props();
 
 	const flow = trackFlowStart();
 
@@ -71,7 +80,15 @@
 					pdfFile: { url: true, fileName: true }
 				},
 				documentProgress: { documentId: true, versionId: true, answers: true, sectionIndex: true },
-				conference: { startConference: true },
+				conference: {
+					startConference: true,
+					postalLostAfterDays: true,
+					postalDeadline: true,
+					timezone: true
+				},
+				postalSentAt: true,
+				postalSentById: true,
+				postalArrivedAt: true,
 				guardianSheets: {
 					guardianNames: true,
 					supersededAt: true,
@@ -121,6 +138,22 @@
 		};
 	});
 
+	const sentAt = $derived(participant?.postalSentAt ?? null);
+	const arrivedAt = $derived(participant?.postalArrivedAt ?? null);
+	const sentByOther = $derived(
+		!!participant?.postalSentById && participant.postalSentById !== userId
+	);
+	const lostAfterDays = $derived(participant?.conference.postalLostAfterDays ?? 0);
+	const shipment = $derived(postalShipmentOf({ sentAt, arrivedAt, lostAfterDays }));
+
+	async function takeBackSent() {
+		try {
+			await client.mutate.reportPostalSent({ __args: { conferenceId, sent: false } });
+		} catch (error) {
+			logger.warn('Taking back the guardian sheet as sent failed', error);
+		}
+	}
+
 	const onDate = (date: Date | string | null | undefined) =>
 		date ? new Date(date).toLocaleDateString(getLocale()) : '';
 
@@ -148,7 +181,9 @@
 			ofAge: texts.age?.ofAge,
 			confirmedOfAge: progress.confirmedOfAge,
 			documents: toSign.map((document) => ({ id: document.id, signed: !!document.signed })),
-			guardians: needsGuardians ? { issued: !!sheet } : undefined
+			guardians: needsGuardians
+				? { issued: !!sheet, posted: !!sentAt || !!arrivedAt || !!sheet?.received }
+				: undefined
 		})
 	);
 
@@ -174,6 +209,17 @@
 			title: m.guardianSheetStepTitle(),
 			summary: sheet ? m.guardianSheetFor({ names: sheet.guardianNames.join(', ') }) : ''
 		},
+		post: {
+			title: m.guardianSheetPostTitle(),
+			summary: sentAt
+				? sentByOther
+					? m.postalSentReportedBySupervisor({ date: onDate(sentAt) })
+					: m.postalSentReported({ date: onDate(sentAt) })
+				: m.postalShipmentArrived(),
+			reopen: arrivedAt || !progress.recorded ? undefined : () => void takeBackSent(),
+			editLabel: m.postalSentUndo(),
+			editIcon: 'arrow-u-up-left'
+		},
 		done: { title: m.documentsDoneTitle(), summary: '' },
 		...Object.fromEntries(
 			toSign.map((document) => [
@@ -191,6 +237,13 @@
 	let openReference: string | undefined = $state();
 	const reference = $derived(documents.find((document) => document.id === openReference));
 </script>
+
+{#if participant}
+	<DocumentsDeadline
+		deadline={participant.conference.postalDeadline ?? null}
+		timezone={participant.conference.timezone}
+	/>
+{/if}
 
 {#if !situation.unlocked}
 	<div role="status" class="alert alert-info alert-soft">
@@ -237,6 +290,15 @@
 				look={looks.guardians}
 				children={guardians}
 			/>
+		{/if}
+		{#if needsGuardians}
+			<ShownFlowStep shown={steps.shown} step="post" look={looks.post}>
+				<GuardianPostStep
+					{conferenceId}
+					pdfFile={sheet?.pdfFile ?? null}
+					recorded={progress.recorded}
+				/>
+			</ShownFlowStep>
 		{/if}
 		<ShownFlowStep shown={steps.shown} step="done" look={looks.done} children={done} />
 	</ol>
@@ -288,5 +350,21 @@
 	<div class="flex flex-col gap-3" data-testid="documents-done">
 		<p>{m.documentsDoneBody()}</p>
 		<SignedList documents={toSign} />
+		{#if needsGuardians && sheet && !sheet.received}
+			<h3 class="mt-2 font-bold">{m.guardianSheetStepTitle()}</h3>
+			<PostalArrival
+				{conferenceId}
+				{shipment}
+				{sentAt}
+				{arrivedAt}
+				{lostAfterDays}
+				{canMessage}
+				sending={address}
+			/>
+		{/if}
 	</div>
+{/snippet}
+
+{#snippet address()}
+	<AddressBox {conferenceId} />
 {/snippet}

@@ -1,16 +1,13 @@
 <script lang="ts">
-	import { CODE_CAPTION } from '#lib/helpers/codeCaption';
 	import type { SquarePlacement } from '#lib/helpers/documentLayout';
 
 	/**
-	 * A code on the layout editor's page, square, resized from its corner. Its captions go above it
-	 * (the certificate's) or below it (the documents').
+	 * A code on the layout editor's page, square, resized from its corner, its caption above it.
 	 */
 	interface Props {
 		label: string;
 		placement: SquarePlacement;
 		captions: string[];
-		caption: 'above' | 'below';
 		/** Pixels per point. */
 		scale: number;
 		onmove: (event: PointerEvent) => void;
@@ -25,7 +22,6 @@
 		label,
 		placement,
 		captions,
-		caption,
 		scale,
 		onmove,
 		onresize,
@@ -49,12 +45,8 @@
 	onfocus={onselect}
 >
 	<span
-		class="absolute left-1/2 flex -translate-x-1/2 flex-col items-center whitespace-nowrap {caption ===
-		'above'
-			? 'bottom-full pb-1'
-			: 'top-full'}"
-		style="font-size: {(caption === 'above' ? 8 : CODE_CAPTION.size) *
-			scale}px; line-height: {CODE_CAPTION.step * scale}px;"
+		class="absolute bottom-full left-1/2 flex -translate-x-1/2 flex-col items-center pb-1 whitespace-nowrap"
+		style="font-size: {8 * scale}px; line-height: {8 * scale}px;"
 	>
 		{#each captions as text, index (index)}
 			<span>{text}</span>

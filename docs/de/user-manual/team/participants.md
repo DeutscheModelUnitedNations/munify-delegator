@@ -25,13 +25,13 @@ Wer sich beworben hat, keinen Platz bekam und dann auf die Warteliste ging, beh�
 
 ### Spalten und Status
 
-Sichtbar sind anfangs Name, **E-Mail**, **Teilnahmeart**, **Nation**, **Gremium**, **Beitragszahlung**, **Postalische Anmeldung**, **Anwesenheit** und **Zugelassen**. Weitere Spalten blendest du über die Spaltenauswahl ein, etwa **Schule / Institution**, **Delegationsleiter\*in**, **Zugewiesene Rolle** (bei Einzelteilnehmenden), **Anwesenheitsplanung** (bei Betreuenden), **Ablagenummer**, **Zugangsausweis-Nr.**, **Konferenzalter** oder **Geburtstag während der Konferenz**.
+Sichtbar sind anfangs Name, **E-Mail**, **Teilnahmeart**, **Nation**, **Gremium**, **Beitragszahlung**, **Anmeldeunterlagen**, **Anwesenheit** und **Zugelassen**. Weitere Spalten blendest du über die Spaltenauswahl ein, etwa **Schule / Institution**, **Delegationsleiter\*in**, **Zugewiesene Rolle** (bei Einzelteilnehmenden), **Anwesenheitsplanung** (bei Betreuenden), **Ablagenummer**, **Zugangsausweis-Nr.**, **Konferenzalter** oder **Geburtstag während der Konferenz**.
 
 - **Nation** zeigt den Staat oder den nichtstaatlichen Akteur der Delegation, **Gremium** das Gremium des Mitglieds.
 - **Zugelassen** heißt: Die Person hat einen Platz. Bei Delegationsmitgliedern hat die Delegation eine Rolle, bei Einzelteilnehmenden die Person selbst, Betreuende zählen, sobald eine von ihnen betreute Person einen Platz hat, das Team zählt immer. Das Team sieht das, sobald die Zuteilung [übernommen](./assignment#finish-and-release) ist. Teilnehmende sehen ihre Rolle erst nach der Freigabe.
-- **Beitragszahlung**, **Teilnahmebedingungen**, **Einwilligung der Erziehungsberechtigten** und **Fotostatus** (die Einwilligung Bildnutzung) stehen auf **Erledigt**, **Ausstehend** oder **Problem**. Für Volljährige zeigt die Einwilligung der Erziehungsberechtigten **Nicht erforderlich**.
-- **Postalische Anmeldung** fasst die Unterlagen zusammen: **Problem**, sobald eine davon ein Problem hat, **Erledigt**, wenn Teilnahmebedingungen, Bildnutzung und bei Minderjährigen die Einwilligung der Erziehungsberechtigten erledigt sind, sonst **Ausstehend**.
-- **Offene Probleme** markiert zugelassene Personen außerhalb des Teams, bei denen Beitragszahlung oder postalische Anmeldung noch nicht erledigt ist.
+- **Beitragszahlung** steht auf **Erledigt**, **Ausstehend** oder **Problem**.
+- **Anmeldeunterlagen** fasst alle [Dokumente](./formalities#documents) der Person in einem Stand zusammen, von offen bis vollständig (siehe [Wer wie weit ist](./formalities#documents)).
+- **Offene Probleme** markiert zugelassene Personen außerhalb des Teams, bei denen die Beitragszahlung oder die Anmeldeunterlagen noch nicht erledigt sind.
 - **Auf der Warteliste seit** und **Von der Warteliste nachgerückt am** zeigen, wann die Person sich eingetragen und wann sie von der Warteliste einen Platz bekommen hat.
 - **Teilnahmen** zählt, wie oft die Person in irgendeiner Konferenz einen Platz hatte.
 
@@ -65,7 +65,7 @@ Die Angaben der Person ändert nur sie selbst in ihrem Konto. **Bearbeiten** sie
 **Schule ändern** neben der Schule wählt eine bestehende Schule, trägt eine neue ein oder entfernt sie. Das ist die Schule dieser Person in dieser Konferenz. Sie zählt in den Zahlen pro Schule und in den [Schulregeln](./assignment) der Zuteilung. Der Name der Schule führt zu [ihrer Seite](#schools).
 
 - **Mögliches Doppelkonto** und **Bestätigtes Doppelkonto** führen zur Seite [Plausibilität](./maintenance#duplicates), auf der ihr entscheidet, ob zwei Konten derselben Person gehören.
-- Sobald die Person einen Platz hat, steht hier, welche Formalitäten noch offen sind: **Beitragszahlung**, **Verbindliche Anmeldung**, bei Minderjährigen die **Einwilligung der Erziehungsberechtigten**, die **Einwilligung Bildnutzung** und, sobald sie vorliegt, der **Fotostatus**. Ein Klick öffnet den Reiter **Formalitäten & Zugang**. Der Balken zeigt, wie viele erledigt sind. Ist alles erledigt, steht hier nichts und der Reiter trägt einen grünen Haken.
+- Sobald die Person einen Platz hat, steht hier, welche Formalitäten noch offen sind: **Beitragszahlung** und **Unterlagen**. Ein Klick öffnet den Reiter **Formalitäten & Zugang**. Der Balken zeigt, wie viele erledigt sind. Ist alles erledigt, steht hier nichts und der Reiter trägt einen grünen Haken.
 - **Globale Notizen** stehen gelb hervorgehoben in der Spalte, damit sie niemand übersieht. Notizen auf Konten, die als dieselbe Person bestätigt sind, erscheinen darunter als **Notiz auf dem verknüpften Konto (…)**.
 
 Neben dem Namen öffnen die drei Punkte **Weitere Aktionen**:
@@ -104,11 +104,13 @@ Dazu, was die Person in der Konferenz hat: die Rolle ihrer Delegation und die Mi
 
 #### Formalitäten & Zugang
 
-Alles, was vor der Konferenz erledigt sein muss, und während und nach der Konferenz zuoberst Teilnahme und Zugangsausweis. Wie Zahlungen und die postalische Anmeldung ablaufen, steht unter [Zahlungen](./formalities#payments) und [Postalische Anmeldung](./formalities#postal-registration).
+Alles, was vor der Konferenz erledigt sein muss, und während und nach der Konferenz zuoberst Teilnahme und Zugangsausweis. Wie Zahlungen und die Anmeldeunterlagen ablaufen, steht unter [Zahlungen](./formalities#payments), [Anmeldeunterlagen](./formalities#documents) und [Postalische Anmeldung](./formalities#postal-registration).
 
 - **Zahlung**: die **Beitragszahlung** und jede **Zahlungsreferenz** der Person: ob sie eingegangen ist, wer für sie bezahlt hat, und **In Beitragszahlung öffnen**.
-- **Postalische Anmeldung**: **Verbindliche Anmeldung**, **Einwilligung der Erziehungsberechtigten** (nur bei Minderjährigen am ersten Konferenztag, nie bei Betreuenden) und **Einwilligung Bildnutzung**, daneben der **Fotostatus** (**Fotos nicht festgelegt**, **Keine Fotos**, **Fotos teilweise**, wenn die Einwilligung im Einzelnen zu prüfen ist, **Fotos erlaubt**). Darunter die **Ablagenummer**, unter der die Originale abgeheftet sind. **Nächste Ablagenummer vergeben** vergibt die Nummer nach der höchsten der Konferenz. **Unterlagen herunterladen** erzeugt die Unterlagen für die postalische Anmeldung als PDF. Ganz unten stehen als Reiter, immer offen, die **Scans**, das **Anwesenheitsprotokoll** (bei Personen mit Platz) und die **Details der Einwilligungen**.
-- Jeder Status steht auf **Ausstehend**, **Problem** oder **Erledigt**. Ein Klick auf den Stand öffnet die Auswahl, bei offenen setzt der Knopf **Erledigt** ihn gleich.
+- **Unterlagen**: oben, wie viele der Dokumente vollständig sind, darunter der **Fotostatus** (aus den Antworten zur Bildnutzung), der **Postweg** des Blatts der Erziehungsberechtigten und die **Ablagenummer**, unter der das Original abgeheftet ist. **Nächste Ablagenummer vergeben** vergibt die Nummer nach der höchsten der Konferenz.
+- **Anmeldeunterlagen**: jedes Dokument der Person mit Stand, Datum und PDF. Was die Teilnehmendenbetreuung dort tun kann, steht unter [Wer wie weit ist](./formalities#documents).
+- Ganz unten stehen als Reiter, immer offen, die **Scans** und das **Anwesenheitsprotokoll** (bei Personen mit Platz).
+- Die Beitragszahlung steht auf **Ausstehend**, **Problem** oder **Erledigt**. Ein Klick auf den Stand öffnet die Auswahl, bei offenen setzt der Knopf **Erledigt** ihn gleich.
 - **Vor Ort**: Teilnahme, Zugangsausweis und **Download** für das **Teilnahmezertifikat** (nur bei Personen, die teilgenommen haben).
 
 - **Teilnahme**: Der Schalter wechselt zwischen **Teilgenommen** und **Nicht teilgenommen**. Nach der Konferenz bekommt nur, wer teilgenommen hat, ein Zertifikat, und erst dann wird die E-Mail zum Zertifikat fällig.
@@ -118,7 +120,7 @@ Alles, was vor der Konferenz erledigt sein muss, und während und nach der Konfe
 - **Anwesenheitsprotokoll** (Reiter ganz unten): jeder Scan der Person mit Check-in, Zeit und wer gescannt hat. **Anwesenheitseintrag löschen** entfernt einen Scan. Mehr dazu unter [Check-in](./formalities#check-in).
 
 :::warning Status ändern macht E-Mails fällig
-Ist die Zuteilung freigegeben und hat die Person einen Platz, macht ein Status E-Mails fällig: **Erledigt** bei der Zahlung die Bestätigung des Zahlungseingangs, vollständige Unterlagen die Bestätigung der postalischen Anmeldung, und **Problem** bei Zahlung, Teilnahmebedingungen, Bildnutzung oder Einwilligung der Erziehungsberechtigten je eine E-Mail zu diesem Problem. Sie gehen beim nächsten automatischen Lauf raus, wenn diese Art auf **Automatisch verschicken** steht. Sonst warten sie auf der Seite [E-Mails](./communication#emails) und in der Karte im Reiter **Verlauf**.
+Ist die Zuteilung freigegeben und hat die Person einen Platz, macht ein Status E-Mails fällig: **Erledigt** bei der Zahlung die Bestätigung des Zahlungseingangs, vollständige Anmeldeunterlagen die Bestätigung **Unterlagen eingegangen**, und **Problem** bei der Zahlung oder den Anmeldeunterlagen je eine E-Mail zu diesem Problem. Sie gehen beim nächsten automatischen Lauf raus, wenn diese Art auf **Automatisch verschicken** steht. Sonst warten sie auf der Seite [E-Mails](./communication#emails) und in der Karte im Reiter **Verlauf**.
 :::
 
 #### Programm & Papiere

@@ -5,9 +5,8 @@ import type { FieldMeaning } from '#lib/documents/meanings';
 import type { ParticipationKind } from '#lib/documents/conditions';
 
 /**
- * The global application documents, written from DMUN's paper documents
- * (`seed-data/templates/*.pdf`): the dev seed inserts them, and the release that converts the
- * postal registration starts every conference from them. Conference-specific values (name, dates,
+ * The global application documents, written from DMUN's former paper forms: the dev seed inserts
+ * them, and the conversion of the postal registration starts every conference from them. Conference-specific values (name, dates,
  * fee, bank account) are placeholders. Ids are fixed, so links between the templates and field ids
  * stay the same wherever they are inserted.
  */

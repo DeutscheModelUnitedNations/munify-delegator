@@ -1,7 +1,6 @@
 import { db, schema } from '#api/db/db';
 import { recheckSignedDetails } from '../documentSignature/documentSignatureService';
 import {
-	agreementDetailPubsub,
 	conferenceParticipantPubsub,
 	conferenceSupervisorPubsub,
 	delegationMemberPubsub,
@@ -213,7 +212,6 @@ export async function removeParticipation({
 	conferenceSupervisorPubsub.removed();
 	conferenceParticipantPubsub.removed();
 	// what hangs on the row went with it
-	agreementDetailPubsub.removed();
 	postalScanPubsub.removed();
 	// how many conferences they took part in may have changed
 	userPubsub.updated(userId);

@@ -49,10 +49,6 @@ const FILE_SOURCES = {
 		image: conferenceImage('imageFileId'),
 		emblem: conferenceImage('emblemFileId'),
 		logo: conferenceImage('logoFileId'),
-		contract: conferenceTemplate('contractFileId'),
-		guardianConsent: conferenceTemplate('guardianConsentFileId'),
-		mediaConsent: conferenceTemplate('mediaConsentFileId'),
-		termsAndConditions: conferenceTemplate('termsAndConditionsFileId'),
 		certificate: conferenceTemplate('certificateFileId')
 	},
 	place: {

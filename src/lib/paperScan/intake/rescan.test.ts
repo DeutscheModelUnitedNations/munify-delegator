@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { judgeRescan, type StoredReadings } from './rescan';
 
-const page = (accepted: 'yes' | 'no' | 'unclear', signed: 'yes' | 'no' | 'unclear') => [
-	{ field: 'termsAccepted', state: accepted },
-	{ field: 'termsSignature', state: signed }
+const page = (placeDate: 'yes' | 'no' | 'unclear', signed: 'yes' | 'no' | 'unclear') => [
+	{ field: 'sheetGuardian1PlaceDate', state: placeDate },
+	{ field: 'sheetGuardian1Signature', state: signed }
 ];
 const judge = (before: StoredReadings, readings: StoredReadings) =>
 	judgeRescan({ known: { readings: before }, readings });

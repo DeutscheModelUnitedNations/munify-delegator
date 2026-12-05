@@ -1,13 +1,13 @@
 <script lang="ts">
 	import type { MediaconsentstatusEnum } from '#lib/api/rumbleClient/client';
-	import { photoStatusShown, type FormalityStatuses } from '../formalities';
 	import type { StatusChange } from '../tabs/participantStatus';
+	import { m } from '#lib/paraglide/messages';
 	import StateMenu from '../ui/StateMenu.svelte';
-	import { FORMALITY_META, mediaConsentOptions } from './formalityOptions';
+	import { mediaConsentOptions } from './formalityOptions';
 
-	/** What the photo consent allows, beside its status. */
+	/** What the person's media consent allows: set by their signature, changed here by hand. */
 	interface Props {
-		status: FormalityStatuses | undefined;
+		status: { mediaConsentStatus: MediaconsentstatusEnum };
 		change: (input: StatusChange) => Promise<void>;
 	}
 
@@ -25,12 +25,10 @@
 	}
 </script>
 
-{#if status && photoStatusShown(status)}
-	<StateMenu
-		name={FORMALITY_META.mediaConsentStatus.title()}
-		active={status.mediaConsentStatus}
-		options={mediaConsentOptions()}
-		disabled={pending}
-		onSelect={select}
-	/>
-{/if}
+<StateMenu
+	name={m.mediaConsentStatus()}
+	active={status.mediaConsentStatus}
+	options={mediaConsentOptions()}
+	disabled={pending}
+	onSelect={select}
+/>

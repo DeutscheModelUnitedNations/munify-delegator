@@ -31,7 +31,6 @@
 		supervisorId: string;
 		user: CurrentUser;
 		status: MyConferenceParticipation['participantStatus'];
-		ofAge: boolean;
 	}
 
 	let {
@@ -41,8 +40,7 @@
 		selectionInProgress,
 		supervisorId,
 		user,
-		status,
-		ofAge
+		status
 	}: Props = $props();
 
 	/**
@@ -176,7 +174,7 @@
 
 {#snippet afterRegistration()}
 	{#if owesOwn && !allPaymentsComplete}
-		<ConferenceStatusWidget {conferenceId} ofAgeAtConference={ofAge} {status} />
+		<ConferenceStatusWidget {conferenceId} {status} />
 	{/if}
 
 	<DashboardSection icon="chart-bar" title={m.delegationStatistics()}>

@@ -1,17 +1,17 @@
 ---
 title: Formalities and the conference on site
-description: Ticking off payments and postal registration, preparing the check-in, working with the scanner and issuing certificates
+description: Ticking off payments and application documents, preparing the check-in, working with the scanner and issuing certificates
 ---
 
 # Formalities and the conference on site
 
-Before anyone takes part in the conference, their fee has to be paid and their documents have to arrive by post. On site, participants collect their nametags, the team scans them at check-ins, and after the conference there are certificates. The team area has five pages for this under **Workflows**:
+Before anyone takes part in the conference, their fee has to be paid and their application documents signed, and for minors the guardian sheet has to arrive by post. On site, participants collect their nametags, the team scans them at check-ins, and after the conference there are certificates. The team area has five pages for this under **Workflows**:
 
 | Page                      | What for                                         | Who may open it                                                |
 | ------------------------- | ------------------------------------------------ | -------------------------------------------------------------- |
 | **Fee Payment**           | matching and confirming transfers                | **Project Management**, **Participant Care**                   |
 | **Application documents** | what participants sign in the app                | **Project Management**, **Participant Care**, **Content Lead** |
-| **Postal Registration**   | ticking off incoming letters                     | **Project Management**, **Participant Care**                   |
+| **Postal Registration**   | scanning incoming sheets                         | **Project Management**, **Participant Care**                   |
 | **On-site check-in**      | nametag tables and the QR code for the entrance  | **Project Management**, **Participant Care**                   |
 | **Entrance & Attendance** | scanner: checking people and recording check-ins | the whole team                                                 |
 
@@ -136,56 +136,31 @@ System admins keep the templates under **Document templates** in the account men
 
 ## Postal registration {#postal-registration}
 
-### What participants send
+### What comes by post
 
-Once **Postal registration** is on, participants download their documents as a PDF, sign them and post the originals to the postal address from [Documents and templates](./configuration#documents). What that looks like for them is described under [Postal registration](../participant/dashboard#postal-registration). The PDF contains:
+Once **Application documents** is on, participants sign the published [application documents](#documents) in the app. Only the guardian sheet of minors comes by post, to the postal address from [Documents and templates](./configuration#documents). What that looks like for them is described under [Application documents](../participant/dashboard#documents) and [The guardian sheet](../participant/dashboard#guardian-sheet).
 
-- the **Binding Registration**,
-- the **Parental Agreement**, if the person is not yet 18 when the conference starts,
-- the **Media Usage Agreement**,
-- the terms and conditions, which are only appended and have no status of their own.
+The sheet carries a QR code that names the person, the conference and the sheet's fields, and is signed by DELEGATOR. For each guardian it has a line for place and date and one for the signature.
 
-Every page carries a QR code that names the person and the conference and is signed by DELEGATOR. If someone lacks their documents, participant care downloads them on the user card in the **Formalities & access** tab with **Download documents**.
+On the [user card](./participants#user-card), the **Formalities & access** tab shows under **Documents** how many of the documents are complete, and below that:
 
-### The statuses per document
-
-| Field                     | Values                                                                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Binding Registration**  | **Pending**, **Problem**, **Done**                                                                                                         |
-| **Parental Agreement**    | as above, for minors only. For adults it says **No parental consent required**.                                                            |
-| **Media Usage Agreement** | **Pending**, **Problem**, **Done**                                                                                                         |
-| **Media Status**          | **Not set yet**, **No photos allowed**, **Partially allowed – check the consent form for details**, **Photos allowed without restriction** |
-| **Filing number**         | a number per person                                                                                                                        |
-
-The **Media Status** says what the person ticked on the media usage agreement. It is part of the data for the printed nametags on the [Downloads](./maintenance#downloads) page.
-
-### Working through a pile of letters {#processing-letters}
-
-1. Open **Postal Registration**, tab **Check a person**. The page has three tabs, one for each way to work, and opens the one you used last. You can scan with the camera, with a hand scanner that types into the search field, or search by name, email or ID.
-2. Scan the QR code on one page of the letter. Next to the scanner, the person opens with their name, birthday and all statuses, on a phone from below over the scanner. Compare them with the letter.
-3. If all required documents are there and signed and the person allows photos without restriction, click **Confirm all** (Alt+A). This sets **Binding Registration** and **Media Usage Agreement** to **Done**, for minors the **Parental Agreement** too, and the **Media Status** to **Photos allowed without restriction**.
-4. If the person restricted photos, set the documents to **Done** one by one and then the **Media Status**: Alt+1 for no photos, Alt+2 for partially, Alt+3 for without restriction.
-5. If the person has no **Filing number** yet, the field is already open. **Assign next filing number** (Alt+N) gives the number after the highest one in the conference. You can also enter one yourself and save it.
-6. If a document is missing or faulty, set only that one to **Problem** and the others to **Done** one by one.
-7. Esc closes the person, and the scanner is ready for the next letter.
+- **Media Status**: **Not set yet**, **No photos allowed**, **Partially allowed – check the consent form for details** or **Photos allowed without restriction**. DELEGATOR sets it from the answers about media use in the signed documents. It is part of the data for the printed nametags on the [Downloads](./maintenance#downloads) page.
+- **Shipment**: whether the sheet was sent and whether it arrived. The person or their supervisor reports it as sent; it counts as arrived with the first scan.
+- **Filing number**: the number the original is filed under. **Assign next filing number** gives the number after the highest one in the conference.
 
 :::tip Write the filing number on the letter
-Write the **Filing number** you assigned on the sheets and file them in the order they arrived. That way you need not sort the letters by name: if you need an original later, its number is in the person's user card and you find it in the folder at once.
+Write the **Filing number** you assigned on the sheet and file the sheets in the order they arrived. That way you need not sort the letters by name: if you need an original later, its number is in the person's user card and you find it in the folder at once.
 :::
-
-Every change saves at once, without asking. To correct a wrong click, choose the right status, here or on the user card.
-
-If participant care opens the QR code with a phone's camera app, it lands on this page with the person open. This page does not take the code of a digital nametag (**This code is not meant for this scanner.**), nor QR codes not signed by DELEGATOR, nor codes of another conference.
 
 ### Storing and reading scans {#scans}
 
-In the **Files** tab you can **Drop files here or choose them** (on a phone: **Choose files**): PDFs from a scanner's feeder or photos, also of several people mixed. DELEGATOR reads the QR code of every page, stores the pages with the person and enters what is signed and ticked. Every page is stored once, even if you scan it again; when it comes back signed, the new scan replaces the old one. Nothing is set back. Pages without a QR code are skipped; others that match nobody are not stored, but listed.
+The **Postal Registration** page has two tabs, **Scan pages** and **Files**, and opens the one you used last. Above them it says how many sheets are on their way and how many may be lost.
+
+In the **Files** tab you can **Drop files here or choose them** (on a phone: **Choose files**): PDFs from a scanner's feeder or photos, also of several people mixed. DELEGATOR reads the QR code of every page and stores it with the person. On a guardian sheet it also reads which place and date lines are filled in and which are signed, and enters that for the sheet. Any other page is only stored with the person and not read. Every page is stored once, even if you scan it again; when it comes back signed, the new scan replaces the old one. Nothing is set back. Pages without a QR code are skipped; others that match nobody are not stored, but listed.
 
 Without a scanner, the phone becomes one: open the **Scan pages** tab, tap **Start camera** and lay the phone camera down over a free surface, for instance on a stack of books or in a stand. On a phone the camera then fills the whole screen, with how many pages are read and stored above it. Slide the pages under it one after the other, without tapping anything; if the picture says **Sound off**, tap it once. The camera shows the four corner marks and tells you what to do (move closer, a corner is covered, hold still). Once a page lies still, it takes a photo. A beep and a green flash mean: the page is taken, slide the next one under it right away. The photos are read afterwards while you keep scanning; the picture shows how many are still waiting. Only the page itself is stored, cut out straight, without the desk around it. Only what is clear is entered; nothing is set back. If something is wrong, such as an unreadable field, no readable code or a page of another conference, a low double tone sounds and the picture flashes red. The camera carries on all the same, and **Problems** appears at the top: tapping it shows those pages with what is wrong; a click opens the person. **Done** ends the stack: the camera turns off and you see how many pages were stored and which ones to pick out of the stack. The list stays after a reload until you tap **New stack**. The screen stays on while the camera reads.
 
-The stored scans are on the user card under **Formalities & access** at the very bottom in the **Scans** tab, side by side, each with a small picture. Opened, a scan shows where its fields are read: green what was detected as ticked or signed, orange what was not. You can also delete scans and add more with **Upload a scan**. They are deleted with the person. Only participant care can see them.
-
-What exactly was ticked and signed is beside it in the **Details of the agreements** tab. Reading the scans fills them in, there is nothing to keep up. If something is wrong you can change it; what you set yourself no scan changes any more. The statuses above stay as they are.
+You check a single person on their [user card](./participants#user-card). The stored scans are there under **Formalities & access** at the very bottom in the **Scans** tab, side by side, each with a small picture. An opened guardian sheet shows where it was read: green what was detected as filled in or signed, orange what was not. You can also delete scans and add more with **Upload a scan**. They are deleted with the person. Only participant care can see them. If a scan could not read a sheet reliably, you record yourself whether it is signed, with the [person's application documents](#documents).
 
 So that you need not upload anything by hand:
 
@@ -196,13 +171,13 @@ So that you need not upload anything by hand:
 Scan with at least 200 dpi and so that all four marks in the corners can be seen. With a phone's camera, switch the light on when it is dark.
 :::
 
-### What the statuses do
+### What the documents' state does
 
-- Once **Binding Registration**, **Media Usage Agreement** and, for minors, the **Parental Agreement** are **Done**, the email **Documents received** becomes due.
-- If one of these documents is set to **Problem**, **Problem with documents or payment** becomes due, at most once per document. It names the document, not the problem. You sort that out in person.
-- At the entrance only the **Binding Registration** and, for minors, the **Parental Agreement** count. The media usage agreement holds nobody up there.
+- Once all of a person's application documents are complete, the email **Documents received** becomes due.
+- If their state is **problem**, **Problem with documents or payment** becomes due. It names the application documents, not the problem. You sort that out in person.
+- At the entrance, documents that are not complete are an open point (see [The entrance check](#entrance-check)).
 
-These emails, too, only become due for people with a seat after the release. 14 days before the conference starts, the email **Reminder of open documents and payment** reminds everybody whose unlocked documents or payment are still open.
+These emails, too, only become due for people with a seat after the release, and only once the conference has published a document. 14 days before the conference starts, the email **Reminder of open documents and payment** reminds everybody whose unlocked documents or payment are still open.
 
 ## On-site check-in {#check-in}
 
@@ -236,15 +211,14 @@ When someone on the team changes a status, the page changes along at once. After
 
 The server makes the check, whether at the scanner or on the check-in page. Open points are, in this order:
 
-| Open point                                                                                                                          | When                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Team member: shown only, not scanned in.**                                                                                        | The person is on the team and does not take part.                                                                      |
-| **This person is not part of the conference currently shown. The data displayed belongs to their account, not to this conference.** | The person takes part in this conference in no role and is not on its waiting list.                                    |
-| **Payment is still open**                                                                                                           | The payment is not **Done**, so also while it is **Problem**.                                                          |
-| **Binding registration is still open**                                                                                              | The binding registration is not **Done**.                                                                              |
-| **Under 18, the guardian's consent is missing**                                                                                     | The person is under 18 on the day of the scan and the consent is not **Done**. Without a birthday they count as adult. |
-| **Has not chosen …**                                                                                                                | Only in a session that [expects a survey choice](#sessions).                                                           |
-| **This participant was already scanned in this session**                                                                            | Only when scanning in a session.                                                                                       |
+| Open point                                                                                                                          | When                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **Team member: shown only, not scanned in.**                                                                                        | The person is on the team and does not take part.                                   |
+| **This person is not part of the conference currently shown. The data displayed belongs to their account, not to this conference.** | The person takes part in this conference in no role and is not on its waiting list. |
+| **Payment is still open**                                                                                                           | The payment is not **Done**, so also while it is **Problem**.                       |
+| The application documents are not complete                                                                                          | The conference has published documents, and the person's are not complete.          |
+| **Has not chosen …**                                                                                                                | Only in a session that [expects a survey choice](#sessions).                        |
+| **This participant was already scanned in this session**                                                                            | Only when scanning in a session.                                                    |
 
 With open points, the team can still record a person with **Record anyway**. That is not possible for team members, for people who do not take part, or for a second scan in the same session.
 
@@ -313,7 +287,7 @@ If someone on the team opens a nametag's code with a phone's camera app, partici
 
 ### What a scan shows and does
 
-With **Check**, **Badge based** and **Info**, the person appears next to the camera: name, birthday, role and committee, the statuses **Fee Payment**, **Binding Registration** and **Attendance**, then **Everything is in order** or **Open points** with the list.
+With **Check**, **Badge based** and **Info**, the person appears next to the camera: name, birthday, role and committee, the **Fee Payment**, the state of the application documents and the **Attendance**, then **Everything is in order** or **Open points** with the list.
 
 - **Everything is in order** in a **Check** session: the scan is recorded, and the scanner is ready right away. In **Info** mode nothing is recorded then either.
 - **Open points** during a check: **Dismiss** (Esc) records nothing, **Record anyway** (Alt+A) records the person with the note that there were open points.

@@ -179,7 +179,7 @@
 					`dashboard/${conferenceId}/${item.route.path}${item.query ? `?${item.query}` : ''}`
 				)}
 				icon={item.route.icon}
-				title={item.route.title()}
+				title={item.title}
 				description={item.label}
 				badge={item.count}
 				badgeType={item.id === 'failedEmails' ? 'error' : 'warning'}

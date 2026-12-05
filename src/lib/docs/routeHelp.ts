@@ -81,9 +81,6 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 	'/(authenticated)/dashboard/[conferenceId]/documents': {
 		docs: 'user-manual/participant/dashboard#documents'
 	},
-	'/(authenticated)/dashboard/[conferenceId]/postal-registration': {
-		docs: 'user-manual/participant/dashboard#postal-registration'
-	},
 	'/(authenticated)/dashboard/[conferenceId]/committee-assignment': {
 		docs: 'user-manual/participant/dashboard#committee-assignment'
 	},

@@ -18,7 +18,7 @@ function mayOpen({ id, access }: { id: string; access: TeamAccess }) {
  * - a digital nametag or an NSA card: the person's user card for participant care, the entrance
  *   scanner (which checks the code again and records nothing without a session) for the rest of
  *   the team;
- * - the application documents: the postal registration, opened on the person.
+ * - a guardian sheet: the person's user card, where its readings are settled, for participant care.
  * Certificates are public and never come here.
  */
 export function idTarget({
@@ -31,19 +31,14 @@ export function idTarget({
 	access: TeamAccess;
 }): string | null {
 	const { conferenceId, userId } = claims;
-	if (claims.kind === 'print') {
-		if (!mayOpen({ id: 'postalRegistration', access })) return null;
-		const path = resolve('/(authenticated)/dashboard/[conferenceId]/team/postal-registration', {
-			conferenceId
-		});
-		return `${path}?${new URLSearchParams({ queryUserId: userId })}`;
-	}
-	if (mayOpen({ id: 'participants', access })) {
-		return resolve('/(authenticated)/dashboard/[conferenceId]/team/user/[userId]', {
+	const userCard = () =>
+		resolve('/(authenticated)/dashboard/[conferenceId]/team/user/[userId]', {
 			conferenceId,
 			userId
 		});
-	}
+	if (claims.kind === 'print')
+		return mayOpen({ id: 'postalRegistration', access }) ? userCard() : null;
+	if (mayOpen({ id: 'participants', access })) return userCard();
 	if (!mayOpen({ id: 'attendance', access })) return null;
 	const path = resolve('/(authenticated)/dashboard/[conferenceId]/team/attendance', {
 		conferenceId

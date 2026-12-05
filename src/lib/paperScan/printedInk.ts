@@ -5,7 +5,6 @@ import {
 	type PaperArea,
 	type PrintedInk
 } from './areas';
-import { PAPER_FIELDS } from './fields';
 import type { Point } from './markerGeometry';
 import { fieldInk, inkIn, INK_OF } from './readPaper';
 import type { Picture } from './picture';
@@ -14,8 +13,8 @@ import type { Picture } from './picture';
  * The print of the template in its fields, measured on the page as it is printed, before anybody
  * writes on it. A scan is never compared with it pixel by pixel: print comes out of a printer and a
  * scanner thicker, thinner and a little off, by more than a signature adds. So it is kept out instead:
- * a line's field is read between the template's lines (`clear`), a box by its middle where its frame
- * is in it, and what print is left makes the reading more careful (`judgeMark`).
+ * a field is read between the template's lines (`clear`), and what print is left makes the reading
+ * more careful (`judgeMark`).
  */
 
 type Page = { picture: Picture; toPicture: (point: Point) => Point };
@@ -54,7 +53,7 @@ function linesAcross({ picture, toPicture, area }: Page & { area: PaperArea }) {
 	);
 }
 
-/** The highest span of a line's field without a line of the template; `undefined` when all of it is. */
+/** The highest span of a field without a line of the template; `undefined` when all of it is. */
 function clearSpanOf({ picture, toPicture, area }: Page & { area: PaperArea }) {
 	const lines = linesAcross({ picture, toPicture, area });
 	if (lines.length === 0) return undefined;
@@ -74,24 +73,15 @@ export function printedInkOf({
 }: Page & { areas: readonly PaperArea[] }): PrintedInk[] {
 	return areas.flatMap((placed) => {
 		const { field } = placed;
-		const { mark } = PAPER_FIELDS[field];
-		const clear = mark === 'line' ? clearSpanOf({ picture, toPicture, area: placed }) : undefined;
-		const [area] = areasAsPrinted({
-			areas: [placed],
-			printedInk: [{ field, ink: 0, core: 0, clear }]
-		});
-		const inkAt = ({ x, y }: Point) =>
-			fieldInk({ picture, toPicture, area: { ...area, x: area.x + x, y: area.y + y } });
-		const shifted = SHIFTS.map(inkAt);
-		// a frame a shift brings into a box is told by its middle; a box read inside its frame by all in it
-		const [placedAt] = shifted;
-		const ink =
-			mark === 'checkbox'
-				? Math.max(placedAt.ink, placedAt.framed?.ink ?? 0)
-				: Math.max(...shifted.map((each) => each.ink));
-		const core = Math.max(...shifted.map((each) => each.core ?? 0));
+		const clear = clearSpanOf({ picture, toPicture, area: placed });
+		const [area] = areasAsPrinted({ areas: [placed], printedInk: [{ field, ink: 0, clear }] });
+		const ink = Math.max(
+			...SHIFTS.map(
+				({ x, y }) =>
+					fieldInk({ picture, toPicture, area: { ...area, x: area.x + x, y: area.y + y } }).ink
+			)
+		);
 		// half of what still counts as empty changes no reading, and needs no room in the code
-		const least = INK_OF[mark].no / 2;
-		return clear || ink >= least || core >= least ? [{ field, ink, core, clear }] : [];
+		return clear || ink >= INK_OF.no / 2 ? [{ field, ink, clear }] : [];
 	});
 }

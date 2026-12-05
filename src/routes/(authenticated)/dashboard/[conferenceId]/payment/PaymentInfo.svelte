@@ -2,7 +2,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { formatMoney } from '#lib/helpers/paymentFormat';
-	import { deadlineState as stateOf, formatDeadlineDay } from '#lib/helpers/deadline';
+	import DeadlineFigure from '#lib/components/DeadlineFigure.svelte';
 
 	/** What the fee payment is about: how much, until when, how. */
 	interface Props {
@@ -15,8 +15,6 @@
 	}
 
 	let { feeAmount, currency, deadline, timezone, onRead }: Props = $props();
-
-	const deadlineState = $derived(stateOf({ deadline, now: new Date() }));
 </script>
 
 <div class="flex flex-col gap-4">
@@ -33,15 +31,7 @@
 			</dd>
 		</div>
 		{#if deadline}
-			<div class="bg-base-200 flex flex-col gap-1 p-4">
-				<dt class="text-sm">{m.paymentInfoDeadline()}</dt>
-				<dd class="text-primary flex flex-wrap items-center gap-2 text-xl font-bold">
-					{formatDeadlineDay({ deadline, timezone, locale: getLocale() })}
-					{#if deadlineState === 'overdue'}
-						<span class="badge badge-warning">{m.paymentDeadlineOverdue()}</span>
-					{/if}
-				</dd>
-			</div>
+			<DeadlineFigure label={m.paymentInfoDeadline()} {deadline} {timezone} />
 		{/if}
 		<div class="bg-base-200 flex flex-col gap-1 p-4">
 			<dt class="text-sm">{m.paymentInfoMethod()}</dt>

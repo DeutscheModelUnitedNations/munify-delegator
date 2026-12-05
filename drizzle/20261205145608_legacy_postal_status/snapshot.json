@@ -1,0 +1,344 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "37ce76fc-85b1-429f-8fe0-896d82c1b55a",
+  "prevIds": [
+    "7b7f002b-dcc5-46be-8ba7-a29560128bf0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "legacy_postal_status"
+      ],
+      "writes": [
+        "s|tbl|public.legacy_postal_status",
+        "n|tbl|public.legacy_postal_status",
+        "e|tbl|public.legacy_postal_status",
+        "n|rel|public.legacy_postal_status",
+        "n|type|public.legacy_postal_status",
+        "n|rel|public.legacy_postal_status_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.administrative_status",
+        "n|enum|public.administrative_status",
+        "n|enum|public.administrative_status"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "conference"
+      ],
+      "writes": [
+        "s|fk|public.conference.conference_guardian_consent_file_id_stored_file_id_fkey",
+        "n|fk|public.conference.conference_guardian_consent_file_id_stored_file_id_fkey",
+        "e|fk|public.conference.conference_guardian_consent_file_id_stored_file_id_fkey",
+        "n|con|public.conference.conference_guardian_consent_file_id_stored_file_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public",
+        "e|col|public.conference.guardian_consent_file_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "conference"
+      ],
+      "writes": [
+        "s|fk|public.conference.conference_media_consent_file_id_stored_file_id_fkey",
+        "n|fk|public.conference.conference_media_consent_file_id_stored_file_id_fkey",
+        "e|fk|public.conference.conference_media_consent_file_id_stored_file_id_fkey",
+        "n|con|public.conference.conference_media_consent_file_id_stored_file_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public",
+        "e|col|public.conference.media_consent_file_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "conference"
+      ],
+      "writes": [
+        "s|fk|public.conference.conference_terms_and_conditions_file_id_stored_file_id_fkey",
+        "n|fk|public.conference.conference_terms_and_conditions_file_id_stored_file_id_fkey",
+        "e|fk|public.conference.conference_terms_and_conditions_file_id_stored_file_id_fkey",
+        "n|con|public.conference.conference_terms_and_conditions_file_id_stored_file_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public",
+        "e|col|public.conference.terms_and_conditions_file_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "conference"
+      ],
+      "writes": [
+        "s|fk|public.conference.conference_contract_file_id_stored_file_id_fkey",
+        "n|fk|public.conference.conference_contract_file_id_stored_file_id_fkey",
+        "e|fk|public.conference.conference_contract_file_id_stored_file_id_fkey",
+        "n|con|public.conference.conference_contract_file_id_stored_file_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public",
+        "e|col|public.conference.contract_file_id"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference",
+        "guardian_consent_file_id"
+      ],
+      "writes": [
+        "s|col|public.conference.guardian_consent_file_id",
+        "n|col|public.conference.guardian_consent_file_id",
+        "e|col|public.conference.guardian_consent_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference",
+        "media_consent_file_id"
+      ],
+      "writes": [
+        "s|col|public.conference.media_consent_file_id",
+        "n|col|public.conference.media_consent_file_id",
+        "e|col|public.conference.media_consent_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference",
+        "terms_and_conditions_file_id"
+      ],
+      "writes": [
+        "s|col|public.conference.terms_and_conditions_file_id",
+        "n|col|public.conference.terms_and_conditions_file_id",
+        "e|col|public.conference.terms_and_conditions_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference",
+        "contract_file_id"
+      ],
+      "writes": [
+        "s|col|public.conference.contract_file_id",
+        "n|col|public.conference.contract_file_id",
+        "e|col|public.conference.contract_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "legacy_postal_status"
+      ],
+      "writes": [
+        "s|fk|public.legacy_postal_status.legacy_postal_status_T2MHvUBMQlEC_fkey",
+        "n|fk|public.legacy_postal_status.legacy_postal_status_T2MHvUBMQlEC_fkey",
+        "e|fk|public.legacy_postal_status.legacy_postal_status_T2MHvUBMQlEC_fkey",
+        "n|con|public.legacy_postal_status.legacy_postal_status_T2MHvUBMQlEC_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.legacy_postal_status",
+        "n|sch|public",
+        "n|tbl|public.conference_participant",
+        "n|sch|public",
+        "n|col|public.legacy_postal_status.conference_participant_id",
+        "n|col|public.conference_participant.id",
+        "e|uniqueness|public.conference_participant.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "legacy_postal_status",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_postal_status",
+        "name": "conference_participant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_postal_status",
+        "name": "terms_and_conditions",
+        "type": "administrative_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_postal_status",
+        "name": "guardian_consent",
+        "type": "administrative_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_postal_status",
+        "name": "media_consent",
+        "type": "administrative_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_postal_status",
+        "name": "legacy_postal_status_T2MHvUBMQlEC_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "conference_participant_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "conference_participant",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "legacy_postal_status",
+        "name": "legacy_postal_status_pkey",
+        "columns": [
+          "conference_participant_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"conference\",\"guardian_consent_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"conference\",\"media_consent_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"conference\",\"terms_and_conditions_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"conference\",\"contract_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"conference\",\"conference_guardian_consent_file_id_stored_file_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"conference\",\"conference_media_consent_file_id_stored_file_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"conference\",\"conference_terms_and_conditions_file_id_stored_file_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"conference\",\"conference_contract_file_id_stored_file_id_fkey\"]"
+    }
+  ]
+}

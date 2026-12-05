@@ -1,6 +1,5 @@
 import './certificate/certificate';
 import './auth/auth';
-import './agreementDetail/agreementDetail';
 import './announcement/announcement';
 import './assignment/assignment';
 import './attendanceEntry/attendanceEntry';

@@ -10,7 +10,7 @@ vi.mock('#api/db/db', () => ({ db: {}, schema: {} }));
 vi.mock('#api/pubsub', () => ({}));
 vi.mock('./conferenceDocumentService', () => ({}));
 
-const { conversionOf, guardianSignedOf } = await import('./documentConversion');
+const { conversionOf, guardianSignedOf, withPaperRecords } = await import('./documentConversion');
 
 const templateDocument = (id: string, part: 'termsAndConditions' | 'mediaConsent') => {
 	const template = DOCUMENT_TEMPLATES.find((candidate) => candidate.id === id);
@@ -54,7 +54,7 @@ describe('conversionOf', () => {
 	it('signs what the paper flow has done, with the media details read off the paper', () => {
 		const plan = conversionOf({
 			participant: participant({
-				agreementDetails: [{ field: 'mediaPhoto', state: 'no' }]
+				agreementDetails: [{ conferenceParticipantId: 'p', field: 'mediaPhoto', state: 'no' }]
 			}),
 			documents,
 			startConference
@@ -114,5 +114,38 @@ describe('guardianSignedOf', () => {
 
 	it('takes none while the guardians had not signed', () => {
 		expect(guardianSignedOf({ inserted, plan: { guardianDone: false, signatures } })).toEqual([]);
+	});
+});
+
+describe('withPaperRecords', () => {
+	it('gives each person their statuses and details, all pending without a row', () => {
+		const people = withPaperRecords({
+			participants: [{ id: 'a' }, { id: 'b' }],
+			statuses: [
+				{
+					conferenceParticipantId: 'a',
+					termsAndConditions: 'DONE',
+					mediaConsent: 'PROBLEM',
+					guardianConsent: 'DONE'
+				}
+			],
+			details: [{ conferenceParticipantId: 'a', field: 'termsAccepted' }]
+		});
+		expect(people).toEqual([
+			{
+				id: 'a',
+				termsAndConditions: 'DONE',
+				mediaConsent: 'PROBLEM',
+				guardianConsent: 'DONE',
+				agreementDetails: [{ conferenceParticipantId: 'a', field: 'termsAccepted' }]
+			},
+			{
+				id: 'b',
+				termsAndConditions: 'PENDING',
+				mediaConsent: 'PENDING',
+				guardianConsent: 'PENDING',
+				agreementDetails: []
+			}
+		]);
 	});
 });

@@ -306,13 +306,6 @@ const fieldDescriptions: Record<SettingsFieldKey, FieldDescription> = {
 		format: formatDateTime
 	},
 	postalLostAfterDays: { group: 'documents', label: () => m.postalLostAfterDays() },
-	contractBasePDF: { group: 'documents', label: () => m.postalTemplateContract() },
-	guardianConsentBasePDF: { group: 'documents', label: () => m.postalTemplateGuardianConsent() },
-	mediaConsentBasePDF: { group: 'documents', label: () => m.postalTemplateMediaConsent() },
-	termsAndConditionsBasePDF: {
-		group: 'documents',
-		label: () => m.postalTemplateTermsAndConditions()
-	},
 	certificateBasePDF: { group: 'documents', label: () => m.certificateTemplate() }
 };
 

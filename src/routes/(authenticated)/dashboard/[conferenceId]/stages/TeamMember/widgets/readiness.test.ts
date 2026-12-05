@@ -6,7 +6,7 @@ const facts: ReadinessFacts = {
 	applicationDeadline: '2026-12-01T23:59:00Z',
 	feeAmount: 85,
 	iban: 'DE00',
-	contractFileId: 'f1',
+	publishedDocument: true,
 	guidePublished: true,
 	startConference: '2027-01-14T00:00:00Z',
 	endConference: '2027-01-17T00:00:00Z',

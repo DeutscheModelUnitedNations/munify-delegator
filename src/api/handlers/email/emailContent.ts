@@ -18,7 +18,6 @@ import type {
 	SnapshotUser
 } from './dueEmails';
 import { postalOwed, seatOf } from './dueEmails';
-import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 import {
 	fillEmailText,
 	resolveEmailText,
@@ -69,11 +68,7 @@ function postalStillOwed({
 	conference: EmailSnapshot['conference'];
 }) {
 	if (!person) return true;
-	const ofAge = ofAgeAtConference({
-		startConference: conference.startConference,
-		dateOfBirth: person.user.birthday
-	});
-	return postalOwed({ person, conference, now: new Date(), ofAge });
+	return postalOwed({ person, conference, now: new Date() });
 }
 
 const day = (date: Date, timeZone?: string) =>
@@ -109,9 +104,7 @@ function seatDescription(person: SnapshotPerson) {
 
 const paperworkLabel: Record<PaperworkField, () => string> = {
 	paymentStatus: () => m.emailAutoProblemPayment(),
-	termsAndConditions: () => m.emailAutoProblemTerms(),
-	guardianConsent: () => m.emailAutoProblemGuardian(),
-	mediaConsent: () => m.emailAutoProblemMedia()
+	documents: () => m.emailAutoProblemDocuments()
 };
 
 /** What every kind's text can draw on. */
@@ -279,7 +272,7 @@ const CONTENT: Record<DueEmail['kind'], ContentBuilder> = {
 		},
 		button: {
 			label: m.emailAutoPostalReminderButton(),
-			url: `${origin}/dashboard/${conference.id}/postal-registration`
+			url: `${origin}/dashboard/${conference.id}/documents`
 		}
 	}),
 	OPEN_ISSUES_REMINDER: ({ email, conference, dashboard }) => ({
@@ -437,9 +430,7 @@ export function emailContent({
 /** The paperwork as the user card names it. */
 const paperworkTitle: Record<PaperworkField, () => string> = {
 	paymentStatus: () => m.payment(),
-	termsAndConditions: () => m.userAgreement(),
-	guardianConsent: () => m.guardianAgreement(),
-	mediaConsent: () => m.mediaAgreement()
+	documents: () => m.userCardSignedDocuments()
 };
 
 /**

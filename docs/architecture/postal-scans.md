@@ -1,78 +1,37 @@
 # Postal scans
 
-The signed application documents of the postal registration: reading them, keeping the scans, the
-details of what a person agreed to, and scanners delivering by themselves.
+Scanned pages of the application documents, above all minors' guardian sheets: reading them,
+keeping the scans, and scanners delivering by themselves. The documents themselves are signed in the
+app (`docs/architecture/documents.md`).
 
 ## Reading (`src/lib/paperScan/`)
 
-Every main page carries four ArUco marks and a signed QR code that says whose page it is, where the
-marks are and where the fields are (`areas`). Nothing else is drawn; the fields sit on the template's
-own boxes and lines (placed in the layout editor).
+A guardian sheet's last page carries four ArUco marks and a signed QR code that says whose sheet it is,
+where the marks are and where its fields are (`areas`): per guardian a line for place and date and one
+for the signature (`#lib/paperScan/fields`, codes 29 to 32; 1 to 28 were DMUN's old paper forms and stay
+unused). Nothing else is drawn.
 
 - `picture.ts`: variants of a picture that are easier to read (light evened out, less noise, sharper).
   `brightnessAt` takes the darker of red and green: any pen is dark in one of them, and the yellow
-  highlight of DMUN's templates is as bright in both as paper. Never bring blue in.
+  highlight is as bright in both as paper. Never bring blue in.
 - `markers.ts`: marks are collected over the variants, their corners refined to a fraction of a pixel.
   At most 5 of 36 bits may be wrong, the dictionary's unique decoding radius.
 - `readPaper.ts`: three of the four marks are enough (least squares over all corners found). A picture
   too small, noisy or blurred never says a field is _empty_, only "unclear".
-- `boxFrame.ts`: **a box is read inside the form's own frame around it.** The marks say where a box is
-  only on a sheet lying flat under a true lens: a sheet that curls shows its boxes a millimetre or more
-  off, half a box, so the frame of an empty box read as a mark and a mark beside the middle as none. The
-  form's frame (a square, told by its corners, or a ring, of the field's size, which is all the code
-  says of it) is looked for up to 3 mm (`FRAME_REACH`) around where the marks put the box, on a grid of
-  the page there (`InkGrid`, twice as fine as a coarse picture's pixels); a line too faint for ink (out
-  of focus) still counts where it runs all along its side with paper outside it (`FAINT_LINE`). The box
-  is read inside the frame's line, which is measured side by side from its outer edge (`frameLines`),
-  all of it:
-  - **ticked** with ink over 8 % of what is inside, wherever in the box; 4 % are enough where a stroke
-    comes in through the frame (`crossed`: ink right outside it), as a tick's long stroke does;
-  - **empty** with next to none inside and no stroke through the frame;
-  - **blacked out** with ink over 80 % of it (`BLACKED_OUT`, of what the form leaves blank there, on
-    every path a box is read by): a cross taken back by filling the box or scribbling over it is left
-    to a person. A cross comes to about 75 % of the media consent's small boxes in a black-and-white
-    scan, so there is little room: a lighter scribble in a shadowed photo still reads as ticked;
-  - ink that only runs along the frame right beside it is the frame's own, come out thicker (`mark`
-    leaves it out), unless it goes on into the box there.
-  - **Not found**: on a page where other boxes are found by their frame, or with a frame of its size
-    farther off (up to 7 mm, `FRAME_ASTRAY`: the sheet is bent that far, or this is the next box's
-    frame), the box is left to a person, whatever is where the marks put it. Only a form without any
-    frame is read as before, by the middle of the box where the marks say it is (`judgeMark` without
-    `framed`); so is a box the form prints something into (`printed`), there where its frame is. Boxes
-    outside the triangle three marks span are then left unclear, since the perspective drifts there.
 - `cutPage.ts`: a photo's page cut out of it by its marks (`pageInPicture`), upright, at 300 dpi or as
   sharp as the photo is, and nothing else: the marks give the page as printed, so what is dark from
   the cut's edge up to 6 mm in is the desk beside a page fit to the paper, painted as paper
   (`clearEdges`; the paper stops it, so no print is touched).
 - `pipeline/` (tests, one file a scan kind, cases in `pipeline/cases.ts`) + `scanSimulation.ts` read
-  DMUN's templates back through simulated scans and photos (shadow, blur, noise, covered corner, a sheet
-  that curls, a print in black and white), ticked the ways a hand does (`penOn`: a cross through the
-  middle, one beside it, a tick out through the frame; and taken back: `filledIn`, `scribbled`). **A wrong answer is worse than "unclear"**: add a
-  case there for every misreading found.
+  guardian sheets back through simulated scans and photos (shadow, blur, noise, covered corner, a sheet
+  that curls, a print in black and white), written on by `penOn`. **A wrong answer is worse than
+  "unclear"**: add a case there for every misreading found.
 
-A scan is never compared with the blank form: the template may have changed since the page was printed,
-and print comes back from a scan thicker, thinner and a little off, by more than a signature adds (5 % of a
-field came back as 2 to 7 %), so ink is not subtracted either. The browser that generates the PDF measures
-each field's print (`printedInkOf`, on the page before codes and marks) and the code carries it:
-
-- **Lines**: the field is cut to the highest part without a line of the template (`clear`), so a template's
-  line may lie inside it.
-- **Boxes**: found by the form's frame (above), so the print measured is what is inside that; none on
-  DMUN's forms. A box the form prints into, or one of a form without frames, is told by its middle: a
-  frame inside the field is fine as long as the middle stays clear of it in a scan aligned 0.3 mm off.
-  The layout editor tells a box more than 0.5 mm beside its frame (`off`): a scan still finds it, with
-  that much less room for a sheet that does not lie flat.
-- **A span to write in** below 5 mm (`LEAST_ROOM`), or not inside its field, is refused: the client names it,
-  and the code signs it. Such a field is left to a person.
-- **Other print** raises what counts as a mark; less is "unclear". No mark is ever made of it.
-- **Not measured** (the browser could not render): every field of the page is left to a person
-  (`UNKNOWN_PRINT`). `issueDocumentCodes` takes `printedInk: []` for a page without any.
-
-The layout editor checks with the same functions. Print is an extra record per field, which older versions
-skip; clean fields (all of DMUN's 2026 forms) take no room in the code.
-
-Fields not placed for the conference's template are read where they are not: an empty form can then
-read as signed. The layout editor checks that (`layoutCheck.ts`).
+A scan is never compared with the blank sheet: print comes back from a scan thicker, thinner and a little
+off, by more than a signature adds. A line is read above the sheet's own line (`clear`), so the line may
+lie inside the field. The code can carry the print measured in a field (`printedInkOf`, `areasAsPrinted`),
+which then raises what counts as a mark; the sheets print nothing in their fields, so only the tests use
+it (fields placed a few millimetres too low).
 
 ## Camera (`src/lib/paperScan/camera/`, `#lib/components/scanner/pageCamera.svelte.ts`)
 
@@ -201,26 +160,19 @@ whose it is (`people.ts`, only signatures checked), keep it, name what came to n
   browser they are listed and toasted; of a scanner's delivery its owner is notified (`SCAN_PROBLEM`, mail
   and Slack).
 
-## Before it is sent (`#lib/components/postalGuide/`)
-
-Whoever downloads the documents first watches what makes them hard to scan (staples, sleeves, crumpled,
-odd paper, covered marks); see "Postal Guide" in CLAUDE-UI.md. Only the app
-asks for it, `issueDocumentCodes` does not.
-
 ## In the post (`postalSentAt`, `postalArrivedAt`)
 
-Like the payment's "transferred", the postal registration ends with saying the documents went:
+Like the payment's "transferred", a minor's guardian sheet ends with saying it went (the documents
+page's post step):
 `reportPostalSent` sets `conferenceParticipant.postalSentAt` (with the reporter, `postalSentById`), or
 clears it. Only their word, no status changes. Who may: the person themselves and, naming them by
 participant id, their supervisors (`assertCanReportPostalSent`: `facts.supervised` of the conference),
-so a teacher sending a group's papers in one envelope says so once (`StudentShipments` on the postal
-page, also for supervisors who do not come along). Never an AI assistant or whoever impersonates. An
+so a teacher sending a group's sheets in one envelope says so once (`StudentShipments` on the documents
+page, listing students with a current sheet, also for supervisors who do not come along). Never an AI assistant or whoever impersonates. An
 earlier report stays; documents that arrived are refused (CONFLICT) either way.
 
 - **Arrived** (`postalArrivedAt`) is set by what reaches the team, never by the person: the first scan
-  kept (`keepPostalScan` → `notePostalArrival`) or the first postal status set to anything but pending
-  (`upsertParticipantStatus`, `postalStatusSet`). It is never cleared; the migration filled it from
-  scans and statuses.
+  kept (`keepPostalScan` → `notePostalArrival`). It is never cleared.
 - **Where it is** (`postalShipmentOf`, `#lib/helpers/postalShipment`; SQL twin in the participants
   table source): `ARRIVED`, `NOT_SENT`, `IN_TRANSIT`, `POSSIBLY_LOST` once sent
   `conference.postalLostAfterDays` (setting, default 14) days ago or more.
@@ -239,24 +191,19 @@ earlier report stays; documents that arrived are refused (CONFLICT) either way.
   part in the conference; `file-cleanup` then removes the bytes. Keeping one clears the file's
   `uploadedById`, so only participant care reads it, not whoever uploaded it. AI assistants read none
   (`handledScans`).
-- `agreementDetail`: one row per field (`AGREEMENT_FIELDS`), `yes`/`no`/`unclear`, `SCAN` or `MANUAL`.
-  Scans fill it in (`planDetails`): unattended, nothing clear is taken back and no choice changed, what
-  a person set is never touched and counts over what is read when the statuses are made. The statuses on `conferenceParticipant` stay what the team works
-  with; setting a detail changes no status. Details from earlier scans complete a document whose pages
-  come one after the other (`proposePaperChange`'s `known`).
-- **A document marked as a problem is only taken as in by a person** (`confirm`): unattended it stays, with a
-  note. Newly marking one forgets what scans told of it (`forgetRejectedDetails`), and deleting a scan forgets
-  what only it told (`detailsToForget`); what a person set stays, and so do the other statuses.
-- `applyPaperReadings` writes details and statuses together, under a lock on the participant row.
+- Pages of a guardian sheet fill in its readings (`applyGuardianSheetReadings`, see below); every other
+  page is only kept. Deleting a scan removes the page and nothing else.
+- `agreement_detail` and `legacy_postal_status` hold what the old paper flow recorded. Nothing but the
+  conversion to application documents (`documentConversion.ts`, at server start) reads them.
 
-The dev seed (`seed-dev/postalScans.ts`, `scannerAccesses.ts`) has scans and details in every state for the
-personas of the conferences with statuses, and scanner logins on profiles; it prints one that works. Its pages
-are printed as the app prints them (marks, a code signed with `CERTIFICATE_SECRET` through `createCodeSigner`),
-filled in as planned and scanned a little crooked, so they read as real ones (`postalScans.test.ts`).
+The dev seed (`seed-dev/postalScans.ts`, `scannerAccesses.ts`) has scans for personas and scanner logins on
+profiles; it prints one that works. Its sheets are printed as the app prints them (marks, a code signed with
+`CERTIFICATE_SECRET` through `createCodeSigner`), signed as planned and scanned a little crooked, so they
+read as real ones (`postalScans.test.ts`).
 
 **Where the fields were read** is not stored: opening a scan (`ScanPreview`) draws its kept file in the
 browser and looks for its code and marks again (`scanZones` → `pageZones`, the same alignment as
-`readPaper`'s, and each box inside its frame as it finds it), which on the same file finds the same zones; the stored `readings` colour them.
+`readPaper`'s), which on the same file finds the same zones; the stored `readings` colour them.
 
 ## Scanners delivering by themselves
 
@@ -333,5 +280,5 @@ large a file may be:
 ## Guardian sheets
 
 Pages of a guardian sheet (`docs/architecture/documents.md`) carry a `print` code with a `sheetId`
-claim. `takeInPage` sends them to `applyGuardianSheetReadings` and never to the old statuses; every
-scanner path (camera, upload, WebDAV, folder) works unchanged.
+claim. `takeInPage` sends them to `applyGuardianSheetReadings`; pages without one are kept as they are.
+Every scanner path (camera, upload, WebDAV, folder) takes them in the same way.

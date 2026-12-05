@@ -15,8 +15,8 @@ const greyPicture = ({ width, height }: { width: number; height: number }) => ({
 
 /**
  * How bright a pixel is as paper and ink tell apart (0 to 255): the darker of its red and its green.
- * Any pen is dark in one of them (blue in red, red in green), and the yellow highlight DMUN's
- * templates lay under the boxes is as bright in both as the paper.
+ * Any pen is dark in one of them (blue in red, red in green), and a yellow highlight is as bright in
+ * both as the paper.
  */
 export const brightnessAt = ({ picture: { data }, at }: { picture: Picture; at: number }) =>
 	Math.min(data[at], data[at + 1]);

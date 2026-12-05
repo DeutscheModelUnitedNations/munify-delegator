@@ -1,9 +1,7 @@
 import { owesSignature, postalStatusOfDocuments, type DocumentStatus } from '#lib/documents/status';
 import { currentRoundKey } from './reminderRounds';
 import type * as schema from '#api/db/schema/index';
-import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
 import { DEFAULT_POSTAL_LOST_AFTER_DAYS, postalShipmentOf } from '#lib/helpers/postalShipment';
-import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 import {
 	APPLICATION_REMINDER_DAYS,
 	CHASE_INTRO_REMINDER_DAYS,
@@ -53,16 +51,13 @@ export interface SnapshotPerson {
 	participantId: string;
 	user: SnapshotUser;
 	paymentStatus: Status;
-	termsAndConditions: Status;
-	guardianConsent: Status;
-	mediaConsent: Status;
 	/** When the documents were said to be in the post; left out where nothing is known. */
 	postalSentAt?: Date | null;
 	/** When the first of them arrived. */
 	postalArrivedAt?: Date | null;
 	/**
 	 * All their application documents in one status (`documentsStatusOf`); left out while the
-	 * conference has published none, so the paper flow's statuses decide.
+	 * conference has published none, which leaves nothing to sign.
 	 */
 	documents?: DocumentStatus;
 	/** When the payer of a payment covering the person last said they transferred it; left out where unknown. */
@@ -221,8 +216,7 @@ export interface EmailSnapshot {
 	announcementMails: SnapshotAnnouncementMail[];
 }
 
-export type PaperworkField =
-	'paymentStatus' | 'termsAndConditions' | 'guardianConsent' | 'mediaConsent';
+export type PaperworkField = 'paymentStatus' | 'documents';
 
 export interface DueEmail {
 	kind: AutomaticEmailKind;
@@ -291,7 +285,6 @@ interface RuleContext {
 	surveys: { survey: SnapshotSurvey; answeredBy: ReadonlySet<string> }[];
 	/** Holds a seat, or supervises someone who does and comes along. */
 	accepted: (person: SnapshotPerson) => boolean;
-	ofAge: (person: SnapshotPerson) => boolean;
 	postalDone: (person: SnapshotPerson) => boolean;
 	/** The person still has to do something about their documents (`postalOwed`). */
 	postalOwed: (person: SnapshotPerson) => boolean;
@@ -343,11 +336,6 @@ function ruleContext({
 		everyone.filter((person) => !!person.delegation),
 		(person) => person.delegation?.id
 	);
-	const ofAge = (person: SnapshotPerson) =>
-		ofAgeAtConference({
-			startConference: conference.startConference,
-			dateOfBirth: person.user.birthday
-		});
 	return {
 		conference,
 		now,
@@ -359,25 +347,13 @@ function ruleContext({
 			(membersByDelegation.get(delegationId) ?? []).toSorted((a, b) => joinedAt(a) - joinedAt(b)),
 		reviewsOf: (person) => reviewsByAuthor.get(person.participantId) ?? [],
 		surveys: surveys.map((survey) => ({ survey, answeredBy: new Set(survey.answeredBy) })),
-		ofAge,
 		accepted: (person) =>
 			!!seatOf(person) ||
 			(!!person.supervisor?.plansOwnAttendance && studentsOf(person).some((s) => !!seatOf(s))),
-		postalDone: (person) => postalStatusOf({ person, ofAge: ofAge(person) }) === 'DONE',
-		postalOwed: (person) => postalOwed({ person, conference, now, ofAge: ofAge(person) })
+		postalDone: (person) =>
+			!!person.documents && postalStatusOfDocuments(person.documents) === 'DONE',
+		postalOwed: (person) => postalOwed({ person, conference, now })
 	};
-}
-
-function postalStatusOf({ person, ofAge }: { person: SnapshotPerson; ofAge: boolean }) {
-	if (person.documents) return postalStatusOfDocuments(person.documents);
-	return getSimplifiedPostalStatus({
-		participantStatus: {
-			termsAndConditions: person.termsAndConditions,
-			guardianConsent: person.guardianConsent,
-			mediaConsent: person.mediaConsent
-		},
-		ofAge
-	});
 }
 
 /**
@@ -389,19 +365,15 @@ function postalStatusOf({ person, ofAge }: { person: SnapshotPerson; ofAge: bool
 export function postalOwed({
 	person,
 	conference,
-	now,
-	ofAge
+	now
 }: {
 	person: SnapshotPerson;
 	conference: Pick<EmailSnapshot['conference'], 'postalLostAfterDays'>;
 	now: Date;
-	ofAge: boolean;
 }) {
-	if (person.documents && person.documents !== 'AWAITING_GUARDIAN')
+	if (!person.documents) return false;
+	if (person.documents !== 'AWAITING_GUARDIAN')
 		return owesSignature(person.documents) || person.documents === 'PROBLEM';
-	const status = postalStatusOf({ person, ofAge });
-	if (status === 'DONE') return false;
-	if (status === 'PROBLEM') return true;
 	const shipment = postalShipmentOf({
 		sentAt: person.postalSentAt,
 		arrivedAt: person.postalArrivedAt,
@@ -495,11 +467,11 @@ const supervisorSummary: Rule = ({ conference, studentsOf }, person) => {
 		: [];
 };
 
-/** Postal registration and payment: unlocked while open, received once done. */
+/** Documents and payment: unlocked while open (documents only once published), received once done. */
 const paperworkSteps: Rule = ({ conference, postalDone }, person) => {
 	const postal = postalDone(person);
 	return [
-		...(conference.unlockPostals && !postal
+		...(conference.unlockPostals && person.documents && !postal
 			? [email({ kind: 'POSTAL_UNLOCKED', person, subjectKey: 'postal' })]
 			: []),
 		...(conference.unlockPayments && !paid(person)
@@ -510,14 +482,14 @@ const paperworkSteps: Rule = ({ conference, postalDone }, person) => {
 	];
 };
 
-const paperworkProblems: Rule = ({ ofAge }, person) => {
-	const fields: PaperworkField[] = ['paymentStatus', 'termsAndConditions', 'mediaConsent'];
-	if (!ofAge(person)) fields.push('guardianConsent');
-	return fields
-		.filter((field) => person[field] === 'PROBLEM')
-		.map((field) =>
-			email({ kind: 'PAPERWORK_PROBLEM', person, subjectKey: field, extra: { field } })
-		);
+const paperworkProblems: Rule = (_, person) => {
+	const fields: PaperworkField[] = [
+		...(person.paymentStatus === 'PROBLEM' ? ['paymentStatus' as const] : []),
+		...(person.documents === 'PROBLEM' ? ['documents' as const] : [])
+	];
+	return fields.map((field) =>
+		email({ kind: 'PAPERWORK_PROBLEM', person, subjectKey: field, extra: { field } })
+	);
 };
 
 /**

@@ -97,11 +97,6 @@ describe('documentLayoutArgsSchema', () => {
 		}
 	});
 
-	it("refuses another document's layout", () => {
-		const parsed = documentLayoutArgsSchema.safeParse(args(defaultLayout('guardianConsent')));
-		expect(parsed.success).toBe(false);
-	});
-
 	it('refuses a document that has no layout', () => {
 		const parsed = documentLayoutArgsSchema.safeParse({
 			conferenceId: 'c1',

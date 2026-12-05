@@ -5,7 +5,6 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import formatNames from '#lib/helpers/formatNames';
-	import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
 
 	interface Props {
 		conferenceId: string;
@@ -14,8 +13,8 @@
 
 	let { conferenceId, delegationId }: Props = $props();
 
-	// Names and email addresses, so co-delegates can get in touch; no birthday: whether a guardian has
-	// to consent comes as a flag on the person's status.
+	// Names and email addresses, so co-delegates can get in touch, and whether each has paid. Their
+	// documents are their own business.
 	const delegation = $derived(
 		await client.liveQuery.delegation({
 			__args: { id: delegationId },
@@ -32,11 +31,7 @@
 					// left over after a withdrawal) without reading that conference
 					conferenceParticipants: {
 						__args: { where: { conferenceId: { eq: conferenceId } } },
-						termsAndConditions: true,
-						guardianConsent: true,
-						mediaConsent: true,
-						paymentStatus: true,
-						ofAgeAtConference: true
+						paymentStatus: true
 					}
 				}
 			}
@@ -49,7 +44,7 @@
 	title={m.delegationMembers()}
 	description={m.delegationMembersDescription()}
 >
-	<DelegationStatusTableWrapper withCommittee withEmail withPostalSatus withPaymentStatus>
+	<DelegationStatusTableWrapper withCommittee withEmail withPaymentStatus>
 		{#each delegation.members as member (member.id)}
 			{@const participantStatus = member.user.conferenceParticipants.at(0)}
 			<DelegationStatusTableEntry
@@ -59,11 +54,6 @@
 				committee={member.assignedCommittee?.abbreviation ?? ''}
 				email={member.user.email}
 				withPaymentStatus
-				withPostalStatus
-				postalSatus={getSimplifiedPostalStatus({
-					participantStatus,
-					ofAge: participantStatus?.ofAgeAtConference ?? false
-				})}
 				paymentStatus={participantStatus?.paymentStatus}
 			/>
 		{/each}

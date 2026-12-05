@@ -65,18 +65,10 @@ export function registerStoredFileAbilities() {
 		})
 	);
 
-	// Templates: the conference's participants and team.
+	// The certificate's template: the conference's participants and team.
 	abilityBuilder.storedFile.allow('read').when(
 		liveRule((args) => {
-			const where = hop(hasPartIn(args), (conference) => ({
-				OR: [
-					{ contractOf: conference },
-					{ guardianConsentOf: conference },
-					{ mediaConsentOf: conference },
-					{ termsAndConditionsOf: conference },
-					{ certificateOf: conference }
-				]
-			}));
+			const where = hop(hasPartIn(args), (conference) => ({ certificateOf: conference }));
 			return where && { where, columns: WITHOUT_UPLOADER };
 		})
 	);

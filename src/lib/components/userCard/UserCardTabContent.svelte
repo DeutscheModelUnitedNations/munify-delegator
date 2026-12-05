@@ -61,13 +61,7 @@
 		{applying}
 	/>
 {:else if tab === 'formalities'}
-	<FormalitiesTab
-		{userId}
-		{conferenceId}
-		isConferenceSupervisor={!!supervisorId}
-		{access}
-		{onSite}
-	/>
+	<FormalitiesTab {userId} {conferenceId} {access} {onSite} />
 {:else if tab === 'program'}
 	<ProgramTab {userId} {conferenceId} {seat} {schedule} {papers} />
 {:else if tab === 'history'}

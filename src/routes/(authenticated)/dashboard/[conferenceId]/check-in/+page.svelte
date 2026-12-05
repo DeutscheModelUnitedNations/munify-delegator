@@ -66,8 +66,7 @@
 		teamMember: m.scanTeamMemberNotRecorded,
 		notInConference: m.notInConference,
 		paymentOpen: m.scanIssuePaymentOpen,
-		termsOpen: m.scanIssueTermsOpen,
-		guardianConsentOpen: m.scanIssueGuardianConsentOpen,
+		documentsOpen: m.scanIssueDocumentsOpen,
 		// Never raised here: only a scanner session expects survey options
 		surveyOptionMissing: () => m.scanIssueSurveyOptionMissing({ options: '' }),
 		alreadyScanned: m.duplicateScan

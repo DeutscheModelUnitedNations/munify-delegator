@@ -14,7 +14,7 @@ Deine Daten findest du unter **Mein Konto**: Klicke oben rechts auf das Personen
 Unter **Persönliche Daten** fragt DELEGATOR:
 
 - **Kontakt:** Vor- und Nachname, Telefonnummer und **Notfallkontakte**. Gib unter **Bürgerlicher Name** deinen Namen an, wie er auf deinem Ausweisdokument steht. Er wird bei manchen Konferenzen für den Zugang zu Regierungsgebäuden gebraucht. Als Notfallkontakt hinterlegst du mindestens eine Person mit Name, Telefonnummer und E-Mail, damit das Team im Notfall jemanden in deinem Umkreis erreicht.
-- **Adresse:** Welche Felder nötig sind, hängt vom Land ab. Die Adresse steht später auf deinen Unterlagen für die [postalische Anmeldung](./dashboard#postal-registration).
+- **Adresse:** Welche Felder nötig sind, hängt vom Land ab. Die Adresse steht später in deinen [Anmeldeunterlagen](./dashboard#documents).
 - **Über dich:** **Geburtsdatum**, **Geschlecht**, **Pronomen** (freiwillig) und **Ernährungsweise**. Du musst mindestens 13 Jahre alt sein. Am Geburtsdatum hängt, ob du zu einer Konferenz die Einwilligung deiner Erziehungsberechtigten brauchst und ob du in ihre Altersgrenzen passt. Deine Pronomen stehen neben deinem Namen, etwa in der Liste deiner Delegation.
 - **Newsletter:** siehe [Newsletter](#newsletters).
 

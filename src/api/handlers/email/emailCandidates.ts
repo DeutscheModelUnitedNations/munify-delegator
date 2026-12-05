@@ -123,16 +123,13 @@ function ofAge(conference: Conference) {
 	};
 }
 
-/** The postal paperwork may be done (`maybeDone`), or may still be open (`maybeOpen`). */
+/**
+ * The documents may be complete (`maybeDone`), may still be open (`maybeOpen`), or are a problem;
+ * nothing of it while the conference has published none. `dueEmails` reads their summary.
+ */
 function postal(ctx: Ctx) {
 	const age = ofAge(ctx.conference);
 	const { row } = ctx;
-	const done = (
-		adult: SQL
-	) => sql`(${row.termsAndConditions} = 'DONE' and ${row.mediaConsent} = 'DONE'
-		and (${row.guardianConsent} = 'DONE'
-			or exists (select 1 from "user" u where u.id = ${row.userId} and ${adult})))`;
-	// once documents are published, `dueEmails` reads their summary (`postalOwed`, `postalStatusOf`)
 	const documents = (minor: SQL) =>
 		documentsStatusSql({
 			participantId: ctx.id,
@@ -151,20 +148,15 @@ function postal(ctx: Ctx) {
 	const maybeOwed = sql`${documents(sql`not ${adult(age.surely)}`)} in ('PROBLEM', 'RESIGN', 'IN_PROGRESS', 'OPEN', 'AWAITING_GUARDIAN')`;
 	const maybeComplete = sql`${documents(sql`not ${adult(age.maybe)}`)} = 'COMPLETE'`;
 	return {
-		maybeDone: sql`(case when ${published} then ${maybeComplete} else ${done(age.maybe)} end)`,
-		maybeOpen: sql`(case when ${published} then ${maybeOwed} else not ${done(age.surely)} end)`
+		maybeDone: sql`(${published} and ${maybeComplete})`,
+		maybeOpen: sql`(${published} and ${maybeOwed})`,
+		// a problem outweighs whatever the guardians owe
+		problem: sql`(${published} and ${documents(sql`false`)} = 'PROBLEM')`
 	};
 }
 
 const paymentIs = (ctx: Ctx, done: boolean) =>
 	done ? sql`${ctx.row.paymentStatus} = 'DONE'` : sql`${ctx.row.paymentStatus} <> 'DONE'`;
-
-const PROBLEM_FIELDS = [
-	'paymentStatus',
-	'termsAndConditions',
-	'mediaConsent',
-	'guardianConsent'
-] as const;
 
 /** The published surveys, as `dueEmails` gets them (`loadSurveys`), not answered by the person. */
 const openSurvey = (ctx: Ctx, condition: SQL) => sql`exists (
@@ -305,10 +297,10 @@ const PARTICIPANT_PREDICATES: Record<
 		),
 	PAPERWORK_PROBLEM: (ctx) =>
 		when(released(ctx), () => {
-			const fields = PROBLEM_FIELDS.map(
-				(field) =>
-					sql`(${ctx.row[field]} = 'PROBLEM' and ${ctx.open({ kind: 'PAPERWORK_PROBLEM', key: field })})`
-			);
+			const fields = [
+				sql`(${ctx.row.paymentStatus} = 'PROBLEM' and ${ctx.open({ kind: 'PAPERWORK_PROBLEM', key: 'paymentStatus' })})`,
+				sql`(${postal(ctx).problem} and ${ctx.open({ kind: 'PAPERWORK_PROBLEM', key: 'documents' })})`
+			];
 			return sql`((${sql.join(fields, sql` or `)}) and ${accepted(ctx)})`;
 		}),
 	APPLICATION_DEADLINE_REMINDER: (ctx) =>

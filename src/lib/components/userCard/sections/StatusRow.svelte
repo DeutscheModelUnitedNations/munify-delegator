@@ -5,8 +5,7 @@
 
 	/**
 	 * One status of a person as a row of a `Section`: its state, changed in a menu, and while it is open
-	 * the button that settles it. The postal registration page keeps the large `StatusWidget` for quick
-	 * clicking.
+	 * the button that settles it.
 	 */
 	interface Props {
 		title: string;

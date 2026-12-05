@@ -2,9 +2,9 @@ import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { POSTAL_DEADLINE } from '../seed/postalDeadline';
 
-// The postal registration deadline is shown where the payment deadline is: on the postal
-// registration page, in the participant's personal status and in the team's timeline. It only
-// informs; nothing is locked once it passed (e2e/seed/postalDeadline.ts).
+// The documents deadline (the conference's postal deadline) is shown where the payment deadline
+// is: on the documents page, in the participant's personal status and in the team's timeline. It
+// only informs; nothing is locked once it passed (e2e/seed/postalDeadline.ts).
 
 const { conferenceId } = POSTAL_DEADLINE;
 
@@ -18,7 +18,7 @@ async function open(
 	await page.goto(path);
 }
 
-test('the participant sees the postal deadline in the status and on the postal page', async ({
+test('the participant sees the documents deadline in the status and on the documents page', async ({
 	page
 }) => {
 	await open(page, {
@@ -27,33 +27,33 @@ test('the participant sees the postal deadline in the status and on the postal p
 		now: POSTAL_DEADLINE.beforeDeadlines
 	});
 
-	// Personal status: the deadline under each postal step, the payment deadline under the payment
-	const step = (task: string) => page.locator('li').filter({ hasText: task });
-	await expect(step('Verbindliche Anmeldung')).toContainText('bis 8. Feb.', { timeout: 30_000 });
-	await expect(step('Einwilligung Bildnutzung')).toContainText('bis 8. Feb.');
-	await expect(step('Beitragszahlung')).toContainText('bis 1. Feb.');
+	// Personal status: the deadline under the documents, the payment deadline under the payment
+	const step = (task: string, hint: string) =>
+		page.locator('li').filter({ hasText: task }).filter({ hasText: hint });
+	await expect(step('Anmeldeunterlagen', 'bis 8. Feb.')).toBeVisible({ timeout: 30_000 });
+	await expect(step('Beitragszahlung', 'bis 1. Feb.')).toBeVisible();
 
-	// The postal registration page: the deadline ahead, not yet passed
-	await page.goto(`/dashboard/${conferenceId}/postal-registration`);
+	// The documents page: the deadline ahead, not yet passed
+	await page.goto(`/dashboard/${conferenceId}/documents`);
 	const deadline = page.getByTestId('postal-deadline');
 	await expect(deadline).toContainText('Unterlagen bitte bei uns bis');
 	await expect(deadline).toContainText('08.02.2027');
 	await expect(deadline).not.toContainText('Frist überschritten');
 });
 
-test('once the postal deadline passed, the page says so and sending stays possible', async ({
+test('once the documents deadline passed, the page says so and nothing is locked', async ({
 	page
 }) => {
 	await open(page, {
 		userId: POSTAL_DEADLINE.pollyId,
-		path: `/dashboard/${conferenceId}/postal-registration`,
+		path: `/dashboard/${conferenceId}/documents`,
 		now: POSTAL_DEADLINE.afterPostalDeadline
 	});
 
 	const deadline = page.getByTestId('postal-deadline');
 	await expect(deadline).toContainText('08.02.2027', { timeout: 30_000 });
 	await expect(deadline).toContainText('Frist überschritten');
-	await expect(page.getByRole('button', { name: 'Weiter', exact: true })).toBeEnabled();
+	await expect(page.getByText('noch nicht freigeschaltet')).toHaveCount(0);
 });
 
 test('the team timeline lists the postal deadline and leads to the postal registration', async ({
@@ -90,7 +90,7 @@ test.describe('in a browser in another time zone', () => {
 		const step = page.locator('li').filter({ hasText: 'Verbindliche Anmeldung' });
 		await expect(step).toContainText('bis 8. Feb.', { timeout: 30_000 });
 
-		await page.goto(`/dashboard/${conferenceId}/postal-registration`);
+		await page.goto(`/dashboard/${conferenceId}/documents`);
 		await expect(page.getByTestId('postal-deadline')).toContainText('08.02.2027');
 	});
 });

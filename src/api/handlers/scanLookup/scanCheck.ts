@@ -1,12 +1,12 @@
 import type { AdministrativeStatus } from '#lib/helpers/administrativeStatus';
+import type { DocumentStatus } from '#lib/documents/status';
 
 /** The open points the check can find for a scanned person. */
 export const SCAN_ISSUES = [
 	'teamMember',
 	'notInConference',
 	'paymentOpen',
-	'termsOpen',
-	'guardianConsentOpen',
+	'documentsOpen',
 	'surveyOptionMissing',
 	'alreadyScanned'
 ] as const;
@@ -18,47 +18,28 @@ export interface ScanCheckInput {
 	inConference: boolean;
 	/** Whether the person is on the conference's team, which is shown but never scanned in. */
 	isTeamMember?: boolean;
-	/** The person's status row; without one everything counts as pending. */
-	status: {
-		paymentStatus: AdministrativeStatus;
-		termsAndConditions: AdministrativeStatus;
-		guardianConsent: AdministrativeStatus;
-	} | null;
-	birthday: Date | null | undefined;
+	/** The person's payment; without a status row it counts as pending. */
+	paymentStatus: AdministrativeStatus | undefined;
+	/** All their documents in one status; undefined when the conference published none. */
+	documentsStatus: DocumentStatus | undefined;
 	/** The survey options the session expects that the person picked none of. */
 	missingSurveyOptions?: readonly string[];
 	/** Whether this session holds a scan of the person already. */
 	alreadyScanned: boolean;
-	now?: Date;
 }
 
-/** Whether the person is under 18 on `now`; an unknown birthday counts as of age. */
-export function isMinor({ birthday, now }: { birthday: Date | null | undefined; now: Date }) {
-	if (!birthday) return false;
-	const eighteenth = new Date(birthday);
-	eighteenth.setFullYear(eighteenth.getFullYear() + 18);
-	return eighteenth > now;
-}
-
-/** Without a status row everything counts as pending. */
-const NO_STATUS = {
-	paymentStatus: 'PENDING',
-	termsAndConditions: 'PENDING',
-	guardianConsent: 'PENDING'
-} as const;
+/** Documents still missing something: a signature, the guardians or the team's review. */
+export const documentsOpen = (status: DocumentStatus | undefined) =>
+	status !== undefined && status !== 'COMPLETE' && status !== 'NOT_REQUIRED';
 
 /** What is open for the scanned person, most important first. */
 export function scanIssues(input: ScanCheckInput): ScanIssue[] {
 	// A team member has no participant status to check, and is not recorded at all
 	if (input.isTeamMember && !input.inConference) return ['teamMember'];
-	const status = input.status ?? NO_STATUS;
-	// Only people under 18 need a guardian's consent
-	const needsConsent = isMinor({ birthday: input.birthday, now: input.now ?? new Date() });
 	const open: [boolean, ScanIssue][] = [
 		[!input.inConference, 'notInConference'],
-		[status.paymentStatus !== 'DONE', 'paymentOpen'],
-		[status.termsAndConditions !== 'DONE', 'termsOpen'],
-		[needsConsent && status.guardianConsent !== 'DONE', 'guardianConsentOpen'],
+		[input.paymentStatus !== 'DONE', 'paymentOpen'],
+		[documentsOpen(input.documentsStatus), 'documentsOpen'],
 		[input.inConference && !!input.missingSurveyOptions?.length, 'surveyOptionMissing'],
 		[input.alreadyScanned, 'alreadyScanned']
 	];

@@ -4,7 +4,7 @@
  *
  * Three conferences with the same team (project management, participant care, a reviewer, a plain
  * member): one in preparation with a published survey nobody answered yet, one running with a
- * minor whose guardians' consent is missing and an adult who passed the entrance check today, and
+ * minor whose guardians' consent is missing (a published contract for minors' guardians nobody signed) and an adult who passed the entrance check today, and
  * one after the conference with one person whose attendance is recorded. Every run builds them
  * anew; only the entrance scan depends on the day the run happens.
  */
@@ -16,10 +16,13 @@ import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singlePart
 import { makeSeedTeamMember } from '../../src/api/db/seed-data/teamMember';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { upsertConference } from './conference';
+import { publishGuardianContract } from './documents';
 import { upsertParticipant } from './participant';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
 export const TEAM_OVERVIEW = {
+	contractId: 'e2e00000ovwdocument000001',
+	contractVersionId: 'e2e00000ovwdocversion0001',
 	preparationId: 'e2e00000conference0000ovp',
 	activeId: 'e2e00000conference0000ova',
 	postId: 'e2e00000conference0000ovo',
@@ -127,11 +130,9 @@ export async function seedTeamOverview(db: NodePgDatabase) {
 		draft: false
 	});
 
-	// Running: the minor's consent is missing, the adult passed the entrance check today
-	await db
-		.update(schema.conferenceParticipant)
-		.set({ guardianConsent: 'PENDING' })
-		.where(inArray(schema.conferenceParticipant.id, [participantIds.get('e2e-ovw-minor') ?? '']));
+	// Running: a contract the guardians agree to, which nobody signed, so the minor's consent is
+	// missing; the adult passed the entrance check today
+	await seedGuardianContract(db);
 	await db
 		.delete(schema.attendanceSession)
 		.where(eq(schema.attendanceSession.id, CHECK_SESSION_ID));
@@ -181,4 +182,14 @@ async function seat(
 		.values(single)
 		.onConflictDoUpdate({ target: schema.singleParticipant.id, set: single });
 	return participantId;
+}
+
+/** The running conference's contract, published, which the guardians of minors sign as well. */
+function seedGuardianContract(db: NodePgDatabase) {
+	return publishGuardianContract({
+		db,
+		conferenceId: TEAM_OVERVIEW.activeId,
+		documentId: TEAM_OVERVIEW.contractId,
+		versionId: TEAM_OVERVIEW.contractVersionId
+	});
 }

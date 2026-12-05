@@ -48,8 +48,8 @@ const pageAt = (shift = 0): Aim => ({
 	]
 });
 
-const signed: FieldReading[] = [{ field: 'termsSignature', state: 'yes' }];
-const unclear: FieldReading[] = [{ field: 'termsSignature', state: 'unclear' }];
+const signed: FieldReading[] = [{ field: 'sheetGuardian1Signature', state: 'yes' }];
+const unclear: FieldReading[] = [{ field: 'sheetGuardian1Signature', state: 'unclear' }];
 const photoOf = (readings: FieldReading[] | null, text = 'signed:page'): PhotoReading => ({
 	codes: [{ text, readings }],
 	file: { bytes: new Uint8Array([1, 2, 3]), type: 'image/jpeg' }

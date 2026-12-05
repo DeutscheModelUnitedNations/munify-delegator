@@ -1,17 +1,17 @@
 ---
 title: Formalitäten und Konferenz vor Ort
-description: Zahlungen und postalische Anmeldung abhaken, den Check-in vorbereiten, mit dem Scanner arbeiten und Zertifikate ausstellen
+description: Zahlungen und Anmeldeunterlagen abhaken, den Check-in vorbereiten, mit dem Scanner arbeiten und Zertifikate ausstellen
 ---
 
 # Formalitäten und Konferenz vor Ort
 
-Bevor jemand an der Konferenz teilnimmt, müssen der Beitrag bezahlt und die Unterlagen per Post eingegangen sein. Vor Ort holen die Teilnehmenden ihre Namensschilder ab, das Team scannt sie bei Check-ins, und nach der Konferenz gibt es Zertifikate. Dafür gibt es im Team-Bereich unter **Arbeitsabläufe** fünf Seiten:
+Bevor jemand an der Konferenz teilnimmt, müssen der Beitrag bezahlt und die Anmeldeunterlagen unterschrieben sein, bei Minderjährigen auch das Blatt der Erziehungsberechtigten per Post eingegangen. Vor Ort holen die Teilnehmenden ihre Namensschilder ab, das Team scannt sie bei Check-ins, und nach der Konferenz gibt es Zertifikate. Dafür gibt es im Team-Bereich unter **Arbeitsabläufe** fünf Seiten:
 
 | Seite                     | Wofür                                           | Wer sie öffnen darf                                                |
 | ------------------------- | ----------------------------------------------- | ------------------------------------------------------------------ |
 | **Beitragszahlung**       | Überweisungen zuordnen und bestätigen           | **Projektleitung**, **Teilnehmendenbetreuung**                     |
 | **Anmeldeunterlagen**     | was Teilnehmende in der App unterschreiben      | **Projektleitung**, **Teilnehmendenbetreuung**, **Inhaltsleitung** |
-| **Postalische Anmeldung** | eingegangene Briefe abhaken                     | **Projektleitung**, **Teilnehmendenbetreuung**                     |
+| **Postalische Anmeldung** | eingegangene Blätter scannen                    | **Projektleitung**, **Teilnehmendenbetreuung**                     |
 | **Anmeldung vor Ort**     | Namensschild-Tische und QR-Code für den Eingang | **Projektleitung**, **Teilnehmendenbetreuung**                     |
 | **Einlass & Anwesenheit** | Scanner: Personen prüfen und Check-ins erfassen | das ganze Team                                                     |
 
@@ -136,56 +136,31 @@ Systemadmins pflegen die Vorlagen unter **Dokumentvorlagen** im Kontomenü, mit 
 
 ## Postalische Anmeldung {#postal-registration}
 
-### Was Teilnehmende schicken
+### Was per Post kommt
 
-Sobald **Postalische Anmeldung** eingeschaltet ist, laden Teilnehmende ihre Unterlagen als PDF herunter, unterschreiben sie und schicken die Originale an die Postadresse aus den [Dokumenten und Vorlagen](./configuration#documents). Wie das für sie aussieht, steht unter [Postalische Anmeldung](../participant/dashboard#postal-registration). Das PDF enthält:
+Sobald **Anmeldeunterlagen** eingeschaltet ist, unterschreiben Teilnehmende die veröffentlichten [Anmeldeunterlagen](#documents) in der App. Per Post kommt nur das Blatt der Erziehungsberechtigten von Minderjährigen, an die Postadresse aus den [Dokumenten und Vorlagen](./configuration#documents). Wie das für sie aussieht, steht unter [Anmeldeunterlagen](../participant/dashboard#documents) und [Das Blatt der Erziehungsberechtigten](../participant/dashboard#guardian-sheet).
 
-- die **Verbindliche Anmeldung**,
-- die **Einwilligung der Erziehungsberechtigten**, wenn die Person zu Konferenzbeginn noch nicht 18 ist,
-- die **Einwilligung Bildnutzung**,
-- die Teilnahmebedingungen, die nur angehängt werden und keinen eigenen Status haben.
+Auf dem Blatt steht ein QR-Code, der die Person, die Konferenz und die Felder des Blatts nennt und von DELEGATOR signiert ist. Je erziehungsberechtigter Person hat es eine Zeile für Ort und Datum und eine für die Unterschrift.
 
-Auf jeder Seite steht ein QR-Code, der die Person und die Konferenz nennt und von DELEGATOR signiert ist. Fehlen jemandem die Unterlagen, lädt die Teilnehmendenbetreuung sie in der Teilnehmendenkarte im Reiter **Formalitäten & Zugang** mit **Unterlagen herunterladen** herunter.
+In der [Teilnehmendenkarte](./participants#user-card) stehen im Reiter **Formalitäten & Zugang** unter **Unterlagen**, wie viele der Dokumente vollständig sind, darunter:
 
-### Die Status je Dokument
-
-| Feld                                        | Werte                                                                                                                                           |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Verbindliche Anmeldung**                  | **Ausstehend**, **Problem**, **Erledigt**                                                                                                       |
-| **Einwilligung der Erziehungsberechtigten** | wie oben, nur bei Minderjährigen. Bei Volljährigen steht dort **Keine Einwilligung der Erziehungsberechtigten benötigt**.                       |
-| **Einwilligung Bildnutzung**                | **Ausstehend**, **Problem**, **Erledigt**                                                                                                       |
-| **Fotostatus**                              | **Noch nicht festgelegt**, **Keine Fotos erlaubt**, **Teilweise erlaubt – Einwilligung im Einzelnen prüfen**, **Fotos uneingeschränkt erlaubt** |
-| **Ablagenummer**                            | eine Zahl je Person                                                                                                                             |
-
-Der **Fotostatus** sagt, was die Person auf der Einwilligung zur Bildnutzung angekreuzt hat. Er steht in den Daten für die gedruckten Namensschilder auf der Seite [Downloads](./maintenance#downloads).
-
-### Einen Stapel Briefe abarbeiten {#processing-letters}
-
-1. Öffne **Postalische Anmeldung**, Reiter **Person prüfen**. Die Seite hat drei Reiter, einen je Art zu arbeiten, und öffnet den, den du zuletzt benutzt hast. Du kannst mit der Kamera scannen, mit einem Handscanner, der in das Suchfeld tippt, oder nach Name, E-Mail oder ID suchen.
-2. Scanne den QR-Code auf einer Seite des Briefs. Neben dem Scanner öffnet sich die Person mit Name, Geburtsdatum und allen Status, auf dem Handy von unten über dem Scanner. Vergleiche sie mit dem Brief.
-3. Sind alle nötigen Dokumente unterschrieben da und erlaubt die Person Fotos ohne Einschränkung, klicke **Alle bestätigen** (Alt+A). Das setzt **Verbindliche Anmeldung** und **Einwilligung Bildnutzung** auf **Erledigt**, bei Minderjährigen auch die **Einwilligung der Erziehungsberechtigten**, und den **Fotostatus** auf **Fotos uneingeschränkt erlaubt**.
-4. Hat die Person Fotos eingeschränkt, setze die Dokumente einzeln auf **Erledigt** und danach den **Fotostatus**: Alt+1 für keine Fotos, Alt+2 für teilweise, Alt+3 für uneingeschränkt.
-5. Hat die Person noch keine **Ablagenummer**, ist das Feld schon offen. **Nächste Ablagenummer vergeben** (Alt+N) vergibt die Zahl nach der höchsten Nummer der Konferenz. Du kannst auch eine eigene eintragen und speichern.
-6. Fehlt ein Dokument oder ist es fehlerhaft, setze nur dieses auf **Problem** und die anderen einzeln auf **Erledigt**.
-7. Esc schließt die Person, der Scanner ist bereit für den nächsten Brief.
+- **Fotostatus**: **Noch nicht festgelegt**, **Keine Fotos erlaubt**, **Teilweise erlaubt – Einwilligung im Einzelnen prüfen** oder **Fotos uneingeschränkt erlaubt**. DELEGATOR setzt ihn aus den Antworten zur Bildnutzung in den unterschriebenen Dokumenten. Er steht in den Daten für die gedruckten Namensschilder auf der Seite [Downloads](./maintenance#downloads).
+- **Postweg**: ob das Blatt abgeschickt und ob es angekommen ist. Abgeschickt meldet die Person oder ihre Betreuungsperson, angekommen ist es mit dem ersten Scan.
+- **Ablagenummer**: die Nummer, unter der das Original abgeheftet ist. **Nächste Ablagenummer vergeben** vergibt die Zahl nach der höchsten Nummer der Konferenz.
 
 :::tip Die Ablagenummer auf den Brief schreiben
-Schreib die vergebene **Ablagenummer** auf die Blätter und hefte sie in der Reihenfolge ihres Eingangs ab. So musst du die Briefe nicht nach Namen sortieren: Brauchst du später ein Original, steht seine Nummer in der Teilnehmendenkarte der Person, und du findest es im Ordner sofort.
+Schreib die vergebene **Ablagenummer** auf das Blatt und hefte die Blätter in der Reihenfolge ihres Eingangs ab. So musst du die Briefe nicht nach Namen sortieren: Brauchst du später ein Original, steht seine Nummer in der Teilnehmendenkarte der Person, und du findest es im Ordner sofort.
 :::
-
-Jede Änderung speichert sofort, ohne Rückfrage. Einen falschen Klick korrigierst du, indem du den richtigen Status wählst, hier oder in der Teilnehmendenkarte.
-
-Öffnet die Teilnehmendenbetreuung den QR-Code mit der Kamera-App des Handys, landet sie direkt auf dieser Seite bei der Person. Den Code eines digitalen Namensschilds nimmt diese Seite nicht an (**Dieser Code ist nicht für diesen Scanner gedacht.**), ebenso keine QR-Codes, die nicht von DELEGATOR signiert sind, und keine Codes einer anderen Konferenz.
 
 ### Scans speichern und auslesen {#scans}
 
-Im Reiter **Dateien** kannst du **Dateien hierher ziehen oder auswählen** (auf dem Handy: **Dateien auswählen**): PDFs aus dem Einzug eines Scanners oder Fotos, auch von mehreren Personen gemischt. DELEGATOR liest den QR-Code jeder Seite, speichert die Seiten bei der Person und trägt ein, was unterschrieben und angekreuzt ist. Jede Seite wird nur einmal gespeichert, auch wenn du sie noch einmal scannst; kommt sie später unterschrieben zurück, ersetzt der neue Scan den alten. Nichts wird zurückgesetzt. Seiten ohne QR-Code werden übersprungen; andere, die niemandem zuzuordnen sind, werden nicht gespeichert, sondern aufgelistet.
+Die Seite **Postalische Anmeldung** hat zwei Reiter, **Seiten scannen** und **Dateien**, und öffnet den, den du zuletzt benutzt hast. Darüber steht, wie viele Blätter unterwegs sind und wie viele möglicherweise verloren.
+
+Im Reiter **Dateien** kannst du **Dateien hierher ziehen oder auswählen** (auf dem Handy: **Dateien auswählen**): PDFs aus dem Einzug eines Scanners oder Fotos, auch von mehreren Personen gemischt. DELEGATOR liest den QR-Code jeder Seite und speichert sie bei der Person. Auf einem Blatt der Erziehungsberechtigten liest es außerdem, welche Zeilen für Ort und Datum ausgefüllt und welche unterschrieben sind, und trägt das beim Blatt ein. Jede andere Seite wird nur bei der Person gespeichert und nicht ausgelesen. Jede Seite wird nur einmal gespeichert, auch wenn du sie noch einmal scannst; kommt sie später unterschrieben zurück, ersetzt der neue Scan den alten. Nichts wird zurückgesetzt. Seiten ohne QR-Code werden übersprungen; andere, die niemandem zuzuordnen sind, werden nicht gespeichert, sondern aufgelistet.
 
 Ohne Scanner wird das Handy zum Scanner: Öffne den Reiter **Seiten scannen**, tippe **Kamera starten** und leg das Handy mit der Kamera nach unten über eine freie Fläche, etwa auf einen Stapel Bücher oder in eine Halterung. Auf dem Handy füllt die Kamera dann den ganzen Bildschirm, darüber steht, wie viele Seiten gelesen und gespeichert sind. Schieb die Seiten nacheinander darunter, ohne etwas anzutippen; steht im Bild **Ton aus**, tippe einmal darauf. Die Kamera zeigt die vier Eckmarken und sagt dir, was zu tun ist (näher heran, eine Ecke verdeckt, still halten). Liegt eine Seite ruhig, macht sie ein Foto. Ein Piepton und ein grünes Aufleuchten heißen: Die Seite ist aufgenommen, schieb gleich die nächste darunter. Gelesen werden die Fotos danach, während du weiterscannst; wie viele noch warten, steht im Bild. Gespeichert wird nur die Seite selbst, gerade ausgeschnitten, ohne den Tisch drumherum. Es wird nur eingetragen, was eindeutig ist; nichts wird zurückgesetzt. Ist etwas nicht in Ordnung, etwa ein Feld unleserlich, kein Code lesbar oder die Seite von einer anderen Konferenz, ertönt ein tiefer Doppelton und das Bild blinkt rot. Die Kamera macht trotzdem weiter, und oben erscheint **Probleme**: Ein Tipp darauf zeigt diese Seiten mit dem, was los ist; ein Klick öffnet die Person. Mit **Fertig** endet der Stapel: Die Kamera geht aus, und du siehst, wie viele Seiten gespeichert sind und welche du im Stapel heraussuchen musst. Die Liste bleibt auch nach einem Neuladen, bis du **Neuer Stapel** tippst. Der Bildschirm bleibt an, solange die Kamera liest.
 
-Die gespeicherten Scans stehen in der Teilnehmendenkarte unter **Formalitäten & Zugang** ganz unten im Reiter **Scans**, nebeneinander, jeder mit einem kleinen Bild. Geöffnet zeigt ein Scan, wo die Felder gelesen werden: grün, was als angekreuzt oder unterschrieben erkannt wurde, orange, was nicht. Du kannst Scans auch löschen und mit **Scan hochladen** weitere hinzufügen. Sie werden mit der Person gelöscht. Sehen kann sie nur die Teilnehmendenbetreuung.
-
-Was im Einzelnen angekreuzt und unterschrieben ist, steht daneben im Reiter **Details der Einwilligungen**. Das Auslesen füllt sie aus, du musst dort nichts pflegen. Stimmt etwas nicht, kannst du es ändern; was du selbst setzt, ändert kein Scan mehr. Die Status oben ändern sich dadurch nicht.
+Eine einzelne Person prüfst du in ihrer [Teilnehmendenkarte](./participants#user-card). Die gespeicherten Scans stehen dort unter **Formalitäten & Zugang** ganz unten im Reiter **Scans**, nebeneinander, jeder mit einem kleinen Bild. Ein geöffnetes Blatt der Erziehungsberechtigten zeigt, wo gelesen wurde: grün, was als ausgefüllt oder unterschrieben erkannt wurde, orange, was nicht. Du kannst Scans auch löschen und mit **Scan hochladen** weitere hinzufügen. Sie werden mit der Person gelöscht. Sehen kann sie nur die Teilnehmendenbetreuung. Konnte ein Scan ein Blatt nicht sicher lesen, hältst du bei den [Anmeldeunterlagen der Person](#documents) selbst fest, ob es unterschrieben ist.
 
 Damit du nichts von Hand hochladen musst:
 
@@ -196,13 +171,13 @@ Damit du nichts von Hand hochladen musst:
 Scanne mit mindestens 200 dpi und so, dass alle vier Marken in den Ecken zu sehen sind. Mit der Handykamera schaltest du bei schlechtem Licht die Taschenlampe ein.
 :::
 
-### Was die Status bewirken
+### Was der Stand der Unterlagen bewirkt
 
-- Sind **Verbindliche Anmeldung**, **Einwilligung Bildnutzung** und bei Minderjährigen die **Einwilligung der Erziehungsberechtigten** auf **Erledigt**, wird die E-Mail **Unterlagen eingegangen** fällig.
-- Steht eines dieser Dokumente auf **Problem**, wird **Problem mit Unterlagen oder Zahlung** fällig, je Dokument höchstens einmal. Sie nennt das Dokument, nicht das Problem. Das klärst du persönlich.
-- Am Einlass zählen nur die **Verbindliche Anmeldung** und bei Minderjährigen die **Einwilligung der Erziehungsberechtigten**. Die Einwilligung zur Bildnutzung hält dort niemanden auf.
+- Sind alle Anmeldeunterlagen einer Person vollständig, wird die E-Mail **Unterlagen eingegangen** fällig.
+- Steht ihr Stand auf **Problem**, wird **Problem mit Unterlagen oder Zahlung** fällig. Sie nennt die Anmeldeunterlagen, nicht das Problem. Das klärst du persönlich.
+- Am Einlass gilt als offener Punkt, wenn die Anmeldeunterlagen nicht vollständig sind (siehe [Die Prüfung am Einlass](#entrance-check)).
 
-Auch diese E-Mails werden nur für Personen mit Platz nach der Freigabe fällig. 14 Tage vor Konferenzbeginn erinnert die E-Mail **Erinnerung an offene Unterlagen und Zahlung** alle, bei denen freigeschaltete Unterlagen oder die Zahlung noch offen sind.
+Auch diese E-Mails werden nur für Personen mit Platz nach der Freigabe fällig, und erst, wenn die Konferenz ein Dokument veröffentlicht hat. 14 Tage vor Konferenzbeginn erinnert die E-Mail **Erinnerung an offene Unterlagen und Zahlung** alle, bei denen freigeschaltete Unterlagen oder die Zahlung noch offen sind.
 
 ## Anmeldung vor Ort {#check-in}
 
@@ -236,15 +211,14 @@ Den QR-Code am Eingang scannen Teilnehmende mit dem eigenen Handy. Ihre Seite ze
 
 Die Prüfung macht der Server, gleich ob am Scanner oder auf der Check-in-Seite. Offene Punkte sind, in dieser Reihenfolge:
 
-| Offener Punkt                                                                                                                                    | Wann                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **Teammitglied: wird nur angezeigt, nicht eingescannt.**                                                                                         | Die Person ist im Team und nimmt nicht teil.                                                                                           |
-| **Diese Person nimmt an der aktuell angezeigten Konferenz nicht teil. Die angezeigten Daten gehören zu ihrem Konto, nicht zu dieser Konferenz.** | Die Person nimmt in dieser Konferenz in keiner Rolle teil und steht nicht auf ihrer Warteliste.                                        |
-| **Beitragszahlung ist noch offen**                                                                                                               | Die Zahlung steht nicht auf **Erledigt**, also auch bei **Problem**.                                                                   |
-| **Verbindliche Anmeldung ist noch offen**                                                                                                        | Die verbindliche Anmeldung steht nicht auf **Erledigt**.                                                                               |
-| **Minderjährig, die Einverständniserklärung der Erziehungsberechtigten fehlt**                                                                   | Die Person ist am Tag des Scans unter 18 und die Einwilligung steht nicht auf **Erledigt**. Ohne Geburtsdatum gilt sie als volljährig. |
-| **Hat … nicht gewählt**                                                                                                                          | Nur in einer Sitzung, die eine [Umfrageauswahl erwartet](#sessions).                                                                   |
-| **Diese teilnehmende Person wurde in dieser Sitzung bereits gescannt**                                                                           | Nur beim Scannen in einer Sitzung.                                                                                                     |
+| Offener Punkt                                                                                                                                    | Wann                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| **Teammitglied: wird nur angezeigt, nicht eingescannt.**                                                                                         | Die Person ist im Team und nimmt nicht teil.                                                    |
+| **Diese Person nimmt an der aktuell angezeigten Konferenz nicht teil. Die angezeigten Daten gehören zu ihrem Konto, nicht zu dieser Konferenz.** | Die Person nimmt in dieser Konferenz in keiner Rolle teil und steht nicht auf ihrer Warteliste. |
+| **Beitragszahlung ist noch offen**                                                                                                               | Die Zahlung steht nicht auf **Erledigt**, also auch bei **Problem**.                            |
+| Die Anmeldeunterlagen sind nicht vollständig                                                                                                     | Die Konferenz hat Dokumente veröffentlicht, und die der Person sind nicht vollständig.          |
+| **Hat … nicht gewählt**                                                                                                                          | Nur in einer Sitzung, die eine [Umfrageauswahl erwartet](#sessions).                            |
+| **Diese teilnehmende Person wurde in dieser Sitzung bereits gescannt**                                                                           | Nur beim Scannen in einer Sitzung.                                                              |
 
 Mit offenen Punkten kann das Team eine Person mit **Trotzdem erfassen** dennoch erfassen. Das geht nicht bei Teammitgliedern, bei Personen, die nicht teilnehmen, und bei einem zweiten Scan in derselben Sitzung.
 
@@ -313,7 +287,7 @@ Nicht angenommen werden der QR-Code der Anmeldeunterlagen und NSA-Karten (**Dies
 
 ### Was ein Scan zeigt und bewirkt
 
-Beim Prüfen, bei **Badge-basiert** und bei **Info** erscheint neben der Kamera die Person: Name, Geburtsdatum, Rolle und Gremium, die Status **Beitragszahlung**, **Verbindliche Anmeldung** und **Anwesenheit**, dann **Alles in Ordnung** oder **Offene Punkte** mit der Liste.
+Beim Prüfen, bei **Badge-basiert** und bei **Info** erscheint neben der Kamera die Person: Name, Geburtsdatum, Rolle und Gremium, die **Beitragszahlung**, der Stand der Anmeldeunterlagen und die **Anwesenheit**, dann **Alles in Ordnung** oder **Offene Punkte** mit der Liste.
 
 - **Alles in Ordnung** beim Prüfen: Der Scan ist erfasst, der Scanner ist sofort bereit. Im Modus **Info** wird auch dann nichts erfasst.
 - **Offene Punkte** beim Prüfen: **Verwerfen** (Esc) erfasst nichts, **Trotzdem erfassen** (Alt+A) erfasst die Person mit dem Vermerk, dass es offene Punkte gab.

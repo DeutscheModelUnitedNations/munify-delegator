@@ -24,7 +24,7 @@ describe('fileReferenceColumns', () => {
 				schema.guardianSheet.pdfFileId
 			])
 		);
-		expect(columns).toHaveLength(19);
+		expect(columns).toHaveLength(15);
 	});
 });
 

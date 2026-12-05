@@ -14,8 +14,7 @@
 	import GuideFooter from './GuideFooter.svelte';
 	import GuideWarning from './GuideWarning.svelte';
 	import type { GuideProgress } from './guideProgress.svelte.js';
-	import Finale from './scenes/Finale.svelte';
-	import { GUIDE_STEPS, type GuideStep } from './steps';
+	import type { GuideStep } from './steps';
 
 	type FooterProps = ComponentProps<typeof GuideFooter>;
 
@@ -29,14 +28,13 @@
 		onSkip?: () => void;
 		/** Only where the guide may be left before its end. */
 		onLeave?: () => void;
-		/** The guide's steps; the postal guide's by default. */
-		steps?: readonly GuideStep[];
+		steps: readonly GuideStep[];
 		/** The picture at the end. */
-		finale?: Component;
+		finale: Component;
 		/** The heading at the end, above the list of what was shown. */
-		doneTitle?: string;
+		doneTitle: string;
 		/** Highlighted under that list. */
-		closingWarning?: string;
+		closingWarning: string;
 	}
 
 	let {
@@ -45,10 +43,10 @@
 		finish,
 		onSkip,
 		onLeave,
-		steps = GUIDE_STEPS,
-		finale: FinaleScene = Finale,
-		doneTitle = m.postalGuideDoneTitle(),
-		closingWarning = m.postalGuideWarning()
+		steps,
+		finale: FinaleScene,
+		doneTitle,
+		closingWarning
 	}: Props = $props();
 
 	const step = $derived(steps.at(progress.index));

@@ -1,22 +1,19 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { isOpen } from './formalities';
-	import { fetchStatusWithAge, personFormalities } from './tabs/participantStatus';
+	import { fetchFormalities, personFormalities } from './tabs/participantStatus';
 
 	/** The formalities tab's icon: a green check once the person has settled them all. */
 	interface Props {
 		icon: string;
 		userId: string;
 		conferenceId: string;
-		isConferenceSupervisor: boolean;
 	}
 
-	let { icon, userId, conferenceId, isConferenceSupervisor }: Props = $props();
+	let { icon, userId, conferenceId }: Props = $props();
 
-	const data = $derived(await fetchStatusWithAge({ userId, conferenceId }));
-	const complete = $derived(
-		data.statuses.length > 0 && !personFormalities({ data, isConferenceSupervisor }).some(isOpen)
-	);
+	const data = $derived(await fetchFormalities({ userId, conferenceId }));
+	const complete = $derived(data.statuses.length > 0 && !personFormalities(data).some(isOpen));
 </script>
 
 {#if complete}

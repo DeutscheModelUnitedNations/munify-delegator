@@ -6,10 +6,6 @@
 	let open = $state(false);
 
 	const entries = [
-		{ title: m.pdfTemplateHelpContract(), body: m.pdfTemplateHelpContractBody() },
-		{ title: m.pdfTemplateHelpGuardian(), body: m.pdfTemplateHelpGuardianBody() },
-		{ title: m.pdfTemplateHelpMedia(), body: m.pdfTemplateHelpMediaBody() },
-		{ title: m.pdfTemplateHelpTerms(), body: m.pdfTemplateHelpTermsBody() },
 		{ title: m.pdfTemplateHelpCertificate(), body: m.pdfTemplateHelpCertificateBody() }
 	];
 </script>

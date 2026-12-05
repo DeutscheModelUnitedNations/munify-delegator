@@ -85,9 +85,6 @@ const participant = ({
 }) => ({
 	id,
 	paymentStatus: 'PENDING',
-	termsAndConditions: 'PENDING',
-	guardianConsent: 'PENDING',
-	mediaConsent: 'PENDING',
 	postalSentAt: null,
 	postalArrivedAt: null,
 	didAttend: false,

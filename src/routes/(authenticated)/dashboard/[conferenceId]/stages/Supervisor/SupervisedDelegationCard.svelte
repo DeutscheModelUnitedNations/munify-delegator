@@ -15,7 +15,7 @@
 	import SupervisedParticipantEntry from './SupervisedParticipantEntry.svelte';
 	import ApplicationDetailsEntries from './ApplicationDetailsEntries.svelte';
 	import RoleApplicationsEntry from './RoleApplicationsEntry.svelte';
-	import { fetchPostalConference, supervisedUserSelection } from './supervisedParticipant';
+	import { supervisedUserSelection } from './supervisedParticipant';
 
 	interface Props {
 		conferenceId: string;
@@ -27,7 +27,7 @@
 	let { conferenceId, supervisorId, delegationId, isStateParticipantRegistration }: Props =
 		$props();
 
-	const [delegation, members, conference] = $derived(
+	const [delegation, members] = $derived(
 		await Promise.all([
 			client.liveQuery.delegation({
 				__args: { id: delegationId },
@@ -64,8 +64,7 @@
 				assignedCommittee: { abbreviation: true },
 				school: { name: true },
 				user: supervisedUserSelection
-			}),
-			fetchPostalConference(conferenceId)
+			})
 		])
 	);
 
@@ -153,7 +152,6 @@
 				<SupervisedParticipantEntry
 					user={member.user}
 					{conferenceId}
-					{conference}
 					{isStateParticipantRegistration}
 					headDelegate={member.isHeadDelegate}
 					committee={!isStateParticipantRegistration

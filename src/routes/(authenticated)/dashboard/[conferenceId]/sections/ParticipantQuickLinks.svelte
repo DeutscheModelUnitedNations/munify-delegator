@@ -22,7 +22,6 @@
 		supervisorId: string | undefined;
 		user: CurrentUser;
 		status: MyConferenceParticipation['participantStatus'] | null;
-		ofAge: boolean;
 	}
 
 	let {
@@ -32,8 +31,7 @@
 		delegationMember,
 		supervisorId,
 		user,
-		status,
-		ofAge
+		status
 	}: Props = $props();
 
 	const preparing = $derived(
@@ -56,13 +54,7 @@
 {#if preparing}
 	{#if singleParticipant}
 		{#if singleParticipant.assignedRole}
-			<DashboardQuickLinks
-				{conferenceId}
-				userType="singleParticipant"
-				{user}
-				{status}
-				ofAgeAtConference={ofAge}
-			/>
+			<DashboardQuickLinks {conferenceId} userType="singleParticipant" {user} {status} />
 		{/if}
 	{:else if delegationMember}
 		{#if delegationId}
@@ -75,7 +67,6 @@
 				userType="delegation"
 				{user}
 				{status}
-				ofAgeAtConference={ofAge}
 				extraContext={{
 					isHeadDelegate: delegationMember.isHeadDelegate,
 					hasNationAssigned: !!delegationRole.nation,
@@ -96,7 +87,6 @@
 				userType="supervisor"
 				{user}
 				{status}
-				ofAgeAtConference={ofAge}
 				extraContext={{ owesOwnFormalities: owesOwnFormalities(supervisor) }}
 			/>
 		{/if}

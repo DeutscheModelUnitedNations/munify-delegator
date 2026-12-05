@@ -119,10 +119,6 @@
 			imageFile: { url: true },
 			emblemFile: { url: true },
 			logoFile: { url: true },
-			contractFile: { url: true },
-			guardianConsentFile: { url: true },
-			mediaConsentFile: { url: true },
-			termsAndConditionsFile: { url: true },
 			certificateFile: { url: true }
 		})
 	);
@@ -190,15 +186,11 @@
 	let savedSettings = $state({ ...initialSettings });
 
 	/**
-	 * Saved, the templates picked or removed are what the server holds: the fields go back to
+	 * Saved, the template picked or removed is what the server holds: the fields go back to
 	 * "unchanged", so the cards show the stored files. On the data superforms puts back into the
 	 * form once the save is through.
 	 */
 	function clearSavedDocuments(data: ConferenceSettings) {
-		data.contractBasePDF = undefined;
-		data.guardianConsentBasePDF = undefined;
-		data.mediaConsentBasePDF = undefined;
-		data.termsAndConditionsBasePDF = undefined;
 		data.certificateBasePDF = undefined;
 	}
 
@@ -214,32 +206,10 @@
 			if (!validated.valid) return;
 			const changedFields = pendingChanges.map((change) => change.key);
 
-			const {
-				image,
-				emblem,
-				logo,
-				contractBasePDF,
-				guardianConsentBasePDF,
-				mediaConsentBasePDF,
-				termsAndConditionsBasePDF,
-				certificateBasePDF,
-				...settings
-			} = validated.data;
-			// The document templates, which content roles may change too.
-			const documents = {
-				contract: contractBasePDF,
-				guardianConsent: guardianConsentBasePDF,
-				mediaConsent: mediaConsentBasePDF,
-				termsAndConditions: termsAndConditionsBasePDF,
-				certificate: certificateBasePDF
-			};
-			const documentFiles = {
-				certificateFile: { url: true },
-				termsAndConditionsFile: { url: true },
-				mediaConsentFile: { url: true },
-				guardianConsentFile: { url: true },
-				contractFile: { url: true }
-			} as const;
+			const { image, emblem, logo, certificateBasePDF, ...settings } = validated.data;
+			// The certificate template, which content roles may change too.
+			const documents = { certificate: certificateBasePDF };
+			const documentFiles = { certificateFile: { url: true } } as const;
 
 			if (!canEdit) {
 				// The API only takes the content fields from anyone but project management.
@@ -340,10 +310,6 @@
 				image: !!storedFiles.imageFile,
 				emblem: !!storedFiles.emblemFile,
 				logo: !!storedFiles.logoFile,
-				contractBasePDF: !!storedFiles.contractFile,
-				guardianConsentBasePDF: !!storedFiles.guardianConsentFile,
-				mediaConsentBasePDF: !!storedFiles.mediaConsentFile,
-				termsAndConditionsBasePDF: !!storedFiles.termsAndConditionsFile,
 				certificateBasePDF: !!storedFiles.certificateFile
 			}
 		})
@@ -511,12 +477,7 @@
 			</div>
 
 			<div class:hidden={currentTab !== 'status'}>
-				<FeatureSettings
-					{form}
-					{conferenceId}
-					storedTemplates={storedFiles}
-					onOpenTab={(tab) => setTab(tab)}
-				/>
+				<FeatureSettings {form} {conferenceId} onOpenTab={(tab) => setTab(tab)} />
 				<PaperTypeSettings {form} />
 				<StatusSettings {form} />
 			</div>

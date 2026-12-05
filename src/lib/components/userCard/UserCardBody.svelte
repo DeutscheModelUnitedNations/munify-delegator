@@ -168,12 +168,7 @@
 </script>
 
 {#snippet formalitiesIcon(icon: string)}
-	<FormalitiesTabIcon
-		{icon}
-		{userId}
-		{conferenceId}
-		isConferenceSupervisor={!!conferenceSupervisor}
-	/>
+	<FormalitiesTabIcon {icon} {userId} {conferenceId} />
 {/snippet}
 
 {#snippet facts()}

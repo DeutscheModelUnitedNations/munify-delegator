@@ -129,9 +129,6 @@ const emptySnapshot = (conference: EmailConference): EmailSnapshot => ({
 const PARTICIPANT_COLUMNS = {
 	id: true,
 	paymentStatus: true,
-	termsAndConditions: true,
-	guardianConsent: true,
-	mediaConsent: true,
 	postalSentAt: true,
 	postalArrivedAt: true,
 	didAttend: true
@@ -338,9 +335,6 @@ async function toPeople({
 				participantId: participant.id,
 				user,
 				paymentStatus: participant.paymentStatus,
-				termsAndConditions: participant.termsAndConditions,
-				guardianConsent: participant.guardianConsent,
-				mediaConsent: participant.mediaConsent,
 				postalSentAt: participant.postalSentAt,
 				postalArrivedAt: participant.postalArrivedAt,
 				documents: documents.get(participant.id),

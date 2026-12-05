@@ -12,20 +12,12 @@
 		singleParticipant: NonNullable<MyConferenceParticipation['singleParticipant']>;
 		user: CurrentUser;
 		status: MyConferenceParticipation['participantStatus'] | null;
-		ofAge: boolean;
 		/** Whether the application deadline has passed and the team is selecting. */
 		selectionInProgress: boolean;
 	}
 
-	let {
-		conferenceId,
-		conference,
-		singleParticipant,
-		user,
-		status,
-		ofAge,
-		selectionInProgress
-	}: Props = $props();
+	let { conferenceId, conference, singleParticipant, user, status, selectionInProgress }: Props =
+		$props();
 
 	const singleParticipantId = $derived(singleParticipant.id);
 </script>
@@ -43,7 +35,6 @@
 	}}
 	accepted={!!singleParticipant.assignedRole}
 	{status}
-	{ofAge}
 	certificateRole={{ customConferenceRole: singleParticipant.assignedRole }}
 >
 	{#snippet registration()}

@@ -491,6 +491,26 @@ Where phase 1 differs from the plan above:
 - Docs: `docs/architecture/documents.md`, a note in `postal-scans.md`, the CLAUDE.md index, and the
   manual's "who is how far" (de/en). No new screenshots.
 
+**The participant side of the old flow is gone** (2026-12-05): the documents page is the one way
+for participants and supervisors. It took over the deadline, sending the guardian sheet and where it
+is, and the supervisors' list of sheets they posted. The postal registration page, its dashboard
+tile, the postal guide video and the downloads of the paper forms for participants and supervisors are
+removed, the personal status lists the documents, and the deadline reminder links the documents.
+What still belongs to the old flow is the team side (layout editor, template uploads, the paper forms
+in the user card) and the data the conversion job reads; both go with the next release. Because no
+participant flow is left for unconverted conferences, the server runs the conversion on start
+(`conversionOnStart.ts`, one instance at a time under an advisory lock); the job stays for running it
+by hand.
+
+**The team side of the old flow is gone too** (2026-12-05): the four template uploads and their
+layouts, the user card's old status rows and form download, reading the old forms (`agreementDetail`
+handler, `issueDocumentCodes`, the form fields 1 to 28) and the person tab of the postal page. The
+three statuses left `conference_participant` for `legacy_postal_status` (copied by a migration, only
+rows not all pending), which has no GraphQL type; it and `agreement_detail` are read only by the
+conversion and can be dropped once every instance converted. Everything that showed the three
+statuses (table, downloads, entrance check, mails, announcements, MCP, supervisors) shows the
+documents summary now; mails about documents are due only once one is published.
+
 ## Open points
 
 - **Drawn signature and accessibility**: should "I cannot draw" (typed name only) be allowed for

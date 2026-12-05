@@ -18,7 +18,6 @@ import StatusIcon from './StatusIcon.svelte';
 import FlagCell from './FlagCell.svelte';
 import BooleanIcon from './BooleanIcon.svelte';
 import FoodPreferenceCell from './FoodPreferenceCell.svelte';
-import GuardianConsentCell from './GuardianConsentCell.svelte';
 import MonoCell from './MonoCell.svelte';
 import PostalShipmentBadge from '#lib/components/postal/PostalShipmentBadge.svelte';
 import ConferenceBirthdayCell from './ConferenceBirthdayCell.svelte';
@@ -234,13 +233,6 @@ export function participantColumns({
 				value: (row) => row.paymentStatus,
 				cell: (row) => statusCell(row.paymentStatus)
 			},
-			postalRegistrationStatus: {
-				label: m.postalRegistration(),
-				group: status,
-				optionLabel: translateAdministrativeStatus,
-				value: (row) => row.postalRegistrationStatus,
-				cell: (row) => statusCell(row.postalRegistrationStatus)
-			},
 			postalShipment: {
 				label: m.postalShipment(),
 				description: m.postalShipmentColumnDescription(),
@@ -277,40 +269,6 @@ export function participantColumns({
 				group: status,
 				value: (row) => row.didAttend,
 				cell: (row) => booleanCell(row.didAttend)
-			},
-			termsAndConditions: {
-				label: m.termsAndConditions(),
-				group: status,
-				defaultVisible: false,
-				optionLabel: translateAdministrativeStatus,
-				value: (row) => row.termsAndConditions,
-				cell: (row) => statusCell(row.termsAndConditions)
-			},
-			guardianConsent: {
-				label: m.guardianConsent(),
-				group: status,
-				defaultVisible: false,
-				optionLabel: translateAdministrativeStatus,
-				value: (row) => row.guardianConsent,
-				cell: (row) =>
-					cellOf({
-						component: GuardianConsentCell,
-						props: { status: row.guardianConsent, ageAtConference: row.ageAtConference }
-					}),
-				exportValue: (row) =>
-					row.ageAtConference !== null && row.ageAtConference >= 18
-						? m.notRequired()
-						: row.guardianConsent
-							? translateAdministrativeStatus(row.guardianConsent)
-							: ''
-			},
-			mediaConsent: {
-				label: m.mediaConsentStatus(),
-				group: status,
-				defaultVisible: false,
-				optionLabel: translateAdministrativeStatus,
-				value: (row) => row.mediaConsent,
-				cell: (row) => statusCell(row.mediaConsent)
 			},
 			documentsStatus: {
 				label: m.userCardSignedDocuments(),

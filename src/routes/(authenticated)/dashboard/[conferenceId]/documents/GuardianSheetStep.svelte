@@ -1,7 +1,7 @@
 <!--
 	@component
-	The guardian sheet for a minor: the guardians' names, then the sheet to print, have signed and
-	send by post. Issuing again (other names, a lost sheet) replaces the old sheet, whose scan then
+	The guardian sheet for a minor: the guardians' names, then the sheet to print and have signed
+	(sent in the next step, `GuardianPostStep`). Issuing again (other names, a lost sheet) replaces the old sheet, whose scan then
 	completes nothing.
 -->
 <script lang="ts">
@@ -129,7 +129,6 @@
 					{m.guardianSheetReissue()}
 				</button>
 			</div>
-			<p class="text-base-content/70 text-sm">{m.guardianSheetPost()}</p>
 		</div>
 	{/if}
 	{#if !recorded}

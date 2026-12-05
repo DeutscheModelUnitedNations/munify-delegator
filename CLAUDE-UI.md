@@ -160,32 +160,31 @@ postal registration), in an `<ol>`: open while worked on, folded to its `summary
 `await`) lets opened steps scroll into view. Show steps with `{#if}`, not in an `{#each}`, whose removed
 steps stay in the page.
 
-Flows built on `shownSteps` (payment, postal registration, documents) render each step through
+Flows built on `shownSteps` (payment, documents) render each step through
 `ShownFlowStep` (`shown`, `step`, `look`, the step's content as children; nothing while the step does
 not show) and set the interaction context with `trackFlowStart()` (`onclickcapture={() =>
-flow.start()}`). The info, details and age steps the postal registration and the documents share keep
-their progress in `postal-registration/keptSteps.svelte.ts` (`createKeptSteps`).
+flow.start()}`). The documents' info, details and age steps keep their progress in
+`documents/keptSteps.svelte.ts` (`createKeptSteps`). A minor's guardian sheet is two steps there:
+issuing it (`GuardianSheetStep`) and posting it (`GuardianPostStep`: address, "posted" report), then
+`PostalArrival` in the last step until it arrived; supervisors report their students' sheets on the
+same page (`StudentShipments`). `DeadlineFigure` (`#lib/components/`) is a deadline in a `<dl>`
+(payment, documents).
 
-## Postal Guide
+## Animated Guide
 
-`#lib/components/postalGuide/`: what whoever downloads postal documents watches first, animated step
-by step (`PostalGuide`). The payment guide (`dashboard/[conferenceId]/payment/PaymentHints`) shares its
-frame: `PostalGuide` takes `steps`, `finale`, `doneTitle` and `closingWarning`; its scenes
-(`payment/scenes/`) put a bank (`AccountDisplay`) where the postal ones have the scanner, and share
-`Scene`, `Strike`, `Check`, `ScreenSigns` and `Jam` with them. Mandatory once per account there too
-(`user.paymentGuideCompletedAt`). A step of the postal registration page
-(`SendingHints`); elsewhere (supervisors) `passPostalGuide()` (`#lib/state/postalGuide`), which
-`downloadPostalRegistration` calls, opens it as a dialog (`PostalGuideHost` in the authenticated layout).
-Mandatory once per account (`user.postalGuideCompletedAt`), then skippable, and asked for once per page
-load.
+`#lib/components/postalGuide/`: the frame of an animated step-by-step guide (`PostalGuide`; the
+postal documents' own guide went with the paper flow). The payment guide
+(`dashboard/[conferenceId]/payment/PaymentHints`) is the one using it: `PostalGuide` takes `steps`,
+`finale`, `doneTitle` and `closingWarning`; its scenes (`payment/scenes/`) share `Scene`, `Strike`,
+`Check`, `ScreenSigns` and `Jam` from `postalGuide/scenes/`. Mandatory once per account
+(`user.paymentGuideCompletedAt`), then skippable.
 
-- `steps.ts`: the steps, in the order things are done (read, fill in, print, sign, send); a new one is an entry with a scene, texts and its line in the closing list.
+- `steps.ts`: the `GuideStep` type; a new step is an entry with a scene, texts and its line in the closing list.
 - `guideProgress.svelte.ts`: when the next step opens; only frames actually shown count.
 - `scenes/`: CSS-animated SVGs, each looping over `SCENE_MS` in the beats `Scene` describes (the mistake,
-  the strike, the right way, back to the first picture), from `Sheet`, `Scanner`, `Feed`, `Strike`,
-  `Check`, `Laptop`, `Pen`; a step that is no rule has no mistake to strike. A loop's last picture is its first; check that when changing one. Reduced motion shows the
-  right way, the pause button holds them. **No daisyUI class names in there** (`stack` makes children
-  see-through).
+  the strike, the right way, back to the first picture). A loop's last picture is its first; check that
+  when changing one. Reduced motion shows the right way, the pause button holds them. **No daisyUI
+  class names in there** (`stack` makes children see-through).
 
 ## Kbd Component
 
@@ -293,8 +292,8 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
   everything the person entered, the account included, what is looked up most first. A narrow card shows
   the facts as the tab `person` instead (`narrow` in `userCardTabs.ts`).
 - **Tabs** (`userCardTabs.ts`, tested): registration & seat (one section each, the application on top while people
-  apply, `isApplicationTime`, and the seat afterwards), formalities & access (payment, postal
-  registration, on site; on site first from ACTIVE on), program & papers (the next entries, papers, surveys and the
+  apply, `isApplicationTime`, and the seat afterwards), formalities & access (payment, documents,
+  on site; on site first from ACTIVE on), program & papers (the next entries, papers, surveys and the
   calendar), history. There is no overview: the side column is it. The card opens on the tab with what is to do
   with the person (`openingUserCardTab`).
 - **Look** (`ui/`): the side column is the only surface; nothing beside it is boxed. Every topic is a
@@ -312,29 +311,25 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
 - **Values are text, never disabled inputs.** `Fact` is an icon, a small label and the value in a
   `<dl>`: a click copies the value, `href` opens it. `matters` says an empty value is missing; pass `wholePerson` (`readsWholePerson`), since
   masked columns come back empty too. A form shows only while editing (`PersonForm`, in a dialog).
-- **Statuses**: `formalitiesOf` / `isOpen` (`formalities.ts`) decide what is open, `FormalityRow` →
+- **Statuses**: `formalitiesOf` / `isOpen` (`formalities.ts`) decide what is open, `PaymentStatusRow` →
   `StatusRow` shows the current one only: `StateMenu` (icon and name, `short` where the label is long) opens the others,
   and an open one has the button that settles it. Nothing that is settled or empty takes color or room; a number is
   text with a pencil, its field in the text's place and size (`EditableRow`).
-  Rarely needed rows fold in `CollapsibleRow` (`value`, `actions`, `unfolded`).
 - The panel is as wide as the app; `group-data-wide/card:min-[1700px]:` (set in the panel only, the page has
   the team menu beside it) adds a column on wide windows.
 - No container queries around it: a `container-type` would trap the modals its sections open.
 
 ## Postal Components
 
-`#lib/components/postal/`, on the user card's formalities tab and the postal registration page:
-`PostalScans` (a "Scans" row with the count and `UploadScanButton`, folded below it the person's
-stored scans as `PostalScanList`: cards with a thumbnail (`ScanThumbnail`), opened large in
-`ScanPreview` with where the fields are read laid over it (`ScanZones`: green detected, warning colour
-not), deleted; `unfolded` lists them right away) and `AgreementDetails` (every box and line of the
-documents, filled in by scans, folded in a `CollapsibleRow` around `AgreementDetailList`: lower priority
-than the statuses on purpose; its groups stand in as many columns as fit) are rows of a list without a
-heading of their own, as on the postal registration page. Both take `conferenceParticipantId`,
-`PostalScans` also `conferenceId` and `userId`, and need a `svelte:boundary`. The formalities tab
-shows the lists themselves instead, across the whole width below its columns, as always-open tabs
-(`userCard/sections/FormalityRecords`): scans (`PostalScanList` with the upload), `AttendanceLog`
-(with a confirmed place) and `AgreementDetailList`.
+`#lib/components/postal/`, on the user card's formalities tab: the person's stored scans as
+`PostalScanList` (cards with a thumbnail, `ScanThumbnail`, labelled as a guardian sheet or by file
+name, opened large in `ScanPreview` with where the fields are read laid over it, `ScanZones`: green
+detected, warning colour not; deleted there), with `UploadScanButton`. The formalities tab shows it
+across the whole width below its columns, as always-open tabs (`userCard/sections/FormalityRecords`):
+scans and `AttendanceLog` (with a confirmed place). Its columns: payment (`PaymentStatusRow`),
+documents (media consent, post, document number) and on site; the person's documents one by one
+below (`SignedDocuments`). The sidebar's open formalities are the payment and the documents as one
+(`formalitiesOf`).
 
 `PostalShipmentBadge` shows where someone's documents are (`postalShipmentOf`: not sent, on their way
 since, on their way for N days, arrived on), in the participants table, the user card and the
@@ -373,7 +368,7 @@ phone too with `compact`).
   missing), the hint (`pageCameraHints.ts`, `ScanStatus`) instead of `scanPromptText`, green frame
   corners once the page lies right, a flash (`ScanAlert`: green for a page photographed, red for one a
   person has to look at; the camera never waits) and how many photos are still read. Tapping the
-  picture focuses there. `ScanFlowPage` passes it through
+  picture focuses there.
 - `onPageProblem`: `(message: string) => void`: a photo of `takePage`'s camera that came to no page
   (no readable code, one refused), to be listed
 - `search` (default `true`): `false` leaves out the search box: the scanner is its camera alone
@@ -387,15 +382,11 @@ Exposes `reset()` (clears the code, restarts camera or refocuses input), `stopCa
 duplicates, failed saves, open points); call them via `bind:this`
 after saving.
 
-**Postal registration** (`team/postal-registration/`) is three tabs (`postalMode.ts`, the last one kept
-in the browser, a person named in the link opens "Person prüfen"): **Person prüfen** is `ScanFlowPage`
-(search, compact camera, the person beside it; below `lg` the person opens as a bottom `SlidePanel`
-with the actions sticky, `ScanResultPanel`'s `stickyActions`, recent people as `ScanHistory` `chips`
-under the search, no placeholder); **Seiten scannen** is `PageScanner.svelte` (`takePage` camera, full
+**Postal registration** (`team/postal-registration/`) is two tabs (`postalMode.ts`, the last one kept
+in the browser, files first): **Seiten scannen** is `PageScanner.svelte` (`takePage` camera, full
 screen below `md` with counts, **Fertig** and a problems sheet; the `CameraLog` kept in localStorage per
 conference until **Neuer Stapel**); **Dateien** is `PaperBatch` (a button below `md`, the explanation in
-a `<details>`, `FolderWatch` only where folders can be watched). Typical binding into URL state:
-`bind:scannedCode={() => params.queryUserId, (code) => (params.queryUserId = code ? userIdOfCode(code) : code)}`.
+a `<details>`, `FolderWatch` only where folders can be watched). Looking at one person is the user card.
 
 ## Dashboard Components
 

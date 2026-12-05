@@ -4,7 +4,7 @@ import { placePage, readingsOf, unreadableOf, type CheckCode } from './people';
 import type { ReadPage } from './pages';
 
 const CONFERENCE = 'conf';
-const signed = { field: 'termsSignature', state: 'yes' } as const;
+const signed = { field: 'sheetGuardian1Signature', state: 'yes' } as const;
 
 const valid = (claims: SignedCodeClaims, code: string): SignedCodeCheck => ({
 	valid: true,

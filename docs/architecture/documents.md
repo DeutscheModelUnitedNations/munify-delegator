@@ -48,6 +48,16 @@ listens to list signals only, so every write that changes a status also announce
 - PDFs are rendered with Typst after signing; `signaturePdfSweep` retries, and `documentTodo`
   counts what is still missing after an hour.
 
+## The participant's one way (`dashboard/[conferenceId]/documents/`)
+
+The documents page is the only participant flow; the postal registration page is gone. Its steps:
+what follows (with the deadline, the conference's `postalDeadline`), the printed details, the age,
+each document, and for a minor the guardian sheet: issuing it, then posting it (`reportPostalSent`),
+then where it is (`PostalArrival`, from `postalSentAt`/`postalArrivedAt`; any scan notes the
+arrival). Supervisors report their students' sheets there too (`StudentShipments`), and the personal
+status lists one step per document (`documentChecklist`). Until a conference is converted it has no
+published documents, which is why the server converts on start (below).
+
 ## Guardian sheet
 
 One sheet per minor covers every document asking for guardians: Typst sets the text, pdf-lib draws
@@ -60,18 +70,28 @@ the marks, lines and a `print` code with a `sheetId` claim on the last page
 - **Media consent**: `mediaConsentService.ts` writes `conference_participant.media_consent_status`
   from the valid signatures' meanings after every change, so nametags, CHASE, badges and exports keep
   reading that column. A taken back signature counts as no consent until signed again.
-- **Mails**: once a conference has published a document to sign, `postalOwed` and the SQL
-  candidates count documents to sign, problems and guardian sheets not posted (or possibly lost).
+- **Mails**: `postalOwed` and the SQL candidates count documents to sign, problems and guardian
+  sheets not posted (or possibly lost); without a published document nothing is owed. A problem
+  sends `PAPERWORK_PROBLEM` with the field `documents`.
+- **Everywhere else** the team and supervisors see one status per person (`documentsStatusOf`), from
+  `documentStatuses` or `summaryByParticipant`: user card, participants table, downloads, entrance
+  check, announcement audiences, MCP. Co-delegates see only each other's payment.
 - **Statistics**: `documentProgress`; **team overview** and `team_todo`: `documentTodo`.
 
 ## Conversion
 
-`convert-documents` (jobs CLI, `documentConversion.ts`) turns each conference's paper registration
-into documents once (`conference.documents_converted_at`; new conferences start converted). It
+The server's start (`startDocumentConversion` in `hooks.server.ts`, `conversionOnStart.ts`) and the
+`convert-documents` job (jobs CLI) both run `documentConversion.ts`, which turns each conference's
+paper registration into documents once (`conference.documents_converted_at`; new conferences start converted). It
 inserts the global templates, copies and publishes them, then per person writes `MIGRATED`
-signatures for `DONE` statuses (answers from `agreement_detail` or the media summary, scans
+signatures for `DONE` statuses (from `legacy_postal_status`; answers from `agreement_detail` or the media summary, scans
 attached), a completed guardian sheet with `MANUAL` readings for a minor's `DONE` guardian consent,
-and the team's review for `PROBLEM`. Run it once after the release; later runs do nothing.
+and the team's review for `PROBLEM`. On start it runs in the background under a Postgres advisory
+lock, so of several instances one converts and the others then find nothing left; later runs do
+nothing. The e2e seed marks its conferences converted, so the start leaves the fixtures alone; the dev
+seed does not, so starting the dev server converts its conferences.
 
-The old statuses, `agreement_detail`, the template uploads and the layout editor stay until the
-release after the conversion ran; that release removes them and the old code path.
+The paper flow itself is gone: no template uploads, no layout editor for the forms, no reading of
+the old forms, no statuses for them. Its statuses moved to `legacy_postal_status` (migration
+`copy_legacy_postal_status`, only rows not all pending), which, like `agreement_detail`, has no
+GraphQL type and only the conversion reads. Both can be dropped once every instance converted.

@@ -24,11 +24,10 @@
 	import PaperBatchPerson from './PaperBatchPerson.svelte';
 
 	/**
-	 * Takes in a batch of scanned application documents, unattended (`takeScan`): every page's code
-	 * names its person and its fields, each page becomes a scan of theirs, a signed document
-	 * is marked in, a media choice taken where none was stored (`proposePaperChange`). Nothing is set
-	 * back; what could not be told is listed for a person to check, with the pages nobody could be
-	 * found for, of which nothing is kept.
+	 * Takes in a batch of scanned guardian sheets, unattended (`takeScan`): every page's code names
+	 * its person and its lines, each page becomes a scan of theirs and its readings the sheet's. What
+	 * could not be told is listed for a person to check, with the pages nobody could be found for, of
+	 * which nothing is kept.
 	 */
 	interface Props {
 		conferenceId: string;
@@ -52,18 +51,12 @@
 	/** Said on the person's own line: unreadable fields, and who is not registered. */
 	const ON_PERSONS_LINE: readonly ScanProblemReason[] = ['unreadable', 'notRegistered'];
 
-	/** A person's status row, with their name, to propose against. */
+	/** A person's row in the conference, with their name; none for somebody not registered. */
 	async function participant({ userId }: { userId: string }) {
 		const [row] = await client.query.conferenceParticipants({
 			__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
 			userId: true,
-			termsAndConditions: true,
-			guardianConsent: true,
-			mediaConsent: true,
-			mediaConsentStatus: true,
-			agreementDetails: { field: true, state: true, source: true },
-			user: { givenName: true, familyName: true, birthday: true },
-			conference: { startConference: true }
+			user: { givenName: true, familyName: true }
 		});
 		return row;
 	}

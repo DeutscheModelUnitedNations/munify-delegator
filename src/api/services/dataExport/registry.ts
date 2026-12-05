@@ -586,9 +586,6 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			conferenceId: KEEP,
 			paymentStatus: KEEP,
 			didAttend: KEEP,
-			guardianConsent: KEEP,
-			mediaConsent: KEEP,
-			termsAndConditions: KEEP,
 			mediaConsentStatus: KEEP,
 			assignedDocumentNumber: KEEP,
 			accessCardId: KEEP,
@@ -888,6 +885,21 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.select()
 				.from(s.agreementDetail)
 				.where(inArray(s.agreementDetail.conferenceParticipantId, subject.participantIds))
+	}),
+	// the paper flow's statuses, kept until the documents' conversion took them over
+	legacyPostalStatus: exported(s.legacyPostalStatus, {
+		title: m.dataExportTableLegacyPostalStatus,
+		columns: {
+			conferenceParticipantId: KEEP,
+			termsAndConditions: KEEP,
+			guardianConsent: KEEP,
+			mediaConsent: KEEP
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.legacyPostalStatus)
+				.where(inArray(s.legacyPostalStatus.conferenceParticipantId, subject.participantIds))
 	}),
 
 	// --- Application documents ---------------------------------------------------------------------

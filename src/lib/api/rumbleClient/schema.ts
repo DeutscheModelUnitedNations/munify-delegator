@@ -362,445 +362,6 @@ export const schema = {
         "interfaces": []
       },
       {
-        "kind": "OBJECT",
-        "name": "Agreementdetail",
-        "fields": [
-          {
-            "name": "conferenceParticipantId",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "ID",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "createdAt",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "DateTime",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "field",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AgreementfieldEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "id",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "ID",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "participant",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Conferenceparticipant",
-                "kind": "OBJECT",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceparticipantOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceparticipantWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "search_distance",
-            "type": {
-              "kind": "SCALAR",
-              "name": "Float",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
-            "name": "source",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AgreementsourceEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "state",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AgreementstateEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "updatedAt",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "DateTime",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          }
-        ],
-        "interfaces": []
-      },
-      {
-        "kind": "INPUT_OBJECT",
-        "name": "AgreementdetailOrderInputArgument",
-        "inputFields": [
-          {
-            "name": "conferenceParticipantId",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "createdAt",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "field",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "id",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "source",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "state",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "updatedAt",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          }
-        ]
-      },
-      {
-        "kind": "ENUM",
-        "name": "AgreementdetailSearchFieldEnum",
-        "enumValues": [
-          {
-            "name": "conferenceParticipantId"
-          },
-          {
-            "name": "id"
-          }
-        ]
-      },
-      {
-        "kind": "INPUT_OBJECT",
-        "name": "AgreementdetailSearchInputArgument",
-        "inputFields": [
-          {
-            "name": "fields",
-            "type": {
-              "kind": "LIST",
-              "ofType": {
-                "kind": "NON_NULL",
-                "ofType": {
-                  "name": "AgreementdetailSearchFieldEnum",
-                  "kind": "ENUM",
-                  "ofType": null
-                }
-              }
-            }
-          },
-          {
-            "name": "term",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "String",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          }
-        ]
-      },
-      {
-        "kind": "INPUT_OBJECT",
-        "name": "AgreementdetailWhereInputArgument",
-        "inputFields": [
-          {
-            "name": "AND",
-            "type": {
-              "kind": "LIST",
-              "ofType": {
-                "kind": "NON_NULL",
-                "ofType": {
-                  "name": "AgreementdetailWhereInputArgument",
-                  "kind": "INPUT_OBJECT",
-                  "ofType": null
-                }
-              }
-            }
-          },
-          {
-            "name": "NOT",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "AgreementdetailWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "OR",
-            "type": {
-              "kind": "LIST",
-              "ofType": {
-                "kind": "NON_NULL",
-                "ofType": {
-                  "name": "AgreementdetailWhereInputArgument",
-                  "kind": "INPUT_OBJECT",
-                  "ofType": null
-                }
-              }
-            }
-          },
-          {
-            "name": "conferenceParticipantId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "createdAt",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "DateTimeWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "field",
-            "type": {
-              "kind": "ENUM",
-              "name": "AgreementfieldEnum",
-              "ofType": null
-            }
-          },
-          {
-            "name": "id",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "participant",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ConferenceparticipantWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "source",
-            "type": {
-              "kind": "ENUM",
-              "name": "AgreementsourceEnum",
-              "ofType": null
-            }
-          },
-          {
-            "name": "state",
-            "type": {
-              "kind": "ENUM",
-              "name": "AgreementstateEnum",
-              "ofType": null
-            }
-          },
-          {
-            "name": "updatedAt",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "DateTimeWhereInputArgument",
-              "ofType": null
-            }
-          }
-        ]
-      },
-      {
-        "kind": "ENUM",
-        "name": "AgreementfieldEnum",
-        "enumValues": [
-          {
-            "name": "guardian1Name"
-          },
-          {
-            "name": "guardian1Signature"
-          },
-          {
-            "name": "guardian2Name"
-          },
-          {
-            "name": "guardian2Signature"
-          },
-          {
-            "name": "guardianPlaceDate"
-          },
-          {
-            "name": "mediaAdvertising"
-          },
-          {
-            "name": "mediaByDmun"
-          },
-          {
-            "name": "mediaByOthers"
-          },
-          {
-            "name": "mediaDocumentation"
-          },
-          {
-            "name": "mediaGuardian1Name"
-          },
-          {
-            "name": "mediaGuardian1Signature"
-          },
-          {
-            "name": "mediaGuardian2Name"
-          },
-          {
-            "name": "mediaGuardian2Signature"
-          },
-          {
-            "name": "mediaGuardianPlaceDate"
-          },
-          {
-            "name": "mediaInternal"
-          },
-          {
-            "name": "mediaPapers"
-          },
-          {
-            "name": "mediaPhoto"
-          },
-          {
-            "name": "mediaPlaceDate"
-          },
-          {
-            "name": "mediaPress"
-          },
-          {
-            "name": "mediaSearch"
-          },
-          {
-            "name": "mediaSignature"
-          },
-          {
-            "name": "mediaSocial"
-          },
-          {
-            "name": "mediaVideo"
-          },
-          {
-            "name": "mediaWebsite"
-          },
-          {
-            "name": "termsAccepted"
-          },
-          {
-            "name": "termsPlaceDate"
-          },
-          {
-            "name": "termsSignature"
-          }
-        ]
-      },
-      {
-        "kind": "ENUM",
-        "name": "AgreementsourceEnum",
-        "enumValues": [
-          {
-            "name": "MANUAL"
-          },
-          {
-            "name": "SCAN"
-          }
-        ]
-      },
-      {
         "kind": "ENUM",
         "name": "AgreementstateEnum",
         "enumValues": [
@@ -11676,34 +11237,6 @@ export const schema = {
         ]
       },
       {
-        "kind": "INPUT_OBJECT",
-        "name": "ClearSpanInput",
-        "inputFields": [
-          {
-            "name": "bottom",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "top",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          }
-        ]
-      },
-      {
         "kind": "OBJECT",
         "name": "CollectiveGroup",
         "fields": [
@@ -13587,41 +13120,6 @@ export const schema = {
             ]
           },
           {
-            "name": "contractFile",
-            "type": {
-              "kind": "OBJECT",
-              "name": "Storedfile",
-              "ofType": null
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "contractFileId",
-            "type": {
-              "kind": "SCALAR",
-              "name": "ID",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
             "name": "createdAt",
             "type": {
               "kind": "NON_NULL",
@@ -13829,6 +13327,15 @@ export const schema = {
             ]
           },
           {
+            "name": "documentsConvertedAt",
+            "type": {
+              "kind": "SCALAR",
+              "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "emailsPerSecond",
             "type": {
               "kind": "SCALAR",
@@ -13902,41 +13409,6 @@ export const schema = {
                 "kind": "SCALAR",
                 "ofType": null
               }
-            },
-            "args": []
-          },
-          {
-            "name": "guardianConsentFile",
-            "type": {
-              "kind": "OBJECT",
-              "name": "Storedfile",
-              "ofType": null
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "guardianConsentFileId",
-            "type": {
-              "kind": "SCALAR",
-              "name": "ID",
-              "ofType": null
             },
             "args": []
           },
@@ -14180,41 +13652,6 @@ export const schema = {
                 "kind": "SCALAR",
                 "ofType": null
               }
-            },
-            "args": []
-          },
-          {
-            "name": "mediaConsentFile",
-            "type": {
-              "kind": "OBJECT",
-              "name": "Storedfile",
-              "ofType": null
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "mediaConsentFileId",
-            "type": {
-              "kind": "SCALAR",
-              "name": "ID",
-              "ofType": null
             },
             "args": []
           },
@@ -15067,41 +14504,6 @@ export const schema = {
             ]
           },
           {
-            "name": "termsAndConditionsFile",
-            "type": {
-              "kind": "OBJECT",
-              "name": "Storedfile",
-              "ofType": null
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "termsAndConditionsFileId",
-            "type": {
-              "kind": "SCALAR",
-              "name": "ID",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
             "name": "timezone",
             "type": {
               "kind": "NON_NULL",
@@ -15227,6 +14629,18 @@ export const schema = {
           },
           {
             "name": "hasCalendarDay",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "hasPublishedDocument",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -15383,14 +14797,6 @@ export const schema = {
             }
           },
           {
-            "name": "contractFileId",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "createdAt",
             "type": {
               "kind": "ENUM",
@@ -15408,6 +14814,14 @@ export const schema = {
           },
           {
             "name": "documentLayouts",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentsConvertedAt",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -15448,14 +14862,6 @@ export const schema = {
           },
           {
             "name": "groupChatsEnabled",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianConsentFileId",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -15592,14 +14998,6 @@ export const schema = {
           },
           {
             "name": "mcpEnabled",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsentFileId",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -15807,14 +15205,6 @@ export const schema = {
             }
           },
           {
-            "name": "termsAndConditionsFileId",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "timezone",
             "type": {
               "kind": "ENUM",
@@ -15960,16 +15350,10 @@ export const schema = {
             "name": "certificateFileId"
           },
           {
-            "name": "contractFileId"
-          },
-          {
             "name": "currency"
           },
           {
             "name": "emblemFileId"
-          },
-          {
-            "name": "guardianConsentFileId"
           },
           {
             "name": "iban"
@@ -16005,9 +15389,6 @@ export const schema = {
             "name": "longTitle"
           },
           {
-            "name": "mediaConsentFileId"
-          },
-          {
             "name": "postalApartment"
           },
           {
@@ -16027,9 +15408,6 @@ export const schema = {
           },
           {
             "name": "seriesId"
-          },
-          {
-            "name": "termsAndConditionsFileId"
           },
           {
             "name": "timezone"
@@ -16226,22 +15604,6 @@ export const schema = {
             }
           },
           {
-            "name": "contractFile",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StoredfileWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "contractFileId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "createdAt",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -16290,6 +15652,14 @@ export const schema = {
             }
           },
           {
+            "name": "documentsConvertedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
             "name": "emailsPerSecond",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -16334,22 +15704,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "BooleanWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianConsentFile",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StoredfileWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianConsentFileId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
               "ofType": null
             }
           },
@@ -16510,22 +15864,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "BooleanWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsentFile",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StoredfileWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsentFileId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
               "ofType": null
             }
           },
@@ -16806,22 +16144,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "TeammemberWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "termsAndConditionsFile",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StoredfileWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "termsAndConditionsFileId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
               "ofType": null
             }
           },
@@ -19203,65 +18525,6 @@ export const schema = {
             "args": []
           },
           {
-            "name": "agreementDetails",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Agreementdetail",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
             "name": "assignedDocumentNumber",
             "type": {
               "kind": "SCALAR",
@@ -19642,18 +18905,6 @@ export const schema = {
             ]
           },
           {
-            "name": "guardianConsent",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AdministrativestatusEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
             "name": "guardianSheets",
             "type": {
               "kind": "NON_NULL",
@@ -19719,18 +18970,6 @@ export const schema = {
               "ofType": {
                 "name": "ID",
                 "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "mediaConsent",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AdministrativestatusEnum",
-                "kind": "ENUM",
                 "ofType": null
               }
             },
@@ -20054,18 +19293,6 @@ export const schema = {
             ]
           },
           {
-            "name": "termsAndConditions",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AdministrativestatusEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
             "name": "updatedAt",
             "type": {
               "kind": "NON_NULL",
@@ -20166,23 +19393,7 @@ export const schema = {
             }
           },
           {
-            "name": "guardianConsent",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "id",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsent",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -20279,14 +19490,6 @@ export const schema = {
           },
           {
             "name": "schoolId",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "termsAndConditions",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -20418,14 +19621,6 @@ export const schema = {
             }
           },
           {
-            "name": "agreementDetails",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "AgreementdetailWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "assignedDocumentNumber",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -20514,14 +19709,6 @@ export const schema = {
             }
           },
           {
-            "name": "guardianConsent",
-            "type": {
-              "kind": "ENUM",
-              "name": "AdministrativestatusEnum",
-              "ofType": null
-            }
-          },
-          {
             "name": "guardianSheets",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -20534,14 +19721,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsent",
-            "type": {
-              "kind": "ENUM",
-              "name": "AdministrativestatusEnum",
               "ofType": null
             }
           },
@@ -20670,14 +19849,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "ConferencesupervisorWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "termsAndConditions",
-            "type": {
-              "kind": "ENUM",
-              "name": "AdministrativestatusEnum",
               "ofType": null
             }
           },
@@ -35946,15 +35117,6 @@ export const schema = {
         "enumValues": [
           {
             "name": "certificate"
-          },
-          {
-            "name": "contract"
-          },
-          {
-            "name": "guardianConsent"
-          },
-          {
-            "name": "mediaConsent"
           }
         ]
       },
@@ -40692,72 +39854,6 @@ export const schema = {
             ]
           },
           {
-            "name": "issueDocumentCodes",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "SignedCode",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "conferenceId",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              },
-              {
-                "name": "layouts",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "JSON",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "pages",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "kind": "LIST",
-                    "ofType": {
-                      "kind": "NON_NULL",
-                      "ofType": {
-                        "name": "PrintedPageInput",
-                        "kind": "INPUT_OBJECT",
-                        "ofType": null
-                      }
-                    }
-                  }
-                }
-              },
-              {
-                "name": "userId",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              }
-            ]
-          },
-          {
             "name": "issueGuardianSheet",
             "type": {
               "kind": "NON_NULL",
@@ -41618,69 +40714,6 @@ export const schema = {
                   "kind": "SCALAR",
                   "name": "DateTime",
                   "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "recordPaperReadings",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Boolean",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "conferenceId",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              },
-              {
-                "name": "confirm",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Boolean",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              },
-              {
-                "name": "readings",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "kind": "LIST",
-                    "ofType": {
-                      "kind": "NON_NULL",
-                      "ofType": {
-                        "name": "PaperReadingInput",
-                        "kind": "INPUT_OBJECT",
-                        "ofType": null
-                      }
-                    }
-                  }
-                }
-              },
-              {
-                "name": "userId",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
                 }
               }
             ]
@@ -43115,49 +42148,6 @@ export const schema = {
                     "kind": "ENUM",
                     "ofType": null
                   }
-                }
-              }
-            ]
-          },
-          {
-            "name": "setAgreementDetail",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Boolean",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "conferenceParticipantId",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              },
-              {
-                "name": "field",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "AgreementfieldEnum",
-                    "kind": "ENUM",
-                    "ofType": null
-                  }
-                }
-              },
-              {
-                "name": "state",
-                "type": {
-                  "kind": "ENUM",
-                  "name": "AgreementstateEnum",
-                  "ofType": null
                 }
               }
             ]
@@ -45312,14 +44302,6 @@ export const schema = {
                 }
               },
               {
-                "name": "contractFileId",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "ID",
-                  "ofType": null
-                }
-              },
-              {
                 "name": "currency",
                 "type": {
                   "kind": "SCALAR",
@@ -45356,14 +44338,6 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "Boolean",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "guardianConsentFileId",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "ID",
                   "ofType": null
                 }
               },
@@ -45495,14 +44469,6 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "mediaConsentFileId",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "ID",
                   "ofType": null
                 }
               },
@@ -45703,14 +44669,6 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "termsAndConditionsFileId",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "ID",
                   "ofType": null
                 }
               },
@@ -47889,26 +46847,10 @@ export const schema = {
                 }
               },
               {
-                "name": "guardianConsent",
-                "type": {
-                  "kind": "ENUM",
-                  "name": "AdministrativestatusEnum",
-                  "ofType": null
-                }
-              },
-              {
                 "name": "id",
                 "type": {
                   "kind": "SCALAR",
                   "name": "ID",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "mediaConsent",
-                "type": {
-                  "kind": "ENUM",
-                  "name": "AdministrativestatusEnum",
                   "ofType": null
                 }
               },
@@ -47922,14 +46864,6 @@ export const schema = {
               },
               {
                 "name": "paymentStatus",
-                "type": {
-                  "kind": "ENUM",
-                  "name": "AdministrativestatusEnum",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "termsAndConditions",
                 "type": {
                   "kind": "ENUM",
                   "name": "AdministrativestatusEnum",
@@ -53647,21 +52581,6 @@ export const schema = {
       },
       {
         "kind": "ENUM",
-        "name": "PostalDocument",
-        "enumValues": [
-          {
-            "name": "contract"
-          },
-          {
-            "name": "guardianConsent"
-          },
-          {
-            "name": "mediaConsent"
-          }
-        ]
-      },
-      {
-        "kind": "ENUM",
         "name": "PostalScanOutcome",
         "enumValues": [
           {
@@ -54225,117 +53144,6 @@ export const schema = {
         "interfaces": []
       },
       {
-        "kind": "INPUT_OBJECT",
-        "name": "PrintedInkInput",
-        "inputFields": [
-          {
-            "name": "clear",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ClearSpanInput",
-              "ofType": null
-            }
-          },
-          {
-            "name": "core",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "field",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "String",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "ink",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          }
-        ]
-      },
-      {
-        "kind": "INPUT_OBJECT",
-        "name": "PrintedPageInput",
-        "inputFields": [
-          {
-            "name": "document",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "PostalDocument",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "height",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "page",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "printedInk",
-            "type": {
-              "kind": "LIST",
-              "ofType": {
-                "kind": "NON_NULL",
-                "ofType": {
-                  "name": "PrintedInkInput",
-                  "kind": "INPUT_OBJECT",
-                  "ofType": null
-                }
-              }
-            }
-          },
-          {
-            "name": "width",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          }
-        ]
-      },
-      {
         "kind": "ENUM",
         "name": "ProfileField",
         "enumValues": [
@@ -54453,89 +53261,6 @@ export const schema = {
                     "kind": "SCALAR",
                     "ofType": null
                   }
-                }
-              }
-            ]
-          },
-          {
-            "name": "agreementDetail",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Agreementdetail",
-                "kind": "OBJECT",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "id",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "name": "agreementDetails",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Agreementdetail",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailWhereInputArgument",
-                  "ofType": null
                 }
               }
             ]
@@ -62987,7 +61712,7 @@ export const schema = {
             "name": "alreadyScanned"
           },
           {
-            "name": "guardianConsentOpen"
+            "name": "documentsOpen"
           },
           {
             "name": "notInConference"
@@ -63000,9 +61725,6 @@ export const schema = {
           },
           {
             "name": "teamMember"
-          },
-          {
-            "name": "termsOpen"
           }
         ]
       },
@@ -63062,6 +61784,15 @@ export const schema = {
             "args": []
           },
           {
+            "name": "documentsStatus",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "familyName",
             "type": {
               "kind": "SCALAR",
@@ -63088,18 +61819,6 @@ export const schema = {
               "kind": "SCALAR",
               "name": "String",
               "ofType": null
-            },
-            "args": []
-          },
-          {
-            "name": "guardianConsent",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AdministrativestatusEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
             },
             "args": []
           },
@@ -63265,18 +61984,6 @@ export const schema = {
               "kind": "SCALAR",
               "name": "String",
               "ofType": null
-            },
-            "args": []
-          },
-          {
-            "name": "termsAndConditions",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AdministrativestatusEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
             },
             "args": []
           },
@@ -69863,65 +68570,6 @@ export const schema = {
             ]
           },
           {
-            "name": "contractOf",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Conference",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
             "name": "createdAt",
             "type": {
               "kind": "NON_NULL",
@@ -70000,65 +68648,6 @@ export const schema = {
               "ofType": null
             },
             "args": []
-          },
-          {
-            "name": "guardianConsentOf",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Conference",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
           },
           {
             "name": "guardianSheetPdfOf",
@@ -70263,65 +68852,6 @@ export const schema = {
           },
           {
             "name": "logoOf",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Conference",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "mediaConsentOf",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -70720,65 +69250,6 @@ export const schema = {
             "args": []
           },
           {
-            "name": "termsAndConditionsOf",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Conference",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
             "name": "updatedAt",
             "type": {
               "kind": "NON_NULL",
@@ -70958,14 +69429,6 @@ export const schema = {
             }
           },
           {
-            "name": "contractOf",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ConferenceWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "createdAt",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -70986,14 +69449,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "StringWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianConsentOf",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ConferenceWhereInputArgument",
               "ofType": null
             }
           },
@@ -71039,14 +69494,6 @@ export const schema = {
           },
           {
             "name": "logoOf",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ConferenceWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsentOf",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "ConferenceWhereInputArgument",
@@ -71114,14 +69561,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IntWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "termsAndConditionsOf",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ConferenceWhereInputArgument",
               "ofType": null
             }
           },
@@ -71527,89 +69966,6 @@ export const schema = {
         "kind": "OBJECT",
         "name": "Subscription",
         "fields": [
-          {
-            "name": "agreementDetail",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Agreementdetail",
-                "kind": "OBJECT",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "id",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "name": "agreementDetails",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Agreementdetail",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
           {
             "name": "announcement",
             "type": {

@@ -36,24 +36,6 @@ async function nametagCode(page: Page) {
 	return String(result.data?.issueNametagCode?.code);
 }
 
-async function documentCode(page: Page, userId: string, inConference = conferenceId) {
-	return gql(
-		page,
-		`mutation ($c: ID!, $u: ID!, $p: [PrintedPageInput!]!) {
-			issueDocumentCodes(conferenceId: $c, userId: $u, pages: $p) { code }
-		}`,
-		{ c: inConference, u: userId, p: [{ document: 'contract', page: 0, width: 595, height: 842 }] }
-	);
-}
-
-/** The first code `issueDocumentCodes` answered, or nothing. */
-function firstDocumentCode(result: GraphQLResult) {
-	const codes: unknown = result.data?.issueDocumentCodes;
-	if (!Array.isArray(codes)) return '';
-	const [first]: unknown[] = codes;
-	return typeof first === 'object' && first !== null && 'code' in first ? String(first.code) : '';
-}
-
 const lookup = (page: Page, code: string) =>
 	gql(
 		page,
@@ -90,36 +72,12 @@ test('the scanner lookup takes a genuine nametag code and refuses a tampered or 
 	expect(garbled.errors, JSON.stringify(garbled)).toBeUndefined();
 	expect(garbled.data?.scanLookup?.found).toBe(false);
 
-	// The application documents' code is no nametag
-	const documents = await documentCode(ada, E2E_ATTENDANCE_ADA_ID);
-	expect(documents.errors, JSON.stringify(documents)).toBeUndefined();
-	const wrongKind = await lookup(care, firstDocumentCode(documents));
-	expect(wrongKind.errors?.[0]?.extensions?.code).toBe('INVALID_INPUT');
-
 	// A printed nametag's barcode is the plain user id, which still counts
 	const printed = await lookup(care, E2E_ATTENDANCE_ADA_ID);
 	expect(printed.data?.scanLookup).toEqual({ found: true, userId: E2E_ATTENDANCE_ADA_ID });
 });
 
-test("nobody but the holder and participant care gets a person's document code", async ({
-	browser
-}) => {
-	const ada = await (await browser.newContext()).newPage();
-	await loginAs(ada, fixedTestUser(E2E_ATTENDANCE_ADA_ID));
-	const own = await documentCode(ada, E2E_ATTENDANCE_ADA_ID);
-	expect(own.errors, JSON.stringify(own)).toBeUndefined();
-	const someoneElses = await documentCode(ada, E2E_ATTENDANCE_CARE_ID);
-	expect(someoneElses.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
-
-	const care = await (await browser.newContext()).newPage();
-	await loginAs(care, fixedTestUser(E2E_ATTENDANCE_CARE_ID));
-	const forAda = await documentCode(care, E2E_ATTENDANCE_ADA_ID);
-	expect(forAda.errors, JSON.stringify(forAda)).toBeUndefined();
-});
-
-test("a supervisor gets their students' document codes and certificates, nobody else's", async ({
-	browser
-}) => {
+test("a supervisor gets their students' certificates, nobody else's", async ({ browser }) => {
 	const { supervisor, delegate, single } = E2E_PAPERS_PEOPLE;
 	const teacher = await (await browser.newContext()).newPage();
 	await loginAs(teacher, fixedTestUser(supervisor));
@@ -130,46 +88,9 @@ test("a supervisor gets their students' document codes and certificates, nobody 
 			{ c: E2E_PAPERS_CONFERENCE_ID, u: userId }
 		);
 
-	const forStudent = await documentCode(teacher, delegate, E2E_PAPERS_CONFERENCE_ID);
-	expect(forStudent.errors, JSON.stringify(forStudent)).toBeUndefined();
 	const studentCertificate = await certificate(delegate);
 	expect(studentCertificate.errors, JSON.stringify(studentCertificate)).toBeUndefined();
-
-	const forOther = await documentCode(teacher, single, E2E_PAPERS_CONFERENCE_ID);
-	expect(forOther.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
 	expect((await certificate(single)).errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
-});
-
-test('only those who edit the layouts get codes for a layout being edited (a test print)', async ({
-	browser
-}) => {
-	const draft = (page: Page, userId: string) =>
-		gql(
-			page,
-			`mutation ($c: ID!, $u: ID!, $p: [PrintedPageInput!]!) {
-				issueDocumentCodes(conferenceId: $c, userId: $u, pages: $p, layouts: {}) { code }
-			}`,
-			{
-				c: conferenceId,
-				u: userId,
-				p: [
-					{ document: 'contract', page: 0, width: 595, height: 842 },
-					{ document: 'mediaConsent', page: 1, width: 595, height: 842 }
-				]
-			}
-		);
-
-	// the holder may have her codes, but not for a layout of her own making
-	const ada = await (await browser.newContext()).newPage();
-	await loginAs(ada, fixedTestUser(E2E_ATTENDANCE_ADA_ID));
-	expect((await draft(ada, E2E_ATTENDANCE_ADA_ID)).errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
-
-	// participant care edits the layouts: one code per page
-	const care = await (await browser.newContext()).newPage();
-	await loginAs(care, fixedTestUser(E2E_ATTENDANCE_CARE_ID));
-	const own = await draft(care, E2E_ATTENDANCE_CARE_ID);
-	expect(own.errors, JSON.stringify(own)).toBeUndefined();
-	expect(own.data?.issueDocumentCodes).toHaveLength(2);
 });
 
 test("a code's link signs the visitor in first and leads only the team to the person", async ({
@@ -178,8 +99,6 @@ test("a code's link signs the visitor in first and leads only the team to the pe
 	const ada = await (await browser.newContext()).newPage();
 	await loginAs(ada, fixedTestUser(E2E_ATTENDANCE_ADA_ID));
 	const code = await nametagCode(ada);
-	const documents = await documentCode(ada, E2E_ATTENDANCE_ADA_ID);
-	const printCode = firstDocumentCode(documents);
 
 	// Signed out, genuine or not, the link only asks for a login
 	const visitor = await (await browser.newContext()).newPage();
@@ -198,10 +117,6 @@ test("a code's link signs the visitor in first and leads only the team to the pe
 	expect(new URL(care.url()).pathname).toBe(
 		`/dashboard/${conferenceId}/team/user/${E2E_ATTENDANCE_ADA_ID}`
 	);
-	await care.goto(`/id/${printCode.toLowerCase()}`);
-	const postal = new URL(care.url());
-	expect(postal.pathname).toBe(`/dashboard/${conferenceId}/team/postal-registration`);
-	expect(postal.searchParams.get('queryUserId')).toBe(E2E_ATTENDANCE_ADA_ID);
 
 	const forged = await care.goto(`/ID/${forgedSignature(code)}`);
 	expect(forged?.status()).toBe(400);

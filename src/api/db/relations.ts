@@ -251,22 +251,6 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.conference.logoFileId,
 			to: r.storedFile.id
 		}),
-		contractFile: r.one.storedFile({
-			from: r.conference.contractFileId,
-			to: r.storedFile.id
-		}),
-		guardianConsentFile: r.one.storedFile({
-			from: r.conference.guardianConsentFileId,
-			to: r.storedFile.id
-		}),
-		mediaConsentFile: r.one.storedFile({
-			from: r.conference.mediaConsentFileId,
-			to: r.storedFile.id
-		}),
-		termsAndConditionsFile: r.one.storedFile({
-			from: r.conference.termsAndConditionsFileId,
-			to: r.storedFile.id
-		}),
 		certificateFile: r.one.storedFile({
 			from: r.conference.certificateFileId,
 			to: r.storedFile.id
@@ -396,10 +380,6 @@ export const relations = defineRelations(schema, (r) => ({
 		postalScans: r.many.postalScan({
 			from: r.conferenceParticipant.id,
 			to: r.postalScan.conferenceParticipantId
-		}),
-		agreementDetails: r.many.agreementDetail({
-			from: r.conferenceParticipant.id,
-			to: r.agreementDetail.conferenceParticipantId
 		})
 	},
 	postalScan: {
@@ -411,13 +391,6 @@ export const relations = defineRelations(schema, (r) => ({
 		file: r.one.storedFile({
 			from: r.postalScan.fileId,
 			to: r.storedFile.id,
-			optional: false
-		})
-	},
-	agreementDetail: {
-		participant: r.one.conferenceParticipant({
-			from: r.agreementDetail.conferenceParticipantId,
-			to: r.conferenceParticipant.id,
 			optional: false
 		})
 	},
@@ -680,22 +653,6 @@ export const relations = defineRelations(schema, (r) => ({
 		logoOf: r.many.conference({
 			from: r.storedFile.id,
 			to: r.conference.logoFileId
-		}),
-		contractOf: r.many.conference({
-			from: r.storedFile.id,
-			to: r.conference.contractFileId
-		}),
-		guardianConsentOf: r.many.conference({
-			from: r.storedFile.id,
-			to: r.conference.guardianConsentFileId
-		}),
-		mediaConsentOf: r.many.conference({
-			from: r.storedFile.id,
-			to: r.conference.mediaConsentFileId
-		}),
-		termsAndConditionsOf: r.many.conference({
-			from: r.storedFile.id,
-			to: r.conference.termsAndConditionsFileId
 		}),
 		certificateOf: r.many.conference({
 			from: r.storedFile.id,

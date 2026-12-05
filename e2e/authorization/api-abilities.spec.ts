@@ -551,16 +551,16 @@ test('a members-only template hands its URL to members only', async ({ browser }
 		await loginAs(page, claims);
 		return page;
 	};
-	const pdf = Buffer.from('%PDF-1.4 contract');
-	const contractUrl = `query ($id: ID!) { conference(id: $id) { contractFile { url } } }`;
-	const setContract = `mutation ($id: ID!, $f: ID) { updateConference(id: $id, contractFileId: $f) { id } }`;
+	const pdf = Buffer.from('%PDF-1.4 certificate');
+	const certificateUrl = `query ($id: ID!) { conference(id: $id) { certificateFile { url } } }`;
+	const setCertificate = `mutation ($id: ID!, $f: ID) { updateConference(id: $id, certificateFileId: $f) { id } }`;
 
 	const management = await as(fixedTestUser(E2E_ASSIGNMENT_ADMIN_ID));
 	const upload = (
 		await gql(
 			management,
 			`mutation ($c: ID!, $s: Int!) {
-				requestFileUpload(conferenceId: $c, kind: "conference", field: "contract", fileName: "contract.pdf", mimeType: "application/pdf", size: $s) { id uploadUrl }
+				requestFileUpload(conferenceId: $c, kind: "conference", field: "certificate", fileName: "certificate.pdf", mimeType: "application/pdf", size: $s) { id uploadUrl }
 			}`,
 			{ c: E2E_CONFERENCE_ID, s: pdf.length }
 		)
@@ -570,27 +570,27 @@ test('a members-only template hands its URL to members only', async ({ browser }
 		data: pdf
 	});
 	expect(put.ok(), await put.text()).toBe(true);
-	const saved = await gql(management, setContract, { id: E2E_CONFERENCE_ID, f: upload.id });
+	const saved = await gql(management, setCertificate, { id: E2E_CONFERENCE_ID, f: upload.id });
 	expect(saved.errors, JSON.stringify(saved)).toBeUndefined();
 
 	try {
 		// A delegate of the conference gets the template.
 		const delegate = await as(fixedTestUser(E2E_PAPER_DELEGATE_USER_ID));
-		const forDelegate = await gql(delegate, contractUrl, { id: E2E_CONFERENCE_ID });
+		const forDelegate = await gql(delegate, certificateUrl, { id: E2E_CONFERENCE_ID });
 		const url = (
-			forDelegate.data?.conference as { contractFile: { url: string } | null } | undefined
-		)?.contractFile?.url;
+			forDelegate.data?.conference as { certificateFile: { url: string } | null } | undefined
+		)?.certificateFile?.url;
 		expect(url, JSON.stringify(forDelegate)).toBeTruthy();
 		expect(Buffer.from(await (await delegate.request.get(url ?? '')).body())).toEqual(pdf);
 
 		// Anybody else sees the open conference, but the relation behind the masked id is empty.
 		const outsider = await as(makeTestUser('authz-templates'));
-		const forOutsider = await gql(outsider, contractUrl, { id: E2E_CONFERENCE_ID });
+		const forOutsider = await gql(outsider, certificateUrl, { id: E2E_CONFERENCE_ID });
 		expect(forOutsider.data?.conference, JSON.stringify(forOutsider)).toEqual({
-			contractFile: null
+			certificateFile: null
 		});
 	} finally {
-		await gql(management, setContract, { id: E2E_CONFERENCE_ID, f: null });
+		await gql(management, setCertificate, { id: E2E_CONFERENCE_ID, f: null });
 	}
 });
 

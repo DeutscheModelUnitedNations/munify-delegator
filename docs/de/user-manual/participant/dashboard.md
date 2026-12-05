@@ -17,7 +17,7 @@ Oben steht immer der Kopf der Konferenz mit Titel, Datum und Phase, darunter die
 
 - **Bewerbungsphase:** deine Bewerbung, die Mitglieder deiner Delegation, eure Vertretungswünsche und eure Texte.
 - **Nach dem Bewerbungsschluss:** der Hinweis **Auswahlverfahren läuft**, danach **Die Zuteilung läuft noch**, bis das Team die Zuteilung freigibt.
-- **Vorbereitung:** deine Rolle, der **Schnellzugriff** mit Zahlung, postalischer Anmeldung und digitalem Namensschild, dein **Persönlicher Status** und die Umfragen.
+- **Vorbereitung:** deine Rolle, der **Schnellzugriff** mit Zahlung, Anmeldeunterlagen und digitalem Namensschild, dein **Persönlicher Status** und die Umfragen.
 - **Während der Konferenz:** dasselbe, dazu der Check-in am Eingang.
 - **Nach der Konferenz:** dein **Teilnahmezertifikat**.
 
@@ -104,7 +104,7 @@ Mit der Freigabe siehst du, wen du vertrittst. So sieht das Dashboard einer Dele
 ![Dashboard einer Delegationsleitung in der Vorbereitungsphase](shot:participant/dashboard-preparation)
 
 - **Schnellzugriff:** Karten zu allem, was jetzt zu tun ist. Karten mit **!** brauchen noch etwas von dir. Ausgegraute Karten hat das Team noch nicht freigeschaltet.
-- **Persönlicher Status:** deine formellen Schritte: **Bewerbung**, **Beitragszahlung**, **Verbindliche Anmeldung**, bei Minderjährigen die **Einwilligung der Erziehungsberechtigten**, die **Einwilligung Bildnutzung** und offene Umfragen. Ohne alle diese Schritte kannst du nicht teilnehmen. Hat ein Schritt eine Frist (Zahlung, postalische Anmeldung, Umfrage), steht sie darunter. Jeder Schritt ist **Erledigt**, **Ausstehend**, **Problem** oder **Noch nicht freigeschaltet**. Ausstehend bleibt er, bis die Teilnehmendenbetreuung ihn abgehakt hat. Bei **Problem** wende dich an die Teilnehmendenbetreuung, wenn sie sich nicht schon bei dir gemeldet hat.
+- **Persönlicher Status:** deine formellen Schritte: **Bewerbung**, **Beitragszahlung**, jedes Dokument, das du unterschreibst, und offene Umfragen. Ohne alle diese Schritte kannst du nicht teilnehmen. Hat ein Schritt eine Frist (Zahlung, Anmeldeunterlagen, Umfrage), steht sie darunter. Jeder Schritt ist **Erledigt**, **Ausstehend**, **Problem** oder **Noch nicht freigeschaltet**. Ausstehend bleibt er, bis die Teilnehmendenbetreuung ihn abgehakt hat. Bei **Problem** wende dich an die Teilnehmendenbetreuung, wenn sie sich nicht schon bei dir gemeldet hat.
 - **Delegationsstatus:** das Land oder der nichtstaatliche Akteur eurer Delegation, die Gremien, in denen ihr sitzt, die Zahl der Mitglieder und der Delegationsname.
 - **Delegationsmitglieder:** jedes Mitglied mit Gremium, E-Mail-Adresse, Zahlungs- und Anmeldestatus. So erreicht ihr euch auch außerhalb der App.
 - **Betreuer\*innen:** eure Betreuenden, auch jetzt noch zum Verbinden.
@@ -131,7 +131,7 @@ Vorher verlinkt die Karte den Leitfaden auf einer externen Seite, wenn die Konfe
 
 ## Zahlung {#payment}
 
-Die Karte **Beitragszahlung** öffnet die Zahlungsseite, sobald das Team die Zahlung freischaltet. Je nach Einstellung der Konferenz bekommst du dann eine E-Mail. Den Teilnahmebeitrag zahlst du per Überweisung. Die Seite führt dich Schritt für Schritt hindurch, wie die postalische Anmeldung, und merkt sich, wie weit du bist:
+Die Karte **Beitragszahlung** öffnet die Zahlungsseite, sobald das Team die Zahlung freischaltet. Je nach Einstellung der Konferenz bekommst du dann eine E-Mail. Den Teilnahmebeitrag zahlst du per Überweisung. Die Seite führt dich Schritt für Schritt hindurch, wie die Anmeldeunterlagen, und merkt sich, wie weit du bist:
 
 1. **Worum es geht:** Beitrag pro Person, die **Zahlungsfrist**, falls die Konferenz eine hat, und der Zahlungsweg.
 2. **Für wen zahlst du?** Nur wenn du in einer Delegation oder Betreuende\*r bist: Mit **Für andere mitbezahlen** bezahlst du mehrere Personen mit einer Überweisung. Wer schon bezahlt hat, steht dort mit **(bereits bezahlt)** und lässt sich nicht auswählen.
@@ -156,27 +156,15 @@ Am Ende siehst du alle Antworten im Überblick. Zum Unterschreiben tippst du dei
 
 Ändern sich die Angaben, die ein Dokument druckt, oder ändert das Team ein Dokument so, dass alle neu unterschreiben müssen, steht das Dokument wieder offen. Die Seite sagt dir dann, warum.
 
-## Postalische Anmeldung {#postal-registration}
+### Das Blatt der Erziehungsberechtigten {#guardian-sheet}
 
-Über die Karte **Postalische Anmeldung** lädst du deine Unterlagen herunter, sobald das Team sie freischaltet. Je nach Einstellung der Konferenz bekommst du dann eine E-Mail.
+Bist du zu Konferenzbeginn noch nicht volljährig, stimmen deine Eltern oder Erziehungsberechtigten den Dokumenten auf einem einzigen Blatt zu. Nachdem du alles unterschrieben hast, gibst du ihre Namen an und lädst das Blatt herunter. Drucke es auf A4 ohne Skalierung aus, lass es unterschreiben und schicke es per Post an die Adresse auf der Seite. Achte bei Sendungen aus dem Ausland auf ausreichendes Porto. Erstellst du das Blatt neu, etwa mit anderen Namen, ersetzt es das alte: Schicke dann nur das neue.
 
-Hat die Konferenz eine **Frist für die postalische Anmeldung**, steht sie oben auf der Seite und im **Persönlichen Status**: Bis dahin sollen deine Unterlagen angekommen sein.
+Sag mit **Ich habe das Blatt abgeschickt**, wenn es unterwegs ist. Danach zeigt die Seite, ob es angekommen ist. Ist es nach einigen Tagen noch nicht da, sagt sie dir, was zu tun ist. Hast du es doch nicht abgeschickt, nimmst du die Angabe mit **Doch nicht abgeschickt** zurück.
 
-Die Seite führt dich Schritt für Schritt:
+Hat die Konferenz eine **Frist für die Anmeldeunterlagen**, steht sie oben auf der Seite und im **Persönlichen Status**: Bis dahin soll alles unterschrieben und das Blatt angekommen sein.
 
-1. Prüfe deine Adresse und dein Geburtsdatum. Fehlt etwas, geht es erst weiter, wenn du es mit **Profil aktualisieren** ergänzt hast. Bestätige danach, ob du zu Konferenzbeginn volljährig bist.
-2. Sieh dir die kurzen Hinweise zum Versand an. Beim ersten Mal gehören sie dazu, später kannst du sie überspringen.
-3. Klicke **Dokumente herunterladen**. Das PDF enthält:
-   - die **verbindliche Anmeldung**, die du selbst unterschreibst,
-   - die **Einverständniserklärung der Eltern oder Erziehungsberechtigten**, wenn du zu Konferenzbeginn noch nicht volljährig bist. Sie unterschreiben im Normalfall beide Eltern,
-   - die **Einverständniserklärung zur Bildnutzung**, die du und bei Minderjährigen auch deine Eltern unterschreiben.
-4. Drucke die Dokumente aus, fülle sie aus, unterschreibe sie und schicke die Originale per Post an die Adresse auf der Seite. Achte bei Sendungen aus dem Ausland auf ausreichendes Porto.
-
-Ein Scan oder eine elektronische Unterschrift reicht nicht. Die Nutzungsbedingungen am Ende des PDFs solltest du lesen, ausdrucken musst du sie nicht.
-
-Sind deine Unterlagen angekommen und vollständig, hakt die Teilnehmendenbetreuung die Schritte im **Persönlichen Status** ab, und je nach Einstellung der Konferenz bekommst du eine Bestätigung per E-Mail. Stimmt mit einer Unterlage oder der Zahlung etwas nicht, steht der Schritt auf **Problem**, und du kannst eine E-Mail bekommen, die sagt, welche Unterlage betroffen ist. Die Einzelheiten klärst du mit der Teilnehmendenbetreuung.
-
-Betreuende, die nicht vor Ort teilnehmen, schicken keine eigenen Unterlagen. Die Seite sagt ihnen das.
+Betreuende, die nicht vor Ort teilnehmen, unterschreiben nichts selbst. Sie finden auf derselben Seite ihre Schüler\*innen mit einem Blatt und geben dort an, welche Blätter sie gesammelt abgeschickt haben.
 
 ## Gremienzuteilung {#committee-assignment}
 
@@ -277,7 +265,7 @@ Der QR-Code ist signiert und gilt nur wenige Minuten. Solange die Seite offen is
 Den QR-Code am Eingang scannst du mit deinem Smartphone. Es öffnet sich deine Eintrittskarte:
 
 - Ist alles erledigt, sagt dir der obere Teil, an welchen **Tisch** du gehst, und für welche Anfangsbuchstaben der Nationen er ist. Presse, Einzelrollen und nichtstaatliche Akteure haben einen eigenen Tisch.
-- Ist bei dir noch etwas offen, steht dort **Bitte geh zur Teilnehmendenbetreuung** mit dem, was fehlt, zum Beispiel **Beitragszahlung ist noch offen**, **Verbindliche Anmeldung ist noch offen** oder **Minderjährig, die Einverständniserklärung der Erziehungsberechtigten fehlt**. Hast du keinen Platz, steht dort **Dir ist noch kein Platz zugewiesen.**
+- Ist bei dir noch etwas offen, steht dort **Bitte geh zur Teilnehmendenbetreuung** mit dem, was fehlt, zum Beispiel **Beitragszahlung ist noch offen** oder dass deine Anmeldeunterlagen noch nicht vollständig sind. Hast du keinen Platz, steht dort **Dir ist noch kein Platz zugewiesen.**
 - Im unteren Teil steht dein QR-Code, den das Team scannt. Danach zeigt die Seite für eine Stunde **Bereits eingecheckt** mit der Uhrzeit des Scans.
 
 Verlierst du deinen Zugangsausweis und gibt ihn jemand bei der Teilnehmendenbetreuung ab, schickt sie dir eine E-Mail, damit du ihn dort abholst.
@@ -301,7 +289,7 @@ Als Betreuende\*r siehst du den Stand deiner Schüler\*innen. Hinzufügen kannst
 
 Nach dem Bewerbungsschluss siehst du, wer von deinen Schüler\*innen am Auswahlverfahren teilnimmt. Bis zur Freigabe steht dann **Die Zuteilung läuft noch**. Je nach Einstellung der Konferenz bekommst du mit der Freigabe einmalig eine E-Mail mit der Rolle jeder betreuten Person.
 
-Danach listet das Dashboard nur noch die Schüler\*innen mit Platz, mit Gremium, Zahlungs- und Anmeldestatus und der Zahl ihrer Papiere. Ist die postalische Anmeldung freigeschaltet, lädst du bei jeder Person mit **Dokumente für postalische Anmeldung herunterladen** ihre Unterlagen herunter. Vertritt eine Delegation ein Land, öffnet **Länderinfos** neben der Rolle dieselben Informationen zum Land, die auch die Delegation sieht. Die **Delegationsstatistiken** zeigen, wie viele bezahlt, ihre Unterlagen geschickt und Papiere eingereicht haben. Der Abschnitt **Persönlicher Status** zeigt deinen eigenen Stand, wenn du mitkommst, bis alle bezahlt haben.
+Danach listet das Dashboard nur noch die Schüler\*innen mit Platz, mit Gremium, Zahlungs- und Anmeldestatus und der Zahl ihrer Papiere. Vertritt eine Delegation ein Land, öffnet **Länderinfos** neben der Rolle dieselben Informationen zum Land, die auch die Delegation sieht. Die **Delegationsstatistiken** zeigen, wie viele bezahlt, ihre Anmeldeunterlagen erledigt und Papiere eingereicht haben. Der Abschnitt **Persönlicher Status** zeigt deinen eigenen Stand, wenn du mitkommst, bis alle bezahlt haben.
 
 Hat mindestens eine Person einen Platz, bekommst du den **Schnellzugriff**. Über **Beitragszahlung** kannst du auch für deine Schüler\*innen und für andere Betreuende derselben Schüler\*innen zahlen, und den **Papier-Hub** siehst du aus Sicht der Betreuung (siehe [Papier-Hub](./paper-hub)). Nachrichten und Umfragen gibt es für Betreuende nicht. Fehlt in einer deiner Delegationen noch die Gremienzuteilung, weist dich das Dashboard darauf hin.
 
@@ -314,7 +302,7 @@ Zu vielen Schritten kann dir die Konferenz eine E-Mail schicken. Welche davon au
 - **Bewerbung:** der Code für die Delegationsleitung, eine Bestätigung beim Beitritt, eine Nachricht an die bisherigen Mitglieder über jedes neue Mitglied, die Bestätigung der abgeschlossenen Bewerbung und eine Erinnerung drei Tage vor dem Bewerbungsschluss, solange die Bewerbung offen ist.
 - **Ergebnis:** die Zusage mit deiner Rolle oder die Absage mit dem Hinweis auf die Warteliste, sobald die Zuteilung freigegeben ist. Betreuende bekommen eine Übersicht über ihre Schüler\*innen.
 - **Warteliste:** die Bestätigung des Eintrags und, wenn du nachrückst, deine neue Rolle.
-- **Formalitäten:** wenn Zahlung oder postalische Anmeldung freigeschaltet sind, wenn sie eingegangen sind, wenn es ein Problem gibt, wenige Tage vor der Zahlungsfrist eine Erinnerung an den Beitrag und zwei Wochen vor der Konferenz eine Erinnerung an alles, was noch offen ist.
+- **Formalitäten:** wenn Zahlung oder Anmeldeunterlagen freigeschaltet sind, wenn sie eingegangen sind, wenn es ein Problem gibt, wenige Tage vor der Zahlungsfrist eine Erinnerung an den Beitrag und zwei Wochen vor der Konferenz eine Erinnerung an alles, was noch offen ist.
 - **Vorbereitung:** neue Umfragen und eine Erinnerung drei Tage vor ihrer Frist, Feedback zu deinen Papieren, Ankündigungen, ungelesene Nachrichten, die Einladung zu MUNify CHASE und eine Woche vorher die Bitte, dein Smartphone einzurichten.
 - **Betreuung:** an Betreuende für jede neu verbundene Person, an die Person über ihre Betreuung.
 - **Danach:** dass dein Zertifikat bereitsteht, wenn du teilgenommen hast.

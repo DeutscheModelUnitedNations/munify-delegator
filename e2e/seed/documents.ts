@@ -309,3 +309,54 @@ const E2E_CONTRACT_C_CONTENT = {
 		}
 	]
 };
+
+const GUARDIAN_CONTRACT = {
+	type: 'doc',
+	content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Ich melde mich an.' }] }]
+};
+
+/**
+ * A published contract for single participants that the guardians of minors sign as well, as the
+ * fixtures of guardian sheets need it. Inserted once, kept as it is on later runs.
+ */
+export async function publishGuardianContract({
+	db,
+	conferenceId,
+	documentId,
+	versionId
+}: {
+	db: NodePgDatabase;
+	conferenceId: string;
+	documentId: string;
+	versionId: string;
+}) {
+	const document = {
+		id: documentId,
+		conferenceId,
+		title: 'Verbindliche Anmeldung',
+		kind: 'SIGNED' as const,
+		audience: ['SINGLE' as const],
+		needsGuardianSignature: true,
+		draftContent: GUARDIAN_CONTRACT
+	};
+	await db
+		.insert(schema.conferenceDocument)
+		.values(document)
+		.onConflictDoUpdate({ target: schema.conferenceDocument.id, set: document });
+	await db
+		.insert(schema.conferenceDocumentVersion)
+		.values({
+			id: versionId,
+			documentId,
+			number: 1,
+			title: document.title,
+			content: GUARDIAN_CONTRACT,
+			hash: `e2e-guardian-contract-${documentId}`,
+			requiresResign: false
+		})
+		.onConflictDoNothing();
+	await db
+		.update(schema.conferenceDocument)
+		.set({ currentVersionId: versionId })
+		.where(eq(schema.conferenceDocument.id, documentId));
+}

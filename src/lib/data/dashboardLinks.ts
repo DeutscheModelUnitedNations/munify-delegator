@@ -27,7 +27,6 @@ export interface DashboardLinkContext {
 	hasNationAssigned?: boolean;
 	membersLackCommittees?: boolean;
 	paymentStatus?: AdministrativeStatus;
-	postalRegistrationStatus?: AdministrativeStatus;
 	/** Whether the caller owes paperwork of their own (`owesOwnFormalities`); left out, they do. */
 	owesOwnFormalities?: boolean;
 	user?: { sub: string; email: string };
@@ -111,27 +110,10 @@ const dashboardLinks: DashboardLink[] = [
 				conferenceId: ctx.conferenceId
 			}),
 		showFor: ['delegation', 'singleParticipant', 'supervisor'],
-		// signed in the app; who has nothing to sign of their own is told so on the page
-		isVisible: (ctx) => ctx.owesOwnFormalities !== false,
+		// signed in the app, a minor's guardian sheet by post; supervisors also send their students'
+		// sheets from there, whether or not they sign anything themselves
+		isVisible: (ctx) => ctx.userType === 'supervisor' || ctx.owesOwnFormalities !== false,
 		isDisabled: (ctx) => !ctx.unlockPostals,
-		isImportant: () => true
-	},
-	{
-		id: 'postalRegistration',
-		icon: 'envelope-simple',
-		getTitle: () => m.postalRegistration(),
-		getDescription: () => m.postalRegistrationLinkDescription(),
-		getHref: (ctx) =>
-			resolve('/(authenticated)/dashboard/[conferenceId]/postal-registration', {
-				conferenceId: ctx.conferenceId
-			}),
-		showFor: ['delegation', 'singleParticipant', 'supervisor'],
-		// Supervisors also say there when their students' documents went
-		isVisible: (ctx) =>
-			ctx.userType === 'supervisor' ||
-			(ctx.owesOwnFormalities !== false && ctx.postalRegistrationStatus !== 'DONE'),
-		isDisabled: (ctx) => !ctx.unlockPostals,
-		getBadge: (ctx) => (!ctx.unlockPostals ? undefined : { value: '!', type: 'warning' }),
 		isImportant: () => true
 	},
 	{

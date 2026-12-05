@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
 	compareByFamilyName,
 	compareByName,
+	formatDocumentsStatus,
 	formatRegistrationStatus,
 	nonStateActorName,
 	registrationStatusColumns,
@@ -33,39 +34,35 @@ describe('formatRegistrationStatus', () => {
 	});
 });
 
+describe('formatDocumentsStatus', () => {
+	test('is empty when nothing is owed, P on a problem and X otherwise', () => {
+		expect(formatDocumentsStatus('COMPLETE')).toBe('');
+		expect(formatDocumentsStatus('NOT_REQUIRED')).toBe('');
+		expect(formatDocumentsStatus('PROBLEM')).toBe('P');
+		expect(formatDocumentsStatus('AWAITING_GUARDIAN')).toBe('X');
+		expect(formatDocumentsStatus('IN_REVIEW')).toBe('X');
+		expect(formatDocumentsStatus(undefined)).toBe('X');
+	});
+});
+
 const statuses: NonNullable<Parameters<typeof registrationStatusColumns>[0]['status']> = {
 	paymentStatus: 'DONE',
-	termsAndConditions: 'PENDING',
-	guardianConsent: 'PROBLEM',
-	mediaConsent: 'DONE'
+	documentsStatus: 'OPEN'
 };
 
 describe('registrationStatusColumns', () => {
-	test('includes the guardian consent only for minors', () => {
-		expect(registrationStatusColumns({ status: statuses, ofAge: false })).toEqual([
-			'',
-			'X',
-			'P',
-			'',
-			'N'
-		]);
-		expect(registrationStatusColumns({ status: statuses, ofAge: true })).toEqual([
-			'',
-			'X',
-			'',
-			'',
-			'Y'
-		]);
+	test('lists payment, documents and whether of age', () => {
+		expect(registrationStatusColumns({ status: statuses, ofAge: false })).toEqual(['', 'X', 'N']);
+		expect(
+			registrationStatusColumns({
+				status: { paymentStatus: 'PENDING', documentsStatus: 'COMPLETE' },
+				ofAge: true
+			})
+		).toEqual(['X', '', 'Y']);
 	});
 
 	test('treats a missing status row as pending', () => {
-		expect(registrationStatusColumns({ status: undefined, ofAge: false })).toEqual([
-			'X',
-			'X',
-			'X',
-			'X',
-			'N'
-		]);
+		expect(registrationStatusColumns({ status: undefined, ofAge: false })).toEqual(['X', 'X', 'N']);
 	});
 });
 
@@ -76,13 +73,13 @@ describe('supervisorRow', () => {
 				supervisor: { user: user('Ada', 'Lovelace'), plansOwnAttendenceAtConference: true },
 				status: statuses
 			})
-		).toEqual(['Lovelace', 'Ada', '', 'X', '', 'Y']);
+		).toEqual(['Lovelace', 'Ada', '', 'X', 'Y']);
 		expect(
 			supervisorRow({
 				supervisor: { user: user(null, null), plansOwnAttendenceAtConference: false },
 				status: undefined
 			})
-		).toEqual(['', '', 'X', 'X', 'X', 'N']);
+		).toEqual(['', '', 'X', 'X', 'N']);
 	});
 });
 

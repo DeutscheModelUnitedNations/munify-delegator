@@ -39,9 +39,6 @@ const person: SnapshotPerson = {
 		birthday: null
 	},
 	paymentStatus: 'PENDING',
-	termsAndConditions: 'PENDING',
-	guardianConsent: 'PENDING',
-	mediaConsent: 'PENDING',
 	didAttend: true,
 	delegation: {
 		id: 'd1',
@@ -88,7 +85,7 @@ function dueEmailOf(kind: AutomaticEmailKind): DueEmail {
 			mailRevision: 0,
 			attachmentNames: ['Lageplan.pdf']
 		},
-		field: 'mediaConsent',
+		field: 'documents',
 		review: {
 			id: 'review-1',
 			authorParticipantId: 'p1',
@@ -140,9 +137,7 @@ const kindChecks: Partial<
 	},
 	POSTAL_DEADLINE_REMINDER: ({ content }) => {
 		expect(bodyOf(content)).toMatch(/20\. Februar 2027|February 20, 2027/);
-		expect(content.button?.url).toBe(
-			'https://delegator.example.org/dashboard/c1/postal-registration'
-		);
+		expect(content.button?.url).toBe('https://delegator.example.org/dashboard/c1/documents');
 	},
 	TEAM_WELCOME: ({ content, locale }) => {
 		expect(bodyOf(content)).toContain('Robin Reviewer');

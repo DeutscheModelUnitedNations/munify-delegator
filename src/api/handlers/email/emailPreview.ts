@@ -87,9 +87,6 @@ export async function previewEmail({
 	const sample = (person: Partial<SnapshotPerson> & { user: SnapshotUser }): SnapshotPerson => ({
 		participantId: person.user.id,
 		paymentStatus: 'PENDING',
-		termsAndConditions: 'PENDING',
-		guardianConsent: 'PENDING',
-		mediaConsent: 'PENDING',
 		didAttend: true,
 		delegation: {
 			id: 'sample-delegation',
@@ -149,7 +146,7 @@ export async function previewEmail({
 		supervisor,
 		member: student,
 		waitingListEntry: { id: 'preview', user },
-		field: 'termsAndConditions',
+		field: 'documents',
 		review: {
 			id: 'preview',
 			authorParticipantId: user.id,

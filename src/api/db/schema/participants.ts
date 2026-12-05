@@ -60,9 +60,6 @@ export const conferenceParticipant = snakeCase.table(
 		conferenceId: conferenceRef('restrict'),
 		paymentStatus: administrativeStatus().default('PENDING').notNull(),
 		didAttend: boolean().default(false).notNull(),
-		guardianConsent: administrativeStatus().default('PENDING').notNull(),
-		mediaConsent: administrativeStatus().default('PENDING').notNull(),
-		termsAndConditions: administrativeStatus().default('PENDING').notNull(),
 		mediaConsentStatus: mediaConsentStatus().default('NOT_SET').notNull(),
 		// The database column keeps the original typo; the code and the API do not.
 		assignedDocumentNumber: integer('assigend_document_number'),
@@ -94,10 +91,7 @@ export const conferenceParticipant = snakeCase.table(
 		postalSentAt: timestamp({ precision: 3 }),
 		/** Who said so: the person or one of their supervisors. */
 		postalSentById: text().references(() => user.id, { onDelete: 'set null', onUpdate: 'cascade' }),
-		/**
-		 * When the first of the documents reached the team: the first scan kept, or the first postal
-		 * status set to anything but pending. Never cleared, so a status set back stays "arrived".
-		 */
+		/** When the first scan of the person's guardian sheet reached the team. Never cleared. */
 		postalArrivedAt: timestamp({ precision: 3 }),
 		/** Whether the person read what the fee payment is about, the first step of the payment page. */
 		paymentInfoRead: boolean().default(false).notNull(),
@@ -138,6 +132,21 @@ export const conferenceParticipant = snakeCase.table(
 		)
 	]
 );
+
+/**
+ * The paper registration's three statuses of a person, kept only for the conversion to application
+ * documents (`documentConversion.ts`), which runs when the server starts. The migration that took
+ * them off `conferenceParticipant` copied them here; the next release drops the table. Without
+ * relations or a handler, so it stays out of the GraphQL schema.
+ */
+export const legacyPostalStatus = snakeCase.table('legacy_postal_status', {
+	conferenceParticipantId: text()
+		.primaryKey()
+		.references(() => conferenceParticipant.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+	termsAndConditions: administrativeStatus().notNull(),
+	guardianConsent: administrativeStatus().notNull(),
+	mediaConsent: administrativeStatus().notNull()
+});
 
 export const conferenceSupervisor = snakeCase.table(
 	'conference_supervisor',

@@ -1,58 +1,25 @@
 import { m } from '#lib/paraglide/messages';
-import type { ElementOf, LayoutDocument } from '#lib/helpers/documentLayout';
-import type { PaperField } from '#lib/paperScan/fields';
-import { fieldLabel } from '#lib/paperScan/fieldLabels';
+import type { ElementOf } from '#lib/helpers/documentLayout';
 
-/** Every element any document has. */
-export type LayoutElement = { [D in LayoutDocument]: ElementOf<D> }[LayoutDocument];
-
-/** The elements that are drawn, not written: the alignment marks and the fields read off a scan. */
-type DrawnElement =
-	PaperField | 'markerTopLeft' | 'markerTopRight' | 'markerBottomRight' | 'markerBottomLeft';
+/** Every element of the certificate. */
+export type LayoutElement = ElementOf<'certificate'>;
 
 /** What the layout editor calls each element. */
 export const elementLabel: Record<LayoutElement, () => string> = {
 	name: () => m.certificateLayoutName(),
 	sessions: () => m.certificateLayoutSessions(),
-	qr: () => m.certificateLayoutQr(),
-	recipient: () => m.documentLayoutRecipient(),
-	birthday: () => m.birthday(),
-	address: () => m.address(),
-	code: () => m.documentLayoutCode(),
-	pageNumber: () => m.documentLayoutPageNumber(),
-	markerTopLeft: () => m.documentLayoutMarker(),
-	markerTopRight: () => m.documentLayoutMarker(),
-	markerBottomRight: () => m.documentLayoutMarker(),
-	markerBottomLeft: () => m.documentLayoutMarker(),
-	...fieldLabel
+	qr: () => m.certificateLayoutQr()
 };
-
-/** The elements that show sample text in the editor. */
-export type WrittenElement = Exclude<LayoutElement, DrawnElement>;
 
 /**
- * The made-up content the editor shows in each text element, line by line. The sessions are the
+ * The made-up content the editor shows in each element, line by line. The sessions are the
  * conference's own (`certificateSampleSessions`), which the editor is given.
  */
-export const elementSample: Record<WrittenElement, () => string[]> = {
+export const elementSample: Record<LayoutElement, () => string[]> = {
 	name: () => ['Antonio Guterres'],
 	sessions: () => [],
-	qr: () => [m.certificateVerify()],
-	recipient: () => ['DMUN e.V.', 'Musterstraße 1', '12345 Musterstadt', 'Deutschland'],
-	birthday: () => ['30.04.1949'],
-	address: () => ['405 E 45th St, New York, NY 10017, USA'],
-	// the id above the name, below the code, as printed
-	code: () => ['x7k2m9p4q1w8', 'Antonio Guterres'],
-	pageNumber: () => ['1 / 3']
+	qr: () => [m.certificateVerify()]
 };
-
-/** The template each document is drawn on, as the conference selects it. */
-export const templateField = {
-	certificate: 'certificateFile',
-	contract: 'contractFile',
-	guardianConsent: 'guardianConsentFile',
-	mediaConsent: 'mediaConsentFile'
-} as const satisfies Record<LayoutDocument, string>;
 
 /**
  * The sessions a certificate of the conference can list, as the certificate names them: those the

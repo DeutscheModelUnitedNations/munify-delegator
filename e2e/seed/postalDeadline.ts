@@ -98,8 +98,6 @@ export async function seedPostalDeadline(db: NodePgDatabase) {
 		.update(schema.conferenceParticipant)
 		.set({
 			paymentStatus: 'PENDING',
-			termsAndConditions: 'PENDING',
-			mediaConsent: 'PENDING',
 			postalInfoRead: false,
 			postalConfirmedDetails: null,
 			postalConfirmedOfAge: null

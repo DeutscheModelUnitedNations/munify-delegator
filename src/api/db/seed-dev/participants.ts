@@ -163,9 +163,6 @@ export type StatusPlan = Partial<
 	Pick<
 		typeof schema.conferenceParticipant.$inferInsert,
 		| 'paymentStatus'
-		| 'termsAndConditions'
-		| 'guardianConsent'
-		| 'mediaConsent'
 		| 'mediaConsentStatus'
 		| 'didAttend'
 		| 'accessCardId'
@@ -194,12 +191,9 @@ export function addStatus({
 	return row.id;
 }
 
-/** Everything signed and paid, as most people are once the conference runs. */
+/** Paid, with a document number, as most people are once the conference runs. */
 export const allDone: StatusPlan = {
 	paymentStatus: 'DONE',
-	termsAndConditions: 'DONE',
-	guardianConsent: 'DONE',
-	mediaConsent: 'DONE',
 	mediaConsentStatus: 'ALLOWED_ALL',
 	withDocumentNumber: true
 };
@@ -295,8 +289,8 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /**
  * The shipment of a person's documents, where the seed did not describe it: arrived when they
- * have a scan or a postal status set (a few days ago, mostly after being said to be sent), and
- * for the crowd's others now and then said to be sent, some of it long ago.
+ * have a scan, or for most of the crowd who paid (a few days ago, mostly after being said to be
+ * sent), and for the crowd's others now and then said to be sent, some of it long ago.
  */
 export function withPostalShipment<R extends typeof schema.conferenceParticipant.$inferInsert>({
 	row,
@@ -306,9 +300,9 @@ export function withPostalShipment<R extends typeof schema.conferenceParticipant
 	scanned: boolean;
 }): R {
 	if (row.postalSentAt !== undefined || row.postalArrivedAt !== undefined) return row;
-	const statuses = [row.termsAndConditions, row.guardianConsent, row.mediaConsent];
-	const arrived = scanned || statuses.some((status) => status && status !== 'PENDING');
 	const persona = row.userId.startsWith('dev-');
+	const arrived =
+		scanned || (!persona && row.paymentStatus === 'DONE' && faker.datatype.boolean(0.8));
 	if (arrived) {
 		const postalArrivedAt = new Date(Date.now() - faker.number.int({ min: 1, max: 30 }) * DAY);
 		const reported = !persona && faker.datatype.boolean(0.7);

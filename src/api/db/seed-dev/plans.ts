@@ -47,7 +47,7 @@ export interface ConferencePlan {
 	assigned: boolean;
 	/** Which optional parts of the conference are filled in. */
 	with: {
-		/** The contract, consent, terms and certificate PDFs. */
+		/** The certificate template PDF. */
 		templates: boolean;
 		calendar: boolean;
 		papers: boolean;
@@ -321,7 +321,7 @@ export const conferencePlans: ConferencePlan[] = [
 	{
 		key: 'second',
 		summary:
-			'PREPARATION: a second, smaller conference - dev-admin takes part in none, so its management dashboard shows without a role; no seat limit per school; the birthday switched off on the guardians’ consent; payment and postal deadlines passed',
+			'PREPARATION: a second, smaller conference - dev-admin takes part in none, so its management dashboard shows without a role; no seat limit per school; the sessions list switched off on the certificate; payment and postal deadlines passed',
 		conference: {
 			title: 'Seed 9 · Second conference',
 			longTitle: 'Zweite Seed-Konferenz',
@@ -333,9 +333,9 @@ export const conferencePlans: ConferencePlan[] = [
 			maxCollectiveGroupSize: null,
 			maxGuaranteedSeatsPerForeignSchool: null,
 			documentLayouts: {
-				guardianConsent: {
-					birthday: withHidden({
-						placement: defaultLayout('guardianConsent').birthday,
+				certificate: {
+					sessions: withHidden({
+						placement: defaultLayout('certificate').sessions,
 						hidden: true
 					})
 				}

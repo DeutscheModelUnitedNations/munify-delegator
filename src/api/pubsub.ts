@@ -1,6 +1,5 @@
 import { pubsub } from '#api/rumble';
 
-export const agreementDetailPubsub = pubsub({ table: 'agreementDetail' });
 export const announcementPubsub = pubsub({ table: 'announcement' });
 export const announcementAudiencePubsub = pubsub({ table: 'announcementAudience' });
 export const announcementAttachmentPubsub = pubsub({ table: 'announcementAttachment' });

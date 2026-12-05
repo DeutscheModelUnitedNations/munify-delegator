@@ -1,17 +1,11 @@
 /**
- * The three jobs of the postal registration, each a tab of its own: checking one person (a code
- * scanned or a name searched), scanning a stack of pages with the camera, taking in files.
+ * The postal registration's two ways of taking in scanned guardian sheets, a tab each: scanning a
+ * stack of pages with the camera, taking in files.
  */
-const POSTAL_MODES = ['person', 'pages', 'files'] as const;
+const POSTAL_MODES = ['pages', 'files'] as const;
 export type PostalMode = (typeof POSTAL_MODES)[number];
 
 const isMode = (value: unknown): value is PostalMode => POSTAL_MODES.some((mode) => mode === value);
 
-/**
- * The tab the page opens on: a person named in the link (a code opened by a phone's camera app)
- * opens them; otherwise the tab used last in this browser, else checking a person.
- */
-export function openingMode({ stored, personInLink }: { stored: unknown; personInLink: boolean }) {
-	if (personInLink) return 'person';
-	return isMode(stored) ? stored : 'person';
-}
+/** The tab the page opens on: the one used last in this browser, else taking in files. */
+export const openingMode = (stored: unknown): PostalMode => (isMode(stored) ? stored : 'files');

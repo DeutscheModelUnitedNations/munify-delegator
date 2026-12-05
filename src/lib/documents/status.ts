@@ -95,8 +95,20 @@ export const owesSignature = (status: DocumentStatus) =>
 	status === 'OPEN' || status === 'IN_PROGRESS' || status === 'RESIGN';
 
 /**
- * The documents' summary as the paper flow's three-way status, for views that show either
+ * The documents' summary as a three-way status, for views that show it beside the payment
  * (supervisors' tables): complete is done, a problem a problem, anything else pending.
  */
 export const postalStatusOfDocuments = (status: DocumentStatus) =>
 	status === 'COMPLETE' ? 'DONE' : status === 'PROBLEM' ? 'PROBLEM' : 'PENDING';
+
+/**
+ * A person's document statuses as the API answers them (text) in that three-way status;
+ * `undefined` without any, while the conference published none. Unknown ones read as open.
+ */
+export function postalStatusOfEntries(entries: readonly { status: string }[]) {
+	if (entries.length === 0) return undefined;
+	const statuses = entries.map(
+		({ status }) => DOCUMENT_STATUSES.find((known) => known === status) ?? 'OPEN'
+	);
+	return postalStatusOfDocuments(documentsStatusOf(statuses));
+}

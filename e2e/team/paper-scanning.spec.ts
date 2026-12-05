@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import type { Browser } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
@@ -9,62 +9,55 @@ import {
 	E2E_PAPER_GRACE_ID,
 	E2E_PAPER_SECOND_CONFERENCE_ID
 } from '../seed/paperScanning';
-import { addContract, gql, paperOf } from '../support/paperScans';
+import { addSignedSheet, gql, guardianSheetOf, paperOf } from '../support/paperScans';
 
-// Reading the paper: participant care uploads scans and the statuses follow,
-// unattended; the layout editor places the fields to read, page by page, the marks fixed.
+// Reading the paper: participant care uploads scans of guardian sheets and what the guardians
+// signed is taken in, unattended; scanners deliver the same over WebDAV.
 
 const conferenceId = E2E_PAPER_CONFERENCE_ID;
+const grace = { conferenceId, userId: E2E_PAPER_GRACE_ID };
 
-/** Grace's postal status as stored. */
-async function graceStatus(page: Page) {
-	const result = await gql(
-		page,
-		`query {
-			conferenceParticipants(where: {
-				conferenceId: { eq: "${conferenceId}" }, userId: { eq: "${E2E_PAPER_GRACE_ID}" }
-			}) { termsAndConditions }
-		}`
-	);
-	return result.data?.conferenceParticipants?.[0]?.termsAndConditions;
-}
-
-/** Somebody's stored scans and details, as participant care reads them. */
+/** Somebody's stored scans and sheet readings, as participant care reads them. */
 async function gracePaper(page: Page) {
-	return paperOf({ page, conferenceId, userId: E2E_PAPER_GRACE_ID });
+	return paperOf({ page, ...grace });
 }
+
+/** What a guardian's lines read once signed: place, date and signature, read off a scan. */
+const SIGNED_BY_SCAN = { guardianIndex: 0, signed: 'YES', placeDate: 'YES', source: 'SCAN' };
+
+/** The fields of a sheet for one guardian, as its code names them. */
+const SHEET_FIELDS = ['sheetGuardian1PlaceDate', 'sheetGuardian1Signature'];
 
 /**
- * A scan as a sheet feeder makes it: each person's contract page (Grace's only, by default), of the conference they are in, printed with
- * its code and marks and filled in (box ticked, place, date and signature written), its blank back, then
- * a page without a code.
+ * A scan as a sheet feeder makes it: each person's guardian sheet (Grace's only, by default), as the
+ * app prints it, signed by the guardian, its blank back, then a page without a code.
  */
-async function scannedContract({
-	page,
-	origin,
-	of = [{ conferenceId, userId: E2E_PAPER_GRACE_ID }]
+async function scannedSheets({
+	browser,
+	of = [grace]
 }: {
-	page: Page;
-	origin: string;
+	browser: Browser;
 	of?: { conferenceId: string; userId: string }[];
 }) {
 	const pdf = await PDFDocument.create();
-	for (const person of of) await addContract({ page, origin, pdf, person });
+	for (const person of of) {
+		await addSignedSheet({ pdf, sheet: await guardianSheetOf({ browser, person }) });
+	}
 	return Buffer.from(await pdf.save());
 }
 
-test('a batch of scans marks a signed contract in, unattended, and ignores pages without a code', async ({
+test('a batch of scans takes in a signed guardian sheet, unattended, and ignores pages without a code', async ({
 	page,
-	baseURL
+	browser
 }) => {
 	test.setTimeout(90_000);
+	const scan = await scannedSheets({ browser });
 	await loginAs(page, fixedTestUser(E2E_PAPER_CARE_ID), {
 		startUrl: `/dashboard/${conferenceId}/team/postal-registration`
 	});
 	await waitForHydration(page);
-	expect(await graceStatus(page)).toBe('PENDING');
+	expect((await gracePaper(page)).sheetReadings).toEqual([]);
 
-	const scan = await scannedContract({ page, origin: baseURL ?? 'https://localhost' });
 	await page.getByRole('tab', { name: /^(dateien|files)$/i }).click();
 	const batch = page.getByRole('region', { name: /gescannte unterlagen|scanned documents/i });
 	await batch
@@ -72,27 +65,14 @@ test('a batch of scans marks a signed contract in, unattended, and ignores pages
 		.setInputFiles({ name: 'stapel.pdf', mimeType: 'application/pdf', buffer: scan });
 
 	await expect(batch.getByText(/grace/i).first()).toBeVisible({ timeout: 60_000 });
-	await expect(
-		batch.getByText(/verbindliche anmeldung: unterschrieben|binding registration: signed/i)
-	).toBeVisible();
 	// neither the blank back nor the page without a code is a problem
 	await expect(batch.getByText(/kein code|no code/i)).toHaveCount(0);
-	await expect.poll(() => graceStatus(page)).toBe('DONE');
+	await expect.poll(async () => (await gracePaper(page)).sheetReadings).toEqual([SIGNED_BY_SCAN]);
 
-	// her page is kept as a scan of hers, with the details it says
-	const paper = await gracePaper(page);
-	expect(paper.postalScans).toEqual([
-		{
-			source: 'UPLOAD',
-			fields: ['termsAccepted', 'termsPlaceDate', 'termsSignature'],
-			file: { fileName: 'stapel_1.pdf' }
-		}
+	// her page is kept as a scan of hers
+	expect((await gracePaper(page)).postalScans).toEqual([
+		{ source: 'UPLOAD', fields: SHEET_FIELDS, file: { fileName: 'stapel_1.pdf' } }
 	]);
-	expect(paper.agreementDetails).toContainEqual({
-		field: 'termsSignature',
-		state: 'yes',
-		source: 'SCAN'
-	});
 
 	// the same file again keeps nothing twice
 	await batch
@@ -103,36 +83,12 @@ test('a batch of scans marks a signed contract in, unattended, and ignores pages
 	});
 	expect((await gracePaper(page)).postalScans).toHaveLength(1);
 
-	// on her card: the scan, and the details in a tab of their own, which can be set by hand
+	// on her card: the scan, which can be deleted
 	await page.goto(`/dashboard/${conferenceId}/team/user/${E2E_PAPER_GRACE_ID}`);
 	await waitForHydration(page);
 	await page.getByRole('tab', { name: /formalitäten|formalities/i }).click();
 	const scans = page.getByRole('list', { name: /scans der unterlagen|scans of the documents/i });
 	await expect(scans.getByText('stapel_1.pdf')).toBeVisible();
-	const terms = (state: string) =>
-		page.getByRole('button', {
-			name: new RegExp(`^(vertragsbedingungen akzeptiert|.*terms.*): (${state})$`, 'i')
-		});
-	await expect(terms('.*')).toHaveCount(0);
-	await page
-		.getByRole('tab', { name: /details der einwilligungen|details of the agreements/i })
-		.click();
-	await terms('ja|yes').click();
-	await page
-		.locator('[popover]:popover-open')
-		.getByRole('button', { name: /^(nein|no)$/i })
-		.click();
-	await expect
-		.poll(async () =>
-			(await gracePaper(page)).agreementDetails.find(
-				(detail: { field: string }) => detail.field === 'termsAccepted'
-			)
-		)
-		.toEqual({ field: 'termsAccepted', state: 'no', source: 'MANUAL' });
-	// the status is the team's own
-	expect(await graceStatus(page)).toBe('DONE');
-
-	await page.getByRole('tab', { name: /^scans$/i }).click();
 	// the tab mounts the list afresh; a click before it settles opens no dialog
 	const confirmDelete = page
 		.getByRole('dialog')
@@ -147,7 +103,7 @@ test('a batch of scans marks a signed contract in, unattended, and ignores pages
 
 test('a scanner delivers over WebDAV with a login of its owner, for all their conferences', async ({
 	page,
-	baseURL
+	browser
 }) => {
 	test.setTimeout(120_000);
 	await loginAs(page, fixedTestUser(E2E_PAPER_CARE_ID), {
@@ -166,7 +122,7 @@ test('a scanner delivers over WebDAV with a login of its owner, for all their co
 	await expect(made).toContainText('E2E Kopierer');
 	const [username, password] = await made.locator('code').allInnerTexts();
 
-	const scan = await scannedContract({ page, origin: baseURL ?? 'https://localhost' });
+	const scan = await scannedSheets({ browser });
 	const deliver = (secret: string, data = scan) =>
 		page.request.put('/api/scans/stapel.pdf', {
 			data,
@@ -187,9 +143,8 @@ test('a scanner delivers over WebDAV with a login of its owner, for all their co
 	expect(postalScans).toContainEqual(expect.objectContaining({ source: 'WEBDAV' }));
 
 	// a stack of several people and conferences: each page is its person's
-	const mixed = await scannedContract({
-		page,
-		origin: baseURL ?? 'https://localhost',
+	const mixed = await scannedSheets({
+		browser,
 		of: [
 			{ conferenceId: E2E_PAPER_SECOND_CONFERENCE_ID, userId: E2E_PAPER_ALAN_ID },
 			{ conferenceId, userId: E2E_PAPER_GRACE_ID }
@@ -205,12 +160,9 @@ test('a scanner delivers over WebDAV with a login of its owner, for all their co
 		userId: E2E_PAPER_ALAN_ID
 	});
 	expect(alan.postalScans).toEqual([
-		{
-			source: 'WEBDAV',
-			fields: ['termsAccepted', 'termsPlaceDate', 'termsSignature'],
-			file: { fileName: 'stapel_1.pdf' }
-		}
+		{ source: 'WEBDAV', fields: SHEET_FIELDS, file: { fileName: 'stapel_1.pdf' } }
 	]);
+	expect(alan.sheetReadings).toEqual([SIGNED_BY_SCAN]);
 
 	// a device of its own has a login of its own, and revoking one leaves the other
 	await setup.getByLabel(/name des geräts|name of the device/i).fill('E2E Zweitgerät');
@@ -254,97 +206,4 @@ test('a scanner login is its owner’s alone, and only for who manages participa
 	const own = await gql(participant, '{ myScanners { allowed accesses { id } } }');
 	expect(own.data.myScanners).toEqual({ allowed: false, accesses: [] });
 	await other.close();
-});
-
-test('the layout editor places the fields page by page and keeps the marks fixed', async ({
-	page
-}) => {
-	test.setTimeout(90_000);
-	await loginAs(page, fixedTestUser(E2E_PAPER_CARE_ID), {
-		startUrl: `/dashboard/${conferenceId}/team/configuration?tab=documents`
-	});
-	await waitForHydration(page);
-
-	// DMUN's media consent (three pages), stored through the settings form
-	await page.locator('input[name="mediaConsentBasePDF"]').setInputFiles({
-		name: 'einwilligung.pdf',
-		mimeType: 'application/pdf',
-		buffer: readFileSync('src/api/db/seed-data/templates/mediaConsent.pdf')
-	});
-	await page
-		.getByRole('button', { name: /einstellungen speichern|save settings/i })
-		.last()
-		.click();
-	const preview = page.locator('.modal-open, dialog[open]').first();
-	await preview.getByRole('button', { name: /^(speichern|save)$/i }).click();
-
-	await page
-		.getByRole('button', { name: /felder platzieren|place fields/i })
-		.nth(2)
-		.click();
-	const editor = page.getByRole('dialog', { name: /einwilligung bildnutzung|media usage/i });
-	await expect(editor.getByText(/seite 1 von 3|page 1 of 3/i)).toBeVisible({ timeout: 30_000 });
-
-	const sheet = editor.getByRole('application');
-	const onPage = (name: string) =>
-		sheet.getByRole('button', { name: new RegExp(`^${name}:`, 'i') });
-	const panel = editor.locator('aside');
-
-	// DMUN's form with the default layout: every field clear, read empty
-	await expect(panel.getByText(/alle felder liegen frei|every field is clear/i)).toBeVisible({
-		timeout: 30_000
-	});
-
-	// the first page: the uses, and the marks shown but fixed
-	await expect(onPage('als foto')).toBeVisible();
-	await expect(editor.getByRole('img', { name: /ausrichtungsmarke|alignment mark/i })).toHaveCount(
-		4
-	);
-	await expect(
-		editor.getByRole('button', { name: /ausrichtungsmarke|alignment mark/i })
-	).toHaveCount(0);
-
-	// what the form has no use for is switched off, its place kept
-	const birthday = panel.getByRole('checkbox', { name: /geburts|birth/i });
-	await expect(birthday).toBeChecked();
-	await expect(sheet.getByRole('button', { name: /geburts|birth/i })).toBeVisible();
-	await birthday.uncheck();
-	await expect(sheet.getByRole('button', { name: /geburts|birth/i })).toHaveCount(0);
-
-	// the second: the purposes
-	await editor.getByRole('button', { name: /nächste seite|next page/i }).click();
-	await expect(editor.getByText(/seite 2 von 3|page 2 of 3/i)).toBeVisible();
-	await expect(onPage('konferenzpresse')).toBeVisible();
-	await expect(onPage('als foto')).toHaveCount(0);
-
-	// a field put on another page shows there, over that page's own box, and is saved there once
-	// moved off it
-	await panel.getByRole('combobox', { name: /als foto/i }).selectOption({ label: 'Seite 2' });
-	await expect(onPage('als foto')).toBeVisible();
-
-	// over the field already there it would not read: the check says so and saving waits
-	await expect(
-		panel.getByRole('button', { name: /als foto.*(überdecken sich|overlap)/i })
-	).toBeVisible();
-	const save = editor.getByRole('button', { name: /^speichern$|^save$/i });
-	await expect(save).toBeDisabled();
-	// moved aside with the arrow keys, it can be saved
-	await onPage('als foto').focus();
-	await page.keyboard.press('Shift+ArrowRight');
-	await page.keyboard.press('Shift+ArrowRight');
-	await expect(save).toBeEnabled();
-	// on the form's text, which an empty form would read as filled in: the checks tell at once
-	await expect(onPage('als foto')).toHaveAccessibleName(/als ausgefüllt|unklar|filled in|unclear/i);
-	await expect(panel.getByText(/felder mit problemen|fields with problems/i)).toBeVisible();
-	await save.click();
-
-	await expect
-		.poll(async () => {
-			const result = await gql(page, `query ($c: ID!) { conference(id: $c) { documentLayouts } }`, {
-				c: conferenceId
-			});
-			const saved = result.data?.conference?.documentLayouts?.mediaConsent;
-			return { page: saved?.mediaPhoto?.page, birthdayHidden: saved?.birthday?.hidden };
-		})
-		.toEqual({ page: 1, birthdayHidden: true });
 });

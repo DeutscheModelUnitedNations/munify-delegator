@@ -16,7 +16,6 @@
 		committee?: string;
 		postalSatus?: AdministrativestatusEnum;
 		paymentStatus?: AdministrativestatusEnum;
-		downloadPostalDocuments?: () => Promise<void>;
 		withPostalStatus?: boolean;
 		withPaymentStatus?: boolean;
 		withPaperCount?: boolean;
@@ -32,7 +31,6 @@
 		committee,
 		postalSatus: postalStatusGiven = 'PENDING',
 		paymentStatus: paymentStatusGiven = 'PENDING',
-		downloadPostalDocuments,
 		withPostalStatus = false,
 		withPaymentStatus = false,
 		withPaperCount = false,
@@ -66,18 +64,10 @@
 		}
 	};
 
-	let loading = $state(false);
-
 	const statusIcons: Record<ParticipantFacingStatus, string> = {
 		DONE: 'ph-check-circle text-success',
 		PROBLEM: 'ph-warning icon-beat text-error',
 		PENDING: 'ph-hourglass-medium text-warning'
-	};
-
-	const download = async (run: () => Promise<void>) => {
-		loading = true;
-		await run();
-		loading = false;
 	};
 </script>
 
@@ -93,22 +83,6 @@
 	<div class="tooltip" data-tip={tooltip}>
 		<i aria-hidden="true" class="ph-fill {statusIcons[status]}"></i>
 		<span class="sr-only">{tooltip}</span>
-	</div>
-{/snippet}
-
-{#snippet downloadButton(run: () => Promise<void>)}
-	<div class="tooltip" data-tip={m.downloadPostalDocuments()}>
-		<button
-			class="btn btn-ghost btn-sm mr-1"
-			onclick={() => download(run)}
-			disabled={loading}
-			aria-label={m.a11yDownloadPostalPdf()}
-		>
-			<i
-				aria-hidden="true"
-				class={loading ? 'ph-duotone ph-spinner-gap animate-spin' : 'ph-duotone ph-download-simple'}
-			></i>
-		</button>
 	</div>
 {/snippet}
 
@@ -139,9 +113,6 @@
 
 	{#if withPostalStatus}
 		<td class="text-center">
-			{#if downloadPostalDocuments}
-				{@render downloadButton(downloadPostalDocuments)}
-			{/if}
 			{@render statusCell(postalSatus, getMailStatusTooltip())}
 		</td>
 	{/if}

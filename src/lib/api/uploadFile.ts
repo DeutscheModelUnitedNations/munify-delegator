@@ -10,15 +10,7 @@ export type UploadTarget =
 	| { kind: 'postalScan'; field: 'scan'; conferenceId: string }
 	| { kind: 'guide'; field: 'file'; conferenceId: string };
 
-export type ConferenceFileField =
-	| 'image'
-	| 'emblem'
-	| 'logo'
-	| 'contract'
-	| 'guardianConsent'
-	| 'mediaConsent'
-	| 'termsAndConditions'
-	| 'certificate';
+export type ConferenceFileField = 'image' | 'emblem' | 'logo' | 'certificate';
 
 /**
  * Uploads `file` straight to the storage, through a URL the API hands out for `target`, and

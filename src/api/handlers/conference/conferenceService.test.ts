@@ -37,6 +37,9 @@ const { writes, published, tx, stored } = vi.hoisted(() => {
 			},
 			guideOutline: {
 				findFirst: async () => (stored.content.guide ? { id: 'g' } : undefined)
+			},
+			conferenceDocument: {
+				findFirst: async () => (stored.content.document ? { id: 'doc' } : undefined)
 			}
 		},
 		select: () => ({
@@ -180,11 +183,7 @@ describe('updateConference', () => {
 		postalStreet: null,
 		postalZip: null,
 		postalCity: null,
-		postalCountry: null,
-		contractFileId: null,
-		guardianConsentFileId: null,
-		mediaConsentFileId: null,
-		termsAndConditionsFileId: null
+		postalCountry: null
 	};
 	const bankDetails = {
 		feeAmount: 75,
@@ -243,5 +242,22 @@ describe('updateConference', () => {
 			messagingEnabled: true
 		});
 		expect(stored.row).toMatchObject({ showCalendar: true, guidePublished: true });
+	});
+
+	test('opens the documents only once one is published', async () => {
+		await expect(updateConference({ id: 'c', unlockPostals: true })).rejects.toMatchObject({
+			extensions: { code: 'CONFLICT' }
+		});
+		stored.content = { document: true };
+		await updateConference({
+			id: 'c',
+			unlockPostals: true,
+			postalName: 'DMUN e.V.',
+			postalStreet: 'Musterstraße 1',
+			postalZip: '10115',
+			postalCity: 'Berlin',
+			postalCountry: 'DEU'
+		});
+		expect(stored.row).toMatchObject({ unlockPostals: true });
 	});
 });

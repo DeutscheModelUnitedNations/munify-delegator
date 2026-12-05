@@ -430,7 +430,7 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 		'participant_overview',
 		{
 			description:
-				"The conference's participants with their paperwork (payment, terms, guardian and media consent, attendance, check-in issues), kind of participation, delegation, committee, school, city and country, plus a summary over all of them. Filter and page with the arguments. Needs participant care or project management.",
+				"The conference's participants with their paperwork (payment, documents status, media consent, attendance, check-in issues), kind of participation, delegation, committee, school, city and country, plus a summary over all of them. Filter and page with the arguments. Needs participant care or project management.",
 			inputSchema: z.object({
 				conferenceId: conferenceIdSchema,
 				filter: participantFilterSchema.optional(),

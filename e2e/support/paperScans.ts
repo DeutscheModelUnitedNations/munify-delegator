@@ -1,13 +1,10 @@
-import type { Page } from '@playwright/test';
-import type { PDFDocument } from 'pdf-lib';
-import { drawQr } from '../../src/lib/api/pdfQr';
-import { defaultLayout, squareInPoints } from '../../src/lib/helpers/documentLayout';
-import { drawPaperPage } from '../../src/lib/paperScan/drawPaper';
-import { pageAreas } from '../../src/lib/paperScan/pageAreas';
+import type { Browser, Page } from '@playwright/test';
+import { PDFDocument } from 'pdf-lib';
+import { sheetAreas } from '../../src/lib/documents/guardianSheet';
 import { penOn } from '../../src/lib/paperScan/scanSimulation';
-import { signedCodeLink } from '../../src/lib/signedCode/signedCode';
+import { fixedTestUser, loginAs } from './auth';
 
-/** Paper for the scanning specs: contracts printed with their codes and marks, and filled in. */
+/** Paper for the scanning specs: guardian sheets as the app prints them, signed by a guardian. */
 
 const A4 = { width: 595.28, height: 841.89 };
 
@@ -19,7 +16,10 @@ export async function gql(page: Page, query: string, variables: Record<string, u
 	return res.json();
 }
 
-/** Somebody's stored scans and details, as participant care reads them. */
+/** What was read of one guardian's lines for one document. */
+type SheetReading = { guardianIndex: number; signed: string; placeDate: string; source: string };
+
+/** Somebody's stored scans and what their current guardian sheet reads, as participant care sees them. */
 export async function paperOf({
 	page,
 	...who
@@ -34,59 +34,62 @@ export async function paperOf({
 			conferenceParticipants(where: {
 				conferenceId: { eq: "${who.conferenceId}" }, userId: { eq: "${who.userId}" }
 			}) {
-				termsAndConditions
 				postalScans { source fields file { fileName } }
-				agreementDetails { field state source }
+				guardianSheets { supersededAt readings { guardianIndex signed placeDate source } }
 			}
 		}`
 	);
-	return result.data?.conferenceParticipants?.[0];
+	const participant = result.data?.conferenceParticipants?.[0];
+	const sheets: { supersededAt: string | null; readings: SheetReading[] }[] =
+		participant?.guardianSheets ?? [];
+	const current = sheets.find((sheet) => sheet.supersededAt === null);
+	return {
+		postalScans: participant?.postalScans ?? [],
+		sheetReadings: current?.readings ?? []
+	};
 }
 
 /**
- * Adds `person`'s contract page to `pdf` as a sheet feeder scans it: printed with its code and marks
- * and filled in (box ticked, place, date and signature written), its blank back, then a page without
- * a code.
+ * `person`'s guardian sheet for one guardian, as they print it: issued and rendered by the app,
+ * signed in as them in a context of their own.
  */
-export async function addContract({
-	page,
-	origin,
-	pdf,
+export async function guardianSheetOf({
+	browser,
 	person
 }: {
-	page: Page;
-	origin: string;
-	pdf: PDFDocument;
+	browser: Browser;
 	person: { conferenceId: string; userId: string };
 }) {
-	const issued = await gql(
-		page,
-		`mutation ($c: ID!, $u: ID!, $p: [PrintedPageInput!]!) {
-			issueDocumentCodes(conferenceId: $c, userId: $u, pages: $p) { code }
-		}`,
-		{
-			c: person.conferenceId,
-			u: person.userId,
-			p: [{ document: 'contract', page: 0, ...A4, printedInk: [] }]
-		}
-	);
-	const code: string = issued.data.issueDocumentCodes[0].code;
+	const context = await browser.newContext({ ignoreHTTPSErrors: true });
+	try {
+		const page = await context.newPage();
+		await loginAs(page, fixedTestUser(person.userId), { startUrl: '/dashboard' });
+		const issued = await gql(
+			page,
+			`mutation ($c: ID!) {
+				issueGuardianSheet(conferenceId: $c, guardianNames: ["Erika Muster"]) { pdfFile { url } }
+			}`,
+			{ c: person.conferenceId }
+		);
+		const url: unknown = issued.data?.issueGuardianSheet?.pdfFile?.url;
+		if (typeof url !== 'string') throw new Error(`No guardian sheet: ${JSON.stringify(issued)}`);
+		return new Uint8Array(await (await page.request.get(url)).body());
+	} finally {
+		await context.close();
+	}
+}
 
-	const sheet = pdf.addPage([A4.width, A4.height]);
-	const layout = defaultLayout('contract');
-	drawPaperPage({ page: sheet, document: 'contract', layout, pageIndex: 0 });
-	const square = squareInPoints({ placement: layout.code, ...A4 });
-	await drawQr({
-		pdf,
-		page: sheet,
-		text: signedCodeLink({ origin, code }),
-		box: { x: square.left, top: square.bottom + square.side, side: square.side },
-		corporate: false
-	});
-	const pen = penOn(sheet);
-	for (const area of pageAreas({ document: 'contract', layout, page: 0, size: A4 }).areas) {
-		if (area.field === 'termsAccepted') pen.cross(area);
-		else pen.write({ x: area.x + 2, line: area.y + area.height, length: area.width * 0.6 });
+/**
+ * Adds the signature page of a guardian sheet to `pdf` as a sheet feeder scans it: the guardian's
+ * place, date and signature written on their lines, its blank back, then a page without a code.
+ */
+export async function addSignedSheet({ pdf, sheet }: { pdf: PDFDocument; sheet: Uint8Array }) {
+	const printed = await PDFDocument.load(sheet);
+	const [page] = await pdf.copyPages(printed, [printed.getPageCount() - 1]);
+	pdf.addPage(page);
+	const pen = penOn(page);
+	for (const area of sheetAreas(1).areas) {
+		pen.write({ x: area.x + 2, line: area.y + area.height, length: area.width * 0.6 });
 	}
 	pdf.addPage([A4.width, A4.height]);
 	const stray = pdf.addPage([A4.width, A4.height]);

@@ -2,8 +2,6 @@ import type { ApiContext } from '#api/rumble';
 import { callerFacts, type CallerFacts } from '#api/services/authHelper/callerFacts';
 import { hasTeamPermission } from '#api/services/authHelper/rules';
 import { apiError } from '#api/services/errors';
-import { m } from '#lib/paraglide/messages';
-import { assertCanSetDocumentLayout } from '#api/handlers/conference/conferencePermissions';
 
 /** Whether the caller supervises `userId` in the conference (the supervision outlives the registration). */
 export function supervisesHolder({
@@ -43,23 +41,4 @@ export async function assertCanIssueCodeFor({
 	if (!(await hasTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' }))) {
 		throw apiError({ code: 'FORBIDDEN', message });
 	}
-}
-
-/**
- * The codes of a person's application documents (`assertCanIssueCodeFor`); a test print of a
- * layout being edited (`draft`) only for those who may edit it.
- */
-export async function assertCanIssuePrintCodes({
-	ctx,
-	conferenceId,
-	userId,
-	draft
-}: {
-	ctx: ApiContext;
-	conferenceId: string;
-	userId: string;
-	draft: boolean;
-}) {
-	await assertCanIssueCodeFor({ ctx, conferenceId, userId, message: m.documentCodeOnlyHolder() });
-	if (draft) await assertCanSetDocumentLayout({ ctx, conferenceId });
 }

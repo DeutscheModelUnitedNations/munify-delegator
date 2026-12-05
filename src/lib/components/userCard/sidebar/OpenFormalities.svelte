@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { isOpen } from '../formalities';
-	import { fetchStatusWithAge, personFormalities } from '../tabs/participantStatus';
+	import { fetchFormalities, personFormalities } from '../tabs/participantStatus';
 	import OpenFormality from './OpenFormality.svelte';
 
 	/**
@@ -11,16 +11,15 @@
 	interface Props {
 		userId: string;
 		conferenceId: string;
-		isConferenceSupervisor: boolean;
 		onOpenTab: () => void;
 	}
 
-	let { userId, conferenceId, isConferenceSupervisor, onOpenTab }: Props = $props();
+	let { userId, conferenceId, onOpenTab }: Props = $props();
 
 	// The same row the formalities tab reads, so both share one cache record.
-	const data = $derived(await fetchStatusWithAge({ userId, conferenceId }));
+	const data = $derived(await fetchFormalities({ userId, conferenceId }));
 	const status = $derived(data.statuses.at(0));
-	const formalities = $derived(personFormalities({ data, isConferenceSupervisor }));
+	const formalities = $derived(personFormalities(data));
 	const open = $derived(formalities.filter(isOpen));
 	const done = $derived(formalities.length - open.length);
 	const doneOf = $derived(m.userCardDoneOf({ count: done, total: formalities.length }));

@@ -3,17 +3,13 @@ import { openingMode } from './postalMode';
 
 describe('openingMode', () => {
 	test('opens the tab used last', () => {
-		expect(openingMode({ stored: 'pages', personInLink: false })).toBe('pages');
-		expect(openingMode({ stored: 'files', personInLink: false })).toBe('files');
+		expect(openingMode('pages')).toBe('pages');
+		expect(openingMode('files')).toBe('files');
 	});
 
-	test('opens the person a link names, whatever was used last', () => {
-		expect(openingMode({ stored: 'pages', personInLink: true })).toBe('person');
-	});
-
-	test('checks a person where nothing usable was stored', () => {
-		expect(openingMode({ stored: undefined, personInLink: false })).toBe('person');
-		expect(openingMode({ stored: 'camera', personInLink: false })).toBe('person');
-		expect(openingMode({ stored: 3, personInLink: false })).toBe('person');
+	test('takes in files where nothing usable was stored', () => {
+		expect(openingMode(undefined)).toBe('files');
+		expect(openingMode('person')).toBe('files');
+		expect(openingMode(3)).toBe('files');
 	});
 });

@@ -2,37 +2,35 @@ import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { POSTAL_SHIPMENTS } from '../seed/postalShipments';
 
-// Documents in the post: a participant says theirs went and waits for them to arrive, a supervisor
-// says so for the students whose papers they sent together, and participant care sees what is on
-// its way and what may be lost.
+// Guardian sheets in the post: a minor says theirs went and waits for it to arrive, a supervisor
+// says so for the students whose sheets they sent together, and participant care sees what is on
+// its way and what may be lost. All of it on the documents page, the one way to the documents.
 
 const { conferenceId } = POSTAL_SHIPMENTS;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 test.describe.configure({ mode: 'serial' });
 
-test('a participant says the documents are in the post, waits for them, and can take it back', async ({
+test('a minor says the guardian sheet is in the post, waits for it, and can take it back', async ({
 	page
 }) => {
 	await loginAs(page, fixedTestUser(POSTAL_SHIPMENTS.piaId), {
-		startUrl: `/dashboard/${conferenceId}/postal-registration`
+		startUrl: `/dashboard/${conferenceId}/documents`
 	});
-	await button(page, 'Ich habe die Unterlagen abgeschickt').click();
+	await expect(page.getByTestId('guardian-post')).toBeVisible();
+	await button(page, 'Ich habe das Blatt abgeschickt').click();
 
-	await expect(page.getByRole('heading', { name: 'Ankunft', exact: true })).toBeVisible();
 	await expect(page.getByText('Post braucht meist ein paar Tage')).toBeVisible();
 	await expect(page.getByText(/als abgeschickt angegeben/)).toBeVisible();
 
 	await button(page, 'Doch nicht abgeschickt').click();
-	await expect(button(page, 'Ich habe die Unterlagen abgeschickt')).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Ankunft', exact: true })).toHaveCount(0);
+	await expect(button(page, 'Ich habe das Blatt abgeschickt')).toBeVisible();
+	await expect(page.getByText('Post braucht meist ein paar Tage')).toHaveCount(0);
 });
 
-test('a supervisor says the documents of the students they sent are in the post', async ({
-	page
-}) => {
+test('a supervisor says the sheets of the students they sent are in the post', async ({ page }) => {
 	await loginAs(page, fixedTestUser(POSTAL_SHIPMENTS.samId), {
-		startUrl: `/dashboard/${conferenceId}/postal-registration`
+		startUrl: `/dashboard/${conferenceId}/documents`
 	});
 	const list = page.getByRole('table');
 	const row = (name: string) => list.getByRole('row').filter({ hasText: name });
@@ -65,7 +63,7 @@ test('participant care sees what is on its way and what may be lost', async ({ p
 
 test('nobody says the documents of somebody they do not supervise are sent', async ({ page }) => {
 	await loginAs(page, fixedTestUser(POSTAL_SHIPMENTS.piaId), {
-		startUrl: `/dashboard/${conferenceId}/postal-registration`
+		startUrl: `/dashboard/${conferenceId}/documents`
 	});
 	const others = await page.request.post('/api/graphql', {
 		headers: { 'x-locale': 'en' },

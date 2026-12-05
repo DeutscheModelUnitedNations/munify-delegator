@@ -92,12 +92,9 @@ const FIELDS: Record<string, TypeClassification> = {
 			'assignedDocumentNumber',
 			'checkIssues',
 			'didAttend',
-			'guardianConsent',
-			'mediaConsent',
 			'mediaConsentStatus',
 			'ofAgeAtConference',
 			'paymentStatus',
-			'termsAndConditions',
 			'nsaCardNumber',
 			'postalSentAt',
 			'postalSentById',
@@ -114,8 +111,6 @@ const FIELDS: Record<string, TypeClassification> = {
 			'paymentInfoRead'
 		]
 	},
-	// What somebody ticked and signed, like the statuses it makes.
-	Agreementdetail: { visible: [...ROW, 'conferenceParticipantId', 'field', 'state', 'source'] },
 	Postalscan: {
 		visible: [...ROW, 'conferenceParticipantId', 'fileId', 'source', 'fields', 'uploadedById'],
 		redacted: ['pageKey', 'readings']
@@ -502,14 +497,13 @@ const FIELDS: Record<string, TypeClassification> = {
 			'assignmentReleasedAt',
 			'bankName',
 			'certificateFileId',
-			'contractFileId',
 			'currency',
 			'documentLayouts',
+			'documentsConvertedAt',
 			'emailsPerSecond',
 			'emblemFileId',
 			'endConference',
 			'feeAmount',
-			'guardianConsentFileId',
 			'guidePublished',
 			'imageFileId',
 			'isOpenPaperSubmission',
@@ -527,7 +521,6 @@ const FIELDS: Record<string, TypeClassification> = {
 			'mcpEnabled',
 			'messagingEnabled',
 			'groupChatsEnabled',
-			'mediaConsentFileId',
 			'nametagBinCount',
 			'nationPositionPapers',
 			'nationWorkingPapers',
@@ -551,7 +544,6 @@ const FIELDS: Record<string, TypeClassification> = {
 			'startConference',
 			'state',
 			'supervisorMinAge',
-			'termsAndConditionsFileId',
 			'timezone',
 			'title',
 			'totalParticipants',
@@ -565,7 +557,9 @@ const FIELDS: Record<string, TypeClassification> = {
 	// --- Preparation guide (`docs/plans/guide.md`): the team's texts about the conference, never
 	// about people; who edited is an id.
 	Conferenceseries: { visible: [...ROW, 'abbreviation', 'name'] },
-	ConferenceFeatureContent: { visible: ['hasAgendaItem', 'hasCalendarDay', 'hasPublishedGuide'] },
+	ConferenceFeatureContent: {
+		visible: ['hasAgendaItem', 'hasCalendarDay', 'hasPublishedDocument', 'hasPublishedGuide']
+	},
 	Guidepage: {
 		visible: [
 			...ROW,
@@ -1083,8 +1077,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'checkPassed',
 			'committeeAbbreviation',
 			'didAttend',
+			'documentsStatus',
 			'found',
-			'guardianConsent',
 			'inConference',
 			'isHeadDelegate',
 			'isSupervisor',
@@ -1099,7 +1093,6 @@ const FIELDS: Record<string, TypeClassification> = {
 			'nonStateActorName',
 			'paymentStatus',
 			'singleRoleName',
-			'termsAndConditions',
 			'userId'
 		],
 		redacted: ['accessCardId', 'birthday', 'familyName', 'givenName']

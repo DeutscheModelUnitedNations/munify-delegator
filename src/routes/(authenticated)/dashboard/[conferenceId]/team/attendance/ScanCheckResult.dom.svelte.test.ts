@@ -27,8 +27,7 @@ const person: FoundPerson = {
 	status: {
 		didAttend: false,
 		paymentStatus: 'DONE',
-		termsAndConditions: 'DONE',
-		guardianConsent: 'DONE'
+		documentsStatus: 'COMPLETE'
 	},
 	accessCardId: 'CARD-1',
 	missingSurveyOptions: [],

@@ -46,18 +46,16 @@ export const fieldsOfCode = (code: string): PaperField[] =>
 	areasOfCode(code)?.areas.map(({ field }) => field) ?? [];
 
 /**
- * Where the fields of the page whose code is `code` are read in `picture`, whose markers are `located`;
- * `null` for a page without any, or where the markers do not tell how it lies.
+ * Where the fields of the page whose code is `code` are read in a picture whose markers are
+ * `located`; `null` for a page without any, or where the markers do not tell how it lies.
  */
 export function zonesOfCode({
-	picture,
 	code,
 	located
 }: {
-	picture: Picture;
 	code: string;
 	located: readonly FoundMarker[];
 }): FieldZone[] | null {
 	const areas = areasOfCode(code);
-	return areas && pageZones({ picture, areas, located });
+	return areas && pageZones({ areas, located });
 }

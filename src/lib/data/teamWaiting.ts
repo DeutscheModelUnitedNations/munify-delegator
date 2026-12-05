@@ -66,6 +66,8 @@ export interface WaitingItem {
 	route: TeamRoute;
 	/** A query to add to the page's path, to open the right part of it */
 	query?: string;
+	/** What waits, as the tile's heading: several tiles can open the same page */
+	title: string;
 	label: string;
 }
 
@@ -73,69 +75,92 @@ const ITEMS: {
 	id: keyof WaitingCounts;
 	routeId: string;
 	query?: string;
+	title: () => string;
 	label: (count: number) => string;
 }[] = [
 	{
 		id: 'reportedChats',
+		title: () => m.teamWaitingTitleReportedChats(),
 		routeId: 'messages',
 		query: 'view=reports',
 		label: (count) => m.chatReportsWaiting({ count })
 	},
-	{ id: 'unreadMessages', routeId: 'messages', label: (count) => m.teamWaitingMessages({ count }) },
+	{
+		id: 'unreadMessages',
+		title: () => m.teamWaitingTitleUnreadMessages(),
+		routeId: 'messages',
+		label: (count) => m.teamWaitingMessages({ count })
+	},
 	{
 		id: 'openDuplicates',
+		title: () => m.teamWaitingTitleOpenDuplicates(),
 		routeId: 'plausibility',
 		label: (count) => m.possibleDuplicatesUnreviewed({ count })
 	},
 	{
 		id: 'schoolSuggestions',
+		title: () => m.teamWaitingTitleSchoolSuggestions(),
 		routeId: 'cleanup',
 		label: (count) => m.schoolSuggestionsOpen({ count })
 	},
 	{
 		id: 'possiblyLostPost',
+		title: () => m.teamWaitingTitlePossiblyLostPost(),
 		routeId: 'participants',
 		query: `view=${POSTAL_LOST_VIEW_ID}`,
 		label: (count) => m.teamWaitingPossiblyLostPost({ count })
 	},
 	{
 		id: 'unclearGuardianSheets',
+		title: () => m.teamWaitingTitleUnclearGuardianSheets(),
 		routeId: 'participants',
 		label: (count) => m.teamWaitingUnclearGuardianSheets({ count })
 	},
 	{
 		id: 'documentsInReview',
+		title: () => m.teamWaitingTitleDocumentsInReview(),
 		routeId: 'participants',
 		label: (count) => m.teamWaitingDocumentsInReview({ count })
 	},
 	{
 		id: 'failedDocumentPdfs',
+		title: () => m.teamWaitingTitleFailedDocumentPdfs(),
 		routeId: 'participants',
 		label: (count) => m.teamWaitingFailedDocumentPdfs({ count })
 	},
 	{
 		id: 'waitingList',
+		title: () => m.teamWaitingTitleWaitingList(),
 		routeId: 'waitingList',
 		label: (count) => m.teamWaitingWaitingList({ count })
 	},
 	{
 		id: 'failedEmails',
+		title: () => m.teamWaitingTitleFailedEmails(),
 		routeId: 'emails',
 		label: (count) => m.teamWaitingFailedEmails({ count })
 	},
-	{ id: 'openEmails', routeId: 'emails', label: (count) => m.teamWaitingEmails({ count }) },
+	{
+		id: 'openEmails',
+		title: () => m.teamWaitingTitleOpenEmails(),
+		routeId: 'emails',
+		label: (count) => m.teamWaitingEmails({ count })
+	},
 	{
 		id: 'draftAnnouncements',
+		title: () => m.teamWaitingTitleDraftAnnouncements(),
 		routeId: 'announcement',
 		label: (count) => m.teamWaitingDrafts({ count })
 	},
 	{
 		id: 'papersAwaitingReview',
+		title: () => m.teamWaitingTitlePapersAwaitingReview(),
 		routeId: 'paperHub',
 		label: (count) => m.teamWaitingPapers({ count })
 	},
 	{
 		id: 'reviewHelpNeeded',
+		title: () => m.teamWaitingTitleReviewHelpNeeded(),
 		routeId: 'paperHub',
 		label: (count) => m.teamWaitingReviewHelp({ count })
 	}
@@ -152,7 +177,16 @@ export function waitingItems({
 		const count = counts[item.id];
 		const route = teamRoutes.find((entry) => entry.id === item.routeId);
 		if (count <= 0 || !route || !mayOpenTeamRoute({ route, access })) return [];
-		return [{ id: item.id, count, route, query: item.query, label: item.label(count) }];
+		return [
+			{
+				id: item.id,
+				count,
+				route,
+				query: item.query,
+				title: item.title(),
+				label: item.label(count)
+			}
+		];
 	});
 }
 
