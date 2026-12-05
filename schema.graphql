@@ -9,7 +9,7 @@ type AccountActionResult {
   mailSent: Boolean!
 
   """
-  Whether a reset mailed a link to choose a new password instead of a temporary password.
+  Whether the reset used a link to choose a new password instead of a temporary password; mailSent says whether the mail with it went out.
   """
   resetLinkSent: Boolean!
 

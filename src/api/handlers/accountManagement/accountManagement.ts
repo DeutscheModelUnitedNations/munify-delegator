@@ -80,7 +80,7 @@ const AccountActionResult = schemaBuilder.simpleObject('AccountActionResult', {
 		mailSent: t.boolean(),
 		resetLinkSent: t.boolean({
 			description:
-				'Whether a reset mailed a link to choose a new password instead of a temporary password.'
+				'Whether the reset used a link to choose a new password instead of a temporary password; mailSent says whether the mail with it went out.'
 		}),
 		mailError: t.string({ nullable: true, description: 'Why the mail service did not send it.' }),
 		temporaryPassword: t.string({
