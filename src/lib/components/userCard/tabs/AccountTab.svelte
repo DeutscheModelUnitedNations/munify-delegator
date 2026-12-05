@@ -57,9 +57,7 @@
 			</div>
 		{/if}
 
-		<div
-			class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(24rem,(100%-3rem)/2)),1fr))] items-start gap-x-12 gap-y-6"
-		>
+		<div class="grid grid-cols-1 items-start gap-x-12 gap-y-6 xl:grid-cols-2">
 			<AccountLogin {account} {ask} />
 
 			<AccountFactors

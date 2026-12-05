@@ -16,14 +16,24 @@ vi.mock('#api/db/db', () => ({
 	schema: { accountAction: {} }
 }));
 vi.mock('#api/pubsub', () => ({ accountActionPubsub: { created: () => undefined } }));
-vi.mock('#api/services/oidc/managementApi', () => ({ managementApiConfigured: () => true }));
+let configured = true;
+vi.mock('#api/services/oidc/managementApi', () => ({ managementApiConfigured: () => configured }));
 
 const provider = {
 	expirationEnabled: true,
 	passwords: [] as string[],
 	removed: [] as string[],
 	signedOut: [] as string[],
-	factors: [] as { id: string; type: string; name?: string }[]
+	factors: [] as {
+		id: string;
+		type: string;
+		name?: string;
+		createdAt?: string;
+		remainCodes?: number;
+	}[],
+	account: { identities: {} } as Record<string, unknown>,
+	/** Thrown by every read of the account, when set. */
+	readError: undefined as Error | undefined
 };
 vi.mock('#api/services/oidc/providerAccount', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#api/services/oidc/providerAccount')>()),
@@ -31,11 +41,10 @@ vi.mock('#api/services/oidc/providerAccount', async (importOriginal) => ({
 	setTemporaryPassword: async ({ password }: { password: string }) => {
 		provider.passwords.push(password);
 	},
-	readProviderAccount: async () => ({
-		account: { identities: {} },
-		factors: provider.factors,
-		signIns: []
-	}),
+	readProviderAccount: async () => {
+		if (provider.readError) throw provider.readError;
+		return { account: provider.account, factors: provider.factors, signIns: [] };
+	},
 	removeFactor: async ({ factorId }: { factorId: string }) => {
 		provider.removed.push(factorId);
 	},
@@ -54,8 +63,14 @@ vi.mock('#api/handlers/email/accountChangedEmail', () => ({
 	}
 }));
 
-const { accountActionReasonSchema, factorsToRemove, performAccountAction, resetLink } =
-	await import('./accountManagementService');
+const {
+	accountActionReasonSchema,
+	factorsToRemove,
+	performAccountAction,
+	readManagedAccount,
+	resetLink
+} = await import('./accountManagementService');
+const { ProviderAccountError } = await import('#api/services/oidc/providerAccount');
 
 const person = {
 	id: 'ada',
@@ -83,6 +98,9 @@ beforeEach(() => {
 	provider.removed.length = 0;
 	provider.signedOut.length = 0;
 	provider.factors = [];
+	provider.account = { identities: {} };
+	provider.readError = undefined;
+	configured = true;
 });
 
 describe('factorsToRemove', () => {
@@ -174,5 +192,73 @@ describe('performAccountAction', () => {
 		await act({ kind: 'SUSPENDED' });
 		expect(provider.signedOut).toEqual(['ada']);
 		expect(inserted).toMatchObject([{ kind: 'SUSPENDED' }]);
+	});
+});
+
+describe('readManagedAccount', () => {
+	test('says so where the deployment has no credentials', async () => {
+		configured = false;
+		expect(await readManagedAccount('ada')).toEqual({ configured: false });
+	});
+
+	test('reads the login as the card shows it', async () => {
+		provider.expirationEnabled = false;
+		provider.account = {
+			id: 'ada',
+			username: 'ada',
+			primaryEmail: 'ada@example.org',
+			isSuspended: true,
+			hasPassword: true,
+			lastSignInAt: 1_000,
+			createdAt: 500,
+			identities: { google: {}, apple: {} },
+			ssoIdentities: [{ issuer: 'https://sso.example', identityId: 'x' }]
+		};
+		provider.factors = [
+			{ id: 'p', type: 'WebAuthn', name: 'Laptop' },
+			{ id: 'b', type: 'BackupCode', createdAt: '2026-01-01T00:00:00Z', remainCodes: 7 }
+		];
+		const account = await readManagedAccount('ada');
+		expect(account).toMatchObject({
+			configured: true,
+			email: 'ada@example.org',
+			isSuspended: true,
+			temporaryPasswords: false,
+			lastSignInAt: new Date(1_000),
+			createdAt: new Date(500),
+			identities: ['apple', 'google'],
+			ssoIdentities: ['https://sso.example']
+		});
+		expect(account.configured && account.factors).toEqual([
+			{
+				id: 'p',
+				type: 'WebAuthn',
+				name: 'Laptop',
+				agent: null,
+				createdAt: null,
+				lastUsedAt: null,
+				remainingCodes: null
+			},
+			{
+				id: 'b',
+				type: 'BackupCode',
+				name: null,
+				agent: null,
+				createdAt: new Date('2026-01-01T00:00:00Z'),
+				lastUsedAt: null,
+				remainingCodes: 7
+			}
+		]);
+	});
+
+	test("tells an account that is gone from the provider's other refusals", async () => {
+		provider.readError = new ProviderAccountError('gone', true);
+		await expect(readManagedAccount('ada')).rejects.toMatchObject({
+			extensions: { code: 'NOT_FOUND' }
+		});
+		provider.readError = new ProviderAccountError('down');
+		await expect(readManagedAccount('ada')).rejects.toMatchObject({
+			extensions: { code: 'CONFLICT' }
+		});
 	});
 });

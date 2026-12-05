@@ -33,6 +33,17 @@ export function registerAccountActionAbilities() {
 }
 
 /**
+ * The caller, if they act in person: signed in, neither as somebody else (impersonation) nor
+ * through an AI assistant. Logins are managed only so.
+ */
+export function inPersonCaller<U>(ctx: {
+	oidc: { user?: U; impersonator?: unknown };
+	mcp?: unknown;
+}): U | undefined {
+	return ctx.oidc.impersonator || ctx.mcp ? undefined : ctx.oidc.user;
+}
+
+/**
  * The person's row if the caller may manage their login from `conferenceId`, undefined otherwise.
  * A system admin reaches anybody but themselves who has a part in the conference (team and waiting
  * list too); everybody else only its participants they look after.
@@ -46,8 +57,8 @@ async function manageableUser({
 	conferenceId: string;
 	userId: string;
 }) {
-	const caller = ctx.oidc.user;
-	if (!caller || ctx.oidc.impersonator || ctx.mcp) return undefined;
+	const caller = inPersonCaller(ctx);
+	if (!caller) return undefined;
 	if (!(await hasTeamPermission({ ctx, conferenceId, permission: 'manageAccounts' }))) {
 		return undefined;
 	}
@@ -102,8 +113,9 @@ export async function assertCanManageAccount({
 	conferenceId: string;
 	userId: string;
 }) {
-	const caller = ctx.mustBeLoggedIn();
-	if (ctx.mcp || ctx.oidc.impersonator) {
+	ctx.mustBeLoggedIn();
+	const caller = inPersonCaller(ctx);
+	if (!caller) {
 		throw apiError({ code: 'FORBIDDEN', message: m.accountManagementOnlyInPerson() });
 	}
 	await assertTeamPermission({ ctx, conferenceId, permission: 'manageAccounts' });
