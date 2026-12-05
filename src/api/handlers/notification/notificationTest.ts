@@ -3,6 +3,7 @@ import { apiError } from '#api/services/errors';
 import { localeOfUser, runWithLocale } from '#api/services/requestLocale';
 import { m } from '#lib/paraglide/messages';
 import {
+	hasInstantChannels,
 	topicsOf,
 	type NotificationChannel,
 	type NotificationTopic,
@@ -207,9 +208,27 @@ async function sendEmailTest(test: TestSetting): Promise<NotificationTestResult>
 	return error === undefined ? 'SENT' : 'UNAVAILABLE';
 }
 
+/** Loads what every test needs: the conference and the member as a mail recipient. */
+async function loadTestBasics({
+	member,
+	conferenceId
+}: {
+	member: TestedMember;
+	conferenceId: string;
+}) {
+	const [conference, user] = await Promise.all([
+		loadEmailConference(conferenceId),
+		db.query.user.findFirst({ where: { id: member.userId }, ...MAIL_USER })
+	]);
+	if (!conference || !user) {
+		throw apiError({ code: 'NOT_FOUND', message: m.notificationsNotOnTeam() });
+	}
+	return { conference, user };
+}
+
 /**
- * Sends the member one test of `key` on `channel`. INVALID_INPUT for a topic that is not theirs,
- * CONFLICT for Slack while the conference has no workspace.
+ * Sends the member one test of `key` on `channel`. INVALID_INPUT for a topic that is not theirs or
+ * is only in the summary, CONFLICT for Slack while the conference has no workspace.
  */
 export async function sendNotificationTest({
 	member,
@@ -227,27 +246,17 @@ export async function sendNotificationTest({
 	if (!isTopicOf({ member, key })) {
 		throw apiError({ code: 'INVALID_INPUT', message: m.notificationTopicNotYours() });
 	}
+	if (!hasInstantChannels(key.topic)) {
+		throw apiError({ code: 'INVALID_INPUT', message: m.notificationTopicOnlyDigest() });
+	}
 	const held = member.functions.find((fn) => fn.id === key.teamFunctionId);
-	const [conference, user, committee, role] = await Promise.all([
-		loadEmailConference(conferenceId),
-		db.query.user.findFirst({ where: { id: member.userId }, ...MAIL_USER }),
+	const [{ conference, user }, committee, role] = await Promise.all([
+		loadTestBasics({ member, conferenceId }),
 		held?.committeeId ? loadCommittee(held.committeeId) : undefined,
 		held?.roleId
 			? db.query.conferenceRole.findFirst({ where: { id: held.roleId }, columns: { name: true } })
 			: undefined
 	]);
-	if (!conference || !user) {
-		throw apiError({ code: 'NOT_FOUND', message: m.notificationsNotOnTeam() });
-	}
-	const paper =
-		committee &&
-		samplePaper({
-			conferenceId,
-			conferenceTitle: conference.title,
-			committee,
-			agendaItem: committee.agendaItems[0]?.title,
-			role: committee.roles[0]
-		});
 	const test: TestSetting = {
 		member,
 		conferenceId,
@@ -258,7 +267,52 @@ export async function sendNotificationTest({
 		held,
 		committee,
 		role,
-		paper,
+		paper: undefined,
+		paperUrl: `${origin}/dashboard/${conferenceId}/paperhub`
+	};
+	return channel === 'SLACK' ? sendSlackTest(test) : sendEmailTest(test);
+}
+
+/**
+ * Sends the member a test of what following an agenda item tells them on `channel`: a sample paper
+ * handed in there, as the real notice reads. The caller checked that they follow it. CONFLICT for
+ * Slack while the conference has no workspace.
+ */
+export async function sendAgendaItemTest({
+	member,
+	conferenceId,
+	agendaItem,
+	channel,
+	origin
+}: {
+	member: TestedMember;
+	conferenceId: string;
+	agendaItem: { title: string; committeeId: string };
+	channel: NotificationChannel;
+	origin: string;
+}): Promise<NotificationTestResult> {
+	const [{ conference, user }, committee] = await Promise.all([
+		loadTestBasics({ member, conferenceId }),
+		loadCommittee(agendaItem.committeeId)
+	]);
+	if (!committee) throw apiError({ code: 'NOT_FOUND', message: m.agendaItemNotFound() });
+	const test: TestSetting = {
+		member,
+		conferenceId,
+		key: { topic: 'COMMITTEE_PAPERS', teamFunctionId: null },
+		origin,
+		conference,
+		user,
+		held: undefined,
+		committee,
+		role: undefined,
+		paper: samplePaper({
+			conferenceId,
+			conferenceTitle: conference.title,
+			committee,
+			agendaItem: agendaItem.title,
+			role: committee.roles[0]
+		}),
 		paperUrl: `${origin}/dashboard/${conferenceId}/paperhub`
 	};
 	return channel === 'SLACK' ? sendSlackTest(test) : sendEmailTest(test);

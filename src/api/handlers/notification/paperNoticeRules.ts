@@ -1,49 +1,81 @@
-import {
-	paperTopicsOf,
-	wantsPaperNotification,
-	type NotificationChannel,
-	type NotifiedMember,
-	type StoredPreference
-} from '#lib/helpers/teamNotifications';
 import { cooledDown, waitedLongEnough } from '#lib/helpers/notificationSchedule';
+import {
+	subscriptionChannels,
+	type PaperChannel,
+	type WebhookState
+} from '#lib/helpers/agendaItemSubscriptions';
 import type { SubmittedPaper } from '#api/handlers/email/paperSubmittedEmail';
+import type { WebhookPayload } from '#api/handlers/notificationWebhook/webhookRules';
 
 /** A version waiting to be told, as the notifications describe it. */
 export interface PendingVersion extends SubmittedPaper {
+	agendaItemId: string;
 	submittedAt: Date;
 }
 
 /** When and on which channels `paperNotices.ts` tells of submitted papers: the pure part. */
 
-/** The committees a member hears of papers in, and on which channels they want it. */
-export function paperChannelsOf({
+/** A member as the paper notices see them: their role and the agenda items they follow. */
+export interface FollowingMember {
+	role: string;
+	subscriptions: readonly {
+		agendaItemId: string;
+		email: boolean;
+		slack: boolean;
+		webhookId: string | null;
+	}[];
+}
+
+/**
+ * The agenda items a member hears of papers in right now, and on which channels: those they follow,
+ * of one agenda item when `agendaItemId` names it (on a submission), all of them in a run. Slack
+ * only with a workspace, a webhook only while it may be called (`webhookUsable`).
+ */
+export function channelsToTell({
 	member,
-	slackAvailable
+	slackAvailable,
+	webhooks,
+	aiAllowed,
+	now,
+	agendaItemId
 }: {
-	member: NotifiedMember & {
-		preferences: readonly StoredPreference[];
-		user: { messageNotificationEmails: boolean };
-	};
+	member: FollowingMember;
 	slackAvailable: boolean;
-}): { committeeId: string; channel: NotificationChannel }[] {
-	const committees = new Set(
-		member.functions.flatMap((held) => (held.committeeId ? [held.committeeId] : []))
-	);
-	return [...committees].flatMap((committeeId) => {
-		if (paperTopicsOf({ member, committeeId }).length === 0) return [];
-		const wants = (channel: NotificationChannel) =>
-			wantsPaperNotification({
-				member,
-				committeeId,
-				preferences: member.preferences,
+	webhooks: ReadonlyMap<string, WebhookState>;
+	aiAllowed: boolean;
+	now: Date;
+	agendaItemId?: string;
+}): { agendaItemId: string; channel: PaperChannel; webhookId: string | null }[] {
+	return member.subscriptions
+		.filter((subscription) => !agendaItemId || subscription.agendaItemId === agendaItemId)
+		.flatMap((subscription) =>
+			subscriptionChannels({
+				subscription,
+				role: member.role,
+				slackAvailable,
+				webhook: subscription.webhookId ? webhooks.get(subscription.webhookId) : undefined,
+				aiAllowed,
+				now
+			}).map((channel) => ({
+				agendaItemId: subscription.agendaItemId,
 				channel,
-				mailByDefault: member.user.messageNotificationEmails
-			});
-		const channels: NotificationChannel[] = [];
-		if (wants('EMAIL')) channels.push('EMAIL');
-		if (slackAvailable && wants('SLACK')) channels.push('SLACK');
-		return channels.map((channel) => ({ committeeId, channel }));
-	});
+				webhookId: channel === 'WEBHOOK' ? subscription.webhookId : null
+			}))
+		);
+}
+
+/**
+ * What a webhook is called about: the pending versions of papers nobody prepares a review for yet
+ * (no review draft), so two assistants do not work on the same paper.
+ */
+export function withoutDrafted<T extends { paperId: string }>({
+	pending,
+	draftedPaperIds
+}: {
+	pending: readonly T[];
+	draftedPaperIds: ReadonlySet<string>;
+}): T[] {
+	return pending.filter((version) => !draftedPaperIds.has(version.paperId));
 }
 
 /** Of several versions of one paper, the newest; in the order the papers were first handed in. */
@@ -172,19 +204,6 @@ export function noticeOf<T extends { paperId: string; versionId: string; submitt
 	return { papers: [first, ...rest], newestVersionId: newest.versionId };
 }
 
-/**
- * The committees and channels a member hears of on submission or in a run: those of
- * `paperChannelsOf`, of one committee when `committeeId` names it.
- */
-export function channelsToTell({
-	member,
-	slackAvailable,
-	committeeId
-}: Parameters<typeof paperChannelsOf>[0] & { committeeId?: string }) {
-	const all = paperChannelsOf({ member, slackAvailable });
-	return committeeId ? all.filter((one) => one.committeeId === committeeId) : all;
-}
-
 /** A loaded version as the notifications describe it; none for a paper on no committee's agenda. */
 export function pendingVersionOf({
 	version,
@@ -199,6 +218,7 @@ export function pendingVersionOf({
 			id: string;
 			type: SubmittedPaper['type'];
 			agendaItem: {
+				id: string;
 				title: string;
 				committee: { id: string; abbreviation: string } | null;
 			} | null;
@@ -208,8 +228,9 @@ export function pendingVersionOf({
 	conferenceTitle: string;
 }): PendingVersion[] {
 	const { paper } = version;
-	const committee = paper.agendaItem?.committee;
-	if (!committee) return [];
+	const { agendaItem } = paper;
+	const committee = agendaItem?.committee;
+	if (!agendaItem || !committee) return [];
 	return [
 		{
 			paperId: paper.id,
@@ -217,8 +238,9 @@ export function pendingVersionOf({
 			conferenceId: paper.delegation.conferenceId,
 			conferenceTitle,
 			committeeId: committee.id,
+			agendaItemId: agendaItem.id,
 			committeeAbbreviation: committee.abbreviation,
-			agendaItem: paper.agendaItem?.title ?? '',
+			agendaItem: agendaItem.title,
 			type: paper.type,
 			status: version.status,
 			version: version.version,
@@ -226,4 +248,43 @@ export function pendingVersionOf({
 			submittedAt: version.createdAt
 		}
 	];
+}
+
+/** What a webhook is told about the papers due on an agenda item: links, no texts. */
+export function webhookPayloadOf({
+	telling,
+	papers,
+	urlOf
+}: {
+	telling: { conferenceId: string; conferenceTitle: string; agendaItemId: string };
+	papers: readonly [SubmittedPaper, ...SubmittedPaper[]];
+	urlOf: (paper: SubmittedPaper) => string;
+}): WebhookPayload {
+	const [first] = papers;
+	return {
+		conferenceId: telling.conferenceId,
+		conferenceTitle: telling.conferenceTitle,
+		agendaItemId: telling.agendaItemId,
+		agendaItemTitle: first.agendaItem,
+		committeeAbbreviation: first.committeeAbbreviation,
+		papers: papers.map((paper) => ({
+			paperId: paper.paperId,
+			versionId: paper.versionId,
+			version: paper.version,
+			url: urlOf(paper)
+		}))
+	};
+}
+
+/**
+ * A load run at its first use and kept for the later ones. A failed load is not kept: the next
+ * use tries again, instead of every mail failing.
+ */
+export function loadedOnce<T>(load: () => Promise<T>): () => Promise<T> {
+	let loaded: Promise<T> | undefined;
+	return () =>
+		(loaded ??= load().catch((error: unknown) => {
+			loaded = undefined;
+			throw error;
+		}));
 }

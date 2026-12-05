@@ -37,11 +37,11 @@ With these roles you read every paper of the conference with every version and a
 
 ## Who hears of new papers {#committee-notification}
 
-When a delegation submits a paper on an agenda item, or submits a revised version again, it is in the next [summary](./communication#notifications) of the committee's chairs and consultants, as long as it is still waiting for a review then. Whoever wants also hears of it by email and on Slack, after their chosen delay and as one notification for every paper that arrived by then. Slack messages only come when the conference has a Slack workspace (see [Setting up Slack](./communication#notifications)). That is everybody who holds the chair or consultant function in the committee and whose team role may read papers. With the role **Member** you get no notification. Introduction papers without an agenda item tell nobody.
+When a delegation submits a paper on an agenda item, or submits a revised version again, it is in the next [summary](./communication#notifications) of the committee's chairs and consultants, as long as it is still waiting for a review then. Whoever **follows** the agenda item hears of it right away, by email, on Slack or through a webhook (see [Following agenda items](./communication#follow-agenda-items)): after their chosen delay and as one notification for every paper that arrived by then. Anybody on the team whose team role may read papers can follow, in committees where they hold no function too. With the role **Member** you get no notification. Slack messages only come when the conference has a Slack workspace (see [Setting up Slack](./communication#notifications)). Introduction papers without an agenda item tell nobody.
 
 The notification names the committee, the agenda item, the type of paper, the version, its status and the delegation's role. The status is **Submitted** as long as the paper has had no feedback, **Revised** after that. A link leads to the paper. Who wrote it and its text are never in it. Every submitted version tells again, a draft does not. Several papers at once come as a list in one notification.
 
-Whether you get it by email, on Slack, only in the summary or not at all you set under **Notifications** in your menu, per committee and function (see [Notifications](./communication#notifications)). Participant care adapts the text of the email **Paper submitted in a committee** on the [Emails](./communication#emails) page.
+Whether a committee's papers are in your summary you set under **Notifications** in your menu, per committee and function; which agenda items you follow and how, below that (see [Notifications](./communication#notifications)). Participant care adapts the text of the email **Paper submitted in a committee** on the [Emails](./communication#emails) page.
 
 ## Opening submission {#opening-submission}
 
@@ -80,7 +80,7 @@ In front of every agenda item is a button the team uses to agree where reviewers
 
 1. Open the paper from the list. At the top are the delegation, status, type, version and the dates it was created and submitted. Next to them you see which of the author's conferences this is (**First conference**, **Conference no. 3**). Earlier conferences count where they held a seat. It helps you pitch your review.
 2. Read the text. If the topic has **points for discussion**, they stand above the paper: what papers on this topic should answer; the delegation sees the same points. When you select a passage, **Quote** inserts it into your review as a quote. Next to every quote, **Find in paper** jumps back to the passage in the paper.
-3. Write your comments under **Add Review**. Nothing can be submitted without comments (**Review comments are required**). Insert [snippets](#snippets) through the bookmark in the toolbar or by typing `/` and the name.
+3. Write your comments under **Add Review**. Nothing can be submitted without comments (**Review comments are required**). Insert [snippets](#snippets) through the bookmark in the toolbar or by typing `/` and the name. In long comments the toolbar stays at the top while you scroll.
 4. Under **New Status**, choose either **Revisions requested** or **Accepted**.
 5. If your name should not appear on the review, switch on **Publish anonymously** and pick **Secretariat**, **Research Service** or **Custom name**. With **Custom name** you enter the name the review appears under. Your browser remembers the choice.
 6. Click **Submit Review** and confirm in the **Confirm Review Submission** window.

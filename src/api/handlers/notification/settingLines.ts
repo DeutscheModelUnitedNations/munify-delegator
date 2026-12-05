@@ -1,5 +1,6 @@
 import {
 	hasDigest,
+	hasInstantChannels,
 	topicsOf,
 	wantsNotification,
 	type PreferenceChannel,
@@ -9,8 +10,9 @@ import {
 } from '#lib/helpers/teamNotifications';
 
 /**
- * One line of somebody's settings: a topic of theirs, whether mail and Slack tell them, and
- * whether it is in their summary (null for the mails to the team, which are not).
+ * One line of somebody's settings: a topic of theirs, whether mail and Slack tell them (null for a
+ * committee's papers, which are only in the summary), and whether it is in their summary (null for
+ * the mails to the team, which are not).
  */
 export interface NotificationSetting extends TopicKey {
 	/** Stable per member and topic, so clients can tell the lines apart. */
@@ -20,8 +22,9 @@ export interface NotificationSetting extends TopicKey {
 	committeeName: string | null;
 	/** `ROLE_INBOX`, and `CHAT_GROUP` of a role: the custom role the function looks after. */
 	roleName: string | null;
-	email: boolean;
-	slack: boolean;
+	/** Null where the topic is only in the summary (`hasInstantChannels`). */
+	email: boolean | null;
+	slack: boolean | null;
 	digest: boolean | null;
 }
 
@@ -69,8 +72,8 @@ export function settingLines({
 			...key,
 			id: `${member.id}:${key.topic}:${key.teamFunctionId ?? ''}`,
 			...functionLabels(held),
-			email: wants('EMAIL'),
-			slack: wants('SLACK'),
+			email: hasInstantChannels(key.topic) ? wants('EMAIL') : null,
+			slack: hasInstantChannels(key.topic) ? wants('SLACK') : null,
 			digest: hasDigest(key.topic) ? wants('DIGEST') : null
 		};
 	});

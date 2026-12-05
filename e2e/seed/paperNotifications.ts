@@ -6,14 +6,15 @@
  * a Generalversammlung and a Sicherheitsrat, an agenda item in each, and Germany's delegation
  * (Paula Author, seated in the GV, and Sven Rat, in the SR). The team:
  * - Pia Chair (Reviewer), chair of the GV, and Pit Berater (Content Lead), its consultant: told
+ * - Hanna Helfer (Reviewer), no function at all, helping out with the GV's papers: told
  * - Pam Member (Member), chair of the GV too: her role may not read papers, so not told
- * - Per Sicherheit (Reviewer), chair of the SR: another committee, not told
+ * - Per Sicherheit (Reviewer), chair of the SR: follows the SR's agenda item only
  * - Pola Quiet (Reviewer), consultant of the GV who switched the mail off
  * - Pina Care (Participant Care), who reads the mail log
  *
- * Submitted papers come only in the summary unless somebody asks for more: everybody but Pola
- * switched the mail about their committee's papers on, without a delay, so it goes out on
- * submission.
+ * Submitted papers come only in the summary unless somebody follows their agenda item: everybody
+ * but Pina follows the agenda item of their committee (Hanna the GV's), by mail but Pola, without
+ * a delay, so it goes out on submission. Pam's follow is left from when her role could read papers.
  *
  * Every run starts without papers of the delegation and without their mails in the log.
  */
@@ -47,6 +48,7 @@ export const paperNotificationsFixture = {
 		member: { id: user('member'), given: 'Pam', family: 'Member', role: 'MEMBER' },
 		srChair: { id: user('srchair'), given: 'Per', family: 'Sicherheit', role: 'REVIEWER' },
 		quiet: { id: user('quiet'), given: 'Pola', family: 'Quiet', role: 'REVIEWER' },
+		helper: { id: user('helper'), given: 'Hanna', family: 'Helfer', role: 'REVIEWER' },
 		care: { id: user('care'), given: 'Pina', family: 'Care', role: 'PARTICIPANT_CARE' }
 	},
 	functionIds: {
@@ -141,9 +143,9 @@ export async function seedPaperNotifications(db: NodePgDatabase) {
 
 	// the team with its functions; the choices went along with the functions a run before
 	const teamMemberIds = await resetTeam(db, { conferenceId, team: Object.values(fixture.team) });
-	await db
-		.delete(schema.notificationPreference)
-		.where(inArray(schema.notificationPreference.teamMemberId, teamMemberIds));
+	for (const table of [schema.notificationPreference, schema.agendaItemSubscription]) {
+		await db.delete(table).where(inArray(table.teamMemberId, teamMemberIds));
+	}
 	const functionOf = (
 		person: keyof typeof fixture.functionIds,
 		committeeId: string,
@@ -163,21 +165,20 @@ export async function seedPaperNotifications(db: NodePgDatabase) {
 			functionOf('srChair', fixture.srId, 'CHAIR'),
 			functionOf('quiet', fixture.gvId, 'CONSULTANT')
 		]);
-	const paperMail = (person: keyof typeof fixture.functionIds, enabled: boolean) => ({
+	const follow = (person: keyof typeof fixture.team, agendaItemId: string, email = true) => ({
 		teamMemberId: `e2e-team-${fixture.team[person].id}`,
-		topic: 'COMMITTEE_PAPERS' as const,
-		teamFunctionId: fixture.functionIds[person],
-		channel: 'EMAIL' as const,
-		enabled
+		agendaItemId,
+		email
 	});
 	await db
-		.insert(schema.notificationPreference)
+		.insert(schema.agendaItemSubscription)
 		.values([
-			paperMail('chair', true),
-			paperMail('consultant', true),
-			paperMail('member', true),
-			paperMail('srChair', true),
-			paperMail('quiet', false)
+			follow('chair', fixture.gvAgendaItemId),
+			follow('consultant', fixture.gvAgendaItemId),
+			follow('helper', fixture.gvAgendaItemId),
+			follow('member', fixture.gvAgendaItemId),
+			follow('srChair', fixture.srAgendaItemId),
+			follow('quiet', fixture.gvAgendaItemId, false)
 		]);
 	const userIds = Object.values(fixture.team).map((person) => person.id);
 	await db

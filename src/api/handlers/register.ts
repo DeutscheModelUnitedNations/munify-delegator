@@ -33,6 +33,8 @@ import './guideOutline/guideOutline';
 import './guideOutline/guideOutlineTools';
 import './nation/nation';
 import './notification/notification';
+import './notificationWebhook/notificationWebhook';
+import './agendaItemSubscription/agendaItemSubscription';
 import './paper/paper';
 import './paperReview/paperReview';
 import './paperReviewDraft/paperReviewDraft';

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
 	import DashboardSection from '#lib/components/dashboard/DashboardSection.svelte';
@@ -32,8 +33,18 @@
 		}
 	}
 
+	// The server cannot read this browser's storage, so it renders the hint as not dismissed. Read
+	// while hydrating, a dismissal made the first render differ from the server's markup (#576):
+	// the hint shows only once mounted, so a dismissed one never flashes up either.
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
+
 	let dismissedKeys = $state<string[]>([]);
-	const dismissed = $derived(dismissedKeys.includes(storageKey) || readDismissed(storageKey));
+	const hidden = $derived(
+		!mounted || dismissedKeys.includes(storageKey) || readDismissed(storageKey)
+	);
 
 	function dismiss() {
 		dismissedKeys.push(storageKey);
@@ -49,7 +60,7 @@
 	);
 </script>
 
-{#if conferenceState === 'PREPARATION' && !dismissed}
+{#if conferenceState === 'PREPARATION' && !hidden}
 	<DashboardSection
 		icon="device-mobile"
 		title={m.phoneReadyTitle()}
@@ -84,7 +95,7 @@
 			<button class="btn btn-ghost btn-sm" onclick={dismiss}>{m.phoneReadyDismiss()}</button>
 		</div>
 	</DashboardSection>
-{:else if conferenceState === 'ACTIVE' && !dismissed}
+{:else if conferenceState === 'ACTIVE' && !hidden}
 	<div class="alert alert-info alert-vertical sm:alert-horizontal">
 		<i aria-hidden="true" class="ph-duotone ph-device-mobile text-xl"></i>
 		<span>{m.phoneReadyActiveReminder()}</span>

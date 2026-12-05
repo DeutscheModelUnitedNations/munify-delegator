@@ -1,5 +1,6 @@
 import { pubsub } from '#api/rumble';
 
+export const agendaItemSubscriptionPubsub = pubsub({ table: 'agendaItemSubscription' });
 export const announcementPubsub = pubsub({ table: 'announcement' });
 export const announcementAudiencePubsub = pubsub({ table: 'announcementAudience' });
 export const announcementAttachmentPubsub = pubsub({ table: 'announcementAttachment' });
@@ -46,6 +47,7 @@ export const instanceLinkPubsub = pubsub({ table: 'instanceLink' });
 export const mcpAuditEntryPubsub = pubsub({ table: 'mcpAuditEntry' });
 export const notificationPreferencePubsub = pubsub({ table: 'notificationPreference' });
 export const notificationSchedulePubsub = pubsub({ table: 'notificationSchedule' });
+export const notificationWebhookPubsub = pubsub({ table: 'notificationWebhook' });
 export const paperPubsub = pubsub({ table: 'paper' });
 export const participantDocumentReviewPubsub = pubsub({ table: 'participantDocumentReview' });
 export const paperReviewPubsub = pubsub({ table: 'paperReview' });

@@ -78,9 +78,10 @@ const MOUNTED_COMPONENT_TESTS = 'src/**/*.dom.svelte.{test,spec}.?(c|m)[jt]s?(x)
 
 const unitTestOptions = {
 	environment: 'jsdom',
-	// Unit tests live in src/. Without this, vitest's default glob also matches the Playwright
-	// specs under e2e/, which cannot run outside the Playwright runner (`bun run test:e2e`).
-	include: ['src/**/*.{test,spec}.?(c|m)[jt]s?(x)'],
+	// Unit tests live in src/ (and beside the scripts they test). Without this, vitest's default glob
+	// also matches the Playwright specs under e2e/, which cannot run outside the Playwright runner
+	// (`bun run test:e2e`).
+	include: ['src/**/*.{test,spec}.?(c|m)[jt]s?(x)', 'scripts/**/*.test.ts'],
 	// vitest blanks CSS, `?raw` imports included; the mails read their colours from the CI's
 	css: { include: [/corporate-identity\/dist\/.*\.css/] }
 };

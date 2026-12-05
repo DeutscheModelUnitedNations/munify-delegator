@@ -139,25 +139,65 @@ jobs:
           restore-keys: eslint-${{ hashFiles('bun.lock', 'eslint.config.js') }}-
       - run: bun run lint
 
-  test:
+  # The unit tests with coverage in three shards, each on a runner of its own: on one runner the
+  # suite took ~10.5 minutes, most of it the paper scan pipeline's image work on three workers.
+  # Each shard keeps its coverage as `coverage/unit-coverage-<shard>/`, which
+  # scripts/mergeCoverage.ts merges in the `test` job below.
+  test-shard:
     needs: [changes]
     if: needs.changes.outputs.test == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun
       - run: bunx svelte-kit sync
-      # Coverage ends in scripts/mergeCoverage.ts, which writes the HTML report to coverage/report/;
-      # the publish-reports job hosts it on GitHub Pages.
-      - run: bun run coverage
+      - run: >-
+          bunx vitest run --coverage --shard=${{ matrix.shard }}/3
+          --coverage.reportsDirectory=coverage/unit-coverage-${{ matrix.shard }}
+          --coverage.reporter=json --coverage.reporter=text-summary
+      - name: Upload the shard's coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-coverage-${{ matrix.shard }}
+          path: coverage/unit-coverage-${{ matrix.shard }}/coverage-final.json
+          retention-days: 1
+
+  # The shards' verdict under one name, which publish and publish-reports wait for, and their
+  # coverage merged into coverage/coverage-final.json (for fallow) and the HTML report in
+  # coverage/report/ (hosted on GitHub Pages by publish-reports).
+  test:
+    needs: [changes, test-shard]
+    if: ${{ !cancelled() && needs.changes.outputs.test == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a shard failed
+        if: ${{ needs.test-shard.result != 'success' }}
+        run: exit 1
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-bun
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: unit-coverage-*
+          path: coverage/
+      - run: bun scripts/mergeCoverage.ts
       - name: Upload unit test coverage
-        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: report-coverage
           path: coverage/report/
           if-no-files-found: ignore
           retention-days: 7
+      # what fallow scores CRAP by, so it does not run the suite a second time
+      - name: Upload merged coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-coverage-merged
+          path: coverage/coverage-final.json
+          retention-days: 1
 
   # The suite in four shards, each on a runner of its own: on one runner the server, Postgres and
   # two browsers starve each other's four cores, so the tests ran ~11 minutes and timed out.
@@ -473,8 +513,9 @@ jobs:
   # flags 427 targets repo-wide; failing on those would block every build, so
   # the gate is scoped to regressions rather than the existing backlog.
   fallow:
-    needs: [changes]
-    if: needs.changes.outputs.fallow == 'true'
+    # After `test`, whose merged coverage it reads. Not when the tests failed: no coverage was merged.
+    needs: [changes, test]
+    if: ${{ !cancelled() && needs.changes.outputs.fallow == 'true' && needs.test.result != 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -494,8 +535,15 @@ jobs:
       # Gives fallow a resolvable tsconfig chain ($lib, $app, ... path aliases).
       - run: bunx svelte-kit sync
       # Unit coverage, merged into coverage/coverage-final.json, so CRAP is scored
-      # from measured coverage rather than estimated (FALLOW_COVERAGE below).
-      - run: bun run coverage
+      # from measured coverage rather than estimated (FALLOW_COVERAGE below): the `test` job's,
+      # or, when a change skipped the tests (an e2e spec, a script), measured here.
+      - if: needs.test.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: unit-coverage-merged
+          path: coverage/
+      - if: needs.test.result != 'success'
+        run: bun run coverage
       # Pinned to a commit SHA rather than the mutable @v3 tag: this action runs
       # with write permissions on every PR. Bump it with the `fallow` devDependency:
       # the action verifies the installed CLI with its own scripts, and v3.39.0's
@@ -601,6 +649,8 @@ jobs:
         # Best effort: a Bugsink outage or sentry-cli failure must never fail the
         # release pipeline. Problems are reported as warnings instead.
         continue-on-error: true
+        # retries wait for Bugsink; an unreachable one must not hold up the release for long
+        timeout-minutes: 15
         if: github.ref_type == 'tag' && env.SENTRY_AUTH_TOKEN != '' && env.SENTRY_URL != ''
         env:
           # Bugsink (2.2+) takes the project's slug, not its name
@@ -627,31 +677,14 @@ jobs:
           npm install -g @sentry/cli@2 || skip "sentry-cli could not be installed"
           echo "::endgroup::"
 
-          # The Vite build injected the debug ids (`debugIds` in vite.config.ts): only ids
-          # in the files the app serves let Bugsink match an event to its sourcemap.
-          grep -rqs --include='*.js' '//# debugId=' ./build-artifacts/build \
-            || skip "the image's scripts carry no debug ids"
-
-          # Bugsink assembles a bundle in the background. Without `--wait` sentry-cli reports
-          # "Uploaded files" before that and a failed assembly never reaches the log (v2.1.30 to
-          # v2.11.9 uploaded matching ids and Bugsink kept none). One bundle per part keeps each
-          # assembly small; `compute/` carries no debug ids and is left out.
-          # A failed part must not keep the other from being uploaded.
-          FAILED=""
-          for part in client server; do
-            echo "::group::Uploading the $part sourcemaps to Bugsink (project: $SENTRY_PROJECT)"
-            sentry-cli --url "$SENTRY_URL" sourcemaps \
-              --org bugsinkhasnoorgs \
-              --project "$SENTRY_PROJECT" \
-              upload --wait "./build-artifacts/build/$part" \
-              || FAILED="$FAILED $part"
-            echo "::endgroup::"
-          done
-          if [ -n "$FAILED" ]; then
-            echo "::warning::Bugsink did not take the sourcemaps of:$FAILED (see the sentry-cli output above)"
-          else
-            echo "Sourcemaps uploaded and assembled by Bugsink"
-          fi
+          # Only scripts with debug ids, in batches with retries: see the script's header
+          UPLOAD=0
+          bash scripts/uploadSourcemaps.sh ./build-artifacts/build || UPLOAD=$?
+          case $UPLOAD in
+            0) ;;
+            2) skip "the image's scripts carry no debug ids" ;;
+            *) echo "::warning::Bugsink did not take every sourcemap batch (see the batches above)" ;;
+          esac
 
       - name: Sourcemap upload skipped
         if: github.ref_type == 'tag' && (env.SENTRY_AUTH_TOKEN == '' || env.SENTRY_URL == '')

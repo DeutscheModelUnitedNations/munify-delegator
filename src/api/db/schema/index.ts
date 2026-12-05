@@ -159,7 +159,12 @@ export {
 	notificationPreference,
 	notificationSchedule,
 	slackUserLookup,
-	slackNotification
+	slackNotification,
+	notificationWebhookKind,
+	notificationWebhook,
+	agendaItemSubscription,
+	webhookFireStatus,
+	webhookFire
 } from './notifications';
 export {
 	statisticsPeople,

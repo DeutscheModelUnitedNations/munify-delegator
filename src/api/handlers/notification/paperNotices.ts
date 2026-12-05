@@ -3,18 +3,22 @@ import { emailLogPubsub } from '#api/pubsub';
 import { db, schema, type Transaction } from '#api/db/db';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
-import type { NotificationChannel } from '#lib/helpers/teamNotifications';
+import { webhookUsable, type PaperChannel } from '#lib/helpers/agendaItemSubscriptions';
 import {
 	channelsToTell,
+	loadedOnce,
 	noticeOf,
+	withoutDrafted,
 	pendingVersionOf,
 	papersDue,
 	pendingSince,
 	type PendingVersion,
 	takeBackFrom,
 	toldSoFarOf,
-	type TellingStatus
+	type TellingStatus,
+	webhookPayloadOf
 } from './paperNoticeRules';
+import { fireLogOf } from '#api/handlers/notificationWebhook/webhookRules';
 import { MAIL_USER } from '#api/handlers/email/announcementEmails';
 import {
 	loadWording,
@@ -29,79 +33,99 @@ import {
 	type SubmittedPaper
 } from '#api/handlers/email/paperSubmittedEmail';
 import type { SnapshotUser } from '#api/handlers/email/dueEmails';
-import { preferencesOfMembers, schedulesOfUsers, workspaceOfConference } from './notificationStore';
+import { schedulesOfUsers, workspaceOfConference } from './notificationStore';
+import {
+	fireWebhook,
+	recordWebhookAnswer,
+	webhookById,
+	webhooksByIds,
+	type StoredWebhook
+} from '#api/handlers/notificationWebhook/notificationWebhookService';
 import { deliverSlackMessage, paperSlackText } from './slackNotifications';
 import { slackEscape } from './slackApi';
 
 /**
- * Tells a committee's chairs and consultants on the paper team of the papers submitted there, by
- * mail and on Slack, each as they chose (`COMMITTEE_PAPERS`, by default only in the summary). What
- * was submitted since a member was last told on a channel waits their delay, and after a
- * notification the next waits their pause (`notificationSchedule`); then one notification names
- * everything waiting: one paper as before, several as a list. Only versions the authors handed in
- * (submitted or revised, not the team's edits) of papers still waiting for a review count, from
- * the last week at most.
+ * Tells the team of the papers handed in on the agenda items they follow (`agendaItemSubscription`),
+ * by mail, on Slack and through a webhook of theirs, each as they chose; a committee's papers
+ * otherwise are only in the summary. What was handed in since a member was last told on a channel
+ * waits their delay, and after a notification the next waits their pause (`notificationSchedule`);
+ * then one notification names everything waiting: one paper as before, several as a list. Only
+ * versions the authors handed in (submitted or revised, not the team's edits) of papers still
+ * waiting for a review count, from the last week at most. A webhook is called only in conferences
+ * that allow AI assistants, and leaves out papers somebody already prepares a review draft for.
  *
  * Runs right after a submission (for members without a delay) and in the `send-emails` job. What
- * is due is written down as told under a lock per member, committee and channel, then sent outside
- * it, so two runs tell once. What a member was told is the log: the mails (`emailLog`,
+ * is due is written down as told under a lock per member, agenda item and channel, then sent
+ * outside it, so two runs tell once. What a member was told is the log: the mails (`emailLog`,
  * `PAPER_SUBMITTED`, keyed by the newest version told; a failed or stuck one is tried again,
- * `toldSoFarOf`) and the Slack messages (`slackNotification`, `papers:<committee>` /
- * `paper:<paper>` before, keyed the same; taken back when Slack did not reach the member).
+ * `toldSoFarOf`), the Slack messages (`slackNotification`, `papers:<agenda item>`, and
+ * `papers:<committee>` / `paper:<paper>` from before, keyed the same; taken back when Slack did not
+ * reach the member) and the webhook calls (`webhookFire`, the same way as the mails; taken back
+ * when the target asked to wait).
  */
 
 const SLACK_KEY_PREFIX = 'papers:';
 
 const HANDED_IN = ['SUBMITTED', 'REVISED'] as const;
 
-/** The members of the conference who may hear of papers, with everything deciding what they hear. */
+/** The members of the conference following agenda items, with everything deciding what they hear. */
 async function loadMembers(conferenceId: string) {
 	const members = await db.query.teamMember.findMany({
 		where: { conferenceId },
 		columns: { id: true, userId: true, role: true },
-		with: {
-			user: {
-				columns: { ...MAIL_USER.columns, messageNotificationEmails: true }
-			},
-			functions: { columns: { id: true, committeeId: true, roleId: true, kind: true } }
-		}
+		with: { user: MAIL_USER }
 	});
-	const [preferences, schedules] = await Promise.all([
-		preferencesOfMembers({ teamMemberIds: members.map((member) => member.id) }),
-		schedulesOfUsers(members.map((member) => member.userId))
+	const subscriptions = await db.query.agendaItemSubscription.findMany({
+		where: { teamMemberId: { in: members.map((member) => member.id) } },
+		columns: { teamMemberId: true, agendaItemId: true, email: true, slack: true, webhookId: true }
+	});
+	const [schedules, webhooks] = await Promise.all([
+		schedulesOfUsers(members.map((member) => member.userId)),
+		webhooksByIds(subscriptions.flatMap((one) => (one.webhookId ? [one.webhookId] : [])))
 	]);
-	return members.flatMap((member) => {
+	const following = members.flatMap((member) => {
 		const schedule = schedules.get(member.userId);
-		return schedule ? [{ ...member, preferences: preferences.get(member.id) ?? [], schedule }] : [];
+		const theirs = subscriptions.filter((one) => one.teamMemberId === member.id);
+		return schedule && theirs.length > 0 ? [{ ...member, subscriptions: theirs, schedule }] : [];
 	});
+	return { members: following, webhooks };
 }
 
-type PaperMember = Awaited<ReturnType<typeof loadMembers>>[number];
+type PaperMember = Awaited<ReturnType<typeof loadMembers>>['members'][number];
 
 type Tx = Transaction;
 
 /**
- * What a member was told of the committee's papers on a channel: the newest version told about
+ * What a member was told of the agenda item's papers on a channel: the newest version told about
  * (`toldUpTo`), and when (`lastToldAt`).
  */
 async function toldSoFar({
 	tx,
 	member,
 	conferenceId,
-	committeeId,
+	agendaItemId,
 	channel,
 	now
 }: {
 	tx: Tx;
 	member: PaperMember;
 	conferenceId: string;
-	committeeId: string;
-	channel: NotificationChannel;
+	agendaItemId: string;
+	channel: PaperChannel;
 	now: Date;
 }) {
 	const rows =
-		channel === 'EMAIL'
+		channel === 'WEBHOOK'
 			? sql`select pv.paper_id, extract(epoch from pv.created_at) as version_at,
+					extract(epoch from wf.created_at) as told_at, wf.status,
+					extract(epoch from wf.updated_at) as updated_at,
+					(select count(*)::int from webhook_fire f
+						where f.team_member_id = wf.team_member_id and f.agenda_item_id = wf.agenda_item_id
+							and f.subject_id = wf.subject_id and f.status = 'FAILED') as failed
+				from webhook_fire wf join paper_version pv on pv.id = wf.subject_id
+				where wf.team_member_id = ${member.id} and wf.agenda_item_id = ${agendaItemId}`
+			: channel === 'EMAIL'
+				? sql`select pv.paper_id, extract(epoch from pv.created_at) as version_at,
 					extract(epoch from el.created_at) as told_at, el.status,
 					extract(epoch from el.updated_at) as updated_at,
 					(select count(*)::int from email_log f
@@ -111,7 +135,7 @@ async function toldSoFar({
 				from email_log el join paper_version pv on pv.id = el.subject_key
 				where el.conference_id = ${conferenceId} and el.kind = 'PAPER_SUBMITTED'
 					and el.user_id = ${member.userId}`
-			: sql`select pv.paper_id, extract(epoch from pv.created_at) as version_at,
+				: sql`select pv.paper_id, extract(epoch from pv.created_at) as version_at,
 					extract(epoch from sn.created_at) as told_at, 'SENT' as status,
 					extract(epoch from sn.created_at) as updated_at, 0 as failed
 				from slack_notification sn join paper_version pv on pv.id = sn.subject_id
@@ -125,8 +149,7 @@ async function toldSoFar({
 	}>(
 		sql`select t.* from (${rows}) t
 				join paper p on p.id = t.paper_id
-				join committee_agenda_item ai on ai.id = p.agenda_item_id
-			where ai.committee_id = ${committeeId}`,
+			where p.agenda_item_id = ${agendaItemId}`,
 		'objects'
 	);
 	const at = (epoch: string) => new Date(Number(epoch) * 1000);
@@ -142,15 +165,15 @@ async function toldSoFar({
 	});
 }
 
-/** The versions handed in since `after` in the committee whose paper still waits for a review. */
+/** The versions handed in since `after` on the agenda item whose paper still waits for a review. */
 async function pendingVersions({
 	tx,
-	committeeId,
+	agendaItemId,
 	after,
 	conferenceTitle
 }: {
 	tx: Tx;
-	committeeId: string;
+	agendaItemId: string;
 	after: Date;
 	conferenceTitle: string;
 }): Promise<PendingVersion[]> {
@@ -159,7 +182,7 @@ async function pendingVersions({
 			status: { in: [...HANDED_IN] },
 			editedByTeam: false,
 			createdAt: { gt: after },
-			paper: { status: { in: [...HANDED_IN] }, agendaItem: { committeeId } }
+			paper: { status: { in: [...HANDED_IN] }, agendaItemId }
 		},
 		columns: { id: true, version: true, status: true, createdAt: true },
 		with: {
@@ -167,7 +190,7 @@ async function pendingVersions({
 				columns: { id: true, type: true },
 				with: {
 					agendaItem: {
-						columns: { title: true },
+						columns: { id: true, title: true },
 						with: { committee: { columns: { id: true, abbreviation: true } } }
 					},
 					delegation: {
@@ -258,8 +281,10 @@ const papersSlackText = ({
 interface Telling {
 	member: PaperMember;
 	conferenceId: string;
-	committeeId: string;
-	channel: NotificationChannel;
+	agendaItemId: string;
+	channel: PaperChannel;
+	/** `WEBHOOK`: the member's webhook the agenda item calls. */
+	webhook: StoredWebhook | undefined;
 	origin: string;
 	now: Date;
 	conferenceTitle: string;
@@ -273,7 +298,17 @@ interface DuePapers {
 	newestVersionId: string;
 }
 
-/** What waits for the member in the committee on the channel and is due now; undefined if nothing. */
+/** The papers of `paperIds` somebody prepares a review draft for. */
+async function draftedPapers({ tx, paperIds }: { tx: Tx; paperIds: readonly string[] }) {
+	if (paperIds.length === 0) return new Set<string>();
+	const drafts = await tx.query.paperReviewDraft.findMany({
+		where: { paperId: { in: [...paperIds] } },
+		columns: { paperId: true }
+	});
+	return new Set(drafts.map((draft) => draft.paperId));
+}
+
+/** What waits for the member on the agenda item on the channel and is due now; undefined if nothing. */
 async function duePapers({
 	tx,
 	telling
@@ -281,32 +316,43 @@ async function duePapers({
 	tx: Tx;
 	telling: Telling;
 }): Promise<DuePapers | undefined> {
-	const { member, conferenceId, committeeId, channel, now } = telling;
+	const { member, conferenceId, agendaItemId, channel, now } = telling;
 	const { toldUpTo, lastToldAt, inFlight } = await toldSoFar({
 		tx,
 		member,
 		conferenceId,
-		committeeId,
+		agendaItemId,
 		channel,
 		now
 	});
 	// the notification before is still on its way: wait for how it ends
 	if (inFlight) return undefined;
-	const pending = await pendingVersions({
+	const handedIn = await pendingVersions({
 		tx,
-		committeeId,
+		agendaItemId,
 		after: pendingSince({ toldUpTo, now }),
 		conferenceTitle: telling.conferenceTitle
 	});
+	// a webhook starts work on papers: none somebody already prepares a review for
+	const pending =
+		channel === 'WEBHOOK'
+			? withoutDrafted({
+					pending: handedIn,
+					draftedPaperIds: await draftedPapers({
+						tx,
+						paperIds: handedIn.map((version) => version.paperId)
+					})
+				})
+			: handedIn;
 	if (!papersDue({ pending, lastToldAt, schedule: member.schedule, now })) return undefined;
 	return noticeOf(pending);
 }
 
-/** The lock per member, committee and channel that claims and takebacks of papers run under. */
+/** The lock per member, agenda item and channel that claims and takebacks of papers run under. */
 async function lockPapers({ tx, telling }: { tx: Tx; telling: Telling }) {
-	const { member, committeeId, channel } = telling;
+	const { member, agendaItemId, channel } = telling;
 	await tx.execute(
-		sql`select pg_advisory_xact_lock(hashtextextended(${`papers:${member.id}:${committeeId}:${channel}`}, 0))`
+		sql`select pg_advisory_xact_lock(hashtextextended(${`papers:${member.id}:${agendaItemId}:${channel}`}, 0))`
 	);
 }
 
@@ -316,41 +362,61 @@ interface Claimed {
 	logId: string;
 }
 
+type ClaimRow = (args: { tx: Tx; telling: Telling; due: DuePapers }) => Promise<{ id: string }[]>;
+
+/** Per channel, the row a claim writes: the webhook's fire, the mail's log row, the Slack row. */
+const CLAIM_ROWS: Record<PaperChannel, ClaimRow> = {
+	WEBHOOK: async ({ tx, telling: { member, agendaItemId, webhook }, due }) =>
+		webhook
+			? tx
+					.insert(schema.webhookFire)
+					.values({
+						teamMemberId: member.id,
+						webhookId: webhook.id,
+						agendaItemId,
+						subjectId: due.newestVersionId,
+						paperIds: due.papers.map((paper) => paper.paperId),
+						status: 'SENDING'
+					})
+					.returning({ id: schema.webhookFire.id })
+			: [],
+	EMAIL: async ({ tx, telling: { member, conferenceId }, due }) =>
+		tx
+			.insert(schema.emailLog)
+			.values({
+				conferenceId,
+				kind: 'PAPER_SUBMITTED',
+				userId: member.userId,
+				subjectKey: due.newestVersionId,
+				trigger: 'MANUAL',
+				sentById: null,
+				status: 'SENDING',
+				attempts: 1,
+				email: member.user.email
+			})
+			.returning({ id: schema.emailLog.id }),
+	SLACK: async ({ tx, telling: { member, agendaItemId }, due }) =>
+		tx
+			.insert(schema.slackNotification)
+			.values({
+				teamMemberId: member.id,
+				inboxKey: `${SLACK_KEY_PREFIX}${agendaItemId}`,
+				subjectId: due.newestVersionId
+			})
+			.returning({ id: schema.slackNotification.id })
+};
+
 /**
  * Writes down what is due as told, under the lock: the mail's log row (`SENDING`) or the Slack
  * row. A run after this one sees it and tells nothing twice. Nothing is sent here, so the
  * transaction needs no second connection and holds the lock only briefly.
  */
 async function claimPapers(telling: Telling): Promise<Claimed | undefined> {
-	const { member, conferenceId, committeeId, channel } = telling;
 	return db.transaction(async (tx) => {
 		await lockPapers({ tx, telling });
 		const due = await duePapers({ tx, telling });
 		if (!due) return undefined;
-		const [row] =
-			channel === 'EMAIL'
-				? await tx
-						.insert(schema.emailLog)
-						.values({
-							conferenceId,
-							kind: 'PAPER_SUBMITTED',
-							userId: member.userId,
-							subjectKey: due.newestVersionId,
-							trigger: 'MANUAL',
-							sentById: null,
-							status: 'SENDING',
-							attempts: 1,
-							email: member.user.email
-						})
-						.returning({ id: schema.emailLog.id })
-				: await tx
-						.insert(schema.slackNotification)
-						.values({
-							teamMemberId: member.id,
-							inboxKey: `${SLACK_KEY_PREFIX}${committeeId}`,
-							subjectId: due.newestVersionId
-						})
-						.returning({ id: schema.slackNotification.id });
+		const [row] = await CLAIM_ROWS[telling.channel]({ tx, telling, due });
 		return row ? { due, logId: row.id } : undefined;
 	});
 }
@@ -408,7 +474,7 @@ async function slackPapers({ telling, claimed }: { telling: Telling; claimed: Cl
 				.where(
 					and(
 						eq(log.teamMemberId, member.id),
-						eq(log.inboxKey, `${SLACK_KEY_PREFIX}${telling.committeeId}`)
+						eq(log.inboxKey, `${SLACK_KEY_PREFIX}${telling.agendaItemId}`)
 					)
 				);
 			await tx.delete(log).where(inArray(log.id, takeBackFrom({ failedId: logId, claims })));
@@ -416,56 +482,137 @@ async function slackPapers({ telling, claimed }: { telling: Telling; claimed: Cl
 	}
 }
 
-/** Tells one member on one channel what waits in the committee, if it is due. */
+/**
+ * Calls the member's webhook about what is due, and settles its log row by the answer: sent,
+ * failed (tried again in a later run, `countsAsTold`), or taken back when the target asked to
+ * wait, so the papers stay due once the wait is over.
+ */
+async function webhookPapers({ telling, claimed }: { telling: Telling; claimed: Claimed }) {
+	const { webhook, origin } = telling;
+	const { due, logId } = claimed;
+	if (!webhook) return;
+	const answer = await fireWebhook({
+		webhook,
+		payload: webhookPayloadOf({
+			telling,
+			papers: due.papers,
+			urlOf: (paper) => submittedPaperUrl({ origin, paper })
+		})
+	});
+	const { outcome, sessionUrl } = await recordWebhookAnswer({
+		webhook,
+		answer,
+		// a wait the target asks for starts when it answered, not when the run began
+		now: new Date(),
+		conferenceTitle: telling.conferenceTitle,
+		origin
+	});
+	const log = schema.webhookFire;
+	if (outcome === 'WAIT') {
+		// nothing is claimed after it while it is on its way (`inFlight`): taking it back is enough
+		await db.delete(log).where(eq(log.id, logId));
+		return;
+	}
+	await db
+		.update(log)
+		.set({ ...fireLogOf({ outcome, status: answer.status, sessionUrl }), updatedAt: new Date() })
+		.where(eq(log.id, logId));
+	if (outcome !== 'SENT') {
+		logger.warn('Calling a webhook about papers failed', {
+			webhookId: webhook.id,
+			status: answer.status
+		});
+	}
+}
+
+/** Tells one member on one channel what waits on the agenda item, if it is due. */
 async function tellPapers(telling: Telling) {
+	if (telling.channel === 'WEBHOOK') return tellWebhook(telling);
 	const claimed = await claimPapers(telling);
 	if (!claimed) return;
 	if (telling.channel === 'EMAIL') await mailPapers({ telling, claimed });
 	else await slackPapers({ telling, claimed });
 }
 
+/** Whether the conference lets AI assistants work in it right now. */
+async function aiAllowedNow(conferenceId: string) {
+	const conference = await db.query.conference.findFirst({
+		where: { id: conferenceId },
+		columns: { mcpEnabled: true }
+	});
+	return conference?.mcpEnabled === true;
+}
+
 /**
- * Tells the members of the conference (of one committee, with `committeeId`) what was submitted
- * and is due (`papersDue`). Each member and channel on its own: one failing does not keep the
- * others from being told.
+ * The webhook as it is now, while it may still be called: a call earlier in this run (for another
+ * agenda item using it) may have made it wait or switched it off, and AI assistants may have been
+ * switched off in the conference since the run began.
+ */
+async function webhookNow({ webhook, conferenceId, now }: Telling) {
+	const [current, aiAllowed] = await Promise.all([
+		webhook ? webhookById(webhook.id) : undefined,
+		aiAllowedNow(conferenceId)
+	]);
+	return webhookUsable({ webhook: current, aiAllowed, now }) ? current : undefined;
+}
+
+/** Calls the member's webhook about what is due on the agenda item, if it may still be called. */
+async function tellWebhook(telling: Telling) {
+	const webhook = await webhookNow(telling);
+	if (!webhook) return;
+	const current = { ...telling, webhook };
+	const claimed = await claimPapers(current);
+	if (claimed) await webhookPapers({ telling: current, claimed });
+}
+
+/**
+ * Tells the members of the conference (of one agenda item, with `agendaItemId`) what was handed in
+ * on the agenda items they follow and is due (`papersDue`). Each member and channel on its own:
+ * one failing does not keep the others from being told.
  */
 export async function tellPendingPapers({
 	conferenceId,
-	committeeId,
+	agendaItemId,
 	origin,
 	now = new Date()
 }: {
 	conferenceId: string;
-	committeeId?: string;
+	agendaItemId?: string;
 	origin: string;
 	now?: Date;
 }) {
-	const [members, workspace, conference] = await Promise.all([
+	const [{ members, webhooks }, workspace, conference] = await Promise.all([
 		loadMembers(conferenceId),
 		workspaceOfConference(conferenceId),
-		db.query.conference.findFirst({ where: { id: conferenceId }, columns: { title: true } })
+		db.query.conference.findFirst({
+			where: { id: conferenceId },
+			columns: { title: true, mcpEnabled: true }
+		})
 	]);
 	if (!conference) return;
-	let wording: Promise<ConferenceWording> | undefined;
-	// a failed load is not kept: the next telling tries again, instead of every mail failing
-	const loadOnce = () =>
-		(wording ??= loadWording(conferenceId).catch((error: unknown) => {
-			wording = undefined;
-			throw error;
-		}));
+	const loadOnce = loadedOnce(() => loadWording(conferenceId));
 	const tellings = members.flatMap((member) =>
-		channelsToTell({ member, slackAvailable: !!workspace, committeeId }).map((one) => ({
+		channelsToTell({
 			member,
-			...one
+			slackAvailable: !!workspace,
+			webhooks,
+			aiAllowed: conference.mcpEnabled,
+			now,
+			agendaItemId
+		}).map(({ webhookId, ...one }) => ({
+			member,
+			...one,
+			webhook: webhookId ? webhooks.get(webhookId) : undefined
 		}))
 	);
-	for (const { member, committeeId: committee, channel } of tellings) {
+	for (const { member, agendaItemId: item, channel, webhook } of tellings) {
 		try {
 			await tellPapers({
 				member,
 				conferenceId,
-				committeeId: committee,
+				agendaItemId: item,
 				channel,
+				webhook,
 				origin,
 				now,
 				conferenceTitle: conference.title,

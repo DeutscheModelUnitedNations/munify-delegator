@@ -445,6 +445,16 @@ a `<details>`, `FolderWatch` only where folders can be watched). Looking at one 
   change: a boundary that has shown its content keeps it while new data loads, and Svelte holds
   back the whole update — the clicked tab included — until the data arrives.
 
+## Notification Settings (`my-account/notifications/`)
+
+The page is a matrix per conference (`NotificationConferenceGroup`, `NotificationRow`: a dash where
+a channel does not exist, e.g. mail/Slack of `COMMITTEE_PAPERS`), then for who reviews papers
+`AgendaItemFollows` (committees as `<details>`, own ones first and open; `AgendaItemFollowRow`:
+follow toggle, channel checkboxes with test buttons, webhook `<select>`) and `WebhooksSection`
+(`WebhookRow` with status badge from `webhookStatusOf`, `WebhookTestButton`, `WebhookFormModal`
+for adding and changing, token never prefilled). Every switch saves right away and goes back when
+saving failed.
+
 ## Announcement Components
 
 `#lib/components/announcement/` (see "Announcements" in CLAUDE.md):

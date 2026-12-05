@@ -2280,6 +2280,10 @@ type ConferenceFeatureContent {
 The caller's notification settings in one conference they are on the team of.
 """
 type ConferenceNotificationSettings {
+  """
+  Whether the caller may follow agenda items there (`myFollowableAgendaItems`): they review papers.
+  """
+  canFollowAgendaItems: Boolean!
   conferenceId: ID!
   conferenceTitle: String!
 
@@ -4404,6 +4408,31 @@ input FloatWhereInputArgument {
   notLike: String
 }
 
+"""
+An agenda item of the conference and whether and how the caller follows it. Not followed, the channels read as a new follow would tell.
+"""
+type FollowableAgendaItem {
+  committeeAbbreviation: String!
+  committeeId: ID!
+  committeeName: String!
+  digest: Boolean!
+  email: Boolean!
+  following: Boolean!
+
+  """The agenda item."""
+  id: ID!
+
+  """
+  The caller is a chair or consultant of its committee: its papers are in their summary anyway.
+  """
+  ownCommittee: Boolean!
+  slack: Boolean!
+  title: String!
+
+  """The webhook of the caller it calls, if any (`myNotificationWebhooks`)."""
+  webhookId: ID
+}
+
 enum FoodpreferenceEnum {
   OMNIVORE
   VEGAN
@@ -6020,6 +6049,11 @@ type Mutation {
   ): Conferencerole!
 
   """
+  Saves a webhook of the caller. `CLAUDE_ROUTINE`: the fire URL of a Claude Code routine's API trigger (`https://api.anthropic.com/v1/claude_code/routines/trig_…/fire`) and its token (`sk-ant-oat01-…`). `GENERIC`: any https address outside a private network, called with the token as bearer. INVALID_INPUT for an address or token that does not fit, CONFLICT for a name already taken. FORBIDDEN for an AI assistant.
+  """
+  createNotificationWebhook(kind: NotificationwebhookkindEnum!, name: String!, token: String!, url: String!): ID!
+
+  """
   Writes a new paper with its first version, in the caller's name, for a delegation they are a member of, in that delegation's conference. Refused with FORBIDDEN when the delegation's role does not allow the paper type or agenda item, or the conference takes no new papers of that type from the role (`nsa…Papers` / `nation…Papers` on the conference), and with CONFLICT while the conference takes no papers.
   """
   createPaper(
@@ -6299,6 +6333,11 @@ type Mutation {
   deleteNonStateActor(id: ID!): Boolean!
 
   """
+  Removes one of the caller's webhooks; the agenda items using it keep their other channels. NOT_FOUND for anybody else's.
+  """
+  deleteNotificationWebhook(id: ID!): Boolean!
+
+  """
   Deletes a paper with all its versions and reviews: its author while it is a draft, project management any time.
   """
   deletePaper(id: ID!): Boolean!
@@ -6430,6 +6469,11 @@ type Mutation {
   The guide page of a committee (`committeeId`) or of an agenda item (`agendaItemId`), created empty and titled after it when there is none yet. These pages fill the sidebar's committee template and stay in their conference. `editGuide` in its conference (NOT_FOUND otherwise).
   """
   ensureGuidePageOf(agendaItemId: ID, committeeId: ID): Guidepage!
+
+  """
+  The caller follows an agenda item: its papers reach them right away by mail and in the summary, until they choose otherwise (`updateAgendaItemSubscription`). FORBIDDEN without `reviewPapers` in its conference, NOT_FOUND for an unknown agenda item.
+  """
+  followAgendaItem(agendaItemId: ID!): Boolean!
 
   """
   Gives a team member a function: `CHAIR` or `CONSULTANT` in a committee of their conference, `ROLE_SUPPORT` for one of its custom roles (`roleId`), or `TRUSTED_PERSON` for the whole conference (without either). Whoever holds a function answers its inbox in the chats: a committee's chairs or consultants theirs, whoever looks after a custom role its own, the trusted persons their shared one and each their own; chairs, consultants and whoever looks after a role are in the group of their committee or role. Project management and team coordinators only (FORBIDDEN otherwise); INVALID_INPUT for a committee or role of another conference, a role that is not a custom one, a committee function without a committee, a role function without a role and a trusted person with either.
@@ -6875,6 +6919,11 @@ type Mutation {
   seedNewConference(data: JSON!): Conference!
 
   """
+  Sends the caller what a paper handed in on the agenda item would tell them, by mail or on Slack, marked as a test. FORBIDDEN without `reviewPapers`, CONFLICT for Slack while the conference has no workspace, INVALID_INPUT for the summary.
+  """
+  sendAgendaItemNotificationTest(agendaItemId: ID!, channel: NotificationchannelEnum!): NotificationTestResult!
+
+  """
   Sends the announcement's mail to the caller alone, as its audience would get it, whatever its state.
   """
   sendAnnouncementTestMail(id: ID!): Boolean!
@@ -6927,7 +6976,7 @@ type Mutation {
   setAgendaItemReviewHelpStatus(agendaItemId: ID!, status: ReviewhelpstatusEnum!): Committeeagendaitem!
 
   """
-  Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.
+  Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The agenda items they follow are switched alike (mail, Slack, summary); they keep following them, and their webhooks stay. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.
   """
   setAllNotificationPreferences(conferenceId: ID, enabled: Boolean!): Boolean!
 
@@ -7202,8 +7251,18 @@ type Mutation {
     targetRoleId: ID
   ): [Delegationmember!]!
 
+  """
+  Calls one of the caller's webhooks with a test naming no papers, and answers how it went; a failing test does not switch it off. A Claude Code routine starts a session for it. NOT_FOUND for anybody else's.
+  """
+  testNotificationWebhook(id: ID!): WebhookTestResult!
+
   """Drops a planned split, so the delegation is planned as a whole again."""
   undoDelegationSplit(delegationId: ID!): Boolean!
+
+  """
+  The caller no longer follows an agenda item. NOT_FOUND for an unknown agenda item.
+  """
+  unfollowAgendaItem(agendaItemId: ID!): Boolean!
 
   """
   Removes every trace of a user's participation in one conference - delegation membership, single participant entry, supervisor entry and participant status - while leaving the user account itself alone. Each delete carries its own ability filter, so a caller who may remove one kind of participation but not another removes only what they are allowed to. NOT_FOUND when the user takes no part in the conference.
@@ -7214,6 +7273,11 @@ type Mutation {
   Changes the given fields of an agenda item; left out or `null` keeps a field. `discussionPoints` replaces the whole list of points for discussion (one line each, in order; `[]` clears it).
   """
   updateAgendaItem(discussionPoints: [String!], id: ID!, teaserText: String, title: String): Committeeagendaitem!
+
+  """
+  How a followed agenda item reaches the caller; what is left out stays, `webhookId: null` removes the webhook. Follows it first when they did not yet. FORBIDDEN without `reviewPapers`, NOT_FOUND for an unknown agenda item or a webhook that is not the caller's.
+  """
+  updateAgendaItemSubscription(agendaItemId: ID!, digest: Boolean, email: Boolean, slack: Boolean, webhookId: ID): Boolean!
 
   """
   Sets whether everybody registered in the conference attended (participant care), creating the participant rows that are missing.
@@ -7616,6 +7680,11 @@ type Mutation {
   Changes when the caller is told (`myNotificationSchedule`); what is left out stays. `digestIntervalDays: null` switches the summary off. Only the options the settings page offers: delay 0-240 minutes, pause 0-24 hours, a summary every 1-3 days at a full hour. INVALID_INPUT for anything else, and when the summary would come neither by mail nor on Slack.
   """
   updateNotificationSchedule(cooldownMinutes: Int, delayMinutes: Int, digestEmail: Boolean, digestHour: Int, digestIntervalDays: Int, digestSlack: Boolean): Boolean!
+
+  """
+  Changes one of the caller's webhooks; what is left out stays. `enabled: true` switches it back on (and forgets a wait), `false` off. INVALID_INPUT for an address or token that does not fit its kind, CONFLICT for a name already taken, NOT_FOUND for anybody else's.
+  """
+  updateNotificationWebhook(enabled: Boolean, id: ID!, name: String, token: String, url: String): Boolean!
 
   """
   Saves the paper as a new version rather than editing the previous one. Its author and the paper team edit it; CONFLICT while the conference takes no papers.
@@ -8027,13 +8096,19 @@ type NotificationSetting {
   Whether the topic is in the summary; null for `TEAM_MAILS`, which is not in it.
   """
   digest: Boolean
-  email: Boolean!
+
+  """
+  Whether mail tells right away; null for a committee's papers, which are only in the summary (papers reach the caller right away through the agenda items they follow).
+  """
+  email: Boolean
 
   """`COMMITTEE_INBOX`: `CHAIR` or `CONSULTANT`."""
   functionKind: String
   id: ID!
   roleName: String
-  slack: Boolean!
+
+  """Whether Slack tells right away; null as for `email`."""
+  slack: Boolean
 
   """
   `COMMITTEE_INBOX`: the caller's function whose inbox this is, to pass to `setNotificationPreference`.
@@ -8049,6 +8124,32 @@ enum NotificationTestResult {
   NOT_FOUND
   SENT
   UNAVAILABLE
+}
+
+"""
+One of the caller's webhooks. Its token is never answered; it is replaced by entering a new one.
+"""
+type NotificationWebhook {
+  """
+  When it was switched off (by its owner, or because the target refused it).
+  """
+  disabledAt: DateTime
+
+  """
+  What the target answered when it switched off; null when its owner did.
+  """
+  disabledReason: String
+  id: ID!
+  kind: NotificationwebhookkindEnum!
+  lastFiredAt: DateTime
+
+  """The HTTP status of the last call; 0 when nobody answered."""
+  lastStatus: Int
+  name: String!
+
+  """Until when the target asked to wait (429)."""
+  retryAfter: DateTime
+  url: String!
 }
 
 enum NotificationchannelEnum {
@@ -8068,6 +8169,11 @@ enum NotificationtopicEnum {
   TEAM_MAILS
   TRUSTED_PERSONAL
   TRUSTED_SHARED
+}
+
+enum NotificationwebhookkindEnum {
+  CLAUDE_ROUTINE
+  GENERIC
 }
 
 """
@@ -9528,6 +9634,11 @@ type Query {
   myDocumentSituation(conferenceId: ID!): DocumentSituation!
 
   """
+  Every agenda item of the conference with whether and how the caller follows it, the caller's committees first. FORBIDDEN without `reviewPapers` there and for an AI assistant, NOT_FOUND when the caller is not on its team.
+  """
+  myFollowableAgendaItems(conferenceId: ID!): [FollowableAgendaItem!]!
+
+  """
   The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
   """
   myGuide(
@@ -9553,6 +9664,11 @@ type Query {
   The caller's notification settings: per conference they are on the team of and that is not over, what they can be told about by mail and Slack. Empty for somebody on no team; FORBIDDEN for an AI assistant.
   """
   myNotificationSettings: [ConferenceNotificationSettings!]!
+
+  """
+  The caller's webhooks, by name, in every conference the same. FORBIDDEN for an AI assistant.
+  """
+  myNotificationWebhooks: [NotificationWebhook!]!
 
   """
   The system roles the identity provider grants the caller; empty when signed out.
@@ -12242,6 +12358,11 @@ type Subscription {
   myDocumentSituation(conferenceId: ID!): DocumentSituation!
 
   """
+  Every agenda item of the conference with whether and how the caller follows it, the caller's committees first. FORBIDDEN without `reviewPapers` there and for an AI assistant, NOT_FOUND when the caller is not on its team.
+  """
+  myFollowableAgendaItems(conferenceId: ID!): [FollowableAgendaItem!]!
+
+  """
   The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
   """
   myGuide(
@@ -12267,6 +12388,11 @@ type Subscription {
   The caller's notification settings: per conference they are on the team of and that is not over, what they can be told about by mail and Slack. Empty for somebody on no team; FORBIDDEN for an AI assistant.
   """
   myNotificationSettings: [ConferenceNotificationSettings!]!
+
+  """
+  The caller's webhooks, by name, in every conference the same. FORBIDDEN for an AI assistant.
+  """
+  myNotificationWebhooks: [NotificationWebhook!]!
 
   """
   The caller's own review draft of a paper, null when there is none. Nobody reads another's draft.
@@ -13414,4 +13540,27 @@ input WaitinglistentryWhereInputArgument {
   updatedAt: DateTimeWhereInputArgument
   user: UserWhereInputArgument
   userId: IDWhereInputArgument
+}
+
+"""
+How a webhook answered: `SENT` (2xx), `WAIT` (429, it is tried again later), `DISABLE` (the token or address is wrong: a paper call switches it off), `FAILED` (anything else, or nobody answered).
+"""
+enum WebhookOutcome {
+  DISABLE
+  FAILED
+  SENT
+  WAIT
+}
+
+"""How the test of a webhook went."""
+type WebhookTestResult {
+  """What the target answered, shortened, when it did not take the test."""
+  message: String
+  outcome: WebhookOutcome!
+
+  """For a Claude Code routine: the session the test started."""
+  sessionUrl: String
+
+  """The HTTP status; 0 when nobody answered."""
+  status: Int!
 }

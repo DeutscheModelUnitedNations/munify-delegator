@@ -255,14 +255,14 @@ Participant care and project management also hear in both ways when a chat is re
 
 A notification only names the inbox and leads into the app. The text of a message and who wrote it are never in an email or in Slack.
 
-Chairs and committee consultants can also hear of the papers submitted in their committee, as long as their team role may read papers (see [Who hears of new papers](./paper-hub#committee-notification)). At first they are only in the [summary](#notifications). If you switch email on for them, the email **Paper submitted in a committee** comes without a switch on the [Emails](#emails) page.
+You hear of submitted papers right away when you follow their agenda item (see [Following agenda items](#follow-agenda-items) and [Who hears of new papers](./paper-hub#committee-notification)). Your committees' papers are in your [summary](#notifications) as well. Its email is **Paper submitted in a committee** and has no switch on the [Emails](#emails) page.
 
-**Setting it up for yourself:** In the menu behind the person icon at the top right, open **My Account** and there the **Notifications** tab. The tab is there once you are on a team. The page shows every conference whose team you are on, with one line per topic: each inbox you answer, each group you are in, for each committee **Papers, chairs** or **Papers, committee consultants** when your team role may read papers, for participant care **Reported chats**, and for everybody **Announcements and other mails to the team**. On each line you switch **Email** and **Slack** on or off and choose with **Summary** whether the topic is in your summary. **Problems with my scanner** and **Announcements and other mails to the team** have no summary switch. A switch saves right away and applies only to you. At first everything is on, with two exceptions: papers come in the summary alone, and mails to the team come by email only, with Slack off. If you had already switched off **Email about unread messages**, **Email** starts off for the messages. Switch it on on the line where you want it. Slack is on all the same.
+**Setting it up for yourself:** In the menu behind the person icon at the top right, open **My Account** and there the **Notifications** tab. The tab is there once you are on a team. The page shows every conference whose team you are on, with one line per topic: each inbox you answer, each group you are in, for each committee **Papers, chairs** or **Papers, committee consultants** when your team role may read papers (these lines only have the summary switch), for participant care **Reported chats**, and for everybody **Announcements and other mails to the team**. On each line you switch **Email** and **Slack** on or off and choose with **Summary** whether the topic is in your summary. **Problems with my scanner** and **Announcements and other mails to the team** have no summary switch. A switch saves right away and applies only to you. At first everything is on, except that mails to the team come by email only, with Slack off. If you had already switched off **Email about unread messages**, **Email** starts off for the messages. Switch it on on the line where you want it. Slack is on all the same.
 
 **When you are notified:** At the top of the page you set for all your conferences:
 
-- **Notify after**: how long a message or a submitted paper waits before you hear of it by email or on Slack, from **Right away** to 4 hours. If several papers arrive in a committee meanwhile, one notification names them all.
-- **Pause between notifications**: after a notification about an inbox, a group or a committee's papers, the next one about it comes after this pause at the earliest, from **No pause** to 24 hours, even if you read in between.
+- **Notify after**: how long a message or a submitted paper waits before you hear of it by email or on Slack, from **Right away** to 4 hours. If several papers arrive on an agenda item meanwhile, one notification names them all.
+- **Pause between notifications**: after a notification about an inbox, a group or an agenda item's papers, the next one about it comes after this pause at the earliest, from **No pause** to 24 hours, even if you read in between.
 
 Reported chats and problems with your scanner always come right away.
 
@@ -274,9 +274,32 @@ Reported chats and problems with your scanner always come right away.
 
 Slack finds you by the email address of your DELEGATOR account. You do not have to connect anything. The **Notifications** page shows for each conference whether Slack reaches you, and **Send a test message** sends you one to try. If you are signed in to the workspace with another address, Slack does not find you and you only get emails.
 
-To try a notification, click the paper plane next to its email or Slack switch. You get it exactly as it would arrive, in your conference's words and marked as a test, even while the switch is off. For a committee's papers the test describes a sample paper on the committee's first agenda item.
+To try a notification, click the paper plane next to its email or Slack switch. You get it exactly as it would arrive, in your conference's words and marked as a test, even while the switch is off. For an agenda item you follow the test describes a sample paper on it.
 
 Participants only get the email. They switch it off for themselves below their chats with **Email about unread messages**, and for their groups alone with **Also about groups**.
+
+### Following agenda items {#follow-agenda-items}
+
+If your team role may read papers, the **Notifications** page shows under **Follow agenda items**, per conference, every committee with its agenda items, your own committees first. Following one, you hear of every paper submitted there, in committees where you hold no function too, for instance when you help out reviewing. At first you follow none.
+
+For each agenda item you choose **Email**, **Slack** and **Summary** (a new follow starts with email and summary) and one of your **webhooks**. The paper plane next to email and Slack sends you a test. The same delay and pause apply as for messages. Should your team role lose the right to read papers, nothing comes any more.
+
+### Webhooks {#webhooks}
+
+A webhook calls another service about new papers on an agenda item you follow, for example a **Claude Code routine** that reads the papers with the paper review skill and prepares review drafts. It only gets links to the papers, never their text, once per batch. It leaves out papers somebody already has a review draft for, so nothing is reviewed twice. Webhooks are only called in conferences whose project management allows AI assistants.
+
+Under **Webhooks**, **Add webhook** creates one: a name, the **kind**, and address and token. For a **Claude Code routine** these are the fire URL and the token (`sk-ant-oat01-…`) of its API trigger. A **generic webhook** is an https address outside a private network; it receives JSON with conference, agenda item and the links, and the token as bearer token. The token is stored encrypted and never shown again. When changing a webhook, leave it empty to keep it.
+
+The paper plane calls the webhook as a test, without papers; a routine starts a session for it that you can open from the message. If the target refuses a real call because the address or token is wrong, the webhook switches itself off, you get an email and it shows as **Refused** in the list. If the target asks to wait, it is tried again later. The switch on its line turns it back on. Should you no longer be allowed to follow agenda items, your webhooks stay in the list so you can change or delete them.
+
+A routine gets the call's text in `<routine-fire-payload>`, with conference, agenda item and the links. An example of its instructions:
+
+```text
+You get new papers from MUNify DELEGATOR in <routine-fire-payload>.
+If it is a test, only answer "Test received".
+Otherwise: review every linked paper with the papierkorrektur skill
+and create a review draft in DELEGATOR for each. Never send a review.
+```
 
 ## Emails {#emails}
 
