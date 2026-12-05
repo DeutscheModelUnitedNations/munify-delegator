@@ -16,6 +16,7 @@
 	import ApplicationDetailsEntries from './ApplicationDetailsEntries.svelte';
 	import RoleApplicationsEntry from './RoleApplicationsEntry.svelte';
 	import { fetchPostalConference, supervisedUserSelection } from './supervisedParticipant';
+	import { paperCountOf } from './paperCount';
 
 	interface Props {
 		conferenceId: string;
@@ -50,7 +51,8 @@
 				// Every member, for the count and the "hidden member" rows; only the ones this
 				// supervisor supervises are readable in detail, and those come from `members` below.
 				members: { id: true, isHeadDelegate: true },
-				papers: { id: true, author: { id: true } }
+				// The author by participant row: `author` is null for a paper by a hidden member.
+				papers: { authorParticipantId: true }
 			}),
 			client.liveQuery.delegationMembers({
 				__args: {
@@ -61,6 +63,7 @@
 				},
 				id: true,
 				isHeadDelegate: true,
+				conferenceParticipantId: true,
 				assignedCommittee: { abbreviation: true },
 				school: { name: true },
 				user: supervisedUserSelection
@@ -160,7 +163,10 @@
 						? (member.assignedCommittee?.abbreviation ?? '')
 						: undefined}
 					withPaperCount={!isStateParticipantRegistration}
-					paperCount={delegation.papers.filter((p) => p.author.id === member.user.id).length}
+					paperCount={paperCountOf({
+						papers: delegation.papers,
+						conferenceParticipantId: member.conferenceParticipantId
+					})}
 				/>
 			{/each}
 			{#each hiddenMembers as member (member.id)}
