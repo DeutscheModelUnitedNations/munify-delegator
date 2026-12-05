@@ -175,13 +175,18 @@ const APPLY: {
 			applied.logged = 'RESET_LINK_SENT';
 			return;
 		}
-		const password = temporaryPassword();
+		const reset = {
+			kind: 'PASSWORD_RESET' as const,
+			temporaryPassword: temporaryPassword(),
+			expires: false
+		};
 		await setTemporaryPassword({
 			userId,
-			password,
+			password: reset.temporaryPassword,
 			// From here the old password is gone: the new one must reach the person
-			onSet: () => applied.changes.push({ kind: 'PASSWORD_RESET', temporaryPassword: password })
+			onSet: () => applied.changes.push(reset)
 		});
+		reset.expires = true;
 	},
 	FACTOR_REMOVED: async ({ userId, action, applied }) => {
 		const { factors } = await readProviderAccount(userId);

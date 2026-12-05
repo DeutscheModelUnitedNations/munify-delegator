@@ -21,6 +21,8 @@
 			request: AccountActionRequest;
 			temporaryPassword: string | null | undefined;
 			mailSent: boolean;
+			/** False where the provider stopped halfway (a password set but not made to expire). */
+			complete: boolean;
 		}) => void;
 		onClose: () => void;
 	}
@@ -37,7 +39,12 @@
 		try {
 			const result = await performAccountAction({ request, userId, conferenceId, reason });
 			announceAccountAction(result);
-			onDone({ request, temporaryPassword: result.temporaryPassword, mailSent: result.mailSent });
+			onDone({
+				request,
+				temporaryPassword: result.temporaryPassword,
+				mailSent: result.mailSent,
+				complete: result.complete
+			});
 		} catch (error) {
 			toast.error(errorToastMessage(error));
 		} finally {

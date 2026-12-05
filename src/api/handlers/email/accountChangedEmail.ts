@@ -20,7 +20,8 @@ const KIND = 'ACCOUNT_CHANGED';
 
 /** One change as the mail names it; the factor's and login's names as the provider has them. */
 export type AccountChange =
-	| { kind: 'PASSWORD_RESET'; temporaryPassword: string }
+	/** `expires`: false where the provider set the password but could not make it expire. */
+	| { kind: 'PASSWORD_RESET'; temporaryPassword: string; expires: boolean }
 	| { kind: 'RESET_LINK_SENT'; link: string }
 	| { kind: 'FACTOR_REMOVED'; factorType: string; factorName?: string }
 	| { kind: 'IDENTITY_UNLINKED'; target: string }
@@ -28,14 +29,21 @@ export type AccountChange =
 	| { kind: 'UNSUSPENDED' }
 	| { kind: 'SIGNED_OUT' };
 
+/** A new temporary password, and whether the person is asked for their own at sign-in. */
+function passwordResetLines(change: { temporaryPassword: string; expires: boolean }) {
+	return [
+		change.expires
+			? m.emailAccountChangedPasswordReset()
+			: m.emailAccountChangedPasswordNotExpired(),
+		m.emailAccountChangedTemporaryPassword({ password: change.temporaryPassword })
+	];
+}
+
 /** The change in the recipient's words; call inside their locale. */
 function accountChangeLines(change: AccountChange): string[] {
 	switch (change.kind) {
 		case 'PASSWORD_RESET':
-			return [
-				m.emailAccountChangedPasswordReset(),
-				m.emailAccountChangedTemporaryPassword({ password: change.temporaryPassword })
-			];
+			return passwordResetLines(change);
 		case 'RESET_LINK_SENT':
 			return [m.emailAccountChangedResetLink({ link: change.link })];
 		case 'FACTOR_REMOVED':

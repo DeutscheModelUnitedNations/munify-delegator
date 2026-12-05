@@ -48,7 +48,7 @@ describe('the account changed mail', () => {
 			conferenceTitle: 'MUN-SH 2027',
 			wording: noWording,
 			changes: [
-				{ kind: 'PASSWORD_RESET', temporaryPassword: 'Ab3d-efgh-ijkm-npqr' },
+				{ kind: 'PASSWORD_RESET', temporaryPassword: 'Ab3d-efgh-ijkm-npqr', expires: true },
 				{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'Laptop' },
 				{ kind: 'FACTOR_REMOVED', factorType: 'BackupCode' }
 			]
@@ -57,6 +57,19 @@ describe('the account changed mail', () => {
 		expect(mail.text).toContain('„Laptop“ wurde entfernt.');
 		expect(mail.text).toContain('Backup-Codes');
 		expect(mail.html).toContain('Ab3d-efgh-ijkm-npqr');
+	});
+
+	test('says so where the password could not be made to expire', async () => {
+		const mail = await renderAccountChangedEmail({
+			recipient,
+			conferenceTitle: 'MUN-SH 2027',
+			wording: noWording,
+			changes: [
+				{ kind: 'PASSWORD_RESET', temporaryPassword: 'Ab3d-efgh-ijkm-npqr', expires: false }
+			]
+		});
+		expect(mail.text).toContain('nicht als vorläufig markieren');
+		expect(mail.text).not.toContain('Bei der nächsten Anmeldung wählst du ein neues.');
 	});
 
 	test('carries a button for a reset link', async () => {

@@ -156,7 +156,7 @@ describe('performAccountAction', () => {
 			{ conferenceId: 'c1', userId: 'ada', actorId: 'care', kind: 'PASSWORD_RESET' }
 		]);
 		expect(mails[0]?.changes).toEqual([
-			{ kind: 'PASSWORD_RESET', temporaryPassword: provider.passwords[0] }
+			{ kind: 'PASSWORD_RESET', temporaryPassword: provider.passwords[0], expires: true }
 		]);
 	});
 
@@ -195,7 +195,7 @@ describe('performAccountAction', () => {
 		expect(result).toMatchObject({ complete: false, temporaryPassword: provider.passwords[0] });
 		expect(inserted).toMatchObject([{ kind: 'PASSWORD_RESET' }]);
 		expect(mails[0]?.changes).toEqual([
-			{ kind: 'PASSWORD_RESET', temporaryPassword: provider.passwords[0] }
+			{ kind: 'PASSWORD_RESET', temporaryPassword: provider.passwords[0], expires: false }
 		]);
 	});
 

@@ -47,7 +47,7 @@ export async function previewEmail({
 			conferenceTitle: conference.title,
 			wording,
 			changes: [
-				{ kind: 'PASSWORD_RESET', temporaryPassword: 'Abcd-2345-Efgh-6789' },
+				{ kind: 'PASSWORD_RESET', temporaryPassword: 'Abcd-2345-Efgh-6789', expires: true },
 				{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'MacBook' }
 			]
 		});

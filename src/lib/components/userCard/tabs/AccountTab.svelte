@@ -24,20 +24,24 @@
 
 	let pending = $state<AccountActionRequest | null>(null);
 	/** The temporary password of the reset just made, shown until the card moves on. */
-	let reset = $state<{ password: string; mailed: boolean } | null>(null);
+	let reset = $state<{ password: string; mailed: boolean; expires: boolean } | null>(null);
 
 	const ask = (request: AccountActionRequest) => (pending = request);
 
 	function done({
 		request,
 		temporaryPassword,
-		mailSent
+		mailSent,
+		complete
 	}: {
 		request: AccountActionRequest;
 		temporaryPassword: string | null | undefined;
 		mailSent: boolean;
+		complete: boolean;
 	}) {
-		reset = temporaryPassword ? { password: temporaryPassword, mailed: mailSent } : null;
+		reset = temporaryPassword
+			? { password: temporaryPassword, mailed: mailSent, expires: complete }
+			: null;
 		// A change finished after its dialog was closed leaves a newer one open
 		if (pending === request) pending = null;
 		revision++;
