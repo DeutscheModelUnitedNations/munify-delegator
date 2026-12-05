@@ -99,7 +99,8 @@ test("the reset link opens the provider's forgot-password screen, the address fi
 		maxRedirects: 0
 	});
 	expect(res.status()).toBe(302);
-	const location = new URL(res.headers()['location'] ?? '');
+	// the provider may sit under the app's own origin (oidc-mock at /oidc), named by path only
+	const location = new URL(res.headers()['location'] ?? '', res.url());
 	expect(location.searchParams.get('first_screen')).toBe('reset_password');
 	expect(location.searchParams.get('login_hint')).toBe('ada@example.org');
 	expect(location.searchParams.get('code_challenge_method')).toBe('S256');
@@ -108,5 +109,7 @@ test("the reset link opens the provider's forgot-password screen, the address fi
 	const odd = await page.request.get('/auth/reset-password?email=%3Cscript%3E', {
 		maxRedirects: 0
 	});
-	expect(new URL(odd.headers()['location'] ?? '').searchParams.has('login_hint')).toBe(false);
+	expect(new URL(odd.headers()['location'] ?? '', odd.url()).searchParams.has('login_hint')).toBe(
+		false
+	);
 });
