@@ -25,6 +25,7 @@ import './countryIndicator/countryIndicator';
 import './delegation/delegation';
 import './delegationMember/delegationMember';
 import './email/email';
+import './accountManagement/accountManagement';
 import './flagCollection/flagCollection';
 import './guidePage/guidePage';
 import './guideOutline/guideOutline';

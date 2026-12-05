@@ -1298,6 +1298,30 @@ const FIELDS: Record<string, TypeClassification> = {
 	SignedCode: { redacted: ['code'] },
 	SignedCodeKey: { visible: ['kid', 'publicKey'] },
 	JWK: { visible: ['alg', 'e', 'kty', 'n', 'use'] },
+	// Somebody's login at the identity provider. Its queries and mutations refuse an assistant
+	// (`assertCanManageAccount`); should one get through, nothing about the person reaches it.
+	Accountaction: {
+		visible: ['id', 'createdAt', 'search_distance', 'conferenceId', 'userId', 'actorId', 'kind'],
+		redacted: ['detail', 'reason']
+	},
+	ManagedAccount: {
+		visible: ['configured'],
+		redacted: [
+			'username',
+			'email',
+			'hasPassword',
+			'isSuspended',
+			'lastSignInAt',
+			'createdAt',
+			'identities',
+			'ssoIdentities'
+		]
+	},
+	AccountFactor: {
+		redacted: ['id', 'type', 'name', 'agent', 'createdAt', 'lastUsedAt', 'remainingCodes']
+	},
+	AccountSignIn: { redacted: ['id', 'key', 'at', 'success', 'device'] },
+	AccountActionResult: { visible: ['mailSent'], redacted: ['mailError', 'temporaryPassword'] },
 	ImpersonationStatus: { visible: ['isImpersonating'] },
 	ImpersonationUser: {
 		visible: ['sub'],
@@ -1332,6 +1356,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'bankTransfersCount',
 			'certificateHoldersCount',
 			'canImpersonateUser',
+			'canManageAccount',
 			'canUpdateSchool',
 			'delegationsCount',
 			'logoutUrl',

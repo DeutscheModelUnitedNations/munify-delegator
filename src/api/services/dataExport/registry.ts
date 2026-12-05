@@ -220,6 +220,21 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 		},
 		rows: (subject) => db.select().from(s.emailLog).where(eq(s.emailLog.userId, subject.userId))
 	}),
+	accountAction: exported(s.accountAction, {
+		title: m.dataExportTableAccountAction,
+		columns: {
+			id: KEEP,
+			createdAt: KEEP,
+			conferenceId: KEEP,
+			userId: KEEP,
+			actorId: TEAM,
+			kind: KEEP,
+			detail: KEEP,
+			reason: KEEP
+		},
+		rows: (subject) =>
+			db.select().from(s.accountAction).where(eq(s.accountAction.userId, subject.userId))
+	}),
 	mcpAuditEntry: exported(s.mcpAuditEntry, {
 		title: m.dataExportTableMcpAuditEntry,
 		columns: {

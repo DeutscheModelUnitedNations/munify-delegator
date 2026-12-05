@@ -1,0 +1,204 @@
+import { client } from '#lib/api/rumbleClient/client';
+import { toast } from 'svelte-sonner';
+import { m } from '#lib/paraglide/messages';
+import { getLocale } from '#lib/paraglide/runtime';
+
+/**
+ * The person's login at the identity provider as the account tab shows and changes it
+ * (`#api/handlers/accountManagement`). Read from the provider on every call, so not live: the tab
+ * asks again after each change.
+ */
+
+/** Whether the caller may manage the person's login from this conference. */
+export async function fetchCanManageAccount({
+	userId,
+	conferenceId
+}: {
+	userId: string;
+	conferenceId: string;
+}) {
+	return Boolean(await client.query.canManageAccount({ __args: { userId, conferenceId } }));
+}
+
+export function fetchManagedAccount({
+	userId,
+	conferenceId,
+	revision
+}: {
+	userId: string;
+	conferenceId: string;
+	/** Counted up after each change, so the provider is asked again. */
+	revision: number;
+}) {
+	return client.query.managedAccount({
+		__args: { userId, conferenceId, revision },
+		configured: true,
+		username: true,
+		email: true,
+		hasPassword: true,
+		isSuspended: true,
+		lastSignInAt: true,
+		createdAt: true,
+		factors: {
+			id: true,
+			type: true,
+			name: true,
+			agent: true,
+			createdAt: true,
+			lastUsedAt: true,
+			remainingCodes: true
+		},
+		identities: true,
+		ssoIdentities: true,
+		signIns: { id: true, key: true, at: true, success: true, device: true }
+	});
+}
+
+export type ManagedAccount = Awaited<ReturnType<typeof fetchManagedAccount>>;
+export type ManagedAccountFactor = NonNullable<ManagedAccount['factors']>[number];
+export type ManagedAccountSignIn = NonNullable<ManagedAccount['signIns']>[number];
+
+/** What each change the tab can make needs besides the reason. */
+interface ActionData {
+	resetPassword: object;
+	removeFactor: { factorId: string; label: string };
+	unlinkIdentity: { target: string };
+	suspend: object;
+	unsuspend: object;
+	signOut: object;
+}
+
+type RequestOf<K extends keyof ActionData> = { kind: K } & ActionData[K];
+
+/** A change the tab can make. */
+export type AccountActionRequest = { [K in keyof ActionData]: RequestOf<K> }[keyof ActionData];
+
+const RESULT = { mailSent: true, mailError: true, temporaryPassword: true } as const;
+
+interface ActionArgs {
+	userId: string;
+	conferenceId: string;
+	reason: string;
+}
+
+const signOut = (base: ActionArgs) =>
+	client.mutate.signOutAccountEverywhere({ __args: base, ...RESULT });
+
+/** Every change answers the same. */
+type ActionResult = ReturnType<typeof signOut>;
+
+/** Per change: its mutation, and the title and explanation of the confirmation it asks for. */
+const ACTIONS: {
+	[K in keyof ActionData]: {
+		perform: (args: { request: RequestOf<K>; base: ActionArgs }) => ActionResult;
+		title: () => string;
+		text: (request: RequestOf<K>) => string;
+	};
+} = {
+	resetPassword: {
+		perform: ({ base }) => client.mutate.resetAccountPassword({ __args: base, ...RESULT }),
+		title: () => m.accountResetPassword(),
+		text: () => m.accountResetPasswordText()
+	},
+	removeFactor: {
+		perform: ({ request, base }) =>
+			client.mutate.removeAccountFactor({
+				__args: { ...base, factorId: request.factorId },
+				...RESULT
+			}),
+		title: () => m.accountRemoveFactor(),
+		text: (request) => m.accountRemoveFactorText({ factor: request.label })
+	},
+	unlinkIdentity: {
+		perform: ({ request, base }) =>
+			client.mutate.unlinkAccountIdentity({
+				__args: { ...base, target: request.target },
+				...RESULT
+			}),
+		title: () => m.accountUnlinkIdentity(),
+		text: (request) => m.accountUnlinkIdentityText({ provider: request.target })
+	},
+	suspend: {
+		perform: ({ base }) =>
+			client.mutate.setAccountSuspended({ __args: { ...base, suspended: true }, ...RESULT }),
+		title: () => m.accountSuspend(),
+		text: () => m.accountSuspendText()
+	},
+	unsuspend: {
+		perform: ({ base }) =>
+			client.mutate.setAccountSuspended({ __args: { ...base, suspended: false }, ...RESULT }),
+		title: () => m.accountUnsuspend(),
+		text: () => m.accountUnsuspendText()
+	},
+	signOut: {
+		perform: ({ base }) => signOut(base),
+		title: () => m.accountSignOutEverywhere(),
+		text: () => m.accountSignOutEverywhereText()
+	}
+};
+
+/** Makes the change; answers whether the mail went out and the temporary password of a reset. */
+export function performAccountAction<K extends keyof ActionData>({
+	request,
+	...base
+}: ActionArgs & { request: RequestOf<K> }) {
+	return ACTIONS[request.kind].perform({ request, base });
+}
+
+/** Title and explanation of the confirmation a change asks for. */
+export function accountActionText<K extends keyof ActionData>(request: RequestOf<K>) {
+	const action = ACTIONS[request.kind];
+	return { title: action.title(), text: action.text(request) };
+}
+
+const FACTOR_KINDS: Record<string, () => string> = {
+	WebAuthn: () => m.passkey(),
+	Totp: () => m.authenticatorApp(),
+	BackupCode: () => m.backupCodes()
+};
+
+/** A second factor in words: the kind, and the passkey's name. */
+export function factorText(factor: { type: string; name?: string | null }) {
+	const kind = FACTOR_KINDS[factor.type]?.() ?? factor.type;
+	return factor.name ? `${kind} „${factor.name}“` : kind;
+}
+
+const SIGN_IN_EVENTS: [prefix: string, label: () => string][] = [
+	['Interaction.SignIn', () => m.accountEventSignIn()],
+	['Interaction.Register', () => m.accountEventRegister()],
+	['Interaction.ForgotPassword', () => m.accountEventForgotPassword()]
+];
+
+/** What a sign-in log entry was, from the provider's log key. */
+export function signInEventLabel(key: string) {
+	return SIGN_IN_EVENTS.find(([prefix]) => key.startsWith(prefix))?.[1]() ?? key;
+}
+
+const ACTION_KINDS: Record<string, () => string> = {
+	PASSWORD_RESET: () => m.accountActionPasswordReset(),
+	FACTOR_REMOVED: () => m.accountActionFactorRemoved(),
+	IDENTITY_UNLINKED: () => m.accountActionIdentityUnlinked(),
+	SUSPENDED: () => m.accountActionSuspended(),
+	UNSUSPENDED: () => m.accountActionUnsuspended(),
+	SIGNED_OUT: () => m.accountActionSignedOut()
+};
+
+/** What a logged change was. */
+export function accountActionKindLabel(kind: string) {
+	return ACTION_KINDS[kind]?.() ?? kind;
+}
+
+/** Whether a reason is long enough to send; the API checks it again. */
+export const reasonIsValid = (reason: string) => reason.trim().length >= 5;
+
+/** A time of the login in the reader's words, "never" for none. */
+export const formatAccountDate = (date: Date | null | undefined) =>
+	date
+		? date.toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' })
+		: m.accountNever();
+
+/** Tells the team member the change was made, and whether the mail about it went out. */
+export function announceAccountAction(result: { mailSent: boolean; mailError?: string | null }) {
+	if (result.mailSent) toast.success(m.accountChangeDone());
+	else toast.warning(m.accountChangeMailFailed({ error: result.mailError ?? '' }));
+}

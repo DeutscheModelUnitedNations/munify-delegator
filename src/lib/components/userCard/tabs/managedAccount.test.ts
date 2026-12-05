@@ -1,0 +1,113 @@
+import { describe, expect, test, vi } from 'vitest';
+
+const called: { name: string; args: unknown }[] = [];
+const record =
+	(name: string) =>
+	({ __args }: { __args: unknown }) => {
+		called.push({ name, args: __args });
+		return Promise.resolve({ mailSent: true });
+	};
+const toastCalls: [string, string][] = [];
+vi.mock('svelte-sonner', () => ({
+	toast: {
+		success: (text: string) => toastCalls.push(['success', text]),
+		warning: (text: string) => toastCalls.push(['warning', text])
+	}
+}));
+vi.mock('#lib/api/rumbleClient/client', () => ({
+	client: {
+		mutate: {
+			resetAccountPassword: record('resetAccountPassword'),
+			removeAccountFactor: record('removeAccountFactor'),
+			unlinkAccountIdentity: record('unlinkAccountIdentity'),
+			setAccountSuspended: record('setAccountSuspended'),
+			signOutAccountEverywhere: record('signOutAccountEverywhere')
+		}
+	}
+}));
+
+const {
+	accountActionKindLabel,
+	accountActionText,
+	announceAccountAction,
+	factorText,
+	formatAccountDate,
+	performAccountAction,
+	reasonIsValid,
+	signInEventLabel
+} = await import('./managedAccount');
+
+const base = { userId: 'ada', conferenceId: 'c1', reason: 'Lost her phone' };
+
+describe('performAccountAction', () => {
+	test('calls the mutation of each change with what it needs', async () => {
+		called.length = 0;
+		await performAccountAction({ ...base, request: { kind: 'resetPassword' } });
+		await performAccountAction({
+			...base,
+			request: { kind: 'removeFactor', factorId: 'f1', label: 'Passkey' }
+		});
+		await performAccountAction({ ...base, request: { kind: 'unlinkIdentity', target: 'google' } });
+		await performAccountAction({ ...base, request: { kind: 'suspend' } });
+		await performAccountAction({ ...base, request: { kind: 'unsuspend' } });
+		await performAccountAction({ ...base, request: { kind: 'signOut' } });
+		expect(called).toEqual([
+			{ name: 'resetAccountPassword', args: base },
+			{ name: 'removeAccountFactor', args: { ...base, factorId: 'f1' } },
+			{ name: 'unlinkAccountIdentity', args: { ...base, target: 'google' } },
+			{ name: 'setAccountSuspended', args: { ...base, suspended: true } },
+			{ name: 'setAccountSuspended', args: { ...base, suspended: false } },
+			{ name: 'signOutAccountEverywhere', args: base }
+		]);
+	});
+});
+
+describe('the words for it', () => {
+	test('every change has a title and an explanation, naming what it removes', () => {
+		const kinds = ['resetPassword', 'suspend', 'unsuspend', 'signOut'] as const;
+		for (const kind of kinds) {
+			const text = accountActionText({ kind });
+			expect(text.title, kind).not.toBe('');
+			expect(text.text, kind).not.toBe('');
+		}
+		expect(
+			accountActionText({ kind: 'removeFactor', factorId: 'f', label: 'Passkey „Laptop“' }).text
+		).toContain('Passkey „Laptop“');
+		expect(accountActionText({ kind: 'unlinkIdentity', target: 'github' }).text).toContain(
+			'github'
+		);
+	});
+
+	test('factors read as their kind and name; unknown ones as they are', () => {
+		expect(factorText({ type: 'WebAuthn', name: 'Laptop' })).toMatch(/„Laptop“$/);
+		expect(factorText({ type: 'Totp' })).not.toBe('Totp');
+		expect(factorText({ type: 'EmailVerificationCode' })).toBe('EmailVerificationCode');
+	});
+
+	test('log keys and logged kinds read as words; unknown ones as they are', () => {
+		expect(signInEventLabel('Interaction.SignIn.Submit')).not.toContain('Interaction');
+		expect(signInEventLabel('Interaction.Other')).toBe('Interaction.Other');
+		expect(accountActionKindLabel('SUSPENDED')).not.toBe('SUSPENDED');
+		expect(accountActionKindLabel('SOMETHING')).toBe('SOMETHING');
+	});
+
+	test('a missing time reads "never"', () => {
+		expect(formatAccountDate(null)).not.toBe('');
+		expect(formatAccountDate(new Date('2026-12-05T10:00:00Z'))).toContain('2026');
+	});
+
+	test('a reason needs five characters besides spaces', () => {
+		expect(reasonIsValid('  abcd ')).toBe(false);
+		expect(reasonIsValid('abcde')).toBe(true);
+	});
+});
+
+describe('announceAccountAction', () => {
+	test('says when the mail did not go out, and why', () => {
+		toastCalls.length = 0;
+		announceAccountAction({ mailSent: true });
+		announceAccountAction({ mailSent: false, mailError: 'SMTP down' });
+		expect(toastCalls.map(([kind]) => kind)).toEqual(['success', 'warning']);
+		expect(toastCalls[1]?.[1]).toContain('SMTP down');
+	});
+});

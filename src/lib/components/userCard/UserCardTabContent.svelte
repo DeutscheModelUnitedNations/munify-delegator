@@ -5,6 +5,7 @@
 	import FormalitiesTab from './tabs/FormalitiesTab.svelte';
 	import ProgramTab from './tabs/ProgramTab.svelte';
 	import HistoryTab from './tabs/HistoryTab.svelte';
+	import AccountTab from './tabs/AccountTab.svelte';
 
 	/** What one tab of the card shows, for the person's part in the conference. */
 	interface Props {
@@ -30,6 +31,8 @@
 		waiting: boolean;
 		/** The conference is still in the time of applications */
 		applying: boolean;
+		/** The caller may manage the person's login at the identity provider */
+		manageAccount: boolean;
 	}
 
 	let {
@@ -46,7 +49,8 @@
 		schedule,
 		papers,
 		waiting,
-		applying
+		applying,
+		manageAccount
 	}: Props = $props();
 </script>
 
@@ -71,5 +75,7 @@
 {:else if tab === 'program'}
 	<ProgramTab {userId} {conferenceId} {seat} {schedule} {papers} />
 {:else if tab === 'history'}
-	<HistoryTab {userId} {conferenceId} emails={inConference} />
+	<HistoryTab {userId} {conferenceId} emails={inConference} accountLog={manageAccount} />
+{:else if tab === 'account'}
+	<AccountTab {userId} {conferenceId} />
 {/if}

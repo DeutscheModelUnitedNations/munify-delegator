@@ -1,0 +1,82 @@
+// @vitest-environment node
+import { describe, expect, test, vi } from 'vitest';
+
+vi.mock('$app/env/private', () => ({
+	DATABASE_URL: '',
+	DATABASE_POOL_SIZE: 1,
+	REDIS_URL: undefined
+}));
+vi.mock('#api/db/db', () => ({ db: {}, schema: {} }));
+vi.mock('#api/pubsub', () => ({ emailLogPubsub: { updated: () => undefined } }));
+
+const sent: { to: string; userId: string | null; sentById: string; text: string }[] = [];
+vi.mock('./emailDelivery', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./emailDelivery')>()),
+	loadWording: async () => ({ texts: [], footers: [] }),
+	sendByHand: async (args: {
+		to: string;
+		userId: string | null;
+		sentById: string;
+		render: () => Promise<{ text: string }>;
+	}) => {
+		sent.push({ ...args, text: (await args.render()).text });
+		return undefined;
+	}
+}));
+
+const { renderAccountChangedEmail, sendAccountChangedEmail } =
+	await import('./accountChangedEmail');
+
+const recipient = {
+	id: 'u1',
+	email: 'ada@example.org',
+	givenName: 'Ada',
+	familyName: 'Lovelace',
+	locale: 'de',
+	birthday: null
+};
+const noWording = { texts: [], footers: [] };
+
+describe('the account changed mail', () => {
+	test('lists every change, the temporary password included', async () => {
+		const mail = await renderAccountChangedEmail({
+			recipient,
+			conferenceTitle: 'MUN-SH 2027',
+			wording: noWording,
+			changes: [
+				{ kind: 'PASSWORD_RESET', temporaryPassword: 'Ab3d-efgh-ijkm-npqr' },
+				{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'Laptop' },
+				{ kind: 'FACTOR_REMOVED', factorType: 'BackupCode' }
+			]
+		});
+		expect(mail.text).toContain('Vorläufiges Passwort: Ab3d-efgh-ijkm-npqr');
+		expect(mail.text).toContain('„Laptop“ wurde entfernt.');
+		expect(mail.text).toContain('Backup-Codes');
+		expect(mail.html).toContain('Ab3d-efgh-ijkm-npqr');
+	});
+
+	test("is written in the recipient's language", async () => {
+		const mail = await renderAccountChangedEmail({
+			recipient: { ...recipient, locale: 'en' },
+			conferenceTitle: 'MUN-SH 2027',
+			wording: noWording,
+			changes: [{ kind: 'SUSPENDED' }]
+		});
+		// m.…() follows the request's locale store, which vitest has none of: the subject shows it
+		expect(mail.subject).toBe('Your login was changed');
+	});
+
+	test('goes to the person, logged as sent by the team member', async () => {
+		expect(
+			await sendAccountChangedEmail({
+				conferenceId: 'c1',
+				conferenceTitle: 'MUN-SH 2027',
+				recipient,
+				sentById: 'care',
+				changes: [{ kind: 'SIGNED_OUT' }]
+			})
+		).toBeUndefined();
+		expect(sent).toMatchObject([{ to: 'ada@example.org', userId: 'u1', sentById: 'care' }]);
+		expect(sent[0]?.text).toContain('Du wurdest auf allen Geräten abgemeldet.');
+	});
+});

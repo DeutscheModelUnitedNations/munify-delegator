@@ -348,10 +348,25 @@ export function assertCanUpdateNewsletterPreferences({
  * lent: while impersonating, the context keeps only the roles both hold (`#api/context`).
  */
 function impersonatableBy(actor: { sub: string; isAdmin: boolean }) {
+	return lookedAfterBy({ actor, roles: PARTICIPANT_CARE_ROLES });
+}
+
+/**
+ * The User rows whose account `actor` may act on as holder of one of `roles`, by the rule of
+ * impersonation (`impersonatableBy`), which acts on the account everywhere too: the team's
+ * management of somebody's login at the provider (`#api/handlers/accountManagement`) follows it.
+ */
+export function lookedAfterBy({
+	actor,
+	roles
+}: {
+	actor: { sub: string; isAdmin: boolean };
+	roles: readonly TeamRole[];
+}) {
 	const notSelf = { id: { ne: actor.sub } };
 	if (actor.isAdmin) return notSelf;
 	const caredFor = {
-		teamMembers: { user: { id: actor.sub }, role: { in: [...PARTICIPANT_CARE_ROLES] } }
+		teamMembers: { user: { id: actor.sub }, role: { in: [...roles] } }
 	};
 	const elsewhere = { conference: { NOT: caredFor } };
 	return {

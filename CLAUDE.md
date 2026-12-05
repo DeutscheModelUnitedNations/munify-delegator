@@ -381,6 +381,14 @@ bun run preview
   project management their conferences' participants, never team members; re-checked per request by
   `impersonationHandle`. While impersonating `ctx.oidc.user` is the target, `ctx.oidc.impersonator`
   the caller, system roles only those both hold. `e2e/authorization/impersonation.spec.ts`.
+- **Managing logins** (`#api/handlers/accountManagement/`, user card tab **Login**): participant care
+  (`manageAccounts`) resets passwords to a temporary one that Logto expires (needs Logto's password
+  expiration policy; refused with nothing changed otherwise), removes second factors, unlinks social
+  logins, suspends (and signs out) and signs out everywhere, for the people `lookedAfterBy` lets them
+  impersonate; Logto calls in `#api/services/oidc/providerAccount.ts`. Each change takes a reason, is
+  logged (`account_action`, history tab) and mailed (`ACCOUNT_CHANGED`, always sent, holds the
+  temporary password). Refused over MCP and while impersonating. oidc-mock ≥ 0.3 serves the Management
+  API endpoints. `e2e/authorization/account-management.spec.ts`.
 - Context: `src/api/context.ts` reads `event.locals.oidc`. Ability actions: `read`, `update`,
   `delete` (`src/api/rumble.ts`).
 - **Team roles** (`Admin`, `PROJECT_MANAGEMENT`, `PARTICIPANT_CARE`, `CONTENT_LEAD`, …) live in
