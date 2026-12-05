@@ -992,7 +992,9 @@ a frame share one key because that layout has its own boundary.
 A failed page shows `LoadError` with a retry (a full reload once `updated.current` says a release
 replaced this tab's build). The boundary logs nothing: SvelteKit hands the error to `handleError`
 first (`hooks.client.ts`, `clientErrorHandler` in `#lib/sentryNoise`), which reports it once, logs
-failed connections and outdated-build errors as warnings, and the boundary only gets a stand-in.
+failed connections, outdated-build errors and imports whose chunk is there again (or unreachable) as
+warnings, and the boundary only gets a stand-in. Unhandled rejections (an uncaught lazy import) get
+the same filter in Sentry's `beforeSend` (`clientNoiseFilter`).
 
 Used in `ConferenceShell` (`DASHBOARD_SKELETON` for the overview, else `teamSkeletonForPath`), the
 assignment layout (below its tabs, `ASSIGNMENT_TAB_SKELETONS`), the paper hub layout (below its back
