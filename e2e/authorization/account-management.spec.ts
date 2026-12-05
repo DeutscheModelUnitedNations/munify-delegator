@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, makeTestUser } from '../support/auth';
 import {
+	E2E_ACCOUNT_TARGET_USER_ID,
 	E2E_CONFERENCE_ID,
 	E2E_MGMT_ADMIN_ID,
 	E2E_MGMT_TARGET_USER_ID,
@@ -40,7 +41,7 @@ test('participant care may manage the login of a participant of their conference
 	page
 }) => {
 	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
-	expect(await canManage(page, E2E_MGMT_TARGET_USER_ID)).toBe(true);
+	expect(await canManage(page, E2E_ACCOUNT_TARGET_USER_ID)).toBe(true);
 });
 
 test('a change without a reason is refused', async ({ page }) => {

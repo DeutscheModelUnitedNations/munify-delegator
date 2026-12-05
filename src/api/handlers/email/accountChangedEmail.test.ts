@@ -10,9 +10,13 @@ vi.mock('#api/db/db', () => ({ db: {}, schema: {} }));
 vi.mock('#api/pubsub', () => ({ emailLogPubsub: { updated: () => undefined } }));
 
 const sent: { to: string; userId: string | null; sentById: string; text: string }[] = [];
+let wordingError: Error | undefined;
 vi.mock('./emailDelivery', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./emailDelivery')>()),
-	loadWording: async () => ({ texts: [], footers: [] }),
+	loadWording: async () => {
+		if (wordingError) throw wordingError;
+		return { texts: [], footers: [] };
+	},
 	sendByHand: async (args: {
 		to: string;
 		userId: string | null;
@@ -89,5 +93,22 @@ describe('the account changed mail', () => {
 		).toBeUndefined();
 		expect(sent).toMatchObject([{ to: 'ada@example.org', userId: 'u1', sentById: 'care' }]);
 		expect(sent[0]?.text).toContain('Du wurdest auf allen Geräten abgemeldet.');
+	});
+
+	test('answers why it failed instead of throwing, the change being made already', async () => {
+		wordingError = new Error('database gone');
+		try {
+			expect(
+				await sendAccountChangedEmail({
+					conferenceId: 'c1',
+					conferenceTitle: 'MUN-SH 2027',
+					recipient,
+					sentById: 'care',
+					changes: [{ kind: 'SIGNED_OUT' }]
+				})
+			).toBe('database gone');
+		} finally {
+			wordingError = undefined;
+		}
 	});
 });

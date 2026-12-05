@@ -30,8 +30,8 @@ const AccountFactor = schemaBuilder.simpleObject('AccountFactor', {
 		type: t.string({ description: 'Totp, WebAuthn (passkey), BackupCode, …' }),
 		name: t.string({ nullable: true, description: "A passkey's name." }),
 		agent: t.string({ nullable: true, description: 'The browser it was added with.' }),
-		createdAt: t.field({ type: 'Date', nullable: true }),
-		lastUsedAt: t.field({ type: 'Date', nullable: true }),
+		createdAt: t.field({ type: 'DateTime', nullable: true }),
+		lastUsedAt: t.field({ type: 'DateTime', nullable: true }),
 		remainingCodes: t.int({ nullable: true, description: 'Backup codes not used yet.' })
 	})
 });
@@ -41,7 +41,7 @@ const AccountSignIn = schemaBuilder.simpleObject('AccountSignIn', {
 	fields: (t) => ({
 		id: t.id(),
 		key: t.string({ description: "The provider's log key, e.g. Interaction.SignIn.Submit." }),
-		at: t.field({ type: 'Date' }),
+		at: t.field({ type: 'DateTime' }),
 		success: t.boolean(),
 		device: t.string({ nullable: true, description: 'Browser and system.' })
 	})
@@ -62,8 +62,8 @@ const ManagedAccount = schemaBuilder.simpleObject('ManagedAccount', {
 				'Whether a reset gives a temporary password (the provider can make it expire); a link to choose a new one is mailed otherwise.'
 		}),
 		isSuspended: t.boolean({ nullable: true }),
-		lastSignInAt: t.field({ type: 'Date', nullable: true }),
-		createdAt: t.field({ type: 'Date', nullable: true }),
+		lastSignInAt: t.field({ type: 'DateTime', nullable: true }),
+		createdAt: t.field({ type: 'DateTime', nullable: true }),
 		factors: t.field({ type: [AccountFactor], nullable: true }),
 		identities: t.stringList({ nullable: true, description: 'Linked social logins (google, …).' }),
 		ssoIdentities: t.stringList({ nullable: true, description: 'Linked single sign-on issuers.' }),
@@ -73,6 +73,10 @@ const ManagedAccount = schemaBuilder.simpleObject('ManagedAccount', {
 
 const AccountActionResult = schemaBuilder.simpleObject('AccountActionResult', {
 	fields: (t) => ({
+		complete: t.boolean({
+			description:
+				'False where the provider stopped halfway: what it changed is logged and mailed, the rest is not done.'
+		}),
 		mailSent: t.boolean(),
 		resetLinkSent: t.boolean({
 			description:
@@ -113,8 +117,11 @@ async function change({
 	});
 }
 
-const CHANGE_NOTE =
-	'Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant, while impersonating and where the deployment has no Management API credentials; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation); CONFLICT when the provider refuses.';
+/** Who may, for reading and changing alike. */
+const ACCESS_NOTE =
+	'FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation).';
+
+const CHANGE_NOTE = `Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. ${ACCESS_NOTE} FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).`;
 
 schemaBuilder.queryFields((t) => ({
 	canManageAccount: t.field({
@@ -125,7 +132,7 @@ schemaBuilder.queryFields((t) => ({
 	}),
 
 	managedAccount: t.field({
-		description: `What the identity provider holds of the person's login: password, second factors, linked logins, suspension and recent sign-ins (without addresses). Read from the provider on every call, not live. ${CHANGE_NOTE.slice(CHANGE_NOTE.indexOf('FORBIDDEN'))}`,
+		description: `What the identity provider holds of the person's login: password, second factors, linked logins, suspension and recent sign-ins (without addresses). Read from the provider on every call, not live; configured: false where the deployment has no Management API credentials. ${ACCESS_NOTE} CONFLICT when the provider cannot be read.`,
 		type: ManagedAccount,
 		args: {
 			conferenceId: t.arg.id({ required: true }),
@@ -169,11 +176,22 @@ schemaBuilder.mutationFields((t) => {
 	});
 	return {
 		resetAccountPassword: t.field({
-			description: `Gives the login a new temporary password, which the provider asks to change at the next sign-in, and mails it to the person. CONFLICT unless the provider's password expiration policy is on (nothing changes then). ${CHANGE_NOTE}`,
+			description: `Resets the password. Where the provider's password expiration policy is on, the login gets a new temporary password, which the provider asks to change at the next sign-in; it is mailed to the person and answered once. Otherwise nothing changes at the provider and the person is mailed a link to choose a new password themselves (resetLinkSent). byLink names the method the caller confirmed (ManagedAccount.temporaryPasswords): CONFLICT when the policy changed since. ${CHANGE_NOTE}`,
 			type: AccountActionResult,
-			args: changeArgs(),
+			args: {
+				...changeArgs(),
+				byLink: t.arg.boolean({
+					description:
+						'The method the caller confirmed: true for the link, false for a temporary password.'
+				})
+			},
 			validate: accountArgsSchema,
-			resolve: (_root, args, ctx) => change({ ctx, args, action: { kind: 'PASSWORD_RESET' } })
+			resolve: (_root, args, ctx) =>
+				change({
+					ctx,
+					args,
+					action: { kind: 'PASSWORD_RESET', byLink: args.byLink ?? undefined }
+				})
 		}),
 
 		removeAccountFactor: t.field({
@@ -204,7 +222,7 @@ schemaBuilder.mutationFields((t) => {
 		}),
 
 		signOutAccountEverywhere: t.field({
-			description: `Ends every session of the account with the tokens of every app. ${CHANGE_NOTE}`,
+			description: `Ends every session of the account at the provider and revokes every app's grants; access tokens apps already hold run out on their own. ${CHANGE_NOTE}`,
 			type: AccountActionResult,
 			args: changeArgs(),
 			validate: accountArgsSchema,

@@ -16,8 +16,12 @@
 		request: AccountActionRequest;
 		userId: string;
 		conferenceId: string;
-		/** After the change, with the temporary password of a reset. */
-		onDone: (temporaryPassword: string | null | undefined) => void;
+		/** After the change, with the temporary password of a reset and whether it was mailed. */
+		onDone: (done: {
+			request: AccountActionRequest;
+			temporaryPassword: string | null | undefined;
+			mailSent: boolean;
+		}) => void;
 		onClose: () => void;
 	}
 
@@ -33,7 +37,7 @@
 		try {
 			const result = await performAccountAction({ request, userId, conferenceId, reason });
 			announceAccountAction(result);
-			onDone(result.temporaryPassword);
+			onDone({ request, temporaryPassword: result.temporaryPassword, mailSent: result.mailSent });
 		} catch (error) {
 			toast.error(errorToastMessage(error));
 		} finally {

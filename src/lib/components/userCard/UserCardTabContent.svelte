@@ -31,8 +31,8 @@
 		waiting: boolean;
 		/** The conference is still in the time of applications */
 		applying: boolean;
-		/** The caller may manage the person's login at the identity provider */
-		manageAccount: boolean;
+		/** The caller may read the log of changes to logins in this conference */
+		accountLog: boolean;
 	}
 
 	let {
@@ -50,7 +50,7 @@
 		papers,
 		waiting,
 		applying,
-		manageAccount
+		accountLog
 	}: Props = $props();
 </script>
 
@@ -75,7 +75,7 @@
 {:else if tab === 'program'}
 	<ProgramTab {userId} {conferenceId} {seat} {schedule} {papers} />
 {:else if tab === 'history'}
-	<HistoryTab {userId} {conferenceId} emails={inConference} accountLog={manageAccount} />
+	<HistoryTab {userId} {conferenceId} emails={inConference} {accountLog} />
 {:else if tab === 'account'}
 	<AccountTab {userId} {conferenceId} />
 {/if}

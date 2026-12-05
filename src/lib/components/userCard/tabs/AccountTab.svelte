@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
-	import CopyValue from '../CopyValue.svelte';
 	import AccountActionDialog from './AccountActionDialog.svelte';
 	import AccountFactors from './AccountFactors.svelte';
 	import AccountLogin from './AccountLogin.svelte';
 	import AccountSignIns from './AccountSignIns.svelte';
+	import AccountTemporaryPassword from './AccountTemporaryPassword.svelte';
 	import { fetchManagedAccount, type AccountActionRequest } from './managedAccount';
 
 	/**
@@ -24,13 +24,22 @@
 
 	let pending = $state<AccountActionRequest | null>(null);
 	/** The temporary password of the reset just made, shown until the card moves on. */
-	let temporaryPassword = $state<string | null>(null);
+	let reset = $state<{ password: string; mailed: boolean } | null>(null);
 
 	const ask = (request: AccountActionRequest) => (pending = request);
 
-	function done(password: string | null | undefined) {
-		temporaryPassword = password ?? null;
-		pending = null;
+	function done({
+		request,
+		temporaryPassword,
+		mailSent
+	}: {
+		request: AccountActionRequest;
+		temporaryPassword: string | null | undefined;
+		mailSent: boolean;
+	}) {
+		reset = temporaryPassword ? { password: temporaryPassword, mailed: mailSent } : null;
+		// A change finished after its dialog was closed leaves a newer one open
+		if (pending === request) pending = null;
 		revision++;
 	}
 </script>
@@ -42,12 +51,8 @@
 	</div>
 {:else}
 	<div class="flex flex-col gap-6" data-tour="team.userCard.account">
-		{#if temporaryPassword}
-			<div class="alert alert-success flex-col items-start" role="status">
-				<span class="font-bold">{m.accountTemporaryPasswordTitle()}</span>
-				<span>{m.accountTemporaryPasswordText()}</span>
-				<CopyValue value={temporaryPassword} mono label={m.accountTemporaryPasswordTitle()} />
-			</div>
+		{#if reset}
+			<AccountTemporaryPassword {...reset} />
 		{/if}
 
 		{#if account.isSuspended}

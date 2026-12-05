@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages';
+import { logger } from '#lib/logger';
 import type { SnapshotUser } from './dueEmails';
 import {
 	loadWording,
@@ -88,7 +89,10 @@ export function renderAccountChangedEmail({
 	});
 }
 
-/** Sends it; answers why it failed, `undefined` when it went out. */
+/**
+ * Sends it; answers why it failed, `undefined` when it went out. Never throws: the change it tells
+ * of is made already.
+ */
 export async function sendAccountChangedEmail({
 	conferenceId,
 	conferenceTitle,
@@ -102,14 +106,19 @@ export async function sendAccountChangedEmail({
 	sentById: string;
 	changes: readonly AccountChange[];
 }) {
-	const wording = await loadWording(conferenceId);
-	return sendByHand({
-		conferenceId,
-		kind: KIND,
-		userId: recipient.id,
-		subjectKey: new Date().toISOString(),
-		to: recipient.email,
-		sentById,
-		render: () => renderAccountChangedEmail({ recipient, conferenceTitle, wording, changes })
-	});
+	try {
+		const wording = await loadWording(conferenceId);
+		return await sendByHand({
+			conferenceId,
+			kind: KIND,
+			userId: recipient.id,
+			subjectKey: new Date().toISOString(),
+			to: recipient.email,
+			sentById,
+			render: () => renderAccountChangedEmail({ recipient, conferenceTitle, wording, changes })
+		});
+	} catch (error) {
+		logger.error('Sending the account change mail failed', error);
+		return error instanceof Error ? error.message : String(error);
+	}
 }

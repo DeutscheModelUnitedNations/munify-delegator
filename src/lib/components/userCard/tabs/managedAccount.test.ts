@@ -32,6 +32,7 @@ const {
 	announceAccountAction,
 	factorText,
 	formatAccountDate,
+	passwordText,
 	performAccountAction,
 	reasonIsValid,
 	signInEventLabel
@@ -52,7 +53,7 @@ describe('performAccountAction', () => {
 		await performAccountAction({ ...base, request: { kind: 'unsuspend' } });
 		await performAccountAction({ ...base, request: { kind: 'signOut' } });
 		expect(called).toEqual([
-			{ name: 'resetAccountPassword', args: base },
+			{ name: 'resetAccountPassword', args: { ...base, byLink: false } },
 			{ name: 'removeAccountFactor', args: { ...base, factorId: 'f1' } },
 			{ name: 'unlinkAccountIdentity', args: { ...base, target: 'google' } },
 			{ name: 'setAccountSuspended', args: { ...base, suspended: true } },
@@ -114,5 +115,18 @@ describe('announceAccountAction', () => {
 		announceAccountAction({ mailSent: true, resetLinkSent: true });
 		expect(toastCalls[2]?.[1]).not.toBe(toastCalls[0]?.[1]);
 		expect(toastCalls[1]?.[1]).toContain('SMTP down');
+	});
+
+	test('warns when the provider made the change only in part', () => {
+		toastCalls.length = 0;
+		announceAccountAction({ complete: false, mailSent: true });
+		expect(toastCalls.map(([kind]) => kind)).toEqual(['warning', 'success']);
+	});
+});
+
+describe('passwordText', () => {
+	test('tells a password the provider did not report from none', () => {
+		const texts = [passwordText(true), passwordText(false), passwordText(null)];
+		expect(new Set(texts).size).toBe(3);
 	});
 });

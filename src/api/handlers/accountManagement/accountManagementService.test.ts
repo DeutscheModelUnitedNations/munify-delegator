@@ -33,24 +33,31 @@ const provider = {
 	}[],
 	account: { identities: {} } as Record<string, unknown>,
 	/** Thrown by every read of the account, when set. */
-	readError: undefined as Error | undefined
+	readError: undefined as Error | undefined,
+	/** Thrown by the step after the first change of an action, when set. */
+	laterError: undefined as Error | undefined
 };
 vi.mock('#api/services/oidc/providerAccount', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#api/services/oidc/providerAccount')>()),
 	passwordExpirationEnabled: async () => provider.expirationEnabled,
-	setTemporaryPassword: async ({ password }: { password: string }) => {
+	setTemporaryPassword: async ({ password, onSet }: { password: string; onSet?: () => void }) => {
 		provider.passwords.push(password);
+		onSet?.();
+		if (provider.laterError) throw provider.laterError;
 	},
 	readProviderAccount: async () => {
 		if (provider.readError) throw provider.readError;
 		return { account: provider.account, factors: provider.factors, signIns: [] };
 	},
 	removeFactor: async ({ factorId }: { factorId: string }) => {
+		if (provider.removed.length > 0 && provider.laterError) throw provider.laterError;
 		provider.removed.push(factorId);
 	},
 	setSuspended: async () => undefined,
-	signOutEverywhere: async (userId: string) => {
+	signOutEverywhere: async (userId: string, onEnded?: (ended: number) => void) => {
+		if (provider.laterError) throw provider.laterError;
 		provider.signedOut.push(userId);
+		onEnded?.(1);
 		return 1;
 	}
 }));
@@ -100,6 +107,7 @@ beforeEach(() => {
 	provider.factors = [];
 	provider.account = { identities: {} };
 	provider.readError = undefined;
+	provider.laterError = undefined;
 	configured = true;
 });
 
@@ -138,6 +146,7 @@ describe('performAccountAction', () => {
 		const result = await act({ kind: 'PASSWORD_RESET' });
 		expect(provider.passwords).toHaveLength(1);
 		expect(result).toEqual({
+			complete: true,
 			mailSent: true,
 			mailError: null,
 			resetLinkSent: false,
@@ -163,6 +172,60 @@ describe('performAccountAction', () => {
 				link: 'https://delegator.example/auth/reset-password?email=ada%40example.org'
 			}
 		]);
+	});
+
+	test('refuses a reset whose method changed since the team member confirmed it', async () => {
+		provider.expirationEnabled = false;
+		await expect(act({ kind: 'PASSWORD_RESET', byLink: false })).rejects.toMatchObject({
+			extensions: { code: 'CONFLICT' }
+		});
+		provider.expirationEnabled = true;
+		await expect(act({ kind: 'PASSWORD_RESET', byLink: true })).rejects.toMatchObject({
+			extensions: { code: 'CONFLICT' }
+		});
+		expect(provider.passwords).toEqual([]);
+		expect(inserted).toEqual([]);
+		await act({ kind: 'PASSWORD_RESET', byLink: false });
+		expect(provider.passwords).toHaveLength(1);
+	});
+
+	test('keeps a password set before the provider failed to expire it', async () => {
+		provider.laterError = new ProviderAccountError('expiring the password failed');
+		const result = await act({ kind: 'PASSWORD_RESET' });
+		expect(result).toMatchObject({ complete: false, temporaryPassword: provider.passwords[0] });
+		expect(inserted).toMatchObject([{ kind: 'PASSWORD_RESET' }]);
+		expect(mails[0]?.changes).toEqual([
+			{ kind: 'PASSWORD_RESET', temporaryPassword: provider.passwords[0] }
+		]);
+	});
+
+	test('logs and mails the factors removed before the provider stopped', async () => {
+		provider.factors = [
+			{ id: 'p', type: 'WebAuthn', name: 'Laptop' },
+			{ id: 'b', type: 'BackupCode' }
+		];
+		provider.laterError = new ProviderAccountError('removing failed');
+		const result = await act({ kind: 'FACTOR_REMOVED', factorId: 'p' });
+		expect(result.complete).toBe(false);
+		expect(provider.removed).toEqual(['p']);
+		expect(inserted).toMatchObject([{ kind: 'FACTOR_REMOVED', detail: 'WebAuthn: Laptop' }]);
+		expect(mails).toHaveLength(1);
+	});
+
+	test('logs a suspension whose sign-out failed', async () => {
+		provider.laterError = new ProviderAccountError('ending a session failed');
+		const result = await act({ kind: 'SUSPENDED' });
+		expect(result.complete).toBe(false);
+		expect(inserted).toMatchObject([{ kind: 'SUSPENDED' }]);
+	});
+
+	test('changes, logs and mails nothing where the provider refuses the first step', async () => {
+		provider.laterError = new ProviderAccountError('ending a session failed');
+		await expect(act({ kind: 'SIGNED_OUT' })).rejects.toMatchObject({
+			extensions: { code: 'CONFLICT' }
+		});
+		expect(inserted).toEqual([]);
+		expect(mails).toEqual([]);
 	});
 
 	test('a reset link names the address to fill in', () => {

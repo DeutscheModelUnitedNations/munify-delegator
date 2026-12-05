@@ -1323,7 +1323,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	},
 	AccountSignIn: { redacted: ['id', 'key', 'at', 'success', 'device'] },
 	AccountActionResult: {
-		visible: ['mailSent', 'resetLinkSent'],
+		visible: ['complete', 'mailSent', 'resetLinkSent'],
 		redacted: ['mailError', 'temporaryPassword']
 	},
 	ImpersonationStatus: { visible: ['isImpersonating'] },

@@ -227,13 +227,18 @@ export async function passwordExpirationEnabled() {
 	return parsed.success && parsed.data.passwordExpiration.enabled;
 }
 
-/** Gives the account `password` and asks for a new one at the next sign-in. */
+/**
+ * Gives the account `password` and asks for a new one at the next sign-in. `onSet` runs once the
+ * password is set, before it is made to expire, which can still fail.
+ */
 export async function setTemporaryPassword({
 	userId,
-	password
+	password,
+	onSet
 }: {
 	userId: string;
 	password: string;
+	onSet?: () => void;
 }) {
 	const user = userPath(userId);
 	await change({
@@ -242,6 +247,7 @@ export async function setTemporaryPassword({
 		body: { password },
 		what: 'setting the password'
 	});
+	onSet?.();
 	await change({
 		path: `${user}/password/expiration`,
 		method: 'PATCH',
@@ -276,19 +282,25 @@ export async function setSuspended({ userId, suspended }: { userId: string; susp
 	forgetAccountState(userId);
 }
 
-/** Ends every session of the account, with the tokens of every app it signed in to. */
-export async function signOutEverywhere(userId: string) {
+/**
+ * Ends every session of the account at the provider and revokes the grants of every app, so no
+ * app can refresh its tokens. An access token an app already holds stays valid until it expires
+ * (the provider's access token lifetime): apps that only check tokens locally, as this one does,
+ * notice at the next refresh. `onEnded` counts the sessions ended so far.
+ */
+export async function signOutEverywhere(userId: string, onEnded?: (ended: number) => void) {
 	const user = userPath(userId);
 	const parsed = sessionsSchema.safeParse(
 		await readJson({ path: `${user}/sessions`, what: 'reading the sessions' })
 	);
 	if (!parsed.success) throw new ProviderAccountError('the provider answered no list of sessions');
-	for (const session of parsed.data.sessions) {
+	for (const [index, session] of parsed.data.sessions.entries()) {
 		await change({
 			path: `${user}/sessions/${encodeURIComponent(session.payload.uid)}?revokeGrantsTarget=all`,
 			method: 'DELETE',
 			what: 'ending a session'
 		});
+		onEnded?.(index + 1);
 	}
 	return parsed.data.sessions.length;
 }

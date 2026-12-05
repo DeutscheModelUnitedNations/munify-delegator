@@ -138,17 +138,17 @@ Für die Teilnehmendenbetreuung listet der **Verlauf** außerdem die **Änderung
 
 #### Login {#login}
 
-Der Reiter **Login** zeigt das Konto der Person beim Anmeldedienst, für die Teilnehmendenbetreuung und nur bei Personen, als die sie auch handeln darf: Teilnehmende, Betreuende und Personen auf der Warteliste der Konferenz, nie Teammitglieder. Unter **Anmeldeinformationen** siehst du Benutzernamen, E-Mail-Adresse, ob es ein Passwort gibt, die letzte Anmeldung und wann das Konto angelegt wurde. **Zweite Faktoren** listet Passkeys, die Authenticator-App und die Backup-Codes, **Verknüpfte Konten** die Social Logins. **Letzte Anmeldeversuche** zeigt Zeit, Art, Ergebnis und Browser mit System, nie die Adresse, von der sie kamen.
+Der Reiter **Login** zeigt das Konto der Person beim Anmeldedienst, für die Teilnehmendenbetreuung und nur bei Personen, als die sie auch handeln darf: Teilnehmende und Betreuende der Konferenz, nie Teammitglieder und nicht, wer nur auf der Warteliste steht. Unter **Anmeldeinformationen** siehst du Benutzernamen, E-Mail-Adresse, ob es ein Passwort gibt, die letzte Anmeldung und wann das Konto angelegt wurde. **Zweite Faktoren** listet Passkeys, die Authenticator-App und die Backup-Codes, **Verknüpfte Konten** die Social Logins. **Letzte Anmeldeversuche** zeigt Zeit, Art, Ergebnis und Browser mit System, nie die Adresse, von der sie kamen.
 
 Was du ändern kannst:
 
 - **Passwort zurücksetzen** gibt dem Konto ein vorläufiges Passwort. Bei der nächsten Anmeldung muss die Person ein neues wählen. Das vorläufige Passwort steht in der E-Mail an die Person und wird dir einmal angezeigt, damit du es am Telefon vorlesen kannst. Wo der Anmeldedienst ein Passwort nicht ablaufen lassen kann, bekommt die Person stattdessen eine E-Mail mit einem Link, mit dem sie selbst ein neues Passwort wählt (mit einem Code an ihre Adresse); die Rückfrage sagt dir vorher, was davon passiert.
 - **Zweiten Faktor entfernen** (Mülleimer) entfernt einen Passkey, die Authenticator-App oder die Backup-Codes. Mit dem letzten Passkey bzw. der letzten Authenticator-App gehen auch die Backup-Codes.
 - **Verknüpfung trennen** löst ein Social Login vom Konto.
-- **Überall abmelden** beendet jede Sitzung der Person, auf jedem Gerät.
+- **Überall abmelden** beendet jede Sitzung der Person, auf jedem Gerät. Eine schon geöffnete Seite merkt das erst, wenn ihre Anmeldung erneuert wird, meist innerhalb einer Stunde.
 - **Konto sperren** verhindert, dass sich die Person anmeldet, und meldet sie überall ab. **Sperre aufheben** erlaubt es wieder.
 
-Jede Änderung fragt nach einer **Begründung** (mindestens fünf Zeichen): wie du sichergestellt hast, dass wirklich die Person fragt, und worum sie gebeten hat. Sie steht im **Verlauf**, und die Person bekommt immer eine E-Mail darüber. Nichts davon geht, während du als jemand anderes handelst, oder über einen KI-Assistenten.
+Jede Änderung fragt nach einer **Begründung** (mindestens fünf Zeichen): wie du sichergestellt hast, dass wirklich die Person fragt, und worum sie gebeten hat. Sie steht im **Verlauf**, und die Person bekommt immer eine E-Mail darüber, ohne die Begründung. Geht die E-Mail nicht raus, bleibt die Änderung trotzdem bestehen und du bekommst einen Hinweis: Sag der Person dann selbst Bescheid. Bricht der Anmeldedienst eine Änderung mittendrin ab, steht im Verlauf und in der E-Mail, was schon geändert wurde. Nichts davon geht, während du als jemand anderes handelst, oder über einen KI-Assistenten.
 
 ### Datenauskunft nach Art. 15 DSGVO {#data-export}
 

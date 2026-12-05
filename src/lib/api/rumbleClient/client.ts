@@ -12,6 +12,7 @@ import { schema } from './schema';
 import { makeLiveQuery, makeMutation, makeSubscription, makeQuery } from '@m1212e/rumble/client';
 
 export type AccountActionResult = {
+  complete: Boolean,
   mailError: String | null,
   mailSent: Boolean,
   resetLinkSent: Boolean,
@@ -20,16 +21,16 @@ export type AccountActionResult = {
 		
 export type AccountFactor = {
   agent: String | null,
-  createdAt: Date | null,
+  createdAt: DateTime | null,
   id: ID,
-  lastUsedAt: Date | null,
+  lastUsedAt: DateTime | null,
   name: String | null,
   remainingCodes: Int | null,
   type: String    
 };
 		
 export type AccountSignIn = {
-  at: Date,
+  at: DateTime,
   device: String | null,
   id: ID,
   key: String,
@@ -3889,13 +3890,13 @@ export type Locale = string;
 		
 export type ManagedAccount = {
   configured: Boolean,
-  createdAt: Date | null,
+  createdAt: DateTime | null,
   email: String | null,
   factors: () => AccountFactor[],
   hasPassword: Boolean | null,
   identities: String[],
   isSuspended: Boolean | null,
-  lastSignInAt: Date | null,
+  lastSignInAt: DateTime | null,
   signIns: () => AccountSignIn[],
   ssoIdentities: String[],
   temporaryPasswords: Boolean | null,
@@ -4614,6 +4615,7 @@ export type Mutation = {
   }) => ID,
   requestRemoteLinkSync: Boolean,
   resetAccountPassword: (p: {
+    byLink?: Boolean | null | undefined,
     conferenceId: ID,
     reason: String,
     userId: ID

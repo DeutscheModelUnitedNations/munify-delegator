@@ -138,17 +138,17 @@ For Participant Care, the **History** also lists the **Changes to the login**: w
 
 #### Login {#login}
 
-The **Login** tab shows the person's account at the sign-in service, for Participant Care and only for people they may also act as: participants, supervisors and people on the waiting list of the conference, never team members. Under **Login information** you see the username, the email address, whether there is a password, the last sign-in and when the account was created. **Second factors** lists passkeys, the authenticator app and the backup codes, **Connected Accounts** the social logins. **Recent sign-in attempts** shows time, kind, result and browser with system, never the address it came from.
+The **Login** tab shows the person's account at the sign-in service, for Participant Care and only for people they may also act as: participants and supervisors of the conference, never team members nor people who are only on its waiting list. Under **Login information** you see the username, the email address, whether there is a password, the last sign-in and when the account was created. **Second factors** lists passkeys, the authenticator app and the backup codes, **Connected Accounts** the social logins. **Recent sign-in attempts** shows time, kind, result and browser with system, never the address it came from.
 
 What you can change:
 
 - **Reset password** gives the account a temporary password. The person has to choose a new one at their next sign-in. The temporary password is in the email to the person and shown to you once, so you can read it out on the phone. Where the sign-in service cannot make a password expire, the person instead gets an email with a link to choose a new password themselves (with a code sent to their address); the confirmation tells you beforehand which of the two happens.
 - **Remove second factor** (bin icon) removes one passkey, the authenticator app or the backup codes. With the last passkey or authenticator app the backup codes go too.
 - **Unlink** separates a social login from the account.
-- **Sign out everywhere** ends every session of the person, on every device.
+- **Sign out everywhere** ends every session of the person, on every device. A page already open notices only when its sign-in is renewed, usually within an hour.
 - **Suspend account** stops the person from signing in and signs them out everywhere. **Lift suspension** allows it again.
 
-Every change asks for a **Reason** (at least five characters): how you made sure it is really the person asking and what they asked for. It is listed in the **History** and the person always gets an email about it. None of this works while you act as somebody else, nor through an AI assistant.
+Every change asks for a **Reason** (at least five characters): how you made sure it is really the person asking and what they asked for. It is listed in the **History** and the person always gets an email about it, without the reason. If the email does not go out, the change still stands and you get a notice: then tell the person yourself. If the sign-in service stops a change halfway, the history and the email say what was changed already. None of this works while you act as somebody else, nor through an AI assistant.
 
 ### Data export under Art. 15 GDPR {#data-export}
 

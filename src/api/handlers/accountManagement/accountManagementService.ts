@@ -92,7 +92,8 @@ export async function readManagedAccount(userId: string) {
 
 /** What each change needs besides the person. */
 interface ActionData {
-	PASSWORD_RESET: object;
+	/** `byLink`: the method the team member confirmed (a link where the provider cannot expire one). */
+	PASSWORD_RESET: { byLink?: boolean };
 	FACTOR_REMOVED: { factorId: string };
 	IDENTITY_UNLINKED: { target: string };
 	SUSPENDED: object;
@@ -104,7 +105,10 @@ type InputOf<K extends keyof ActionData> = { kind: K } & ActionData[K];
 
 export type AccountActionInput = { [K in keyof ActionData]: InputOf<K> }[keyof ActionData];
 
-/** What the mail and the log say of a change. */
+/**
+ * What the mail and the log say of a change, filled in step by step as the provider makes it, so
+ * a change the provider stops halfway is still logged and mailed as far as it got.
+ */
 interface Applied {
 	changes: AccountChange[];
 	detail: string | null;
@@ -150,70 +154,87 @@ export function factorsToRemove<F extends Pick<ProviderFactor, 'id' | 'type'>>({
 	return [factor, ...orphanedCodes];
 }
 
-/** Per change: makes it at the provider, answers what the mail and the log say of it. */
+/** Per change: makes it at the provider, noting in `applied` what it did as it goes. */
 const APPLY: {
 	[K in keyof ActionData]: (
-		args: { userId: string; action: InputOf<K> } & ChangeContext
-	) => Promise<Applied>;
+		args: { userId: string; action: InputOf<K>; applied: Applied } & ChangeContext
+	) => Promise<void>;
 } = {
-	PASSWORD_RESET: async ({ userId, person, origin }) => {
-		if (!(await passwordExpirationEnabled())) {
+	PASSWORD_RESET: async ({ userId, action, person, origin, applied }) => {
+		const expires = await passwordExpirationEnabled();
+		if (action.byLink !== undefined && action.byLink === expires) {
+			// The policy changed since the team member confirmed the other method
+			throw apiError({ code: 'CONFLICT', message: m.accountResetMethodChanged() });
+		}
+		if (!expires) {
 			// Nothing to change at the provider: the person chooses the new password themselves
-			const link = resetLink({ origin, email: person.email });
-			return {
-				changes: [{ kind: 'RESET_LINK_SENT', link }],
-				detail: null,
-				logged: 'RESET_LINK_SENT'
-			};
+			applied.changes.push({
+				kind: 'RESET_LINK_SENT',
+				link: resetLink({ origin, email: person.email })
+			});
+			applied.logged = 'RESET_LINK_SENT';
+			return;
 		}
 		const password = temporaryPassword();
-		await setTemporaryPassword({ userId, password });
-		return { changes: [{ kind: 'PASSWORD_RESET', temporaryPassword: password }], detail: null };
+		await setTemporaryPassword({
+			userId,
+			password,
+			// From here the old password is gone: the new one must reach the person
+			onSet: () => applied.changes.push({ kind: 'PASSWORD_RESET', temporaryPassword: password })
+		});
 	},
-	FACTOR_REMOVED: async ({ userId, action }) => {
+	FACTOR_REMOVED: async ({ userId, action, applied }) => {
 		const { factors } = await readProviderAccount(userId);
 		const removed = factorsToRemove({ factors, factorId: action.factorId });
 		if (!removed) throw apiError({ code: 'NOT_FOUND', message: m.accountFactorNotFound() });
-		for (const factor of removed) await removeFactor({ userId, factorId: factor.id });
-		return {
-			changes: removed.map((factor) => ({
+		const done: string[] = [];
+		for (const factor of removed) {
+			await removeFactor({ userId, factorId: factor.id });
+			applied.changes.push({
 				kind: 'FACTOR_REMOVED',
 				factorType: factor.type,
 				factorName: factor.name
-			})),
-			detail: removed
-				.map((factor) => (factor.name ? `${factor.type}: ${factor.name}` : factor.type))
-				.join(', ')
-		};
+			});
+			done.push(factor.name ? `${factor.type}: ${factor.name}` : factor.type);
+			applied.detail = done.join(', ');
+		}
 	},
-	IDENTITY_UNLINKED: async ({ userId, action }) => {
+	IDENTITY_UNLINKED: async ({ userId, action, applied }) => {
 		const { account } = await readProviderAccount(userId);
 		if (!(action.target in account.identities)) {
 			throw apiError({ code: 'NOT_FOUND', message: m.accountIdentityNotFound() });
 		}
 		await unlinkIdentity({ userId, target: action.target });
-		return {
-			changes: [{ kind: 'IDENTITY_UNLINKED', target: action.target }],
-			detail: action.target
-		};
+		applied.changes.push({ kind: 'IDENTITY_UNLINKED', target: action.target });
+		applied.detail = action.target;
 	},
-	SUSPENDED: async ({ userId }) => {
+	SUSPENDED: async ({ userId, applied }) => {
 		await setSuspended({ userId, suspended: true });
+		applied.changes.push({ kind: 'SUSPENDED' });
 		// Logto refuses new sign-ins; the sessions already open end here
 		await signOutEverywhere(userId);
-		return { changes: [{ kind: 'SUSPENDED' }], detail: null };
 	},
-	UNSUSPENDED: async ({ userId }) => {
+	UNSUSPENDED: async ({ userId, applied }) => {
 		await setSuspended({ userId, suspended: false });
-		return { changes: [{ kind: 'UNSUSPENDED' }], detail: null };
+		applied.changes.push({ kind: 'UNSUSPENDED' });
 	},
-	SIGNED_OUT: async ({ userId }) => {
-		const sessions = await signOutEverywhere(userId);
-		return { changes: [{ kind: 'SIGNED_OUT' }], detail: String(sessions) };
+	SIGNED_OUT: async ({ userId, applied }) => {
+		await signOutEverywhere(userId, (ended) => {
+			if (ended === 1) applied.changes.push({ kind: 'SIGNED_OUT' });
+			applied.detail = String(ended);
+		});
+		if (applied.changes.length === 0) {
+			applied.changes.push({ kind: 'SIGNED_OUT' });
+			applied.detail = '0';
+		}
 	}
 };
 
-/** Makes the change at the provider, telling its refusal as the team member is told it. */
+/**
+ * Makes the change at the provider and answers what it did. A refusal before anything changed is
+ * thrown as the team member is told it; one after answers `complete: false`, so what changed is
+ * still logged and mailed (and a temporary password already set still reaches the team member).
+ */
 async function applyAtProvider<K extends keyof ActionData>({
 	userId,
 	action,
@@ -222,11 +243,16 @@ async function applyAtProvider<K extends keyof ActionData>({
 	userId: string;
 	action: InputOf<K>;
 } & ChangeContext) {
+	const applied: Applied = { changes: [], detail: null };
 	try {
-		return await APPLY[action.kind]({ userId, action, ...context });
+		await APPLY[action.kind]({ userId, action, applied, ...context });
+		return { applied, complete: true };
 	} catch (error) {
-		if (error instanceof ProviderAccountError) throw providerFailure(error);
-		throw error;
+		if (applied.changes.length === 0) {
+			throw error instanceof ProviderAccountError ? providerFailure(error) : error;
+		}
+		logger.warn('The identity provider stopped an account change halfway', error);
+		return { applied, complete: false };
 	}
 }
 
@@ -235,6 +261,8 @@ async function applyAtProvider<K extends keyof ActionData>({
  * temporary password of a reset is answered once, for the team member to read out should the
  * mail not arrive; where the provider cannot make one expire, the reset mails a link to choose a
  * new password instead. A failed mail does not undo the change: `mailError` says why it failed.
+ * Where the provider stops halfway, what it changed is logged and mailed, answering
+ * `complete: false`.
  */
 export async function performAccountAction({
 	conferenceId,
@@ -258,7 +286,12 @@ export async function performAccountAction({
 	});
 	if (!conference) throw apiError({ code: 'NOT_FOUND', message: m.notFound() });
 
-	const applied = await applyAtProvider({ userId: person.id, action, person, origin });
+	const { applied, complete } = await applyAtProvider({
+		userId: person.id,
+		action,
+		person,
+		origin
+	});
 
 	await db.insert(schema.accountAction).values({
 		conferenceId,
@@ -279,6 +312,7 @@ export async function performAccountAction({
 	});
 	const reset = applied.changes.find((change) => change.kind === 'PASSWORD_RESET');
 	return {
+		complete,
 		mailSent: mailError === undefined,
 		mailError: mailError ?? null,
 		resetLinkSent: applied.logged === 'RESET_LINK_SENT',

@@ -1,4 +1,9 @@
 type AccountActionResult {
+  """
+  False where the provider stopped halfway: what it changed is logged and mailed, the rest is not done.
+  """
+  complete: Boolean!
+
   """Why the mail service did not send it."""
   mailError: String
   mailSent: Boolean!
@@ -20,9 +25,9 @@ A second factor of the login: a passkey, an authenticator app or backup codes.
 type AccountFactor {
   """The browser it was added with."""
   agent: String
-  createdAt: Date
+  createdAt: DateTime
   id: ID!
-  lastUsedAt: Date
+  lastUsedAt: DateTime
 
   """A passkey's name."""
   name: String
@@ -36,7 +41,7 @@ type AccountFactor {
 
 """A sign-in attempt at the provider; where it came from is left out."""
 type AccountSignIn {
-  at: Date!
+  at: DateTime!
 
   """Browser and system."""
   device: String
@@ -4898,7 +4903,7 @@ type ManagedAccount {
   Whether the deployment can reach the provider; everything else is null without.
   """
   configured: Boolean!
-  createdAt: Date
+  createdAt: DateTime
 
   """The address the login uses."""
   email: String
@@ -4908,7 +4913,7 @@ type ManagedAccount {
   """Linked social logins (google, …)."""
   identities: [String!]
   isSuspended: Boolean
-  lastSignInAt: Date
+  lastSignInAt: DateTime
   signIns: [AccountSignIn!]
 
   """Linked single sign-on issuers."""
@@ -6090,7 +6095,7 @@ type Mutation {
   ): RegeneratedInvitation!
 
   """
-  Removes a second factor (a passkey, the authenticator app, the backup codes); removing the last passkey or app removes the backup codes too. Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant, while impersonating and where the deployment has no Management API credentials; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation); CONFLICT when the provider refuses.
+  Removes a second factor (a passkey, the authenticator app, the backup codes); removing the last passkey or app removes the backup codes too. Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
   """
   removeAccountFactor(
     conferenceId: ID!
@@ -6213,9 +6218,13 @@ type Mutation {
   requestRemoteLinkSync: Boolean!
 
   """
-  Gives the login a new temporary password, which the provider asks to change at the next sign-in, and mails it to the person. CONFLICT unless the provider's password expiration policy is on (nothing changes then). Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant, while impersonating and where the deployment has no Management API credentials; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation); CONFLICT when the provider refuses.
+  Resets the password. Where the provider's password expiration policy is on, the login gets a new temporary password, which the provider asks to change at the next sign-in; it is mailed to the person and answered once. Otherwise nothing changes at the provider and the person is mailed a link to choose a new password themselves (resetLinkSent). byLink names the method the caller confirmed (ManagedAccount.temporaryPasswords): CONFLICT when the policy changed since. Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
   """
   resetAccountPassword(
+    """
+    The method the caller confirmed: true for the link, false for a temporary password.
+    """
+    byLink: Boolean
     conferenceId: ID!
 
     """
@@ -6345,7 +6354,7 @@ type Mutation {
   sendSlackTestMessage(conferenceId: ID!): SlackConnection!
 
   """
-  Suspends the account (no sign-in anywhere, every session ended) or lifts the suspension. Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant, while impersonating and where the deployment has no Management API credentials; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation); CONFLICT when the provider refuses.
+  Suspends the account (no sign-in anywhere, every session ended) or lifts the suspension. Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
   """
   setAccountSuspended(
     conferenceId: ID!
@@ -6573,7 +6582,7 @@ type Mutation {
   setTableViewDefault(id: ID!, isDefault: Boolean!): Tableview!
 
   """
-  Ends every session of the account with the tokens of every app. Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant, while impersonating and where the deployment has no Management API credentials; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation); CONFLICT when the provider refuses.
+  Ends every session of the account at the provider and revokes every app's grants; access tokens apps already hold run out on their own. Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
   """
   signOutAccountEverywhere(
     conferenceId: ID!
@@ -6661,7 +6670,7 @@ type Mutation {
   unfollowAgendaItem(agendaItemId: ID!): Boolean!
 
   """
-  Unlinks a social login (google, apple, …) from the account. Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant, while impersonating and where the deployment has no Management API credentials; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation); CONFLICT when the provider refuses.
+  Unlinks a social login (google, apple, …) from the account. Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
   """
   unlinkAccountIdentity(
     conferenceId: ID!
@@ -8969,7 +8978,7 @@ type Query {
   logoutUrl: String!
 
   """
-  What the identity provider holds of the person's login: password, second factors, linked logins, suspension and recent sign-ins (without addresses). Read from the provider on every call, not live. FORBIDDEN for an AI assistant, while impersonating and where the deployment has no Management API credentials; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation); CONFLICT when the provider refuses.
+  What the identity provider holds of the person's login: password, second factors, linked logins, suspension and recent sign-ins (without addresses). Read from the provider on every call, not live; configured: false where the deployment has no Management API credentials. FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). CONFLICT when the provider cannot be read.
   """
   managedAccount(
     conferenceId: ID!

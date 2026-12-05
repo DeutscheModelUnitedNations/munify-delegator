@@ -4,6 +4,7 @@
 	import { logger } from '#lib/logger';
 	import { m } from '#lib/paraglide/messages';
 	import { fetchTeamAccess } from '#lib/api/teamAccess';
+	import { canReadAccountLog } from '#lib/helpers/teamAccess';
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { readsWholePerson } from './personFacts';
 	import {
@@ -202,7 +203,7 @@
 			papers={papers || !!delegationId}
 			waiting={stage === 'waitingList'}
 			applying={isApplicationTime(conferenceState)}
-			{manageAccount}
+			accountLog={canReadAccountLog(teamAccess)}
 		/>
 	{/if}
 {/snippet}

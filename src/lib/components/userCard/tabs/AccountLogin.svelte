@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import {
 		formatAccountDate,
+		passwordText,
 		type AccountActionRequest,
 		type ManagedAccount
 	} from './managedAccount';
@@ -23,7 +24,7 @@
 		<dt class="text-base-content/60">{m.email()}</dt>
 		<dd class="truncate">{account.email ?? '–'}</dd>
 		<dt class="text-base-content/60">{m.password()}</dt>
-		<dd>{account.hasPassword === false ? m.accountNoPassword() : m.accountHasPassword()}</dd>
+		<dd>{passwordText(account.hasPassword)}</dd>
 		<dt class="text-base-content/60">{m.accountLastSignIn()}</dt>
 		<dd>{formatAccountDate(account.lastSignInAt)}</dd>
 		<dt class="text-base-content/60">{m.accountCreated()}</dt>

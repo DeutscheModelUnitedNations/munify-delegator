@@ -25,6 +25,18 @@ export const schema = {
         "name": "AccountActionResult",
         "fields": [
           {
+            "name": "complete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "mailError",
             "type": {
               "kind": "SCALAR",
@@ -86,7 +98,7 @@ export const schema = {
             "name": "createdAt",
             "type": {
               "kind": "SCALAR",
-              "name": "Date",
+              "name": "DateTime",
               "ofType": null
             },
             "args": []
@@ -107,7 +119,7 @@ export const schema = {
             "name": "lastUsedAt",
             "type": {
               "kind": "SCALAR",
-              "name": "Date",
+              "name": "DateTime",
               "ofType": null
             },
             "args": []
@@ -154,7 +166,7 @@ export const schema = {
             "type": {
               "kind": "NON_NULL",
               "ofType": {
-                "name": "Date",
+                "name": "DateTime",
                 "kind": "SCALAR",
                 "ofType": null
               }
@@ -30818,7 +30830,7 @@ export const schema = {
             "name": "createdAt",
             "type": {
               "kind": "SCALAR",
-              "name": "Date",
+              "name": "DateTime",
               "ofType": null
             },
             "args": []
@@ -30884,7 +30896,7 @@ export const schema = {
             "name": "lastSignInAt",
             "type": {
               "kind": "SCALAR",
-              "name": "Date",
+              "name": "DateTime",
               "ofType": null
             },
             "args": []
@@ -37158,6 +37170,14 @@ export const schema = {
               }
             },
             "args": [
+              {
+                "name": "byLink",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Boolean",
+                  "ofType": null
+                }
+              },
               {
                 "name": "conferenceId",
                 "type": {

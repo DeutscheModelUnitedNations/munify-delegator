@@ -76,6 +76,7 @@ type RequestOf<K extends keyof ActionData> = { kind: K } & ActionData[K];
 export type AccountActionRequest = { [K in keyof ActionData]: RequestOf<K> }[keyof ActionData];
 
 const RESULT = {
+	complete: true,
 	mailSent: true,
 	mailError: true,
 	resetLinkSent: true,
@@ -103,7 +104,11 @@ const ACTIONS: {
 	};
 } = {
 	resetPassword: {
-		perform: ({ base }) => client.mutate.resetAccountPassword({ __args: base, ...RESULT }),
+		perform: ({ request, base }) =>
+			client.mutate.resetAccountPassword({
+				__args: { ...base, byLink: request.byLink },
+				...RESULT
+			}),
 		title: () => m.accountResetPassword(),
 		text: (request) => (request.byLink ? m.accountResetLinkText() : m.accountResetPasswordText())
 	},
@@ -196,6 +201,13 @@ export function accountActionKindLabel(kind: string) {
 	return ACTION_KINDS[kind]?.() ?? kind;
 }
 
+/** Whether the login has a password, in words; the provider may not say. */
+export function passwordText(hasPassword: boolean | null | undefined) {
+	if (hasPassword === true) return m.accountHasPassword();
+	if (hasPassword === false) return m.accountNoPassword();
+	return m.accountPasswordUnknown();
+}
+
 /** Whether a reason is long enough to send; the API checks it again. */
 export const reasonIsValid = (reason: string) => reason.trim().length >= 5;
 
@@ -207,10 +219,12 @@ export const formatAccountDate = (date: Date | null | undefined) =>
 
 /** Tells the team member the change was made, and whether the mail about it went out. */
 export function announceAccountAction(result: {
+	complete?: boolean;
 	mailSent: boolean;
 	mailError?: string | null;
 	resetLinkSent?: boolean;
 }) {
+	if (result.complete === false) toast.warning(m.accountChangePartlyMade());
 	if (result.mailSent)
 		toast.success(result.resetLinkSent ? m.accountResetLinkSent() : m.accountChangeDone());
 	else toast.warning(m.accountChangeMailFailed({ error: result.mailError ?? '' }));
