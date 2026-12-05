@@ -2114,6 +2114,7 @@
 	"emailAccountChangedPasswordReset": "Dein Passwort wurde zurückgesetzt. Bei der nächsten Anmeldung wählst du ein neues.",
 	"emailAccountChangedResetLink": "Du kannst dein Passwort neu wählen: Öffne {link} und gib dort den Code ein, den du per E-Mail bekommst.",
 	"emailAccountChangedSignedOut": "Du wurdest auf allen Geräten abgemeldet.",
+	"emailAccountChangedSignedOutPartly": "Du wurdest auf einigen Geräten abgemeldet; der Anmeldedienst hat nicht alle Sitzungen beendet. Das Team versucht es noch einmal.",
 	"emailAccountChangedSuspended": "Dein Konto wurde gesperrt.",
 	"emailAccountChangedTemporaryPassword": "Vorläufiges Passwort: {password}",
 	"emailAccountChangedUnsuspended": "Die Sperre deines Kontos wurde aufgehoben.",

@@ -224,12 +224,15 @@ const APPLY: {
 		applied.changes.push({ kind: 'UNSUSPENDED' });
 	},
 	SIGNED_OUT: async ({ userId, applied }) => {
+		const signedOut = { kind: 'SIGNED_OUT' as const, everywhere: false };
 		await signOutEverywhere(userId, (ended) => {
-			if (ended === 1) applied.changes.push({ kind: 'SIGNED_OUT' });
+			if (ended === 1) applied.changes.push(signedOut);
 			applied.detail = String(ended);
 		});
+		// Only once every session ended does the mail say so
+		signedOut.everywhere = true;
 		if (applied.changes.length === 0) {
-			applied.changes.push({ kind: 'SIGNED_OUT' });
+			applied.changes.push(signedOut);
 			applied.detail = '0';
 		}
 	}

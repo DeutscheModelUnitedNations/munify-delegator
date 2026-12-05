@@ -2114,6 +2114,7 @@
 	"emailAccountChangedPasswordReset": "Your password was reset. You choose a new one at your next sign-in.",
 	"emailAccountChangedResetLink": "You can choose a new password: open {link} and enter the code you receive by email.",
 	"emailAccountChangedSignedOut": "You were signed out on every device.",
+	"emailAccountChangedSignedOutPartly": "You were signed out on some devices; the sign-in service did not end every session. The team tries again.",
 	"emailAccountChangedSuspended": "Your account was suspended.",
 	"emailAccountChangedTemporaryPassword": "Temporary password: {password}",
 	"emailAccountChangedUnsuspended": "The suspension of your account was lifted.",

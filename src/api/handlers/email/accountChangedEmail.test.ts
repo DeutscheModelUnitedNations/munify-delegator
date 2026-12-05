@@ -101,7 +101,7 @@ describe('the account changed mail', () => {
 				conferenceTitle: 'MUN-SH 2027',
 				recipient,
 				sentById: 'care',
-				changes: [{ kind: 'SIGNED_OUT' }]
+				changes: [{ kind: 'SIGNED_OUT', everywhere: true }]
 			})
 		).toBeUndefined();
 		expect(sent).toMatchObject([{ to: 'ada@example.org', userId: 'u1', sentById: 'care' }]);
@@ -117,7 +117,7 @@ describe('the account changed mail', () => {
 					conferenceTitle: 'MUN-SH 2027',
 					recipient,
 					sentById: 'care',
-					changes: [{ kind: 'SIGNED_OUT' }]
+					changes: [{ kind: 'SIGNED_OUT', everywhere: true }]
 				})
 			).toBe('database gone');
 		} finally {

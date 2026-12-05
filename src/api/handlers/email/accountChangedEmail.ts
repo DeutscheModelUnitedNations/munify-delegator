@@ -27,7 +27,8 @@ export type AccountChange =
 	| { kind: 'IDENTITY_UNLINKED'; target: string }
 	| { kind: 'SUSPENDED' }
 	| { kind: 'UNSUSPENDED' }
-	| { kind: 'SIGNED_OUT' };
+	/** `everywhere`: false where the provider stopped before every session ended. */
+	| { kind: 'SIGNED_OUT'; everywhere: boolean };
 
 /** A new temporary password, and whether the person is asked for their own at sign-in. */
 function passwordResetLines(change: { temporaryPassword: string; expires: boolean }) {
@@ -62,7 +63,11 @@ function accountChangeLines(change: AccountChange): string[] {
 		case 'UNSUSPENDED':
 			return [m.emailAccountChangedUnsuspended()];
 		case 'SIGNED_OUT':
-			return [m.emailAccountChangedSignedOut()];
+			return [
+				change.everywhere
+					? m.emailAccountChangedSignedOut()
+					: m.emailAccountChangedSignedOutPartly()
+			];
 	}
 }
 

@@ -35,7 +35,9 @@ const provider = {
 	/** Thrown by every read of the account, when set. */
 	readError: undefined as Error | undefined,
 	/** Thrown by the step after the first change of an action, when set. */
-	laterError: undefined as Error | undefined
+	laterError: undefined as Error | undefined,
+	/** Thrown by ending the second session, when set. */
+	secondSessionError: undefined as Error | undefined
 };
 vi.mock('#api/services/oidc/providerAccount', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#api/services/oidc/providerAccount')>()),
@@ -58,6 +60,7 @@ vi.mock('#api/services/oidc/providerAccount', async (importOriginal) => ({
 		if (provider.laterError) throw provider.laterError;
 		provider.signedOut.push(userId);
 		onEnded?.(1);
+		if (provider.secondSessionError) throw provider.secondSessionError;
 		return 1;
 	}
 }));
@@ -108,6 +111,7 @@ beforeEach(() => {
 	provider.account = { identities: {} };
 	provider.readError = undefined;
 	provider.laterError = undefined;
+	provider.secondSessionError = undefined;
 	configured = true;
 });
 
@@ -217,6 +221,19 @@ describe('performAccountAction', () => {
 		const result = await act({ kind: 'SUSPENDED' });
 		expect(result.complete).toBe(false);
 		expect(inserted).toMatchObject([{ kind: 'SUSPENDED' }]);
+	});
+
+	test('mails a sign-out that ended only some sessions as such', async () => {
+		provider.secondSessionError = new ProviderAccountError('ending a session failed');
+		const result = await act({ kind: 'SIGNED_OUT' });
+		expect(result.complete).toBe(false);
+		expect(inserted).toMatchObject([{ kind: 'SIGNED_OUT', detail: '1' }]);
+		expect(mails[0]?.changes).toEqual([{ kind: 'SIGNED_OUT', everywhere: false }]);
+	});
+
+	test('mails a complete sign-out as everywhere', async () => {
+		await act({ kind: 'SIGNED_OUT' });
+		expect(mails[0]?.changes).toEqual([{ kind: 'SIGNED_OUT', everywhere: true }]);
 	});
 
 	test('changes, logs and mails nothing where the provider refuses the first step', async () => {
