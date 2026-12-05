@@ -154,11 +154,26 @@ describe('probeAsset', () => {
 		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('there');
 		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('missing');
 		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('unreachable');
-		expect(fetchMock).toHaveBeenCalledWith(new URL('/_app/immutable/nodes/4.js', location.href), {
-			method: 'HEAD',
-			cache: 'no-store'
-		});
+		expect(fetchMock).toHaveBeenCalledWith(
+			new URL('/_app/immutable/nodes/4.js', location.href),
+			expect.objectContaining({ method: 'HEAD', cache: 'no-store' })
+		);
 		fetchMock.mockRestore();
+	});
+
+	test('gives up on a request that does not settle, so the error page is not held back', async () => {
+		vi.useFakeTimers();
+		const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(
+			(_input, init) =>
+				new Promise((_resolve, reject) => {
+					init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+				})
+		);
+		const state = probeAsset('/_app/immutable/nodes/4.js');
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(await state).toBe('unreachable');
+		fetchMock.mockRestore();
+		vi.useRealTimers();
 	});
 
 	test('does not ask other hosts', async () => {

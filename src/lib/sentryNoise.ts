@@ -70,12 +70,22 @@ export function assetUrlOf(error: unknown) {
 /** What a request for the asset a failed import named answers now. */
 export type AssetState = 'there' | 'missing' | 'unreachable';
 
-/** Asks the app whether one of its assets is there, past any cache; other hosts are not asked. */
+/** How long `probeAsset` waits: `handleError` awaits it before SvelteKit shows the error page. */
+const PROBE_TIMEOUT_MS = 3000;
+
+/**
+ * Asks the app whether one of its assets is there, past any cache; other hosts are not asked. A
+ * request that does not settle within `PROBE_TIMEOUT_MS` counts as unreachable.
+ */
 export async function probeAsset(url: string): Promise<AssetState> {
 	const target = new URL(url, location.href);
 	if (target.origin !== location.origin) return 'missing';
 	try {
-		const response = await fetch(target, { method: 'HEAD', cache: 'no-store' });
+		const response = await fetch(target, {
+			method: 'HEAD',
+			cache: 'no-store',
+			signal: AbortSignal.timeout(PROBE_TIMEOUT_MS)
+		});
 		return response.ok ? 'there' : 'missing';
 	} catch {
 		return 'unreachable';
