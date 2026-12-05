@@ -5,11 +5,7 @@
 	import AccountFactors from './AccountFactors.svelte';
 	import AccountLogin from './AccountLogin.svelte';
 	import AccountSignIns from './AccountSignIns.svelte';
-	import {
-		fetchManagedAccount,
-		formatAccountDate,
-		type AccountActionRequest
-	} from './managedAccount';
+	import { fetchManagedAccount, type AccountActionRequest } from './managedAccount';
 
 	/**
 	 * The person's login at the identity provider, for participant care: password, second factors,
