@@ -163,7 +163,7 @@
         "nanoid": "^6.0.2",
         "node-forge": "^1.4.3",
         "numeral": "^2.0.6",
-        "oidc-mock": "^0.2.0",
+        "oidc-mock": "^0.3.0",
         "openapi-fetch": "^0.17.0",
         "openapi-typescript": "^7.13.0",
         "pdf-lib": "^1.17.1",
@@ -1992,7 +1992,7 @@
 
     "obug": ["obug@2.2.1", "", {}, "sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q=="],
 
-    "oidc-mock": ["oidc-mock@0.2.0", "", { "dependencies": { "jose": "^6.2.12", "yaml": "^2.9.1", "zod": "^4.6.5" }, "peerDependencies": { "vite": ">=5" }, "optionalPeers": ["vite"], "bin": { "oidc-mock": "dist/cli.js" } }, "sha512-70No5piFbjkMPLz7bdPDVLR7EqkW1PFxl2dHv+E7DQhO4tGoGjv03rUkqEQR7KGXRRwEnN8pNkukwxUqzJ197Q=="],
+    "oidc-mock": ["oidc-mock@0.3.0", "", { "dependencies": { "jose": "^6.2.12", "yaml": "^2.9.1", "zod": "^4.6.5" }, "peerDependencies": { "vite": ">=5" }, "optionalPeers": ["vite"], "bin": { "oidc-mock": "dist/cli.js" } }, "sha512-rzNbl1SHuKMi7d5Dx2BObfi4GRnf6+z2Lbb4nFjgvdNEENhcr5pOEpEaiLkVfgKYEV7j6abYmgSy7hZFaadasA=="],
 
     "on-exit-leak-free": ["on-exit-leak-free@2.1.2", "", {}, "sha512-0eJJY6hXLGf1udHwfNftBqH+g73EU4B504nZeKpz1sYRKafAghwxEJunB2O7rDZkL4PGfsMVnTXZ2EjibbqcsA=="],
 
