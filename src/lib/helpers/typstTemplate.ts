@@ -156,15 +156,17 @@ export function typstPreamble({ brand, lang }: { brand: TypstBrand; lang: string
 
 /**
  * A page footer: a hairline, then `left` in small muted type and the page as "1 / 3" on the
- * right. `left` is Typst content.
+ * right. `left` is Typst content. Without `pageNumber` the right stays empty: the document PDFs
+ * get their numbers afterwards, counted through merged files (`#api/services/pageNumbers`).
  */
-export function typstFooter(left: string): string {
+export function typstFooter({ left, pageNumber = true }: { left: string; pageNumber?: boolean }) {
+	const page = pageNumber ? '#counter(page).display("1 / 1", both: true)' : '';
 	return `[
   #line(length: 100%, stroke: 0.75pt + black)
   #v(-2pt)
   #grid(columns: (1fr, auto), column-gutter: 24pt,
     text(size: 9pt, fill: dmun-muted)[${left}],
-    text(size: 9pt)[#counter(page).display("1 / 1", both: true)])
+    text(size: 9pt)[${page}])
 ]`;
 }
 

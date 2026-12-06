@@ -238,7 +238,7 @@ export function paperToTypst({
 	return `${typstPreamble({ brand: branding.brand, lang: branding.lang })}
 #set page(paper: "a4", margin: (x: 25mm, top: 22mm, bottom: 30mm),
   header: ${runningHeader({ meta, branding })},
-  footer: ${typstFooter(escapeText(meta.disclaimer))})
+  footer: ${typstFooter({ left: escapeText(meta.disclaimer) })})
 
 ${titleBlock({ meta, branding })}
 

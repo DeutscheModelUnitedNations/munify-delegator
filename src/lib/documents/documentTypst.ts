@@ -316,7 +316,7 @@ export function signedDocumentToTypst(input: SignedDocumentInput) {
 #show par: set block(spacing: 1.15em)
 #set page(paper: "a4", margin: (x: 25mm, top: 22mm, bottom: 30mm),
   header: ${typstRunningHeader({ left: escapeText(input.title), right: escapeText(input.conference) })},
-  footer: ${typstFooter(footer)})
+  footer: ${typstFooter({ left: footer, pageNumber: false })})
 
 ${letterhead}
 #v(16pt)

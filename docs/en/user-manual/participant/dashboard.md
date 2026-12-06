@@ -152,7 +152,7 @@ Check every detail especially carefully and use the right currency. You bear the
 
 The **Application documents** card lets you sign the contract and consents right in the app once the team unlocks them. First you check the details the documents print (name, birthday, address) and your age when the conference starts. Then you go through each document section by section and answer its questions. Your answers are saved as you go, so you can stop and continue later. Links in the text open the terms the document refers to.
 
-At the end you see all answers at a glance. To sign, you draw your signature with mouse, pen or finger; your name comes from your profile. If you cannot draw, choose **I cannot draw a signature** and sign with your name only. You can then download every signed document as a PDF, with a proof of the signature on its last page. Once everything is signed you get a confirmation by email.
+At the end you see all answers at a glance. To sign, you draw your signature with mouse, pen or finger; your name comes from your profile. If you cannot draw, choose **I cannot draw a signature** and sign with your name only. Once everything is signed, the last step gives you all documents together as one PDF, each with a proof of the signature, ending with the documents they refer to (such as the terms). The confirmation email carries the signed documents as well.
 
 If the details a document prints change, or the team changes a document so that everyone has to sign again, the document is open again. The page tells you why.
 

@@ -34,7 +34,6 @@
 	import ResetDocuments from './ResetDocuments.svelte';
 	import { fetchPostalGuideStatus } from '#lib/state/postalGuide.svelte.js';
 	import PostalArrival from './PostalArrival.svelte';
-	import AddressBox from './AddressBox.svelte';
 	import { postalShipmentOf } from '#lib/helpers/postalShipment';
 	import { formatDeadlineDay } from '#lib/helpers/deadline';
 	import {
@@ -91,6 +90,7 @@
 				__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
 				documentSignatures: {
 					documentId: true,
+					via: true,
 					versionId: true,
 					signedAt: true,
 					invalidatedAt: true,
@@ -361,8 +361,8 @@
 	const viewedIdOn = (step: DocumentStep) =>
 		toSign.find((document) => documentStep(document.id) === step && viewing.includes(document.id))
 			?.id;
-	/** The address stays under its step until the guardians' document is on its way. */
-	const addressNoteOn = (step: DocumentStep) => step === 'address' && !posted;
+	/** The address stays under its step, to look it up again at any time. */
+	const addressNoteOn = (step: DocumentStep) => step === 'address';
 	/** The guardians' document is still to arrive: the last step says where it is. */
 	const arrivalPending = $derived(needsGuardians && !!sheet && !sheet.received);
 
@@ -483,26 +483,13 @@
 {/snippet}
 
 {#snippet done()}
-	<div class="flex flex-col gap-3" data-testid="documents-done">
+	<div class="flex flex-col gap-4" data-testid="documents-done">
 		<p>{m.documentsDoneBody()}</p>
-		<SignedList documents={toSign} />
+		<SignedList documents={toSign} {conferenceId} />
 		{#if arrivalPending}
-			<h3 class="mt-2 font-bold">{m.guardianSheetStepTitle()}</h3>
-			<PostalArrival
-				{conferenceId}
-				{shipment}
-				{sentAt}
-				{arrivedAt}
-				{lostAfterDays}
-				{canMessage}
-				sending={address}
-			/>
+			<PostalArrival {conferenceId} {shipment} {sentAt} {arrivedAt} {lostAfterDays} {canMessage} />
 		{/if}
 	</div>
-{/snippet}
-
-{#snippet address()}
-	<AddressBox {conferenceId} />
 {/snippet}
 
 {#snippet stepNote(step: DocumentStep)}

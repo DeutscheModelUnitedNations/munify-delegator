@@ -2,20 +2,18 @@ import type { TypstBranding } from '#api/services/typstBranding';
 import { rawAnswersSchema } from '#lib/documents/answers';
 import { guardianConsentsOf } from '#lib/documents/applies';
 import type { DocumentFacts } from '#lib/documents/conditions';
-import { guardianDocumentBlocks, guardianDocumentBody } from '#lib/documents/documentTypst';
+import { guardianDocumentBlocks } from '#lib/documents/documentTypst';
 import type { GuardianSheetInput } from '#lib/documents/guardianSheetTypst';
 import { parseDocumentContent } from '#lib/documents/schema';
 import { participationKindOf } from '#lib/documents/signature';
 import { m } from '#lib/paraglide/messages';
+import { referenceDocumentsOf, type ReferencedVersion } from './referenceDocuments';
 import { placeholdersOfSnapshot } from './signaturePdf';
 
 const dateIn = ({ date, timeZone }: { date: Date; timeZone: string }) =>
 	new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone }).format(date);
 
 type Nullable = string | null;
-
-/** A version of a document the signed ones refer to. */
-type ReferenceForPdf = { title: string; number: number; hash: string; content: unknown };
 
 /** A sheet as `renderGuardianSheetPdf` loads it. */
 type SheetForPdf = {
@@ -67,7 +65,7 @@ export function guardianSheetInput({
 }: {
 	sheet: SheetForPdf;
 	/** The versions of the informational documents the signed ones refer to. */
-	references?: readonly ReferenceForPdf[];
+	references?: readonly ReferencedVersion[];
 	branding: Pick<TypstBranding, 'brand' | 'lang' | 'logo'> | undefined;
 }): GuardianSheetInput {
 	const { user, conference } = sheet.participant;
@@ -126,19 +124,7 @@ export function guardianSheetInput({
 						? null
 						: signature.document.guardianText
 			})),
-		references: references.map((reference) => ({
-			title: reference.title,
-			number: reference.number,
-			hash: reference.hash,
-			body: guardianDocumentBody({
-				content: parseDocumentContent(reference.content),
-				facts,
-				answers: {},
-				placeholders,
-				labels: { notAnswered: m.documentPdfNotAnswered() },
-				headingShift: 2
-			})
-		})),
+		references: referenceDocumentsOf({ versions: references, facts, placeholders }),
 		guardians: sheet.guardianNames
 	};
 }

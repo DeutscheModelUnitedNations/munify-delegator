@@ -1,8 +1,8 @@
 import { db } from '#api/db/db';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
-import { readStoredFile } from '../storedFile/storedFileService';
 import { attachmentsWithin, pdfsReady, type SignatureForMail } from './signedPdfAttachments';
+import { mergedStoredPdfs, signedDocumentsFileName, signedPdfsInOrder } from './signedDocumentsPdf';
 import type { SnapshotUser } from '../email/dueEmails';
 import {
 	loadWording,
@@ -99,7 +99,8 @@ export async function sendDocumentsSignedEmail({
 				columns: { id: true, signedAt: true, via: true },
 				with: {
 					version: { columns: { title: true, number: true } },
-					pdfFile: { columns: { key: true, fileName: true } }
+					pdfFile: { columns: { key: true, fileName: true } },
+					document: { columns: { sortOrder: true } }
 				},
 				orderBy: { signedAt: 'asc' }
 			}
@@ -138,7 +139,7 @@ export async function sendDocumentsSignedEmail({
 		sentById: null,
 		render: async () => ({
 			...(await renderDocumentsSignedEmail({ recipient: user, notice, origin, wording })),
-			attachments: await pdfAttachments(signatures)
+			attachments: await mergedAttachment({ signatures, user })
 		})
 	});
 	if (error !== undefined) logger.warn('Sending the signed documents mail failed', { error });
@@ -161,15 +162,17 @@ async function alreadySent({
 	return !!sent;
 }
 
-/** The signatures' PDFs read from the bucket; one that cannot be read is left out. */
-async function pdfAttachments(signatures: readonly SignatureForMail[]) {
-	const files = await Promise.all(
-		signatures.map(async ({ pdfFile, version }) => {
-			const bytes = pdfFile && (await readStoredFile(pdfFile.key));
-			return pdfFile && bytes
-				? [{ fileName: pdfFile.fileName ?? `${version.title}.pdf`, bytes }]
-				: [];
-		})
-	);
-	return attachmentsWithin(files.flat());
+/** The signatures' PDFs merged into the one the person gets (`signedDocumentsPdf`), attached. */
+async function mergedAttachment({
+	signatures,
+	user
+}: {
+	signatures: readonly (SignatureForMail & { document: { sortOrder: number } })[];
+	user: { givenName: string; familyName: string };
+}) {
+	const { keys } = signedPdfsInOrder(signatures);
+	if (keys.length === 0) return [];
+	return attachmentsWithin([
+		{ fileName: signedDocumentsFileName(user), bytes: await mergedStoredPdfs(keys) }
+	]);
 }

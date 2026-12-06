@@ -10,6 +10,7 @@ import {
 	participantDocumentReviewPubsub
 } from '#api/pubsub';
 import { apiError, isUniqueViolationOn } from '#api/services/errors';
+import { withPageNumbers } from '#api/services/pageNumbers';
 import { compileTypst } from '#api/services/typst';
 import { typstBrandingOf } from '#api/services/typstBranding';
 import { answersSchemaFor, rawAnswersSchema } from '#lib/documents/answers';
@@ -387,7 +388,10 @@ async function renderSignaturePdf(signatureId: string) {
 	try {
 		const source = await signatureSource({ signature, dir });
 		const pdf = await compileTypst({ dir, source });
-		return await storeSignaturePdf({ signature, pdf: new Uint8Array(pdf) });
+		return await storeSignaturePdf({
+			signature,
+			pdf: await withPageNumbers(new Uint8Array(pdf))
+		});
 	} catch (error) {
 		logger.warn('Rendering a signed document failed', { signatureId, error: String(error) });
 		return null;

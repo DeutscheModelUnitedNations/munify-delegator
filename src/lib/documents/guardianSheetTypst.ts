@@ -8,6 +8,7 @@ import {
 } from '#lib/helpers/typstTemplate';
 import { breakableRuns } from './documentTypst';
 import { shortHash } from './fingerprint';
+import { typstReferences, type ReferenceDocument } from './referencesTypst';
 import { SHEET_MARGIN, SHEET_PAGE, SIGNATURE_BLOCK } from './guardianSheet';
 
 /**
@@ -62,14 +63,6 @@ export type GuardianSheetDocument = {
 	guardianText: string | null;
 };
 
-export type GuardianSheetReference = {
-	title: string;
-	number: number;
-	hash: string;
-	/** Its text, placeholders filled: Typst markup (`guardianDocumentBody`). */
-	body: string;
-};
-
 export type GuardianSheetInput = {
 	brand: TypstBrand;
 	/** The conference's logo next to the source (`typstBrandingOf`). */
@@ -83,7 +76,7 @@ export type GuardianSheetInput = {
 	 * The informational documents the signed ones refer to (terms, privacy notice), in the versions
 	 * they pinned: at the end, for reading, without lines.
 	 */
-	references: GuardianSheetReference[];
+	references: ReferenceDocument[];
 	/** One or two names, in the order of their columns. */
 	guardians: string[];
 };
@@ -239,20 +232,8 @@ ${blocks.slice(0, -2).join('\n\n')}
 /** The documents the signed ones refer to, after them on pages of their own (read only). */
 function referencesSection(input: GuardianSheetInput) {
 	if (input.references.length === 0) return '';
-	const references = input.references
-		.map((reference) => {
-			const meta = escapeText(
-				`${input.labels.version} ${reference.number} · ${shortHash(reference.hash)}`
-			);
-			return `#heading(level: 2)[${escapeText(reference.title)} #h(1fr) #box(text(size: 8.5pt, weight: "regular", fill: dmun-muted)[${meta}])]
-
-${reference.body}`;
-		})
-		.join('\n\n');
 	return `#pagebreak()
-#heading(level: 1)[${escapeText(input.labels.references)}]
-
-${references}`;
+${typstReferences({ references: input.references, labels: input.labels })}`;
 }
 
 export function guardianSheetToTypst(input: GuardianSheetInput) {

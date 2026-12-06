@@ -12,6 +12,7 @@ import {
 	guardianSheetReadingPubsub
 } from '#api/pubsub';
 import { apiError } from '#api/services/errors';
+import { withPageNumbers } from '#api/services/pageNumbers';
 import { compileAndQueryTypst } from '#api/services/typst';
 import { typstBrandingOf } from '#api/services/typstBranding';
 import { drawQr } from '#lib/api/pdfQr';
@@ -37,6 +38,7 @@ import type { FieldReading } from '#lib/paperScan/readPaper';
 import { signedCodeLink } from '#lib/signedCode/signedCode';
 import { signCode } from '../signedCode/signingKeys';
 import { guardianSheetInput } from './guardianSheetPdf';
+import { referencedVersions } from './referencesPdf';
 
 /**
  * The guardian sheet (`docs/plans/digital-documents.md`, "Guardian sheet"): the paper a minor's
@@ -260,25 +262,7 @@ async function drawReadableParts({
 			square: sheetCodeSquare(placement.y)
 		});
 	}
-	return document.save();
-}
-
-/**
- * The versions of the informational documents the sheet's signed versions refer to, each once, in
- * the order they are first named.
- */
-async function referencedVersionsOf(
-	signatures: readonly { signature: { version: { referencedVersionIds: string[] } } }[]
-) {
-	const ids = [
-		...new Set(signatures.flatMap(({ signature }) => signature.version.referencedVersionIds))
-	];
-	if (ids.length === 0) return [];
-	const versions = await db.query.conferenceDocumentVersion.findMany({
-		where: { id: { in: ids } },
-		columns: { id: true, title: true, number: true, hash: true, content: true }
-	});
-	return ids.flatMap((id) => versions.filter((version) => version.id === id));
+	return withPageNumbers(await document.save());
 }
 
 /**
@@ -347,7 +331,9 @@ export async function renderGuardianSheetPdf({
 		const branding = await typstBrandingOf({ conferenceId: participant.conferenceId, dir });
 		const input = guardianSheetInput({
 			sheet,
-			references: await referencedVersionsOf(sheet.signatures),
+			references: await referencedVersions(
+				sheet.signatures.flatMap(({ signature }) => signature.version.referencedVersionIds)
+			),
 			branding
 		});
 		const { pdf, reported } = await compileAndQueryTypst({

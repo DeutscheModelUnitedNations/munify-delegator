@@ -16,6 +16,8 @@ interface Document {
 
 interface Signature {
 	documentId: string;
+	/** In the app or recorded from paper, which has no PDF. */
+	via?: 'DIGITAL' | 'PAPER';
 	signedAt: Date;
 	invalidatedAt?: Date | null;
 	invalidatedReason?: string | null;

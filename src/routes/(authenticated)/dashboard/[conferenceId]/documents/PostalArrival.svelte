@@ -1,14 +1,14 @@
 <script lang="ts">
 	import StageBar from '#lib/components/flowSteps/StageBar.svelte';
 	import { resolve } from '$app/paths';
-	import type { Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { daysBetween, type PostalShipment } from '#lib/helpers/postalShipment';
 
 	/**
-	 * Waiting for the documents: sent, then arrived, and what to do when they do not. Like the
-	 * payment's arrival step; it ends when a scan or a status of the team says they are here.
+	 * Waiting for the guardians' document, as a card: where it is (a badge and the stages sent,
+	 * arrived), and what to do when it does not come. Like the payment's arrival step; it ends when a
+	 * scan or a status of the team says it is here. Where to send it stays under its own step.
 	 */
 	interface Props {
 		conferenceId: string;
@@ -18,12 +18,9 @@
 		lostAfterDays: number;
 		/** Whether the chats reach participant care (supervisors take no part in them). */
 		canMessage: boolean;
-		/** The download and the address, to look them up again. */
-		sending: Snippet;
 	}
 
-	let { conferenceId, shipment, sentAt, arrivedAt, lostAfterDays, canMessage, sending }: Props =
-		$props();
+	let { conferenceId, shipment, sentAt, arrivedAt, lostAfterDays, canMessage }: Props = $props();
 
 	const onDay = (date: Date) => new Date(date).toLocaleDateString(getLocale());
 	const stages = $derived([
@@ -38,22 +35,38 @@
 			done: !!arrivedAt
 		}
 	]);
+
+	const BADGES: Record<PostalShipment, { label: () => string; class: string }> = {
+		NOT_SENT: { label: m.postalShipmentNotSent, class: 'badge-ghost' },
+		IN_TRANSIT: { label: m.postalShipmentInTransit, class: 'badge-info' },
+		POSSIBLY_LOST: { label: m.postalShipmentPossiblyLost, class: 'badge-warning' },
+		ARRIVED: { label: m.postalShipmentArrived, class: 'badge-success' }
+	};
+	const badge = $derived(BADGES[shipment]);
+	/** It may be lost: the person is to get in touch. */
+	const lost = $derived(shipment === 'POSSIBLY_LOST' && sentAt ? sentAt : undefined);
 </script>
 
-<div class="flex flex-col gap-4">
+<section
+	class="border-base-300 rounded-box flex flex-col gap-4 border p-4"
+	data-testid="postal-arrival"
+>
+	<header class="flex flex-wrap items-center justify-between gap-2">
+		<h3 class="flex items-center gap-2 font-bold">
+			<i aria-hidden="true" class="ph-duotone ph-envelope-simple text-xl"></i>
+			{m.userCardGuardianSheet()}
+		</h3>
+		<span class={['badge badge-soft', badge.class]}>{badge.label()}</span>
+	</header>
+
 	<StageBar label={m.postalStagesLabel()} {stages} />
 
-	{#if shipment === 'ARRIVED'}
-		<div role="status" class="alert alert-success alert-soft">
-			<i aria-hidden="true" class="ph-duotone ph-mailbox text-2xl"></i>
-			<span>{m.postalArrivedText()}</span>
-		</div>
-	{:else if shipment === 'POSSIBLY_LOST' && sentAt}
+	{#if lost}
 		<div role="alert" class="alert alert-warning">
 			<i aria-hidden="true" class="ph-duotone ph-warning text-2xl"></i>
 			<div class="flex flex-col gap-2">
 				<span
-					>{m.postalPossiblyLostText({ days: daysBetween({ from: sentAt, to: new Date() }) })}</span
+					>{m.postalPossiblyLostText({ days: daysBetween({ from: lost, to: new Date() }) })}</span
 				>
 				{#if canMessage}
 					<a
@@ -67,16 +80,19 @@
 			</div>
 		</div>
 	{:else}
-		<div role="note" class="alert alert-info">
-			<i aria-hidden="true" class="ph-duotone ph-hourglass-medium text-2xl"></i>
-			<span>{m.postalInTransitText({ days: lostAfterDays })}</span>
-		</div>
+		<p class="text-base-content/70 flex items-start gap-2 text-sm">
+			<i
+				aria-hidden="true"
+				class={[
+					'ph-duotone mt-0.5 text-base',
+					shipment === 'ARRIVED' ? 'ph-mailbox' : 'ph-hourglass-medium'
+				]}
+			></i>
+			<span>
+				{shipment === 'ARRIVED'
+					? m.postalArrivedText()
+					: m.postalInTransitText({ days: lostAfterDays })}
+			</span>
+		</p>
 	{/if}
-
-	{#if shipment !== 'ARRIVED'}
-		<details class="bg-base-200 p-4">
-			<summary class="cursor-pointer font-bold">{m.postalShowSending()}</summary>
-			<div class="mt-4">{@render sending()}</div>
-		</details>
-	{/if}
-</div>
+</section>

@@ -169,7 +169,8 @@ issuing it (`GuardianSheetStep`, the names form; reopened until the sheet is pos
 the names, which issues it again), where it goes (`GuardianAddressStep`; the address stays as the
 step's note, `ShownFlowStep`'s `doneNote`, a snippet given the step; `DocumentStepNote`), the postal guide (`SheetGuide`) and posting it
 (`GuardianPostStep`: download, "posted" report), then
-`PostalArrival` in the last step until it arrived; supervisors report their students' sheets on the
+`PostalArrival` in the last step until it arrived (a card with a status badge and `StageBar`, below
+the `SignedList` card with the one merged PDF); supervisors report their students' sheets on the
 same page (`StudentShipments`). A signed document's done step shows/hides the signed version with
 its answers, read only, as its note (`DocumentStepNote` → `SignedDocumentView`). The steps' bodies are
 `GuardianFlowStep` and `DocumentFlowStep` (fill, then sign). Only touched fields show their issues

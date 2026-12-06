@@ -246,7 +246,7 @@ export function committeeTextToTypst({
 		.map(escapeText)
 		.join(' · ');
 	return `${typstPreamble({ brand: header.brand, lang: header.lang })}
-#set page(paper: "a4", margin: (x: 25mm, top: 20mm, bottom: 30mm), footer: ${typstFooter(footer)})
+#set page(paper: "a4", margin: (x: 25mm, top: 20mm, bottom: 30mm), footer: ${typstFooter({ left: footer })})
 
 ${titleBlock(header)}
 

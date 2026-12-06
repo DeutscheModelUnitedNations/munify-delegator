@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { PDFDocument } from 'pdf-lib';
 import type { RenderedEmail } from '../email/emailDelivery';
 
 vi.mock('$app/env/private', () => ({
@@ -33,6 +34,15 @@ vi.mock('../email/emailDelivery', async (original) => ({
 
 const { sendDocumentsSignedEmail } = await import('./documentsSignedEmail');
 
+/** A PDF of one page, as a signature's stored one. */
+const onePage = async () => {
+	const pdf = await PDFDocument.create();
+	pdf.addPage();
+	return pdf.save();
+};
+const pagesOf = async (content: unknown) =>
+	content instanceof Uint8Array ? (await PDFDocument.load(content)).getPageCount() : 0;
+
 const signature = (
 	id: string,
 	{ via = 'DIGITAL', pdf = true }: { via?: 'DIGITAL' | 'PAPER'; pdf?: boolean } = {}
@@ -41,7 +51,8 @@ const signature = (
 	via,
 	signedAt: new Date('2026-12-06T10:00:00Z'),
 	version: { title: `Dokument ${id}`, number: 1 },
-	pdfFile: pdf ? { key: `key-${id}`, fileName: `Dokument ${id}.pdf` } : null
+	pdfFile: pdf ? { key: `key-${id}`, fileName: `Dokument ${id}.pdf` } : null,
+	document: { sortOrder: id.charCodeAt(0) }
 });
 
 const participantWith = (signatures: ReturnType<typeof signature>[]) => ({
@@ -68,11 +79,11 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	findLog.mockResolvedValue(undefined);
 	sendByHand.mockResolvedValue(undefined);
-	readStoredFile.mockImplementation(async (key: string) => new TextEncoder().encode(key));
+	readStoredFile.mockImplementation(onePage);
 });
 
 describe('sendDocumentsSignedEmail', () => {
-	test('sends the PDFs of every signature, once for the set', async () => {
+	test('sends the PDFs of every signature merged into one, once for the set', async () => {
 		findParticipant.mockResolvedValue(participantWith([signature('a'), signature('b')]));
 		await sendDocumentsSignedEmail({ participantId: 'p1', origin: 'https://app.test' });
 
@@ -85,10 +96,10 @@ describe('sendDocumentsSignedEmail', () => {
 		);
 		const mail = await sentMail();
 		expect(mail.attachments?.map((file) => file.filename)).toEqual([
-			'Dokument a.pdf',
-			'Dokument b.pdf'
+			'Anmeldeunterlagen - Ada Lovelace.pdf'
 		]);
 		expect(mail.attachments?.[0]?.contentType).toBe('application/pdf');
+		expect(await pagesOf(mail.attachments?.[0]?.content)).toBe(2);
 	});
 
 	test('waits while a PDF is still being rendered', async () => {
@@ -104,9 +115,9 @@ describe('sendDocumentsSignedEmail', () => {
 			participantWith([signature('a'), signature('b', { via: 'PAPER', pdf: false })])
 		);
 		await sendDocumentsSignedEmail({ participantId: 'p1', origin: undefined });
-		expect((await sentMail()).attachments?.map((file) => file.filename)).toEqual([
-			'Dokument a.pdf'
-		]);
+		const [attachment] = (await sentMail()).attachments ?? [];
+		expect(await pagesOf(attachment?.content)).toBe(1);
+		expect(readStoredFile).toHaveBeenCalledOnce();
 	});
 
 	test('sends nothing for a set that was confirmed already', async () => {

@@ -81,6 +81,10 @@ listens to list signals only, so every write that changes a status also announce
 - A changed name, birthday, address or conference date takes back digital signatures whose printed
   details changed (`invalidateChangedDetails`). Publishing with "everyone signs again" takes back the
   document's signatures and supersedes the guardian sheets covering them.
+- Every document PDF (a signature's, the guardians' document, the merged one) is numbered
+  "Seite x von y" by `#api/services/pageNumbers` after Typst (whose footers leave the number out):
+  each number is a content stream of its own that the page names, so numbering a merged PDF again
+  replaces the parts' numbers and the count runs through the whole file.
 - PDFs are rendered with Typst after signing; `signaturePdfSweep` retries, and `documentTodo`
   counts what is still missing after an hour.
 
@@ -119,7 +123,7 @@ participant care (`assertCanDownloadGuardianSheet`, asked in-process through
 `mayDownloadGuardianSheet`; supervisors don't download it), limited to 20 renders per account in ten
 minutes. A failed render answers 500 and the button (`GuardianSheetButton`) shows a toast to try
 again. In the flow, sending an issued sheet is three steps: where it goes (`GuardianAddressStep`; once
-passed, the address stays as the step's note until the sheet is posted), the animated postal guide
+passed, the address stays as the step's note for good), the animated postal guide
 (`SheetGuide`, main's scenes, the print step keeping only the signature page; passed once watched
 to its end, `postalGuideCompletedAt`, and can be watched again), then the download and the "posted"
 report (`GuardianPostStep`). The person's other download
@@ -182,8 +186,13 @@ guardian sheets get theirs by issuing them again.
 ## Confirmation mail
 
 Once a person has signed everything they sign, `DOCUMENTS_SIGNED` (`documentsSignedEmail.ts`) lists
-the documents and attaches the PDFs of their valid signatures. It goes only when every in-app
+the documents and attaches one PDF: their valid signatures' PDFs merged in the order of the document
+list (`signedDocumentsPdf.ts`). The flow's last step downloads the same merged PDF
+(`documents/signed-pdf`, `SignedList`) with the documents they refer to appended in the versions
+they pinned (`renderReferencesPdf`, the section the guardians' document ends with,
+`#lib/documents/referencesTypst`): rendered for each download (same limits as the guardians'
+document, `downloadRenders.ts`), never stored, since the signatures' own PDFs are the record. It goes only when every in-app
 signature has its PDF (`pdfsReady`; paper signatures have none and are listed only); when a render
 failed, the PDF sweep sends it after rendering, with `APP_URL` for the link. The email log keeps one
 row per set of signatures (`subjectKey`), so signing and sweep never send it twice. Above 10 MB
-together nothing is attached (`attachmentsWithin`).
+nothing is attached (`attachmentsWithin`).

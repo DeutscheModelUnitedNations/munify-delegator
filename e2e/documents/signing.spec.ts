@@ -46,7 +46,18 @@ test('a delegate of age signs the contract in the app', async ({ page }) => {
 	await page.mouse.up();
 
 	await sign.click();
-	await expect(page.getByTestId('documents-done')).toContainText('Verbindliche Anmeldung C');
+	const done = page.getByTestId('documents-done');
+	await expect(done).toContainText('Verbindliche Anmeldung C');
+
+	// everything signed comes as one PDF, once the signature's own is rendered
+	const pdf = done.getByTestId('signed-documents-pdf');
+	await expect(pdf).toBeVisible({ timeout: 30_000 });
+	const download = page.waitForEvent('download');
+	await pdf.click();
+	const file = await download;
+	expect(file.suggestedFilename()).toBe('Application documents - Sina Signer.pdf');
+	const bytes = await (await file.createReadStream()).toArray();
+	expect(Buffer.concat(bytes).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
 test('another name than the profile’s is refused', async ({ page }) => {

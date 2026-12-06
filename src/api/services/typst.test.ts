@@ -8,6 +8,7 @@ import { NAMES_IN_EVERY_SCRIPT } from '#lib/api/namesInEveryScript';
 import { committeeTextToTypst } from '#lib/guide/guideTypst';
 import { signedDocumentToTypst } from '#lib/documents/documentTypst';
 import { signaturePlacementsOf } from '#lib/documents/guardianSheet';
+import { referencesToTypst } from '#lib/documents/referencesTypst';
 import { pdfText as pdfTextOf } from '#lib/paperScan/scanSimulation';
 import { guardianSheetToTypst, SIGNATURE_LABEL } from '#lib/documents/guardianSheetTypst';
 import { guardianSheetInput, signedDocumentInput } from '#lib/documents/testContent';
@@ -200,6 +201,20 @@ describe('signed documents', () => {
 			expect(second.page).toBe(first.page + 1);
 		}
 	);
+});
+
+describe('referenced documents', () => {
+	test('compile as a PDF of their own', { timeout: 30_000 }, async () => {
+		const source = referencesToTypst({
+			brand: 'mun-sh',
+			lang: 'de',
+			conference: 'MUN-SH 2027',
+			references: guardianSheetInput.references,
+			labels: { version: 'Fassung', references: 'Verwiesene Dokumente' }
+		});
+		const pdf = await compileTypst({ dir, source });
+		expect(pdfText(pdf).startsWith('%PDF')).toBe(true);
+	});
 });
 
 describe('guardian sheet signatures', () => {
