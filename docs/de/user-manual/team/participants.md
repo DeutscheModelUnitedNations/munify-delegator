@@ -148,7 +148,7 @@ Was du ändern kannst:
 - **Überall abmelden** beendet jede Sitzung der Person, auf jedem Gerät. Eine schon geöffnete Seite merkt das erst, wenn ihre Anmeldung erneuert wird, meist innerhalb einer Stunde.
 - **Konto sperren** verhindert, dass sich die Person anmeldet, und meldet sie überall ab. **Sperre aufheben** erlaubt es wieder.
 
-Jede Änderung fragt nach einer **Begründung** (mindestens fünf Zeichen): wie du sichergestellt hast, dass wirklich die Person fragt, und worum sie gebeten hat. Sie steht im **Verlauf**, und die Person bekommt immer eine E-Mail darüber, ohne die Begründung. Geht die E-Mail nicht raus, bleibt die Änderung trotzdem bestehen und du bekommst einen Hinweis: Sag der Person dann selbst Bescheid. Bricht der Anmeldedienst eine Änderung mittendrin ab, steht im Verlauf und in der E-Mail, was schon geändert wurde. Nichts davon geht, während du als jemand anderes handelst, oder über einen KI-Assistenten.
+Jede Änderung fragt nach einer **Begründung** (mindestens fünf Zeichen): wie du sichergestellt hast, dass wirklich die Person fragt, und worum sie gebeten hat. Sie steht im **Verlauf**, und die Person bekommt immer eine E-Mail darüber, ohne die Begründung. Geht die E-Mail nicht raus, bleibt die Änderung trotzdem bestehen und du bekommst einen Hinweis: Sag der Person dann selbst Bescheid. Bricht der Anmeldedienst eine Änderung mittendrin ab, steht im Verlauf (markiert mit **nur zum Teil**) und in der E-Mail, was schon geändert wurde. Nichts davon geht, während du als jemand anderes handelst, oder über einen KI-Assistenten.
 
 ### Datenauskunft nach Art. 15 DSGVO {#data-export}
 

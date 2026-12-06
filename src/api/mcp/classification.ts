@@ -1301,7 +1301,16 @@ const FIELDS: Record<string, TypeClassification> = {
 	// Somebody's login at the identity provider. Its queries and mutations refuse an assistant
 	// (`assertCanManageAccount`); should one get through, nothing about the person reaches it.
 	Accountaction: {
-		visible: ['id', 'createdAt', 'search_distance', 'conferenceId', 'userId', 'actorId', 'kind'],
+		visible: [
+			'id',
+			'createdAt',
+			'search_distance',
+			'conferenceId',
+			'userId',
+			'actorId',
+			'kind',
+			'complete'
+		],
 		redacted: ['detail', 'reason']
 	},
 	ManagedAccount: {

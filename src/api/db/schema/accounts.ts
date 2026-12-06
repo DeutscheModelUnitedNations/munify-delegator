@@ -1,4 +1,4 @@
-import { snakeCase, pgEnum, text, index } from 'drizzle-orm/pg-core';
+import { snakeCase, pgEnum, text, index, boolean } from 'drizzle-orm/pg-core';
 import { defaultIdAndCreatedAt } from './helpers';
 import { user } from './users';
 import { conferenceRef } from './conference';
@@ -41,6 +41,12 @@ export const accountAction = snakeCase.table(
 		kind: accountActionKind().notNull(),
 		/** What exactly, for a removed factor its type and name, for an unlinked login its provider. */
 		detail: text(),
+		/**
+		 * False where the provider stopped halfway: `detail` then names what it did (the factors
+		 * removed, the sessions ended), a reset password did not expire, a suspension did not end
+		 * the sessions.
+		 */
+		complete: boolean().notNull().default(true),
 		/** Why, as the team member wrote it (how they made sure it is the person asking). */
 		reason: text().notNull()
 	},

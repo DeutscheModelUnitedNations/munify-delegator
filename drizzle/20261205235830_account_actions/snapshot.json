@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "9bc2ed01-e618-45dc-88d1-2edadf98a8a3",
+  "id": "07f57fcc-b6bf-4efe-9375-9a030fc09379",
   "prevIds": [
     "51e99105-7265-40b2-8cb7-9eb991ff16ca"
   ],
@@ -284,6 +284,22 @@
         "notNull": false,
         "dimensions": 0,
         "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_action",
+        "name": "complete",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
         "generated": null,
         "identity": null,
         "entityType": "columns"

@@ -56,6 +56,7 @@ type Accountaction {
   """Get the users related to this accountAction"""
   actor(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
   actorId: ID
+  complete: Boolean!
 
   """Get the conferences related to this accountAction"""
   conference(orderBy: ConferenceOrderInputArgument, where: ConferenceWhereInputArgument): Conference!
@@ -78,6 +79,7 @@ type Accountaction {
 
 input AccountactionOrderInputArgument {
   actorId: SortingParameter
+  complete: SortingParameter
   conferenceId: SortingParameter
   createdAt: SortingParameter
   detail: SortingParameter
@@ -114,6 +116,7 @@ input AccountactionWhereInputArgument {
   OR: [AccountactionWhereInputArgument!]
   actor: UserWhereInputArgument
   actorId: IDWhereInputArgument
+  complete: BooleanWhereInputArgument
   conference: ConferenceWhereInputArgument
   conferenceId: IDWhereInputArgument
   createdAt: DateTimeWhereInputArgument

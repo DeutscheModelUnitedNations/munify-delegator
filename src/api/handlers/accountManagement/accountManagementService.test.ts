@@ -220,19 +220,20 @@ describe('performAccountAction', () => {
 		provider.laterError = new ProviderAccountError('ending a session failed');
 		const result = await act({ kind: 'SUSPENDED' });
 		expect(result.complete).toBe(false);
-		expect(inserted).toMatchObject([{ kind: 'SUSPENDED' }]);
+		expect(inserted).toMatchObject([{ kind: 'SUSPENDED', complete: false }]);
 	});
 
 	test('mails a sign-out that ended only some sessions as such', async () => {
 		provider.secondSessionError = new ProviderAccountError('ending a session failed');
 		const result = await act({ kind: 'SIGNED_OUT' });
 		expect(result.complete).toBe(false);
-		expect(inserted).toMatchObject([{ kind: 'SIGNED_OUT', detail: '1' }]);
+		expect(inserted).toMatchObject([{ kind: 'SIGNED_OUT', detail: '1', complete: false }]);
 		expect(mails[0]?.changes).toEqual([{ kind: 'SIGNED_OUT', everywhere: false }]);
 	});
 
 	test('mails a complete sign-out as everywhere', async () => {
 		await act({ kind: 'SIGNED_OUT' });
+		expect(inserted).toMatchObject([{ kind: 'SIGNED_OUT', complete: true }]);
 		expect(mails[0]?.changes).toEqual([{ kind: 'SIGNED_OUT', everywhere: true }]);
 	});
 
@@ -271,7 +272,7 @@ describe('performAccountAction', () => {
 	test('signs the person out when suspending', async () => {
 		await act({ kind: 'SUSPENDED' });
 		expect(provider.signedOut).toEqual(['ada']);
-		expect(inserted).toMatchObject([{ kind: 'SUSPENDED' }]);
+		expect(inserted).toMatchObject([{ kind: 'SUSPENDED', complete: true }]);
 	});
 });
 

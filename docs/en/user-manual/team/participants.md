@@ -148,7 +148,7 @@ What you can change:
 - **Sign out everywhere** ends every session of the person, on every device. A page already open notices only when its sign-in is renewed, usually within an hour.
 - **Suspend account** stops the person from signing in and signs them out everywhere. **Lift suspension** allows it again.
 
-Every change asks for a **Reason** (at least five characters): how you made sure it is really the person asking and what they asked for. It is listed in the **History** and the person always gets an email about it, without the reason. If the email does not go out, the change still stands and you get a notice: then tell the person yourself. If the sign-in service stops a change halfway, the history and the email say what was changed already. None of this works while you act as somebody else, nor through an AI assistant.
+Every change asks for a **Reason** (at least five characters): how you made sure it is really the person asking and what they asked for. It is listed in the **History** and the person always gets an email about it, without the reason. If the email does not go out, the change still stands and you get a notice: then tell the person yourself. If the sign-in service stops a change halfway, the history (marked **only in part**) and the email say what was changed already. None of this works while you act as somebody else, nor through an AI assistant.
 
 ### Data export under Art. 15 GDPR {#data-export}
 

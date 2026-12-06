@@ -261,6 +261,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "complete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "conference",
             "type": {
               "kind": "NON_NULL",
@@ -417,6 +429,14 @@ export const schema = {
         "inputFields": [
           {
             "name": "actorId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "complete",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -589,6 +609,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "complete",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
               "ofType": null
             }
           },

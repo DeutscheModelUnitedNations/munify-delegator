@@ -43,6 +43,7 @@ export type Accountaction = {
     where?: UserWhereInputArgument | null | undefined
   }) => User | null,
   actorId: ID | null,
+  complete: Boolean,
   conference: (p?: {
     orderBy?: ConferenceOrderInputArgument | null | undefined,
     where?: ConferenceWhereInputArgument | null | undefined
@@ -63,6 +64,7 @@ export type Accountaction = {
 		
 export type AccountactionOrderInputArgument = {
   actorId?: SortingParameter | null | undefined,
+  complete?: SortingParameter | null | undefined,
   conferenceId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   detail?: SortingParameter | null | undefined,
@@ -85,6 +87,7 @@ export type AccountactionWhereInputArgument = {
   OR?: AccountactionWhereInputArgument[] | undefined,
   actor?: UserWhereInputArgument | null | undefined,
   actorId?: IDWhereInputArgument | null | undefined,
+  complete?: BooleanWhereInputArgument | null | undefined,
   conference?: ConferenceWhereInputArgument | null | undefined,
   conferenceId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,

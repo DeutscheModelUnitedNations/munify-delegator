@@ -91,8 +91,17 @@ describe('the words for it', () => {
 	test('log keys and logged kinds read as words; unknown ones as they are', () => {
 		expect(signInEventLabel('Interaction.SignIn.Submit')).not.toContain('Interaction');
 		expect(signInEventLabel('Interaction.Other')).toBe('Interaction.Other');
-		expect(accountActionKindLabel('SUSPENDED')).not.toBe('SUSPENDED');
-		expect(accountActionKindLabel('SOMETHING')).toBe('SOMETHING');
+		expect(accountActionKindLabel({ kind: 'SUSPENDED', complete: true })).not.toBe('SUSPENDED');
+		expect(accountActionKindLabel({ kind: 'SOMETHING', complete: true })).toBe('SOMETHING');
+	});
+
+	test('a sign-out stopped halfway does not read as everywhere', () => {
+		const everywhere = accountActionKindLabel({ kind: 'SIGNED_OUT', complete: true });
+		const partly = accountActionKindLabel({ kind: 'SIGNED_OUT', complete: false });
+		expect(partly).not.toBe(everywhere);
+		expect(accountActionKindLabel({ kind: 'SUSPENDED', complete: false })).toBe(
+			accountActionKindLabel({ kind: 'SUSPENDED', complete: true })
+		);
 	});
 
 	test('a missing time reads "never"', () => {

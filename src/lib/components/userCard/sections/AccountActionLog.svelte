@@ -23,6 +23,7 @@
 			},
 			kind: true,
 			detail: true,
+			complete: true,
 			reason: true,
 			createdAt: true,
 			actor: { givenName: true, familyName: true }
@@ -39,9 +40,12 @@
 			{#each actions as action (action.id)}
 				<li class="flex flex-col gap-0.5 py-2">
 					<div class="flex flex-wrap items-baseline gap-x-2">
-						<span class="font-semibold">{accountActionKindLabel(action.kind)}</span>
+						<span class="font-semibold">{accountActionKindLabel(action)}</span>
 						{#if action.detail && action.kind !== 'SIGNED_OUT'}
 							<span class="text-base-content/70">{action.detail}</span>
+						{/if}
+						{#if !action.complete}
+							<span class="badge badge-warning badge-sm">{m.accountActionIncomplete()}</span>
 						{/if}
 					</div>
 					<div class="text-base-content/60 text-xs">

@@ -230,6 +230,7 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			actorId: TEAM,
 			kind: KEEP,
 			detail: KEEP,
+			complete: KEEP,
 			reason: KEEP
 		},
 		rows: (subject) =>

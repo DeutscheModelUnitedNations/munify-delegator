@@ -196,8 +196,9 @@ const ACTION_KINDS: Record<string, () => string> = {
 	SIGNED_OUT: () => m.accountActionSignedOut()
 };
 
-/** What a logged change was. */
-export function accountActionKindLabel(kind: string) {
+/** What a logged change was; a sign-out the provider stopped halfway did not reach everywhere. */
+export function accountActionKindLabel({ kind, complete }: { kind: string; complete: boolean }) {
+	if (kind === 'SIGNED_OUT' && !complete) return m.accountActionSignedOutPartly();
 	return ACTION_KINDS[kind]?.() ?? kind;
 }
 

@@ -307,6 +307,7 @@ export async function performAccountAction({
 		actorId,
 		kind: applied.logged ?? action.kind,
 		detail: applied.detail,
+		complete,
 		reason
 	});
 	accountActionPubsub.created();

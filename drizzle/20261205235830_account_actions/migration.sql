@@ -8,6 +8,7 @@ CREATE TABLE "account_action" (
 	"actor_id" text,
 	"kind" "account_action_kind" NOT NULL,
 	"detail" text,
+	"complete" boolean DEFAULT true NOT NULL,
 	"reason" text NOT NULL
 );
 --> statement-breakpoint
