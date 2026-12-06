@@ -15,6 +15,7 @@
 	import DraftRecoveryModal from '#lib/components/paper/draft/DraftRecoveryModal.svelte';
 	import { createPaper } from '../paperSaving';
 	import NewPaperForm from '../NewPaperForm.svelte';
+	import ExistingPaperNotice from '../ExistingPaperNotice.svelte';
 	import AgendaItemDiscussionPoints from '#lib/components/discussionPoints/AgendaItemDiscussionPoints.svelte';
 	import {
 		agendaItemOptions,
@@ -152,6 +153,14 @@
 		{#if $formData.type !== 'INTRODUCTION_PAPER'}
 			<FormSelect name="agendaItemId" label={m.paperAgendaItem()} {form} options={agendaItems} />
 			<AgendaItemDiscussionPoints agendaItemId={$formData.agendaItemId} compact />
+		{/if}
+		{#if delegation}
+			<ExistingPaperNotice
+				{conferenceId}
+				delegationId={delegation.id}
+				type={$formData.type}
+				agendaItemId={$formData.agendaItemId}
+			/>
 		{/if}
 	{/snippet}
 	{#snippet editor()}
