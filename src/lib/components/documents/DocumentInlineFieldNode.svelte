@@ -52,15 +52,6 @@
 				})}
 		/>
 		{#if field.required}<span class="text-error" aria-hidden="true">*</span>{/if}
-		{#if field.guardianConsent && state.facts.minor}
-			<i
-				aria-hidden="true"
-				class="ph-duotone ph-hand-heart text-secondary"
-				title={m.documentGuardianConsentOnSheet()}
-				data-testid="guardian-consent"
-			></i>
-			<span class="sr-only">{m.documentGuardianConsentOnSheet()}</span>
-		{/if}
 		{#if field.help}<span id="{id}-help" class="sr-only">{field.help}</span>{/if}
 		{#if issue}
 			<span id="{id}-issue" class="text-error sr-only">

@@ -48,10 +48,10 @@
 	}
 </script>
 
-<li class="bg-base-200 rounded-box flex flex-col gap-2 p-2">
+<li class="border-base-300 bg-base-100 rounded-box flex flex-col gap-2 border p-2.5">
 	<div class="flex items-center gap-2">
 		<select
-			class="select select-sm flex-1"
+			class="select select-sm min-w-0 flex-1"
 			aria-label={m.documentConditionKind()}
 			value={rule.kind}
 			onchange={(event) => changeKind(event.currentTarget.value)}
@@ -81,7 +81,7 @@
 			onChange={(minor) => change({ ...rule, minor })}
 		/>
 	{:else if rule.kind === 'participation'}
-		<div class="flex flex-wrap gap-3">
+		<div class="flex flex-wrap gap-x-4 gap-y-1">
 			{#each PARTICIPATION_KINDS as kind (kind)}
 				<label class="label text-sm">
 					<input
@@ -110,7 +110,7 @@
 			onChange={(fieldId) => change(includesOnField({ rule, field: fieldById(fieldId) }))}
 		/>
 		<select
-			class="select select-sm"
+			class="select select-sm w-full"
 			aria-label={m.documentConditionOption()}
 			value={rule.optionId}
 			onchange={(event) => change({ ...rule, optionId: event.currentTarget.value })}

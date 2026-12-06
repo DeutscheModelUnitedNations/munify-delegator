@@ -47,7 +47,7 @@ describe('guardianSheetInput', () => {
 		expect(input.brand).toBe('dmun');
 	});
 
-	it('prints each document in full as answered, nothing marked', () => {
+	it('prints each document in full as answered, nothing marked, fields an older text marked too', () => {
 		const one = signed({ title: 'Eins', sortOrder: 1 });
 		const input = guardianSheetInput({
 			sheet: {

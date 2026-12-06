@@ -5,7 +5,6 @@ import {
 	linkedDocumentIdsOf,
 	mapDocumentLinks
 } from '#lib/documents/schema';
-import { guardianConsentsOf } from '#lib/documents/applies';
 import { DOCUMENT_TEMPLATES, TEMPLATE_ID } from './documentTemplates';
 
 describe('DOCUMENT_TEMPLATES', () => {
@@ -32,13 +31,14 @@ describe('DOCUMENT_TEMPLATES', () => {
 		expect(fieldsOf(byId.get(TEMPLATE_ID.media)!.content)).toHaveLength(13);
 	});
 
-	it('has the guardians agree to the contract and to every answer of the media consent', () => {
-		const byId = new Map(DOCUMENT_TEMPLATES.map((t) => [t.id, t]));
-		expect(guardianConsentsOf(byId.get(TEMPLATE_ID.contract)!.content)).toHaveLength(1);
-		const media = byId.get(TEMPLATE_ID.media)!.content;
-		expect(guardianConsentsOf(media)).toEqual(fieldsOf(media));
-		for (const id of [TEMPLATE_ID.terms, TEMPLATE_ID.privacy])
-			expect(guardianConsentsOf(byId.get(id)!.content)).toEqual([]);
+	it('has the guardians sign the contract and the media consent, no reference document', () => {
+		const signing = DOCUMENT_TEMPLATES.filter((t) => t.guardiansSign).map((t) => t.id);
+		expect(signing.sort()).toEqual([TEMPLATE_ID.contract, TEMPLATE_ID.media].sort());
+	});
+
+	it('marks no field for their consent any more: they sign the whole document', () => {
+		for (const template of DOCUMENT_TEMPLATES)
+			expect(JSON.stringify(template.content)).not.toContain('guardianConsent');
 	});
 
 	it('keeps field ids unique across templates', () => {

@@ -54,7 +54,12 @@ const userSetNull = () =>
 const documentSettings = {
 	title: text().notNull(),
 	kind: documentKind().notNull(),
-	sortOrder: integer().notNull().default(0)
+	sortOrder: integer().notNull().default(0),
+	/**
+	 * A minor's guardians sign it too, on their document by post (signed documents only). The
+	 * draft's setting; publishing copies it to the version (`needsGuardianSignature`).
+	 */
+	guardiansSign: boolean().notNull().default(false)
 };
 
 /** The global documents, edited by system admins and copied into new conferences. */
@@ -84,7 +89,7 @@ export const conferenceDocument = snakeCase.table(
 			.array()
 			.notNull()
 			.default(sql`'{}'`),
-		/** It has guardian consent fields: a minor's guardians sign it on the guardian sheet. */
+		/** Its published version is one a minor's guardians sign too, on their document. */
 		needsGuardianSignature: boolean().notNull().default(false),
 		/** What guardians agree to, its guardian consent fields' labels, printed on the sheet. */
 		guardianText: text(),
@@ -132,6 +137,8 @@ export const conferenceDocumentVersion = snakeCase.table(
 		hash: text().notNull(),
 		/** Publishing it made every earlier signature of the document invalid. */
 		requiresResign: boolean().notNull(),
+		/** A minor's guardians sign this version too (`guardiansSign` when it was published). */
+		needsGuardianSignature: boolean().notNull().default(false),
 		/** The reference documents' versions its links named when it was published. */
 		referencedVersionIds: text()
 			.array()

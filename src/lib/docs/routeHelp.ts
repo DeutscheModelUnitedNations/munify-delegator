@@ -215,10 +215,6 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 		docs: 'user-manual/team/formalities#payments',
 		tour: async () => (await import('./tours/team/payments.tour')).paymentsTour
 	},
-	'/(authenticated)/dashboard/[conferenceId]/team/documents': {
-		docs: 'user-manual/team/formalities#documents',
-		tour: async () => (await import('./tours/team/documents.tour')).documentsTour
-	},
 	'/(authenticated)/dashboard/[conferenceId]/team/postal-registration': {
 		docs: 'user-manual/team/formalities#postal-registration',
 		tour: async () => (await import('./tours/team/postalRegistration.tour')).postalRegistrationTour

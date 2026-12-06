@@ -1487,7 +1487,6 @@ export const TEAM_SKELETONS = {
 	paperHub,
 	seatPlanning,
 	committees,
-	documents: { ...committees, name: 'documents' },
 	assignment: assignment('sighting'),
 	checkIn,
 	postalRegistration,

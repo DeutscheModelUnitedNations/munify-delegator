@@ -14,6 +14,8 @@
 	import ChoiceOptions from './ChoiceOptions.svelte';
 	import FieldBounds from './FieldBounds.svelte';
 	import PanelHeading from './PanelHeading.svelte';
+	import PanelSection from './PanelSection.svelte';
+	import PanelToggle from './PanelToggle.svelte';
 	import { FIELD_TYPE_ICONS } from './documentExtensions';
 	import {
 		echoedDraft,
@@ -80,11 +82,10 @@
 	}
 </script>
 
-<div class="flex flex-col gap-3" data-tour="team.documents.field">
+<div class="flex flex-col gap-4" data-tour="team.documents.field">
 	<PanelHeading
 		what={`${m.documentPanelField()} · ${fieldTypeLabel[shown.fieldType]()}`}
 		icon={FIELD_TYPE_ICONS[shown.fieldType]}
-		name={shown.label || m.documentFieldNew()}
 	>
 		<div class="flex shrink-0 items-center">
 			<button
@@ -99,119 +100,82 @@
 		</div>
 	</PanelHeading>
 
-	<label class="floating-label">
-		<span>{m.documentFieldLabel()}</span>
-		<textarea
-			class={['textarea textarea-sm w-full', unstorable.has('label') && 'textarea-error']}
-			rows="2"
-			{...invalid('label')}
-			value={shown.label}
-			oninput={(event) => change({ ...shown, label: event.currentTarget.value })}></textarea>
-	</label>
-	<label class="floating-label">
-		<span>{m.documentFieldHelp()}</span>
-		<textarea
-			class={['textarea textarea-sm w-full', unstorable.has('help') && 'textarea-error']}
-			rows="2"
-			{...invalid('help')}
-			placeholder={m.documentFieldHelp()}
-			value={shown.help ?? ''}
-			oninput={(event) => setHelp(event.currentTarget.value)}></textarea>
-	</label>
-	<label class="label text-sm">
-		<input
-			type="checkbox"
-			class="toggle toggle-sm"
-			checked={shown.required}
-			onchange={(event) => change({ ...shown, required: event.currentTarget.checked })}
-		/>
-		{m.documentFieldRequired()}
-	</label>
-
-	{#if onInline && (inline || canBeInline(shown))}
-		<label class="label text-sm">
-			<input
-				type="checkbox"
-				class="toggle toggle-sm"
-				checked={inline}
-				onchange={(event) => onInline(event.currentTarget.checked)}
-			/>
-			{m.documentFieldInline()}
-		</label>
-	{/if}
-
-	{#if shown.fieldType === 'choice'}
-		<label class="label text-sm">
-			<input
-				type="checkbox"
-				class="toggle toggle-sm"
-				checked={shown.multiple}
-				onchange={(event) => change({ ...shown, multiple: event.currentTarget.checked })}
-			/>
-			{m.documentFieldMultiple()}
-		</label>
-		<ChoiceOptions field={shown} onChange={change} invalid={invalidOptions} {noteId} />
-	{:else if shown.fieldType === 'text'}
-		{#if !inline}
-			<label class="label text-sm">
-				<input
-					type="checkbox"
-					class="toggle toggle-sm"
-					checked={shown.multiline}
-					onchange={(event) => change({ ...shown, multiline: event.currentTarget.checked })}
-				/>
-				{m.documentFieldMultiline()}
-			</label>
-		{/if}
+	<PanelSection title={m.documentPanelText()}>
 		<label class="floating-label">
-			<span>{m.documentFieldMaxLength()}</span>
-			<input
-				type="number"
-				class={['input input-sm w-full', unstorable.has('maxLength') && 'input-error']}
-				min="1"
-				max="10000"
-				step="1"
-				{...invalid('maxLength')}
-				value={Number.isNaN(shown.maxLength) ? '' : shown.maxLength}
-				oninput={(event) => change({ ...shown, maxLength: numberOf(event.currentTarget.value) })}
-			/>
+			<span>{m.documentFieldLabel()}</span>
+			<textarea
+				class={[
+					'textarea textarea-sm field-sizing-content min-h-0 w-full',
+					unstorable.has('label') && 'textarea-error'
+				]}
+				{...invalid('label')}
+				value={shown.label}
+				oninput={(event) => change({ ...shown, label: event.currentTarget.value })}></textarea>
 		</label>
-	{:else if shown.fieldType === 'number'}
-		<label class="label text-sm">
-			<input
-				type="checkbox"
-				class="toggle toggle-sm"
+		<label class="floating-label">
+			<span>{m.documentFieldHelp()}</span>
+			<textarea
+				class={[
+					'textarea textarea-sm field-sizing-content min-h-0 w-full',
+					unstorable.has('help') && 'textarea-error'
+				]}
+				{...invalid('help')}
+				placeholder={m.documentFieldHelp()}
+				value={shown.help ?? ''}
+				oninput={(event) => setHelp(event.currentTarget.value)}></textarea>
+		</label>
+	</PanelSection>
+
+	<PanelSection title={m.documentPanelAnswer()}>
+		<PanelToggle
+			label={m.documentFieldRequired()}
+			checked={shown.required}
+			onChange={(required) => change({ ...shown, required })}
+		/>
+		{#if onInline && (inline || canBeInline(shown))}
+			<PanelToggle label={m.documentFieldInline()} checked={inline} onChange={onInline} />
+		{/if}
+		{#if shown.fieldType === 'choice'}
+			<PanelToggle
+				label={m.documentFieldMultiple()}
+				checked={shown.multiple}
+				onChange={(multiple) => change({ ...shown, multiple })}
+			/>
+			<ChoiceOptions field={shown} onChange={change} invalid={invalidOptions} {noteId} />
+		{:else if shown.fieldType === 'text'}
+			{#if !inline}
+				<PanelToggle
+					label={m.documentFieldMultiline()}
+					checked={shown.multiline}
+					onChange={(multiline) => change({ ...shown, multiline })}
+				/>
+			{/if}
+			<label class="floating-label">
+				<span>{m.documentFieldMaxLength()}</span>
+				<input
+					type="number"
+					class={['input input-sm w-full', unstorable.has('maxLength') && 'input-error']}
+					min="1"
+					max="10000"
+					step="1"
+					{...invalid('maxLength')}
+					value={Number.isNaN(shown.maxLength) ? '' : shown.maxLength}
+					oninput={(event) => change({ ...shown, maxLength: numberOf(event.currentTarget.value) })}
+				/>
+			</label>
+		{:else if shown.fieldType === 'number'}
+			<PanelToggle
+				label={m.documentFieldInteger()}
 				checked={shown.integer}
-				onchange={(event) => change({ ...shown, integer: event.currentTarget.checked })}
+				onChange={(integer) => change({ ...shown, integer })}
 			/>
-			{m.documentFieldInteger()}
-		</label>
-		<FieldBounds field={shown} onChange={change} />
-	{:else if shown.fieldType === 'date'}
-		<FieldBounds field={shown} onChange={change} />
-	{/if}
+			<FieldBounds field={shown} onChange={change} />
+		{:else if shown.fieldType === 'date'}
+			<FieldBounds field={shown} onChange={change} />
+		{/if}
+	</PanelSection>
 
 	<ConditionBuilder condition={shown.condition} fields={fieldsBefore} onChange={setCondition} />
-
-	<div
-		class={[
-			'rounded-box flex flex-col gap-1 border p-3',
-			shown.guardianConsent ? 'border-secondary bg-secondary/5' : 'border-base-300'
-		]}
-	>
-		<label class="label text-sm whitespace-normal">
-			<input
-				type="checkbox"
-				class="toggle toggle-sm toggle-secondary"
-				checked={shown.guardianConsent ?? false}
-				onchange={(event) =>
-					change({ ...shown, guardianConsent: event.currentTarget.checked || undefined })}
-			/>
-			<i aria-hidden="true" class="ph-duotone ph-hand-heart text-secondary"></i>
-			{m.documentGuardianConsentField()}
-		</label>
-		<p class="text-base-content/70 text-xs">{m.documentGuardianConsentFieldHint()}</p>
-	</div>
 
 	{#if unstorable.size > 0}
 		<p id={noteId} class="text-error flex items-center gap-2 text-sm" role="status">

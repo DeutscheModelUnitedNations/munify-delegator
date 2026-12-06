@@ -9,10 +9,17 @@ import {
 
 describe('changedSettings', () => {
 	it('finds nothing when only blanks around the title differ', () => {
-		const before = settingsOf({ title: 'Vertrag' });
-		expect(changedSettings({ before, after: { title: ' Vertrag ' } })).toEqual({});
-		expect(changedSettings({ before, after: { title: 'Zustimmung ' } })).toEqual({
+		const before = settingsOf({ title: 'Vertrag', guardiansSign: false });
+		expect(changedSettings({ before, after: { ...before, title: ' Vertrag ' } })).toEqual({});
+		expect(changedSettings({ before, after: { ...before, title: 'Zustimmung ' } })).toEqual({
 			title: 'Zustimmung'
+		});
+	});
+
+	it('names whether guardians sign once it changed', () => {
+		const before = settingsOf({ title: 'Vertrag', guardiansSign: false });
+		expect(changedSettings({ before, after: { ...before, guardiansSign: true } })).toEqual({
+			guardiansSign: true
 		});
 	});
 });

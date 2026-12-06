@@ -29,8 +29,9 @@ describe('draftIsPublished', () => {
 		const state = {
 			kind: 'REFERENCE' as const,
 			title: 'Vertrag',
+			guardiansSign: false,
 			content,
-			currentHash: await published(),
+			current: { hash: await published(), needsGuardianSignature: false },
 			referenceHashes: new Map([['terms', 't1']])
 		};
 		expect(await draftIsPublished(state)).toBe(true);
@@ -41,15 +42,36 @@ describe('draftIsPublished', () => {
 		);
 	});
 
+	it('wants a new version once whether guardians sign changed, for a signed document', async () => {
+		const hash = await versionHash({
+			content: documentContentSchemaFor('SIGNED').parse(content),
+			title: 'Vertrag',
+			referencedHashes: ['t1']
+		});
+		const state = {
+			kind: 'SIGNED' as const,
+			title: 'Vertrag',
+			guardiansSign: false,
+			content,
+			current: { hash, needsGuardianSignature: false },
+			referenceHashes: new Map([['terms', 't1']])
+		};
+		expect(await draftIsPublished(state)).toBe(true);
+		expect(await draftIsPublished({ ...state, guardiansSign: true })).toBe(false);
+		// a reference document has no guardians, whatever its setting
+		expect(await draftIsPublished({ ...state, kind: 'REFERENCE', guardiansSign: true })).toBe(true);
+	});
+
 	it('fails without a version, a publishable draft or a published linked document', async () => {
 		const state = {
 			kind: 'REFERENCE' as const,
 			title: 'Vertrag',
+			guardiansSign: false,
 			content,
-			currentHash: await published(),
+			current: { hash: await published(), needsGuardianSignature: false },
 			referenceHashes: new Map([['terms', 't1']])
 		};
-		expect(await draftIsPublished({ ...state, currentHash: undefined })).toBe(false);
+		expect(await draftIsPublished({ ...state, current: undefined })).toBe(false);
 		expect(await draftIsPublished({ ...state, content: { type: 'nope' } })).toBe(false);
 		expect(await draftIsPublished({ ...state, referenceHashes: new Map() })).toBe(false);
 	});

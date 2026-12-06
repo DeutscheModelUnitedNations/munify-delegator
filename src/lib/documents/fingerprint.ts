@@ -57,8 +57,20 @@ export function placeholdersOf(content: DocumentContent): DocumentPlaceholder[] 
 }
 
 /**
+ * Placeholders whose layout (line breaks, spacing, separators) may change without the details
+ * changing: bank details were once printed on one line with the IBAN ungrouped.
+ */
+const LAYOUT_FREE: readonly DocumentPlaceholder[] = ['Bankverbindung'];
+const withoutLayout = (value: string) => value.replace(/[\s,]+/g, '');
+
+function sameValue({ name, a, b }: { name: DocumentPlaceholder; a: string; b: string }) {
+	return LAYOUT_FREE.includes(name) ? withoutLayout(a) === withoutLayout(b) : a === b;
+}
+
+/**
  * Whether a signature no longer matches the person: a placeholder the document prints reads
- * differently now, or the minor status changed (which changes what the document asks).
+ * differently now (bank details: apart from their layout), or the minor status changed (which
+ * changes what the document asks).
  */
 export function detailsChanged({
 	signedOn,
@@ -71,6 +83,8 @@ export function detailsChanged({
 }) {
 	return (
 		signedOn.minor !== now.minor ||
-		printed.some((name) => signedOn.placeholders[name] !== now.placeholders[name])
+		printed.some(
+			(name) => !sameValue({ name, a: signedOn.placeholders[name], b: now.placeholders[name] })
+		)
 	);
 }

@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { DOCUMENT_TEMPLATES, TEMPLATE_ID } from '../seed-data/documentTemplates';
 import type { DevAccountSub } from '../seed-data/devAccounts';
-import { guardianConsentsOf, publishedFacts } from '#lib/documents/applies';
+import { publishedFacts } from '#lib/documents/applies';
 import type { Answers } from '#lib/documents/conditions';
 import { versionHash } from '#lib/documents/fingerprint';
 import { placeholderValues, type PlaceholderSources } from '#lib/documents/placeholders';
@@ -80,11 +80,17 @@ export async function addConferenceDocuments(
 			title: template.title,
 			kind: template.kind,
 			sortOrder: template.sortOrder,
+			guardiansSign: template.guardiansSign,
 			draftContent: content
 		};
 		cs.world.batch.conferenceDocument.push(row);
 		if (!publish) continue;
 
+		const facts = publishedFacts({
+			content,
+			kind: template.kind,
+			guardiansSign: template.guardiansSign
+		});
 		const references = linkedDocumentIdsOf(content).flatMap((linked) => {
 			const version = versions.get(linked);
 			return version ? [version] : [];
@@ -114,6 +120,7 @@ export async function addConferenceDocuments(
 				content: versionContent,
 				hash,
 				requiresResign,
+				needsGuardianSignature: facts.needsGuardianSignature,
 				referencedVersionIds: references.map((reference) => reference.id),
 				publishedById: 'dev-team-pm',
 				createdAt: at
@@ -160,7 +167,7 @@ export async function addConferenceDocuments(
 			// the draft is what was published: no unpublished changes
 			draftUpdatedAt: resigned ? resignedAt : publishedAt,
 			draftUpdatedById: 'dev-team-pm',
-			...publishedFacts({ content, kind: template.kind })
+			...facts
 		});
 		if (template.kind === 'SIGNED')
 			signed.push({
@@ -168,7 +175,7 @@ export async function addConferenceDocuments(
 				versionId: current.id,
 				earlierVersionId: resigned ? first.id : undefined,
 				content: isContent(publishedContent) ? publishedContent : content,
-				guardians: guardianConsentsOf(content).length > 0
+				guardians: facts.needsGuardianSignature
 			});
 	}
 	if (!publish) return undefined;

@@ -26,7 +26,8 @@
 		{stringAttr(node.attrs?.label) || documentId}
 	</button>
 {:else if name && state.placeholders}
-	<strong>{state.placeholders[name] || '—'}</strong>
+	<!-- a value of several lines (bank details) keeps them -->
+	<strong class="whitespace-pre-line">{state.placeholders[name] || '—'}</strong>
 {:else if name}
 	<span class="badge badge-ghost font-mono">{`{{${name}}}`}</span>
 {/if}

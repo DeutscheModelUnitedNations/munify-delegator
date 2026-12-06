@@ -40,7 +40,11 @@ export function documentSettingsArgs(
 	t: Parameters<Parameters<typeof schemaBuilder.mutationFields>[0]>[0]
 ) {
 	return {
-		title: t.arg.string().validate(documentTitleSchema.nullish())
+		title: t.arg.string().validate(documentTitleSchema.nullish()),
+		guardiansSign: t.arg.boolean({
+			description:
+				"Whether a minor's guardians sign it too, on their document by post (signed documents only; published with the next version)."
+		})
 	};
 }
 

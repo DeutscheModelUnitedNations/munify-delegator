@@ -1136,6 +1136,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'draftUpdatedAt',
 			'draftUpdatedById',
 			'guardianText',
+			'guardiansSign',
 			'kind',
 			'needsGuardianSignature',
 			'sortOrder',
@@ -1153,6 +1154,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'content',
 			'documentId',
 			'hash',
+			'needsGuardianSignature',
 			'number',
 			'publishedById',
 			'referencedVersionIds',
@@ -1161,7 +1163,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	Documenttemplate: {
-		visible: [...ROW, 'content', 'kind', 'sortOrder', 'title', 'updatedById']
+		visible: [...ROW, 'content', 'guardiansSign', 'kind', 'sortOrder', 'title', 'updatedById']
 	},
 	Documentprogress: {
 		visible: [...ROW, 'documentId', 'participantId', 'versionId'],

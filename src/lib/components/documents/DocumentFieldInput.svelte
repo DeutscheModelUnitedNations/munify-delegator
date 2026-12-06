@@ -4,7 +4,6 @@
 	number or a date, labelled, with its help and the problem with the current answer.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import type { AnswerValue } from '#lib/documents/conditions';
 	import type { DocumentField } from '#lib/documents/schema';
@@ -19,11 +18,9 @@
 		issue?: 'required' | 'invalid';
 		disabled?: boolean;
 		onChange: (value: AnswerValue | undefined) => void;
-		/** Shown to the right of the control, in its row (a hint icon). */
-		trailing?: Snippet;
 	}
 
-	let { field, value, issue, disabled = false, onChange, trailing }: Props = $props();
+	let { field, value, issue, disabled = false, onChange }: Props = $props();
 
 	const id = $derived(`document-field-${field.fieldId}`);
 	const helpId = $derived(`${id}-help`);
@@ -63,15 +60,9 @@
 					><FieldLabel label={field.label} required={field.required} /></span
 				>
 			</label>
-			{@render trailing?.()}
 		</div>
 	{:else if field.fieldType === 'choice'}
-		<div class="flex items-start gap-3">
-			<div class="min-w-0 flex-1">
-				<ChoiceInput {field} name={id} {value} {disabled} {describedBy} {onChange} />
-			</div>
-			{@render trailing?.()}
-		</div>
+		<ChoiceInput {field} name={id} {value} {disabled} {describedBy} {onChange} />
 	{:else}
 		<label class="fieldset-legend whitespace-pre-line" for={id}
 			><FieldLabel label={field.label} required={field.required} /></label
@@ -94,7 +85,6 @@
 					oninput={(event) => input(event.currentTarget.value)}
 				/>
 			{/if}
-			{@render trailing?.()}
 		</div>
 	{/if}
 	{#if field.help}

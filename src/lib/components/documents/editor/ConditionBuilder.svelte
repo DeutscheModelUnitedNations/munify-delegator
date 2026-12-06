@@ -58,21 +58,29 @@
 	}
 </script>
 
-<fieldset class="fieldset">
-	<legend class="fieldset-legend">{label}</legend>
+<!-- the panel's last section: a title like the others, the rules as cards -->
+<fieldset class="border-base-300 flex flex-col gap-2.5 border-t pt-3">
+	<legend
+		class="text-base-content/60 float-left mb-2.5 w-full text-xs font-semibold tracking-wide uppercase"
+	>
+		{label}
+	</legend>
 	{#if !list}
 		<p class="text-sm opacity-70">{m.documentConditionComplex()}</p>
-		<button type="button" class="btn btn-sm" onclick={() => onChange(undefined)}>
+		<button type="button" class="btn btn-sm self-start" onclick={() => onChange(undefined)}>
 			<i aria-hidden="true" class="ph-duotone ph-x"></i>
 			{m.documentConditionClear()}
 		</button>
 	{:else}
 		{#if list.rules.length === 0}
-			<p class="text-sm opacity-70">{alwaysText}</p>
+			<p class="flex items-center gap-2 text-sm opacity-70">
+				<i aria-hidden="true" class="ph-duotone ph-eye"></i>
+				{alwaysText}
+			</p>
 		{/if}
 		{#if list.rules.length > 1}
 			<select
-				class="select select-sm"
+				class="select select-sm w-full"
 				aria-label={label}
 				value={list.mode}
 				onchange={(event) =>
@@ -92,7 +100,11 @@
 				/>
 			{/each}
 		</ul>
-		<button type="button" class="btn btn-sm btn-ghost self-start" onclick={addRule}>
+		<button
+			type="button"
+			class="btn btn-sm btn-ghost border-base-300 w-full border-dashed font-normal"
+			onclick={addRule}
+		>
 			<i aria-hidden="true" class="ph-duotone ph-plus"></i>
 			{m.documentConditionAddRule()}
 		</button>

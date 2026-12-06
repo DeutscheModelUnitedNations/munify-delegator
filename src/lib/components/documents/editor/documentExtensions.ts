@@ -100,7 +100,6 @@ export function fieldView({
 type FieldOptions = {
 	requiredLabel: string;
 	conditional: string;
-	guardianLabel: string;
 	removeLabel: string;
 	requiredLockedLabel: string;
 };
@@ -120,7 +119,6 @@ const fieldNode = (inline: boolean) =>
 		addOptions: () => ({
 			requiredLabel: '',
 			conditional: '',
-			guardianLabel: '',
 			removeLabel: '',
 			requiredLockedLabel: ''
 		}),
@@ -138,6 +136,8 @@ const fieldNode = (inline: boolean) =>
 				'integer',
 				'min',
 				'max',
+				// set by older texts, when guardians signed for marked fields: kept, so opening one
+				// changes nothing; the document's setting decides now
 				'guardianConsent'
 			),
 			required: { default: false, rendered: false }
@@ -156,11 +156,6 @@ const fieldNode = (inline: boolean) =>
 				}),
 				['i', { class: `ph-duotone ph-${FIELD_TYPE_ICONS[type]}`, 'aria-hidden': 'true' }],
 				['span', { class: 'document-field-label' }, node.attrs.label ?? ''],
-				...badgeIf({
-					shown: node.attrs.guardianConsent,
-					kind: 'secondary',
-					text: this.options.guardianLabel
-				}),
 				...badgeIf({
 					shown: node.attrs.required,
 					kind: 'warning',
@@ -283,7 +278,6 @@ export function documentExtensions({
 	placeholder,
 	requiredLabel,
 	conditionalLabel,
-	guardianLabel,
 	removeLabel,
 	requiredLockedLabel,
 	infoTitle
@@ -293,8 +287,6 @@ export function documentExtensions({
 	infoTitle: string;
 	requiredLabel: string;
 	conditionalLabel: string;
-	/** The badge of a guardian consent field. */
-	guardianLabel: string;
 	/** The name of the button removing a field. */
 	removeLabel: string;
 	/** Why a required field cannot be removed, on its switched-off button. */
@@ -323,7 +315,6 @@ export function documentExtensions({
 			node.configure({
 				requiredLabel,
 				conditional: conditionalLabel,
-				guardianLabel,
 				removeLabel,
 				requiredLockedLabel
 			})

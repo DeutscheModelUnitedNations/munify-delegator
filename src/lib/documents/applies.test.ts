@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DocumentContent } from './schema';
-import { contentFactKeys, guardianConsentsOf, publishedFacts, showsAnythingFor } from './applies';
+import { contentFactKeys, publishedFacts, showsAnythingFor } from './applies';
 import { visibleDocument } from './answers';
 import { contentIssues } from './schema';
 
@@ -76,25 +76,33 @@ const consent = ({
 	}
 });
 
-describe('guardian consent fields', () => {
+describe('guardians signing', () => {
 	const minor = { participation: 'SINGLE', minor: true } as const;
 	const adult = { participation: 'SINGLE', minor: false } as const;
 	const consentId = '00000000-0000-4000-8000-000000000003';
 
-	it('make a signed document one guardians sign', () => {
-		const content = doc(paragraph('Vertrag'), consent());
-		expect(guardianConsentsOf(content).map((f) => f.fieldId)).toEqual([consentId]);
-		expect(publishedFacts({ content, kind: 'SIGNED' })).toMatchObject({
+	it("follows the document's setting, for a signed document only", () => {
+		const content = doc(paragraph('Vertrag'));
+		expect(publishedFacts({ content, kind: 'SIGNED', guardiansSign: true })).toMatchObject({
 			needsGuardianSignature: true,
 			guardianText: null,
 			audience: ['DELEGATE', 'SINGLE', 'SUPERVISOR']
 		});
-		expect(publishedFacts({ content: doc(paragraph('Vertrag')), kind: 'SIGNED' })).toMatchObject({
+		expect(publishedFacts({ content, kind: 'SIGNED', guardiansSign: false })).toMatchObject({
+			needsGuardianSignature: false
+		});
+		expect(publishedFacts({ content, kind: 'REFERENCE', guardiansSign: true })).toMatchObject({
 			needsGuardianSignature: false
 		});
 	});
 
-	it('may be any field, optional, under any condition', () => {
+	it('ignores fields an older text marked for their consent', () => {
+		expect(
+			publishedFacts({ content: doc(consent()), kind: 'SIGNED', guardiansSign: false })
+		).toMatchObject({ needsGuardianSignature: false });
+	});
+
+	it('a field an older text marked stays valid content, under any condition', () => {
 		const kind = 'SIGNED' as const;
 		for (const marked of [
 			consent(),

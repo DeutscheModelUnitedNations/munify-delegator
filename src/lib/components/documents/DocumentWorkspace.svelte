@@ -1,12 +1,14 @@
 <!--
 	@component
-	Editing one document or template: its title (pen at the heading) and the save state with the actions;
-	`header` places both (badges beside them), its text
-	(`DocumentEditor`) and a preview as a participant, saved automatically a moment after the last change (`flush` saves at once; leaving saves what
-	is pending; a failed save waits for the next change or a retry). Seeded once from
-	`initial`: re-reading while typing would discard edits, so a change elsewhere comes back as
-	CONFLICT on save. The final step (publish) comes in through `primaryAction`, rarer ones (reset,
-	delete) through `menuActions`, shown in a "…" menu.
+	Editing one document or template, under a heading of two rows. The first is about the document
+	as a whole: its title (pen at the heading), whether it is saved, publishing (`primaryAction`) and
+	rarer actions (reset, delete: `menuActions`, a "⋮" menu). The second is the work on it: text or
+	preview, the tools of the one shown, and for a signed document whether guardians sign it too
+	(`guardiansSetting`). `header` places them with badges beside the title. Below, its text
+	(`DocumentEditor`) or a preview as a participant, saved automatically a moment after the last
+	change (`flush` saves at once; leaving saves what is pending; a failed save waits for the next
+	change or a retry). Seeded once from `initial`: re-reading while typing would discard edits, so a
+	change elsewhere comes back as CONFLICT on save.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
@@ -31,14 +33,27 @@
 		}) => Promise<boolean>;
 		/** The button after save; `flush` saves first and answers whether everything is saved. */
 		primaryAction?: Snippet<
-			[{ dirty: boolean; flush: () => Promise<boolean>; content: DocumentContent; title: string }]
+			[
+				{
+					dirty: boolean;
+					flush: () => Promise<boolean>;
+					content: DocumentContent;
+					settings: DocumentSettings;
+				}
+			]
 		>;
 		/** Menu entries (`<li><button>`) of the "…" menu. */
 		menuActions?: Snippet;
 		/** Shown under the heading, above the text (what a fixed step is). */
 		intro?: Snippet;
-		/** The heading around the editable title (badges beside it); the bare title without it. */
+		/**
+		 * The heading: the editable title (badges beside it), the actions on the document, and the
+		 * working row (text or preview, their tools, the document's settings) below; a plain bar
+		 * without it.
+		 */
 		header?: Snippet<[title: Snippet, actions: Snippet, tools: Snippet]>;
+		/** Offers whether a minor's guardians sign it too (a signed document, not a step). */
+		guardiansSetting?: boolean;
 	}
 
 	let {
@@ -49,7 +64,8 @@
 		primaryAction,
 		menuActions,
 		intro,
-		header
+		header,
+		guardiansSetting = false
 	}: Props = $props();
 
 	let tab = $state<'text' | 'preview'>('text');
@@ -124,68 +140,106 @@
 	});
 </script>
 
+{#snippet viewSwitch()}
+	<div role="tablist" class="tabs tabs-box tabs-sm shrink-0" data-tour="team.documents.tabs">
+		{#each [{ id: 'text', icon: 'text-aa', label: m.documentTabText() }, { id: 'preview', icon: 'eye', label: m.documentTabPreview() }] as const as view (view.id)}
+			<button
+				type="button"
+				role="tab"
+				class={['tab gap-1.5', tab === view.id && 'tab-active']}
+				aria-selected={tab === view.id}
+				onclick={() => (tab = view.id)}
+			>
+				<i aria-hidden="true" class="ph-duotone ph-{view.icon}"></i>
+				{view.label}
+			</button>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet saveState()}
+	<span
+		class="flex items-center gap-1.5 text-sm whitespace-nowrap"
+		role="status"
+		title={m.documentAutosaveHint()}
+		data-tour="team.documents.save"
+		data-testid="document-save-state"
+	>
+		{#if dirty && failedState === stateKey}
+			<span class="text-error flex items-center gap-1">
+				<i aria-hidden="true" class="ph-duotone ph-warning-circle"></i>
+				{m.documentSaveFailed()}
+			</span>
+			<button type="button" class="btn btn-ghost btn-xs" onclick={flush}>{m.retry()}</button>
+		{:else if dirty}
+			<span class="loading loading-spinner loading-xs opacity-60" aria-hidden="true"></span>
+			<span class="opacity-60">{m.saving()}</span>
+		{:else}
+			<i aria-hidden="true" class="ph-duotone ph-cloud-check opacity-60"></i>
+			<span class="opacity-60">{m.saved()}</span>
+		{/if}
+	</span>
+{/snippet}
+
+<!-- what is done with the document as a whole: whether it is saved, publishing it, rarer actions -->
 {#snippet actionsBox()}
-	<div class="flex flex-wrap items-center gap-2">
-		<div role="tablist" class="tabs tabs-box tabs-sm" data-tour="team.documents.tabs">
-			{#each [{ id: 'text', icon: 'text-aa', label: m.documentTabText() }, { id: 'preview', icon: 'eye', label: m.documentTabPreview() }] as const as view (view.id)}
-				<button
-					type="button"
-					role="tab"
-					class={['tab gap-1.5', tab === view.id && 'tab-active']}
-					aria-selected={tab === view.id}
-					onclick={() => (tab = view.id)}
-				>
-					<i aria-hidden="true" class="ph-duotone ph-{view.icon}"></i>
-					{view.label}
-				</button>
-			{/each}
-		</div>
-		<span class="bg-base-300 mx-1 hidden h-6 w-px sm:block" aria-hidden="true"></span>
+	<div class="flex shrink-0 items-center gap-2">
+		{@render saveState()}
+		{@render primaryAction?.({ dirty, flush, content, settings })}
 		{#if menuActions}
-			<div class="dropdown dropdown-end order-last">
+			<div class="dropdown dropdown-end">
 				<button
 					type="button"
 					class="btn btn-ghost btn-sm btn-square"
 					aria-label={m.documentMoreActions()}
 					title={m.documentMoreActions()}
 				>
-					<i aria-hidden="true" class="ph-duotone ph-dots-three"></i>
+					<i aria-hidden="true" class="ph-duotone ph-dots-three-vertical text-lg"></i>
 				</button>
 				<ul class="dropdown-content menu bg-base-100 rounded-box z-20 w-60 p-2 shadow">
 					{@render menuActions()}
 				</ul>
 			</div>
 		{/if}
-		<span
-			class="flex items-center gap-2 text-sm"
-			role="status"
-			title={m.documentAutosaveHint()}
-			data-tour="team.documents.save"
-			data-testid="document-save-state"
-		>
-			{#if dirty && failedState === stateKey}
-				<span class="text-error flex items-center gap-1">
-					<i aria-hidden="true" class="ph-duotone ph-warning-circle"></i>
-					{m.documentSaveFailed()}
-				</span>
-				<button type="button" class="btn btn-ghost btn-xs" onclick={flush}>{m.retry()}</button>
-			{:else if dirty}
-				<span class="loading loading-spinner loading-xs" aria-hidden="true"></span>
-				<span class="opacity-70">{m.saving()}</span>
-			{:else}
-				<i aria-hidden="true" class="ph-duotone ph-check-circle text-success"></i>
-				<span class="opacity-70">{m.saved()}</span>
-			{/if}
-		</span>
-		{@render primaryAction?.({ dirty, flush, content, title: settings.title })}
 	</div>
 {/snippet}
 
+<!-- working on it: text or preview, the tools of the one shown, and the document's settings -->
 {#snippet toolsRow()}
 	{@const row = tab === 'text' ? editorTools : previewControls}
-	{#if row}
-		<div class="border-base-300 border-t px-3 py-2">{@render row()}</div>
-	{/if}
+	<div class="border-base-300 flex flex-wrap items-center gap-x-3 gap-y-2 border-t px-3 py-2">
+		{@render viewSwitch()}
+		<div class="flex min-w-0 flex-1 items-center gap-3">
+			{#if row}
+				<span class="bg-base-300 hidden h-6 w-px shrink-0 sm:block" aria-hidden="true"></span>
+				<div class="min-w-0 flex-1">{@render row()}</div>
+			{/if}
+		</div>
+		{#if guardiansSetting}{@render settingsLine()}{/if}
+	</div>
+{/snippet}
+
+{#snippet settingsLine()}
+	<!-- short in the bar; the full sentence and what it means in the tooltip and for screen readers -->
+	<label
+		class="tooltip tooltip-left flex shrink-0 cursor-pointer items-center gap-1.5 text-sm"
+		data-tip={`${m.documentGuardiansSign()}. ${m.documentGuardiansSignHint()}`}
+		data-tour="team.documents.guardians"
+	>
+		<input
+			type="checkbox"
+			class="toggle toggle-xs toggle-secondary"
+			aria-label={m.documentGuardiansSign()}
+			aria-describedby="document-guardians-hint"
+			checked={settings.guardiansSign}
+			onchange={(event) => (settings = { ...settings, guardiansSign: event.currentTarget.checked })}
+		/>
+		<i aria-hidden="true" class="ph-duotone ph-hand-heart text-secondary"></i>
+		<span aria-hidden="true" class={settings.guardiansSign ? '' : 'opacity-60'}>
+			{m.documentGuardiansSignShort()}
+		</span>
+		<span id="document-guardians-hint" class="sr-only">{m.documentGuardiansSignHint()}</span>
+	</label>
 {/snippet}
 
 {#snippet titleEditor()}

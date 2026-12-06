@@ -176,6 +176,7 @@ export async function seedDocuments(db: NodePgDatabase) {
 			title: 'Verbindliche Anmeldung',
 			kind: 'SIGNED',
 			audience: ['DELEGATE', 'SINGLE'],
+			guardiansSign: true,
 			needsGuardianSignature: true,
 			draftContent: E2E_CONTRACT_CONTENT,
 			sortOrder: 1
@@ -207,6 +208,7 @@ export async function seedDocuments(db: NodePgDatabase) {
 			content: E2E_CONTRACT_CONTENT,
 			hash: 'e2e-contract',
 			requiresResign: false,
+			needsGuardianSignature: true,
 			referencedVersionIds: [d.versions.terms]
 		}
 	]);
@@ -377,6 +379,7 @@ export async function publishGuardianContract({
 		title: 'Verbindliche Anmeldung',
 		kind: 'SIGNED' as const,
 		audience: ['SINGLE' as const],
+		guardiansSign: true,
 		needsGuardianSignature: true,
 		draftContent: GUARDIAN_CONTRACT
 	};
@@ -393,7 +396,8 @@ export async function publishGuardianContract({
 			title: document.title,
 			content: GUARDIAN_CONTRACT,
 			hash: `e2e-guardian-contract-${documentId}`,
-			requiresResign: false
+			requiresResign: false,
+			needsGuardianSignature: true
 		})
 		.onConflictDoNothing();
 	await db

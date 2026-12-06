@@ -48,6 +48,7 @@
 		const all = await client.query.documentTemplates({
 			title: true,
 			kind: true,
+			guardiansSign: true,
 			content: true
 		});
 		return all.find((template) => template.id === id);
@@ -145,6 +146,7 @@
 							initial={{ content: parseContent(seed.content), settings: settingsOf(seed) }}
 							{referenceDocuments}
 							save={(change) => save({ id, ...change })}
+							guardiansSetting={seed.kind === 'SIGNED'}
 						>
 							{#snippet menuActions()}
 								<li>

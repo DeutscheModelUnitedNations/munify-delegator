@@ -11,9 +11,7 @@ import {
 	fieldAttrsSchema,
 	infoAttrsSchema,
 	isFieldNode,
-	scopedFieldsOf,
 	type DocumentContent,
-	type DocumentField,
 	type DocumentKind
 } from './schema';
 
@@ -59,30 +57,24 @@ export function contentFactKeys(content: DocumentContent): string[] | null {
 }
 
 /**
- * The fields whose answers a minor's guardians approve (`guardianConsent`), in order. A document
- * with any is one guardians sign too.
- */
-export function guardianConsentsOf(content: DocumentContent): DocumentField[] {
-	return scopedFieldsOf(content).flatMap(({ field }) => (field.guardianConsent ? [field] : []));
-}
-
-/**
- * What publishing derives from a document's content and stores beside it: whom it asks
- * (`contentFactKeys`; every part, the content decides the rest) and whether guardians sign it
- * too, agreeing to its guardian consent fields (`guardianConsentsOf`).
+ * What publishing derives from a document and stores beside it: whom it asks (`contentFactKeys`;
+ * every part, the content decides the rest) and whether a minor's guardians sign it too (its
+ * `guardiansSign` setting, for a signed document).
  */
 export function publishedFacts({
 	content,
-	kind
+	kind,
+	guardiansSign
 }: {
 	content: DocumentContent;
 	kind: DocumentKind;
+	guardiansSign: boolean;
 }) {
 	return {
 		audience: kind === 'SIGNED' ? [...PARTICIPATION_KINDS] : [],
 		conditionFacts: contentFactKeys(content),
-		needsGuardianSignature: kind === 'SIGNED' && guardianConsentsOf(content).length > 0,
-		// the sheet prints the approved answers themselves
+		needsGuardianSignature: kind === 'SIGNED' && guardiansSign,
+		// the sheet prints the document itself
 		guardianText: null
 	};
 }

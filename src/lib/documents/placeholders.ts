@@ -75,6 +75,13 @@ function fee({ amount, currency }: { amount: number | null | undefined; currency
 	);
 }
 
+/** An IBAN in groups of four, as it is printed and read aloud. */
+export const groupedIban = (iban: string) =>
+	iban
+		.replace(/\s+/g, '')
+		.toUpperCase()
+		.replace(/(.{4})(?=.)/g, '$1 ');
+
 export function placeholderValues({
 	user,
 	conference
@@ -89,14 +96,15 @@ export function placeholderValues({
 		Konferenzbeginn: day({ date: conference.startConference, timeZone }),
 		Konferenzende: day({ date: conference.endConference, timeZone }),
 		Gebühr: fee({ amount: conference.feeAmount, currency: conference.currency }),
+		// one line each, as on a transfer form; the views print the line breaks
 		Bankverbindung: joined(
 			[
 				conference.bankAccountHolder,
 				conference.bankName,
-				conference.iban && `IBAN ${conference.iban}`,
-				conference.bic && `BIC ${conference.bic}`
+				conference.iban?.trim() && `IBAN ${groupedIban(conference.iban)}`,
+				conference.bic?.trim() && `BIC ${conference.bic.trim().toUpperCase()}`
 			],
-			', '
+			'\n'
 		),
 		Postanschrift: joined(
 			[

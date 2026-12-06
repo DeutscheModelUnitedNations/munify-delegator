@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parsePlaceholderValues, placeholderValues, type PlaceholderSources } from './placeholders';
+import {
+	groupedIban,
+	parsePlaceholderValues,
+	placeholderValues,
+	type PlaceholderSources
+} from './placeholders';
 
 const sources: PlaceholderSources = {
 	user: {
@@ -44,7 +49,7 @@ describe('placeholderValues', () => {
 			Konferenzbeginn: '02.03.2027',
 			Konferenzende: '05.03.2027',
 			Gebühr: '85,00 €',
-			Bankverbindung: 'DMUN e.V., GLS Bank, IBAN DE00 0000, BIC GENODEM1GLS',
+			Bankverbindung: 'DMUN e.V.\nGLS Bank\nIBAN DE00 0000\nBIC GENODEM1GLS',
 			Postanschrift: 'DMUN e.V., Postfach 1, 10001 Berlin'
 		});
 	});
@@ -58,7 +63,14 @@ describe('placeholderValues', () => {
 		expect(values.Adresse).toBe('');
 		expect(values.Gebühr).toBe('');
 		expect(values.Konferenz).toBe('MUN-SH 2027');
-		expect(values.Bankverbindung).toBe('DMUN e.V., GLS Bank');
+		expect(values.Bankverbindung).toBe('DMUN e.V.\nGLS Bank');
+	});
+});
+
+describe('groupedIban', () => {
+	it('groups an IBAN in fours, however it was typed', () => {
+		expect(groupedIban('de89370400440532013000')).toBe('DE89 3704 0044 0532 0130 00');
+		expect(groupedIban(' DE89 3704 0044 0532 0130 00 ')).toBe('DE89 3704 0044 0532 0130 00');
 	});
 });
 

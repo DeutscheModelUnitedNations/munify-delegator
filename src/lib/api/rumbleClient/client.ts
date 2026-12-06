@@ -2061,6 +2061,7 @@ export type Conferencedocument = {
   draftUpdatedAt: DateTime,
   draftUpdatedById: ID | null,
   guardianText: String | null,
+  guardiansSign: Boolean,
   id: ID,
   kind: DocumentkindEnum,
   needsGuardianSignature: Boolean,
@@ -2101,6 +2102,7 @@ export type ConferencedocumentOrderInputArgument = {
   draftUpdatedAt?: SortingParameter | null | undefined,
   draftUpdatedById?: SortingParameter | null | undefined,
   guardianText?: SortingParameter | null | undefined,
+  guardiansSign?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   kind?: SortingParameter | null | undefined,
   needsGuardianSignature?: SortingParameter | null | undefined,
@@ -2133,6 +2135,7 @@ export type ConferencedocumentWhereInputArgument = {
   draftUpdatedAt?: DateTimeWhereInputArgument | null | undefined,
   draftUpdatedById?: IDWhereInputArgument | null | undefined,
   guardianText?: StringWhereInputArgument | null | undefined,
+  guardiansSign?: BooleanWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   kind?: DocumentkindEnum | null | undefined,
   needsGuardianSignature?: BooleanWhereInputArgument | null | undefined,
@@ -2156,6 +2159,7 @@ export type Conferencedocumentversion = {
   documentId: ID,
   hash: String,
   id: ID,
+  needsGuardianSignature: Boolean,
   number: Int,
   publishedBy: (p?: {
     orderBy?: UserOrderInputArgument | null | undefined,
@@ -2174,6 +2178,7 @@ export type ConferencedocumentversionOrderInputArgument = {
   documentId?: SortingParameter | null | undefined,
   hash?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
+  needsGuardianSignature?: SortingParameter | null | undefined,
   number?: SortingParameter | null | undefined,
   publishedById?: SortingParameter | null | undefined,
   referencedVersionIds?: SortingParameter | null | undefined,
@@ -2198,6 +2203,7 @@ export type ConferencedocumentversionWhereInputArgument = {
   documentId?: IDWhereInputArgument | null | undefined,
   hash?: StringWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
+  needsGuardianSignature?: BooleanWhereInputArgument | null | undefined,
   number?: IntWhereInputArgument | null | undefined,
   publishedBy?: UserWhereInputArgument | null | undefined,
   publishedById?: IDWhereInputArgument | null | undefined,
@@ -3369,6 +3375,7 @@ export type DocumentstepEnum = "AGE" | "DETAILS" | "DONE" | "GUARDIAN_POST" | "G
 export type Documenttemplate = {
   content: JSON,
   createdAt: DateTime,
+  guardiansSign: Boolean,
   id: ID,
   kind: DocumentkindEnum,
   search_distance: Float | null,
@@ -3385,6 +3392,7 @@ export type Documenttemplate = {
 export type DocumenttemplateOrderInputArgument = {
   content?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
+  guardiansSign?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   kind?: SortingParameter | null | undefined,
   sortOrder?: SortingParameter | null | undefined,
@@ -3399,6 +3407,7 @@ export type DocumenttemplateWhereInputArgument = {
   OR?: DocumenttemplateWhereInputArgument[] | undefined,
   content?: JSONWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
+  guardiansSign?: BooleanWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   kind?: DocumentkindEnum | null | undefined,
   sortOrder?: IntWhereInputArgument | null | undefined,
@@ -5584,6 +5593,7 @@ export type Mutation = {
   updateConferenceDocument: (p: {
     draftContent?: JSON | null | undefined,
     expectedDraftUpdatedAt?: DateTime | null | undefined,
+    guardiansSign?: Boolean | null | undefined,
     id: ID,
     title?: String | null | undefined
   }) => Conferencedocument,
@@ -5617,6 +5627,7 @@ export type Mutation = {
   }) => Delegationmember,
   updateDocumentTemplate: (p: {
     content?: JSON | null | undefined,
+    guardiansSign?: Boolean | null | undefined,
     id: ID,
     title?: String | null | undefined
   }) => Documenttemplate,

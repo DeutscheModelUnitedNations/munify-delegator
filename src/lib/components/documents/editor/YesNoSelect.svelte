@@ -15,7 +15,7 @@
 </script>
 
 <select
-	class="select select-sm"
+	class="select select-sm w-full"
 	aria-label={label}
 	value={value ? 'yes' : 'no'}
 	onchange={(event) => onChange(event.currentTarget.value === 'yes')}

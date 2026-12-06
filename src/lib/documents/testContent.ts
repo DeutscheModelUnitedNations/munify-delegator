@@ -73,7 +73,7 @@ export function mediaDocument(): DocumentContent {
 	};
 }
 
-/** `mediaDocument` with photos and channels for guardians to approve. */
+/** `mediaDocument` as an older text had it: photos and channels marked for the guardians (`guardianConsent`). */
 export function guardianMediaDocument(): DocumentContent {
 	const content = mediaDocument();
 	return {

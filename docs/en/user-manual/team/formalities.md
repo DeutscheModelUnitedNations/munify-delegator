@@ -5,15 +5,14 @@ description: Ticking off payments and application documents, preparing the check
 
 # Formalities and the conference on site
 
-Before anyone takes part in the conference, their fee has to be paid and their application documents signed, and for minors the guardians' document has to arrive by post. On site, participants collect their nametags, the team scans them at check-ins, and after the conference there are certificates. The team area has five pages for this under **Workflows**:
+Before anyone takes part in the conference, their fee has to be paid and their application documents signed, and for minors the guardians' document has to arrive by post. On site, participants collect their nametags, the team scans them at check-ins, and after the conference there are certificates. The team area has four pages for this under **Workflows**:
 
-| Page                      | What for                                         | Who may open it                                                |
-| ------------------------- | ------------------------------------------------ | -------------------------------------------------------------- |
-| **Fee Payment**           | matching and confirming transfers                | **Project Management**, **Participant Care**                   |
-| **Application documents** | what participants sign in the app                | **Project Management**, **Participant Care**, **Content Lead** |
-| **Postal Registration**   | scanning incoming pages                          | **Project Management**, **Participant Care**                   |
-| **On-site check-in**      | nametag tables and the QR code for the entrance  | **Project Management**, **Participant Care**                   |
-| **Entrance & Attendance** | scanner: checking people and recording check-ins | the whole team                                                 |
+| Page                      | What for                                                                                   | Who may open it                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| **Fee Payment**           | matching and confirming transfers                                                          | **Project Management**, **Participant Care**                                                  |
+| **Postal Registration**   | what participants sign in the app (tab **Application documents**), scanning incoming pages | **Project Management**, **Participant Care**; **Content Lead** only the application documents |
+| **On-site check-in**      | nametag tables and the QR code for the entrance                                            | **Project Management**, **Participant Care**                                                  |
+| **Entrance & Attendance** | scanner: checking people and recording check-ins                                           | the whole team                                                                                |
 
 Whatever these pages leave to **Participant Care**, **Project Management** may do as well. You also find all of a person's statuses on their [user card](./participants#user-card): payment, documents, access card and attendance in the **Formalities & access** tab.
 
@@ -91,7 +90,7 @@ The status on the user card applies to this one person only, the reference stays
 
 ## Application documents {#documents}
 
-The **Application documents** page sets what participants sign in the app: the binding registration, the media consent and the terms they refer to. **Project management**, **participant care** and the **content lead** edit them.
+The **Application documents** tab of the **Postal Registration** page sets what participants sign in the app: the binding registration, the media consent and the terms they refer to. **Project management**, **participant care** and the **content lead** edit them.
 
 Every new conference starts with copies of the [document templates](#document-templates) as drafts. Participants sign each document in one step; whatever should be signed separately, or put to only some people, becomes a document of its own. The list shows each document's attributes as badges: kind, who signs, when it is asked, whether guardians sign too, the published version and how many have signed. The plus above the list adds more from the templates or creates an empty document. A document is either **to be signed** or a **reference document** (such as the terms), which other documents only link to. Participants sign the documents in the order of the list. To change it, drag a document to another place, or select it and press Alt+↑ or Alt+↓.
 
@@ -107,7 +106,7 @@ Click a field in the text and the right column shows only its settings; the × o
 
 A condition is made of rules: a minor or of age at the conference, the kind of participation, or an answer further up in the document. What someone ticked stays with the document, in the version they signed; you can read it on the person's card.
 
-Change the title with the pen next to the heading; Enter keeps it, Escape cancels. A document has no other settings: whom it asks and whether guardians sign follow from its fields. To have a minor's guardians confirm an answer, switch on **Guardian consent** in the field's settings. This works on every field, whatever its type and condition, required or not. Everyone fills in the field as usual; for minors it is printed with all answers in their guardians' document and then needs their signature on its signature page, sent by post. To put a document to only some people (for example minors only), give its fields and text blocks that condition: whoever would see nothing of a document skips it entirely. The **Preview** shows the document as participants see it. You can switch between minor and of age and the kind of participation, and the bar above keeps showing what would still be missing before signing; fields you already filled in are marked when something is off. Nothing is saved there.
+Change the title with the pen next to the heading; Enter keeps it, Escape cancels. On the right of the bar above the text of a document to sign, switch **Guardian signature** on or off. When it is on, the document is printed with all answers in the guardians' document of minors and then needs their signature on its signature page, sent by post. The change applies from the next published version. Whom a document asks follows from its fields. To put a document to only some people (for example minors only), give its fields and text blocks that condition: whoever would see nothing of a document skips it entirely. The **Preview** shows the document as participants see it. You can switch between minor and of age and the kind of participation, and the bar above keeps showing what would still be missing before signing; fields you already filled in are marked when something is off. Nothing is saved there.
 
 ### Publishing
 
@@ -154,7 +153,7 @@ Write the **Filing number** you assigned on the pages and file them in the order
 
 ### Storing and reading scans {#scans}
 
-The **Postal Registration** page has two tabs, **Scan pages** and **Files**, and opens the one you used last. Above them it says how many documents are on their way and how many may be lost.
+Besides the [application documents](#documents), the **Postal Registration** page has two tabs for taking in post, **Scan pages** and **Files**, and opens the one you used last. Above those two it says how many documents are on their way and how many may be lost.
 
 In the **Files** tab you can **Drop files here or choose them** (on a phone: **Choose files**): PDFs from a scanner's feeder or photos, also of several people mixed. DELEGATOR reads the QR code of every page and stores it with the person. In a guardians' document it also reads which place and date lines are filled in and which are signed, and enters that for the person. Any other page is only stored with the person and not read. Every page is stored once, even if you scan it again; when it comes back signed, the new scan replaces the old one. Nothing is set back. Pages without a QR code are skipped; others that match nobody are not stored, but listed.
 

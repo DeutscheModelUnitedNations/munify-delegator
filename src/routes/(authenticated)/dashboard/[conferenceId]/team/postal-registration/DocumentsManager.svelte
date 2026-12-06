@@ -1,6 +1,6 @@
 <!--
 	@component
-	The team's documents page (`team/documents`): the conference's application documents in a list,
+	The documents tab of the postal registration (`team/postal-registration?tab=documents`): the conference's application documents in a list,
 	the one picked beside it in the editor (`?document=`; none at first, a hint asks to pick one). Content roles add documents (empty or
 	copied from the global templates), edit drafts and publish versions. The flow's fixed steps are
 	entries too (`#lib/documents/steps`): moved like documents within the limits the flow needs.
@@ -89,10 +89,8 @@
 </script>
 
 <div class="flex flex-col gap-6">
-	<div class="flex flex-col gap-1">
-		<h1 class="text-2xl font-bold">{m.documentsTitle()}</h1>
-		<p class="opacity-70">{m.documentsIntro()}</p>
-	</div>
+	<!-- the tab names the page; the list below has its own heading -->
+	<p class="opacity-70">{m.documentsIntro()}</p>
 
 	<div class="flex items-start gap-6">
 		<HoverRail pinned={!selectedId}>

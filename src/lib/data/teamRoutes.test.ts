@@ -73,13 +73,13 @@ describe('who sees what', () => {
 		expect(teamRouteForPath('team/emails')?.id).toBe('emails');
 	});
 
-	test('the content lead plans seats and writes announcements but sees none of the care pages', () => {
+	test('the content lead plans seats, writes the documents and announcements, but sees no care pages', () => {
 		expect(ids(as('CONTENT_LEAD'))).toEqual([
 			'stats',
 			'settings',
 			'seatPlanning',
 			'committees',
-			'documents',
+			'postalRegistration',
 			'attendance',
 			'announcement',
 			'guide',

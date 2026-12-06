@@ -552,17 +552,20 @@ of `#lib/guide/outlineEditing` and reads `#lib/guide/workspace`.
 Application documents (`docs/plans/digital-documents.md`). Logic lives in `#lib/documents/`; the
 components only show it.
 
-- **`DocumentWorkspace`**: the editor shell shared by `team/documents` and the admin's
-  `dashboard/document-templates`: the title as heading with a pen (`EditableTitle`; `header` wraps
-  it in the status badges), no settings box (whom it asks and the guardians follow from the fields),
-  tabs Text / Preview, autosave for draft and title (1.5 s
+- **`DocumentWorkspace`**: the editor shell shared by the documents tab of `team/postal-registration` and the admin's
+  `dashboard/document-templates`. A sticky heading of two rows: the document (the title with a pen,
+  `EditableTitle`; `header` wraps it with its state as badges, `DocumentStatusHeader`; then the
+  save state, publish and the "⋮" menu) and the work on it (tabs Text / Preview, the shown one's
+  tools, and for a signed document the guardians toggle: a short label, the full sentence and hint as tooltip and accessible name). Publish is the
+  one strong button while there is something to publish and a quiet "Published" otherwise. No
+  settings box: whom it asks follows from the fields. Autosave for draft and title (1.5 s
   after the last change; `changedSettings` sends only what changed; a status shows saving, saved
   or failed with retry, a failed state is not retried on its own; navigating away saves, a
   workspace dropped otherwise discards), content issues as a warning. Seeded once
   from `initial`; the final step (publish) comes in through `primaryAction`, whose `flush()` saves
-  first, rarer ones (reset, delete) as `<li>` entries of `menuActions`, shown in a "…" menu (pass it
+  first, rarer ones (reset, delete) as `<li>` entries of `menuActions`, shown in a "⋮" menu (pass it
   only when it has entries).
-- **`editor/DocumentEditor`**: the toolbar over the full width (handed to the caller as a snippet through `onToolbar`: `DocumentWorkspace` shows it as the second row of its sticky header bar, beside title, facts, Text/Preview switch, save state and publish), below it two columns at every width: the text on the left, the panel, fields,
+- **`editor/DocumentEditor`**: the toolbar over the full width (handed to the caller as a snippet through `onToolbar`: `DocumentWorkspace` shows it in the second row of its sticky heading, after the Text/Preview switch), below it two columns at every width: the text on the left, the panel, fields,
   placeholders and references in a sticky column on the right; `preview` takes the whole width while
   `previewing`. TipTap (`createEditor`) with `documentExtensions.ts`: fields (atom
   chips, blocks or inside a sentence), info blocks (framed text under a condition), placeholders,
@@ -579,12 +582,12 @@ components only show it.
   it (`wrapIn`). A field's box in the text has
   its own delete button (node view `fieldView` in `documentExtensions.ts`), switched off for a required field;
   `keepRequiredFields` (`requiredFields.ts`) refuses any transaction removing one). The panel names the selected field (`PanelHeading`,
-  `FieldPanel`); conditions through `ConditionBuilder` (rules joined by all/any,
-  `toRuleList`/`fromRuleList`; anything else read only). Every field has the "guardian consent" toggle, whatever
-  its type, condition or required flag; its chip stands beside the required and condition chips. The
-  participant answers such a field as usual, a minor sees an icon with a tooltip that their guardians
-  confirm the answer on their sheet, at the end of the field's row (`DocumentFieldInput`'s
-  `trailing`, from `DocumentFieldNode`) or after the input in a sentence (`DocumentInlineFieldNode`).
+  `FieldPanel`) and groups its settings into titled parts (`PanelSection`: text, answer; the
+  condition as the last, in the same look), switches as settings rows (`PanelToggle`), each rule a
+  card, "add" as a dashed full-width button; conditions through `ConditionBuilder` (rules joined by all/any,
+  `toRuleList`/`fromRuleList`; anything else read only). Whether a minor's guardians sign is the
+  document's setting, not a field's: `DocumentWorkspace` shows its toggle at the end of the heading's
+  second row for a signed document (`guardiansSetting`), saved with the title (`DocumentSettings.guardiansSign`).
   Sending the guardian sheet has the postal guide as a step (`postalGuide/`, `SheetGuide`;
   watched once, skippable after, `#lib/state/postalGuide`), before the step with the download. Sheet
   downloads go through `GuardianSheetButton` (rendered on download, toast on failure). TipTap writes unset attributes

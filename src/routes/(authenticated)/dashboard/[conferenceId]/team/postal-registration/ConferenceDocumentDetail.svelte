@@ -39,6 +39,7 @@
 			__args: { conferenceId },
 			title: true,
 			kind: true,
+			guardiansSign: true,
 			step: true,
 			draftContent: true,
 			draftUpdatedAt: true
@@ -60,7 +61,7 @@
 			step: true,
 			templateId: true,
 			validSignatureCount: true,
-			currentVersion: { number: true, createdAt: true, hash: true }
+			currentVersion: { number: true, createdAt: true, hash: true, needsGuardianSignature: true }
 		})
 	);
 	const live = $derived(documents.find((document) => document.id === id));
@@ -77,6 +78,11 @@
 			.filter((document) => document.kind === 'REFERENCE' && !document.step && document.id !== id)
 			.map((document) => ({ id: document.id, title: document.title }))
 	);
+
+	/** Reset to the template or delete, when either applies; no menu otherwise. */
+	const hasMenu = $derived(!!live?.templateId || (!live?.currentVersion && !seed.step));
+	/** Whether guardians sign is a setting of signed documents, not of the flow's steps. */
+	const guardiansSetting = $derived(seed.kind === 'SIGNED' && !seed.step);
 
 	let publishOpen = $state(false);
 	let publishContent = $state(EMPTY_DOCUMENT_CONTENT);
@@ -198,10 +204,9 @@
 				initial={{ content: parseContent(seed.draftContent), settings: settingsOf(seed) }}
 				{referenceDocuments}
 				{save}
-				menuActions={live?.templateId || (!live?.currentVersion && !seed.step)
-					? documentMenu
-					: undefined}
+				menuActions={hasMenu ? documentMenu : undefined}
 				header={statusHeader}
+				{guardiansSetting}
 			>
 				{#snippet intro()}
 					{#if seed.step}
@@ -211,13 +216,13 @@
 						</div>
 					{/if}
 				{/snippet}
-				{#snippet primaryAction({ dirty, flush, content, title })}
+				{#snippet primaryAction({ dirty, flush, content, settings })}
 					<PublishButton
 						kind={seed.kind}
-						{title}
+						{settings}
 						{content}
 						{dirty}
-						currentHash={live?.currentVersion?.hash}
+						current={live?.currentVersion ?? undefined}
 						{referenceHashes}
 						onclick={() => openPublish({ flush, content })}
 					/>

@@ -88,7 +88,6 @@
 				placeholder: m.documentEditorPlaceholder(),
 				requiredLabel: m.documentFieldRequired(),
 				conditionalLabel: m.documentConditional(),
-				guardianLabel: m.documentGuardianConsentBadge(),
 				removeLabel: m.documentFieldRemove(),
 				requiredLockedLabel: m.documentFieldRequiredLocked(),
 				infoTitle: m.documentInfoTitle()

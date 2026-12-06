@@ -51,11 +51,11 @@ export async function createDocumentTemplate({
 	return created.id;
 }
 
-export type DocumentSettingsUpdate = { title?: string | null };
+export type DocumentSettingsUpdate = { title?: string | null; guardiansSign?: boolean | null };
 
-/** The columns of a granular update of the settings: left out keeps a field. */
+/** The columns of a granular update of the settings: left out (or null) keeps a field. */
 export function settingsSet(update: DocumentSettingsUpdate) {
-	return { title: update.title ?? undefined };
+	return { title: update.title ?? undefined, guardiansSign: update.guardiansSign ?? undefined };
 }
 
 /** Changes a template; left out keeps a field. */

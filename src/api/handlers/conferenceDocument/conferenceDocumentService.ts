@@ -100,6 +100,7 @@ export async function copyDocumentTemplates({
 				title: template.title,
 				kind: template.kind,
 				sortOrder: template.sortOrder,
+				guardiansSign: template.guardiansSign,
 				draftContent: template.content
 			}))
 		)
@@ -240,6 +241,7 @@ export async function resetConferenceDocumentToTemplate({
 		.update(schema.conferenceDocument)
 		.set({
 			title: template.title,
+			guardiansSign: template.guardiansSign,
 			draftContent: template.content,
 			draftUpdatedAt: new Date(),
 			draftUpdatedById: editorId
@@ -326,6 +328,11 @@ async function insertVersion({
 	requiresResign: boolean;
 	editorId: string | null;
 }) {
+	const facts = publishedFacts({
+		content,
+		kind: document.kind,
+		guardiansSign: document.guardiansSign
+	});
 	const [{ last }] = await tx
 		.select({ last: max(schema.conferenceDocumentVersion.number) })
 		.from(schema.conferenceDocumentVersion)
@@ -343,6 +350,7 @@ async function insertVersion({
 				referencedHashes: pinned.map((v) => v.hash)
 			}),
 			requiresResign,
+			needsGuardianSignature: facts.needsGuardianSignature,
 			referencedVersionIds: pinned.map((v) => v.id),
 			publishedById: editorId
 		})
@@ -350,8 +358,8 @@ async function insertVersion({
 		.then(assertFirstEntryExists);
 	await tx
 		.update(schema.conferenceDocument)
-		// whom it asks, and whether guardians sign it, follow from its content
-		.set({ currentVersionId: version.id, ...publishedFacts({ content, kind: document.kind }) })
+		// whom it asks follows from its content, whether guardians sign it from its setting
+		.set({ currentVersionId: version.id, ...facts })
 		.where(eq(schema.conferenceDocument.id, document.id));
 	return version;
 }

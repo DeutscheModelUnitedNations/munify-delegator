@@ -1,7 +1,8 @@
 <!--
 	@component
-	A conference document's heading as one bar, kept in view (the editor's tools as its second row): an icon for its kind, the title with a line of
-	facts below (kind, the published version and since when, how many signed), the actions at the end.
+	A conference document's heading, kept in view. The first row is the document: an icon for its
+	kind, the title with its state as badges below (kind, the published version and since when, how
+	many signed), the actions on it at the end. The second row is the work on it (`tools`).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -13,9 +14,9 @@
 	interface Props {
 		/** The heading (`#document-heading`), editable or not. */
 		title: Snippet;
-		/** At the end of the bar (view switch, save state, publish). */
+		/** At the end of the first row (save state, publish, menu). */
 		actions?: Snippet;
-		/** A second row: the editor's text tools. */
+		/** The second row: text or preview, their tools, the document's settings. */
 		tools?: Snippet;
 		kind: DocumentKind;
 		version: { number: number; createdAt: Date } | null | undefined;
@@ -41,6 +42,7 @@
 	const icon = $derived(
 		step ? 'ph-list-numbers' : kind === 'SIGNED' ? 'ph-signature' : 'ph-book-open-text'
 	);
+	const onDay = (date: Date) => new Date(date).toLocaleDateString(getLocale());
 </script>
 
 <header
@@ -59,40 +61,38 @@
 			>
 				<i aria-hidden="true" class="ph-duotone {icon}"></i>
 			</span>
-			<div class="flex min-w-0 flex-col">
+			<div class="flex min-w-0 flex-col gap-1">
 				{@render title()}
-				<p class="flex flex-wrap items-center gap-x-2 text-sm">
-					<span class="opacity-70">{step ? m.documentStepBadge() : documentKindLabel[kind]()}</span>
-					<span aria-hidden="true" class="opacity-40">·</span>
+				<ul class="flex flex-wrap items-center gap-1.5" aria-label={m.documentStateLabel()}>
+					<li class="badge badge-sm badge-ghost">
+						{step ? m.documentStepBadge() : documentKindLabel[kind]()}
+					</li>
 					{#if locked}
-						<span class="text-success flex items-center gap-1">
+						<li class="badge badge-sm badge-soft badge-success">
 							<i aria-hidden="true" class="ph-duotone ph-lightning"></i>
 							{m.documentStepAlwaysLive()}
-						</span>
+						</li>
 					{:else if version}
-						<span class="text-success flex items-center gap-1">
+						<li
+							class="badge badge-sm badge-soft badge-success"
+							title={m.documentPublishedAt({ date: onDay(version.createdAt) })}
+						>
 							<i aria-hidden="true" class="ph-duotone ph-check-circle"></i>
-							{m.documentVersionNumber({ number: version.number })}
-						</span>
-						<span class="opacity-70">
-							{m.documentPublishedAt({
-								date: new Date(version.createdAt).toLocaleDateString(getLocale())
-							})}
-						</span>
+							{m.documentVersionNumber({ number: version.number })} · {onDay(version.createdAt)}
+						</li>
 					{:else}
-						<span class="flex items-center gap-1 opacity-70">
+						<li class="badge badge-sm badge-soft badge-warning">
 							<i aria-hidden="true" class="ph-duotone ph-circle-dashed"></i>
 							{m.documentUnpublished()}
-						</span>
+						</li>
 					{/if}
 					{#if kind === 'SIGNED' && typeof signatures === 'number'}
-						<span aria-hidden="true" class="opacity-40">·</span>
-						<span class="flex items-center gap-1 opacity-70">
+						<li class="badge badge-sm badge-ghost">
 							<i aria-hidden="true" class="ph-duotone ph-users"></i>
 							{m.documentSignedCount({ count: signatures })}
-						</span>
+						</li>
 					{/if}
-				</p>
+				</ul>
 			</div>
 		</div>
 		{#if actions}{@render actions()}{/if}

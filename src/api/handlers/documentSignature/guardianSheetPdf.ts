@@ -1,6 +1,5 @@
 import type { TypstBranding } from '#api/services/typstBranding';
 import { rawAnswersSchema } from '#lib/documents/answers';
-import { guardianConsentsOf } from '#lib/documents/applies';
 import type { DocumentFacts } from '#lib/documents/conditions';
 import { guardianDocumentBlocks } from '#lib/documents/documentTypst';
 import type { GuardianSheetInput } from '#lib/documents/guardianSheetTypst';
@@ -118,11 +117,8 @@ export function guardianSheetInput({
 					labels: { notAnswered: m.documentPdfNotAnswered() },
 					headingShift: 2
 				}),
-				// a converted document's own words; a newer one says it with its fields
-				guardianText:
-					guardianConsentsOf(parseDocumentContent(signature.version.content)).length > 0
-						? null
-						: signature.document.guardianText
+				// a converted document's own words; one published in the app has none
+				guardianText: signature.document.guardianText
 			})),
 		references: referenceDocumentsOf({ versions: references, facts, placeholders }),
 		guardians: sheet.guardianNames

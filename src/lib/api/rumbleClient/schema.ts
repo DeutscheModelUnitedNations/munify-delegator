@@ -16352,6 +16352,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "id",
             "type": {
               "kind": "NON_NULL",
@@ -16683,6 +16695,14 @@ export const schema = {
             }
           },
           {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "id",
             "type": {
               "kind": "ENUM",
@@ -16938,6 +16958,14 @@ export const schema = {
             }
           },
           {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
             "name": "id",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -17121,6 +17149,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "needsGuardianSignature",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "number",
             "type": {
               "kind": "NON_NULL",
@@ -17259,6 +17299,14 @@ export const schema = {
           },
           {
             "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "needsGuardianSignature",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -17447,6 +17495,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "needsGuardianSignature",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
               "ofType": null
             }
           },
@@ -26648,6 +26704,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "id",
             "type": {
               "kind": "NON_NULL",
@@ -26775,6 +26843,14 @@ export const schema = {
             }
           },
           {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "id",
             "type": {
               "kind": "ENUM",
@@ -26877,6 +26953,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
               "ofType": null
             }
           },
@@ -45034,6 +45118,14 @@ export const schema = {
                 }
               },
               {
+                "name": "guardiansSign",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Boolean",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "id",
                 "type": {
                   "kind": "NON_NULL",
@@ -45300,6 +45392,14 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "JSON",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "guardiansSign",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Boolean",
                   "ofType": null
                 }
               },

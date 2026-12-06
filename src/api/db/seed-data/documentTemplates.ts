@@ -67,38 +67,19 @@ const h = (title: string): GuideNode => ({
 function checkbox({
 	fieldId,
 	label,
-	required = false,
-	guardianConsent = false
+	required = false
 }: {
 	fieldId: string;
 	label: string;
 	required?: boolean;
-	/** Everyone answers it; a minor's guardians approve the answer on their sheet. */
-	guardianConsent?: boolean;
 }): GuideNode {
-	return {
-		type: 'documentField',
-		attrs: {
-			fieldId,
-			fieldType: 'checkbox',
-			label,
-			required,
-			...(guardianConsent ? { guardianConsent: true } : {})
-		}
-	};
+	return { type: 'documentField', attrs: { fieldId, fieldType: 'checkbox', label, required } };
 }
 
-/** A box a minor ticks and their guardians approve on their sheet; shown to minors only. */
+/** The guardians' statement on their document: a required box, shown to minors only. */
 const guardianConsent = ({ fieldId, label }: { fieldId: string; label: string }): GuideNode => ({
 	type: 'documentField',
-	attrs: {
-		fieldId,
-		fieldType: 'checkbox',
-		label,
-		required: true,
-		guardianConsent: true,
-		condition: { minor: true }
-	}
+	attrs: { fieldId, fieldType: 'checkbox', label, required: true, condition: { minor: true } }
 });
 
 const doc = (...content: GuideNode[]): DocumentContent => ({ type: 'doc', content });
@@ -110,6 +91,8 @@ export type DocumentTemplateSeed = {
 	title: string;
 	kind: DocumentKind;
 	sortOrder: number;
+	/** A minor's guardians sign it too, on their document by post. */
+	guardiansSign: boolean;
 	content: DocumentContent;
 };
 
@@ -118,6 +101,7 @@ const contract: DocumentTemplateSeed = {
 	title: 'Verbindliche Anmeldung',
 	kind: 'SIGNED',
 	sortOrder: 0,
+	guardiansSign: true,
 	content: doc(
 		h('Anmeldung'),
 		p(
@@ -166,6 +150,7 @@ const media: DocumentTemplateSeed = {
 	title: 'Einwilligung Bildnutzung',
 	kind: 'SIGNED',
 	sortOrder: 1,
+	guardiansSign: true,
 	content: doc(
 		p(
 			bold('Einwilligung'),
@@ -185,23 +170,19 @@ const media: DocumentTemplateSeed = {
 		h('Form'),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaPhoto,
-			label: 'als Foto (Lichtbild)',
-			guardianConsent: true
+			label: 'als Foto (Lichtbild)'
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaVideo,
-			label: 'als Video oder Videosequenz (Abfolge von Videobildern)',
-			guardianConsent: true
+			label: 'als Video oder Videosequenz (Abfolge von Videobildern)'
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaByDmun,
-			label: 'das DMUN erstellt oder erstellen lassen hat',
-			guardianConsent: true
+			label: 'das DMUN erstellt oder erstellen lassen hat'
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaByOthers,
-			label: 'das ich oder andere Teilnehmende erstellt und DMUN zur Verfügung gestellt haben',
-			guardianConsent: true
+			label: 'das ich oder andere Teilnehmende erstellt und DMUN zur Verfügung gestellt haben'
 		}),
 		p(
 			'Soweit sich aus dem Foto oder Video Hinweise auf meine ethnische Herkunft, Religion oder Gesundheit ergeben (z. B. Hautfarbe, Kopfbedeckung, Brille), bezieht sich meine Einwilligung auch auf diese Angaben.'
@@ -217,46 +198,38 @@ const media: DocumentTemplateSeed = {
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaInternal,
 			label:
-				'zur internen Kommunikation innerhalb der DMUN-Teams und mit anderen Teilnehmenden über Videokonferenzen oder Software zur Zusammenarbeit (Google Drive, Slack)',
-			guardianConsent: true
+				'zur internen Kommunikation innerhalb der DMUN-Teams und mit anderen Teilnehmenden über Videokonferenzen oder Software zur Zusammenarbeit (Google Drive, Slack)'
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaDocumentation,
-			label: 'zur Dokumentation meiner Teilnahme an einer DMUN-Veranstaltung (auch online)',
-			guardianConsent: true
+			label: 'zur Dokumentation meiner Teilnahme an einer DMUN-Veranstaltung (auch online)'
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaPapers,
 			label:
-				'zur Veröffentlichung in Positions- und Arbeitspapieren, Gremienberichten und Dokumentation',
-			guardianConsent: true
+				'zur Veröffentlichung in Positions- und Arbeitspapieren, Gremienberichten und Dokumentation'
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaPress,
-			label: 'zur Berichterstattung auf DMUN-Veranstaltungen (Konferenzpresse)',
-			guardianConsent: true
+			label: 'zur Berichterstattung auf DMUN-Veranstaltungen (Konferenzpresse)'
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaWebsite,
 			label:
-				'zur Darstellung und Veröffentlichung auf den Internetseiten von DMUN einschließlich MUNBW und MUN-SH sowie der öffentlichen Online-Galerie von DMUN',
-			guardianConsent: true
+				'zur Darstellung und Veröffentlichung auf den Internetseiten von DMUN einschließlich MUNBW und MUN-SH sowie der öffentlichen Online-Galerie von DMUN'
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaSocial,
-			label: 'zur Darstellung in Profilen von DMUN in sozialen Netzwerken (YouTube, Instagram)',
-			guardianConsent: true
+			label: 'zur Darstellung in Profilen von DMUN in sozialen Netzwerken (YouTube, Instagram)'
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaSearch,
-			label: 'zur Darstellung bei Einträgen in Suchmaschinen',
-			guardianConsent: true
+			label: 'zur Darstellung bei Einträgen in Suchmaschinen'
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaAdvertising,
 			label:
-				'zur Darstellung in internetbasierter, digitaler oder gedruckter Eigen- oder Fremdwerbung oder medialen Berichterstattung von DMUN, online oder als Druckwerk',
-			guardianConsent: true
+				'zur Darstellung in internetbasierter, digitaler oder gedruckter Eigen- oder Fremdwerbung oder medialen Berichterstattung von DMUN, online oder als Druckwerk'
 		}),
 		p(
 			'Bei Videos (insbesondere Tanzvideos auf den Konferenzen): Sofern ich bei der Teilnahme am Video ausübende*r Künstler*in bin, räume ich DMUN hiermit das Recht ein, dieses unter Verwendung meiner Darbietung auf eine Nutzungsart zu nutzen, die Kunstschaffenden nach dem Gesetz vorbehalten ist (§§ 77, 78 UrhG). Dies betrifft insbesondere das Recht zur Aufnahme der Darbietung, deren Nutzung, Vervielfältigung, Bearbeitung, Verbreitung, öffentliche Zugänglich- und Wahrnehmbarmachung. Die Befugnisse sind unentgeltlich. Sie gelten für alle bekannten und unbekannten Nutzungsarten. Ein Verkauf meines Bildnisses ist nicht erlaubt.'
@@ -285,6 +258,7 @@ const terms: DocumentTemplateSeed = {
 	title: 'Vertragsbedingungen',
 	kind: 'REFERENCE',
 	sortOrder: 2,
+	guardiansSign: false,
 	content: doc(
 		p('Vertragsbedingungen für die Teilnahme an ', ph('Konferenz')),
 		h('§ 1 – Vertragsparteien'),
@@ -359,6 +333,7 @@ const privacy: DocumentTemplateSeed = {
 	title: 'Datenschutzhinweise',
 	kind: 'REFERENCE',
 	sortOrder: 3,
+	guardiansSign: false,
 	content: doc(
 		p(
 			'Wie DMUN e. V. personenbezogene Daten von Teilnehmenden verarbeitet, steht in der Datenschutzerklärung unter ',

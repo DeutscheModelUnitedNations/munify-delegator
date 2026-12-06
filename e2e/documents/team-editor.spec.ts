@@ -2,16 +2,18 @@ import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { E2E_DOCUMENTS } from '../seed/documents';
 
-// The team's documents page (`team/documents`, DocumentsManager): the list is ordered by keyboard
-// (and dragging), the order is kept; the list shows each document's attributes as badges, its
-// condition included; the panel beside the text edits a field. Conference A of the documents
-// fixture, its content lead.
+// The documents tab of the postal registration (`team/postal-registration?tab=documents`,
+// DocumentsManager): the list is ordered by keyboard (and dragging), the order is kept; the list
+// shows each document's attributes as badges, its condition included; the panel beside the text
+// edits a field. Conference A of the documents fixture, its content lead.
 
 const d = E2E_DOCUMENTS;
 
 test('the content lead orders the documents and sets when one is asked', async ({ page }) => {
 	await loginAs(page, fixedTestUser(d.people.contentLeadA));
-	await page.goto(`/en/dashboard/${d.conferenceA}/team/documents`);
+	await page.goto(`/en/dashboard/${d.conferenceA}/team/postal-registration?tab=documents`);
+	// the content lead takes in no post: the documents are their one tab
+	await expect(page.getByRole('tab')).toHaveText(['Application documents']);
 
 	// nothing is picked at first: the list takes the whole width, no editor beside it
 	await expect(page.getByRole('button', { name: 'Change title' })).toHaveCount(0);
@@ -39,8 +41,18 @@ test('the content lead orders the documents and sets when one is asked', async (
 	await titleInput.press('Escape');
 	await expect(page.getByRole('heading', { name: 'Verbindliche Anmeldung' })).toBeVisible();
 
-	// no settings beside the text: whom it asks and the guardians follow from its fields
+	// no settings beside the text: whom it asks follows from its fields
 	await expect(page.getByText('Settings', { exact: true })).toHaveCount(0);
+
+	// whether guardians sign is the document's switch, saved like the title and kept on reload
+	const guardians = page.getByRole('checkbox', { name: "Minors need their guardians' signature" });
+	await expect(guardians).toBeChecked();
+	await guardians.uncheck();
+	await expect(page.getByTestId('document-save-state')).toContainText('Saved');
+	await page.reload();
+	await expect(guardians).not.toBeChecked();
+	await guardians.check();
+	await expect(page.getByTestId('document-save-state')).toContainText('Saved');
 
 	// with no field picked, the column beside the text offers what to insert, no field panel
 	await expect(page.getByRole('region', { name: 'Fields' })).toBeVisible();

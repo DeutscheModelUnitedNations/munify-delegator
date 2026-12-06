@@ -1,11 +1,17 @@
 import type { DocumentKind } from '#lib/documents/schema';
 import { isLockedStep, type DocumentStepKind } from '#lib/documents/steps';
 
-/** A document's settings beside its text, as the team and admin editors change them. */
-export type DocumentSettings = { title: string };
+/**
+ * A document's settings beside its text, as the team and admin editors change them: its title,
+ * and whether a minor's guardians sign it too (signed documents only).
+ */
+export type DocumentSettings = { title: string; guardiansSign: boolean };
 
 /** The settings of a document or template row. */
-export const settingsOf = (row: { title: string }): DocumentSettings => ({ title: row.title });
+export const settingsOf = (row: DocumentSettings): DocumentSettings => ({
+	title: row.title,
+	guardiansSign: row.guardiansSign
+});
 
 /** The settings that differ, for a granular update; empty when nothing changed. */
 export function changedSettings({
@@ -15,7 +21,10 @@ export function changedSettings({
 	before: DocumentSettings;
 	after: DocumentSettings;
 }): Partial<DocumentSettings> {
-	return after.title.trim() !== before.title ? { title: after.title.trim() } : {};
+	return {
+		...(after.title.trim() !== before.title ? { title: after.title.trim() } : {}),
+		...(after.guardiansSign !== before.guardiansSign ? { guardiansSign: after.guardiansSign } : {})
+	};
 }
 
 /** A document or template as the document lists show it. */
@@ -23,7 +32,7 @@ export type DocumentListEntry = {
 	id: string;
 	title: string;
 	kind: DocumentKind;
-	/** Its published version has guardian consent fields (conference documents only). */
+	/** A minor's guardians sign its published version too (conference documents only). */
 	needsGuardianSignature?: boolean;
 	/** The published version's number; absent while unpublished (or for templates). */
 	version?: number;

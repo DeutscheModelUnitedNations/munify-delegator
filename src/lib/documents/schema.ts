@@ -46,8 +46,8 @@ const fieldBase = {
 	required: z.boolean(),
 	condition: conditionSchema.optional(),
 	/**
-	 * A minor's answer their guardians approve: answered in the app as usual, printed with the
-	 * answer on the guardian sheet. Makes the document one guardians sign too.
+	 * Set by older texts, when marked fields made a document one guardians sign. Still accepted so
+	 * they stay valid; nothing reads it: the document's `guardiansSign` setting decides now.
 	 */
 	guardianConsent: z.boolean().optional()
 };

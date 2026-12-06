@@ -1,4 +1,3 @@
-import { m } from '#lib/paraglide/messages';
 import type { GuideNode } from '#lib/guide/document';
 import { applyMarks } from '#lib/guide/guideTypst';
 import {
@@ -77,11 +76,6 @@ export type SignedDocumentInput = {
 
 type Context = Pick<SignedDocumentInput, 'facts' | 'answers' | 'placeholders'> & {
 	labels: Pick<SignedDocumentLabels, 'notAnswered'>;
-	/**
-	 * For a guardian sheet: everything shows as for the signer, without saying that the sheet
-	 * confirms the fields guardians approve.
-	 */
-	guardianSheet?: boolean;
 	/** Added to every heading's level (the sheet puts documents under its own title). */
 	headingShift?: number;
 };
@@ -95,7 +89,9 @@ function inline({ nodes, context }: { nodes: readonly GuideNode[] | undefined; c
 			if (node.type === 'placeholder') {
 				const name = node.attrs?.name;
 				const entry = Object.entries(context.placeholders).find(([key]) => key === name);
-				return `#strong[${escapeText(entry?.[1] ?? '')}];`;
+				// a value of several lines (bank details) keeps them
+				const lines = (entry?.[1] ?? '').split('\n').map(escapeText);
+				return `#strong[${lines.join('#linebreak();')}];`;
 			}
 			if (node.type === 'documentLink') {
 				const label = node.attrs?.label;
@@ -151,14 +147,7 @@ function inlineAnswer({ value, context }: { value: AnswerValue | undefined; cont
 	return `#underline[${answerText({ value, labels: context.labels })}]`;
 }
 
-/** A field as answered; for a minor, a field their guardians approve says so below (not on their sheet). */
-function field({ field: shown, context }: { field: DocumentField; context: Context }) {
-	const answered = answeredField({ field: shown, context });
-	if (!shown.guardianConsent || !context.facts.minor || context.guardianSheet) return answered;
-	return `${answered}\n#text(size: 0.85em, style: "italic", fill: dmun-muted)[${escapeText(m.documentGuardianConsentOnSheet())}]`;
-}
-
-function answeredField({ field, context }: { field: DocumentField; context: Context }) {
+function field({ field, context }: { field: DocumentField; context: Context }) {
 	const value = context.answers[field.fieldId];
 	const label = escapeText(field.label);
 	switch (field.fieldType) {
@@ -253,8 +242,8 @@ function blocks({
 export function guardianDocumentBlocks({
 	content,
 	...context
-}: Omit<Context, 'guardianSheet'> & { content: DocumentContent }) {
-	return blockList({ nodes: content.content, context: { ...context, guardianSheet: true } });
+}: Context & { content: DocumentContent }) {
+	return blockList({ nodes: content.content, context });
 }
 
 /** `guardianDocumentBlocks` as one piece of markup, for a document only read (no signature). */

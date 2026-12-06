@@ -5,15 +5,14 @@ description: Zahlungen und Anmeldeunterlagen abhaken, den Check-in vorbereiten, 
 
 # Formalitäten und Konferenz vor Ort
 
-Bevor jemand an der Konferenz teilnimmt, müssen der Beitrag bezahlt und die Anmeldeunterlagen unterschrieben sein, bei Minderjährigen auch das Dokument der Erziehungsberechtigten per Post eingegangen. Vor Ort holen die Teilnehmenden ihre Namensschilder ab, das Team scannt sie bei Check-ins, und nach der Konferenz gibt es Zertifikate. Dafür gibt es im Team-Bereich unter **Arbeitsabläufe** fünf Seiten:
+Bevor jemand an der Konferenz teilnimmt, müssen der Beitrag bezahlt und die Anmeldeunterlagen unterschrieben sein, bei Minderjährigen auch das Dokument der Erziehungsberechtigten per Post eingegangen. Vor Ort holen die Teilnehmenden ihre Namensschilder ab, das Team scannt sie bei Check-ins, und nach der Konferenz gibt es Zertifikate. Dafür gibt es im Team-Bereich unter **Arbeitsabläufe** vier Seiten:
 
-| Seite                     | Wofür                                           | Wer sie öffnen darf                                                |
-| ------------------------- | ----------------------------------------------- | ------------------------------------------------------------------ |
-| **Beitragszahlung**       | Überweisungen zuordnen und bestätigen           | **Projektleitung**, **Teilnehmendenbetreuung**                     |
-| **Anmeldeunterlagen**     | was Teilnehmende in der App unterschreiben      | **Projektleitung**, **Teilnehmendenbetreuung**, **Inhaltsleitung** |
-| **Postalische Anmeldung** | eingegangene Seiten scannen                     | **Projektleitung**, **Teilnehmendenbetreuung**                     |
-| **Anmeldung vor Ort**     | Namensschild-Tische und QR-Code für den Eingang | **Projektleitung**, **Teilnehmendenbetreuung**                     |
-| **Einlass & Anwesenheit** | Scanner: Personen prüfen und Check-ins erfassen | das ganze Team                                                     |
+| Seite                     | Wofür                                                                                                  | Wer sie öffnen darf                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| **Beitragszahlung**       | Überweisungen zuordnen und bestätigen                                                                  | **Projektleitung**, **Teilnehmendenbetreuung**                                               |
+| **Postalische Anmeldung** | was Teilnehmende in der App unterschreiben (Reiter **Anmeldeunterlagen**), eingegangene Seiten scannen | **Projektleitung**, **Teilnehmendenbetreuung**; **Inhaltsleitung** nur die Anmeldeunterlagen |
+| **Anmeldung vor Ort**     | Namensschild-Tische und QR-Code für den Eingang                                                        | **Projektleitung**, **Teilnehmendenbetreuung**                                               |
+| **Einlass & Anwesenheit** | Scanner: Personen prüfen und Check-ins erfassen                                                        | das ganze Team                                                                               |
 
 Was auf diesen Seiten der **Teilnehmendenbetreuung** vorbehalten ist, darf auch die **Projektleitung**. Alle Status einer Person findest du außerdem in ihrer [Teilnehmendenkarte](./participants#user-card): Zahlung, Unterlagen, Zugangsausweis und Anwesenheit im Reiter **Formalitäten & Zugang**.
 
@@ -91,7 +90,7 @@ Der Status in der Teilnehmendenkarte gilt nur für diese eine Person, die Refere
 
 ## Anmeldeunterlagen {#documents}
 
-Auf der Seite **Anmeldeunterlagen** legst du fest, was Teilnehmende in der App unterschreiben: die verbindliche Anmeldung, die Einwilligung zur Bildnutzung und die Bedingungen, auf die sie verweisen. Bearbeiten dürfen sie **Projektleitung**, **Teilnehmendenbetreuung** und **Inhaltsleitung**.
+Im Reiter **Anmeldeunterlagen** der Seite **Postalische Anmeldung** legst du fest, was Teilnehmende in der App unterschreiben: die verbindliche Anmeldung, die Einwilligung zur Bildnutzung und die Bedingungen, auf die sie verweisen. Bearbeiten dürfen sie **Projektleitung**, **Teilnehmendenbetreuung** und **Inhaltsleitung**.
 
 Jede neue Konferenz startet mit Kopien der [Dokumentvorlagen](#document-templates) als Entwürfe. Jedes Dokument unterschreiben Teilnehmende in einem Schritt; was getrennt unterschrieben oder nur manchen vorgelegt werden soll, wird ein eigenes Dokument. Die Liste zeigt die Eigenschaften jedes Dokuments als Plaketten: Art, wer unterschreibt, wann es gefragt wird, ob Erziehungsberechtigte mit unterschreiben, die veröffentlichte Fassung und wie viele unterschrieben haben. Mit dem Plus über der Liste fügst du weitere aus den Vorlagen hinzu oder legst ein leeres Dokument an. Ein Dokument ist entweder **zu unterschreiben** oder ein **Nachschlagedokument** (etwa die Vertragsbedingungen), das andere Dokumente nur verlinken. In der Reihenfolge der Liste unterschreiben Teilnehmende die Dokumente; du änderst sie, indem du ein Dokument an eine andere Stelle ziehst oder es auswählst und Alt+↑ oder Alt+↓ drückst.
 
@@ -107,7 +106,7 @@ Klickst du ein Feld im Text an, stehen rechts nur noch seine Einstellungen; das 
 
 Eine Bedingung besteht aus Regeln: minderjährig oder volljährig zur Konferenz, die Teilnahmeart, oder eine Antwort weiter oben im Dokument. Was jemand angekreuzt hat, bleibt mit der unterschriebenen Fassung beim Dokument; nachlesen kannst du es auf der Personenkarte.
 
-Den Titel änderst du mit dem Stift neben der Überschrift; Enter übernimmt ihn, Escape bricht ab. Weitere Einstellungen hat ein Dokument nicht: Wem es vorgelegt wird und ob Erziehungsberechtigte unterschreiben, ergibt sich aus seinen Feldern. Sollen die Erziehungsberechtigten einer minderjährigen Person eine Angabe bestätigen, schalte in den Einstellungen des Felds **Zustimmung der Erziehungsberechtigten** ein. Das geht bei jedem Feld, egal welcher Art, mit welcher Bedingung und ob Pflichtfeld oder nicht. Alle füllen das Feld wie gewohnt aus; bei Minderjährigen steht es mit allen Antworten im Dokument ihrer Erziehungsberechtigten und braucht dann deren Unterschrift auf seiner Unterschriftsseite, per Post geschickt. Soll ein Dokument nur manchen vorgelegt werden (etwa nur Minderjährigen), gib seinen Feldern und Textblöcken diese Bedingung: Wer von einem Dokument gar nichts zu sehen bekäme, überspringt es ganz. Die **Vorschau** zeigt das Dokument wie für Teilnehmende; du kannst minderjährig oder volljährig und die Teilnahmeart umschalten und siehst oben laufend, was vor dem Unterschreiben noch fehlt; Felder, die du schon ausgefüllt hast, werden markiert, wenn etwas nicht passt. Gespeichert wird dabei nichts.
+Den Titel änderst du mit dem Stift neben der Überschrift; Enter übernimmt ihn, Escape bricht ab. Rechts in der Leiste über dem Text eines Dokuments zum Unterschreiben schaltest du **Unterschrift Erziehungsberechtigte** ein oder aus. Ist es an, steht das Dokument bei Minderjährigen mit allen Antworten im Dokument ihrer Erziehungsberechtigten und braucht dann deren Unterschrift auf seiner Unterschriftsseite, per Post geschickt. Die Änderung gilt ab der nächsten veröffentlichten Fassung. Wem ein Dokument vorgelegt wird, ergibt sich aus seinen Feldern. Soll ein Dokument nur manchen vorgelegt werden (etwa nur Minderjährigen), gib seinen Feldern und Textblöcken diese Bedingung: Wer von einem Dokument gar nichts zu sehen bekäme, überspringt es ganz. Die **Vorschau** zeigt das Dokument wie für Teilnehmende; du kannst minderjährig oder volljährig und die Teilnahmeart umschalten und siehst oben laufend, was vor dem Unterschreiben noch fehlt; Felder, die du schon ausgefüllt hast, werden markiert, wenn etwas nicht passt. Gespeichert wird dabei nichts.
 
 ### Veröffentlichen
 
@@ -154,7 +153,7 @@ Schreib die vergebene **Ablagenummer** auf die Seiten und hefte sie in der Reihe
 
 ### Scans speichern und auslesen {#scans}
 
-Die Seite **Postalische Anmeldung** hat zwei Reiter, **Seiten scannen** und **Dateien**, und öffnet den, den du zuletzt benutzt hast. Darüber steht, wie viele Dokumente unterwegs sind und wie viele möglicherweise verloren.
+Die Seite **Postalische Anmeldung** hat neben den [Anmeldeunterlagen](#documents) zwei Reiter zum Einlesen, **Seiten scannen** und **Dateien**, und öffnet den, den du zuletzt benutzt hast. Über den beiden steht, wie viele Dokumente unterwegs sind und wie viele möglicherweise verloren.
 
 Im Reiter **Dateien** kannst du **Dateien hierher ziehen oder auswählen** (auf dem Handy: **Dateien auswählen**): PDFs aus dem Einzug eines Scanners oder Fotos, auch von mehreren Personen gemischt. DELEGATOR liest den QR-Code jeder Seite und speichert sie bei der Person. Auf einem Dokument der Erziehungsberechtigten liest es außerdem, welche Zeilen für Ort und Datum ausgefüllt und welche unterschrieben sind, und trägt das bei der Person ein. Jede andere Seite wird nur bei der Person gespeichert und nicht ausgelesen. Jede Seite wird nur einmal gespeichert, auch wenn du sie noch einmal scannst; kommt sie später unterschrieben zurück, ersetzt der neue Scan den alten. Nichts wird zurückgesetzt. Seiten ohne QR-Code werden übersprungen; andere, die niemandem zuzuordnen sind, werden nicht gespeichert, sondern aufgelistet.
 

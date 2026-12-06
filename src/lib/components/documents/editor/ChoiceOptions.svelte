@@ -36,8 +36,8 @@
 	}
 </script>
 
-<fieldset class="fieldset">
-	<legend class="fieldset-legend">{m.documentFieldOptions()}</legend>
+<fieldset class="flex flex-col gap-2">
+	<legend class="float-left mb-2 w-full text-sm">{m.documentFieldOptions()}</legend>
 	<ul class="flex flex-col gap-2">
 		{#each field.options as option, index (option.optionId)}
 			<li class="flex items-center gap-1">
@@ -65,7 +65,11 @@
 			</li>
 		{/each}
 	</ul>
-	<button type="button" class="btn btn-ghost btn-sm self-start" onclick={addOption}>
+	<button
+		type="button"
+		class="btn btn-sm btn-ghost border-base-300 w-full border-dashed font-normal"
+		onclick={addOption}
+	>
 		<i aria-hidden="true" class="ph-duotone ph-plus"></i>
 		{m.documentFieldOptionAdd()}
 	</button>

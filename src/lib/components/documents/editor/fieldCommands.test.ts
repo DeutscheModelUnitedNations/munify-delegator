@@ -23,7 +23,6 @@ function setUp() {
 			placeholder: '',
 			requiredLabel: '',
 			conditionalLabel: '',
-			guardianLabel: 'Guardians',
 			removeLabel: '',
 			requiredLockedLabel: '',
 			infoTitle: ''
@@ -82,7 +81,6 @@ describe('moving fields into sentences and taking info blocks out', () => {
 				placeholder: '',
 				requiredLabel: '',
 				conditionalLabel: '',
-				guardianLabel: 'Guardians',
 				removeLabel: '',
 				requiredLockedLabel: '',
 				infoTitle: ''

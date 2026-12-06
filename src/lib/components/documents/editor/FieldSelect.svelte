@@ -16,7 +16,7 @@
 </script>
 
 <select
-	class="select select-sm"
+	class="select select-sm w-full"
 	aria-label={m.documentConditionField()}
 	{value}
 	onchange={(event) => onChange(event.currentTarget.value)}

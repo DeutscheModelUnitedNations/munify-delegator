@@ -127,7 +127,11 @@ export function readinessChecks({
 			{
 				id: 'documents',
 				done: facts.publishedDocument,
-				target: { routeId: 'documents', path: 'team/documents' }
+				target: {
+					routeId: 'postalRegistration',
+					path: 'team/postal-registration',
+					query: 'tab=documents'
+				}
 			}
 		];
 	}

@@ -76,4 +76,18 @@ describe('placeholdersOf and detailsChanged', () => {
 			true
 		);
 	});
+	it('keeps a signature when only the layout of the bank details changed', () => {
+		const bank = (Bankverbindung: string) => ({
+			placeholders: { ...values('Ada'), Bankverbindung },
+			minor: false
+		});
+		const oneLine = bank('DMUN e.V., GLS Bank, IBAN DE89370400440532013000, BIC GENODEM1GLS');
+		const lines = bank('DMUN e.V.\nGLS Bank\nIBAN DE89 3704 0044 0532 0130 00\nBIC GENODEM1GLS');
+		const printed = ['Bankverbindung'] as const;
+		expect(detailsChanged({ signedOn: oneLine, now: lines, printed })).toBe(false);
+		const otherIban = bank(
+			'DMUN e.V.\nGLS Bank\nIBAN DE89 3704 0044 0532 0130 01\nBIC GENODEM1GLS'
+		);
+		expect(detailsChanged({ signedOn: oneLine, now: otherIban, printed })).toBe(true);
+	});
 });

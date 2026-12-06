@@ -13,13 +13,15 @@ The plan with its decisions and progress is `docs/plans/digital-documents.md`.
   in `applies.ts`: text outside conditions, or a field or info block whose fact condition holds).
   Publishing stores the `participation:minor` keys that holds for as `condition_facts`
   (`contentFactKeys`, null for all), so `documentApplies` and `documentsStatusSql` decide whom it
-  asks without reading the content. Documents have no settings beyond their title: publishing
-  derives `audience` (every part for a signed document), `needs_guardian_signature` and
-  `guardian_text` (now always null; older documents may hold one) from the content too
-  (`publishedFacts`). Any field, of any type, condition or required flag, can be a **guardian
-  consent** (`guardianConsent`): everyone answers it as usual, and for a minor the guardian sheet
-  prints its label with the answer, which the guardians approve by signing; a document with one
-  needs its guardians' signature on the sheet from minors. Adults just answer it. Templates store none of these columns. Fields have a type and an optional condition (`conditions.ts`: minor or adult, participation
+  asks without reading the content. Besides the title, a document (and a template) has one
+  setting, `guardians_sign`: a minor's guardians sign it too, the whole document on the guardian
+  sheet (signed documents only, not steps). Publishing derives `audience` (every part for a signed
+  document), `needs_guardian_signature` (on the document and on the version, from
+  `guardians_sign`) and `guardian_text` (now always null; older documents may hold one)
+  (`publishedFacts`); the publish button compares the setting with the current version's too
+  (`draftIsPublished`). Fields once carried the setting (`guardianConsent`, a document with one
+  marked needed guardians); older texts keep the attribute, which nothing reads any more, and the
+  migration set `guardians_sign` from it. Templates store none of the derived columns. Fields have a type and an optional condition (`conditions.ts`: minor or adult, participation
   kind, an earlier answer). They stand for nothing outside their document: a signature carries its
   answers with the version they were given to, and that is the whole record. No column elsewhere is
   written from them. A field is a block (`documentField`) or sits inside a sentence
@@ -100,7 +102,7 @@ published documents, which is why the server converts on start (below).
 
 ## Guardian sheet
 
-One sheet per minor covers every document with guardian consent fields (`guardianConsentsOf`), and
+One sheet per minor covers every document guardians sign (`needs_guardian_signature`), and
 the guardians sign each of them on its own: every document is printed in full as the minor saw and
 answered it (`guardianDocumentBody`: every field with its answer, nothing marked), starting on a new page and ending in its signature block: a framed box naming the document, its version and when the child
 signed it beside the page's code, then per guardian name, place/date and signature line. Typst

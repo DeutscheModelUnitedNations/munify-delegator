@@ -2528,6 +2528,7 @@ type Conferencedocument {
   draftUpdatedAt: DateTime!
   draftUpdatedById: ID
   guardianText: String
+  guardiansSign: Boolean!
   id: ID!
   kind: DocumentkindEnum!
   needsGuardianSignature: Boolean!
@@ -2567,6 +2568,7 @@ input ConferencedocumentOrderInputArgument {
   draftUpdatedAt: SortingParameter
   draftUpdatedById: SortingParameter
   guardianText: SortingParameter
+  guardiansSign: SortingParameter
   id: SortingParameter
   kind: SortingParameter
   needsGuardianSignature: SortingParameter
@@ -2615,6 +2617,7 @@ input ConferencedocumentWhereInputArgument {
   draftUpdatedAt: DateTimeWhereInputArgument
   draftUpdatedById: IDWhereInputArgument
   guardianText: StringWhereInputArgument
+  guardiansSign: BooleanWhereInputArgument
   id: IDWhereInputArgument
   kind: DocumentkindEnum
   needsGuardianSignature: BooleanWhereInputArgument
@@ -2637,6 +2640,7 @@ type Conferencedocumentversion {
   documentId: ID!
   hash: String!
   id: ID!
+  needsGuardianSignature: Boolean!
   number: Int!
 
   """Get the users related to this conferenceDocumentVersion"""
@@ -2658,6 +2662,7 @@ input ConferencedocumentversionOrderInputArgument {
   documentId: SortingParameter
   hash: SortingParameter
   id: SortingParameter
+  needsGuardianSignature: SortingParameter
   number: SortingParameter
   publishedById: SortingParameter
   referencedVersionIds: SortingParameter
@@ -2696,6 +2701,7 @@ input ConferencedocumentversionWhereInputArgument {
   documentId: IDWhereInputArgument
   hash: StringWhereInputArgument
   id: IDWhereInputArgument
+  needsGuardianSignature: BooleanWhereInputArgument
   number: IntWhereInputArgument
   publishedBy: UserWhereInputArgument
   publishedById: IDWhereInputArgument
@@ -4096,6 +4102,7 @@ enum DocumentstepEnum {
 type Documenttemplate {
   content: JSON!
   createdAt: DateTime!
+  guardiansSign: Boolean!
   id: ID!
   kind: DocumentkindEnum!
 
@@ -4115,6 +4122,7 @@ type Documenttemplate {
 input DocumenttemplateOrderInputArgument {
   content: SortingParameter
   createdAt: SortingParameter
+  guardiansSign: SortingParameter
   id: SortingParameter
   kind: SortingParameter
   sortOrder: SortingParameter
@@ -4129,6 +4137,7 @@ input DocumenttemplateWhereInputArgument {
   OR: [DocumenttemplateWhereInputArgument!]
   content: JSONWhereInputArgument
   createdAt: DateTimeWhereInputArgument
+  guardiansSign: BooleanWhereInputArgument
   id: IDWhereInputArgument
   kind: DocumentkindEnum
   sortOrder: IntWhereInputArgument
@@ -7528,6 +7537,11 @@ type Mutation {
 
     """The `draftUpdatedAt` the editor last saw."""
     expectedDraftUpdatedAt: DateTime
+
+    """
+    Whether a minor's guardians sign it too, on their document by post (signed documents only; published with the next version).
+    """
+    guardiansSign: Boolean
     id: ID!
     title: String
   ): Conferencedocument!
@@ -7586,7 +7600,16 @@ type Mutation {
   """
   Changes a global document; left out keeps a field. Conferences that copied it keep their copy. System admins only (FORBIDDEN otherwise).
   """
-  updateDocumentTemplate(content: JSON, id: ID!, title: String): Documenttemplate!
+  updateDocumentTemplate(
+    content: JSON
+
+    """
+    Whether a minor's guardians sign it too, on their document by post (signed documents only; published with the next version).
+    """
+    guardiansSign: Boolean
+    id: ID!
+    title: String
+  ): Documenttemplate!
 
   """
   Changes the entry of a page in a section (its first, should the section list the page twice): its label or its own audience. Left out stays, `null` clears (the page title; the section's audience). Changes the conference's sidebar draft (participants see it once published). `editGuide` in the conference (FORBIDDEN otherwise); NOT_FOUND when what it names is not in the draft; INVALID_INPUT when the result does not fit (pages that do not reach the conference, roles that are not its custom roles). Answers the draft and its `draftUpdatedAt`; with `expectedDraftUpdatedAt` a draft changed since then is left alone (CONFLICT): read `guideOutlineOf` again.

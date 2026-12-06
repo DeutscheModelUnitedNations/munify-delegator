@@ -129,6 +129,26 @@ describe('signedDocumentToTypst with sentences and info blocks', () => {
 	});
 });
 
+describe('placeholders of several lines', () => {
+	it('keep their lines in the PDF', () => {
+		const source = signedDocumentToTypst(
+			input({
+				content: {
+					type: 'doc',
+					content: [
+						{
+							type: 'paragraph',
+							content: [{ type: 'placeholder', attrs: { name: 'Bankverbindung' } }]
+						}
+					]
+				},
+				placeholders: { ...input().placeholders, Bankverbindung: 'DMUN e.V.\nIBAN DE89 3704' }
+			})
+		);
+		expect(source).toContain('#strong[DMUN e.V.#linebreak();IBAN DE89 3704];');
+	});
+});
+
 describe('breakableRuns', () => {
 	it('lets a long run without spaces break every twelve characters, and leaves words alone', () => {
 		expect(breakableRuns('kurz und gut')).toBe('kurz und gut');

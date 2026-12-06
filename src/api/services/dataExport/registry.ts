@@ -970,6 +970,7 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			title: KEEP,
 			kind: KEEP,
 			sortOrder: KEEP,
+			guardiansSign: KEEP,
 			content: { omit: 'template content; that they edited it is what is about them' },
 			updatedById: KEEP
 		},
@@ -987,6 +988,7 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			audience: KEEP,
 			conditionFacts: KEEP,
 			needsGuardianSignature: KEEP,
+			guardiansSign: KEEP,
 			guardianText: { omit: 'conference content; that they edited it is what is about them' },
 			sortOrder: KEEP,
 			step: KEEP,
@@ -1012,6 +1014,7 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			content: { omit: 'conference content; that they published it is what is about them' },
 			hash: KEEP,
 			requiresResign: KEEP,
+			needsGuardianSignature: KEEP,
 			referencedVersionIds: KEEP,
 			publishedById: KEEP
 		},
