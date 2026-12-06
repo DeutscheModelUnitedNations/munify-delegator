@@ -75,7 +75,7 @@ const AccountActionResult = schemaBuilder.simpleObject('AccountActionResult', {
 	fields: (t) => ({
 		complete: t.boolean({
 			description:
-				'False where the provider stopped halfway: what it changed is logged and the mail tells of it, the rest is not done.'
+				'False where the provider stopped halfway: what it changed is logged and a mail telling of it is attempted (mailSent), the rest is not done.'
 		}),
 		mailSent: t.boolean(),
 		resetLinkSent: t.boolean({

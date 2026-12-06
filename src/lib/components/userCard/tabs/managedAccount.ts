@@ -149,12 +149,31 @@ const ACTIONS: {
 	}
 };
 
-/** Makes the change; answers whether the mail went out and the temporary password of a reset. */
+/**
+ * The change last asked for per login, so the next waits for it. Only the browser asks (from a
+ * dialog), so this state is one person's.
+ */
+const pendingChanges = new Map<string, Promise<unknown>>();
+
+/**
+ * Makes the change; answers whether the mail went out and the temporary password of a reset.
+ * Changes to one login run one after another, also from a dialog closed while saving, so they
+ * reach the provider in the order they were asked and the last password answered is the one set.
+ */
 export function performAccountAction<K extends keyof ActionData>({
 	request,
 	...base
-}: ActionArgs & { request: RequestOf<K> }) {
-	return ACTIONS[request.kind].perform({ request, base });
+}: ActionArgs & { request: RequestOf<K> }): Promise<Awaited<ActionResult>> {
+	const before = pendingChanges.get(base.userId) ?? Promise.resolve();
+	const change = before
+		.catch(() => undefined)
+		.then(() => ACTIONS[request.kind].perform({ request, base }));
+	pendingChanges.set(base.userId, change);
+	const settled = () => {
+		if (pendingChanges.get(base.userId) === change) pendingChanges.delete(base.userId);
+	};
+	change.then(settled, settled);
+	return change;
 }
 
 /** Title and explanation of the confirmation a change asks for. */

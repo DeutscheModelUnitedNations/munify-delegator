@@ -1,11 +1,17 @@
 import { describe, expect, test, vi } from 'vitest';
 
-const called: { name: string; args: unknown }[] = [];
+const called: { name: string; args: { userId: string } }[] = [];
+/** While set, every mutation waits for it, as a slow provider would. */
+let held: Promise<void> | undefined;
+/** The names of mutations that fail, as the provider refusing would. */
+const failing = new Set<string>();
 const record =
 	(name: string) =>
-	({ __args }: { __args: unknown }) => {
+	async ({ __args }: { __args: { userId: string } }) => {
 		called.push({ name, args: __args });
-		return Promise.resolve({ mailSent: true });
+		await held;
+		if (failing.has(name)) throw new Error('refused');
+		return { mailSent: true };
 	};
 const toastCalls: [string, string][] = [];
 vi.mock('svelte-sonner', () => ({
@@ -61,6 +67,40 @@ describe('performAccountAction', () => {
 			{ name: 'setAccountSuspended', args: { ...base, suspended: true } },
 			{ name: 'setAccountSuspended', args: { ...base, suspended: false } },
 			{ name: 'signOutAccountEverywhere', args: base }
+		]);
+	});
+
+	test('starts a change to a login only once the one before finished', async () => {
+		called.length = 0;
+		let release = () => {};
+		held = new Promise((resolve) => (release = resolve));
+		const reset = { kind: 'resetPassword' as const, byLink: false };
+		const first = performAccountAction({ ...base, request: reset });
+		const second = performAccountAction({ ...base, request: reset });
+		const other = performAccountAction({ ...base, userId: 'bob', request: reset });
+		await vi.waitFor(() => expect(called).toHaveLength(2));
+		// Ada's second reset waits for her first; Bob's login is another queue
+		expect(called.map(({ args }) => args.userId)).toEqual(['ada', 'bob']);
+		held = undefined;
+		release();
+		await Promise.all([first, second, other]);
+		expect(called.map(({ args }) => args.userId)).toEqual(['ada', 'bob', 'ada']);
+	});
+
+	test('runs the next change even where the one before failed', async () => {
+		called.length = 0;
+		failing.add('removeAccountFactor');
+		const refused = performAccountAction({
+			...base,
+			request: { kind: 'removeFactor', factorId: 'gone', label: 'Passkey' }
+		});
+		const next = performAccountAction({ ...base, request: { kind: 'signOut' } });
+		await expect(refused).rejects.toThrow('refused');
+		await next;
+		failing.clear();
+		expect(called.map(({ name }) => name)).toEqual([
+			'removeAccountFactor',
+			'signOutAccountEverywhere'
 		]);
 	});
 });
