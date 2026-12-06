@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { E2E_CONFERENCE_ID } from '../seed/seed';
+import { waitForHydration } from './auth';
 
 /**
  * Navigates to the conference registration overview and opens the first conference that is
@@ -11,6 +12,7 @@ export async function openFirstConferenceForRegistration(
 	conferenceId: string = E2E_CONFERENCE_ID
 ): Promise<string> {
 	await page.goto('/dashboard');
+	await waitForHydration(page);
 
 	// Target the conference explicitly rather than taking `.first()`. The seed defines more than
 	// one conference, the registration list has no guaranteed order, and picking whichever card
@@ -18,10 +20,19 @@ export async function openFirstConferenceForRegistration(
 	// conference - which then failed much later, in an unrelated assertion.
 	// The selector page has no <main>; the conference id in the link is what picks the card.
 	const registerButton = page.locator(`a[href*="${conferenceId}"]`).first();
-	await expect(
-		registerButton,
-		`expected conference ${conferenceId} to be open for registration - is the e2e seed loaded?`
-	).toBeVisible({ timeout: 15_000 });
+	try {
+		await expect(registerButton).toBeVisible({ timeout: 15_000 });
+	} catch (error) {
+		// Say what the dashboard shows instead: other cards, or none at all (a failed render, #596)
+		const shown = await page
+			.locator('a.card')
+			.evaluateAll((cards) => cards.map((card) => card.getAttribute('href')));
+		throw new Error(
+			`expected conference ${conferenceId} to be open for registration - is the e2e seed loaded? ` +
+				`${page.url()} shows ${shown.length ? `the cards ${shown.join(', ')}` : 'no conference card'}`,
+			{ cause: error }
+		);
+	}
 
 	const href = await registerButton.getAttribute('href');
 	if (!href) throw new Error('registration button had no href');
