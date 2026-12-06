@@ -149,9 +149,9 @@ describe('the field panel', () => {
 			...textField,
 			condition: { participation: ['DELEGATE'] }
 		});
-		const boxes = () =>
-			target.querySelectorAll<HTMLInputElement>('fieldset input[type="checkbox"]');
-		const ticked = [...boxes()].find((box) => box.checked);
+		// the participation kinds are buttons pressed or not
+		const boxes = () => target.querySelectorAll<HTMLButtonElement>('fieldset button[aria-pressed]');
+		const ticked = [...boxes()].find((box) => box.getAttribute('aria-pressed') === 'true');
 		if (!ticked) throw new Error('No ticked participation');
 		await click(ticked);
 		expect(props.field.condition).toBeUndefined();

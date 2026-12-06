@@ -11,11 +11,10 @@
 	import { canBeInline } from '#lib/documents/editing';
 	import ConditionBuilder from './ConditionBuilder.svelte';
 	import { fieldTypeLabel } from '../labels';
-	import ChoiceOptions from './ChoiceOptions.svelte';
-	import FieldBounds from './FieldBounds.svelte';
 	import PanelHeading from './PanelHeading.svelte';
 	import PanelSection from './PanelSection.svelte';
 	import PanelToggle from './PanelToggle.svelte';
+	import FieldTypeOptions from './FieldTypeOptions.svelte';
 	import { FIELD_TYPE_ICONS } from './documentExtensions';
 	import {
 		echoedDraft,
@@ -68,9 +67,6 @@
 		if (edited.commit) onChange(next);
 	}
 
-	/** A number input's value; NaN when empty, which the field cannot store. */
-	const numberOf = (value: string) => (value.trim() === '' ? Number.NaN : Number(value));
-
 	function setHelp(value: string) {
 		const { help: _old, ...rest } = shown;
 		change(value.trim() ? { ...rest, help: value } : rest);
@@ -82,7 +78,7 @@
 	}
 </script>
 
-<div class="flex flex-col gap-4" data-tour="team.documents.field">
+<div class="flex flex-col gap-5" data-tour="team.documents.field">
 	<PanelHeading
 		what={`${m.documentPanelField()} · ${fieldTypeLabel[shown.fieldType]()}`}
 		icon={FIELD_TYPE_ICONS[shown.fieldType]}
@@ -135,44 +131,14 @@
 		{#if onInline && (inline || canBeInline(shown))}
 			<PanelToggle label={m.documentFieldInline()} checked={inline} onChange={onInline} />
 		{/if}
-		{#if shown.fieldType === 'choice'}
-			<PanelToggle
-				label={m.documentFieldMultiple()}
-				checked={shown.multiple}
-				onChange={(multiple) => change({ ...shown, multiple })}
-			/>
-			<ChoiceOptions field={shown} onChange={change} invalid={invalidOptions} {noteId} />
-		{:else if shown.fieldType === 'text'}
-			{#if !inline}
-				<PanelToggle
-					label={m.documentFieldMultiline()}
-					checked={shown.multiline}
-					onChange={(multiline) => change({ ...shown, multiline })}
-				/>
-			{/if}
-			<label class="floating-label">
-				<span>{m.documentFieldMaxLength()}</span>
-				<input
-					type="number"
-					class={['input input-sm w-full', unstorable.has('maxLength') && 'input-error']}
-					min="1"
-					max="10000"
-					step="1"
-					{...invalid('maxLength')}
-					value={Number.isNaN(shown.maxLength) ? '' : shown.maxLength}
-					oninput={(event) => change({ ...shown, maxLength: numberOf(event.currentTarget.value) })}
-				/>
-			</label>
-		{:else if shown.fieldType === 'number'}
-			<PanelToggle
-				label={m.documentFieldInteger()}
-				checked={shown.integer}
-				onChange={(integer) => change({ ...shown, integer })}
-			/>
-			<FieldBounds field={shown} onChange={change} />
-		{:else if shown.fieldType === 'date'}
-			<FieldBounds field={shown} onChange={change} />
-		{/if}
+		<FieldTypeOptions
+			field={shown}
+			{inline}
+			onChange={change}
+			{unstorable}
+			{invalidOptions}
+			{noteId}
+		/>
 	</PanelSection>
 
 	<ConditionBuilder condition={shown.condition} fields={fieldsBefore} onChange={setCondition} />

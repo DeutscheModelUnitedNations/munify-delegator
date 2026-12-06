@@ -65,11 +65,7 @@
 			</li>
 		{/each}
 	</ul>
-	<button
-		type="button"
-		class="btn btn-sm btn-ghost border-base-300 w-full border-dashed font-normal"
-		onclick={addOption}
-	>
+	<button type="button" class="btn btn-ghost btn-sm self-start" onclick={addOption}>
 		<i aria-hidden="true" class="ph-duotone ph-plus"></i>
 		{m.documentFieldOptionAdd()}
 	</button>

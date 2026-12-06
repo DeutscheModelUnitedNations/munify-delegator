@@ -583,8 +583,8 @@ components only show it.
   its own delete button (node view `fieldView` in `documentExtensions.ts`), switched off for a required field;
   `keepRequiredFields` (`requiredFields.ts`) refuses any transaction removing one). The panel names the selected field (`PanelHeading`,
   `FieldPanel`) and groups its settings into titled parts (`PanelSection`: text, answer; the
-  condition as the last, in the same look), switches as settings rows (`PanelToggle`), each rule a
-  card, "add" as a dashed full-width button; conditions through `ConditionBuilder` (rules joined by all/any,
+  condition as the last, in the same look), set apart by space, no lines or frames; switches as
+  settings rows (`PanelToggle`); conditions through `ConditionBuilder` (rules joined by all/any,
   `toRuleList`/`fromRuleList`; anything else read only). Whether a minor's guardians sign is the
   document's setting, not a field's: `DocumentWorkspace` shows its toggle at the end of the heading's
   second row for a signed document (`guardiansSetting`), saved with the title (`DocumentSettings.guardiansSign`).

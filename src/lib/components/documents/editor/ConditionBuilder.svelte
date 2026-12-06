@@ -16,6 +16,7 @@
 	import { shownRuleList } from './fieldDraft';
 	import type { DocumentField } from '#lib/documents/schema';
 	import ConditionRuleRow from './ConditionRuleRow.svelte';
+	import JoinSwitch from './JoinSwitch.svelte';
 
 	interface Props {
 		condition: Condition | undefined;
@@ -58,10 +59,10 @@
 	}
 </script>
 
-<!-- the panel's last section: a title like the others, the rules as cards -->
-<fieldset class="border-base-300 flex flex-col gap-2.5 border-t pt-3">
+<!-- the panel's last section, titled like the others -->
+<fieldset class="flex flex-col gap-2">
 	<legend
-		class="text-base-content/60 float-left mb-2.5 w-full text-xs font-semibold tracking-wide uppercase"
+		class="text-base-content/60 float-left mb-2 w-full text-xs font-semibold tracking-wide uppercase"
 	>
 		{label}
 	</legend>
@@ -78,20 +79,11 @@
 				{alwaysText}
 			</p>
 		{/if}
-		{#if list.rules.length > 1}
-			<select
-				class="select select-sm w-full"
-				aria-label={label}
-				value={list.mode}
-				onchange={(event) =>
-					write({ ...list, mode: event.currentTarget.value === 'any' ? 'any' : 'all' })}
-			>
-				<option value="all">{m.documentConditionModeAll()}</option>
-				<option value="any">{m.documentConditionModeAny()}</option>
-			</select>
-		{/if}
-		<ul class="flex flex-col gap-2">
+		<ul class="flex flex-col gap-3">
 			{#each list.rules as rule, index (index)}
+				{#if index > 0}
+					<li><JoinSwitch mode={list.mode} onChange={(mode) => write({ ...list, mode })} /></li>
+				{/if}
 				<ConditionRuleRow
 					{rule}
 					{fields}
@@ -100,11 +92,7 @@
 				/>
 			{/each}
 		</ul>
-		<button
-			type="button"
-			class="btn btn-sm btn-ghost border-base-300 w-full border-dashed font-normal"
-			onclick={addRule}
-		>
+		<button type="button" class="btn btn-sm btn-ghost self-start" onclick={addRule}>
 			<i aria-hidden="true" class="ph-duotone ph-plus"></i>
 			{m.documentConditionAddRule()}
 		</button>
