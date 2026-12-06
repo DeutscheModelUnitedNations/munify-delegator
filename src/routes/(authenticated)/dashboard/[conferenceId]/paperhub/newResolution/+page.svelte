@@ -176,6 +176,7 @@
 		<AgendaItemDiscussionPoints agendaItemId={$formData.agendaItemId} compact />
 		<ExistingPaperNotice
 			{conferenceId}
+			userId={currentUser.sub}
 			delegationId={delegation.id}
 			type="WORKING_PAPER"
 			agendaItemId={$formData.agendaItemId}

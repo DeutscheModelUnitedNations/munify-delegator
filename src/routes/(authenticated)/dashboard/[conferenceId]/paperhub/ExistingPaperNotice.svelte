@@ -5,20 +5,22 @@
 	import { translatePaperType } from '#lib/utils/enumTranslations';
 
 	/**
-	 * Points an author starting a paper at one their delegation already has of the same type on the
-	 * same agenda item (introduction papers: none), so they work on it together instead of writing a
-	 * second. Only a hint: a second paper can still be created. Which papers count is the read rule:
-	 * the caller's own, and the delegation's submitted ones (a co-delegate's draft stays hidden).
+	 * Points an author starting a paper at one they already wrote for their delegation, of the same
+	 * type on the same agenda item (introduction papers: none), so they keep working on that instead
+	 * of writing a second. Only their own papers: delegates do not write a paper together. Only a
+	 * hint: a second paper can still be created.
 	 */
 	interface Props {
 		conferenceId: string;
+		/** The author: the caller. */
+		userId: string;
 		delegationId: string;
 		type: PapertypeEnum;
 		/** The chosen agenda item; empty while none is picked. Ignored for introduction papers. */
 		agendaItemId?: string | null;
 	}
 
-	let { conferenceId, delegationId, type, agendaItemId }: Props = $props();
+	let { conferenceId, userId, delegationId, type, agendaItemId }: Props = $props();
 
 	const withoutAgendaItem = $derived(type === 'INTRODUCTION_PAPER');
 	const agendaItemKey = $derived(withoutAgendaItem ? null : agendaItemId || undefined);
@@ -30,6 +32,7 @@
 					__args: {
 						where: {
 							delegationId: { eq: delegationId },
+							author: { id: { eq: userId } },
 							type,
 							agendaItemId: agendaItemKey === null ? { isNull: true } : { eq: agendaItemKey }
 						},

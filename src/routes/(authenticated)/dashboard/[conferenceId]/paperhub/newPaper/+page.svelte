@@ -157,6 +157,7 @@
 		{#if delegation}
 			<ExistingPaperNotice
 				{conferenceId}
+				userId={currentUser.sub}
 				delegationId={delegation.id}
 				type={$formData.type}
 				agendaItemId={$formData.agendaItemId}
