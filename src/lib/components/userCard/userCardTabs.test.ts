@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	accountParts,
 	nextUserCardTabToPrefetch,
 	openingUserCardTab,
 	shownUserCardTab,
@@ -14,7 +15,8 @@ const none: UserCardTabFlags = {
 	access: false,
 	team: false,
 	papers: false,
-	narrow: false
+	narrow: false,
+	account: false
 };
 
 describe('visibleUserCardTabs', () => {
@@ -49,6 +51,27 @@ describe('visibleUserCardTabs', () => {
 		const team = { ...none, access: true, team: true };
 		expect(visibleUserCardTabs(team)).toEqual(['history']);
 		expect(visibleUserCardTabs({ ...team, participant: true })).toEqual(['formalities', 'history']);
+	});
+});
+
+describe('the account tab', () => {
+	it('is offered last, only to whoever may manage the login', () => {
+		expect(visibleUserCardTabs({ ...none, registered: true, account: true })).toEqual([
+			'registration',
+			'history',
+			'account'
+		]);
+		expect(visibleUserCardTabs({ ...none, registered: true })).not.toContain('account');
+	});
+
+	it('is never loaded in the background', () => {
+		expect(
+			nextUserCardTabToPrefetch({
+				visible: ['history', 'account'],
+				shown: 'history',
+				loaded: new Set()
+			})
+		).toBeUndefined();
 	});
 });
 
@@ -165,5 +188,28 @@ describe('nextUserCardTabToPrefetch', () => {
 				loaded: new Set()
 			})
 		).toBe('history');
+	});
+});
+
+describe('accountParts', () => {
+	const care = { isAdmin: false, roles: ['PARTICIPANT_CARE' as const] };
+
+	it('shows participant care the log of changes on a card whose login they may not touch', () => {
+		const parts = accountParts({ canManageAccount: false, access: care });
+		expect(parts).toEqual({ loginTab: false, historyLog: true });
+		expect(visibleUserCardTabs({ ...none, account: parts.loginTab })).not.toContain('account');
+	});
+
+	it('shows both where the caller looks after the person', () => {
+		expect(accountParts({ canManageAccount: true, access: care })).toEqual({
+			loginTab: true,
+			historyLog: true
+		});
+	});
+
+	it('shows neither to team members without manageAccounts', () => {
+		expect(
+			accountParts({ canManageAccount: false, access: { isAdmin: false, roles: ['MEMBER'] } })
+		).toEqual({ loginTab: false, historyLog: false });
 	});
 });

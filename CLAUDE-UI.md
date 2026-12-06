@@ -289,7 +289,9 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
 - **Tabs** (`userCardTabs.ts`, tested): registration & seat (one section each, the application on top while people
   apply, `isApplicationTime`, and the seat afterwards), formalities & access (payment, postal
   registration, on site; on site first from ACTIVE on), program & papers (the next entries, papers, surveys and the
-  calendar), history. There is no overview: the side column is it. The card opens on the tab with what is to do
+  calendar), history, and login (`account`, last: `AccountTab` for whoever may manage the login,
+  `fetchCanManageAccount`; never prefetched, it asks the identity provider; its log is
+  `sections/AccountActionLog` in the history, for everyone holding `manageAccounts`, `canReadAccountLog`). There is no overview: the side column is it. The card opens on the tab with what is to do
   with the person (`openingUserCardTab`).
 - **Look** (`ui/`): the side column is the only surface; nothing beside it is boxed. Every topic is a
   `Section` (icon, title, `subtitle`, `actions`; `columns` lays its children side by side, as many of three as

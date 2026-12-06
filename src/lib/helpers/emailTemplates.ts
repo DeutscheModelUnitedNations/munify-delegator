@@ -462,6 +462,18 @@ const TEMPLATES: Record<EmailkindEnum, KindTemplate> = {
 			body: m.emailAutoAnnouncementBody({ conference: P.conference }, { locale })
 		})
 	},
+	ACCOUNT_CHANGED: {
+		placeholders: ['list'],
+		text: (locale) => ({
+			subject: m.emailAutoAccountChangedSubject({}, { locale }),
+			heading: m.emailAutoAccountChangedHeading({}, { locale }),
+			body: paragraphs(
+				m.emailAutoAccountChangedBody({ conference: P.conference }, { locale }),
+				'{list}',
+				m.emailAutoAccountChangedClosing({}, { locale })
+			)
+		})
+	},
 	BADGE_FOUND: {
 		placeholders: [],
 		text: (locale) => ({

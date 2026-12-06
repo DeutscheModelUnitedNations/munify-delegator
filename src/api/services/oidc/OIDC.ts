@@ -1,6 +1,6 @@
 import { building, dev } from '$app/env';
 import { makeOIDC } from '@m1212e/sveltekit-oidc';
-import { isRedirect } from '@sveltejs/kit';
+import { isRedirect, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { OIDC_CLIENT_SECRET, OIDC_RESOURCE, OIDC_ROLE_CLAIM, OIDC_SCOPES } from '$app/env/private';
 import { PUBLIC_OIDC_AUTHORITY, PUBLIC_OIDC_CLIENT_ID } from '$app/env/public';
@@ -121,6 +121,35 @@ export const OIDC = !building
 	: // TYPE-SAFETY-EXCEPTION: nothing may connect to the provider during `vite build`, and nothing
 		// uses `OIDC` there either
 		({} as Awaited<ReturnType<typeof makeOIDC>>);
+
+/** How long a sign-in may take before its PKCE cookies expire; the library's own value. */
+const FLOW_COOKIE_MAX_AGE = 60 * 5;
+
+/**
+ * Starts a sign-in on the provider's "forgot password" screen, `email` filled in (Logto's
+ * `first_screen=reset_password` and `login_hint`). The link mailed where the team cannot set a
+ * temporary password (`#api/handlers/accountManagement`). Back from it, the person is signed in
+ * like after any sign-in, with the library's own callback.
+ */
+export async function redirectToPasswordReset({
+	event,
+	email
+}: {
+	event: RequestEvent;
+	email: string | undefined;
+}): Promise<never> {
+	const { authorizationUrl, codeVerifier, state } = await OIDC.core.startSignin({
+		redirectUri: `${event.url.origin}/auth/login-callback`,
+		returnTo: '/dashboard',
+		scope: OIDC_SCOPES
+	});
+	authorizationUrl.searchParams.set('first_screen', 'reset_password');
+	if (email) authorizationUrl.searchParams.set('login_hint', email);
+	const flowCookie = { ...sessionCookieOptions(), maxAge: FLOW_COOKIE_MAX_AGE };
+	event.cookies.set(OIDC.cookieNames.codeVerifier, codeVerifier, flowCookie);
+	event.cookies.set(OIDC.cookieNames.state, state, flowCookie);
+	redirect(302, authorizationUrl, { external: [authorizationUrl.origin] });
+}
 
 function oidcOptions(): Parameters<typeof makeOIDC>[0] {
 	return {

@@ -47,7 +47,8 @@ export const PAYMENT_REMINDER_DAYS = 14;
  * the note that a lost badge was found, which participant care sends from the user card, the word to
  * a committee's chairs and consultants that a paper was submitted there, and to a scanner's owner
  * that pages it delivered came to nothing, both sent the moment it happens (each of them decides in
- * their notification settings whether they get it). Only their text
+ * their notification settings whether they get it), and the word to somebody that the team changed
+ * their login (`#api/handlers/accountManagement`). Only their text
  * is the conference's to change, so the e-mail page lists them without a switch, and `dueEmails`
  * never owes them.
  */
@@ -55,7 +56,8 @@ const ALWAYS_SENT_KINDS = [
 	'TEAM_INVITATION',
 	'BADGE_FOUND',
 	'PAPER_SUBMITTED',
-	'SCAN_PROBLEM'
+	'SCAN_PROBLEM',
+	'ACCOUNT_CHANGED'
 ] as const satisfies readonly EmailkindEnum[];
 export type AlwaysSentKind = (typeof ALWAYS_SENT_KINDS)[number];
 
@@ -172,7 +174,8 @@ export const EMAIL_GROUPS = [
 	{ id: 'onSite', kinds: ['BADGE_FOUND'] },
 	{ id: 'certificate', kinds: ['CERTIFICATE_AVAILABLE'] },
 	{ id: 'supervisors', kinds: ['SUPERVISOR_STUDENT_LINKED', 'SUPERVISOR_CONNECTED'] },
-	{ id: 'team', kinds: ['TEAM_WELCOME', 'TEAM_INVITATION'] }
+	{ id: 'team', kinds: ['TEAM_WELCOME', 'TEAM_INVITATION'] },
+	{ id: 'account', kinds: ['ACCOUNT_CHANGED'] }
 ] as const satisfies readonly { id: string; kinds: readonly EmailkindEnum[] }[];
 
 export type EmailGroupId = (typeof EMAIL_GROUPS)[number]['id'];

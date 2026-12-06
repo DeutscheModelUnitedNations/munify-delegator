@@ -1,3 +1,143 @@
+type AccountActionResult {
+  """
+  False where the provider stopped halfway: what it changed is logged and a mail telling of it is attempted (mailSent), the rest is not done.
+  """
+  complete: Boolean!
+
+  """Why the mail service did not send it."""
+  mailError: String
+  mailSent: Boolean!
+
+  """
+  Whether the reset used a link to choose a new password instead of a temporary password; mailSent says whether the mail with it went out.
+  """
+  resetLinkSent: Boolean!
+
+  """
+  The new temporary password of a reset, answered this once to read out should the mail not arrive.
+  """
+  temporaryPassword: String
+}
+
+"""
+A second factor of the login: a passkey, an authenticator app or backup codes.
+"""
+type AccountFactor {
+  """The browser it was added with."""
+  agent: String
+  createdAt: DateTime
+  id: ID!
+  lastUsedAt: DateTime
+
+  """A passkey's name."""
+  name: String
+
+  """Backup codes not used yet."""
+  remainingCodes: Int
+
+  """Totp, WebAuthn (passkey), BackupCode, …"""
+  type: String!
+}
+
+"""A sign-in attempt at the provider; where it came from is left out."""
+type AccountSignIn {
+  at: DateTime!
+
+  """Browser and system."""
+  device: String
+  id: ID!
+
+  """The provider's log key, e.g. Interaction.SignIn.Submit."""
+  key: String!
+  success: Boolean!
+}
+
+type Accountaction {
+  """Get the users related to this accountAction"""
+  actor(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  actorId: ID
+  complete: Boolean!
+
+  """Get the conferences related to this accountAction"""
+  conference(orderBy: ConferenceOrderInputArgument, where: ConferenceWhereInputArgument): Conference!
+  conferenceId: ID!
+  createdAt: DateTime!
+  detail: String
+  id: ID!
+  kind: AccountactionkindEnum!
+  reason: String!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+
+  """Get the users related to this accountAction"""
+  user(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User!
+  userId: ID!
+}
+
+input AccountactionOrderInputArgument {
+  actorId: SortingParameter
+  complete: SortingParameter
+  conferenceId: SortingParameter
+  createdAt: SortingParameter
+  detail: SortingParameter
+  id: SortingParameter
+  kind: SortingParameter
+  reason: SortingParameter
+  userId: SortingParameter
+}
+
+"""A column of accountAction the search can look at"""
+enum AccountactionSearchFieldEnum {
+  actorId
+  conferenceId
+  detail
+  id
+  reason
+  userId
+}
+
+"""
+Fuzzy search on accountAction, ranked by how close the columns are to the term
+"""
+input AccountactionSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [AccountactionSearchFieldEnum!]
+  term: String!
+}
+
+input AccountactionWhereInputArgument {
+  AND: [AccountactionWhereInputArgument!]
+  NOT: AccountactionWhereInputArgument
+  OR: [AccountactionWhereInputArgument!]
+  actor: UserWhereInputArgument
+  actorId: IDWhereInputArgument
+  complete: BooleanWhereInputArgument
+  conference: ConferenceWhereInputArgument
+  conferenceId: IDWhereInputArgument
+  createdAt: DateTimeWhereInputArgument
+  detail: StringWhereInputArgument
+  id: IDWhereInputArgument
+  kind: AccountactionkindEnum
+  reason: StringWhereInputArgument
+  user: UserWhereInputArgument
+  userId: IDWhereInputArgument
+}
+
+enum AccountactionkindEnum {
+  FACTOR_REMOVED
+  IDENTITY_UNLINKED
+  PASSWORD_RESET
+  RESET_LINK_SENT
+  SIGNED_OUT
+  SUSPENDED
+  UNSUSPENDED
+}
+
 """
 A postal address, modeled after the OIDC `address` claim and schema.org's PostalAddress.
 """
@@ -3617,6 +3757,7 @@ type EmailStatusResult {
 }
 
 enum EmailkindEnum {
+  ACCOUNT_CHANGED
   ANNOUNCEMENT
   APPLICATION_DEADLINE_REMINDER
   APPLICATION_SENT
@@ -4758,6 +4899,35 @@ enum LayoutDocument {
 
 """The locale in the format of a BCP 47 (RFC 5646) standard string"""
 scalar Locale
+
+"""Somebody's login at the identity provider, as the team sees it."""
+type ManagedAccount {
+  """
+  Whether the deployment can reach the provider; everything else is null without.
+  """
+  configured: Boolean!
+  createdAt: DateTime
+
+  """The address the login uses."""
+  email: String
+  factors: [AccountFactor!]
+  hasPassword: Boolean
+
+  """Linked social logins (google, …)."""
+  identities: [String!]
+  isSuspended: Boolean
+  lastSignInAt: DateTime
+  signIns: [AccountSignIn!]
+
+  """Linked single sign-on issuers."""
+  ssoIdentities: [String!]
+
+  """
+  Whether a reset gives a temporary password (the provider can make it expire); a link to choose a new one is mailed otherwise.
+  """
+  temporaryPasswords: Boolean
+  username: String
+}
 
 type Mcpauditentry {
   arguments: JSON!
@@ -5928,6 +6098,20 @@ type Mutation {
   ): RegeneratedInvitation!
 
   """
+  Removes a second factor (a passkey, the authenticator app, the backup codes); removing the last passkey or app removes the backup codes too. Logged with the reason; a mail to the person (ACCOUNT_CHANGED) is attempted every time, mailSent and mailError say whether it went out (a failed mail does not undo the change). FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
+  """
+  removeAccountFactor(
+    conferenceId: ID!
+    factorId: ID!
+
+    """
+    How the caller made sure it is the person asking, and what they asked for.
+    """
+    reason: String!
+    userId: ID!
+  ): AccountActionResult!
+
+  """
   Takes a page out of a section (its first entry there); the page stays. Changes the conference's sidebar draft (participants see it once published). `editGuide` in the conference (FORBIDDEN otherwise); NOT_FOUND when what it names is not in the draft; INVALID_INPUT when the result does not fit (pages that do not reach the conference, roles that are not its custom roles). Answers the draft and its `draftUpdatedAt`; with `expectedDraftUpdatedAt` a draft changed since then is left alone (CONFLICT): read `guideOutlineOf` again.
   """
   removeGuideEntry(
@@ -6035,6 +6219,23 @@ type Mutation {
   Asks the linked CHASE to read everything of this instance again now, through CHASE's own requestLinkSync (system admins). False while no CHASE is linked; CONFLICT when CHASE cannot be reached.
   """
   requestRemoteLinkSync: Boolean!
+
+  """
+  Resets the password. Where the provider's password expiration policy is on, the login gets a new temporary password, which the provider asks to change at the next sign-in; the mail to the person carries it and it is answered once. Otherwise nothing changes at the provider and the person is mailed a link to choose a new password themselves (resetLinkSent). byLink names the method the caller confirmed (ManagedAccount.temporaryPasswords): CONFLICT when the policy changed since. Logged with the reason; a mail to the person (ACCOUNT_CHANGED) is attempted every time, mailSent and mailError say whether it went out (a failed mail does not undo the change). FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
+  """
+  resetAccountPassword(
+    """
+    The method the caller confirmed: true for the link, false for a temporary password.
+    """
+    byLink: Boolean
+    conferenceId: ID!
+
+    """
+    How the caller made sure it is the person asking, and what they asked for.
+    """
+    reason: String!
+    userId: ID!
+  ): AccountActionResult!
 
   """Unplans every role with `seats` seats, so they can be assigned anew."""
   resetAssignmentSize(conferenceId: ID!, seats: Int!): Boolean!
@@ -6154,6 +6355,20 @@ type Mutation {
   Sends the caller a direct message in the conference's Slack workspace and answers how it went. NOT_FOUND when they are not on that team, CONFLICT while the conference has no workspace.
   """
   sendSlackTestMessage(conferenceId: ID!): SlackConnection!
+
+  """
+  Suspends the account (no sign-in anywhere, every session ended) or lifts the suspension. Logged with the reason; a mail to the person (ACCOUNT_CHANGED) is attempted every time, mailSent and mailError say whether it went out (a failed mail does not undo the change). FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
+  """
+  setAccountSuspended(
+    conferenceId: ID!
+
+    """
+    How the caller made sure it is the person asking, and what they asked for.
+    """
+    reason: String!
+    suspended: Boolean!
+    userId: ID!
+  ): AccountActionResult!
 
   """
   Replaces an agenda item's points for discussion (one line each, in order; `[]` clears them): `planSeats` or `editGuide` in its conference, so guide editors set them without otherwise editing the agenda item. Authors and reviewers see them at once; guide pages show them where `{{Diskussionspunkte}}` stands, else below the title.
@@ -6370,6 +6585,19 @@ type Mutation {
   setTableViewDefault(id: ID!, isDefault: Boolean!): Tableview!
 
   """
+  Ends every session of the account at the provider and revokes every app's grants; access tokens apps already hold run out on their own. Logged with the reason; a mail to the person (ACCOUNT_CHANGED) is attempted every time, mailSent and mailError say whether it went out (a failed mail does not undo the change). FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
+  """
+  signOutAccountEverywhere(
+    conferenceId: ID!
+
+    """
+    How the caller made sure it is the person asking, and what they asked for.
+    """
+    reason: String!
+    userId: ID!
+  ): AccountActionResult!
+
+  """
   Marks everything of `kinds` the conference owes right now as skipped, so it is never sent. Answers how many mails that was.
   """
   skipOpenEmails(conferenceId: ID!, kinds: [EmailkindEnum!]!): Int!
@@ -6443,6 +6671,20 @@ type Mutation {
   The caller no longer follows an agenda item. NOT_FOUND for an unknown agenda item.
   """
   unfollowAgendaItem(agendaItemId: ID!): Boolean!
+
+  """
+  Unlinks a social login (google, apple, …) from the account. Logged with the reason; a mail to the person (ACCOUNT_CHANGED) is attempted every time, mailSent and mailError say whether it went out (a failed mail does not undo the change). FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
+  """
+  unlinkAccountIdentity(
+    conferenceId: ID!
+
+    """
+    How the caller made sure it is the person asking, and what they asked for.
+    """
+    reason: String!
+    target: String!
+    userId: ID!
+  ): AccountActionResult!
 
   """
   Removes every trace of a user's participation in one conference - delegation membership, single participant entry, supervisor entry and participant status - while leaving the user account itself alone. Each delete carries its own ability filter, so a caller who may remove one kind of participation but not another removes only what they are allowed to. NOT_FOUND when the user takes no part in the conference.
@@ -8240,6 +8482,12 @@ enum ProfileField {
 }
 
 type Query {
+  """Get a single accountAction by ID"""
+  accountAction(id: ID!): Accountaction!
+
+  """List all accountActions"""
+  accountActions(limit: Int, offset: Int, orderBy: AccountactionOrderInputArgument, search: AccountactionSearchInputArgument, where: AccountactionWhereInputArgument): [Accountaction!]!
+
   """
   Whether a person's age on the first conference day fits the conference's range for taking part as `role`, for participant care (`myAgeNotice` for one's own); null when it does or no birthday is known.
   """
@@ -8342,6 +8590,11 @@ type Query {
   Whether `startImpersonation` would let the caller act as this user, for showing the button.
   """
   canImpersonateUser(targetUserId: ID!): Boolean!
+
+  """
+  Whether the caller may manage this person's login from this conference.
+  """
+  canManageAccount(conferenceId: ID!, userId: ID!): Boolean!
 
   """
   Whether the caller may change the school: participant care of a conference where someone names it as their own reads every school, but changes only those.
@@ -8726,6 +8979,17 @@ type Query {
 
   """Where to send the browser to end the session at the identity provider."""
   logoutUrl: String!
+
+  """
+  What the identity provider holds of the person's login: password, second factors, linked logins, suspension and recent sign-ins (without addresses). Read from the provider on every call, not live; configured: false where the deployment has no Management API credentials. FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). CONFLICT when the provider cannot be read.
+  """
+  managedAccount(
+    conferenceId: ID!
+
+    """Ignored; a new value makes the client ask again after a change."""
+    revision: Int
+    userId: ID!
+  ): ManagedAccount!
 
   """List all mcpAuditEntries"""
   mcpAuditEntries(limit: Int, offset: Int, orderBy: McpauditentryOrderInputArgument, search: McpauditentrySearchInputArgument, where: McpauditentryWhereInputArgument): [Mcpauditentry!]!
@@ -11175,6 +11439,12 @@ input StringWhereInputArgument {
 }
 
 type Subscription {
+  """Get a single accountAction by ID"""
+  accountAction(id: ID!): Accountaction!
+
+  """List all accountActions"""
+  accountActions(limit: Int, offset: Int, orderBy: AccountactionOrderInputArgument, search: AccountactionSearchInputArgument, where: AccountactionWhereInputArgument): [Accountaction!]!
+
   """Get a single agreementDetail by ID"""
   agreementDetail(id: ID!): Agreementdetail!
 

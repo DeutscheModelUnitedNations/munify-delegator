@@ -238,6 +238,12 @@ const TEXTS: Record<EmailkindEnum, () => EmailKindTexts> = {
 		recipients: m.emailKindScanProblemRecipients(),
 		content: m.emailKindScanProblemContent()
 	}),
+	ACCOUNT_CHANGED: () => ({
+		title: m.emailKindAccountChangedTitle(),
+		trigger: m.emailKindAccountChangedTrigger(),
+		recipients: m.emailKindAccountChangedRecipients(),
+		content: m.emailKindAccountChangedContent()
+	}),
 	BADGE_FOUND: () => ({
 		title: m.emailKindBadgeFoundTitle(),
 		trigger: m.emailKindBadgeFoundTrigger(),
@@ -262,7 +268,8 @@ export const emailGroupTitle: Record<EmailGroupId, () => string> = {
 	announcements: () => m.emailGroupAnnouncements(),
 	certificate: () => m.emailGroupCertificate(),
 	supervisors: () => m.emailGroupSupervisors(),
-	team: () => m.emailGroupTeam()
+	team: () => m.emailGroupTeam(),
+	account: () => m.emailGroupAccount()
 };
 
 export const emailStatusLabel: Record<EmailstatusEnum, () => string> = {

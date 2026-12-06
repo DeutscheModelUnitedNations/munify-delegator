@@ -33,6 +33,7 @@ export const conferenceSupervisorPubsub = pubsub({ table: 'conferenceSupervisor'
 export const delegationPubsub = pubsub({ table: 'delegation' });
 export const delegationMemberPubsub = pubsub({ table: 'delegationMember' });
 export const emailLogPubsub = pubsub({ table: 'emailLog' });
+export const accountActionPubsub = pubsub({ table: 'accountAction' });
 export const guideOutlinePubsub = pubsub({ table: 'guideOutline' });
 export const guideOutlineVersionPubsub = pubsub({ table: 'guideOutlineVersion' });
 export const guidePagePubsub = pubsub({ table: 'guidePage' });

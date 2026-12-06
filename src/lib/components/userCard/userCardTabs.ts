@@ -1,8 +1,17 @@
+import { canReadAccountLog, type TeamAccess } from '#lib/helpers/teamAccess';
+
 /**
  * What the user card shows beside its side column, named after what participant care does there
  * rather than after the tables behind it.
  */
-const USER_CARD_TABS = ['person', 'registration', 'formalities', 'program', 'history'] as const;
+const USER_CARD_TABS = [
+	'person',
+	'registration',
+	'formalities',
+	'program',
+	'history',
+	'account'
+] as const;
 
 export type UserCardTab = (typeof USER_CARD_TABS)[number];
 
@@ -21,6 +30,8 @@ export interface UserCardTabFlags {
 	papers: boolean;
 	/** No room for the side column's details beside the tabs, so they are one */
 	narrow: boolean;
+	/** The caller may manage the person's login at the identity provider (`canManageAccount`) */
+	account: boolean;
 }
 
 /** The tabs a person's card offers, in their order. */
@@ -30,7 +41,8 @@ export function visibleUserCardTabs(flags: UserCardTabFlags): UserCardTab[] {
 		registration: flags.registered || flags.waiting,
 		formalities: flags.participant,
 		program: (flags.access && !flags.team) || flags.papers,
-		history: true
+		history: true,
+		account: flags.account
 	};
 	return USER_CARD_TABS.filter((tab) => shown[tab]);
 }
@@ -67,7 +79,8 @@ export function shownUserCardTab({
 /**
  * The next tab to load in the background while `shown` is open: of those not `loaded` yet, the
  * nearest to it, the one after it first, since that is where people click next. One at a time, so
- * a card opening does not hit the API with every tab's queries at once.
+ * a card opening does not hit the API with every tab's queries at once. Never the account, which
+ * asks the identity provider.
  */
 export function nextUserCardTabToPrefetch({
 	visible,
@@ -81,7 +94,24 @@ export function nextUserCardTabToPrefetch({
 	const from = Math.max(visible.indexOf(shown), 0);
 	const byDistance = visible
 		.map((tab, index) => ({ tab, distance: index - from }))
-		.filter(({ tab }) => tab !== shown && !loaded.has(tab))
+		// the login is read from the identity provider, only when somebody opens it
+		.filter(({ tab }) => tab !== shown && !loaded.has(tab) && tab !== 'account')
 		.toSorted((a, b) => Math.abs(a.distance) - Math.abs(b.distance) || b.distance - a.distance);
 	return byDistance.at(0)?.tab;
+}
+
+/**
+ * What the card shows of somebody's login: the Login tab where the caller may change it (the
+ * people they look after, `canManageAccount`), and the log of the team's changes in the history
+ * wherever the caller holds `manageAccounts`, so participant care still sees what was changed on a
+ * card whose login they may not touch.
+ */
+export function accountParts({
+	canManageAccount,
+	access
+}: {
+	canManageAccount: boolean;
+	access: TeamAccess;
+}) {
+	return { loginTab: canManageAccount, historyLog: canReadAccountLog(access) };
 }

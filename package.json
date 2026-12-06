@@ -158,7 +158,7 @@
 		"nanoid": "^6.0.2",
 		"node-forge": "^1.4.3",
 		"numeral": "^2.0.6",
-		"oidc-mock": "^0.2.0",
+		"oidc-mock": "^0.3.0",
 		"openapi-fetch": "^0.17.0",
 		"openapi-typescript": "^7.13.0",
 		"pdf-lib": "^1.17.1",

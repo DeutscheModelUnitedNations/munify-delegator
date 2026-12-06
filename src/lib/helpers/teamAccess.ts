@@ -54,6 +54,10 @@ export const canDeleteCommittees = canEditConference;
 export const canPlanSeats = (access: TeamAccess) =>
 	hasAnyRole({ access, roles: SEAT_PLANNING_ROLES });
 
+/** Reading the log of changes to people's logins (`manageAccounts`); acting needs more */
+export const canReadAccountLog = (access: TeamAccess) =>
+	hasAnyRole({ access, roles: PARTICIPANT_CARE_ROLES });
+
 /** Saving and changing the conference's shared views of the team's tables (`manageTableViews`) */
 export const canManageTableViews = (access: TeamAccess) =>
 	hasAnyRole({ access, roles: PARTICIPANT_CARE_ROLES });

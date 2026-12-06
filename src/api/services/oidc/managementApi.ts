@@ -54,7 +54,7 @@ export async function callManagementApi({
 	body
 }: {
 	path: string;
-	method?: 'GET' | 'POST';
+	method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
 	body?: unknown;
 }) {
 	const { issuer } = OIDC.core.configuration.serverMetadata();
@@ -74,6 +74,8 @@ const ACCOUNT_CHECK_MS = 10 * 60_000;
 /** How long a provider that could not be asked is left alone. */
 const UNKNOWN_MS = 60_000;
 const accounts = new Map<string, { active: boolean; until: number }>();
+/** How often each account's state was dropped, so an answer asked for before is not stored. */
+const forgotten = new Map<string, number>();
 
 /**
  * Whether an account still exists at the provider and is not suspended there, for what acts for
@@ -84,12 +86,22 @@ export async function isAccountActive(userId: string): Promise<boolean> {
 	if (!managementApiConfigured()) return true;
 	const known = accounts.get(userId);
 	if (known && Date.now() < known.until) return known.active;
+	const asked = forgotten.get(userId);
 	const active = await askForAccount(userId);
-	accounts.set(userId, {
-		active: active ?? true,
-		until: Date.now() + (active === undefined ? UNKNOWN_MS : ACCOUNT_CHECK_MS)
-	});
+	// Suspended or unsuspended meanwhile: the answer may be stale, the next call asks again
+	if (forgotten.get(userId) === asked) {
+		accounts.set(userId, {
+			active: active ?? true,
+			until: Date.now() + (active === undefined ? UNKNOWN_MS : ACCOUNT_CHECK_MS)
+		});
+	}
 	return active ?? true;
+}
+
+/** Drops what is known about an account, after the team suspended or unsuspended it. */
+export function forgetAccountState(userId: string) {
+	accounts.delete(userId);
+	forgotten.set(userId, (forgotten.get(userId) ?? 0) + 1);
 }
 
 /** Whether the provider says an account is active; `undefined` when it cannot be asked. */
