@@ -356,6 +356,16 @@ describe('the facts of a request', () => {
 		expect(currentCallerFacts(ctx).publicConferenceIds).toEqual(['pub', 'new']);
 	});
 
+	test("a page render's shared context keeps its first load", async () => {
+		emptyDatabase();
+		const ctx = contextFor(undefined);
+		ctx.callerFactsCache.keepFirstLoad = true;
+		const first = await callerFacts(ctx);
+		await refreshCallerFacts(ctx);
+		expect(query.conference.findMany).toHaveBeenCalledTimes(1);
+		expect(currentCallerFacts(ctx)).toBe(first);
+	});
+
 	test('a failed load is not kept', async () => {
 		emptyDatabase();
 		const ctx = contextFor(undefined);

@@ -610,10 +610,13 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
 
-      # Date-keyed build arg: rebuilds the OS-update layer once a day so the image picks up new
-      # Debian security fixes even when the GHA layer cache is older than them.
+      # Build arg keyed by the Debian security repo's last change (falling back to today's date
+      # if it can't be fetched): rebuilds the OS-update layer as soon as Debian ships a fix, so a
+      # layer cached earlier the same day can't hide it from Trivy.
       - id: os-updates-date
-        run: echo "date=$(date -u +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+        run: |
+          stamp=$(curl -fsS --max-time 10 https://deb.debian.org/debian-security/dists/trixie-security/InRelease | sed -n 's/^Date: //p')
+          echo "date=${stamp:-$(date -u +%F)}" >> "$GITHUB_OUTPUT"
 
       - id: build
         uses: docker/build-push-action@v7
@@ -743,7 +746,9 @@ jobs:
 
       - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
         id: os-updates-date
-        run: echo "date=$(date -u +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+        run: |
+          stamp=$(curl -fsS --max-time 10 https://deb.debian.org/debian-security/dists/trixie-security/InRelease | sed -n 's/^Date: //p')
+          echo "date=${stamp:-$(date -u +%F)}" >> "$GITHUB_OUTPUT"
 
       - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
         uses: docker/build-push-action@v7

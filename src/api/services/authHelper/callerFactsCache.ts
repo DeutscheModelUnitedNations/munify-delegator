@@ -13,6 +13,11 @@ export function createCallerFactsCache() {
 		/** The load in flight or done, for whoever awaits the facts. */
 		loading: undefined as Promise<CallerFacts> | undefined,
 		/** Counts the loads, so a slower earlier one never overwrites a later one. */
-		loads: 0
+		loads: 0,
+		/**
+		 * Keeps the first load for the whole context: set by a page render, whose operations share
+		 * one context (`graphql.remote.ts`) and only read, so there is nothing to see again.
+		 */
+		keepFirstLoad: false
 	};
 }
