@@ -28,7 +28,7 @@ function connect() {
 		},
 		...conf
 	});
-	listenForPoolErrors(connected.$client);
+	listenForPoolErrors({ pool: connected.$client });
 	closeOnShutdown(() => connected.$client.end());
 	return connected;
 }

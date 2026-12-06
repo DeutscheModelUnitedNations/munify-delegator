@@ -1,4 +1,5 @@
 import { CombinedError } from '@urql/core';
+import { isMaskedApiError } from '#lib/api/maskedApiError';
 
 /**
  * What browsers throw at a fetch that was cancelled or never reached the server. Safari says
@@ -130,7 +131,8 @@ async function staleBuildExcuse({
 /**
  * Sentry's `beforeSend`, for what reaches Sentry outside `handleError`: unhandled rejections (a
  * lazily imported component or tour whose import nobody catches, urql's aborted streams) and
- * `logger.error`. Drops requests that never reached a running app (`isConnectionError`) and
+ * `logger.error`. Drops requests that never reached a running app (`isConnectionError`), answers
+ * carrying only resolver errors the API masked and reported itself (`isMaskedApiError`), and
  * imports `staleBuildExcuse` explains, with a warning for the latter.
  */
 export function clientNoiseFilter({
@@ -140,7 +142,7 @@ export function clientNoiseFilter({
 }: StaleBuildChecks & { warn: (message: string, error: unknown) => void }) {
 	return async <Event>(event: Event, hint: { originalException?: unknown }) => {
 		const error = hint.originalException;
-		if (isConnectionError(error)) return null;
+		if (isConnectionError(error) || isMaskedApiError(error)) return null;
 		const excuse = await staleBuildExcuse({ error, newVersionOut, probe });
 		if (!excuse) return event;
 		warn(excuse, error);
@@ -152,6 +154,8 @@ export function clientNoiseFilter({
  * The client's `handleError`: reports what is the app's fault and only logs the rest.
  *
  * - A failed connection is the visitor's: a warning.
+ * - An answer with only resolver errors the API masked: a warning, the API reported them with
+ *   their cause (`isMaskedApiError`).
  * - A tab on an outdated build, or an import that failed on the way (`staleBuildExcuse`): a
  *   warning.
  * - Everything else goes to `report` (Sentry's handler).
@@ -171,6 +175,10 @@ export function clientErrorHandler<Input extends { error: unknown }, Result>({
 	return async (input: Input): Promise<Awaited<Result> | undefined> => {
 		if (isConnectionError(input.error)) {
 			warn('A request could not reach the server', input.error);
+			return undefined;
+		}
+		if (isMaskedApiError(input.error)) {
+			warn('A resolver failed, the API reported it', input.error);
 			return undefined;
 		}
 		const excuse = await staleBuildExcuse({ error: input.error, newVersionOut, probe });
