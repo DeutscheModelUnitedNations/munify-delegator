@@ -11,3 +11,18 @@ index 24d70a6af4811e194ef9f66d031581afb1b354f1..f44820f8402bcdbf2dfb2a322ff8a4a2
  	log.info = verbose ? log : noop;
  	log.err = err;
  
+diff --git a/src/runtime/client/client.js b/src/runtime/client/client.js
+index 5e491ae8cc9e1ad26720ae492f8a77d32765fe8e..e0758b03bb59a01f8e5749e2e9a576543d4f2185 100644
+--- a/src/runtime/client/client.js
++++ b/src/runtime/client/client.js
+@@ -161,7 +161,9 @@ if (DEV) {
+ 
+ /** @param {number} index */
+ function capture_scroll(index) {
+-	history_info[index].scroll = scroll_state();
++	// an entry can lack its record (popstate onto an entry whose record was never stored or
++	// pruned, unreadable sessionStorage); writing into undefined threw on every tab switch
++	(history_info[index] ??= {}).scroll = scroll_state();
+ }
+ 
+ /**
