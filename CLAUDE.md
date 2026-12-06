@@ -537,7 +537,9 @@ bun run preview
   `trace_id`/`span_id`); `error` marks the span failed.
 - **`logger.error` is a Sentry issue** (server `pinoIntegration`, browser `forwardErrors` in
   `hooks.client.ts`) — use it for failures someone must look at; expected outcomes are `warn`/`info`.
-  `graphqlLogger` is kept out of Sentry. While Postgres cannot be reached, `handleError` reports
+  `graphqlLogger` is kept out of Sentry: resolver errors yoga masks are reported once where they
+  are masked (`reportingMaskError`, with cause and field), and pages receiving the masked
+  "Unexpected error." only warn (`isMaskedApiError`). While Postgres cannot be reached, `handleError` reports
   the first failing request and warns about the rest for five minutes
   (`#api/services/requestFailure`). **Never report to Sentry by hand**: only the hooks and
   `sentryDataCollection.ts` import `@sentry/sveltekit` (ESLint enforces). Mask personal data in fields.

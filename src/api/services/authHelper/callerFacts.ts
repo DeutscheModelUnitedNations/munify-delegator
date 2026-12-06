@@ -624,10 +624,13 @@ export function currentCallerFacts(ctx: Context): CallerFacts {
 /**
  * Loads the caller's facts again if this request has loaded them before: when a root field
  * starts, and after a write that changes what the caller has a part in. A request that has not
- * needed them yet loads them when it does.
+ * needed them yet loads them when it does. A page render's shared context keeps its first load
+ * (`keepFirstLoad`): its few dozen operations start at once, and reloading at each of them ran a
+ * few dozen loads side by side while other operations were still building their filters.
  */
 export async function refreshCallerFacts(ctx: Context) {
-	if (!ctx.callerFactsCache.loading) return;
+	const cache = ctx.callerFactsCache;
+	if (!cache.loading || cache.keepFirstLoad) return;
 	await startLoad(ctx);
 }
 

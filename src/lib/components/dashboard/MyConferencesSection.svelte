@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import ConferenceSelectorCard from './ConferenceSelectorCard.svelte';
+	import LoadError from '#lib/components/LoadError.svelte';
 
 	interface Props {
 		conferenceIds: string[];
@@ -18,7 +19,13 @@
 	</div>
 	<div class="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
 		{#each conferenceIds as conferenceId (conferenceId)}
-			<ConferenceSelectorCard {conferenceId} />
+			<!-- a card that cannot load fails alone, not the whole list -->
+			<svelte:boundary>
+				<ConferenceSelectorCard {conferenceId} />
+				{#snippet failed(_error, reset)}
+					<LoadError onretry={reset} />
+				{/snippet}
+			</svelte:boundary>
 		{/each}
 	</div>
 </section>

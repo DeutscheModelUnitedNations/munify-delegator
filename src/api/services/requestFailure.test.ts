@@ -1,7 +1,12 @@
 import { DrizzleQueryError } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { logger } from '#lib/logger';
-import { createRequestFailureLog, isDatabaseUnreachable } from './requestFailure';
+import { CombinedError } from '@urql/core';
+import {
+	createRequestFailureLog,
+	createResolverFailureLog,
+	isDatabaseUnreachable
+} from './requestFailure';
 
 const socketError = (code: string) => Object.assign(new Error(`connect ${code}`), { code });
 const failedQuery = (cause: Error) =>
@@ -82,5 +87,50 @@ describe('createRequestFailureLog', () => {
 			'The database cannot be reached',
 			expect.objectContaining({ quieted: 235 })
 		);
+	});
+
+	it('only warns about a render that failed on resolver errors the API masked and reported', () => {
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+		const failed = createRequestFailureLog();
+		const masked = new CombinedError({
+			graphQLErrors: [
+				{ message: 'Unexpected error.', extensions: { code: 'INTERNAL_SERVER_ERROR' } }
+			]
+		});
+		failed({ error: masked, ...request });
+		expect(error).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith(
+			'Request failed on a resolver error the API reported',
+			request
+		);
+	});
+});
+
+describe('createResolverFailureLog', () => {
+	it('reports a resolver failure with its cause and field', () => {
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+		const failed = createResolverFailureLog();
+		const cause = new Error('column "x" does not exist');
+		failed({ error: cause, path: 'conference.delegations' });
+		expect(error).toHaveBeenCalledWith('A resolver failed', {
+			err: cause,
+			path: 'conference.delegations'
+		});
+	});
+
+	it('reports the database being gone once per quiet period', () => {
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+		const failed = createResolverFailureLog({ quietMs: 1000, now: () => 0 });
+		for (let i = 0; i < 10; i++) {
+			failed({ error: failedQuery(socketError('ECONNREFUSED')), path: 'conference' });
+		}
+		expect(error).toHaveBeenCalledOnce();
+		expect(error).toHaveBeenCalledWith(
+			'The database cannot be reached',
+			expect.objectContaining({ path: 'conference', quieted: 0 })
+		);
+		expect(warn).toHaveBeenCalledTimes(9);
 	});
 });
