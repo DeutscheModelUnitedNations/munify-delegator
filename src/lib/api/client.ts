@@ -1,5 +1,12 @@
 import { nativeDateExchange } from '@m1212e/rumble/client';
-import { type AnyVariables, Client, CombinedError, type Exchange, fetchExchange } from '@urql/core';
+import {
+	type AnyVariables,
+	Client,
+	CombinedError,
+	type Exchange,
+	fetchExchange,
+	mapExchange
+} from '@urql/core';
 import { cacheExchange } from '@urql/exchange-graphcache';
 import { filter, fromPromise, merge, mergeMap, pipe } from 'wonka';
 import { browser } from '$app/env';
@@ -8,7 +15,7 @@ import { schema } from './rumbleClient/schema';
 import { getLocale } from '#lib/paraglide/runtime';
 import { LOCALE_HEADER } from './localeHeader';
 import { graphcacheKeys } from './cacheKeys';
-import { liveQueryUpdates, staleQueryInvalidations } from './cacheUpdates';
+import { freshOnOpenPolicy, liveQueryUpdates, staleQueryInvalidations } from './cacheUpdates';
 import { loginRedirectExchange } from './loginRedirect';
 import { reconnectExchange } from './reconnect';
 import { mutationErrorToastExchange } from './mutationErrorToast';
@@ -86,6 +93,8 @@ export const urqlClient = new Client({
 		mutationErrorToastExchange,
 		nativeDateExchange,
 		loginRedirectExchange,
+		// a review draft an assistant wrote meanwhile: never open a paper with the cached answer
+		mapExchange({ onOperation: freshOnOpenPolicy }),
 		// Not schema-aware on purpose: with the schema, graphcache answers a query that asks for a
 		// nullable field it has not seen on a cached entity at once, with that field as null (a
 		// "partial" result). A one-shot `client.query` resolves with that answer and drops the refetch

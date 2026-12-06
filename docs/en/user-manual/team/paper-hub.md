@@ -85,7 +85,7 @@ In front of every agenda item is a button the team uses to agree where reviewers
 5. If your name should not appear on the review, switch on **Publish anonymously** and pick **Secretariat**, **Research Service** or **Custom name**. With **Custom name** you enter the name the review appears under. Your browser remembers the choice.
 6. Click **Submit Review** and confirm in the **Confirm Review Submission** window.
 
-The page then says **Your review was saved successfully**. If another paper of the same agenda item is waiting for a review, **Continue reviewing and jump to next paper** takes you there. Papers without any review come before revised ones, and among them the one left untouched the longest. Otherwise it says **You have reviewed all open papers in this topic.**
+The page then says **Your review was saved successfully**. If another paper of the same agenda item is waiting for a review, **Continue reviewing and jump to next paper** takes you there. Papers an AI assistant drafted your review for come first, then papers without any review, then revised ones; within each group the one left untouched the longest. Otherwise it says **You have reviewed all open papers in this topic.**
 
 Below the form is the paper's **History** with every version and all earlier feedback. Click **Compare with another version** on two versions to see what changed between them.
 

@@ -359,20 +359,51 @@ export async function reviewStatsOf({
 }
 
 /**
- * The id of the paper a reviewer should pick up next for an agenda item: the least recently
- * touched one, with never-reviewed submissions taking precedence over revisions. Refuses
- * (NOT_FOUND) when none waits for a review.
+ * Which of an agenda item's papers waiting for a review (least recently touched first) comes
+ * next: one an AI assistant drafted the caller's review for, then a never-reviewed submission,
+ * then a revision; the least recently touched within each.
  */
-export async function nextPaperToReview(agendaItemId: string) {
+export function pickNextPaper({
+	papers,
+	assistantDraftPaperIds
+}: {
+	papers: readonly { id: string; status: PaperStatus }[];
+	assistantDraftPaperIds: ReadonlySet<string>;
+}): string | undefined {
+	const rank = (paper: { id: string; status: PaperStatus }) =>
+		assistantDraftPaperIds.has(paper.id) ? 0 : paper.status === 'SUBMITTED' ? 1 : 2;
+	return papers.toSorted((a, b) => rank(a) - rank(b)).at(0)?.id;
+}
+
+/**
+ * The id of the paper a reviewer should pick up next for an agenda item (`pickNextPaper`).
+ * Refuses (NOT_FOUND) when none waits for a review.
+ */
+export async function nextPaperToReview({
+	agendaItemId,
+	reviewerId
+}: {
+	agendaItemId: string;
+	reviewerId: string;
+}) {
 	const papers = await db.query.paper.findMany({
 		where: { agendaItemId, status: { in: ['SUBMITTED', 'REVISED'] } },
 		columns: { id: true, status: true },
 		orderBy: { updatedAt: 'asc' }
 	});
+	const drafts = papers.length
+		? await db.query.paperReviewDraft.findMany({
+				where: { reviewerId, origin: 'MCP', paperId: { in: papers.map((paper) => paper.id) } },
+				columns: { paperId: true }
+			})
+		: [];
 
-	const next = papers.find((paper) => paper.status === 'SUBMITTED') ?? papers.at(0);
+	const next = pickNextPaper({
+		papers,
+		assistantDraftPaperIds: new Set(drafts.map((draft) => draft.paperId))
+	});
 	if (!next) throw apiError({ code: 'NOT_FOUND', message: m.paperNoneForAgendaItem() });
-	return next.id;
+	return next;
 }
 
 /**
