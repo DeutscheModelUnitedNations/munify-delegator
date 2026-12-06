@@ -16207,15 +16207,6 @@ export const schema = {
             "args": []
           },
           {
-            "name": "condition",
-            "type": {
-              "kind": "SCALAR",
-              "name": "JSON",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
             "name": "conditionFacts",
             "type": {
               "kind": "LIST",
@@ -16348,18 +16339,6 @@ export const schema = {
               "kind": "SCALAR",
               "name": "ID",
               "ofType": null
-            },
-            "args": []
-          },
-          {
-            "name": "guardianCount",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
             },
             "args": []
           },
@@ -16640,14 +16619,6 @@ export const schema = {
             }
           },
           {
-            "name": "condition",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "conditionFacts",
             "type": {
               "kind": "ENUM",
@@ -16697,14 +16668,6 @@ export const schema = {
           },
           {
             "name": "draftUpdatedById",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianCount",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -16895,14 +16858,6 @@ export const schema = {
             }
           },
           {
-            "name": "condition",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "JSONWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "conditionFacts",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -16971,14 +16926,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianCount",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IntWhereInputArgument",
               "ofType": null
             }
           },
@@ -26674,48 +26621,6 @@ export const schema = {
         "name": "Documenttemplate",
         "fields": [
           {
-            "name": "audience",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "DocumentparticipationEnum",
-                    "kind": "ENUM",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "condition",
-            "type": {
-              "kind": "SCALAR",
-              "name": "JSON",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
-            "name": "conditionFacts",
-            "type": {
-              "kind": "LIST",
-              "ofType": {
-                "kind": "NON_NULL",
-                "ofType": {
-                  "name": "String",
-                  "kind": "SCALAR",
-                  "ofType": null
-                }
-              }
-            },
-            "args": []
-          },
-          {
             "name": "content",
             "type": {
               "kind": "NON_NULL",
@@ -26740,27 +26645,6 @@ export const schema = {
             "args": []
           },
           {
-            "name": "guardianCount",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "guardianText",
-            "type": {
-              "kind": "SCALAR",
-              "name": "String",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
             "name": "id",
             "type": {
               "kind": "NON_NULL",
@@ -26779,18 +26663,6 @@ export const schema = {
               "ofType": {
                 "name": "DocumentkindEnum",
                 "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "needsGuardianSignature",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Boolean",
-                "kind": "SCALAR",
                 "ofType": null
               }
             },
@@ -26884,30 +26756,6 @@ export const schema = {
         "name": "DocumenttemplateOrderInputArgument",
         "inputFields": [
           {
-            "name": "audience",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "condition",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "conditionFacts",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "content",
             "type": {
               "kind": "ENUM",
@@ -26924,22 +26772,6 @@ export const schema = {
             }
           },
           {
-            "name": "guardianCount",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianText",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "id",
             "type": {
               "kind": "ENUM",
@@ -26949,14 +26781,6 @@ export const schema = {
           },
           {
             "name": "kind",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "needsGuardianSignature",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -27038,30 +26862,6 @@ export const schema = {
             }
           },
           {
-            "name": "audience",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "DocumentparticipationEnumWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "condition",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "JSONWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "conditionFacts",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StringArrayWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "content",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -27078,22 +26878,6 @@ export const schema = {
             }
           },
           {
-            "name": "guardianCount",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IntWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianText",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StringWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "id",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -27106,14 +26890,6 @@ export const schema = {
             "type": {
               "kind": "ENUM",
               "name": "DocumentkindEnum",
-              "ofType": null
-            }
-          },
-          {
-            "name": "needsGuardianSignature",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "BooleanWhereInputArgument",
               "ofType": null
             }
           },
@@ -28910,41 +28686,6 @@ export const schema = {
             "args": []
           },
           {
-            "name": "pdfFile",
-            "type": {
-              "kind": "OBJECT",
-              "name": "Storedfile",
-              "ofType": null
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "pdfFileId",
-            "type": {
-              "kind": "SCALAR",
-              "name": "ID",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
             "name": "readings",
             "type": {
               "kind": "NON_NULL",
@@ -29120,14 +28861,6 @@ export const schema = {
             }
           },
           {
-            "name": "pdfFileId",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "supersededAt",
             "type": {
               "kind": "ENUM",
@@ -29149,9 +28882,6 @@ export const schema = {
           },
           {
             "name": "participantId"
-          },
-          {
-            "name": "pdfFileId"
           }
         ]
       },
@@ -29260,22 +28990,6 @@ export const schema = {
           },
           {
             "name": "participantId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "pdfFile",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StoredfileWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "pdfFileId",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
@@ -45240,28 +44954,6 @@ export const schema = {
             },
             "args": [
               {
-                "name": "audience",
-                "type": {
-                  "kind": "LIST",
-                  "ofType": {
-                    "kind": "NON_NULL",
-                    "ofType": {
-                      "name": "DocumentparticipationEnum",
-                      "kind": "ENUM",
-                      "ofType": null
-                    }
-                  }
-                }
-              },
-              {
-                "name": "condition",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "JSON",
-                  "ofType": null
-                }
-              },
-              {
                 "name": "draftContent",
                 "type": {
                   "kind": "SCALAR",
@@ -45278,22 +44970,6 @@ export const schema = {
                 }
               },
               {
-                "name": "guardianCount",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "guardianText",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "String",
-                  "ofType": null
-                }
-              },
-              {
                 "name": "id",
                 "type": {
                   "kind": "NON_NULL",
@@ -45302,14 +44978,6 @@ export const schema = {
                     "kind": "SCALAR",
                     "ofType": null
                   }
-                }
-              },
-              {
-                "name": "needsGuardianSignature",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Boolean",
-                  "ofType": null
                 }
               },
               {
@@ -45564,48 +45232,10 @@ export const schema = {
             },
             "args": [
               {
-                "name": "audience",
-                "type": {
-                  "kind": "LIST",
-                  "ofType": {
-                    "kind": "NON_NULL",
-                    "ofType": {
-                      "name": "DocumentparticipationEnum",
-                      "kind": "ENUM",
-                      "ofType": null
-                    }
-                  }
-                }
-              },
-              {
-                "name": "condition",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "JSON",
-                  "ofType": null
-                }
-              },
-              {
                 "name": "content",
                 "type": {
                   "kind": "SCALAR",
                   "name": "JSON",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "guardianCount",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "guardianText",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "String",
                   "ofType": null
                 }
               },
@@ -45618,14 +45248,6 @@ export const schema = {
                     "kind": "SCALAR",
                     "ofType": null
                   }
-                }
-              },
-              {
-                "name": "needsGuardianSignature",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Boolean",
-                  "ofType": null
                 }
               },
               {
@@ -57817,6 +57439,41 @@ export const schema = {
             "args": []
           },
           {
+            "name": "mayDownloadGuardianSheet",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "sheetId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "mcpAuditEntries",
             "type": {
               "kind": "NON_NULL",
@@ -69366,65 +69023,6 @@ export const schema = {
             "args": []
           },
           {
-            "name": "guardianSheetPdfOf",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Guardiansheet",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "GuardiansheetOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "GuardiansheetSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "GuardiansheetWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
             "name": "guidePageFileOf",
             "type": {
               "kind": "NON_NULL",
@@ -70165,14 +69763,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "StringWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianSheetPdfOf",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "GuardiansheetWhereInputArgument",
               "ofType": null
             }
           },

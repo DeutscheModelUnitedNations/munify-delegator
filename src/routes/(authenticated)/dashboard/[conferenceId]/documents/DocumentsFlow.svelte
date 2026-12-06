@@ -16,7 +16,7 @@
 	import Drawer from '#lib/components/Drawer.svelte';
 	import DocumentView from '#lib/components/documents/DocumentView.svelte';
 	import { postalRegistrationTexts } from '#lib/helpers/postalRegistrationTexts';
-	import { PARTICIPATION_KINDS } from '#lib/documents/conditions';
+	import { PARTICIPATION_KINDS, type Answers } from '#lib/documents/conditions';
 	import { parseDocumentContent, type DocumentContent } from '#lib/documents/schema';
 	import { parsePlaceholderValues } from '#lib/documents/placeholders';
 	import AgeQuestion from './AgeQuestion.svelte';
@@ -26,17 +26,27 @@
 	import { createKeptSteps } from './keptSteps.svelte.js';
 	import { logger } from '#lib/logger';
 	import { guardianPartComplete } from '#lib/documents/guardianSheet';
-	import SignStep from './SignStep.svelte';
+	import FillStep from './FillStep.svelte';
+	import SignOffStep from './SignOffStep.svelte';
 	import SignedList from './SignedList.svelte';
 	import { documentsToSign } from './documentsToSign';
 	import GuardianSheetStep from './GuardianSheetStep.svelte';
 	import GuardianPostStep from './GuardianPostStep.svelte';
 	import PostalArrival from './PostalArrival.svelte';
-	import DocumentsDeadline from './DocumentsDeadline.svelte';
 	import AddressBox from './AddressBox.svelte';
 	import { postalShipmentOf } from '#lib/helpers/postalShipment';
 	import { formatDeadlineDay } from '#lib/helpers/deadline';
-	import { documentStep, documentSteps, STEP_KEYS, type DocumentStep } from './documentSteps';
+	import {
+		documentStep,
+		documentSteps,
+		signStep,
+		STEP_KEYS,
+		type DocumentStep
+	} from './documentSteps';
+	import type { DocumentToSign } from './documentsToSign';
+	import { isLockedStep } from '#lib/documents/steps';
+	import DocumentsInfo from './DocumentsInfo.svelte';
+	import { stepOverview } from './stepOverview';
 
 	interface Props {
 		userId: string;
@@ -95,7 +105,6 @@
 				guardianSheets: {
 					guardianNames: true,
 					supersededAt: true,
-					pdfFile: { url: true, fileName: true },
 					readings: { documentId: true, guardianIndex: true, signed: true }
 				}
 			})
@@ -133,8 +142,8 @@
 		const current = participant?.guardianSheets.find((candidate) => !candidate.supersededAt);
 		if (!current) return undefined;
 		return {
+			id: current.id,
 			guardianNames: current.guardianNames,
-			pdfFile: current.pdfFile ?? null,
 			received: guardianPartComplete({
 				guardianCount: current.guardianNames.length,
 				readings: current.readings
@@ -177,14 +186,28 @@
 		ofAge: () => texts.age?.ofAge
 	});
 
+	/** Answers given here, by version; until then the kept ones. */
+	let answersByVersion = $state<Record<string, Answers>>({});
+	/** Versions whose text is filled in: their signing step is open. */
+	let filled = $state<string[]>([]);
+	const answersOf = (document: DocumentToSign) =>
+		answersByVersion[document.versionId] ?? document.kept?.answers ?? {};
+	const refill = (document: DocumentToSign) =>
+		(filled = filled.filter((versionId) => versionId !== document.versionId));
+
 	const steps = $derived(
 		documentSteps({
 			read: progress.read,
+			rereading: progress.rereading,
 			details: progress.details,
 			confirmedDetails: progress.confirmedDetails,
 			ofAge: texts.age?.ofAge,
 			confirmedOfAge: progress.confirmedOfAge,
-			documents: toSign.map((document) => ({ id: document.id, signed: !!document.signed })),
+			documents: toSign.map((document) => ({
+				id: document.id,
+				signed: !!document.signed,
+				filled: filled.includes(document.versionId)
+			})),
 			guardians: needsGuardians
 				? { issued: !!sheet, posted: !!sentAt || !!arrivedAt || !!sheet?.received }
 				: undefined,
@@ -197,12 +220,12 @@
 		})
 	);
 
-	/** The row of each fixed step the team wrote: its title and published intro text. */
+	/** The row of each fixed step the team writes (not the locked ones): its title and published intro text. */
 	const stepRows = $derived(
 		new Map<DocumentStep, { title: string; content: DocumentContent | undefined }>(
 			documents.flatMap((document) => {
 				const key = document.step ? STEP_KEYS[document.step] : undefined;
-				if (!key) return [];
+				if (!key || isLockedStep(document.step)) return [];
 				const content = document.currentVersion
 					? parseDocumentContent(document.currentVersion.content)
 					: undefined;
@@ -255,14 +278,21 @@
 		},
 		done: { title: titleOf('done', m.documentsDoneTitle()), summary: '' },
 		...Object.fromEntries(
-			toSign.map((document) => [
-				documentStep(document.id),
-				{
-					title: document.title,
-					summary: document.signed
-						? m.documentSignedOn({ date: onDate(document.signed.signedAt) })
-						: ''
-				}
+			toSign.flatMap((document) => [
+				[
+					documentStep(document.id),
+					{
+						title: document.title,
+						summary: document.signed
+							? m.documentSignedOn({ date: onDate(document.signed.signedAt) })
+							: m.documentFilledIn(),
+						reopen: document.signed ? undefined : () => refill(document)
+					}
+				],
+				[
+					signStep(document.id),
+					{ title: m.documentSignStepTitle({ title: document.title }), summary: '' }
+				]
 			])
 		)
 	});
@@ -276,7 +306,7 @@
 		<i aria-hidden="true" class="ph-duotone ph-lock text-xl"></i>
 		<span>{m.documentsNotUnlocked()}</span>
 	</div>
-{:else if !facts}
+{:else if !facts || toSign.length === 0}
 	<div role="status" class="alert alert-info alert-soft">
 		<i aria-hidden="true" class="ph-duotone ph-info text-xl"></i>
 		<span>{m.documentsNothingToSign()}</span>
@@ -299,22 +329,34 @@
 				{:else if step === 'guardians'}
 					{@render guardians()}
 				{:else if step === 'post'}
-					<GuardianPostStep
-						{conferenceId}
-						pdfFile={sheet?.pdfFile ?? null}
-						recorded={progress.recorded}
-					/>
+					<GuardianPostStep {conferenceId} sheetId={sheet?.id} recorded={progress.recorded} />
 				{:else if step === 'done'}
 					{@render done()}
 				{:else}
-					{@const document = toSign.find((candidate) => documentStep(candidate.id) === step)}
-					{#if document}
-						<SignStep
-							{document}
+					{@const fill = toSign.find((candidate) => documentStep(candidate.id) === step)}
+					{@const sign = toSign.find((candidate) => signStep(candidate.id) === step)}
+					{#if fill}
+						{#key fill.versionId}
+							<FillStep
+								document={fill}
+								{facts}
+								{placeholders}
+								answers={answersOf(fill)}
+								onAnswers={(answers) =>
+									(answersByVersion = { ...answersByVersion, [fill.versionId]: answers })}
+								onFilled={() => (filled = [...filled, fill.versionId])}
+								recorded={progress.recorded}
+								onOpenLink={(id) => (openReference = id)}
+							/>
+						{/key}
+					{:else if sign}
+						<SignOffStep
+							document={sign}
 							{facts}
 							{placeholders}
+							answers={answersOf(sign)}
+							onEdit={() => refill(sign)}
 							recorded={progress.recorded}
-							onOpenLink={(id) => (openReference = id)}
 						/>
 					{/if}
 				{/if}
@@ -344,32 +386,13 @@
 </Drawer>
 
 {#snippet info()}
-	<div class="flex flex-col gap-5">
-		<p>{m.documentsInfoBody({ count: toSign.length })}</p>
-		<ul class="flex flex-col gap-2">
-			{#each toSign as document (document.id)}
-				<li class="rounded-box border-base-300 flex items-center gap-3 border p-3">
-					<span
-						class="bg-primary/15 text-primary grid size-10 shrink-0 place-items-center rounded-full"
-					>
-						<i aria-hidden="true" class="ph-duotone ph-signature text-xl"></i>
-					</span>
-					<span class="font-semibold">{document.title}</span>
-				</li>
-			{/each}
-		</ul>
-		<DocumentsDeadline {deadline} {timezone} />
-		<div class="flex items-start gap-3 text-sm">
-			<i aria-hidden="true" class="ph-duotone ph-envelope-simple text-info mt-0.5 text-lg"></i>
-			<p class="text-base-content/70">{m.documentsInfoMinors()}</p>
-		</div>
-		<div class="flex justify-end">
-			<button type="button" class="btn btn-primary" onclick={progress.confirmRead}>
-				{m.documentsInfoContinue()}
-				<i aria-hidden="true" class="ph-bold ph-arrow-right"></i>
-			</button>
-		</div>
-	</div>
+	<DocumentsInfo
+		overview={stepOverview(steps.all.map((step) => ({ step, title: looks[step].title })))}
+		{deadline}
+		{timezone}
+		minor={texts.age?.ofAge === false}
+		onContinue={progress.confirmRead}
+	/>
 {/snippet}
 
 {#snippet stepIntro(step: DocumentStep)}

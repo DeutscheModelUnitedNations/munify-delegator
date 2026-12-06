@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { mediaDocument } from '#lib/documents/testContent';
+import { guardianMediaDocument, ID, mediaDocument } from '#lib/documents/testContent';
 import { guardianSheetInput } from './guardianSheetPdf';
 
 const signed = ({ title, sortOrder }: { title: string; sortOrder: number }) => ({
 	signature: {
 		answers: {},
+		detailsSnapshot: null,
 		signedAt: new Date('2027-03-01T23:30:00Z'),
 		version: { number: 1, hash: 'h', title, content: mediaDocument() },
 		document: { guardianText: null, sortOrder }
@@ -44,6 +45,32 @@ describe('guardianSheetInput', () => {
 		expect(input.documents[0].signedAt).toBe('02.03.2027');
 		expect(input.guardians).toEqual(['Erika Muster']);
 		expect(input.brand).toBe('dmun');
+	});
+
+	it('prints each document in full, with only the fields guardians approve', () => {
+		const one = signed({ title: 'Eins', sortOrder: 1 });
+		const input = guardianSheetInput({
+			sheet: {
+				...sheet,
+				signatures: [
+					{
+						signature: {
+							...one.signature,
+							version: { ...one.signature.version, content: guardianMediaDocument() },
+							answers: { [ID.photo]: true, [ID.press]: true, [ID.channel]: [ID.optWeb] }
+						}
+					}
+				]
+			},
+			branding: undefined
+		});
+		const { body } = input.documents[0];
+		expect(body).toContain('Hiermit willige ich ein');
+		expect(body).toContain('Fotos');
+		expect(body).toContain('Website');
+		expect(body).toContain('dmun-accent');
+		// answered by the child alone
+		expect(body).not.toContain('Presse');
 	});
 
 	it('leaves out what is not known', () => {

@@ -684,11 +684,6 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.documentSignature.signatureFileId,
 			alias: 'signatureFile'
 		}),
-		guardianSheetPdfOf: r.many.guardianSheet({
-			from: r.storedFile.id,
-			to: r.guardianSheet.pdfFileId,
-			alias: 'guardianSheetPdfFile'
-		}),
 		guidePageFileOf: r.many.guidePageFile({
 			from: r.storedFile.id,
 			to: r.guidePageFile.fileId
@@ -1385,11 +1380,6 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.guardianSheet.participantId,
 			to: r.conferenceParticipant.id,
 			optional: false
-		}),
-		pdfFile: r.one.storedFile({
-			from: r.guardianSheet.pdfFileId,
-			to: r.storedFile.id,
-			alias: 'guardianSheetPdfFile'
 		}),
 		signatures: r.many.guardianSheetSignature({
 			from: r.guardianSheet.id,

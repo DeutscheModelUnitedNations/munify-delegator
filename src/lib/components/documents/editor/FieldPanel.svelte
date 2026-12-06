@@ -193,6 +193,26 @@
 
 	<ConditionBuilder condition={shown.condition} fields={fieldsBefore} onChange={setCondition} />
 
+	<div
+		class={[
+			'rounded-box flex flex-col gap-1 border p-3',
+			shown.guardianConsent ? 'border-secondary bg-secondary/5' : 'border-base-300'
+		]}
+	>
+		<label class="label text-sm whitespace-normal">
+			<input
+				type="checkbox"
+				class="toggle toggle-sm toggle-secondary"
+				checked={shown.guardianConsent ?? false}
+				onchange={(event) =>
+					change({ ...shown, guardianConsent: event.currentTarget.checked || undefined })}
+			/>
+			<i aria-hidden="true" class="ph-duotone ph-hand-heart text-secondary"></i>
+			{m.documentGuardianConsentField()}
+		</label>
+		<p class="text-base-content/70 text-xs">{m.documentGuardianConsentFieldHint()}</p>
+	</div>
+
 	{#if unstorable.size > 0}
 		<p id={noteId} class="text-error flex items-center gap-2 text-sm" role="status">
 			<i aria-hidden="true" class="ph-duotone ph-warning"></i>

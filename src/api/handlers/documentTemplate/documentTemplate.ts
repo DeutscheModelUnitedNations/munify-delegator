@@ -1,5 +1,4 @@
 import { assertFindFirstExists } from '@m1212e/rumble';
-import { z } from 'zod';
 import { db } from '#api/db/db';
 import { enum_, object, schemaBuilder, type ApiContext } from '#api/rumble';
 import { documentTemplatePubsub } from '#api/pubsub';
@@ -12,17 +11,14 @@ import {
 	createDocumentTemplate,
 	deleteDocumentTemplate,
 	reorderDocumentTemplates,
-	documentConditionArgSchema,
 	documentContentArgSchema,
 	documentTitleSchema,
-	guardianTextSchema,
 	updateDocumentTemplate
 } from './documentTemplateService';
 
 registerDocumentTemplateAbilities();
 
 export const documentKindEnum = enum_({ tsName: 'documentKind' });
-const documentParticipationEnum = enum_({ tsName: 'documentParticipation' });
 
 const DocumentTemplateRef = object({ table: 'documentTemplate' });
 
@@ -44,12 +40,7 @@ export function documentSettingsArgs(
 	t: Parameters<Parameters<typeof schemaBuilder.mutationFields>[0]>[0]
 ) {
 	return {
-		title: t.arg.string().validate(documentTitleSchema.nullish()),
-		audience: t.arg({ type: [documentParticipationEnum] }),
-		condition: t.arg({ type: 'JSON' }).validate(documentConditionArgSchema.nullish()),
-		needsGuardianSignature: t.arg.boolean(),
-		guardianCount: t.arg.int().validate(z.union([z.literal(1), z.literal(2)]).nullish()),
-		guardianText: t.arg.string().validate(guardianTextSchema.nullish())
+		title: t.arg.string().validate(documentTitleSchema.nullish())
 	};
 }
 

@@ -4,7 +4,7 @@ import { E2E_DOCUMENTS } from '../seed/documents';
 
 // Signing application documents in the app (`dashboard/[conferenceId]/documents/`,
 // docs/plans/digital-documents.md): the frame (info, details, age), a document's text
-// with its required field, the review, and signing with the typed name and a drawn signature.
+// with its required field, then its signing step: the answers and the typed name with a drawn signature.
 
 const d = E2E_DOCUMENTS;
 
@@ -16,22 +16,24 @@ test('a delegate of age signs the contract in the app', async ({ page }) => {
 	await page.getByRole('button', { name: 'My details are correct' }).click();
 	await page.getByRole('button', { name: "Yes, that's right" }).click();
 
-	const signing = page.getByTestId('document-signing');
+	const fill = page.getByTestId('document-fill');
 	// the placeholder prints the name from the profile
-	await expect(signing).toContainText('Sina Signer');
+	await expect(fill).toContainText('Sina Signer');
 
 	// the required checkbox holds the document back until it is ticked
-	await signing.getByRole('button', { name: 'Next' }).click();
-	await expect(signing.getByRole('alert')).toBeVisible();
-	await signing.getByLabel('Ich nehme die Bedingungen an.').check();
-	await signing.getByRole('button', { name: 'Next' }).click();
+	await fill.getByRole('button', { name: 'Next' }).click();
+	await expect(fill.getByRole('alert')).toBeVisible();
+	await fill.getByLabel('Ich nehme die Bedingungen an.').check();
+	await fill.getByRole('button', { name: 'Next' }).click();
 
-	await expect(signing.getByText('Your answers at a glance')).toBeVisible();
-	await signing.getByRole('button', { name: 'To signing' }).click();
+	// signing is a step of its own
+	const signing = page.getByTestId('document-sign');
 
 	const sign = signing.getByRole('button', { name: 'Sign bindingly' });
 	await expect(sign).toBeDisabled();
-	await signing.getByLabel('Given and family name').fill('sina  signer');
+	// the name comes from the profile and cannot be changed here
+	await expect(signing.getByLabel('Given and family name')).toHaveValue('Sina Signer');
+	await expect(signing.getByLabel('Given and family name')).not.toBeEditable();
 
 	const pad = signing.getByTestId('signature-pad');
 	const box = await pad.boundingBox();

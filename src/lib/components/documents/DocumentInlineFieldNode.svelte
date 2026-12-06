@@ -2,7 +2,7 @@
 	@component
 	A text, number or date field inside a sentence, as the person filling it in sees it: a compact
 	input in the line, its label as placeholder and accessible name, help as its title. Shown while
-	its condition holds.
+	its condition holds. A hand marks an answer a minor's guardians approve on their sheet.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
@@ -52,6 +52,15 @@
 				})}
 		/>
 		{#if field.required}<span class="text-error" aria-hidden="true">*</span>{/if}
+		{#if field.guardianConsent && state.facts.minor}
+			<i
+				aria-hidden="true"
+				class="ph-duotone ph-hand-heart text-secondary"
+				title={m.documentGuardianConsentOnSheet()}
+				data-testid="guardian-consent"
+			></i>
+			<span class="sr-only">{m.documentGuardianConsentOnSheet()}</span>
+		{/if}
 		{#if field.help}<span id="{id}-help" class="sr-only">{field.help}</span>{/if}
 		{#if issue}
 			<span id="{id}-issue" class="text-error sr-only">

@@ -44,7 +44,12 @@ const fieldBase = {
 	label: z.string().trim().min(1).max(2000),
 	help: z.string().max(4000).optional(),
 	required: z.boolean(),
-	condition: conditionSchema.optional()
+	condition: conditionSchema.optional(),
+	/**
+	 * A minor's answer their guardians approve: answered in the app as usual, printed with the
+	 * answer on the guardian sheet. Makes the document one guardians sign too.
+	 */
+	guardianConsent: z.boolean().optional()
 };
 
 const optionSchema = z.strictObject({

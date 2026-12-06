@@ -545,15 +545,15 @@ components only show it.
 
 - **`DocumentWorkspace`**: the editor shell shared by `team/documents` and the admin's
   `dashboard/document-templates`: the title as heading with a pen (`EditableTitle`; `header` wraps
-  it in the status badges), the settings of signed documents folded below the heading, above the tabs (they concern the whole document; `DocumentSettingsForm` in three columns on wide screens,
-  summed up in the summary line), tabs Text / Preview, autosave for draft and settings (1.5 s
+  it in the status badges), no settings box (whom it asks and the guardians follow from the fields),
+  tabs Text / Preview, autosave for draft and title (1.5 s
   after the last change; `changedSettings` sends only what changed; a status shows saving, saved
   or failed with retry, a failed state is not retried on its own; navigating away saves, a
   workspace dropped otherwise discards), content issues as a warning. Seeded once
   from `initial`; the final step (publish) comes in through `primaryAction`, whose `flush()` saves
   first, rarer ones (reset, delete) as `<li>` entries of `menuActions`, shown in a "…" menu (pass it
   only when it has entries).
-- **`editor/DocumentEditor`**: the toolbar over the full width, below it two columns at every width: the text on the left, the panel, fields,
+- **`editor/DocumentEditor`**: the toolbar over the full width (handed to the caller as a snippet through `onToolbar`: `DocumentWorkspace` shows it as the second row of its sticky header bar, beside title, facts, Text/Preview switch, save state and publish), below it two columns at every width: the text on the left, the panel, fields,
   placeholders and references in a sticky column on the right; `preview` takes the whole width while
   `previewing`. TipTap (`createEditor`) with `documentExtensions.ts`: fields (atom
   chips, blocks or inside a sentence), info blocks (framed text under a condition), placeholders,
@@ -571,8 +571,14 @@ components only show it.
   its own delete button (node view `fieldView` in `documentExtensions.ts`), switched off for a required field;
   `keepRequiredFields` (`requiredFields.ts`) refuses any transaction removing one). The panel names the selected field (`PanelHeading`,
   `FieldPanel`); conditions through `ConditionBuilder` (rules joined by all/any,
-  `toRuleList`/`fromRuleList`; anything else read only; `label`/`alwaysText` for a document's own
-  condition in `DocumentSettingsForm`, which offers no field rules). TipTap writes unset attributes
+  `toRuleList`/`fromRuleList`; anything else read only). Every field has the "guardian consent" toggle, whatever
+  its type, condition or required flag; its chip stands beside the required and condition chips. The
+  participant answers such a field as usual, a minor sees a note (an icon in a sentence) that their
+  guardians confirm the answer on their sheet (`DocumentFieldNode`, `DocumentInlineFieldNode`). At the
+  end of each document page a minor gets a box listing the fields their guardians confirm
+  (`FillStep`). Issuing the guardian sheet plays the postal guide (`postalGuide/`, `SheetGuide`;
+  watched once, skippable after, `#lib/state/postalGuide`), whose end downloads the sheet. Sheet
+  downloads go through `GuardianSheetButton` (rendered on download, toast on failure). TipTap writes unset attributes
   as null, `fromEditorJson` drops them before saving. The panel and `ConditionBuilder` edit their own copy (`fieldDraft.ts`): the editor
   only ever gets fields the schema accepts (otherwise the inputs are marked and a note says so), and
   the copy stays shown until the editor reports the write, so quick changes build on each other.
@@ -591,7 +597,7 @@ components only show it.
   carries facts, answers, issues, placeholder values (absent: names shown) and `onAnswer`. Used by
   `DocumentPreview` (team, nothing saved) and the participant flow.
 - **`HoverRail`**: holds the `DocumentList` on both documents pages. Nothing picked (`pinned`): the
-  list spans the whole width. Otherwise a 3.5rem column that widens to 24rem while hovered or
+  list stays open at 24rem, `NoDocumentSelected` fills the rest. Otherwise a 3.5rem column that widens to 24rem while hovered or
   keyboard-focused (short open/close delays, width transition) and pushes the workspace aside; the
   snippet gets `collapsed`. Collapsed, `DocumentList` shows its narrow column (kind icon, a dot for
   an unpublished draft, `initialsOf` the title, the title as tooltip; pointer only, `aria-hidden`),
@@ -623,9 +629,9 @@ components only show it.
 - **Statistics**: `team/stats/widgets/DocumentProgress.svelte`, a stacked bar per document and the
   signatures per day; hidden while nothing is published.
 - **Participant flow** (`dashboard/[conferenceId]/documents/`): `DocumentsFlow` frames info,
-  details and age (reusing the postal registration's steps and progress) and one step per document
-  (`documentSteps.ts`, `documentsToSign.ts`); `DocumentSigning` shows a document's text and
-  fields, then a review (`AnswerReview`), then signing (`SignatureForm`). Reference documents open from links in a `Drawer`.
+  details and age (reusing the postal registration's steps and progress) and two steps per unsigned
+  document (`documentSteps.ts`, `documentsToSign.ts`): `FillStep` (text and fields) and
+  `SignOffStep` (`SignatureForm`); a signed document is one done step. Reference documents open from links in a `Drawer`.
 
 ## Points for Discussion (`#lib/components/discussionPoints/`)
 

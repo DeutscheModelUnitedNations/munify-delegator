@@ -1,10 +1,11 @@
 <!--
 	@component
 	A document as a participant would fill it in, for the team: switches for minor or of age and
-	the participation kind, answers kept only here, and a check that names what would still be
-	missing before signing. Nothing is saved.
+	the participation kind, answers kept only here, and a running check that names what would still
+	be missing before signing (fields marked once touched). Nothing is saved.
 -->
 <script lang="ts">
+	import { untrack, type Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
 	import {
 		PARTICIPATION_KINDS,
@@ -17,35 +18,41 @@
 	import DocumentView from './DocumentView.svelte';
 	import { participationLabel } from './labels';
 
-	let { content }: { content: DocumentContent } = $props();
+	let {
+		content,
+		onControls
+	}: {
+		content: DocumentContent;
+		/** Takes the switches and the check, to show them in the caller's bar; shown above without it. */
+		onControls?: (controls: Snippet) => void;
+	} = $props();
+	untrack(() => onControls?.(controls));
 
 	let minor = $state(false);
 	let participation = $state<ParticipationKind>('DELEGATE');
 	let answers = $state<Answers>({});
-	let issues = $state<AnswerIssue[]>([]);
-	let checked = $state(false);
+	/** Fields answered at least once: only their issues are marked in the document. */
+	let touched = $state<string[]>([]);
 
 	const facts = $derived({ minor, participation });
+	const issues = $derived(answerIssues({ content, facts, answers }));
+	const shownIssues = $derived<AnswerIssue[]>(
+		issues.filter((issue) => touched.includes(issue.fieldId))
+	);
 
 	function answer({ fieldId, value }: { fieldId: string; value: AnswerValue | undefined }) {
 		answers = withAnswer({ content, facts, answers, fieldId, value });
-		if (checked) issues = answerIssues({ content, facts, answers });
-	}
-
-	function check() {
-		checked = true;
-		issues = answerIssues({ content, facts, answers });
+		if (!touched.includes(fieldId)) touched = [...touched, fieldId];
 	}
 
 	function reset() {
 		answers = {};
-		issues = [];
-		checked = false;
+		touched = [];
 	}
 </script>
 
-<div class="flex flex-col gap-4" data-tour="team.documents.preview">
-	<div class="bg-base-200 rounded-box flex flex-wrap items-center gap-4 p-3">
+{#snippet controls()}
+	<div class="flex flex-wrap items-center gap-4" data-tour="team.documents.preview">
 		<label class="label">
 			<input type="checkbox" class="toggle toggle-sm" bind:checked={minor} />
 			{m.documentPreviewMinor()}
@@ -64,27 +71,43 @@
 				{/each}
 			</select>
 		</label>
-		<div class="ms-auto flex gap-2">
+		<div class="ms-auto flex flex-wrap items-center gap-3">
+			<p
+				role="status"
+				data-testid="document-preview-check"
+				class={[
+					'flex items-center gap-1.5 text-sm font-medium',
+					issues.length ? 'text-warning' : 'text-success'
+				]}
+			>
+				<i
+					aria-hidden="true"
+					class={['ph-duotone text-lg', issues.length ? 'ph-warning-circle' : 'ph-check-circle']}
+				></i>
+				{issues.length
+					? m.documentPreviewIssues({ count: issues.length })
+					: m.documentPreviewComplete()}
+			</p>
 			<button type="button" class="btn btn-sm" onclick={reset}>
 				<i aria-hidden="true" class="ph-duotone ph-arrow-counter-clockwise"></i>
 				{m.documentPreviewReset()}
 			</button>
-			<button type="button" class="btn btn-sm btn-primary" onclick={check}>
-				<i aria-hidden="true" class="ph-duotone ph-check-circle"></i>
-				{m.documentPreviewCheck()}
-			</button>
 		</div>
 	</div>
+{/snippet}
 
-	{#if checked}
-		<p role="status" class={['alert', issues.length ? 'alert-warning' : 'alert-success']}>
-			{issues.length
-				? m.documentPreviewIssues({ count: issues.length })
-				: m.documentPreviewComplete()}
-		</p>
+<div class="flex flex-col gap-4">
+	{#if !onControls}
+		<div class="bg-base-200 rounded-box p-3">{@render controls()}</div>
 	{/if}
-
 	<div class="border-base-300 rounded-box border p-4">
-		<DocumentView {content} {facts} {answers} {issues} disabled={false} onAnswer={answer} />
+		<DocumentView
+			{content}
+			{facts}
+			{answers}
+			issues={shownIssues}
+			disabled={false}
+			onAnswer={answer}
+		/>
 	</div>
 </div>

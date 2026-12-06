@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, type PDFPage } from 'pdf-lib';
 import { db, schema, type Transaction } from '#api/db/db';
 import { guardianSheetPubsub, guardianSheetReadingPubsub } from '#api/pubsub';
 import { apiError } from '#api/services/errors';
@@ -22,13 +22,11 @@ import { participationKindOf } from '#lib/documents/signature';
 import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import { fitQrSquare, minQrSide, qrMatrix } from '#lib/helpers/qrSize';
-import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
 import { encodeAreas } from '#lib/paperScan/areas';
 import type { FieldReading } from '#lib/paperScan/readPaper';
 import { signedCodeLink } from '#lib/signedCode/signedCode';
 import { signCode } from '../signedCode/signingKeys';
-import { storeGeneratedFile } from '../storedFile/storedFileService';
 import { guardianSheetInput } from './guardianSheetPdf';
 
 /**
@@ -152,16 +150,14 @@ export function assertSheetIssuable({
 /**
  * Issues the person's guardian sheet for `guardianNames` (one or two), replacing the current one:
  * only for a minor (INVALID_INPUT) who signed every document asking for guardians (CONFLICT).
- * Answers the new sheet's id; its PDF follows (`renderGuardianSheetPdf`).
+ * Answers the new sheet's id; its PDF is rendered on download (`renderGuardianSheetPdf`).
  */
 export async function issueGuardianSheet({
 	participantId,
-	guardianNames,
-	origin
+	guardianNames
 }: {
 	participantId: string;
 	guardianNames: readonly string[];
-	origin: string;
 }) {
 	const { participant, minor } = await minorParticipant(participantId);
 	const signatures = await guardianSignatures(participantId);
@@ -194,11 +190,44 @@ export async function issueGuardianSheet({
 	});
 	if (superseded.length > 0) guardianSheetPubsub.updated(superseded);
 	guardianSheetPubsub.created();
-	await renderGuardianSheetPdf({ sheetId, origin });
 	return sheetId;
 }
 
-/** Draws the lines, the marks and the page's code onto the sheet's last page, where the code says. */
+/** Draws a code into the sheet's code square of `page`, grown where it needs more room. */
+async function drawPageCode({
+	pdf,
+	page,
+	code
+}: {
+	pdf: PDFDocument;
+	page: PDFPage;
+	code: string;
+}) {
+	const { width, height } = page.getSize();
+	const side = SHEET_CODE.side * POINTS_PER_MM;
+	const square = fitQrSquare({
+		square: {
+			left: SHEET_CODE.x * POINTS_PER_MM,
+			bottom: height - SHEET_CODE.y * POINTS_PER_MM - side,
+			side
+		},
+		// as every printed page's code: never under 28 mm, nor under what its modules need
+		minSide: Math.max(
+			SHEET_CODE.minSide * POINTS_PER_MM,
+			minQrSide({ modules: qrMatrix({ text: code, withEmblem: false }).size, corporate: false })
+		),
+		page: { width, height }
+	});
+	await drawQr({
+		pdf,
+		page,
+		text: code,
+		box: { x: square.left, top: square.bottom + square.side, side: square.side },
+		corporate: false
+	});
+}
+
+/** Draws what a scan is read by onto the last page, the one signed and sent: marks, lines, code. */
 async function drawReadableParts({
 	pdf,
 	code,
@@ -210,61 +239,26 @@ async function drawReadableParts({
 }) {
 	const document = await PDFDocument.load(pdf);
 	const page = document.getPage(document.getPageCount() - 1);
-	const { width, height } = page.getSize();
-	const y = (millimetres: number) => height - millimetres * POINTS_PER_MM;
 	drawGuardianSheetLines({ page, guardianCount });
-	const side = SHEET_CODE.side * POINTS_PER_MM;
-	const square = fitQrSquare({
-		square: { left: SHEET_CODE.x * POINTS_PER_MM, bottom: y(SHEET_CODE.y) - side, side },
-		minSide: minQrSide({
-			modules: qrMatrix({ text: code, withEmblem: false }).size,
-			corporate: false
-		}),
-		page: { width, height }
-	});
-	await drawQr({
-		pdf: document,
-		page,
-		text: code,
-		box: { x: square.left, top: square.bottom + square.side, side: square.side },
-		corporate: false
-	});
+	await drawPageCode({ pdf: document, page, code });
 	return document.save();
 }
 
-/** Stores the sheet's PDF and links it, unless another server was faster. */
-async function storeSheetPdf({
+/**
+ * Renders a sheet's PDF, with fresh codes linking to `origin`: on every download, as the sheet is
+ * only a print template (the scan is the record) and its content never changes. Answers the bytes
+ * and file name, or null for no such sheet; a failed render throws.
+ */
+export async function renderGuardianSheetPdf({
 	sheetId,
-	userId,
-	fileName,
-	bytes
+	origin
 }: {
 	sheetId: string;
-	userId: string;
-	fileName: string;
-	bytes: Uint8Array;
+	origin: string;
 }) {
-	const pdfFileId = await storeGeneratedFile({
-		userId,
-		purpose: 'documents/guardianSheet',
-		fileName,
-		mimeType: 'application/pdf',
-		bytes
-	});
-	const [stored] = await db
-		.update(schema.guardianSheet)
-		.set({ pdfFileId })
-		.where(and(eq(schema.guardianSheet.id, sheetId), isNull(schema.guardianSheet.pdfFileId)))
-		.returning({ pdfFileId: schema.guardianSheet.pdfFileId });
-	guardianSheetPubsub.updated(sheetId);
-	return stored?.pdfFileId ?? pdfFileId;
-}
-
-/** Renders a sheet's PDF with its code and stores it; answers the file id, or null if it failed. */
-async function renderGuardianSheetPdf({ sheetId, origin }: { sheetId: string; origin: string }) {
 	const sheet = await db.query.guardianSheet.findFirst({
 		where: { id: sheetId },
-		columns: { id: true, guardianNames: true, pdfFileId: true },
+		columns: { id: true, guardianNames: true },
 		with: {
 			participant: {
 				columns: { userId: true, conferenceId: true },
@@ -290,7 +284,7 @@ async function renderGuardianSheetPdf({ sheetId, origin }: { sheetId: string; or
 			signatures: {
 				with: {
 					signature: {
-						columns: { answers: true, signedAt: true },
+						columns: { answers: true, detailsSnapshot: true, signedAt: true },
 						with: {
 							version: { columns: { number: true, hash: true, title: true, content: true } },
 							document: { columns: { guardianText: true, sortOrder: true } }
@@ -301,7 +295,6 @@ async function renderGuardianSheetPdf({ sheetId, origin }: { sheetId: string; or
 		}
 	});
 	if (!sheet) return null;
-	if (sheet.pdfFileId) return sheet.pdfFileId;
 	const { participant } = sheet;
 	const dir = await mkdtemp(join(tmpdir(), 'guardian-sheet-'));
 	try {
@@ -321,15 +314,10 @@ async function renderGuardianSheetPdf({ sheetId, origin }: { sheetId: string; or
 			code: signedCodeLink({ origin, code }),
 			guardianCount: sheet.guardianNames.length
 		});
-		return await storeSheetPdf({
-			sheetId,
-			userId: participant.userId,
-			fileName: `${m.guardianSheetTitle()} - ${participant.user.givenName} ${participant.user.familyName}.pdf`,
-			bytes
-		});
-	} catch (error) {
-		logger.error('Rendering a guardian sheet failed', { sheetId, error: String(error) });
-		return null;
+		return {
+			bytes,
+			fileName: `${m.guardianSheetTitle()} - ${participant.user.givenName} ${participant.user.familyName}.pdf`
+		};
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}

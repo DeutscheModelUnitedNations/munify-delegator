@@ -9,6 +9,7 @@ const schema = getSchema(
 		placeholder: '',
 		requiredLabel: '',
 		conditionalLabel: '',
+		guardianLabel: 'Guardians',
 		removeLabel: '',
 		requiredLockedLabel: '',
 		infoTitle: ''

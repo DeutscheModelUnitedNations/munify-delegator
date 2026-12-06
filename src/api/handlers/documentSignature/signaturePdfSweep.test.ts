@@ -4,6 +4,11 @@ import { logger } from '#lib/logger';
 const render = vi.fn();
 let shuttingDown = false;
 vi.mock('./documentSignatureService', () => ({ renderMissingSignaturePdfs: render }));
+vi.mock('$app/env/private', () => ({
+	APP_URL: 'https://app.test',
+	LOG_LEVEL: 'silent',
+	NODE_ENV: 'test'
+}));
 vi.mock('#api/services/shutdown', () => ({
 	beforeShutdown: vi.fn(),
 	isShuttingDown: () => shuttingDown
@@ -29,6 +34,7 @@ describe('startSignaturePdfSweep', () => {
 		render.mockResolvedValueOnce({ rendered: 2, failed: 0 });
 		await vi.advanceTimersByTimeAsync(FIVE_MINUTES);
 		expect(render).toHaveBeenCalledTimes(1);
+		expect(render).toHaveBeenCalledWith({ origin: 'https://app.test' });
 		expect(info).toHaveBeenCalledWith('Rendered missing signature PDFs', {
 			rendered: 2,
 			failed: 0

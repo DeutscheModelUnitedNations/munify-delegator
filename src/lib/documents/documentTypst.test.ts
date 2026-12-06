@@ -1,54 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { signedDocumentToTypst, type SignedDocumentInput } from './documentTypst';
-import { ID, INFO_ID, infoDocument, mediaDocument } from './testContent';
-
-const input = (overrides: Partial<SignedDocumentInput> = {}): SignedDocumentInput => ({
-	title: 'Einwilligung Bildnutzung',
-	conference: 'MUN-SH 2027',
-	content: mediaDocument(),
-	version: { number: 3, hash: 'abcdef0123456789' },
-	facts: { minor: false, participation: 'DELEGATE' },
-	answers: { [ID.photo]: true, [ID.press]: true, [ID.channel]: [ID.optWeb] },
-	placeholders: {
-		Name: 'Ada #Lovelace',
-		Geburtsdatum: '',
-		Adresse: '',
-		Konferenz: '',
-		Konferenzbeginn: '',
-		Konferenzende: '',
-		Gebühr: '',
-		Bankverbindung: '',
-		Postanschrift: ''
-	},
-	signer: {
-		name: 'Ada Lovelace',
-		signedAt: '04.12.2026, 14:00',
-		via: 'digital',
-		ip: '203.0.113.7',
-		userAgent: 'Firefox'
-	},
-	references: [{ title: 'Bedingungen', number: 2, hash: '99887766554433' }],
-	labels: {
-		auditTitle: 'Nachweis der Unterschrift',
-		signedBy: 'Unterschrieben von',
-		signedAt: 'Am',
-		via: 'Wie',
-		ip: 'IP-Adresse',
-		userAgent: 'Browser',
-		document: 'Dokument',
-		version: 'Fassung',
-		hash: 'Prüfsumme',
-		references: 'Verweise',
-		minor: 'Minderjährig',
-		yes: 'ja',
-		no: 'nein',
-		signature: 'Unterschrift',
-		notAnswered: 'keine Angabe'
-	},
-	brand: 'dmun',
-	lang: 'de',
-	...overrides
-});
+import { ID, INFO_ID, infoDocument, signedDocumentInput as input } from './testContent';
 
 describe('signedDocumentToTypst', () => {
 	it('prints what showed with the answers, and the proof', () => {

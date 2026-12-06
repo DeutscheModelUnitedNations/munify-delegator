@@ -1,7 +1,7 @@
 <!--
 	@component
 	Editing one document or template: its title (pen at the heading) and the save state with the actions;
-	`header` places both (badges beside them), its settings (signed documents: folded below the heading, summed up in one line), its text
+	`header` places both (badges beside them), its text
 	(`DocumentEditor`) and a preview as a participant, saved automatically a moment after the last change (`flush` saves at once; leaving saves what
 	is pending; a failed save waits for the next change or a retry). Seeded once from
 	`initial`: re-reading while typing would discard edits, so a change elsewhere comes back as
@@ -14,14 +14,10 @@
 	import { m } from '#lib/paraglide/messages';
 	import { contentIssues, type DocumentContent, type DocumentKind } from '#lib/documents/schema';
 	import { canonicalJson } from '#lib/documents/fingerprint';
-	import Tabs from '#lib/components/tabs/Tabs.svelte';
-	import Tab from '#lib/components/tabs/Tab.svelte';
 	import DocumentEditor from './editor/DocumentEditor.svelte';
-	import DocumentSettingsForm from './DocumentSettingsForm.svelte';
 	import DocumentPreview from './DocumentPreview.svelte';
 	import { changedSettings, type DocumentSettings } from './documentSettings';
 	import { contentIssueText } from './contentIssueText';
-	import { conditionSummary, participationLabel } from './labels';
 	import EditableTitle from './EditableTitle.svelte';
 
 	interface Props {
@@ -39,10 +35,10 @@
 		>;
 		/** Menu entries (`<li><button>`) of the "…" menu. */
 		menuActions?: Snippet;
-		/** Shown under the heading, above the settings (what a fixed step is). */
+		/** Shown under the heading, above the text (what a fixed step is). */
 		intro?: Snippet;
 		/** The heading around the editable title (badges beside it); the bare title without it. */
-		header?: Snippet<[title: Snippet, actions: Snippet]>;
+		header?: Snippet<[title: Snippet, actions: Snippet, tools: Snippet]>;
 	}
 
 	let {
@@ -62,23 +58,15 @@
 	let content = $state.raw(untrack(() => initial.content));
 	let settings = $state.raw(untrack(() => initial.settings));
 	let saving = $state(false);
+	/** The editor's text tools, shown in the bar under the title. */
+	let editorTools = $state<Snippet>();
+	/** The preview's switches and check, shown there while previewing. */
+	let previewControls = $state<Snippet>();
 
 	const contentDirty = $derived(canonicalJson(content) !== canonicalJson(saved.content));
 	const settingsChange = $derived(changedSettings({ before: saved.settings, after: settings }));
 	const dirty = $derived(contentDirty || Object.keys(settingsChange).length > 0);
 	const issues = $derived(contentIssues({ content, kind }));
-	/** Who signs and whether guardians do, for the folded settings. */
-	const settingsSummary = $derived(
-		kind === 'SIGNED'
-			? [
-					settings.audience
-						.map((participation) => participationLabel[participation]())
-						.join(', ') || m.documentNoAudience(),
-					...(settings.condition ? [conditionSummary(settings.condition)] : []),
-					...(settings.needsGuardianSignature ? [m.documentGuardiansShort()] : [])
-				].join(' · ')
-			: undefined
-	);
 	/** What `save` gets: the content only when it changed, the changed settings. */
 	const change = $derived({
 		content: contentDirty ? content : undefined,
@@ -136,27 +124,25 @@
 	});
 </script>
 
-{#snippet settingsBox()}
-	{#if kind === 'SIGNED'}
-		<details class="collapse-arrow border-base-300 bg-base-100 rounded-box collapse border">
-			<summary class="collapse-title flex flex-wrap items-baseline gap-x-3 gap-y-1">
-				<span class="flex items-center gap-2 font-semibold">
-					<i aria-hidden="true" class="ph-duotone ph-sliders"></i>
-					{m.documentSettingsSummaryTitle()}
-				</span>
-				{#if settingsSummary}<span class="text-sm opacity-70">{settingsSummary}</span>{/if}
-			</summary>
-			<div class="collapse-content">
-				<DocumentSettingsForm {kind} {settings} onChange={(next) => (settings = next)} />
-			</div>
-		</details>
-	{/if}
-{/snippet}
-
 {#snippet actionsBox()}
 	<div class="flex flex-wrap items-center gap-2">
+		<div role="tablist" class="tabs tabs-box tabs-sm" data-tour="team.documents.tabs">
+			{#each [{ id: 'text', icon: 'text-aa', label: m.documentTabText() }, { id: 'preview', icon: 'eye', label: m.documentTabPreview() }] as const as view (view.id)}
+				<button
+					type="button"
+					role="tab"
+					class={['tab gap-1.5', tab === view.id && 'tab-active']}
+					aria-selected={tab === view.id}
+					onclick={() => (tab = view.id)}
+				>
+					<i aria-hidden="true" class="ph-duotone ph-{view.icon}"></i>
+					{view.label}
+				</button>
+			{/each}
+		</div>
+		<span class="bg-base-300 mx-1 hidden h-6 w-px sm:block" aria-hidden="true"></span>
 		{#if menuActions}
-			<div class="dropdown dropdown-end">
+			<div class="dropdown dropdown-end order-last">
 				<button
 					type="button"
 					class="btn btn-ghost btn-sm btn-square"
@@ -195,6 +181,13 @@
 	</div>
 {/snippet}
 
+{#snippet toolsRow()}
+	{@const row = tab === 'text' ? editorTools : previewControls}
+	{#if row}
+		<div class="border-base-300 border-t px-3 py-2">{@render row()}</div>
+	{/if}
+{/snippet}
+
 {#snippet titleEditor()}
 	<EditableTitle
 		id="document-heading"
@@ -205,31 +198,20 @@
 
 <div class="flex flex-col gap-4">
 	{#if header}
-		{@render header(titleEditor, actionsBox)}
+		{@render header(titleEditor, actionsBox, toolsRow)}
 	{:else}
-		{@render titleEditor()}
-		<div class="flex justify-end">{@render actionsBox()}</div>
+		<header
+			class="bg-base-200 border-base-300 rounded-box sticky top-16 z-10 flex flex-col border shadow-sm"
+		>
+			<div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+				{@render titleEditor()}
+				{@render actionsBox()}
+			</div>
+			{@render toolsRow()}
+		</header>
 	{/if}
 
 	{@render intro?.()}
-	{@render settingsBox()}
-
-	<div>
-		<Tabs tourAnchor="team.documents.tabs">
-			<Tab
-				title={m.documentTabText()}
-				icon="text-aa"
-				active={tab === 'text'}
-				onclick={() => (tab = 'text')}
-			/>
-			<Tab
-				title={m.documentTabPreview()}
-				icon="eye"
-				active={tab === 'preview'}
-				onclick={() => (tab = 'preview')}
-			/>
-		</Tabs>
-	</div>
 
 	{#if issues.length > 0}
 		<div class="alert alert-warning" role="status">
@@ -251,9 +233,10 @@
 		{referenceDocuments}
 		onChange={(next) => (content = next)}
 		previewing={tab === 'preview'}
+		onToolbar={(toolbar) => (editorTools = toolbar)}
 	>
 		{#snippet preview()}
-			<DocumentPreview {content} />
+			<DocumentPreview {content} onControls={(controls) => (previewControls = controls)} />
 		{/snippet}
 	</DocumentEditor>
 </div>

@@ -7,6 +7,7 @@
 	import type { Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
+	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { errorToastMessage, markErrorShown } from '#lib/utils/toast';
 	import type { Answers } from '#lib/documents/conditions';
@@ -18,31 +19,35 @@
 		versionId: string;
 		title: string;
 		answers: Answers;
-		/** The name the documents print, which the typed one has to match. */
+		/** The name the documents print: the one signed with, from the profile. */
 		printedName: string;
 		/** False while impersonating: nothing is signed. */
 		recorded: boolean;
-		/** The button back to the review. */
+		/** The button back to the text. */
 		back: Snippet;
 	}
 
 	let { documentId, versionId, title, answers, printedName, recorded, back }: Props = $props();
 
-	let signerName = $state('');
 	let strokes = $state<SignatureStrokes | undefined>();
 	let cannotDraw = $state(false);
 	let signing = $state(false);
 
+	/** The day it is signed, as on paper next to the signature. */
+	const today = new Date().toLocaleDateString(getLocale(), { dateStyle: 'long' });
+
+	const hintId = $props.id();
+
 	const drawn = $derived(cannotDraw ? null : (strokes ?? null));
 	const canSubmit = $derived(
-		recorded && signerName.trim().length > 0 && (cannotDraw || !!strokes) && !signing
+		recorded && printedName.trim().length > 0 && (cannotDraw || !!strokes) && !signing
 	);
 
 	async function sign() {
 		signing = true;
 		try {
 			await client.mutate.signDocument({
-				__args: { documentId, versionId, answers, signerName, strokes: drawn },
+				__args: { documentId, versionId, answers, signerName: printedName, strokes: drawn },
 				signedAt: true
 			});
 			toast.success(m.documentSigned({ title }));
@@ -65,21 +70,19 @@
 	<p>{m.documentSignIntro({ title })}</p>
 	<label class="floating-label">
 		<span>{m.documentSignerName()}</span>
-		<input
-			class="input w-full"
-			autocomplete="name"
-			placeholder={m.documentSignerName()}
-			bind:value={signerName}
-			disabled={!recorded}
-			required
-		/>
+		<input class="input w-full" value={printedName} readonly aria-describedby={hintId} />
 	</label>
-	<p class="text-base-content/70 -mt-2 text-sm">
-		{m.documentSignerNameHint({ name: printedName })}
-	</p>
+	<p id={hintId} class="text-base-content/70 -mt-2 text-sm">{m.documentSignerNameHint()}</p>
 	{#if !cannotDraw}
 		<SignaturePad bind:strokes label={m.signaturePadLabel()} disabled={!recorded} />
 	{/if}
+	<p
+		class="text-base-content/70 -mt-2 flex items-center gap-2 text-sm"
+		data-testid="signature-date"
+	>
+		<i aria-hidden="true" class="ph-duotone ph-calendar-blank"></i>
+		{m.documentSignDate({ date: today })}
+	</p>
 	<label class="label text-sm">
 		<input type="checkbox" class="checkbox checkbox-sm" bind:checked={cannotDraw} />
 		{m.documentCannotDraw()}

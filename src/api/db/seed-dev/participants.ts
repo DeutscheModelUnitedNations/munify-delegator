@@ -282,9 +282,8 @@ function crowdTransferReport({
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * The shipment of a person's documents, where the seed did not describe it: arrived when they
- * have a scan, or for most of the crowd who paid (a few days ago, mostly after being said to be
- * sent), and for the crowd's others now and then said to be sent, some of it long ago.
+ * A person with a kept scan has had post arrive, where the seed did not describe it. Only minors post
+ * anything (their guardian sheet); the documents seed (`seed-dev/documents.ts`) says when theirs went.
  */
 export function withPostalShipment<R extends typeof schema.conferenceParticipant.$inferInsert>({
 	row,
@@ -293,27 +292,10 @@ export function withPostalShipment<R extends typeof schema.conferenceParticipant
 	row: R;
 	scanned: boolean;
 }): R {
-	if (row.postalSentAt !== undefined || row.postalArrivedAt !== undefined) return row;
-	const persona = row.userId.startsWith('dev-');
-	const arrived =
-		scanned || (!persona && row.paymentStatus === 'DONE' && faker.datatype.boolean(0.8));
-	if (arrived) {
-		const postalArrivedAt = new Date(Date.now() - faker.number.int({ min: 1, max: 30 }) * DAY);
-		const reported = !persona && faker.datatype.boolean(0.7);
-		return {
-			...row,
-			postalArrivedAt,
-			postalSentAt: reported
-				? new Date(postalArrivedAt.getTime() - faker.number.int({ min: 1, max: 9 }) * DAY)
-				: null,
-			postalSentById: reported ? row.userId : null
-		};
-	}
-	if (persona || !faker.datatype.boolean(0.35)) return row;
+	if (!scanned || row.postalSentAt !== undefined || row.postalArrivedAt !== undefined) return row;
 	return {
 		...row,
-		postalSentAt: new Date(Date.now() - faker.number.int({ min: 0, max: 25 }) * DAY),
-		postalSentById: row.userId
+		postalArrivedAt: new Date(Date.now() - faker.number.int({ min: 1, max: 30 }) * DAY)
 	};
 }
 

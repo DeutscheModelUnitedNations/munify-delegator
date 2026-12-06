@@ -56,7 +56,7 @@ they map onto the code. When it is implemented, it becomes `docs/architecture/do
 | Field types           | Checkbox/consent, single/multi choice, short/long text, number, date; signature at the end of each signed document                                                            |
 | Changes after signing | **Team only**: participant care records a change (e.g. a withdrawn media consent), logged; nothing for participants to edit                                                   |
 | Timing & audience     | Unlocked by the existing switch (`unlockPostals`, renamed); each document has an audience by participation kind                                                               |
-| Flow                  | Fixed frame (info, details, age) → per document: text and fields, review, sign → for minors: guardian names, sheet, hints, send, arrival                                      |
+| Flow                  | Fixed frame (info, details, age) → per document two steps (text and fields; signature) → for minors: guardian names, sheet, hints, send, arrival                              |
 | Paper check           | Guardian sheet keeps QR, ArUco marks and the whole scan pipeline; it reads only the guardian lines; unclear ones go to a person                                               |
 | Fallback              | Participant care can record "signed on paper" per document and attach the scan; no print-everything option for participants                                                   |
 | Data changes          | A signature keeps the details it was given on. If printed details or minor status change, the affected documents fall back to "sign again"                                    |
@@ -131,7 +131,7 @@ conference)`. The snapshot holds what the placeholders print plus the minor stat
 - `documentSignatureChange`: team-recorded changes after signing (field, before, after, reason, by,
   at). The signature's answers are updated and the PDF regenerated with a change log page.
 - `guardianSheet`: `participantId`, `guardianNames` (`PersonName[]`), `signatureIds` (the signatures
-  it covers), `issuedAt`, `pdfFileId`, `supersededAt?`. A new sheet is issued when names or covered
+  it covers), `issuedAt`, `supersededAt?` (its PDF is rendered on each download, never stored). A new sheet is issued when names or covered
   signatures change; old sheets' codes are then refused (as a new print today).
 - `guardianSheetReading`: per sheet, document and guardian, `signed`/`placeDate` as
   `yes`/`no`/`unclear`, with `SCAN` | `MANUAL` (it replaces `agreementDetail`).
@@ -218,8 +218,7 @@ progress is kept, and reopening a step undoes nothing kept.
    open from links in a drawer and are marked as read):
    - the text with its visible fields (Formsnap fields built from the field nodes,
      `#lib/components/form/`). The draft answers save to `documentProgress` as the person goes;
-   - **review**: all answers of the document at a glance, with a link back to the text;
-   - **sign**: typed name, drawn signature, "verbindlich unterschreiben". Done shows the signed date
+   - **sign**, a step of its own: typed name, drawn signature, "verbindlich unterschreiben". Done shows the signed date
      and a PDF download.
 5. **Only for minors with a flagged document**:
    - **guardians**: enter 1–2 names (`guardianCount` of the flagged documents, the maximum);
@@ -405,8 +404,9 @@ Where phase 1 differs from the plan above:
 - Deviations from the text above: the pad sends **strokes** (numbers), the server draws the SVG,
   so nothing needs sanitising. The PDF sweep runs **in the server** every five minutes
   (`signaturePdfSweep.ts`), since the jobs image has no Typst. The `DOCUMENTS_SIGNED` mail
-  **lists** the documents and links the page instead of attaching the PDFs (no mail attaches files
-  yet). The frame reuses the postal registration's progress columns (`postalInfoRead`, …);
+  attaches the PDFs (`RenderedEmail.attachments`; none above 10 MB together, the page is linked
+  anyway) and waits until every in-app signature of the set has its PDF: if one is still missing,
+  the sweep sends it after rendering (once per set, checked in the email log). The frame reuses the postal registration's progress columns (`postalInfoRead`, …);
   `postal-registration/` stays until the guardian sheet replaces it (phase 4).
 
 **Phase 4 (guardian sheet) is done** (2026-12-04):
@@ -467,6 +467,17 @@ Where phase 1 differs from the plan above:
     publish. Nametags, CHASE, badges and exports keep reading it unchanged. A taken back signature
     counts as no consent (`NOT_SET`) until signed again. People who never signed a media document
     keep the paper flow's value.
+  - **Guardian consent fields** (2026-12-06): any field can carry the mark, whatever its type,
+    condition or required flag. Everyone answers it in the app; a minor's sheet prints the marked
+    fields with their answers, which the guardians approve by signing. The first version allowed
+    only required checkboxes shown to minors alone, left unanswered and confirmed by label.
+    `guardian_text` is no longer written.
+  - **The guardian sheet carries the documents in full** (2026-12-06): each with its text and only
+    the marked fields; issuing it plays the restored postal guide,
+    whose end downloads it. The sheet's PDF is rendered on each download (`guardian_sheet.pdf_file_id`
+    dropped): it is only a print template, and a failed render shows at once instead of waiting
+    for a sweep. Only its last page, with the signature lines, is printed and sent: it alone gets
+    marks and the code, the pages before carry a yellow banner not to print them.
 - Left for phase 6: per-document columns in the table (only the summary exists), the mail texts,
   and the supervisors' download of their students' sheets.
 

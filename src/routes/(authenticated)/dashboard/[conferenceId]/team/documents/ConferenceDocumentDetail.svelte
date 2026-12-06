@@ -18,6 +18,8 @@
 	import { settingsOf } from '#lib/components/documents/documentSettings';
 	import PublishDocumentModal from './PublishDocumentModal.svelte';
 	import { stepDescription } from '#lib/components/documents/labels';
+	import { isLockedStep } from '#lib/documents/steps';
+	import LockedStepPreview from './LockedStepPreview.svelte';
 
 	interface Props {
 		id: string;
@@ -37,11 +39,6 @@
 			__args: { conferenceId },
 			title: true,
 			kind: true,
-			audience: true,
-			condition: true,
-			needsGuardianSignature: true,
-			guardianCount: true,
-			guardianText: true,
 			step: true,
 			draftContent: true,
 			draftUpdatedAt: true
@@ -147,12 +144,14 @@
 	}
 </script>
 
-{#snippet statusHeader(title: Snippet, actions?: Snippet)}
+{#snippet statusHeader(title: Snippet, actions?: Snippet, tools?: Snippet)}
 	<DocumentStatusHeader
 		{title}
 		{actions}
+		{tools}
 		kind={seed.kind}
 		step={!!seed.step}
+		locked={isLockedStep(seed.step)}
 		version={live?.currentVersion}
 		signatures={live?.validSignatureCount}
 	/>
@@ -178,12 +177,20 @@
 {/snippet}
 
 <section class="flex flex-col gap-4" aria-labelledby="document-heading">
-	{#if !canEdit}
+	{#if !canEdit || isLockedStep(seed.step)}
 		{#snippet plainTitle()}
 			<h2 id="document-heading" class="text-xl font-bold">{live?.title ?? seed.title}</h2>
 		{/snippet}
 		{@render statusHeader(plainTitle)}
-		<p class="alert alert-info">{m.documentReadOnly()}</p>
+		{#if seed.step && isLockedStep(seed.step)}
+			<p role="note" class="text-base-content/70 flex items-start gap-2 text-sm">
+				<i aria-hidden="true" class="ph-duotone ph-lock-simple mt-0.5 shrink-0 text-base"></i>
+				<span>{stepDescription[seed.step]()} {m.documentStepLockedHint()}</span>
+			</p>
+			<LockedStepPreview {conferenceId} step={seed.step} />
+		{:else}
+			<p class="alert alert-info">{m.documentReadOnly()}</p>
+		{/if}
 	{:else}
 		{#key generation}
 			<DocumentWorkspace

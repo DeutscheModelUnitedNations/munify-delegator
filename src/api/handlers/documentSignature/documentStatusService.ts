@@ -28,7 +28,6 @@ type StatusDocument = {
 	audience: readonly ParticipationKind[];
 	conditionFacts: readonly string[] | null;
 	needsGuardianSignature: boolean;
-	guardianCount: number;
 };
 
 type StatusPerson = {
@@ -100,7 +99,6 @@ export async function signedDocumentsOf(conferenceId: string) {
 			audience: true,
 			conditionFacts: true,
 			needsGuardianSignature: true,
-			guardianCount: true,
 			sortOrder: true
 		},
 		orderBy: { sortOrder: 'asc' }

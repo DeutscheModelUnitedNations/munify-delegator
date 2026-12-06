@@ -21,7 +21,7 @@ export type DocumentReview = 'PROBLEM' | 'NEEDS_HUMAN_REVIEW';
 
 /**
  * Whether a document asks this person for a signature at all: signed, published, for their part,
- * and its condition (`conditionFacts`, see `factKeysOf`) holds. With the age unknown it asks when
+ * and it shows anything for them (`conditionFacts`, see `contentFactKeys`). With the age unknown it asks when
  * it would at either age; the birthday is needed before signing anyway.
  */
 export function documentApplies({

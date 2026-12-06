@@ -20,8 +20,9 @@ import {
 	escapeTypstText as escapeText,
 	typstFactBox,
 	typstFooter,
-	typstLogoImage,
+	typstLetterhead,
 	typstPreamble,
+	typstRunningHeader,
 	type TypstBrand,
 	type TypstLogo
 } from './typstTemplate';
@@ -193,7 +194,6 @@ function renderBlock(node: TipTapNode): string {
 
 /** The first page's head: logo and conference left/right, the stripe, title, delegation, facts. */
 function titleBlock({ meta, branding }: { meta: PaperTypstMeta; branding: PaperTypstBranding }) {
-	const logo = branding.logo ? typstLogoImage({ logo: branding.logo }) : '[]';
 	const corner = [`#strong[${escapeText(branding.conferenceName)}]`];
 	if (meta.documentNumber) corner.push(escapeText(meta.documentNumber));
 	const facts: { label: string; value: string }[] = [];
@@ -202,9 +202,7 @@ function titleBlock({ meta, branding }: { meta: PaperTypstMeta; branding: PaperT
 	const entity = meta.entityName
 		? `#block(above: 24pt, below: 0pt)[#text(size: 15pt, weight: "bold")[${escapeText(meta.entityName)}]]\n`
 		: '';
-	return `#grid(columns: (1fr, auto), align(left + horizon, ${logo}), align(right + horizon, text(size: 9pt)[${corner.join(' #linebreak() ')}]))
-#v(30pt)
-#dmun-stripe()
+	return `${typstLetterhead({ logo: branding.logo, lines: corner })}
 #block(above: 20pt, below: 0pt)[#set par(leading: 0.15em)
   #text(size: 50pt, weight: "extralight")[${escapeText(meta.paperType)}]]
 ${entity}#v(20pt)
@@ -219,13 +217,10 @@ function runningHeader({ meta, branding }: { meta: PaperTypstMeta; branding: Pap
 		escapeText(meta.paperType)
 	];
 	if (meta.committeeLine) parts.push(escapeText(meta.committeeLine));
-	const left = parts.filter((part) => part.length > 0).join(' · ');
-	return `locate(loc => if counter(page).at(loc).first() > 1 [
-  #set text(size: 9pt)
-  #grid(columns: (1fr, auto), column-gutter: 24pt, [${left}], [${escapeText(branding.conferenceName)}])
-  #v(-4pt)
-  #line(length: 100%, stroke: 0.75pt + black)
-])`;
+	return typstRunningHeader({
+		left: parts.filter((part) => part.length > 0).join(' · '),
+		right: escapeText(branding.conferenceName)
+	});
 }
 
 /** Serialize TipTap document JSON + metadata into a full Typst source string. */

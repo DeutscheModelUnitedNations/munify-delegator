@@ -43,6 +43,36 @@ export function typstLogoImage({ logo, dark = false }: { logo: TypstLogo; dark?:
 	return `image("${escapeTypstString(path)}", height: ${logo.clearSpace ? '2.1cm' : '1.3cm'})`;
 }
 
+/**
+ * The top of a document's first page in the corporate design: the logo left, a few lines right
+ * (markup, the conference first), then the accent stripe.
+ */
+export function typstLetterhead({
+	logo,
+	lines,
+	gap = 30
+}: {
+	logo: TypstLogo | undefined;
+	lines: string[];
+	/** Points between the logo row and the stripe. */
+	gap?: number;
+}) {
+	const image = logo ? typstLogoImage({ logo }) : '[]';
+	return `#grid(columns: (1fr, auto), align(left + horizon, ${image}), align(right + horizon, text(size: 9pt)[${lines.join(' #linebreak() ')}]))
+#v(${gap}pt)
+#dmun-stripe()`;
+}
+
+/** The header of every page but the first: two texts (markup) over a hairline. */
+export function typstRunningHeader({ left, right }: { left: string; right: string }) {
+	return `locate(loc => if counter(page).at(loc).first() > 1 [
+  #set text(size: 9pt)
+  #grid(columns: (1fr, auto), column-gutter: 24pt, [${left}], [${right}])
+  #v(-4pt)
+  #line(length: 100%, stroke: 0.75pt + black)
+])`;
+}
+
 /** ISO 639-3 codes Typst knows by their two-letter form (hyphenation and quotes need it). */
 const TWO_LETTER_LANGUAGES: Record<string, string> = {
 	deu: 'de',
@@ -142,13 +172,27 @@ export function typstFooter(left: string): string {
  * A light box of labelled facts in two columns (committee, topic, …); empty without facts.
  * Labels and values are plain text.
  */
-export function typstFactBox(facts: { label: string; value: string }[]): string {
+export function typstFactBox(
+	facts: {
+		label: string;
+		value: string;
+		/** Below the two columns, across the whole box: for a value without breaks (a hash). */
+		wide?: boolean;
+	}[]
+): string {
 	if (facts.length === 0) return '';
+	const fact = ({ label, value }: { label: string; value: string }) =>
+		`[#text(size: 9.5pt, weight: "bold")[${escapeTypstText(label)}] #linebreak() #text(size: 9.5pt)[${escapeTypstText(value)}]]`;
 	const cells = facts
-		.map(
-			({ label, value }) =>
-				`[#text(size: 9.5pt, weight: "bold")[${escapeTypstText(label)}] #linebreak() #text(size: 9.5pt)[${escapeTypstText(value)}]]`
-		)
+		.filter((f) => !f.wide)
+		.map(fact)
 		.join(', ');
-	return `#block(fill: dmun-tint, width: 100%, inset: (x: 14pt, y: 11pt))[#grid(columns: (1fr, 1fr), column-gutter: 18pt, row-gutter: 8pt, ${cells})]`;
+	const wide = facts
+		.filter((f) => f.wide)
+		.map((f) => `#v(8pt)\n#block${fact(f)}`)
+		.join('');
+	const grid = cells
+		? `#grid(columns: (1fr, 1fr), column-gutter: 18pt, row-gutter: 8pt, ${cells})`
+		: '';
+	return `#block(fill: dmun-tint, width: 100%, inset: (x: 14pt, y: 11pt))[${grid}${wide}]`;
 }

@@ -83,7 +83,7 @@ export function registerDocumentSignatureAbilities() {
 	abilityBuilder.guardianSheet.allow('read').when(
 		liveRule((args) => {
 			const where = supervisedRows(args);
-			return where ? { where, columns: { guardianNames: false, pdfFileId: false } } : undefined;
+			return where ? { where, columns: { guardianNames: false } } : undefined;
 		})
 	);
 
@@ -186,6 +186,31 @@ export async function assertCanSetGuardianReading({
 		permission: 'manageParticipants'
 	});
 	return userId;
+}
+
+/**
+ * Who downloads a guardian sheet of `conferenceId`: the person it is for and participant care of
+ * the conference; not their supervisor, nor an AI assistant (NOT_FOUND otherwise).
+ */
+export async function assertCanDownloadGuardianSheet({
+	ctx,
+	conferenceId,
+	sheetId
+}: {
+	ctx: ApiContext;
+	conferenceId: string;
+	sheetId: string;
+}) {
+	const userId = ctx.mustBeLoggedIn().sub;
+	const sheet = await db.query.guardianSheet.findFirst({
+		where: { id: sheetId },
+		columns: { id: true },
+		with: { participant: { columns: { conferenceId: true, userId: true } } }
+	});
+	if (!sheet || ctx.mcp || sheet.participant.conferenceId !== conferenceId)
+		throw apiError({ code: 'NOT_FOUND', message: m.updateNotFoundOrForbidden() });
+	if (sheet.participant.userId === userId) return;
+	await assertTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' });
 }
 
 /**

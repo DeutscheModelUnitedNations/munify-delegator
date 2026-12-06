@@ -1,6 +1,8 @@
 import { db } from '#api/db/db';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
+import { readStoredFile } from '../storedFile/storedFileService';
+import { attachmentsWithin, pdfsReady, type SignatureForMail } from './signedPdfAttachments';
 import type { SnapshotUser } from '../email/dueEmails';
 import {
 	loadWording,
@@ -12,8 +14,9 @@ import {
 /**
  * The confirmation to a person who signed the last of their application documents
  * (`docs/plans/digital-documents.md`, "Signing"): the documents with the version and date signed,
- * and the page where their PDFs are. Sent once per round of signing (the subject key is the set
- * of signatures), logged like a mail sent by hand.
+ * their PDFs attached, and the page where they are. Sent once every PDF is rendered (else by the
+ * sweep that renders the rest), once per round of signing (the subject key is the set of
+ * signatures), logged like a mail sent by hand.
  */
 
 const KIND = 'DOCUMENTS_SIGNED';
@@ -68,7 +71,7 @@ export function renderDocumentsSignedEmail({
 	});
 }
 
-/** Sends the confirmation of the person's valid signatures, once for this set of them. */
+/** Sends the confirmation of the person's valid signatures with their PDFs, once for this set of them. */
 export async function sendDocumentsSignedEmail({
 	participantId,
 	origin
@@ -93,14 +96,21 @@ export async function sendDocumentsSignedEmail({
 			},
 			documentSignatures: {
 				where: { invalidatedAt: { isNull: true } },
-				columns: { id: true, signedAt: true },
-				with: { version: { columns: { title: true, number: true } } },
+				columns: { id: true, signedAt: true, via: true },
+				with: {
+					version: { columns: { title: true, number: true } },
+					pdfFile: { columns: { key: true, fileName: true } }
+				},
 				orderBy: { signedAt: 'asc' }
 			}
 		}
 	});
 	if (!participant || participant.documentSignatures.length === 0) return;
+	const signatures = participant.documentSignatures;
+	if (!pdfsReady(signatures)) return;
 	const { conference, user, conferenceId } = participant;
+	const subjectKey = signatures.map((signature) => signature.id).join(',');
+	if (await alreadySent({ conferenceId, userId: user.id, subjectKey })) return;
 	const day = (date: Date) =>
 		new Intl.DateTimeFormat(user.locale ?? 'de', {
 			dateStyle: 'medium',
@@ -123,10 +133,43 @@ export async function sendDocumentsSignedEmail({
 		conferenceId,
 		kind: KIND,
 		userId: user.id,
-		subjectKey: participant.documentSignatures.map((signature) => signature.id).join(','),
+		subjectKey,
 		to: user.email,
 		sentById: null,
-		render: () => renderDocumentsSignedEmail({ recipient: user, notice, origin, wording })
+		render: async () => ({
+			...(await renderDocumentsSignedEmail({ recipient: user, notice, origin, wording })),
+			attachments: await pdfAttachments(signatures)
+		})
 	});
 	if (error !== undefined) logger.warn('Sending the signed documents mail failed', { error });
+}
+
+/** Whether this set of signatures was confirmed already (or is being), by the signing or the sweep. */
+async function alreadySent({
+	conferenceId,
+	userId,
+	subjectKey
+}: {
+	conferenceId: string;
+	userId: string;
+	subjectKey: string;
+}) {
+	const sent = await db.query.emailLog.findFirst({
+		where: { conferenceId, userId, kind: KIND, subjectKey, status: { ne: 'FAILED' } },
+		columns: { id: true }
+	});
+	return !!sent;
+}
+
+/** The signatures' PDFs read from the bucket; one that cannot be read is left out. */
+async function pdfAttachments(signatures: readonly SignatureForMail[]) {
+	const files = await Promise.all(
+		signatures.map(async ({ pdfFile, version }) => {
+			const bytes = pdfFile && (await readStoredFile(pdfFile.key));
+			return pdfFile && bytes
+				? [{ fileName: pdfFile.fileName ?? `${version.title}.pdf`, bytes }]
+				: [];
+		})
+	);
+	return attachmentsWithin(files.flat());
 }

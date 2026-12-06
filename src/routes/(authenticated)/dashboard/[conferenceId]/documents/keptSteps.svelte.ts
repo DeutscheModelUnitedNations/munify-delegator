@@ -22,6 +22,7 @@ export function createKeptSteps({
 	ofAge: () => boolean | undefined;
 }) {
 	let read = $state(kept.read);
+	let rereading = $state(false);
 	let confirmedDetails = $state(kept.confirmedDetails);
 	let confirmedOfAge = $state(kept.confirmedOfAge);
 	const details = $derived(detailsFingerprint(user()));
@@ -42,6 +43,10 @@ export function createKeptSteps({
 		get read() {
 			return read;
 		},
+		/** Whether the person opened the info again, which signing everything does not close. */
+		get rereading() {
+			return rereading;
+		},
 		get confirmedDetails() {
 			return confirmedDetails;
 		},
@@ -50,6 +55,7 @@ export function createKeptSteps({
 		},
 		confirmRead() {
 			read = true;
+			rereading = false;
 			keep({ infoRead: true });
 		},
 		confirmDetails() {
@@ -62,6 +68,7 @@ export function createKeptSteps({
 		},
 		reopenInfo() {
 			read = false;
+			rereading = true;
 		},
 		reopenDetails() {
 			confirmedDetails = undefined;

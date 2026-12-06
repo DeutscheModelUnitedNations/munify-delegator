@@ -5,6 +5,9 @@ import { decodePDFRawStream, PDFArray, PDFDocument, PDFRawStream } from 'pdf-lib
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { NAMES_IN_EVERY_SCRIPT } from '#lib/api/namesInEveryScript';
 import { committeeTextToTypst } from '#lib/guide/guideTypst';
+import { signedDocumentToTypst } from '#lib/documents/documentTypst';
+import { guardianSheetToTypst } from '#lib/documents/guardianSheetTypst';
+import { guardianSheetInput, signedDocumentInput } from '#lib/documents/testContent';
 import { paperToTypst } from '#lib/helpers/paperTypst';
 import { compileTypst, copyBrandLogo, typstFontArgs } from './typst';
 
@@ -145,6 +148,33 @@ describe('templates', () => {
 		});
 		const pdf = await compileTypst({ dir, source });
 		expect(pdfText(pdf)).toContain('Outfit');
+	});
+});
+
+describe('signed documents', () => {
+	// ticked and empty boxes, a choice and a text answer, then the proof
+	test('a signed document compiles', { timeout: 30_000 }, async () => {
+		const source = signedDocumentToTypst(
+			signedDocumentInput({
+				facts: { minor: true, participation: 'DELEGATE' },
+				// a full SHA-256, which once ran into the next column
+				version: { number: 2, hash: 'f'.repeat(64) },
+				brand: 'munbw',
+				logo: await copyBrandLogo({ brand: 'munbw', dir })
+			})
+		);
+		const pdf = await compileTypst({ dir, source });
+		expect(pdfText(pdf).startsWith('%PDF')).toBe(true);
+	});
+
+	test('a guardian sheet compiles', { timeout: 30_000 }, async () => {
+		const source = guardianSheetToTypst({
+			...guardianSheetInput,
+			brand: 'mun-sh',
+			logo: await copyBrandLogo({ brand: 'mun-sh', dir })
+		});
+		const pdf = await compileTypst({ dir, source });
+		expect(pdfText(pdf).startsWith('%PDF')).toBe(true);
 	});
 });
 

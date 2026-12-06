@@ -11,12 +11,6 @@ import {
 	type DocumentContent,
 	type DocumentKind
 } from '#lib/documents/schema';
-import {
-	documentConditionSchema,
-	factKeysOf,
-	type Condition,
-	type ParticipationKind
-} from '#lib/documents/conditions';
 import { sortOrderChanges } from '#lib/documents/order';
 import { m } from '#lib/paraglide/messages';
 
@@ -26,24 +20,12 @@ export const documentTitleSchema = z
 	.min(1, { error: () => m.documentTitleRequired() })
 	.max(200, { error: () => m.documentTitleRequired() });
 
-export const guardianTextSchema = z.string().trim().max(4000);
-
 /** A document's text as an argument: TipTap JSON in sound shapes (`draftContentSchema`). */
 export const documentContentArgSchema = jsonDocument({
 	schema: draftContentSchema,
 	malformed: () => m.documentContentMalformed(),
 	invalid: (details) => m.documentContentInvalid({ details })
 });
-
-/** A document's own condition as an argument: facts only (`documentConditionSchema`). */
-export const documentConditionArgSchema = jsonDocument({
-	schema: documentConditionSchema,
-	malformed: () => m.documentContentMalformed(),
-	invalid: (details) => m.documentConditionInvalid({ details })
-});
-
-/** Who signs a new signed document unless the team says otherwise. */
-export const DEFAULT_AUDIENCE: ParticipationKind[] = ['DELEGATE', 'SINGLE', 'SUPERVISOR'];
 
 /** Adds an empty template; returns its id. */
 export async function createDocumentTemplate({
@@ -60,7 +42,6 @@ export async function createDocumentTemplate({
 		.values({
 			title,
 			kind,
-			audience: kind === 'SIGNED' ? DEFAULT_AUDIENCE : [],
 			content: EMPTY_DOCUMENT_CONTENT,
 			updatedById: editorId
 		})
@@ -70,33 +51,11 @@ export async function createDocumentTemplate({
 	return created.id;
 }
 
-export type DocumentSettingsUpdate = {
-	title?: string | null;
-	audience?: ParticipationKind[] | null;
-	/** null clears it: the document is asked of everyone in its audience. */
-	condition?: Condition | null;
-	needsGuardianSignature?: boolean | null;
-	guardianCount?: number | null;
-	/** null clears it (the default text prints). */
-	guardianText?: string | null;
-};
+export type DocumentSettingsUpdate = { title?: string | null };
 
-/** The columns of a granular update of the settings: left out keeps a field, null clears a nullable one. */
+/** The columns of a granular update of the settings: left out keeps a field. */
 export function settingsSet(update: DocumentSettingsUpdate) {
-	return {
-		title: update.title ?? undefined,
-		audience: update.audience ?? undefined,
-		condition: update.condition,
-		conditionFacts:
-			update.condition === undefined
-				? undefined
-				: update.condition === null
-					? null
-					: factKeysOf(update.condition),
-		needsGuardianSignature: update.needsGuardianSignature ?? undefined,
-		guardianCount: update.guardianCount ?? undefined,
-		guardianText: update.guardianText
-	};
+	return { title: update.title ?? undefined };
 }
 
 /** Changes a template; left out keeps a field. */

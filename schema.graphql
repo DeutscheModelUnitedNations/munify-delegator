@@ -2514,7 +2514,6 @@ input ConferenceWhereInputArgument {
 
 type Conferencedocument {
   audience: [DocumentparticipationEnum!]!
-  condition: JSON
   conditionFacts: [String!]
 
   """Get the conferences related to this conferenceDocument"""
@@ -2528,7 +2527,6 @@ type Conferencedocument {
   draftContent: JSON!
   draftUpdatedAt: DateTime!
   draftUpdatedById: ID
-  guardianCount: Int!
   guardianText: String
   id: ID!
   kind: DocumentkindEnum!
@@ -2561,7 +2559,6 @@ type Conferencedocument {
 
 input ConferencedocumentOrderInputArgument {
   audience: SortingParameter
-  condition: SortingParameter
   conditionFacts: SortingParameter
   conferenceId: SortingParameter
   createdAt: SortingParameter
@@ -2569,7 +2566,6 @@ input ConferencedocumentOrderInputArgument {
   draftContent: SortingParameter
   draftUpdatedAt: SortingParameter
   draftUpdatedById: SortingParameter
-  guardianCount: SortingParameter
   guardianText: SortingParameter
   id: SortingParameter
   kind: SortingParameter
@@ -2609,7 +2605,6 @@ input ConferencedocumentWhereInputArgument {
   NOT: ConferencedocumentWhereInputArgument
   OR: [ConferencedocumentWhereInputArgument!]
   audience: DocumentparticipationEnumWhereInputArgument
-  condition: JSONWhereInputArgument
   conditionFacts: StringArrayWhereInputArgument
   conference: ConferenceWhereInputArgument
   conferenceId: IDWhereInputArgument
@@ -2619,7 +2614,6 @@ input ConferencedocumentWhereInputArgument {
   draftContent: JSONWhereInputArgument
   draftUpdatedAt: DateTimeWhereInputArgument
   draftUpdatedById: IDWhereInputArgument
-  guardianCount: IntWhereInputArgument
   guardianText: StringWhereInputArgument
   id: IDWhereInputArgument
   kind: DocumentkindEnum
@@ -4099,16 +4093,10 @@ enum DocumentstepEnum {
 }
 
 type Documenttemplate {
-  audience: [DocumentparticipationEnum!]!
-  condition: JSON
-  conditionFacts: [String!]
   content: JSON!
   createdAt: DateTime!
-  guardianCount: Int!
-  guardianText: String
   id: ID!
   kind: DocumentkindEnum!
-  needsGuardianSignature: Boolean!
 
   """
   The search distance of the object. If a search is provided, this field will be populated with the search distance.
@@ -4124,16 +4112,10 @@ type Documenttemplate {
 }
 
 input DocumenttemplateOrderInputArgument {
-  audience: SortingParameter
-  condition: SortingParameter
-  conditionFacts: SortingParameter
   content: SortingParameter
   createdAt: SortingParameter
-  guardianCount: SortingParameter
-  guardianText: SortingParameter
   id: SortingParameter
   kind: SortingParameter
-  needsGuardianSignature: SortingParameter
   sortOrder: SortingParameter
   title: SortingParameter
   updatedAt: SortingParameter
@@ -4144,16 +4126,10 @@ input DocumenttemplateWhereInputArgument {
   AND: [DocumenttemplateWhereInputArgument!]
   NOT: DocumenttemplateWhereInputArgument
   OR: [DocumenttemplateWhereInputArgument!]
-  audience: DocumentparticipationEnumWhereInputArgument
-  condition: JSONWhereInputArgument
-  conditionFacts: StringArrayWhereInputArgument
   content: JSONWhereInputArgument
   createdAt: DateTimeWhereInputArgument
-  guardianCount: IntWhereInputArgument
-  guardianText: StringWhereInputArgument
   id: IDWhereInputArgument
   kind: DocumentkindEnum
-  needsGuardianSignature: BooleanWhereInputArgument
   sortOrder: IntWhereInputArgument
   title: StringWhereInputArgument
   updatedAt: DateTimeWhereInputArgument
@@ -4481,10 +4457,6 @@ type Guardiansheet {
   participant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
   participantId: ID!
 
-  """Get the storedFiles related to this guardianSheet"""
-  pdfFile(orderBy: StoredfileOrderInputArgument, where: StoredfileWhereInputArgument): Storedfile
-  pdfFileId: ID
-
   """Get the guardianSheetReadings related to this guardianSheet"""
   readings(limit: Int, offset: Int, orderBy: GuardiansheetreadingOrderInputArgument, search: GuardiansheetreadingSearchInputArgument, where: GuardiansheetreadingWhereInputArgument): [Guardiansheetreading!]!
 
@@ -4503,7 +4475,6 @@ input GuardiansheetOrderInputArgument {
   guardianNames: SortingParameter
   id: SortingParameter
   participantId: SortingParameter
-  pdfFileId: SortingParameter
   supersededAt: SortingParameter
 }
 
@@ -4512,7 +4483,6 @@ enum GuardiansheetSearchFieldEnum {
   guardianNames
   id
   participantId
-  pdfFileId
 }
 
 """
@@ -4535,8 +4505,6 @@ input GuardiansheetWhereInputArgument {
   id: IDWhereInputArgument
   participant: ConferenceparticipantWhereInputArgument
   participantId: IDWhereInputArgument
-  pdfFile: StoredfileWhereInputArgument
-  pdfFileId: IDWhereInputArgument
   readings: GuardiansheetreadingWhereInputArgument
   signatures: GuardiansheetsignatureWhereInputArgument
   supersededAt: DateTimeWhereInputArgument
@@ -6521,7 +6489,7 @@ type Mutation {
   invalidateDocumentSignature(signatureId: ID!): Documentsignature!
 
   """
-  Issues the caller's guardian sheet for one or two guardians (their names as they sign), replacing the current one, and renders its PDF (`pdfFile`, missing if rendering failed: issue again). Only for a minor (INVALID_INPUT) who signed every document asking for guardians (CONFLICT), for themselves (FORBIDDEN while impersonating).
+  Issues the caller's guardian sheet for one or two guardians (their names as they sign), replacing the current one. Its PDF is rendered on download, at `/dashboard/<conferenceId>/documents/guardian-sheet/<sheetId>`. Only for a minor (INVALID_INPUT) who signed every document asking for guardians (CONFLICT), for themselves (FORBIDDEN while impersonating).
   """
   issueGuardianSheet(conferenceId: ID!, guardianNames: [PersonName!]!): Guardiansheet!
 
@@ -7542,16 +7510,11 @@ type Mutation {
   Changes a document's settings and/or draft; left out keeps a field. Published versions stay as they are until the next publish. CONFLICT when the draft changed since `expectedDraftUpdatedAt`. For the content roles (NOT_FOUND otherwise).
   """
   updateConferenceDocument(
-    audience: [DocumentparticipationEnum!]
-    condition: JSON
     draftContent: JSON
 
     """The `draftUpdatedAt` the editor last saw."""
     expectedDraftUpdatedAt: DateTime
-    guardianCount: Int
-    guardianText: String
     id: ID!
-    needsGuardianSignature: Boolean
     title: String
   ): Conferencedocument!
 
@@ -7609,7 +7572,7 @@ type Mutation {
   """
   Changes a global document; left out keeps a field. Conferences that copied it keep their copy. System admins only (FORBIDDEN otherwise).
   """
-  updateDocumentTemplate(audience: [DocumentparticipationEnum!], condition: JSON, content: JSON, guardianCount: Int, guardianText: String, id: ID!, needsGuardianSignature: Boolean, title: String): Documenttemplate!
+  updateDocumentTemplate(content: JSON, id: ID!, title: String): Documenttemplate!
 
   """
   Changes the entry of a page in a section (its first, should the section list the page twice): its label or its own audience. Left out stays, `null` clears (the page title; the section's audience). Changes the conference's sidebar draft (participants see it once published). `editGuide` in the conference (FORBIDDEN otherwise); NOT_FOUND when what it names is not in the draft; INVALID_INPUT when the result does not fit (pages that do not reach the conference, roles that are not its custom roles). Answers the draft and its `draftUpdatedAt`; with `expectedDraftUpdatedAt` a draft changed since then is left alone (CONFLICT): read `guideOutlineOf` again.
@@ -9620,6 +9583,11 @@ type Query {
 
   """Where to send the browser to end the session at the identity provider."""
   logoutUrl: String!
+
+  """
+  Whether the caller may download the guardian sheet (true), for its download route, which renders it then: the person it is for and participant care. NOT_FOUND otherwise, also for an AI assistant.
+  """
+  mayDownloadGuardianSheet(conferenceId: ID!, sheetId: ID!): Boolean!
 
   """List all mcpAuditEntries"""
   mcpAuditEntries(limit: Int, offset: Int, orderBy: McpauditentryOrderInputArgument, search: McpauditentrySearchInputArgument, where: McpauditentryWhereInputArgument): [Mcpauditentry!]!
@@ -11984,9 +11952,6 @@ type Storedfile {
   emblemOf(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
   fileName: String
 
-  """Get the guardianSheets related to this storedFile"""
-  guardianSheetPdfOf(limit: Int, offset: Int, orderBy: GuardiansheetOrderInputArgument, search: GuardiansheetSearchInputArgument, where: GuardiansheetWhereInputArgument): [Guardiansheet!]!
-
   """Get the guidePageFiles related to this storedFile"""
   guidePageFileOf(limit: Int, offset: Int, orderBy: GuidepagefileOrderInputArgument, search: GuidepagefileSearchInputArgument, where: GuidepagefileWhereInputArgument): [Guidepagefile!]!
   id: ID!
@@ -12055,7 +12020,6 @@ input StoredfileWhereInputArgument {
   createdAt: DateTimeWhereInputArgument
   emblemOf: ConferenceWhereInputArgument
   fileName: StringWhereInputArgument
-  guardianSheetPdfOf: GuardiansheetWhereInputArgument
   guidePageFileOf: GuidepagefileWhereInputArgument
   id: IDWhereInputArgument
   imageOf: ConferenceWhereInputArgument

@@ -39,17 +39,8 @@ test('the content lead orders the documents and sets when one is asked', async (
 	await titleInput.press('Escape');
 	await expect(page.getByRole('heading', { name: 'Verbindliche Anmeldung' })).toBeVisible();
 
-	// the settings sit folded atop the right column; a rule there asks the document of some only,
-	// shown as a badge in the list, and taking it away again leaves the fixture as it was
-	await page.getByText('Settings', { exact: true }).click();
-	const rules = page.getByRole('group', { name: 'Ask only when' });
-	const badges = list
-		.getByRole('button', { name: /Verbindliche Anmeldung/ })
-		.getByTestId('document-attributes');
-	await rules.getByRole('button', { name: 'Add rule' }).click();
-	await expect(badges).toContainText('a minor at the conference');
-	await rules.getByRole('button', { name: 'Remove rule' }).click();
-	await expect(badges).not.toContainText('a minor at the conference');
+	// no settings beside the text: whom it asks and the guardians follow from its fields
+	await expect(page.getByText('Settings', { exact: true })).toHaveCount(0);
 
 	// with no field picked, the column beside the text offers what to insert, no field panel
 	await expect(page.getByRole('region', { name: 'Fields' })).toBeVisible();

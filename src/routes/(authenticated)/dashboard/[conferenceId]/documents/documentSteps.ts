@@ -8,9 +8,19 @@ import { flowOrder, type DocumentStepKind, type OrderEntry } from '#lib/document
  * person signs, in the order of the team's list (`flowOrder`).
  */
 export type DocumentStep =
-	'info' | 'details' | 'age' | `document:${string}` | 'guardians' | 'post' | 'done';
+	| 'info'
+	| 'details'
+	| 'age'
+	| `document:${string}`
+	| `sign:${string}`
+	| 'guardians'
+	| 'post'
+	| 'done';
 
+/** A document's step: read it and fill it in; once signed, the one step left of it. */
 export const documentStep = (id: string): DocumentStep => `document:${id}`;
+/** The step after it while unsigned: the answers at a glance and the signature. */
+export const signStep = (id: string): DocumentStep => `sign:${id}`;
 
 /** The flow's key of a fixed step. */
 export const STEP_KEYS = {
@@ -24,6 +34,7 @@ export const STEP_KEYS = {
 
 export function documentSteps({
 	read,
+	rereading = false,
 	details,
 	confirmedDetails,
 	ofAge,
@@ -33,21 +44,28 @@ export function documentSteps({
 	list = []
 }: {
 	read: boolean;
+	/** The person opened the info again to look at it: open even once everything is signed. */
+	rereading?: boolean;
 	/** The fingerprint of the details the documents print, undefined while some are missing. */
 	details: string | undefined;
 	confirmedDetails: string | undefined;
 	/** Whether they are of age at the conference, undefined while their birthday is unknown. */
 	ofAge: boolean | undefined;
 	confirmedOfAge: boolean | undefined;
-	/** The documents the person signs, in order, and whether each holds a valid signature. */
-	documents: readonly { id: string; signed: boolean }[];
+	/**
+	 * The documents the person signs, in order: whether each holds a valid signature, and whether
+	 * its text is filled in here (its signing step opens).
+	 */
+	documents: readonly { id: string; signed: boolean; filled?: boolean }[];
 	/** For a minor whose documents ask for guardians: whether their sheet is issued and posted. */
 	guardians?: { issued: boolean; posted: boolean };
 	/** The team's list (steps and documents) in its order; without it the usual order. */
 	list?: readonly OrderEntry[];
 }) {
-	const allSigned = documents.every((document) => document.signed);
+	// nothing to sign is not everything signed: the info still has to be read
+	const allSigned = documents.length > 0 && documents.every((document) => document.signed);
 	const signs = new Set(documents.map((document) => document.id));
+	const signed = new Set(documents.filter((d) => d.signed).map((d) => d.id));
 	const listed = new Set(list.map((entry) => entry.id));
 	const entries: OrderEntry[] = [
 		...list.filter((entry) => entry.step !== null || signs.has(entry.id)),
@@ -61,19 +79,26 @@ export function documentSteps({
 			}))
 	];
 	const steps: DocumentStep[] = flowOrder(entries).flatMap((item): DocumentStep[] => {
-		if ('documentId' in item) return [documentStep(item.documentId)];
+		if ('documentId' in item)
+			return signed.has(item.documentId)
+				? [documentStep(item.documentId)]
+				: [documentStep(item.documentId), signStep(item.documentId)];
 		if (item.step === 'AGE' && ofAge === undefined) return [];
 		if ((item.step === 'GUARDIAN_SHEET' || item.step === 'GUARDIAN_POST') && !guardians) return [];
 		return [STEP_KEYS[item.step]];
 	});
 	const done: Record<DocumentStep, boolean> = {
-		info: read || allSigned,
+		info: !rereading && (read || allSigned),
 		details: details !== undefined && confirmedDetails === details,
 		age: confirmedOfAge === ofAge,
 		guardians: guardians?.issued ?? true,
 		post: guardians?.posted ?? true,
 		done: false
 	};
-	for (const document of documents) done[documentStep(document.id)] = document.signed;
-	return shownSteps({ steps, done, last: 'done' });
+	for (const document of documents) {
+		done[documentStep(document.id)] = document.signed || !!document.filled;
+		done[signStep(document.id)] = document.signed;
+	}
+	// every step, for the overview: the shown ones end at the open one
+	return { ...shownSteps({ steps, done, last: 'done' }), all: steps };
 }

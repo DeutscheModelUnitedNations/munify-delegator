@@ -18,6 +18,7 @@ import { signatureStrokesSchema } from '#lib/documents/signature';
 import { logger } from '#lib/logger';
 import {
 	assertCanActOnOwnDocuments,
+	assertCanDownloadGuardianSheet,
 	assertCanManageDocumentsOf,
 	assertCanManageSignature,
 	assertCanSetGuardianReading,
@@ -116,6 +117,20 @@ const signSchema = z.looseObject({
 });
 
 schemaBuilder.queryFields((t) => ({
+	mayDownloadGuardianSheet: t.boolean({
+		description:
+			'Whether the caller may download the guardian sheet (true), for its download route, which renders it then: the person it is for and participant care. NOT_FOUND otherwise, also for an AI assistant.',
+		args: { conferenceId: t.arg.id({ required: true }), sheetId: t.arg.id({ required: true }) },
+		resolve: async (_root, args, ctx) => {
+			await assertCanDownloadGuardianSheet({
+				ctx,
+				conferenceId: String(args.conferenceId),
+				sheetId: String(args.sheetId)
+			});
+			return true;
+		}
+	}),
+
 	documentSituationOf: t.field({
 		description:
 			"What a person's documents depend on (`DocumentSituation`), for participant care recording a paper signature. NOT_FOUND for anyone else.",
@@ -313,7 +328,7 @@ schemaBuilder.mutationFields((t) => ({
 
 	issueGuardianSheet: t.drizzleField({
 		description:
-			"Issues the caller's guardian sheet for one or two guardians (their names as they sign), replacing the current one, and renders its PDF (`pdfFile`, missing if rendering failed: issue again). Only for a minor (INVALID_INPUT) who signed every document asking for guardians (CONFLICT), for themselves (FORBIDDEN while impersonating).",
+			"Issues the caller's guardian sheet for one or two guardians (their names as they sign), replacing the current one. Its PDF is rendered on download, at `/dashboard/<conferenceId>/documents/guardian-sheet/<sheetId>`. Only for a minor (INVALID_INPUT) who signed every document asking for guardians (CONFLICT), for themselves (FORBIDDEN while impersonating).",
 		type: GuardianSheetRef,
 		args: {
 			conferenceId: t.arg.id({ required: true }),
@@ -327,8 +342,7 @@ schemaBuilder.mutationFields((t) => ({
 			});
 			const id = await issueGuardianSheet({
 				participantId,
-				guardianNames: args.guardianNames,
-				origin: ctx.requestUrl().origin
+				guardianNames: args.guardianNames
 			});
 			return db.query.guardianSheet
 				.findFirst(

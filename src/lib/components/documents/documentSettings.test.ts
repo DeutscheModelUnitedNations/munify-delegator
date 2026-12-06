@@ -7,39 +7,13 @@ import {
 	settingsOf
 } from './documentSettings';
 
-const row = {
-	title: 'Vertrag',
-	audience: ['DELEGATE' as const, 'SINGLE' as const],
-	needsGuardianSignature: true,
-	guardianCount: 2,
-	guardianText: 'Wir stimmen zu.'
-};
-
 describe('changedSettings', () => {
-	it('finds nothing when only the order of the audience or blanks differ', () => {
-		const before = settingsOf(row);
-		const after = {
-			...before,
-			title: ' Vertrag ',
-			audience: ['SINGLE' as const, 'DELEGATE' as const]
-		};
-		expect(changedSettings({ before, after })).toEqual({});
-	});
-
-	it('names what changed, an emptied guardian text as null', () => {
-		const before = settingsOf(row);
-		const after = { ...before, guardianText: '  ', guardianCount: 1 as const };
-		expect(changedSettings({ before, after })).toEqual({
-			guardianText: null,
-			guardianCount: 1
+	it('finds nothing when only blanks around the title differ', () => {
+		const before = settingsOf({ title: 'Vertrag' });
+		expect(changedSettings({ before, after: { title: ' Vertrag ' } })).toEqual({});
+		expect(changedSettings({ before, after: { title: 'Zustimmung ' } })).toEqual({
+			title: 'Zustimmung'
 		});
-		expect(changedSettings({ before, after: { ...before, condition: { minor: true } } })).toEqual({
-			condition: { minor: true }
-		});
-	});
-
-	it('reads a guardian count other than 1 as 2', () => {
-		expect(settingsOf({ ...row, guardianCount: 7 }).guardianCount).toBe(2);
 	});
 });
 
@@ -48,7 +22,6 @@ describe('listed documents', () => {
 		id: 'd',
 		title: 'Vertrag',
 		kind: 'SIGNED' as const,
-		audience: ['DELEGATE' as const],
 		needsGuardianSignature: false,
 		version: 2,
 		unpublishedChanges: true,
@@ -66,34 +39,31 @@ describe('listed documents', () => {
 		expect(draftStateOf({ document: entry, versioned: false })).toBeUndefined();
 	});
 
-	it('names audience, condition, guardians and signatures only for documents to sign', () => {
+	it('never calls a locked step a draft, even unpublished and edited', () => {
+		const locked = { ...entry, version: undefined, step: 'DETAILS' as const, edited: true };
+		expect(draftStateOf({ document: locked, versioned: true })).toBeUndefined();
+		expect(
+			draftStateOf({ document: { ...locked, step: 'GUARDIAN_SHEET' as const }, versioned: true })
+		).toBe('unpublished');
+	});
+
+	it('names guardians and signatures only for documents to sign', () => {
 		expect(listFactsOf({ document: entry, versioned: true })).toEqual({
-			audience: ['DELEGATE'],
-			condition: undefined,
 			guardians: false,
 			version: 2,
 			signatures: 5
 		});
-		const conditional = { ...entry, condition: { minor: true }, needsGuardianSignature: true };
-		expect(listFactsOf({ document: conditional, versioned: true })).toMatchObject({
-			condition: { minor: true },
+		const withGuardians = { ...entry, needsGuardianSignature: true };
+		expect(listFactsOf({ document: withGuardians, versioned: true })).toMatchObject({
 			guardians: true
 		});
 		expect(
-			listFactsOf({ document: { ...conditional, kind: 'REFERENCE' }, versioned: false })
+			listFactsOf({ document: { ...withGuardians, kind: 'REFERENCE' }, versioned: false })
 		).toEqual({
-			audience: undefined,
-			condition: undefined,
 			guardians: false,
 			version: undefined,
 			signatures: undefined
 		});
-	});
-
-	it('reads only a facts-only condition from the API', () => {
-		expect(settingsOf({ ...row, condition: { minor: false } }).condition).toEqual({ minor: false });
-		expect(settingsOf({ ...row, condition: { field: 'x', filled: true } }).condition).toBeNull();
-		expect(settingsOf(row).condition).toBeNull();
 	});
 });
 

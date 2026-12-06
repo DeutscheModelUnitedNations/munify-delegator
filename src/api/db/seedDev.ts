@@ -55,6 +55,7 @@ import { addNotifications, addSlackWorkspaces } from './seed-dev/notifications';
 import { addGuide, addGuideBasics } from './seed-dev/guide';
 import {
 	addConferenceDocuments,
+	addDocumentStates,
 	addDocumentTemplates,
 	addStepDocuments
 } from './seed-dev/documents';
@@ -117,16 +118,20 @@ for (const plan of conferencePlans) {
 	if (plan.key === 'elsewhere') {
 		// Another organizer's conference: nothing of the dev team in it, only the duplicate scenarios.
 		addElsewhereTeam(cs);
+		// every conference has the flow's fixed steps
+		addStepDocuments(cs);
 		addDuplicateScenarioParticipants(cs);
 		continue;
 	}
 	addTeam(cs);
-	addConferenceDocuments(cs);
+	const published = await addConferenceDocuments(cs);
 	addStepDocuments(cs);
 	// Personas before the crowd: their fixed codes and nation are reserved first.
 	if (plan.assigned) addAssignedPersonas(cs);
 	else addRegistrationPersonas(cs);
 	addCrowd(cs);
+	// after the people: who signed what, and the minors' guardian sheets
+	addDocumentStates({ cs, published });
 	if (plan.with.assignmentDraft) addAssignmentDraft(cs);
 	addWaitingList({ cs, personaUserId: 'dev-waitlist' });
 	addPapers(cs);

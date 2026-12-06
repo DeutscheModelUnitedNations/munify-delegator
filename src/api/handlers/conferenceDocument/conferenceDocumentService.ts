@@ -1,4 +1,5 @@
 import { assertFirstEntryExists } from '@m1212e/rumble';
+import { publishedFacts } from '#lib/documents/applies';
 import { and, eq, inArray, isNull, max } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '#api/db/db';
@@ -24,13 +25,17 @@ import {
 } from '#lib/documents/schema';
 import { m } from '#lib/paraglide/messages';
 import {
-	DEFAULT_AUDIENCE,
 	settingsSet,
 	writeSortOrders,
 	type DocumentSettingsUpdate
 } from '#api/handlers/documentTemplate/documentTemplateService';
 import { sortOrderChanges } from '#lib/documents/order';
-import { STEP_DEFAULTS, stepOrderIssue } from '#lib/documents/steps';
+import {
+	isLockedStep,
+	STEP_DEFAULTS,
+	stepOrderIssue,
+	type DocumentStepKind
+} from '#lib/documents/steps';
 import { stepOrderIssueText } from '#lib/documents/stepOrderText';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -59,7 +64,6 @@ export async function createConferenceDocument({
 			conferenceId,
 			title,
 			kind,
-			audience: kind === 'SIGNED' ? DEFAULT_AUDIENCE : [],
 			draftContent: EMPTY_DOCUMENT_CONTENT,
 			draftUpdatedById: editorId
 		})
@@ -95,12 +99,6 @@ export async function copyDocumentTemplates({
 				templateId: template.id,
 				title: template.title,
 				kind: template.kind,
-				audience: template.audience,
-				condition: template.condition,
-				conditionFacts: template.conditionFacts,
-				needsGuardianSignature: template.needsGuardianSignature,
-				guardianCount: template.guardianCount,
-				guardianText: template.guardianText,
 				sortOrder: template.sortOrder,
 				draftContent: template.content
 			}))
@@ -166,6 +164,12 @@ export async function addDocumentsFromTemplates({
 }
 
 /** The document, locked for the rest of the transaction; NOT_FOUND when it is gone. */
+/** The row of a step the app sets (`LOCKED_START`/`LOCKED_END`): CONFLICT, the team changes none. */
+function assertNotLockedStep(document: { step: DocumentStepKind | null }) {
+	if (isLockedStep(document.step))
+		throw apiError({ code: 'CONFLICT', message: m.documentStepNotEditable() });
+}
+
 async function lockDocument({ tx, id }: { tx: Tx; id: string }) {
 	const [document] = await tx
 		.select()
@@ -200,6 +204,7 @@ export async function updateConferenceDocument({
 		) {
 			throw apiError({ code: 'CONFLICT', message: m.documentChangedMeanwhile() });
 		}
+		assertNotLockedStep(document);
 		// a step keeps the settings of no document: only its title and text change
 		const set = document.step ? { title: settings.title ?? undefined } : settingsSet(settings);
 		await tx
@@ -235,12 +240,6 @@ export async function resetConferenceDocumentToTemplate({
 		.update(schema.conferenceDocument)
 		.set({
 			title: template.title,
-			audience: template.audience,
-			condition: template.condition,
-			conditionFacts: template.conditionFacts,
-			needsGuardianSignature: template.needsGuardianSignature,
-			guardianCount: template.guardianCount,
-			guardianText: template.guardianText,
 			draftContent: template.content,
 			draftUpdatedAt: new Date(),
 			draftUpdatedById: editorId
@@ -351,7 +350,8 @@ async function insertVersion({
 		.then(assertFirstEntryExists);
 	await tx
 		.update(schema.conferenceDocument)
-		.set({ currentVersionId: version.id })
+		// whom it asks, and whether guardians sign it, follow from its content
+		.set({ currentVersionId: version.id, ...publishedFacts({ content, kind: document.kind }) })
 		.where(eq(schema.conferenceDocument.id, document.id));
 	return version;
 }
@@ -395,6 +395,7 @@ export async function publishConferenceDocument({
 }) {
 	const { versionId, invalidated, superseded } = await db.transaction(async (tx) => {
 		const document = await lockDocument({ tx, id });
+		assertNotLockedStep(document);
 		const content = publishableContent(document);
 		const pinned = await pinnedReferences({ tx, conferenceId: document.conferenceId, content });
 		const version = await insertVersion({

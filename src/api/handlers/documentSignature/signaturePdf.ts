@@ -34,8 +34,9 @@ export const isSnapshot = (value: unknown): value is DetailsSnapshot =>
 	typeof value.placeholders === 'object' &&
 	value.placeholders !== null;
 
-function placeholdersIn(snapshot: DetailsSnapshot): DocumentPlaceholderValues {
-	return snapshot.placeholders;
+/** What the placeholders printed when a signature was given (`detailsSnapshot`), empty without. */
+export function placeholdersOfSnapshot(snapshot: unknown): DocumentPlaceholderValues {
+	return isSnapshot(snapshot) ? snapshot.placeholders : placeholderValues(EMPTY_SOURCES);
 }
 
 const EMPTY_SOURCES = {
@@ -100,7 +101,7 @@ export function signaturePdfInput({
 	signature: SignatureForPdf;
 	references: SignedDocumentInput['references'];
 	signatureImage: string | undefined;
-	branding: Pick<TypstBranding, 'brand' | 'lang'> | undefined;
+	branding: Pick<TypstBranding, 'brand' | 'lang' | 'logo'> | undefined;
 }): SignedDocumentInput {
 	const { participant, version } = signature;
 	const snapshot = isSnapshot(signature.detailsSnapshot) ? signature.detailsSnapshot : undefined;
@@ -114,7 +115,7 @@ export function signaturePdfInput({
 			participation: participationKindOf(participant) ?? 'DELEGATE'
 		},
 		answers: rawAnswersSchema.catch({}).parse(signature.answers),
-		placeholders: snapshot ? placeholdersIn(snapshot) : placeholderValues(EMPTY_SOURCES),
+		placeholders: placeholdersOfSnapshot(snapshot),
 		signer: {
 			name: signature.signerName ?? '',
 			signedAt: new Intl.DateTimeFormat('de-DE', {
@@ -130,6 +131,7 @@ export function signaturePdfInput({
 		references,
 		labels: PDF_LABELS(),
 		brand: branding?.brand ?? 'dmun',
+		logo: branding?.logo,
 		lang: branding?.lang ?? 'de'
 	};
 }

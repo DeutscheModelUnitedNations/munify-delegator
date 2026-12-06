@@ -148,8 +148,6 @@ export function addRegistrationPersonas(cs: ConferenceSeed) {
 
 type Statuses = Partial<Record<DevAccountSub, StatusPlan>>;
 
-const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-
 const NSA_PREPARATION_STATUS: StatusPlan = {
 	paymentStatus: 'DONE',
 	withDocumentNumber: true
@@ -162,10 +160,7 @@ const NSA_PREPARATION_STATUS: StatusPlan = {
 const preparationStatuses: Statuses = {
 	'dev-head-delegate': {
 		// their transfer paid too little: the bank payment sync flagged it
-		paymentStatus: 'NEEDS_HUMAN_REVIEW',
-		// in the post, as their supervisor said, which sent the delegation's papers together
-		postalSentAt: daysAgo(3),
-		postalSentById: 'dev-supervisor'
+		paymentStatus: 'NEEDS_HUMAN_REVIEW'
 	},
 	'dev-delegate': {
 		paymentStatus: 'DONE',
@@ -178,8 +173,7 @@ const preparationStatuses: Statuses = {
 	'dev-single': {
 		paymentStatus: 'PROBLEM'
 	},
-	// Nothing came of what the supervisor said they sent three weeks ago: possibly lost.
-	'dev-supervisor': { postalSentAt: daysAgo(21), postalSentById: 'dev-supervisor' }
+	'dev-single-minor': { paymentStatus: 'DONE' }
 };
 
 /** During and after the conference: settled, apart from the minor who never showed up. */
@@ -194,6 +188,7 @@ const conferenceStatuses: Statuses = {
 	}),
 	'dev-nsa-delegate': doneAndPresent({ accessCardId: 'CARD-0003' }),
 	'dev-single': doneAndPresent({ accessCardId: 'CARD-0004' }),
+	'dev-single-minor': doneAndPresent({ accessCardId: 'CARD-0006' }),
 	'dev-supervisor': doneAndPresent({ accessCardId: 'CARD-0005' })
 };
 
@@ -208,6 +203,7 @@ const STATUS_HOLDERS: DevAccountSub[] = [
 	'dev-delegate-minor',
 	'dev-nsa-delegate',
 	'dev-single',
+	'dev-single-minor',
 	'dev-supervisor'
 ];
 
@@ -267,6 +263,17 @@ export function addAssignedPersonas(cs: ConferenceSeed) {
 			applied: true,
 			roleId: cs.customRoleIds[0],
 			preferences: cs.customRoleIds.slice(0, 2)
+		}
+	});
+
+	addSingle({
+		cs,
+		plan: {
+			id: 'single-minor',
+			userId: 'dev-single-minor',
+			applied: true,
+			roleId: cs.customRoleIds[1],
+			preferences: cs.customRoleIds.slice(1, 3)
 		}
 	});
 
@@ -414,6 +421,12 @@ function addPersonaStatuses({ cs, nsaPartner }: { cs: ConferenceSeed; nsaPartner
 			received: true
 		});
 		addPayment({ cs, payerId: 'dev-single', forUserIds: ['dev-single'], received: false });
+		addPayment({
+			cs,
+			payerId: 'dev-single-minor',
+			forUserIds: ['dev-single-minor'],
+			received: true
+		});
 		addPayment({ cs, payerId: 'dev-supervisor', forUserIds: ['dev-supervisor'], received: false });
 	} else {
 		addPayment({
@@ -429,6 +442,12 @@ function addPersonaStatuses({ cs, nsaPartner }: { cs: ConferenceSeed; nsaPartner
 			received: true
 		});
 		addPayment({ cs, payerId: 'dev-single', forUserIds: ['dev-single'], received: true });
+		addPayment({
+			cs,
+			payerId: 'dev-single-minor',
+			forUserIds: ['dev-single-minor'],
+			received: true
+		});
 		addPayment({ cs, payerId: 'dev-supervisor', forUserIds: ['dev-supervisor'], received: true });
 	}
 }

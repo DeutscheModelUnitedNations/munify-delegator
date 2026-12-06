@@ -1,6 +1,6 @@
 import { db, schema } from '#api/db/db';
 import { assertFirstEntryExists } from '@m1212e/rumble';
-import { mailTransport } from './mailTransport';
+import { mailTransport, type EmailAttachment } from './mailTransport';
 import { localeOfUser, runWithLocale } from '#api/services/requestLocale';
 import { getLocale, toLocale, type Locale } from '#lib/paraglide/runtime';
 import { renderEmail, NotificationEmail } from './templates/index';
@@ -62,6 +62,8 @@ export interface RenderedEmail {
 	html: string;
 	text: string;
 	replyTo?: string;
+	/** Files sent along (the signed documents' PDFs). */
+	attachments?: EmailAttachment[];
 }
 
 /**
@@ -250,8 +252,8 @@ export async function deliver({
 	render: () => Promise<RenderedEmail>;
 }) {
 	try {
-		const { subject, html, text, replyTo } = await render();
-		const result = await mailTransport.sendEmail({ to, subject, html, text, replyTo });
+		const { subject, html, text, replyTo, attachments } = await render();
+		const result = await mailTransport.sendEmail({ to, subject, html, text, replyTo, attachments });
 		return await settle({ logIds, error: sendingError(result) });
 	} catch (error) {
 		return settle({ logIds, error: errorText(error) });

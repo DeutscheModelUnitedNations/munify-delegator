@@ -19,6 +19,7 @@ vi.mock('#api/db/db', () => ({
 }));
 vi.mock('./mailTransport', () => ({ mailTransport: {} }));
 vi.mock('#api/pubsub', () => ({ emailLogPubsub: { updated: () => undefined } }));
+vi.mock('../storedFile/storedFileService', () => ({ readStoredFile: async () => undefined }));
 vi.mock('#api/services/requestLocale', () => ({
 	localeOfUser: (locale: string | null) => locale ?? 'de',
 	runWithLocale: ({ fn }: { locale: string; fn: () => unknown }) => fn()

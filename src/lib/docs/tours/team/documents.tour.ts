@@ -1,7 +1,7 @@
 import type { Tour } from '@deutschemodelunitednations/docs-kit';
 import { m } from '#lib/paraglide/messages';
 
-/** The application documents (`DocumentsManager`): list, editor, settings, preview and publish. */
+/** The application documents (`DocumentsManager`): list, editor, preview and publish. */
 export const documentsTour: Tour = {
 	id: 'team.documents',
 	steps: [

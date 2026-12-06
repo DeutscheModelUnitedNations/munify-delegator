@@ -1,7 +1,6 @@
 import { m } from '#lib/paraglide/messages';
 import { DOCUMENT_STATUSES, type DocumentStatus } from '#lib/documents/status';
-import type { AnswerValue, Condition, ParticipationKind } from '#lib/documents/conditions';
-import { toRuleList } from '#lib/documents/editing';
+import type { AnswerValue, ParticipationKind } from '#lib/documents/conditions';
 import type { DocumentStepKind } from '#lib/documents/steps';
 import type {
 	DocumentField,
@@ -16,13 +15,6 @@ export const participationLabel: Record<ParticipationKind, () => string> = {
 	DELEGATE: () => m.documentParticipationDelegate(),
 	SINGLE: () => m.documentParticipationSingle(),
 	SUPERVISOR: () => m.documentParticipationSupervisor()
-};
-
-/** The icon of each participation kind, as the dashboard's cards show the roles. */
-export const participationIcon: Record<ParticipationKind, string> = {
-	DELEGATE: 'users',
-	SINGLE: 'user',
-	SUPERVISOR: 'chalkboard-teacher'
 };
 
 export const documentKindLabel: Record<DocumentKind, () => string> = {
@@ -111,20 +103,6 @@ export const placeholderMeaning: Record<DocumentPlaceholder, () => string> = {
 	Bankverbindung: m.documentPlaceholderBankAccount,
 	Postanschrift: m.documentPlaceholderPostalAddress
 };
-
-/**
- * A document's condition in a few words, for its badge: the one rule it has, or "only under a
- * condition" for more.
- */
-export function conditionSummary(condition: Condition): string {
-	const list = toRuleList(condition);
-	const rule = list?.rules.length === 1 ? list.rules[0] : undefined;
-	if (rule?.kind === 'minor')
-		return rule.minor ? m.documentConditionMinorYes() : m.documentConditionMinorNo();
-	if (rule?.kind === 'participation')
-		return rule.participation.map((kind) => participationLabel[kind]()).join(', ');
-	return m.documentConditional();
-}
 
 /** What a fixed step of the participants' flow does below the text the team writes for it. */
 export const stepDescription: Record<DocumentStepKind, () => string> = {

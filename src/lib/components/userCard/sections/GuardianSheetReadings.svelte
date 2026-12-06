@@ -1,18 +1,18 @@
 <!--
 	@component
-	A minor's current guardian sheet in the user card: who it names, its PDF, and what was read of
+	A minor's current guardian sheet in the user card: who it names, its PDF (rendered on download), and what was read of
 	each guardian's lines per document.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
-	import PdfLink from '#lib/components/documents/PdfLink.svelte';
+	import GuardianSheetButton from '#lib/components/documents/GuardianSheetButton.svelte';
 	import GuardianReadingRow from './GuardianReadingRow.svelte';
 
 	interface Props {
+		conferenceId: string;
 		sheet: {
 			id: string;
 			guardianNames: string[];
-			pdfFile?: { url: string; fileName?: string | null } | null;
 			signatures: { signature: { documentId: string } }[];
 			readings: {
 				documentId: string;
@@ -26,7 +26,7 @@
 		canSettle: boolean;
 	}
 
-	let { sheet, titleOf, canSettle }: Props = $props();
+	let { conferenceId, sheet, titleOf, canSettle }: Props = $props();
 
 	const readingOf = ({
 		documentId,
@@ -46,7 +46,7 @@
 		<span class="font-medium">
 			{m.userCardGuardianSheet()} · {sheet.guardianNames.join(', ')}
 		</span>
-		{#if sheet.pdfFile}<PdfLink file={sheet.pdfFile} />{/if}
+		<GuardianSheetButton {conferenceId} sheetId={sheet.id} />
 	</div>
 	<table class="table-xs table">
 		<thead>

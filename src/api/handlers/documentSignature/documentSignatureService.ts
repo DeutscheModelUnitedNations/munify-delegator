@@ -486,8 +486,11 @@ async function storeSignaturePdf({
 
 /** Signed in the app over a minute ago and still without a PDF. */
 async function signaturesWithoutPdf(limit = 25) {
-	const rows = await db
-		.select({ id: schema.documentSignature.id })
+	return db
+		.select({
+			id: schema.documentSignature.id,
+			participantId: schema.documentSignature.participantId
+		})
 		.from(schema.documentSignature)
 		.where(
 			and(
@@ -497,14 +500,21 @@ async function signaturesWithoutPdf(limit = 25) {
 			)
 		)
 		.limit(limit);
-	return rows.map((row) => row.id);
 }
-/** Renders the PDFs a signing could not; answers how many are still missing. */
-export async function renderMissingSignaturePdfs() {
-	const ids = await signaturesWithoutPdf();
+/**
+ * Renders the PDFs a signing could not, then sends the confirmation with the PDFs to whoever now
+ * has them all (`origin` for its link). Answers how many rendered and failed.
+ */
+export async function renderMissingSignaturePdfs({ origin }: { origin: string | undefined }) {
+	const missing = await signaturesWithoutPdf();
 	let failed = 0;
-	for (const id of ids) if (!(await renderSignaturePdf(id))) failed++;
-	return { rendered: ids.length - failed, failed };
+	const completed = new Set<string>();
+	for (const { id, participantId } of missing) {
+		if (await renderSignaturePdf(id)) completed.add(participantId);
+		else failed++;
+	}
+	for (const participantId of completed) await sendConfirmationOnceDone({ participantId, origin });
+	return { rendered: missing.length - failed, failed };
 }
 /** Takes back the signatures and supersedes the people's guardian sheets, then announces both. */
 async function takeBackForChangedDetails({

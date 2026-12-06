@@ -101,7 +101,7 @@ export function registerStoredFileAbilities() {
 		})
 	);
 
-	// Signed documents, drawn signatures and guardian sheets: the person and participant care,
+	// Signed documents and drawn signatures: the person and participant care,
 	// never an AI assistant (`documentSignaturePermissions`).
 	abilityBuilder.storedFile.allow('read').when(
 		liveRule((args) => {
@@ -109,11 +109,7 @@ export function registerStoredFileAbilities() {
 			if (rows.length === 0) return undefined;
 			return {
 				where: {
-					OR: rows.flatMap((row) => [
-						{ signaturePdfOf: row },
-						{ signatureImageOf: row },
-						{ guardianSheetPdfOf: row }
-					])
+					OR: rows.flatMap((row) => [{ signaturePdfOf: row }, { signatureImageOf: row }])
 				},
 				columns: WITHOUT_UPLOADER
 			};

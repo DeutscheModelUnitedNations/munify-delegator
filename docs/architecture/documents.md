@@ -7,10 +7,18 @@ The plan with its decisions and progress is `docs/plans/digital-documents.md`.
 ## Model (`#lib/documents/`)
 
 - A document's content is TipTap JSON (`schema.ts`) with field, placeholder and link nodes; no
-  sections: a part signed apart is its own document. A document may carry its own **condition**
-  (`documentConditionSchema`: facts only, minor/of age and participation), stored with
-  `condition_facts` (`factKeysOf`, the `participation:minor` keys it holds for) so `documentApplies`
-  and `documentsStatusSql` decide whom it asks without evaluating it. Fields have a type and an optional condition (`conditions.ts`: minor or adult, participation
+  sections: a part signed apart is its own document. A document has no condition of its own: it
+  asks a person only when something of it shows for them before they answer (`showsAnythingFor`
+  in `applies.ts`: text outside conditions, or a field or info block whose fact condition holds).
+  Publishing stores the `participation:minor` keys that holds for as `condition_facts`
+  (`contentFactKeys`, null for all), so `documentApplies` and `documentsStatusSql` decide whom it
+  asks without reading the content. Documents have no settings beyond their title: publishing
+  derives `audience` (every part for a signed document), `needs_guardian_signature` and
+  `guardian_text` (now always null; older documents may hold one) from the content too
+  (`publishedFacts`). Any field, of any type, condition or required flag, can be a **guardian
+  consent** (`guardianConsent`): everyone answers it as usual, and for a minor the guardian sheet
+  prints its label with the answer, which the guardians approve by signing; a document with one
+  needs that sheet from minors. Adults just answer it. Templates store none of these columns. Fields have a type and an optional condition (`conditions.ts`: minor or adult, participation
   kind, an earlier answer). They stand for nothing outside their document: a signature carries its
   answers with the version they were given to, and that is the whole record. No column elsewhere is
   written from them. A field is a block (`documentField`) or sits inside a sentence
@@ -21,10 +29,13 @@ The plan with its decisions and progress is `docs/plans/digital-documents.md`.
 - **Fixed steps** (`#lib/documents/steps`): what follows, the details, the age, the guardian
   sheet, posting it and "all signed" are rows of the document list too (`conference_document.step`,
   kind `REFERENCE`, unique per conference; the migration and `addStepDocuments` give every
-  conference all six). They are never deleted, keep no settings and link nowhere; the team writes a
-  title and an intro text, published like a document, shown above the step's own part. They move
-  like documents within `stepOrderIssue` (details and age before the first signed document, the
-  sheet after the last one asking guardians, posting after the sheet, "all signed" last), checked
+  conference all six). They are never deleted, keep no settings and link nowhere. Only the guardian
+  sheet takes a team-written title and intro text (published like a document, shown above the
+  step's own part); the locked steps (`isLockedStep`) are read-only: the API refuses edits and
+  publishing with CONFLICT, the team page shows them without an editor. They move
+  like documents within `stepOrderIssue`: what follows, the details and the age open the list
+  (`LOCKED_START`), sending the sheet and "all signed" close it (`LOCKED_END`), the guardian sheet
+  moves freely after the last document asking guardians; checked
   in the list and by `reorderConferenceDocuments`. The participant flow goes through `flowOrder`:
   the list's order, missing steps at their usual places, a list broken since put right.
 - `answers.ts`: what a person sees (`visibleDocument`), what is missing (`answerIssues`), the schema
@@ -75,10 +86,23 @@ published documents, which is why the server converts on start (below).
 
 ## Guardian sheet
 
-One sheet per minor covers every document asking for guardians: Typst sets the text, pdf-lib draws
-the marks, lines and a `print` code with a `sheetId` claim on the last page
-(`#lib/documents/guardianSheet*.ts`). Scans reach `applyGuardianSheetReadings` through
-`takeInPage`; a person's `MANUAL` reading stands over any scan.
+One sheet per minor covers every document with guardian consent fields (`guardianConsentsOf`), each
+in full as the minor saw it (`guardianDocumentBody`): the text stays for context, of the fields only
+the marked ones show, with the answers, set off in the accent colour (an answer inside a sentence
+stays as plain text). Only the last page, with the guardians' lines, is printed, signed and sent: it
+alone carries the alignment marks and the code naming the sheet (at least 28 mm and as large as its
+modules need, as main's printed pages). The pages before are for reading and carry a yellow banner
+not to print or send them. A sheet is a print template, not evidence (the scan is), so it is never
+stored: it is rendered for each download by `GET
+/dashboard/<conferenceId>/documents/guardian-sheet/<sheetId>`, with fresh codes, for the person and
+participant care (`assertCanDownloadGuardianSheet`, asked in-process through
+`mayDownloadGuardianSheet`; supervisors don't download it), limited to 20 renders per account in ten
+minutes. A failed render answers 500 and the button (`GuardianSheetButton`) shows a toast to try
+again. In the flow, the animated postal guide (`SheetGuide`, main's scenes, the print step showing
+only the last page kept) follows issuing a sheet and ends in its download; it shows until watched to
+its end once (`postalGuideCompletedAt`) and can be watched again. The person's other download
+buttons play it as a dialog first (`withGuide` → `passPostalGuide`, `PostalGuideHost` in the
+authenticated layout), unless it was watched or skipped during this visit; the team's buttons don't.
 
 ## What reads the documents elsewhere
 
@@ -106,3 +130,38 @@ and shows a signature's answers when it has no PDF (`SignatureAnswers`, `answerL
 `legacy_postal_status` (filled by the same migration) and `agreement_detail` stay as they
 were, without GraphQL types, read only by the personal data export. Ticks are recorded in the app
 now, so a scan is read for the guardian sheet's signature and date lines only.
+
+## Dev seed (`src/api/db/seed-dev/documents.ts`)
+
+Every conference with assigned seats has the templates published (Seed 5's contract twice, the
+second version taking back earlier signatures); the others keep drafts. Where the documents are
+unlocked, `addDocumentStates` gives the personas fixed states (`PERSONA_PLANS`) and spreads the crowd
+over the rest (`crowdPlan`). Where each state is:
+
+| State                                  | Seed 5 (deadline ahead)            | Seed 9 (deadline passed) | Seed 7 / 8 (running, after)  |
+| -------------------------------------- | ---------------------------------- | ------------------------ | ---------------------------- |
+| nothing started                        | `dev-mixed-team`                   | `dev-head-delegate`      |                              |
+| information read only                  | `dev-mixed-supervisor`             |                          |                              |
+| halfway, answers saved                 | `dev-head-delegate`                | `dev-single`             |                              |
+| to sign again (new version)            | `dev-single`                       |                          |                              |
+| team marks (problem / to check)        | `dev-single` / `dev-supervisor`    |                          |                              |
+| signed on paper                        | `dev-supervisor` (contract)        |                          |                              |
+| minor, nothing done yet                |                                    | `dev-delegate-minor`     |                              |
+| minor, sheet issued, not posted        | `dev-single-minor`                 |                          |                              |
+| minor, posted by the supervisor        | `dev-delegate-minor`               |                          |                              |
+| minor, posted long ago (possibly lost) |                                    | `dev-single-minor`       |                              |
+| minor, arrived, one guardian unclear   |                                    |                          | `dev-delegate-minor` (7)     |
+| minor, complete                        |                                    |                          | `dev-single-minor`, both (8) |
+| everything signed                      | `dev-delegate`, `dev-nsa-delegate` | `dev-delegate`, …        | everyone else                |
+
+The PDFs are missing after seeding: the dev server's signature sweep renders the signatures',
+guardian sheets get theirs by issuing them again.
+
+## Confirmation mail
+
+Once a person has signed everything they sign, `DOCUMENTS_SIGNED` (`documentsSignedEmail.ts`) lists
+the documents and attaches the PDFs of their valid signatures. It goes only when every in-app
+signature has its PDF (`pdfsReady`; paper signatures have none and are listed only); when a render
+failed, the PDF sweep sends it after rendering, with `APP_URL` for the link. The email log keeps one
+row per set of signatures (`subjectKey`), so signing and sweep never send it twice. Above 10 MB
+together nothing is attached (`attachmentsWithin`).

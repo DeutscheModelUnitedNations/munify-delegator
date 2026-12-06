@@ -9,6 +9,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { movedBefore, movedBy } from '#lib/documents/order';
+	import { isLockedStep } from '#lib/documents/steps';
 	import type { DocumentListEntry } from './documentSettings';
 	import DocumentListItem from './DocumentListItem.svelte';
 	import { documentIconOf, draftStateOf, initialsOf } from './documentSettings';
@@ -54,6 +55,14 @@
 		onReorder(next).catch(() => (pending = null));
 	}
 
+	/** Where the entries that may move begin and end: the steps locked at start and end stay. */
+	const free = $derived.by(() => {
+		const first = shown.findIndex((document) => !isLockedStep(document.step));
+		if (first === -1) return { from: shown.length, to: shown.length };
+		const last = shown.findLastIndex((document) => !isLockedStep(document.step));
+		return { from: first, to: last + 1 };
+	});
+
 	/** The dragged document, and where it would land: before `beforeId`, or last without one. */
 	let held = $state<string | null>(null);
 	let target = $state<{ beforeId: string | undefined } | null>(null);
@@ -64,7 +73,9 @@
 		if (!(event.currentTarget instanceof HTMLElement)) return;
 		const box = event.currentTarget.getBoundingClientRect();
 		const lowerHalf = event.clientY > box.top + box.height / 2;
-		target = { beforeId: shown[lowerHalf ? index + 1 : index]?.id };
+		// nothing goes above the steps locked at the start or below those at the end
+		const at = Math.min(Math.max(lowerHalf ? index + 1 : index, free.from), free.to);
+		target = { beforeId: shown[at]?.id };
 	}
 
 	function drop(event: DragEvent) {
@@ -83,6 +94,8 @@
 
 	/** Alt+↑/↓ moves the focused document; focus follows it to its new place. */
 	function move({ id, by }: { id: string; by: -1 | 1 }) {
+		const from = shown.findIndex((document) => document.id === id);
+		if (from + by < free.from || from + by >= free.to) return;
 		reorder(movedBy({ ids: shown.map((document) => document.id), id, by }));
 	}
 </script>
@@ -98,7 +111,7 @@
 		]}
 	>
 		<span
-			class="border-base-300 bg-base-200 text-base-content/70 flex w-full flex-col items-center border-b py-1.5 text-xs"
+			class="border-base-300 bg-base-200 text-base-content/70 flex h-10 w-full items-center justify-center gap-1 border-b text-xs"
 		>
 			<i aria-hidden="true" class="ph-duotone ph-files text-lg"></i>
 			{documents.length}
@@ -110,7 +123,8 @@
 				tabindex="-1"
 				title={document.title}
 				class={[
-					'border-base-300 flex w-full flex-col items-center gap-0.5 border-b py-2 last:border-b-0',
+					// as high as a row of the open list (h-16, one divider), so both line up
+					'border-base-300 flex h-16 w-full flex-col items-center justify-center gap-0.5 border-b last:border-b-0',
 					document.id === selectedId ? 'bg-base-content/10' : 'hover:bg-base-200'
 				]}
 				onclick={() => onSelect(document.id)}
@@ -131,6 +145,19 @@
 				</span>
 			</button>
 		{/each}
+		{#if onAdd}
+			<div class="border-base-300 w-full border-t p-2">
+				<button
+					type="button"
+					tabindex="-1"
+					title={m.documentAdd()}
+					class="border-base-300 rounded-field text-base-content/60 hover:border-primary hover:text-primary flex h-10 w-full items-center justify-center border-2 border-dashed transition-colors"
+					onclick={onAdd}
+				>
+					<i aria-hidden="true" class="ph-duotone ph-plus"></i>
+				</button>
+			</div>
+		{/if}
 	</div>
 
 	<div
@@ -140,7 +167,7 @@
 		]}
 	>
 		<div
-			class="border-base-300 bg-base-200 flex items-center justify-between gap-2 border-b py-1 ps-4 pe-1"
+			class="border-base-300 bg-base-200 flex h-10 items-center justify-between gap-2 border-b ps-4 pe-1"
 		>
 			<h2
 				id="document-list-heading"
@@ -149,18 +176,6 @@
 				{m.documentsTitle()}
 				<span class="ms-1 font-normal">{documents.length}</span>
 			</h2>
-			{#if onAdd}
-				<button
-					type="button"
-					class="btn btn-ghost btn-sm btn-square"
-					aria-label={m.documentAdd()}
-					title={m.documentAdd()}
-					data-tour="team.documents.add"
-					onclick={onAdd}
-				>
-					<i aria-hidden="true" class="ph-duotone ph-plus"></i>
-				</button>
-			{/if}
 		</div>
 
 		{#if documents.length === 0}
@@ -176,7 +191,7 @@
 						active={document.id === selectedId}
 						{versioned}
 						onSelect={() => onSelect(document.id)}
-						drag={onReorder
+						drag={onReorder && !isLockedStep(document.step)
 							? {
 									dropBefore: target?.beforeId === document.id,
 									dropAfter: target !== null && !target.beforeId && index === shown.length - 1,
@@ -198,6 +213,20 @@
 					/>
 				{/each}
 			</ul>
+		{/if}
+		{#if onAdd}
+			<div class="border-base-300 border-t p-2">
+				<button
+					type="button"
+					class="border-base-300 rounded-field text-base-content/60 hover:border-primary hover:text-primary hover:bg-primary/5 flex h-10 w-full items-center justify-center gap-2 border-2 border-dashed px-3 text-sm font-medium transition-colors"
+					data-testid="document-add-entry"
+					data-tour="team.documents.add"
+					onclick={onAdd}
+				>
+					<i aria-hidden="true" class="ph-duotone ph-plus"></i>
+					{m.documentAdd()}
+				</button>
+			</div>
 		{/if}
 	</div>
 </nav>

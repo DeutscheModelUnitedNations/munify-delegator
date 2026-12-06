@@ -4,12 +4,12 @@
 	fields, info blocks, placeholders and links to reference documents (listed beside the text, a
 	click inserts one at the cursor, a drag where it is dropped). Fields show as chips, on a line of
 	their own or inside a sentence; the panel beside the text edits the selected one, or the
-	condition of the info block the cursor is in. The toolbar spans the width; below it the text on the left, the panel, fields, placeholders
+	condition of the info block the cursor is in. The toolbar spans the width (or sits in the caller's bar, `onToolbar`); below it the text on the left, the panel, fields, placeholders
 	and references in a column on the right. The preview takes the whole width. Used for conference
 	documents and the global templates alike.
 -->
 <script lang="ts">
-	import { onDestroy, onMount, type Snippet } from 'svelte';
+	import { onDestroy, onMount, untrack, type Snippet } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import { EditorContent, type Editor } from 'svelte-tiptap';
 	import { NodeSelection, Selection, type EditorState } from '@tiptap/pm/state';
@@ -61,6 +61,8 @@
 		/** Shows `preview` in place of the text (the editor stays, hidden), without the editing tools. */
 		previewing?: boolean;
 		preview?: Snippet;
+		/** Takes the text tools, to show them in the caller's bar; shown above the text without it. */
+		onToolbar?: (toolbar: Snippet) => void;
 	}
 
 	let {
@@ -69,8 +71,11 @@
 		referenceDocuments,
 		onChange,
 		previewing = false,
-		preview
+		preview,
+		onToolbar
 	}: Props = $props();
+	// the caller places the tools once; they follow the editor's state from there
+	untrack(() => onToolbar?.(tools_));
 
 	let editor = $state<Readable<Editor>>();
 	/** The editor's content as last reported, for the panel's "fields before". */
@@ -83,6 +88,7 @@
 				placeholder: m.documentEditorPlaceholder(),
 				requiredLabel: m.documentFieldRequired(),
 				conditionalLabel: m.documentConditional(),
+				guardianLabel: m.documentGuardianConsentBadge(),
 				removeLabel: m.documentFieldRemove(),
 				requiredLockedLabel: m.documentFieldRequiredLocked(),
 				infoTitle: m.documentInfoTitle()
@@ -257,25 +263,33 @@
 		tools.setLink({ title: m.guideEditorLink(), text: m.documentEditorLinkPrompt() });
 </script>
 
-{#if $editor && !previewing}
-	<ul
-		bind:this={toolbar}
-		class="menu menu-horizontal bg-base-100 border-base-300 rounded-box sticky top-16 z-10 w-full flex-wrap gap-1 border shadow-sm"
-		aria-label={m.documentEditorToolbar()}
-		data-tour="team.documents.toolbar"
-	>
-		<MarkButtons {tools} />
-		<MenuDivider />
-		<BlockButtons {tools} />
-		<MenuButton
-			label={m.guideEditorLink()}
-			icon="link"
-			active={isActive('link')}
-			onClick={setLink}
-		/>
-		<MenuDivider />
-		<HistoryButtons {tools} />
-	</ul>
+{#snippet tools_()}
+	{#if $editor && !previewing}
+		<ul
+			bind:this={toolbar}
+			class="menu menu-horizontal w-full flex-wrap gap-1 p-0"
+			aria-label={m.documentEditorToolbar()}
+			data-tour="team.documents.toolbar"
+		>
+			<MarkButtons {tools} />
+			<MenuDivider />
+			<BlockButtons {tools} />
+			<MenuButton
+				label={m.guideEditorLink()}
+				icon="link"
+				active={isActive('link')}
+				onClick={setLink}
+			/>
+			<MenuDivider />
+			<HistoryButtons {tools} />
+		</ul>
+	{/if}
+{/snippet}
+
+{#if !onToolbar && $editor && !previewing}
+	<div class="bg-base-100 border-base-300 rounded-box sticky top-16 z-10 border p-1 shadow-sm">
+		{@render tools_()}
+	</div>
 {/if}
 
 <svelte:document onpointerdown={pressedElsewhere} onkeydown={escape} />
@@ -305,7 +319,7 @@
 	</div>
 
 	{#if !previewing}
-		<div class="sticky top-32 flex max-h-[calc(100dvh-9rem)] flex-col gap-6 overflow-y-auto py-2">
+		<div class="sticky top-52 flex max-h-[calc(100dvh-14rem)] flex-col gap-6 overflow-y-auto py-2">
 			{#if selectedField}
 				{@const { pos, field, inline } = selectedField}
 				<aside aria-label={m.documentEditorPanel()}>

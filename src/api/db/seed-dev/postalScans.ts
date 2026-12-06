@@ -25,8 +25,7 @@ type PaperPlans = Partial<Record<DevAccountSub, PaperPlan>>;
  * nothing off them. `dev-head-delegate` has sent nothing.
  */
 const preparationPaper: PaperPlans = {
-	'dev-delegate': { source: 'WEBDAV', pages: ['letter'] },
-	'dev-delegate-minor': { source: 'WEBDAV', pages: ['letter', 'letter'] },
+	'dev-delegate': { source: 'WEBDAV', pages: ['letter', 'letter'] },
 	// a blurred photo and a cover letter, uploaded by hand
 	'dev-single': { source: 'UPLOAD', pages: ['photo', 'letter'] }
 };

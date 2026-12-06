@@ -42,7 +42,7 @@
 	<input
 		bind:this={input}
 		bind:value={draft}
-		class="input input-sm w-full max-w-md text-xl font-bold"
+		class="input input-sm w-full max-w-md text-lg font-bold"
 		aria-label={m.documentTitle()}
 		onkeydown={(event) => {
 			if (event.key === 'Enter') {
@@ -57,11 +57,11 @@
 	/>
 {:else}
 	<span class="flex min-w-0 items-center gap-1">
-		<h2 {id} class="text-xl font-bold break-words">{title}</h2>
+		<h2 {id} class="text-lg leading-tight font-bold break-words">{title}</h2>
 		<button
 			bind:this={pen}
 			type="button"
-			class="btn btn-ghost btn-sm btn-square"
+			class="btn btn-ghost btn-xs btn-square"
 			aria-label={m.documentTitleEdit()}
 			title={m.documentTitleEdit()}
 			onclick={start}

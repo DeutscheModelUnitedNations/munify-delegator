@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flowOrder, stepOrderIssue, STEP_DEFAULTS, type OrderEntry } from './steps';
+import { flowOrder, isLockedStep, stepOrderIssue, STEP_DEFAULTS, type OrderEntry } from './steps';
 
 const step = (kind: OrderEntry['step']): OrderEntry => ({
 	id: `step-${kind}`,
@@ -35,14 +35,15 @@ const usual = [
 describe('stepOrderIssue', () => {
 	it('accepts the usual order, and steps between documents within the limits', () => {
 		expect(stepOrderIssue(usual)).toBeUndefined();
-		// the sheet right after the last document asking guardians, info later on
+		// the sheet right after the last document asking guardians, the age right before a document
 		expect(
 			stepOrderIssue([
+				step('INFO'),
 				step('DETAILS'),
 				step('AGE'),
+				reference('terms'),
 				signed('a', true),
 				step('GUARDIAN_SHEET'),
-				step('INFO'),
 				signed('b'),
 				step('GUARDIAN_POST'),
 				step('DONE')
@@ -52,10 +53,16 @@ describe('stepOrderIssue', () => {
 
 	it('names what breaks the flow', () => {
 		const without = (id: string) => usual.filter((entry) => entry.id !== id);
-		expect(stepOrderIssue([signed('a'), ...without('a')])).toBe('detailsAfterDocument');
-		expect(stepOrderIssue([step('DETAILS'), signed('x'), step('AGE'), step('DONE')])).toBe(
-			'ageAfterDocument'
+		expect(stepOrderIssue([signed('a'), ...without('a')])).toBe('lockedNotFirst');
+		expect(stepOrderIssue([step('DETAILS'), step('INFO'), ...usual.slice(2)])).toBe(
+			'lockedNotFirst'
 		);
+		expect(stepOrderIssue([step('INFO'), step('AGE'), step('DETAILS'), signed('a')])).toBe(
+			'lockedNotFirst'
+		);
+		expect(
+			stepOrderIssue([step('INFO'), step('DETAILS'), signed('x'), step('AGE'), step('DONE')])
+		).toBe('lockedNotFirst');
 		expect(
 			stepOrderIssue([
 				...without('step-GUARDIAN_SHEET').slice(0, 3),
@@ -64,13 +71,17 @@ describe('stepOrderIssue', () => {
 			])
 		).toBe('sheetBeforeGuardianDocument');
 		expect(
+			stepOrderIssue([...usual.slice(0, 3), step('DONE'), ...without('step-DONE').slice(3)])
+		).toBe('lockedNotLast');
+		expect(
 			stepOrderIssue([
-				...without('step-GUARDIAN_POST').slice(0, 6),
+				...usual.slice(0, 6),
 				step('GUARDIAN_POST'),
-				...without('step-GUARDIAN_POST').slice(6)
+				step('GUARDIAN_SHEET'),
+				step('DONE')
 			])
-		).toBe('postBeforeSheet');
-		expect(stepOrderIssue([step('DONE'), ...without('step-DONE')])).toBe('doneNotLast');
+		).toBe('lockedNotLast');
+		expect(stepOrderIssue([...usual, signed('late')])).toBe('lockedNotLast');
 	});
 });
 
@@ -112,5 +123,14 @@ describe('flowOrder', () => {
 				step('AGE')
 			])
 		).toEqual(['INFO', 'DETAILS', 'AGE', 'a', 'b', 'GUARDIAN_SHEET', 'GUARDIAN_POST', 'DONE']);
+	});
+});
+
+describe('isLockedStep', () => {
+	it('locks every step but the guardian sheet, and no document', () => {
+		expect(
+			STEP_DEFAULTS.filter((step) => !isLockedStep(step.step)).map((step) => step.step)
+		).toEqual(['GUARDIAN_SHEET']);
+		expect(isLockedStep(null)).toBe(false);
 	});
 });

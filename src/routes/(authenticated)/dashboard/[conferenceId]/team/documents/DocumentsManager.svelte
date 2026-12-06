@@ -6,6 +6,7 @@
 	entries too (`#lib/documents/steps`): moved like documents within the limits the flow needs.
 -->
 <script lang="ts">
+	import NoDocumentSelected from '#lib/components/documents/NoDocumentSelected.svelte';
 	import { queryParameters } from 'sveltekit-search-params';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { fetchTeamAccess } from '#lib/api/teamAccess';
@@ -31,8 +32,6 @@
 				__args: { conferenceId },
 				title: true,
 				kind: true,
-				audience: true,
-				condition: true,
 				needsGuardianSignature: true,
 				templateId: true,
 				step: true,
@@ -51,8 +50,6 @@
 			id: document.id,
 			title: document.title,
 			kind: document.kind,
-			audience: document.audience,
-			condition: document.condition,
 			needsGuardianSignature: document.needsGuardianSignature,
 			version: document.currentVersion?.number,
 			unpublishedChanges:
@@ -94,7 +91,7 @@
 <div class="flex flex-col gap-6">
 	<div class="flex flex-col gap-1">
 		<h1 class="text-2xl font-bold">{m.documentsTitle()}</h1>
-		<p class="max-w-3xl opacity-70">{m.documentsIntro()}</p>
+		<p class="opacity-70">{m.documentsIntro()}</p>
 	</div>
 
 	<div class="flex items-start gap-6">
@@ -124,6 +121,8 @@
 					</LoadBoundary>
 				{/key}
 			</div>
+		{:else}
+			<NoDocumentSelected />
 		{/if}
 	</div>
 </div>

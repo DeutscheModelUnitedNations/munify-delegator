@@ -261,7 +261,7 @@ users:
       roles: []
   - sub: 'dev-delegate-minor'
     label: '[Participant] Delegate under 18'
-    description: '16 years old: guardian consent step, a draft paper, did not attend'
+    description: '16 years old: guardian sheet posted by the supervisor (Seed 5), nothing done yet (Seed 9), one guardian unclear (Seed 7), a draft paper, did not attend'
     claims:
       email: 'delegate-minor@delegator.local'
       email_verified: true
@@ -290,6 +290,17 @@ users:
       given_name: 'Sophie'
       family_name: 'Presse'
       preferred_username: 'dev-single'
+      locale: 'de'
+      roles: []
+  - sub: 'dev-single-minor'
+    label: '[Participant] Single participant under 18'
+    description: '16 years old, holds a custom role: guardian sheet printed but not posted (Seed 5), posted weeks ago and not arrived (Seed 9)'
+    claims:
+      email: 'single-minor@delegator.local'
+      email_verified: true
+      given_name: 'Lina'
+      family_name: 'Jungpresse'
+      preferred_username: 'dev-single-minor'
       locale: 'de'
       roles: []
   - sub: 'dev-supervisor'

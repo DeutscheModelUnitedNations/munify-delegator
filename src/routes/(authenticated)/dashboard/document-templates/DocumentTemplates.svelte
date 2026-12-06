@@ -5,6 +5,7 @@
 	through "reset to template" or "add from template".
 -->
 <script lang="ts">
+	import NoDocumentSelected from '#lib/components/documents/NoDocumentSelected.svelte';
 	import { queryParameters } from 'sveltekit-search-params';
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -31,10 +32,7 @@
 	const templates = $derived(
 		await client.liveQuery.documentTemplates({
 			title: true,
-			kind: true,
-			audience: true,
-			condition: true,
-			needsGuardianSignature: true
+			kind: true
 		})
 	);
 	/** Nothing until one is picked from the list. */
@@ -50,11 +48,6 @@
 		const all = await client.query.documentTemplates({
 			title: true,
 			kind: true,
-			audience: true,
-			condition: true,
-			needsGuardianSignature: true,
-			guardianCount: true,
-			guardianText: true,
 			content: true
 		});
 		return all.find((template) => template.id === id);
@@ -168,6 +161,8 @@
 				{/await}
 			{/key}
 		</div>
+	{:else}
+		<NoDocumentSelected />
 	{/if}
 </div>
 

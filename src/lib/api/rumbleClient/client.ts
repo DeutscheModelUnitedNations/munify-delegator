@@ -2045,7 +2045,6 @@ export type ConferenceWhereInputArgument = {
 		
 export type Conferencedocument = {
   audience: DocumentparticipationEnum[],
-  condition: JSON | null,
   conditionFacts: String[],
   conference: (p?: {
     orderBy?: ConferenceOrderInputArgument | null | undefined,
@@ -2061,7 +2060,6 @@ export type Conferencedocument = {
   draftContent: JSON,
   draftUpdatedAt: DateTime,
   draftUpdatedById: ID | null,
-  guardianCount: Int,
   guardianText: String | null,
   id: ID,
   kind: DocumentkindEnum,
@@ -2095,7 +2093,6 @@ export type Conferencedocument = {
 		
 export type ConferencedocumentOrderInputArgument = {
   audience?: SortingParameter | null | undefined,
-  condition?: SortingParameter | null | undefined,
   conditionFacts?: SortingParameter | null | undefined,
   conferenceId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
@@ -2103,7 +2100,6 @@ export type ConferencedocumentOrderInputArgument = {
   draftContent?: SortingParameter | null | undefined,
   draftUpdatedAt?: SortingParameter | null | undefined,
   draftUpdatedById?: SortingParameter | null | undefined,
-  guardianCount?: SortingParameter | null | undefined,
   guardianText?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   kind?: SortingParameter | null | undefined,
@@ -2127,7 +2123,6 @@ export type ConferencedocumentWhereInputArgument = {
   NOT?: ConferencedocumentWhereInputArgument | null | undefined,
   OR?: ConferencedocumentWhereInputArgument[] | undefined,
   audience?: DocumentparticipationEnumWhereInputArgument | null | undefined,
-  condition?: JSONWhereInputArgument | null | undefined,
   conditionFacts?: StringArrayWhereInputArgument | null | undefined,
   conference?: ConferenceWhereInputArgument | null | undefined,
   conferenceId?: IDWhereInputArgument | null | undefined,
@@ -2137,7 +2132,6 @@ export type ConferencedocumentWhereInputArgument = {
   draftContent?: JSONWhereInputArgument | null | undefined,
   draftUpdatedAt?: DateTimeWhereInputArgument | null | undefined,
   draftUpdatedById?: IDWhereInputArgument | null | undefined,
-  guardianCount?: IntWhereInputArgument | null | undefined,
   guardianText?: StringWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   kind?: DocumentkindEnum | null | undefined,
@@ -3373,16 +3367,10 @@ export type DocumentsignatureviaEnum = "DIGITAL" | "PAPER";
 export type DocumentstepEnum = "AGE" | "DETAILS" | "DONE" | "GUARDIAN_POST" | "GUARDIAN_SHEET" | "INFO";
 		
 export type Documenttemplate = {
-  audience: DocumentparticipationEnum[],
-  condition: JSON | null,
-  conditionFacts: String[],
   content: JSON,
   createdAt: DateTime,
-  guardianCount: Int,
-  guardianText: String | null,
   id: ID,
   kind: DocumentkindEnum,
-  needsGuardianSignature: Boolean,
   search_distance: Float | null,
   sortOrder: Int,
   title: String,
@@ -3395,16 +3383,10 @@ export type Documenttemplate = {
 };
 		
 export type DocumenttemplateOrderInputArgument = {
-  audience?: SortingParameter | null | undefined,
-  condition?: SortingParameter | null | undefined,
-  conditionFacts?: SortingParameter | null | undefined,
   content?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
-  guardianCount?: SortingParameter | null | undefined,
-  guardianText?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   kind?: SortingParameter | null | undefined,
-  needsGuardianSignature?: SortingParameter | null | undefined,
   sortOrder?: SortingParameter | null | undefined,
   title?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
@@ -3415,16 +3397,10 @@ export type DocumenttemplateWhereInputArgument = {
   AND?: DocumenttemplateWhereInputArgument[] | undefined,
   NOT?: DocumenttemplateWhereInputArgument | null | undefined,
   OR?: DocumenttemplateWhereInputArgument[] | undefined,
-  audience?: DocumentparticipationEnumWhereInputArgument | null | undefined,
-  condition?: JSONWhereInputArgument | null | undefined,
-  conditionFacts?: StringArrayWhereInputArgument | null | undefined,
   content?: JSONWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
-  guardianCount?: IntWhereInputArgument | null | undefined,
-  guardianText?: StringWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   kind?: DocumentkindEnum | null | undefined,
-  needsGuardianSignature?: BooleanWhereInputArgument | null | undefined,
   sortOrder?: IntWhereInputArgument | null | undefined,
   title?: StringWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
@@ -3638,11 +3614,6 @@ export type Guardiansheet = {
     where?: ConferenceparticipantWhereInputArgument | null | undefined
   }) => Conferenceparticipant,
   participantId: ID,
-  pdfFile: (p?: {
-    orderBy?: StoredfileOrderInputArgument | null | undefined,
-    where?: StoredfileWhereInputArgument | null | undefined
-  }) => Storedfile | null,
-  pdfFileId: ID | null,
   readings: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -3666,11 +3637,10 @@ export type GuardiansheetOrderInputArgument = {
   guardianNames?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   participantId?: SortingParameter | null | undefined,
-  pdfFileId?: SortingParameter | null | undefined,
   supersededAt?: SortingParameter | null | undefined    
 };
 		
-export type GuardiansheetSearchFieldEnum = "guardianNames" | "id" | "participantId" | "pdfFileId";
+export type GuardiansheetSearchFieldEnum = "guardianNames" | "id" | "participantId";
 		
 export type GuardiansheetSearchInputArgument = {
   fields?: GuardiansheetSearchFieldEnum[] | undefined,
@@ -3686,8 +3656,6 @@ export type GuardiansheetWhereInputArgument = {
   id?: IDWhereInputArgument | null | undefined,
   participant?: ConferenceparticipantWhereInputArgument | null | undefined,
   participantId?: IDWhereInputArgument | null | undefined,
-  pdfFile?: StoredfileWhereInputArgument | null | undefined,
-  pdfFileId?: IDWhereInputArgument | null | undefined,
   readings?: GuardiansheetreadingWhereInputArgument | null | undefined,
   signatures?: GuardiansheetsignatureWhereInputArgument | null | undefined,
   supersededAt?: DateTimeWhereInputArgument | null | undefined    
@@ -5606,14 +5574,9 @@ export type Mutation = {
     website?: String | null | undefined
   }) => Conference,
   updateConferenceDocument: (p: {
-    audience?: DocumentparticipationEnum[] | null | undefined,
-    condition?: JSON | null | undefined,
     draftContent?: JSON | null | undefined,
     expectedDraftUpdatedAt?: DateTime | null | undefined,
-    guardianCount?: Int | null | undefined,
-    guardianText?: String | null | undefined,
     id: ID,
-    needsGuardianSignature?: Boolean | null | undefined,
     title?: String | null | undefined
   }) => Conferencedocument,
   updateConferenceSeries: (p: {
@@ -5645,13 +5608,8 @@ export type Mutation = {
     id: ID
   }) => Delegationmember,
   updateDocumentTemplate: (p: {
-    audience?: DocumentparticipationEnum[] | null | undefined,
-    condition?: JSON | null | undefined,
     content?: JSON | null | undefined,
-    guardianCount?: Int | null | undefined,
-    guardianText?: String | null | undefined,
     id: ID,
-    needsGuardianSignature?: Boolean | null | undefined,
     title?: String | null | undefined
   }) => Documenttemplate,
   updateGuideEntry: (p: {
@@ -7157,6 +7115,10 @@ export type Query = {
     where?: InstancelinkWhereInputArgument | null | undefined
   }) => Instancelink[],
   logoutUrl: String,
+  mayDownloadGuardianSheet: (p: {
+    conferenceId: ID,
+    sheetId: ID
+  }) => Boolean,
   mcpAuditEntries: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -8549,13 +8511,6 @@ export type Storedfile = {
     where?: ConferenceWhereInputArgument | null | undefined
   }) => Conference[],
   fileName: String | null,
-  guardianSheetPdfOf: (p?: {
-    limit?: Int | null | undefined,
-    offset?: Int | null | undefined,
-    orderBy?: GuardiansheetOrderInputArgument | null | undefined,
-    search?: GuardiansheetSearchInputArgument | null | undefined,
-    where?: GuardiansheetWhereInputArgument | null | undefined
-  }) => Guardiansheet[],
   guidePageFileOf: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -8645,7 +8600,6 @@ export type StoredfileWhereInputArgument = {
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   emblemOf?: ConferenceWhereInputArgument | null | undefined,
   fileName?: StringWhereInputArgument | null | undefined,
-  guardianSheetPdfOf?: GuardiansheetWhereInputArgument | null | undefined,
   guidePageFileOf?: GuidepagefileWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   imageOf?: ConferenceWhereInputArgument | null | undefined,

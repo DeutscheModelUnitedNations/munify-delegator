@@ -36,7 +36,7 @@ test('the participant sees the documents deadline in the status and on the docum
 	// The documents page: the deadline ahead, not yet passed
 	await page.goto(`/dashboard/${conferenceId}/documents`);
 	const deadline = page.getByTestId('postal-deadline');
-	await expect(deadline).toContainText('Unterlagen bitte bei uns bis');
+	await expect(deadline).toContainText('Frist');
 	await expect(deadline).toContainText('08.02.2027');
 	await expect(deadline).not.toContainText('Frist überschritten');
 });

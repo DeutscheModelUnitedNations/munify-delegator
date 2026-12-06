@@ -1,42 +1,11 @@
-import {
-	documentConditionSchema,
-	type Condition,
-	type ParticipationKind
-} from '#lib/documents/conditions';
-import { canonicalJson } from '#lib/documents/fingerprint';
 import type { DocumentKind } from '#lib/documents/schema';
-import type { DocumentStepKind } from '#lib/documents/steps';
+import { isLockedStep, type DocumentStepKind } from '#lib/documents/steps';
 
 /** A document's settings beside its text, as the team and admin editors change them. */
-export type DocumentSettings = {
-	title: string;
-	audience: ParticipationKind[];
-	/** When it is asked at all, by age and part; null: of everyone in its audience. */
-	condition: Condition | null;
-	needsGuardianSignature: boolean;
-	guardianCount: 1 | 2;
-	guardianText: string | null;
-};
+export type DocumentSettings = { title: string };
 
 /** The settings of a document or template row. */
-export function settingsOf(row: {
-	title: string;
-	audience: readonly ParticipationKind[];
-	/** As the API answers it (JSON); what does not read as a condition counts as none. */
-	condition?: unknown;
-	needsGuardianSignature: boolean;
-	guardianCount: number;
-	guardianText?: string | null;
-}): DocumentSettings {
-	return {
-		title: row.title,
-		audience: [...row.audience],
-		condition: documentConditionSchema.safeParse(row.condition).data ?? null,
-		needsGuardianSignature: row.needsGuardianSignature,
-		guardianCount: row.guardianCount === 1 ? 1 : 2,
-		guardianText: row.guardianText ?? null
-	};
-}
+export const settingsOf = (row: { title: string }): DocumentSettings => ({ title: row.title });
 
 /** The settings that differ, for a granular update; empty when nothing changed. */
 export function changedSettings({
@@ -46,18 +15,7 @@ export function changedSettings({
 	before: DocumentSettings;
 	after: DocumentSettings;
 }): Partial<DocumentSettings> {
-	const changes: Partial<DocumentSettings> = {};
-	if (after.title.trim() !== before.title) changes.title = after.title.trim();
-	if (after.audience.toSorted().join() !== before.audience.toSorted().join())
-		changes.audience = after.audience;
-	if (canonicalJson(after.condition) !== canonicalJson(before.condition))
-		changes.condition = after.condition;
-	if (after.needsGuardianSignature !== before.needsGuardianSignature)
-		changes.needsGuardianSignature = after.needsGuardianSignature;
-	if (after.guardianCount !== before.guardianCount) changes.guardianCount = after.guardianCount;
-	if ((after.guardianText?.trim() || null) !== before.guardianText)
-		changes.guardianText = after.guardianText?.trim() || null;
-	return changes;
+	return after.title.trim() !== before.title ? { title: after.title.trim() } : {};
 }
 
 /** A document or template as the document lists show it. */
@@ -65,10 +23,8 @@ export type DocumentListEntry = {
 	id: string;
 	title: string;
 	kind: DocumentKind;
-	audience: readonly ParticipationKind[];
-	/** When it is asked at all, as the API answers it (JSON). */
-	condition?: unknown;
-	needsGuardianSignature: boolean;
+	/** Its published version has guardian consent fields (conference documents only). */
+	needsGuardianSignature?: boolean;
 	/** The published version's number; absent while unpublished (or for templates). */
 	version?: number;
 	/** The draft differs from the published version. */
@@ -104,7 +60,8 @@ export function draftStateOf({
 	document: DocumentListEntry;
 	versioned: boolean;
 }): 'unpublished' | 'changed' | undefined {
-	if (!versioned) return undefined;
+	// the locked steps are the app's: live from the start, never a draft
+	if (!versioned || isLockedStep(document.step)) return undefined;
 	if (document.version === undefined)
 		return document.step && !document.edited ? undefined : 'unpublished';
 	return document.unpublishedChanges ? 'changed' : undefined;
@@ -120,11 +77,7 @@ export function listFactsOf({
 }) {
 	const signed = document.kind === 'SIGNED' && !document.step;
 	return {
-		audience: signed ? document.audience : undefined,
-		condition: signed
-			? (documentConditionSchema.safeParse(document.condition).data ?? undefined)
-			: undefined,
-		guardians: signed && document.needsGuardianSignature,
+		guardians: signed && document.needsGuardianSignature === true,
 		version: versioned ? document.version : undefined,
 		signatures: signed ? document.signatures : undefined
 	};

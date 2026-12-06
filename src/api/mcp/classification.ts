@@ -1129,14 +1129,12 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: [
 			...ROW,
 			'audience',
-			'condition',
 			'conditionFacts',
 			'conferenceId',
 			'currentVersionId',
 			'draftContent',
 			'draftUpdatedAt',
 			'draftUpdatedById',
-			'guardianCount',
 			'guardianText',
 			'kind',
 			'needsGuardianSignature',
@@ -1163,20 +1161,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	Documenttemplate: {
-		visible: [
-			...ROW,
-			'audience',
-			'condition',
-			'conditionFacts',
-			'content',
-			'guardianCount',
-			'guardianText',
-			'kind',
-			'needsGuardianSignature',
-			'sortOrder',
-			'title',
-			'updatedById'
-		]
+		visible: [...ROW, 'content', 'kind', 'sortOrder', 'title', 'updatedById']
 	},
 	Documentprogress: {
 		visible: [...ROW, 'documentId', 'participantId', 'versionId'],
@@ -1218,7 +1203,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	},
 	Guardiansheet: {
 		visible: ['id', 'createdAt', 'search_distance', 'participantId', 'supersededAt'],
-		redacted: ['guardianNames', 'pdfFileId']
+		redacted: ['guardianNames']
 	},
 	Guardiansheetsignature: {
 		visible: ['id', 'createdAt', 'search_distance', 'sheetId', 'signatureId']
@@ -1455,6 +1440,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	// --- Root fields returning plain values -----------------------------------------------------
 	Query: {
 		visible: [
+			'mayDownloadGuardianSheet',
 			'assignmentReviewsCount',
 			'bankTransfersCount',
 			'certificateHoldersCount',

@@ -21,6 +21,13 @@ export interface SeedBatch {
 	conference: (typeof schema.conference.$inferInsert)[];
 	documentTemplate: (typeof schema.documentTemplate.$inferInsert)[];
 	conferenceDocument: (typeof schema.conferenceDocument.$inferInsert)[];
+	conferenceDocumentVersion: (typeof schema.conferenceDocumentVersion.$inferInsert)[];
+	documentProgress: (typeof schema.documentProgress.$inferInsert)[];
+	documentSignature: (typeof schema.documentSignature.$inferInsert)[];
+	participantDocumentReview: (typeof schema.participantDocumentReview.$inferInsert)[];
+	guardianSheet: (typeof schema.guardianSheet.$inferInsert)[];
+	guardianSheetSignature: (typeof schema.guardianSheetSignature.$inferInsert)[];
+	guardianSheetReading: (typeof schema.guardianSheetReading.$inferInsert)[];
 	committee: (typeof schema.committee.$inferInsert)[];
 	conferenceRole: (typeof schema.conferenceRole.$inferInsert)[];
 	committeeToRole: (typeof schema.committeeToRole.$inferInsert)[];
@@ -106,6 +113,13 @@ export function emptyBatch(): SeedBatch {
 		conferenceSeries: [],
 		conference: [],
 		documentTemplate: [],
+		conferenceDocumentVersion: [],
+		documentProgress: [],
+		documentSignature: [],
+		participantDocumentReview: [],
+		guardianSheet: [],
+		guardianSheetSignature: [],
+		guardianSheetReading: [],
 		conferenceDocument: [],
 		committee: [],
 		conferenceRole: [],
@@ -255,10 +269,25 @@ export async function insertBatch({ db, batch }: { db: NodePgDatabase; batch: Se
 		rows: batch.documentTemplate,
 		insert: (rows) => db.insert(s.documentTemplate).values(rows)
 	});
+	// documents and their versions point at each other: the current version is set once both exist
 	await insertChunked({
 		rows: batch.conferenceDocument,
-		insert: (rows) => db.insert(s.conferenceDocument).values(rows)
+		insert: (rows) =>
+			db
+				.insert(s.conferenceDocument)
+				.values(rows.map((row) => ({ ...row, currentVersionId: null })))
 	});
+	await insertChunked({
+		rows: batch.conferenceDocumentVersion,
+		insert: (rows) => db.insert(s.conferenceDocumentVersion).values(rows)
+	});
+	for (const row of batch.conferenceDocument) {
+		if (row.id && row.currentVersionId)
+			await db
+				.update(s.conferenceDocument)
+				.set({ currentVersionId: row.currentVersionId })
+				.where(whereRows({ table: s.conferenceDocument, filter: { id: row.id } }));
+	}
 	await insertChunked({
 		rows: batch.committee,
 		insert: (rows) => db.insert(s.committee).values(rows)
@@ -323,6 +352,7 @@ export async function insertBatch({ db, batch }: { db: NodePgDatabase; batch: Se
 		rows: batch.supervision,
 		insert: (rows) => db.insert(s.supervision).values(rows)
 	});
+	await insertDocumentStates({ db, batch });
 	await insertChunked({
 		rows: batch.teamMember,
 		insert: (rows) => db.insert(s.teamMember).values(rows)
@@ -554,5 +584,34 @@ async function insertGuide({ db, batch }: { db: NodePgDatabase; batch: SeedBatch
 	await insertChunked({
 		rows: batch.guideOutlineVersion,
 		insert: (rows) => db.insert(s.guideOutlineVersion).values(rows)
+	});
+}
+
+/** What people did with their documents: needs the documents and the people. */
+async function insertDocumentStates({ db, batch }: { db: NodePgDatabase; batch: SeedBatch }) {
+	const s = schema;
+	await insertChunked({
+		rows: batch.documentProgress,
+		insert: (rows) => db.insert(s.documentProgress).values(rows)
+	});
+	await insertChunked({
+		rows: batch.documentSignature,
+		insert: (rows) => db.insert(s.documentSignature).values(rows)
+	});
+	await insertChunked({
+		rows: batch.participantDocumentReview,
+		insert: (rows) => db.insert(s.participantDocumentReview).values(rows)
+	});
+	await insertChunked({
+		rows: batch.guardianSheet,
+		insert: (rows) => db.insert(s.guardianSheet).values(rows)
+	});
+	await insertChunked({
+		rows: batch.guardianSheetSignature,
+		insert: (rows) => db.insert(s.guardianSheetSignature).values(rows)
+	});
+	await insertChunked({
+		rows: batch.guardianSheetReading,
+		insert: (rows) => db.insert(s.guardianSheetReading).values(rows)
 	});
 }

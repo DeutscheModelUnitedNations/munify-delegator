@@ -1,6 +1,5 @@
 import type { GuideNode } from '#lib/guide/document';
 import type { DocumentContent, DocumentKind, DocumentPlaceholder } from '#lib/documents/schema';
-import type { Condition, ParticipationKind } from '#lib/documents/conditions';
 
 /**
  * The global application documents, written from DMUN's former paper forms: the dev seed inserts
@@ -20,6 +19,7 @@ const id = (n: number) => `d0c10000-0000-4000-8000-${String(n).padStart(12, '0')
 
 export const TEMPLATE_FIELD_ID = {
 	termsAccepted: id(1),
+	contractGuardians: id(2),
 	mediaPhoto: id(10),
 	mediaVideo: id(11),
 	mediaByDmun: id(12),
@@ -31,7 +31,8 @@ export const TEMPLATE_FIELD_ID = {
 	mediaWebsite: id(24),
 	mediaSocial: id(25),
 	mediaSearch: id(26),
-	mediaAdvertising: id(27)
+	mediaAdvertising: id(27),
+	mediaGuardians: id(28)
 } as const;
 
 type Inline = string | GuideNode;
@@ -78,6 +79,19 @@ function checkbox({
 	};
 }
 
+/** A box a minor ticks and their guardians approve on their sheet; shown to minors only. */
+const guardianConsent = ({ fieldId, label }: { fieldId: string; label: string }): GuideNode => ({
+	type: 'documentField',
+	attrs: {
+		fieldId,
+		fieldType: 'checkbox',
+		label,
+		required: true,
+		guardianConsent: true,
+		condition: { minor: true }
+	}
+});
+
 const doc = (...content: GuideNode[]): DocumentContent => ({ type: 'doc', content });
 
 const PRIVACY_URL = 'https://www.dmun.de/pages/datenschutz';
@@ -86,12 +100,6 @@ export type DocumentTemplateSeed = {
 	id: string;
 	title: string;
 	kind: DocumentKind;
-	audience: ParticipationKind[];
-	condition: Condition | null;
-	conditionFacts: string[] | null;
-	needsGuardianSignature: boolean;
-	guardianCount: number;
-	guardianText: string | null;
 	sortOrder: number;
 	content: DocumentContent;
 };
@@ -100,13 +108,6 @@ const contract: DocumentTemplateSeed = {
 	id: TEMPLATE_ID.contract,
 	title: 'Verbindliche Anmeldung',
 	kind: 'SIGNED',
-	audience: ['DELEGATE', 'SINGLE', 'SUPERVISOR'],
-	condition: null,
-	conditionFacts: null,
-	needsGuardianSignature: true,
-	guardianCount: 2,
-	guardianText:
-		'Hiermit stimmen wir bzw. stimme ich als gesetzliche Vertretung nach §§ 1626, 1629 BGB der Teilnahme der oben genannten Person an der Konferenz zu. Die Vertragsbedingungen haben wir bzw. habe ich zur Kenntnis genommen.',
 	sortOrder: 0,
 	content: doc(
 		h('Anmeldung'),
@@ -142,6 +143,11 @@ const contract: DocumentTemplateSeed = {
 			fieldId: TEMPLATE_FIELD_ID.termsAccepted,
 			label: 'Ich habe die Vertragsbedingungen gelesen und akzeptiere sie.',
 			required: true
+		}),
+		guardianConsent({
+			fieldId: TEMPLATE_FIELD_ID.contractGuardians,
+			label:
+				'Hiermit stimmen wir bzw. stimme ich als gesetzliche Vertretung nach §§ 1626, 1629 BGB der Teilnahme der oben genannten Person an der Konferenz zu. Die Vertragsbedingungen haben wir bzw. habe ich zur Kenntnis genommen.'
 		})
 	)
 };
@@ -150,13 +156,6 @@ const media: DocumentTemplateSeed = {
 	id: TEMPLATE_ID.media,
 	title: 'Einwilligung Bildnutzung',
 	kind: 'SIGNED',
-	audience: ['DELEGATE', 'SINGLE', 'SUPERVISOR'],
-	condition: null,
-	conditionFacts: null,
-	needsGuardianSignature: true,
-	guardianCount: 2,
-	guardianText:
-		'Wir bestätigen bzw. ich bestätige, die gesetzliche Vertretung der oben genannten Person zu sein, und stimmen bzw. stimme ihrer Einwilligung in die Bildnutzung zu.',
 	sortOrder: 1,
 	content: doc(
 		p(
@@ -249,7 +248,12 @@ const media: DocumentTemplateSeed = {
 			'Es gelten die ',
 			docLink({ documentId: TEMPLATE_ID.privacy, label: 'Datenschutzhinweise' }),
 			'.'
-		)
+		),
+		guardianConsent({
+			fieldId: TEMPLATE_FIELD_ID.mediaGuardians,
+			label:
+				'Wir bestätigen bzw. ich bestätige, die gesetzliche Vertretung der oben genannten Person zu sein, und stimmen bzw. stimme ihrer Einwilligung in die Bildnutzung zu.'
+		})
 	)
 };
 
@@ -259,12 +263,6 @@ const terms: DocumentTemplateSeed = {
 	id: TEMPLATE_ID.terms,
 	title: 'Vertragsbedingungen',
 	kind: 'REFERENCE',
-	audience: [],
-	condition: null,
-	conditionFacts: null,
-	needsGuardianSignature: false,
-	guardianCount: 2,
-	guardianText: null,
 	sortOrder: 2,
 	content: doc(
 		p('Vertragsbedingungen für die Teilnahme an ', ph('Konferenz')),
@@ -339,12 +337,6 @@ const privacy: DocumentTemplateSeed = {
 	id: TEMPLATE_ID.privacy,
 	title: 'Datenschutzhinweise',
 	kind: 'REFERENCE',
-	audience: [],
-	condition: null,
-	conditionFacts: null,
-	needsGuardianSignature: false,
-	guardianCount: 2,
-	guardianText: null,
 	sortOrder: 3,
 	content: doc(
 		p(

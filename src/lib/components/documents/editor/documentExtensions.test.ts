@@ -8,6 +8,7 @@ const schema = getSchema(
 		placeholder: '',
 		requiredLabel: 'Pflicht',
 		conditionalLabel: 'Bedingt',
+		guardianLabel: 'Guardians',
 		removeLabel: 'Entfernen',
 		requiredLockedLabel: 'Gesperrt',
 		infoTitle: 'Bedingter Text'

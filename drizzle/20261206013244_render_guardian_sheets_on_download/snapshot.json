@@ -1,0 +1,58 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "e0c5b332-2b4f-423f-90fc-fc05b66b5a27",
+  "prevIds": [
+    "854b120c-79dd-40d4-b6ae-f7064235fb96"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "guardian_sheet"
+      ],
+      "writes": [
+        "s|fk|public.guardian_sheet.guardian_sheet_pdf_file_id_stored_file_id_fkey",
+        "n|fk|public.guardian_sheet.guardian_sheet_pdf_file_id_stored_file_id_fkey",
+        "e|fk|public.guardian_sheet.guardian_sheet_pdf_file_id_stored_file_id_fkey",
+        "n|con|public.guardian_sheet.guardian_sheet_pdf_file_id_stored_file_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guardian_sheet",
+        "n|sch|public",
+        "e|col|public.guardian_sheet.pdf_file_id"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "guardian_sheet",
+        "pdf_file_id"
+      ],
+      "writes": [
+        "s|col|public.guardian_sheet.pdf_file_id",
+        "n|col|public.guardian_sheet.pdf_file_id",
+        "e|col|public.guardian_sheet.pdf_file_id"
+      ],
+      "reads": [
+        "n|tbl|public.guardian_sheet",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"guardian_sheet\",\"pdf_file_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"guardian_sheet\",\"guardian_sheet_pdf_file_id_stored_file_id_fkey\"]"
+    }
+  ]
+}

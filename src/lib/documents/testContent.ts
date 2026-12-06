@@ -1,3 +1,5 @@
+import type { GuardianSheetInput } from './guardianSheetTypst';
+import { guardianDocumentBody, type SignedDocumentInput } from './documentTypst';
 import type { DocumentContent } from './schema';
 
 /** Ids and a small media consent document the tests share. */
@@ -71,6 +73,20 @@ export function mediaDocument(): DocumentContent {
 	};
 }
 
+/** `mediaDocument` with photos and channels for guardians to approve. */
+export function guardianMediaDocument(): DocumentContent {
+	const content = mediaDocument();
+	return {
+		...content,
+		content: content.content?.map((node) =>
+			node.type === 'documentField' &&
+			(node.attrs?.fieldId === ID.photo || node.attrs?.fieldId === ID.channel)
+				? { ...node, attrs: { ...node.attrs, guardianConsent: true } }
+				: node
+		)
+	};
+}
+
 /** Ids of `infoDocument`. */
 export const INFO_ID = {
 	city: '50000000-0000-4000-8000-000000000001',
@@ -125,3 +141,94 @@ export function infoDocument(): DocumentContent {
 		]
 	};
 }
+
+/** A signed media consent as the PDF prints it, for the template's tests. */
+export const signedDocumentInput = (
+	overrides: Partial<SignedDocumentInput> = {}
+): SignedDocumentInput => ({
+	title: 'Einwilligung Bildnutzung',
+	conference: 'MUN-SH 2027',
+	content: mediaDocument(),
+	version: { number: 3, hash: 'abcdef0123456789' },
+	facts: { minor: false, participation: 'DELEGATE' },
+	answers: { [ID.photo]: true, [ID.press]: true, [ID.channel]: [ID.optWeb] },
+	placeholders: {
+		Name: 'Ada #Lovelace',
+		Geburtsdatum: '',
+		Adresse: '',
+		Konferenz: '',
+		Konferenzbeginn: '',
+		Konferenzende: '',
+		Gebühr: '',
+		Bankverbindung: '',
+		Postanschrift: ''
+	},
+	signer: {
+		name: 'Ada Lovelace',
+		signedAt: '04.12.2026, 14:00',
+		via: 'digital',
+		ip: '203.0.113.7',
+		userAgent: 'Firefox'
+	},
+	references: [{ title: 'Bedingungen', number: 2, hash: '99887766554433' }],
+	labels: {
+		auditTitle: 'Nachweis der Unterschrift',
+		signedBy: 'Unterschrieben von',
+		signedAt: 'Am',
+		via: 'Wie',
+		ip: 'IP-Adresse',
+		userAgent: 'Browser',
+		document: 'Dokument',
+		version: 'Fassung',
+		hash: 'Prüfsumme',
+		references: 'Verweise',
+		minor: 'Minderjährig',
+		yes: 'ja',
+		no: 'nein',
+		signature: 'Unterschrift',
+		notAnswered: 'keine Angabe'
+	},
+	brand: 'dmun',
+	lang: 'de',
+	...overrides
+});
+
+/** A guardian sheet for two guardians, for the template's tests. */
+export const guardianSheetInput: GuardianSheetInput = {
+	brand: 'dmun',
+	lang: 'de',
+	conference: 'MUN-SH 2027',
+	labels: {
+		title: 'Einverständnis der Erziehungsberechtigten',
+		intro: 'Bitte unterschreibt.',
+		child: 'Kind',
+		birthday: 'Geburtsdatum',
+		address: 'Adresse',
+		version: 'Fassung',
+		signedAt: 'unterschrieben am',
+		consent: 'Wir stimmen zu.',
+		placeDate: 'Ort, Datum',
+		signature: (number) => `Unterschrift ${number}`,
+		guardian: (number) => `Erziehungsberechtigte*r ${number}`,
+		readOnly: 'Nur zum Lesen: nicht ausdrucken, nicht mitschicken.'
+	},
+	child: { name: 'Kim Kind', birthday: '01.02.2011', address: 'Teststraße 1, 24103 Kiel' },
+	documents: [
+		{
+			title: 'Einwilligung Bildnutzung',
+			number: 2,
+			hash: 'abcdef0123456789',
+			signedAt: '03.12.2026',
+			body: guardianDocumentBody({
+				content: guardianMediaDocument(),
+				facts: { minor: true, participation: 'DELEGATE' },
+				answers: { [ID.photo]: true, [ID.press]: true, [ID.channel]: [ID.optWeb] },
+				placeholders: signedDocumentInput().placeholders,
+				labels: { notAnswered: 'nicht beantwortet' },
+				headingShift: 1
+			}),
+			guardianText: 'Wir willigen ein #ernsthaft.'
+		}
+	],
+	guardians: ['Gabi Kind', 'Gerd Kind']
+};

@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
+	import { isLockedStep } from '#lib/documents/steps';
 	import {
 		documentIconOf,
 		draftStateOf,
@@ -13,12 +14,7 @@
 		type DocumentListEntry,
 		type ListItemDrag
 	} from './documentSettings';
-	import {
-		conditionSummary,
-		documentKindLabel,
-		participationIcon,
-		participationLabel
-	} from './labels';
+	import { documentKindLabel } from './labels';
 
 	interface Props {
 		document: DocumentListEntry;
@@ -47,16 +43,13 @@
 		document.step ? m.documentStepBadge() : documentKindLabel[document.kind]()
 	);
 	const facts = $derived(listFactsOf({ document, versioned }));
-	const audienceText = $derived(
-		facts.audience?.map((kind) => participationLabel[kind]()).join(', ') || m.documentNoAudience()
-	);
 </script>
 
 <li
 	class={[
-		'border-y-2 border-transparent',
-		drag?.dropBefore && 'border-t-primary',
-		drag?.dropAfter && 'border-b-primary'
+		// the drop marker is a shadow: a border would change the row's height (`ROW` in DocumentList)
+		drag?.dropBefore && 'shadow-[inset_0_2px_0_var(--color-primary)]',
+		drag?.dropAfter && 'shadow-[inset_0_-2px_0_var(--color-primary)]'
 	]}
 	draggable={drag ? 'true' : undefined}
 	ondragstart={drag?.start}
@@ -67,7 +60,10 @@
 	<button
 		bind:this={button}
 		type="button"
-		class={['flex flex-col items-start gap-1 px-4 py-3', active && 'menu-active']}
+		class={[
+			'flex h-16 flex-col items-start justify-center gap-1 overflow-hidden px-4',
+			active && 'menu-active'
+		]}
 		aria-current={active ? 'true' : undefined}
 		aria-keyshortcuts={drag ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
 		title={drag ? m.documentReorderHint() : undefined}
@@ -80,13 +76,22 @@
 					aria-hidden="true"
 					class="ph-duotone ph-dots-six-vertical -ms-2 shrink-0 cursor-grab opacity-40"
 				></i>
+			{:else if isLockedStep(document.step)}
+				<i
+					aria-hidden="true"
+					title={m.documentStepLocked()}
+					class="ph-duotone ph-lock-simple -ms-2 shrink-0 opacity-40"
+				></i>
+				<span class="sr-only">{m.documentStepLocked()}</span>
 			{/if}
 			<i
 				aria-hidden="true"
 				title={kindText}
 				class={['ph-duotone shrink-0 text-lg', documentIconOf(document)]}
 			></i>
-			<span class="min-w-0 flex-1 leading-snug font-medium break-words">{document.title}</span>
+			<span class="min-w-0 flex-1 truncate leading-snug font-medium" title={document.title}
+				>{document.title}</span
+			>
 			<span class="sr-only">({kindText})</span>
 			{#if document.step}
 				<span class="badge badge-soft badge-secondary badge-xs shrink-0"
@@ -99,30 +104,11 @@
 				<span class="badge badge-warning badge-xs shrink-0">{m.documentDraftChanged()}</span>
 			{/if}
 		</span>
-		{#if facts.audience || facts.version !== undefined}
+		{#if facts.guardians || facts.version !== undefined}
 			<span
-				class={['flex flex-wrap items-center gap-1.5', drag ? 'ps-10.5' : 'ps-6.5']}
+				class={['flex items-center gap-1.5 overflow-hidden', drag ? 'ps-10.5' : 'ps-6.5']}
 				data-testid="document-attributes"
 			>
-				{#if facts.audience}
-					<span class="badge badge-sm badge-soft badge-primary gap-1.5" title={audienceText}>
-						{#each facts.audience as kind (kind)}
-							<i aria-hidden="true" class="ph-duotone ph-{participationIcon[kind]}"></i>
-						{:else}
-							<i aria-hidden="true" class="ph-duotone ph-user-minus"></i>
-						{/each}
-						<span class="sr-only">{audienceText}</span>
-					</span>
-				{/if}
-				{#if facts.condition}
-					<span
-						class="badge badge-sm badge-soft badge-info"
-						title={m.documentConditionDocumentLabel()}
-					>
-						<i aria-hidden="true" class="ph-duotone ph-funnel"></i>
-						{conditionSummary(facts.condition)}
-					</span>
-				{/if}
 				{#if facts.guardians}
 					<span
 						class="badge badge-sm badge-soft badge-secondary"

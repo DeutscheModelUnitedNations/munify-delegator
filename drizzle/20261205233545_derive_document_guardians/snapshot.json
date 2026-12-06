@@ -1,0 +1,169 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "854b120c-79dd-40d4-b6ae-f7064235fb96",
+  "prevIds": [
+    "97570fd2-7a35-461e-83de-0f54d8583afb"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "conference_document"
+      ],
+      "writes": [
+        "s|ck|public.conference_document.conference_document_guardian_count",
+        "n|ck|public.conference_document.conference_document_guardian_count",
+        "e|ck|public.conference_document.conference_document_guardian_count",
+        "n|con|public.conference_document.conference_document_guardian_count"
+      ],
+      "reads": [
+        "n|tbl|public.conference_document",
+        "n|sch|public",
+        "e|col|public.conference_document.guardian_count"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "document_template"
+      ],
+      "writes": [
+        "s|ck|public.document_template.document_template_guardian_count",
+        "n|ck|public.document_template.document_template_guardian_count",
+        "e|ck|public.document_template.document_template_guardian_count",
+        "n|con|public.document_template.document_template_guardian_count"
+      ],
+      "reads": [
+        "n|tbl|public.document_template",
+        "n|sch|public",
+        "e|col|public.document_template.guardian_count"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference_document",
+        "guardian_count"
+      ],
+      "writes": [
+        "s|col|public.conference_document.guardian_count",
+        "n|col|public.conference_document.guardian_count",
+        "e|col|public.conference_document.guardian_count"
+      ],
+      "reads": [
+        "n|tbl|public.conference_document",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "document_template",
+        "audience"
+      ],
+      "writes": [
+        "s|col|public.document_template.audience",
+        "n|col|public.document_template.audience",
+        "e|col|public.document_template.audience"
+      ],
+      "reads": [
+        "n|tbl|public.document_template",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "document_template",
+        "needs_guardian_signature"
+      ],
+      "writes": [
+        "s|col|public.document_template.needs_guardian_signature",
+        "n|col|public.document_template.needs_guardian_signature",
+        "e|col|public.document_template.needs_guardian_signature"
+      ],
+      "reads": [
+        "n|tbl|public.document_template",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "document_template",
+        "guardian_count"
+      ],
+      "writes": [
+        "s|col|public.document_template.guardian_count",
+        "n|col|public.document_template.guardian_count",
+        "e|col|public.document_template.guardian_count"
+      ],
+      "reads": [
+        "n|tbl|public.document_template",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "document_template",
+        "guardian_text"
+      ],
+      "writes": [
+        "s|col|public.document_template.guardian_text",
+        "n|col|public.document_template.guardian_text",
+        "e|col|public.document_template.guardian_text"
+      ],
+      "reads": [
+        "n|tbl|public.document_template",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"conference_document\",\"guardian_count\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"document_template\",\"audience\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"document_template\",\"needs_guardian_signature\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"document_template\",\"guardian_count\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"document_template\",\"guardian_text\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"conference_document\",\"conference_document_guardian_count\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"document_template\",\"document_template_guardian_count\"]"
+    }
+  ]
+}

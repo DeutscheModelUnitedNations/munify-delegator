@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { factKeysOf } from '#lib/documents/conditions';
 import { mediaDocument } from '#lib/documents/testContent';
 import { documentsToSign } from './documentsToSign';
 
@@ -54,8 +53,8 @@ describe('documentsToSign', () => {
 		expect(only.kept?.answers).toEqual({});
 	});
 
-	it('leaves out documents whose condition does not hold for the person', () => {
-		const adultsOnly = { conditionFacts: factKeysOf({ minor: false }) };
+	it('leaves out documents that show nothing for the person', () => {
+		const adultsOnly = { conditionFacts: ['DELEGATE:false', 'SINGLE:false', 'SUPERVISOR:false'] };
 		const list = (minor: boolean | undefined) =>
 			documentsToSign({
 				documents: [document('adults', adultsOnly)],

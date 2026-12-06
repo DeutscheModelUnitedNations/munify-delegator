@@ -20,11 +20,10 @@ describe('fileReferenceColumns', () => {
 				schema.guidePageFile.fileId,
 				schema.personalDataExport.fileId,
 				schema.documentSignature.signatureFileId,
-				schema.documentSignature.pdfFileId,
-				schema.guardianSheet.pdfFileId
+				schema.documentSignature.pdfFileId
 			])
 		);
-		expect(columns).toHaveLength(15);
+		expect(columns).toHaveLength(14);
 	});
 });
 

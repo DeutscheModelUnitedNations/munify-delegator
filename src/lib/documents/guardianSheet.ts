@@ -19,7 +19,7 @@ export const SHEET_MARKERS: Point[] = [
 	{ x: 14, y: 283 }
 ];
 /** The code's square (it grows around its centre where it needs more room to stay readable). */
-export const SHEET_CODE = { x: 90, y: 255, side: 30 };
+export const SHEET_CODE = { x: 90, y: 255, side: 30, minSide: 28 };
 /** The body text ends here; below are the guardians' lines and the code. */
 export const SHEET_BODY_BOTTOM = 190;
 /** Where a guardian's name is printed, above their lines. */

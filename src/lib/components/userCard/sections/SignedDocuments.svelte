@@ -54,7 +54,6 @@
 					guardianNames: true,
 					supersededAt: true,
 					createdAt: true,
-					pdfFile: { url: true, fileName: true },
 					signatures: { signature: { documentId: true } },
 					readings: {
 						documentId: true,
@@ -149,7 +148,7 @@
 		</ul>
 	{/if}
 
-	{#if sheet}<GuardianSheetReadings {sheet} {titleOf} {canSettle} />
+	{#if sheet}<GuardianSheetReadings {conferenceId} {sheet} {titleOf} {canSettle} />
 	{/if}
 </Section>
 

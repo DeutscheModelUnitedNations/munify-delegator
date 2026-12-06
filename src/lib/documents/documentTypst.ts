@@ -1,3 +1,4 @@
+import { m } from '#lib/paraglide/messages';
 import type { GuideNode } from '#lib/guide/document';
 import { applyMarks } from '#lib/guide/guideTypst';
 import {
@@ -5,8 +6,11 @@ import {
 	escapeTypstText as escapeText,
 	typstFactBox,
 	typstFooter,
+	typstLetterhead,
 	typstPreamble,
-	type TypstBrand
+	typstRunningHeader,
+	type TypstBrand,
+	type TypstLogo
 } from '#lib/helpers/typstTemplate';
 import { evaluate, type AnswerValue, type Answers, type DocumentFacts } from './conditions';
 import {
@@ -66,10 +70,21 @@ export type SignedDocumentInput = {
 	references: readonly { title: string; number: number; hash: string }[];
 	labels: SignedDocumentLabels;
 	brand: TypstBrand;
+	/** The conference's logo next to the source (`typstBrandingOf`). */
+	logo?: TypstLogo;
 	lang: string;
 };
 
-type Context = Pick<SignedDocumentInput, 'facts' | 'answers' | 'placeholders' | 'labels'>;
+type Context = Pick<SignedDocumentInput, 'facts' | 'answers' | 'placeholders'> & {
+	labels: Pick<SignedDocumentLabels, 'notAnswered'>;
+	/**
+	 * For a guardian sheet: only the fields guardians approve show (marked), the text stays around
+	 * them; an answer inside a sentence stays as plain text.
+	 */
+	guardianOnly?: boolean;
+	/** Added to every heading's level (the sheet puts documents under its own title). */
+	headingShift?: number;
+};
 
 function inline({ nodes, context }: { nodes: readonly GuideNode[] | undefined; context: Context }) {
 	return (nodes ?? [])
@@ -89,7 +104,15 @@ function inline({ nodes, context }: { nodes: readonly GuideNode[] | undefined; c
 			if (node.type === 'documentInlineField') {
 				const parsed = fieldAttrsSchema.safeParse(node.attrs);
 				if (!parsed.success || !shows({ condition: parsed.data.condition, context })) return '';
-				return inlineAnswer({ value: context.answers[parsed.data.fieldId], context });
+				const value = context.answers[parsed.data.fieldId];
+				if (context.guardianOnly && !parsed.data.guardianConsent)
+					return value === undefined || value === ''
+						? ''
+						: answerText({ value, labels: context.labels });
+				const answer = inlineAnswer({ value, context });
+				return context.guardianOnly
+					? `#text(fill: dmun-accent, weight: "bold")[${answer}]`
+					: answer;
 			}
 			return inline({ nodes: node.content, context });
 		})
@@ -97,15 +120,16 @@ function inline({ nodes, context }: { nodes: readonly GuideNode[] | undefined; c
 }
 
 /** A ticked or empty box, drawn: the fonts need no ballot glyphs. */
+/** A ticked or empty box, as a `grid` argument: code, so without `#`. */
 const checkbox = (checked: boolean) =>
-	`#box(width: 9pt, height: 9pt, stroke: 0.8pt + black, baseline: 1pt)[${checked ? '#align(center + horizon)[#text(size: 8pt, weight: "bold")[X]]' : ''}]`;
+	`box(width: 9pt, height: 9pt, stroke: 0.8pt + black, baseline: 1pt)[${checked ? '#align(center + horizon)[#text(size: 8pt, weight: "bold")[X]]' : ''}]`;
 
 function answerText({
 	value,
 	labels
 }: {
 	value: AnswerValue | undefined;
-	labels: SignedDocumentLabels;
+	labels: Context['labels'];
 }) {
 	if (value === undefined || value === '') return `#emph[${escapeText(labels.notAnswered)}]`;
 	if (typeof value === 'number') return escapeText(String(value));
@@ -122,7 +146,17 @@ function inlineAnswer({ value, context }: { value: AnswerValue | undefined; cont
 	return `#underline[${answerText({ value, labels: context.labels })}]`;
 }
 
-function field({ field, context }: { field: DocumentField; context: Context }) {
+/** A field as answered; for a minor, a field their guardians approve says so below. */
+function field({ field: shown, context }: { field: DocumentField; context: Context }) {
+	const answered = answeredField({ field: shown, context });
+	// on the guardians' sheet: what they approve, set off by the accent stripe
+	if (context.guardianOnly)
+		return `#block(width: 100%, inset: (left: 8pt, y: 2pt), stroke: (left: 2pt + dmun-accent))[${answered}]`;
+	if (!shown.guardianConsent || !context.facts.minor) return answered;
+	return `${answered}\n#text(size: 0.85em, style: "italic", fill: dmun-muted)[${escapeText(m.documentGuardianConsentOnSheet())}]`;
+}
+
+function answeredField({ field, context }: { field: DocumentField; context: Context }) {
 	const value = context.answers[field.fieldId];
 	const label = escapeText(field.label);
 	switch (field.fieldType) {
@@ -162,7 +196,7 @@ function block({ node, context }: { node: GuideNode; context: Context }): string
 			return inline({ nodes: node.content, context });
 		case 'heading': {
 			const level = typeof node.attrs?.level === 'number' ? node.attrs.level : 2;
-			return `#heading(level: ${Math.max(1, level - 1)})[${inline({ nodes: node.content, context })}]`;
+			return `#heading(level: ${Math.max(1, level - 1) + (context.headingShift ?? 0)})[${inline({ nodes: node.content, context })}]`;
 		}
 		case 'bulletList':
 			return `#list(${listItems({ node, context })})`;
@@ -175,6 +209,7 @@ function block({ node, context }: { node: GuideNode; context: Context }): string
 		case 'documentField': {
 			const parsed = fieldAttrsSchema.safeParse(node.attrs);
 			if (!parsed.success || !shows({ condition: parsed.data.condition, context })) return '';
+			if (context.guardianOnly && !parsed.data.guardianConsent) return '';
 			return field({ field: parsed.data, context });
 		}
 		case 'documentInfo': {
@@ -201,6 +236,17 @@ function blocks({
 		.join('\n\n');
 }
 
+/**
+ * A document's text as its signer saw it, for their guardians' sheet: placeholders filled, what
+ * showed for them, and of the fields only those guardians approve, with the answers.
+ */
+export function guardianDocumentBody({
+	content,
+	...context
+}: Omit<Context, 'guardianOnly'> & { content: DocumentContent }) {
+	return blocks({ nodes: content.content, context: { ...context, guardianOnly: true } });
+}
+
 function auditPage(input: SignedDocumentInput) {
 	const { labels, signer } = input;
 	const facts = [
@@ -210,9 +256,10 @@ function auditPage(input: SignedDocumentInput) {
 		{ label: labels.minor, value: input.facts.minor ? labels.yes : labels.no },
 		{ label: labels.document, value: input.title },
 		{ label: labels.version, value: String(input.version.number) },
-		{ label: labels.hash, value: input.version.hash },
 		...(signer.ip ? [{ label: labels.ip, value: signer.ip }] : []),
-		...(signer.userAgent ? [{ label: labels.userAgent, value: signer.userAgent }] : [])
+		...(signer.userAgent ? [{ label: labels.userAgent, value: signer.userAgent }] : []),
+		// unbroken, so it gets the whole width
+		{ label: labels.hash, value: input.version.hash, wide: true }
 	];
 	const references = input.references
 		.map(
@@ -241,9 +288,20 @@ export function signedDocumentToTypst(input: SignedDocumentInput) {
 	]
 		.map(escapeText)
 		.join(' · ');
+	const letterhead = typstLetterhead({
+		logo: input.logo,
+		lines: [
+			`#strong[${escapeText(input.conference)}]`,
+			escapeText(`${input.labels.version} ${input.version.number}`)
+		]
+	});
 	return `${typstPreamble({ brand: input.brand, lang: input.lang })}
-#set page(paper: "a4", margin: (x: 25mm, top: 20mm, bottom: 30mm), footer: ${typstFooter(footer)})
+#set page(paper: "a4", margin: (x: 25mm, top: 22mm, bottom: 30mm),
+  header: ${typstRunningHeader({ left: escapeText(input.title), right: escapeText(input.conference) })},
+  footer: ${typstFooter(footer)})
 
+${letterhead}
+#v(16pt)
 #heading(level: 1)[${escapeText(input.title)}]
 
 ${blocks({ nodes: input.content.content, context: input })}

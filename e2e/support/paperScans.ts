@@ -1,3 +1,4 @@
+import { guardianSheetPath } from '../../src/lib/documents/guardianSheetDownload';
 import type { Browser, Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 import { sheetAreas } from '../../src/lib/documents/guardianSheet';
@@ -67,13 +68,19 @@ export async function guardianSheetOf({
 		const issued = await gql(
 			page,
 			`mutation ($c: ID!) {
-				issueGuardianSheet(conferenceId: $c, guardianNames: ["Erika Muster"]) { pdfFile { url } }
+				issueGuardianSheet(conferenceId: $c, guardianNames: ["Erika Muster"]) { id }
 			}`,
 			{ c: person.conferenceId }
 		);
-		const url: unknown = issued.data?.issueGuardianSheet?.pdfFile?.url;
-		if (typeof url !== 'string') throw new Error(`No guardian sheet: ${JSON.stringify(issued)}`);
-		return new Uint8Array(await (await page.request.get(url)).body());
+		const sheetId: unknown = issued.data?.issueGuardianSheet?.id;
+		if (typeof sheetId !== 'string')
+			throw new Error(`No guardian sheet: ${JSON.stringify(issued)}`);
+		// rendered for the download
+		const response = await page.request.get(
+			guardianSheetPath({ conferenceId: person.conferenceId, sheetId })
+		);
+		if (!response.ok()) throw new Error(`The guardian sheet answered ${response.status()}`);
+		return new Uint8Array(await response.body());
 	} finally {
 		await context.close();
 	}

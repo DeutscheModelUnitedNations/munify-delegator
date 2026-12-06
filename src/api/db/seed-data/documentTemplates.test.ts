@@ -5,6 +5,7 @@ import {
 	linkedDocumentIdsOf,
 	mapDocumentLinks
 } from '#lib/documents/schema';
+import { guardianConsentsOf } from '#lib/documents/applies';
 import { DOCUMENT_TEMPLATES, TEMPLATE_ID } from './documentTemplates';
 
 describe('DOCUMENT_TEMPLATES', () => {
@@ -26,9 +27,17 @@ describe('DOCUMENT_TEMPLATES', () => {
 	it('asks the contract to accept the terms, and the media consent for every form and purpose', () => {
 		const byId = new Map(DOCUMENT_TEMPLATES.map((t) => [t.id, t]));
 		const contractFields = fieldsOf(byId.get(TEMPLATE_ID.contract)!.content);
-		expect(contractFields).toHaveLength(1);
+		expect(contractFields).toHaveLength(2);
 		expect(contractFields[0]).toMatchObject({ fieldType: 'checkbox', required: true });
-		expect(fieldsOf(byId.get(TEMPLATE_ID.media)!.content)).toHaveLength(12);
+		expect(fieldsOf(byId.get(TEMPLATE_ID.media)!.content)).toHaveLength(13);
+	});
+
+	it('has the guardians agree to the contract and the media consent', () => {
+		const byId = new Map(DOCUMENT_TEMPLATES.map((t) => [t.id, t]));
+		for (const id of [TEMPLATE_ID.contract, TEMPLATE_ID.media])
+			expect(guardianConsentsOf(byId.get(id)!.content)).toHaveLength(1);
+		for (const id of [TEMPLATE_ID.terms, TEMPLATE_ID.privacy])
+			expect(guardianConsentsOf(byId.get(id)!.content)).toEqual([]);
 	});
 
 	it('keeps field ids unique across templates', () => {

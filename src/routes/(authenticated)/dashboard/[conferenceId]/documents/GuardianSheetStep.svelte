@@ -1,11 +1,16 @@
 <!--
 	@component
-	The guardian sheet for a minor: the guardians' names, then the sheet to print and have signed
-	(sent in the next step, `GuardianPostStep`). Issuing again (other names, a lost sheet) replaces the old sheet, whose scan then
+	The guardian sheet for a minor: the guardians' names, then the guide to sending it
+	(`SheetGuide`, until watched to its end once; it can be watched again), which ends in its download, then the sheet to print and have signed (sent in the
+	next step, `GuardianPostStep`). Issuing again (other names, a lost sheet) replaces the old sheet, whose scan then
 	completes nothing.
 -->
 <script lang="ts">
-	import PdfLink from '#lib/components/documents/PdfLink.svelte';
+	import GuardianSheetButton from '#lib/components/documents/GuardianSheetButton.svelte';
+	import { downloadGuardianSheet } from '#lib/documents/guardianSheetDownload';
+	import { logger } from '#lib/logger';
+	import SheetGuide from './SheetGuide.svelte';
+	import { fetchPostalGuideStatus } from '#lib/state/postalGuide.svelte.js';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
@@ -18,8 +23,8 @@
 		/** The current sheet, if one was issued. */
 		sheet:
 			| {
+					id: string;
 					guardianNames: string[];
-					pdfFile: { url: string; fileName: string | null } | null;
 					received: boolean;
 			  }
 			| undefined;
@@ -34,9 +39,32 @@
 	let second = $state(initial[1] ?? '');
 	let editing = $state(untrack(() => !sheet));
 	let issuing = $state(false);
+	// seeds once: whoever watched the guide to its end before sees the issued sheet
+	const guideStatus = await fetchPostalGuideStatus();
+	/** The guide shows until it was watched to its end once, and after issuing a sheet. */
+	let guided = $state(untrack(() => !!sheet && guideStatus.skippable));
+	let downloading = $state(false);
+
+	/** The guide's end: renders and downloads the sheet, then shows it as issued. */
+	async function download() {
+		if (!sheet || downloading) return;
+		downloading = true;
+		try {
+			await downloadGuardianSheet({ conferenceId, sheetId: sheet.id });
+			guided = true;
+		} catch (error) {
+			logger.warn('Downloading the guardian sheet failed', error);
+			toast.error(m.guardianSheetDownloadFailed());
+		} finally {
+			downloading = false;
+		}
+	}
 
 	const names = $derived([first, second].map((name) => name.trim()).filter(Boolean));
 	const valid = $derived(names.length > 0 && names.every((name) => isPersonName(name)));
+	/** A typed name that is no name (digits, signs): marked under its field. */
+	const wrong = (name: string) => name.trim() !== '' && !isPersonName(name);
+	const errorId = $props.id();
 
 	async function issue() {
 		if (!valid || issuing) return;
@@ -47,6 +75,7 @@
 				guardianNames: true
 			});
 			editing = false;
+			guided = false;
 		} catch (error) {
 			markErrorShown(error);
 			toast.error(errorToastMessage(error));
@@ -69,22 +98,32 @@
 			<label class="floating-label">
 				<span>{m.guardianSheetGuardian({ number: 1 })}</span>
 				<input
-					class="input w-full"
+					class={['input w-full', wrong(first) && 'input-error']}
 					placeholder={m.guardianSheetGuardian({ number: 1 })}
 					bind:value={first}
 					required
 					disabled={!recorded}
+					aria-invalid={wrong(first)}
+					aria-describedby={wrong(first) ? `${errorId}-1` : undefined}
 				/>
 			</label>
+			{#if wrong(first)}
+				<p id="{errorId}-1" class="text-error -mt-2 text-sm">{m.invalidPersonName()}</p>
+			{/if}
 			<label class="floating-label">
 				<span>{m.guardianSheetSecondOptional()}</span>
 				<input
-					class="input w-full"
+					class={['input w-full', wrong(second) && 'input-error']}
 					placeholder={m.guardianSheetSecondOptional()}
 					bind:value={second}
 					disabled={!recorded}
+					aria-invalid={wrong(second)}
+					aria-describedby={wrong(second) ? `${errorId}-2` : undefined}
 				/>
 			</label>
+			{#if wrong(second)}
+				<p id="{errorId}-2" class="text-error -mt-2 text-sm">{m.invalidPersonName()}</p>
+			{/if}
 			<p class="text-base-content/70 text-sm">{m.guardianSheetNamesHint()}</p>
 			<div class="flex justify-end gap-2">
 				{#if sheet}
@@ -102,6 +141,14 @@
 				</button>
 			</div>
 		</form>
+	{:else if sheet && !guided}
+		<SheetGuide onDownload={() => void download()} />
+		{#if downloading}
+			<p role="status" class="flex items-center gap-2 text-sm">
+				<span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+				{m.guardianSheetRendering()}
+			</p>
+		{/if}
 	{:else if sheet}
 		<div class="bg-base-200 rounded-box flex flex-col gap-3 p-4">
 			<p>
@@ -114,11 +161,12 @@
 				</p>
 			{/if}
 			<div class="flex flex-wrap gap-2">
-				{#if sheet.pdfFile}
-					<PdfLink file={sheet.pdfFile} class="btn btn-primary btn-sm" />
-				{:else}
-					<span class="text-base-content/70 text-sm">{m.guardianSheetPdfMissing()}</span>
-				{/if}
+				<GuardianSheetButton
+					{conferenceId}
+					sheetId={sheet.id}
+					class="btn btn-primary btn-sm"
+					withGuide
+				/>
 				<button
 					type="button"
 					class="btn btn-ghost btn-sm"
@@ -127,6 +175,15 @@
 				>
 					<i aria-hidden="true" class="ph-duotone ph-arrows-clockwise"></i>
 					{m.guardianSheetReissue()}
+				</button>
+				<button
+					type="button"
+					class="btn btn-ghost btn-sm"
+					onclick={() => (guided = false)}
+					data-testid="sheet-guide-again"
+				>
+					<i aria-hidden="true" class="ph-duotone ph-eye"></i>
+					{m.guardianSheetGuideAgain()}
 				</button>
 			</div>
 		</div>

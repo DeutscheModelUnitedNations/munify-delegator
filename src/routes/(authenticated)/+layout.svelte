@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import AuthenticatedHeader from './AuthenticatedHeader.svelte';
 	import UserCardDrawer from '#lib/components/userCard/UserCardDrawer.svelte';
+	import PostalGuideHost from '#lib/components/postalGuide/PostalGuideHost.svelte';
 
 	// import ExportButtons from '#lib/components/dataTable/ExportButtons.svelte';
 	// import SettingsButton from './DataTable/SettingsButton.svelte';
@@ -25,3 +26,4 @@
 </div>
 
 <UserCardDrawer />
+<PostalGuideHost />

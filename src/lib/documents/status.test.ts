@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { factKeysOf } from './conditions';
 import {
 	documentApplies,
 	documentStatusOf,
@@ -66,11 +65,11 @@ describe('documentApplies', () => {
 		expect(documentApplies({ ...doc, kind: 'REFERENCE', participation: 'DELEGATE' })).toBe(false);
 	});
 
-	it('follows its condition, at either age while the age is unknown', () => {
+	it('follows what of it shows (`conditionFacts`), at either age while the age is unknown', () => {
 		const forMinors = {
 			...doc,
 			participation: 'DELEGATE',
-			conditionFacts: factKeysOf({ minor: true })
+			conditionFacts: ['DELEGATE:true', 'SINGLE:true', 'SUPERVISOR:true']
 		} as const;
 		expect(documentApplies({ ...forMinors, minor: true })).toBe(true);
 		expect(documentApplies({ ...forMinors, minor: false })).toBe(false);

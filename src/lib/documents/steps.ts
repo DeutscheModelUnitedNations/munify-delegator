@@ -1,8 +1,8 @@
 /**
  * The fixed steps of the participant's documents flow (`docs/architecture/documents.md`, "Steps"):
- * each is a row of the conference's document list (`conference_document.step`), never removed,
- * with a title and an intro text the team writes; the step's own part (the details form, the age
- * question, the guardian sheet) stays the app's. They sit between the documents in one order,
+ * each is a row of the conference's document list (`conference_document.step`), never removed.
+ * The locked ones are the app's alone; the guardian sheet takes a title and an intro text the team
+ * writes, its own part (naming guardians, the sheet) stays the app's. They sit between the documents in one order,
  * within the limits `stepOrderIssue` names.
  */
 
@@ -30,6 +30,18 @@ export const STEP_DEFAULTS: readonly {
 	{ step: 'DONE', title: 'Alles unterschrieben', sortOrder: 10_002 }
 ];
 
+/** The steps that open the list, in this order, never moved: everything after reads them. */
+export const LOCKED_START = [
+	'INFO',
+	'DETAILS',
+	'AGE'
+] as const satisfies readonly DocumentStepKind[];
+/** The steps that close the list, in this order, never moved. */
+export const LOCKED_END = ['GUARDIAN_POST', 'DONE'] as const satisfies readonly DocumentStepKind[];
+const LOCKED: readonly DocumentStepKind[] = [...LOCKED_START, ...LOCKED_END];
+export const isLockedStep = (step: DocumentStepKind | null | undefined) =>
+	LOCKED.some((locked) => locked === step);
+
 /** A row of the document list as the order rules read it. */
 export type OrderEntry = {
 	id: string;
@@ -38,34 +50,26 @@ export type OrderEntry = {
 	needsGuardianSignature: boolean;
 };
 
-export type StepOrderIssue =
-	| 'detailsAfterDocument'
-	| 'ageAfterDocument'
-	| 'sheetBeforeGuardianDocument'
-	| 'postBeforeSheet'
-	| 'doneNotLast';
+export type StepOrderIssue = 'lockedNotFirst' | 'lockedNotLast' | 'sheetBeforeGuardianDocument';
 
 const isSigned = (entry: OrderEntry) => entry.step === null && entry.kind === 'SIGNED';
 const needsGuardians = (entry: OrderEntry) => isSigned(entry) && entry.needsGuardianSignature;
 
 /**
- * What is wrong with an order of the list, first found; nothing when the flow can follow it. The
- * details and the age come before every signed document (they print and decide them), the guardian
- * sheet after every document the guardians agree to, posting it after the sheet, and "done" last.
+ * What is wrong with an order of the list, first found; nothing when the flow can follow it. What
+ * follows, the details and the age open the list (every document prints the details, the age
+ * decides what is asked), sending the guardian sheet and "all signed" close it, and the sheet comes
+ * after every document the guardians agree to.
  */
 export function stepOrderIssue(entries: readonly OrderEntry[]): StepOrderIssue | undefined {
 	const at = (step: DocumentStepKind) => entries.findIndex((entry) => entry.step === step);
-	const firstSigned = entries.findIndex(isSigned);
-	const lastGuardian = entries.findLastIndex(needsGuardians);
-	const before = (index: number, limit: number) => index === -1 || limit === -1 || index < limit;
-	if (!before(at('DETAILS'), firstSigned)) return 'detailsAfterDocument';
-	if (!before(at('AGE'), firstSigned)) return 'ageAfterDocument';
-	if (at('GUARDIAN_SHEET') !== -1 && at('GUARDIAN_SHEET') < lastGuardian)
+	const start = LOCKED_START.filter((step) => at(step) !== -1);
+	if (start.some((step, index) => at(step) !== index)) return 'lockedNotFirst';
+	const end = LOCKED_END.filter((step) => at(step) !== -1);
+	const endFrom = entries.length - end.length;
+	if (end.some((step, index) => at(step) !== endFrom + index)) return 'lockedNotLast';
+	if (at('GUARDIAN_SHEET') !== -1 && at('GUARDIAN_SHEET') < entries.findLastIndex(needsGuardians))
 		return 'sheetBeforeGuardianDocument';
-	if (at('GUARDIAN_POST') !== -1 && at('GUARDIAN_POST') < at('GUARDIAN_SHEET'))
-		return 'postBeforeSheet';
-	const done = at('DONE');
-	if (done !== -1 && done !== entries.length - 1) return 'doneNotLast';
 	return undefined;
 }
 
@@ -102,17 +106,9 @@ export function flowOrder(entries: readonly OrderEntry[]): FlowItem[] {
 		list = [...rest.slice(0, at), entry, ...rest.slice(at)];
 	};
 	const index = (step: DocumentStepKind) => list.findIndex((entry) => entry.step === step);
-	for (const step of ['DETAILS', 'AGE'] as const) {
-		const firstSigned = list.findIndex(isSigned);
-		if (firstSigned !== -1 && index(step) > firstSigned) moved({ step, to: () => firstSigned });
-	}
+	LOCKED_START.forEach((step, at) => moved({ step, to: () => at }));
 	if (index('GUARDIAN_SHEET') < list.findLastIndex(needsGuardians))
 		moved({ step: 'GUARDIAN_SHEET', to: (rest) => rest.findLastIndex(needsGuardians) + 1 });
-	if (index('GUARDIAN_POST') < index('GUARDIAN_SHEET'))
-		moved({
-			step: 'GUARDIAN_POST',
-			to: (rest) => rest.findIndex((entry) => entry.step === 'GUARDIAN_SHEET') + 1
-		});
-	moved({ step: 'DONE', to: (rest) => rest.length });
+	for (const step of LOCKED_END) moved({ step, to: (rest) => rest.length });
 	return list.map((entry) => (entry.step ? { step: entry.step } : { documentId: entry.id }));
 }

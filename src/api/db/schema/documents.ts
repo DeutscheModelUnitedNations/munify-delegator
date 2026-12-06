@@ -18,7 +18,6 @@ import { participantRef } from './participants';
 import { postalScan } from './postal';
 import { fileRef } from './storedFile';
 import { user } from './users';
-import type { Condition } from '#lib/documents/conditions';
 import { DOCUMENT_STEPS } from '#lib/documents/steps';
 
 /**
@@ -53,41 +52,17 @@ const userSetNull = () =>
 const documentSettings = {
 	title: text().notNull(),
 	kind: documentKind().notNull(),
-	/** Who signs it, by part; empty for reference documents. */
-	audience: documentParticipation()
-		.array()
-		.notNull()
-		.default(sql`'{}'`),
-	/** When it is asked of a person at all, by facts (`documentConditionSchema`); null: always. */
-	condition: jsonb().$type<Condition>(),
-	/**
-	 * The `participation:minor` keys the condition holds for (`factKeysOf`), written with it so
-	 * SQL decides whom a document asks without reading the condition; null without one.
-	 */
-	conditionFacts: text().array(),
-	/** A minor's guardians sign it on the guardian sheet. */
-	needsGuardianSignature: boolean().notNull().default(false),
-	guardianCount: integer().notNull().default(2),
-	/** What guardians agree to for this document, printed on the sheet. */
-	guardianText: text(),
 	sortOrder: integer().notNull().default(0)
 };
 
-const guardianCountCheck = (name: string, column: AnyPgColumn) =>
-	check(name, sql`${column} in (1, 2)`);
-
 /** The global documents, edited by system admins and copied into new conferences. */
-export const documentTemplate = snakeCase.table(
-	'document_template',
-	{
-		...defaultIdAndTimestamps,
-		...documentSettings,
-		/** A TipTap document (`#lib/documents/schema`). */
-		content: jsonb().notNull(),
-		updatedById: userSetNull()
-	},
-	(table) => [guardianCountCheck('document_template_guardian_count', table.guardianCount)]
-);
+export const documentTemplate = snakeCase.table('document_template', {
+	...defaultIdAndTimestamps,
+	...documentSettings,
+	/** A TipTap document (`#lib/documents/schema`). */
+	content: jsonb().notNull(),
+	updatedById: userSetNull()
+});
 
 /** A conference's document, holding its draft; people sign its published versions. */
 export const conferenceDocument = snakeCase.table(
@@ -101,6 +76,22 @@ export const conferenceDocument = snakeCase.table(
 			onUpdate: 'cascade'
 		}),
 		...documentSettings,
+		// what publishing derives from the content (`publishedFacts`)
+		/** Who signs it, by part: every part for a signed document, none for a reference. */
+		audience: documentParticipation()
+			.array()
+			.notNull()
+			.default(sql`'{}'`),
+		/** It has guardian consent fields: a minor's guardians sign it on the guardian sheet. */
+		needsGuardianSignature: boolean().notNull().default(false),
+		/** What guardians agree to, its guardian consent fields' labels, printed on the sheet. */
+		guardianText: text(),
+		/**
+		 * The `participation:minor` keys its published version shows anything for
+		 * (`contentFactKeys`), written on publishing so SQL decides whom it asks without reading the
+		 * content; null: every combination.
+		 */
+		conditionFacts: text().array(),
 		/** A fixed step of the flow: never removed, its text an intro above the step's own part. */
 		step: documentStep(),
 		draftContent: jsonb().notNull(),
@@ -114,7 +105,6 @@ export const conferenceDocument = snakeCase.table(
 		})
 	},
 	(table) => [
-		guardianCountCheck('conference_document_guardian_count', table.guardianCount),
 		index('conference_document_conference_id_idx').on(table.conferenceId, table.sortOrder),
 		uniqueIndex('conference_document_step_key')
 			.on(table.conferenceId, table.step)
@@ -269,7 +259,6 @@ export const guardianSheet = snakeCase.table(
 		...defaultIdAndCreatedAt,
 		participantId: participantRef('restrict'),
 		guardianNames: text().array().notNull(),
-		pdfFileId: fileRef(),
 		/** A newer sheet replaced it: its codes complete nothing any more. */
 		supersededAt: timestamp({ precision: 3 })
 	},

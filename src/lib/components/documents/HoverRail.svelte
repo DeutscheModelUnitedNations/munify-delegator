@@ -3,7 +3,7 @@
 	A side list that keeps a narrow strip beside the page and widens while the pointer rests on it
 	(or the keyboard focus is inside; a click's focus does not hold it), pushing the page aside, and
 	narrows again when the pointer leaves. The snippet gets `collapsed` to show its narrow form.
-	`pinned` (nothing picked yet) spreads it over the whole width. Desktop only: the team works there.
+	`pinned` (nothing picked yet) keeps it open. Desktop only: the team works there.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -36,7 +36,7 @@
 <div
 	class={[
 		'shrink-0 self-stretch transition-[width] duration-300 ease-out motion-reduce:transition-none',
-		pinned ? 'w-full' : open ? 'w-sm' : 'w-14'
+		open ? 'w-sm' : 'w-14'
 	]}
 >
 	<div

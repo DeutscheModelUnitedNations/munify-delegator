@@ -969,12 +969,6 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			...ROW,
 			title: KEEP,
 			kind: KEEP,
-			audience: KEEP,
-			condition: KEEP,
-			conditionFacts: KEEP,
-			needsGuardianSignature: KEEP,
-			guardianCount: KEEP,
-			guardianText: { omit: 'template content; that they edited it is what is about them' },
 			sortOrder: KEEP,
 			content: { omit: 'template content; that they edited it is what is about them' },
 			updatedById: KEEP
@@ -991,10 +985,8 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			title: KEEP,
 			kind: KEEP,
 			audience: KEEP,
-			condition: KEEP,
 			conditionFacts: KEEP,
 			needsGuardianSignature: KEEP,
-			guardianCount: KEEP,
 			guardianText: { omit: 'conference content; that they edited it is what is about them' },
 			sortOrder: KEEP,
 			step: KEEP,
@@ -1106,7 +1098,6 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			createdAt: KEEP,
 			participantId: KEEP,
 			guardianNames: KEEP,
-			pdfFileId: KEEP,
 			supersededAt: KEEP
 		},
 		rows: (subject) =>

@@ -1,36 +1,15 @@
 import type { TypstBranding } from '#api/services/typstBranding';
-import { answerLabel } from '#lib/components/documents/labels';
-import { rawAnswersSchema, visibleDocument } from '#lib/documents/answers';
+import { rawAnswersSchema } from '#lib/documents/answers';
+import { guardianConsentsOf } from '#lib/documents/applies';
+import { guardianDocumentBody } from '#lib/documents/documentTypst';
 import type { GuardianSheetInput } from '#lib/documents/guardianSheetTypst';
 import { parseDocumentContent } from '#lib/documents/schema';
 import { participationKindOf } from '#lib/documents/signature';
 import { m } from '#lib/paraglide/messages';
+import { placeholdersOfSnapshot } from './signaturePdf';
 
 const dateIn = ({ date, timeZone }: { date: Date; timeZone: string }) =>
 	new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone }).format(date);
-
-/** The child's answers worth a guardian's eye: what they ticked or chose. */
-function answerSummary({
-	content,
-	answers,
-	participation
-}: {
-	content: unknown;
-	answers: unknown;
-	participation: ReturnType<typeof participationKindOf>;
-}) {
-	const visible = visibleDocument({
-		content: parseDocumentContent(content),
-		facts: { minor: true, participation: participation ?? 'DELEGATE' },
-		answers: rawAnswersSchema.catch({}).parse(answers)
-	});
-	return visible.fields
-		.filter((field) => field.fieldType === 'checkbox' || field.fieldType === 'choice')
-		.map(
-			(field) =>
-				`${field.label.replace(/[.:]\s*$/, '')}: ${answerLabel({ field, value: visible.answers[field.fieldId], locale: 'de-DE' })}`
-		);
-}
 
 type Nullable = string | null;
 
@@ -56,6 +35,7 @@ type SheetForPdf = {
 	signatures: {
 		signature: {
 			answers: unknown;
+			detailsSnapshot: unknown;
 			signedAt: Date;
 			version: { number: number; hash: string; title: string; content: unknown };
 			document: { guardianText: Nullable; sortOrder: number };
@@ -73,21 +53,22 @@ const addressOf = (user: SheetForPdf['participant']['user']) =>
 		.join(', ');
 
 /**
- * What a guardian sheet shows: the child, each document the guardians sign with what the child
- * ticked or chose, and a place for each guardian.
+ * What a guardian sheet shows: the child, each document the guardians sign in full with only the
+ * fields they approve, and a place for each guardian.
  */
 export function guardianSheetInput({
 	sheet,
 	branding
 }: {
 	sheet: SheetForPdf;
-	branding: Pick<TypstBranding, 'brand' | 'lang'> | undefined;
+	branding: Pick<TypstBranding, 'brand' | 'lang' | 'logo'> | undefined;
 }): GuardianSheetInput {
 	const { user, conference } = sheet.participant;
 	const participation = participationKindOf(sheet.participant);
 	const name = `${user.givenName} ${user.familyName}`;
 	return {
 		brand: branding?.brand ?? 'dmun',
+		logo: branding?.logo,
 		lang: branding?.lang ?? 'de',
 		conference: conference.title,
 		labels: {
@@ -101,7 +82,8 @@ export function guardianSheetInput({
 			consent: m.guardianSheetConsent({ name }),
 			placeDate: m.paperFieldPlaceDate(),
 			signature: (number) => m.paperFieldGuardianSignature({ number }),
-			guardian: (number) => m.guardianSheetGuardian({ number })
+			guardian: (number) => m.guardianSheetGuardian({ number }),
+			readOnly: m.guardianSheetReadOnlyPage()
 		},
 		child: {
 			name,
@@ -116,12 +98,19 @@ export function guardianSheetInput({
 				number: signature.version.number,
 				hash: signature.version.hash,
 				signedAt: dateIn({ date: signature.signedAt, timeZone: conference.timezone }),
-				summary: answerSummary({
-					content: signature.version.content,
-					answers: signature.answers,
-					participation
+				body: guardianDocumentBody({
+					content: parseDocumentContent(signature.version.content),
+					facts: { minor: true, participation: participation ?? 'DELEGATE' },
+					answers: rawAnswersSchema.catch({}).parse(signature.answers),
+					placeholders: placeholdersOfSnapshot(signature.detailsSnapshot),
+					labels: { notAnswered: m.documentPdfNotAnswered() },
+					headingShift: 1
 				}),
-				guardianText: signature.document.guardianText
+				// a converted document's own words; a newer one says it with its fields
+				guardianText:
+					guardianConsentsOf(parseDocumentContent(signature.version.content)).length > 0
+						? null
+						: signature.document.guardianText
 			})),
 		guardians: sheet.guardianNames
 	};
