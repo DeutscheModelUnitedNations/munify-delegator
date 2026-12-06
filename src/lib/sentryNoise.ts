@@ -1,4 +1,5 @@
 import { CombinedError } from '@urql/core';
+import { isMaskedApiError } from '#lib/api/maskedApiError';
 
 /**
  * What browsers throw at a fetch that was cancelled or never reached the server. Safari says
@@ -41,9 +42,14 @@ function isConnectionError(error: unknown) {
 	return isFailedFetch(error.networkError) || GATEWAY_STATUSES.has(error.response?.status);
 }
 
-/** Sentry's `beforeSend`: drops requests that never reached a running app (`isConnectionError`). */
+/**
+ * Sentry's `beforeSend`: drops requests that never reached a running app (`isConnectionError`)
+ * and answers carrying only resolver errors the API masked and reported itself
+ * (`isMaskedApiError`).
+ */
 export function dropFailedFetches<Event>(event: Event, hint: { originalException?: unknown }) {
-	return isConnectionError(hint.originalException) ? null : event;
+	const error = hint.originalException;
+	return isConnectionError(error) || isMaskedApiError(error) ? null : event;
 }
 
 /**
@@ -64,6 +70,8 @@ export function isStaleBuildError(error: unknown) {
  * The client's `handleError`: reports what is the app's fault and only logs the rest.
  *
  * - A failed connection is the visitor's: a warning.
+ * - An answer with only resolver errors the API masked: a warning, the API reported them with
+ *   their cause (`isMaskedApiError`).
  * - A tab on the build from before a release, once a newer version is out (`newVersionOut`, which
  *   also sets `updated.current`): a warning, and the next navigation loads the new build
  *   (`+layout.svelte`). Without a newer version it is a real error.
@@ -84,6 +92,10 @@ export function clientErrorHandler<Input extends { error: unknown }, Result>({
 	return async (input: Input): Promise<Awaited<Result> | undefined> => {
 		if (isConnectionError(input.error)) {
 			warn('A request could not reach the server', input.error);
+			return undefined;
+		}
+		if (isMaskedApiError(input.error)) {
+			warn('A resolver failed, the API reported it', input.error);
 			return undefined;
 		}
 		if (isStaleBuildError(input.error) && (await newVersionOut())) {
