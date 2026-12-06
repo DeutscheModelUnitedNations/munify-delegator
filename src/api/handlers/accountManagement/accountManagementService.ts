@@ -193,13 +193,21 @@ const APPLY: {
 		const removed = factorsToRemove({ factors, factorId: action.factorId });
 		if (!removed) throw apiError({ code: 'NOT_FOUND', message: m.accountFactorNotFound() });
 		const done: string[] = [];
-		for (const factor of removed) {
-			await removeFactor({ userId, factorId: factor.id });
-			applied.changes.push({
-				kind: 'FACTOR_REMOVED',
-				factorType: factor.type,
-				factorName: factor.name
-			});
+		const change = (factor: ProviderFactor, gone: boolean) => ({
+			kind: 'FACTOR_REMOVED' as const,
+			factorType: factor.type,
+			factorName: factor.name,
+			removed: gone
+		});
+		for (const [index, factor] of removed.entries()) {
+			try {
+				await removeFactor({ userId, factorId: factor.id });
+			} catch (error) {
+				// The mail names the ones still there; nothing to name if none went
+				if (index > 0) applied.changes.push(...removed.slice(index).map((f) => change(f, false)));
+				throw error;
+			}
+			applied.changes.push(change(factor, true));
 			done.push(factor.name ? `${factor.type}: ${factor.name}` : factor.type);
 			applied.detail = done.join(', ');
 		}
@@ -215,9 +223,11 @@ const APPLY: {
 	},
 	SUSPENDED: async ({ userId, applied }) => {
 		await setSuspended({ userId, suspended: true });
-		applied.changes.push({ kind: 'SUSPENDED' });
+		const suspended = { kind: 'SUSPENDED' as const, signedOut: false };
+		applied.changes.push(suspended);
 		// Logto refuses new sign-ins; the sessions already open end here
 		await signOutEverywhere(userId);
+		suspended.signedOut = true;
 	},
 	UNSUSPENDED: async ({ userId, applied }) => {
 		await setSuspended({ userId, suspended: false });

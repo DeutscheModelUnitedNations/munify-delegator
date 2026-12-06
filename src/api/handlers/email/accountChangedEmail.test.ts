@@ -50,8 +50,8 @@ describe('the account changed mail', () => {
 			wording: noWording,
 			changes: [
 				{ kind: 'PASSWORD_RESET', temporaryPassword: 'Ab3d-efgh-ijkm-npqr', expires: true },
-				{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'Laptop' },
-				{ kind: 'FACTOR_REMOVED', factorType: 'BackupCode' }
+				{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'Laptop', removed: true },
+				{ kind: 'FACTOR_REMOVED', factorType: 'BackupCode', removed: true }
 			]
 		});
 		expect(mail.text).toContain('Vorläufiges Passwort: Ab3d-efgh-ijkm-npqr');
@@ -89,7 +89,7 @@ describe('the account changed mail', () => {
 			recipient: { ...recipient, locale: 'en' },
 			conferenceTitle: 'MUN-SH 2027',
 			wording: noWording,
-			changes: [{ kind: 'SUSPENDED' }]
+			changes: [{ kind: 'SUSPENDED', signedOut: true }]
 		});
 		// m.…() follows the request's locale store, which vitest has none of: the subject shows it
 		expect(mail.subject).toBe('Your login was changed');
@@ -132,13 +132,38 @@ describe('the account changed mail', () => {
 describe('accountChangedItems', () => {
 	const incomplete = m.emailAccountChangedIncomplete();
 
-	test('says a change stopped halfway, as a suspension whose sign-out failed', () => {
-		expect(accountChangedItems({ changes: [{ kind: 'SUSPENDED' }], complete: false })).toContain(
-			incomplete
-		);
-		expect(accountChangedItems({ changes: [{ kind: 'SUSPENDED' }], complete: true })).not.toContain(
-			incomplete
-		);
+	test('says a change stopped halfway where no change tells what is missing', () => {
+		const unlinked = { kind: 'IDENTITY_UNLINKED' as const, target: 'google' };
+		expect(accountChangedItems({ changes: [unlinked], complete: false })).toContain(incomplete);
+		expect(accountChangedItems({ changes: [unlinked], complete: true })).not.toContain(incomplete);
+	});
+
+	test('names the sessions a suspension did not end', () => {
+		const items = accountChangedItems({
+			changes: [{ kind: 'SUSPENDED', signedOut: false }],
+			complete: false
+		});
+		expect(items).toEqual([
+			m.emailAccountChangedSuspended(),
+			m.emailAccountChangedSuspendedNotSignedOut()
+		]);
+		expect(
+			accountChangedItems({ changes: [{ kind: 'SUSPENDED', signedOut: true }], complete: true })
+		).toEqual([m.emailAccountChangedSuspended()]);
+	});
+
+	test('names the factors the provider kept', () => {
+		const items = accountChangedItems({
+			changes: [
+				{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'Laptop', removed: true },
+				{ kind: 'FACTOR_REMOVED', factorType: 'BackupCode', removed: false }
+			],
+			complete: false
+		});
+		expect(items).toEqual([
+			m.emailAccountChangedFactorRemovedNamed({ factor: m.passkeys(), name: 'Laptop' }),
+			m.emailAccountChangedFactorKept({ factor: m.backupCodes() })
+		]);
 	});
 
 	test('says it once only, where a change already tells what is missing', () => {

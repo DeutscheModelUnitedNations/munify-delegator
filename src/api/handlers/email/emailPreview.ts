@@ -48,7 +48,7 @@ export async function previewEmail({
 			wording,
 			changes: [
 				{ kind: 'PASSWORD_RESET', temporaryPassword: 'Abcd-2345-Efgh-6789', expires: true },
-				{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'MacBook' }
+				{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'MacBook', removed: true }
 			]
 		});
 	if (kind === 'BADGE_FOUND')

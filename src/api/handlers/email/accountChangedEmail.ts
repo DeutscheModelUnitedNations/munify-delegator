@@ -23,9 +23,11 @@ export type AccountChange =
 	/** `expires`: false where the provider set the password but could not make it expire. */
 	| { kind: 'PASSWORD_RESET'; temporaryPassword: string; expires: boolean }
 	| { kind: 'RESET_LINK_SENT'; link: string }
-	| { kind: 'FACTOR_REMOVED'; factorType: string; factorName?: string }
+	/** `removed`: false for a factor still there where the provider stopped removing them. */
+	| { kind: 'FACTOR_REMOVED'; factorType: string; factorName?: string; removed: boolean }
 	| { kind: 'IDENTITY_UNLINKED'; target: string }
-	| { kind: 'SUSPENDED' }
+	/** `signedOut`: false where the provider suspended it but did not end every session. */
+	| { kind: 'SUSPENDED'; signedOut: boolean }
 	| { kind: 'UNSUSPENDED' }
 	/** `everywhere`: false where the provider stopped before every session ended. */
 	| { kind: 'SIGNED_OUT'; everywhere: boolean };
@@ -48,18 +50,13 @@ function accountChangeLines(change: AccountChange): string[] {
 		case 'RESET_LINK_SENT':
 			return [m.emailAccountChangedResetLink({ link: change.link })];
 		case 'FACTOR_REMOVED':
-			return [
-				change.factorName
-					? m.emailAccountChangedFactorRemovedNamed({
-							factor: factorLabel(change.factorType),
-							name: change.factorName
-						})
-					: m.emailAccountChangedFactorRemoved({ factor: factorLabel(change.factorType) })
-			];
+			return [factorLine(change)];
 		case 'IDENTITY_UNLINKED':
 			return [m.emailAccountChangedIdentityUnlinked({ provider: change.target })];
 		case 'SUSPENDED':
-			return [m.emailAccountChangedSuspended()];
+			return change.signedOut
+				? [m.emailAccountChangedSuspended()]
+				: [m.emailAccountChangedSuspended(), m.emailAccountChangedSuspendedNotSignedOut()];
 		case 'UNSUSPENDED':
 			return [m.emailAccountChangedUnsuspended()];
 		case 'SIGNED_OUT':
@@ -69,6 +66,20 @@ function accountChangeLines(change: AccountChange): string[] {
 					: m.emailAccountChangedSignedOutPartly()
 			];
 	}
+}
+
+/** A removed second factor, or one the provider kept, in words. */
+function factorLine(change: { factorType: string; factorName?: string; removed: boolean }) {
+	const factor = factorLabel(change.factorType);
+	const name = change.factorName;
+	if (!change.removed) {
+		return name
+			? m.emailAccountChangedFactorKeptNamed({ factor, name })
+			: m.emailAccountChangedFactorKept({ factor });
+	}
+	return name
+		? m.emailAccountChangedFactorRemovedNamed({ factor, name })
+		: m.emailAccountChangedFactorRemoved({ factor });
 }
 
 /** A second factor's kind in words. */
@@ -82,7 +93,7 @@ function factorLabel(type: string) {
 /**
  * The changes in the recipient's words; where the provider stopped halfway (`complete` false) a
  * last line says so, unless a change already told what is missing (a password not made to expire,
- * a sign-out that ended only some sessions).
+ * a factor still there, sessions not ended).
  */
 export function accountChangedItems({
 	changes,
@@ -95,7 +106,9 @@ export function accountChangedItems({
 	const told = changes.some(
 		(change) =>
 			(change.kind === 'PASSWORD_RESET' && !change.expires) ||
-			(change.kind === 'SIGNED_OUT' && !change.everywhere)
+			(change.kind === 'SIGNED_OUT' && !change.everywhere) ||
+			(change.kind === 'FACTOR_REMOVED' && !change.removed) ||
+			(change.kind === 'SUSPENDED' && !change.signedOut)
 	);
 	return complete || told ? lines : [...lines, m.emailAccountChangedIncomplete()];
 }

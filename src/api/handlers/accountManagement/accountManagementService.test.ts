@@ -213,7 +213,10 @@ describe('performAccountAction', () => {
 		expect(result.complete).toBe(false);
 		expect(provider.removed).toEqual(['p']);
 		expect(inserted).toMatchObject([{ kind: 'FACTOR_REMOVED', detail: 'WebAuthn: Laptop' }]);
-		expect(mails).toHaveLength(1);
+		expect(mails[0]?.changes).toEqual([
+			{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'Laptop', removed: true },
+			{ kind: 'FACTOR_REMOVED', factorType: 'BackupCode', factorName: undefined, removed: false }
+		]);
 	});
 
 	test('logs a suspension whose sign-out failed', async () => {
@@ -222,6 +225,7 @@ describe('performAccountAction', () => {
 		expect(result.complete).toBe(false);
 		expect(inserted).toMatchObject([{ kind: 'SUSPENDED', complete: false }]);
 		expect(mails[0]?.complete).toBe(false);
+		expect(mails[0]?.changes).toEqual([{ kind: 'SUSPENDED', signedOut: false }]);
 	});
 
 	test('mails a sign-out that ended only some sessions as such', async () => {
@@ -274,6 +278,7 @@ describe('performAccountAction', () => {
 		await act({ kind: 'SUSPENDED' });
 		expect(provider.signedOut).toEqual(['ada']);
 		expect(inserted).toMatchObject([{ kind: 'SUSPENDED', complete: true }]);
+		expect(mails[0]?.changes).toEqual([{ kind: 'SUSPENDED', signedOut: true }]);
 	});
 });
 
