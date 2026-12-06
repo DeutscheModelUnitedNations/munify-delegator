@@ -79,17 +79,41 @@ function factorLabel(type: string) {
 	return type;
 }
 
+/**
+ * The changes in the recipient's words; where the provider stopped halfway (`complete` false) a
+ * last line says so, unless a change already told what is missing (a password not made to expire,
+ * a sign-out that ended only some sessions).
+ */
+export function accountChangedItems({
+	changes,
+	complete
+}: {
+	changes: readonly AccountChange[];
+	complete: boolean;
+}) {
+	const lines = changes.flatMap(accountChangeLines);
+	const told = changes.some(
+		(change) =>
+			(change.kind === 'PASSWORD_RESET' && !change.expires) ||
+			(change.kind === 'SIGNED_OUT' && !change.everywhere)
+	);
+	return complete || told ? lines : [...lines, m.emailAccountChangedIncomplete()];
+}
+
 /** Renders the mail to `recipient` in their language and the conference's own words. */
 export function renderAccountChangedEmail({
 	recipient,
 	conferenceTitle,
 	wording,
-	changes
+	changes,
+	complete = true
 }: {
 	recipient: SnapshotUser;
 	conferenceTitle: string;
 	wording: ConferenceWording;
 	changes: readonly AccountChange[];
+	/** False where the provider stopped halfway. */
+	complete?: boolean;
 }) {
 	const resetLink = changes.find((change) => change.kind === 'RESET_LINK_SENT')?.link;
 	return renderNoticeEmail({
@@ -97,7 +121,7 @@ export function renderAccountChangedEmail({
 		recipient,
 		conferenceTitle,
 		wording,
-		items: () => changes.flatMap(accountChangeLines),
+		items: () => accountChangedItems({ changes, complete }),
 		button: resetLink ? () => ({ label: m.accountChooseNewPassword(), url: resetLink }) : undefined
 	});
 }
@@ -111,13 +135,16 @@ export async function sendAccountChangedEmail({
 	conferenceTitle,
 	recipient,
 	sentById,
-	changes
+	changes,
+	complete
 }: {
 	conferenceId: string;
 	conferenceTitle: string;
 	recipient: SnapshotUser;
 	sentById: string;
 	changes: readonly AccountChange[];
+	/** False where the provider stopped halfway: the mail then says not everything was done. */
+	complete: boolean;
 }) {
 	try {
 		const wording = await loadWording(conferenceId);
@@ -128,7 +155,8 @@ export async function sendAccountChangedEmail({
 			subjectKey: new Date().toISOString(),
 			to: recipient.email,
 			sentById,
-			render: () => renderAccountChangedEmail({ recipient, conferenceTitle, wording, changes })
+			render: () =>
+				renderAccountChangedEmail({ recipient, conferenceTitle, wording, changes, complete })
 		});
 	} catch (error) {
 		logger.error('Sending the account change mail failed', error);

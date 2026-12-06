@@ -89,7 +89,7 @@ Which tabs a card has depends on how the person takes part. The card opens on **
 | **Formalities & access** | once the person has a participant status                                                                         |
 | **Program & papers**     | with a seat (supervisors: once someone they supervise has a seat), not for the team; also with a submitted paper |
 | **History**              | always                                                                                                           |
-| **Login**                | for Participant Care, with people they may act as (not for team members)                                         |
+| **Login**                | for Participant Care, with people they may act as (not for team members); for system admins with everybody else  |
 
 #### Registration & seat
 
@@ -138,7 +138,7 @@ For Participant Care, the **History** also lists the **Changes to the login**: w
 
 #### Login {#login}
 
-The **Login** tab shows the person's account at the sign-in service, for Participant Care and only for people they may also act as: participants and supervisors of the conference, never team members nor people who are only on its waiting list. Under **Login information** you see the username, the email address, whether there is a password, the last sign-in and when the account was created. **Second factors** lists passkeys, the authenticator app and the backup codes, **Connected Accounts** the social logins. **Recent sign-in attempts** shows time, kind, result and browser with system, never the address it came from.
+The **Login** tab shows the person's account at the sign-in service, for Participant Care and only for people they may also act as: participants and supervisors of the conference, never team members nor people who are only on its waiting list. System admins see it for everybody but themselves, team members and people on the waiting list included. Under **Login information** you see the username, the email address, whether there is a password, the last sign-in and when the account was created. **Second factors** lists passkeys, the authenticator app and the backup codes, **Connected Accounts** the social logins. **Recent sign-in attempts** shows time, kind, result and browser with system, never the address it came from.
 
 What you can change:
 
@@ -148,7 +148,7 @@ What you can change:
 - **Sign out everywhere** ends every session of the person, on every device. A page already open notices only when its sign-in is renewed, usually within an hour.
 - **Suspend account** stops the person from signing in and signs them out everywhere. **Lift suspension** allows it again.
 
-Every change asks for a **Reason** (at least five characters): how you made sure it is really the person asking and what they asked for. It is listed in the **History** and the person always gets an email about it, without the reason. If the email does not go out, the change still stands and you get a notice: then tell the person yourself. If the sign-in service stops a change halfway, the history (marked **only in part**) and the email say what was changed already. None of this works while you act as somebody else, nor through an AI assistant.
+Every change asks for a **Reason** (at least five characters): how you made sure it is really the person asking and what they asked for. It is listed in the **History** and an email about it is sent to the person every time, without the reason. If the email does not go out, the change still stands and you get a notice: then tell the person yourself. If the sign-in service stops a change halfway, the history (marked **only in part**) and the email say what was changed already. If a temporary password was set but could not be made to expire, it stays valid until the person changes it: reset the password again. None of this works while you act as somebody else, nor through an AI assistant.
 
 ### Data export under Art. 15 GDPR {#data-export}
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	accountParts,
 	nextUserCardTabToPrefetch,
 	openingUserCardTab,
 	shownUserCardTab,
@@ -187,5 +188,28 @@ describe('nextUserCardTabToPrefetch', () => {
 				loaded: new Set()
 			})
 		).toBe('history');
+	});
+});
+
+describe('accountParts', () => {
+	const care = { isAdmin: false, roles: ['PARTICIPANT_CARE' as const] };
+
+	it('shows participant care the log of changes on a card whose login they may not touch', () => {
+		const parts = accountParts({ canManageAccount: false, access: care });
+		expect(parts).toEqual({ loginTab: false, historyLog: true });
+		expect(visibleUserCardTabs({ ...none, account: parts.loginTab })).not.toContain('account');
+	});
+
+	it('shows both where the caller looks after the person', () => {
+		expect(accountParts({ canManageAccount: true, access: care })).toEqual({
+			loginTab: true,
+			historyLog: true
+		});
+	});
+
+	it('shows neither to team members without manageAccounts', () => {
+		expect(
+			accountParts({ canManageAccount: false, access: { isAdmin: false, roles: ['MEMBER'] } })
+		).toEqual({ loginTab: false, historyLog: false });
 	});
 });

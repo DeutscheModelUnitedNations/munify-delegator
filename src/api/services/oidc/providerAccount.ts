@@ -284,26 +284,38 @@ export async function setSuspended({ userId, suspended }: { userId: string; susp
 
 /**
  * Ends every session of the account at the provider and revokes the grants of every app, so no
- * app can refresh its tokens. An access token an app already holds stays valid until it expires
- * (the provider's access token lifetime): apps that only check tokens locally, as this one does,
- * notice at the next refresh. `onEnded` counts the sessions ended so far.
+ * app can refresh its tokens. A session started while it works is ended too: it reads the list
+ * again until it comes back empty, giving up after a few rounds. An access token an app already
+ * holds stays valid until it expires (the provider's access token lifetime): apps that only check
+ * tokens locally, as this one does, notice at the next refresh. `onEnded` counts the sessions
+ * ended so far.
  */
 export async function signOutEverywhere(userId: string, onEnded?: (ended: number) => void) {
 	const user = userPath(userId);
-	const parsed = sessionsSchema.safeParse(
-		await readJson({ path: `${user}/sessions`, what: 'reading the sessions' })
-	);
-	if (!parsed.success) throw new ProviderAccountError('the provider answered no list of sessions');
-	for (const [index, session] of parsed.data.sessions.entries()) {
-		await change({
-			path: `${user}/sessions/${encodeURIComponent(session.payload.uid)}?revokeGrantsTarget=all`,
-			method: 'DELETE',
-			what: 'ending a session'
-		});
-		onEnded?.(index + 1);
+	let ended = 0;
+	for (let round = 0; round < SIGN_OUT_ROUNDS; round++) {
+		const parsed = sessionsSchema.safeParse(
+			await readJson({ path: `${user}/sessions`, what: 'reading the sessions' })
+		);
+		if (!parsed.success) {
+			throw new ProviderAccountError('the provider answered no list of sessions');
+		}
+		if (parsed.data.sessions.length === 0) return ended;
+		for (const session of parsed.data.sessions) {
+			await change({
+				path: `${user}/sessions/${encodeURIComponent(session.payload.uid)}?revokeGrantsTarget=all`,
+				method: 'DELETE',
+				what: 'ending a session'
+			});
+			ended++;
+			onEnded?.(ended);
+		}
 	}
-	return parsed.data.sessions.length;
+	throw new ProviderAccountError('new sessions kept starting while signing out');
 }
+
+/** How often signing out reads the sessions again before it gives up. */
+const SIGN_OUT_ROUNDS = 3;
 
 const LOWER = 'abcdefghijkmnpqrstuvwxyz';
 const UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ';

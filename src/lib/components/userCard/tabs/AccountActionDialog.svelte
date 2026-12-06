@@ -14,20 +14,24 @@
 	/** Asks for the reason of a change to the login, then makes it. */
 	interface Props {
 		request: AccountActionRequest;
+		/** The number of the change, handed back when it finishes. */
+		seq: number;
 		userId: string;
 		conferenceId: string;
 		/** After the change, with the temporary password of a reset and whether it was mailed. */
 		onDone: (done: {
-			request: AccountActionRequest;
+			seq: number;
 			temporaryPassword: string | null | undefined;
 			mailSent: boolean;
 			/** False where the provider stopped halfway (a password set but not made to expire). */
 			complete: boolean;
 		}) => void;
+		/** After a refusal, to read the account again (a changed reset method asks anew). */
+		onFailed: () => void;
 		onClose: () => void;
 	}
 
-	let { request, userId, conferenceId, onDone, onClose }: Props = $props();
+	let { request, seq, userId, conferenceId, onDone, onFailed, onClose }: Props = $props();
 
 	let reason = $state('');
 	let saving = $state(false);
@@ -36,17 +40,20 @@
 
 	async function confirm() {
 		saving = true;
+		// Read now: the dialog may show another change by the time this one finishes
+		const asked = seq;
 		try {
 			const result = await performAccountAction({ request, userId, conferenceId, reason });
 			announceAccountAction(result);
 			onDone({
-				request,
+				seq: asked,
 				temporaryPassword: result.temporaryPassword,
 				mailSent: result.mailSent,
 				complete: result.complete
 			});
 		} catch (error) {
 			toast.error(errorToastMessage(error));
+			onFailed();
 		} finally {
 			saving = false;
 		}

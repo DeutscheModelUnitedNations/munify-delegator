@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test, vi } from 'vitest';
+import { m } from '#lib/paraglide/messages';
 
 vi.mock('$app/env/private', () => ({
 	DATABASE_URL: '',
@@ -28,7 +29,7 @@ vi.mock('./emailDelivery', async (importOriginal) => ({
 	}
 }));
 
-const { renderAccountChangedEmail, sendAccountChangedEmail } =
+const { accountChangedItems, renderAccountChangedEmail, sendAccountChangedEmail } =
 	await import('./accountChangedEmail');
 
 const recipient = {
@@ -101,7 +102,8 @@ describe('the account changed mail', () => {
 				conferenceTitle: 'MUN-SH 2027',
 				recipient,
 				sentById: 'care',
-				changes: [{ kind: 'SIGNED_OUT', everywhere: true }]
+				changes: [{ kind: 'SIGNED_OUT', everywhere: true }],
+				complete: true
 			})
 		).toBeUndefined();
 		expect(sent).toMatchObject([{ to: 'ada@example.org', userId: 'u1', sentById: 'care' }]);
@@ -117,11 +119,34 @@ describe('the account changed mail', () => {
 					conferenceTitle: 'MUN-SH 2027',
 					recipient,
 					sentById: 'care',
-					changes: [{ kind: 'SIGNED_OUT', everywhere: true }]
+					changes: [{ kind: 'SIGNED_OUT', everywhere: true }],
+					complete: true
 				})
 			).toBe('database gone');
 		} finally {
 			wordingError = undefined;
+		}
+	});
+});
+
+describe('accountChangedItems', () => {
+	const incomplete = m.emailAccountChangedIncomplete();
+
+	test('says a change stopped halfway, as a suspension whose sign-out failed', () => {
+		expect(accountChangedItems({ changes: [{ kind: 'SUSPENDED' }], complete: false })).toContain(
+			incomplete
+		);
+		expect(accountChangedItems({ changes: [{ kind: 'SUSPENDED' }], complete: true })).not.toContain(
+			incomplete
+		);
+	});
+
+	test('says it once only, where a change already tells what is missing', () => {
+		for (const change of [
+			{ kind: 'SIGNED_OUT' as const, everywhere: false },
+			{ kind: 'PASSWORD_RESET' as const, temporaryPassword: 'x', expires: false }
+		]) {
+			expect(accountChangedItems({ changes: [change], complete: false })).not.toContain(incomplete);
 		}
 	});
 });

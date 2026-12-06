@@ -202,6 +202,53 @@ export function accountActionKindLabel({ kind, complete }: { kind: string; compl
 	return ACTION_KINDS[kind]?.() ?? kind;
 }
 
+/** A temporary password on show, with the number of the change that made it. */
+export interface ShownReset {
+	seq: number;
+	password: string;
+	mailed: boolean;
+	expires: boolean;
+}
+
+/**
+ * The temporary password to show once change `seq` finished: a newer password replaces the one
+ * shown, while a change without one, or one asked for before the shown one, leaves it (a dialog
+ * closed while saving finishes in any order).
+ */
+export function newerReset(
+	shown: ShownReset | null,
+	done: {
+		seq: number;
+		temporaryPassword: string | null | undefined;
+		mailSent: boolean;
+		complete: boolean;
+	}
+): ShownReset | null {
+	if (!done.temporaryPassword || (shown && shown.seq > done.seq)) return shown;
+	return {
+		seq: done.seq,
+		password: done.temporaryPassword,
+		mailed: done.mailSent,
+		expires: done.complete
+	};
+}
+
+/**
+ * The request as the dialog shows it: a reset follows the method the account offers now, so after
+ * the provider's policy changed (CONFLICT) the reloaded account asks to confirm the other one.
+ */
+export function withCurrentResetMethod({
+	request,
+	temporaryPasswords
+}: {
+	request: AccountActionRequest;
+	temporaryPasswords: boolean | null | undefined;
+}): AccountActionRequest {
+	if (request.kind !== 'resetPassword') return request;
+	const byLink = temporaryPasswords === false;
+	return request.byLink === byLink ? request : { ...request, byLink };
+}
+
 /** Whether the login has a password, in words; the provider may not say. */
 export function passwordText(hasPassword: boolean | null | undefined) {
 	if (hasPassword === true) return m.accountHasPassword();

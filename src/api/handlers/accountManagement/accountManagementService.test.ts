@@ -65,9 +65,9 @@ vi.mock('#api/services/oidc/providerAccount', async (importOriginal) => ({
 	}
 }));
 
-const mails: { changes: unknown[] }[] = [];
+const mails: { changes: unknown[]; complete: boolean }[] = [];
 vi.mock('#api/handlers/email/accountChangedEmail', () => ({
-	sendAccountChangedEmail: async (args: { changes: unknown[] }) => {
+	sendAccountChangedEmail: async (args: { changes: unknown[]; complete: boolean }) => {
 		mails.push(args);
 		return undefined;
 	}
@@ -221,6 +221,7 @@ describe('performAccountAction', () => {
 		const result = await act({ kind: 'SUSPENDED' });
 		expect(result.complete).toBe(false);
 		expect(inserted).toMatchObject([{ kind: 'SUSPENDED', complete: false }]);
+		expect(mails[0]?.complete).toBe(false);
 	});
 
 	test('mails a sign-out that ended only some sessions as such', async () => {

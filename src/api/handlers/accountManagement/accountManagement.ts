@@ -75,7 +75,7 @@ const AccountActionResult = schemaBuilder.simpleObject('AccountActionResult', {
 	fields: (t) => ({
 		complete: t.boolean({
 			description:
-				'False where the provider stopped halfway: what it changed is logged and mailed, the rest is not done.'
+				'False where the provider stopped halfway: what it changed is logged and the mail tells of it, the rest is not done.'
 		}),
 		mailSent: t.boolean(),
 		resetLinkSent: t.boolean({
@@ -121,7 +121,7 @@ async function change({
 const ACCESS_NOTE =
 	'FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation).';
 
-const CHANGE_NOTE = `Logged with the reason and mailed to the person (ACCOUNT_CHANGED), always. ${ACCESS_NOTE} FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).`;
+const CHANGE_NOTE = `Logged with the reason; a mail to the person (ACCOUNT_CHANGED) is attempted every time, mailSent and mailError say whether it went out (a failed mail does not undo the change). ${ACCESS_NOTE} FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).`;
 
 schemaBuilder.queryFields((t) => ({
 	canManageAccount: t.field({
@@ -176,7 +176,7 @@ schemaBuilder.mutationFields((t) => {
 	});
 	return {
 		resetAccountPassword: t.field({
-			description: `Resets the password. Where the provider's password expiration policy is on, the login gets a new temporary password, which the provider asks to change at the next sign-in; it is mailed to the person and answered once. Otherwise nothing changes at the provider and the person is mailed a link to choose a new password themselves (resetLinkSent). byLink names the method the caller confirmed (ManagedAccount.temporaryPasswords): CONFLICT when the policy changed since. ${CHANGE_NOTE}`,
+			description: `Resets the password. Where the provider's password expiration policy is on, the login gets a new temporary password, which the provider asks to change at the next sign-in; the mail to the person carries it and it is answered once. Otherwise nothing changes at the provider and the person is mailed a link to choose a new password themselves (resetLinkSent). byLink names the method the caller confirmed (ManagedAccount.temporaryPasswords): CONFLICT when the policy changed since. ${CHANGE_NOTE}`,
 			type: AccountActionResult,
 			args: {
 				...changeArgs(),

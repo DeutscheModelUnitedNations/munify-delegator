@@ -5,7 +5,13 @@
 	import AccountLogin from './AccountLogin.svelte';
 	import AccountSignIns from './AccountSignIns.svelte';
 	import AccountTemporaryPassword from './AccountTemporaryPassword.svelte';
-	import { fetchManagedAccount, type AccountActionRequest } from './managedAccount';
+	import {
+		fetchManagedAccount,
+		newerReset,
+		withCurrentResetMethod,
+		type AccountActionRequest,
+		type ShownReset
+	} from './managedAccount';
 
 	/**
 	 * The person's login at the identity provider, for participant care: password, second factors,
@@ -22,28 +28,30 @@
 	let revision = $state(0);
 	const account = $derived(await fetchManagedAccount({ userId, conferenceId, revision }));
 
-	let pending = $state<AccountActionRequest | null>(null);
-	/** The temporary password of the reset just made, shown until the card moves on. */
-	let reset = $state<{ password: string; mailed: boolean; expires: boolean } | null>(null);
+	/** The change asked for, numbered so that changes finishing in any order are told apart. */
+	let pending = $state<{ request: AccountActionRequest; seq: number } | null>(null);
+	let asked = 0;
+	/** The temporary password of the latest reset, shown until the card moves on. */
+	let reset = $state<ShownReset | null>(null);
 
-	const ask = (request: AccountActionRequest) => (pending = request);
+	const ask = (request: AccountActionRequest) => (pending = { request, seq: ++asked });
+	const pendingRequest = $derived(
+		pending &&
+			withCurrentResetMethod({
+				request: pending.request,
+				temporaryPasswords: account.temporaryPasswords
+			})
+	);
 
-	function done({
-		request,
-		temporaryPassword,
-		mailSent,
-		complete
-	}: {
-		request: AccountActionRequest;
+	function done(result: {
+		seq: number;
 		temporaryPassword: string | null | undefined;
 		mailSent: boolean;
 		complete: boolean;
 	}) {
-		reset = temporaryPassword
-			? { password: temporaryPassword, mailed: mailSent, expires: complete }
-			: null;
+		reset = newerReset(reset, result);
 		// A change finished after its dialog was closed leaves a newer one open
-		if (pending === request) pending = null;
+		if (pending?.seq === result.seq) pending = null;
 		revision++;
 	}
 </script>
@@ -56,7 +64,11 @@
 {:else}
 	<div class="flex flex-col gap-6" data-tour="team.userCard.account">
 		{#if reset}
-			<AccountTemporaryPassword {...reset} />
+			<AccountTemporaryPassword
+				password={reset.password}
+				mailed={reset.mailed}
+				expires={reset.expires}
+			/>
 		{/if}
 
 		{#if account.isSuspended}
@@ -81,12 +93,14 @@
 	</div>
 {/if}
 
-{#if pending}
+{#if pending && pendingRequest}
 	<AccountActionDialog
-		request={pending}
+		request={pendingRequest}
+		seq={pending.seq}
 		{userId}
 		{conferenceId}
 		onDone={done}
+		onFailed={() => revision++}
 		onClose={() => (pending = null)}
 	/>
 {/if}

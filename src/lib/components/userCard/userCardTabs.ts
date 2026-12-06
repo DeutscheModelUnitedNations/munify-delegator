@@ -1,3 +1,5 @@
+import { canReadAccountLog, type TeamAccess } from '#lib/helpers/teamAccess';
+
 /**
  * What the user card shows beside its side column, named after what participant care does there
  * rather than after the tables behind it.
@@ -96,4 +98,20 @@ export function nextUserCardTabToPrefetch({
 		.filter(({ tab }) => tab !== shown && !loaded.has(tab) && tab !== 'account')
 		.toSorted((a, b) => Math.abs(a.distance) - Math.abs(b.distance) || b.distance - a.distance);
 	return byDistance.at(0)?.tab;
+}
+
+/**
+ * What the card shows of somebody's login: the Login tab where the caller may change it (the
+ * people they look after, `canManageAccount`), and the log of the team's changes in the history
+ * wherever the caller holds `manageAccounts`, so participant care still sees what was changed on a
+ * card whose login they may not touch.
+ */
+export function accountParts({
+	canManageAccount,
+	access
+}: {
+	canManageAccount: boolean;
+	access: TeamAccess;
+}) {
+	return { loginTab: canManageAccount, historyLog: canReadAccountLog(access) };
 }

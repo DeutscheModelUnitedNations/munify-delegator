@@ -32,10 +32,12 @@ const {
 	announceAccountAction,
 	factorText,
 	formatAccountDate,
+	newerReset,
 	passwordText,
 	performAccountAction,
 	reasonIsValid,
-	signInEventLabel
+	signInEventLabel,
+	withCurrentResetMethod
 } = await import('./managedAccount');
 
 const base = { userId: 'ada', conferenceId: 'c1', reason: 'Lost her phone' };
@@ -137,5 +139,60 @@ describe('passwordText', () => {
 	test('tells a password the provider did not report from none', () => {
 		const texts = [passwordText(true), passwordText(false), passwordText(null)];
 		expect(new Set(texts).size).toBe(3);
+	});
+});
+
+describe('newerReset', () => {
+	const done = (seq: number, temporaryPassword: string | null) => ({
+		seq,
+		temporaryPassword,
+		mailSent: true,
+		complete: true
+	});
+
+	test('shows the password of the latest reset, whichever finishes last', () => {
+		const second = newerReset(null, done(2, 'bbbb'));
+		expect(newerReset(second, done(1, 'aaaa'))?.password).toBe('bbbb');
+		const first = newerReset(null, done(1, 'aaaa'));
+		expect(newerReset(first, done(2, 'bbbb'))?.password).toBe('bbbb');
+	});
+
+	test('keeps the shown password when a change without one finishes', () => {
+		const shown = newerReset(null, done(1, 'aaaa'));
+		expect(newerReset(shown, done(3, null))).toBe(shown);
+		expect(newerReset(null, done(3, null))).toBeNull();
+	});
+
+	test('says whether it was mailed and expires', () => {
+		expect(
+			newerReset(null, { seq: 1, temporaryPassword: 'aaaa', mailSent: false, complete: false })
+		).toEqual({ seq: 1, password: 'aaaa', mailed: false, expires: false });
+	});
+});
+
+describe('withCurrentResetMethod', () => {
+	test('follows the method the account offers now', () => {
+		const request = { kind: 'resetPassword' as const, byLink: false };
+		expect(withCurrentResetMethod({ request, temporaryPasswords: false })).toEqual({
+			kind: 'resetPassword',
+			byLink: true
+		});
+		expect(withCurrentResetMethod({ request, temporaryPasswords: true })).toBe(request);
+		expect(
+			withCurrentResetMethod({
+				request: { kind: 'resetPassword', byLink: true },
+				temporaryPasswords: true
+			})
+		).toEqual({ kind: 'resetPassword', byLink: false });
+	});
+
+	test('keeps a reset as asked when the account does not say', () => {
+		const request = { kind: 'resetPassword' as const, byLink: false };
+		expect(withCurrentResetMethod({ request, temporaryPasswords: null })).toBe(request);
+	});
+
+	test('leaves other changes alone', () => {
+		const request = { kind: 'signOut' as const };
+		expect(withCurrentResetMethod({ request, temporaryPasswords: false })).toBe(request);
 	});
 });

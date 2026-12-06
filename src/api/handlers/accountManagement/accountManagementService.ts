@@ -317,7 +317,8 @@ export async function performAccountAction({
 		conferenceTitle: conference.title,
 		recipient: person,
 		sentById: actorId,
-		changes: applied.changes
+		changes: applied.changes,
+		complete
 	});
 	const reset = applied.changes.find((change) => change.kind === 'PASSWORD_RESET');
 	return {

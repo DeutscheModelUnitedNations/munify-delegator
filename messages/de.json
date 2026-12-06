@@ -2112,6 +2112,7 @@
 	"emailAccountChangedFactorRemoved": "{factor} wurde entfernt.",
 	"emailAccountChangedFactorRemovedNamed": "{factor} „{name}“ wurde entfernt.",
 	"emailAccountChangedIdentityUnlinked": "Die Anmeldung über {provider} wurde von deinem Konto getrennt.",
+	"emailAccountChangedIncomplete": "Der Anmeldedienst hat nicht alles davon erledigt; das Team kümmert sich um den Rest.",
 	"emailAccountChangedPasswordNotExpired": "Dein Passwort wurde durch das unten stehende ersetzt. Der Anmeldedienst konnte es nicht als vorläufig markieren; das Team setzt es noch einmal zurück, damit du bei der Anmeldung ein eigenes wählst.",
 	"emailAccountChangedPasswordReset": "Dein Passwort wurde zurückgesetzt. Bei der nächsten Anmeldung wählst du ein neues.",
 	"emailAccountChangedResetLink": "Du kannst dein Passwort neu wählen: Öffne {link} und gib dort den Code ein, den du per E-Mail bekommst.",

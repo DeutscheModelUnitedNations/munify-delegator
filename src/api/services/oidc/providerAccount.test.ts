@@ -146,16 +146,43 @@ describe('passwordExpirationEnabled', () => {
 });
 
 describe('signOutEverywhere', () => {
+	/** The provider's sessions: deleting one removes it, `starting` ones appear at the next read. */
+	function sessions({ open, starting = [] }: { open: string[]; starting?: string[][] }) {
+		const live = new Set(open);
+		answer = ({ method, path }) => {
+			if (method === 'DELETE') {
+				live.delete(path.split('/').at(-1)!.split('?')[0]!);
+				return new Response(null, { status: 204 });
+			}
+			const list = [...live].map((uid) => ({ payload: { uid } }));
+			for (const uid of starting.shift() ?? []) live.add(uid);
+			return Response.json({ sessions: list });
+		};
+	}
+
 	test('ends every session with its grants and counts them', async () => {
-		answer = ({ method }) =>
-			method === 'DELETE'
-				? new Response(null, { status: 204 })
-				: Response.json({ sessions: [{ payload: { uid: 's1' } }, { payload: { uid: 's2' } }] });
+		sessions({ open: ['s1', 's2'] });
 		expect(await signOutEverywhere('ada')).toBe(2);
 		expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.path)).toEqual([
 			'/users/ada/sessions/s1?revokeGrantsTarget=all',
 			'/users/ada/sessions/s2?revokeGrantsTarget=all'
 		]);
+	});
+
+	test('ends a session started while it worked', async () => {
+		sessions({ open: ['s1'], starting: [['s2']] });
+		const counted: number[] = [];
+		expect(await signOutEverywhere('ada', (ended) => counted.push(ended))).toBe(2);
+		expect(counted).toEqual([1, 2]);
+	});
+
+	test('gives up when sessions keep starting, having counted what it ended', async () => {
+		sessions({ open: ['s1'], starting: [['s2'], ['s3'], ['s4']] });
+		const counted: number[] = [];
+		await expect(signOutEverywhere('ada', (ended) => counted.push(ended))).rejects.toBeInstanceOf(
+			ProviderAccountError
+		);
+		expect(counted).toEqual([1, 2, 3]);
 	});
 });
 

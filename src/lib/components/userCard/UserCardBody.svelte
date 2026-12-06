@@ -4,7 +4,6 @@
 	import { logger } from '#lib/logger';
 	import { m } from '#lib/paraglide/messages';
 	import { fetchTeamAccess } from '#lib/api/teamAccess';
-	import { canReadAccountLog } from '#lib/helpers/teamAccess';
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { readsWholePerson } from './personFacts';
 	import {
@@ -19,6 +18,7 @@
 	import UserCardTabContent from './UserCardTabContent.svelte';
 	import UserCardTabs from './UserCardTabs.svelte';
 	import {
+		accountParts,
 		nextUserCardTabToPrefetch,
 		openingUserCardTab,
 		shownUserCardTab,
@@ -98,6 +98,8 @@
 	});
 	const narrow = $derived(mounted && !wideCard[mode].current);
 
+	const login = $derived(accountParts({ canManageAccount: manageAccount, access: teamAccess }));
+
 	const tabFlags = $derived({
 		registered,
 		waiting: !!waitingListEntry,
@@ -106,7 +108,7 @@
 		team: !!teamMember,
 		papers,
 		narrow,
-		account: manageAccount
+		account: login.loginTab
 	});
 	const tabs = $derived(visibleUserCardTabs(tabFlags));
 	const shownTab = $derived(
@@ -203,7 +205,7 @@
 			papers={papers || !!delegationId}
 			waiting={stage === 'waitingList'}
 			applying={isApplicationTime(conferenceState)}
-			accountLog={canReadAccountLog(teamAccess)}
+			accountLog={login.historyLog}
 		/>
 	{/if}
 {/snippet}
