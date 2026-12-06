@@ -1,22 +1,24 @@
-<!-- Of the guardian sheet only the last page, the one signed, is printed; the reading pages drop out. -->
+<!-- Of the guardians' document only the pages with signature lines are printed; the yellow reading pages drop out. -->
 <script lang="ts">
 	import Check from './Check.svelte';
 	import Scene from './Scene.svelte';
 	import Sheet from './Sheet.svelte';
 	import Strike from './Strike.svelte';
 
-	// the signature page stays; the reading pages before it drop out
+	/** The yellow banner of the pages only for reading, as the PDF prints it. */
+	const READ_ONLY = '#F5A524';
+	// the signature page stays, wherever it is in the document; the reading pages drop out
 	const PAGES = [
-		{ name: 'first', number: '3', signed: true },
+		{ name: 'first', number: '2', signed: true },
 		{ name: 'third', number: '1', signed: false },
-		{ name: 'fourth', number: '2', signed: false }
+		{ name: 'fourth', number: '3', signed: false }
 	];
 </script>
 
 <Scene>
 	{#each PAGES as { name, number, signed } (name)}
 		<g transform="translate(50 106) scale(0.8)">
-			<g class={name}><Sheet {number} {signed} /></g>
+			<g class={name}><Sheet {number} {signed} owner={signed ? undefined : READ_ONLY} /></g>
 		</g>
 	{/each}
 	<path d="M44 104V66h64v38Z" class="stock" />

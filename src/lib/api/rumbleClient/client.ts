@@ -3059,7 +3059,7 @@ export type DocumentTodo = {
   unclearGuardianSheets: Int    
 };
 		
-export type DocumentinvalidationEnum = "DETAILS_CHANGED" | "NEW_VERSION" | "TEAM";
+export type DocumentinvalidationEnum = "DETAILS_CHANGED" | "NEW_VERSION" | "RESET" | "TEAM";
 		
 export type DocumentkindEnum = "REFERENCE" | "SIGNED";
 		
@@ -3601,12 +3601,15 @@ export type FoodpreferenceEnum = "OMNIVORE" | "VEGAN" | "VEGETARIAN";
 		
 export type GenderEnum = "DIVERSE" | "FEMALE" | "MALE" | "NO_STATEMENT";
 		
+export type GuardianSheetDownloader = "OWN" | "TEAM";
+		
 export type GuardianreadingsourceEnum = "MANUAL" | "SCAN";
 		
 export type GuardianreadingvalueEnum = "NO" | "UNCLEAR" | "YES";
 		
 export type Guardiansheet = {
   createdAt: DateTime,
+  downloadedAt: DateTime | null,
   guardianNames: String[],
   id: ID,
   participant: (p?: {
@@ -3634,6 +3637,7 @@ export type Guardiansheet = {
 		
 export type GuardiansheetOrderInputArgument = {
   createdAt?: SortingParameter | null | undefined,
+  downloadedAt?: SortingParameter | null | undefined,
   guardianNames?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   participantId?: SortingParameter | null | undefined,
@@ -3652,6 +3656,7 @@ export type GuardiansheetWhereInputArgument = {
   NOT?: GuardiansheetWhereInputArgument | null | undefined,
   OR?: GuardiansheetWhereInputArgument[] | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
+  downloadedAt?: DateTimeWhereInputArgument | null | undefined,
   guardianNames?: StringArrayWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   participant?: ConferenceparticipantWhereInputArgument | null | undefined,
@@ -5186,6 +5191,9 @@ export type Mutation = {
   resetConferenceDocumentToTemplate: (p: {
     id: ID
   }) => Conferencedocument,
+  resetMyDocuments: (p: {
+    conferenceId: ID
+  }) => Conferenceparticipant,
   resolveChatReport: (p: {
     id: ID
   }) => Chatreport,
@@ -7061,6 +7069,10 @@ export type Query = {
     conferenceId: ID,
     filter?: StatsFilter | null | undefined
   }) => StatisticsResult,
+  guardianSheetDownloader: (p: {
+    conferenceId: ID,
+    sheetId: ID
+  }) => GuardianSheetDownloader,
   guideCommitteeMatrix: (p: {
     conferenceId: ID
   }) => GuideCommitteeMatrixView,
@@ -7115,10 +7127,6 @@ export type Query = {
     where?: InstancelinkWhereInputArgument | null | undefined
   }) => Instancelink[],
   logoutUrl: String,
-  mayDownloadGuardianSheet: (p: {
-    conferenceId: ID,
-    sheetId: ID
-  }) => Boolean,
   mcpAuditEntries: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,10 +7,12 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { NAMES_IN_EVERY_SCRIPT } from '#lib/api/namesInEveryScript';
 import { committeeTextToTypst } from '#lib/guide/guideTypst';
 import { signedDocumentToTypst } from '#lib/documents/documentTypst';
-import { guardianSheetToTypst } from '#lib/documents/guardianSheetTypst';
+import { signaturePlacementsOf } from '#lib/documents/guardianSheet';
+import { pdfText as pdfTextOf } from '#lib/paperScan/scanSimulation';
+import { guardianSheetToTypst, SIGNATURE_LABEL } from '#lib/documents/guardianSheetTypst';
 import { guardianSheetInput, signedDocumentInput } from '#lib/documents/testContent';
 import { paperToTypst } from '#lib/helpers/paperTypst';
-import { compileTypst, copyBrandLogo, typstFontArgs } from './typst';
+import { compileAndQueryTypst, compileTypst, copyBrandLogo, typstFontArgs } from './typst';
 
 /**
  * The templates compiled by the real compiler with the shipped fonts: a template that stops
@@ -176,6 +179,57 @@ describe('signed documents', () => {
 		const pdf = await compileTypst({ dir, source });
 		expect(pdfText(pdf).startsWith('%PDF')).toBe(true);
 	});
+
+	test(
+		'a guardian sheet reports a whole signature block per document',
+		{ timeout: 30_000 },
+		async () => {
+			const [media] = guardianSheetInput.documents;
+			const long = { ...media, blocks: Array.from({ length: 14 }, () => media.blocks).flat() };
+			const documents = [long, { ...media, documentId: 'second' }];
+			const { pdf, reported } = await compileAndQueryTypst({
+				dir,
+				source: guardianSheetToTypst({ ...guardianSheetInput, documents }),
+				label: SIGNATURE_LABEL
+			});
+			expect(pdfText(pdf).startsWith('%PDF')).toBe(true);
+			const placements = signaturePlacementsOf({ reported, documentCount: 2 });
+			expect(placements).not.toBeNull();
+			const [first, second] = placements ?? [];
+			expect(first.page).toBeGreaterThan(1);
+			expect(second.page).toBe(first.page + 1);
+		}
+	);
+});
+
+describe('guardian sheet signatures', () => {
+	test(
+		'a signature never stands alone on its page, wherever the text ends',
+		{ timeout: 120_000 },
+		async () => {
+			const [media] = guardianSheetInput.documents;
+			for (const repeats of [3, 4, 5, 6, 7, 8, 9]) {
+				const blocks = [
+					...Array.from({ length: repeats }, () => media.blocks).flat(),
+					'Schlusssatz des Dokuments.'
+				];
+				const { pdf, reported } = await compileAndQueryTypst({
+					dir,
+					source: guardianSheetToTypst({
+						...guardianSheetInput,
+						documents: [{ ...media, blocks }],
+						references: []
+					}),
+					label: SIGNATURE_LABEL
+				});
+				const [placement] = signaturePlacementsOf({ reported, documentCount: 1 }) ?? [];
+				expect(placement, `${repeats} repeats`).toBeDefined();
+				const { texts } = await pdfTextOf({ bytes: new Uint8Array(pdf), page: placement.page - 1 });
+				const page = texts.map(({ text }) => text).join(' ');
+				expect(page, `${repeats} repeats`).toContain('Schlusssatz');
+			}
+		}
+	);
 });
 
 describe('marks followed by brackets', () => {

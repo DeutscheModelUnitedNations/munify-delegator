@@ -1202,7 +1202,14 @@ const FIELDS: Record<string, TypeClassification> = {
 		redacted: ['placeholders']
 	},
 	Guardiansheet: {
-		visible: ['id', 'createdAt', 'search_distance', 'participantId', 'supersededAt'],
+		visible: [
+			'id',
+			'createdAt',
+			'search_distance',
+			'participantId',
+			'supersededAt',
+			'downloadedAt'
+		],
 		redacted: ['guardianNames']
 	},
 	Guardiansheetsignature: {
@@ -1440,7 +1447,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	// --- Root fields returning plain values -----------------------------------------------------
 	Query: {
 		visible: [
-			'mayDownloadGuardianSheet',
+			'guardianSheetDownloader',
 			'assignmentReviewsCount',
 			'bankTransfersCount',
 			'certificateHoldersCount',

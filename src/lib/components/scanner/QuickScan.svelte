@@ -63,7 +63,7 @@
 			videoElem.srcObject = stream;
 			await videoElem.play();
 			streaming = true;
-			controls.started(stream);
+			void controls.started({ stream });
 			codeCamera.start();
 		} catch (error) {
 			toast.error(reportCameraError(error));

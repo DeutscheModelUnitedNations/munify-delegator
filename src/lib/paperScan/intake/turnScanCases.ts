@@ -6,7 +6,7 @@ import { SHEET_PAGE } from '#lib/documents/guardianSheet';
 import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
 import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import { signClaims } from '#lib/signedCode/signedCode';
-import { renderPdfPage, simulateScan } from '../scanSimulation';
+import { renderPdfPage, simulateScan, TEST_BLOCK_TOP } from '../scanSimulation';
 import { readScanPage, type ScanPlatform } from './pages';
 import type { ScanFileType } from './scanFile';
 
@@ -57,7 +57,7 @@ export const read = ({
 export async function scanned({ quarters, type }: { quarters: number; type: ScanFileType }) {
 	const pdf = await PDFDocument.create();
 	const page = pdf.addPage([SHEET_PAGE.width * POINTS_PER_MM, SHEET_PAGE.height * POINTS_PER_MM]);
-	drawGuardianSheetLines({ page, guardianCount: 2 });
+	drawGuardianSheetLines({ page, guardianCount: 2, top: TEST_BLOCK_TOP });
 	const picture = simulateScan({
 		picture: await renderPdfPage({ bytes: await pdf.save(), dpi: 100 }),
 		quarters,

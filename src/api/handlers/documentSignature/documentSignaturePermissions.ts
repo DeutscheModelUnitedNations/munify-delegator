@@ -189,8 +189,9 @@ export async function assertCanSetGuardianReading({
 }
 
 /**
- * Who downloads a guardian sheet of `conferenceId`: the person it is for and participant care of
- * the conference; not their supervisor, nor an AI assistant (NOT_FOUND otherwise).
+ * Who downloads a guardian sheet of `conferenceId`: the person it is for (`OWN`, which fixes their
+ * answers; whoever impersonates them downloads as `TEAM`) and participant care of the conference
+ * (`TEAM`); not their supervisor, nor an AI assistant (NOT_FOUND otherwise).
  */
 export async function assertCanDownloadGuardianSheet({
 	ctx,
@@ -200,7 +201,7 @@ export async function assertCanDownloadGuardianSheet({
 	ctx: ApiContext;
 	conferenceId: string;
 	sheetId: string;
-}) {
+}): Promise<'OWN' | 'TEAM'> {
 	const userId = ctx.mustBeLoggedIn().sub;
 	const sheet = await db.query.guardianSheet.findFirst({
 		where: { id: sheetId },
@@ -209,8 +210,9 @@ export async function assertCanDownloadGuardianSheet({
 	});
 	if (!sheet || ctx.mcp || sheet.participant.conferenceId !== conferenceId)
 		throw apiError({ code: 'NOT_FOUND', message: m.updateNotFoundOrForbidden() });
-	if (sheet.participant.userId === userId) return;
+	if (sheet.participant.userId === userId) return callerAsThemselves(ctx) ? 'OWN' : 'TEAM';
 	await assertTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' });
+	return 'TEAM';
 }
 
 /**

@@ -70,7 +70,12 @@ export function documentsToSign({
 				number: version.number,
 				content: parseDocumentContent(version.content),
 				signed,
-				invalidated: signed ? undefined : own.find((signature) => signature.invalidatedAt),
+				// a reset of their own is no taking back to tell them about
+				invalidated: signed
+					? undefined
+					: own.find(
+							(signature) => signature.invalidatedAt && signature.invalidatedReason !== 'RESET'
+						),
 				kept: kept
 					? { answers: rawAnswersSchema.catch({}).parse(kept.answers) satisfies Answers }
 					: undefined

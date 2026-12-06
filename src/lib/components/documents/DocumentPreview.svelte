@@ -13,7 +13,8 @@
 		type Answers,
 		type ParticipationKind
 	} from '#lib/documents/conditions';
-	import { answerIssues, withAnswer, type AnswerIssue } from '#lib/documents/answers';
+	import { answerIssues, withAnswer } from '#lib/documents/answers';
+	import { createTouchedIssues } from './touchedIssues.svelte.js';
 	import type { DocumentContent } from '#lib/documents/schema';
 	import DocumentView from './DocumentView.svelte';
 	import { participationLabel } from './labels';
@@ -31,23 +32,19 @@
 	let minor = $state(false);
 	let participation = $state<ParticipationKind>('DELEGATE');
 	let answers = $state<Answers>({});
-	/** Fields answered at least once: only their issues are marked in the document. */
-	let touched = $state<string[]>([]);
 
 	const facts = $derived({ minor, participation });
 	const issues = $derived(answerIssues({ content, facts, answers }));
-	const shownIssues = $derived<AnswerIssue[]>(
-		issues.filter((issue) => touched.includes(issue.fieldId))
-	);
+	const touched = createTouchedIssues(() => issues);
 
 	function answer({ fieldId, value }: { fieldId: string; value: AnswerValue | undefined }) {
 		answers = withAnswer({ content, facts, answers, fieldId, value });
-		if (!touched.includes(fieldId)) touched = [...touched, fieldId];
+		touched.touch(fieldId);
 	}
 
 	function reset() {
 		answers = {};
-		touched = [];
+		touched.clear();
 	}
 </script>
 
@@ -105,7 +102,7 @@
 			{content}
 			{facts}
 			{answers}
-			issues={shownIssues}
+			issues={touched.shown}
 			disabled={false}
 			onAnswer={answer}
 		/>

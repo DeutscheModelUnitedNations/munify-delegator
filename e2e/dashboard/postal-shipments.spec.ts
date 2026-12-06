@@ -17,14 +17,21 @@ test('a minor says the guardian sheet is in the post, waits for it, and can take
 	await loginAs(page, fixedTestUser(POSTAL_SHIPMENTS.piaId), {
 		startUrl: `/dashboard/${conferenceId}/documents`
 	});
+	// first where the sheet goes; the address stays once she goes on
+	const address = page.getByTestId('guardian-address');
+	await expect(address.locator('address')).toBeVisible();
+	await address.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.getByRole('heading', { name: 'Wohin das Dokument geht' })).toBeVisible();
+	await expect(page.locator('address')).toBeVisible();
+	// she watched the guide before, so the sheet to download and print follows
 	await expect(page.getByTestId('guardian-post')).toBeVisible();
-	await button(page, 'Ich habe das Blatt abgeschickt').click();
+	await button(page, 'Ich habe das Dokument abgeschickt').click();
 
 	await expect(page.getByText('Post braucht meist ein paar Tage')).toBeVisible();
 	await expect(page.getByText(/als abgeschickt angegeben/)).toBeVisible();
 
 	await button(page, 'Doch nicht abgeschickt').click();
-	await expect(button(page, 'Ich habe das Blatt abgeschickt')).toBeVisible();
+	await expect(button(page, 'Ich habe das Dokument abgeschickt')).toBeVisible();
 	await expect(page.getByText('Post braucht meist ein paar Tage')).toHaveCount(0);
 });
 

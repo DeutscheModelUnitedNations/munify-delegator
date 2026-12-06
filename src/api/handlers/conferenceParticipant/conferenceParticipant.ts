@@ -23,6 +23,8 @@ import {
 	registerConferenceParticipantAbilities
 } from './conferenceParticipantPermissions';
 import { mcpTool } from '#api/mcp/mcpTool';
+import { assertCanActOnOwnDocuments } from '#api/handlers/documentSignature/documentSignaturePermissions';
+import { resetOwnDocuments } from '#api/handlers/documentSignature/guardianSheetService';
 import { refreshCallerAbilities } from '#api/services/authHelper/callerFacts';
 
 registerConferenceParticipantAbilities();
@@ -156,6 +158,21 @@ schemaBuilder.mutationFields((t) => ({
 			const { participantId } = await assertCanUpdatePostalProgress({ ctx, conferenceId });
 			await updatePostalProgress({ participantId, progress });
 
+			return db.query.conferenceParticipant
+				.findFirst(query(await readableParticipant({ ctx, id: participantId })))
+				.then(assertFindFirstExists);
+		}
+	}),
+
+	resetMyDocuments: t.drizzleField({
+		description:
+			"Starts the caller's application documents over: their signatures are taken back (kept as a record, reason RESET), saved answers deleted, the guardian sheet replaced and the steps before the documents asked again. CONFLICT once they downloaded a guardian sheet of theirs; FORBIDDEN for an AI assistant and while impersonating, NOT_FOUND without a part in the conference.",
+		type: ConferenceParticipantRef,
+		args: { conferenceId: t.arg.id({ required: true }) },
+		resolve: async (query, _root, args, ctx) => {
+			const conferenceId = String(args.conferenceId);
+			const participantId = await assertCanActOnOwnDocuments({ ctx, conferenceId });
+			await resetOwnDocuments({ participantId, userId: ctx.mustBeLoggedIn().sub });
 			return db.query.conferenceParticipant
 				.findFirst(query(await readableParticipant({ ctx, id: participantId })))
 				.then(assertFindFirstExists);

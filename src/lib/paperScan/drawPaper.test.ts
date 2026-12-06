@@ -5,7 +5,7 @@ import { SHEET_MARKERS, SHEET_PAGE, sheetAreas } from '#lib/documents/guardianSh
 import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
 import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import { findMarkers } from './markers';
-import { renderPdfPage, type Pixels } from './scanSimulation';
+import { renderPdfPage, TEST_BLOCK_TOP, type Pixels } from './scanSimulation';
 
 const DPI = 150;
 const perMm = DPI / 25.4;
@@ -14,7 +14,7 @@ const perMm = DPI / 25.4;
 async function drawnSheet() {
 	const pdf = await PDFDocument.create();
 	const page = pdf.addPage([SHEET_PAGE.width * POINTS_PER_MM, SHEET_PAGE.height * POINTS_PER_MM]);
-	drawGuardianSheetLines({ page, guardianCount: 2 });
+	drawGuardianSheetLines({ page, guardianCount: 2, top: TEST_BLOCK_TOP });
 	return renderPdfPage({ bytes: await pdf.save(), dpi: DPI });
 }
 
@@ -47,7 +47,7 @@ describe('drawAlignmentMarks', () => {
 
 	test('leaves the fields read above the lines white', async () => {
 		const picture = await drawnSheet();
-		for (const area of sheetAreas(2).areas) {
+		for (const area of sheetAreas({ count: 2, top: TEST_BLOCK_TOP }).areas) {
 			expect(darkest({ picture, box: area }), area.field).toBe(255);
 		}
 	});

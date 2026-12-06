@@ -1,5 +1,6 @@
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { z } from 'zod';
+import { GUARDIAN_NAME_MAX } from '#lib/documents/guardianSheet';
 import { db } from '#api/db/db';
 import { enum_, object, schemaBuilder, type ApiContext } from '#api/rumble';
 import { m } from '#lib/paraglide/messages';
@@ -54,6 +55,9 @@ const DocumentProgressRef = object({ table: 'documentProgress' });
 object({ table: 'documentSignatureScan' });
 object({ table: 'documentSignatureChange' });
 const GuardianSheetRef = object({ table: 'guardianSheet' });
+const GuardianSheetDownloaderEnum = schemaBuilder.enumType('GuardianSheetDownloader', {
+	values: ['OWN', 'TEAM'] as const
+});
 object({ table: 'guardianSheetSignature' });
 const GuardianSheetReadingRef = object({ table: 'guardianSheetReading' });
 const guardianReadingValueEnum = enum_({ tsName: 'guardianReadingValue' });
@@ -62,7 +66,15 @@ object({ table: 'participantDocumentReview' });
 
 const guardianNamesSchema = z.looseObject({
 	guardianNames: z
-		.array(z.string().trim().min(1))
+		.array(
+			z
+				.string()
+				.trim()
+				.min(1)
+				.max(GUARDIAN_NAME_MAX, {
+					error: () => m.guardianSheetNameTooLong({ max: GUARDIAN_NAME_MAX })
+				})
+		)
 		.min(1, { error: () => m.guardianSheetNamesCount() })
 		.max(2, { error: () => m.guardianSheetNamesCount() })
 });
@@ -117,18 +129,17 @@ const signSchema = z.looseObject({
 });
 
 schemaBuilder.queryFields((t) => ({
-	mayDownloadGuardianSheet: t.boolean({
+	guardianSheetDownloader: t.field({
 		description:
-			'Whether the caller may download the guardian sheet (true), for its download route, which renders it then: the person it is for and participant care. NOT_FOUND otherwise, also for an AI assistant.',
+			'Who downloads the guardian sheet, for its download route, which renders it then: the person it is for (OWN, whose first download fixes their answers: `resetMyDocuments` is refused from then on) or participant care and whoever impersonates the person (TEAM). NOT_FOUND otherwise, also for an AI assistant.',
+		type: GuardianSheetDownloaderEnum,
 		args: { conferenceId: t.arg.id({ required: true }), sheetId: t.arg.id({ required: true }) },
-		resolve: async (_root, args, ctx) => {
-			await assertCanDownloadGuardianSheet({
+		resolve: (_root, args, ctx) =>
+			assertCanDownloadGuardianSheet({
 				ctx,
 				conferenceId: String(args.conferenceId),
 				sheetId: String(args.sheetId)
-			});
-			return true;
-		}
+			})
 	}),
 
 	documentSituationOf: t.field({

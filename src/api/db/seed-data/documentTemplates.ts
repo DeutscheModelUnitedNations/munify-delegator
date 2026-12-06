@@ -67,15 +67,24 @@ const h = (title: string): GuideNode => ({
 function checkbox({
 	fieldId,
 	label,
-	required = false
+	required = false,
+	guardianConsent = false
 }: {
 	fieldId: string;
 	label: string;
 	required?: boolean;
+	/** Everyone answers it; a minor's guardians approve the answer on their sheet. */
+	guardianConsent?: boolean;
 }): GuideNode {
 	return {
 		type: 'documentField',
-		attrs: { fieldId, fieldType: 'checkbox', label, required }
+		attrs: {
+			fieldId,
+			fieldType: 'checkbox',
+			label,
+			required,
+			...(guardianConsent ? { guardianConsent: true } : {})
+		}
 	};
 }
 
@@ -176,19 +185,23 @@ const media: DocumentTemplateSeed = {
 		h('Form'),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaPhoto,
-			label: 'als Foto (Lichtbild)'
+			label: 'als Foto (Lichtbild)',
+			guardianConsent: true
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaVideo,
-			label: 'als Video oder Videosequenz (Abfolge von Videobildern)'
+			label: 'als Video oder Videosequenz (Abfolge von Videobildern)',
+			guardianConsent: true
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaByDmun,
-			label: 'das DMUN erstellt oder erstellen lassen hat'
+			label: 'das DMUN erstellt oder erstellen lassen hat',
+			guardianConsent: true
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaByOthers,
-			label: 'das ich oder andere Teilnehmende erstellt und DMUN zur Verfügung gestellt haben'
+			label: 'das ich oder andere Teilnehmende erstellt und DMUN zur Verfügung gestellt haben',
+			guardianConsent: true
 		}),
 		p(
 			'Soweit sich aus dem Foto oder Video Hinweise auf meine ethnische Herkunft, Religion oder Gesundheit ergeben (z. B. Hautfarbe, Kopfbedeckung, Brille), bezieht sich meine Einwilligung auch auf diese Angaben.'
@@ -204,38 +217,46 @@ const media: DocumentTemplateSeed = {
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaInternal,
 			label:
-				'zur internen Kommunikation innerhalb der DMUN-Teams und mit anderen Teilnehmenden über Videokonferenzen oder Software zur Zusammenarbeit (Google Drive, Slack)'
+				'zur internen Kommunikation innerhalb der DMUN-Teams und mit anderen Teilnehmenden über Videokonferenzen oder Software zur Zusammenarbeit (Google Drive, Slack)',
+			guardianConsent: true
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaDocumentation,
-			label: 'zur Dokumentation meiner Teilnahme an einer DMUN-Veranstaltung (auch online)'
+			label: 'zur Dokumentation meiner Teilnahme an einer DMUN-Veranstaltung (auch online)',
+			guardianConsent: true
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaPapers,
 			label:
-				'zur Veröffentlichung in Positions- und Arbeitspapieren, Gremienberichten und Dokumentation'
+				'zur Veröffentlichung in Positions- und Arbeitspapieren, Gremienberichten und Dokumentation',
+			guardianConsent: true
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaPress,
-			label: 'zur Berichterstattung auf DMUN-Veranstaltungen (Konferenzpresse)'
+			label: 'zur Berichterstattung auf DMUN-Veranstaltungen (Konferenzpresse)',
+			guardianConsent: true
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaWebsite,
 			label:
-				'zur Darstellung und Veröffentlichung auf den Internetseiten von DMUN einschließlich MUNBW und MUN-SH sowie der öffentlichen Online-Galerie von DMUN'
+				'zur Darstellung und Veröffentlichung auf den Internetseiten von DMUN einschließlich MUNBW und MUN-SH sowie der öffentlichen Online-Galerie von DMUN',
+			guardianConsent: true
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaSocial,
-			label: 'zur Darstellung in Profilen von DMUN in sozialen Netzwerken (YouTube, Instagram)'
+			label: 'zur Darstellung in Profilen von DMUN in sozialen Netzwerken (YouTube, Instagram)',
+			guardianConsent: true
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaSearch,
-			label: 'zur Darstellung bei Einträgen in Suchmaschinen'
+			label: 'zur Darstellung bei Einträgen in Suchmaschinen',
+			guardianConsent: true
 		}),
 		checkbox({
 			fieldId: TEMPLATE_FIELD_ID.mediaAdvertising,
 			label:
-				'zur Darstellung in internetbasierter, digitaler oder gedruckter Eigen- oder Fremdwerbung oder medialen Berichterstattung von DMUN, online oder als Druckwerk'
+				'zur Darstellung in internetbasierter, digitaler oder gedruckter Eigen- oder Fremdwerbung oder medialen Berichterstattung von DMUN, online oder als Druckwerk',
+			guardianConsent: true
 		}),
 		p(
 			'Bei Videos (insbesondere Tanzvideos auf den Konferenzen): Sofern ich bei der Teilnahme am Video ausübende*r Künstler*in bin, räume ich DMUN hiermit das Recht ein, dieses unter Verwendung meiner Darbietung auf eine Nutzungsart zu nutzen, die Kunstschaffenden nach dem Gesetz vorbehalten ist (§§ 77, 78 UrhG). Dies betrifft insbesondere das Recht zur Aufnahme der Darbietung, deren Nutzung, Vervielfältigung, Bearbeitung, Verbreitung, öffentliche Zugänglich- und Wahrnehmbarmachung. Die Befugnisse sind unentgeltlich. Sie gelten für alle bekannten und unbekannten Nutzungsarten. Ein Verkauf meines Bildnisses ist nicht erlaubt.'

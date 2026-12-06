@@ -78,10 +78,10 @@ export type SignedDocumentInput = {
 type Context = Pick<SignedDocumentInput, 'facts' | 'answers' | 'placeholders'> & {
 	labels: Pick<SignedDocumentLabels, 'notAnswered'>;
 	/**
-	 * For a guardian sheet: only the fields guardians approve show (marked), the text stays around
-	 * them; an answer inside a sentence stays as plain text.
+	 * For a guardian sheet: everything shows as for the signer, without saying that the sheet
+	 * confirms the fields guardians approve.
 	 */
-	guardianOnly?: boolean;
+	guardianSheet?: boolean;
 	/** Added to every heading's level (the sheet puts documents under its own title). */
 	headingShift?: number;
 };
@@ -104,15 +104,7 @@ function inline({ nodes, context }: { nodes: readonly GuideNode[] | undefined; c
 			if (node.type === 'documentInlineField') {
 				const parsed = fieldAttrsSchema.safeParse(node.attrs);
 				if (!parsed.success || !shows({ condition: parsed.data.condition, context })) return '';
-				const value = context.answers[parsed.data.fieldId];
-				if (context.guardianOnly && !parsed.data.guardianConsent)
-					return value === undefined || value === ''
-						? ''
-						: answerText({ value, labels: context.labels });
-				const answer = inlineAnswer({ value, context });
-				return context.guardianOnly
-					? `#text(fill: dmun-accent, weight: "bold")[${answer}]`
-					: answer;
+				return inlineAnswer({ value: context.answers[parsed.data.fieldId], context });
 			}
 			return inline({ nodes: node.content, context });
 		})
@@ -123,6 +115,19 @@ function inline({ nodes, context }: { nodes: readonly GuideNode[] | undefined; c
 /** A ticked or empty box, as a `grid` argument: code, so without `#`. */
 const checkbox = (checked: boolean) =>
 	`box(width: 9pt, height: 9pt, stroke: 0.8pt + black, baseline: 1pt)[${checked ? '#align(center + horizon)[#text(size: 8pt, weight: "bold")[X]]' : ''}]`;
+
+/** Runs this long without a space get places to break: an answer never runs off the page. */
+const LONGEST_RUN = 24;
+
+/**
+ * `text` with a zero-width space after every twelfth character of a run longer than
+ * `LONGEST_RUN` without whitespace, where Typst may then break it.
+ */
+export function breakableRuns(text: string) {
+	return text.replace(new RegExp(`\\S{${LONGEST_RUN + 1},}`, 'gu'), (run) =>
+		[...run].map((char, index) => (index % 12 === 11 ? `${char}\u200B` : char)).join('')
+	);
+}
 
 function answerText({
 	value,
@@ -135,7 +140,7 @@ function answerText({
 	if (typeof value === 'number') return escapeText(String(value));
 	if (typeof value === 'string') {
 		const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-		return escapeText(date ? `${date[3]}.${date[2]}.${date[1]}` : value);
+		return escapeText(date ? `${date[3]}.${date[2]}.${date[1]}` : breakableRuns(value));
 	}
 	return escapeText(String(value));
 }
@@ -146,13 +151,10 @@ function inlineAnswer({ value, context }: { value: AnswerValue | undefined; cont
 	return `#underline[${answerText({ value, labels: context.labels })}]`;
 }
 
-/** A field as answered; for a minor, a field their guardians approve says so below. */
+/** A field as answered; for a minor, a field their guardians approve says so below (not on their sheet). */
 function field({ field: shown, context }: { field: DocumentField; context: Context }) {
 	const answered = answeredField({ field: shown, context });
-	// on the guardians' sheet: what they approve, set off by the accent stripe
-	if (context.guardianOnly)
-		return `#block(width: 100%, inset: (left: 8pt, y: 2pt), stroke: (left: 2pt + dmun-accent))[${answered}]`;
-	if (!shown.guardianConsent || !context.facts.minor) return answered;
+	if (!shown.guardianConsent || !context.facts.minor || context.guardianSheet) return answered;
 	return `${answered}\n#text(size: 0.85em, style: "italic", fill: dmun-muted)[${escapeText(m.documentGuardianConsentOnSheet())}]`;
 }
 
@@ -161,7 +163,7 @@ function answeredField({ field, context }: { field: DocumentField; context: Cont
 	const label = escapeText(field.label);
 	switch (field.fieldType) {
 		case 'checkbox':
-			return `#grid(columns: (auto, 1fr), column-gutter: 8pt, ${checkbox(value === true)}, [${label}])`;
+			return `#block(breakable: false, above: 12pt, below: 12pt)[#grid(columns: (auto, 1fr), column-gutter: 9pt, ${checkbox(value === true)}, [${label}])]`;
 		case 'choice': {
 			const chosen = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
 			const options = field.options
@@ -169,10 +171,10 @@ function answeredField({ field, context }: { field: DocumentField; context: Cont
 					(option) => `${checkbox(chosen.includes(option.optionId))}, [${escapeText(option.label)}]`
 				)
 				.join(', ');
-			return `#block[#strong[${label}]\n#v(2pt)\n#grid(columns: (auto, 1fr), column-gutter: 8pt, row-gutter: 5pt, ${options})]`;
+			return `#block(breakable: false, above: 14pt, below: 14pt)[#strong[${label}]\n#v(4pt)\n#pad(left: 4pt)[#grid(columns: (auto, 1fr), column-gutter: 9pt, row-gutter: 8pt, ${options})]]`;
 		}
 		default:
-			return `#block(fill: dmun-tint, width: 100%, inset: (x: 10pt, y: 8pt))[#text(size: 9.5pt, weight: "bold")[${label}] #linebreak() ${answerText({ value, labels: context.labels })}]`;
+			return `#block(breakable: false, fill: dmun-tint, width: 100%, radius: 2pt, inset: (x: 12pt, y: 9pt), above: 14pt, below: 14pt)[#block(below: 5pt)[#text(size: 0.85em, fill: dmun-muted)[${label}]]${answerText({ value, labels: context.labels })}]`;
 	}
 }
 
@@ -209,7 +211,6 @@ function block({ node, context }: { node: GuideNode; context: Context }): string
 		case 'documentField': {
 			const parsed = fieldAttrsSchema.safeParse(node.attrs);
 			if (!parsed.success || !shows({ condition: parsed.data.condition, context })) return '';
-			if (context.guardianOnly && !parsed.data.guardianConsent) return '';
 			return field({ field: parsed.data, context });
 		}
 		case 'documentInfo': {
@@ -223,6 +224,17 @@ function block({ node, context }: { node: GuideNode; context: Context }): string
 	}
 }
 
+/** Each node as Typst markup, leaving out what shows nothing. */
+function blockList({
+	nodes,
+	context
+}: {
+	nodes: readonly GuideNode[] | undefined;
+	context: Context;
+}): string[] {
+	return (nodes ?? []).map((node) => block({ node, context })).filter((text) => text.length > 0);
+}
+
 function blocks({
 	nodes,
 	context
@@ -230,21 +242,24 @@ function blocks({
 	nodes: readonly GuideNode[] | undefined;
 	context: Context;
 }): string {
-	return (nodes ?? [])
-		.map((node) => block({ node, context }))
-		.filter((text) => text.length > 0)
-		.join('\n\n');
+	return blockList({ nodes, context }).join('\n\n');
 }
 
 /**
- * A document's text as its signer saw it, for their guardians' sheet: placeholders filled, what
- * showed for them, and of the fields only those guardians approve, with the answers.
+ * A document's text as its signer saw and answered it, for their guardians' sheet: placeholders
+ * filled, what showed for them, every field with its answer. One entry per top-level block, so the
+ * last ones can be kept on the page of the guardians' signatures.
  */
-export function guardianDocumentBody({
+export function guardianDocumentBlocks({
 	content,
 	...context
-}: Omit<Context, 'guardianOnly'> & { content: DocumentContent }) {
-	return blocks({ nodes: content.content, context: { ...context, guardianOnly: true } });
+}: Omit<Context, 'guardianSheet'> & { content: DocumentContent }) {
+	return blockList({ nodes: content.content, context: { ...context, guardianSheet: true } });
+}
+
+/** `guardianDocumentBlocks` as one piece of markup, for a document only read (no signature). */
+export function guardianDocumentBody(input: Parameters<typeof guardianDocumentBlocks>[0]) {
+	return guardianDocumentBlocks(input).join('\n\n');
 }
 
 function auditPage(input: SignedDocumentInput) {
@@ -296,6 +311,9 @@ export function signedDocumentToTypst(input: SignedDocumentInput) {
 		]
 	});
 	return `${typstPreamble({ brand: input.brand, lang: input.lang })}
+// a contract is read closely: open lines and paragraphs
+#set par(leading: 0.62em)
+#show par: set block(spacing: 1.15em)
 #set page(paper: "a4", margin: (x: 25mm, top: 22mm, bottom: 30mm),
   header: ${typstRunningHeader({ left: escapeText(input.title), right: escapeText(input.conference) })},
   footer: ${typstFooter(footer)})
@@ -304,7 +322,7 @@ ${letterhead}
 #v(16pt)
 #heading(level: 1)[${escapeText(input.title)}]
 
-${blocks({ nodes: input.content.content, context: input })}
+${blocks({ nodes: input.content.content, context: { ...input, headingShift: 1 } })}
 
 ${auditPage(input)}
 `;

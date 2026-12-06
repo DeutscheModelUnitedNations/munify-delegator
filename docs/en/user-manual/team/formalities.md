@@ -5,13 +5,13 @@ description: Ticking off payments and application documents, preparing the check
 
 # Formalities and the conference on site
 
-Before anyone takes part in the conference, their fee has to be paid and their application documents signed, and for minors the guardian sheet has to arrive by post. On site, participants collect their nametags, the team scans them at check-ins, and after the conference there are certificates. The team area has five pages for this under **Workflows**:
+Before anyone takes part in the conference, their fee has to be paid and their application documents signed, and for minors the guardians' document has to arrive by post. On site, participants collect their nametags, the team scans them at check-ins, and after the conference there are certificates. The team area has five pages for this under **Workflows**:
 
 | Page                      | What for                                         | Who may open it                                                |
 | ------------------------- | ------------------------------------------------ | -------------------------------------------------------------- |
 | **Fee Payment**           | matching and confirming transfers                | **Project Management**, **Participant Care**                   |
 | **Application documents** | what participants sign in the app                | **Project Management**, **Participant Care**, **Content Lead** |
-| **Postal Registration**   | scanning incoming sheets                         | **Project Management**, **Participant Care**                   |
+| **Postal Registration**   | scanning incoming pages                          | **Project Management**, **Participant Care**                   |
 | **On-site check-in**      | nametag tables and the QR code for the entrance  | **Project Management**, **Participant Care**                   |
 | **Entrance & Attendance** | scanner: checking people and recording check-ins | the whole team                                                 |
 
@@ -107,7 +107,7 @@ Click a field in the text and the right column shows only its settings; the × o
 
 A condition is made of rules: a minor or of age at the conference, the kind of participation, or an answer further up in the document. What someone ticked stays with the document, in the version they signed; you can read it on the person's card.
 
-Change the title with the pen next to the heading; Enter keeps it, Escape cancels. A document has no other settings: whom it asks and whether guardians sign follow from its fields. To have a minor's guardians confirm an answer, switch on **Guardian consent** in the field's settings. This works on every field, whatever its type and condition, required or not. Everyone fills in the field as usual; for minors the answer is also printed on the sheet their guardians sign and send by post, and the document then needs that sheet. To put a document to only some people (for example minors only), give its fields and text blocks that condition: whoever would see nothing of a document skips it entirely. The **Preview** shows the document as participants see it. You can switch between minor and of age and the kind of participation, and the bar above keeps showing what would still be missing before signing; fields you already filled in are marked when something is off. Nothing is saved there.
+Change the title with the pen next to the heading; Enter keeps it, Escape cancels. A document has no other settings: whom it asks and whether guardians sign follow from its fields. To have a minor's guardians confirm an answer, switch on **Guardian consent** in the field's settings. This works on every field, whatever its type and condition, required or not. Everyone fills in the field as usual; for minors it is printed with all answers in their guardians' document and then needs their signature on its signature page, sent by post. To put a document to only some people (for example minors only), give its fields and text blocks that condition: whoever would see nothing of a document skips it entirely. The **Preview** shows the document as participants see it. You can switch between minor and of age and the kind of participation, and the bar above keeps showing what would still be missing before signing; fields you already filled in are marked when something is off. Nothing is saved there.
 
 ### Publishing
 
@@ -125,11 +125,11 @@ In the participants list, the **Application documents** column shows one state p
 On a person's card, **Formalities** lists all their documents with state, date and PDF. Participant care can:
 
 - mark a document **for review** or as a **problem**. The mark stands above any signature and shows on the overview.
-- **take a signature back**. The person signs again, and a guardian sheet covering it is replaced.
+- **take a signature back**. The person signs again, and a guardians' document covering it is replaced.
 - record **signed on paper**: fill in the document as the paper says and give the day.
-- settle on the guardian sheet whether each guardian signed and wrote place and date, where the scan could not tell. Unclear sheets show on the overview.
+- settle in the guardians' document, per document, whether each guardian signed and wrote place and date, where the scan could not tell. Unclear documents show on the overview.
 
-From the first publication on, reminder mails count what the person still has to sign, or whether their guardian sheet has not been sent or may be lost.
+From the first publication on, reminder mails count what the person still has to sign, or whether their guardians' document has not been sent or may be lost.
 
 ## Document templates {#document-templates}
 
@@ -139,28 +139,28 @@ System admins keep the templates under **Document templates** in the account men
 
 ### What comes by post
 
-Once **Application documents** is on, participants sign the published [application documents](#documents) in the app. Only the guardian sheet of minors comes by post, to the postal address from [Documents and templates](./configuration#documents). What that looks like for them is described under [Application documents](../participant/dashboard#documents) and [The guardian sheet](../participant/dashboard#guardian-sheet).
+Once **Application documents** is on, participants sign the published [application documents](#documents) in the app. Only the guardians' document of minors comes by post, to the postal address from [Documents and templates](./configuration#documents). What that looks like for them is described under [Application documents](../participant/dashboard#documents) and [The guardians' document](../participant/dashboard#guardian-sheet).
 
-The sheet carries a QR code that names the person, the conference and the sheet's fields, and is signed by DELEGATOR. For each guardian it has a line for place and date and one for the signature.
+In the guardians' document, every document ends on its own page to sign. That page carries a QR code that names the person, the conference, the document and the page's fields, and is signed by DELEGATOR. For each guardian it has a line for place and date and one for the signature.
 
 On the [user card](./participants#user-card), the **Formalities & access** tab shows under **Documents** how many of the documents are complete, and below that:
 
-- **Shipment**: whether the sheet was sent and whether it arrived. The person or their supervisor reports it as sent; it counts as arrived with the first scan.
+- **Shipment**: whether the document was sent and whether it arrived. The person or their supervisor reports it as sent; it counts as arrived with the first scan.
 - **Filing number**: the number the original is filed under. **Assign next filing number** gives the number after the highest one in the conference.
 
 :::tip Write the filing number on the letter
-Write the **Filing number** you assigned on the sheet and file the sheets in the order they arrived. That way you need not sort the letters by name: if you need an original later, its number is in the person's user card and you find it in the folder at once.
+Write the **Filing number** you assigned on the pages and file them in the order they arrived. That way you need not sort the letters by name: if you need an original later, its number is in the person's user card and you find it in the folder at once.
 :::
 
 ### Storing and reading scans {#scans}
 
-The **Postal Registration** page has two tabs, **Scan pages** and **Files**, and opens the one you used last. Above them it says how many sheets are on their way and how many may be lost.
+The **Postal Registration** page has two tabs, **Scan pages** and **Files**, and opens the one you used last. Above them it says how many documents are on their way and how many may be lost.
 
-In the **Files** tab you can **Drop files here or choose them** (on a phone: **Choose files**): PDFs from a scanner's feeder or photos, also of several people mixed. DELEGATOR reads the QR code of every page and stores it with the person. On a guardian sheet it also reads which place and date lines are filled in and which are signed, and enters that for the sheet. Any other page is only stored with the person and not read. Every page is stored once, even if you scan it again; when it comes back signed, the new scan replaces the old one. Nothing is set back. Pages without a QR code are skipped; others that match nobody are not stored, but listed.
+In the **Files** tab you can **Drop files here or choose them** (on a phone: **Choose files**): PDFs from a scanner's feeder or photos, also of several people mixed. DELEGATOR reads the QR code of every page and stores it with the person. In a guardians' document it also reads which place and date lines are filled in and which are signed, and enters that for the person. Any other page is only stored with the person and not read. Every page is stored once, even if you scan it again; when it comes back signed, the new scan replaces the old one. Nothing is set back. Pages without a QR code are skipped; others that match nobody are not stored, but listed.
 
 Without a scanner, the phone becomes one: open the **Scan pages** tab, tap **Start camera** and lay the phone camera down over a free surface, for instance on a stack of books or in a stand. On a phone the camera then fills the whole screen, with how many pages are read and stored above it. Slide the pages under it one after the other, without tapping anything; if the picture says **Sound off**, tap it once. The camera shows the four corner marks and tells you what to do (move closer, a corner is covered, hold still). Once a page lies still, it takes a photo. A beep and a green flash mean: the page is taken, slide the next one under it right away. The photos are read afterwards while you keep scanning; the picture shows how many are still waiting. Only the page itself is stored, cut out straight, without the desk around it. Only what is clear is entered; nothing is set back. If something is wrong, such as an unreadable field, no readable code or a page of another conference, a low double tone sounds and the picture flashes red. The camera carries on all the same, and **Problems** appears at the top: tapping it shows those pages with what is wrong; a click opens the person. **Done** ends the stack: the camera turns off and you see how many pages were stored and which ones to pick out of the stack. The list stays after a reload until you tap **New stack**. The screen stays on while the camera reads.
 
-You check a single person on their [user card](./participants#user-card). The stored scans are there under **Formalities & access** at the very bottom in the **Scans** tab, side by side, each with a small picture. An opened guardian sheet shows where it was read: green what was detected as filled in or signed, orange what was not. You can also delete scans and add more with **Upload a scan**. They are deleted with the person. Only participant care can see them. If a scan could not read a sheet reliably, you record yourself whether it is signed, with the [person's application documents](#documents).
+You check a single person on their [user card](./participants#user-card). The stored scans are there under **Formalities & access** at the very bottom in the **Scans** tab, side by side, each with a small picture. An opened guardians' document shows where it was read: green what was detected as filled in or signed, orange what was not. You can also delete scans and add more with **Upload a scan**. They are deleted with the person. Only participant care can see them. If a scan could not read a page reliably, you record yourself whether it is signed, with the [person's application documents](#documents).
 
 So that you need not upload anything by hand:
 
@@ -168,7 +168,7 @@ So that you need not upload anything by hand:
 - **Set up a scanner** (in your account under **Scanners**): make a login and enter it in your scanner, if it can upload over WebDAV. The device then sends the scans directly, even while nobody is signed in. If pages match nobody, you are notified. Make a login of its own for each device, so you can revoke each on its own. A login is yours and works for every conference whose participants you look after; you can scan pages of several conferences mixed. It expires after half a year unless you renew it.
 
 :::tip Readable scans
-Scan with at least 200 dpi and so that all four marks in the corners can be seen. With a phone's camera, switch the light on when it is dark.
+Scan with at least 200 dpi and so that all four marks in the corners can be seen. A phone's camera switches its light on by itself when it starts; the light button turns it off.
 :::
 
 ### What the documents' state does
@@ -187,7 +187,7 @@ Participants collect their nametags at the entrance. So that the queue spreads o
 
 On the **On-site check-in** page, **Number of nametag bins** sets how many tables there are for the nations (1 to 20). The **Split of the nametag tables** below follows the input at once: each table shows its letters, how many people it serves, and below that the nations and roles with their numbers. Only **Save** keeps the number. Only **Project Management** may save it.
 
-- **Download QR code (PDF)** makes a sheet for the entrance saying “Please scan and have ready!”. The QR code leads to the participants' check-in page.
+- **Download QR code (PDF)** makes a notice for the entrance saying “Please scan and have ready!”. The QR code leads to the participants' check-in page.
 - **Preview page** shows that page as it looks on a phone.
 - **Download table signs (PDF)** makes one sign per table, with the letters large and the nations and roles below.
 

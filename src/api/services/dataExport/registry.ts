@@ -1098,7 +1098,8 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			createdAt: KEEP,
 			participantId: KEEP,
 			guardianNames: KEEP,
-			supersededAt: KEEP
+			supersededAt: KEEP,
+			downloadedAt: KEEP
 		},
 		rows: (subject) =>
 			db

@@ -80,14 +80,44 @@ export function compileEnv(path: string | undefined): Record<string, string> {
 /** Compiles `source` to a PDF in `dir` and returns the PDF's bytes. */
 export async function compileTypst({ dir, source }: { dir: string; source: string }) {
 	await writeFile(join(dir, 'resolution.typ'), source);
-	await execFileAsync(
-		typstBinary(),
-		['compile', ...typstFontArgs(), 'resolution.typ', 'resolution.pdf'],
-		{
-			cwd: dir,
-			env: compileEnv(process.env.PATH),
-			timeout: 30_000
-		}
-	);
+	await runTypst({
+		dir,
+		args: ['compile', ...typstFontArgs(), 'resolution.typ', 'resolution.pdf']
+	});
 	return readFile(join(dir, 'resolution.pdf'));
+}
+
+/**
+ * Compiles `source` to a PDF in `dir` as `compileTypst` does, and answers with the bytes the values
+ * of the `metadata` elements `label` marks (`<…>`), as `typst query` reads them: where the source
+ * placed something it reports.
+ */
+export async function compileAndQueryTypst({
+	dir,
+	source,
+	label
+}: {
+	dir: string;
+	source: string;
+	label: string;
+}) {
+	await writeFile(join(dir, 'resolution.typ'), source);
+	const [, queried] = await Promise.all([
+		runTypst({ dir, args: ['compile', ...typstFontArgs(), 'resolution.typ', 'resolution.pdf'] }),
+		runTypst({
+			dir,
+			args: ['query', ...typstFontArgs(), 'resolution.typ', label, '--field', 'value']
+		})
+	]);
+	const reported: unknown = JSON.parse(queried);
+	return { pdf: await readFile(join(dir, 'resolution.pdf')), reported };
+}
+
+async function runTypst({ dir, args }: { dir: string; args: string[] }) {
+	const { stdout } = await execFileAsync(typstBinary(), args, {
+		cwd: dir,
+		env: compileEnv(process.env.PATH),
+		timeout: 30_000
+	});
+	return stdout;
 }

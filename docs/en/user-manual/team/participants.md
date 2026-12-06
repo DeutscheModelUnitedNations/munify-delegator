@@ -107,7 +107,7 @@ And what the person holds in the conference: their delegation's role and the mem
 Everything that has to be settled before the conference, and during and after the conference participation and the access card at the top. How payments and the application documents work is explained under [Payments](./formalities#payments), [Application documents](./formalities#documents) and [Postal registration](./formalities#postal-registration).
 
 - **Payment**: the **Fee Payment** and each **Payment reference** of the person: whether it arrived, who paid for them, and **Open in Fee Payment**.
-- **Documents**: at the top, how many of the documents are complete, below that the **Shipment** of the guardian sheet and the **Filing number** the original is filed under. **Assign next filing number** gives the number after the highest one in the conference.
+- **Documents**: at the top, how many of the documents are complete, below that the **Shipment** of the guardians' document and the **Filing number** the original is filed under. **Assign next filing number** gives the number after the highest one in the conference.
 - **Application documents**: each of the person's documents with its state, date and PDF. What participant care can do there is described under [Who is how far](./formalities#documents).
 - At the very bottom, always open, are the tabs **Scans** and **Attendance Log** (for people with a seat).
 - The fee payment is **Pending**, **Problem** or **Done**. A click on the state opens the choice, and an open one has the **Done** button to settle it right away.

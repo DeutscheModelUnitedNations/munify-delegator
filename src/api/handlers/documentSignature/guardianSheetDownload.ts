@@ -3,16 +3,17 @@ import { parse } from 'graphql';
 import { yoga } from '#api/yoga';
 
 const MAY_DOWNLOAD = parse(/* GraphQL */ `
-	query MayDownloadGuardianSheet($conferenceId: ID!, $sheetId: ID!) {
-		mayDownloadGuardianSheet(conferenceId: $conferenceId, sheetId: $sheetId)
+	query GuardianSheetDownloader($conferenceId: ID!, $sheetId: ID!) {
+		guardianSheetDownloader(conferenceId: $conferenceId, sheetId: $sheetId)
 	}
 `);
 
 /**
- * Whether the request's caller may download the sheet, asked through the API in-process so the
- * permission check runs with the caller's full context (`assertCanDownloadGuardianSheet`).
+ * Who the request's caller downloads the sheet as (`OWN`, `TEAM`), or null when they may not,
+ * asked through the API in-process so the permission check runs with the caller's full context
+ * (`assertCanDownloadGuardianSheet`).
  */
-export async function mayDownloadGuardianSheet({
+export async function guardianSheetDownloader({
 	event,
 	conferenceId,
 	sheetId
@@ -29,5 +30,6 @@ export async function mayDownloadGuardianSheet({
 		contextValue: await envelop.contextFactory()
 	});
 	if (Symbol.asyncIterator in result) throw new Error('Incremental delivery is not supported');
-	return result.data?.mayDownloadGuardianSheet === true;
+	const downloader = result.data?.guardianSheetDownloader;
+	return downloader === 'OWN' || downloader === 'TEAM' ? downloader : null;
 }

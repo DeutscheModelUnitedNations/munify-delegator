@@ -64,7 +64,8 @@ export async function seedPostalShipments(db: NodePgDatabase) {
 		// minors at the conference: their guardians agree on a sheet
 		birthday: new Date('2012-04-01')
 	});
-	const pia = person(piaId, 'Pia', 'Post');
+	// watched the sending guide before: its step is passed, the address and the post step remain
+	const pia = { ...person(piaId, 'Pia', 'Post'), postalGuideCompletedAt: new Date() };
 	await upsertUsers(db, [
 		pia,
 		person(samId, 'Sam', 'Supervisor'),

@@ -164,10 +164,18 @@ Flows built on `shownSteps` (payment, documents) render each step through
 `ShownFlowStep` (`shown`, `step`, `look`, the step's content as children; nothing while the step does
 not show) and set the interaction context with `trackFlowStart()` (`onclickcapture={() =>
 flow.start()}`). The documents' info, details and age steps keep their progress in
-`documents/keptSteps.svelte.ts` (`createKeptSteps`). A minor's guardian sheet is two steps there:
-issuing it (`GuardianSheetStep`) and posting it (`GuardianPostStep`: address, "posted" report), then
+`documents/keptSteps.svelte.ts` (`createKeptSteps`). A minor's guardian sheet is four steps there:
+issuing it (`GuardianSheetStep`, the names form; reopened until the sheet is posted to change
+the names, which issues it again), where it goes (`GuardianAddressStep`; the address stays as the
+step's note, `ShownFlowStep`'s `doneNote`, a snippet given the step; `DocumentStepNote`), the postal guide (`SheetGuide`) and posting it
+(`GuardianPostStep`: download, "posted" report), then
 `PostalArrival` in the last step until it arrived; supervisors report their students' sheets on the
-same page (`StudentShipments`). `DeadlineFigure` (`#lib/components/`) is a deadline in a `<dl>`
+same page (`StudentShipments`). A signed document's done step shows/hides the signed version with
+its answers, read only, as its note (`DocumentStepNote` → `SignedDocumentView`). The steps' bodies are
+`GuardianFlowStep` and `DocumentFlowStep` (fill, then sign). Only touched fields show their issues
+(`createTouchedIssues`, shared with the team's `DocumentPreview`). Below the steps, `ResetDocuments` starts
+everything over (confirm modal) until the person downloaded their guardian sheet; that first
+download asks before (`GuardianSheetButton`'s `freezes`). The page remounts the flow after a reset. `DeadlineFigure` (`#lib/components/`) is a deadline in a `<dl>`
 (payment, documents).
 
 ## Animated Guide
@@ -573,11 +581,11 @@ components only show it.
   `FieldPanel`); conditions through `ConditionBuilder` (rules joined by all/any,
   `toRuleList`/`fromRuleList`; anything else read only). Every field has the "guardian consent" toggle, whatever
   its type, condition or required flag; its chip stands beside the required and condition chips. The
-  participant answers such a field as usual, a minor sees a note (an icon in a sentence) that their
-  guardians confirm the answer on their sheet (`DocumentFieldNode`, `DocumentInlineFieldNode`). At the
-  end of each document page a minor gets a box listing the fields their guardians confirm
-  (`FillStep`). Issuing the guardian sheet plays the postal guide (`postalGuide/`, `SheetGuide`;
-  watched once, skippable after, `#lib/state/postalGuide`), whose end downloads the sheet. Sheet
+  participant answers such a field as usual, a minor sees an icon with a tooltip that their guardians
+  confirm the answer on their sheet, at the end of the field's row (`DocumentFieldInput`'s
+  `trailing`, from `DocumentFieldNode`) or after the input in a sentence (`DocumentInlineFieldNode`).
+  Sending the guardian sheet has the postal guide as a step (`postalGuide/`, `SheetGuide`;
+  watched once, skippable after, `#lib/state/postalGuide`), before the step with the download. Sheet
   downloads go through `GuardianSheetButton` (rendered on download, toast on failure). TipTap writes unset attributes
   as null, `fromEditorJson` drops them before saving. The panel and `ConditionBuilder` edit their own copy (`fieldDraft.ts`): the editor
   only ever gets fields the schema accepts (otherwise the inputs are marked and a note says so), and

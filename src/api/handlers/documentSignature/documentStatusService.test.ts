@@ -38,17 +38,24 @@ describe('statusesOfPerson', () => {
 	it('tells open, started, signed and taken back documents apart', () => {
 		expect(
 			statuses({
-				signatures: [{ documentId: 'contract', invalidatedAt: null }],
+				signatures: [{ documentId: 'contract', invalidatedAt: null, invalidatedReason: null }],
 				progress: [{ documentId: 'media' }]
 			})
 		).toEqual({ contract: 'COMPLETE', media: 'IN_PROGRESS', supervisors: 'NOT_REQUIRED' });
 		expect(
-			statuses({ signatures: [{ documentId: 'media', invalidatedAt: new Date() }] }).media
+			statuses({
+				signatures: [{ documentId: 'media', invalidatedAt: new Date(), invalidatedReason: 'TEAM' }]
+			}).media
 		).toBe('RESIGN');
 	});
 
+	it('starts a document over that the person reset themselves', () => {
+		const reset = { documentId: 'media', invalidatedAt: new Date(), invalidatedReason: 'RESET' };
+		expect(statuses({ signatures: [reset] }).media).toBe('OPEN');
+	});
+
 	it('waits for both guardians on a minor’s sheet', () => {
-		const signed = [{ documentId: 'contract', invalidatedAt: null }];
+		const signed = [{ documentId: 'contract', invalidatedAt: null, invalidatedReason: null }];
 		const sheet = (readings: { guardianIndex: number; signed: 'YES' | 'UNCLEAR' }[]) => ({
 			guardianCount: 2,
 			documentIds: ['contract'],

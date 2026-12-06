@@ -152,19 +152,19 @@ Prüfe alle Angaben besonders genau und achte auf die richtige Währung. Die Kos
 
 Über die Karte **Anmeldeunterlagen** unterschreibst du Vertrag und Einwilligungen direkt in der App, sobald das Team sie freischaltet. Zuerst prüfst du die Angaben, die in den Dokumenten stehen (Name, Geburtsdatum, Adresse), und dein Alter zu Konferenzbeginn. Danach gehst du jedes Dokument Abschnitt für Abschnitt durch und beantwortest die Fragen darin. Deine Antworten werden dabei gespeichert, du kannst also unterbrechen und später weitermachen. Links im Text öffnen die Bedingungen, auf die das Dokument verweist.
 
-Am Ende siehst du alle Antworten im Überblick. Zum Unterschreiben tippst du deinen Vor- und Nachnamen so, wie er in deinem Profil steht, und zeichnest deine Unterschrift mit Maus, Stift oder Finger. Kannst du nicht zeichnen, wählst du **Ich kann keine Unterschrift zeichnen** und unterschreibst nur mit deinem Namen. Jedes unterschriebene Dokument kannst du danach als PDF herunterladen, mit einem Nachweis der Unterschrift auf der letzten Seite. Sobald alles unterschrieben ist, bekommst du eine Bestätigung per E-Mail.
+Am Ende siehst du alle Antworten im Überblick. Zum Unterschreiben zeichnest du deine Unterschrift mit Maus, Stift oder Finger; dein Name kommt aus deinem Profil. Kannst du nicht zeichnen, wählst du **Ich kann keine Unterschrift zeichnen** und unterschreibst nur mit deinem Namen. Jedes unterschriebene Dokument kannst du danach als PDF herunterladen, mit einem Nachweis der Unterschrift auf der letzten Seite. Sobald alles unterschrieben ist, bekommst du eine Bestätigung per E-Mail.
 
 Ändern sich die Angaben, die ein Dokument druckt, oder ändert das Team ein Dokument so, dass alle neu unterschreiben müssen, steht das Dokument wieder offen. Die Seite sagt dir dann, warum.
 
-### Das Blatt der Erziehungsberechtigten {#guardian-sheet}
+### Das Dokument der Erziehungsberechtigten {#guardian-sheet}
 
-Bist du zu Konferenzbeginn noch nicht volljährig, stimmen deine Eltern oder Erziehungsberechtigten den Dokumenten auf einem einzigen Blatt zu. Nachdem du alles unterschrieben hast, gibst du ihre Namen an und lädst das Blatt herunter. Drucke es auf A4 ohne Skalierung aus, lass es unterschreiben und schicke es per Post an die Adresse auf der Seite. Achte bei Sendungen aus dem Ausland auf ausreichendes Porto. Erstellst du das Blatt neu, etwa mit anderen Namen, ersetzt es das alte: Schicke dann nur das neue.
+Bist du zu Konferenzbeginn noch nicht volljährig, stimmen deine Eltern oder Erziehungsberechtigten jedem dieser Dokumente einzeln in einem eigenen Dokument zu: Es enthält jedes Dokument vollständig mit deinen Angaben und am Ende jeweils eine Seite mit Unterschriftsfeldern, danach die Dokumente, auf die sie verweisen (etwa Vertragsbedingungen und Datenschutzhinweise). Nachdem du alles unterschrieben hast, gibst du ihre Namen an. Dann zeigt dir die Seite, wohin das Dokument geht (die Adresse bleibt danach sichtbar), eine kurze Anleitung zum Verschicken und zuletzt das Dokument zum Herunterladen. Drucke die Seiten mit Unterschriftsfeldern auf A4 ohne Skalierung aus, lass sie unterschreiben und schicke sie per Post an diese Adresse; die gelb markierten Seiten sind nur zum Lesen. Achte bei Sendungen aus dem Ausland auf ausreichendes Porto.
 
-Sag mit **Ich habe das Blatt abgeschickt**, wenn es unterwegs ist. Danach zeigt die Seite, ob es angekommen ist. Ist es nach einigen Tagen noch nicht da, sagt sie dir, was zu tun ist. Hast du es doch nicht abgeschickt, nimmst du die Angabe mit **Doch nicht abgeschickt** zurück.
+Sag mit **Ich habe das Dokument abgeschickt**, wenn es unterwegs ist. Danach zeigt die Seite, ob es angekommen ist. Ist es nach einigen Tagen noch nicht da, sagt sie dir, was zu tun ist. Hast du es doch nicht abgeschickt, nimmst du die Angabe mit **Doch nicht abgeschickt** zurück.
 
-Hat die Konferenz eine **Frist für die Anmeldeunterlagen**, steht sie oben auf der Seite und im **Persönlichen Status**: Bis dahin soll alles unterschrieben und das Blatt angekommen sein.
+Hat die Konferenz eine **Frist für die Anmeldeunterlagen**, steht sie oben auf der Seite und im **Persönlichen Status**: Bis dahin soll alles unterschrieben und das Dokument angekommen sein.
 
-Betreuende, die nicht vor Ort teilnehmen, unterschreiben nichts selbst. Sie finden auf derselben Seite ihre Schüler\*innen mit einem Blatt und geben dort an, welche Blätter sie gesammelt abgeschickt haben.
+Betreuende, die nicht vor Ort teilnehmen, unterschreiben nichts selbst. Sie finden auf derselben Seite ihre Schüler\*innen mit einem Dokument für ihre Erziehungsberechtigten und geben dort an, welche davon sie gesammelt abgeschickt haben.
 
 ## Gremienzuteilung {#committee-assignment}
 

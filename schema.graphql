@@ -3715,6 +3715,7 @@ type DocumentTodo {
 enum DocumentinvalidationEnum {
   DETAILS_CHANGED
   NEW_VERSION
+  RESET
   TEAM
 }
 
@@ -4437,6 +4438,11 @@ enum GenderEnum {
   NO_STATEMENT
 }
 
+enum GuardianSheetDownloader {
+  OWN
+  TEAM
+}
+
 enum GuardianreadingsourceEnum {
   MANUAL
   SCAN
@@ -4450,6 +4456,7 @@ enum GuardianreadingvalueEnum {
 
 type Guardiansheet {
   createdAt: DateTime!
+  downloadedAt: DateTime
   guardianNames: [String!]!
   id: ID!
 
@@ -4472,6 +4479,7 @@ type Guardiansheet {
 
 input GuardiansheetOrderInputArgument {
   createdAt: SortingParameter
+  downloadedAt: SortingParameter
   guardianNames: SortingParameter
   id: SortingParameter
   participantId: SortingParameter
@@ -4501,6 +4509,7 @@ input GuardiansheetWhereInputArgument {
   NOT: GuardiansheetWhereInputArgument
   OR: [GuardiansheetWhereInputArgument!]
   createdAt: DateTimeWhereInputArgument
+  downloadedAt: DateTimeWhereInputArgument
   guardianNames: StringArrayWhereInputArgument
   id: IDWhereInputArgument
   participant: ConferenceparticipantWhereInputArgument
@@ -6834,6 +6843,11 @@ type Mutation {
   Puts the global template's text and settings back into the draft (CONFLICT for a document not copied from one). For the content roles (NOT_FOUND otherwise).
   """
   resetConferenceDocumentToTemplate(id: ID!): Conferencedocument!
+
+  """
+  Starts the caller's application documents over: their signatures are taken back (kept as a record, reason RESET), saved answers deleted, the guardian sheet replaced and the steps before the documents asked again. CONFLICT once they downloaded a guardian sheet of theirs; FORBIDDEN for an AI assistant and while impersonating, NOT_FOUND without a part in the conference.
+  """
+  resetMyDocuments(conferenceId: ID!): Conferenceparticipant!
 
   """
   Settles a report. Once none of its reports is open the chat is private again. Participant care of its conference only (NOT_FOUND otherwise).
@@ -9508,6 +9522,11 @@ type Query {
   ): StatisticsResult!
 
   """
+  Who downloads the guardian sheet, for its download route, which renders it then: the person it is for (OWN, whose first download fixes their answers: `resetMyDocuments` is refused from then on) or participant care and whoever impersonates the person (TEAM). NOT_FOUND otherwise, also for an AI assistant.
+  """
+  guardianSheetDownloader(conferenceId: ID!, sheetId: ID!): GuardianSheetDownloader!
+
+  """
   The draft's committee template against the committees, as the workspace's committee tab shows it: a row per slot (agenda item pages one per agenda item number), each committee's page state or what is missing, and per committee how many of its own pages are published. `editGuide` in the conference (FORBIDDEN otherwise).
   """
   guideCommitteeMatrix(conferenceId: ID!): GuideCommitteeMatrixView!
@@ -9583,11 +9602,6 @@ type Query {
 
   """Where to send the browser to end the session at the identity provider."""
   logoutUrl: String!
-
-  """
-  Whether the caller may download the guardian sheet (true), for its download route, which renders it then: the person it is for and participant care. NOT_FOUND otherwise, also for an AI assistant.
-  """
-  mayDownloadGuardianSheet(conferenceId: ID!, sheetId: ID!): Boolean!
 
   """List all mcpAuditEntries"""
   mcpAuditEntries(limit: Int, offset: Int, orderBy: McpauditentryOrderInputArgument, search: McpauditentrySearchInputArgument, where: McpauditentryWhereInputArgument): [Mcpauditentry!]!

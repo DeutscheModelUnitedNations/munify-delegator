@@ -154,7 +154,7 @@
 		video.srcObject = stream;
 		await video.play();
 		streaming = true;
-		controls.started(stream);
+		void controls.started({ stream, light: streamedForPage });
 		cameraWanted.current = true;
 		await refreshVideoDevices();
 	}

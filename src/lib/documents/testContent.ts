@@ -1,5 +1,5 @@
 import type { GuardianSheetInput } from './guardianSheetTypst';
-import { guardianDocumentBody, type SignedDocumentInput } from './documentTypst';
+import { guardianDocumentBlocks, type SignedDocumentInput } from './documentTypst';
 import type { DocumentContent } from './schema';
 
 /** Ids and a small media consent document the tests share. */
@@ -206,28 +206,40 @@ export const guardianSheetInput: GuardianSheetInput = {
 		address: 'Adresse',
 		version: 'Fassung',
 		signedAt: 'unterschrieben am',
-		consent: 'Wir stimmen zu.',
 		placeDate: 'Ort, Datum',
-		signature: (number) => `Unterschrift ${number}`,
+		signature: 'Unterschrift',
+		signatureFor: 'Unterschrift der Erziehungsberechtigten zu',
+		childSigned: ({ name, date }) => `Von ${name} unterschrieben am ${date}`,
 		guardian: (number) => `Erziehungsberechtigte*r ${number}`,
-		readOnly: 'Nur zum Lesen: nicht ausdrucken, nicht mitschicken.'
+		readOnly: 'Nur zum Lesen: nicht ausdrucken, nicht mitschicken.',
+		signPage: 'Unterschreiben und zurückschicken',
+		references: 'Verwiesene Dokumente'
 	},
 	child: { name: 'Kim Kind', birthday: '01.02.2011', address: 'Teststraße 1, 24103 Kiel' },
 	documents: [
 		{
+			documentId: 'document-media',
 			title: 'Einwilligung Bildnutzung',
 			number: 2,
 			hash: 'abcdef0123456789',
 			signedAt: '03.12.2026',
-			body: guardianDocumentBody({
+			blocks: guardianDocumentBlocks({
 				content: guardianMediaDocument(),
 				facts: { minor: true, participation: 'DELEGATE' },
 				answers: { [ID.photo]: true, [ID.press]: true, [ID.channel]: [ID.optWeb] },
 				placeholders: signedDocumentInput().placeholders,
 				labels: { notAnswered: 'nicht beantwortet' },
-				headingShift: 1
+				headingShift: 2
 			}),
 			guardianText: 'Wir willigen ein #ernsthaft.'
+		}
+	],
+	references: [
+		{
+			title: 'Vertragsbedingungen',
+			number: 3,
+			hash: '0123456789abcdef',
+			body: '§ 1 – Vertragsparteien'
 		}
 	],
 	guardians: ['Gabi Kind', 'Gerd Kind']

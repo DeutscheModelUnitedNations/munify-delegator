@@ -39,7 +39,9 @@ export const documentSignatureVia = pgEnum('document_signature_via', ['DIGITAL',
 export const documentInvalidation = pgEnum('document_invalidation', [
 	'NEW_VERSION',
 	'DETAILS_CHANGED',
-	'TEAM'
+	'TEAM',
+	/** The person reset their documents before their guardian sheet was downloaded. */
+	'RESET'
 ]);
 export const documentReview = pgEnum('document_review', ['PROBLEM', 'NEEDS_HUMAN_REVIEW']);
 export const guardianReadingValue = pgEnum('guardian_reading_value', ['YES', 'NO', 'UNCLEAR']);
@@ -260,7 +262,12 @@ export const guardianSheet = snakeCase.table(
 		participantId: participantRef('restrict'),
 		guardianNames: text().array().notNull(),
 		/** A newer sheet replaced it: its codes complete nothing any more. */
-		supersededAt: timestamp({ precision: 3 })
+		supersededAt: timestamp({ precision: 3 }),
+		/**
+		 * When the person first downloaded it themselves: from then on their answers are fixed, and
+		 * resetting their documents is refused.
+		 */
+		downloadedAt: timestamp({ precision: 3 })
 	},
 	(table) => [
 		uniqueIndex('guardian_sheet_current_key')

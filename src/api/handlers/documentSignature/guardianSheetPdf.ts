@@ -1,7 +1,8 @@
 import type { TypstBranding } from '#api/services/typstBranding';
 import { rawAnswersSchema } from '#lib/documents/answers';
 import { guardianConsentsOf } from '#lib/documents/applies';
-import { guardianDocumentBody } from '#lib/documents/documentTypst';
+import type { DocumentFacts } from '#lib/documents/conditions';
+import { guardianDocumentBlocks, guardianDocumentBody } from '#lib/documents/documentTypst';
 import type { GuardianSheetInput } from '#lib/documents/guardianSheetTypst';
 import { parseDocumentContent } from '#lib/documents/schema';
 import { participationKindOf } from '#lib/documents/signature';
@@ -12,6 +13,9 @@ const dateIn = ({ date, timeZone }: { date: Date; timeZone: string }) =>
 	new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone }).format(date);
 
 type Nullable = string | null;
+
+/** A version of a document the signed ones refer to. */
+type ReferenceForPdf = { title: string; number: number; hash: string; content: unknown };
 
 /** A sheet as `renderGuardianSheetPdf` loads it. */
 type SheetForPdf = {
@@ -38,7 +42,7 @@ type SheetForPdf = {
 			detailsSnapshot: unknown;
 			signedAt: Date;
 			version: { number: number; hash: string; title: string; content: unknown };
-			document: { guardianText: Nullable; sortOrder: number };
+			document: { id: string; guardianText: Nullable; sortOrder: number };
 		};
 	}[];
 };
@@ -53,19 +57,25 @@ const addressOf = (user: SheetForPdf['participant']['user']) =>
 		.join(', ');
 
 /**
- * What a guardian sheet shows: the child, each document the guardians sign in full with only the
- * fields they approve, and a place for each guardian.
+ * What a guardian sheet shows: the child, and each document the guardians sign, in full as the
+ * child answered it, with a place for each guardian to sign it.
  */
 export function guardianSheetInput({
 	sheet,
+	references = [],
 	branding
 }: {
 	sheet: SheetForPdf;
+	/** The versions of the informational documents the signed ones refer to. */
+	references?: readonly ReferenceForPdf[];
 	branding: Pick<TypstBranding, 'brand' | 'lang' | 'logo'> | undefined;
 }): GuardianSheetInput {
 	const { user, conference } = sheet.participant;
 	const participation = participationKindOf(sheet.participant);
 	const name = `${user.givenName} ${user.familyName}`;
+	const facts: DocumentFacts = { minor: true, participation: participation ?? 'DELEGATE' };
+	// the references read as the child saw them when signing
+	const placeholders = placeholdersOfSnapshot(sheet.signatures[0]?.signature.detailsSnapshot);
 	return {
 		brand: branding?.brand ?? 'dmun',
 		logo: branding?.logo,
@@ -79,11 +89,14 @@ export function guardianSheetInput({
 			address: m.guardianSheetAddress(),
 			version: m.documentPdfVersion(),
 			signedAt: m.guardianSheetSignedAt(),
-			consent: m.guardianSheetConsent({ name }),
 			placeDate: m.paperFieldPlaceDate(),
-			signature: (number) => m.paperFieldGuardianSignature({ number }),
+			signature: m.documentPdfSignature(),
+			signatureFor: m.guardianSheetSignatureFor(),
+			childSigned: (signed) => m.guardianSheetChildSigned(signed),
 			guardian: (number) => m.guardianSheetGuardian({ number }),
-			readOnly: m.guardianSheetReadOnlyPage()
+			readOnly: m.guardianSheetReadOnlyPage(),
+			references: m.documentPdfReferences(),
+			signPage: m.guardianSheetSignPage()
 		},
 		child: {
 			name,
@@ -94,17 +107,18 @@ export function guardianSheetInput({
 			.map(({ signature }) => signature)
 			.toSorted((a, b) => a.document.sortOrder - b.document.sortOrder)
 			.map((signature) => ({
+				documentId: signature.document.id,
 				title: signature.version.title,
 				number: signature.version.number,
 				hash: signature.version.hash,
 				signedAt: dateIn({ date: signature.signedAt, timeZone: conference.timezone }),
-				body: guardianDocumentBody({
+				blocks: guardianDocumentBlocks({
 					content: parseDocumentContent(signature.version.content),
-					facts: { minor: true, participation: participation ?? 'DELEGATE' },
+					facts,
 					answers: rawAnswersSchema.catch({}).parse(signature.answers),
 					placeholders: placeholdersOfSnapshot(signature.detailsSnapshot),
 					labels: { notAnswered: m.documentPdfNotAnswered() },
-					headingShift: 1
+					headingShift: 2
 				}),
 				// a converted document's own words; a newer one says it with its fields
 				guardianText:
@@ -112,6 +126,19 @@ export function guardianSheetInput({
 						? null
 						: signature.document.guardianText
 			})),
+		references: references.map((reference) => ({
+			title: reference.title,
+			number: reference.number,
+			hash: reference.hash,
+			body: guardianDocumentBody({
+				content: parseDocumentContent(reference.content),
+				facts,
+				answers: {},
+				placeholders,
+				labels: { notAnswered: m.documentPdfNotAnswered() },
+				headingShift: 2
+			})
+		})),
 		guardians: sheet.guardianNames
 	};
 }

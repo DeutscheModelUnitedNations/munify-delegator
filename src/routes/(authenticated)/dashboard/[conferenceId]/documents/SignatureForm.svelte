@@ -1,6 +1,6 @@
 <!--
 	@component
-	Signing a document: the full name as on the documents and a drawn signature (or none, for who
+	Signing a document: a drawn signature under the name from the profile (or none, for who
 	cannot draw), sent with the answers.
 -->
 <script lang="ts">
@@ -36,8 +36,6 @@
 	/** The day it is signed, as on paper next to the signature. */
 	const today = new Date().toLocaleDateString(getLocale(), { dateStyle: 'long' });
 
-	const hintId = $props.id();
-
 	const drawn = $derived(cannotDraw ? null : (strokes ?? null));
 	const canSubmit = $derived(
 		recorded && printedName.trim().length > 0 && (cannotDraw || !!strokes) && !signing
@@ -68,21 +66,20 @@
 	}}
 >
 	<p>{m.documentSignIntro({ title })}</p>
-	<label class="floating-label">
-		<span>{m.documentSignerName()}</span>
-		<input class="input w-full" value={printedName} readonly aria-describedby={hintId} />
-	</label>
-	<p id={hintId} class="text-base-content/70 -mt-2 text-sm">{m.documentSignerNameHint()}</p>
 	{#if !cannotDraw}
-		<SignaturePad bind:strokes label={m.signaturePadLabel()} disabled={!recorded} />
+		<SignaturePad
+			bind:strokes
+			label={m.signaturePadLabel()}
+			name={printedName}
+			date={today}
+			disabled={!recorded}
+		/>
+	{:else}
+		<p class="text-base-content/70 flex items-center gap-2 text-sm" data-testid="signature-date">
+			<i aria-hidden="true" class="ph-duotone ph-calendar-blank"></i>
+			{m.documentSignDate({ date: today })}
+		</p>
 	{/if}
-	<p
-		class="text-base-content/70 -mt-2 flex items-center gap-2 text-sm"
-		data-testid="signature-date"
-	>
-		<i aria-hidden="true" class="ph-duotone ph-calendar-blank"></i>
-		{m.documentSignDate({ date: today })}
-	</p>
 	<label class="label text-sm">
 		<input type="checkbox" class="checkbox checkbox-sm" bind:checked={cannotDraw} />
 		{m.documentCannotDraw()}

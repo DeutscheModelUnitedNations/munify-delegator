@@ -50,8 +50,10 @@ const printedPage: SignedCodeClaims = {
 	...print,
 	areas: [2100, 2970, 130, 310, 1, 199, 2311, 36, 36]
 };
-/** The page of a guardian sheet, which names the sheet. */
+/** The page of a guardian sheet printed before documents had their own, which names the sheet. */
 const sheetPage: SignedCodeClaims = { ...printedPage, sheetId: 'sheet1' };
+/** A document's signature page of a guardian sheet, which names the sheet and the document. */
+const documentPage: SignedCodeClaims = { ...sheetPage, documentId: 'document1' };
 const certificate: SignedCodeClaims = {
 	kind: 'certificate',
 	issuedAt,
@@ -73,7 +75,7 @@ describe('scanner safe text', () => {
 });
 
 describe('signed codes', () => {
-	test.each([live, print, printedPage, sheetPage, certificate])(
+	test.each([live, print, printedPage, sheetPage, documentPage, certificate])(
 		'a $kind code verifies and says what was signed',
 		async (claims) => {
 			const code = await sign({ claims });

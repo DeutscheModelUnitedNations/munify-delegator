@@ -34,7 +34,11 @@ type StatusPerson = {
 	participantId: string;
 	participation: ParticipationKind | undefined;
 	minor: boolean;
-	signatures: readonly { documentId: string; invalidatedAt: Date | null }[];
+	signatures: readonly {
+		documentId: string;
+		invalidatedAt: Date | null;
+		invalidatedReason: string | null;
+	}[];
 	progress: readonly { documentId: string }[];
 	reviews: readonly { documentId: string; review: DocumentReview }[];
 	/** The current guardian sheet: its documents and readings. */
@@ -74,7 +78,10 @@ export function statusesOfPerson({
 			}),
 			review: person.reviews.find(({ documentId }) => documentId === document.id)?.review,
 			signed: signatures.some(({ invalidatedAt }) => !invalidatedAt),
-			invalidated: signatures.some(({ invalidatedAt }) => !!invalidatedAt),
+			// a reset of the person's own starts the document over: nothing to sign again
+			invalidated: signatures.some(
+				({ invalidatedAt, invalidatedReason }) => !!invalidatedAt && invalidatedReason !== 'RESET'
+			),
 			inProgress: person.progress.some(({ documentId }) => documentId === document.id),
 			guardianOwed,
 			guardianComplete:
@@ -131,7 +138,9 @@ export async function documentStatusesOf({
 			delegationMember: { columns: { id: true } },
 			singleParticipant: { columns: { id: true } },
 			conferenceSupervisor: { columns: { plansOwnAttendenceAtConference: true } },
-			documentSignatures: { columns: { documentId: true, invalidatedAt: true } },
+			documentSignatures: {
+				columns: { documentId: true, invalidatedAt: true, invalidatedReason: true }
+			},
 			documentProgress: { columns: { documentId: true } },
 			documentReviews: { columns: { documentId: true, review: true } },
 			guardianSheets: {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { signedDocumentToTypst, type SignedDocumentInput } from './documentTypst';
+import { breakableRuns, signedDocumentToTypst, type SignedDocumentInput } from './documentTypst';
 import { ID, INFO_ID, infoDocument, signedDocumentInput as input } from './testContent';
 
 describe('signedDocumentToTypst', () => {
@@ -92,7 +92,8 @@ describe('signedDocumentToTypst', () => {
 				answers: { [ID.reason]: '2027-03-01', [ID.optSocial]: 4 }
 			})
 		);
-		expect(source).toContain('#heading(level: 2)[Abschnitt]');
+		// below the document's title, which is the only first-level heading
+		expect(source).toContain('#heading(level: 3)[Abschnitt]');
 		expect(source).toContain('#strong[fett];');
 		expect(source).toContain('#linebreak();');
 		expect(source).toContain('#link("https://dmun.de")[Seite]');
@@ -102,7 +103,8 @@ describe('signedDocumentToTypst', () => {
 		expect(source).toContain('#quote(block: true)[Zitat]');
 		expect(source).toContain('#line(length: 100%');
 		expect(source).toContain('01\\.03\\.2027');
-		expect(source).toContain('#linebreak() 4]');
+		// the number under its label, in the field's box
+		expect(source).toContain(']]4]');
 	});
 
 	it('marks a question left open', () => {
@@ -124,5 +126,15 @@ describe('signedDocumentToTypst with sentences and info blocks', () => {
 		expect(minor).toContain('Nur für Minderjährige');
 		// nothing answered: a line to write on
 		expect(minor).toContain('#box(width: 3cm, stroke: (bottom: 0.6pt))[]');
+	});
+});
+
+describe('breakableRuns', () => {
+	it('lets a long run without spaces break every twelve characters, and leaves words alone', () => {
+		expect(breakableRuns('kurz und gut')).toBe('kurz und gut');
+		const run = 'A'.repeat(30);
+		const broken = breakableRuns(`vor ${run} nach`);
+		expect(broken.replaceAll('\u200B', '')).toBe(`vor ${run} nach`);
+		expect(broken.split('\u200B')).toHaveLength(3);
 	});
 });

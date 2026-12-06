@@ -32,10 +32,11 @@ describe('DOCUMENT_TEMPLATES', () => {
 		expect(fieldsOf(byId.get(TEMPLATE_ID.media)!.content)).toHaveLength(13);
 	});
 
-	it('has the guardians agree to the contract and the media consent', () => {
+	it('has the guardians agree to the contract and to every answer of the media consent', () => {
 		const byId = new Map(DOCUMENT_TEMPLATES.map((t) => [t.id, t]));
-		for (const id of [TEMPLATE_ID.contract, TEMPLATE_ID.media])
-			expect(guardianConsentsOf(byId.get(id)!.content)).toHaveLength(1);
+		expect(guardianConsentsOf(byId.get(TEMPLATE_ID.contract)!.content)).toHaveLength(1);
+		const media = byId.get(TEMPLATE_ID.media)!.content;
+		expect(guardianConsentsOf(media)).toEqual(fieldsOf(media));
 		for (const id of [TEMPLATE_ID.terms, TEMPLATE_ID.privacy])
 			expect(guardianConsentsOf(byId.get(id)!.content)).toEqual([]);
 	});

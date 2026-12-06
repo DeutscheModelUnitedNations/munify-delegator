@@ -1,7 +1,7 @@
 <!--
 	@component
-	The animated guide to sending the guardian sheet (`PostalGuide`), ending in its download. Whoever
-	watched it to its end before (or impersonates) may skip it, which downloads as well.
+	The animated guide to sending the guardian sheet (`PostalGuide`), a step of its own between the
+	address and the download. Whoever watched it to its end before (or impersonates) may skip it.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
@@ -14,12 +14,12 @@
 		markPostalGuidePassed
 	} from '#lib/state/postalGuide.svelte.js';
 
-	let { onDownload: download }: { onDownload: () => void } = $props();
+	let { onDone }: { onDone: () => void } = $props();
 
 	/** Watched (or skipped) here: the download buttons don't ask for it again. */
-	function onDownload() {
+	function passed() {
 		markPostalGuidePassed();
-		download();
+		onDone();
 	}
 
 	const status = await fetchPostalGuideStatus();
@@ -31,7 +31,7 @@
 	<PostalGuide
 		{progress}
 		onComplete={() => completePostalGuide(status)}
-		finish={{ label: m.guardianSheetDownload(), icon: 'download-simple', onclick: onDownload }}
-		onSkip={status.skippable ? onDownload : undefined}
+		finish={{ label: m.next(), icon: 'arrow-right', onclick: passed }}
+		onSkip={status.skippable ? passed : undefined}
 	/>
 </div>

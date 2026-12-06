@@ -14,8 +14,16 @@ export type DocumentStep =
 	| `document:${string}`
 	| `sign:${string}`
 	| 'guardians'
+	| 'address'
+	| 'guide'
 	| 'post'
 	| 'done';
+
+/** The steps of the guardians' document: their names, where it goes, the guide, sending it. */
+export type GuardianStep = Extract<DocumentStep, 'guardians' | 'address' | 'guide' | 'post'>;
+const GUARDIAN_STEPS: readonly DocumentStep[] = ['guardians', 'address', 'guide', 'post'];
+export const isGuardianStep = (step: DocumentStep): step is GuardianStep =>
+	GUARDIAN_STEPS.includes(step);
 
 /** A document's step: read it and fill it in; once signed, the one step left of it. */
 export const documentStep = (id: string): DocumentStep => `document:${id}`;
@@ -57,8 +65,11 @@ export function documentSteps({
 	 * its text is filled in here (its signing step opens).
 	 */
 	documents: readonly { id: string; signed: boolean; filled?: boolean }[];
-	/** For a minor whose documents ask for guardians: whether their sheet is issued and posted. */
-	guardians?: { issued: boolean; posted: boolean };
+	/**
+	 * For a minor whose documents ask for guardians: whether their sheet is issued and posted, and
+	 * of sending it whether they went on from the address and passed the guide.
+	 */
+	guardians?: { issued: boolean; posted: boolean; addressSeen?: boolean; guideSeen?: boolean };
 	/** The team's list (steps and documents) in its order; without it the usual order. */
 	list?: readonly OrderEntry[];
 }) {
@@ -85,6 +96,8 @@ export function documentSteps({
 				: [documentStep(item.documentId), signStep(item.documentId)];
 		if (item.step === 'AGE' && ofAge === undefined) return [];
 		if ((item.step === 'GUARDIAN_SHEET' || item.step === 'GUARDIAN_POST') && !guardians) return [];
+		// sending the sheet: where it goes, the guide, then the sheet to print and saying it went
+		if (item.step === 'GUARDIAN_POST') return ['address', 'guide', 'post'];
 		return [STEP_KEYS[item.step]];
 	});
 	const done: Record<DocumentStep, boolean> = {
@@ -92,6 +105,8 @@ export function documentSteps({
 		details: details !== undefined && confirmedDetails === details,
 		age: confirmedOfAge === ofAge,
 		guardians: guardians?.issued ?? true,
+		address: guardians ? guardians.posted || !!guardians.addressSeen : true,
+		guide: guardians ? guardians.posted || !!guardians.guideSeen : true,
 		post: guardians?.posted ?? true,
 		done: false
 	};

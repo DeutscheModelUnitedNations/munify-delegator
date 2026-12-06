@@ -6,7 +6,7 @@ vi.mock('#api/pubsub', () => ({ guardianSheetPubsub: {}, guardianSheetReadingPub
 vi.mock('../signedCode/signingKeys', () => ({ signCode: vi.fn() }));
 vi.mock('../storedFile/storedFileService', () => ({ storeGeneratedFile: vi.fn() }));
 
-const { assertSheetIssuable } = await import('./guardianSheetService');
+const { assertDocumentsResettable, assertSheetIssuable } = await import('./guardianSheetService');
 
 const codeOf = (run: () => void) => {
 	try {
@@ -28,5 +28,12 @@ describe('assertSheetIssuable', () => {
 		);
 		expect(codeOf(() => assertSheetIssuable({ minor: true, open: 1, signed: 2 }))).toBe('CONFLICT');
 		expect(codeOf(() => assertSheetIssuable({ minor: true, open: 0, signed: 0 }))).toBe('CONFLICT');
+	});
+});
+
+describe('assertDocumentsResettable', () => {
+	it('resets documents until the person downloaded their sheet', () => {
+		expect(codeOf(() => assertDocumentsResettable({ downloaded: false }))).toBeUndefined();
+		expect(codeOf(() => assertDocumentsResettable({ downloaded: true }))).toBe('CONFLICT');
 	});
 });

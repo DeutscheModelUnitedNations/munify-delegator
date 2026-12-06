@@ -8,8 +8,8 @@ import { findPostalScan, keepPostalScan } from './postalScanService';
  * Keeps a page as a person's scan and takes in what it says, for the app and the scanners alike. Only
  * what is printed on the page counts of what was read (its code says what that is). `storeFile` is
  * asked for the file only when it may be kept, and without one nothing is done (`null`); a page that says nothing new is taken in all the same,
- * as an earlier attempt may have stopped after keeping it. A guardian sheet's page goes to its
- * readings (`applyGuardianSheetReadings`); any other page is only kept.
+ * as an earlier attempt may have stopped after keeping it. A guardian sheet's page goes to the
+ * readings of the document signed on it (`applyGuardianSheetReadings`); any other page is only kept.
  */
 export async function takeInPage({
 	participantId,
@@ -43,6 +43,7 @@ export async function takeInPage({
 		const applied = await applyGuardianSheetReadings({
 			participantId,
 			sheetId: page.sheetId,
+			documentId: page.documentId,
 			readings: printed ?? [],
 			scanId: scan?.id ?? null
 		});

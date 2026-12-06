@@ -5,13 +5,13 @@ description: Zahlungen und Anmeldeunterlagen abhaken, den Check-in vorbereiten, 
 
 # Formalitäten und Konferenz vor Ort
 
-Bevor jemand an der Konferenz teilnimmt, müssen der Beitrag bezahlt und die Anmeldeunterlagen unterschrieben sein, bei Minderjährigen auch das Blatt der Erziehungsberechtigten per Post eingegangen. Vor Ort holen die Teilnehmenden ihre Namensschilder ab, das Team scannt sie bei Check-ins, und nach der Konferenz gibt es Zertifikate. Dafür gibt es im Team-Bereich unter **Arbeitsabläufe** fünf Seiten:
+Bevor jemand an der Konferenz teilnimmt, müssen der Beitrag bezahlt und die Anmeldeunterlagen unterschrieben sein, bei Minderjährigen auch das Dokument der Erziehungsberechtigten per Post eingegangen. Vor Ort holen die Teilnehmenden ihre Namensschilder ab, das Team scannt sie bei Check-ins, und nach der Konferenz gibt es Zertifikate. Dafür gibt es im Team-Bereich unter **Arbeitsabläufe** fünf Seiten:
 
 | Seite                     | Wofür                                           | Wer sie öffnen darf                                                |
 | ------------------------- | ----------------------------------------------- | ------------------------------------------------------------------ |
 | **Beitragszahlung**       | Überweisungen zuordnen und bestätigen           | **Projektleitung**, **Teilnehmendenbetreuung**                     |
 | **Anmeldeunterlagen**     | was Teilnehmende in der App unterschreiben      | **Projektleitung**, **Teilnehmendenbetreuung**, **Inhaltsleitung** |
-| **Postalische Anmeldung** | eingegangene Blätter scannen                    | **Projektleitung**, **Teilnehmendenbetreuung**                     |
+| **Postalische Anmeldung** | eingegangene Seiten scannen                     | **Projektleitung**, **Teilnehmendenbetreuung**                     |
 | **Anmeldung vor Ort**     | Namensschild-Tische und QR-Code für den Eingang | **Projektleitung**, **Teilnehmendenbetreuung**                     |
 | **Einlass & Anwesenheit** | Scanner: Personen prüfen und Check-ins erfassen | das ganze Team                                                     |
 
@@ -107,7 +107,7 @@ Klickst du ein Feld im Text an, stehen rechts nur noch seine Einstellungen; das 
 
 Eine Bedingung besteht aus Regeln: minderjährig oder volljährig zur Konferenz, die Teilnahmeart, oder eine Antwort weiter oben im Dokument. Was jemand angekreuzt hat, bleibt mit der unterschriebenen Fassung beim Dokument; nachlesen kannst du es auf der Personenkarte.
 
-Den Titel änderst du mit dem Stift neben der Überschrift; Enter übernimmt ihn, Escape bricht ab. Weitere Einstellungen hat ein Dokument nicht: Wem es vorgelegt wird und ob Erziehungsberechtigte unterschreiben, ergibt sich aus seinen Feldern. Sollen die Erziehungsberechtigten einer minderjährigen Person eine Angabe bestätigen, schalte in den Einstellungen des Felds **Zustimmung der Erziehungsberechtigten** ein. Das geht bei jedem Feld, egal welcher Art, mit welcher Bedingung und ob Pflichtfeld oder nicht. Alle füllen das Feld wie gewohnt aus; bei Minderjährigen steht die Antwort zusätzlich auf dem Blatt, das ihre Erziehungsberechtigten unterschreiben und per Post schicken, und das Dokument braucht dann dieses Blatt. Soll ein Dokument nur manchen vorgelegt werden (etwa nur Minderjährigen), gib seinen Feldern und Textblöcken diese Bedingung: Wer von einem Dokument gar nichts zu sehen bekäme, überspringt es ganz. Die **Vorschau** zeigt das Dokument wie für Teilnehmende; du kannst minderjährig oder volljährig und die Teilnahmeart umschalten und siehst oben laufend, was vor dem Unterschreiben noch fehlt; Felder, die du schon ausgefüllt hast, werden markiert, wenn etwas nicht passt. Gespeichert wird dabei nichts.
+Den Titel änderst du mit dem Stift neben der Überschrift; Enter übernimmt ihn, Escape bricht ab. Weitere Einstellungen hat ein Dokument nicht: Wem es vorgelegt wird und ob Erziehungsberechtigte unterschreiben, ergibt sich aus seinen Feldern. Sollen die Erziehungsberechtigten einer minderjährigen Person eine Angabe bestätigen, schalte in den Einstellungen des Felds **Zustimmung der Erziehungsberechtigten** ein. Das geht bei jedem Feld, egal welcher Art, mit welcher Bedingung und ob Pflichtfeld oder nicht. Alle füllen das Feld wie gewohnt aus; bei Minderjährigen steht es mit allen Antworten im Dokument ihrer Erziehungsberechtigten und braucht dann deren Unterschrift auf seiner Unterschriftsseite, per Post geschickt. Soll ein Dokument nur manchen vorgelegt werden (etwa nur Minderjährigen), gib seinen Feldern und Textblöcken diese Bedingung: Wer von einem Dokument gar nichts zu sehen bekäme, überspringt es ganz. Die **Vorschau** zeigt das Dokument wie für Teilnehmende; du kannst minderjährig oder volljährig und die Teilnahmeart umschalten und siehst oben laufend, was vor dem Unterschreiben noch fehlt; Felder, die du schon ausgefüllt hast, werden markiert, wenn etwas nicht passt. Gespeichert wird dabei nichts.
 
 ### Veröffentlichen
 
@@ -125,11 +125,11 @@ In der Teilnehmendenliste zeigt die Spalte **Anmeldeunterlagen** für jede Perso
 Auf der Personenkarte stehen unter **Formalitäten** alle Dokumente der Person mit Stand, Datum und PDF. Die Teilnehmendenbetreuung kann dort:
 
 - ein Dokument **zur Prüfung** oder als **Problem** markieren. Die Markierung steht über jeder Unterschrift und taucht in der Übersicht auf.
-- eine Unterschrift **zurücknehmen**. Die Person unterschreibt dann neu, und ein Blatt der Erziehungsberechtigten dazu wird ersetzt.
+- eine Unterschrift **zurücknehmen**. Die Person unterschreibt dann neu, und ein Dokument der Erziehungsberechtigten dazu wird ersetzt.
 - **Auf Papier unterschrieben** eintragen: du füllst das Dokument so aus, wie es auf dem Papier steht, und gibst den Tag an.
-- beim Blatt der Erziehungsberechtigten festhalten, ob unterschrieben und Ort und Datum eingetragen wurden, wenn der Scan es nicht sicher lesen konnte. Unklare Blätter stehen in der Übersicht.
+- beim Dokument der Erziehungsberechtigten je Dokument festhalten, ob unterschrieben und Ort und Datum eingetragen wurden, wenn der Scan es nicht sicher lesen konnte. Unklare Dokumente stehen in der Übersicht.
 
-Erinnerungsmails zählen ab der ersten Veröffentlichung, was die Person noch unterschreiben muss oder ob ihr Blatt der Erziehungsberechtigten noch nicht abgeschickt oder verloren ist.
+Erinnerungsmails zählen ab der ersten Veröffentlichung, was die Person noch unterschreiben muss oder ob ihr Dokument der Erziehungsberechtigten noch nicht abgeschickt oder verloren ist.
 
 ## Dokumentvorlagen {#document-templates}
 
@@ -139,28 +139,28 @@ Systemadmins pflegen die Vorlagen unter **Dokumentvorlagen** im Kontomenü, mit 
 
 ### Was per Post kommt
 
-Sobald **Anmeldeunterlagen** eingeschaltet ist, unterschreiben Teilnehmende die veröffentlichten [Anmeldeunterlagen](#documents) in der App. Per Post kommt nur das Blatt der Erziehungsberechtigten von Minderjährigen, an die Postadresse aus den [Dokumenten und Vorlagen](./configuration#documents). Wie das für sie aussieht, steht unter [Anmeldeunterlagen](../participant/dashboard#documents) und [Das Blatt der Erziehungsberechtigten](../participant/dashboard#guardian-sheet).
+Sobald **Anmeldeunterlagen** eingeschaltet ist, unterschreiben Teilnehmende die veröffentlichten [Anmeldeunterlagen](#documents) in der App. Per Post kommt nur das Dokument der Erziehungsberechtigten von Minderjährigen, an die Postadresse aus den [Dokumenten und Vorlagen](./configuration#documents). Wie das für sie aussieht, steht unter [Anmeldeunterlagen](../participant/dashboard#documents) und [Das Dokument der Erziehungsberechtigten](../participant/dashboard#guardian-sheet).
 
-Auf dem Blatt steht ein QR-Code, der die Person, die Konferenz und die Felder des Blatts nennt und von DELEGATOR signiert ist. Je erziehungsberechtigter Person hat es eine Zeile für Ort und Datum und eine für die Unterschrift.
+Im Dokument der Erziehungsberechtigten endet jedes Dokument mit einer eigenen Seite zum Unterschreiben. Auf ihr steht ein QR-Code, der die Person, die Konferenz, das Dokument und die Felder der Seite nennt und von DELEGATOR signiert ist. Je erziehungsberechtigter Person hat sie eine Zeile für Ort und Datum und eine für die Unterschrift.
 
 In der [Teilnehmendenkarte](./participants#user-card) stehen im Reiter **Formalitäten & Zugang** unter **Unterlagen**, wie viele der Dokumente vollständig sind, darunter:
 
-- **Postweg**: ob das Blatt abgeschickt und ob es angekommen ist. Abgeschickt meldet die Person oder ihre Betreuungsperson, angekommen ist es mit dem ersten Scan.
+- **Postweg**: ob das Dokument abgeschickt und ob es angekommen ist. Abgeschickt meldet die Person oder ihre Betreuungsperson, angekommen ist es mit dem ersten Scan.
 - **Ablagenummer**: die Nummer, unter der das Original abgeheftet ist. **Nächste Ablagenummer vergeben** vergibt die Zahl nach der höchsten Nummer der Konferenz.
 
 :::tip Die Ablagenummer auf den Brief schreiben
-Schreib die vergebene **Ablagenummer** auf das Blatt und hefte die Blätter in der Reihenfolge ihres Eingangs ab. So musst du die Briefe nicht nach Namen sortieren: Brauchst du später ein Original, steht seine Nummer in der Teilnehmendenkarte der Person, und du findest es im Ordner sofort.
+Schreib die vergebene **Ablagenummer** auf die Seiten und hefte sie in der Reihenfolge ihres Eingangs ab. So musst du die Briefe nicht nach Namen sortieren: Brauchst du später ein Original, steht seine Nummer in der Teilnehmendenkarte der Person, und du findest es im Ordner sofort.
 :::
 
 ### Scans speichern und auslesen {#scans}
 
-Die Seite **Postalische Anmeldung** hat zwei Reiter, **Seiten scannen** und **Dateien**, und öffnet den, den du zuletzt benutzt hast. Darüber steht, wie viele Blätter unterwegs sind und wie viele möglicherweise verloren.
+Die Seite **Postalische Anmeldung** hat zwei Reiter, **Seiten scannen** und **Dateien**, und öffnet den, den du zuletzt benutzt hast. Darüber steht, wie viele Dokumente unterwegs sind und wie viele möglicherweise verloren.
 
-Im Reiter **Dateien** kannst du **Dateien hierher ziehen oder auswählen** (auf dem Handy: **Dateien auswählen**): PDFs aus dem Einzug eines Scanners oder Fotos, auch von mehreren Personen gemischt. DELEGATOR liest den QR-Code jeder Seite und speichert sie bei der Person. Auf einem Blatt der Erziehungsberechtigten liest es außerdem, welche Zeilen für Ort und Datum ausgefüllt und welche unterschrieben sind, und trägt das beim Blatt ein. Jede andere Seite wird nur bei der Person gespeichert und nicht ausgelesen. Jede Seite wird nur einmal gespeichert, auch wenn du sie noch einmal scannst; kommt sie später unterschrieben zurück, ersetzt der neue Scan den alten. Nichts wird zurückgesetzt. Seiten ohne QR-Code werden übersprungen; andere, die niemandem zuzuordnen sind, werden nicht gespeichert, sondern aufgelistet.
+Im Reiter **Dateien** kannst du **Dateien hierher ziehen oder auswählen** (auf dem Handy: **Dateien auswählen**): PDFs aus dem Einzug eines Scanners oder Fotos, auch von mehreren Personen gemischt. DELEGATOR liest den QR-Code jeder Seite und speichert sie bei der Person. Auf einem Dokument der Erziehungsberechtigten liest es außerdem, welche Zeilen für Ort und Datum ausgefüllt und welche unterschrieben sind, und trägt das bei der Person ein. Jede andere Seite wird nur bei der Person gespeichert und nicht ausgelesen. Jede Seite wird nur einmal gespeichert, auch wenn du sie noch einmal scannst; kommt sie später unterschrieben zurück, ersetzt der neue Scan den alten. Nichts wird zurückgesetzt. Seiten ohne QR-Code werden übersprungen; andere, die niemandem zuzuordnen sind, werden nicht gespeichert, sondern aufgelistet.
 
 Ohne Scanner wird das Handy zum Scanner: Öffne den Reiter **Seiten scannen**, tippe **Kamera starten** und leg das Handy mit der Kamera nach unten über eine freie Fläche, etwa auf einen Stapel Bücher oder in eine Halterung. Auf dem Handy füllt die Kamera dann den ganzen Bildschirm, darüber steht, wie viele Seiten gelesen und gespeichert sind. Schieb die Seiten nacheinander darunter, ohne etwas anzutippen; steht im Bild **Ton aus**, tippe einmal darauf. Die Kamera zeigt die vier Eckmarken und sagt dir, was zu tun ist (näher heran, eine Ecke verdeckt, still halten). Liegt eine Seite ruhig, macht sie ein Foto. Ein Piepton und ein grünes Aufleuchten heißen: Die Seite ist aufgenommen, schieb gleich die nächste darunter. Gelesen werden die Fotos danach, während du weiterscannst; wie viele noch warten, steht im Bild. Gespeichert wird nur die Seite selbst, gerade ausgeschnitten, ohne den Tisch drumherum. Es wird nur eingetragen, was eindeutig ist; nichts wird zurückgesetzt. Ist etwas nicht in Ordnung, etwa ein Feld unleserlich, kein Code lesbar oder die Seite von einer anderen Konferenz, ertönt ein tiefer Doppelton und das Bild blinkt rot. Die Kamera macht trotzdem weiter, und oben erscheint **Probleme**: Ein Tipp darauf zeigt diese Seiten mit dem, was los ist; ein Klick öffnet die Person. Mit **Fertig** endet der Stapel: Die Kamera geht aus, und du siehst, wie viele Seiten gespeichert sind und welche du im Stapel heraussuchen musst. Die Liste bleibt auch nach einem Neuladen, bis du **Neuer Stapel** tippst. Der Bildschirm bleibt an, solange die Kamera liest.
 
-Eine einzelne Person prüfst du in ihrer [Teilnehmendenkarte](./participants#user-card). Die gespeicherten Scans stehen dort unter **Formalitäten & Zugang** ganz unten im Reiter **Scans**, nebeneinander, jeder mit einem kleinen Bild. Ein geöffnetes Blatt der Erziehungsberechtigten zeigt, wo gelesen wurde: grün, was als ausgefüllt oder unterschrieben erkannt wurde, orange, was nicht. Du kannst Scans auch löschen und mit **Scan hochladen** weitere hinzufügen. Sie werden mit der Person gelöscht. Sehen kann sie nur die Teilnehmendenbetreuung. Konnte ein Scan ein Blatt nicht sicher lesen, hältst du bei den [Anmeldeunterlagen der Person](#documents) selbst fest, ob es unterschrieben ist.
+Eine einzelne Person prüfst du in ihrer [Teilnehmendenkarte](./participants#user-card). Die gespeicherten Scans stehen dort unter **Formalitäten & Zugang** ganz unten im Reiter **Scans**, nebeneinander, jeder mit einem kleinen Bild. Ein geöffnetes Dokument der Erziehungsberechtigten zeigt, wo gelesen wurde: grün, was als ausgefüllt oder unterschrieben erkannt wurde, orange, was nicht. Du kannst Scans auch löschen und mit **Scan hochladen** weitere hinzufügen. Sie werden mit der Person gelöscht. Sehen kann sie nur die Teilnehmendenbetreuung. Konnte ein Scan eine Seite nicht sicher lesen, hältst du bei den [Anmeldeunterlagen der Person](#documents) selbst fest, ob es unterschrieben ist.
 
 Damit du nichts von Hand hochladen musst:
 
@@ -168,7 +168,7 @@ Damit du nichts von Hand hochladen musst:
 - **Scanner einrichten** (in deinem Konto unter **Scanner**): Lege einen Zugang an und trage ihn in deinem Scanner ein, sofern er per WebDAV hochladen kann. Das Gerät schickt die Scans dann direkt, auch wenn niemand angemeldet ist. Lassen sich Seiten nicht zuordnen, bekommst du eine Benachrichtigung. Lege für jedes Gerät einen eigenen Zugang an, dann kannst du jeden einzeln widerrufen. Ein Zugang gehört dir und gilt für alle Konferenzen, deren Teilnehmende du betreust; du kannst Seiten mehrerer Konferenzen gemischt scannen. Er läuft nach einem halben Jahr ab, wenn du ihn nicht verlängerst.
 
 :::tip Lesbare Scans
-Scanne mit mindestens 200 dpi und so, dass alle vier Marken in den Ecken zu sehen sind. Mit der Handykamera schaltest du bei schlechtem Licht die Taschenlampe ein.
+Scanne mit mindestens 200 dpi und so, dass alle vier Marken in den Ecken zu sehen sind. Die Handykamera schaltet ihre Taschenlampe beim Start von selbst ein; ausschalten kannst du sie über den Lampen-Knopf.
 :::
 
 ### Was der Stand der Unterlagen bewirkt
@@ -187,7 +187,7 @@ Am Eingang holen die Teilnehmenden ihre Namensschilder ab. Damit sich die Schlan
 
 Auf der Seite **Anmeldung vor Ort** legst du mit **Anzahl der Namensschild-Gruppen** fest, wie viele Tische es für die Nationen gibt (1 bis 20). Die **Aufteilung der Namensschild-Tische** darunter folgt der Eingabe sofort: Jeder Tisch zeigt seine Buchstaben, wie viele Personen er bedient, und darunter die Nationen und Rollen mit ihrer Zahl. Erst **Speichern** übernimmt die Anzahl. Speichern darf nur die **Projektleitung**.
 
-- **QR-Code herunterladen (PDF)** erzeugt ein Blatt für den Eingang mit „Bitte scannen und bereithalten!“. Der QR-Code führt zur Check-in-Seite der Teilnehmenden.
+- **QR-Code herunterladen (PDF)** erzeugt einen Aushang für den Eingang mit „Bitte scannen und bereithalten!“. Der QR-Code führt zur Check-in-Seite der Teilnehmenden.
 - **Seite ansehen** zeigt diese Seite, wie sie auf einem Handy aussieht.
 - **Tischschilder herunterladen (PDF)** erzeugt ein Schild je Tisch mit den Buchstaben groß und den Nationen und Rollen darunter.
 

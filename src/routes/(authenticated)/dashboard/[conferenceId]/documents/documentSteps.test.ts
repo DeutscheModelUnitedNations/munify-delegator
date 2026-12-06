@@ -89,10 +89,17 @@ describe('documentSteps', () => {
 
 	it('asks for the guardian sheet once everything is signed, then for posting it', () => {
 		const signed = base.documents.map((document) => ({ ...document, signed: true }));
-		const at = (guardians: { issued: boolean; posted: boolean }) =>
-			documentSteps({ ...base, documents: signed, guardians }).open;
+		const at = (guardians: {
+			issued: boolean;
+			posted: boolean;
+			addressSeen?: boolean;
+			guideSeen?: boolean;
+		}) => documentSteps({ ...base, documents: signed, guardians }).open;
 		expect(at({ issued: false, posted: false })).toBe('guardians');
-		expect(at({ issued: true, posted: false })).toBe('post');
+		expect(at({ issued: true, posted: false })).toBe('address');
+		expect(at({ issued: true, posted: false, addressSeen: true })).toBe('guide');
+		expect(at({ issued: true, posted: false, addressSeen: true, guideSeen: true })).toBe('post');
+		// said it went: nothing of sending is asked again
 		expect(at({ issued: true, posted: true })).toBe('done');
 	});
 });
@@ -153,7 +160,7 @@ describe('documentSteps in the order of the team list', () => {
 			'document:contract',
 			'guardians',
 			'document:media',
-			'post'
+			'address'
 		]);
 	});
 });

@@ -25,7 +25,11 @@ export function stepOverview(
 	return (
 		steps
 			// a document is one line: its signing step is part of it
-			.filter(({ step }) => step !== 'info' && !step.startsWith('sign:'))
+			// so is sending the sheet: its address and guide come with it
+			.filter(
+				({ step }) =>
+					step !== 'info' && step !== 'address' && step !== 'guide' && !step.startsWith('sign:')
+			)
 			.map(({ step, title }) => {
 				const kind = KIND_OF.get(step);
 				return {

@@ -25,7 +25,12 @@ const take = ({
 		participantId: 'ada',
 		source: 'WEBDAV',
 		uploadedById: 'care',
-		page: { pageKey: 'code:1', fields: ['sheetGuardian1Signature'], sheetId },
+		page: {
+			pageKey: 'code:1',
+			fields: ['sheetGuardian1Signature'],
+			sheetId,
+			documentId: 'contract'
+		},
 		readings,
 		storeFile
 	});
@@ -39,7 +44,7 @@ beforeEach(() => {
 });
 
 describe('takeInPage', () => {
-	test('keeps a new page and takes it into the sheet, with only what is printed on it', async () => {
+	test('keeps a new page and takes it into its document on the sheet, with only what is printed on it', async () => {
 		findPostalScan.mockResolvedValueOnce(undefined).mockResolvedValue({ id: 'scan', readings: [] });
 		expect(await take({ readings: [signed, dated] })).toBe('stored');
 		expect(keepPostalScan).toHaveBeenCalledWith(
@@ -48,6 +53,7 @@ describe('takeInPage', () => {
 		expect(applyGuardianSheetReadings).toHaveBeenCalledWith({
 			participantId: 'ada',
 			sheetId: 'sheet',
+			documentId: 'contract',
 			readings: [signed],
 			scanId: 'scan'
 		});

@@ -42,6 +42,20 @@ describe('documentsToSign', () => {
 		expect(media.kept).toEqual({ answers: { a: true } });
 	});
 
+	it('tells nothing about signatures the person reset themselves', () => {
+		const [media] = documentsToSign({
+			documents: [document('media')],
+			participation: 'DELEGATE',
+			minor: false,
+			signatures: [
+				{ documentId: 'media', signedAt, invalidatedAt: signedAt, invalidatedReason: 'RESET' }
+			],
+			progress: []
+		});
+		expect(media.signed).toBeUndefined();
+		expect(media.invalidated).toBeUndefined();
+	});
+
 	it('keeps nothing of answers it cannot read', () => {
 		const [only] = documentsToSign({
 			documents: [document('contract')],

@@ -20,6 +20,17 @@
 	);
 </script>
 
+{#snippet guardianConsent()}
+	<span
+		class="tooltip tooltip-left mt-0.5 shrink-0"
+		data-tip={m.documentGuardianConsentOnSheet()}
+		data-testid="guardian-consent"
+	>
+		<i aria-hidden="true" class="ph-duotone ph-hand-heart text-secondary text-xl"></i>
+		<span class="sr-only">{m.documentGuardianConsentOnSheet()}</span>
+	</span>
+{/snippet}
+
 {#if field}
 	<div class="not-prose my-4">
 		<DocumentFieldInput
@@ -28,15 +39,7 @@
 			issue={state.issues.find((issue) => issue.fieldId === field.fieldId)?.code}
 			disabled={state.disabled}
 			onChange={(value) => state.onAnswer({ fieldId: field.fieldId, value })}
+			trailing={field.guardianConsent && state.facts.minor ? guardianConsent : undefined}
 		/>
-		{#if field.guardianConsent && state.facts.minor}
-			<p
-				class="text-base-content/70 mt-2 flex items-center gap-2 text-sm"
-				data-testid="guardian-consent"
-			>
-				<i aria-hidden="true" class="ph-duotone ph-hand-heart text-secondary"></i>
-				{m.documentGuardianConsentOnSheet()}
-			</p>
-		{/if}
 	</div>
 {/if}

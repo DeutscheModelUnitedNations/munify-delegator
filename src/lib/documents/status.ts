@@ -59,7 +59,10 @@ export function documentStatusOf({
 	review: DocumentReview | undefined;
 	/** A valid signature of the current or an earlier version that still counts. */
 	signed: boolean;
-	/** A signature that no longer counts (new version, changed details, the team). */
+	/**
+	 * A signature that no longer counts (new version, changed details, the team); not one the person
+	 * reset themselves.
+	 */
 	invalidated: boolean;
 	/** Answers saved without signing. */
 	inProgress: boolean;

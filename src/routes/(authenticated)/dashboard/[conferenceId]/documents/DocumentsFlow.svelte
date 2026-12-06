@@ -26,12 +26,13 @@
 	import { createKeptSteps } from './keptSteps.svelte.js';
 	import { logger } from '#lib/logger';
 	import { guardianPartComplete } from '#lib/documents/guardianSheet';
-	import FillStep from './FillStep.svelte';
-	import SignOffStep from './SignOffStep.svelte';
+	import DocumentFlowStep from './DocumentFlowStep.svelte';
 	import SignedList from './SignedList.svelte';
 	import { documentsToSign } from './documentsToSign';
-	import GuardianSheetStep from './GuardianSheetStep.svelte';
-	import GuardianPostStep from './GuardianPostStep.svelte';
+	import GuardianFlowStep from './GuardianFlowStep.svelte';
+	import DocumentStepNote from './DocumentStepNote.svelte';
+	import ResetDocuments from './ResetDocuments.svelte';
+	import { fetchPostalGuideStatus } from '#lib/state/postalGuide.svelte.js';
 	import PostalArrival from './PostalArrival.svelte';
 	import AddressBox from './AddressBox.svelte';
 	import { postalShipmentOf } from '#lib/helpers/postalShipment';
@@ -39,6 +40,7 @@
 	import {
 		documentStep,
 		documentSteps,
+		isGuardianStep,
 		signStep,
 		STEP_KEYS,
 		type DocumentStep
@@ -53,13 +55,16 @@
 		conferenceId: string;
 		/** Supervisors take no part in the chats. */
 		canMessage: boolean;
+		/** The person reset their documents: the flow starts over. */
+		onReset: () => void;
 	}
 
-	let { userId, conferenceId, canMessage }: Props = $props();
+	let { userId, conferenceId, canMessage, onReset }: Props = $props();
 
 	const flow = trackFlowStart();
 
 	const keptProgress = fetchPostalProgress(untrack(() => ({ userId, conferenceId })));
+	const guideStatus = fetchPostalGuideStatus();
 
 	const [situation, documents, user, [participant]] = $derived(
 		await Promise.all([
@@ -105,6 +110,7 @@
 				guardianSheets: {
 					guardianNames: true,
 					supersededAt: true,
+					downloadedAt: true,
 					readings: { documentId: true, guardianIndex: true, signed: true }
 				}
 			})
@@ -151,6 +157,11 @@
 		};
 	});
 
+	/** A sheet of theirs was downloaded by them: their answers are fixed, nothing is reset any more. */
+	const frozen = $derived(
+		participant?.guardianSheets.some((candidate) => !!candidate.downloadedAt) ?? false
+	);
+
 	const sentAt = $derived(participant?.postalSentAt ?? null);
 	const arrivedAt = $derived(participant?.postalArrivedAt ?? null);
 	const sentByOther = $derived(
@@ -186,6 +197,21 @@
 		ofAge: () => texts.age?.ofAge
 	});
 
+	/** The sheet is on its way or here: sending it asks nothing more (the done step shows the address). */
+	const posted = $derived(!!sentAt || !!arrivedAt || !!sheet?.received);
+	/** Sending the sheet: went on from the address in this visit. */
+	let addressSeen = $state(false);
+	/** The guide watched to its end once (kept on the account) or in this visit. */
+	let guideSeen = $state((await guideStatus).skippable);
+	/** The guardians' names reopened to edit them, which issues the sheet again. */
+	let editingGuardians = $state(false);
+	/** Signed documents opened to read them again under their step. */
+	let viewing = $state<string[]>([]);
+	const toggleView = (documentId: string) =>
+		(viewing = viewing.includes(documentId)
+			? viewing.filter((id) => id !== documentId)
+			: [...viewing, documentId]);
+
 	/** Answers given here, by version; until then the kept ones. */
 	let answersByVersion = $state<Record<string, Answers>>({});
 	/** Versions whose text is filled in: their signing step is open. */
@@ -209,7 +235,12 @@
 				filled: filled.includes(document.versionId)
 			})),
 			guardians: needsGuardians
-				? { issued: !!sheet, posted: !!sentAt || !!arrivedAt || !!sheet?.received }
+				? {
+						issued: !!sheet && !editingGuardians,
+						posted,
+						addressSeen,
+						guideSeen
+					}
 				: undefined,
 			list: documents.map((document) => ({
 				id: document.id,
@@ -263,7 +294,21 @@
 		},
 		guardians: {
 			title: titleOf('guardians', m.guardianSheetStepTitle()),
-			summary: sheet ? m.guardianSheetFor({ names: sheet.guardianNames.join(', ') }) : ''
+			summary: sheet ? m.guardianSheetFor({ names: sheet.guardianNames.join(', ') }) : '',
+			// once on its way, other names would need another sheet sent
+			reopen: posted ? undefined : () => (editingGuardians = true)
+		},
+		address: {
+			title: m.guardianSheetAddressTitle(),
+			// the address itself stays under the heading
+			summary: ''
+		},
+		guide: {
+			title: m.guardianSheetGuideTitle(),
+			summary: m.guardianSheetGuideWatched(),
+			reopen: posted ? undefined : () => (guideSeen = false),
+			editLabel: m.guardianSheetGuideAgain(),
+			editIcon: 'eye'
 		},
 		post: {
 			title: titleOf('post', m.guardianSheetPostTitle()),
@@ -286,7 +331,13 @@
 						summary: document.signed
 							? m.documentSignedOn({ date: onDate(document.signed.signedAt) })
 							: m.documentFilledIn(),
-						reopen: document.signed ? undefined : () => refill(document)
+						...(document.signed
+							? {
+									reopen: () => toggleView(document.id),
+									editLabel: viewing.includes(document.id) ? m.hide() : m.show(),
+									editIcon: viewing.includes(document.id) ? 'eye-slash' : 'eye'
+								}
+							: { reopen: () => refill(document) })
 					}
 				],
 				[
@@ -296,6 +347,27 @@
 			])
 		)
 	});
+
+	/** Something to start over from: a step passed, an answer kept, a signature or a sheet. */
+	const startedAnything = $derived(
+		progress.read ||
+			!!progress.confirmedDetails ||
+			progress.confirmedOfAge !== undefined ||
+			!!sheet ||
+			toSign.some((document) => !!document.signed || !!document.kept)
+	);
+
+	/** The signed document opened again under `step`, if any. */
+	const viewedIdOn = (step: DocumentStep) =>
+		toSign.find((document) => documentStep(document.id) === step && viewing.includes(document.id))
+			?.id;
+	/** The address stays under its step until the guardians' document is on its way. */
+	const addressNoteOn = (step: DocumentStep) => step === 'address' && !posted;
+	/** The guardians' document is still to arrive: the last step says where it is. */
+	const arrivalPending = $derived(needsGuardians && !!sheet && !sheet.received);
+
+	/** What the person does is kept and their answers are not fixed yet: they may still start over. */
+	const resettable = $derived(progress.recorded && !frozen);
 
 	let openReference: string | undefined = $state();
 	const reference = $derived(documents.find((document) => document.id === openReference));
@@ -318,7 +390,7 @@
 		onkeydowncapture={() => flow.start()}
 	>
 		{#each steps.shown as { step } (step)}
-			<ShownFlowStep shown={steps.shown} {step} look={looks[step]}>
+			<ShownFlowStep shown={steps.shown} {step} look={looks[step]} doneNote={stepNote}>
 				{@render stepIntro(step)}
 				{#if step === 'info'}
 					{@render info()}
@@ -326,43 +398,40 @@
 					<DetailsCheck details={user} onConfirm={progress.confirmDetails} />
 				{:else if step === 'age'}
 					<AgeQuestion age={texts.age} birthday={user.birthday} onConfirm={progress.confirmAge} />
-				{:else if step === 'guardians'}
-					{@render guardians()}
-				{:else if step === 'post'}
-					<GuardianPostStep {conferenceId} sheetId={sheet?.id} recorded={progress.recorded} />
+				{:else if isGuardianStep(step)}
+					<GuardianFlowStep
+						{step}
+						{conferenceId}
+						{sheet}
+						recorded={progress.recorded}
+						freezes={resettable}
+						onNamesDone={() => (editingGuardians = false)}
+						onAddressSeen={() => (addressSeen = true)}
+						onGuideSeen={() => (guideSeen = true)}
+					/>
 				{:else if step === 'done'}
 					{@render done()}
 				{:else}
-					{@const fill = toSign.find((candidate) => documentStep(candidate.id) === step)}
-					{@const sign = toSign.find((candidate) => signStep(candidate.id) === step)}
-					{#if fill}
-						{#key fill.versionId}
-							<FillStep
-								document={fill}
-								{facts}
-								{placeholders}
-								answers={answersOf(fill)}
-								onAnswers={(answers) =>
-									(answersByVersion = { ...answersByVersion, [fill.versionId]: answers })}
-								onFilled={() => (filled = [...filled, fill.versionId])}
-								recorded={progress.recorded}
-								onOpenLink={(id) => (openReference = id)}
-							/>
-						{/key}
-					{:else if sign}
-						<SignOffStep
-							document={sign}
-							{facts}
-							{placeholders}
-							answers={answersOf(sign)}
-							onEdit={() => refill(sign)}
-							recorded={progress.recorded}
-						/>
-					{/if}
+					<DocumentFlowStep
+						fill={toSign.find((candidate) => documentStep(candidate.id) === step)}
+						sign={toSign.find((candidate) => signStep(candidate.id) === step)}
+						{facts}
+						{placeholders}
+						{answersOf}
+						onAnswers={({ document, answers }) =>
+							(answersByVersion = { ...answersByVersion, [document.versionId]: answers })}
+						onFilled={(document) => (filled = [...filled, document.versionId])}
+						onEdit={refill}
+						recorded={progress.recorded}
+						onOpenLink={(id) => (openReference = id)}
+					/>
 				{/if}
 			</ShownFlowStep>
 		{/each}
 	</ol>
+	{#if resettable && startedAnything}
+		<ResetDocuments {conferenceId} {onReset} />
+	{/if}
 {/if}
 
 <Drawer
@@ -396,8 +465,8 @@
 {/snippet}
 
 {#snippet stepIntro(step: DocumentStep)}
-	{@const intro = stepRows.get(step)?.content}
-	{#if intro && facts}
+	{@const intro = facts && stepRows.get(step)?.content}
+	{#if intro}
 		<div class="prose mb-4 max-w-none">
 			<DocumentView
 				content={intro}
@@ -413,15 +482,11 @@
 	{/if}
 {/snippet}
 
-{#snippet guardians()}
-	<GuardianSheetStep {conferenceId} {sheet} recorded={progress.recorded} />
-{/snippet}
-
 {#snippet done()}
 	<div class="flex flex-col gap-3" data-testid="documents-done">
 		<p>{m.documentsDoneBody()}</p>
 		<SignedList documents={toSign} />
-		{#if needsGuardians && sheet && !sheet.received}
+		{#if arrivalPending}
 			<h3 class="mt-2 font-bold">{m.guardianSheetStepTitle()}</h3>
 			<PostalArrival
 				{conferenceId}
@@ -438,4 +503,15 @@
 
 {#snippet address()}
 	<AddressBox {conferenceId} />
+{/snippet}
+
+{#snippet stepNote(step: DocumentStep)}
+	<DocumentStepNote
+		{conferenceId}
+		{userId}
+		address={addressNoteOn(step)}
+		documentId={viewedIdOn(step)}
+		{facts}
+		{placeholders}
+	/>
 {/snippet}

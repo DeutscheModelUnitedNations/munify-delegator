@@ -21,19 +21,20 @@ test('a delegate of age signs the contract in the app', async ({ page }) => {
 	await expect(fill).toContainText('Sina Signer');
 
 	// the required checkbox holds the document back until it is ticked
-	await fill.getByRole('button', { name: 'Next' }).click();
-	await expect(fill.getByRole('alert')).toBeVisible();
+	const next = fill.getByRole('button', { name: 'Next' });
+	await expect(next).toBeDisabled();
+	await expect(fill.getByRole('status')).toContainText('1 still open');
 	await fill.getByLabel('Ich nehme die Bedingungen an.').check();
-	await fill.getByRole('button', { name: 'Next' }).click();
+	await expect(next).toBeEnabled();
+	await next.click();
 
 	// signing is a step of its own
 	const signing = page.getByTestId('document-sign');
 
 	const sign = signing.getByRole('button', { name: 'Sign bindingly' });
 	await expect(sign).toBeDisabled();
-	// the name comes from the profile and cannot be changed here
-	await expect(signing.getByLabel('Given and family name')).toHaveValue('Sina Signer');
-	await expect(signing.getByLabel('Given and family name')).not.toBeEditable();
+	// the name comes from the profile, printed under the signature line
+	await expect(signing.getByTestId('signature-name')).toHaveText('Sina Signer');
 
 	const pad = signing.getByTestId('signature-pad');
 	const box = await pad.boundingBox();

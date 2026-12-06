@@ -16,6 +16,8 @@
 	);
 	// A supervisor who does not attend in person signs nothing of their own
 	const signs = $derived(owesOwnFormalities(participation?.supervisor));
+	/** Resets of the documents in this visit: each starts the flow over. */
+	let resets = $state(0);
 </script>
 
 <div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -23,11 +25,12 @@
 	<h1 class="text-2xl font-bold">{m.documentsTitle()}</h1>
 
 	{#if signs}
-		{#key conferenceId}
+		{#key `${conferenceId}-${resets}`}
 			<DocumentsFlow
 				userId={currentUser.sub}
 				{conferenceId}
 				canMessage={!participation?.supervisor}
+				onReset={() => (resets += 1)}
 			/>
 		{/key}
 	{:else}

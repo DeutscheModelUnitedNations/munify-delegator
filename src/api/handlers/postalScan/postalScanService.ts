@@ -54,6 +54,8 @@ export interface PrintedScanPage {
 	fields: PaperField[];
 	/** The guardian sheet the page is of, which its code names. */
 	sheetId?: string;
+	/** The document signed on the sheet's page, which its code names (older sheets' don't). */
+	documentId?: string;
 }
 
 /**
@@ -87,7 +89,8 @@ export async function printedPage({
 	return {
 		pageKey: await pageKeyOf({ code: checked.code, fields, contentKey }),
 		fields,
-		sheetId: checked.claims.sheetId
+		sheetId: checked.claims.sheetId,
+		documentId: checked.claims.documentId
 	};
 }
 

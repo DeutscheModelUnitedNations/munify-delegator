@@ -12,7 +12,7 @@ import {
 } from 'pdf-lib';
 import { describe, expect, test, vi } from 'vitest';
 import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
-import { pdfText, renderPdfPage } from '#lib/paperScan/scanSimulation';
+import { pdfText, renderPdfPage, TEST_BLOCK_TOP } from '#lib/paperScan/scanSimulation';
 import { bytesSource, type ScanSource } from '../source';
 import { PageError, ScanUnreadableError, SourceReadError } from '../errors';
 import { pdfPages } from './pages';
@@ -70,7 +70,7 @@ async function printedDocument() {
 			font: serif
 		});
 		if (index === 1) page.drawImage(picture, { x: 60, y: 500, width: 240, height: 20 });
-		if (index === 2) drawGuardianSheetLines({ page, guardianCount: 2 });
+		if (index === 2) drawGuardianSheetLines({ page, guardianCount: 2, top: TEST_BLOCK_TOP });
 	}
 	return saved(pdf);
 }

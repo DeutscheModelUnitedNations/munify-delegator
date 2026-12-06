@@ -21,9 +21,14 @@ export function createCameraControls(video: () => HTMLVideoElement | undefined) 
 		get torch() {
 			return torch;
 		},
-		started(stream: MediaStream) {
+		/**
+		 * Takes in the stream the camera started with. `light` switches its light on where it has
+		 * one (pages read better lit); the person can switch it off again.
+		 */
+		async started({ stream, light = false }: { stream: MediaStream; light?: boolean }) {
 			zoom = streamZoom(stream);
 			torch = streamTorch(stream);
+			if (light && torch === false) torch = await switchTorch({ video: video(), on: true });
 		},
 		/** Turns the camera off, and its light with it. */
 		stop() {

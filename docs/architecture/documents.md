@@ -1,7 +1,8 @@
 # Application documents
 
 What participants sign in the app instead of on paper: the contract and the media consent, the
-reference documents they link (terms, privacy notice), and for minors one guardian sheet on paper.
+reference documents they link (terms, privacy notice), and for minors one guardian sheet on paper,
+with a page per document for the guardians to sign.
 The plan with its decisions and progress is `docs/plans/digital-documents.md`.
 
 ## Model (`#lib/documents/`)
@@ -18,7 +19,7 @@ The plan with its decisions and progress is `docs/plans/digital-documents.md`.
   (`publishedFacts`). Any field, of any type, condition or required flag, can be a **guardian
   consent** (`guardianConsent`): everyone answers it as usual, and for a minor the guardian sheet
   prints its label with the answer, which the guardians approve by signing; a document with one
-  needs that sheet from minors. Adults just answer it. Templates store none of these columns. Fields have a type and an optional condition (`conditions.ts`: minor or adult, participation
+  needs its guardians' signature on the sheet from minors. Adults just answer it. Templates store none of these columns. Fields have a type and an optional condition (`conditions.ts`: minor or adult, participation
   kind, an earlier answer). They stand for nothing outside their document: a signature carries its
   answers with the version they were given to, and that is the whole record. No column elsewhere is
   written from them. A field is a block (`documentField`) or sits inside a sentence
@@ -68,6 +69,15 @@ listens to list signals only, so every write that changes a status also announce
 
 - `signDocument` (the person themselves, never while impersonating), `recordPaperSignature`,
   `invalidateDocumentSignature` and `setDocumentReview` (participant care, never over MCP).
+- **Starting over**: the person resets their documents themselves (`resetMyDocuments`, never while
+  impersonating) as long as they never downloaded a guardian sheet of theirs: the download route
+  records their first download before rendering (`guardian_sheet.downloaded_at`,
+  `recordOwnSheetDownload`; participant care's and impersonated downloads don't count), which fixes
+  their answers, and the button asks before it. A reset takes back their signatures with reason
+  `RESET` (kept as a record, but the statuses and the flow treat the document as open, not as to
+  sign again), deletes saved answers, replaces the current sheet and clears the kept steps and the
+  "posted" report, under a lock on the participant row that the download takes too. Sheets issued
+  before downloads were recorded count as downloaded.
 - A changed name, birthday, address or conference date takes back digital signatures whose printed
   details changed (`invalidateChangedDetails`). Publishing with "everyone signs again" takes back the
   document's signatures and supersedes the guardian sheets covering them.
@@ -86,21 +96,33 @@ published documents, which is why the server converts on start (below).
 
 ## Guardian sheet
 
-One sheet per minor covers every document with guardian consent fields (`guardianConsentsOf`), each
-in full as the minor saw it (`guardianDocumentBody`): the text stays for context, of the fields only
-the marked ones show, with the answers, set off in the accent colour (an answer inside a sentence
-stays as plain text). Only the last page, with the guardians' lines, is printed, signed and sent: it
-alone carries the alignment marks and the code naming the sheet (at least 28 mm and as large as its
-modules need, as main's printed pages). The pages before are for reading and carry a yellow banner
-not to print or send them. A sheet is a print template, not evidence (the scan is), so it is never
-stored: it is rendered for each download by `GET
+One sheet per minor covers every document with guardian consent fields (`guardianConsentsOf`), and
+the guardians sign each of them on its own: every document is printed in full as the minor saw and
+answered it (`guardianDocumentBody`: every field with its answer, nothing marked), starting on a new page and ending in its signature block: a framed box naming the document, its version and when the child
+signed it beside the page's code, then per guardian name, place/date and signature line. Typst
+never splits the box across pages, and it takes the document's last block or two along
+(`keep-with-signature`, measured), so the signed page always shows the end of what is signed. Only the pages with a block are printed, signed and sent; every other page
+carries a yellow banner not to print or send it. After the documents follow, for reading, the
+informational documents they refer to (terms, privacy notice), in the versions the signed ones
+pinned (`referencedVersionIds`). The text is set close (9.5 pt, small headings, page
+margins just clear of the marks), so a block follows its document's text where it ends instead of
+at a fixed place: Typst reports where each block's lines start (`<guardian-signature>` metadata,
+read with `typst query` by `compileAndQueryTypst`, checked by `signaturePlacementsOf`), and pdf-lib
+draws the alignment marks, the lines and the code of that page exactly there
+(`#lib/documents/guardianSheet`, `SIGNATURE_BLOCK`). Each page's code names the sheet and the
+document and carries the page's areas (at least 28 mm and as large as its modules need, as main's
+printed pages), so a scan sets the readings of that document only (`sheetPageDocuments`; a page of a
+sheet printed before names no document and stands for all of them). A sheet is a print template,
+not evidence (the scan is), so it is never stored: it is rendered for each download by `GET
 /dashboard/<conferenceId>/documents/guardian-sheet/<sheetId>`, with fresh codes, for the person and
 participant care (`assertCanDownloadGuardianSheet`, asked in-process through
 `mayDownloadGuardianSheet`; supervisors don't download it), limited to 20 renders per account in ten
 minutes. A failed render answers 500 and the button (`GuardianSheetButton`) shows a toast to try
-again. In the flow, the animated postal guide (`SheetGuide`, main's scenes, the print step showing
-only the last page kept) follows issuing a sheet and ends in its download; it shows until watched to
-its end once (`postalGuideCompletedAt`) and can be watched again. The person's other download
+again. In the flow, sending an issued sheet is three steps: where it goes (`GuardianAddressStep`; once
+passed, the address stays as the step's note until the sheet is posted), the animated postal guide
+(`SheetGuide`, main's scenes, the print step keeping only the signature page; passed once watched
+to its end, `postalGuideCompletedAt`, and can be watched again), then the download and the "posted"
+report (`GuardianPostStep`). The person's other download
 buttons play it as a dialog first (`withGuide` → `passPostalGuide`, `PostalGuideHost` in the
 authenticated layout), unless it was watched or skipped during this visit; the team's buttons don't.
 

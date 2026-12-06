@@ -8,7 +8,7 @@ const signed = ({ title, sortOrder }: { title: string; sortOrder: number }) => (
 		detailsSnapshot: null,
 		signedAt: new Date('2027-03-01T23:30:00Z'),
 		version: { number: 1, hash: 'h', title, content: mediaDocument() },
-		document: { guardianText: null, sortOrder }
+		document: { id: `document-${sortOrder}`, guardianText: null, sortOrder }
 	}
 });
 
@@ -47,7 +47,7 @@ describe('guardianSheetInput', () => {
 		expect(input.brand).toBe('dmun');
 	});
 
-	it('prints each document in full, with only the fields guardians approve', () => {
+	it('prints each document in full as answered, nothing marked', () => {
 		const one = signed({ title: 'Eins', sortOrder: 1 });
 		const input = guardianSheetInput({
 			sheet: {
@@ -64,13 +64,24 @@ describe('guardianSheetInput', () => {
 			},
 			branding: undefined
 		});
-		const { body } = input.documents[0];
+		const body = input.documents[0].blocks.join('\n\n');
 		expect(body).toContain('Hiermit willige ich ein');
 		expect(body).toContain('Fotos');
 		expect(body).toContain('Website');
-		expect(body).toContain('dmun-accent');
-		// answered by the child alone
-		expect(body).not.toContain('Presse');
+		expect(body).not.toContain('dmun-accent');
+		// answered by the child alone, shown all the same
+		expect(body).toContain('Presse');
+	});
+
+	it('adds the documents referred to, with their text', () => {
+		const input = guardianSheetInput({
+			sheet,
+			references: [{ title: 'AGB', number: 4, hash: 'abc', content: mediaDocument() }],
+			branding: undefined
+		});
+		expect(input.references).toHaveLength(1);
+		expect(input.references[0]).toMatchObject({ title: 'AGB', number: 4, hash: 'abc' });
+		expect(input.references[0].body).toContain('Fotos');
 	});
 
 	it('leaves out what is not known', () => {

@@ -35,10 +35,17 @@ export function readPageOfCode({
 	return areas ? readPaper({ picture, areas, located }) : [];
 }
 
-/** The guardian sheet a page's code names (`docs/plans/digital-documents.md`), if it is one's. */
-export function sheetIdOfCode(code: string | null): string | undefined {
+/**
+ * The guardian sheet a page's code names (`docs/plans/digital-documents.md`), if it is one's, and
+ * the document signed on it (none on sheets printed before each document had its own page).
+ */
+export function sheetPageOfCode(
+	code: string | null
+): { sheetId: string; documentId?: string } | undefined {
 	const claims = code ? parseSignedCode(code)?.claims : undefined;
-	return claims?.kind === 'print' ? claims.sheetId : undefined;
+	if (claims?.kind !== 'print' || !claims.sheetId) return undefined;
+	const { sheetId, documentId } = claims;
+	return documentId ? { sheetId, documentId } : { sheetId };
 }
 
 /** The fields printed on the page whose code is `code`; none for a page without any. */

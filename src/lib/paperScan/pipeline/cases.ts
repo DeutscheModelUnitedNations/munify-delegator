@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, expect, test } from 'vitest';
-import { guardianLines, SHEET_NAME_Y, SHEET_PAGE, sheetAreas } from '#lib/documents/guardianSheet';
+import { guardianLines, SHEET_PAGE, sheetAreas } from '#lib/documents/guardianSheet';
 import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
 import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import type { PaperField } from '../fields';
@@ -8,7 +8,14 @@ import { readPaper } from '../readPaper';
 import type { Point } from '../markerGeometry';
 import { areasAsPrinted, type PaperArea } from '../areas';
 import { printedInkOf } from '../printedInk';
-import { penOn, renderPdfPage, simulatePhoto, simulateScan, type Pixels } from '../scanSimulation';
+import {
+	penOn,
+	renderPdfPage,
+	simulatePhoto,
+	simulateScan,
+	TEST_BLOCK_TOP,
+	type Pixels
+} from '../scanSimulation';
 
 // A guardian sheet, printed with its marks, signed by pen, scanned the ways scans come back, and
 // read: what `readPaper` says must be what was written. The tests are spread over the files of this
@@ -66,7 +73,7 @@ export const SCANS = {
 export type ScanName = keyof typeof SCANS;
 
 /**
- * A guardian sheet's last page (`#lib/documents/guardianSheet`) as the server draws it, with the
+ * A guardian sheet's signature page (`#lib/documents/guardianSheet`) as the server draws it, with the
  * names printed above the lines as Typst prints them, and the `signed` lines written on. `placed`
  * moves where a field is read: the code then carries the print measured in it, as it did for
  * DMUN's old forms.
@@ -84,16 +91,16 @@ export async function guardianSheetPage({
 	const page = pdf.addPage([SHEET_PAGE.width * POINTS_PER_MM, SHEET_PAGE.height * POINTS_PER_MM]);
 	const font = await pdf.embedFont(StandardFonts.Helvetica);
 	const top = (millimetres: number) => (SHEET_PAGE.height - millimetres) * POINTS_PER_MM;
-	for (const line of guardianLines(guardians)) {
+	for (const line of guardianLines({ count: guardians, top: TEST_BLOCK_TOP })) {
 		const x = line.x * POINTS_PER_MM;
-		page.drawText('Erziehungsberechtigte*r', { x, y: top(SHEET_NAME_Y + 3), size: 8.5, font });
-		page.drawText('Gabi Mustermann', { x, y: top(SHEET_NAME_Y + 7), size: 10, font });
+		page.drawText('Erziehungsberechtigte*r', { x, y: top(TEST_BLOCK_TOP + 3), size: 8.5, font });
+		page.drawText('Gabi Mustermann', { x, y: top(TEST_BLOCK_TOP + 7), size: 10, font });
 		page.drawText('Ort, Datum', { x, y: top(line.placeDateY + 4), size: 8, font });
 		page.drawText('Unterschrift', { x, y: top(line.signatureY + 4), size: 8, font });
 	}
-	drawGuardianSheetLines({ page, guardianCount: guardians });
+	drawGuardianSheetLines({ page, guardianCount: guardians, top: TEST_BLOCK_TOP });
 	const blank = await pdf.save();
-	const sheet = sheetAreas(guardians);
+	const sheet = sheetAreas({ count: guardians, top: TEST_BLOCK_TOP });
 	const areas = placed
 		? await asPrinted({ bytes: blank, areas: sheet.areas.map(placed) })
 		: sheet.areas;

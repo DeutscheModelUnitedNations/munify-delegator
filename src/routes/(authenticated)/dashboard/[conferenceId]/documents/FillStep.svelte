@@ -1,7 +1,8 @@
 <!--
 	@component
 	A document's first step in the flow: why it is to be signed again, if it is, its text and the
-	fields that show. "Next" checks the answers, keeps them (`saveDocumentProgress`) so the person
+	fields that show. "Next" stays disabled until every field that shows is answered as it must be
+	(the count of what is open beside it); it keeps the answers (`saveDocumentProgress`) so the person
 	can leave and come back, and opens the signing step.
 -->
 <script lang="ts">
@@ -10,12 +11,8 @@
 	import { logger } from '#lib/logger';
 	import { markErrorShown } from '#lib/utils/toast';
 	import type { AnswerValue, Answers, DocumentFacts } from '#lib/documents/conditions';
-	import {
-		answerIssues,
-		visibleDocument,
-		withAnswer,
-		type AnswerIssue
-	} from '#lib/documents/answers';
+	import { answerIssues, withAnswer } from '#lib/documents/answers';
+	import { createTouchedIssues } from '#lib/components/documents/touchedIssues.svelte.js';
 	import type { DocumentPlaceholderValues } from '#lib/documents/fingerprint';
 	import DocumentView from '#lib/components/documents/DocumentView.svelte';
 	import type { DocumentToSign } from './documentsToSign';
@@ -36,21 +33,15 @@
 	let { document, facts, placeholders, answers, onAnswers, onFilled, recorded, onOpenLink }: Props =
 		$props();
 
-	let issues = $state<AnswerIssue[]>([]);
-	const titleId = $props.id();
+	const openId = $props.id();
 
-	/** What a minor's guardians confirm of this document on their sheet, as it shows now. */
-	const forGuardians = $derived(
-		facts.minor
-			? visibleDocument({ content: document.content, facts, answers }).fields.filter(
-					(field) => field.guardianConsent
-				)
-			: []
-	);
+	const issues = $derived(answerIssues({ content: document.content, facts, answers }));
+	/** Only the issues of fields answered in this visit are marked in the document. */
+	const touched = createTouchedIssues(() => issues);
 
 	function answer({ fieldId, value }: { fieldId: string; value: AnswerValue | undefined }) {
 		onAnswers(withAnswer({ content: document.content, facts, answers, fieldId, value }));
-		if (issues.length > 0) issues = issues.filter((issue) => issue.fieldId !== fieldId);
+		touched.touch(fieldId);
 	}
 
 	async function keep() {
@@ -68,7 +59,6 @@
 	}
 
 	function next() {
-		issues = answerIssues({ content: document.content, facts, answers });
 		if (issues.length > 0) return;
 		void keep();
 		onFilled();
@@ -89,36 +79,24 @@
 		{facts}
 		{answers}
 		{placeholders}
-		{issues}
+		issues={touched.shown}
 		disabled={!recorded}
 		onAnswer={answer}
 		{onOpenLink}
 	/>
-	{#if issues.length > 0}
-		<p role="alert" class="alert alert-warning alert-soft">
-			{m.documentIncomplete({ count: issues.length })}
-		</p>
-	{/if}
-	{#if forGuardians.length > 0}
-		<section
-			class="border-secondary bg-secondary/5 rounded-e-box flex items-start gap-3 border-s-4 p-4"
-			aria-labelledby={titleId}
-			data-testid="guardian-fields"
+	<div class="flex flex-wrap items-center justify-end gap-3">
+		{#if issues.length > 0}
+			<p id={openId} role="status" class="text-base-content/70 text-sm">
+				{m.documentPreviewIssues({ count: issues.length })}
+			</p>
+		{/if}
+		<button
+			type="button"
+			class="btn btn-primary"
+			disabled={issues.length > 0}
+			aria-describedby={issues.length > 0 ? openId : undefined}
+			onclick={next}
 		>
-			<i aria-hidden="true" class="ph-duotone ph-hand-heart text-secondary mt-0.5 text-xl"></i>
-			<div class="flex flex-col gap-1">
-				<h3 id={titleId} class="font-semibold">{m.documentGuardianFieldsTitle()}</h3>
-				<p class="text-sm">{m.documentGuardianFieldsIntro()}</p>
-				<ul class="list-disc ps-5 text-sm">
-					{#each forGuardians as field (field.fieldId)}
-						<li>{field.label}</li>
-					{/each}
-				</ul>
-			</div>
-		</section>
-	{/if}
-	<div class="flex justify-end">
-		<button type="button" class="btn btn-primary" onclick={next}>
 			{m.next()}
 			<i aria-hidden="true" class="ph-bold ph-arrow-right"></i>
 		</button>

@@ -1,8 +1,12 @@
 import { guardianSheetPath } from '../../src/lib/documents/guardianSheetDownload';
 import type { Browser, Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
-import { sheetAreas } from '../../src/lib/documents/guardianSheet';
-import { penOn } from '../../src/lib/paperScan/scanSimulation';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
+import type { PaperArea } from '../../src/lib/paperScan/areas';
+import { pageOfCode } from '../../src/lib/paperScan/readScan';
+import { penOn, renderPdfPage } from '../../src/lib/paperScan/scanSimulation';
 import { fixedTestUser, loginAs } from './auth';
 
 /** Paper for the scanning specs: guardian sheets as the app prints them, signed by a guardian. */
@@ -86,19 +90,56 @@ export async function guardianSheetOf({
 	}
 }
 
+/** The code reader, with its WebAssembly from the install rather than a CDN. */
+const require = createRequire(import.meta.url);
+prepareZXingModule({
+	overrides: {
+		wasmBinary: new Uint8Array(readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm')))
+			.buffer
+	}
+});
+
 /**
- * Adds the signature page of a guardian sheet to `pdf` as a sheet feeder scans it: the guardian's
- * place, date and signature written on their lines, its blank back, then a page without a code.
+ * The signature pages of a printed guardian sheet (one per document) and where their fields are,
+ * read off each page's code as a scanner reads it: the lines stand wherever the document's text
+ * ended.
+ */
+async function signaturePagesOf(sheet: Uint8Array) {
+	const count = (await PDFDocument.load(sheet)).getPageCount();
+	const pages: { index: number; areas: PaperArea[] }[] = [];
+	for (let index = 0; index < count; index++) {
+		const { data, width, height } = await renderPdfPage({ bytes: sheet, page: index, dpi: 200 });
+		const found = await readBarcodes(
+			{ data, width, height, colorSpace: 'srgb' },
+			{ formats: ['QRCode'], tryHarder: true }
+		);
+		const areas = found.map(({ text }) => pageOfCode(text)).find((page) => page !== null);
+		if (areas) pages.push({ index, areas: areas.areas });
+	}
+	return pages;
+}
+
+/**
+ * Adds the signature pages of a guardian sheet to `pdf` as a sheet feeder scans them: the guardian's
+ * place, date and signature written on their lines of each, each with its blank back, then a page
+ * without a code.
  */
 export async function addSignedSheet({ pdf, sheet }: { pdf: PDFDocument; sheet: Uint8Array }) {
 	const printed = await PDFDocument.load(sheet);
-	const [page] = await pdf.copyPages(printed, [printed.getPageCount() - 1]);
-	pdf.addPage(page);
-	const pen = penOn(page);
-	for (const area of sheetAreas(1).areas) {
-		pen.write({ x: area.x + 2, line: area.y + area.height, length: area.width * 0.6 });
-	}
-	pdf.addPage([A4.width, A4.height]);
+	const signaturePages = await signaturePagesOf(sheet);
+	if (signaturePages.length === 0) throw new Error('The guardian sheet has no signature page');
+	const copied = await pdf.copyPages(
+		printed,
+		signaturePages.map(({ index }) => index)
+	);
+	copied.forEach((page, at) => {
+		pdf.addPage(page);
+		const pen = penOn(page);
+		for (const area of signaturePages[at].areas) {
+			pen.write({ x: area.x + 2, line: area.y + area.height, length: area.width * 0.6 });
+		}
+		pdf.addPage([A4.width, A4.height]);
+	});
 	const stray = pdf.addPage([A4.width, A4.height]);
 	for (let line = 0; line < 20; line++) stray.drawText('no code', { x: 60, y: 760 - line * 20 });
 }

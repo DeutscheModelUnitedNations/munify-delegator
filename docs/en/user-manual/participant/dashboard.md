@@ -152,19 +152,19 @@ Check every detail especially carefully and use the right currency. You bear the
 
 The **Application documents** card lets you sign the contract and consents right in the app once the team unlocks them. First you check the details the documents print (name, birthday, address) and your age when the conference starts. Then you go through each document section by section and answer its questions. Your answers are saved as you go, so you can stop and continue later. Links in the text open the terms the document refers to.
 
-At the end you see all answers at a glance. To sign, you type your given and family name as it is in your profile and draw your signature with mouse, pen or finger. If you cannot draw, choose **I cannot draw a signature** and sign with your name only. You can then download every signed document as a PDF, with a proof of the signature on its last page. Once everything is signed you get a confirmation by email.
+At the end you see all answers at a glance. To sign, you draw your signature with mouse, pen or finger; your name comes from your profile. If you cannot draw, choose **I cannot draw a signature** and sign with your name only. You can then download every signed document as a PDF, with a proof of the signature on its last page. Once everything is signed you get a confirmation by email.
 
 If the details a document prints change, or the team changes a document so that everyone has to sign again, the document is open again. The page tells you why.
 
-### The guardian sheet {#guardian-sheet}
+### The guardians' document {#guardian-sheet}
 
-If you are not of legal age when the conference starts, your parents or guardians agree to the documents on a single sheet. Once you have signed everything, you enter their names and download the sheet. Print it on A4 without scaling, have it signed and send it by post to the address on the page. Mind the postage when sending from abroad. If you create the sheet again, for example with other names, it replaces the old one: then only send the new one.
+If you are not of legal age when the conference starts, your parents or guardians agree to each of these documents separately in a document of their own: it holds every document in full with your answers, each ending on a page with signature fields, followed by the documents they refer to (such as the terms and the privacy notice). Once you have signed everything, you enter their names. The page then shows where the document goes (the address stays visible afterwards), a short guide to sending it and finally the document to download. Print the pages with signature fields on A4 without scaling, have them signed and send them by post to that address; the pages marked in yellow are for reading only. Mind the postage when sending from abroad.
 
-Say **I have posted the sheet** once it is on its way. The page then shows whether it has arrived. If it has not arrived after a few days, it tells you what to do. If you did not send it after all, take it back with **Not sent after all**.
+Say **I have posted the document** once it is on its way. The page then shows whether it has arrived. If it has not arrived after a few days, it tells you what to do. If you did not send it after all, take it back with **Not sent after all**.
 
-If the conference has a **deadline for the application documents**, it is shown at the top of the page and in your **Personal Status**: everything should be signed and the sheet should have arrived by then.
+If the conference has a **deadline for the application documents**, it is shown at the top of the page and in your **Personal Status**: everything should be signed and the document should have arrived by then.
 
-Supervisors who do not attend in person sign nothing themselves. On the same page they find their students who have a sheet and say which sheets they sent together.
+Supervisors who do not attend in person sign nothing themselves. On the same page they find their students who have a document for their guardians and say which of them they sent together.
 
 ## Committee assignment {#committee-assignment}
 

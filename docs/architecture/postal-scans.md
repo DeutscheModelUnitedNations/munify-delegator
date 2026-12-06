@@ -6,8 +6,9 @@ app (`docs/architecture/documents.md`).
 
 ## Reading (`src/lib/paperScan/`)
 
-A guardian sheet's last page carries four ArUco marks and a signed QR code that says whose sheet it is,
-where the marks are and where its fields are (`areas`): per guardian a line for place and date and one
+Each signature page of a guardian sheet (one per document) carries four ArUco marks and a signed QR
+code that says whose sheet and which document it is, where the marks are and where its fields are
+(`areas`, wherever the page's signature block landed): per guardian a line for place and date and one
 for the signature (`#lib/paperScan/fields`, codes 29 to 32; 1 to 28 were DMUN's old paper forms and stay
 unused). Nothing else is drawn.
 
@@ -191,7 +192,7 @@ earlier report stays; documents that arrived are refused (CONFLICT) either way.
   part in the conference; `file-cleanup` then removes the bytes. Keeping one clears the file's
   `uploadedById`, so only participant care reads it, not whoever uploaded it. AI assistants read none
   (`handledScans`).
-- Pages of a guardian sheet fill in its readings (`applyGuardianSheetReadings`, see below); every other
+- Pages of a guardian sheet fill in the readings of their document (`applyGuardianSheetReadings`, see below); every other
   page is only kept. Deleting a scan removes the page and nothing else.
 - `agreement_detail` and `legacy_postal_status` hold what the old paper flow recorded; the
   migration `digital_documents` copied both into answers of the record document "Papieranmeldung
@@ -281,5 +282,8 @@ large a file may be:
 ## Guardian sheets
 
 Pages of a guardian sheet (`docs/architecture/documents.md`) carry a `print` code with a `sheetId`
-claim. `takeInPage` sends them to `applyGuardianSheetReadings`; pages without one are kept as they are.
+claim and, one page per document, a `documentId` claim (`sheetPageOfCode`). `takeInPage` sends them
+to `applyGuardianSheetReadings`, which sets the readings of that document only (a page printed
+before documents had their own names none and stands for all of the sheet's); pages without a
+`sheetId` are kept as they are.
 Every scanner path (camera, upload, WebDAV, folder) takes them in the same way.

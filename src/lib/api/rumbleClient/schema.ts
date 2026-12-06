@@ -24231,6 +24231,9 @@ export const schema = {
             "name": "NEW_VERSION"
           },
           {
+            "name": "RESET"
+          },
+          {
             "name": "TEAM"
           }
         ]
@@ -28573,6 +28576,18 @@ export const schema = {
       },
       {
         "kind": "ENUM",
+        "name": "GuardianSheetDownloader",
+        "enumValues": [
+          {
+            "name": "OWN"
+          },
+          {
+            "name": "TEAM"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
         "name": "GuardianreadingsourceEnum",
         "enumValues": [
           {
@@ -28611,6 +28626,15 @@ export const schema = {
                 "kind": "SCALAR",
                 "ofType": null
               }
+            },
+            "args": []
+          },
+          {
+            "name": "downloadedAt",
+            "type": {
+              "kind": "SCALAR",
+              "name": "DateTime",
+              "ofType": null
             },
             "args": []
           },
@@ -28837,6 +28861,14 @@ export const schema = {
             }
           },
           {
+            "name": "downloadedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "guardianNames",
             "type": {
               "kind": "ENUM",
@@ -28958,6 +28990,14 @@ export const schema = {
           },
           {
             "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "downloadedAt",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "DateTimeWhereInputArgument",
@@ -41545,6 +41585,30 @@ export const schema = {
             "args": [
               {
                 "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "resetMyDocuments",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferenceparticipant",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
                 "type": {
                   "kind": "NON_NULL",
                   "ofType": {
@@ -56975,6 +57039,41 @@ export const schema = {
             ]
           },
           {
+            "name": "guardianSheetDownloader",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "GuardianSheetDownloader",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "sheetId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "guideCommitteeMatrix",
             "type": {
               "kind": "NON_NULL",
@@ -57437,41 +57536,6 @@ export const schema = {
               }
             },
             "args": []
-          },
-          {
-            "name": "mayDownloadGuardianSheet",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Boolean",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "conferenceId",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              },
-              {
-                "name": "sheetId",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              }
-            ]
           },
           {
             "name": "mcpAuditEntries",

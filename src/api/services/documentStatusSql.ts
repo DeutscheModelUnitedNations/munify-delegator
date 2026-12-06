@@ -51,7 +51,8 @@ export function documentsStatusSql({
 								>= cardinality(gs.guardian_names))
 				then 'AWAITING_GUARDIAN' else 'COMPLETE' end)
 			when exists (select 1 from document_signature ds
-				where ds.participant_id = ${participantId} and ds.document_id = doc.id) then 'RESIGN'
+				where ds.participant_id = ${participantId} and ds.document_id = doc.id
+					and ds.invalidated_reason is distinct from 'RESET') then 'RESIGN'
 			when exists (select 1 from document_progress dp
 				where dp.participant_id = ${participantId} and dp.document_id = doc.id) then 'IN_PROGRESS'
 			else 'OPEN' end as st

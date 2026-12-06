@@ -26,7 +26,7 @@ export const STEP_DEFAULTS: readonly {
 	{ step: 'DETAILS', title: 'Deine Angaben', sortOrder: -2 },
 	{ step: 'AGE', title: 'Volljährigkeit', sortOrder: -1 },
 	{ step: 'GUARDIAN_SHEET', title: 'Erziehungsberechtigte', sortOrder: 10_000 },
-	{ step: 'GUARDIAN_POST', title: 'Blatt abschicken', sortOrder: 10_001 },
+	{ step: 'GUARDIAN_POST', title: 'Dokument abschicken', sortOrder: 10_001 },
 	{ step: 'DONE', title: 'Alles unterschrieben', sortOrder: 10_002 }
 ];
 

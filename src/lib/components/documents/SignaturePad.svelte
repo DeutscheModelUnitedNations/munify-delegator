@@ -19,9 +19,18 @@
 		disabled?: boolean;
 		/** Names the pad for screen readers, with the hint that there is another way to sign. */
 		label: string;
+		/** Printed under the signature line, as on paper. */
+		name?: string;
+		/** The day of signing, written on a line of its own left of the signature, as on paper. */
+		date?: string;
 	}
 
-	let { strokes = $bindable(), disabled = false, label }: Props = $props();
+	let { strokes = $bindable(), disabled = false, label, name, date }: Props = $props();
+
+	/** Where the lines run: the date's on the left when there is one, the signature's beside it. */
+	const lineY = SIGNATURE_HEIGHT - 45;
+	const dateLine = { from: 30, to: 190 };
+	const signatureLine = $derived({ from: date ? 220 : 30, to: SIGNATURE_WIDTH - 30 });
 
 	let current: SignaturePoint[] | undefined = $state();
 	let svg: SVGSVGElement | undefined = $state();
@@ -82,14 +91,46 @@
 		onpointercancel={end}
 		data-testid="signature-pad"
 	>
+		{#if date}
+			<text
+				x={dateLine.from}
+				y={lineY - 8}
+				font-size="15"
+				class="fill-base-content select-none"
+				data-testid="signature-date">{date}</text
+			>
+			<line
+				x1={dateLine.from}
+				x2={dateLine.to}
+				y1={lineY}
+				y2={lineY}
+				class="stroke-base-content/30"
+				stroke-width="1.5"
+			/>
+			<text
+				x={dateLine.from}
+				y={SIGNATURE_HEIGHT - 18}
+				font-size="16"
+				class="fill-base-content/70 select-none">{m.date()}</text
+			>
+		{/if}
 		<line
-			x1="30"
-			x2={SIGNATURE_WIDTH - 30}
-			y1={SIGNATURE_HEIGHT - 45}
-			y2={SIGNATURE_HEIGHT - 45}
+			x1={signatureLine.from}
+			x2={signatureLine.to}
+			y1={lineY}
+			y2={lineY}
 			class="stroke-base-content/30"
 			stroke-width="1.5"
 		/>
+		{#if name}
+			<text
+				x={signatureLine.from}
+				y={SIGNATURE_HEIGHT - 18}
+				font-size="16"
+				class="fill-base-content/70 select-none"
+				data-testid="signature-name">{name}</text
+			>
+		{/if}
 		{#each [...(strokes ?? []), ...(current ? [current] : [])] as stroke, index (index)}
 			<path
 				d={strokePath(stroke)}
