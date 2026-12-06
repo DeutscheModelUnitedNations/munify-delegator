@@ -56,7 +56,9 @@ EXPOSE 3000/tcp
 # The swarm takes this when the service sets no healthcheck of its own: a rolling update replaces the
 # next replica only once the new one answers, so one always serves. The start period covers the
 # migrations; checking every 2s in it marks a new replica healthy as soon as it listens. No curl in
-# the image, so node asks.
-HEALTHCHECK --interval=15s --timeout=3s --start-period=120s --start-interval=2s --retries=3 \
-	CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+# the image, so bash asks over /dev/tcp: a node process per check (~50 MB, its binary paged in) took
+# over 3s on a host short of memory and had the swarm kill healthy replicas. The 5s timeout leaves
+# headroom for a stalled host; a hung app is still restarted within about a minute.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=120s --start-interval=2s --retries=3 \
+	CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3000 && printf 'GET /api/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -c 12 <&3 | grep -q ' 200'"]
 CMD ["sh", "-c", "node node_modules/drizzle-kit/bin.cjs migrate && exec node build/index.js"]
