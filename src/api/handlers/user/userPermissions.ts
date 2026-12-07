@@ -44,6 +44,8 @@ import { normalizeEmailAddress } from '@m1212e/rumble';
  *   phone, no birthday (whether a co-delegate is of age is `conferenceParticipant.ofAgeAtConference`);
  * - the reviewers of a paper reading its author: `NAME` only; they need not reach the person
  *   outside the app;
+ * - a supervisor reading the author of a paper of a delegation they supervise a member of: `NAME`
+ *   only, as for the reviewers;
  * - an author reading who reviewed their papers: the reviewer's name.
  */
 /** Who someone is, as the app shows them to people who share something with them. */
@@ -205,6 +207,16 @@ export function registerUserAbilities() {
 			const userIds = facts.coSupervisors.map((supervisor) => supervisor.userId);
 			const where = callersPeople({ ctx, userIds });
 			return where ? { where, columns: NAME_AND_EMAIL } : undefined;
+		})
+	);
+
+	// Supervisors read the names of the authors of the submitted papers of the delegations they
+	// supervise a member of. A paper's `author` is non-nullable, so without this one paper by a
+	// co-delegate they do not supervise fails their whole paper overview (`findSupervisedPapers`).
+	abilityBuilder.user.allow('read').when(
+		liveRule(({ ctx, facts }) => {
+			const where = callersPeople({ ctx, userIds: facts.supervisedPaperAuthorUserIds });
+			return where ? { where, columns: NAME } : undefined;
 		})
 	);
 

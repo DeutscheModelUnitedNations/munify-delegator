@@ -36,23 +36,13 @@
 		});
 	}
 
-	let supervisedPapers = $state<Awaited<ReturnType<typeof fetchSupervisedPapers>>>();
-	let loading = $state(false);
-
-	$effect(() => {
-		loading = true;
-		void fetchSupervisedPapers()
-			.then((result) => {
-				supervisedPapers = result;
-			})
-			.finally(() => {
-				loading = false;
-			});
-	});
+	// Awaited in the script, so a failed request reaches the layout's `PageBoundary` (`LoadError`
+	// with a retry) instead of rejecting unhandled and leaving the view empty.
+	const supervisedPapers = $derived(await fetchSupervisedPapers());
 
 	type SupervisedPaper = Awaited<ReturnType<typeof fetchSupervisedPapers>>[number];
 
-	let papersData = $derived(supervisedPapers ?? []);
+	let papersData = $derived(supervisedPapers);
 
 	// Group papers by delegation
 	let papersByDelegation = $derived(groupPapersByDelegation(papersData));
@@ -115,11 +105,7 @@
 		</div>
 	</div>
 
-	{#if loading}
-		<div class="flex justify-center py-8">
-			<span class="loading loading-spinner loading-lg"></span>
-		</div>
-	{:else if papersByDelegation.length === 0}
+	{#if papersByDelegation.length === 0}
 		<div class="alert alert-info">
 			<i aria-hidden="true" class="ph-duotone ph-info"></i>
 			<span>{m.supervisorPapersEmpty()}</span>
