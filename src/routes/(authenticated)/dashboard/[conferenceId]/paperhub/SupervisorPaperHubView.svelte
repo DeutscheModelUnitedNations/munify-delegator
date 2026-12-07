@@ -6,6 +6,9 @@
 	import { m } from '#lib/paraglide/messages';
 	import Flag from '#lib/components/Flag.svelte';
 	import PaperTypeStatusColumns from './PaperTypeStatusColumns.svelte';
+	import PaperRowsState from './PaperRowsState.svelte';
+	import PaperListState from './PaperListState.svelte';
+	import CountOrSkeleton from './CountOrSkeleton.svelte';
 	import { groupPapersByDelegation } from './supervisedPapers';
 	import { goto } from '$app/navigation';
 	import { fetchMyPaperHubRoles } from './myPaperHubRoles';
@@ -68,8 +71,15 @@
 		groupPapersByDelegation({ papers: snapshot.value, delegations: delegationsWithRole })
 	);
 
-	/** Placeholder rows while the papers load; the widths vary so they read as text. */
-	const PLACEHOLDER_ROWS = ['w-48', 'w-36'];
+	/** Placeholder rows while the papers load, cell by cell; the widths vary so they read as text. */
+	const placeholders = ['w-48', 'w-36'].map((topicWidth) => [
+		'h-4 w-6',
+		'h-4 w-24',
+		`h-4 ${topicWidth}`,
+		'h-4 w-28',
+		'h-3 w-16',
+		null
+	]);
 
 	let statusCounts = $derived({
 		total: papersData.length,
@@ -106,14 +116,6 @@
 {/snippet}
 
 <!-- A count of the stats row, or its placeholder while the papers load -->
-{#snippet count(value: number)}
-	{#if loading}
-		<span class="skeleton inline-block h-9 w-12 align-middle" aria-hidden="true"></span>
-	{:else}
-		{value}
-	{/if}
-{/snippet}
-
 <div class="flex flex-col gap-6" data-tour="paperhub.view.supervisor" aria-busy={loading}>
 	<!-- Summary stats -->
 	<div
@@ -122,33 +124,38 @@
 	>
 		<div class="stat">
 			<div class="stat-title">{m.supervisorPapersTotal()}</div>
-			<div class="stat-value">{@render count(statusCounts.total)}</div>
+			<div class="stat-value">
+				<CountOrSkeleton value={loading ? undefined : statusCounts.total} skeleton="h-9 w-12" />
+			</div>
 		</div>
 		<div class="stat">
 			<div class="stat-title">{m.paperStatusSubmitted()}</div>
-			<div class="stat-value text-warning">{@render count(statusCounts.submitted)}</div>
+			<div class="stat-value text-warning">
+				<CountOrSkeleton value={loading ? undefined : statusCounts.submitted} skeleton="h-9 w-12" />
+			</div>
 		</div>
 		<div class="stat">
 			<div class="stat-title">{m.paperStatusChangesRequested()}</div>
-			<div class="stat-value text-error">{@render count(statusCounts.changesRequested)}</div>
+			<div class="stat-value text-error">
+				<CountOrSkeleton
+					value={loading ? undefined : statusCounts.changesRequested}
+					skeleton="h-9 w-12"
+				/>
+			</div>
 		</div>
 		<div class="stat">
 			<div class="stat-title">{m.paperStatusAccepted()}</div>
-			<div class="stat-value text-success">{@render count(statusCounts.accepted)}</div>
+			<div class="stat-value text-success">
+				<CountOrSkeleton value={loading ? undefined : statusCounts.accepted} skeleton="h-9 w-12" />
+			</div>
 		</div>
 	</div>
 
-	{#if snapshot.error}
-		<div class="alert alert-error">
-			<i aria-hidden="true" class="ph-duotone ph-warning"></i>
-			<span>{snapshot.error}</span>
-		</div>
-	{:else if !loading && papersByDelegation.length === 0}
-		<div class="alert alert-info">
-			<i aria-hidden="true" class="ph-duotone ph-info"></i>
-			<span>{m.supervisorPapersEmpty()}</span>
-		</div>
-	{:else}
+	<PaperListState
+		error={snapshot.error}
+		empty={!loading && papersByDelegation.length === 0}
+		emptyMessage={m.supervisorPapersEmpty()}
+	>
 		<div class="flex flex-col gap-6" data-tour="paperhub.supervisor.papers">
 			<!-- Papers grouped by delegation -->
 			{#each papersByDelegation as delegation (delegation.delegationId)}
@@ -162,11 +169,9 @@
 								icon={delegation.icon}
 							/>
 							{delegation.delegationName}
-							{#if delegation.papers}
-								<span class="badge badge-neutral">{delegation.papers.length}</span>
-							{:else}
-								<span class="skeleton h-5 w-8 rounded-full" aria-hidden="true"></span>
-							{/if}
+							<CountOrSkeleton value={delegation.papers?.length} skeleton="h-5 w-8 rounded-full">
+								{#snippet children(count)}<span class="badge badge-neutral">{count}</span>{/snippet}
+							</CountOrSkeleton>
 						</h3>
 
 						<div class="overflow-x-auto">
@@ -181,24 +186,7 @@
 									</tr>
 								</thead>
 								<tbody>
-									{#if delegation.papers === undefined}
-										{#each PLACEHOLDER_ROWS as topicWidth (topicWidth)}
-											<tr aria-hidden="true" data-testid="paper-row-placeholder">
-												<td><span class="skeleton block h-4 w-6"></span></td>
-												<td><span class="skeleton block h-4 w-24"></span></td>
-												<td><span class="skeleton block h-4 {topicWidth} max-w-full"></span></td>
-												<td><span class="skeleton block h-4 w-28"></span></td>
-												<td><span class="skeleton block h-3 w-16"></span></td>
-												<td></td>
-											</tr>
-										{/each}
-									{:else if delegation.papers.length === 0}
-										<tr>
-											<td colspan="6" class="text-center text-base-content/60 py-4">
-												{m.noPapersSubmittedYet()}
-											</td>
-										</tr>
-									{/if}
+									<PaperRowsState papers={delegation.papers} {placeholders} />
 									{#each delegation.papers ?? [] as paper (paper.id)}
 										<tr
 											class="hover cursor-pointer"
@@ -232,5 +220,5 @@
 				</div>
 			{/each}
 		</div>
-	{/if}
+	</PaperListState>
 </div>

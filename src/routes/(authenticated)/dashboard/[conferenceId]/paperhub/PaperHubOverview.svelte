@@ -9,6 +9,7 @@
 	import AgendaItemPaperGroup from './AgendaItemPaperGroup.svelte';
 	import PaperGroupsState from './PaperGroupsState.svelte';
 	import CommitteePaperGroup from './CommitteePaperGroup.svelte';
+	import PaperListState from './PaperListState.svelte';
 	import ReviewHelpStatusToggle from './ReviewHelpStatusToggle.svelte';
 	import MyReviewStats from './MyReviewStats.svelte';
 	import { FlagCollectionSection } from '#lib/components/flagCollection/index';
@@ -356,17 +357,11 @@
 	</div>
 
 	{#if section === 'papers'}
-		{#if snapshot.error}
-			<div class="alert alert-error">
-				<i aria-hidden="true" class="ph-duotone ph-warning"></i>
-				<span>{snapshot.error}</span>
-			</div>
-		{:else if !papersLoading && committees.length === 0 && introductionPapers.length === 0}
-			<div class="alert alert-info">
-				<i aria-hidden="true" class="ph-duotone ph-info"></i>
-				<span>{m.noPapersSubmittedYet()}</span>
-			</div>
-		{:else}
+		<PaperListState
+			error={snapshot.error}
+			empty={!papersLoading && committees.length === 0 && introductionPapers.length === 0}
+			emptyMessage={m.noPapersSubmittedYet()}
+		>
 			<div class="flex flex-col gap-3" data-tour="paperhub.team.papers">
 				{#each committeeGroups as committeeGroup (committeeGroup.committee.id)}
 					{@const helpNeededCount = committeeGroup.agendaItems.filter(
@@ -445,7 +440,7 @@
 					</CommitteePaperGroup>
 				{/if}
 			</div>
-		{/if}
+		</PaperListState>
 	{/if}
 
 	{#if section === 'flags'}

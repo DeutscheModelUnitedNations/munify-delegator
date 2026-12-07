@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
+	import PaperListState from './PaperListState.svelte';
 
 	/**
 	 * The paper statistics once the papers are loaded; before that a placeholder in the shape of
@@ -34,16 +35,8 @@
 			<div class="skeleton h-64 w-full"></div>
 		</div>
 	</div>
-{:else if error}
-	<div class="alert alert-error">
-		<i aria-hidden="true" class="ph-duotone ph-warning"></i>
-		<span>{error}</span>
-	</div>
-{:else if empty}
-	<div class="alert alert-info">
-		<i aria-hidden="true" class="ph-duotone ph-info"></i>
-		<span>{m.noPapersSubmittedYet()}</span>
-	</div>
 {:else}
-	{@render children()}
+	<PaperListState {error} {empty} emptyMessage={m.noPapersSubmittedYet()}>
+		{@render children()}
+	</PaperListState>
 {/if}

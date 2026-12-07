@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PaperListState from './PaperListState.svelte';
+	import CountOrSkeleton from './CountOrSkeleton.svelte';
 	import { createFuzzySearch } from '#lib/helpers/fuzzySearch';
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -128,25 +130,15 @@
 
 		<div class="text-sm text-base-content/60 mt-2 flex items-center gap-1">
 			{m.papers()}:
-			{#if loading}
-				<span class="skeleton inline-block h-4 w-8" aria-hidden="true"></span>
-			{:else}
-				{totalPapersCount}
-			{/if}
+			<CountOrSkeleton value={loading ? undefined : totalPapersCount} skeleton="h-4 w-8" />
 		</div>
 	</div>
 
-	{#if snapshot.error}
-		<div class="alert alert-error">
-			<i aria-hidden="true" class="ph-duotone ph-warning"></i>
-			<span>{snapshot.error}</span>
-		</div>
-	{:else if !loading && committeeGroups.length === 0 && introductionPapers.length === 0}
-		<div class="alert alert-info">
-			<i aria-hidden="true" class="ph-duotone ph-info"></i>
-			<span>{m.noPapersSubmittedYet()}</span>
-		</div>
-	{:else}
+	<PaperListState
+		error={snapshot.error}
+		empty={!loading && committeeGroups.length === 0 && introductionPapers.length === 0}
+		emptyMessage={m.noPapersSubmittedYet()}
+	>
 		{#if visibleCommittees.length > 0}
 			<div class="flex flex-col gap-3" data-tour="paperhub.conference.committees">
 				{#each visibleCommittees as { committee, columns, count } (committee.id)}
@@ -156,11 +148,11 @@
 								<span class="badge badge-primary font-bold">{committee.abbreviation}</span>
 								<h3 class="text-lg font-semibold">{committee.name}</h3>
 							</div>
-							{#if loading}
-								<span class="skeleton h-5 w-20 rounded-full" aria-hidden="true"></span>
-							{:else}
-								<span class="badge badge-ghost">{count} {m.papers()}</span>
-							{/if}
+							<CountOrSkeleton value={loading ? undefined : count} skeleton="h-5 w-20 rounded-full">
+								{#snippet children(count)}
+									<span class="badge badge-ghost">{count} {m.papers()}</span>
+								{/snippet}
+							</CountOrSkeleton>
 						</header>
 
 						<div class="px-2 pb-2"><PaperMatrix {columns} {loading} {paperHref} /></div>
@@ -191,5 +183,5 @@
 				</div>
 			</section>
 		{/if}
-	{/if}
+	</PaperListState>
 </div>

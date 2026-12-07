@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PaperRowsState from './PaperRowsState.svelte';
 	import { clickedLink } from '#lib/helpers/clickedLink';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { m } from '#lib/paraglide/messages';
@@ -77,11 +78,17 @@
 	};
 	const getStatusColor = (status: PaperstatusEnum) => STATUS_COLORS[status];
 
-	/** Placeholder rows while the papers load; the widths vary so they read as text. */
-	const PLACEHOLDER_ROWS = ['w-28', 'w-36', 'w-24'];
-
-	const columnCount = $derived(
-		4 + (showStatus ? 1 : 0) + (showUpdatedAt ? 1 : 0) + (rowAction ? 1 : 0)
+	/** Placeholder rows while the papers load, cell by cell; the widths vary so they read as text. */
+	const placeholders = $derived(
+		['w-28', 'w-36', 'w-24'].map((nameWidth) => [
+			`h-4 ${nameWidth}`,
+			'h-4 w-24',
+			...(showStatus ? ['h-4 w-24'] : []),
+			'h-3 w-16',
+			...(showUpdatedAt ? ['h-3 w-16'] : []),
+			...(rowAction ? [null] : []),
+			null
+		])
 	);
 
 	const formatDate = (date: Date | null) => {
@@ -194,36 +201,7 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#if papers === undefined}
-				{#each PLACEHOLDER_ROWS as nameWidth (nameWidth)}
-					<tr aria-hidden="true" data-testid="paper-row-placeholder">
-						<td>
-							<span class="flex items-center gap-2">
-								<span class="skeleton h-4 w-6"></span>
-								<span class="skeleton h-4 {nameWidth}"></span>
-							</span>
-						</td>
-						<td><span class="skeleton block h-4 w-24"></span></td>
-						{#if showStatus}
-							<td><span class="skeleton block h-4 w-24"></span></td>
-						{/if}
-						<td><span class="skeleton block h-3 w-16"></span></td>
-						{#if showUpdatedAt}
-							<td><span class="skeleton block h-3 w-16"></span></td>
-						{/if}
-						{#if rowAction}
-							<td></td>
-						{/if}
-						<td></td>
-					</tr>
-				{/each}
-			{:else if papers.length === 0}
-				<tr>
-					<td colspan={columnCount} class="text-center text-base-content/60 py-4">
-						{m.noPapersSubmittedYet()}
-					</td>
-				</tr>
-			{/if}
+			<PaperRowsState {papers} {placeholders} />
 			{#each papers ?? [] as paper (paper.id)}
 				<tr
 					class="hover:bg-base-200/50 cursor-pointer"
