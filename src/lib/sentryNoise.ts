@@ -4,11 +4,12 @@ import { isMaskedApiError } from '#lib/api/maskedApiError';
 /**
  * What browsers throw at a fetch that was cancelled or never reached the server. Safari says
  * "Load failed" / "Fetch is aborted" (newer versions add the host: "Load failed
- * (delegator.munify.cloud)"), Chrome "Failed to fetch", Firefox "NetworkError when attempting to
- * fetch resource.".
+ * (delegator.munify.cloud)"), and "network error" when a response's body stream breaks off (map
+ * tiles and glyphs maplibre fetches), Chrome "Failed to fetch", Firefox "NetworkError when
+ * attempting to fetch resource.".
  */
 const FAILED_FETCH =
-	/^(Load failed|Failed to fetch|NetworkError when attempting to fetch resource\.?)( \(.+\))?$/;
+	/^(Load failed|Failed to fetch|network error|NetworkError when attempting to fetch resource\.?)( \(.+\))?$/;
 
 /**
  * Whether an error is a fetch the browser cancelled or could not send. Not a fault of the app: urql
@@ -43,6 +44,23 @@ function isConnectionError(error: unknown) {
 }
 
 /**
+ * Whether a rejection is the error SvelteKit made of a failed page: a plain `{ status, message }`
+ * object (`{ status: 500, message: 'Internal Error' }` for an unexpected failure), not an `Error`.
+ * A preload that fails rejects with it and nobody awaits the preload; `handleError` saw the cause
+ * already and reported or logged it.
+ */
+export function isHandledPageError(error: unknown) {
+	if (typeof error !== 'object' || error === null) return false;
+	if (Object.getPrototypeOf(error) !== Object.prototype) return false;
+	return (
+		'status' in error &&
+		typeof error.status === 'number' &&
+		'message' in error &&
+		typeof error.message === 'string'
+	);
+}
+
+/**
  * What a tab still running the build from before a release runs into: chunks and stylesheets that
  * the release removed, and API fields it changed.
  */
@@ -68,6 +86,8 @@ export function assetUrlOf(error: unknown) {
 	return /(?:https?:\/\/[^\s'"]+|\/_app\/[^\s'"]+)\.(?:js|css)\b/.exec(message)?.[0];
 }
 
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /** What a request for the asset a failed import named answers now. */
 export type AssetState = 'there' | 'missing' | 'unreachable';
 
@@ -76,7 +96,8 @@ const PROBE_TIMEOUT_MS = 3000;
 
 /**
  * Asks the app whether one of its assets is there, past any cache; other hosts are not asked. A
- * request that does not settle within `PROBE_TIMEOUT_MS` counts as unreachable.
+ * request that does not settle within `PROBE_TIMEOUT_MS`, or that the proxy answers with a gateway
+ * error (the app restarting), counts as unreachable.
  */
 export async function probeAsset(url: string): Promise<AssetState> {
 	const target = new URL(url, location.href);
@@ -87,18 +108,63 @@ export async function probeAsset(url: string): Promise<AssetState> {
 			cache: 'no-store',
 			signal: AbortSignal.timeout(PROBE_TIMEOUT_MS)
 		});
+		if (GATEWAY_STATUSES.has(response.status)) return 'unreachable';
 		return response.ok ? 'there' : 'missing';
 	} catch {
 		return 'unreachable';
 	}
 }
 
+/**
+ * Which release the server runs, seen from the tab: a newer one than the tab's, the tab's own, or
+ * none, because the server cannot be reached (`version.json` failed or answered a gateway error).
+ */
+export type ReleaseState = 'newer' | 'current' | 'unreachable';
+
+/** SvelteKit's version file (`version.json` in the default `appDir`). */
+const VERSION_FILE = '/_app/version.json';
+
+/**
+ * Asks for the server's release: `check` is SvelteKit's `updated.check()`, which answers `false`
+ * for a failed request too, so `probe` asks whether `version.json` can be reached at all. `check`
+ * has no timeout of its own: one that does not settle within `PROBE_TIMEOUT_MS` counts as
+ * unreachable, so `handleError` is not held back.
+ */
+export async function releaseState({
+	check,
+	probe
+}: {
+	check: () => Promise<boolean>;
+	probe: (url: string) => Promise<AssetState>;
+}): Promise<ReleaseState> {
+	const timedOut = Symbol('timed out');
+	const newer = await Promise.race([check(), sleep(PROBE_TIMEOUT_MS).then(() => timedOut)]);
+	if (newer === timedOut) return 'unreachable';
+	if (newer) return 'newer';
+	return (await probe(VERSION_FILE)) === 'there' ? 'current' : 'unreachable';
+}
+
+/**
+ * How long to wait before asking for the release again when an import names no asset (Safari):
+ * during a rolling update the first answer can come from an instance still on the old release.
+ */
+const RECHECK_DELAY_MS = 1500;
+
 /** What the filters need to tell a tab on an old build from a broken one. */
 type StaleBuildChecks = {
-	/** Whether SvelteKit sees a newer release (`updated.check()`, which sets `updated.current`). */
-	newVersionOut: () => Promise<boolean>;
+	/** Which release the server runs (`releaseState`). */
+	release: () => Promise<ReleaseState>;
 	probe: (url: string) => Promise<AssetState>;
+	/** Waits before the second release check; a timer unless a test passes its own. */
+	wait?: (ms: number) => Promise<void>;
 };
+
+/** The excuse a release state gives, if any. */
+function releaseExcuse(state: ReleaseState) {
+	if (state === 'newer') return 'A tab runs the build from before the latest release';
+	if (state === 'unreachable') return 'A request could not reach the server';
+	return undefined;
+}
 
 /**
  * Why an error that looks like a tab on an outdated build (`isStaleBuildError`) is not the app's
@@ -106,6 +172,10 @@ type StaleBuildChecks = {
  *
  * - a newer release is out: the tab runs the old build, the next navigation loads the new one
  *   (`+layout.svelte`);
+ * - the server cannot be reached (`version.json` fails or answers a gateway error, as during a
+ *   rolling update): the connection failed;
+ * - an import that names no asset (Safari) and a newer release or an unreachable server on a
+ *   second check a moment later: the release was still rolling out at the first;
  * - the asset the import named cannot be reached: the connection failed;
  * - the asset is there now: the import failed on the way (a dropped connection, or a rolling
  *   update answering from an instance without it), and the page's retry loads it.
@@ -115,13 +185,18 @@ type StaleBuildChecks = {
  */
 async function staleBuildExcuse({
 	error,
-	newVersionOut,
-	probe
+	release,
+	probe,
+	wait = sleep
 }: StaleBuildChecks & { error: unknown }) {
 	if (!isStaleBuildError(error)) return undefined;
-	if (await newVersionOut()) return 'A tab runs the build from before the latest release';
+	const excuse = releaseExcuse(await release());
+	if (excuse) return excuse;
 	const url = assetUrlOf(error);
-	if (!url) return undefined;
+	if (!url) {
+		await wait(RECHECK_DELAY_MS);
+		return releaseExcuse(await release());
+	}
 	const state = await probe(url);
 	if (state === 'unreachable') return 'A request could not reach the server';
 	if (state === 'there') return 'An asset failed to load but is there now';
@@ -130,20 +205,21 @@ async function staleBuildExcuse({
 
 /**
  * Sentry's `beforeSend`, for what reaches Sentry outside `handleError`: unhandled rejections (a
- * lazily imported component or tour whose import nobody catches, urql's aborted streams) and
- * `logger.error`. Drops requests that never reached a running app (`isConnectionError`), answers
- * carrying only resolver errors the API masked and reported itself (`isMaskedApiError`), and
- * imports `staleBuildExcuse` explains, with a warning for the latter.
+ * lazily imported component or tour whose import nobody catches, urql's aborted streams, a failed
+ * preload) and `logger.error`. Drops requests that never reached a running app
+ * (`isConnectionError`), answers carrying only resolver errors the API masked and reported itself
+ * (`isMaskedApiError`), SvelteKit's error for a page `handleError` handled (`isHandledPageError`),
+ * and imports `staleBuildExcuse` explains, with a warning for the latter.
  */
 export function clientNoiseFilter({
-	newVersionOut,
-	probe,
-	warn
+	warn,
+	...checks
 }: StaleBuildChecks & { warn: (message: string, error: unknown) => void }) {
 	return async <Event>(event: Event, hint: { originalException?: unknown }) => {
 		const error = hint.originalException;
-		if (isConnectionError(error) || isMaskedApiError(error)) return null;
-		const excuse = await staleBuildExcuse({ error, newVersionOut, probe });
+		if (isConnectionError(error) || isMaskedApiError(error) || isHandledPageError(error))
+			return null;
+		const excuse = await staleBuildExcuse({ error, ...checks });
 		if (!excuse) return event;
 		warn(excuse, error);
 		return null;
@@ -165,9 +241,8 @@ export function clientNoiseFilter({
  */
 export function clientErrorHandler<Input extends { error: unknown }, Result>({
 	report,
-	newVersionOut,
-	probe,
-	warn
+	warn,
+	...checks
 }: StaleBuildChecks & {
 	report: (input: Input) => Result;
 	warn: (message: string, error: unknown) => void;
@@ -181,7 +256,7 @@ export function clientErrorHandler<Input extends { error: unknown }, Result>({
 			warn('A resolver failed, the API reported it', input.error);
 			return undefined;
 		}
-		const excuse = await staleBuildExcuse({ error: input.error, newVersionOut, probe });
+		const excuse = await staleBuildExcuse({ error: input.error, ...checks });
 		if (excuse) {
 			warn(excuse, input.error);
 			return undefined;

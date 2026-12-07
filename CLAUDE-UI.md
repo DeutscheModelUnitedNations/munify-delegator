@@ -995,8 +995,11 @@ A failed page shows `LoadError` with a retry (a full reload once `updated.curren
 replaced this tab's build). The boundary logs nothing: SvelteKit hands the error to `handleError`
 first (`hooks.client.ts`, `clientErrorHandler` in `#lib/sentryNoise`), which reports it once, logs
 failed connections, outdated-build errors and imports whose chunk is there again (or unreachable) as
-warnings, and the boundary only gets a stand-in. Unhandled rejections (an uncaught lazy import) get
-the same filter in Sentry's `beforeSend` (`clientNoiseFilter`).
+warnings, and the boundary only gets a stand-in. An import while `version.json` cannot be reached
+(a rolling update) counts as a failed connection (`releaseState`); one naming no chunk (Safari) asks
+for the release again a moment later before it is reported. Unhandled rejections (an uncaught lazy
+import, SvelteKit's `{ status, message }` from a failed preload) get the same filter in Sentry's
+`beforeSend` (`clientNoiseFilter`).
 
 Used in `ConferenceShell` (`DASHBOARD_SKELETON` for the overview, else `teamSkeletonForPath`), the
 assignment layout (below its tabs, `ASSIGNMENT_TAB_SKELETONS`), the paper hub layout (below its back
