@@ -20,7 +20,8 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /**
  * Mails the personas got while the conference prepared: every status the log shows, and the mails
- * about announcements, messages, reports, scans nobody was found for and joining the team, keyed by the rows they are about.
+ * about announcements, messages, reports, scans nobody was found for, joining the team and the overview of
+ * one's notifications, keyed by the rows they are about.
  */
 const preparationLog = (cs: ConferenceSeed): LogPlan[] => [
 	{
@@ -107,6 +108,14 @@ const preparationLog = (cs: ConferenceSeed): LogPlan[] => [
 		subjectKey: teamMemberId({ cs, userId: 'dev-team-member' }),
 		status: 'SENT',
 		daysAgo: 30
+	},
+	// the overview of their notifications, sent again by hand
+	{
+		kind: 'TEAM_KICKOFF',
+		userId: 'dev-team-member',
+		subjectKey: cs.rowId('team-kickoff'),
+		status: 'SENT',
+		daysAgo: 29
 	}
 ];
 

@@ -208,6 +208,12 @@ const TEXTS: Record<EmailkindEnum, () => EmailKindTexts> = {
 		recipients: m.emailKindTeamWelcomeRecipients(),
 		content: m.emailKindTeamWelcomeContent()
 	}),
+	TEAM_KICKOFF: () => ({
+		title: m.emailKindTeamKickoffTitle(),
+		trigger: m.emailKindTeamKickoffTrigger(),
+		recipients: m.emailKindTeamKickoffRecipients(),
+		content: m.emailKindTeamKickoffContent()
+	}),
 	UNREAD_MESSAGES: () => ({
 		title: m.emailKindUnreadMessagesTitle(),
 		trigger: m.emailKindUnreadMessagesTrigger({ minutes: UNREAD_MESSAGE_MAIL_MINUTES }),

@@ -162,8 +162,11 @@ Auf der Seite **Teammanagement** stellen die **Projektleitung** und die **Teamko
 Ein Klick auf eine Zeile öffnet die Teilnehmendenkarte der Person. Am Ende jeder Zeile stehen:
 
 - **Funktionen**: öffnet ihre [Funktionen](#functions).
+- **Kickoff zu Benachrichtigungen senden** (Papierflieger): schickt der Person per E-Mail und Slack die [Übersicht zu ihren Benachrichtigungen](./communication#notifications-kickoff). Wer eine neue Funktion bekommt, erhält sie automatisch.
 - **Stellvertretung**: nur für Administrator\*innen, siehe [Stellvertretung](#impersonation).
 - **Löschen**: nimmt die Person aus dem Team.
+
+Hast du Zeilen ausgewählt, schickt **Kickoff an … senden** über der Tabelle die Übersicht an alle ausgewählten Personen.
 
 ### Mitglieder einladen
 

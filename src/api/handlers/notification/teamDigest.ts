@@ -14,13 +14,15 @@ import {
 	type StoredSchedule
 } from './notificationStore';
 import { deliverSlackMessage } from './slackNotifications';
-import { slackEscape } from './slackApi';
 import {
 	digestEntriesOf,
 	digestLine,
+	digestSlackText,
 	dueDigests,
+	notificationSettingsPage,
 	sectionsByMail,
 	slackRoutes,
+	teamPage,
 	followedItemsByMember,
 	type DigestAgendaItem,
 	type DigestSection,
@@ -169,11 +171,6 @@ async function loadConferenceWaiting(conferenceId: string): Promise<ConferenceWa
 	};
 }
 
-/** One conference of a summary. */
-
-const teamPage = ({ origin, conferenceId }: { origin: string; conferenceId: string }) =>
-	`${origin}/dashboard/${conferenceId}`;
-
 /** The summary as a mail: a list line per entry, each led by its conference when there are several. */
 function renderDigestEmail({
 	user,
@@ -203,6 +200,7 @@ function renderDigestEmail({
 							: `${section.conferenceTitle}: ${digestLine(entry)}`
 					)
 				),
+				closing: [m.digestSettingsHint({ url: notificationSettingsPage(origin) })],
 				button:
 					sections.length === 1 && only
 						? {
@@ -214,27 +212,6 @@ function renderDigestEmail({
 		}
 	});
 }
-
-/** The summary of some conferences as one Slack message. */
-const digestSlackText = ({
-	sections,
-	origin,
-	test
-}: {
-	sections: readonly DigestSection[];
-	origin: string;
-	test: boolean;
-}) =>
-	[
-		...(test ? [m.notificationTestSlackPrefix()] : []),
-		m.slackDigestHeading(),
-		...sections.flatMap((section) => [
-			'',
-			`*${slackEscape(section.conferenceTitle)}*`,
-			...section.entries.map((entry) => `• ${slackEscape(digestLine(entry))}`),
-			`<${teamPage({ origin, conferenceId: section.conferenceId })}|${m.slackOpenConference()}>`
-		])
-	].join('\n');
 
 /**
  * The agenda items each member follows with the summary on, while they may follow them

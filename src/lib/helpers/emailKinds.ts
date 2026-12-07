@@ -48,7 +48,9 @@ export const PAYMENT_REMINDER_DAYS = 14;
  * a committee's chairs and consultants that a paper was submitted there, and to a scanner's owner
  * that pages it delivered came to nothing, both sent the moment it happens (each of them decides in
  * their notification settings whether they get it), and the word to somebody that the team changed
- * their login (`#api/handlers/accountManagement`). Only their text
+ * their login (`#api/handlers/accountManagement`), and the kickoff that tells a team member how
+they are notified, sent when they get a function and by hand from the team table
+(`#api/handlers/notification/teamKickoff`). Only their text
  * is the conference's to change, so the e-mail page lists them without a switch, and `dueEmails`
  * never owes them.
  */
@@ -57,12 +59,16 @@ const ALWAYS_SENT_KINDS = [
 	'BADGE_FOUND',
 	'PAPER_SUBMITTED',
 	'SCAN_PROBLEM',
-	'ACCOUNT_CHANGED'
+	'ACCOUNT_CHANGED',
+	'TEAM_KICKOFF'
 ] as const satisfies readonly EmailkindEnum[];
 export type AlwaysSentKind = (typeof ALWAYS_SENT_KINDS)[number];
 
 export const isAlwaysSent = (kind: string): kind is AlwaysSentKind =>
 	ALWAYS_SENT_KINDS.some((always) => always === kind);
+
+/** The kickoff: sent when a team member gets a function, and again by hand from the team table. */
+export const isSentOnNewFunction = (kind: string) => kind === 'TEAM_KICKOFF';
 
 /** Those sent where they happen without anybody sending them: a paper or a scan was delivered. */
 export const isSentOnSubmission = (kind: string) =>
@@ -174,7 +180,7 @@ export const EMAIL_GROUPS = [
 	{ id: 'onSite', kinds: ['BADGE_FOUND'] },
 	{ id: 'certificate', kinds: ['CERTIFICATE_AVAILABLE'] },
 	{ id: 'supervisors', kinds: ['SUPERVISOR_STUDENT_LINKED', 'SUPERVISOR_CONNECTED'] },
-	{ id: 'team', kinds: ['TEAM_WELCOME', 'TEAM_INVITATION'] },
+	{ id: 'team', kinds: ['TEAM_WELCOME', 'TEAM_INVITATION', 'TEAM_KICKOFF'] },
 	{ id: 'account', kinds: ['ACCOUNT_CHANGED'] }
 ] as const satisfies readonly { id: string; kinds: readonly EmailkindEnum[] }[];
 

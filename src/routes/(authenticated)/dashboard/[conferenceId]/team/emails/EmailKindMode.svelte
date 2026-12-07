@@ -5,7 +5,12 @@
 <script lang="ts">
 	import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
-	import { hasNoSwitch, isAlwaysAutomatic, isSentOnSubmission } from '#lib/helpers/emailKinds';
+	import {
+		hasNoSwitch,
+		isAlwaysAutomatic,
+		isSentOnNewFunction,
+		isSentOnSubmission
+	} from '#lib/helpers/emailKinds';
 
 	interface Props {
 		kind: EmailkindEnum;
@@ -18,11 +23,15 @@
 
 	let { kind, title, enabled, saving, ontoggle }: Props = $props();
 
-	/** Why a kind has no switch: decided per announcement, sent on submission, or by hand. */
+	/**
+	 * Why a kind has no switch: decided per announcement, sent on submission, on a new function and by
+	 * hand, or by hand.
+	 */
 	const noSwitchBadge = $derived.by(() => {
 		if (!hasNoSwitch(kind)) return undefined;
 		if (isAlwaysAutomatic(kind)) return m.emailKindAlwaysAutomaticBadge();
 		if (isSentOnSubmission(kind)) return m.emailKindSentOnSubmissionBadge();
+		if (isSentOnNewFunction(kind)) return m.emailKindSentOnNewFunctionBadge();
 		return m.emailKindAlwaysSentBadge();
 	});
 </script>

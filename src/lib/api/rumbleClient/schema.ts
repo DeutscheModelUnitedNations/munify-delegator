@@ -24224,6 +24224,9 @@ export const schema = {
             "name": "TEAM_INVITATION"
           },
           {
+            "name": "TEAM_KICKOFF"
+          },
+          {
             "name": "TEAM_WELCOME"
           },
           {
@@ -37893,6 +37896,47 @@ export const schema = {
                     "name": "ID",
                     "kind": "SCALAR",
                     "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "sendTeamKickoff",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "TeamKickoffCounts",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "teamMemberIds",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "kind": "LIST",
+                    "ofType": {
+                      "kind": "NON_NULL",
+                      "ofType": {
+                        "name": "ID",
+                        "kind": "SCALAR",
+                        "ofType": null
+                      }
+                    }
                   }
                 }
               }
@@ -73198,6 +73242,49 @@ export const schema = {
             "name": "PENDING_INVITATION"
           }
         ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "TeamKickoffCounts",
+        "fields": [
+          {
+            "name": "failed",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "mailed",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "onSlack",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
       },
       {
         "kind": "OBJECT",

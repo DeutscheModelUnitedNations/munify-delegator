@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('$app/env/private', () => ({ SLACK_API_URL: 'https://slack.test/api' }));
+
 import {
 	digestEntriesOf,
 	digestLine,
+	digestSlackText,
 	dueDigests,
 	followedItemsByMember,
 	sectionsByMail,
@@ -353,5 +357,23 @@ describe('followedItemsByMember', () => {
 		]);
 		expect(byMember.get('tm2')).toHaveLength(1);
 		expect(byMember.has('tm3')).toBe(false);
+	});
+});
+
+describe('digestSlackText', () => {
+	const sections: DigestSection[] = [
+		{
+			conferenceId: 'c1',
+			conferenceTitle: 'MUN <SH>',
+			entries: [{ kind: 'reports', open: 2 }]
+		}
+	];
+
+	it('ends with a link to the notification settings', () => {
+		const text = digestSlackText({ sections, origin: 'https://app.test', test: false });
+		const lines = text.split('\n');
+		expect(lines.at(-1)).toContain('<https://app.test/my-account/notifications|');
+		expect(text).toContain('<https://app.test/dashboard/c1|');
+		expect(text).toContain('*MUN &lt;SH&gt;*');
 	});
 });
