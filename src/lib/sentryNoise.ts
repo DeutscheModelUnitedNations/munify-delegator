@@ -86,6 +86,8 @@ export function assetUrlOf(error: unknown) {
 	return /(?:https?:\/\/[^\s'"]+|\/_app\/[^\s'"]+)\.(?:js|css)\b/.exec(message)?.[0];
 }
 
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /** What a request for the asset a failed import named answers now. */
 export type AssetState = 'there' | 'missing' | 'unreachable';
 
@@ -124,7 +126,9 @@ const VERSION_FILE = '/_app/version.json';
 
 /**
  * Asks for the server's release: `check` is SvelteKit's `updated.check()`, which answers `false`
- * for a failed request too, so `probe` asks whether `version.json` can be reached at all.
+ * for a failed request too, so `probe` asks whether `version.json` can be reached at all. `check`
+ * has no timeout of its own: one that does not settle within `PROBE_TIMEOUT_MS` counts as
+ * unreachable, so `handleError` is not held back.
  */
 export async function releaseState({
 	check,
@@ -133,7 +137,10 @@ export async function releaseState({
 	check: () => Promise<boolean>;
 	probe: (url: string) => Promise<AssetState>;
 }): Promise<ReleaseState> {
-	if (await check()) return 'newer';
+	const timedOut = Symbol('timed out');
+	const newer = await Promise.race([check(), sleep(PROBE_TIMEOUT_MS).then(() => timedOut)]);
+	if (newer === timedOut) return 'unreachable';
+	if (newer) return 'newer';
 	return (await probe(VERSION_FILE)) === 'there' ? 'current' : 'unreachable';
 }
 
@@ -151,8 +158,6 @@ type StaleBuildChecks = {
 	/** Waits before the second release check; a timer unless a test passes its own. */
 	wait?: (ms: number) => Promise<void>;
 };
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** The excuse a release state gives, if any. */
 function releaseExcuse(state: ReleaseState) {

@@ -261,6 +261,16 @@ describe('releaseState', () => {
 		const gone = async (_url: string): Promise<AssetState> => 'unreachable';
 		expect(await releaseState({ check: async () => false, probe: gone })).toBe('unreachable');
 	});
+
+	test('gives up on a version check that does not settle, so the error page is not held back', async () => {
+		vi.useFakeTimers();
+		const probe = vi.fn(async (_url: string): Promise<AssetState> => 'there');
+		const state = releaseState({ check: () => new Promise<boolean>(() => {}), probe });
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(await state).toBe('unreachable');
+		expect(probe).not.toHaveBeenCalled();
+		vi.useRealTimers();
+	});
 });
 
 describe('isHandledPageError', () => {
