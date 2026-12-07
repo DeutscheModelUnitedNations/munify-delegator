@@ -82,3 +82,68 @@ test('the summary column finds everyone without a function', async ({ page }) =>
 	await expect(rowOf(page, 'Petra')).toBeVisible({ timeout: 20_000 });
 	await expect(rowOf(page, 'Chris')).toHaveCount(0);
 });
+
+test('the paper plane sends a member the overview of their notifications', async ({ page }) => {
+	await loginAs(
+		page,
+		fixedTestUser(management.id, { given_name: management.given, family_name: management.family }),
+		{ startUrl: MEMBERS }
+	);
+	const chair = rowOf(page, 'Chris');
+	await expect(chair).toBeVisible({ timeout: 20_000 });
+	await chair.getByTestId('team-kickoff-send').click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog).toContainText('Chris Chair');
+	await dialog.getByRole('button', { name: 'Kickoff zu Benachrichtigungen senden' }).click();
+	// whether the mail server took it depends on the environment; the count is told either way
+	await expect(page.getByText(/^Kickoff verschickt: \d per E-Mail/)).toBeVisible();
+});
+
+test('the selection gets the overview in one go', async ({ page }) => {
+	await loginAs(
+		page,
+		fixedTestUser(management.id, { given_name: management.given, family_name: management.family }),
+		{ startUrl: MEMBERS }
+	);
+	await expect(rowOf(page, 'Chris')).toBeVisible({ timeout: 20_000 });
+	await expect(page.getByTestId('team-kickoff-selection')).toHaveCount(0);
+	for (const given of ['Chris', 'Milan']) {
+		await rowOf(page, given).getByRole('checkbox').first().check();
+	}
+	await page.getByTestId('team-kickoff-selection').click();
+	await expect(page.getByRole('dialog')).toContainText('2 Teammitglieder');
+	await page
+		.getByRole('dialog')
+		.getByRole('button', { name: 'Kickoff zu Benachrichtigungen senden' })
+		.click();
+	await expect(page.getByText(/^Kickoff verschickt:/)).toBeVisible();
+	// sent: the selection is cleared
+	await expect(page.getByTestId('team-kickoff-selection')).toHaveCount(0);
+});
+
+test('only who manages the team sends the overview, and only to its own members', async ({
+	browser
+}) => {
+	const send = async (as: { id: string; given: string; family: string }, ids: string[]) => {
+		const page = await (await browser.newContext()).newPage();
+		await loginAs(page, fixedTestUser(as.id, { given_name: as.given, family_name: as.family }));
+		const res = await page.request.post('/api/graphql', {
+			headers: { 'x-locale': 'en' },
+			data: {
+				query: `mutation($c: ID!, $ids: [ID!]!) {
+					sendTeamKickoff(conferenceId: $c, teamMemberIds: $ids) { mailed onSlack failed }
+				}`,
+				variables: { c: fixture.conferenceId, ids }
+			}
+		});
+		const body = (await res.json()) as { errors?: { extensions?: { code?: string } }[] };
+		await page.context().close();
+		return body.errors?.[0]?.extensions?.code;
+	};
+	// a member without the right to manage the team
+	expect(await send(fixture.team.chair, ['e2e-anything'])).toBe('FORBIDDEN');
+	// a member of no team of this conference
+	expect(await send(management, ['e2e-not-a-member-here'])).toBe('NOT_FOUND');
+	// nobody at all
+	expect(await send(management, [])).toBe('INVALID_INPUT');
+});

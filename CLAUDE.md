@@ -116,7 +116,7 @@ bun run preview
 | `emails.md`              | Automatic emails: `dueEmails`, snapshot paging, sweep, log, texts, footers, pacing                                                                       |
 | `messages.md`            | Chats, inboxes, trusted persons, committee/role groups, reports, hiding messages, write rules, messaging terms                                           |
 | `announcements.md`       | Announcement states, audiences, feed, reads, mails                                                                                                       |
-| `team-notifications.md`  | Per-topic/channel team notifications, delay and pause, the summary, team mails on Slack, Slack workspaces, followed agenda items, paper webhooks         |
+| `team-notifications.md`  | Per-topic/channel team notifications, delay and pause, the summary, team mails on Slack, the kickoff, Slack workspaces, followed agenda items, webhooks  |
 | `data-tables.md`         | DataGrid model, table engine sources, saved views, presets                                                                                               |
 | `chase-link.md`          | Link to MUNify CHASE, link worker, sync, NSA cards (plan: `docs/plans/chase-link.md`)                                                                    |
 | `mcp-server.md`          | `/mcp` for AI assistants: auth, confinement, classification/redaction, tools                                                                             |

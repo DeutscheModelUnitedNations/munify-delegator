@@ -1048,6 +1048,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		redacted: ['detail']
 	},
 	SendPersonEmailResult: { visible: ['sent'], redacted: ['error'] },
+	TeamKickoffCounts: { visible: ['failed', 'mailed', 'onSlack'] },
 
 	// --- The MCP log --------------------------------------------------------------------------
 	Mcpauditentry: {

@@ -74,12 +74,11 @@ const channelNames = ({
 	email?: boolean | null;
 	slack?: boolean | null;
 	digest?: boolean | null;
-}) =>
-	[
-		email && m.notificationsChannelEmail(),
-		slack && m.notificationsChannelSlack(),
-		digest && m.notificationsChannelDigest()
-	].filter((name): name is string => !!name);
+}) => [
+	...(email ? [m.notificationsChannelEmail()] : []),
+	...(slack ? [m.notificationsChannelSlack()] : []),
+	...(digest ? [m.notificationsChannelDigest()] : [])
+];
 
 /** How a topic reaches them: "E-Mail, Slack und Zusammenfassung", "nur in der Zusammenfassung", "aus". */
 function channelsOf(line: NotificationSetting, preferences: readonly StoredPreference[]) {

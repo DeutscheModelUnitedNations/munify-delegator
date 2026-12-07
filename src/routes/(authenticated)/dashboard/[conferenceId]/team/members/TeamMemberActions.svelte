@@ -5,12 +5,14 @@
 	interface Props {
 		/** Opens the member's committee functions (chair, consultant) */
 		onFunctions: () => void;
+		/** Sends them the kickoff about their notifications */
+		onKickoff: () => void;
 		/** Only given to people who may impersonate */
 		onImpersonate?: () => void;
 		onDelete: () => void;
 	}
 
-	let { onFunctions, onImpersonate, onDelete }: Props = $props();
+	let { onFunctions, onKickoff, onImpersonate, onDelete }: Props = $props();
 </script>
 
 <div class="flex justify-end gap-2" data-tour="team.members.actions">
@@ -25,6 +27,18 @@
 		}}
 	>
 		<i aria-hidden="true" class="ph-duotone ph-gavel"></i>
+	</button>
+	<button
+		class="btn btn-ghost btn-sm btn-square"
+		title={m.teamKickoffSend()}
+		aria-label={m.teamKickoffSend()}
+		data-testid="team-kickoff-send"
+		onclick={(e) => {
+			e.stopPropagation();
+			onKickoff();
+		}}
+	>
+		<i aria-hidden="true" class="ph-duotone ph-paper-plane-tilt"></i>
 	</button>
 	{#if onImpersonate}
 		<button

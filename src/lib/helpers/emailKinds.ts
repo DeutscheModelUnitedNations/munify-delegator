@@ -67,6 +67,9 @@ export type AlwaysSentKind = (typeof ALWAYS_SENT_KINDS)[number];
 export const isAlwaysSent = (kind: string): kind is AlwaysSentKind =>
 	ALWAYS_SENT_KINDS.some((always) => always === kind);
 
+/** The kickoff: sent when a team member gets a function, and again by hand from the team table. */
+export const isSentOnNewFunction = (kind: string) => kind === 'TEAM_KICKOFF';
+
 /** Those sent where they happen without anybody sending them: a paper or a scan was delivered. */
 export const isSentOnSubmission = (kind: string) =>
 	kind === 'PAPER_SUBMITTED' || kind === 'SCAN_PROBLEM';
