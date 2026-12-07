@@ -283,13 +283,14 @@ describe('announceRelease', () => {
 			const path = new URL(input).pathname;
 			const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
 			requests.push({ request: `${init?.method ?? 'GET'} ${path}`, body });
+			// two pages, as Bugsink's cursor pagination answers them
 			if (path === '/api/canonical/0/projects/') {
-				return Response.json({
-					results: [
-						{ id: 2, slug: 'chase' },
-						{ id: 1, slug: 'munify-delegator' }
-					]
-				});
+				return new URL(input).searchParams.has('cursor')
+					? Response.json({ next: null, results: [{ id: 1, slug: 'munify-delegator' }] })
+					: Response.json({
+							next: `${BUGSINK}/api/canonical/0/projects/?cursor=abc`,
+							results: [{ id: 2, slug: 'chase' }]
+						});
 			}
 			return answer;
 		});
@@ -303,10 +304,11 @@ describe('announceRelease', () => {
 			version: 'v2.16.0'
 		});
 
-	it('creates the release in the project with that slug', async () => {
+	it('creates the release in the project with that slug, found on a later page', async () => {
 		const requests = stubBugsink(Response.json({}, { status: 201 }));
 		expect(await announce()).toBe('created');
 		expect(requests).toEqual([
+			{ request: 'GET /api/canonical/0/projects/', body: undefined },
 			{ request: 'GET /api/canonical/0/projects/', body: undefined },
 			{ request: 'POST /api/canonical/0/releases/', body: { project: 1, version: 'v2.16.0' } }
 		]);
@@ -327,7 +329,10 @@ describe('announceRelease', () => {
 	it('fails for an unknown project without creating anything', async () => {
 		const requests = stubBugsink(Response.json({}, { status: 201 }));
 		expect(await announce('nope')).toBe('failed');
-		expect(requests.map(({ request }) => request)).toEqual(['GET /api/canonical/0/projects/']);
+		expect(requests.map(({ request }) => request)).toEqual([
+			'GET /api/canonical/0/projects/',
+			'GET /api/canonical/0/projects/'
+		]);
 	});
 
 	it('sends nothing on a dry run', async () => {

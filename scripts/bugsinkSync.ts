@@ -244,13 +244,20 @@ export function createBugsink({
 			version: string;
 		}): Promise<ReleaseOutcome> {
 			if (dryRun) return 'planned';
-			const projects = await fetch(`${api}/projects/`, { headers });
-			if (!projects.ok) {
-				console.log(`::error::Listing Bugsink projects: ${projects.status}`);
-				return 'failed';
+			// Bugsink pages its lists; `next` names the following page until the last
+			let page: string | null = `${api}/projects/`;
+			let found: { id: number; slug: string } | undefined;
+			while (page && !found) {
+				const response = await fetch(page, { headers });
+				if (!response.ok) {
+					console.log(`::error::Listing Bugsink projects: ${response.status}`);
+					return 'failed';
+				}
+				const body: { next: string | null; results: { id: number; slug: string }[] } =
+					await response.json();
+				found = body.results.find((candidate) => candidate.slug === project);
+				page = body.next;
 			}
-			const { results }: { results: { id: number; slug: string }[] } = await projects.json();
-			const found = results.find((candidate) => candidate.slug === project);
 			if (!found) {
 				console.log(`::error::Bugsink has no project ${project}, or the token cannot see it`);
 				return 'failed';

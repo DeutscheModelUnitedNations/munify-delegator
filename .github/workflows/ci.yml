@@ -896,11 +896,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         if: env.BUGSINK_URL != '' && env.BUGSINK_TOKEN != ''
+        continue-on-error: true # never in the way of the deploy
         with:
           sparse-checkout: scripts/bugsinkSync.ts
           sparse-checkout-cone-mode: false
       - uses: oven-sh/setup-bun@v2
         if: env.BUGSINK_URL != '' && env.BUGSINK_TOKEN != ''
+        continue-on-error: true # never in the way of the deploy
       - name: Announce the release to Bugsink
         if: env.BUGSINK_URL != '' && env.BUGSINK_TOKEN != ''
         # Best effort: without it, Bugsink still learns the release from its first event
