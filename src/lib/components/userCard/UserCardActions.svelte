@@ -143,7 +143,7 @@
 	};
 </script>
 
-<DropdownMenu label={m.userCardMoreActions()} menuClass="w-64" tour="team.userCard.actions">
+<DropdownMenu label={m.userCardMoreActions()} menuClass="w-64" tourAnchor="team.userCard.actions">
 	{#if badgeSeat}
 		<li>
 			<button onclick={() => (badgeModalOpen = true)}>

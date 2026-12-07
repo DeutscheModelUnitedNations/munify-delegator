@@ -29,8 +29,8 @@
 		panel?: boolean;
 		class?: string;
 		testId?: string;
-		/** The tour's anchor (`data-tour`) */
-		tour?: string;
+		/** The tour's anchor (`data-tour`), named as docs-kit finds anchors handed to a component */
+		tourAnchor?: string;
 		open?: boolean;
 		children: Snippet;
 	}
@@ -45,7 +45,7 @@
 		panel = false,
 		class: className,
 		testId,
-		tour,
+		tourAnchor,
 		open = $bindable(false),
 		children
 	}: Props = $props();
@@ -86,7 +86,7 @@
 	bind:open
 	class={['dropdown', !alignStart && 'dropdown-end', className]}
 	{@attach closesOnEscape}
-	data-tour={tour}
+	data-tour={tourAnchor}
 >
 	<summary
 		class={['list-none', triggerClass]}
