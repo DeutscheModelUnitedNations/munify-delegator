@@ -1,5 +1,25 @@
 import { describe, expect, test } from 'vitest';
-import { auditOutcomeBadge, formatAuditArguments } from './auditEntry';
+import { auditOutcomeBadge, formatAuditArguments, formatAuditTime } from './auditEntry';
+
+describe('formatAuditTime', () => {
+	test("shows the conference's wall-clock time, whatever zone the runtime is in", () => {
+		// 21:06:53 UTC is 22:06:53 in Berlin in winter
+		expect(
+			formatAuditTime({
+				createdAt: '2026-12-07T21:06:53.000Z',
+				timeZone: 'Europe/Berlin',
+				locale: 'de'
+			})
+		).toBe('07.12.26, 22:06:53');
+		expect(
+			formatAuditTime({
+				createdAt: new Date('2026-07-07T21:06:53.000Z'),
+				timeZone: 'Europe/Berlin',
+				locale: 'de'
+			})
+		).toBe('07.07.26, 23:06:53');
+	});
+});
 
 describe('auditOutcomeBadge', () => {
 	test('colours each outcome', () => {

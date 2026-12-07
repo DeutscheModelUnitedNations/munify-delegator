@@ -3,6 +3,7 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
 	import AiAuditRow from './AiAuditRow.svelte';
+	import { formatAuditTime } from './auditEntry';
 
 	/**
 	 * The latest 200 calls AI assistants made: those in one conference with who made them (the team's
@@ -35,33 +36,50 @@
 		})
 	);
 
-	// One's own calls may be about a conference one reads no longer (left its team): its title comes
-	// from the conferences one can read, so such a call still shows, without one.
+	// The title (one's own log) and timezone (both) of each conference a call was about. One's own
+	// calls may be about a conference one reads no longer (left its team), so such a call still
+	// shows, without them.
 	const conferenceIds = $derived(
-		byPerson ? [] : [...new Set(entries.map((entry) => entry.conferenceId))]
+		conferenceId !== undefined
+			? [conferenceId]
+			: [...new Set(entries.map((entry) => entry.conferenceId))]
 	);
-	const titles = $derived(
+	const conferences = $derived(
 		conferenceIds.length === 0
-			? new Map<string, string>()
+			? new Map<string, { title: string; timezone: string }>()
 			: new Map(
 					(
 						await client.liveQuery.conferences({
 							__args: { where: { id: { in: conferenceIds } } },
-							title: true
+							title: true,
+							timezone: true
 						})
-					).map((conference) => [conference.id, conference.title])
+					).map((conference) => [
+						conference.id,
+						{ title: conference.title, timezone: conference.timezone }
+					])
 				)
 	);
 
+	type Entry = (typeof entries)[number];
+
+	const personOf = (user: Entry['user']) =>
+		user ? `${user.givenName} ${user.familyName}` : m.aiAccessUnknownPerson();
+	const conferenceTitleOf = (id: string) =>
+		conferences.get(id)?.title ?? m.aiAccessUnknownConference();
+
 	/** The person who made a call in the team's log, the conference it was about in one's own. */
-	function whoOf(entry: (typeof entries)[number]) {
-		if (!byPerson) return titles.get(entry.conferenceId) ?? m.aiAccessUnknownConference();
-		return entry.user
-			? `${entry.user.givenName} ${entry.user.familyName}`
-			: m.aiAccessUnknownPerson();
+	function whoOf(entry: Entry) {
+		return byPerson ? personOf(entry.user) : conferenceTitleOf(entry.conferenceId);
 	}
 
-	const time = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'short', timeStyle: 'medium' });
+	function timeOf(entry: Entry) {
+		return formatAuditTime({
+			createdAt: entry.createdAt,
+			timeZone: conferences.get(entry.conferenceId)?.timezone,
+			locale: getLocale()
+		});
+	}
 </script>
 
 {#if entries.length === 0}
@@ -81,7 +99,7 @@
 			<tbody>
 				{#each entries as entry (entry.id)}
 					<AiAuditRow
-						time={time.format(new Date(entry.createdAt))}
+						time={timeOf(entry)}
 						who={whoOf(entry)}
 						tool={entry.tool}
 						outcome={entry.outcome}
