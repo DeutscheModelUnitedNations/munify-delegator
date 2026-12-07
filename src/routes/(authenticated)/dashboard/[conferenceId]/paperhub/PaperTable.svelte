@@ -25,7 +25,8 @@
 	}
 
 	interface Props {
-		papers: Paper[];
+		/** Undefined while the papers load: placeholder rows stand in for them. */
+		papers: Paper[] | undefined;
 		sortable?: boolean;
 		sortConfig?: SortConfig | null;
 		onSort?: (key: PaperSortKey) => void;
@@ -75,6 +76,13 @@
 		ACCEPTED: 'text-success'
 	};
 	const getStatusColor = (status: PaperstatusEnum) => STATUS_COLORS[status];
+
+	/** Placeholder rows while the papers load; the widths vary so they read as text. */
+	const PLACEHOLDER_ROWS = ['w-28', 'w-36', 'w-24'];
+
+	const columnCount = $derived(
+		4 + (showStatus ? 1 : 0) + (showUpdatedAt ? 1 : 0) + (rowAction ? 1 : 0)
+	);
 
 	const formatDate = (date: Date | null) => {
 		if (!date) return '-';
@@ -166,7 +174,7 @@
 	</div>
 {/snippet}
 
-<div class="overflow-x-auto" data-tour={tourAnchor}>
+<div class="overflow-x-auto" data-tour={tourAnchor} aria-busy={papers === undefined}>
 	<table class="table table-sm">
 		<thead>
 			<tr class="text-xs text-base-content/60">
@@ -186,7 +194,37 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each papers as paper (paper.id)}
+			{#if papers === undefined}
+				{#each PLACEHOLDER_ROWS as nameWidth (nameWidth)}
+					<tr aria-hidden="true" data-testid="paper-row-placeholder">
+						<td>
+							<span class="flex items-center gap-2">
+								<span class="skeleton h-4 w-6"></span>
+								<span class="skeleton h-4 {nameWidth}"></span>
+							</span>
+						</td>
+						<td><span class="skeleton block h-4 w-24"></span></td>
+						{#if showStatus}
+							<td><span class="skeleton block h-4 w-24"></span></td>
+						{/if}
+						<td><span class="skeleton block h-3 w-16"></span></td>
+						{#if showUpdatedAt}
+							<td><span class="skeleton block h-3 w-16"></span></td>
+						{/if}
+						{#if rowAction}
+							<td></td>
+						{/if}
+						<td></td>
+					</tr>
+				{/each}
+			{:else if papers.length === 0}
+				<tr>
+					<td colspan={columnCount} class="text-center text-base-content/60 py-4">
+						{m.noPapersSubmittedYet()}
+					</td>
+				</tr>
+			{/if}
+			{#each papers ?? [] as paper (paper.id)}
 				<tr
 					class="hover:bg-base-200/50 cursor-pointer"
 					onclick={(e) => handleRowClick({ e, paperId: paper.id })}

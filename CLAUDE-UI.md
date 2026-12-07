@@ -1055,6 +1055,9 @@ collapsibles), `transition:fade` for overlays; 150–300 ms.
 - **Loading**: whole pages get the layout's `PageBoundary` skeleton. A part loading on its own wraps
   itself in `<svelte:boundary>` with a `pending` snippet. Primitives:
   `loading loading-spinner loading-md`, `skeleton h-4 w-full`, `loading loading-dots loading-sm`.
+  A big tree behind a small structure loads the structure first (awaited, live, often cached) and
+  draws it with `skeleton` placeholders where the big data goes, not a spinner (the paper hub:
+  `paperHubStructure.ts`, `PaperTable`/`PaperMatrix` with papers still `undefined`).
 - **Empty states**: centred `flex flex-col items-center justify-center py-12 text-center`, a
   `ph-duotone ph-tray text-4xl text-base-content/30 mb-4` icon, `text-base-content/60` text.
 - **Buttons**: `btn btn-primary` (primary), `btn btn-ghost` (secondary), `btn btn-error` (danger),

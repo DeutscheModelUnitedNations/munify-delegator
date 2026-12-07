@@ -11,13 +11,18 @@
 	import CommitteePaperGroup from './CommitteePaperGroup.svelte';
 	import ReviewHelpStatusToggle from './ReviewHelpStatusToggle.svelte';
 	import MyReviewStats from './MyReviewStats.svelte';
-	import { SvelteMap } from 'svelte/reactivity';
 	import { FlagCollectionSection } from '#lib/components/flagCollection/index';
 	import ReviewerLeaderboard from '#lib/components/paperHub/ReviewerLeaderboard.svelte';
 	import { createPersistedState } from '#lib/state/persistedState.svelte.js';
 	import DetailedPaperStats from '#lib/components/paperHub/DetailedPaperStats.svelte';
 	import PaperReviewTimeline from '#lib/components/paperHub/PaperReviewTimeline.svelte';
-	import { createPaperSortState, paperHasReviews, sortPapers } from './paperSorting';
+	import {
+		createPaperSortState,
+		paperHasReviews,
+		sortPapers,
+		sortPapersForReview
+	} from './paperSorting';
+	import { committeesWithPapers } from './paperHubStructure';
 	import { createExpandedPaperGroup, createPaperGroupsSnapshot } from './paperGroups.svelte';
 	import { page } from '$app/state';
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
@@ -31,9 +36,24 @@
 
 	let { conferenceId }: Props = $props();
 
-	// Team members answering an inbox of the chats write to a paper's author from its row.
-	const [currentUser, myRoles] = $derived(
-		await Promise.all([getCurrentUser(), fetchMyPaperHubRoles(conferenceId)])
+	// Team members answering an inbox of the chats write to a paper's author from its row. The
+	// committees and topics come first (live, small, mostly cached), so every group is drawn while
+	// the papers load.
+	const [currentUser, myRoles, committees] = $derived(
+		await Promise.all([
+			getCurrentUser(),
+			fetchMyPaperHubRoles(conferenceId),
+			client.liveQuery.committees({
+				__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { createdAt: 'asc' } },
+				name: true,
+				abbreviation: true,
+				agendaItems: {
+					__args: { orderBy: { createdAt: 'asc' } },
+					title: true,
+					reviewHelpStatus: true
+				}
+			})
+		])
 	);
 	const answersInbox = $derived(
 		await fetchAnswersInbox({
@@ -69,7 +89,7 @@
 				nation: { alpha2Code: true, alpha3Code: true }
 			}
 		},
-		versions: { reviews: { id: true } }
+		versions: { createdAt: true, status: true, editedByTeam: true, reviews: { id: true } }
 	} as const;
 
 	function fetchIntroductionPapers() {
@@ -83,10 +103,7 @@
 		return client.query.findPapersGroupedByCommittee({
 			__args: { conferenceId },
 			committee: { id: true, name: true, abbreviation: true },
-			agendaItems: {
-				agendaItem: { id: true, title: true, reviewHelpStatus: true },
-				papers: paperSelection
-			}
+			agendaItems: { agendaItem: { id: true }, papers: paperSelection }
 		});
 	}
 
@@ -95,18 +112,12 @@
 	const snapshot = createPaperGroupsSnapshot(() =>
 		Promise.all([fetchGroupedPapers(), fetchIntroductionPapers()])
 	);
-	let groupedPapers = $derived(snapshot.grouped);
-	let introductionPapers = $derived(snapshot.introduction ?? []);
 	let papersLoading = $derived(snapshot.loading);
+	let introductionPapers = $derived(snapshot.introduction ?? []);
+	// Every committee and topic, with its papers once they are loaded (undefined until then)
+	let committeeGroups = $derived(committeesWithPapers({ committees, grouped: snapshot.grouped }));
 
-	// Help status set in this session, over the loaded snapshot - so cycling it does not refetch
-	// every paper of the conference.
-	const helpStatusOverrides = new SvelteMap<string, ReviewhelpstatusEnum>();
-
-	const helpStatusOf = (agendaItem: { id: string; reviewHelpStatus: ReviewhelpstatusEnum }) =>
-		helpStatusOverrides.get(agendaItem.id) ?? agendaItem.reviewHelpStatus;
-
-	// Cycle through review help status values
+	// Cycle through review help status values; the answer updates the live committees above
 	const cycleReviewHelpStatus = async ({
 		agendaItemId,
 		currentStatus
@@ -121,12 +132,10 @@
 					? 'NO_HELP_WANTED'
 					: 'UNSPECIFIED';
 
-		const updated = await client.mutate.setAgendaItemReviewHelpStatus({
+		await client.mutate.setAgendaItemReviewHelpStatus({
 			__args: { agendaItemId, status: nextStatus },
-			id: true,
 			reviewHelpStatus: true
 		});
-		helpStatusOverrides.set(updated.id, updated.reviewHelpStatus);
 	};
 
 	// The section shown below the overview cards. The flag collection is linked as #flag-collection.
@@ -154,7 +163,7 @@
 
 	// All papers combined (for statistics)
 	let allPapers = $derived([
-		...(groupedPapers ?? []).flatMap((c) => c.agendaItems.flatMap((ai) => ai.papers)),
+		...committeeGroups.flatMap((c) => c.papers ?? []),
 		...introductionPapers
 	]);
 
@@ -171,23 +180,25 @@
 	});
 
 	// Committees with their papers (for detailed stats chart)
-	let committeesWithPapers = $derived.by(() => {
-		const committees = (groupedPapers ?? []).map((c) => ({
-			name: c.committee.name,
-			abbreviation: c.committee.abbreviation,
-			papers: c.agendaItems.flatMap((ai) => ai.papers)
-		}));
+	let statsCommittees = $derived.by(() => {
+		const withPapers = committeeGroups
+			.filter((c) => (c.papers?.length ?? 0) > 0)
+			.map((c) => ({
+				name: c.committee.name,
+				abbreviation: c.committee.abbreviation,
+				papers: c.papers ?? []
+			}));
 
 		// Add introduction papers as a pseudo-committee (NSA)
 		if (introductionPapers.length > 0) {
-			committees.push({
+			withPapers.push({
 				name: m.paperTypeIntroductionPapers(),
 				abbreviation: m.nonStateActorAbbreviation(),
 				papers: introductionPapers
 			});
 		}
 
-		return committees;
+		return withPapers;
 	});
 
 	// Sorting state per agenda item
@@ -197,8 +208,8 @@
 
 	const getSortedPapers = ({ agendaItemId, papers }: { agendaItemId: string; papers: Paper[] }) => {
 		const config = sortState.get(agendaItemId);
-		// Default sort: updatedAt ascending (oldest paper on top)
-		let result = sortPapers({ papers, config: config ?? { key: 'updatedAt', direction: 'asc' } });
+		// Default: what waits for a review first, each status by its latest submission, oldest first
+		let result = config ? sortPapers({ papers, config }) : sortPapersForReview(papers);
 
 		// Apply focus mode: prioritize papers without reviews, then oldest first, limit to 5
 		if (focusMode.current) {
@@ -226,8 +237,20 @@
 	};
 </script>
 
-<!-- Status counts and review progress of a group; `xs` for the smaller agenda item rows -->
-{#snippet statusSummary(papers: Paper[], size: 'sm' | 'xs')}
+<!-- Status counts and review progress of a group; `xs` for the smaller agenda item rows. While the
+     papers load, a placeholder of their width. -->
+{#snippet statusSummary(papers: Paper[] | undefined, size: 'sm' | 'xs')}
+	{#if papers === undefined}
+		<span
+			class="skeleton {size === 'sm' ? 'h-5 w-64' : 'h-4 w-56'} max-w-[40vw] rounded-full"
+			aria-hidden="true"
+		></span>
+	{:else}
+		{@render loadedStatusSummary(papers, size)}
+	{/if}
+{/snippet}
+
+{#snippet loadedStatusSummary(papers: Paper[], size: 'sm' | 'xs')}
 	<PaperStatusBadges
 		counts={countByStatus(papers)}
 		size={size === 'xs' ? 'small' : 'default'}
@@ -255,11 +278,11 @@
 {/snippet}
 
 <!-- Only the table of the open agenda item carries the tour's anchor: closed ones are hidden -->
-{#snippet papersTable(groupId: string, papers: Paper[], open: boolean)}
+{#snippet papersTable(groupId: string, papers: Paper[] | undefined, open: boolean)}
 	<div class="px-2 pb-2">
 		<PaperTable
 			tourAnchor={open ? 'paperhub.team.table' : undefined}
-			papers={getSortedPapers({ agendaItemId: groupId, papers })}
+			papers={papers && getSortedPapers({ agendaItemId: groupId, papers })}
 			sortable={true}
 			sortConfig={sortState.get(groupId)}
 			onSort={(key) => sortState.toggle({ groupId, key })}
@@ -273,8 +296,8 @@
 <div class="flex flex-col gap-3 w-full" data-tour="paperhub.view.team">
 	<!-- Status overview, with the focus mode and snippets as controls in its header -->
 	<!-- fallow-ignore-next-line complexity -->
-	{#if !papersLoading && groupedPapers?.length}
-		<div class="card bg-base-200 p-4 flex flex-col gap-4">
+	{#if committees.length > 0 || introductionPapers.length > 0}
+		<div class="card bg-base-200 p-4 flex flex-col gap-4" aria-busy={papersLoading}>
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<h2 class="font-semibold">{m.paperStatusOverview()}</h2>
 				<div class="flex flex-wrap items-center gap-2" data-tour="paperhub.team.controls">
@@ -300,7 +323,14 @@
 				</div>
 			</div>
 
-			<PaperStatusDistribution counts={overallStatusCounts} blur={focusMode.current} />
+			{#if papersLoading}
+				<div aria-hidden="true">
+					<div class="skeleton h-9 w-full"></div>
+					<div class="skeleton mt-2 h-4 w-80 max-w-full rounded-full"></div>
+				</div>
+			{:else}
+				<PaperStatusDistribution counts={overallStatusCounts} blur={focusMode.current} />
+			{/if}
 
 			<MyReviewStats {conferenceId} />
 		</div>
@@ -326,12 +356,21 @@
 	</div>
 
 	{#if section === 'papers'}
-		<PaperGroupsState loading={papersLoading} error={snapshot.error} empty={!groupedPapers?.length}>
+		{#if snapshot.error}
+			<div class="alert alert-error">
+				<i aria-hidden="true" class="ph-duotone ph-warning"></i>
+				<span>{snapshot.error}</span>
+			</div>
+		{:else if !papersLoading && committees.length === 0 && introductionPapers.length === 0}
+			<div class="alert alert-info">
+				<i aria-hidden="true" class="ph-duotone ph-info"></i>
+				<span>{m.noPapersSubmittedYet()}</span>
+			</div>
+		{:else}
 			<div class="flex flex-col gap-3" data-tour="paperhub.team.papers">
-				{#each groupedPapers ?? [] as committeeGroup (committeeGroup.committee.id)}
-					{@const committeePapers = committeeGroup.agendaItems.flatMap((ai) => ai.papers)}
+				{#each committeeGroups as committeeGroup (committeeGroup.committee.id)}
 					{@const helpNeededCount = committeeGroup.agendaItems.filter(
-						(ai) => helpStatusOf(ai.agendaItem) === 'HELP_NEEDED'
+						(ai) => ai.agendaItem.reviewHelpStatus === 'HELP_NEEDED'
 					).length}
 
 					<CommitteePaperGroup committee={committeeGroup.committee} {openGroup}>
@@ -348,7 +387,7 @@
 										</div>
 									</div>
 								{/if}
-								{@render statusSummary(committeePapers, 'sm')}
+								{@render statusSummary(committeeGroup.papers, 'sm')}
 							</div>
 						{/snippet}
 
@@ -356,7 +395,7 @@
 						<div>
 							{#each committeeGroup.agendaItems as agendaItemGroup (agendaItemGroup.agendaItem.id)}
 								{@const agendaItem = agendaItemGroup.agendaItem}
-								{@const helpStatus = helpStatusOf(agendaItem)}
+								{@const helpStatus = agendaItem.reviewHelpStatus}
 								<AgendaItemPaperGroup {agendaItem} {openGroup}>
 									{#snippet leading()}
 										<!-- Review Help Status Toggle -->
@@ -406,7 +445,7 @@
 					</CommitteePaperGroup>
 				{/if}
 			</div>
-		</PaperGroupsState>
+		{/if}
 	{/if}
 
 	{#if section === 'flags'}
@@ -415,7 +454,7 @@
 		<ReviewerLeaderboard {conferenceId} />
 	{:else if section === 'statistics'}
 		<PaperGroupsState loading={papersLoading} error={snapshot.error} empty={!allPapers.length}>
-			<DetailedPaperStats {allPapers} {committeesWithPapers} />
+			<DetailedPaperStats {allPapers} committeesWithPapers={statsCommittees} />
 			<PaperReviewTimeline {conferenceId} />
 		</PaperGroupsState>
 	{/if}
