@@ -3977,6 +3977,7 @@
 	"present": "Present",
 	"presentAtConference": "Present at the conference",
 	"preview": "Preview",
+	"printNotSupported": "This browser cannot print. Open the page in another browser to print it.",
 	"printTable": "Print",
 	"profileIncompleteHint": "User has not completed their profile information",
 	"profileSettings": "Profile Settings",
