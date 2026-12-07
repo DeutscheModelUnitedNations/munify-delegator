@@ -765,6 +765,8 @@ input), `columns/`, `grouping/` (`GroupLevel` fetches a level's groups, `GroupRo
 - **Maps** (`#lib/components/map/`): MapLibre via `svelte-maplibre`, basemap from `mapStyle()`
   (OpenFreeMap Positron/Dark by colour scheme). `PlaceMap` (`lat`, `lng`, optional `name`, `class`
   sizing it) shows one place; import it lazily (`{#await import(…)}`), MapLibre is large.
+  `patches/svelte-maplibre@*.patch` keeps a theme switch while a style still loads from throwing
+  (removing a layer, switching the style again); `map/*.dom.svelte.test.ts` drive it with a fake map.
 - **`CollapsibleCard`**: `icon`, `title`, `bind:expanded`, optional `badge` snippet at the header's end.
 - **`LoadState`**: `<LoadState {loading} {error}>…</LoadState>`: spinner, error, or children; for
   state loaded by hand rather than an awaited `$derived`.
