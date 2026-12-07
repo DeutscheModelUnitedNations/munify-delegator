@@ -7,6 +7,7 @@ import {
 	commentFor,
 	isTrustedRole,
 	outcomeOf,
+	releaseOutcomeOf,
 	syncBackfill
 } from './bugsinkSync';
 
@@ -58,10 +59,13 @@ describe('bugsinkIssueIds', () => {
 });
 
 describe('bugsinkActionFor', () => {
-	it('resolves on a close as done or not planned, and on a close without reason', () => {
-		expect(bugsinkActionFor({ action: 'closed', stateReason: 'completed' })).toBe('resolve');
+	it('resolves by the next release on a close as done, and on a close without reason', () => {
+		expect(bugsinkActionFor({ action: 'closed', stateReason: 'completed' })).toBe('resolve-next');
+		expect(bugsinkActionFor({ action: 'closed', stateReason: null })).toBe('resolve-next');
+	});
+
+	it('resolves right away on a close as not planned: no fix will ship', () => {
 		expect(bugsinkActionFor({ action: 'closed', stateReason: 'not_planned' })).toBe('resolve');
-		expect(bugsinkActionFor({ action: 'closed', stateReason: null })).toBe('resolve');
 	});
 
 	it('leaves duplicates to the issue they duplicate', () => {
@@ -115,8 +119,10 @@ describe('commentFor', () => {
 	};
 
 	it('names the GitHub issue and why', () => {
-		expect(commentFor({ action: 'resolve', issue: { ...issue, state_reason: 'completed' } })).toBe(
-			'Resolved by GitHub issue #627 (Stale chunks): https://github.com/o/r/issues/627'
+		expect(
+			commentFor({ action: 'resolve-next', issue: { ...issue, state_reason: 'completed' } })
+		).toBe(
+			'Resolved by the next release by GitHub issue #627 (Stale chunks): https://github.com/o/r/issues/627'
 		);
 		expect(
 			commentFor({ action: 'resolve', issue: { ...issue, state_reason: 'not_planned' } })
@@ -213,7 +219,7 @@ describe('syncBackfill', () => {
 			{ id: A, outcome: 'changed' }
 		]);
 		expect(requests).toEqual([
-			`POST /api/canonical/0/issues/${A}/resolve/`,
+			`POST /api/canonical/0/issues/${A}/resolve-next/`,
 			'POST /api/canonical/0/issue-comments/'
 		]);
 	});
@@ -245,6 +251,91 @@ describe('syncBackfill', () => {
 					: original(input, init))(globalThis.fetch)
 		);
 		expect(await runBackfill()).toEqual([]);
+		expect(requests).toEqual([]);
+	});
+});
+
+describe('releaseOutcomeOf', () => {
+	it('takes a release Bugsink already knows as done', () => {
+		expect(releaseOutcomeOf({ status: 201, body: '{}' })).toBe('created');
+		expect(
+			releaseOutcomeOf({
+				status: 400,
+				body: '{"version":["Release with this version already exists for the project."]}'
+			})
+		).toBe('exists');
+		expect(releaseOutcomeOf({ status: 400, body: '{"project":["Invalid pk"]}' })).toBe('failed');
+		expect(releaseOutcomeOf({ status: 403, body: '' })).toBe('failed');
+	});
+});
+
+describe('announceRelease', () => {
+	const BUGSINK = 'https://bugsink.test';
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	function stubBugsink(answer: Response) {
+		const requests: { request: string; body?: unknown }[] = [];
+		vi.stubGlobal('fetch', async (input: string, init?: Parameters<typeof fetch>[1]) => {
+			const path = new URL(input).pathname;
+			const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+			requests.push({ request: `${init?.method ?? 'GET'} ${path}`, body });
+			if (path === '/api/canonical/0/projects/') {
+				return Response.json({
+					results: [
+						{ id: 2, slug: 'chase' },
+						{ id: 1, slug: 'munify-delegator' }
+					]
+				});
+			}
+			return answer;
+		});
+		vi.spyOn(console, 'log').mockImplementation(() => {});
+		return requests;
+	}
+
+	const announce = (project = 'munify-delegator') =>
+		createBugsink({ url: `${BUGSINK}/`, token: 'b', dryRun: false }).announceRelease({
+			project,
+			version: 'v2.16.0'
+		});
+
+	it('creates the release in the project with that slug', async () => {
+		const requests = stubBugsink(Response.json({}, { status: 201 }));
+		expect(await announce()).toBe('created');
+		expect(requests).toEqual([
+			{ request: 'GET /api/canonical/0/projects/', body: undefined },
+			{ request: 'POST /api/canonical/0/releases/', body: { project: 1, version: 'v2.16.0' } }
+		]);
+	});
+
+	it('takes a known release as done', async () => {
+		stubBugsink(
+			Response.json(
+				{ version: ['Release with this version already exists for the project.'] },
+				{
+					status: 400
+				}
+			)
+		);
+		expect(await announce()).toBe('exists');
+	});
+
+	it('fails for an unknown project without creating anything', async () => {
+		const requests = stubBugsink(Response.json({}, { status: 201 }));
+		expect(await announce('nope')).toBe('failed');
+		expect(requests.map(({ request }) => request)).toEqual(['GET /api/canonical/0/projects/']);
+	});
+
+	it('sends nothing on a dry run', async () => {
+		const requests = stubBugsink(Response.json({}, { status: 201 }));
+		const bugsink = createBugsink({ url: BUGSINK, token: 'b', dryRun: true });
+		expect(await bugsink.announceRelease({ project: 'munify-delegator', version: 'v1' })).toBe(
+			'planned'
+		);
 		expect(requests).toEqual([]);
 	});
 });
