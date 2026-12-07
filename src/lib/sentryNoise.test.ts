@@ -5,6 +5,7 @@ import {
 	clientErrorHandler,
 	clientNoiseFilter,
 	isFailedFetch,
+	isForeignCode,
 	isHandledPageError,
 	isStaleBuildError,
 	missingBuiltIns,
@@ -88,6 +89,19 @@ describe('clientNoiseFilter', () => {
 			response: new Response('Bad Gateway', { status: 502 })
 		});
 		expect(await dropFailedFetches(event, { originalException: gateway })).toBe(null);
+	});
+
+	test('drops, with a warning, what a script that is not the app’s threw (#700, #716)', async () => {
+		const { drop, warn } = setup();
+		const error = new RangeError('Maximum call stack size exceeded.');
+		const injected = withFrames([
+			'https://delegator.munify.cloud/my-account?redirect=%2Fdashboard',
+			'https://delegator.munify.cloud/my-account?redirect=%2Fdashboard'
+		]);
+		expect(await drop(injected, { originalException: error })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('A script that is not the app’s failed', error);
+		const ours = withFrames(['undefined', 'https://x/_app/immutable/chunks/a.js']);
+		expect(await drop(ours, { originalException: error })).toBe(ours);
 	});
 
 	test('drops answers carrying only resolver errors the API masked and reported', async () => {
@@ -271,6 +285,43 @@ describe('releaseState', () => {
 		expect(await state).toBe('unreachable');
 		expect(probe).not.toHaveBeenCalled();
 		vi.useRealTimers();
+	});
+});
+
+/** A Sentry event whose stack has frames in `filenames`, a file missing for `undefined`. */
+function withFrames(filenames: (string | undefined)[]) {
+	return {
+		event_id: '1',
+		exception: {
+			values: [{ stacktrace: { frames: filenames.map((filename) => ({ filename })) } }]
+		}
+	};
+}
+
+describe('isForeignCode', () => {
+	test('takes stacks without a frame in the app’s scripts', () => {
+		// an inline script, with no file (#700) or the page's own URL (#716)
+		expect(isForeignCode(withFrames([undefined]))).toBe(true);
+		expect(isForeignCode(withFrames(['undefined']))).toBe(true);
+		expect(isForeignCode(withFrames(['https://x/my-account', 'https://x/my-account']))).toBe(true);
+		expect(isForeignCode(withFrames(['https://extension.example/inject.js']))).toBe(true);
+		// a path that merely mentions the build is not in it
+		expect(isForeignCode(withFrames(['https://x/dashboard?next=/_app/x.js']))).toBe(true);
+	});
+
+	test('keeps stacks through the app’s scripts, and events without a stack', () => {
+		expect(
+			isForeignCode(withFrames(['undefined', 'https://x/_app/immutable/chunks/CdVEcELa.js']))
+		).toBe(false);
+		expect(isForeignCode(withFrames(['/_app/immutable/entry/app.Dvoa6GH0.js']))).toBe(false);
+		// the dev server
+		expect(isForeignCode(withFrames(['https://localhost:5173/src/hooks.client.ts']))).toBe(false);
+		expect(
+			isForeignCode(withFrames(['https://localhost:5173/node_modules/.vite/deps/svelte.js']))
+		).toBe(false);
+		expect(isForeignCode({})).toBe(false);
+		expect(isForeignCode({ exception: { values: [{}] } })).toBe(false);
+		expect(isForeignCode(withFrames([]))).toBe(false);
 	});
 });
 
