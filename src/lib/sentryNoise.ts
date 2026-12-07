@@ -157,6 +157,8 @@ type StaleBuildChecks = {
 	probe: (url: string) => Promise<AssetState>;
 	/** Waits before the second release check; a timer unless a test passes its own. */
 	wait?: (ms: number) => Promise<void>;
+	/** The built-ins this browser lacks (`missingBuiltIns`); a test passes its own. */
+	missing?: () => readonly string[];
 };
 
 /** The excuse a release state gives, if any. */
@@ -203,22 +205,58 @@ async function staleBuildExcuse({
 	return undefined;
 }
 
+/** What `missingBuiltIns` looks at: the globals of the browser the page runs in. */
+type BuiltInScope = {
+	Object: object;
+	Array: { prototype: object };
+	structuredClone?: unknown;
+};
+
+/**
+ * Built-ins the client calls without a polyfill, with the browsers that first had them. Vite
+ * transpiles syntax, not built-ins: a browser without one parses the app and then fails in it
+ * ("Object.hasOwn is not a function", #713). `toSorted` is the newest (Safari 16, Chrome 110).
+ */
+const REQUIRED_BUILT_INS: readonly [name: string, has: (scope: BuiltInScope) => boolean][] = [
+	['Object.hasOwn', (scope) => 'hasOwn' in scope.Object],
+	['Array.prototype.at', (scope) => 'at' in scope.Array.prototype],
+	['Array.prototype.toSorted', (scope) => 'toSorted' in scope.Array.prototype],
+	['structuredClone', (scope) => typeof scope.structuredClone === 'function']
+];
+
+/**
+ * The built-ins the app needs that this browser lacks (`REQUIRED_BUILT_INS`); empty in a browser
+ * that can run the app.
+ */
+export function missingBuiltIns(scope: BuiltInScope = globalThis) {
+	return REQUIRED_BUILT_INS.filter(([, has]) => !has(scope)).map(([name]) => name);
+}
+
+/** Why nothing a browser lacking a required built-in throws is the app's fault. */
+const UNSUPPORTED_BROWSER = 'The browser is too old to run the app';
+
 /**
  * Sentry's `beforeSend`, for what reaches Sentry outside `handleError`: unhandled rejections (a
  * lazily imported component or tour whose import nobody catches, urql's aborted streams, a failed
  * preload) and `logger.error`. Drops requests that never reached a running app
  * (`isConnectionError`), answers carrying only resolver errors the API masked and reported itself
  * (`isMaskedApiError`), SvelteKit's error for a page `handleError` handled (`isHandledPageError`),
- * and imports `staleBuildExcuse` explains, with a warning for the latter.
+ * anything from a browser too old to run the app (`missingBuiltIns`), and imports
+ * `staleBuildExcuse` explains, with a warning for the last two.
  */
 export function clientNoiseFilter({
 	warn,
+	missing = missingBuiltIns,
 	...checks
 }: StaleBuildChecks & { warn: (message: string, error: unknown) => void }) {
 	return async <Event>(event: Event, hint: { originalException?: unknown }) => {
 		const error = hint.originalException;
 		if (isConnectionError(error) || isMaskedApiError(error) || isHandledPageError(error))
 			return null;
+		if (missing().length > 0) {
+			warn(UNSUPPORTED_BROWSER, error);
+			return null;
+		}
 		const excuse = await staleBuildExcuse({ error, ...checks });
 		if (!excuse) return event;
 		warn(excuse, error);
@@ -230,6 +268,7 @@ export function clientNoiseFilter({
  * The client's `handleError`: reports what is the app's fault and only logs the rest.
  *
  * - A failed connection is the visitor's: a warning.
+ * - A browser lacking a built-in the app needs (`missingBuiltIns`) cannot run it: a warning.
  * - An answer with only resolver errors the API masked: a warning, the API reported them with
  *   their cause (`isMaskedApiError`).
  * - A tab on an outdated build, or an import that failed on the way (`staleBuildExcuse`): a
@@ -247,9 +286,14 @@ export function clientErrorHandler<Input extends { error: unknown }, Result>({
 	report: (input: Input) => Result;
 	warn: (message: string, error: unknown) => void;
 }) {
+	const { missing = missingBuiltIns } = checks;
 	return async (input: Input): Promise<Awaited<Result> | undefined> => {
 		if (isConnectionError(input.error)) {
 			warn('A request could not reach the server', input.error);
+			return undefined;
+		}
+		if (missing().length > 0) {
+			warn(UNSUPPORTED_BROWSER, input.error);
 			return undefined;
 		}
 		if (isMaskedApiError(input.error)) {

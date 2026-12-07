@@ -7,6 +7,7 @@ import {
 	isFailedFetch,
 	isHandledPageError,
 	isStaleBuildError,
+	missingBuiltIns,
 	probeAsset,
 	releaseState,
 	type AssetState,
@@ -387,5 +388,71 @@ describe('clientErrorHandler', () => {
 		await handle({ error: named });
 		expect(report).not.toHaveBeenCalled();
 		expect(warn).toHaveBeenCalledWith('A request could not reach the server', named);
+	});
+});
+
+describe('missingBuiltIns', () => {
+	/** The globals of a browser with every built-in the app needs. */
+	const modern = () => ({
+		Object: { hasOwn: () => true },
+		Array: { prototype: { at: () => undefined, toSorted: () => [] } },
+		structuredClone: () => undefined
+	});
+
+	test('finds nothing missing in a current browser, this one included', () => {
+		expect(missingBuiltIns(modern())).toEqual([]);
+		expect(missingBuiltIns()).toEqual([]);
+	});
+
+	test('names what an old browser lacks (Safari 15.3, #713)', () => {
+		expect(
+			missingBuiltIns({
+				...modern(),
+				Object: {},
+				Array: { prototype: {} },
+				structuredClone: undefined
+			})
+		).toEqual([
+			'Object.hasOwn',
+			'Array.prototype.at',
+			'Array.prototype.toSorted',
+			'structuredClone'
+		]);
+		// Safari 15.4 to 15.6: everything but toSorted
+		expect(missingBuiltIns({ ...modern(), Array: { prototype: { at: () => undefined } } })).toEqual(
+			['Array.prototype.toSorted']
+		);
+	});
+});
+
+describe('a browser too old to run the app', () => {
+	const checks = {
+		release: async (): Promise<ReleaseState> => 'current',
+		probe: async (_url: string): Promise<AssetState> => 'missing',
+		wait: async (_ms: number) => {},
+		missing: () => ['Object.hasOwn']
+	};
+	const error = new TypeError('Object.hasOwn is not a function');
+
+	test('has its events dropped with a warning', async () => {
+		const warn = vi.fn();
+		const drop = clientNoiseFilter({ ...checks, warn });
+		expect(await drop({ event_id: '1' }, { originalException: error })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('The browser is too old to run the app', error);
+	});
+
+	test('has its failed pages logged, not reported', async () => {
+		const warn = vi.fn();
+		const report = vi.fn();
+		const handle = clientErrorHandler({ ...checks, warn, report });
+		expect(await handle({ error })).toBeUndefined();
+		expect(report).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith('The browser is too old to run the app', error);
+	});
+
+	test('a current browser still reports', async () => {
+		const report = vi.fn(() => 'reported');
+		const handle = clientErrorHandler({ ...checks, missing: () => [], warn: vi.fn(), report });
+		expect(await handle({ error })).toBe('reported');
 	});
 });
