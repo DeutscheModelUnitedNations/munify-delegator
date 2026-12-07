@@ -404,38 +404,32 @@ function report(rows: Row[]) {
 	}
 }
 
-async function main([mode, argument]: string[]) {
-	const dryRun = process.env.DRY_RUN === 'true';
-	if (mode === 'release') {
-		if (!argument) throw new Error('Usage: bugsinkSync.ts release <version>');
-		const bugsink = createBugsink({
-			url: requireEnv('BUGSINK_URL'),
-			token: requireEnv('BUGSINK_TOKEN'),
-			dryRun
-		});
-		const outcome = await bugsink.announceRelease({
-			project: requireEnv('BUGSINK_PROJECT'),
-			version: argument
-		});
-		console.log(`Release ${argument}: ${outcome}`);
-		if (outcome === 'failed') process.exitCode = 1;
-		return;
-	}
-	const since = argument;
-	const github = createGithub({
-		repository: requireEnv('GITHUB_REPOSITORY'),
-		token: requireEnv('GITHUB_TOKEN')
-	});
-	const bugsink = createBugsink({
+function bugsinkFromEnv(dryRun: boolean): Bugsink {
+	return createBugsink({
 		url: requireEnv('BUGSINK_URL'),
 		token: requireEnv('BUGSINK_TOKEN'),
 		dryRun
 	});
-	const backfill = mode === 'backfill' && /^\d{4}-\d{2}-\d{2}$/.test(since ?? '');
-	if (mode !== 'event' && !backfill)
-		throw new Error('Usage: bugsinkSync.ts event | backfill <YYYY-MM-DD> | release <version>');
+}
 
-	const rows = backfill
+/** `release <version>`: tells Bugsink the release being deployed. */
+async function announce({ version, dryRun }: { version: string; dryRun: boolean }) {
+	const outcome = await bugsinkFromEnv(dryRun).announceRelease({
+		project: requireEnv('BUGSINK_PROJECT'),
+		version
+	});
+	console.log(`Release ${version}: ${outcome}`);
+	if (outcome === 'failed') process.exitCode = 1;
+}
+
+/** `event` or `backfill <since>`: syncs closed and reopened GitHub issues. */
+async function sync({ since, dryRun }: { since: string | undefined; dryRun: boolean }) {
+	const github = createGithub({
+		repository: requireEnv('GITHUB_REPOSITORY'),
+		token: requireEnv('GITHUB_TOKEN')
+	});
+	const bugsink = bugsinkFromEnv(dryRun);
+	const rows = since
 		? await syncBackfill({ github, bugsink, since })
 		: await syncEvent({ github, bugsink });
 	if (dryRun) console.log('Dry run: these requests were not sent to Bugsink.');
@@ -443,6 +437,16 @@ async function main([mode, argument]: string[]) {
 	if (rows.some((row) => row.outcome === 'failed' || row.outcome === 'comment-failed')) {
 		process.exitCode = 1;
 	}
+}
+
+async function main([mode, argument]: string[]) {
+	const dryRun = process.env.DRY_RUN === 'true';
+	if (mode === 'release' && argument) return announce({ version: argument, dryRun });
+	if (mode === 'event') return sync({ since: undefined, dryRun });
+	if (mode === 'backfill' && /^\d{4}-\d{2}-\d{2}$/.test(argument ?? '')) {
+		return sync({ since: argument, dryRun });
+	}
+	throw new Error('Usage: bugsinkSync.ts event | backfill <YYYY-MM-DD> | release <version>');
 }
 
 if (import.meta.main) await main(process.argv.slice(2));
