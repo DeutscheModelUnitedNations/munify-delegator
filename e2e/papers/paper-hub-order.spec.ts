@@ -1,5 +1,6 @@
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
+import { openPaperGroup } from '../support/paperHub';
 import {
 	E2E_PAPER_ORDER,
 	E2E_PAPER_ORDER_TITLES,
@@ -18,13 +19,13 @@ test('the team view shows every topic and sorts its papers by status, then submi
 	await loginAs(page, fixedTestUser(E2E_PAPER_ORDER.reviewer), {
 		startUrl: `/dashboard/${C}/paperhub`
 	});
-	await page.getByRole('button', { name: 'E2E Order Committee', exact: false }).click();
+	await openPaperGroup(page, 'E2E Order Committee');
 
 	// the topic nobody wrote on is there, and says so once opened
-	await page.getByRole('button', { name: E2E_PAPER_ORDER_TITLES.empty, exact: false }).click();
+	await openPaperGroup(page, E2E_PAPER_ORDER_TITLES.empty);
 	await expect(page.getByRole('cell', { name: /noch keine Papiere|No papers/ })).toBeVisible();
 
-	await page.getByRole('button', { name: E2E_PAPER_ORDER_TITLES.withPapers, exact: false }).click();
+	await openPaperGroup(page, E2E_PAPER_ORDER_TITLES.withPapers);
 	const table = page.locator('[data-tour="paperhub.team.table"]');
 	// no placeholders once the papers are there
 	await expect(table.getByTestId('paper-row-placeholder')).toHaveCount(0);
