@@ -533,6 +533,17 @@ export function teamRouteForPath(relativePath: string): TeamRoute | undefined {
 }
 
 /**
+ * What a conference's page is called in the browser tab, for a path relative to its dashboard: the
+ * overview, else the owning team page's title; `undefined` for a page no entry owns. The conference
+ * layout sets it on every navigation, so a page without a `<title>` of its own no longer keeps the
+ * one of the page before it. Pages with their own still override it.
+ */
+export function conferencePageTitle(relativePath: string): string | undefined {
+	if (relativePath === '') return m.overview();
+	return teamRouteForPath(relativePath)?.title();
+}
+
+/**
  * The skeleton for a path relative to the conference's dashboard: the page's own where it has one
  * (a detail page, an assignment tab), else its entry's, else the generic one.
  */
