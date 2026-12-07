@@ -27,6 +27,8 @@ describe('isFailedFetch', () => {
 		expect(isFailedFetch(new TypeError('Load failed (delegator.munify.cloud)'))).toBe(true);
 		// WebKit when a body stream breaks off (maplibre's tiles and glyphs, #687)
 		expect(isFailedFetch(new TypeError('network error'))).toBe(true);
+		// a request `AbortSignal.timeout` gave up on (#729)
+		expect(isFailedFetch(new DOMException('signal timed out', 'TimeoutError'))).toBe(true);
 	});
 
 	test('keeps everything else', () => {
@@ -42,13 +44,18 @@ describe('isFailedFetch', () => {
 describe('clientNoiseFilter', () => {
 	const setup = ({
 		releases = ['current'],
-		asset = 'missing'
-	}: { releases?: ReleaseState[]; asset?: AssetState } = {}) => {
+		asset = 'missing',
+		assets = [asset]
+	}: { releases?: ReleaseState[]; asset?: AssetState; assets?: AssetState[] } = {}) => {
 		const answers = [...releases];
 		const release = vi.fn(
 			async () => (answers.length > 1 ? answers.shift() : answers[0]) ?? 'current'
 		);
-		const probe = vi.fn(async (_url: string) => asset);
+		const assetAnswers = [...assets];
+		const probe = vi.fn(
+			async (_url: string) =>
+				(assetAnswers.length > 1 ? assetAnswers.shift() : assetAnswers[0]) ?? 'missing'
+		);
 		const wait = vi.fn(async (_ms: number) => {});
 		const warn = vi.fn();
 		return {
@@ -89,6 +96,27 @@ describe('clientNoiseFilter', () => {
 			response: new Response('Bad Gateway', { status: 502 })
 		});
 		expect(await dropFailedFetches(event, { originalException: gateway })).toBe(null);
+		// a body the connection cut off on its way, in each browser's words (#732)
+		for (const message of [
+			'Unexpected end of JSON input',
+			'JSON Parse error: Unexpected EOF',
+			'JSON.parse: unexpected end of data at line 1 column 1 of the JSON data'
+		]) {
+			const cutOff = new CombinedError({
+				networkError: new SyntaxError(message),
+				response: new Response('', { status: 200 })
+			});
+			expect(await dropFailedFetches(event, { originalException: cutOff })).toBe(null);
+		}
+	});
+
+	test('drops, with a warning, the stackless rejection of a mail link scanner (#733)', async () => {
+		const { drop, warn } = setup();
+		const event = { event_id: '1' };
+		const scanner = 'Object Not Found Matching Id:2, MethodName:update, ParamCount:4';
+		expect(await drop(event, { originalException: scanner })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('A script that is not the app’s failed', scanner);
+		expect(await drop(event, { originalException: 'Object Not Found' })).toBe(event);
 	});
 
 	test('drops, with a warning, what a script that is not the app’s threw (#700, #716)', async () => {
@@ -184,9 +212,22 @@ describe('clientNoiseFilter', () => {
 	});
 
 	test('keeps an import of the latest build whose asset the server does not have', async () => {
-		const { drop } = setup({ asset: 'missing' });
+		const { drop, probe, wait } = setup({ asset: 'missing' });
 		const event = { event_id: '1' };
 		expect(await drop(event, { originalException: named })).toBe(event);
+		// asked twice, a moment apart, before it is reported
+		expect(probe).toHaveBeenCalledTimes(2);
+		expect(wait).toHaveBeenCalledOnce();
+	});
+
+	test('drops an import whose asset a rolling update had not served yet at the first ask (#729)', async () => {
+		const there = setup({ assets: ['missing', 'there'] });
+		const event = { event_id: '1' };
+		expect(await there.drop(event, { originalException: named })).toBe(null);
+		expect(there.warn).toHaveBeenCalledWith('An asset failed to load but is there now', named);
+		const newer = setup({ releases: ['current', 'newer'] });
+		expect(await newer.drop(event, { originalException: named })).toBe(null);
+		expect(newer.probe).toHaveBeenCalledOnce();
 	});
 
 	test('keeps what is not a stale import without asking for a new version', async () => {
