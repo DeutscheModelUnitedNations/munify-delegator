@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import {
 	createPaperSortState,
+	lastSubmittedAt,
 	paperHasReviews,
 	sortPapers,
+	sortPapersForReview,
+	type ReviewOrderPaper,
 	type SortablePaper
 } from './paperSorting';
 
@@ -98,6 +101,80 @@ describe('sortPapers', () => {
 		expect(
 			names(sortPapers({ papers: [a, b], config: { key: 'status', direction: 'asc' } }))
 		).toEqual(['a', 'b']);
+	});
+});
+
+describe('lastSubmittedAt', () => {
+	const version = (
+		createdAt: string,
+		status: ReviewOrderPaper['status'],
+		editedByTeam = false
+	) => ({ createdAt: new Date(createdAt), status, editedByTeam });
+
+	test('is the newest version the author handed in, reviewed or not', () => {
+		expect(
+			lastSubmittedAt({
+				status: 'REVISED',
+				firstSubmittedAt: new Date('2026-01-01'),
+				versions: [version('2026-01-01', 'CHANGES_REQUESTED'), version('2026-01-10', 'REVISED')]
+			})
+		).toEqual(new Date('2026-01-10'));
+	});
+
+	test("skips drafts and the team's edits", () => {
+		expect(
+			lastSubmittedAt({
+				status: 'SUBMITTED',
+				firstSubmittedAt: new Date('2026-01-01'),
+				versions: [
+					version('2026-01-05', 'SUBMITTED'),
+					version('2026-01-07', 'SUBMITTED', true),
+					version('2026-01-09', 'DRAFT')
+				]
+			})
+		).toEqual(new Date('2026-01-05'));
+	});
+
+	test('falls back to the first submission without a version of the author', () => {
+		const firstSubmittedAt = new Date('2026-01-01');
+		expect(lastSubmittedAt({ status: 'SUBMITTED', firstSubmittedAt, versions: [] })).toBe(
+			firstSubmittedAt
+		);
+	});
+});
+
+describe('sortPapersForReview', () => {
+	const reviewPaper = (name: string, status: ReviewOrderPaper['status'], submitted: string) => ({
+		name,
+		status,
+		firstSubmittedAt: new Date(submitted),
+		versions: [{ createdAt: new Date(submitted), status, editedByTeam: false }]
+	});
+
+	test('orders submitted, revised, changes requested, accepted, each oldest submission first', () => {
+		const papers = [
+			reviewPaper('accepted', 'ACCEPTED', '2026-01-01'),
+			reviewPaper('changes', 'CHANGES_REQUESTED', '2026-01-01'),
+			reviewPaper('submitted-new', 'SUBMITTED', '2026-01-09'),
+			reviewPaper('revised', 'REVISED', '2026-01-02'),
+			reviewPaper('submitted-old', 'SUBMITTED', '2026-01-03')
+		];
+		expect(sortPapersForReview(papers).map((p) => p.name)).toEqual([
+			'submitted-old',
+			'submitted-new',
+			'revised',
+			'changes',
+			'accepted'
+		]);
+	});
+
+	test('sorts a copy', () => {
+		const papers = [
+			reviewPaper('b', 'ACCEPTED', '2026-01-01'),
+			reviewPaper('a', 'SUBMITTED', '2026-01-01')
+		];
+		expect(sortPapersForReview(papers)).not.toBe(papers);
+		expect(papers.map((p) => p.name)).toEqual(['b', 'a']);
 	});
 });
 

@@ -60,13 +60,13 @@ Darunter wählst du zwischen **Papiere**, **Flaggensammlung**, **Rangliste der B
 
 ### Die Papierlisten {#paper-lists}
 
-Unter **Papiere** steht jedes Gremium als aufklappbare Zeile, die Vorstellungspapiere der nichtstaatlichen Akteure in einer eigenen Zeile. Jede Zeile zeigt, wie viele Papiere welchen Status haben, und in Prozent, wie viele schon mindestens ein Feedback haben. Klappst du ein Gremium auf, siehst du seine Tagesordnungspunkte. Ein Tagesordnungspunkt öffnet die Tabelle seiner Papiere mit **Land**, **Typ**, **Status**, **Eingereicht** und **Zuletzt aktualisiert am**.
+Unter **Papiere** steht jedes Gremium als aufklappbare Zeile, auch eines, zu dem noch niemand geschrieben hat, die Vorstellungspapiere der nichtstaatlichen Akteure in einer eigenen Zeile. Jede Zeile zeigt, wie viele Papiere welchen Status haben, und in Prozent, wie viele schon mindestens ein Feedback haben. Klappst du ein Gremium auf, siehst du alle seine Tagesordnungspunkte, auch die ohne Papiere. Ein Tagesordnungspunkt öffnet die Tabelle seiner Papiere mit **Land**, **Typ**, **Status**, **Eingereicht** und **Zuletzt aktualisiert am**.
 
-- Ein Klick auf eine Spaltenüberschrift sortiert danach. Ohne Sortierung steht das Papier oben, das am längsten nicht mehr geändert wurde.
+- Ein Klick auf eine Spaltenüberschrift sortiert danach. Ohne Sortierung stehen zuerst die eingereichten Papiere, dann die überarbeiteten, die zur Überarbeitung zurückgegebenen und zuletzt die akzeptierten; innerhalb eines Status das, dessen letzte Einreichung am längsten her ist, oben.
 - Ein Klick auf eine Zeile öffnet das Papier.
 - Welches Gremium und welcher Tagesordnungspunkt offen sind, steht in der Adresse. Ein geteilter Link öffnet dieselbe Stelle.
 
-Die Listen werden beim Öffnen der Seite geladen. Um neu eingereichte Papiere zu sehen, lade die Seite neu.
+Die Gremien und Tagesordnungspunkte stehen sofort da, ihre Papiere werden beim Öffnen der Seite geladen; bis dahin halten graue Platzhalter ihren Platz. Um neu eingereichte Papiere zu sehen, lade die Seite neu.
 
 ### Fokus-Modus {#focus-mode}
 

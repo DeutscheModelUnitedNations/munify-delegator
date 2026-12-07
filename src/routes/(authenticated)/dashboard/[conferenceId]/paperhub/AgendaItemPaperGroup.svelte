@@ -21,9 +21,9 @@
 	expanded={openGroup.topic === agendaItem.id}
 	onToggle={() => openGroup.toggleAgendaItem(agendaItem.id)}
 	{aside}
+	{leading}
 >
 	{#snippet header()}
-		{@render leading?.()}
 		<h4 class="font-medium text-sm truncate">{agendaItem.title}</h4>
 	{/snippet}
 

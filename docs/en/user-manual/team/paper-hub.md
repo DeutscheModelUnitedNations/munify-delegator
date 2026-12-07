@@ -60,13 +60,13 @@ Below, you choose between **Papers**, **Flag Collection**, **Reviewer Leaderboar
 
 ### The paper lists {#paper-lists}
 
-Under **Papers** every committee is a row you can expand, with the non-state actors' introduction papers in a row of their own. Each row shows how many papers have which status and, as a percentage, how many already have at least one review. Expanding a committee shows its agenda items. An agenda item opens the table of its papers with **Country**, **Type**, **Status**, **Submitted** and **Last updated on**.
+Under **Papers** every committee is a row you can expand, even one nobody has written on yet, with the non-state actors' introduction papers in a row of their own. Each row shows how many papers have which status and, as a percentage, how many already have at least one review. Expanding a committee shows all its agenda items, those without papers too. An agenda item opens the table of its papers with **Country**, **Type**, **Status**, **Submitted** and **Last updated on**.
 
-- Clicking a column header sorts by it. Without a sort, the paper that has gone unchanged the longest is on top.
+- Clicking a column header sorts by it. Without a sort, submitted papers come first, then revised ones, those sent back for revisions and finally accepted ones; within a status, the one whose latest submission is the oldest is on top.
 - Clicking a row opens the paper.
 - Which committee and agenda item are open is kept in the address. A shared link opens the same place.
 
-The lists are loaded when the page opens. To see newly submitted papers, reload the page.
+The committees and agenda items show at once, their papers are loaded when the page opens; until then grey placeholders keep their place. To see newly submitted papers, reload the page.
 
 ### Focus Mode {#focus-mode}
 

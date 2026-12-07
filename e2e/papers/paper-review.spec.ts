@@ -1,5 +1,6 @@
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
+import { openPaperGroup } from '../support/paperHub';
 import { E2E_CONFERENCE_ID, E2E_PAPER_DELEGATE_USER_ID, E2E_PAPER_REVIEWER_ID } from '../seed/seed';
 
 test('a delegate can submit a position paper and a reviewer can accept it', async ({ browser }) => {
@@ -28,8 +29,8 @@ test('a delegate can submit a position paper and a reviewer can accept it', asyn
 
 	// The team view groups papers under a committee -> agenda item accordion; expand both,
 	// then open the paper row.
-	await reviewerPage.getByRole('button', { name: 'E2E Test Committee', exact: false }).click();
-	await reviewerPage.getByRole('button', { name: 'E2E Test Agenda Item', exact: false }).click();
+	await openPaperGroup(reviewerPage, 'E2E Test Committee');
+	await openPaperGroup(reviewerPage, 'E2E Test Agenda Item');
 	await reviewerPage.locator('tbody tr').first().click();
 
 	const commentsEditor = reviewerPage.locator('[contenteditable="true"]').first();

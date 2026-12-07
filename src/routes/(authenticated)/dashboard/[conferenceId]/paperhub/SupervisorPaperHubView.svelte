@@ -6,14 +6,45 @@
 	import { m } from '#lib/paraglide/messages';
 	import Flag from '#lib/components/Flag.svelte';
 	import PaperTypeStatusColumns from './PaperTypeStatusColumns.svelte';
+	import PaperRowsState from './PaperRowsState.svelte';
+	import PaperListState from './PaperListState.svelte';
+	import CountOrSkeleton from './CountOrSkeleton.svelte';
 	import { groupPapersByDelegation } from './supervisedPapers';
 	import { goto } from '$app/navigation';
+	import { fetchMyPaperHubRoles } from './myPaperHubRoles';
+	import { createSnapshot } from './paperGroups.svelte';
 
 	interface Props {
 		conferenceId: string;
 	}
 
 	let { conferenceId }: Props = $props();
+
+	const assignedRoleSelection = {
+		kind: true,
+		name: true,
+		icon: true,
+		nation: { alpha2Code: true, alpha3Code: true }
+	} as const;
+
+	// The supervised delegations first, so their cards are drawn while the papers load
+	const myRoles = $derived(await fetchMyPaperHubRoles(conferenceId));
+	// A string, so the query below is only asked again when the ids change
+	const supervisedDelegationIds = $derived(myRoles.supervisedDelegationIds.join(','));
+	const delegations = $derived(
+		supervisedDelegationIds
+			? await client.liveQuery.delegations({
+					__args: { where: { id: { in: supervisedDelegationIds.split(',') } } },
+					assignedRole: assignedRoleSelection
+				})
+			: []
+	);
+	// Only a delegation with a role writes papers; one still waiting for it gets no card
+	const delegationsWithRole = $derived(
+		delegations
+			.filter((delegation) => delegation.assignedRole)
+			.map((delegation) => ({ id: delegation.id, assignedRole: delegation.assignedRole }))
+	);
 
 	function fetchSupervisedPapers() {
 		return client.query.findSupervisedPapers({
@@ -23,29 +54,32 @@
 			status: true,
 			firstSubmittedAt: true,
 			agendaItem: { title: true, committee: { abbreviation: true } },
-			delegation: {
-				id: true,
-				assignedRole: {
-					kind: true,
-					name: true,
-					icon: true,
-					nation: { alpha2Code: true, alpha3Code: true }
-				}
-			},
+			delegation: { id: true, assignedRole: assignedRoleSelection },
 			author: { id: true, givenName: true, familyName: true }
 		});
 	}
 
-	// Awaited in the script, so a failed request reaches the layout's `PageBoundary` (`LoadError`
-	// with a retry) instead of rejecting unhandled and leaving the view empty.
-	const supervisedPapers = $derived(await fetchSupervisedPapers());
+	const snapshot = createSnapshot(fetchSupervisedPapers);
+	let loading = $derived(snapshot.loading);
 
 	type SupervisedPaper = Awaited<ReturnType<typeof fetchSupervisedPapers>>[number];
 
-	let papersData = $derived(supervisedPapers);
+	let papersData = $derived(snapshot.value ?? []);
 
-	// Group papers by delegation
-	let papersByDelegation = $derived(groupPapersByDelegation(papersData));
+	// Group papers by delegation: every supervised one, papers or not
+	let papersByDelegation = $derived(
+		groupPapersByDelegation({ papers: snapshot.value, delegations: delegationsWithRole })
+	);
+
+	/** Placeholder rows while the papers load, cell by cell; the widths vary so they read as text. */
+	const placeholders = ['w-48', 'w-36'].map((topicWidth) => [
+		'h-4 w-6',
+		'h-4 w-24',
+		`h-4 ${topicWidth}`,
+		'h-4 w-28',
+		'h-3 w-16',
+		null
+	]);
 
 	let statusCounts = $derived({
 		total: papersData.length,
@@ -81,7 +115,8 @@
 	{/if}
 {/snippet}
 
-<div class="flex flex-col gap-6" data-tour="paperhub.view.supervisor">
+<!-- A count of the stats row, or its placeholder while the papers load -->
+<div class="flex flex-col gap-6" data-tour="paperhub.view.supervisor" aria-busy={loading}>
 	<!-- Summary stats -->
 	<div
 		class="stats stats-vertical sm:stats-horizontal shadow bg-base-200"
@@ -89,28 +124,38 @@
 	>
 		<div class="stat">
 			<div class="stat-title">{m.supervisorPapersTotal()}</div>
-			<div class="stat-value">{statusCounts.total}</div>
+			<div class="stat-value">
+				<CountOrSkeleton value={loading ? undefined : statusCounts.total} skeleton="h-9 w-12" />
+			</div>
 		</div>
 		<div class="stat">
 			<div class="stat-title">{m.paperStatusSubmitted()}</div>
-			<div class="stat-value text-warning">{statusCounts.submitted}</div>
+			<div class="stat-value text-warning">
+				<CountOrSkeleton value={loading ? undefined : statusCounts.submitted} skeleton="h-9 w-12" />
+			</div>
 		</div>
 		<div class="stat">
 			<div class="stat-title">{m.paperStatusChangesRequested()}</div>
-			<div class="stat-value text-error">{statusCounts.changesRequested}</div>
+			<div class="stat-value text-error">
+				<CountOrSkeleton
+					value={loading ? undefined : statusCounts.changesRequested}
+					skeleton="h-9 w-12"
+				/>
+			</div>
 		</div>
 		<div class="stat">
 			<div class="stat-title">{m.paperStatusAccepted()}</div>
-			<div class="stat-value text-success">{statusCounts.accepted}</div>
+			<div class="stat-value text-success">
+				<CountOrSkeleton value={loading ? undefined : statusCounts.accepted} skeleton="h-9 w-12" />
+			</div>
 		</div>
 	</div>
 
-	{#if papersByDelegation.length === 0}
-		<div class="alert alert-info">
-			<i aria-hidden="true" class="ph-duotone ph-info"></i>
-			<span>{m.supervisorPapersEmpty()}</span>
-		</div>
-	{:else}
+	<PaperListState
+		error={snapshot.error}
+		empty={!loading && papersByDelegation.length === 0}
+		emptyMessage={m.supervisorPapersEmpty()}
+	>
 		<div class="flex flex-col gap-6" data-tour="paperhub.supervisor.papers">
 			<!-- Papers grouped by delegation -->
 			{#each papersByDelegation as delegation (delegation.delegationId)}
@@ -124,7 +169,9 @@
 								icon={delegation.icon}
 							/>
 							{delegation.delegationName}
-							<span class="badge badge-neutral">{delegation.papers.length}</span>
+							<CountOrSkeleton value={delegation.papers?.length} skeleton="h-5 w-8 rounded-full">
+								{#snippet children(count)}<span class="badge badge-neutral">{count}</span>{/snippet}
+							</CountOrSkeleton>
 						</h3>
 
 						<div class="overflow-x-auto">
@@ -139,7 +186,8 @@
 									</tr>
 								</thead>
 								<tbody>
-									{#each delegation.papers as paper (paper.id)}
+									<PaperRowsState papers={delegation.papers} {placeholders} />
+									{#each delegation.papers ?? [] as paper (paper.id)}
 										<tr
 											class="hover cursor-pointer"
 											onclick={(e) => handleRowClick({ e, paperId: paper.id })}
@@ -172,5 +220,5 @@
 				</div>
 			{/each}
 		</div>
-	{/if}
+	</PaperListState>
 </div>

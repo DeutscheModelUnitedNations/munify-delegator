@@ -30,7 +30,7 @@ const nobody: Delegation = { id: 'x', assignedRole: null };
 
 describe('groupPapersByDelegation', () => {
 	test('is empty without papers', () => {
-		expect(groupPapersByDelegation([])).toEqual([]);
+		expect(groupPapersByDelegation({ papers: [] })).toEqual([]);
 	});
 
 	test('groups papers by delegation, sorted by name', () => {
@@ -40,7 +40,7 @@ describe('groupPapersByDelegation', () => {
 			{ id: 'p3', delegation: germany },
 			{ id: 'p4', delegation: nobody }
 		];
-		const groups = groupPapersByDelegation(papers);
+		const groups = groupPapersByDelegation({ papers });
 
 		const germanyName = getFullTranslatedCountryNameFromISO3Code('DEU');
 		expect(groups.map((g) => g.delegationName)).toEqual(
@@ -63,5 +63,22 @@ describe('groupPapersByDelegation', () => {
 			papers: [papers[1]]
 		});
 		expect(groups.find((g) => g.delegationId === 'x')?.nsa).toBe(false);
+	});
+
+	test('gives each supervised delegation a group, papers or not', () => {
+		const groups = groupPapersByDelegation({
+			papers: [{ id: 'p1', delegation: germany }],
+			delegations: [germany, amnesty]
+		});
+		expect(groups.map((g) => [g.delegationId, g.papers?.map((p) => p.id)])).toEqual([
+			['ai', []],
+			['deu', ['p1']]
+		]);
+	});
+
+	test('draws the supervised delegations without papers while those load', () => {
+		const groups = groupPapersByDelegation({ papers: undefined, delegations: [germany, amnesty] });
+		expect(groups.map((g) => g.delegationId)).toEqual(['ai', 'deu']);
+		expect(groups.every((g) => g.papers === undefined)).toBe(true);
 	});
 });

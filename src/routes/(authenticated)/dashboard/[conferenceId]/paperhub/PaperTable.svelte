@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PaperRowsState from './PaperRowsState.svelte';
 	import { clickedLink } from '#lib/helpers/clickedLink';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { m } from '#lib/paraglide/messages';
@@ -25,7 +26,8 @@
 	}
 
 	interface Props {
-		papers: Paper[];
+		/** Undefined while the papers load: placeholder rows stand in for them. */
+		papers: Paper[] | undefined;
 		sortable?: boolean;
 		sortConfig?: SortConfig | null;
 		onSort?: (key: PaperSortKey) => void;
@@ -75,6 +77,19 @@
 		ACCEPTED: 'text-success'
 	};
 	const getStatusColor = (status: PaperstatusEnum) => STATUS_COLORS[status];
+
+	/** Placeholder rows while the papers load, cell by cell; the widths vary so they read as text. */
+	const placeholders = $derived(
+		['w-28', 'w-36', 'w-24'].map((nameWidth) => [
+			`h-4 ${nameWidth}`,
+			'h-4 w-24',
+			...(showStatus ? ['h-4 w-24'] : []),
+			'h-3 w-16',
+			...(showUpdatedAt ? ['h-3 w-16'] : []),
+			...(rowAction ? [null] : []),
+			null
+		])
+	);
 
 	const formatDate = (date: Date | null) => {
 		if (!date) return '-';
@@ -166,7 +181,7 @@
 	</div>
 {/snippet}
 
-<div class="overflow-x-auto" data-tour={tourAnchor}>
+<div class="overflow-x-auto" data-tour={tourAnchor} aria-busy={papers === undefined}>
 	<table class="table table-sm">
 		<thead>
 			<tr class="text-xs text-base-content/60">
@@ -186,7 +201,8 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each papers as paper (paper.id)}
+			<PaperRowsState {papers} {placeholders} />
+			{#each papers ?? [] as paper (paper.id)}
 				<tr
 					class="hover:bg-base-200/50 cursor-pointer"
 					onclick={(e) => handleRowClick({ e, paperId: paper.id })}

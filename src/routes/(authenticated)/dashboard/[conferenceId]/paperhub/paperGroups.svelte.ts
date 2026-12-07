@@ -1,23 +1,18 @@
 import { queryParameters } from 'sveltekit-search-params';
 
-export interface PaperGroupsSnapshot<Grouped, Introduction> {
-	readonly grouped: Grouped | undefined;
-	readonly introduction: Introduction | undefined;
+export interface Snapshot<T> {
+	readonly value: T | undefined;
 	readonly loading: boolean;
 	readonly error: string | undefined;
 }
 
 /**
- * The papers of a paper hub view, grouped by committee and agenda item, plus the introduction
- * papers that have no agenda item. Loaded once per conference rather than live: a conference's
- * papers are a large tree, and the views only need a snapshot. Must be called during component
- * initialisation; `load` is re-run whenever what it reads (the conference id) changes.
+ * What `load` answers, loaded once rather than live: for the paper hub's large trees of papers,
+ * which the views only need a snapshot of. Must be called during component initialisation; `load`
+ * is re-run whenever what it reads (the conference id) changes.
  */
-export function createPaperGroupsSnapshot<Grouped, Introduction>(
-	load: () => Promise<[Grouped, Introduction]>
-): PaperGroupsSnapshot<Grouped, Introduction> {
-	let grouped = $state<Grouped>();
-	let introduction = $state<Introduction>();
+export function createSnapshot<T>(load: () => Promise<T>): Snapshot<T> {
+	let value = $state<T>();
 	// Loading from the start: the effect runs only after the first render, and a first render that
 	// saw "not loading, nothing loaded" would show the note that there are no papers.
 	let loading = $state(true);
@@ -27,9 +22,8 @@ export function createPaperGroupsSnapshot<Grouped, Introduction>(
 		loading = true;
 		error = undefined;
 		void load()
-			.then(([loadedGrouped, loadedIntroduction]) => {
-				grouped = loadedGrouped;
-				introduction = loadedIntroduction;
+			.then((loaded) => {
+				value = loaded;
 			})
 			.catch((e: unknown) => {
 				error = e instanceof Error ? e.message : String(e);
@@ -40,17 +34,46 @@ export function createPaperGroupsSnapshot<Grouped, Introduction>(
 	});
 
 	return {
-		get grouped() {
-			return grouped;
-		},
-		get introduction() {
-			return introduction;
+		get value() {
+			return value;
 		},
 		get loading() {
 			return loading;
 		},
 		get error() {
 			return error;
+		}
+	};
+}
+
+export interface PaperGroupsSnapshot<Grouped, Introduction> {
+	readonly grouped: Grouped | undefined;
+	readonly introduction: Introduction | undefined;
+	readonly loading: boolean;
+	readonly error: string | undefined;
+}
+
+/**
+ * The papers of a paper hub view, grouped by committee and agenda item, plus the introduction
+ * papers that have no agenda item, as a snapshot (`createSnapshot`).
+ */
+export function createPaperGroupsSnapshot<Grouped, Introduction>(
+	load: () => Promise<[Grouped, Introduction]>
+): PaperGroupsSnapshot<Grouped, Introduction> {
+	const snapshot = createSnapshot(load);
+
+	return {
+		get grouped() {
+			return snapshot.value?.[0];
+		},
+		get introduction() {
+			return snapshot.value?.[1];
+		},
+		get loading() {
+			return snapshot.loading;
+		},
+		get error() {
+			return snapshot.error;
 		}
 	};
 }

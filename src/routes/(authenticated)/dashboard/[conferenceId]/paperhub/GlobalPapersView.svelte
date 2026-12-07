@@ -1,11 +1,13 @@
 <script lang="ts">
+	import PaperListState from './PaperListState.svelte';
+	import CountOrSkeleton from './CountOrSkeleton.svelte';
 	import { createFuzzySearch } from '#lib/helpers/fuzzySearch';
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import PaperMatrix from './PaperMatrix.svelte';
-	import PaperGroupsState from './PaperGroupsState.svelte';
 	import { createPaperGroupsSnapshot } from './paperGroups.svelte';
+	import { committeesWithPapers, fetchPaperHubCommittees } from './paperHubStructure';
 	import { splitRole } from '#lib/helpers/conferenceRole';
 	import RoleFlag from '#lib/components/RoleFlag.svelte';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
@@ -18,6 +20,9 @@
 
 	// Search state
 	let searchQuery = $state('');
+
+	// The committees and topics first, so their cards are drawn while the papers load
+	const committees = $derived(await fetchPaperHubCommittees(conferenceId));
 
 	// Without `status`: it is the reviewers' verdict, masked on other delegations' papers, and a
 	// masked column fails the whole query.
@@ -63,8 +68,9 @@
 		Promise.all([fetchGrouped(), fetchIntroductionPapers()])
 	);
 
+	let loading = $derived(snapshot.loading);
 	let introductionPapers = $derived(snapshot.introduction ?? []);
-	let committeeGroups = $derived(snapshot.grouped ?? []);
+	let committeeGroups = $derived(committeesWithPapers({ committees, grouped: snapshot.grouped }));
 
 	/** What a paper is searched by: the name of the nation or non-state actor of its delegation */
 	const roleText = ({ delegation }: Paper) => {
@@ -81,22 +87,22 @@
 	};
 
 	let totalPapersCount = $derived(
-		committeeGroups.reduce(
-			(sum, c) => sum + c.agendaItems.reduce((inner, ai) => inner + ai.papers.length, 0),
-			0
-		) + introductionPapers.length
+		committeeGroups.reduce((sum, c) => sum + (c.papers?.length ?? 0), 0) + introductionPapers.length
 	);
 	const paperHref = (paperId: string) =>
 		resolve(`dashboard/${conferenceId}/paperhub/view/${paperId}`);
 
-	/** The committees that still have a paper after searching, as matrix columns. */
+	/**
+	 * Every committee as matrix columns, topics without papers included; while searching, only the
+	 * committees that still have a paper.
+	 */
 	let visibleCommittees = $derived(
 		committeeGroups
 			.map(({ committee, agendaItems }) => {
 				const columns = agendaItems.map(({ agendaItem, papers }) => ({
 					id: agendaItem.id,
 					title: agendaItem.title,
-					papers: filterPapersBySearch(papers)
+					papers: filterPapersBySearch(papers ?? [])
 				}));
 				return {
 					committee,
@@ -104,7 +110,7 @@
 					count: columns.reduce((sum, column) => sum + column.papers.length, 0)
 				};
 			})
-			.filter(({ count }) => count > 0)
+			.filter(({ count }) => loading || !searchQuery.trim() || count > 0)
 	);
 
 	let filteredIntroPapers = $derived(filterPapersBySearch(introductionPapers));
@@ -122,15 +128,16 @@
 			/>
 		</label>
 
-		<div class="text-sm text-base-content/60 mt-2">
-			{m.papers()}: {totalPapersCount}
+		<div class="text-sm text-base-content/60 mt-2 flex items-center gap-1">
+			{m.papers()}:
+			<CountOrSkeleton value={loading ? undefined : totalPapersCount} skeleton="h-4 w-8" />
 		</div>
 	</div>
 
-	<PaperGroupsState
-		loading={snapshot.loading}
+	<PaperListState
 		error={snapshot.error}
-		empty={committeeGroups.length === 0 && introductionPapers.length === 0}
+		empty={!loading && committeeGroups.length === 0 && introductionPapers.length === 0}
+		emptyMessage={m.noPapersSubmittedYet()}
 	>
 		{#if visibleCommittees.length > 0}
 			<div class="flex flex-col gap-3" data-tour="paperhub.conference.committees">
@@ -141,10 +148,14 @@
 								<span class="badge badge-primary font-bold">{committee.abbreviation}</span>
 								<h3 class="text-lg font-semibold">{committee.name}</h3>
 							</div>
-							<span class="badge badge-ghost">{count} {m.papers()}</span>
+							<CountOrSkeleton value={loading ? undefined : count} skeleton="h-5 w-20 rounded-full">
+								{#snippet children(count)}
+									<span class="badge badge-ghost">{count} {m.papers()}</span>
+								{/snippet}
+							</CountOrSkeleton>
 						</header>
 
-						<div class="px-2 pb-2"><PaperMatrix {columns} {paperHref} /></div>
+						<div class="px-2 pb-2"><PaperMatrix {columns} {loading} {paperHref} /></div>
 					</section>
 				{/each}
 			</div>
@@ -172,5 +183,5 @@
 				</div>
 			</section>
 		{/if}
-	</PaperGroupsState>
+	</PaperListState>
 </div>

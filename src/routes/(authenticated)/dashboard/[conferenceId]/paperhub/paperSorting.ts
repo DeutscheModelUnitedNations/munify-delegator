@@ -59,6 +59,47 @@ export function sortPapers<P extends SortablePaper>({
 	return result.sort((a, b) => sign * compareValues(sortValue(a), sortValue(b)));
 }
 
+/** Where each status stands in the reviewers' default order: what waits for a review first. */
+const REVIEW_ORDER: Record<PaperstatusEnum, number> = {
+	SUBMITTED: 0,
+	REVISED: 1,
+	CHANGES_REQUESTED: 2,
+	ACCEPTED: 3,
+	DRAFT: 4
+};
+
+/** The fields of a paper the reviewers' default order reads. */
+export interface ReviewOrderPaper {
+	status: PaperstatusEnum;
+	firstSubmittedAt: Date | null;
+	versions: { createdAt: Date; status: PaperstatusEnum; editedByTeam: boolean }[];
+}
+
+/**
+ * When the author last handed the paper in: the newest version of theirs that is no draft (a
+ * review overwrites a version's status with its verdict, which is no draft either). A team
+ * member's edit is no submission. Falls back to the first submission.
+ */
+export function lastSubmittedAt(paper: ReviewOrderPaper): Date | null {
+	const submitted = paper.versions
+		.filter((version) => version.status !== 'DRAFT' && !version.editedByTeam)
+		.map((version) => timeOf(version.createdAt));
+	return submitted.length > 0 ? new Date(Math.max(...submitted)) : paper.firstSubmittedAt;
+}
+
+/**
+ * The reviewers' default order: submitted papers first, then revised ones, those waiting for
+ * changes, and accepted ones; within a status, the one handed in longest ago first.
+ */
+export function sortPapersForReview<P extends ReviewOrderPaper>(papers: P[]): P[] {
+	const keyed = papers.map((paper) => ({ paper, submitted: timeOf(lastSubmittedAt(paper)) }));
+	keyed.sort(
+		(a, b) =>
+			REVIEW_ORDER[a.paper.status] - REVIEW_ORDER[b.paper.status] || a.submitted - b.submitted
+	);
+	return keyed.map(({ paper }) => paper);
+}
+
 /** Whether any version of the paper has been reviewed. */
 export const paperHasReviews = (paper: { versions: { reviews: { id: string }[] }[] }) =>
 	paper.versions.some((version) => version.reviews.length > 0);
