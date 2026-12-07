@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
 	changedElsewhere,
+	draftBannerFacts,
 	draftNotice,
 	draftSnapshotToSave,
 	draftStillStored,
 	legacyBrowserDraft,
+	showDraftBanner,
 	startingVerdict,
 	staleDraftWarning
 } from './reviewDraft';
@@ -182,5 +184,79 @@ describe('startingVerdict', () => {
 	it('leaves the default to the editor without a verdict', () => {
 		expect(startingVerdict({ stored: null, legacy: { status: undefined } })).toBeUndefined();
 		expect(startingVerdict({ stored: null, legacy: undefined })).toBeUndefined();
+	});
+});
+
+describe('draftBannerFacts', () => {
+	const draft = {
+		origin: 'MCP' as const,
+		lastEditedVia: 'MCP' as const,
+		createdAt: created,
+		updatedAt: updated,
+		statusAfter: 'ACCEPTED',
+		paperVersion: 2
+	};
+
+	it('names the assistant, the suggested status and nothing stale for the latest version', () => {
+		const facts = draftBannerFacts({ draft, currentVersion: 2 });
+		expect(facts.source).toMatch(/KI-Assistent|AI assistant/);
+		expect(facts.source).not.toMatch(/bearbeitet|edited/);
+		expect(facts.verdict).toMatch(/Akzeptiert|Accepted/);
+		expect(facts.stale).toBeUndefined();
+	});
+
+	it('says when the reviewer edited the assistant’s draft', () => {
+		const facts = draftBannerFacts({ draft: { ...draft, lastEditedVia: 'UI' }, currentVersion: 2 });
+		expect(facts.source).toMatch(/bearbeitet|edited/);
+	});
+
+	it('speaks of the reviewer’s own draft', () => {
+		const facts = draftBannerFacts({
+			draft: { ...draft, origin: 'UI', lastEditedVia: 'UI' },
+			currentVersion: 2
+		});
+		expect(facts.source).toMatch(/Von dir|by you/);
+	});
+
+	it('names the changes requested verdict', () => {
+		const facts = draftBannerFacts({
+			draft: { ...draft, statusAfter: 'CHANGES_REQUESTED' },
+			currentVersion: 2
+		});
+		expect(facts.verdict).toMatch(/Überarbeitungen|[Cc]hanges/);
+	});
+
+	it('suggests nothing for a status that is no verdict', () => {
+		expect(
+			draftBannerFacts({ draft: { ...draft, statusAfter: 'SUBMITTED' }, currentVersion: 2 }).verdict
+		).toBeUndefined();
+	});
+
+	it('names the older version the draft was written for', () => {
+		const facts = draftBannerFacts({ draft: { ...draft, paperVersion: 1 }, currentVersion: 3 });
+		expect(facts.stale).toMatch(/1/);
+	});
+});
+
+describe('showDraftBanner', () => {
+	it('shows while a draft is stored and the review card is off screen', () => {
+		expect(showDraftBanner({ hasDraft: true, reviewed: false, reviewCardVisible: false })).toBe(
+			true
+		);
+	});
+
+	it('hides once the review card is on screen', () => {
+		expect(showDraftBanner({ hasDraft: true, reviewed: false, reviewCardVisible: true })).toBe(
+			false
+		);
+	});
+
+	it('hides without a draft and after a review was sent', () => {
+		expect(showDraftBanner({ hasDraft: false, reviewed: false, reviewCardVisible: false })).toBe(
+			false
+		);
+		expect(showDraftBanner({ hasDraft: true, reviewed: true, reviewCardVisible: false })).toBe(
+			false
+		);
 	});
 });
