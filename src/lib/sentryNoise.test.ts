@@ -5,9 +5,12 @@ import {
 	clientErrorHandler,
 	clientNoiseFilter,
 	isFailedFetch,
+	isHandledPageError,
 	isStaleBuildError,
 	probeAsset,
-	type AssetState
+	releaseState,
+	type AssetState,
+	type ReleaseState
 } from './sentryNoise';
 
 describe('isFailedFetch', () => {
@@ -20,6 +23,8 @@ describe('isFailedFetch', () => {
 		);
 		// newer Safari names the host
 		expect(isFailedFetch(new TypeError('Load failed (delegator.munify.cloud)'))).toBe(true);
+		// WebKit when a body stream breaks off (maplibre's tiles and glyphs, #687)
+		expect(isFailedFetch(new TypeError('network error'))).toBe(true);
 	});
 
 	test('keeps everything else', () => {
@@ -34,13 +39,23 @@ describe('isFailedFetch', () => {
 
 describe('clientNoiseFilter', () => {
 	const setup = ({
-		newVersion = false,
+		releases = ['current'],
 		asset = 'missing'
-	}: { newVersion?: boolean; asset?: AssetState } = {}) => {
-		const newVersionOut = vi.fn(async () => newVersion);
+	}: { releases?: ReleaseState[]; asset?: AssetState } = {}) => {
+		const answers = [...releases];
+		const release = vi.fn(
+			async () => (answers.length > 1 ? answers.shift() : answers[0]) ?? 'current'
+		);
 		const probe = vi.fn(async (_url: string) => asset);
+		const wait = vi.fn(async (_ms: number) => {});
 		const warn = vi.fn();
-		return { newVersionOut, probe, warn, drop: clientNoiseFilter({ newVersionOut, probe, warn }) };
+		return {
+			release,
+			probe,
+			wait,
+			warn,
+			drop: clientNoiseFilter({ release, probe, wait, warn })
+		};
 	};
 	const dropFailedFetches = setup().drop;
 
@@ -56,6 +71,16 @@ describe('clientNoiseFilter', () => {
 		const event = { event_id: '1' };
 		const failed = new CombinedError({ networkError: new TypeError('Load failed') });
 		expect(await dropFailedFetches(event, { originalException: failed })).toBe(null);
+		// a request urql aborted because its page went away (Safari's wording, #690)
+		const aborted = new CombinedError({
+			networkError: new DOMException('The operation was aborted.', 'AbortError')
+		});
+		expect(await dropFailedFetches(event, { originalException: aborted })).toBe(null);
+		// a live query in an awaited \$derived whose request Safari lost (#685)
+		const lost = new CombinedError({
+			networkError: new TypeError('Load failed (delegator.munify.cloud)')
+		});
+		expect(await dropFailedFetches(event, { originalException: lost })).toBe(null);
 		// the proxy's "Bad Gateway" while a release restarts the app
 		const gateway = new CombinedError({
 			networkError: new SyntaxError('JSON Parse error: Unexpected identifier "Bad"'),
@@ -88,24 +113,49 @@ describe('clientNoiseFilter', () => {
 		expect(await dropFailedFetches(event, { originalException: unreadable })).toBe(event);
 	});
 
+	test('drops the error SvelteKit rejects a failed preload with, handleError had it', async () => {
+		const event = { event_id: '1' };
+		const placeholder = { status: 500, message: 'Internal Error' };
+		expect(await dropFailedFetches(event, { originalException: placeholder })).toBe(null);
+	});
+
 	const stale = new TypeError('Importing a module script failed.');
 	const named = new TypeError(
 		'Failed to fetch dynamically imported module: https://x/_app/immutable/nodes/4.js'
 	);
 
 	test('drops an unhandled stale import once a newer build is out, with a warning', async () => {
-		const { drop, warn } = setup({ newVersion: true });
+		const { drop, warn } = setup({ releases: ['newer'] });
 		const event = { event_id: '1' };
 		expect(await drop(event, { originalException: stale })).toBe(null);
 		expect(warn).toHaveBeenCalledWith('A tab runs the build from before the latest release', stale);
 	});
 
 	test('keeps an unhandled stale import on the latest build that names no asset', async () => {
-		const { drop, probe, warn } = setup();
+		const { drop, probe, release, wait, warn } = setup();
 		const event = { event_id: '1' };
 		expect(await drop(event, { originalException: stale })).toBe(event);
 		expect(probe).not.toHaveBeenCalled();
+		// asked twice, a moment apart: a rolling update may answer from an old instance first
+		expect(release).toHaveBeenCalledTimes(2);
+		expect(wait).toHaveBeenCalledOnce();
 		expect(warn).not.toHaveBeenCalled();
+	});
+
+	test('drops a stale import while version.json cannot be reached (a rolling update, #686)', async () => {
+		const { drop, wait, warn } = setup({ releases: ['unreachable'] });
+		const event = { event_id: '1' };
+		expect(await drop(event, { originalException: stale })).toBe(null);
+		expect(wait).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith('A request could not reach the server', stale);
+	});
+
+	test('drops a stale import naming no asset when the second check finds a newer build', async () => {
+		const { drop, release, warn } = setup({ releases: ['current', 'newer'] });
+		const event = { event_id: '1' };
+		expect(await drop(event, { originalException: stale })).toBe(null);
+		expect(release).toHaveBeenCalledTimes(2);
+		expect(warn).toHaveBeenCalledWith('A tab runs the build from before the latest release', stale);
 	});
 
 	test('drops an import of the latest build whose asset is there now or unreachable', async () => {
@@ -125,10 +175,10 @@ describe('clientNoiseFilter', () => {
 	});
 
 	test('keeps what is not a stale import without asking for a new version', async () => {
-		const { drop, newVersionOut } = setup({ newVersion: true });
+		const { drop, release } = setup({ releases: ['newer'] });
 		const event = { event_id: '1' };
 		expect(await drop(event, { originalException: new Error('boom') })).toBe(event);
-		expect(newVersionOut).not.toHaveBeenCalled();
+		expect(release).not.toHaveBeenCalled();
 	});
 });
 
@@ -160,9 +210,12 @@ describe('probeAsset', () => {
 			.spyOn(globalThis, 'fetch')
 			.mockResolvedValueOnce(new Response(null, { status: 200 }))
 			.mockResolvedValueOnce(new Response(null, { status: 404 }))
+			.mockResolvedValueOnce(new Response(null, { status: 502 }))
 			.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('there');
 		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('missing');
+		// the proxy while the app restarts
+		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('unreachable');
 		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('unreachable');
 		expect(fetchMock).toHaveBeenCalledWith(
 			new URL('/_app/immutable/nodes/4.js', location.href),
@@ -194,6 +247,38 @@ describe('probeAsset', () => {
 	});
 });
 
+describe('releaseState', () => {
+	test("is newer when SvelteKit's check finds a newer release", async () => {
+		const probe = vi.fn(async (_url: string): Promise<AssetState> => 'there');
+		expect(await releaseState({ check: async () => true, probe })).toBe('newer');
+		expect(probe).not.toHaveBeenCalled();
+	});
+
+	test('tells the current release from a server that cannot be reached', async () => {
+		const there = vi.fn(async (_url: string): Promise<AssetState> => 'there');
+		expect(await releaseState({ check: async () => false, probe: there })).toBe('current');
+		expect(there).toHaveBeenCalledWith('/_app/version.json');
+		const gone = async (_url: string): Promise<AssetState> => 'unreachable';
+		expect(await releaseState({ check: async () => false, probe: gone })).toBe('unreachable');
+	});
+});
+
+describe('isHandledPageError', () => {
+	test("takes SvelteKit's plain error objects", () => {
+		expect(isHandledPageError({ status: 500, message: 'Internal Error' })).toBe(true);
+		expect(isHandledPageError({ status: 404, message: 'Not Found' })).toBe(true);
+	});
+
+	test('keeps errors and other values', () => {
+		const error = Object.assign(new Error('Internal Error'), { status: 500 });
+		expect(isHandledPageError(error)).toBe(false);
+		expect(isHandledPageError({ message: 'Internal Error' })).toBe(false);
+		expect(isHandledPageError({ status: '500', message: 'Internal Error' })).toBe(false);
+		expect(isHandledPageError(null)).toBe(false);
+		expect(isHandledPageError('Internal Error')).toBe(false);
+	});
+});
+
 describe('isStaleBuildError', () => {
 	test('takes what a tab on the build before a release runs into', () => {
 		for (const message of [
@@ -221,14 +306,15 @@ describe('isStaleBuildError', () => {
 describe('clientErrorHandler', () => {
 	const setup = (newVersion: boolean, asset: AssetState = 'missing') => {
 		const report = vi.fn(() => ({ message: 'reported' }));
-		const newVersionOut = vi.fn(async () => newVersion);
+		const release = vi.fn(async (): Promise<ReleaseState> => (newVersion ? 'newer' : 'current'));
 		const probe = vi.fn(async (_url: string) => asset);
+		const wait = vi.fn(async (_ms: number) => {});
 		const warn = vi.fn();
 		return {
 			report,
-			newVersionOut,
+			release,
 			warn,
-			handle: clientErrorHandler({ report, newVersionOut, probe, warn })
+			handle: clientErrorHandler({ report, release, probe, wait, warn })
 		};
 	};
 	const stale = new TypeError('Failed to fetch dynamically imported module: x.js');
@@ -245,11 +331,11 @@ describe('clientErrorHandler', () => {
 	});
 
 	test('only warns about a failed connection', async () => {
-		const { handle, report, warn, newVersionOut } = setup(false);
+		const { handle, report, warn, release } = setup(false);
 		await handle({ error: new CombinedError({ networkError: new TypeError('Load failed') }) });
 		await handle({ error: new TypeError('Failed to fetch') });
 		expect(report).not.toHaveBeenCalled();
-		expect(newVersionOut).not.toHaveBeenCalled();
+		expect(release).not.toHaveBeenCalled();
 		expect(warn).toHaveBeenCalledTimes(2);
 	});
 

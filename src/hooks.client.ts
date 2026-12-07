@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/sveltekit';
 import { sentryDataCollection } from '#lib/sentryDataCollection';
-import { clientErrorHandler, clientNoiseFilter, probeAsset } from '#lib/sentryNoise';
+import { clientErrorHandler, clientNoiseFilter, probeAsset, releaseState } from '#lib/sentryNoise';
 import { forwardErrors, logger } from '#lib/logger';
 import { isSurfacedRefusal } from '#lib/api/mutationErrorToast';
 import type { HandleClientError } from '@sveltejs/kit/hooks';
@@ -10,7 +10,7 @@ import { PUBLIC_SENTRY_DSN, PUBLIC_SENTRY_SEND_DEFAULT_PII, PUBLIC_VERSION } fro
 
 // What tells a tab on an outdated build, or an import that failed on the way, from a broken one
 const staleBuildChecks = {
-	newVersionOut: () => updated.check(),
+	release: () => releaseState({ check: () => updated.check(), probe: probeAsset }),
 	probe: probeAsset,
 	warn: (message: string, error: unknown) => logger.warn(message, error)
 };
