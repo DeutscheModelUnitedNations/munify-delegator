@@ -869,10 +869,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   # ============================================
-  # LAYER 3: DEPLOY (push to main / tag only)
+  # LAYER 3: DEPLOY (tag only)
   # ============================================
   # Triggers a Dokploy redeploy once the new images have been built, pushed and
-  # passed the Trivy scans above. Dokploy's per-app deploy webhook just needs a
+  # passed the Trivy scans above. Only release tags deploy: prod pulls :latest,
+  # which only a semver tag moves. A push to main publishes :main alone, so
+  # deploying then would roll prod onto the image it already runs.
+  # Dokploy's per-app deploy webhook just needs a
   # POST to its URL — the application to redeploy is encoded in the URL itself,
   # so no body or auth header is needed. DOKPLOY_DEPLOY_WEBHOOK_URL holds a
   # comma-separated list of them (the app, the jobs container, …); every one is
@@ -880,7 +883,7 @@ jobs:
   # skipped with a warning instead of failing the run.
 
   deploy:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: [publish]
     runs-on: ubuntu-latest
     env:
