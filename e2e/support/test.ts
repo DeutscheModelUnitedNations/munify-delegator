@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { test as base, type Page } from '@playwright/test';
+import { test as base, type APIRequestContext, type Page } from '@playwright/test';
 import libCoverage from 'istanbul-lib-coverage';
 import v8ToIstanbul from 'v8-to-istanbul';
 import { isMeasured } from '../../scripts/coverageScope';
@@ -52,8 +52,28 @@ async function addPageCoverage(page: Page, map: libCoverage.CoverageMap) {
  */
 export const test = base.extend<
 	{ closeOwnContexts: void },
-	{ browserCoverage: libCoverage.CoverageMap | undefined }
+	{ browserCoverage: libCoverage.CoverageMap | undefined; retryResetRequests: void }
 >({
+	// A spec's own API calls (`page.request`, `request`, a context's `request`) went out on a kept-alive
+	// connection the server had just closed now and then, and failed with `read ECONNRESET` before
+	// the server read them. Playwright sends such a request again when asked to, and only for that
+	// error, never for an answer. Every request context shares one class, so its `fetch` (which
+	// `get`, `post` and the others call) asks for it once per worker; a call setting its own
+	// `maxRetries` keeps it.
+	retryResetRequests: [
+		async ({ playwright }, use) => {
+			const probe = await playwright.request.newContext();
+			const proto = Object.getPrototypeOf(probe) as { fetch: APIRequestContext['fetch'] };
+			await probe.dispose();
+			const fetch = proto.fetch;
+			proto.fetch = function (this: APIRequestContext, urlOrRequest, options) {
+				return fetch.call(this, urlOrRequest, { maxRetries: 2, ...options });
+			};
+			await use();
+			proto.fetch = fetch;
+		},
+		{ scope: 'worker', auto: true }
+	],
 	closeOwnContexts: [
 		async ({ browser }, use) => {
 			const before = new Set(browser.contexts());

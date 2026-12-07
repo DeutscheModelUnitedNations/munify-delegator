@@ -45,7 +45,7 @@ test('opening and closing the user card are steps in the browser history', async
 	const card = page.getByRole('dialog').filter({ has: page.getByRole('tablist') });
 	await expect(card).toBeVisible({ timeout: 15_000 });
 
-	await card.getByRole('button', { name: /schließen|close/i }).click();
+	await card.getByRole('button', { name: /^(schließen|close)$/i }).click();
 	await expect(card).toBeHidden();
 	await expect(page).not.toHaveURL(/userCard=/);
 

@@ -6,6 +6,10 @@ import { TEAM_OVERVIEW } from '../seed/teamOverview';
 // The widgets of the team's overview (stages/TeamMember/teamWidgets.ts): which show in a stage,
 // for whom, and what a few of them say about the fixture (e2e/seed/teamOverview.ts).
 
+// Waiting up to 30 s for the widgets used up the whole default test time, sign-in included, so a
+// slow runner timed out while they were still loading.
+test.describe.configure({ timeout: 60_000 });
+
 const widgets = (page: Page) => page.locator('[data-testid="team-widgets"] > section');
 const widget = (page: Page, id: string) => page.getByTestId(`widget-${id}`);
 

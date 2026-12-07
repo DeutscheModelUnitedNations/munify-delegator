@@ -194,6 +194,11 @@ export default defineConfig({
 			// Tabs that stay on one page notice a release within five minutes (default: an hour), so
 			// their next navigation loads the new build (`beforeNavigate` in `src/routes/+layout.svelte`).
 			version: { pollInterval: 5 * 60_000 },
+			// Absolute links in the server's HTML too. Relative ones (the default) are relative to the
+			// URL the page was rendered for: a link the server rendered on `/guide`, still on screen
+			// while a slow navigation to `/guide/<page>` was under way, led one level too deep
+			// (`/dashboard/dashboard/…`) and to a 404. The app is always served from the root.
+			paths: { relative: false },
 			// The e2e build skips the .gz/.br copies (`PRECOMPRESS=false`, playwright.config.ts): they
 			// take a quarter of the build, and `vite preview` serves none of them.
 			adapter: adapter({ precompress: process.env.PRECOMPRESS !== 'false' })
