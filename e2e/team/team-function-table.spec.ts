@@ -92,7 +92,7 @@ test('the paper plane sends a member the overview of their notifications', async
 	const chair = rowOf(page, 'Chris');
 	await expect(chair).toBeVisible({ timeout: 20_000 });
 	await chair.getByTestId('team-kickoff-send').click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.getByRole('alertdialog');
 	await expect(dialog).toContainText('Chris Chair');
 	await dialog.getByRole('button', { name: 'Kickoff zu Benachrichtigungen senden' }).click();
 	// whether the mail server took it depends on the environment; the count is told either way
@@ -111,9 +111,9 @@ test('the selection gets the overview in one go', async ({ page }) => {
 		await rowOf(page, given).getByRole('checkbox').first().check();
 	}
 	await page.getByTestId('team-kickoff-selection').click();
-	await expect(page.getByRole('dialog')).toContainText('2 Teammitglieder');
+	await expect(page.getByRole('alertdialog')).toContainText('2 Teammitglieder');
 	await page
-		.getByRole('dialog')
+		.getByRole('alertdialog')
 		.getByRole('button', { name: 'Kickoff zu Benachrichtigungen senden' })
 		.click();
 	await expect(page.getByText(/^Kickoff verschickt:/)).toBeVisible();
