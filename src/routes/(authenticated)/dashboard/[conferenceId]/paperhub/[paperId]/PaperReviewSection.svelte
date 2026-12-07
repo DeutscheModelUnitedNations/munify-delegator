@@ -258,9 +258,23 @@
 	/** The banner's jump: to the review card, with the cursor in the draft's text. */
 	function jumpToDraft() {
 		revealReviewCard();
-		commentsContainer
-			?.querySelector<HTMLElement>('[contenteditable="true"]')
-			?.focus({ preventScroll: true });
+		// ProseMirror scrolls its selection into view on focus, preventScroll or not, which cuts the
+		// glide short: focus once it ended (or after a second, when there was nothing to scroll).
+		const focusEditor = () =>
+			commentsContainer
+				?.querySelector<HTMLElement>('[contenteditable="true"]')
+				?.focus({ preventScroll: true });
+		if (prefersReducedMotion.current) {
+			focusEditor();
+			return;
+		}
+		const fallback = setTimeout(done, 1000);
+		document.addEventListener('scrollend', done, { once: true });
+		function done() {
+			clearTimeout(fallback);
+			document.removeEventListener('scrollend', done);
+			focusEditor();
+		}
 	}
 
 	let nextPaperButton = $state<HTMLButtonElement | null>(null);
@@ -273,9 +287,9 @@
 	 */
 	async function revealReviewedState() {
 		await tick();
+		// A button's focus keeps still with preventScroll, unlike the editor's (`jumpToDraft`).
+		if (!showPieceFoundModal) (nextPaperButton ?? reviewedNotice)?.focus({ preventScroll: true });
 		revealReviewCard();
-		if (showPieceFoundModal) return;
-		(nextPaperButton ?? reviewedNotice)?.focus({ preventScroll: true });
 	}
 
 	const assistantChangedDraft = $derived(
