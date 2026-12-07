@@ -160,6 +160,8 @@ export interface FixedEmailContent {
 	heading: string;
 	paragraphs: string[];
 	items?: string[];
+	/** Paragraphs after the list; `[label](url)` is drawn as a link. */
+	closing?: string[];
 	button?: { label: string; url: string };
 }
 
@@ -182,7 +184,7 @@ export function renderFixedEmail({
 	return runWithLocale({
 		locale: localeOfUser(recipient.locale),
 		fn: async () => {
-			const { subject, heading, paragraphs, items, button } = content();
+			const { subject, heading, paragraphs, items, closing, button } = content();
 			const footer = wording?.footers.find((one) => toLocale(one.locale) === getLocale())?.text;
 			const { html, text } = await renderEmail({
 				component: NotificationEmail,
@@ -191,6 +193,7 @@ export function renderFixedEmail({
 					recipientName: recipientName(recipient),
 					paragraphs,
 					items,
+					closing,
 					button,
 					conferenceTitle,
 					conferenceFooter: wording ? emailFooterParagraphs({ footer, conferenceTitle }) : undefined
