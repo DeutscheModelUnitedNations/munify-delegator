@@ -82,7 +82,7 @@ stored and the review card is off screen (`IntersectionObserver`, `showDraftBann
 (`draftBannerFacts` in `reviewDraft.ts`); its button scrolls the card to the top and focuses the
 editor once the glide ended (`scrollend`; ProseMirror scrolls on focus despite `preventScroll`). It sits in a zero-height `sticky bottom-4` wrapper right above the card, so it lines up with
 the paper column and takes no space. After a review is sent, the page waits for the next-paper
-lookup, then scrolls the card's top (success message, next-paper button) into view and focuses that
+lookup, shows `ReviewSentNotice.svelte` (its `focus()` picks the button or the message), then scrolls the card's top (success message, next-paper button) into view and focuses that
 button, or the message without one; the piece-found modal keeps focus when it opens. Scrolling glides
 unless `prefersReducedMotion` (then `instant`).
 
