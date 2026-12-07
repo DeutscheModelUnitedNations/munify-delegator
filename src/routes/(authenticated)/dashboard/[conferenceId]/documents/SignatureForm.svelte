@@ -1,7 +1,7 @@
 <!--
 	@component
 	Signing a document: a drawn signature under the name from the profile (or none, for who
-	cannot draw), sent with the answers.
+	cannot draw), sent with the answers. The button stays off while answers are open.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -21,13 +21,18 @@
 		answers: Answers;
 		/** The name the documents print: the one signed with, from the profile. */
 		printedName: string;
+		/** Fields that show but are not answered as they must be: nothing is signed while any are. */
+		openAnswers: number;
 		/** False while impersonating: nothing is signed. */
 		recorded: boolean;
 		/** The button back to the text. */
 		back: Snippet;
 	}
 
-	let { documentId, versionId, title, answers, printedName, recorded, back }: Props = $props();
+	let { documentId, versionId, title, answers, printedName, openAnswers, recorded, back }: Props =
+		$props();
+
+	const openId = $props.id();
 
 	let strokes = $state<SignatureStrokes | undefined>();
 	let cannotDraw = $state(false);
@@ -38,7 +43,11 @@
 
 	const drawn = $derived(cannotDraw ? null : (strokes ?? null));
 	const canSubmit = $derived(
-		recorded && printedName.trim().length > 0 && (cannotDraw || !!strokes) && !signing
+		recorded &&
+			openAnswers === 0 &&
+			printedName.trim().length > 0 &&
+			(cannotDraw || !!strokes) &&
+			!signing
 	);
 
 	async function sign() {
@@ -87,14 +96,26 @@
 	{#if !recorded}
 		<p role="status" class="alert alert-info alert-soft">{m.documentImpersonatingNoSign()}</p>
 	{/if}
-	<div class="flex justify-between gap-2">
+	<div class="flex flex-wrap items-center justify-between gap-2">
 		{@render back()}
-		<button type="submit" class="btn btn-primary" disabled={!canSubmit}>
-			<i
-				aria-hidden="true"
-				class={signing ? 'loading loading-spinner loading-sm' : 'ph-duotone ph-signature'}
-			></i>
-			{m.documentSignBinding()}
-		</button>
+		<div class="flex flex-wrap items-center justify-end gap-3">
+			{#if openAnswers > 0}
+				<p id={openId} role="status" class="text-base-content/70 text-sm">
+					{m.documentPreviewIssues({ count: openAnswers })}
+				</p>
+			{/if}
+			<button
+				type="submit"
+				class="btn btn-primary"
+				disabled={!canSubmit}
+				aria-describedby={openAnswers > 0 ? openId : undefined}
+			>
+				<i
+					aria-hidden="true"
+					class={signing ? 'loading loading-spinner loading-sm' : 'ph-duotone ph-signature'}
+				></i>
+				{m.documentSignBinding()}
+			</button>
+		</div>
 	</div>
 </form>

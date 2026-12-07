@@ -135,7 +135,7 @@ describe('lookupScan', () => {
 		expect(state.askedFor).toEqual([['participant']]);
 	});
 
-	it.each(['OPEN', 'AWAITING_GUARDIAN', 'IN_REVIEW', 'PROBLEM'])(
+	it.each(['OPEN', 'AWAITING_GUARDIAN', 'RESIGN', 'PROBLEM'])(
 		'finds documents that are %s open',
 		async (document) => {
 			state.document = document;

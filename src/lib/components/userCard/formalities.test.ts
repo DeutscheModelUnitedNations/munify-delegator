@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { documentsProgress, formalitiesOf, isOpen } from './formalities';
+import { documentsProgress, formalitiesOf, goesByPost, isOpen } from './formalities';
 
 const openKeys = (args: Parameters<typeof formalitiesOf>[0]) =>
 	formalitiesOf(args)
@@ -20,7 +20,7 @@ describe('formalitiesOf', () => {
 			'documents'
 		]);
 		expect(
-			formalitiesOf({ paymentStatus: 'NEEDS_HUMAN_REVIEW', documents: ['IN_REVIEW'] })
+			formalitiesOf({ paymentStatus: 'NEEDS_HUMAN_REVIEW', documents: ['PROBLEM'] })
 		).toEqual([
 			{ key: 'paymentStatus', state: 'problem' },
 			{ key: 'documents', state: 'problem' }
@@ -42,5 +42,32 @@ describe('documentsProgress', () => {
 			total: 3
 		});
 		expect(documentsProgress([])).toEqual({ done: 0, total: 0 });
+	});
+});
+
+describe('goesByPost', () => {
+	const nothing = {
+		guardianSheet: false,
+		sentAt: null,
+		arrivedAt: null,
+		documentNumber: null,
+		scans: 0
+	};
+
+	it('leaves the post out for an adult with nothing posted', () => {
+		expect(goesByPost({ ...nothing, minor: false })).toBe(false);
+	});
+
+	it('shows the post for a minor, and while the age is unknown', () => {
+		expect(goesByPost({ ...nothing, minor: true })).toBe(true);
+		expect(goesByPost({ ...nothing, minor: undefined })).toBe(true);
+	});
+
+	it('shows what an adult has on record from the paper flow', () => {
+		expect(goesByPost({ ...nothing, minor: false, scans: 1 })).toBe(true);
+		expect(goesByPost({ ...nothing, minor: false, documentNumber: 12 })).toBe(true);
+		expect(goesByPost({ ...nothing, minor: false, sentAt: new Date() })).toBe(true);
+		expect(goesByPost({ ...nothing, minor: false, arrivedAt: new Date() })).toBe(true);
+		expect(goesByPost({ ...nothing, minor: false, guardianSheet: true })).toBe(true);
 	});
 });

@@ -55,3 +55,41 @@ export function entryTrackSummary({
 	if (tracks.length <= 1) return tracks[0] ?? null;
 	return { name: tracks.map((t) => t.name).join(', '), description: null };
 }
+
+/** What the track choice reads of a day: the ids of its tracks. */
+type DayTracks = { tracks: readonly { id: string }[] };
+
+/**
+ * The track a day is filtered to: the chosen one, kept across days, where the day has it; else the
+ * person's own track of that day; else all of them (`null`). Choosing a day never changes the
+ * chosen track, so going back to a day that has it shows it again.
+ */
+export function shownTrackOf({
+	day,
+	chosen,
+	ownTrackIds
+}: {
+	day: DayTracks | undefined;
+	chosen: string | null;
+	ownTrackIds: readonly string[];
+}): string | null {
+	const has = (trackId: string) => day?.tracks.some((track) => track.id === trackId) ?? false;
+	if (chosen === null) return null;
+	if (has(chosen)) return chosen;
+	return ownTrackIds.find(has) ?? null;
+}
+
+/** The track chosen at first: the person's own, the first of them any day has. */
+export function openingTrackOf({
+	days,
+	ownTrackIds
+}: {
+	days: readonly DayTracks[];
+	ownTrackIds: readonly string[];
+}): string | null {
+	return (
+		ownTrackIds.find((trackId) =>
+			days.some((day) => day.tracks.some((track) => track.id === trackId))
+		) ?? null
+	);
+}

@@ -1,8 +1,9 @@
 <!--
 	@component
-	A person's application documents in the user card (`docs/plans/digital-documents.md`): each
-	document's status, when it was signed and its PDF, and a minor's guardian sheet with what was read
-	of each guardian's lines, which participant care settles by hand.
+	A person's application documents in the user card (`docs/plans/digital-documents.md`): a row per
+	document (`SignedDocumentRow`) with its status, signature, PDF, answers and, for a minor, what was
+	read of each guardian's lines; below, the current guardian sheet's download and their post
+	(`post`).
 -->
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
@@ -18,14 +19,20 @@
 	import Empty from '../ui/Empty.svelte';
 	import SignedDocumentRow from './SignedDocumentRow.svelte';
 	import type { DocumentReview } from '#lib/documents/status';
-	import GuardianSheetReadings from './GuardianSheetReadings.svelte';
+	import GuardianSheetButton from '#lib/components/documents/GuardianSheetButton.svelte';
+	import Row from '../ui/Row.svelte';
+	import type { Snippet } from 'svelte';
 
 	interface Props {
 		conferenceId: string;
 		participantId: string;
+		/** Beside the title: how many are done */
+		subtitle?: string;
+		/** Below the documents: their post, where they go by post */
+		post?: Snippet;
 	}
 
-	let { conferenceId, participantId }: Props = $props();
+	let { conferenceId, participantId, subtitle, post }: Props = $props();
 
 	const [statuses, documents, [participant], teamAccess] = $derived(
 		await Promise.all([
@@ -48,12 +55,12 @@
 					via: true,
 					signedAt: true,
 					invalidatedAt: true,
+					invalidatedReason: true,
 					pdfFile: { url: true, fileName: true }
 				},
 				guardianSheets: {
 					guardianNames: true,
 					supersededAt: true,
-					createdAt: true,
 					signatures: { signature: { documentId: true } },
 					readings: {
 						documentId: true,
@@ -74,6 +81,28 @@
 		participant?.documentSignatures.find(
 			(signature) => signature.documentId === documentId && !signature.invalidatedAt
 		);
+	/** The signature taken back last, for saying why the person signs again. */
+	const takenBackOf = (documentId: string) =>
+		participant?.documentSignatures
+			.filter((signature) => signature.documentId === documentId && signature.invalidatedAt)
+			.toSorted(
+				(a, b) =>
+					new Date(b.invalidatedAt ?? 0).getTime() - new Date(a.invalidatedAt ?? 0).getTime()
+			)
+			.map(({ invalidatedAt, invalidatedReason }) =>
+				invalidatedAt ? { invalidatedAt, invalidatedReason } : undefined
+			)
+			.at(0);
+	const sheet = $derived(participant?.guardianSheets.find((candidate) => !candidate.supersededAt));
+	/** The guardians' lines of a document the current sheet covers. */
+	const guardiansOf = (documentId: string) =>
+		sheet?.signatures.some(({ signature }) => signature.documentId === documentId)
+			? {
+					sheetId: sheet.id,
+					names: sheet.guardianNames,
+					readings: sheet.readings.filter((reading) => reading.documentId === documentId)
+				}
+			: undefined;
 	/** Documents the person is asked, and those asking nobody they hold a signature of (a record). */
 	const rows = $derived(
 		statuses
@@ -83,14 +112,13 @@
 				status: asDocumentStatus(entry.status),
 				title: documents.find((document) => document.id === entry.documentId)?.title ?? '',
 				signature: validSignatureOf(entry.documentId),
+				takenBack: takenBackOf(entry.documentId),
+				guardians: guardiansOf(entry.documentId),
 				review: participant?.documentReviews.find(
 					(review) => review.documentId === entry.documentId
 				)?.review
 			}))
 	);
-	const sheet = $derived(participant?.guardianSheets.find((candidate) => !candidate.supersededAt));
-	const titleOf = (documentId: string) =>
-		documents.find((document) => document.id === documentId)?.title ?? '';
 
 	let paperFor = $state<string | undefined>();
 	let invalidating = $state<{ signatureId: string; title: string } | undefined>();
@@ -125,18 +153,21 @@
 		});
 </script>
 
-<Section icon="signature" title={m.userCardSignedDocuments()}>
+<Section icon="signature" title={m.userCardSignedDocuments()} {subtitle}>
 	{#if rows.length === 0}
 		<Empty icon="info" text={m.userCardDocumentsNone()} />
 	{:else}
-		<ul class="flex flex-col gap-2">
+		<ul class="divide-base-content/10 flex flex-col divide-y">
 			{#each rows as row (row.documentId)}
 				<SignedDocumentRow
 					{participantId}
+					documentId={row.documentId}
 					title={row.title}
 					status={row.status}
 					signature={row.signature}
+					takenBack={row.takenBack}
 					review={row.review}
+					guardians={row.guardians}
 					{canSettle}
 					{busy}
 					onReview={(value) => void review({ documentId: row.documentId, value })}
@@ -148,8 +179,21 @@
 		</ul>
 	{/if}
 
-	{#if sheet}<GuardianSheetReadings {conferenceId} {sheet} {titleOf} {canSettle} />
+	{#if sheet}
+		<div class="border-base-content/10 border-t">
+			<Row icon="users" title={m.userCardGuardianSheet()}>
+				{sheet.guardianNames.join(', ')}
+				{#snippet actions()}
+					<GuardianSheetButton
+						{conferenceId}
+						sheetId={sheet.id}
+						class="link link-hover text-base-content/70 inline-flex items-center gap-1 text-sm"
+					/>
+				{/snippet}
+			</Row>
+		</div>
 	{/if}
+	{@render post?.()}
 </Section>
 
 {#if paperFor}

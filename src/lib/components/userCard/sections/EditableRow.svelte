@@ -76,14 +76,16 @@
 </script>
 
 <Row {icon} {title} {tone} {actions}>
-	<!-- The field takes the place of the text, in its size, so nothing around it moves -->
+	<!-- A field with its save and cancel beside it, on the value's line (pulled into it a little, so
+	     the row hardly grows) -->
 	{#if editing}
-		<form class="flex items-center gap-1" onsubmit={save}>
+		<form class="-my-1 flex items-center gap-1" onsubmit={save}>
 			<input
-				class="field-sizing-content border-primary -mb-0.5 h-5.5 max-w-40 min-w-16 border-0 border-b-2 bg-transparent p-0 font-mono text-sm tracking-wider outline-none"
+				class="input input-sm w-44 font-mono tracking-wider"
 				type="text"
 				inputmode={numeric ? 'numeric' : undefined}
 				pattern={numeric ? '[1-9][0-9]*' : undefined}
+				placeholder={empty === '–' ? undefined : empty}
 				required
 				value={draft}
 				oninput={(event) => (draft = event.currentTarget.value)}
@@ -91,9 +93,9 @@
 				{@attach field}
 			/>
 			<button
-				class="btn btn-ghost btn-xs btn-square text-primary -my-2 text-base"
+				class="btn btn-primary btn-sm btn-square"
 				type="submit"
-				disabled={saving}
+				disabled={saving || draft.trim() === ''}
 				aria-label={m.save()}
 				title={m.save()}
 			>
@@ -101,7 +103,7 @@
 				></i>
 			</button>
 			<button
-				class="btn btn-ghost btn-xs btn-square -my-2 text-base"
+				class="btn btn-ghost btn-sm btn-square"
 				type="button"
 				onclick={() => (editing = false)}
 				aria-label={m.a11yExitEditing()}

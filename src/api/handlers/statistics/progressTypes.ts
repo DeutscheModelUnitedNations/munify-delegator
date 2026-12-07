@@ -231,7 +231,6 @@ export const documentProgressType = schemaBuilder.simpleObject('StatisticsResult
 		inProgress: t.int({ description: 'Answers saved, not signed.' }),
 		resign: t.int({ description: 'Their signature was taken back; to sign again.' }),
 		awaitingGuardian: t.int({ description: 'Signed by a minor, the guardians have not yet.' }),
-		inReview: t.int({ description: 'Marked for review by the team.' }),
 		problem: t.int({ description: 'Marked as a problem by the team.' }),
 		complete: t.int(),
 		timeline: t.field({

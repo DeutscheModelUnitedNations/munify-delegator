@@ -135,8 +135,8 @@ conference)`. The snapshot holds what the placeholders print plus the minor stat
   signatures change; old sheets' codes are then refused (as a new print today).
 - `guardianSheetReading`: per sheet, document and guardian, `signed`/`placeDate` as
   `yes`/`no`/`unclear`, with `SCAN` | `MANUAL` (it replaces `agreementDetail`).
-- `participantDocumentReview`: a team status per participant and document (`PROBLEM`,
-  `NEEDS_HUMAN_REVIEW`, note), for what can't be derived.
+- `participantDocumentReview`: a team status per participant and document (`PROBLEM`), for
+  what can't be derived. (`NEEDS_HUMAN_REVIEW` and the note were dropped later: nobody needed them.)
 
 **Status per document per person** (`documentStatusOf`, `#lib/documents/status.ts`, with a SQL twin
 for the table engine like `postalShipmentOf`): `NOT_REQUIRED` (audience/condition), `OPEN`,
@@ -365,7 +365,7 @@ Where phase 1 differs from the plan above:
   tool that edits drafts; the conversion migration can render its JSON from the builders.
 - Document links hold any document id (conference documents have nanoids, not UUIDs).
   Copying templates points their links at the conference's copies.
-- The status has `IN_REVIEW` (the team review `NEEDS_HUMAN_REVIEW`) next to `PROBLEM`.
+- The status had `IN_REVIEW` (the team review `NEEDS_HUMAN_REVIEW`) next to `PROBLEM`; dropped again, only `PROBLEM` stays.
 - The data export keeps IP and user agent: they are the person's own data. AI assistants never
   read them (no MCP rule reaches signatures).
 - The guardian sheet tables (`guardianSheet`, `guardianSheetSignature`, `guardianSheetReading`)

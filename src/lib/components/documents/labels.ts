@@ -70,7 +70,6 @@ export const documentStatusLabel: Record<DocumentStatus, () => string> = {
 	IN_PROGRESS: () => m.documentStatusInProgress(),
 	RESIGN: () => m.documentStatusResign(),
 	AWAITING_GUARDIAN: () => m.documentStatusAwaitingGuardian(),
-	IN_REVIEW: () => m.documentStatusInReview(),
 	PROBLEM: () => m.documentStatusProblem(),
 	COMPLETE: () => m.documentStatusComplete()
 };
@@ -82,7 +81,6 @@ export const documentStatusBadge: Record<DocumentStatus, string> = {
 	IN_PROGRESS: 'badge-warning',
 	RESIGN: 'badge-warning',
 	AWAITING_GUARDIAN: 'badge-info',
-	IN_REVIEW: 'badge-info',
 	PROBLEM: 'badge-error',
 	COMPLETE: 'badge-success'
 };

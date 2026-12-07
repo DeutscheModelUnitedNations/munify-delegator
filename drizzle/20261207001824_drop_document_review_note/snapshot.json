@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "46071a7b-8064-4b31-b674-4907b9dc43b4",
+  "prevIds": [
+    "81f628e5-0e7b-4d93-aef9-c572bddd89cc"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "participant_document_review",
+        "note"
+      ],
+      "writes": [
+        "s|col|public.participant_document_review.note",
+        "n|col|public.participant_document_review.note",
+        "e|col|public.participant_document_review.note"
+      ],
+      "reads": [
+        "n|tbl|public.participant_document_review",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"participant_document_review\",\"note\"]"
+    }
+  ]
+}

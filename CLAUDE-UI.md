@@ -90,7 +90,7 @@ real three-dimensional data; flat breakdowns stay 2D.
 
 `src/lib/components/calendar/`:
 
-- `CalendarDisplay`: `days`, `timezone` (IANA, default `'UTC'`). One day at a time, with day tabs; picks "today" in the conference timezone; track filter, opening on the first of `ownTrackIds` a day has
+- `CalendarDisplay`: `days`, `timezone` (IANA, default `'UTC'`). One day at a time, with day tabs; picks "today" in the conference timezone; track filter (`CalendarTrackFilter`, tabs like the days, on the right), opening on the first of `ownTrackIds` a day has
 - `CalendarDayView`: `dayName`, `date`, `tracks`, `entries`, `filterTrackId`, `timezone`, `onEntryClick`. One day's hour grid with entries and the "now" marker
 - `CalendarTimeMarker`: `date`, `startHour`, `endHour`, `hourHeight`, `timezone`. Red "now" line, on today only, positioned via `Intl.DateTimeFormat` in the conference timezone
 - `CalendarEntryCard`: One entry as a coloured card: icon, name, time, room, track
@@ -251,6 +251,14 @@ clears both (a school is always optional). A hint line says which. To change one
 inline; `SchoolLine` (`#lib/components/userCard/sections/`) is the list row with that button;
 `stages/Common/MySchool.svelte` is the caller's own on the dashboard (`setParticipantSchool` without `id`).
 
+## DropdownMenu Component
+
+Every menu that opens from a button ("⋮" by default, or a `trigger` snippet) is
+`#lib/components/DropdownMenu.svelte`: a `<details>` that closes on a choice (any button or link in
+it), a click elsewhere and Escape (stopped there, so a drawer around it stays), and renders its
+entries only while open. Entries are `<li>`s of a daisyUI `menu`, or anything with `panel`. Never a
+hand-rolled `dropdown`: those stayed open on a click outside or after a choice.
+
 ## Modal Component
 
 `#lib/components/Modal.svelte`: closes on backdrop click (not with `keepOpenOnBackdrop`) or Escape, `role="dialog"` named by
@@ -306,7 +314,7 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
   calendar), history. There is no overview: the side column is it. The card opens on the tab with what is to do
   with the person (`openingUserCardTab`).
 - **Look** (`ui/`): the side column is the only surface; nothing beside it is boxed. Every topic is a
-  `Section` (icon, title, `subtitle`, `actions`; `columns` lays its children side by side, as many of three as
+  `Section` (icon, title, `subtitle`, `actions` beside the title, `status` below it; `columns` lays its children side by side, as many of three as
   fit), set off by a rule as `FormSection` does. `Row` (icon, small
   label, value, actions), `PersonRow` (the whole row opens the card), `StatusRow` and `Empty` start
   with an icon of the heading's width, so a column has one edge for icons and one for text, and what changes
@@ -322,7 +330,9 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
   masked columns come back empty too. A form shows only while editing (`PersonForm`, in a dialog).
 - **Statuses**: `formalitiesOf` / `isOpen` (`formalities.ts`) decide what is open, `PaymentStatusRow` →
   `StatusRow` shows the current one only: `StateMenu` (icon and name, `short` where the label is long) opens the others,
-  and an open one has the button that settles it. Nothing that is settled or empty takes color or room; a number is
+  and an open one has the button that settles it. An option's `detail` stands beside it in the menu (how
+  full), `unlisted` states show but are never offered (no answer), `action` is one step below the states;
+  survey answers are such a menu (`SurveyAnswerCard`, `surveyAnswerOptions.ts`), never an inline editor. Nothing that is settled or empty takes color or room; a number is
   text with a pencil, its field in the text's place and size (`EditableRow`).
 - The panel is as wide as the app; `group-data-wide/card:min-[1700px]:` (set in the panel only, the page has
   the team menu beside it) adds a column on wide windows.
@@ -333,11 +343,13 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
 `#lib/components/postal/`, on the user card's formalities tab: the person's stored scans as
 `PostalScanList` (cards with a thumbnail, `ScanThumbnail`, labelled as a guardian sheet or by file
 name, opened large in `ScanPreview` with where the fields are read laid over it, `ScanZones`: green
-detected, warning colour not; deleted there), with `UploadScanButton`. The formalities tab shows it
-across the whole width below its columns, as always-open tabs (`userCard/sections/FormalityRecords`):
-scans and `AttendanceLog` (with a confirmed place). Its columns: payment (`PaymentStatusRow`),
-documents (post, document number) and on site; the person's documents one by one
-below (`SignedDocuments`). The sidebar's open formalities are the payment and the documents as one
+detected, warning colour not; deleted there), with `UploadScanButton`. The formalities tab has
+payment (`PaymentStatusRow`), on site (`AccessPanel`: participation, certificate) and the cards
+(`CardsPanel`: access card, NSA card; both with a confirmed place) side by side; below them, two
+columns where they fit: the person's documents (`SignedDocuments`, one row each, mark and taking
+back in the status's `StateMenu`), with their post below them (`PostalRecord`: shipment, document number,
+scans) only where they go by post (`goesByPost`: a minor, unknown age, or anything posted, filed or
+scanned already), and `AttendanceLog`. The sidebar's open formalities are the payment and the documents as one
 (`formalitiesOf`).
 
 `PostalShipmentBadge` shows where someone's documents are (`postalShipmentOf`: not sent, on their way
@@ -630,14 +642,18 @@ components only show it.
 - Labels for the closed lists (participation, kind, field type, status) and
   `answerLabel` (an answer as text, for reviews and the team) are in `labels.ts`, with
   `documentStatusBadge` (badge colour per status) and `asDocumentStatus` (a status read as text).
-- **User card** (`userCard/sections/SignedDocuments.svelte`, in `FormalitiesTab`): a row per
-  document with status badge, signing day and PDF; participant care also gets the review select,
-  "take signature back" (an `ActionModal`) and "signed on paper" (`PaperSignatureModal`: the
-  document in a `DocumentView` to enter the paper's answers, plus the day), one
-  `SignedDocumentRow` each. A document asking nobody shows only when the person holds a signature
-  of it (the paper registration's record), without the review select; a signature without a PDF
-  opens its answers (`SignatureAnswers`, loaded when opened). Below, the current guardian sheet (`GuardianSheetReadings`) with a
-  select per guardian, document and line (`GuardianReadingRow`).
+- **User card** (`userCard/sections/SignedDocuments.svelte`, in `FormalitiesTab`): one
+  `SignedDocumentRow` per document: title and status, for participant care a `StateMenu` whose
+  first option is the derived status (or, once marked, taking the mark off), then "in review" and
+  "problem", and below them as its action "take signature back" (an `ActionModal`) or "signed on
+  paper" (`PaperSignatureModal`: the document in a `DocumentView` to enter the paper's answers, plus
+  the day). Options, icons and tones in `documentRowOptions.ts`. Under the title: signing day (and
+  "on paper"), or when and why it was taken back while it is to sign again; the PDF and the answers
+  (`SignatureAnswers`, loaded when opened, for every signature: the media consent is read there).
+  For a minor, a line per guardian with a `StateMenu` per part of their lines (`GuardianReadingRow`;
+  "not read" is shown, never offered). A document asking nobody shows only when the person holds a
+  signature of it (the paper registration's record), its status read only. Below the rows, the
+  current guardian sheet's names and download, then the post.
 - **Statistics**: `team/stats/widgets/DocumentProgress.svelte`, a stacked bar per document and the
   signatures per day; hidden while nothing is published.
 - **Participant flow** (`dashboard/[conferenceId]/documents/`): `DocumentsFlow` frames info,

@@ -1145,7 +1145,6 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			participantId: KEEP,
 			documentId: KEEP,
 			review: KEEP,
-			note: KEEP,
 			reviewedById: TEAM
 		},
 		rows: (subject) =>

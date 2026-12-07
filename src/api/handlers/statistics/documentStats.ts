@@ -15,7 +15,6 @@ const emptyCounts = (): Counts => ({
 	IN_PROGRESS: 0,
 	RESIGN: 0,
 	AWAITING_GUARDIAN: 0,
-	IN_REVIEW: 0,
 	PROBLEM: 0,
 	COMPLETE: 0
 });
@@ -60,7 +59,6 @@ export function documentStatsOf({
 			inProgress: counts.IN_PROGRESS,
 			resign: counts.RESIGN,
 			awaitingGuardian: counts.AWAITING_GUARDIAN,
-			inReview: counts.IN_REVIEW,
 			problem: counts.PROBLEM,
 			complete: counts.COMPLETE,
 			timeline: days.map((date) => ({ date, signed: perDay.get(date.getTime()) ?? 0 }))

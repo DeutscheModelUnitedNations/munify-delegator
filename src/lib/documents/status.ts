@@ -3,7 +3,7 @@ import type { DocumentKind } from './schema';
 
 /**
  * Where a person stands with one document. Derived from their signature, progress and guardian
- * sheet; only what cannot be derived is a team review (`PROBLEM`, `IN_REVIEW`).
+ * sheet; only what cannot be derived is the team's `PROBLEM` mark.
  */
 export const DOCUMENT_STATUSES = [
 	'NOT_REQUIRED',
@@ -11,13 +11,12 @@ export const DOCUMENT_STATUSES = [
 	'IN_PROGRESS',
 	'RESIGN',
 	'AWAITING_GUARDIAN',
-	'IN_REVIEW',
 	'PROBLEM',
 	'COMPLETE'
 ] as const;
 export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
 
-export type DocumentReview = 'PROBLEM' | 'NEEDS_HUMAN_REVIEW';
+export type DocumentReview = 'PROBLEM';
 
 /**
  * Whether a document asks this person for a signature at all: signed, published, for their part,
@@ -73,7 +72,6 @@ export function documentStatusOf({
 }): DocumentStatus {
 	if (!applies) return 'NOT_REQUIRED';
 	if (review === 'PROBLEM') return 'PROBLEM';
-	if (review === 'NEEDS_HUMAN_REVIEW') return 'IN_REVIEW';
 	if (signed) return guardianOwed && !guardianComplete ? 'AWAITING_GUARDIAN' : 'COMPLETE';
 	if (invalidated) return 'RESIGN';
 	return inProgress ? 'IN_PROGRESS' : 'OPEN';
@@ -83,7 +81,6 @@ export function documentStatusOf({
 /** Weightiest first: the summary is the first of these a person has. */
 export const DOCUMENT_SUMMARY_ORDER: readonly DocumentStatus[] = [
 	'PROBLEM',
-	'IN_REVIEW',
 	'RESIGN',
 	'IN_PROGRESS',
 	'OPEN',

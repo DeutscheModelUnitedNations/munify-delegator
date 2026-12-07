@@ -28,11 +28,10 @@ const takesPart = `{ OR: [{ delegationMemberships: ${inConference} }, { singlePa
 const idList = z.array(z.object({ id: z.string() }));
 const documentTodoSchema = z.object({
 	unclearGuardianSheets: z.number(),
-	documentsInReview: z.number(),
 	failedDocumentPdfs: z.number()
 });
 const documentTodoFields =
-	'documentTodo(conferenceId: $conferenceId) { unclearGuardianSheets documentsInReview failedDocumentPdfs }';
+	'documentTodo(conferenceId: $conferenceId) { unclearGuardianSheets failedDocumentPdfs }';
 
 /** What the overview counts, as root fields of one query, and how to read each count back. */
 const SOURCES: {
@@ -63,11 +62,6 @@ const SOURCES: {
 		id: 'unclearGuardianSheets',
 		fields: documentTodoFields,
 		count: (data) => documentTodoSchema.parse(data.documentTodo).unclearGuardianSheets
-	},
-	{
-		id: 'documentsInReview',
-		fields: documentTodoFields,
-		count: (data) => documentTodoSchema.parse(data.documentTodo).documentsInReview
 	},
 	{
 		id: 'failedDocumentPdfs',

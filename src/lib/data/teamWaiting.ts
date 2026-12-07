@@ -37,7 +37,6 @@ export interface WaitingCounts {
 	/** Guardian sheets with a signature a scan could not tell (participant care) */
 	unclearGuardianSheets: number;
 	/** People whose application documents the team marked for review (participant care) */
-	documentsInReview: number;
 	/** Signed documents whose PDF could not be made (participant care) */
 	failedDocumentPdfs: number;
 }
@@ -55,7 +54,6 @@ export const NOTHING_WAITING: WaitingCounts = {
 	failedEmails: 0,
 	possiblyLostPost: 0,
 	unclearGuardianSheets: 0,
-	documentsInReview: 0,
 	failedDocumentPdfs: 0
 };
 
@@ -115,12 +113,6 @@ const ITEMS: {
 		title: () => m.teamWaitingTitleUnclearGuardianSheets(),
 		routeId: 'participants',
 		label: (count) => m.teamWaitingUnclearGuardianSheets({ count })
-	},
-	{
-		id: 'documentsInReview',
-		title: () => m.teamWaitingTitleDocumentsInReview(),
-		routeId: 'participants',
-		label: (count) => m.teamWaitingDocumentsInReview({ count })
 	},
 	{
 		id: 'failedDocumentPdfs',

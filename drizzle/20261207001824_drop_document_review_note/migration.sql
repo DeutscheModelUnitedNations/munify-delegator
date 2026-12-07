@@ -1,0 +1,1 @@
+ALTER TABLE "participant_document_review" DROP COLUMN "note";

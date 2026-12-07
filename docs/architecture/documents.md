@@ -53,7 +53,7 @@ The plan with its decisions and progress is `docs/plans/digital-documents.md`.
 `conference_document_version` (published, immutable) ← `document_signature` (one valid per person and
 document; `DIGITAL` or `PAPER`; taken back with a reason). Around them:
 `document_progress` (saved answers), `document_signature_change`, `document_signature_scan`,
-`participant_document_review` (the team's `PROBLEM` / `NEEDS_HUMAN_REVIEW` mark) and the guardian
+`participant_document_review` (the team's `PROBLEM` mark; "in review" was dropped, migration `drop_document_review_mark`) and the guardian
 sheet (`guardian_sheet`, its signatures and readings).
 
 ## Status in three places, one rule
@@ -172,7 +172,7 @@ over the rest (`crowdPlan`). Where each state is:
 | information read only                  | `dev-mixed-supervisor`             |                          |                              |
 | halfway, answers saved                 | `dev-head-delegate`                | `dev-single`             |                              |
 | to sign again (new version)            | `dev-single`                       |                          |                              |
-| team marks (problem / to check)        | `dev-single` / `dev-supervisor`    |                          |                              |
+| team marks a problem                   | `dev-single`                       |                          |                              |
 | signed on paper                        | `dev-supervisor` (contract)        |                          |                              |
 | minor, nothing done yet                |                                    | `dev-delegate-minor`     |                              |
 | minor, sheet issued, not posted        | `dev-single-minor`                 |                          |                              |

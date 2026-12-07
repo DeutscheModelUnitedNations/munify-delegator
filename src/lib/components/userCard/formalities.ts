@@ -24,8 +24,6 @@ const DOCUMENTS: Record<DocumentStatus, Formality['state']> = {
 	IN_PROGRESS: 'pending',
 	RESIGN: 'pending',
 	AWAITING_GUARDIAN: 'pending',
-	// the team has to look
-	IN_REVIEW: 'problem',
 	PROBLEM: 'problem'
 };
 
@@ -57,3 +55,33 @@ export function documentsProgress(documents: readonly DocumentStatus[]) {
 
 /** Whether a formality still needs somebody to do something. */
 export const isOpen = (formality: Formality) => formality.state !== 'done';
+
+/**
+ * Whether the person's documents go by post: a minor's guardians sign on paper, an adult signs in
+ * the app only. Shown too while the age is unknown, and wherever something was posted, scanned or
+ * filed already (the paper flow before, which asked adults too).
+ */
+export function goesByPost({
+	minor,
+	guardianSheet,
+	sentAt,
+	arrivedAt,
+	documentNumber,
+	scans
+}: {
+	minor: boolean | undefined;
+	guardianSheet: boolean;
+	sentAt: Date | null | undefined;
+	arrivedAt: Date | null | undefined;
+	documentNumber: number | null | undefined;
+	scans: number;
+}) {
+	return (
+		minor !== false ||
+		guardianSheet ||
+		!!sentAt ||
+		!!arrivedAt ||
+		typeof documentNumber === 'number' ||
+		scans > 0
+	);
+}

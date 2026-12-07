@@ -220,8 +220,8 @@ export interface DocumentsPlan {
 	paper?: boolean;
 	/** The contract signed on its first version only, which the second took back (Seed 5). */
 	resign?: boolean;
-	/** The team's word on the second document (the media consent). */
-	review?: { review: 'PROBLEM' | 'NEEDS_HUMAN_REVIEW'; note: string };
+	/** The team marks the second document (the media consent) as a problem. */
+	problem?: boolean;
 	/** A minor's guardian sheet, once everything is signed. */
 	sheet?: {
 		guardians: 1 | 2;
@@ -264,17 +264,10 @@ const PERSONA_PLANS: Partial<Record<ConferenceSeed['plan']['key'], Plans>> = {
 		'dev-single': {
 			signed: 'all',
 			resign: true,
-			review: {
-				review: 'PROBLEM',
-				note: 'Die Einwilligung widerspricht der Mail der Eltern, bitte klären.'
-			}
+			problem: true
 		},
-		// the contract on paper, the media consent for the team to look at
-		'dev-supervisor': {
-			signed: 'all',
-			paper: true,
-			review: { review: 'NEEDS_HUMAN_REVIEW', note: 'Unterschrift auf dem Scan schwer lesbar.' }
-		},
+		// the contract on paper
+		'dev-supervisor': { signed: 'all', paper: true },
 		'dev-mixed-supervisor': { flow: 'read', signed: 'none' },
 		'dev-mixed-team': { flow: 'none', signed: 'none' }
 	},
@@ -335,14 +328,7 @@ function crowdPlan({ running, minor }: { running: boolean; minor: boolean }): Do
 	const plan: DocumentsPlan = {
 		signed: 'all',
 		paper: faker.datatype.boolean(0.05),
-		review: faker.helpers.maybe(
-			() =>
-				faker.helpers.arrayElement([
-					{ review: 'PROBLEM' as const, note: 'Angaben stimmen nicht mit dem Ausweis überein.' },
-					{ review: 'NEEDS_HUMAN_REVIEW' as const, note: 'Bitte die Antworten prüfen.' }
-				]),
-			{ probability: 0.05 }
-		)
+		problem: faker.datatype.boolean(0.03)
 	};
 	if (!minor) return plan;
 	const post = faker.helpers.arrayElement(['issue-later', 'none', 'sent', 'arrived'] as const);
@@ -540,12 +526,11 @@ function applyPlan({
 	}
 
 	const reviewed = published.signed[1];
-	if (plan.review && reviewed)
+	if (plan.problem && reviewed)
 		batch.participantDocumentReview.push({
 			participantId: row.id,
 			documentId: reviewed.id,
-			review: plan.review.review,
-			note: plan.review.note,
+			review: 'PROBLEM',
 			reviewedById: 'dev-team-care'
 		});
 

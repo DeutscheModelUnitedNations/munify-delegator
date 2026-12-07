@@ -24,7 +24,7 @@ describe('scanIssues', () => {
 		expect(scanIssues({ ...base, paymentStatus: undefined })).toEqual(['paymentOpen']);
 	});
 
-	test.each(['OPEN', 'IN_PROGRESS', 'RESIGN', 'AWAITING_GUARDIAN', 'IN_REVIEW'] as const)(
+	test.each(['OPEN', 'IN_PROGRESS', 'RESIGN', 'AWAITING_GUARDIAN'] as const)(
 		'documents that are %s are open',
 		(documentsStatus) => {
 			expect(scanIssues({ ...base, documentsStatus })).toEqual(['documentsOpen']);

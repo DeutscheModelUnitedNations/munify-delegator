@@ -1231,7 +1231,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	DocumentStatusEntry: { visible: ['participantId', 'documentId', 'status'] },
-	DocumentTodo: { visible: ['unclearGuardianSheets', 'documentsInReview', 'failedDocumentPdfs'] },
+	DocumentTodo: { visible: ['unclearGuardianSheets', 'failedDocumentPdfs'] },
 	Participantdocumentreview: {
 		visible: [...ROW, 'documentId', 'participantId', 'review', 'reviewedById'],
 		redacted: ['note']
@@ -1389,7 +1389,6 @@ const FIELDS: Record<string, TypeClassification> = {
 			'inProgress',
 			'resign',
 			'awaitingGuardian',
-			'inReview',
 			'problem',
 			'complete'
 		]

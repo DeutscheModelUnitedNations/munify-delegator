@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
-	import NsaCardSection from '../NsaCardSection.svelte';
 	import Section from '../ui/Section.svelte';
 	import AccessRows from './AccessRows.svelte';
 	import CertificateSection from './CertificateSection.svelte';
 
-	/** The person at the conference: whether they took part, their cards and the certificate. */
+	/** The person at the conference: whether they took part, and the certificate. Their cards are `CardsPanel`. */
 	interface Props {
 		userId: string;
 		conferenceId: string;
@@ -16,6 +15,5 @@
 
 <Section icon="door-open" title={m.userCardOnSite()}>
 	<AccessRows {userId} {conferenceId} />
-	<NsaCardSection {userId} {conferenceId} />
 	<CertificateSection {userId} {conferenceId} />
 </Section>

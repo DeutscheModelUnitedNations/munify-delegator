@@ -16,8 +16,9 @@ test('participant care reads the recorded photo status on the card', async ({ pa
 
 	const row = page.getByRole('listitem').filter({ hasText: 'Papieranmeldung (bisher)' });
 	await expect(row).toContainText('on paper');
-	// a record asks nobody: nothing to mark for review
-	await expect(row.getByRole('combobox')).toHaveCount(0);
+	// a record asks nobody: its status is only read, there is nothing to mark
+	await expect(row).toContainText('not required');
+	await expect(row.getByRole('button', { name: /^Papieranmeldung \(bisher\):/ })).toHaveCount(0);
 
 	await row.getByText('Answers', { exact: true }).click();
 	const answers = row.getByRole('definition');

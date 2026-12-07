@@ -22,7 +22,6 @@ const everything: WaitingCounts = {
 	failedEmails: 10,
 	possiblyLostPost: 11,
 	unclearGuardianSheets: 12,
-	documentsInReview: 13,
 	failedDocumentPdfs: 14
 };
 const ids = ({ counts, access }: { counts: WaitingCounts; access: WaitingAccess }) =>
@@ -51,7 +50,6 @@ describe('waitingItems', () => {
 			'schoolSuggestions',
 			'possiblyLostPost',
 			'unclearGuardianSheets',
-			'documentsInReview',
 			'failedDocumentPdfs',
 			'waitingList',
 			'failedEmails',

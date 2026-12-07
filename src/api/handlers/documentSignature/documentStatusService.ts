@@ -193,11 +193,10 @@ export function summaryByParticipant(entries: readonly DocumentStatusEntry[]) {
 
 /**
  * What waits for participant care in a conference's documents: current guardian sheets with a
- * signature a scan could not tell, people whose documents the team marked for review, and PDFs
- * that could not be made.
+ * signature a scan could not tell, and PDFs that could not be made.
  */
 export async function documentTodoOf(conferenceId: string) {
-	const [sheets, reviews, failedPdfs] = await Promise.all([
+	const [sheets, failedPdfs] = await Promise.all([
 		db.query.guardianSheet.findMany({
 			where: {
 				supersededAt: { isNull: true },
@@ -205,10 +204,6 @@ export async function documentTodoOf(conferenceId: string) {
 				readings: { signed: 'UNCLEAR' }
 			},
 			columns: { id: true }
-		}),
-		db.query.participantDocumentReview.findMany({
-			where: { review: 'NEEDS_HUMAN_REVIEW', participant: { conferenceId } },
-			columns: { participantId: true }
 		}),
 		// the sweep retries every few minutes: what is still missing after an hour needs a look
 		db.query.documentSignature.findMany({
@@ -223,7 +218,6 @@ export async function documentTodoOf(conferenceId: string) {
 	]);
 	return {
 		unclearGuardianSheets: sheets.length,
-		documentsInReview: new Set(reviews.map(({ participantId }) => participantId)).size,
 		failedDocumentPdfs: failedPdfs.length
 	};
 }

@@ -119,14 +119,14 @@ Im Menü **…** daneben kannst du ein Dokument löschen, das noch nie veröffen
 
 ### Wer wie weit ist
 
-In der Teilnehmendenliste zeigt die Spalte **Anmeldeunterlagen** für jede Person einen Stand: offen, begonnen, neu zu unterschreiben, wartet auf Erziehungsberechtigte, in Prüfung, Problem oder vollständig. Die Statistik zeigt denselben Stand pro Dokument und die Unterschriften pro Tag.
+In der Teilnehmendenliste zeigt die Spalte **Anmeldeunterlagen** für jede Person einen Stand: offen, begonnen, neu zu unterschreiben, wartet auf Erziehungsberechtigte, Problem oder vollständig. Die Statistik zeigt denselben Stand pro Dokument und die Unterschriften pro Tag.
 
-Auf der Personenkarte stehen unter **Formalitäten** alle Dokumente der Person mit Stand, Datum und PDF. Die Teilnehmendenbetreuung kann dort:
+Auf der Personenkarte stehen unter **Formalitäten** alle Dokumente der Person mit Stand, Datum, PDF und Antworten. Die Teilnehmendenbetreuung kann dort im Menü des Stands:
 
-- ein Dokument **zur Prüfung** oder als **Problem** markieren. Die Markierung steht über jeder Unterschrift und taucht in der Übersicht auf.
+- ein Dokument als **Problem** markieren. Die Markierung steht über jeder Unterschrift, und die Person bekommt dazu eine Mail.
 - eine Unterschrift **zurücknehmen**. Die Person unterschreibt dann neu, und ein Dokument der Erziehungsberechtigten dazu wird ersetzt.
 - **Auf Papier unterschrieben** eintragen: du füllst das Dokument so aus, wie es auf dem Papier steht, und gibst den Tag an.
-- beim Dokument der Erziehungsberechtigten je Dokument festhalten, ob unterschrieben und Ort und Datum eingetragen wurden, wenn der Scan es nicht sicher lesen konnte. Unklare Dokumente stehen in der Übersicht.
+- bei Minderjährigen in der Zeile des Dokuments je erziehungsberechtigter Person festhalten, ob unterschrieben und Ort und Datum eingetragen wurden, wenn der Scan es nicht sicher lesen konnte. Unklare Dokumente stehen in der Übersicht.
 
 Erinnerungsmails zählen ab der ersten Veröffentlichung, was die Person noch unterschreiben muss oder ob ihr Dokument der Erziehungsberechtigten noch nicht abgeschickt oder verloren ist.
 

@@ -24238,18 +24238,6 @@ export const schema = {
         "name": "DocumentTodo",
         "fields": [
           {
-            "name": "documentsInReview",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
             "name": "failedDocumentPdfs",
             "type": {
               "kind": "NON_NULL",
@@ -24913,9 +24901,6 @@ export const schema = {
         "kind": "ENUM",
         "name": "DocumentreviewEnum",
         "enumValues": [
-          {
-            "name": "NEEDS_HUMAN_REVIEW"
-          },
           {
             "name": "PROBLEM"
           }
@@ -43037,14 +43022,6 @@ export const schema = {
                 }
               },
               {
-                "name": "note",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "String",
-                  "ofType": null
-                }
-              },
-              {
                 "name": "participantId",
                 "type": {
                   "kind": "NON_NULL",
@@ -50594,15 +50571,6 @@ export const schema = {
             "args": []
           },
           {
-            "name": "note",
-            "type": {
-              "kind": "SCALAR",
-              "name": "String",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
             "name": "participant",
             "type": {
               "kind": "NON_NULL",
@@ -50743,14 +50711,6 @@ export const schema = {
             }
           },
           {
-            "name": "note",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "participantId",
             "type": {
               "kind": "ENUM",
@@ -50793,9 +50753,6 @@ export const schema = {
           },
           {
             "name": "id"
-          },
-          {
-            "name": "note"
           },
           {
             "name": "participantId"
@@ -50905,14 +50862,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "note",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StringWhereInputArgument",
               "ofType": null
             }
           },
@@ -66786,18 +66735,6 @@ export const schema = {
           },
           {
             "name": "inProgress",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "inReview",
             "type": {
               "kind": "NON_NULL",
               "ofType": {

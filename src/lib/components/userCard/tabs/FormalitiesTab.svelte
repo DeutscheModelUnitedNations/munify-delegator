@@ -1,18 +1,19 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
+	import { client } from '#lib/api/rumbleClient/client';
 	import ParticipantPaymentWidget from '#lib/components/ParticipantPaymentWidget.svelte';
 	import AccessPanel from '../sections/AccessPanel.svelte';
-	import FormalityRecords from '../sections/FormalityRecords.svelte';
+	import CardsPanel from '../sections/CardsPanel.svelte';
 	import PaymentStatusRow from '../sections/PaymentStatusRow.svelte';
 	import SignedDocuments from '../sections/SignedDocuments.svelte';
+	import PostalRecord from '../sections/PostalRecord.svelte';
+	import AttendanceLog from '../AttendanceLog.svelte';
 	import Empty from '../ui/Empty.svelte';
 	import Section from '../ui/Section.svelte';
 	import { CARD_COLUMNS } from '../ui/columns';
-	import DocumentNumberRow from '../sections/DocumentNumberRow.svelte';
-	import InfoRow from '../sections/InfoRow.svelte';
-	import PostalShipmentBadge from '#lib/components/postal/PostalShipmentBadge.svelte';
 	import { postalShipmentOf } from '#lib/helpers/postalShipment';
-	import { documentsProgress } from '../formalities';
+	import { ageAtStart } from '../personFacts';
+	import { documentsProgress, goesByPost } from '../formalities';
 	import {
 		changeParticipantStatus,
 		fetchFormalities,
@@ -20,8 +21,9 @@
 	} from './participantStatus';
 
 	/**
-	 * What has to be settled with the person, one column per topic: the payment, the documents, and
-	 * them at the conference, which comes first once it runs. What is rarely needed is folded.
+	 * What has to be settled with the person: the payment, them at the conference (first once it
+	 * runs) and their cards side by side; below, the documents, with their post only where they go
+	 * by post (a minor's guardian sheet), and beside them the attendance.
 	 */
 	interface Props {
 		userId: string;
@@ -46,6 +48,38 @@
 		})
 	);
 
+	/** What decides whether the documents go by post: the age, a guardian sheet, scans. */
+	const [user, conference, scans, participants] = $derived(
+		await Promise.all([
+			client.liveQuery.user({ __args: { id: userId }, birthday: true }),
+			client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true }),
+			statusId
+				? client.liveQuery.postalScans({
+						__args: { where: { conferenceParticipantId: { eq: statusId } } },
+						fields: true
+					})
+				: [],
+			statusId
+				? client.liveQuery.conferenceParticipants({
+						__args: { where: { id: { eq: statusId } } },
+						guardianSheets: { createdAt: true }
+					})
+				: []
+		])
+	);
+	const scanCount = $derived(scans.length);
+	const byPost = $derived(
+		goesByPost({
+			minor: ageAtStart({ birthday: user.birthday, startConference: conference.startConference })
+				?.minor,
+			guardianSheet: (participants.at(0)?.guardianSheets.length ?? 0) > 0,
+			sentAt: status?.postalSentAt,
+			arrivedAt: status?.postalArrivedAt,
+			documentNumber: status?.assignedDocumentNumber,
+			scans: scanCount
+		})
+	);
+
 	const change = (input: StatusChange) =>
 		changeParticipantStatus({ target: { id: statusId, conferenceId, userId }, input });
 </script>
@@ -56,9 +90,16 @@
 	{/if}
 {/snippet}
 
+{#snippet cardsSection()}
+	{#if access && status}
+		<CardsPanel {userId} {conferenceId} />
+	{/if}
+{/snippet}
+
+{#snippet paymentStatus()}<PaymentStatusRow {status} {change} />{/snippet}
+
 {#snippet paymentSection()}
-	<Section icon="money" title={m.userCardPayment()}>
-		<PaymentStatusRow {status} {change} />
+	<Section icon="money" title={m.userCardPayment()} status={paymentStatus}>
 		<ParticipantPaymentWidget {userId} {conferenceId} />
 		{#if !status}
 			<Empty icon="info" text={m.noParticipantStatusYet()} />
@@ -66,61 +107,54 @@
 	</Section>
 {/snippet}
 
-{#snippet documentsSection()}
-	<Section
-		icon="envelope-open"
-		title={m.userCardDocuments()}
-		subtitle={progress.total > 0
-			? m.userCardDoneOf({ count: progress.done, total: progress.total })
-			: undefined}
-	>
-		{#if status}
-			<InfoRow icon="truck" title={m.postalShipment()} hint={m.postalShipmentHint()}>
-				<span>
-					<PostalShipmentBadge
-						{shipment}
-						sentAt={status.postalSentAt}
-						arrivedAt={status.postalArrivedAt}
-					/>
-				</span>
-			</InfoRow>
-		{/if}
-		<DocumentNumberRow
-			assignedDocumentNumber={status?.assignedDocumentNumber ?? undefined}
-			onSave={(number) =>
+{#snippet post()}
+	{#if byPost && statusId}
+		<PostalRecord
+			{userId}
+			{conferenceId}
+			conferenceParticipantId={statusId}
+			{shipment}
+			sentAt={status?.postalSentAt}
+			arrivedAt={status?.postalArrivedAt}
+			documentNumber={status?.assignedDocumentNumber ?? undefined}
+			{scanCount}
+			onSaveNumber={(number) =>
 				change({ assignedDocumentNumber: number, assignNextDocumentNumber: !number })}
 		/>
-	</Section>
+	{/if}
 {/snippet}
 
-<!-- Where only two columns fit, the first two sections share one -->
-<div class={[CARD_COLUMNS, 'gap-y-6']}>
-	<div class="flex min-w-0 flex-col gap-6 group-data-wide/card:min-[1760px]:contents">
+<div class="flex flex-col gap-6">
+	<div class={[CARD_COLUMNS, 'gap-y-6']}>
 		{#if onSite}
 			{@render onSiteSection()}
 			{@render paymentSection()}
 		{:else}
 			{@render paymentSection()}
-			{@render documentsSection()}
+			{@render onSiteSection()}
 		{/if}
+		{@render cardsSection()}
 	</div>
-	{#if onSite}
-		{@render documentsSection()}
-	{:else}
-		{@render onSiteSection()}
-	{/if}
+	<!-- The documents, and beside them the attendance, two columns where they fit -->
 	{#if statusId}
-		<div class="col-span-full min-w-0">
-			<SignedDocuments {conferenceId} participantId={statusId} />
-		</div>
-		<!-- Across the columns, the scans and the attendance one tab at a time -->
-		<div class="border-base-content/15 col-span-full min-w-0 border-t pt-3">
-			<FormalityRecords
-				{userId}
-				{conferenceId}
-				conferenceParticipantId={statusId}
-				access={access && !!status}
-			/>
+		<div class="grid items-start gap-x-12 gap-y-6 xl:grid-cols-2">
+			<div class="min-w-0">
+				<SignedDocuments
+					{conferenceId}
+					participantId={statusId}
+					subtitle={progress.total > 0
+						? m.userCardDoneOf({ count: progress.done, total: progress.total })
+						: undefined}
+					{post}
+				/>
+			</div>
+			{#if access}
+				<div class="min-w-0">
+					<Section icon="clipboard-text" title={m.attendanceLog()}>
+						<AttendanceLog {userId} {conferenceId} />
+					</Section>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>

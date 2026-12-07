@@ -8,6 +8,18 @@
 		short?: string;
 		icon?: string;
 		tone: StatusTone;
+		/** Beside the label in the menu, such as how full an option is */
+		detail?: { text: string; tone?: StatusTone };
+		/** Shown as the current state only, never offered in the menu (a missing answer) */
+		unlisted?: boolean;
+	}
+
+	/** One step below the states, apart from them (taking an answer back) */
+	export interface StateMenuAction {
+		label: string;
+		icon: string;
+		tone?: StatusTone;
+		onSelect: () => void;
 	}
 </script>
 
@@ -15,8 +27,9 @@
 	import ToneIcon from './ToneIcon.svelte';
 
 	/**
-	 * A state with its icon, which opens the list of states to change it. What still needs somebody
-	 * (`warning`, `error`) stands on its color.
+	 * A state with its icon, which opens the list of states to change it (alone, or `attached` as the
+	 * first part of a `StatusRow`'s pill). What still needs somebody (`warning`, `error`) stands on
+	 * its color.
 	 */
 	interface Props {
 		/** What the state is of */
@@ -25,9 +38,22 @@
 		options: StatusOption<S>[];
 		disabled?: boolean;
 		onSelect: (value: S) => void;
+		action?: StateMenuAction;
+		/** The first part of a pill (`StatusRow`): square, padded, framed by the pill */
+		attached?: boolean;
 	}
 
-	let { name, active, options, disabled = false, onSelect }: Props = $props();
+	let {
+		name,
+		active,
+		options,
+		disabled = false,
+		onSelect,
+		action,
+		attached = false
+	}: Props = $props();
+
+	const listed = $derived(options.filter((option) => !option.unlisted));
 
 	const current = $derived(options.find((option) => option.value === active));
 	const tone = $derived(current?.tone ?? 'neutral');
@@ -35,10 +61,31 @@
 
 	/** Settled and neutral ones stay plain */
 	const toneSurface: Record<StatusTone, string> = {
-		success: '',
+		success: 'hover:bg-base-content/10',
+		neutral: 'hover:bg-base-content/10',
+		warning: 'bg-warning/15 hover:bg-warning/25',
+		error: 'bg-error/15 hover:bg-error/25'
+	};
+
+	/** Alone, it is a rounded state that lines up with text; in a pill, the pill's first part */
+	const shape = $derived(
+		attached
+			? 'h-full px-3 py-2.5'
+			: ['rounded-field py-0.5 pr-1.5 pl-2', tone === 'warning' || tone === 'error' ? '' : '-ml-2']
+	);
+
+	const detailBadge: Record<StatusTone, string> = {
+		success: 'badge-success',
 		neutral: '',
-		warning: 'bg-warning/15',
-		error: 'bg-error/15'
+		warning: 'badge-warning',
+		error: 'badge-error'
+	};
+
+	const actionText: Record<StatusTone, string> = {
+		success: 'text-success',
+		neutral: '',
+		warning: 'text-warning',
+		error: 'text-error'
 	};
 
 	let anchor = $state<HTMLButtonElement>();
@@ -61,6 +108,11 @@
 				: `top: auto; bottom: ${window.innerHeight - rect.top + 4}px; left: ${left}px;`;
 	}
 
+	function runAction() {
+		popover?.hidePopover?.();
+		action?.onSelect();
+	}
+
 	function select(value: S) {
 		popover?.hidePopover?.();
 		if (value !== active) onSelect(value);
@@ -70,7 +122,7 @@
 
 	function focusCurrent(event: ToggleEvent) {
 		if (event.newState !== 'open') return;
-		const shown = options.findIndex((option) => option.value === active);
+		const shown = listed.findIndex((option) => option.value === active);
 		entries()[Math.max(0, shown)]?.focus();
 	}
 
@@ -99,8 +151,10 @@
 	bind:this={anchor}
 	type="button"
 	class={[
-		'rounded-field flex cursor-pointer items-center gap-1.5 py-0.5 pr-1.5 text-left text-sm transition-colors',
-		open ? ['pl-2 font-bold', toneSurface[tone]] : 'hover:bg-base-content/10 -ml-2 pl-2'
+		'flex cursor-pointer items-center gap-1.5 text-left text-sm transition-colors',
+		shape,
+		open && 'font-bold',
+		toneSurface[tone]
 	]}
 	aria-label="{name}: {current?.label}"
 	{disabled}
@@ -129,7 +183,7 @@
 	{@attach keys}
 >
 	<ul class="flex flex-col gap-0.5">
-		{#each options as option (option.value)}
+		{#each listed as option (option.value)}
 			{@const shown = option.value === active}
 			<li>
 				<button
@@ -149,9 +203,31 @@
 					{#if shown}
 						<i aria-hidden="true" class="ph ph-check text-xs"></i>
 					{/if}
+					{#if option.detail}
+						<span
+							class="badge badge-sm font-mono font-normal {detailBadge[
+								option.detail.tone ?? 'neutral'
+							]}">{option.detail.text}</span
+						>
+					{/if}
 				</button>
 			</li>
 		{/each}
+		{#if action}
+			<li class="border-base-content/10 mt-0.5 border-t pt-0.5">
+				<button
+					type="button"
+					class="hover:bg-base-content/10 focus-visible:bg-base-content/10 rounded-field flex w-full cursor-pointer items-center gap-2 px-2.5 py-2 text-left text-sm {actionText[
+						action.tone ?? 'neutral'
+					]}"
+					{disabled}
+					onclick={runAction}
+				>
+					<i aria-hidden="true" class="ph-duotone ph-{action.icon} text-base"></i>
+					<span class="flex-1">{action.label}</span>
+				</button>
+			</li>
+		{/if}
 	</ul>
 </div>
 

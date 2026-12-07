@@ -244,7 +244,12 @@
 				</div>
 			{/if}
 
-			<div class="px-4 pt-4 pb-6 sm:px-8 {layout.content}" data-tour="team.userCard.content">
+			<!-- The sections of the first row start under the tabs, which set them off already: the
+			     line over each (`Section`) is covered there, along the top of the content -->
+			<div
+				class="before:bg-base-100 relative px-4 pt-4 pb-6 before:absolute before:inset-x-0 before:top-4 before:z-[1] before:h-px sm:px-8 {layout.content}"
+				data-tour="team.userCard.content"
+			>
 				<!-- Keyed so every tab fetches what it shows when it is opened, behind its own skeleton. -->
 				{#key shownTab}
 					<svelte:boundary onerror={(error) => logger.error('Failed to load user card tab', error)}>

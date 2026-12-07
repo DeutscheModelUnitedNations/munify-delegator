@@ -185,7 +185,7 @@ const DocumentStatusEntryRef = schemaBuilder
 	.objectRef<DocumentStatusEntry>('DocumentStatusEntry')
 	.implement({
 		description:
-			"Where a person stands with one published document: NOT_REQUIRED, OPEN, IN_PROGRESS, RESIGN (a signature taken back), AWAITING_GUARDIAN (a minor's guardian sheet is not complete), IN_REVIEW, PROBLEM or COMPLETE.",
+			"Where a person stands with one published document: NOT_REQUIRED, OPEN, IN_PROGRESS, RESIGN (a signature taken back), AWAITING_GUARDIAN (a minor's guardian sheet is not complete), PROBLEM (marked by the team) or COMPLETE.",
 		fields: (t) => ({
 			participantId: t.exposeID('participantId'),
 			documentId: t.exposeID('documentId'),
@@ -200,9 +200,6 @@ const DocumentTodoRef = schemaBuilder
 		fields: (t) => ({
 			unclearGuardianSheets: t.exposeInt('unclearGuardianSheets', {
 				description: 'Current guardian sheets with a signature nobody could read yet.'
-			}),
-			documentsInReview: t.exposeInt('documentsInReview', {
-				description: 'People whose documents the team marked for review.'
 			}),
 			failedDocumentPdfs: t.exposeInt('failedDocumentPdfs', {
 				description: 'Signatures signed in the app over an hour ago whose PDF could not be made.'
@@ -440,12 +437,11 @@ schemaBuilder.mutationFields((t) => ({
 
 	setDocumentReview: t.boolean({
 		description:
-			"Marks a person's document as a problem or for review (participant care), with an optional note; `review: null` clears the mark. A marked document shows that status above any signature.",
+			"Marks a person's document as a problem (participant care); `review: null` clears the mark. A marked document shows that status above any signature.",
 		args: {
 			participantId: t.arg.id({ required: true }),
 			documentId: t.arg.id({ required: true }),
-			review: t.arg({ type: documentReviewEnum, required: false }),
-			note: t.arg.string({ required: false, validate: z.string().trim().max(2000) })
+			review: t.arg({ type: documentReviewEnum, required: false })
 		},
 		resolve: async (_root, args, ctx) => {
 			const participantId = String(args.participantId);
@@ -454,7 +450,6 @@ schemaBuilder.mutationFields((t) => ({
 				participantId,
 				documentId: String(args.documentId),
 				review: args.review ?? null,
-				note: args.note,
 				reviewedById
 			});
 			return true;

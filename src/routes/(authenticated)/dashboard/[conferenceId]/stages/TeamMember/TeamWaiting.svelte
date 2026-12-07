@@ -129,10 +129,9 @@
 				? client.liveQuery.documentTodo({
 						__args: { conferenceId },
 						unclearGuardianSheets: true,
-						documentsInReview: true,
 						failedDocumentPdfs: true
 					})
-				: { unclearGuardianSheets: 0, documentsInReview: 0, failedDocumentPdfs: 0 }
+				: { unclearGuardianSheets: 0, failedDocumentPdfs: 0 }
 		])
 	);
 
@@ -154,7 +153,6 @@
 		failedEmails: failed.length,
 		possiblyLostPost: lostPost,
 		unclearGuardianSheets: documentTodo.unclearGuardianSheets,
-		documentsInReview: documentTodo.documentsInReview,
 		failedDocumentPdfs: documentTodo.failedDocumentPdfs
 	});
 	const items = $derived(

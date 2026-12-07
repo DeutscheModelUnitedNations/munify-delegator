@@ -43,7 +43,7 @@ export const documentInvalidation = pgEnum('document_invalidation', [
 	/** The person reset their documents before their guardian sheet was downloaded. */
 	'RESET'
 ]);
-export const documentReview = pgEnum('document_review', ['PROBLEM', 'NEEDS_HUMAN_REVIEW']);
+export const documentReview = pgEnum('document_review', ['PROBLEM']);
 export const guardianReadingValue = pgEnum('guardian_reading_value', ['YES', 'NO', 'UNCLEAR']);
 export const guardianReadingSource = pgEnum('guardian_reading_source', ['SCAN', 'MANUAL']);
 
@@ -341,7 +341,6 @@ export const participantDocumentReview = snakeCase.table(
 			.notNull()
 			.references(() => conferenceDocument.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
 		review: documentReview().notNull(),
-		note: text(),
 		reviewedById: userSetNull()
 	},
 	(table) => [

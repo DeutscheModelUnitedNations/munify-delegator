@@ -5,6 +5,7 @@
 	import Empty from '../ui/Empty.svelte';
 	import Section from '../ui/Section.svelte';
 	import Row from '../ui/Row.svelte';
+	import CodeValue from '../ui/CodeValue.svelte';
 	import { openUserCard } from '../userCardState.svelte';
 	import { CLICKABLE_ROW, rowClick } from '#lib/helpers/rowClick';
 	import SupervisorRegistration from './SupervisorRegistration.svelte';
@@ -160,20 +161,31 @@
 		<td>{@render appliedIcon(group.delegation.applied)}</td>
 		<td>
 			<div class="flex items-center gap-2">
+				<!-- How many members, large before the flag -->
+				<span
+					class="min-w-6 text-center text-2xl leading-none font-bold tabular-nums"
+					title={m.delegationMembers()}
+				>
+					{group.delegation.members.length}<span class="sr-only"> {m.delegationMembers()}</span>
+				</span>
 				{@render delegationAssignment(group.delegation, group.members)}
 			</div>
 		</td>
 		<td>
-			<code class="bg-base-300 rounded-field px-1 text-xs font-mono"
-				>{group.delegation.entryCode}</code
-			>
+			<!-- The code the members joined with, as the supervisor's own above -->
+			<CodeValue
+				code={group.delegation.entryCode}
+				name={m.entryCode()}
+				icon="link"
+				rotate={() =>
+					client.mutate.updateDelegation({
+						__args: { id: group.delegation.id, resetEntryCode: true },
+						id: true,
+						entryCode: true
+					})}
+			/>
 		</td>
-		<td>
-			<span class="badge badge-sm"
-				>{group.delegation.members.length}
-				{m.delegationMembers()}</span
-			>
-		</td>
+		<td></td>
 		<td></td>
 	</tr>
 	<!-- Nested member rows -->
@@ -234,25 +246,29 @@
 {/snippet}
 
 <Section icon="chalkboard-teacher" title={m.supervisor()}>
-	<Row
-		icon={conferenceSupervisor.plansOwnAttendenceAtConference ? 'map-pin' : 'cloud'}
-		tone={conferenceSupervisor.plansOwnAttendenceAtConference ? 'success' : 'neutral'}
-		title={m.attendancePlan()}
-	>
-		{conferenceSupervisor.plansOwnAttendenceAtConference
-			? m.supervisorPlansOwnAttendance()
-			: m.supervisorDoesNotPlanOwnAttendance()}
-		{#snippet actions()}
-			<input
-				type="checkbox"
-				class="toggle toggle-success"
-				aria-label={m.attendancePlan()}
-				checked={conferenceSupervisor.plansOwnAttendenceAtConference}
-				onchange={() => changeAttendance(!conferenceSupervisor.plansOwnAttendenceAtConference)}
-			/>
-		{/snippet}
-	</Row>
-	<SupervisorRegistration {supervisorId} />
+	<!-- The connection code and the attendance plan side by side, as one line -->
+	<div class="flex flex-wrap gap-x-12">
+		<SupervisorRegistration {supervisorId} />
+		<Row
+			icon={conferenceSupervisor.plansOwnAttendenceAtConference ? 'map-pin' : 'cloud'}
+			tone={conferenceSupervisor.plansOwnAttendenceAtConference ? 'success' : 'neutral'}
+			title={m.attendancePlan()}
+		>
+			<!-- The switch before its text, so it stays put when the text changes with it -->
+			<label class="flex cursor-pointer items-center gap-2">
+				<input
+					type="checkbox"
+					class="toggle toggle-success toggle-sm"
+					aria-label={m.attendancePlan()}
+					checked={conferenceSupervisor.plansOwnAttendenceAtConference}
+					onchange={() => changeAttendance(!conferenceSupervisor.plansOwnAttendenceAtConference)}
+				/>
+				{conferenceSupervisor.plansOwnAttendenceAtConference
+					? m.supervisorPlansOwnAttendance()
+					: m.supervisorDoesNotPlanOwnAttendance()}
+			</label>
+		</Row>
+	</div>
 	{#if delegationMembers.length === 0 && singleParticipants.length === 0}
 		<Empty icon="student" text={m.userCardNoStudents()} />
 	{/if}

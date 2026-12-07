@@ -34,7 +34,6 @@ describe('documentStatusOf', () => {
 
 	it('lets a review outweigh everything derived', () => {
 		expect(documentStatusOf({ ...base, signed: true, review: 'PROBLEM' })).toBe('PROBLEM');
-		expect(documentStatusOf({ ...base, review: 'NEEDS_HUMAN_REVIEW' })).toBe('IN_REVIEW');
 	});
 });
 
@@ -82,7 +81,6 @@ describe('postalStatusOfDocuments', () => {
 		expect(postalStatusOfDocuments('COMPLETE')).toBe('DONE');
 		expect(postalStatusOfDocuments('PROBLEM')).toBe('PROBLEM');
 		expect(postalStatusOfDocuments('AWAITING_GUARDIAN')).toBe('PENDING');
-		expect(postalStatusOfDocuments('IN_REVIEW')).toBe('PENDING');
 	});
 });
 

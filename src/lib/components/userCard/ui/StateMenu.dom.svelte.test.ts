@@ -76,3 +76,58 @@ describe('StateMenu keys', () => {
 		expect(hidePopover).not.toHaveBeenCalled();
 	});
 });
+
+describe('StateMenu entries', () => {
+	let target: HTMLElement;
+	let app: ReturnType<typeof mount> | undefined;
+
+	afterEach(() => {
+		if (app) unmount(app);
+		target.remove();
+	});
+
+	function render(props: Partial<Parameters<typeof StateMenu<string>>[1]>) {
+		target = document.body.appendChild(document.createElement('div'));
+		app = mount(StateMenu<string>, {
+			target,
+			props: { name: 'Answer', active: 'NONE', options: [], onSelect: vi.fn(), ...props }
+		});
+		flushSync();
+		const menu = target.querySelector<HTMLElement>('[popover]');
+		if (!menu) throw new Error('No menu');
+		Object.assign(menu, { hidePopover: vi.fn() });
+		return menu;
+	}
+
+	test('show an unlisted state as the current one without offering it', () => {
+		const menu = render({
+			options: [
+				{ value: 'NONE', label: 'No answer', tone: 'warning', unlisted: true },
+				{ value: 'S', label: 'Small', tone: 'success', detail: { text: '3 / 10', tone: 'error' } }
+			]
+		});
+		expect(target.querySelector('[popovertarget]')?.textContent).toContain('No answer');
+		const entries = [...menu.querySelectorAll('button')].map((entry) => entry.textContent);
+		expect(entries).toHaveLength(1);
+		expect(entries[0]).toContain('Small');
+		expect(entries[0]).toContain('3 / 10');
+	});
+
+	test('run the action below the states and close the menu', () => {
+		const onSelect = vi.fn();
+		const action = vi.fn();
+		const menu = render({
+			active: 'S',
+			options: [{ value: 'S', label: 'Small', tone: 'success' }],
+			onSelect,
+			action: { label: 'Withdraw', icon: 'eraser', tone: 'error', onSelect: action }
+		});
+		const withdraw = [...menu.querySelectorAll('button')].find((entry) =>
+			entry.textContent?.includes('Withdraw')
+		);
+		withdraw?.click();
+		expect(action).toHaveBeenCalledOnce();
+		expect(onSelect).not.toHaveBeenCalled();
+		expect(menu.hidePopover).toHaveBeenCalled();
+	});
+});

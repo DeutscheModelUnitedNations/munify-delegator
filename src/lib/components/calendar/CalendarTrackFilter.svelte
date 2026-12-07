@@ -1,37 +1,36 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
-	import OptionalTooltip from '#lib/components/OptionalTooltip.svelte';
 	import type { CalendarTrack } from './calendarTypes';
 
+	/**
+	 * Which track the calendar shows, as tabs like the days beside it: the same level, no box of its
+	 * own. A track's description is its tooltip.
+	 */
 	interface Props {
 		tracks: CalendarTrack[];
-		/** The selected track, `null` for all of them. */
+		/** The shown track, `null` for all of them. */
 		filterTrackId: string | null;
+		onSelect: (trackId: string | null) => void;
 	}
 
-	let { tracks, filterTrackId = $bindable() }: Props = $props();
+	let { tracks, filterTrackId, onSelect }: Props = $props();
 </script>
 
-{#snippet filterButton(trackId: string | null, label: string)}
+{#snippet filterTab(trackId: string | null, label: string, description?: string | null)}
 	<button
-		class="btn btn-xs {filterTrackId === trackId ? 'btn-primary' : 'btn-ghost'}"
+		type="button"
+		class={['tab', filterTrackId === trackId && 'tab-active']}
 		aria-pressed={filterTrackId === trackId}
-		onclick={() => (filterTrackId = trackId)}
+		title={description ?? undefined}
+		onclick={() => onSelect(trackId)}
 	>
 		{label}
 	</button>
 {/snippet}
 
-<div
-	class="border-base-300 bg-base-200/50 flex flex-wrap items-center gap-2 rounded-box border px-3 py-2"
->
-	<span class="text-sm font-medium">{m.calendarTrack()}:</span>
-	<div class="flex flex-wrap gap-1">
-		{@render filterButton(null, m.calendarAllTracks())}
-		{#each tracks as track (track.id)}
-			<OptionalTooltip tip={track.description}>
-				{@render filterButton(track.id, track.name)}
-			</OptionalTooltip>
-		{/each}
-	</div>
+<div class="tabs tabs-border" role="group" aria-label={m.calendarTrack()}>
+	{@render filterTab(null, m.calendarAllTracks())}
+	{#each tracks as track (track.id)}
+		{@render filterTab(track.id, track.name, track.description)}
+	{/each}
 </div>

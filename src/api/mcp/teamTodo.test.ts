@@ -14,7 +14,7 @@ const answer = {
 	openDuplicates: [{ id: 'd1' }, { id: 'd2' }],
 	schoolSuggestions: [],
 	lostPost: { postalShipments: { possiblyLost: 3 } },
-	documentTodo: { unclearGuardianSheets: 2, documentsInReview: 0, failedDocumentPdfs: 0 },
+	documentTodo: { unclearGuardianSheets: 2, failedDocumentPdfs: 0 },
 	waitingList: 4,
 	failedEmails: [{ id: 'f1' }],
 	openEmails: [
@@ -60,7 +60,6 @@ describe('teamTodoCounts', () => {
 			schoolSuggestions: 0,
 			possiblyLostPost: 3,
 			unclearGuardianSheets: 2,
-			documentsInReview: 0,
 			failedDocumentPdfs: 0,
 			waitingList: 4,
 			failedEmails: 1,

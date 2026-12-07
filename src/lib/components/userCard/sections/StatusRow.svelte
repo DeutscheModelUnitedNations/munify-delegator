@@ -1,15 +1,14 @@
 <script lang="ts" generics="S">
 	import type { Snippet } from 'svelte';
-	import Row from '../ui/Row.svelte';
 	import StateMenu, { type StatusOption } from '../ui/StateMenu.svelte';
 
 	/**
-	 * One status of a person as a row of a `Section`: its state, changed in a menu, and while it is open
-	 * the button that settles it.
+	 * One status of a person, as it stands (in a `Section`'s header): its state, changed in a menu,
+	 * and while it is open the button that settles it beside it.
 	 */
 	interface Props {
+		/** What the state is of, for its name */
 		title: string;
-		icon: string;
 		active: S;
 		options: StatusOption<S>[];
 		change: (status: S) => Promise<void>;
@@ -17,7 +16,7 @@
 		extra?: Snippet;
 	}
 
-	let { title, icon, active, options, change, extra }: Props = $props();
+	let { title, active, options, change, extra }: Props = $props();
 
 	/** The state that settles it, if it is not settled */
 	const done = $derived(
@@ -36,27 +35,28 @@
 	}
 </script>
 
-{#snippet settle()}
-	{#if done}
-		{@const option = done}
-		<button
-			class="btn btn-sm btn-soft"
-			aria-label="{title}: {option.label}"
-			disabled={pending}
-			onclick={() => select(option.value)}
-		>
-			<i
-				aria-hidden="true"
-				class={pending ? 'ph-fill ph-spinner-gap animate-spin' : 'ph-duotone ph-check-circle'}
-			></i>
-			{option.label}
-		</button>
-	{/if}
-{/snippet}
-
-<Row {icon} {title} actions={done ? settle : undefined}>
-	<span class="flex flex-wrap items-center gap-x-3">
-		<StateMenu name={title} {active} {options} disabled={pending} onSelect={select} />
-		{@render extra?.()}
+<!-- One pill: the state, which opens the menu, and while open the step that settles it -->
+<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+	<span
+		class="rounded-field border-base-content/15 inline-flex items-stretch overflow-hidden border"
+	>
+		<StateMenu name={title} {active} {options} disabled={pending} onSelect={select} attached />
+		{#if done}
+			{@const option = done}
+			<button
+				type="button"
+				class="border-base-content/15 text-success hover:bg-success/15 flex cursor-pointer items-center gap-1.5 border-l px-3 py-2.5 text-sm font-medium transition-colors disabled:opacity-50"
+				aria-label="{title}: {option.label}"
+				disabled={pending}
+				onclick={() => select(option.value)}
+			>
+				<i
+					aria-hidden="true"
+					class={pending ? 'ph-fill ph-spinner-gap animate-spin' : 'ph-duotone ph-check-circle'}
+				></i>
+				{option.label}
+			</button>
+		{/if}
 	</span>
-</Row>
+	{@render extra?.()}
+</span>

@@ -3694,7 +3694,7 @@ type DocumentSituation {
 }
 
 """
-Where a person stands with one published document: NOT_REQUIRED, OPEN, IN_PROGRESS, RESIGN (a signature taken back), AWAITING_GUARDIAN (a minor's guardian sheet is not complete), IN_REVIEW, PROBLEM or COMPLETE.
+Where a person stands with one published document: NOT_REQUIRED, OPEN, IN_PROGRESS, RESIGN (a signature taken back), AWAITING_GUARDIAN (a minor's guardian sheet is not complete), PROBLEM (marked by the team) or COMPLETE.
 """
 type DocumentStatusEntry {
   documentId: ID!
@@ -3706,9 +3706,6 @@ type DocumentStatusEntry {
 What waits for participant care in a conference's application documents.
 """
 type DocumentTodo {
-  """People whose documents the team marked for review."""
-  documentsInReview: Int!
-
   """
   Signatures signed in the app over an hour ago whose PDF could not be made.
   """
@@ -3821,7 +3818,6 @@ input DocumentprogressWhereInputArgument {
 }
 
 enum DocumentreviewEnum {
-  NEEDS_HUMAN_REVIEW
   PROBLEM
 }
 
@@ -7091,9 +7087,9 @@ type Mutation {
   ): Conference!
 
   """
-  Marks a person's document as a problem or for review (participant care), with an optional note; `review: null` clears the mark. A marked document shows that status above any signature.
+  Marks a person's document as a problem (participant care); `review: null` clears the mark. A marked document shows that status above any signature.
   """
-  setDocumentReview(documentId: ID!, note: String, participantId: ID!, review: DocumentreviewEnum): Boolean!
+  setDocumentReview(documentId: ID!, participantId: ID!, review: DocumentreviewEnum): Boolean!
 
   """
   Whether the mail about unread messages also tells the caller about the groups of their committee or custom role.
@@ -8567,7 +8563,6 @@ type Participantdocumentreview {
   document(orderBy: ConferencedocumentOrderInputArgument, where: ConferencedocumentWhereInputArgument): Conferencedocument!
   documentId: ID!
   id: ID!
-  note: String
 
   """
   Get the conferenceParticipants related to this participantDocumentReview
@@ -8591,7 +8586,6 @@ input ParticipantdocumentreviewOrderInputArgument {
   createdAt: SortingParameter
   documentId: SortingParameter
   id: SortingParameter
-  note: SortingParameter
   participantId: SortingParameter
   review: SortingParameter
   reviewedById: SortingParameter
@@ -8602,7 +8596,6 @@ input ParticipantdocumentreviewOrderInputArgument {
 enum ParticipantdocumentreviewSearchFieldEnum {
   documentId
   id
-  note
   participantId
   reviewedById
 }
@@ -8626,7 +8619,6 @@ input ParticipantdocumentreviewWhereInputArgument {
   document: ConferencedocumentWhereInputArgument
   documentId: IDWhereInputArgument
   id: IDWhereInputArgument
-  note: StringWhereInputArgument
   participant: ConferenceparticipantWhereInputArgument
   participantId: IDWhereInputArgument
   review: DocumentreviewEnum
@@ -11321,9 +11313,6 @@ type StatisticsResultDocumentProgress {
 
   """Answers saved, not signed."""
   inProgress: Int!
-
-  """Marked for review by the team."""
-  inReview: Int!
   open: Int!
 
   """Marked as a problem by the team."""

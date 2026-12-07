@@ -40,7 +40,7 @@ describe('formatDocumentsStatus', () => {
 		expect(formatDocumentsStatus('NOT_REQUIRED')).toBe('');
 		expect(formatDocumentsStatus('PROBLEM')).toBe('P');
 		expect(formatDocumentsStatus('AWAITING_GUARDIAN')).toBe('X');
-		expect(formatDocumentsStatus('IN_REVIEW')).toBe('X');
+		expect(formatDocumentsStatus('RESIGN')).toBe('X');
 		expect(formatDocumentsStatus(undefined)).toBe('X');
 	});
 });

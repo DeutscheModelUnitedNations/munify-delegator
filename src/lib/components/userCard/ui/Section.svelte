@@ -16,6 +16,8 @@
 		/** The children are columns side by side, as many of the three as fit, rather than rows */
 		columns?: boolean;
 		actions?: Snippet;
+		/** Below the heading: where the topic stands (`StatusRow`) */
+		status?: Snippet;
 		children: Snippet;
 	}
 
@@ -26,6 +28,7 @@
 		tone = 'primary',
 		columns = false,
 		actions,
+		status,
 		children
 	}: Props = $props();
 </script>
@@ -41,6 +44,9 @@
 			<div class="flex flex-wrap items-center gap-2">{@render actions()}</div>
 		{/if}
 	</header>
+	{#if status}
+		<div>{@render status()}</div>
+	{/if}
 	<div class={['min-w-0', columns ? [CARD_COLUMNS, 'gap-y-2'] : 'flex flex-col']}>
 		{@render children()}
 	</div>

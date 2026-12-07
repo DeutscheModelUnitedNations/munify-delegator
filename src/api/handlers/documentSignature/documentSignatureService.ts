@@ -698,24 +698,22 @@ async function clearDocumentReview({
 	return undefined;
 }
 
-/** Marks a person's document for the team's review, or clears the mark (`review: null`). */
+/** Marks a person's document as a problem, or clears the mark (`review: null`). */
 export async function setDocumentReview({
 	participantId,
 	documentId,
 	review,
-	note,
 	reviewedById
 }: {
 	participantId: string;
 	documentId: string;
-	review: 'PROBLEM' | 'NEEDS_HUMAN_REVIEW' | null;
-	note: string | null | undefined;
+	review: 'PROBLEM' | null;
 	reviewedById: string;
 }) {
 	if (!review) return clearDocumentReview({ participantId, documentId });
 	const [row] = await db
 		.insert(schema.participantDocumentReview)
-		.values({ participantId, documentId, review, note, reviewedById })
+		.values({ participantId, documentId, review, reviewedById })
 		.onConflictDoUpdate({
 			target: [
 				schema.participantDocumentReview.participantId,
@@ -724,8 +722,7 @@ export async function setDocumentReview({
 			set: {
 				review,
 				reviewedById,
-				updatedAt: new Date(),
-				note
+				updatedAt: new Date()
 			}
 		})
 		.returning({ id: schema.participantDocumentReview.id });

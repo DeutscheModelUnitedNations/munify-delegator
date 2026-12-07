@@ -268,7 +268,6 @@ describe('reminders', () => {
 	test('reads the documents once the conference published some', () => {
 		const toSign = { ...seated(), documents: 'OPEN' as const };
 		const signed = { ...seated(), documents: 'COMPLETE' as const };
-		const inReview = { ...seated(), documents: 'IN_REVIEW' as const };
 		const sheetOwed = { ...seated(), documents: 'AWAITING_GUARDIAN' as const };
 		const sheetPosted = {
 			...seated(),
@@ -276,7 +275,7 @@ describe('reminders', () => {
 			postalSentAt: new Date(now.getTime() - DAY)
 		};
 		const deadline = new Date(now.getTime() + 14 * DAY);
-		const snap = snapshot([toSign, signed, inReview, sheetOwed, sheetPosted], {
+		const snap = snapshot([toSign, signed, sheetOwed, sheetPosted], {
 			unlockPostals: true,
 			postalLostAfterDays: 14,
 			postalDeadline: deadline

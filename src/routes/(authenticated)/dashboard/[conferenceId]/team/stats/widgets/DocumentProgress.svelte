@@ -23,7 +23,6 @@
 				inProgress: true,
 				resign: true,
 				awaitingGuardian: true,
-				inReview: true,
 				problem: true,
 				complete: true,
 				timeline: { date: true, signed: true }
@@ -40,7 +39,6 @@
 			value: document.awaitingGuardian,
 			color: '#3b82f6'
 		},
-		{ name: documentStatusLabel.IN_REVIEW(), value: document.inReview, color: '#a855f7' },
 		{ name: documentStatusLabel.PROBLEM(), value: document.problem, color: '#ef4444' },
 		{ name: documentStatusLabel.RESIGN(), value: document.resign, color: '#f59e0b' },
 		{ name: documentStatusLabel.IN_PROGRESS(), value: document.inProgress, color: '#eab308' },

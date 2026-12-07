@@ -11,6 +11,7 @@
 	change elsewhere comes back as CONFLICT on save.
 -->
 <script lang="ts">
+	import DropdownMenu from '#lib/components/DropdownMenu.svelte';
 	import { untrack, type Snippet } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { m } from '#lib/paraglide/messages';
@@ -187,19 +188,9 @@
 		{@render saveState()}
 		{@render primaryAction?.({ dirty, flush, content, settings })}
 		{#if menuActions}
-			<div class="dropdown dropdown-end">
-				<button
-					type="button"
-					class="btn btn-ghost btn-sm btn-square"
-					aria-label={m.documentMoreActions()}
-					title={m.documentMoreActions()}
-				>
-					<i aria-hidden="true" class="ph-duotone ph-dots-three-vertical text-lg"></i>
-				</button>
-				<ul class="dropdown-content menu bg-base-100 rounded-box z-20 w-60 p-2 shadow">
-					{@render menuActions()}
-				</ul>
-			</div>
+			<DropdownMenu label={m.documentMoreActions()}>
+				{@render menuActions()}
+			</DropdownMenu>
 		{/if}
 	</div>
 {/snippet}

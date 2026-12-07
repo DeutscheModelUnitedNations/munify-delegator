@@ -3060,7 +3060,6 @@ export type DocumentStatusEntry = {
 };
 		
 export type DocumentTodo = {
-  documentsInReview: Int,
   failedDocumentPdfs: Int,
   unclearGuardianSheets: Int    
 };
@@ -3142,7 +3141,7 @@ export type DocumentprogressWhereInputArgument = {
   versionId?: IDWhereInputArgument | null | undefined    
 };
 		
-export type DocumentreviewEnum = "NEEDS_HUMAN_REVIEW" | "PROBLEM";
+export type DocumentreviewEnum = "PROBLEM";
 		
 export type Documentsignature = {
   answers: JSON,
@@ -5354,7 +5353,6 @@ export type Mutation = {
   }) => Conference,
   setDocumentReview: (p: {
     documentId: ID,
-    note?: String | null | undefined,
     participantId: ID,
     review?: DocumentreviewEnum | null | undefined
   }) => Boolean,
@@ -6287,7 +6285,6 @@ export type Participantdocumentreview = {
   }) => Conferencedocument,
   documentId: ID,
   id: ID,
-  note: String | null,
   participant: (p?: {
     orderBy?: ConferenceparticipantOrderInputArgument | null | undefined,
     where?: ConferenceparticipantWhereInputArgument | null | undefined
@@ -6307,14 +6304,13 @@ export type ParticipantdocumentreviewOrderInputArgument = {
   createdAt?: SortingParameter | null | undefined,
   documentId?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
-  note?: SortingParameter | null | undefined,
   participantId?: SortingParameter | null | undefined,
   review?: SortingParameter | null | undefined,
   reviewedById?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined    
 };
 		
-export type ParticipantdocumentreviewSearchFieldEnum = "documentId" | "id" | "note" | "participantId" | "reviewedById";
+export type ParticipantdocumentreviewSearchFieldEnum = "documentId" | "id" | "participantId" | "reviewedById";
 		
 export type ParticipantdocumentreviewSearchInputArgument = {
   fields?: ParticipantdocumentreviewSearchFieldEnum[] | undefined,
@@ -6329,7 +6325,6 @@ export type ParticipantdocumentreviewWhereInputArgument = {
   document?: ConferencedocumentWhereInputArgument | null | undefined,
   documentId?: IDWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
-  note?: StringWhereInputArgument | null | undefined,
   participant?: ConferenceparticipantWhereInputArgument | null | undefined,
   participantId?: IDWhereInputArgument | null | undefined,
   review?: DocumentreviewEnum | null | undefined,
@@ -8256,7 +8251,6 @@ export type StatisticsResultDocumentProgress = {
   complete: Int,
   documentId: String,
   inProgress: Int,
-  inReview: Int,
   open: Int,
   problem: Int,
   resign: Int,

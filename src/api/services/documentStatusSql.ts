@@ -36,7 +36,6 @@ export function documentsStatusSql({
 	from (
 		select case
 			when r.review = 'PROBLEM' then 'PROBLEM'
-			when r.review = 'NEEDS_HUMAN_REVIEW' then 'IN_REVIEW'
 			when exists (select 1 from document_signature ds
 				where ds.participant_id = ${participantId} and ds.document_id = doc.id and ds.invalidated_at is null)
 			then (case

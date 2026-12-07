@@ -119,14 +119,14 @@ The **…** menu next to it deletes a document that was never published. **Reset
 
 ### Who is how far
 
-In the participants list, the **Application documents** column shows one state per person: open, started, to sign again, awaiting guardians, in review, problem or complete. The statistics show the same per document, with the signatures per day.
+In the participants list, the **Application documents** column shows one state per person: open, started, to sign again, awaiting guardians, problem or complete. The statistics show the same per document, with the signatures per day.
 
-On a person's card, **Formalities** lists all their documents with state, date and PDF. Participant care can:
+On a person's card, **Formalities** lists all their documents with state, date, PDF and answers. Participant care can, in a document's state menu:
 
-- mark a document **for review** or as a **problem**. The mark stands above any signature and shows on the overview.
+- mark a document as a **problem**. The mark stands above any signature, and the person gets a mail about it.
 - **take a signature back**. The person signs again, and a guardians' document covering it is replaced.
 - record **signed on paper**: fill in the document as the paper says and give the day.
-- settle in the guardians' document, per document, whether each guardian signed and wrote place and date, where the scan could not tell. Unclear documents show on the overview.
+- for a minor, settle in the document's row whether each guardian signed and wrote place and date, where the scan could not tell. Unclear documents show on the overview.
 
 From the first publication on, reminder mails count what the person still has to sign, or whether their guardians' document has not been sent or may be lost.
 
