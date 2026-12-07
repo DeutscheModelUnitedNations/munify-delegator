@@ -13,7 +13,7 @@
 </script>
 
 {#snippet assignNext()}
-	<button class="btn btn-sm btn-ghost text-primary" onclick={() => onSave()}>
+	<button class="btn btn-xs btn-ghost text-primary" onclick={() => onSave()}>
 		<i aria-hidden="true" class="ph-duotone ph-arrow-line-right"></i>
 		{m.saveNextDocumentNumber()}
 	</button>
@@ -27,5 +27,5 @@
 	hint={m.documentNumberHint()}
 	numeric
 	onSave={(value) => onSave(Number(value))}
-	actions={assignedDocumentNumber ? undefined : assignNext}
+	besideValue={assignedDocumentNumber ? undefined : assignNext}
 />

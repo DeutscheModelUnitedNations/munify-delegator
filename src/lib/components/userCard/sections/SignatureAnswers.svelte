@@ -8,6 +8,7 @@
 	import { answerLines } from '#lib/documents/answers';
 	import { parseDocumentContent } from '#lib/documents/schema';
 	import { m } from '#lib/paraglide/messages';
+	import ToneIcon from '../ui/ToneIcon.svelte';
 
 	interface Props {
 		participantId: string;
@@ -45,12 +46,25 @@
 </script>
 
 {#if lines.length === 0}
-	<p class="text-sm opacity-70">{m.documentAnswersNone()}</p>
+	<p class="text-base-content/70 text-sm">{m.documentAnswersNone()}</p>
 {:else}
-	<dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
+	<dl class="divide-base-content/10 divide-y text-sm">
 		{#each lines as line (line.fieldId)}
-			<dt class="text-base-content/70">{line.label}</dt>
-			<dd class="text-end">{shown(line.value)}</dd>
+			<div class="flex items-start justify-between gap-x-6 py-2 first:pt-0 last:pb-0">
+				<dt class="text-base-content/80 min-w-0 leading-relaxed">{line.label}</dt>
+				<dd
+					class="flex max-w-[50%] shrink-0 items-center justify-end gap-1.5 pt-0.5 text-end font-medium wrap-anywhere"
+				>
+					{#if typeof line.value === 'boolean'}
+						<ToneIcon
+							icon={line.value ? 'check-circle' : 'x-circle'}
+							tone={line.value ? 'success' : 'error'}
+							small
+						/>
+					{/if}
+					{shown(line.value)}
+				</dd>
+			</div>
 		{/each}
 	</dl>
 {/if}

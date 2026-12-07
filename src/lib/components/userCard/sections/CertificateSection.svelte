@@ -15,25 +15,36 @@
 	// The API issues one only to who took part
 	const statuses = $derived(await fetchParticipantStatus({ userId, conferenceId }));
 	const didAttend = $derived(statuses.at(0)?.didAttend ?? false);
+
+	let downloading = $state(false);
+
+	async function download() {
+		downloading = true;
+		try {
+			await downloadCertificateFor({ conferenceId, userId });
+		} finally {
+			downloading = false;
+		}
+	}
 </script>
 
-{#snippet needsParticipation()}
-	<span class="text-base-content/60">{m.userCardCertificateNeedsParticipation()}</span>
-{/snippet}
-
-<Row
-	icon="certificate"
-	title={m.certificate()}
-	children={didAttend ? undefined : needsParticipation}
->
-	{#snippet actions()}
+<!-- One thing either way: the download, or why there is none yet. The title is only read out,
+     since both say what they are about -->
+<Row icon="certificate" title={m.certificate()} titleHidden>
+	{#if didAttend}
 		<button
-			class="btn btn-sm btn-ghost text-primary disabled:text-base-content/40"
-			disabled={!didAttend}
-			onclick={() => downloadCertificateFor({ conferenceId, userId })}
+			type="button"
+			class="link link-hover text-primary inline-flex items-center gap-1.5"
+			disabled={downloading}
+			onclick={download}
 		>
-			<i aria-hidden="true" class="ph-duotone ph-download-simple"></i>
-			{m.download()}
+			<i
+				aria-hidden="true"
+				class={downloading ? 'loading loading-spinner loading-xs' : 'ph-duotone ph-download-simple'}
+			></i>
+			{m.downloadCertificate()}
 		</button>
-	{/snippet}
+	{:else}
+		<span class="text-base-content/60">{m.userCardCertificateNeedsParticipation()}</span>
+	{/if}
 </Row>

@@ -7,6 +7,8 @@
 	import PaymentStatusRow from '../sections/PaymentStatusRow.svelte';
 	import SignedDocuments from '../sections/SignedDocuments.svelte';
 	import PostalRecord from '../sections/PostalRecord.svelte';
+	import DocumentNumberRow from '../sections/DocumentNumberRow.svelte';
+	import PostalShipmentBadge from '#lib/components/postal/PostalShipmentBadge.svelte';
 	import AttendanceLog from '../AttendanceLog.svelte';
 	import Empty from '../ui/Empty.svelte';
 	import Section from '../ui/Section.svelte';
@@ -107,20 +109,31 @@
 	</Section>
 {/snippet}
 
-{#snippet post()}
+{#snippet postBadge()}
 	{#if byPost && statusId}
-		<PostalRecord
-			{userId}
-			{conferenceId}
-			conferenceParticipantId={statusId}
-			{shipment}
-			sentAt={status?.postalSentAt}
-			arrivedAt={status?.postalArrivedAt}
-			documentNumber={status?.assignedDocumentNumber ?? undefined}
-			{scanCount}
-			onSaveNumber={(number) =>
+		<span title={m.postalShipmentHint()}>
+			<PostalShipmentBadge
+				{shipment}
+				sentAt={status?.postalSentAt}
+				arrivedAt={status?.postalArrivedAt}
+			/>
+		</span>
+	{/if}
+{/snippet}
+
+{#snippet filing()}
+	{#if byPost && statusId}
+		<DocumentNumberRow
+			assignedDocumentNumber={status?.assignedDocumentNumber ?? undefined}
+			onSave={(number) =>
 				change({ assignedDocumentNumber: number, assignNextDocumentNumber: !number })}
 		/>
+	{/if}
+{/snippet}
+
+{#snippet post()}
+	{#if byPost && statusId}
+		<PostalRecord {userId} {conferenceId} conferenceParticipantId={statusId} {scanCount} />
 	{/if}
 {/snippet}
 
@@ -145,6 +158,8 @@
 					subtitle={progress.total > 0
 						? m.userCardDoneOf({ count: progress.done, total: progress.total })
 						: undefined}
+					badge={byPost ? postBadge : undefined}
+					filing={byPost ? filing : undefined}
 					{post}
 				/>
 			</div>

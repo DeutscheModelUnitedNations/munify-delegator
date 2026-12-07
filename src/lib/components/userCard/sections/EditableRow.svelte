@@ -17,12 +17,16 @@
 		/** What the value is for, on hover */
 		hint?: string;
 		tone?: Tone;
+		/** Only read out, where the section's heading already names the value */
+		titleHidden?: boolean;
 		/** A whole number */
 		numeric?: boolean;
 		/** Never empty: neither number can be taken away again */
 		onSave: (value: string) => Promise<void>;
-		/** Beside the value */
+		/** In the row's action column, lined up with the other rows' actions */
 		actions?: Snippet;
+		/** Right after the value and its pencil, while it is not edited: what fills the value in */
+		besideValue?: Snippet;
 	}
 
 	let {
@@ -32,9 +36,11 @@
 		empty = '–',
 		hint,
 		tone,
+		titleHidden = false,
 		numeric = false,
 		onSave,
-		actions
+		actions,
+		besideValue
 	}: Props = $props();
 
 	let editing = $state(false);
@@ -75,59 +81,71 @@
 	}
 </script>
 
-<Row {icon} {title} {tone} {actions}>
-	<!-- A field with its save and cancel beside it, on the value's line (pulled into it a little, so
-	     the row hardly grows) -->
-	{#if editing}
-		<form class="-my-1 flex items-center gap-1" onsubmit={save}>
-			<input
-				class="input input-sm w-44 font-mono tracking-wider"
-				type="text"
-				inputmode={numeric ? 'numeric' : undefined}
-				pattern={numeric ? '[1-9][0-9]*' : undefined}
-				placeholder={empty === '–' ? undefined : empty}
-				required
-				value={draft}
-				oninput={(event) => (draft = event.currentTarget.value)}
-				aria-label={title}
-				{@attach field}
-			/>
-			<button
-				class="btn btn-primary btn-sm btn-square"
-				type="submit"
-				disabled={saving || draft.trim() === ''}
-				aria-label={m.save()}
-				title={m.save()}
-			>
-				<i aria-hidden="true" class={saving ? 'ph-fill ph-spinner-gap animate-spin' : 'ph ph-check'}
-				></i>
-			</button>
-			<button
-				class="btn btn-ghost btn-sm btn-square"
-				type="button"
-				onclick={() => (editing = false)}
-				aria-label={m.a11yExitEditing()}
-				title={m.a11yExitEditing()}
-			>
-				<i aria-hidden="true" class="ph ph-x"></i>
-			</button>
-		</form>
-	{:else}
-		<span class="flex items-center gap-1">
-			<span class={value ? 'font-mono tracking-wider' : 'text-base-content/60'} title={hint}>
-				{value ?? empty}
-			</span>
-			<button
-				class="btn btn-ghost btn-xs btn-square -my-2 text-base"
-				onclick={edit}
-				aria-label="{title}: {m.edit()}"
-				title={m.edit()}
-				{@attach (node) => {
-					if (edited) node.focus();
-				}}
-			>
-				<i aria-hidden="true" class="ph-duotone ph-pencil-simple"></i>
-			</button>
+<!-- A field with its save and cancel beside it, on the value's line (pulled into it a little, so
+     the row hardly grows) -->
+{#snippet editor()}
+	<form class="-my-1 flex items-center gap-1" onsubmit={save}>
+		<input
+			class="input input-sm w-44 font-mono tracking-wider"
+			type="text"
+			inputmode={numeric ? 'numeric' : undefined}
+			pattern={numeric ? '[1-9][0-9]*' : undefined}
+			placeholder={empty === '–' ? undefined : empty}
+			required
+			value={draft}
+			oninput={(event) => (draft = event.currentTarget.value)}
+			aria-label={title}
+			{@attach field}
+		/>
+		<button
+			class="btn btn-primary btn-sm btn-square"
+			type="submit"
+			disabled={saving || draft.trim() === ''}
+			aria-label={m.save()}
+			title={m.save()}
+		>
+			<i aria-hidden="true" class={saving ? 'ph-fill ph-spinner-gap animate-spin' : 'ph ph-check'}
+			></i>
+		</button>
+		<button
+			class="btn btn-ghost btn-sm btn-square"
+			type="button"
+			onclick={() => (editing = false)}
+			aria-label={m.a11yExitEditing()}
+			title={m.a11yExitEditing()}
+		>
+			<i aria-hidden="true" class="ph ph-x"></i>
+		</button>
+	</form>
+{/snippet}
+
+<!-- The value with its pencil, and what fills it in beside them -->
+{#snippet display()}
+	<span class="flex items-center gap-1">
+		<span class={value ? 'font-mono tracking-wider' : 'text-base-content/60'} title={hint}>
+			{value ?? empty}
 		</span>
+		<button
+			class="btn btn-ghost btn-xs btn-square -my-2 text-base"
+			onclick={edit}
+			aria-label="{title}: {m.edit()}"
+			title={m.edit()}
+			{@attach (node) => {
+				if (edited) node.focus();
+			}}
+		>
+			<i aria-hidden="true" class="ph-duotone ph-pencil-simple"></i>
+		</button>
+		{#if besideValue}
+			<span class="-my-2 ml-1 flex items-center">{@render besideValue()}</span>
+		{/if}
+	</span>
+{/snippet}
+
+<Row {icon} {title} {tone} {titleHidden} {actions}>
+	{#if editing}
+		{@render editor()}
+	{:else}
+		{@render display()}
 	{/if}
 </Row>

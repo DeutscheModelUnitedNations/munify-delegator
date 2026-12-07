@@ -28,11 +28,15 @@
 		participantId: string;
 		/** Beside the title: how many are done */
 		subtitle?: string;
+		/** Beside the title, after the count: where their post is, where they go by post */
+		badge?: Snippet;
+		/** Above the documents: the number the originals are filed under, where they go by post */
+		filing?: Snippet;
 		/** Below the documents: their post, where they go by post */
 		post?: Snippet;
 	}
 
-	let { conferenceId, participantId, subtitle, post }: Props = $props();
+	let { conferenceId, participantId, subtitle, badge, filing, post }: Props = $props();
 
 	const [statuses, documents, [participant], teamAccess] = $derived(
 		await Promise.all([
@@ -153,7 +157,10 @@
 		});
 </script>
 
-<Section icon="signature" title={m.userCardSignedDocuments()} {subtitle}>
+<Section icon="signature" title={m.userCardSignedDocuments()} {subtitle} actions={badge}>
+	{#if filing}
+		<div class="border-base-content/10 mb-1 border-b pb-3">{@render filing()}</div>
+	{/if}
 	{#if rows.length === 0}
 		<Empty icon="info" text={m.userCardDocumentsNone()} />
 	{:else}

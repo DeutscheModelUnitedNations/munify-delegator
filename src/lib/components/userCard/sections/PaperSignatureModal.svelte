@@ -72,6 +72,12 @@
 	const recordable = $derived(
 		content && facts && signedOn ? { content, facts, signedOn } : undefined
 	);
+	/** Required answers still missing or answers that do not fit: recording waits for none left */
+	const openIssues = $derived(
+		recordable
+			? answerIssues({ content: recordable.content, facts: recordable.facts, answers })
+			: []
+	);
 
 	async function record() {
 		if (!recordable) return;
@@ -102,22 +108,30 @@
 	title={m.documentRecordPaper()}
 	confirmLabel={m.documentRecordPaper()}
 	loading={saving}
-	confirmDisabled={!recordable}
-	boxClass="max-w-3xl"
+	confirmDisabled={!recordable || openIssues.length > 0}
+	boxClass="flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden"
+	bodyClass="mt-4 flex min-h-0 flex-1 flex-col gap-4"
 	onConfirm={record}
 	{onClose}
 >
-	<p class="text-base-content/70 text-sm">{m.documentRecordPaperHint()}</p>
+	{#snippet footer()}
+		{#if recordable && openIssues.length > 0}
+			<span class="text-base-content/70 text-sm">
+				{m.documentRecordPaperOpen({ count: openIssues.length })}
+			</span>
+		{/if}
+	{/snippet}
+	<p class="text-base-content/70 shrink-0 text-sm">{m.documentRecordPaperHint()}</p>
 	{#if !facts || !content}
 		<div role="alert" class="alert alert-warning alert-soft">
 			{m.documentRecordPaperUnknown()}
 		</div>
 	{:else}
-		<label class="fieldset">
+		<label class="fieldset shrink-0">
 			<span class="fieldset-legend">{m.documentSignedOnDay()}</span>
 			<input class="input" type="date" bind:value={signedOn} required />
 		</label>
-		<div class="border-base-content/10 max-h-128 overflow-y-auto rounded-box border p-4">
+		<div class="border-base-content/10 rounded-box min-h-0 flex-1 overflow-y-auto border p-4">
 			<DocumentView
 				{content}
 				{facts}

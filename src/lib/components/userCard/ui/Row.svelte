@@ -7,23 +7,28 @@
 		icon: string;
 		title: string;
 		tone?: Tone;
+		/** Read out but not shown, where the section's heading already says it */
+		titleHidden?: boolean;
 		children?: Snippet;
 		actions?: Snippet;
 	}
 
-	let { icon, title, tone = 'neutral', children, actions }: Props = $props();
+	let { icon, title, tone = 'neutral', titleHidden = false, children, actions }: Props = $props();
 </script>
 
 <div class="flex items-start gap-x-3 py-1.5">
 	<!-- Beside the value, where there is one, as the actions are; else beside the title -->
-	<span class={['flex items-center', children ? 'mt-5 h-6' : 'h-11']}
+	<span class={['flex items-center', children && !titleHidden ? 'mt-5 h-6' : 'h-11']}
 		><ToneIcon {icon} {tone} /></span
 	>
 	<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
 		<!-- As high with a value as without, so the rows of every section keep one rhythm.
 		     As wide as a status's name at least, so what follows stands in one line down the section -->
 		<div class="flex min-h-11 max-w-full min-w-56 flex-col justify-center gap-1">
-			<span class={children ? 'text-base-content/60 text-xs' : 'text-sm'}>{title}</span>
+			<span
+				class={[titleHidden ? 'sr-only' : children ? 'text-base-content/60 text-xs' : 'text-sm']}
+				>{title}</span
+			>
 			{#if children}
 				<div class="text-sm/6">{@render children()}</div>
 			{/if}
@@ -33,8 +38,8 @@
 			<div
 				class={[
 					'flex flex-wrap items-center gap-1',
-					children && 'h-6 self-end',
-					!children && 'min-h-11'
+					children && !titleHidden && 'h-6 self-end',
+					(!children || titleHidden) && 'min-h-11'
 				]}
 			>
 				{@render actions()}

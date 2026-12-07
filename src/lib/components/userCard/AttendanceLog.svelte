@@ -78,5 +78,5 @@
 		{/each}
 	</ul>
 {:else}
-	<Empty icon="clipboard-text" text={m.attendanceLogEmpty()} />
+	<Empty text={m.attendanceLogEmpty()} />
 {/if}

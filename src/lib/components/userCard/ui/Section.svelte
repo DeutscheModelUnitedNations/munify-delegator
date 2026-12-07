@@ -45,7 +45,8 @@
 		{/if}
 	</header>
 	{#if status}
-		<div>{@render status()}</div>
+		<!-- Padded as a row is, so the first thing under every heading starts at the same height -->
+		<div class="flex min-h-11 items-center py-1.5">{@render status()}</div>
 	{/if}
 	<div class={['min-w-0', columns ? [CARD_COLUMNS, 'gap-y-2'] : 'flex flex-col']}>
 		{@render children()}
