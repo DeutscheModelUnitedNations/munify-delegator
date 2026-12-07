@@ -3788,6 +3788,7 @@ enum EmailkindEnum {
   SURVEY_PUBLISHED
   SURVEY_REMINDER
   TEAM_INVITATION
+  TEAM_KICKOFF
   TEAM_WELCOME
   UNREAD_MESSAGES
   WAITING_LIST_REGISTERED
@@ -5847,7 +5848,7 @@ type Mutation {
   followAgendaItem(agendaItemId: ID!): Boolean!
 
   """
-  Gives a team member a function: `CHAIR` or `CONSULTANT` in a committee of their conference, `ROLE_SUPPORT` for one of its custom roles (`roleId`), or `TRUSTED_PERSON` for the whole conference (without either). Whoever holds a function answers its inbox in the chats: a committee's chairs or consultants theirs, whoever looks after a custom role its own, the trusted persons their shared one and each their own; chairs, consultants and whoever looks after a role are in the group of their committee or role. Project management and team coordinators only (FORBIDDEN otherwise); INVALID_INPUT for a committee or role of another conference, a role that is not a custom one, a committee function without a committee, a role function without a role and a trusted person with either.
+  Gives a team member a function: `CHAIR` or `CONSULTANT` in a committee of their conference, `ROLE_SUPPORT` for one of its custom roles (`roleId`), or `TRUSTED_PERSON` for the whole conference (without either). Whoever holds a function answers its inbox in the chats: a committee's chairs or consultants theirs, whoever looks after a custom role its own, the trusted persons their shared one and each their own; chairs, consultants and whoever looks after a role are in the group of their committee or role. A new function sends its holder the kickoff mail (and Slack message) about their notifications. Project management and team coordinators only (FORBIDDEN otherwise); INVALID_INPUT for a committee or role of another conference, a role that is not a custom one, a committee function without a committee, a role function without a role and a trusted person with either.
   """
   giveTeamFunction(
     committeeId: ID
@@ -6355,6 +6356,11 @@ type Mutation {
   Sends the caller a direct message in the conference's Slack workspace and answers how it went. NOT_FOUND when they are not on that team, CONFLICT while the conference has no workspace.
   """
   sendSlackTestMessage(conferenceId: ID!): SlackConnection!
+
+  """
+  Sends team members the kickoff: by mail, and on Slack where the conference's workspace knows them, what DELEGATOR notifies them about, how it reaches them right now (their own settings), when, whether Slack finds them and where they change it. Sent on its own when somebody gets a function; this sends it again by hand. Project management and team coordinators only (FORBIDDEN otherwise); NOT_FOUND for a member not on the conference's team; INVALID_INPUT for none or more than 200.
+  """
+  sendTeamKickoff(conferenceId: ID!, teamMemberIds: [ID!]!): TeamKickoffCounts!
 
   """
   Suspends the account (no sign-in anywhere, every session ended) or lifts the suspension. Logged with the reason; a mail to the person (ACCOUNT_CHANGED) is attempted every time, mailSent and mailError say whether it went out (a failed mail does not undo the change). FORBIDDEN for an AI assistant and while impersonating; NOT_FOUND unless the caller holds manageAccounts in the conference and looks after the person (the rule of impersonation). FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).
@@ -12273,6 +12279,18 @@ enum TeamInvitationEmailStatus {
   EXISTS
   NEW_USER
   PENDING_INVITATION
+}
+
+"""How sending the kickoff by hand went."""
+type TeamKickoffCounts {
+  """Members the mail could not be sent to."""
+  failed: Int!
+
+  """Members the mail went out to."""
+  mailed: Int!
+
+  """Members told on Slack as well."""
+  onSlack: Int!
 }
 
 type Teamfunction {

@@ -137,7 +137,15 @@ describe('participationFacts', () => {
 						delegationMember: {
 							id: 'student-m',
 							delegationId: 'student-d',
-							delegation: { assignedRoleId: null }
+							delegation: {
+								assignedRoleId: null,
+								// the submitted papers of the student's delegation, one by a co-delegate
+								papers: [
+									{ authorParticipant: { userId: 'student' } },
+									{ authorParticipant: { userId: 'co-delegate' } },
+									{ authorParticipant: { userId: 'co-delegate' } }
+								]
+							}
 						},
 						singleParticipant: null,
 						supervisors: [
@@ -198,6 +206,8 @@ describe('participationFacts', () => {
 		]);
 		// only the supervisors of people holding a registration a supervisor looks after
 		expect(facts.coSupervisors.map((supervisor) => supervisor.userId)).toEqual(['me', 'colleague']);
+		// whoever wrote a submitted paper of a supervised delegation, once each
+		expect(facts.supervisedPaperAuthorUserIds).toEqual(['student', 'co-delegate']);
 	});
 
 	test('a seat where their delegation holds a role, not where nobody they supervise does', () => {

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { downloadCSV, downloadJSON } from '#lib/utils/downloadHelpers';
+	import { printPage } from '#lib/helpers/printPage';
+	import { toast } from 'svelte-sonner';
 	import type { TableExport } from '../exportRows';
 
 	interface Props {
@@ -26,6 +28,10 @@
 			filename: `${filename}-${stamp()}.json`
 		});
 	}
+
+	function print() {
+		if (!printPage()) toast.error(m.printNotSupported());
+	}
 </script>
 
 <div class="no-print dropdown dropdown-end">
@@ -44,7 +50,7 @@
 			>
 		</li>
 		<li>
-			<button onclick={() => window.print()}>
+			<button onclick={print}>
 				<i aria-hidden="true" class="ph-duotone ph-printer"></i>
 				{m.printTable()}
 			</button>

@@ -15,6 +15,7 @@
 	import TeamManagementPage from '../TeamManagementPage.svelte';
 	import { teamMemberColumns } from './columns';
 	import { teamMembersSource } from './teamMembersSource';
+	import { sendKickoff } from './sendKickoff';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -80,15 +81,38 @@
 		label={m.teamManagement()}
 		exportName="team"
 		selectable
-		actionsWidth={135}
+		actionsWidth={175}
 		onRowClick={(row) => openUserCard(row.userId)}
 	>
+		{#snippet toolbar(grid)}
+			{#if grid.selectedCount > 0}
+				<button
+					class="btn btn-sm"
+					data-testid="team-kickoff-selection"
+					onclick={async () => {
+						const members = grid.selectedRows.map((row) => ({
+							id: row.id,
+							name: `${row.given_name} ${row.family_name}`
+						}));
+						if (await sendKickoff({ conferenceId, members })) grid.clearSelection();
+					}}
+				>
+					<i aria-hidden="true" class="ph-duotone ph-paper-plane-tilt"></i>
+					{m.teamKickoffSendSelection({ count: grid.selectedCount })}
+				</button>
+			{/if}
+		{/snippet}
 		{#snippet actions(row)}
 			<TeamMemberActions
 				onFunctions={() => {
 					functionsOf = { id: row.id, name: `${row.given_name} ${row.family_name}` };
 					functionsOpen = true;
 				}}
+				onKickoff={() =>
+					sendKickoff({
+						conferenceId,
+						members: [{ id: row.id, name: `${row.given_name} ${row.family_name}` }]
+					})}
 				onImpersonate={isAdmin ? () => startImpersonation(row.userId) : undefined}
 				onDelete={() => handleDelete(row.id)}
 			/>

@@ -150,3 +150,53 @@ export function startingVerdict<V extends string>({
 }) {
 	return stored?.statusAfter ?? legacy?.status;
 }
+
+const VERDICT_LABELS: Record<(typeof VERDICTS)[number], () => string> = {
+	CHANGES_REQUESTED: () => m.paperStatusChangesRequested(),
+	ACCEPTED: () => m.paperStatusAccepted()
+};
+
+/**
+ * What the draft banner at the bottom of the paper says (`ReviewDraftBanner.svelte`): who wrote
+ * the stored draft and when it last changed, the status it suggests, and the version it was
+ * written for when that is older than the paper's latest.
+ */
+export function draftBannerFacts({
+	draft,
+	currentVersion
+}: {
+	draft: DraftFacts & { statusAfter: string; paperVersion: number };
+	currentVersion: number;
+}) {
+	const time = formatTime(draft.updatedAt);
+	const source =
+		draft.origin === 'UI'
+			? m.reviewDraftBannerByYou({ time })
+			: draft.lastEditedVia === 'UI'
+				? m.reviewDraftBannerByAssistantEdited({ time })
+				: m.reviewDraftBannerByAssistant({ time });
+	const verdict = isVerdict(draft.statusAfter)
+		? m.reviewDraftBannerVerdict({ status: VERDICT_LABELS[draft.statusAfter]() })
+		: undefined;
+	const stale =
+		draft.paperVersion < currentVersion
+			? m.reviewDraftBannerStale({ draftVersion: draft.paperVersion })
+			: undefined;
+	return { source, verdict, stale };
+}
+
+/**
+ * Whether the draft banner shows: a draft is stored, no review was sent from this page yet, and
+ * the review card is not on screen (the banner points there; once it is in view it has no job).
+ */
+export function showDraftBanner({
+	hasDraft,
+	reviewed,
+	reviewCardVisible
+}: {
+	hasDraft: boolean;
+	reviewed: boolean;
+	reviewCardVisible: boolean;
+}) {
+	return hasDraft && !reviewed && !reviewCardVisible;
+}

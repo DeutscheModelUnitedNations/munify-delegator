@@ -106,3 +106,18 @@ export async function assertCanRemoveTeamMember({ ctx, id }: { ctx: ApiContext; 
 export function mustKeepProjectManagement(ctx: ApiContext) {
 	return !isSystemAdmin(ctx);
 }
+
+/**
+ * Refuses unless the caller manages the conference's team (`manageTeam`): who hands out the
+ * functions sends the kickoff about them by hand too.
+ */
+export async function assertCanSendTeamKickoffs({
+	ctx,
+	conferenceId
+}: {
+	ctx: ApiContext;
+	conferenceId: string;
+}) {
+	ctx.mustBeLoggedIn();
+	await assertTeamPermission({ ctx, conferenceId, permission: 'manageTeam' });
+}
