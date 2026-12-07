@@ -203,22 +203,52 @@ async function staleBuildExcuse({
 	return undefined;
 }
 
+/** The part of a Sentry event that says where an error was thrown. */
+export type StackEvent = {
+	event_id?: string;
+	exception?: { values?: { stacktrace?: { frames?: { filename?: string }[] } }[] };
+};
+
+/**
+ * Where the app's own code is served from: its build (`/_app/`), and the dev server's modules.
+ * Inline scripts (the page's own URL, or no file at all) and scripts of other hosts are not.
+ */
+const APP_SCRIPT = /^(?:[a-z]+:\/\/[^/]*)?\/(?:_app|src|node_modules|@fs|@id|\.svelte-kit)\//;
+
+/**
+ * Whether an event was thrown by code that is not the app's: it has a stack, and not one frame of
+ * it lies in the app's scripts (`APP_SCRIPT`). In-app browsers (the Google app, Chrome on iOS
+ * translating a page) inject scripts into the document; their endless recursions ("Maximum call
+ * stack size exceeded" in an inline script) are theirs. An event without a stack proves nothing
+ * and is kept.
+ */
+export function isForeignCode(event: StackEvent) {
+	const frames = (event.exception?.values ?? []).flatMap((value) => value.stacktrace?.frames ?? []);
+	if (frames.length === 0) return false;
+	return !frames.some((frame) => frame.filename !== undefined && APP_SCRIPT.test(frame.filename));
+}
+
 /**
  * Sentry's `beforeSend`, for what reaches Sentry outside `handleError`: unhandled rejections (a
  * lazily imported component or tour whose import nobody catches, urql's aborted streams, a failed
  * preload) and `logger.error`. Drops requests that never reached a running app
  * (`isConnectionError`), answers carrying only resolver errors the API masked and reported itself
  * (`isMaskedApiError`), SvelteKit's error for a page `handleError` handled (`isHandledPageError`),
- * and imports `staleBuildExcuse` explains, with a warning for the latter.
+ * errors of scripts that are not the app's (`isForeignCode`), and imports `staleBuildExcuse`
+ * explains, with a warning for the last two.
  */
 export function clientNoiseFilter({
 	warn,
 	...checks
 }: StaleBuildChecks & { warn: (message: string, error: unknown) => void }) {
-	return async <Event>(event: Event, hint: { originalException?: unknown }) => {
+	return async <Event extends StackEvent>(event: Event, hint: { originalException?: unknown }) => {
 		const error = hint.originalException;
 		if (isConnectionError(error) || isMaskedApiError(error) || isHandledPageError(error))
 			return null;
+		if (isForeignCode(event)) {
+			warn('A script that is not the app’s failed', error);
+			return null;
+		}
 		const excuse = await staleBuildExcuse({ error, ...checks });
 		if (!excuse) return event;
 		warn(excuse, error);
