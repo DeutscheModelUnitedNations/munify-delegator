@@ -39,6 +39,7 @@ export const documentTemplatePubsub = pubsub({ table: 'documentTemplate' });
 export const emailLogPubsub = pubsub({ table: 'emailLog' });
 export const guardianSheetPubsub = pubsub({ table: 'guardianSheet' });
 export const guardianSheetReadingPubsub = pubsub({ table: 'guardianSheetReading' });
+export const accountActionPubsub = pubsub({ table: 'accountAction' });
 export const guideOutlinePubsub = pubsub({ table: 'guideOutline' });
 export const guideOutlineVersionPubsub = pubsub({ table: 'guideOutlineVersion' });
 export const guidePagePubsub = pubsub({ table: 'guidePage' });

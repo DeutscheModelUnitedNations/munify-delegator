@@ -48,6 +48,26 @@ describe('isAccountActive', () => {
 		expect(answer).toHaveBeenCalledOnce();
 	});
 
+	test('does not keep an answer asked for before the account was suspended', async () => {
+		const api = await import('./managementApi');
+		const pending: ((response: Response) => void)[] = [];
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/token')
+				? Response.json({ access_token: 't' })
+				: new Promise<Response>((resolve) => pending.push(resolve))
+		);
+		const before = api.isAccountActive('ada');
+		await vi.waitFor(() => expect(pending).toHaveLength(1));
+		api.forgetAccountState('ada');
+		pending[0]?.(Response.json({ id: 'ada', isSuspended: false }));
+		expect(await before).toBe(true);
+
+		const after = api.isAccountActive('ada');
+		await vi.waitFor(() => expect(pending).toHaveLength(2));
+		pending[1]?.(Response.json({ id: 'ada', isSuspended: true }));
+		expect(await after).toBe(false);
+	});
+
 	test('is true while the provider cannot be asked', async () => {
 		answer.mockReturnValue(new Response('no such route', { status: 404 }));
 		expect(await isActive()).toBe(true);

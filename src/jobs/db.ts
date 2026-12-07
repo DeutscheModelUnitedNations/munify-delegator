@@ -12,5 +12,5 @@ import { databaseConfig } from './config';
 const { DATABASE_URL: connectionString } = databaseConfig();
 
 export const db = drizzle({ connection: { connectionString }, relations });
-listenForPoolErrors(db.$client);
+listenForPoolErrors({ pool: db.$client });
 export { schema };

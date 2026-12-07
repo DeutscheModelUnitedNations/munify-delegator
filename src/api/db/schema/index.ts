@@ -127,6 +127,7 @@ export { mailingList } from './mailSync';
 export { instanceLink } from './chaseLink';
 export { tableView, tableViewDefault } from './tableViews';
 export { mcpCallOutcome, mcpAuditEntry } from './mcp';
+export { accountActionKind, accountAction } from './accounts';
 export { personalDataExportStatus, personalDataExport } from './dataExport';
 export {
 	teamFunctionKind,

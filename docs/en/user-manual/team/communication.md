@@ -171,7 +171,7 @@ The team answers from inboxes it shares. Everyone answering an inbox reads along
 | **To me personally**      | one single trusted person                                               |
 | **Support: …**            | whoever supports a custom role (the press, say), one per role           |
 
-**Project Management** and **Team Coordinator** hand out functions on the [Team Management](./overview#team-management) page. The gavel icon **Functions** in a person's row opens **Functions of …**: there you tick **Chairs** and **Committee consultants** per committee, under **Support of custom roles** the **Support** of each custom role, or make the person a **Trusted person** of the whole conference. Whoever answers no inbox only sees a hint about this on the **Messages** page.
+**Project Management** and **Team Coordinator** hand out functions on the [Team Management](./overview#team-management) page. The gavel icon **Functions** in a person's row opens **Functions of …**: there you tick **Chairs** and **Committee consultants** per committee, under **Support of custom roles** the **Support** of each custom role, or make the person a **Trusted person** of the whole conference. Whoever gets a new function receives the [overview of their notifications](#notifications-kickoff). Whoever answers no inbox only sees a hint about this on the **Messages** page.
 
 :::note Trusted persons
 Participants write to the trusted persons all together or to one of them by name. All trusted persons read the shared chat, only the person addressed reads a personal one. Nobody else reads along, not participant care, not project management and not system administrators. The one exception is [impersonation](./overview#impersonation): whoever acts as a participant sees that person's chats as they do, those with the trusted persons included. Trusted persons see participants by their role only, never by name. These chats cannot be reported.
@@ -266,7 +266,7 @@ You hear of submitted papers right away when you follow their agenda item (see [
 
 Reported chats and problems with your scanner always come right away.
 
-**Summary:** Every one, two or three days at a full hour (German time) you get an overview of everything open: unread messages per inbox and group, papers per committee waiting for a review (and how many of them are new since the last summary), and open reported chats. At first it comes daily at 8:00 by email. Under **Comes by** you choose **Email**, **Slack** or both. One summary covers all your conferences; on Slack one message comes per workspace, and what Slack cannot deliver comes by email. When nothing is open, none comes. **Send now** sends it to you right away to try; the next one still comes on time. Problems with your scanner are not in it.
+**Summary:** Every one, two or three days at a full hour (German time) you get an overview of everything open: unread messages per inbox and group, papers per committee waiting for a review (and how many of them are new since the last summary), and open reported chats. At first it comes daily at 8:00 by email. Under **Comes by** you choose **Email**, **Slack** or both. One summary covers all your conferences; on Slack one message comes per workspace, and what Slack cannot deliver comes by email. When nothing is open, none comes. At the end, a link leads to your notification settings. **Send now** sends it to you right away to try; the next one still comes on time. Problems with your scanner are not in it.
 
 **Mails to the team:** Announcements reaching the team and the welcome mail after joining come by email, on Slack or both, as you set on the line **Announcements and other mails to the team**. One of the two always stays on. If Slack does not reach you, the email comes. If such a mail reaches you on Slack alone, the email log shows it as **Skipped**.
 
@@ -277,6 +277,10 @@ Slack finds you by the email address of your DELEGATOR account. You do not have 
 To try a notification, click the paper plane next to its email or Slack switch. You get it exactly as it would arrive, in your conference's words and marked as a test, even while the switch is off. For an agenda item you follow the test describes a sample paper on it.
 
 Participants only get the email. They switch it off for themselves below their chats with **Email about unread messages**, and for their groups alone with **Also about groups**.
+
+### Overview of your notifications {#notifications-kickoff}
+
+When somebody gets a function (chair, committee consultant, trusted person or support of a role), DELEGATOR sends them an overview, once per function. It names the function, every topic with how it arrives right now (say “Inbox Chairs SR – Email, Slack and Summary”), how many agenda items they follow, when notifications and the summary come, whether Slack finds them in the conference's workspace, how the Slack app works and where to change all of it. It always goes out by email and, where Slack knows the person, on Slack too in the same words, whatever their own settings. In [Team Management](./overview#team-management) the paper plane in a person's row sends it again; for several people, select them and click **Send the kickoff to …** above the table. You change its text on the [Emails](#emails) page under **Notifications on the team**.
 
 ### Following agenda items {#follow-agenda-items}
 
@@ -331,7 +335,7 @@ While a kind's switch is on **Automatic**, it goes out on its own regularly; on 
 
 Switches, sending speed, texts and footer save right away. The sending speed saves as soon as you leave the field.
 
-Four kinds have no switch. **Announcement** carries **Decided per announcement** and goes out automatically when an announcement notifies by mail. **Team invitation** and **Badge found** carry **Sent by hand** and always go out when someone triggers the action: the invitation when a person without an account is invited in [Team Management](./overview#team-management) and whenever it is sent again, the found badge on every press of **Badge found** in the user card. **Paper submitted in a committee** carries **Sent on submission** and goes out whenever a delegation submits a version of a paper on an agenda item, after the recipients' delay and as one mail for several papers. Chairs and consultants decide for themselves under **Notifications** whether they get it (see [Notifications](#notifications)).
+These kinds have no switch. **Announcement** carries **Decided per announcement** and goes out automatically when an announcement notifies by mail. **Team invitation** and **Badge found** carry **Sent by hand** and always go out when someone triggers the action: the invitation when a person without an account is invited in [Team Management](./overview#team-management) and whenever it is sent again, the found badge on every press of **Badge found** in the user card. **Paper submitted in a committee** carries **Sent on submission** and goes out whenever a delegation submits a version of a paper on an agenda item, after the recipients' delay and as one mail for several papers. Chairs and consultants decide for themselves under **Notifications** whether they get it (see [Notifications](#notifications)). **Notifications on the team** carries **Sent on a new function and by hand** (see [Overview of your notifications](#notifications-kickoff)).
 
 ### All kinds at a glance
 
@@ -369,6 +373,7 @@ Four kinds have no switch. **Announcement** carries **Decided per announcement**
 | **Supervisor connected**                   | the supervised person, once per supervisor                                                            | when someone connects using the supervisor code                                                                 |
 | **Welcome to the team**                    | whoever joins the team                                                                                | when added with an existing account, or on accepting an invitation                                              |
 | **Team invitation**                        | the invited email address                                                                             | when a person without an account is invited, and when the invitation is sent again                              |
+| **Notifications on the team**              | the team member given a function, or sent it by the team                                              | on every new function and when sent by hand in Team Management                                                  |
 
 **Get to know MUNify CHASE** only shows on the page while a CHASE instance is linked. When a person has several emails of one kind open at once, such as several new supervised people or several open surveys, the sending bundles them into one email that names them all.
 

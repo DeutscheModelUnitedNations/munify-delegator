@@ -60,13 +60,13 @@ Darunter wählst du zwischen **Papiere**, **Flaggensammlung**, **Rangliste der B
 
 ### Die Papierlisten {#paper-lists}
 
-Unter **Papiere** steht jedes Gremium als aufklappbare Zeile, die Vorstellungspapiere der nichtstaatlichen Akteure in einer eigenen Zeile. Jede Zeile zeigt, wie viele Papiere welchen Status haben, und in Prozent, wie viele schon mindestens ein Feedback haben. Klappst du ein Gremium auf, siehst du seine Tagesordnungspunkte. Ein Tagesordnungspunkt öffnet die Tabelle seiner Papiere mit **Land**, **Typ**, **Status**, **Eingereicht** und **Zuletzt aktualisiert am**.
+Unter **Papiere** steht jedes Gremium als aufklappbare Zeile, auch eines, zu dem noch niemand geschrieben hat, die Vorstellungspapiere der nichtstaatlichen Akteure in einer eigenen Zeile. Jede Zeile zeigt, wie viele Papiere welchen Status haben, und in Prozent, wie viele schon mindestens ein Feedback haben. Klappst du ein Gremium auf, siehst du alle seine Tagesordnungspunkte, auch die ohne Papiere. Ein Tagesordnungspunkt öffnet die Tabelle seiner Papiere mit **Land**, **Typ**, **Status**, **Eingereicht** und **Zuletzt aktualisiert am**.
 
-- Ein Klick auf eine Spaltenüberschrift sortiert danach. Ohne Sortierung steht das Papier oben, das am längsten nicht mehr geändert wurde.
+- Ein Klick auf eine Spaltenüberschrift sortiert danach. Ohne Sortierung stehen zuerst die eingereichten Papiere, dann die überarbeiteten, die zur Überarbeitung zurückgegebenen und zuletzt die akzeptierten; innerhalb eines Status das, dessen letzte Einreichung am längsten her ist, oben.
 - Ein Klick auf eine Zeile öffnet das Papier.
 - Welches Gremium und welcher Tagesordnungspunkt offen sind, steht in der Adresse. Ein geteilter Link öffnet dieselbe Stelle.
 
-Die Listen werden beim Öffnen der Seite geladen. Um neu eingereichte Papiere zu sehen, lade die Seite neu.
+Die Gremien und Tagesordnungspunkte stehen sofort da, ihre Papiere werden beim Öffnen der Seite geladen; bis dahin halten graue Platzhalter ihren Platz. Um neu eingereichte Papiere zu sehen, lade die Seite neu.
 
 ### Fokus-Modus {#focus-mode}
 
@@ -85,7 +85,7 @@ Vor jedem Tagesordnungspunkt steht ein Knopf, mit dem das Team sich abstimmt, wo
 5. Soll dein Name nicht beim Feedback stehen, schalte **Anonym veröffentlichen** ein und wähle **Sekretariat**, **Wissenschaftlicher Dienst** oder **Eigener Name**. Bei **Eigener Name** gibst du den Namen ein, unter dem das Feedback erscheinen soll. Dein Browser merkt sich die Wahl.
 6. Klicke auf **Bewertung abgeben** und bestätige im Fenster **Bewertung bestätigen**.
 
-Danach meldet die Seite **Deine Bewertung wurde erfolgreich gespeichert.** Gibt es zum selben Tagesordnungspunkt noch ein Papier, das auf Feedback wartet, bringt dich **Direkt weiter bewerten und zum nächsten Papier springen** dorthin. Dabei kommen Papiere ohne jedes Feedback vor überarbeiteten, und unter ihnen das, das am längsten unberührt ist. Sonst steht dort **Du hast alle offenen Papiere dieses Themas bearbeitet**.
+Danach scrollt die Seite nach oben zum Anfang des Formulars und meldet dort **Deine Bewertung wurde erfolgreich gespeichert.** Gibt es zum selben Tagesordnungspunkt noch ein Papier, das auf Feedback wartet, bringt dich **Direkt weiter bewerten und zum nächsten Papier springen** dorthin. Zuerst kommen Papiere, für die ein KI-Assistent einen Entwurf deines Feedbacks angelegt hat, dann Papiere ohne jedes Feedback, dann überarbeitete; innerhalb jeder Gruppe das, das am längsten unberührt ist. Sonst steht dort **Du hast alle offenen Papiere dieses Themas bearbeitet**. Gibt es den Knopf zum nächsten Papier, hat er schon den Fokus, mit der Eingabetaste geht es also direkt weiter. Sonst liegt der Fokus auf der Meldung. Zeigt DELEGATOR dir ein gefundenes Puzzleteil, bleibt der Fokus dort.
 
 Unter dem Formular steht die **Historie** des Papiers mit allen Versionen und allem bisherigen Feedback. Klickst du bei zwei Versionen auf **Mit einer anderen Version vergleichen**, siehst du, was sich zwischen ihnen geändert hat.
 
@@ -110,6 +110,8 @@ Einen Entwurf kann auch ein [KI-Assistent](./ai-access#review-drafts) für dich 
 - Ändert sich dein Entwurf woanders, während du das Papier offen hast, etwa in einem anderen Tab oder durch den Assistenten, speichert DELEGATOR deine Änderungen erst wieder, wenn du dich entschieden hast. **Neuen Entwurf laden** übernimmt die gespeicherte Fassung, **Meine Fassung behalten** ersetzt sie durch deine. So überschreibt kein Tab unbemerkt, was ein anderer gespeichert hat.
 - Hast du einen Entwurf in DELEGATOR bearbeitet, überschreibt ihn der Assistent nicht ohne deine Zustimmung.
 - **Entwurf verwerfen** löscht den Entwurf und leert den Editor.
+
+Öffnest du ein Papier, für das ein Entwurf bereitliegt, bleibt die Seite oben beim Papier. Solange das Formular noch nicht zu sehen ist, steht unten am Bildschirm **Für dieses Papier liegt ein Review-Entwurf bereit**: von wem der Entwurf ist und wann er zuletzt gespeichert wurde, welchen Status er vorschlägt und, falls er für eine ältere Version geschrieben wurde, für welche. **Zum Entwurf** bringt dich zum Formular, der Cursor steht dann im Text. Sobald das Formular auf dem Bildschirm ist, verschwindet der Hinweis.
 
 In den Papierlisten markiert ein Stift-Symbol die Papiere, für die ein Entwurf von dir bereitliegt.
 

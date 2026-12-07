@@ -60,13 +60,13 @@ Below, you choose between **Papers**, **Flag Collection**, **Reviewer Leaderboar
 
 ### The paper lists {#paper-lists}
 
-Under **Papers** every committee is a row you can expand, with the non-state actors' introduction papers in a row of their own. Each row shows how many papers have which status and, as a percentage, how many already have at least one review. Expanding a committee shows its agenda items. An agenda item opens the table of its papers with **Country**, **Type**, **Status**, **Submitted** and **Last updated on**.
+Under **Papers** every committee is a row you can expand, even one nobody has written on yet, with the non-state actors' introduction papers in a row of their own. Each row shows how many papers have which status and, as a percentage, how many already have at least one review. Expanding a committee shows all its agenda items, those without papers too. An agenda item opens the table of its papers with **Country**, **Type**, **Status**, **Submitted** and **Last updated on**.
 
-- Clicking a column header sorts by it. Without a sort, the paper that has gone unchanged the longest is on top.
+- Clicking a column header sorts by it. Without a sort, submitted papers come first, then revised ones, those sent back for revisions and finally accepted ones; within a status, the one whose latest submission is the oldest is on top.
 - Clicking a row opens the paper.
 - Which committee and agenda item are open is kept in the address. A shared link opens the same place.
 
-The lists are loaded when the page opens. To see newly submitted papers, reload the page.
+The committees and agenda items show at once, their papers are loaded when the page opens; until then grey placeholders keep their place. To see newly submitted papers, reload the page.
 
 ### Focus Mode {#focus-mode}
 
@@ -85,7 +85,7 @@ In front of every agenda item is a button the team uses to agree where reviewers
 5. If your name should not appear on the review, switch on **Publish anonymously** and pick **Secretariat**, **Research Service** or **Custom name**. With **Custom name** you enter the name the review appears under. Your browser remembers the choice.
 6. Click **Submit Review** and confirm in the **Confirm Review Submission** window.
 
-The page then says **Your review was saved successfully**. If another paper of the same agenda item is waiting for a review, **Continue reviewing and jump to next paper** takes you there. Papers without any review come before revised ones, and among them the one left untouched the longest. Otherwise it says **You have reviewed all open papers in this topic.**
+The page then scrolls up to the top of the form and says **Your review was saved successfully** there. If another paper of the same agenda item is waiting for a review, **Continue reviewing and jump to next paper** takes you there. Papers an AI assistant drafted your review for come first, then papers without any review, then revised ones; within each group the one left untouched the longest. Otherwise it says **You have reviewed all open papers in this topic.** If there is a button to the next paper, it already has the focus, so Enter takes you straight on. Otherwise the focus is on the message. If DELEGATOR shows you a puzzle piece found, the focus stays there.
 
 Below the form is the paper's **History** with every version and all earlier feedback. Click **Compare with another version** on two versions to see what changed between them.
 
@@ -110,6 +110,8 @@ An [AI assistant](./ai-access#review-drafts) can write a draft for you too. The 
 - If your draft changes elsewhere while you have the paper open, in another tab or by the assistant, DELEGATOR saves your changes again only once you chose. **Load the new draft** takes the stored version, **Keep my version** replaces it with yours. So no tab silently overwrites what another one saved.
 - Once you edited a draft in DELEGATOR, the assistant does not replace it without your consent.
 - **Discard draft** deletes the draft and empties the editor.
+
+When you open a paper that has a draft ready, the page stays at the top with the paper. As long as the form is not on screen, **A review draft is ready for this paper** shows at the bottom of the screen: who wrote the draft and when it was last saved, which status it suggests and, if it was written for an older version, which one. **Go to draft** takes you to the form with the cursor in the text. Once the form is on screen, the note goes away.
 
 In the paper lists, a pencil marks the papers you have a draft ready for.
 

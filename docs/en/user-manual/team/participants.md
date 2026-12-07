@@ -89,6 +89,7 @@ Which tabs a card has depends on how the person takes part. The card opens on **
 | **Formalities & access** | once the person has a participant status                                                                         |
 | **Program & papers**     | with a seat (supervisors: once someone they supervise has a seat), not for the team; also with a submitted paper |
 | **History**              | always                                                                                                           |
+| **Login**                | for Participant Care, with people they may act as (not for team members); for system admins with everybody else  |
 
 #### Registration & seat
 
@@ -134,6 +135,22 @@ Once the assignment is released and the person has a seat, a status makes emails
 **Emails to send** shows Participant Care what the person is owed right now, with **Sent automatically** or **Switched off** and when it was last sent. **Send** (or **Send again**) asks **Send this email?** and sends it right away, in the person's language and with the conference's text. That helps when an email is switched off, did not arrive, or a reminder should go out earlier. An email sent by hand counts as sent, only a reminder still goes out automatically when its time comes. **Emails** below lists every email the conference sent the person or tried to, failed ones included.
 
 **Conferences** lists every other conference the person took part in, with role and dates. Accounts confirmed to be the same person bring their conferences along, marked **as …** with the other account's name. A conference's name opens the person's card in that conference.
+
+For Participant Care, the **History** also lists the **Changes to the login**: what was changed, when, by whom and why.
+
+#### Login {#login}
+
+The **Login** tab shows the person's account at the sign-in service, for Participant Care and only for people they may also act as: participants and supervisors of the conference, never team members nor people who are only on its waiting list. System admins see it for everybody but themselves, team members and people on the waiting list included. Under **Login information** you see the username, the email address, whether there is a password, the last sign-in and when the account was created. **Second factors** lists passkeys, the authenticator app and the backup codes, **Connected Accounts** the social logins. **Recent sign-in attempts** shows time, kind, result and browser with system, never the address it came from.
+
+What you can change:
+
+- **Reset password** gives the account a temporary password. The person has to choose a new one at their next sign-in. The temporary password is in the email to the person and shown to you once, so you can read it out on the phone. Where the sign-in service cannot make a password expire, the person instead gets an email with a link to choose a new password themselves (with a code sent to their address); the confirmation tells you beforehand which of the two happens.
+- **Remove second factor** (bin icon) removes one passkey, the authenticator app or the backup codes. With the last passkey or authenticator app the backup codes go too.
+- **Unlink** separates a social login from the account.
+- **Sign out everywhere** ends every session of the person, on every device. A page already open notices only when its sign-in is renewed, usually within an hour.
+- **Suspend account** stops the person from signing in and signs them out everywhere. **Lift suspension** allows it again.
+
+Every change asks for a **Reason** (at least five characters): how you made sure it is really the person asking and what they asked for. It is listed in the **History** and an email about it is sent to the person every time, without the reason. If the email does not go out, the change still stands and you get a notice: then tell the person yourself. If the sign-in service stops a change halfway, the history (marked **only in part**) and the email say what was changed already, and the email also names what is still missing (a second factor still there, sessions not ended). If a temporary password was set but could not be made to expire, it stays valid until the person changes it: reset the password again. None of this works while you act as somebody else, nor through an AI assistant.
 
 ### Data export under Art. 15 GDPR {#data-export}
 

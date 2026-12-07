@@ -162,8 +162,11 @@ On the **Team Management** page, **Project Management** and **Team Coordinators*
 A click on a row opens the person's user card. At the end of each row are:
 
 - **Functions**: opens their [functions](#functions).
+- **Send the notifications kickoff** (paper plane): sends the person the [overview of their notifications](./communication#notifications-kickoff) by email and Slack. Whoever gets a new function receives it automatically.
 - **Impersonation**: for system administrators only, see [Impersonation](#impersonation).
 - **Delete**: takes the person off the team.
+
+With rows selected, **Send the kickoff to …** above the table sends the overview to everybody selected.
 
 ### Inviting members
 

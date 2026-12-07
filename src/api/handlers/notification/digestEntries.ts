@@ -13,6 +13,7 @@ import {
 	type StoredPreference,
 	type TopicKey
 } from '#lib/helpers/teamNotifications';
+import { slackEscape } from './slackApi';
 
 /**
  * What a member's summary lists of one conference: the pure part of `teamDigest.ts`, which loads
@@ -377,3 +378,35 @@ export function dueDigests<
 			: [];
 	});
 }
+
+/** A conference's page for its team. */
+export const teamPage = ({ origin, conferenceId }: { origin: string; conferenceId: string }) =>
+	`${origin}/dashboard/${conferenceId}`;
+
+/** Where a team member chooses what the summary holds, when it comes and how. */
+export const notificationSettingsPage = (origin: string) => `${origin}/my-account/notifications`;
+
+/** The summary of some conferences as one Slack message. */
+export const digestSlackText = ({
+	sections,
+	origin,
+	test
+}: {
+	sections: readonly DigestSection[];
+	origin: string;
+	test: boolean;
+}) =>
+	[
+		...(test ? [m.notificationTestSlackPrefix()] : []),
+		m.slackDigestHeading(),
+		...sections.flatMap((section) => [
+			'',
+			`*${slackEscape(section.conferenceTitle)}*`,
+			...section.entries.map((entry) => `• ${slackEscape(digestLine(entry))}`),
+			`<${teamPage({ origin, conferenceId: section.conferenceId })}|${m.slackOpenConference()}>`
+		]),
+		'',
+		m.slackDigestSettings({
+			link: `<${notificationSettingsPage(origin)}|${m.slackDigestSettingsLink()}>`
+		})
+	].join('\n');

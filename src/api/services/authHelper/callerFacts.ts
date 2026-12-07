@@ -104,6 +104,11 @@ export type CallerFacts = {
 	/** The supervisors of the delegates and single participants the caller supervises. */
 	coSupervisors: readonly { supervisorId: string; userId: string }[];
 	/**
+	 * The authors of the submitted papers of the delegations the caller supervises a member of:
+	 * the papers `findSupervisedPapers` lists, written by a co-delegate the caller may not supervise.
+	 */
+	supervisedPaperAuthorUserIds: readonly string[];
+	/**
 	 * The conferences in which the caller has a seat: their delegation or they themselves, as single
 	 * participant, hold a role there, or someone they supervise does. Whether the conference has
 	 * released its assignment is in `conferences`; the rules ask for both (`seatedConferenceIds`).
@@ -142,6 +147,7 @@ export const NO_CALLER_FACTS: CallerFacts = {
 	ownSupervisors: [],
 	supervised: [],
 	coSupervisors: [],
+	supervisedPaperAuthorUserIds: [],
 	seatConferenceIds: [],
 	authoredPapers: [],
 	conferences: new Map(),
@@ -272,7 +278,18 @@ function querySupervision(supervisorIds: readonly string[]) {
 				with: {
 					delegationMember: {
 						columns: { id: true, delegationId: true },
-						with: { delegation: { columns: { assignedRoleId: true } } }
+						with: {
+							delegation: {
+								columns: { assignedRoleId: true },
+								with: {
+									papers: {
+										where: { status: { ne: 'DRAFT' } },
+										columns: {},
+										with: { authorParticipant: { columns: { userId: true } } }
+									}
+								}
+							}
+						}
 					},
 					singleParticipant: { columns: { id: true, assignedRoleId: true } },
 					supervisors: {
@@ -523,6 +540,14 @@ export function participationFacts({
 				userId: supervisor.participant.userId
 			}))
 		),
+		supervisedPaperAuthorUserIds: unique(
+			supervised.flatMap(
+				(person) =>
+					person.delegationMember?.delegation.papers.map(
+						(paper) => paper.authorParticipant.userId
+					) ?? []
+			)
+		),
 		seatConferenceIds: unique(
 			[...participation, ...supervised].filter(holdsSeat).map((person) => person.conferenceId)
 		)
@@ -624,10 +649,13 @@ export function currentCallerFacts(ctx: Context): CallerFacts {
 /**
  * Loads the caller's facts again if this request has loaded them before: when a root field
  * starts, and after a write that changes what the caller has a part in. A request that has not
- * needed them yet loads them when it does.
+ * needed them yet loads them when it does. A page render's shared context keeps its first load
+ * (`keepFirstLoad`): its few dozen operations start at once, and reloading at each of them ran a
+ * few dozen loads side by side while other operations were still building their filters.
  */
 export async function refreshCallerFacts(ctx: Context) {
-	if (!ctx.callerFactsCache.loading) return;
+	const cache = ctx.callerFactsCache;
+	if (!cache.loading || cache.keepFirstLoad) return;
 	await startLoad(ctx);
 }
 

@@ -125,6 +125,8 @@ per followed agenda item (`digest` on) outside those committees, open reports, o
 with `DIGEST` on. Nothing waiting: nothing is sent (the period still
 counts). Mail goes straight through `mailTransport` (no conference, so no `email_log` row and no
 conference text); Slack is one message per workspace, and what Slack cannot carry comes by mail.
+Both end with a link to `/my-account/notifications` (`notificationSettingsPage`, `digestSlackText` in
+`digestEntries.ts`).
 `sendDigestPreview` sends it now as a test without touching `lastDigestAt`.
 
 ## Mails to the team on Slack (`teamMails.ts`)
@@ -134,6 +136,28 @@ conference text); Slack is one message per workspace, and what Slack cannot carr
 there once (`slack_notification`, key `team-mail`, subject `<kind>:<subjectKey>`); the mail goes out
 as well when mail is chosen too or Slack could not reach them, else its log rows are settled as
 `SKIPPED` (`settleOnSlack`).
+
+## The kickoff (`teamKickoff.ts`, text in `kickoffText.ts`)
+
+`TEAM_KICKOFF` tells a team member what they are notified about and how, from their own settings:
+their function, one line per topic of `settingLines` with the channels it reaches them on right now
+(`teamMailChannels` for `TEAM_MAILS`), the agenda items they follow (`mayFollowAgendaItems` roles
+only), delay, pause and summary from their schedule, whether the conference's workspace finds
+them (`slackUserOf`), how the Slack app works, and the settings link. A template like every mail
+(`emailTemplates.ts`, placeholders `function`, `list`, `follows`, `timing`, `slack`,
+`settingsLink`), so the conference can rewrite it; an always-sent kind without a switch
+(`isSentOnNewFunction` for its badge).
+
+- **When:** `giveTeamFunction` sends it for every new function of any kind, in the background
+  (`kickOffFunction`, logged on failure), `subjectKey` = the function's id, about that function.
+  `sendTeamKickoff` (team member handler, `manageTeam`, at most 200 members of the conference,
+  NOT_FOUND for others) sends it by hand from the team table, row by row or for the selection,
+  logged with the sender and a fresh key, about all their functions (their team role without one).
+- **How:** always by mail (`sendByHand`) and, when the workspace knows them, as a Slack direct
+  message in the same words (`fillNoticeText` + `kickoffSlackText`: links as Slack links, the list
+  as bullets, the settings button as a link), whatever their own choices: it is about those
+  choices. Nothing is written down for Slack; it is not a `TEAM_MAILS` mail.
+- No inbound Slack route exists: the text says replies to the app reach nobody.
 
 ## The job
 

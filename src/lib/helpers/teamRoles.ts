@@ -69,6 +69,7 @@ export const PROJECT_MANAGEMENT_ROLES = [
 export type TeamPermission =
 	| 'useTeamTools'
 	| 'manageParticipants'
+	| 'manageAccounts'
 	| 'reviewPapers'
 	| 'manageTeam'
 	| 'planSeats'
@@ -81,6 +82,10 @@ export type TeamPermission =
 const TEAM_PERMISSION_ROLES: Record<TeamPermission, readonly TeamroleEnum[] | undefined> = {
 	useTeamTools: undefined,
 	manageParticipants: PARTICIPANT_CARE_ROLES,
+	// the login at the identity provider of the participants they look after: second factors,
+	// password, suspension (`#api/handlers/accountManagement`); its own permission, so it can be
+	// narrowed apart from the rest of participant care
+	manageAccounts: PARTICIPANT_CARE_ROLES,
 	reviewPapers: PAPER_ROLES,
 	manageTeam: TEAM_ADMIN_ROLES,
 	planSeats: SEAT_PLANNING_ROLES,

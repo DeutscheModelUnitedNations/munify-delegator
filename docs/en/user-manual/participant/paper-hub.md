@@ -49,7 +49,7 @@ The team decides by when papers should be submitted and tells you. DELEGATOR its
 ## Writing a paper {#writing-a-paper}
 
 1. Open **My Papers** and, under **Submit paper**, click **Create** for the paper type you want.
-2. Under **Paper details** you see your **Delegation** and your **Committee**. Choose the **Agenda item**. An introduction paper has none. If the topic has **points for discussion**, they show below it: your paper should answer them. You also find them above your paper and on the topic's page in the preparation guide.
+2. Under **Paper details** you see your **Delegation** and your **Committee**. Choose the **Agenda item**. An introduction paper has none. If the topic has **points for discussion**, they show below it: your paper should answer them. You also find them above your paper and on the topic's page in the preparation guide. If you already have a paper of this type on this topic, DELEGATOR says so and links it, so you can keep working on it instead of starting a new one.
 3. Write the text in the editor. Below the editor, DELEGATOR counts words, characters and paragraphs and estimates the reading time.
 4. Click **Save draft** to continue later, or **Submit paper** to hand it to the team. You then return to the overview.
 
@@ -125,13 +125,13 @@ To compare two versions, click **Compare with another version** on one version, 
 
 Other people's papers appear once the team has published the roles. Without a seat, or without a part in the conference, you see nobody else's papers.
 
-Under **Conference Papers** the papers are arranged by committee: rows are delegations, columns are agenda items. Each paper is an icon that opens it. Introduction papers have a section of their own. **Search by delegation name...** filters the list.
+Under **Conference Papers** the papers are arranged by committee: rows are delegations, columns are agenda items. Every committee is listed, even one without papers. Each paper is an icon that opens it. Introduction papers have a section of their own. **Search by delegation name...** filters the list.
 
 ## For supervisors {#supervisors}
 
 As a supervisor you read the submitted papers of every delegation with someone in it whom you supervise. You do not see drafts. You cannot write papers yourself. Once one of your students has a seat, you also read the other delegations' submitted papers under **Conference Papers**, as they do.
 
-At the top, the **Supervisor View** counts how many papers there are and how many of them are **Submitted**, **Revisions requested** and **Accepted**. Below, the papers are listed by delegation, with type, status, agenda item, **Author** and submission date. This view appears as soon as you supervise someone in a delegation.
+At the top, the **Supervisor View** counts how many papers there are and how many of them are **Submitted**, **Revisions requested** and **Accepted**. Below, every delegation you supervise is listed with its papers, with type, status, agenda item, **Author** and submission date, even one that has not submitted any yet. This view appears as soon as you supervise someone in a delegation.
 
 A click opens the paper in read-only mode (**You are viewing this paper as a supervisor (read-only access)**). You see the submitted versions under **History**. Only the person who wrote the paper sees the team's feedback.
 

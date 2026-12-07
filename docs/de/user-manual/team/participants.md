@@ -83,12 +83,13 @@ Notizen gehören zum Konto, nicht zur Konferenz. Sie sind in allen Konferenzen d
 
 Welche Reiter eine Karte hat, hängt davon ab, wie die Person dabei ist. Die Karte öffnet auf **Formalitäten & Zugang**, sobald die Person einen Platz hat, vorher auf **Bewerbung & Platz**. Bei Teammitgliedern ohne Teilnahmestatus gibt es nur den **Verlauf**. Wechselst du zu einer anderen Person, bleibt der Reiter offen, den du zuletzt gewählt hast, wenn sie ihn auch hat.
 
-| Reiter                    | Wann er erscheint                                                                                                           |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Bewerbung & Platz**     | bei einer Anmeldung oder einem Eintrag auf der Warteliste                                                                   |
-| **Formalitäten & Zugang** | sobald die Person einen Teilnahmestatus hat                                                                                 |
-| **Programm & Papiere**    | mit Platz (Betreuende: sobald eine betreute Person einen Platz hat), nicht im Team; außerdem mit einem eingereichten Papier |
-| **Verlauf**               | immer                                                                                                                       |
+| Reiter                    | Wann er erscheint                                                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bewerbung & Platz**     | bei einer Anmeldung oder einem Eintrag auf der Warteliste                                                                                   |
+| **Formalitäten & Zugang** | sobald die Person einen Teilnahmestatus hat                                                                                                 |
+| **Programm & Papiere**    | mit Platz (Betreuende: sobald eine betreute Person einen Platz hat), nicht im Team; außerdem mit einem eingereichten Papier                 |
+| **Verlauf**               | immer                                                                                                                                       |
+| **Login**                 | für die Teilnehmendenbetreuung, bei Personen, als die sie auch handeln darf (nicht bei Teammitgliedern); für Systemadmins bei allen anderen |
 
 #### Bewerbung & Platz
 
@@ -134,6 +135,22 @@ Ist die Zuteilung freigegeben und hat die Person einen Platz, macht ein Status E
 **E-Mails zum Verschicken** zeigt der Teilnehmendenbetreuung, was die Person gerade bekommen sollte, mit **Wird automatisch verschickt** oder **Ausgeschaltet** und wann sie zuletzt verschickt wurde. **Verschicken** (bzw. **Erneut verschicken**) fragt **Diese E-Mail verschicken?** und schickt sie sofort, in der Sprache der Person und mit dem Text der Konferenz. Das hilft, wenn eine E-Mail ausgeschaltet ist, nicht angekommen ist, oder eine Erinnerung schon früher rausgehen soll. Eine von Hand verschickte E-Mail gilt als verschickt, nur eine Erinnerung geht zu ihrem Termin trotzdem noch automatisch raus. **E-Mails** darunter listet jede E-Mail, die die Konferenz der Person geschickt hat oder schicken wollte, auch fehlgeschlagene.
 
 **Konferenzen** sind alle anderen, in denen die Person dabei war, mit Rolle und Zeitraum. Konten, die als dieselbe Person bestätigt sind, bringen ihre Konferenzen mit, gekennzeichnet mit **als …** und dem Namen des anderen Kontos. Der Name einer Konferenz öffnet die Karte der Person in dieser Konferenz.
+
+Für die Teilnehmendenbetreuung listet der **Verlauf** außerdem die **Änderungen am Login**: was wann von wem und warum geändert wurde.
+
+#### Login {#login}
+
+Der Reiter **Login** zeigt das Konto der Person beim Anmeldedienst, für die Teilnehmendenbetreuung und nur bei Personen, als die sie auch handeln darf: Teilnehmende und Betreuende der Konferenz, nie Teammitglieder und nicht, wer nur auf der Warteliste steht. Systemadmins sehen ihn bei allen außer sich selbst, auch bei Teammitgliedern und Personen auf der Warteliste. Unter **Anmeldeinformationen** siehst du Benutzernamen, E-Mail-Adresse, ob es ein Passwort gibt, die letzte Anmeldung und wann das Konto angelegt wurde. **Zweite Faktoren** listet Passkeys, die Authenticator-App und die Backup-Codes, **Verknüpfte Konten** die Social Logins. **Letzte Anmeldeversuche** zeigt Zeit, Art, Ergebnis und Browser mit System, nie die Adresse, von der sie kamen.
+
+Was du ändern kannst:
+
+- **Passwort zurücksetzen** gibt dem Konto ein vorläufiges Passwort. Bei der nächsten Anmeldung muss die Person ein neues wählen. Das vorläufige Passwort steht in der E-Mail an die Person und wird dir einmal angezeigt, damit du es am Telefon vorlesen kannst. Wo der Anmeldedienst ein Passwort nicht ablaufen lassen kann, bekommt die Person stattdessen eine E-Mail mit einem Link, mit dem sie selbst ein neues Passwort wählt (mit einem Code an ihre Adresse); die Rückfrage sagt dir vorher, was davon passiert.
+- **Zweiten Faktor entfernen** (Mülleimer) entfernt einen Passkey, die Authenticator-App oder die Backup-Codes. Mit dem letzten Passkey bzw. der letzten Authenticator-App gehen auch die Backup-Codes.
+- **Verknüpfung trennen** löst ein Social Login vom Konto.
+- **Überall abmelden** beendet jede Sitzung der Person, auf jedem Gerät. Eine schon geöffnete Seite merkt das erst, wenn ihre Anmeldung erneuert wird, meist innerhalb einer Stunde.
+- **Konto sperren** verhindert, dass sich die Person anmeldet, und meldet sie überall ab. **Sperre aufheben** erlaubt es wieder.
+
+Jede Änderung fragt nach einer **Begründung** (mindestens fünf Zeichen): wie du sichergestellt hast, dass wirklich die Person fragt, und worum sie gebeten hat. Sie steht im **Verlauf**, und jedes Mal geht eine E-Mail darüber an die Person, ohne die Begründung. Geht die E-Mail nicht raus, bleibt die Änderung trotzdem bestehen und du bekommst einen Hinweis: Sag der Person dann selbst Bescheid. Bricht der Anmeldedienst eine Änderung mittendrin ab, steht im Verlauf (markiert mit **nur zum Teil**) und in der E-Mail, was schon geändert wurde; die E-Mail nennt auch, was noch fehlt (ein zweiter Faktor, der noch da ist, nicht beendete Sitzungen). Wurde ein vorläufiges Passwort gesetzt, konnte aber nicht ablaufen, bleibt es gültig, bis die Person es ändert: Setz das Passwort dann noch einmal zurück. Nichts davon geht, während du als jemand anderes handelst, oder über einen KI-Assistenten.
 
 ### Datenauskunft nach Art. 15 DSGVO {#data-export}
 

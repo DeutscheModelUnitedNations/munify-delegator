@@ -14,7 +14,12 @@ import { eq, inArray } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
 import { makeSeedDelegationMember } from '../../src/api/db/seed-data/delegationMember';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
-import { upsertCommittee, upsertConference, upsertSeatedDelegations } from './conference';
+import {
+	upsertAgendaItems,
+	upsertCommittee,
+	upsertConference,
+	upsertSeatedDelegations
+} from './conference';
 import { seatNations } from './conferenceRole';
 import { upsertParticipant } from './participant';
 import { upsertSubmittedPaper } from './paper';
@@ -84,16 +89,13 @@ export async function seedReviewerEdits(db: NodePgDatabase) {
 		{ id: e.committee, name: 'E2E Edits Committee', abbreviation: 'EEC' },
 		0
 	);
-	for (const [id, title] of [
-		[e.agendaItems.queue, 'E2E Review Queue'],
-		[e.agendaItems.edit, 'E2E Reviewer Edit']
-	] as const) {
-		const row = { id, title, committeeId: committee.id };
-		await db
-			.insert(schema.committeeAgendaItem)
-			.values(row)
-			.onConflictDoUpdate({ target: schema.committeeAgendaItem.id, set: row });
-	}
+	await upsertAgendaItems(db, {
+		committeeId: committee.id,
+		items: [
+			[e.agendaItems.queue, 'E2E Review Queue'],
+			[e.agendaItems.edit, 'E2E Reviewer Edit']
+		]
+	});
 	await seatNations(db, committee, ['DEU', 'FRA', 'ITA']);
 
 	const papers = [

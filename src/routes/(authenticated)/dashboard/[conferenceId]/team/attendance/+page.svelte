@@ -306,10 +306,13 @@
 		return !hasUnsynced(session) || (await confirmDialog({ text: m.scanEndWithUnsynced() }));
 	}
 
-	/** A session that cannot be closed now stays open on the server; its entries are all there. */
-	function endOnServer(session: ScanSession | null) {
+	/**
+	 * A session that cannot be closed now stays open on the server; its entries are all there. The
+	 * device leaves it either way.
+	 */
+	async function endOnServer(session: ScanSession | null) {
 		if (!session?.started) return;
-		Promise.resolve(client.mutate.endAttendanceSession({ __args: { id: session.id } })).catch(
+		await Promise.resolve(client.mutate.endAttendanceSession({ __args: { id: session.id } })).catch(
 			markErrorShown
 		);
 	}
@@ -318,7 +321,10 @@
 	async function leaveSession(closeForEveryone: boolean) {
 		const session = activeSession();
 		if (!(await confirmLeave(session))) return;
-		if (closeForEveryone) endOnServer(session);
+		// The sessions table mounts once the session is left. Mounted before the server ended it, it
+		// read the session as running and could miss the change that followed, listing it to join
+		// instead of to reopen.
+		if (closeForEveryone) await endOnServer(session);
 		if (session) sessionStore.current = null;
 		infoScans = [];
 		sessionActive = false;

@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { test, expect, type Page } from '../support/test';
-import { fixedTestUser, loginAs } from '../support/auth';
+import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { announcementsFixture, resetAnnouncements } from '../seed/announcements';
 
@@ -299,6 +299,9 @@ test('an urgent announcement reaches its audience at once, as a bar on every pag
 
 	// the bar follows him to other pages and leads to the announcement
 	await bertPage.goto(`${DASHBOARD}/payment`);
+	// A click on the server's link while the page still hydrated took the router into Svelte's
+	// half-hydrated boundaries, which failed with "Internal Error".
+	await waitForHydration(bertPage);
 	await expect(bertPage.getByTestId('urgent-announcement-bar')).toContainText(URGENT);
 	await bertPage
 		.getByTestId('urgent-announcement-bar')
@@ -337,7 +340,10 @@ test('a scheduled announcement stays hidden until its time', async ({ browser })
 	await carePage.getByTestId('publish-confirm').click();
 
 	const scheduled = row(carePage, titles.draft.title);
-	await expect(scheduled.getByTestId('announcement-state')).toHaveText('Geplant');
+	// the row changes once the server saved it, which takes seconds on a busy runner
+	await expect(scheduled.getByTestId('announcement-state')).toHaveText('Geplant', {
+		timeout: 15_000
+	});
 	await expect(scheduled).toContainText('geplant für');
 
 	const annaPage = await signedIn(browser, { id: anna.id, startUrl: FEED });
@@ -376,7 +382,8 @@ test('an announcement is duplicated as a draft, archived and deleted', async ({ 
 	const before = await rows(page).count();
 
 	await fromMenu(row(page, titles.welcome.title), 'duplicate');
-	await expect(rows(page)).toHaveCount(before + 1);
+	// the copy is listed once the server made it, which takes seconds on a busy runner
+	await expect(rows(page)).toHaveCount(before + 1, { timeout: 15_000 });
 	await expect(row(page, copy).getByTestId('announcement-state')).toHaveText('Entwurf');
 	// the copy keeps the audience
 	await expect(row(page, copy)).toContainText('Alle Teilnehmenden');

@@ -20,6 +20,7 @@
 	import { createPaper } from '../paperSaving';
 	import { paperEntityName, resolutionHeader } from '../paperDisplay';
 	import NewPaperForm from '../NewPaperForm.svelte';
+	import ExistingPaperNotice from '../ExistingPaperNotice.svelte';
 	import AgendaItemDiscussionPoints from '#lib/components/discussionPoints/AgendaItemDiscussionPoints.svelte';
 	import { agendaItemOptions } from '../newPaper/newPaperOptions';
 	import type { PageProps } from './$types';
@@ -173,6 +174,13 @@
 		{/if}
 		<FormSelect name="agendaItemId" label={m.paperAgendaItem()} {form} options={agendaItems} />
 		<AgendaItemDiscussionPoints agendaItemId={$formData.agendaItemId} compact />
+		<ExistingPaperNotice
+			{conferenceId}
+			userId={currentUser.sub}
+			delegationId={delegation.id}
+			type="WORKING_PAPER"
+			agendaItemId={$formData.agendaItemId}
+		/>
 	{/snippet}
 	{#snippet editor()}
 		{#key draft.editorKey}

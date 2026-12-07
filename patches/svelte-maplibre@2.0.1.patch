@@ -22,3 +22,27 @@ index 997fc8ab06990944fd55d3c00a9ba83dbddf6cfd..4a180f4b02b04ae9c22d0fdd81340652
      }
    });
  
+diff --git a/dist/MapLibre.svelte b/dist/MapLibre.svelte
+index c590da9bb66256288354bb20b817c870d3abef5d..a7392d7a19011aff767f522d12672a387b94c1b6 100644
+--- a/dist/MapLibre.svelte
++++ b/dist/MapLibre.svelte
+@@ -449,14 +449,17 @@
+ 
+   $effect(() => {
+     if (map && !compare(style, lastStyle)) {
++      // While a style loads MapLibre has none to give (`getStyle()` is undefined): the style
++      // changed again (a theme switch) before the previous change finished loading. The layers and
++      // sources to put back were taken from the last loaded style then; style.load re-adds them.
+       const oldMapStyle = map.getStyle();
+ 
+-      if (lastStyleLayerIds) {
++      if (oldMapStyle && lastStyleLayerIds) {
+         layersToReAddAfterStyleChange = oldMapStyle.layers.filter(
+           (l) => !lastStyleLayerIds!.includes(l.id)
+         );
+       }
+-      if (lastStyleSourceIds) {
++      if (oldMapStyle && lastStyleSourceIds) {
+         const nonStyleSourceIds = Object.keys(oldMapStyle.sources).filter(
+           (sourceId) => !lastStyleSourceIds!.includes(sourceId)
+         );

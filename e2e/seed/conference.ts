@@ -58,6 +58,20 @@ export async function upsertCommittee(
 	return committee;
 }
 
+/** Upserts a committee's agenda items, `[id, title]` each. */
+export async function upsertAgendaItems(
+	db: NodePgDatabase,
+	{ committeeId, items }: { committeeId: string; items: readonly (readonly [string, string])[] }
+) {
+	for (const [id, title] of items) {
+		const row = { id, title, committeeId };
+		await db
+			.insert(schema.committeeAgendaItem)
+			.values(row)
+			.onConflictDoUpdate({ target: schema.committeeAgendaItem.id, set: row });
+	}
+}
+
 /**
  * The committees of a spec's conference, in this order, each seating every one of the nations (as
  * the seat planning does).

@@ -1222,6 +1222,24 @@ export const relations = defineRelations(schema, (r) => ({
 			alias: 'calendarFeedUser'
 		})
 	},
+	accountAction: {
+		conference: r.one.conference({
+			from: r.accountAction.conferenceId,
+			to: r.conference.id,
+			optional: false
+		}),
+		user: r.one.user({
+			from: r.accountAction.userId,
+			to: r.user.id,
+			optional: false,
+			alias: 'accountActionUser'
+		}),
+		actor: r.one.user({
+			from: r.accountAction.actorId,
+			to: r.user.id,
+			alias: 'accountActionActor'
+		})
+	},
 	mcpAuditEntry: {
 		conference: r.one.conference({
 			from: r.mcpAuditEntry.conferenceId,

@@ -1,10 +1,18 @@
 import { CombinedError } from '@urql/core';
 import { describe, expect, test, vi } from 'vitest';
 import {
+	assetUrlOf,
 	clientErrorHandler,
-	dropFailedFetches,
+	clientNoiseFilter,
 	isFailedFetch,
-	isStaleBuildError
+	isForeignCode,
+	isHandledPageError,
+	isStaleBuildError,
+	missingBuiltIns,
+	probeAsset,
+	releaseState,
+	type AssetState,
+	type ReleaseState
 } from './sentryNoise';
 
 describe('isFailedFetch', () => {
@@ -17,6 +25,8 @@ describe('isFailedFetch', () => {
 		);
 		// newer Safari names the host
 		expect(isFailedFetch(new TypeError('Load failed (delegator.munify.cloud)'))).toBe(true);
+		// WebKit when a body stream breaks off (maplibre's tiles and glyphs, #687)
+		expect(isFailedFetch(new TypeError('network error'))).toBe(true);
 	});
 
 	test('keeps everything else', () => {
@@ -29,39 +39,305 @@ describe('isFailedFetch', () => {
 	});
 });
 
-describe('dropFailedFetches', () => {
-	test('drops the event of a failed fetch and passes the others', () => {
-		const event = { event_id: '1' };
-		expect(dropFailedFetches(event, { originalException: new TypeError('Load failed') })).toBe(
-			null
+describe('clientNoiseFilter', () => {
+	const setup = ({
+		releases = ['current'],
+		asset = 'missing'
+	}: { releases?: ReleaseState[]; asset?: AssetState } = {}) => {
+		const answers = [...releases];
+		const release = vi.fn(
+			async () => (answers.length > 1 ? answers.shift() : answers[0]) ?? 'current'
 		);
-		expect(dropFailedFetches(event, { originalException: new Error('boom') })).toBe(event);
+		const probe = vi.fn(async (_url: string) => asset);
+		const wait = vi.fn(async (_ms: number) => {});
+		const warn = vi.fn();
+		return {
+			release,
+			probe,
+			wait,
+			warn,
+			drop: clientNoiseFilter({ release, probe, wait, warn })
+		};
+	};
+	const dropFailedFetches = setup().drop;
+
+	test('drops the event of a failed fetch and passes the others', async () => {
+		const event = { event_id: '1' };
+		expect(
+			await dropFailedFetches(event, { originalException: new TypeError('Load failed') })
+		).toBe(null);
+		expect(await dropFailedFetches(event, { originalException: new Error('boom') })).toBe(event);
 	});
 
-	test("drops urql's answer to a request that never reached the app", () => {
+	test("drops urql's answer to a request that never reached the app", async () => {
 		const event = { event_id: '1' };
 		const failed = new CombinedError({ networkError: new TypeError('Load failed') });
-		expect(dropFailedFetches(event, { originalException: failed })).toBe(null);
+		expect(await dropFailedFetches(event, { originalException: failed })).toBe(null);
+		// a request urql aborted because its page went away (Safari's wording, #690)
+		const aborted = new CombinedError({
+			networkError: new DOMException('The operation was aborted.', 'AbortError')
+		});
+		expect(await dropFailedFetches(event, { originalException: aborted })).toBe(null);
+		// a live query in an awaited \$derived whose request Safari lost (#685)
+		const lost = new CombinedError({
+			networkError: new TypeError('Load failed (delegator.munify.cloud)')
+		});
+		expect(await dropFailedFetches(event, { originalException: lost })).toBe(null);
 		// the proxy's "Bad Gateway" while a release restarts the app
 		const gateway = new CombinedError({
 			networkError: new SyntaxError('JSON Parse error: Unexpected identifier "Bad"'),
 			response: new Response('Bad Gateway', { status: 502 })
 		});
-		expect(dropFailedFetches(event, { originalException: gateway })).toBe(null);
+		expect(await dropFailedFetches(event, { originalException: gateway })).toBe(null);
 	});
 
-	test('keeps error statuses and unreadable answers of the app itself', () => {
+	test('drops, with a warning, what a script that is not the app’s threw (#700, #716)', async () => {
+		const { drop, warn } = setup();
+		const error = new RangeError('Maximum call stack size exceeded.');
+		const injected = withFrames([
+			'https://delegator.munify.cloud/my-account?redirect=%2Fdashboard',
+			'https://delegator.munify.cloud/my-account?redirect=%2Fdashboard'
+		]);
+		expect(await drop(injected, { originalException: error })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('A script that is not the app’s failed', error);
+		const ours = withFrames(['undefined', 'https://x/_app/immutable/chunks/a.js']);
+		expect(await drop(ours, { originalException: error })).toBe(ours);
+	});
+
+	test('drops answers carrying only resolver errors the API masked and reported', async () => {
+		const event = { event_id: '1' };
+		const masked = new CombinedError({
+			graphQLErrors: [
+				{ message: 'Unexpected error.', extensions: { code: 'INTERNAL_SERVER_ERROR' } }
+			]
+		});
+		expect(await dropFailedFetches(event, { originalException: masked })).toBe(null);
+	});
+
+	test('keeps error statuses and unreadable answers of the app itself', async () => {
 		const event = { event_id: '1' };
 		const failing = new CombinedError({
 			networkError: new Error('Internal Server Error'),
 			response: new Response('', { status: 500 })
 		});
-		expect(dropFailedFetches(event, { originalException: failing })).toBe(event);
+		expect(await dropFailedFetches(event, { originalException: failing })).toBe(event);
 		const unreadable = new CombinedError({
 			networkError: new SyntaxError('Unexpected token < in JSON'),
 			response: new Response('<html>', { status: 200 })
 		});
-		expect(dropFailedFetches(event, { originalException: unreadable })).toBe(event);
+		expect(await dropFailedFetches(event, { originalException: unreadable })).toBe(event);
+	});
+
+	test('drops the error SvelteKit rejects a failed preload with, handleError had it', async () => {
+		const event = { event_id: '1' };
+		const placeholder = { status: 500, message: 'Internal Error' };
+		expect(await dropFailedFetches(event, { originalException: placeholder })).toBe(null);
+	});
+
+	const stale = new TypeError('Importing a module script failed.');
+	const named = new TypeError(
+		'Failed to fetch dynamically imported module: https://x/_app/immutable/nodes/4.js'
+	);
+
+	test('drops an unhandled stale import once a newer build is out, with a warning', async () => {
+		const { drop, warn } = setup({ releases: ['newer'] });
+		const event = { event_id: '1' };
+		expect(await drop(event, { originalException: stale })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('A tab runs the build from before the latest release', stale);
+	});
+
+	test('keeps an unhandled stale import on the latest build that names no asset', async () => {
+		const { drop, probe, release, wait, warn } = setup();
+		const event = { event_id: '1' };
+		expect(await drop(event, { originalException: stale })).toBe(event);
+		expect(probe).not.toHaveBeenCalled();
+		// asked twice, a moment apart: a rolling update may answer from an old instance first
+		expect(release).toHaveBeenCalledTimes(2);
+		expect(wait).toHaveBeenCalledOnce();
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	test('drops a stale import while version.json cannot be reached (a rolling update, #686)', async () => {
+		const { drop, wait, warn } = setup({ releases: ['unreachable'] });
+		const event = { event_id: '1' };
+		expect(await drop(event, { originalException: stale })).toBe(null);
+		expect(wait).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith('A request could not reach the server', stale);
+	});
+
+	test('drops a stale import naming no asset when the second check finds a newer build', async () => {
+		const { drop, release, warn } = setup({ releases: ['current', 'newer'] });
+		const event = { event_id: '1' };
+		expect(await drop(event, { originalException: stale })).toBe(null);
+		expect(release).toHaveBeenCalledTimes(2);
+		expect(warn).toHaveBeenCalledWith('A tab runs the build from before the latest release', stale);
+	});
+
+	test('drops an import of the latest build whose asset is there now or unreachable', async () => {
+		const event = { event_id: '1' };
+		const there = setup({ asset: 'there' });
+		expect(await there.drop(event, { originalException: named })).toBe(null);
+		expect(there.probe).toHaveBeenCalledWith('https://x/_app/immutable/nodes/4.js');
+		const offline = setup({ asset: 'unreachable' });
+		expect(await offline.drop(event, { originalException: named })).toBe(null);
+		expect(offline.warn).toHaveBeenCalledWith('A request could not reach the server', named);
+	});
+
+	test('keeps an import of the latest build whose asset the server does not have', async () => {
+		const { drop } = setup({ asset: 'missing' });
+		const event = { event_id: '1' };
+		expect(await drop(event, { originalException: named })).toBe(event);
+	});
+
+	test('keeps what is not a stale import without asking for a new version', async () => {
+		const { drop, release } = setup({ releases: ['newer'] });
+		const event = { event_id: '1' };
+		expect(await drop(event, { originalException: new Error('boom') })).toBe(event);
+		expect(release).not.toHaveBeenCalled();
+	});
+});
+
+describe('assetUrlOf', () => {
+	test('takes the module or stylesheet a failed import names', () => {
+		expect(
+			assetUrlOf(
+				new TypeError(
+					'Failed to fetch dynamically imported module: https://x.example/_app/immutable/nodes/4.DE5yvb_I.js'
+				)
+			)
+		).toBe('https://x.example/_app/immutable/nodes/4.DE5yvb_I.js');
+		expect(
+			assetUrlOf(
+				new Error('Unable to preload CSS for /_app/immutable/assets/Markdown.BEIuAah9.css')
+			)
+		).toBe('/_app/immutable/assets/Markdown.BEIuAah9.css');
+	});
+
+	test('takes nothing from errors that name no asset', () => {
+		expect(assetUrlOf(new TypeError('Importing a module script failed.'))).toBeUndefined();
+		expect(assetUrlOf('https://x/_app/a.js')).toBeUndefined();
+	});
+});
+
+describe('probeAsset', () => {
+	test('asks the app past the cache and reads its answer', async () => {
+		const fetchMock = vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(new Response(null, { status: 200 }))
+			.mockResolvedValueOnce(new Response(null, { status: 404 }))
+			.mockResolvedValueOnce(new Response(null, { status: 502 }))
+			.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('there');
+		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('missing');
+		// the proxy while the app restarts
+		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('unreachable');
+		expect(await probeAsset('/_app/immutable/nodes/4.js')).toBe('unreachable');
+		expect(fetchMock).toHaveBeenCalledWith(
+			new URL('/_app/immutable/nodes/4.js', location.href),
+			expect.objectContaining({ method: 'HEAD', cache: 'no-store' })
+		);
+		fetchMock.mockRestore();
+	});
+
+	test('gives up on a request that does not settle, so the error page is not held back', async () => {
+		vi.useFakeTimers();
+		const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(
+			(_input, init) =>
+				new Promise((_resolve, reject) => {
+					init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+				})
+		);
+		const state = probeAsset('/_app/immutable/nodes/4.js');
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(await state).toBe('unreachable');
+		fetchMock.mockRestore();
+		vi.useRealTimers();
+	});
+
+	test('does not ask other hosts', async () => {
+		const fetchMock = vi.spyOn(globalThis, 'fetch');
+		expect(await probeAsset('https://elsewhere.example/a.js')).toBe('missing');
+		expect(fetchMock).not.toHaveBeenCalled();
+		fetchMock.mockRestore();
+	});
+});
+
+describe('releaseState', () => {
+	test("is newer when SvelteKit's check finds a newer release", async () => {
+		const probe = vi.fn(async (_url: string): Promise<AssetState> => 'there');
+		expect(await releaseState({ check: async () => true, probe })).toBe('newer');
+		expect(probe).not.toHaveBeenCalled();
+	});
+
+	test('tells the current release from a server that cannot be reached', async () => {
+		const there = vi.fn(async (_url: string): Promise<AssetState> => 'there');
+		expect(await releaseState({ check: async () => false, probe: there })).toBe('current');
+		expect(there).toHaveBeenCalledWith('/_app/version.json');
+		const gone = async (_url: string): Promise<AssetState> => 'unreachable';
+		expect(await releaseState({ check: async () => false, probe: gone })).toBe('unreachable');
+	});
+
+	test('gives up on a version check that does not settle, so the error page is not held back', async () => {
+		vi.useFakeTimers();
+		const probe = vi.fn(async (_url: string): Promise<AssetState> => 'there');
+		const state = releaseState({ check: () => new Promise<boolean>(() => {}), probe });
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(await state).toBe('unreachable');
+		expect(probe).not.toHaveBeenCalled();
+		vi.useRealTimers();
+	});
+});
+
+/** A Sentry event whose stack has frames in `filenames`, a file missing for `undefined`. */
+function withFrames(filenames: (string | undefined)[]) {
+	return {
+		event_id: '1',
+		exception: {
+			values: [{ stacktrace: { frames: filenames.map((filename) => ({ filename })) } }]
+		}
+	};
+}
+
+describe('isForeignCode', () => {
+	test('takes stacks without a frame in the app’s scripts', () => {
+		// an inline script, with no file (#700) or the page's own URL (#716)
+		expect(isForeignCode(withFrames([undefined]))).toBe(true);
+		expect(isForeignCode(withFrames(['undefined']))).toBe(true);
+		expect(isForeignCode(withFrames(['https://x/my-account', 'https://x/my-account']))).toBe(true);
+		expect(isForeignCode(withFrames(['https://extension.example/inject.js']))).toBe(true);
+		// a path that merely mentions the build is not in it
+		expect(isForeignCode(withFrames(['https://x/dashboard?next=/_app/x.js']))).toBe(true);
+	});
+
+	test('keeps stacks through the app’s scripts, and events without a stack', () => {
+		expect(
+			isForeignCode(withFrames(['undefined', 'https://x/_app/immutable/chunks/CdVEcELa.js']))
+		).toBe(false);
+		expect(isForeignCode(withFrames(['/_app/immutable/entry/app.Dvoa6GH0.js']))).toBe(false);
+		// the dev server
+		expect(isForeignCode(withFrames(['https://localhost:5173/src/hooks.client.ts']))).toBe(false);
+		expect(
+			isForeignCode(withFrames(['https://localhost:5173/node_modules/.vite/deps/svelte.js']))
+		).toBe(false);
+		expect(isForeignCode({})).toBe(false);
+		expect(isForeignCode({ exception: { values: [{}] } })).toBe(false);
+		expect(isForeignCode(withFrames([]))).toBe(false);
+	});
+});
+
+describe('isHandledPageError', () => {
+	test("takes SvelteKit's plain error objects", () => {
+		expect(isHandledPageError({ status: 500, message: 'Internal Error' })).toBe(true);
+		expect(isHandledPageError({ status: 404, message: 'Not Found' })).toBe(true);
+	});
+
+	test('keeps errors and other values', () => {
+		const error = Object.assign(new Error('Internal Error'), { status: 500 });
+		expect(isHandledPageError(error)).toBe(false);
+		expect(isHandledPageError({ message: 'Internal Error' })).toBe(false);
+		expect(isHandledPageError({ status: '500', message: 'Internal Error' })).toBe(false);
+		expect(isHandledPageError(null)).toBe(false);
+		expect(isHandledPageError('Internal Error')).toBe(false);
 	});
 });
 
@@ -90,18 +366,23 @@ describe('isStaleBuildError', () => {
 });
 
 describe('clientErrorHandler', () => {
-	const setup = (newVersion: boolean) => {
+	const setup = (newVersion: boolean, asset: AssetState = 'missing') => {
 		const report = vi.fn(() => ({ message: 'reported' }));
-		const newVersionOut = vi.fn(async () => newVersion);
+		const release = vi.fn(async (): Promise<ReleaseState> => (newVersion ? 'newer' : 'current'));
+		const probe = vi.fn(async (_url: string) => asset);
+		const wait = vi.fn(async (_ms: number) => {});
 		const warn = vi.fn();
 		return {
 			report,
-			newVersionOut,
+			release,
 			warn,
-			handle: clientErrorHandler({ report, newVersionOut, warn })
+			handle: clientErrorHandler({ report, release, probe, wait, warn })
 		};
 	};
 	const stale = new TypeError('Failed to fetch dynamically imported module: x.js');
+	const named = new TypeError(
+		'Failed to fetch dynamically imported module: https://x/_app/immutable/nodes/4.js'
+	);
 
 	test("reports what is the app's fault", async () => {
 		const { handle, report, warn } = setup(true);
@@ -112,12 +393,24 @@ describe('clientErrorHandler', () => {
 	});
 
 	test('only warns about a failed connection', async () => {
-		const { handle, report, warn, newVersionOut } = setup(false);
+		const { handle, report, warn, release } = setup(false);
 		await handle({ error: new CombinedError({ networkError: new TypeError('Load failed') }) });
 		await handle({ error: new TypeError('Failed to fetch') });
 		expect(report).not.toHaveBeenCalled();
-		expect(newVersionOut).not.toHaveBeenCalled();
+		expect(release).not.toHaveBeenCalled();
 		expect(warn).toHaveBeenCalledTimes(2);
+	});
+
+	test('only warns about resolver errors the API masked and reported', async () => {
+		const { handle, report, warn } = setup(false);
+		const masked = new CombinedError({
+			graphQLErrors: [
+				{ message: 'Unexpected error.', extensions: { code: 'INTERNAL_SERVER_ERROR' } }
+			]
+		});
+		await handle({ error: masked });
+		expect(report).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith('A resolver failed, the API reported it', masked);
 	});
 
 	test('only warns about a tab on an old build once a newer one is out', async () => {
@@ -132,5 +425,85 @@ describe('clientErrorHandler', () => {
 		await handle({ error: stale });
 		expect(report).toHaveBeenCalledOnce();
 		expect(warn).not.toHaveBeenCalled();
+	});
+
+	test('only warns when the asset of the latest build is there now (a rolling update)', async () => {
+		const { handle, report, warn } = setup(false, 'there');
+		await handle({ error: named });
+		expect(report).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith('An asset failed to load but is there now', named);
+	});
+
+	test('only warns when the asset of the latest build cannot be reached', async () => {
+		const { handle, report, warn } = setup(false, 'unreachable');
+		await handle({ error: named });
+		expect(report).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith('A request could not reach the server', named);
+	});
+});
+
+describe('missingBuiltIns', () => {
+	/** The globals of a browser with every built-in the app needs. */
+	const modern = () => ({
+		Object: { hasOwn: () => true },
+		Array: { prototype: { at: () => undefined, toSorted: () => [] } },
+		structuredClone: () => undefined
+	});
+
+	test('finds nothing missing in a current browser, this one included', () => {
+		expect(missingBuiltIns(modern())).toEqual([]);
+		expect(missingBuiltIns()).toEqual([]);
+	});
+
+	test('names what an old browser lacks (Safari 15.3, #713)', () => {
+		expect(
+			missingBuiltIns({
+				...modern(),
+				Object: {},
+				Array: { prototype: {} },
+				structuredClone: undefined
+			})
+		).toEqual([
+			'Object.hasOwn',
+			'Array.prototype.at',
+			'Array.prototype.toSorted',
+			'structuredClone'
+		]);
+		// Safari 15.4 to 15.6: everything but toSorted
+		expect(missingBuiltIns({ ...modern(), Array: { prototype: { at: () => undefined } } })).toEqual(
+			['Array.prototype.toSorted']
+		);
+	});
+});
+
+describe('a browser too old to run the app', () => {
+	const checks = {
+		release: async (): Promise<ReleaseState> => 'current',
+		probe: async (_url: string): Promise<AssetState> => 'missing',
+		wait: async (_ms: number) => {},
+		missing: () => ['Object.hasOwn']
+	};
+	const error = new TypeError('Object.hasOwn is not a function');
+
+	test('has its events dropped with a warning', async () => {
+		const warn = vi.fn();
+		const drop = clientNoiseFilter({ ...checks, warn });
+		expect(await drop({ event_id: '1' }, { originalException: error })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('The browser is too old to run the app', error);
+	});
+
+	test('has its failed pages logged, not reported', async () => {
+		const warn = vi.fn();
+		const report = vi.fn();
+		const handle = clientErrorHandler({ ...checks, warn, report });
+		expect(await handle({ error })).toBeUndefined();
+		expect(report).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith('The browser is too old to run the app', error);
+	});
+
+	test('a current browser still reports', async () => {
+		const report = vi.fn(() => 'reported');
+		const handle = clientErrorHandler({ ...checks, missing: () => [], warn: vi.fn(), report });
+		expect(await handle({ error })).toBe('reported');
 	});
 });

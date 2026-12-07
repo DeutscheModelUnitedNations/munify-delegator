@@ -329,12 +329,15 @@ schemaBuilder.queryFields((t) => ({
 
 	findNextPaperToReview: t.drizzleField({
 		description:
-			'The paper a reviewer should pick up next for an agenda item: the least recently touched one, with never-reviewed submissions taking precedence over revisions. NOT_FOUND when none waits for a review. For the paper team only (FORBIDDEN otherwise).',
+			"The paper a reviewer should pick up next for an agenda item: one an AI assistant drafted the caller's review for, then never-reviewed submissions, then revisions; the least recently touched within each. NOT_FOUND when none waits for a review. For the paper team only (FORBIDDEN otherwise).",
 		type: PaperRef,
 		args: { agendaItemId: t.arg.id({ required: true }) },
 		resolve: async (query, _root, args, ctx) => {
 			await assertCanReviewAgendaItemPapers({ ctx, agendaItemId: args.agendaItemId });
-			const paperId = await nextPaperToReview(args.agendaItemId);
+			const paperId = await nextPaperToReview({
+				agendaItemId: args.agendaItemId,
+				reviewerId: ctx.mustBeLoggedIn().sub
+			});
 
 			return db.query.paper
 				.findFirst(query(await readablePaper({ ctx, id: paperId })))

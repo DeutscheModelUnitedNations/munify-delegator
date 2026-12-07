@@ -1,9 +1,12 @@
 import { db } from '#api/db/db';
 import { enum_, object, countQuery, query, schemaBuilder } from '#api/rumble';
 import { assertFindFirstExists } from '@m1212e/rumble';
+import { callerUserId } from '#api/services/authHelper/utils';
+import { kickoffMembersSchema, sendTeamKickoffs } from '#api/handlers/notification/teamKickoff';
 import {
 	assertCanChangeTeamRole,
 	assertCanRemoveTeamMember,
+	assertCanSendTeamKickoffs,
 	mustKeepProjectManagement,
 	registerTeamMemberAbilities
 } from './teamMemberPermissions';
@@ -15,6 +18,15 @@ const TeamMemberRef = object({ table: 'teamMember' });
 const teamRoleEnum = enum_({ tsName: 'teamRole' });
 query({ table: 'teamMember' });
 countQuery({ table: 'teamMember' });
+
+const TeamKickoffCounts = schemaBuilder.simpleObject('TeamKickoffCounts', {
+	description: 'How sending the kickoff by hand went.',
+	fields: (t) => ({
+		mailed: t.int({ description: 'Members the mail went out to.' }),
+		onSlack: t.int({ description: 'Members told on Slack as well.' }),
+		failed: t.int({ description: 'Members the mail could not be sent to.' })
+	})
+});
 
 schemaBuilder.mutationFields((t) => ({
 	updateTeamMemberRole: t.drizzleField({
@@ -41,6 +53,25 @@ schemaBuilder.mutationFields((t) => ({
 					)
 				)
 				.then(assertFindFirstExists);
+		}
+	}),
+
+	sendTeamKickoff: t.field({
+		description:
+			"Sends team members the kickoff: by mail, and on Slack where the conference's workspace knows them, what DELEGATOR notifies them about, how it reaches them right now (their own settings), when, whether Slack finds them and where they change it. Sent on its own when somebody gets a function; this sends it again by hand. Project management and team coordinators only (FORBIDDEN otherwise); NOT_FOUND for a member not on the conference's team; INVALID_INPUT for none or more than 200.",
+		type: TeamKickoffCounts,
+		args: {
+			conferenceId: t.arg.id({ required: true }),
+			teamMemberIds: t.arg.idList({ required: true }).validate(kickoffMembersSchema)
+		},
+		resolve: async (_root, args, ctx) => {
+			await assertCanSendTeamKickoffs({ ctx, conferenceId: args.conferenceId });
+			return sendTeamKickoffs({
+				conferenceId: args.conferenceId,
+				teamMemberIds: args.teamMemberIds,
+				sentById: callerUserId(ctx) ?? null,
+				origin: ctx.requestUrl().origin
+			});
 		}
 	}),
 

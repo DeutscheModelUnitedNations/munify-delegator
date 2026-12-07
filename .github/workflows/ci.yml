@@ -610,10 +610,13 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
 
-      # Date-keyed build arg: rebuilds the OS-update layer once a day so the image picks up new
-      # Debian security fixes even when the GHA layer cache is older than them.
+      # Build arg keyed by the Debian security repo's last change (falling back to today's date
+      # if it can't be fetched): rebuilds the OS-update layer as soon as Debian ships a fix, so a
+      # layer cached earlier the same day can't hide it from Trivy.
       - id: os-updates-date
-        run: echo "date=$(date -u +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+        run: |
+          stamp=$(curl -fsS --max-time 10 https://deb.debian.org/debian-security/dists/trixie-security/InRelease | sed -n 's/^Date: //p')
+          echo "date=${stamp:-$(date -u +%F)}" >> "$GITHUB_OUTPUT"
 
       - id: build
         uses: docker/build-push-action@v7
@@ -743,7 +746,9 @@ jobs:
 
       - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
         id: os-updates-date
-        run: echo "date=$(date -u +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+        run: |
+          stamp=$(curl -fsS --max-time 10 https://deb.debian.org/debian-security/dists/trixie-security/InRelease | sed -n 's/^Date: //p')
+          echo "date=${stamp:-$(date -u +%F)}" >> "$GITHUB_OUTPUT"
 
       - if: steps.changes.outputs.jobs == 'true' || github.ref_type == 'tag'
         uses: docker/build-push-action@v7
@@ -864,10 +869,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   # ============================================
-  # LAYER 3: DEPLOY (push to main / tag only)
+  # LAYER 3: DEPLOY (tag only)
   # ============================================
   # Triggers a Dokploy redeploy once the new images have been built, pushed and
-  # passed the Trivy scans above. Dokploy's per-app deploy webhook just needs a
+  # passed the Trivy scans above. Only release tags deploy: prod pulls :latest,
+  # which only a semver tag moves. A push to main publishes :main alone, so
+  # deploying then would roll prod onto the image it already runs.
+  # Dokploy's per-app deploy webhook just needs a
   # POST to its URL — the application to redeploy is encoded in the URL itself,
   # so no body or auth header is needed. DOKPLOY_DEPLOY_WEBHOOK_URL holds a
   # comma-separated list of them (the app, the jobs container, …); every one is
@@ -875,7 +883,7 @@ jobs:
   # skipped with a warning instead of failing the run.
 
   deploy:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: [publish]
     runs-on: ubuntu-latest
     env:

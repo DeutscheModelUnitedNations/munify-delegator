@@ -105,6 +105,7 @@ const supervisor = callerWith({
 		}
 	],
 	coSupervisors: [{ supervisorId: 's2', userId: 'colleague' }],
+	supervisedPaperAuthorUserIds: ['co-author'],
 	conferences: new Map([['c1', released]])
 });
 
@@ -196,4 +197,22 @@ test('participant care keeps one relational rule on the user table: the people i
 
 test('an empty id list matches no row', () => {
 	expect(ownColumnSql({ table: schema.user, where: { id: { in: [] } } })).toBe('1 = 0');
+});
+
+test('a supervisor reads the names of the authors of their delegations’ papers, no more', async () => {
+	const grants: { where: unknown; columns?: Record<string, boolean> }[] = [];
+	for (const rule of registered.get('user') ?? []) {
+		const grant: unknown = typeof rule === 'function' ? await rule(supervisor) : rule;
+		if (grant && typeof grant === 'object' && 'where' in grant) grants.push(grant);
+	}
+	const authors = grants.filter((grant) => JSON.stringify(grant.where).includes('co-author'));
+	expect(authors).toHaveLength(1);
+	expect(authors[0].columns).toEqual({
+		id: true,
+		createdAt: true,
+		updatedAt: true,
+		givenName: true,
+		familyName: true,
+		pronouns: true
+	});
 });

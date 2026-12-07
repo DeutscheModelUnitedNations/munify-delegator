@@ -11,6 +11,96 @@ import { nativeDateExchange } from '@m1212e/rumble/client';
 import { schema } from './schema';
 import { makeLiveQuery, makeMutation, makeSubscription, makeQuery } from '@m1212e/rumble/client';
 
+export type AccountActionResult = {
+  complete: Boolean,
+  mailError: String | null,
+  mailSent: Boolean,
+  resetLinkSent: Boolean,
+  temporaryPassword: String | null    
+};
+		
+export type AccountFactor = {
+  agent: String | null,
+  createdAt: DateTime | null,
+  id: ID,
+  lastUsedAt: DateTime | null,
+  name: String | null,
+  remainingCodes: Int | null,
+  type: String    
+};
+		
+export type AccountSignIn = {
+  at: DateTime,
+  device: String | null,
+  id: ID,
+  key: String,
+  success: Boolean    
+};
+		
+export type Accountaction = {
+  actor: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  actorId: ID | null,
+  complete: Boolean,
+  conference: (p?: {
+    orderBy?: ConferenceOrderInputArgument | null | undefined,
+    where?: ConferenceWhereInputArgument | null | undefined
+  }) => Conference,
+  conferenceId: ID,
+  createdAt: DateTime,
+  detail: String | null,
+  id: ID,
+  kind: AccountactionkindEnum,
+  reason: String,
+  search_distance: Float | null,
+  user: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User,
+  userId: ID    
+};
+		
+export type AccountactionOrderInputArgument = {
+  actorId?: SortingParameter | null | undefined,
+  complete?: SortingParameter | null | undefined,
+  conferenceId?: SortingParameter | null | undefined,
+  createdAt?: SortingParameter | null | undefined,
+  detail?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  kind?: SortingParameter | null | undefined,
+  reason?: SortingParameter | null | undefined,
+  userId?: SortingParameter | null | undefined    
+};
+		
+export type AccountactionSearchFieldEnum = "actorId" | "conferenceId" | "detail" | "id" | "reason" | "userId";
+		
+export type AccountactionSearchInputArgument = {
+  fields?: AccountactionSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type AccountactionWhereInputArgument = {
+  AND?: AccountactionWhereInputArgument[] | undefined,
+  NOT?: AccountactionWhereInputArgument | null | undefined,
+  OR?: AccountactionWhereInputArgument[] | undefined,
+  actor?: UserWhereInputArgument | null | undefined,
+  actorId?: IDWhereInputArgument | null | undefined,
+  complete?: BooleanWhereInputArgument | null | undefined,
+  conference?: ConferenceWhereInputArgument | null | undefined,
+  conferenceId?: IDWhereInputArgument | null | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  detail?: StringWhereInputArgument | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  kind?: AccountactionkindEnum | null | undefined,
+  reason?: StringWhereInputArgument | null | undefined,
+  user?: UserWhereInputArgument | null | undefined,
+  userId?: IDWhereInputArgument | null | undefined    
+};
+		
+export type AccountactionkindEnum = "FACTOR_REMOVED" | "IDENTITY_UNLINKED" | "PASSWORD_RESET" | "RESET_LINK_SENT" | "SIGNED_OUT" | "SUSPENDED" | "UNSUSPENDED";
+		
 export type Address = {
   countryCode: String | null,
   locality: String | null,
@@ -3435,7 +3525,7 @@ export type EmailStatusResult = {
   status: TeamInvitationEmailStatus    
 };
 		
-export type EmailkindEnum = "ANNOUNCEMENT" | "APPLICATION_DEADLINE_REMINDER" | "APPLICATION_SENT" | "ASSIGNMENT_ACCEPTED" | "ASSIGNMENT_REJECTED" | "BADGE_FOUND" | "CERTIFICATE_AVAILABLE" | "CHASE_INTRO_REMINDER" | "CHAT_REPORTED" | "DELEGATION_CREATED" | "DELEGATION_JOINED" | "DELEGATION_MEMBER_JOINED" | "DOCUMENTS_SIGNED" | "OPEN_ISSUES_REMINDER" | "PAPERWORK_PROBLEM" | "PAPER_REVIEWED" | "PAPER_SUBMITTED" | "PAYMENT_DEADLINE_REMINDER" | "PAYMENT_RECEIVED" | "PAYMENT_UNLOCKED" | "PHONE_READY_REMINDER" | "POSTAL_DEADLINE_REMINDER" | "POSTAL_RECEIVED" | "POSTAL_UNLOCKED" | "SCAN_PROBLEM" | "SUPERVISOR_ASSIGNMENT_SUMMARY" | "SUPERVISOR_CONNECTED" | "SUPERVISOR_STUDENT_LINKED" | "SURVEY_PUBLISHED" | "SURVEY_REMINDER" | "TEAM_INVITATION" | "TEAM_WELCOME" | "UNREAD_MESSAGES" | "WAITING_LIST_REGISTERED" | "WAITING_LIST_SEATED";
+export type EmailkindEnum = "ACCOUNT_CHANGED" | "ANNOUNCEMENT" | "APPLICATION_DEADLINE_REMINDER" | "APPLICATION_SENT" | "ASSIGNMENT_ACCEPTED" | "ASSIGNMENT_REJECTED" | "BADGE_FOUND" | "CERTIFICATE_AVAILABLE" | "CHASE_INTRO_REMINDER" | "CHAT_REPORTED" | "DELEGATION_CREATED" | "DELEGATION_JOINED" | "DELEGATION_MEMBER_JOINED" | "DOCUMENTS_SIGNED" | "OPEN_ISSUES_REMINDER" | "PAPERWORK_PROBLEM" | "PAPER_REVIEWED" | "PAPER_SUBMITTED" | "PAYMENT_DEADLINE_REMINDER" | "PAYMENT_RECEIVED" | "PAYMENT_UNLOCKED" | "PHONE_READY_REMINDER" | "POSTAL_DEADLINE_REMINDER" | "POSTAL_RECEIVED" | "POSTAL_UNLOCKED" | "SCAN_PROBLEM" | "SUPERVISOR_ASSIGNMENT_SUMMARY" | "SUPERVISOR_CONNECTED" | "SUPERVISOR_STUDENT_LINKED" | "SURVEY_PUBLISHED" | "SURVEY_REMINDER" | "TEAM_INVITATION" | "TEAM_KICKOFF" | "TEAM_WELCOME" | "UNREAD_MESSAGES" | "WAITING_LIST_REGISTERED" | "WAITING_LIST_SEATED";
 		
 export type Emaillog = {
   attempts: Int,
@@ -4455,6 +4545,21 @@ export type LayoutDocument = "certificate";
 		
 export type Locale = string;
 		
+export type ManagedAccount = {
+  configured: Boolean,
+  createdAt: DateTime | null,
+  email: String | null,
+  factors: () => AccountFactor[],
+  hasPassword: Boolean | null,
+  identities: String[],
+  isSuspended: Boolean | null,
+  lastSignInAt: DateTime | null,
+  signIns: () => AccountSignIn[],
+  ssoIdentities: String[],
+  temporaryPasswords: Boolean | null,
+  username: String | null    
+};
+		
 export type Mcpauditentry = {
   arguments: JSON,
   clientId: ID | null,
@@ -5125,6 +5230,12 @@ export type Mutation = {
     invitationId: ID,
     sendEmail?: Boolean | null | undefined
   }) => RegeneratedInvitation,
+  removeAccountFactor: (p: {
+    conferenceId: ID,
+    factorId: ID,
+    reason: String,
+    userId: ID
+  }) => AccountActionResult,
   removeGuideEntry: (p: {
     conferenceId: ID,
     expectedDraftUpdatedAt?: DateTime | null | undefined,
@@ -5189,6 +5300,12 @@ export type Mutation = {
     userId: ID
   }) => ID,
   requestRemoteLinkSync: Boolean,
+  resetAccountPassword: (p: {
+    byLink?: Boolean | null | undefined,
+    conferenceId: ID,
+    reason: String,
+    userId: ID
+  }) => AccountActionResult,
   resetAssignmentSize: (p: {
     conferenceId: ID,
     seats: Int
@@ -5276,6 +5393,16 @@ export type Mutation = {
   sendSlackTestMessage: (p: {
     conferenceId: ID
   }) => SlackConnection,
+  sendTeamKickoff: (p: {
+    conferenceId: ID,
+    teamMemberIds: ID[]
+  }) => TeamKickoffCounts,
+  setAccountSuspended: (p: {
+    conferenceId: ID,
+    reason: String,
+    suspended: Boolean,
+    userId: ID
+  }) => AccountActionResult,
   setAgendaItemDiscussionPoints: (p: {
     agendaItemId: ID,
     discussionPoints: String[]
@@ -5422,6 +5549,11 @@ export type Mutation = {
     strokes?: JSON | null | undefined,
     versionId: ID
   }) => Documentsignature,
+  signOutAccountEverywhere: (p: {
+    conferenceId: ID,
+    reason: String,
+    userId: ID
+  }) => AccountActionResult,
   skipOpenEmails: (p: {
     conferenceId: ID,
     kinds: EmailkindEnum[]
@@ -5462,6 +5594,12 @@ export type Mutation = {
   unfollowAgendaItem: (p: {
     agendaItemId: ID
   }) => Boolean,
+  unlinkAccountIdentity: (p: {
+    conferenceId: ID,
+    reason: String,
+    target: String,
+    userId: ID
+  }) => AccountActionResult,
   unregisterParticipant: (p: {
     conferenceId: ID,
     userId: ID
@@ -6670,6 +6808,16 @@ export type PreviewConferenceSupervisor = {
 export type ProfileField = "apartment" | "birthday" | "city" | "country" | "emergencyContacts" | "family_name" | "foodPreference" | "gender" | "given_name" | "phone" | "pronouns" | "region" | "street" | "wantsJoinTeamInformation" | "wantsToReceiveGeneralInformation" | "zip";
 		
 export type Query = {
+  accountAction: (p: {
+    id: ID
+  }) => Accountaction,
+  accountActions: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: AccountactionOrderInputArgument | null | undefined,
+    search?: AccountactionSearchInputArgument | null | undefined,
+    where?: AccountactionWhereInputArgument | null | undefined
+  }) => Accountaction[],
   ageNotice: (p: {
     conferenceId: ID,
     role: AgeRole,
@@ -6803,6 +6951,10 @@ export type Query = {
   }) => Calendartrack[],
   canImpersonateUser: (p: {
     targetUserId: ID
+  }) => Boolean,
+  canManageAccount: (p: {
+    conferenceId: ID,
+    userId: ID
   }) => Boolean,
   canUpdateSchool: (p: {
     id: ID
@@ -7133,6 +7285,11 @@ export type Query = {
     where?: InstancelinkWhereInputArgument | null | undefined
   }) => Instancelink[],
   logoutUrl: String,
+  managedAccount: (p: {
+    conferenceId: ID,
+    revision?: Int | null | undefined,
+    userId: ID
+  }) => ManagedAccount,
   mcpAuditEntries: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -8671,6 +8828,16 @@ export type StringWhereInputArgument = {
 };
 		
 export type Subscription = {
+  accountAction: (p: {
+    id: ID
+  }) => Accountaction,
+  accountActions: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: AccountactionOrderInputArgument | null | undefined,
+    search?: AccountactionSearchInputArgument | null | undefined,
+    where?: AccountactionWhereInputArgument | null | undefined
+  }) => Accountaction[],
   announcement: (p: {
     id: ID
   }) => Announcement,
@@ -9594,6 +9761,12 @@ export type TableviewdefaultWhereInputArgument = {
 		
 export type TeamInvitationEmailStatus = "ALREADY_MEMBER" | "EXISTS" | "NEW_USER" | "PENDING_INVITATION";
 		
+export type TeamKickoffCounts = {
+  failed: Int,
+  mailed: Int,
+  onSlack: Int    
+};
+		
 export type Teamfunction = {
   committee: (p?: {
     orderBy?: CommitteeOrderInputArgument | null | undefined,
@@ -10193,7 +10366,7 @@ export const client = {
    */
   liveQuery: makeLiveQuery<Query, false, 'id'>({
 	  urqlClient,
-	  availableSubscriptions: new Set(["announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceDocuments", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "documentStatuses", "documentTemplates", "documentTodo", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myDocumentSituation", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
+	  availableSubscriptions: new Set(["accountAction", "accountActions", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceDocuments", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "documentStatuses", "documentTemplates", "documentTodo", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myDocumentSituation", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
 		schema,
     autoIncludeIdField: 'id'
   }),

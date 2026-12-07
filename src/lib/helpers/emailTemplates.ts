@@ -42,7 +42,12 @@ export type EmailPlaceholder =
 	| 'scanner'
 	| 'paperType'
 	| 'delegation'
-	| 'version';
+	| 'version'
+	| 'function'
+	| 'follows'
+	| 'timing'
+	| 'slack'
+	| 'settingsLink';
 
 interface KindTemplate {
 	/** What this kind's text can use, besides `name` and `conference`, which every kind has. */
@@ -76,7 +81,12 @@ const P = {
 	scanner: '{scanner}',
 	paperType: '{paperType}',
 	delegation: '{delegation}',
-	version: '{version}'
+	version: '{version}',
+	function: '{function}',
+	follows: '{follows}',
+	timing: '{timing}',
+	slack: '{slack}',
+	settingsLink: '{settingsLink}'
 } as const;
 
 const paragraphs = (...blocks: string[]) => blocks.join('\n\n');
@@ -441,6 +451,22 @@ const TEMPLATES: Record<EmailkindEnum, KindTemplate> = {
 			)
 		})
 	},
+	TEAM_KICKOFF: {
+		placeholders: ['function', 'list', 'follows', 'timing', 'slack', 'settingsLink'],
+		text: (locale) => ({
+			subject: m.emailAutoTeamKickoffSubject({ conference: P.conference }, { locale }),
+			heading: m.emailAutoTeamKickoffHeading({}, { locale }),
+			body: paragraphs(
+				m.emailAutoTeamKickoffBody({ conference: P.conference, function: P.function }, { locale }),
+				'{list}',
+				P.follows,
+				P.timing,
+				P.slack,
+				m.emailAutoTeamKickoffSlackApp({}, { locale }),
+				m.emailAutoTeamKickoffSettings({ settingsLink: P.settingsLink }, { locale })
+			)
+		})
+	},
 	UNREAD_MESSAGES: {
 		placeholders: [],
 		text: (locale) => ({
@@ -472,6 +498,18 @@ const TEMPLATES: Record<EmailkindEnum, KindTemplate> = {
 			),
 			heading: P.title,
 			body: m.emailAutoAnnouncementBody({ conference: P.conference }, { locale })
+		})
+	},
+	ACCOUNT_CHANGED: {
+		placeholders: ['list'],
+		text: (locale) => ({
+			subject: m.emailAutoAccountChangedSubject({}, { locale }),
+			heading: m.emailAutoAccountChangedHeading({}, { locale }),
+			body: paragraphs(
+				m.emailAutoAccountChangedBody({ conference: P.conference }, { locale }),
+				'{list}',
+				m.emailAutoAccountChangedClosing({}, { locale })
+			)
 		})
 	},
 	BADGE_FOUND: {

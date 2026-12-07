@@ -51,6 +51,8 @@ export const emailKind = pgEnum('email_kind', [
 	'CHAT_REPORTED',
 	'PAPER_SUBMITTED',
 	'SCAN_PROBLEM',
+	'ACCOUNT_CHANGED',
+	'TEAM_KICKOFF',
 	'DOCUMENTS_SIGNED'
 ]);
 

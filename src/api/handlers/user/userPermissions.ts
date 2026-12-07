@@ -44,6 +44,8 @@ import { normalizeEmailAddress } from '@m1212e/rumble';
  *   phone, no birthday (whether a co-delegate is of age is `conferenceParticipant.ofAgeAtConference`);
  * - the reviewers of a paper reading its author: `NAME` only; they need not reach the person
  *   outside the app;
+ * - a supervisor reading the author of a paper of a delegation they supervise a member of: `NAME`
+ *   only, as for the reviewers;
  * - an author reading who reviewed their papers: the reviewer's name.
  */
 /** Who someone is, as the app shows them to people who share something with them. */
@@ -208,6 +210,16 @@ export function registerUserAbilities() {
 		})
 	);
 
+	// Supervisors read the names of the authors of the submitted papers of the delegations they
+	// supervise a member of. A paper's `author` is non-nullable, so without this one paper by a
+	// co-delegate they do not supervise fails their whole paper overview (`findSupervisedPapers`).
+	abilityBuilder.user.allow('read').when(
+		liveRule(({ ctx, facts }) => {
+			const where = callersPeople({ ctx, userIds: facts.supervisedPaperAuthorUserIds });
+			return where ? { where, columns: NAME } : undefined;
+		})
+	);
+
 	// The paper roles (everybody on the team but plain members) read the names of the authors of
 	// their conference's papers. A paper's `author` is non-nullable, so without this one paper by
 	// someone they may not otherwise read fails the whole review page.
@@ -348,10 +360,25 @@ export function assertCanUpdateNewsletterPreferences({
  * lent: while impersonating, the context keeps only the roles both hold (`#api/context`).
  */
 function impersonatableBy(actor: { sub: string; isAdmin: boolean }) {
+	return lookedAfterBy({ actor, roles: PARTICIPANT_CARE_ROLES });
+}
+
+/**
+ * The User rows whose account `actor` may act on as holder of one of `roles`, by the rule of
+ * impersonation (`impersonatableBy`), which acts on the account everywhere too: the team's
+ * management of somebody's login at the provider (`#api/handlers/accountManagement`) follows it.
+ */
+export function lookedAfterBy({
+	actor,
+	roles
+}: {
+	actor: { sub: string; isAdmin: boolean };
+	roles: readonly TeamRole[];
+}) {
 	const notSelf = { id: { ne: actor.sub } };
 	if (actor.isAdmin) return notSelf;
 	const caredFor = {
-		teamMembers: { user: { id: actor.sub }, role: { in: [...PARTICIPANT_CARE_ROLES] } }
+		teamMembers: { user: { id: actor.sub }, role: { in: [...roles] } }
 	};
 	const elsewhere = { conference: { NOT: caredFor } };
 	return {

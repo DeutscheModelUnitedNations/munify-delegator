@@ -73,6 +73,19 @@ the table). The table keeps every dimension the chart shows (`RoleWishes.svelte`
 `PaperReviewTimeline.svelte`: each committee per week plus the week's total). Use 3D only for
 real three-dimensional data; flat breakdowns stay 2D.
 
+## Paper Review Scrolling
+
+`paperhub/[paperId]/PaperReviewSection.svelte` owns where a reviewer's page goes. Opening a paper
+never jumps (only links ending in `#review`, as the assistant's draft links do). While a draft is
+stored and the review card is off screen (`IntersectionObserver`, `showDraftBanner`),
+`ReviewDraftBanner.svelte` floats at the bottom: source and time, suggested status, stale version
+(`draftBannerFacts` in `reviewDraft.ts`); its button scrolls the card to the top and focuses the
+editor once the glide ended (`scrollend`; ProseMirror scrolls on focus despite `preventScroll`). It sits in a zero-height `sticky bottom-4` wrapper right above the card, so it lines up with
+the paper column and takes no space. After a review is sent, the page waits for the next-paper
+lookup, shows `ReviewSentNotice.svelte` (its `focus()` picks the button or the message), then scrolls the card's top (success message, next-paper button) into view and focuses that
+button, or the message without one; the piece-found modal keeps focus when it opens. Scrolling glides
+unless `prefersReducedMotion` (then `instant`).
+
 ## Team Management Components
 
 `src/lib/components/teamManagement/`:
@@ -311,7 +324,9 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
 - **Tabs** (`userCardTabs.ts`, tested): registration & seat (one section each, the application on top while people
   apply, `isApplicationTime`, and the seat afterwards), formalities & access (payment, documents,
   on site; on site first from ACTIVE on), program & papers (the next entries, papers, surveys and the
-  calendar), history. There is no overview: the side column is it. The card opens on the tab with what is to do
+  calendar), history, and login (`account`, last: `AccountTab` for whoever may manage the login,
+  `fetchCanManageAccount`; never prefetched, it asks the identity provider; its log is
+  `sections/AccountActionLog` in the history, for everyone holding `manageAccounts`, `canReadAccountLog`). There is no overview: the side column is it. The card opens on the tab with what is to do
   with the person (`openingUserCardTab`).
 - **Look** (`ui/`): the side column is the only surface; nothing beside it is boxed. Every topic is a
   `Section` (icon, title, `subtitle`, `actions` beside the title, `status` below it; `columns` lays its children side by side, as many of three as
@@ -872,6 +887,8 @@ input), `columns/`, `grouping/` (`GroupLevel` fetches a level's groups, `GroupRo
 - **Maps** (`#lib/components/map/`): MapLibre via `svelte-maplibre`, basemap from `mapStyle()`
   (OpenFreeMap Positron/Dark by colour scheme). `PlaceMap` (`lat`, `lng`, optional `name`, `class`
   sizing it) shows one place; import it lazily (`{#await import(…)}`), MapLibre is large.
+  `patches/svelte-maplibre@*.patch` keeps a theme switch while a style still loads from throwing
+  (removing a layer, switching the style again); `map/*.dom.svelte.test.ts` drive it with a fake map.
 - **`CollapsibleCard`**: `icon`, `title`, `bind:expanded`, optional `badge` snippet at the header's end.
 - **`LoadState`**: `<LoadState {loading} {error}>…</LoadState>`: spinner, error, or children; for
   state loaded by hand rather than an awaited `$derived`.
@@ -1114,7 +1131,12 @@ a frame share one key because that layout has its own boundary.
 A failed page shows `LoadError` with a retry (a full reload once `updated.current` says a release
 replaced this tab's build). The boundary logs nothing: SvelteKit hands the error to `handleError`
 first (`hooks.client.ts`, `clientErrorHandler` in `#lib/sentryNoise`), which reports it once, logs
-failed connections and outdated-build errors as warnings, and the boundary only gets a stand-in.
+failed connections, outdated-build errors and imports whose chunk is there again (or unreachable) as
+warnings, and the boundary only gets a stand-in. An import while `version.json` cannot be reached
+(a rolling update) counts as a failed connection (`releaseState`); one naming no chunk (Safari) asks
+for the release again a moment later before it is reported. Unhandled rejections (an uncaught lazy
+import, SvelteKit's `{ status, message }` from a failed preload) get the same filter in Sentry's
+`beforeSend` (`clientNoiseFilter`).
 
 Used in `ConferenceShell` (`DASHBOARD_SKELETON` for the overview, else `teamSkeletonForPath`), the
 assignment layout (below its tabs, `ASSIGNMENT_TAB_SKELETONS`), the paper hub layout (below its back
@@ -1170,6 +1192,9 @@ collapsibles), `transition:fade` for overlays; 150–300 ms.
 - **Loading**: whole pages get the layout's `PageBoundary` skeleton. A part loading on its own wraps
   itself in `<svelte:boundary>` with a `pending` snippet. Primitives:
   `loading loading-spinner loading-md`, `skeleton h-4 w-full`, `loading loading-dots loading-sm`.
+  A big tree behind a small structure loads the structure first (awaited, live, often cached) and
+  draws it with `skeleton` placeholders where the big data goes, not a spinner (the paper hub:
+  `paperHubStructure.ts`, `PaperTable`/`PaperMatrix` with papers still `undefined`).
 - **Empty states**: centred `flex flex-col items-center justify-center py-12 text-center`, a
   `ph-duotone ph-tray text-4xl text-base-content/30 mb-4` icon, `text-base-content/60` text.
 - **Buttons**: `btn btn-primary` (primary), `btn btn-ghost` (secondary), `btn btn-error` (danger),

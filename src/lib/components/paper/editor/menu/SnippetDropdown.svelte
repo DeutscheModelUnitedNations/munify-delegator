@@ -19,7 +19,7 @@
 	}
 </script>
 
-<li class="md:tooltip" data-tip={m.snippets()}>
+<li class="md:tooltip md:tooltip-bottom" data-tip={m.snippets()}>
 	<div class="dropdown dropdown-end">
 		<button
 			tabindex="0"

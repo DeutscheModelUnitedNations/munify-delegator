@@ -1,5 +1,6 @@
 import type { Cache, Data, Link, UpdatesConfig } from '@urql/exchange-graphcache';
-import type { IntrospectionQuery } from 'graphql';
+import { makeOperation, type Operation } from '@urql/core';
+import { Kind, type IntrospectionQuery } from 'graphql';
 
 type IntrospectionType = IntrospectionQuery['__schema']['types'][number];
 
@@ -104,3 +105,40 @@ export const staleQueryInvalidations: NonNullable<UpdatesConfig['Mutation']> = O
 		}
 	])
 );
+
+/**
+ * Query fields whose cached answer must not open a page: something outside this browser changes
+ * them (an AI assistant writing a review draft over MCP) and no live query this page had open
+ * caught it. rumble's `client.query` and a live query's first read resolve with the first result,
+ * which under `cache-and-network` is the cached one - a paper opened before the draft existed
+ * showed no draft until a reload, since a `null` live result never updates.
+ */
+const freshOnOpen = new Set(['myPaperReviewDraft']);
+
+/** The top-level field an operation asks for. */
+function rootFieldOf(operation: Operation): string | undefined {
+	const definition = operation.query.definitions[0];
+	if (definition?.kind !== Kind.OPERATION_DEFINITION) return undefined;
+	const selection = definition.selectionSet.selections[0];
+	return selection?.kind === Kind.FIELD ? selection.name.value : undefined;
+}
+
+/**
+ * Asks the network instead of the cache for the `freshOnOpen` fields. Only the default policy is
+ * changed: graphcache re-reads an operation after a cache write as `cache-first`, and those stay.
+ */
+export function freshOnOpenPolicy(operation: Operation): Operation {
+	const field = rootFieldOf(operation);
+	if (
+		operation.kind !== 'query' ||
+		operation.context.requestPolicy !== 'cache-and-network' ||
+		!field ||
+		!freshOnOpen.has(field)
+	) {
+		return operation;
+	}
+	return makeOperation(operation.kind, operation, {
+		...operation.context,
+		requestPolicy: 'network-only'
+	});
+}

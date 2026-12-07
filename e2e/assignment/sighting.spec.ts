@@ -33,16 +33,24 @@ test('the sighting turns through the applications one card at a time', async ({ 
 	await page.keyboard.press('ArrowRight');
 	await expect(position).toHaveText(/^2 (von|of) \d+$/);
 
-	// The strip jumps to any card, and the position survives a reload.
+	// The strip jumps to any card, and the card on top survives a reload. The last one of the strip:
+	// the assignment spec adds and deletes delegations at the front of this deck while this runs,
+	// which moves the cards there and changes their numbers.
+	const second = page.url();
 	await page
 		.getByRole('list', { name: /überblick|glance/i })
 		.getByRole('button')
-		.nth(3)
+		.last()
 		.click();
-	await expect(position).toHaveText(/^4 (von|of) \d+$/);
+	await expect(position).not.toHaveText(/^2 (von|of) \d+$/);
+	// the next card slides in over the last one
+	await expect(heading).toHaveCount(1);
+	const jumpedTo = await heading.innerText();
+	// The URL holds the card once the deck answered, a moment after the card shows
+	await expect(page).not.toHaveURL(second);
 	await page.reload();
 	await waitForHydration(page);
-	await expect(position).toHaveText(/^4 (von|of) \d+$/);
+	await expect(heading).toHaveText(jumpedTo);
 });
 
 // Ratings, exclusions and notes live in the database, not in the browser: they come back after a

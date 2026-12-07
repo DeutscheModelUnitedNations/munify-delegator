@@ -18,6 +18,7 @@
 	import UserCardTabContent from './UserCardTabContent.svelte';
 	import UserCardTabs from './UserCardTabs.svelte';
 	import {
+		accountParts,
 		nextUserCardTabToPrefetch,
 		openingUserCardTab,
 		shownUserCardTab,
@@ -29,6 +30,7 @@
 	import UserCardNotFound from './UserCardNotFound.svelte';
 	import PrefetchedTab from './PrefetchedTab.svelte';
 	import TabReady from './TabReady.svelte';
+	import { fetchCanManageAccount } from './tabs/managedAccount';
 
 	interface Props {
 		userId: string;
@@ -40,11 +42,12 @@
 
 	let { userId, conferenceId, mode, activeTab = $bindable() }: Props = $props();
 
-	const [roles, me, teamAccess] = $derived(
+	const [roles, me, teamAccess, manageAccount] = $derived(
 		await Promise.all([
 			fetchUserCardRoles({ userId, conferenceId }),
 			getCurrentUser(),
-			fetchTeamAccess(conferenceId)
+			fetchTeamAccess(conferenceId),
+			fetchCanManageAccount({ userId, conferenceId })
 		])
 	);
 
@@ -95,6 +98,8 @@
 	});
 	const narrow = $derived(mounted && !wideCard[mode].current);
 
+	const login = $derived(accountParts({ canManageAccount: manageAccount, access: teamAccess }));
+
 	const tabFlags = $derived({
 		registered,
 		waiting: !!waitingListEntry,
@@ -102,7 +107,8 @@
 		access,
 		team: !!teamMember,
 		papers,
-		narrow
+		narrow,
+		account: login.loginTab
 	});
 	const tabs = $derived(visibleUserCardTabs(tabFlags));
 	const shownTab = $derived(
@@ -194,6 +200,7 @@
 			papers={papers || !!delegationId}
 			waiting={stage === 'waitingList'}
 			applying={isApplicationTime(conferenceState)}
+			accountLog={login.historyLog}
 		/>
 	{/if}
 {/snippet}

@@ -208,6 +208,12 @@ const TEXTS: Record<EmailkindEnum, () => EmailKindTexts> = {
 		recipients: m.emailKindTeamWelcomeRecipients(),
 		content: m.emailKindTeamWelcomeContent()
 	}),
+	TEAM_KICKOFF: () => ({
+		title: m.emailKindTeamKickoffTitle(),
+		trigger: m.emailKindTeamKickoffTrigger(),
+		recipients: m.emailKindTeamKickoffRecipients(),
+		content: m.emailKindTeamKickoffContent()
+	}),
 	UNREAD_MESSAGES: () => ({
 		title: m.emailKindUnreadMessagesTitle(),
 		trigger: m.emailKindUnreadMessagesTrigger({ minutes: UNREAD_MESSAGE_MAIL_MINUTES }),
@@ -244,6 +250,12 @@ const TEXTS: Record<EmailkindEnum, () => EmailKindTexts> = {
 		recipients: m.emailKindScanProblemRecipients(),
 		content: m.emailKindScanProblemContent()
 	}),
+	ACCOUNT_CHANGED: () => ({
+		title: m.emailKindAccountChangedTitle(),
+		trigger: m.emailKindAccountChangedTrigger(),
+		recipients: m.emailKindAccountChangedRecipients(),
+		content: m.emailKindAccountChangedContent()
+	}),
 	BADGE_FOUND: () => ({
 		title: m.emailKindBadgeFoundTitle(),
 		trigger: m.emailKindBadgeFoundTrigger(),
@@ -268,7 +280,8 @@ export const emailGroupTitle: Record<EmailGroupId, () => string> = {
 	announcements: () => m.emailGroupAnnouncements(),
 	certificate: () => m.emailGroupCertificate(),
 	supervisors: () => m.emailGroupSupervisors(),
-	team: () => m.emailGroupTeam()
+	team: () => m.emailGroupTeam(),
+	account: () => m.emailGroupAccount()
 };
 
 export const emailStatusLabel: Record<EmailstatusEnum, () => string> = {

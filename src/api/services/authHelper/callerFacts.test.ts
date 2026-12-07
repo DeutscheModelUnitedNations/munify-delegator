@@ -137,7 +137,15 @@ describe('participationFacts', () => {
 						delegationMember: {
 							id: 'student-m',
 							delegationId: 'student-d',
-							delegation: { assignedRoleId: null }
+							delegation: {
+								assignedRoleId: null,
+								// the submitted papers of the student's delegation, one by a co-delegate
+								papers: [
+									{ authorParticipant: { userId: 'student' } },
+									{ authorParticipant: { userId: 'co-delegate' } },
+									{ authorParticipant: { userId: 'co-delegate' } }
+								]
+							}
 						},
 						singleParticipant: null,
 						supervisors: [
@@ -198,6 +206,8 @@ describe('participationFacts', () => {
 		]);
 		// only the supervisors of people holding a registration a supervisor looks after
 		expect(facts.coSupervisors.map((supervisor) => supervisor.userId)).toEqual(['me', 'colleague']);
+		// whoever wrote a submitted paper of a supervised delegation, once each
+		expect(facts.supervisedPaperAuthorUserIds).toEqual(['student', 'co-delegate']);
 	});
 
 	test('a seat where their delegation holds a role, not where nobody they supervise does', () => {
@@ -354,6 +364,16 @@ describe('the facts of a request', () => {
 		await refreshCallerFacts(ctx);
 		expect(query.conference.findMany).toHaveBeenCalledTimes(2);
 		expect(currentCallerFacts(ctx).publicConferenceIds).toEqual(['pub', 'new']);
+	});
+
+	test("a page render's shared context keeps its first load", async () => {
+		emptyDatabase();
+		const ctx = contextFor(undefined);
+		ctx.callerFactsCache.keepFirstLoad = true;
+		const first = await callerFacts(ctx);
+		await refreshCallerFacts(ctx);
+		expect(query.conference.findMany).toHaveBeenCalledTimes(1);
+		expect(currentCallerFacts(ctx)).toBe(first);
 	});
 
 	test('a failed load is not kept', async () => {

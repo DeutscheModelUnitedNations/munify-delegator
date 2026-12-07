@@ -10,9 +10,12 @@ import type { DueEmail, EmailKind, EmailSnapshot, SnapshotPerson, SnapshotUser }
 import { loadEmailConference } from './emailSnapshot';
 import type { EmailTextOverride } from './emailText';
 import { renderBadgeFoundEmail } from './badgeFoundEmail';
+import { renderAccountChangedEmail } from './accountChangedEmail';
 import { renderPaperSubmittedEmail } from './paperSubmittedEmail';
 import { renderScanProblemEmail, sampleScanProblem } from './scanProblemEmail';
 import { renderTeamInvitationEmail } from './teamInvitationEmail';
+import { renderKickoffEmail } from '#api/handlers/notification/teamKickoff';
+import { DEFAULT_NOTIFICATION_SCHEDULE } from '#lib/helpers/notificationSchedule';
 import {
 	loadWording,
 	renderAutomaticEmail,
@@ -44,6 +47,16 @@ export async function previewEmail({
 		texts: draft ? [{ kind, locale, ...draft }] : stored.texts,
 		footers: footerDraft === undefined ? stored.footers : [{ locale, text: footerDraft }]
 	};
+	if (kind === 'ACCOUNT_CHANGED')
+		return renderAccountChangedEmail({
+			recipient: user,
+			conferenceTitle: conference.title,
+			wording,
+			changes: [
+				{ kind: 'PASSWORD_RESET', temporaryPassword: 'Abcd-2345-Efgh-6789', expires: true },
+				{ kind: 'FACTOR_REMOVED', factorType: 'WebAuthn', factorName: 'MacBook', removed: true }
+			]
+		});
 	if (kind === 'BADGE_FOUND')
 		return renderBadgeFoundEmail({
 			recipient: user,
@@ -82,6 +95,36 @@ export async function previewEmail({
 			notice: sampleScanProblem({ conferenceId, conferenceTitle: conference.title }),
 			origin,
 			wording
+		});
+	if (kind === 'TEAM_KICKOFF')
+		return renderKickoffEmail({
+			recipient: user,
+			conferenceTitle: conference.title,
+			wording,
+			facts: {
+				member: {
+					id: 'sample-member',
+					userId: user.id,
+					role: 'REVIEWER',
+					functions: [
+						{
+							id: 'sample-function',
+							committeeId: 'sample-committee',
+							roleId: null,
+							kind: 'CHAIR',
+							committee: { abbreviation: 'GV', name: m.emailPreviewCommittee({}, { locale }) },
+							role: null
+						}
+					]
+				},
+				preferences: [],
+				mailByDefault: true,
+				schedule: DEFAULT_NOTIFICATION_SCHEDULE,
+				follows: 0,
+				slack: { state: 'CONNECTED', workspace: 'DMUN' },
+				functionId: 'sample-function',
+				origin
+			}
 		});
 	if (isAlwaysSent(kind)) return previewInvitationEmail({ conference, user, origin, wording });
 	const sample = (person: Partial<SnapshotPerson> & { user: SnapshotUser }): SnapshotPerson => ({

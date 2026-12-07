@@ -27,6 +27,9 @@ vi.mock('#api/services/requestLocale', () => ({
 vi.mock('./emailSnapshot', () => ({
 	loadEmailConference: async () => stored.snapshot?.conference
 }));
+vi.mock('#api/handlers/notification/teamKickoff', () => ({
+	renderKickoffEmail: (...args: unknown[]) => ({ team: 'kickoff', args })
+}));
 vi.mock('./teamInvitationEmail', () => ({
 	renderTeamInvitationEmail: (...args: unknown[]) => ({ team: 'invitation', args })
 }));
@@ -117,6 +120,29 @@ describe('previewEmail', () => {
 			})
 		).toMatchObject({
 			team: 'invitation'
+		});
+	});
+
+	test('renders the kickoff for a sample chair who follows nothing yet', async () => {
+		const preview = await previewEmail({
+			conferenceId: 'c1',
+			kind: 'TEAM_KICKOFF',
+			user,
+			origin: 'https://app'
+		});
+		expect(preview).toMatchObject({
+			team: 'kickoff',
+			args: [
+				{
+					recipient: user,
+					facts: {
+						functionId: 'sample-function',
+						follows: 0,
+						origin: 'https://app',
+						member: { functions: [{ id: 'sample-function', kind: 'CHAIR' }] }
+					}
+				}
+			]
 		});
 	});
 

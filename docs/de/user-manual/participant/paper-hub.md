@@ -49,7 +49,7 @@ Bis wann Papiere eingereicht sein sollen, legt das Team fest und teilt es dir mi
 ## Ein Papier schreiben {#writing-a-paper}
 
 1. Öffne **Meine Papiere** und klicke unter **Papier einreichen** bei der gewünschten Papierart auf **Erstellen**.
-2. Unter **Papier-Details** stehen deine **Delegation** und dein **Gremium**. Wähle den **Tagesordnungspunkt**. Bei einem Vorstellungspapier entfällt er. Hat das Thema **Punkte zur Diskussion**, erscheinen sie darunter: Darauf sollte dein Papier eingehen. Du findest sie auch über deinem Papier und auf der Seite des Themas im Vorbereitungsleitfaden.
+2. Unter **Papier-Details** stehen deine **Delegation** und dein **Gremium**. Wähle den **Tagesordnungspunkt**. Bei einem Vorstellungspapier entfällt er. Hat das Thema **Punkte zur Diskussion**, erscheinen sie darunter: Darauf sollte dein Papier eingehen. Du findest sie auch über deinem Papier und auf der Seite des Themas im Vorbereitungsleitfaden. Hast du schon ein Papier dieser Art zu diesem Thema, weist DELEGATOR darauf hin und verlinkt es, damit du daran weiterarbeiten kannst, statt ein neues anzufangen.
 3. Schreibe den Text im Editor. Unter dem Editor zählt DELEGATOR Wörter, Zeichen und Absätze und schätzt die Lesezeit.
 4. Klicke auf **Entwurf speichern**, um später weiterzuschreiben, oder auf **Papier einreichen**, um es dem Team zu geben. Danach kommst du zurück zur Übersicht.
 
@@ -125,13 +125,13 @@ Zwei Versionen vergleichst du so: Klicke bei einer Version auf **Mit einer ander
 
 Die Papiere der anderen erscheinen erst, wenn das Team die Rollen veröffentlicht hat. Wer keinen Platz hat oder nicht an der Konferenz teilnimmt, sieht keine fremden Papiere.
 
-Unter **Konferenz-Papiere** findest du die Papiere nach Gremium geordnet: Zeilen sind Delegationen, Spalten die Tagesordnungspunkte. Ein Symbol steht für jedes Papier und öffnet es. Vorstellungspapiere stehen in einem eigenen Abschnitt. Mit **Nach Delegationsname suchen...** filterst du die Liste.
+Unter **Konferenz-Papiere** findest du die Papiere nach Gremium geordnet: Zeilen sind Delegationen, Spalten die Tagesordnungspunkte. Jedes Gremium steht da, auch eines ohne Papiere. Ein Symbol steht für jedes Papier und öffnet es. Vorstellungspapiere stehen in einem eigenen Abschnitt. Mit **Nach Delegationsname suchen...** filterst du die Liste.
 
 ## Für Betreuende {#supervisors}
 
 Als Betreuer\*in liest du die eingereichten Papiere aller Delegationen, in denen jemand ist, den du betreust. Entwürfe siehst du nicht. Schreiben kannst du selbst keine Papiere. Hat jemand von deinen Schüler\*innen einen Platz, liest du unter **Konferenz-Papiere** auch die eingereichten Papiere der anderen Delegationen, so wie sie.
 
-Die **Betreuungsansicht** zählt oben, wie viele Papiere es gibt und wie viele davon **Eingereicht**, **Überarbeitungen angefordert** und **Akzeptiert** sind. Darunter stehen die Papiere nach Delegation, mit Typ, Status, Tagesordnungspunkt, **Autor\*in** und Datum der Einreichung. Diese Ansicht erscheint, sobald du jemanden in einer Delegation betreust.
+Die **Betreuungsansicht** zählt oben, wie viele Papiere es gibt und wie viele davon **Eingereicht**, **Überarbeitungen angefordert** und **Akzeptiert** sind. Darunter steht jede betreute Delegation mit ihren Papieren, mit Typ, Status, Tagesordnungspunkt, **Autor\*in** und Datum der Einreichung, auch eine, die noch keines eingereicht hat. Diese Ansicht erscheint, sobald du jemanden in einer Delegation betreust.
 
 Ein Klick öffnet das Papier im Lesemodus (**Du siehst dieses Paper als Betreuer\*in (nur Leserechte)**). Du siehst die eingereichten Versionen in der **Historie**. Das Feedback des Teams sieht nur die Person, die das Papier geschrieben hat.
 

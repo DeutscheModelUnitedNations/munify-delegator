@@ -4,7 +4,7 @@
   "dialect": "postgres",
   "id": "048015ef-41d6-4d3a-8696-b062380809a9",
   "prevIds": [
-    "51e99105-7265-40b2-8cb7-9eb991ff16ca"
+    "387d67d4-f9d3-42aa-b840-993288d697e0"
   ],
   "footprints": [
     {
@@ -5095,6 +5095,8 @@
           "CHAT_REPORTED",
           "PAPER_SUBMITTED",
           "SCAN_PROBLEM",
+          "ACCOUNT_CHANGED",
+          "TEAM_KICKOFF",
           "DOCUMENTS_SIGNED"
         ]
       }

@@ -3,7 +3,8 @@ import { m } from '#lib/paraglide/messages';
 
 /**
  * A paper seen by a reviewer (`[paperId]/+page.svelte` with `PaperReviewSection.svelte`). The
- * next-paper link appears only after a review, the danger zone only for project management.
+ * next-paper link appears only after a review, the draft banner only while a draft waits and the
+ * review card is off screen, the danger zone only for project management.
  */
 export const paperhubReviewTour: Tour = {
 	id: 'paperhub.paperhubReview',
@@ -34,6 +35,12 @@ export const paperhubReviewTour: Tour = {
 			anchor: 'paperhub.paper.content',
 			title: () => m.tourPaperhubReviewContentTitle(),
 			body: () => m.tourPaperhubReviewContentBody(),
+			side: 'top'
+		},
+		{
+			anchor: 'paperhub.review.draft-banner',
+			title: () => m.tourPaperhubReviewDraftBannerTitle(),
+			body: () => m.tourPaperhubReviewDraftBannerBody(),
 			side: 'top'
 		},
 		{
