@@ -526,3 +526,105 @@ test.describe('review drafts in the editor', () => {
 		await sql("UPDATE paper SET status = 'SUBMITTED' WHERE id = $1", [paperId]);
 	});
 });
+
+// Where the page goes around a draft and a sent review: a banner at the bottom points at a draft
+// while the review card is off screen, and sending scrolls up to the way to the next paper.
+test.describe('scrolling around the review', () => {
+	let token: string;
+
+	test.beforeAll(async ({ playwright, baseURL }) => {
+		const request = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+		token = await mcpToken(request, E2E_DRAFTS_PEOPLE.reviewer, new URL('/mcp', baseURL).href);
+		await request.dispose();
+	});
+
+	test('the draft banner points at the draft and steps aside at the review card', async ({
+		page,
+		request
+	}) => {
+		const paperId = E2E_DRAFTS_PAPER_IDS.scroll;
+		await resetPaper(paperId);
+		await writeDraft({ request, token, paperId, content: 'Ein Entwurf weiter unten.' });
+
+		// opened without #review, the page stays at the top and the banner tells about the draft
+		await loginAs(page, fixedTestUser(E2E_DRAFTS_PEOPLE.reviewer), {
+			startUrl: `/dashboard/${C}/paperhub/${paperId}`
+		});
+		const banner = page.getByTestId('review-draft-banner');
+		await expect(banner).toBeVisible({ timeout: 30_000 });
+		await expect(banner).toContainText(/KI-Assistenten|AI assistant/);
+		await expect(banner).toContainText(/Überarbeitungen angefordert|Changes requested/i);
+		await expect(page.locator('#review')).not.toBeInViewport();
+
+		// the jump brings the card up with the cursor in the draft, and the banner goes
+		await banner.getByRole('button', { name: /Zum Entwurf|Go to draft/ }).click();
+		const review = page.locator('#review');
+		await expect(review).toBeInViewport();
+		await expect(review.locator('.ProseMirror')).toBeFocused();
+		await expect(banner).toBeHidden();
+
+		// back up at the paper, it shows again
+		await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+		await expect(banner).toBeVisible();
+	});
+
+	test('a stale draft says which version it was written for', async ({ page, request }) => {
+		const paperId = E2E_DRAFTS_PAPER_IDS.scroll;
+		await resetPaper(paperId);
+		await writeDraft({ request, token, paperId, content: 'Ein Entwurf für Version 1.' });
+		await sql(
+			"INSERT INTO paper_version (id, version, content, paper_id, status) SELECT $1, 2, content, paper_id, 'SUBMITTED' FROM paper_version WHERE id = $2",
+			[`${paperId}v2`, firstVersionId(paperId)]
+		);
+
+		await loginAs(page, fixedTestUser(E2E_DRAFTS_PEOPLE.reviewer), {
+			startUrl: `/dashboard/${C}/paperhub/${paperId}`
+		});
+		await expect(page.getByTestId('review-draft-banner')).toContainText(/Version 1|version 1/, {
+			timeout: 30_000
+		});
+	});
+
+	test('no banner without a draft', async ({ page }) => {
+		const paperId = E2E_DRAFTS_PAPER_IDS.scroll;
+		await resetPaper(paperId);
+		await loginAs(page, fixedTestUser(E2E_DRAFTS_PEOPLE.reviewer), {
+			startUrl: `/dashboard/${C}/paperhub/${paperId}`
+		});
+		await expect(page.locator('#review')).toBeAttached({ timeout: 30_000 });
+		await expect(page.getByTestId('review-draft-banner')).toHaveCount(0);
+	});
+
+	test('sending a review scrolls up to the way on, with focus there', async ({ page, request }) => {
+		const paperId = E2E_DRAFTS_PAPER_IDS.scroll;
+		await resetPaper(paperId);
+		await writeDraft({ request, token, paperId, content: 'Bitte Quellen ergänzen.' });
+
+		await loginAs(page, fixedTestUser(E2E_DRAFTS_PEOPLE.reviewer), {
+			startUrl: `/dashboard/${C}/paperhub/${paperId}#review`
+		});
+		const review = page.locator('#review');
+		const submit = review.getByRole('button', { name: /bewertung abgeben|submit review/i });
+		await submit.scrollIntoViewIfNeeded({ timeout: 30_000 });
+		await submit.click();
+		await page
+			.locator('.modal-action')
+			.getByRole('button', { name: /bewertung abgeben|submit review/i })
+			.click();
+
+		const sent = page.getByTestId('review-sent-notice');
+		await expect(sent).toBeInViewport({ timeout: 15_000 });
+		// focus sits on the next paper's button, or on the message when none waits
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const active = document.activeElement;
+					return (
+						active?.getAttribute('data-tour') === 'paperhub.review.next' ||
+						active?.getAttribute('data-testid') === 'review-sent-notice'
+					);
+				})
+			)
+			.toBe(true);
+	});
+});

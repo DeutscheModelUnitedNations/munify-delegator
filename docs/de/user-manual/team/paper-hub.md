@@ -85,7 +85,7 @@ Vor jedem Tagesordnungspunkt steht ein Knopf, mit dem das Team sich abstimmt, wo
 5. Soll dein Name nicht beim Feedback stehen, schalte **Anonym veröffentlichen** ein und wähle **Sekretariat**, **Wissenschaftlicher Dienst** oder **Eigener Name**. Bei **Eigener Name** gibst du den Namen ein, unter dem das Feedback erscheinen soll. Dein Browser merkt sich die Wahl.
 6. Klicke auf **Bewertung abgeben** und bestätige im Fenster **Bewertung bestätigen**.
 
-Danach meldet die Seite **Deine Bewertung wurde erfolgreich gespeichert.** Gibt es zum selben Tagesordnungspunkt noch ein Papier, das auf Feedback wartet, bringt dich **Direkt weiter bewerten und zum nächsten Papier springen** dorthin. Zuerst kommen Papiere, für die ein KI-Assistent einen Entwurf deines Feedbacks angelegt hat, dann Papiere ohne jedes Feedback, dann überarbeitete; innerhalb jeder Gruppe das, das am längsten unberührt ist. Sonst steht dort **Du hast alle offenen Papiere dieses Themas bearbeitet**.
+Danach scrollt die Seite nach oben zum Anfang des Formulars und meldet dort **Deine Bewertung wurde erfolgreich gespeichert.** Gibt es zum selben Tagesordnungspunkt noch ein Papier, das auf Feedback wartet, bringt dich **Direkt weiter bewerten und zum nächsten Papier springen** dorthin. Zuerst kommen Papiere, für die ein KI-Assistent einen Entwurf deines Feedbacks angelegt hat, dann Papiere ohne jedes Feedback, dann überarbeitete; innerhalb jeder Gruppe das, das am längsten unberührt ist. Sonst steht dort **Du hast alle offenen Papiere dieses Themas bearbeitet**. Der Knopf zum nächsten Papier hat dann schon den Fokus, mit der Eingabetaste geht es also direkt weiter.
 
 Unter dem Formular steht die **Historie** des Papiers mit allen Versionen und allem bisherigen Feedback. Klickst du bei zwei Versionen auf **Mit einer anderen Version vergleichen**, siehst du, was sich zwischen ihnen geändert hat.
 
@@ -110,6 +110,8 @@ Einen Entwurf kann auch ein [KI-Assistent](./ai-access#review-drafts) für dich 
 - Ändert sich dein Entwurf woanders, während du das Papier offen hast, etwa in einem anderen Tab oder durch den Assistenten, speichert DELEGATOR deine Änderungen erst wieder, wenn du dich entschieden hast. **Neuen Entwurf laden** übernimmt die gespeicherte Fassung, **Meine Fassung behalten** ersetzt sie durch deine. So überschreibt kein Tab unbemerkt, was ein anderer gespeichert hat.
 - Hast du einen Entwurf in DELEGATOR bearbeitet, überschreibt ihn der Assistent nicht ohne deine Zustimmung.
 - **Entwurf verwerfen** löscht den Entwurf und leert den Editor.
+
+Öffnest du ein Papier, für das ein Entwurf bereitliegt, bleibt die Seite oben beim Papier. Solange das Formular noch nicht zu sehen ist, steht unten am Bildschirm **Für dieses Papier liegt ein Review-Entwurf bereit**: von wem der Entwurf ist und wann er zuletzt gespeichert wurde, welchen Status er vorschlägt und, falls er für eine ältere Version geschrieben wurde, für welche. **Zum Entwurf** bringt dich zum Formular, der Cursor steht dann im Text. Sobald das Formular auf dem Bildschirm ist, verschwindet der Hinweis.
 
 In den Papierlisten markiert ein Stift-Symbol die Papiere, für die ein Entwurf von dir bereitliegt.
 

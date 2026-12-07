@@ -11,7 +11,8 @@
 	import { PieceFoundModal } from '#lib/components/flagCollection/index';
 	import Modal from '#lib/components/Modal.svelte';
 	import { getEmptyTipTapDocument } from '#lib/components/paper/editor/contentValidation';
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { browser } from '$app/env';
 	import PaperHistory from './PaperHistory.svelte';
 	import ReviewStatusPicker from './ReviewStatusPicker.svelte';
@@ -19,10 +20,12 @@
 	import { unlockedPiece, type UnlockedPiece } from './unlockedPiece';
 	import {
 		changedElsewhere,
+		draftBannerFacts,
 		draftNotice,
 		draftStillStored,
 		legacyBrowserDraft,
 		legacyDraftKey,
+		showDraftBanner,
 		staleDraftWarning,
 		startingVerdict
 	} from './reviewDraft';
@@ -30,6 +33,7 @@
 	import { hasErrorCode } from '#lib/api/errorCodes';
 	import ReviewDraftNotices from './ReviewDraftNotices.svelte';
 	import ReviewDraftFooter from './ReviewDraftFooter.svelte';
+	import ReviewDraftBanner from './ReviewDraftBanner.svelte';
 	import { createPersistedState } from '#lib/state/persistedState.svelte.js';
 	import ReviewAnonymityToggle from './ReviewAnonymityToggle.svelte';
 	import {
@@ -208,6 +212,72 @@
 			? undefined
 			: staleDraftWarning({ draftVersion: editorVersion, currentVersion: latestVersion })
 	);
+	// The banner at the bottom of the paper, pointing at the stored draft while the card is off screen.
+	const bannerFacts = $derived(
+		hasDraft && storedDraft
+			? draftBannerFacts({
+					draft: {
+						origin: storedDraft.origin,
+						lastEditedVia: storedDraft.lastEditedVia,
+						createdAt: storedDraft.createdAt,
+						updatedAt: storedDraft.updatedAt,
+						statusAfter: storedDraft.statusAfter,
+						paperVersion: storedDraft.paperVersion.version
+					},
+					currentVersion: latestVersion
+				})
+			: undefined
+	);
+
+	let reviewCard = $state<HTMLElement | null>(null);
+	let reviewCardVisible = $state(false);
+	// Whether any of the review card is on screen: the banner steps aside once it is.
+	$effect(() => {
+		if (!reviewCard) return;
+		const observer = new IntersectionObserver(([entry]) => {
+			reviewCardVisible = entry.isIntersecting;
+		});
+		observer.observe(reviewCard);
+		return () => observer.disconnect();
+	});
+
+	const bannerShown = $derived(
+		bannerFacts !== undefined && showDraftBanner({ hasDraft, reviewed, reviewCardVisible })
+	);
+
+	/** Brings the review card to the top of the screen, gliding unless less motion is asked for. */
+	function revealReviewCard() {
+		reviewCard?.scrollIntoView({
+			behavior: prefersReducedMotion.current ? 'instant' : 'smooth',
+			block: 'start'
+		});
+	}
+
+	let commentsContainer = $state<HTMLElement | null>(null);
+
+	/** The banner's jump: to the review card, with the cursor in the draft's text. */
+	function jumpToDraft() {
+		revealReviewCard();
+		commentsContainer
+			?.querySelector<HTMLElement>('[contenteditable="true"]')
+			?.focus({ preventScroll: true });
+	}
+
+	let nextPaperButton = $state<HTMLButtonElement | null>(null);
+	let reviewedNotice = $state<HTMLElement | null>(null);
+
+	/**
+	 * After a review went out: up to the card's top, where the success message and the way to the
+	 * next paper are, and keyboard focus on that way (or on the message without one). The piece
+	 * found modal, if it opened, keeps focus.
+	 */
+	async function revealReviewedState() {
+		await tick();
+		revealReviewCard();
+		if (showPieceFoundModal) return;
+		(nextPaperButton ?? reviewedNotice)?.focus({ preventScroll: true });
+	}
+
 	const assistantChangedDraft = $derived(
 		hasDraft &&
 			changedElsewhere({
@@ -458,10 +528,12 @@
 				showPieceFoundModal = true;
 			}
 
-			reviewed = true;
+			// Looked up before the review shows as sent, so the scroll lands with the button in place.
 			if (agendaItemId) {
 				nextPaperId = await findNextPaperId(agendaItemId);
 			}
+			reviewed = true;
+			void revealReviewedState();
 		} finally {
 			isSubmitting = false;
 			// After a refused submission, edits that waited are saved again; after a sent review
@@ -473,7 +545,16 @@
 
 <svelte:window onbeforeunload={warnUnsaved} />
 
+<ReviewDraftBanner
+	show={bannerShown}
+	source={bannerFacts?.source ?? ''}
+	verdict={bannerFacts?.verdict}
+	stale={bannerFacts?.stale}
+	onJump={jumpToDraft}
+/>
+
 <div
+	bind:this={reviewCard}
 	id="review"
 	class="card bg-base-200 p-4 flex flex-col gap-4 scroll-mt-20"
 	data-tour="paperhub.review"
@@ -490,12 +571,22 @@
 
 	{#if reviewed}
 		<!-- Options after review has been saved -->
-		<div class="alert alert-success">
+		<div
+			class="alert alert-success"
+			tabindex="-1"
+			bind:this={reviewedNotice}
+			data-testid="review-sent-notice"
+		>
 			<i aria-hidden="true" class="ph-duotone ph-check-circle"></i>
 			<span>{m.reviewAddedSuccessfully()}</span>
 		</div>
 		{#if nextPaperId && agendaItemId}
-			<button class="btn btn-outline" onclick={jumpToNextPaper} data-tour="paperhub.review.next">
+			<button
+				class="btn btn-outline"
+				bind:this={nextPaperButton}
+				onclick={jumpToNextPaper}
+				data-tour="paperhub.review.next"
+			>
 				<i aria-hidden="true" class="ph-duotone ph-caret-double-right"></i>
 				<span class="runway-text-swoop">{m.jumpToNextPaper()}</span>
 			</button>
@@ -515,7 +606,7 @@
 		</div>
 	{:else}
 		<!-- Comments Editor -->
-		<div data-tour="paperhub.review.comments">
+		<div data-tour="paperhub.review.comments" bind:this={commentsContainer}>
 			{#key editorKey}
 				<PaperEditor.ReviewFormat
 					contentStore={reviewComments}

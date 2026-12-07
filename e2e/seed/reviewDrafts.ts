@@ -40,7 +40,9 @@ export const E2E_DRAFTS_PAPER_IDS = {
 	api: 'e2e00000draftspaper000001',
 	lifecycle: 'e2e00000draftspaper000002',
 	discard: 'e2e00000draftspaper000003',
-	off: 'e2e00000draftspaper000004'
+	off: 'e2e00000draftspaper000004',
+	/** Long enough that the review card starts below the screen: the draft banner and scrolling. */
+	scroll: 'e2e00000draftspaper000005'
 } as const;
 
 /** A sentence of every paper, word for word, that a quote of it can find. */
@@ -50,10 +52,19 @@ export const E2E_DRAFTS_PAPER_SENTENCE =
 /** The first version of each paper; a spec adds a second one to make a draft stale. */
 export const firstVersionId = (paperId: string) => `${paperId}v1`;
 
-function paperContent() {
+/** Paragraphs that push the review card well below the first screen. */
+function fillerParagraphs() {
+	return Array.from({ length: 40 }, (_, index) => ({
+		type: 'paragraph',
+		content: [{ type: 'text', text: `Weiterer Absatz ${index + 1} zur Lage im Gremium.` }]
+	}));
+}
+
+function paperContent({ long = false }: { long?: boolean } = {}) {
 	return {
 		type: 'doc',
 		content: [
+			...(long ? fillerParagraphs() : []),
 			{ type: 'paragraph', content: [{ type: 'text', text: 'Einleitung zum Thema.' }] },
 			{
 				type: 'paragraph',
@@ -170,7 +181,7 @@ async function seedConference(
 			authorParticipantId,
 			delegationId: delegation.id,
 			agendaItemId: agendaItem.id,
-			content: paperContent()
+			content: paperContent({ long: paperId === E2E_DRAFTS_PAPER_IDS.scroll })
 		});
 	}
 }
@@ -186,7 +197,7 @@ export async function seedReviewDrafts(db: NodePgDatabase) {
 		id: E2E_DRAFTS_CONFERENCE_ID,
 		title: 'E2E Review Drafts',
 		mcpEnabled: true,
-		paperIds: [papers.api, papers.lifecycle, papers.discard]
+		paperIds: [papers.api, papers.lifecycle, papers.discard, papers.scroll]
 	});
 	await seedConference(db, {
 		id: E2E_DRAFTS_OFF_CONFERENCE_ID,
