@@ -10,6 +10,8 @@ import { renderAccountChangedEmail } from './accountChangedEmail';
 import { renderPaperSubmittedEmail } from './paperSubmittedEmail';
 import { renderScanProblemEmail, sampleScanProblem } from './scanProblemEmail';
 import { renderTeamInvitationEmail } from './teamInvitationEmail';
+import { renderKickoffEmail } from '#api/handlers/notification/teamKickoff';
+import { DEFAULT_NOTIFICATION_SCHEDULE } from '#lib/helpers/notificationSchedule';
 import {
 	loadWording,
 	renderAutomaticEmail,
@@ -82,6 +84,36 @@ export async function previewEmail({
 			notice: sampleScanProblem({ conferenceId, conferenceTitle: conference.title }),
 			origin,
 			wording
+		});
+	if (kind === 'TEAM_KICKOFF')
+		return renderKickoffEmail({
+			recipient: user,
+			conferenceTitle: conference.title,
+			wording,
+			facts: {
+				member: {
+					id: 'sample-member',
+					userId: user.id,
+					role: 'REVIEWER',
+					functions: [
+						{
+							id: 'sample-function',
+							committeeId: 'sample-committee',
+							roleId: null,
+							kind: 'CHAIR',
+							committee: { abbreviation: 'GV', name: m.emailPreviewCommittee({}, { locale }) },
+							role: null
+						}
+					]
+				},
+				preferences: [],
+				mailByDefault: true,
+				schedule: DEFAULT_NOTIFICATION_SCHEDULE,
+				follows: 0,
+				slack: { state: 'CONNECTED', workspace: 'DMUN' },
+				functionId: 'sample-function',
+				origin
+			}
 		});
 	if (isAlwaysSent(kind)) return previewInvitationEmail({ conference, user, origin, wording });
 	const sample = (person: Partial<SnapshotPerson> & { user: SnapshotUser }): SnapshotPerson => ({

@@ -18,7 +18,7 @@ query({ table: 'teamFunction' });
 schemaBuilder.mutationFields((t) => ({
 	giveTeamFunction: t.drizzleField({
 		description:
-			"Gives a team member a function: `CHAIR` or `CONSULTANT` in a committee of their conference, `ROLE_SUPPORT` for one of its custom roles (`roleId`), or `TRUSTED_PERSON` for the whole conference (without either). Whoever holds a function answers its inbox in the chats: a committee's chairs or consultants theirs, whoever looks after a custom role its own, the trusted persons their shared one and each their own; chairs, consultants and whoever looks after a role are in the group of their committee or role. Project management and team coordinators only (FORBIDDEN otherwise); INVALID_INPUT for a committee or role of another conference, a role that is not a custom one, a committee function without a committee, a role function without a role and a trusted person with either.",
+			"Gives a team member a function: `CHAIR` or `CONSULTANT` in a committee of their conference, `ROLE_SUPPORT` for one of its custom roles (`roleId`), or `TRUSTED_PERSON` for the whole conference (without either). Whoever holds a function answers its inbox in the chats: a committee's chairs or consultants theirs, whoever looks after a custom role its own, the trusted persons their shared one and each their own; chairs, consultants and whoever looks after a role are in the group of their committee or role. A new function sends its holder the kickoff mail (and Slack message) about their notifications. Project management and team coordinators only (FORBIDDEN otherwise); INVALID_INPUT for a committee or role of another conference, a role that is not a custom one, a committee function without a committee, a role function without a role and a trusted person with either.",
 		type: TeamFunctionRef,
 		args: {
 			teamMemberId: t.arg.id({ required: true }),
@@ -32,7 +32,8 @@ schemaBuilder.mutationFields((t) => ({
 				teamMemberId: args.teamMemberId,
 				committeeId: args.committeeId ?? null,
 				roleId: args.roleId ?? null,
-				kind: args.kind
+				kind: args.kind,
+				origin: ctx.requestUrl().origin
 			});
 			return db.query.teamFunction
 				.findFirst(

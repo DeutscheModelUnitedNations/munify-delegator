@@ -106,6 +106,32 @@ export function renderAutomaticEmail({
 }
 
 /**
+ * The text of a mail sent where something happens, filled in for `recipient` in the conference's
+ * own words and their language. Call it in that language: `values` are asked for in the locale it
+ * runs in.
+ */
+export function fillNoticeText({
+	kind,
+	recipient,
+	conferenceTitle,
+	wording,
+	values = () => ({})
+}: {
+	kind: EmailKind;
+	recipient: SnapshotUser;
+	conferenceTitle: string;
+	wording: ConferenceWording;
+	values?: () => EmailPlaceholderValues;
+}) {
+	const locale = localeOfUser(recipient.locale);
+	const { own } = wordingIn({ wording, kind, locale });
+	return fillEmailText({
+		text: resolveEmailText({ kind, locale, override: own }),
+		values: { name: recipientName(recipient), conference: conferenceTitle, ...values() }
+	});
+}
+
+/**
  * Renders a mail sent where something happens (a found badge, a submitted paper) in the
  * recipient's language and the conference's own words. `values`, `items` (the list) and `button` are
  * asked for in that language.
@@ -131,11 +157,8 @@ export function renderNoticeEmail({
 	return runWithLocale({
 		locale,
 		fn: async () => {
-			const { own, footer } = wordingIn({ wording, kind, locale });
-			const filled = fillEmailText({
-				text: resolveEmailText({ kind, locale, override: own }),
-				values: { name: recipientName(recipient), conference: conferenceTitle, ...values() }
-			});
+			const { footer } = wordingIn({ wording, kind, locale });
+			const filled = fillNoticeText({ kind, recipient, conferenceTitle, wording, values });
 			const { html, text } = await renderEmail({
 				component: NotificationEmail,
 				props: {

@@ -129,7 +129,12 @@
 		scanner: m.emailPlaceholderScanner,
 		paperType: m.emailPlaceholderPaperType,
 		delegation: m.emailPlaceholderDelegation,
-		version: m.emailPlaceholderVersion
+		version: m.emailPlaceholderVersion,
+		function: m.emailPlaceholderFunction,
+		follows: m.emailPlaceholderFollows,
+		timing: m.emailPlaceholderTiming,
+		slack: m.emailPlaceholderSlack,
+		settingsLink: m.emailPlaceholderSettingsLink
 	});
 </script>
 

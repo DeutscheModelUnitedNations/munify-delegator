@@ -406,5 +406,7 @@ export const digestSlackText = ({
 			`<${teamPage({ origin, conferenceId: section.conferenceId })}|${m.slackOpenConference()}>`
 		]),
 		'',
-		m.slackDigestSettings({ url: notificationSettingsPage(origin) })
+		m.slackDigestSettings({
+			link: `<${notificationSettingsPage(origin)}|${m.slackDigestSettingsLink()}>`
+		})
 	].join('\n');
