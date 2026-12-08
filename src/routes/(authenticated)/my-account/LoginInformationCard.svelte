@@ -3,6 +3,7 @@
 	import { PUBLIC_OIDC_ACCOUNT_URL, PUBLIC_OIDC_AUTHORITY } from '$app/env/public';
 	import { page } from '$app/state';
 	import type { CurrentUser } from '#lib/state/currentUser.svelte.js';
+	import { accountCenterUrl } from '#lib/helpers/accountCenterUrl';
 	import AccountRow from './AccountRow.svelte';
 
 	/** What the identity provider knows about the signed-in person, with links to change it. */
@@ -13,12 +14,14 @@
 	let { user }: Props = $props();
 
 	// Logto Account Center deep-link support
-	const accountCenterUrl =
-		PUBLIC_OIDC_ACCOUNT_URL ?? PUBLIC_OIDC_AUTHORITY.replace(/\/oidc\/?$/, '') + '/account';
+	const accountCenter = accountCenterUrl({
+		accountUrl: PUBLIC_OIDC_ACCOUNT_URL,
+		authority: PUBLIC_OIDC_AUTHORITY
+	});
 
 	function accountUrl(path: string) {
 		const back = `${page.url.origin}/my-account`;
-		return `${accountCenterUrl}/${path}?redirect=${encodeURIComponent(back)}`;
+		return `${accountCenter}/${path}?redirect=${encodeURIComponent(back)}`;
 	}
 
 	const mfaFactors = $derived(user.mfaVerificationFactors ?? []);
