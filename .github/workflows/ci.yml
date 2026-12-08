@@ -881,6 +881,9 @@ jobs:
   # comma-separated list of them (the app, the jobs container, …); every one is
   # called, and the step fails if any of them did. An unconfigured secret is
   # skipped with a warning instead of failing the run.
+  # Before that, the release is announced to Bugsink: issues resolved "by the next
+  # release" (closed GitHub issues, `scripts/bugsinkSync.ts`) count as fixed from
+  # this release on, not from whatever new release name an event brings first.
 
   deploy:
     if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -888,7 +891,30 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DOKPLOY_DEPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_DEPLOY_WEBHOOK_URL }}
+      BUGSINK_URL: ${{ secrets.BUGSINK_URL || secrets.SENTRY_URL }}
+      BUGSINK_TOKEN: ${{ secrets.BUGSINK_TOKEN }}
     steps:
+      - uses: actions/checkout@v7
+        if: env.BUGSINK_URL != '' && env.BUGSINK_TOKEN != ''
+        continue-on-error: true # never in the way of the deploy
+        with:
+          sparse-checkout: scripts/bugsinkSync.ts
+          sparse-checkout-cone-mode: false
+      - uses: oven-sh/setup-bun@v2
+        if: env.BUGSINK_URL != '' && env.BUGSINK_TOKEN != ''
+        continue-on-error: true # never in the way of the deploy
+      - name: Announce the release to Bugsink
+        if: env.BUGSINK_URL != '' && env.BUGSINK_TOKEN != ''
+        # Best effort: without it, Bugsink still learns the release from its first event
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          # the release name the app reports (`VERSION` build arg → PUBLIC_VERSION)
+          VERSION: ${{ github.ref_name }}
+          # Bugsink (2.2+) takes the project's slug, as the sourcemap upload does
+          BUGSINK_PROJECT: ${{ vars.SENTRY_PROJECT || 'munify-delegator' }}
+        run: bun scripts/bugsinkSync.ts release "$VERSION"
+
       - name: Trigger Dokploy deployments
         if: env.DOKPLOY_DEPLOY_WEBHOOK_URL != ''
         run: |

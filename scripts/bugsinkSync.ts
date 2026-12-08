@@ -2,10 +2,13 @@
  * Keeps Bugsink in step with the GitHub issues that track its errors.
  *
  * A GitHub issue names its Bugsink issues in its body, as `bugsink-issue: <uuid>` lines or as links
- * to `…/issues/issue/<uuid>/`. When the GitHub issue is closed as done (`completed`) or as not
- * planned, those Bugsink issues are resolved; when it is reopened, they are reopened. A GitHub issue
- * closed as a duplicate leaves them alone: the issue it duplicates carries the work. Each change gets
- * a comment in Bugsink linking the GitHub issue.
+ * to `…/issues/issue/<uuid>/`. When the GitHub issue is closed as done (`completed`), those Bugsink
+ * issues are resolved **by the next release**: the fix is merged, but production runs it only once
+ * the next tag is deployed, so events until then are no regression (Bugsink's `resolve-next`; it pins
+ * the fix to the first release it sees after the close, which the deploy job announces). Closed as not
+ * planned, nothing will ship, so they are resolved right away. When it is reopened, they are
+ * reopened. A GitHub issue closed as a duplicate leaves them alone: the issue it duplicates carries
+ * the work. Each change gets a comment in Bugsink linking the GitHub issue.
  *
  * Only a close or reopen by someone with triage, write, maintain or admin access counts: anyone may
  * open an issue and close it again, and must not be able to resolve Bugsink issues that way. A backfill
@@ -14,11 +17,13 @@
  *
  *   bun scripts/bugsinkSync.ts event                  the `issues` event in $GITHUB_EVENT_PATH
  *   bun scripts/bugsinkSync.ts backfill <YYYY-MM-DD>  every issue closed since that day
+ *   bun scripts/bugsinkSync.ts release <version>      tells Bugsink a release is being deployed
  *
  * Environment: BUGSINK_URL (base URL of the instance), BUGSINK_TOKEN (an API token with
- * `issues:triage`; `issues:comment` for the comments, which are skipped without it), GITHUB_TOKEN
- * and GITHUB_REPOSITORY, DRY_RUN=true to only list the requests it would send.
- * Run by `.github/workflows/bugsink-sync.yml`.
+ * `issues:triage`; `issues:comment` for the comments, which are skipped without it; for `release`
+ * `projects:read` and `releases:create`), GITHUB_TOKEN and GITHUB_REPOSITORY (not for `release`),
+ * BUGSINK_PROJECT (the project's slug, for `release`), DRY_RUN=true to only list the requests it
+ * would send. Run by `.github/workflows/bugsink-sync.yml` and the deploy job in `ci.yml`.
  */
 import { appendFileSync, readFileSync } from 'node:fs';
 
@@ -36,7 +41,8 @@ export function bugsinkIssueIds(body: string | null | undefined): string[] {
 	return [...new Set(found)];
 }
 
-export type BugsinkAction = 'resolve' | 'reopen';
+/** Bugsink's issue actions, named as their endpoints (`/issues/<id>/<action>/`). */
+export type BugsinkAction = 'resolve' | 'resolve-next' | 'reopen';
 
 /** What a GitHub issue event asks of its Bugsink issues; `null` for nothing. */
 export function bugsinkActionFor({
@@ -48,8 +54,10 @@ export function bugsinkActionFor({
 }): BugsinkAction | null {
 	if (action === 'reopened') return 'reopen';
 	if (action !== 'closed') return null;
-	// `duplicate`: the issue it duplicates decides. Older closes carry no reason and mean done.
-	return stateReason === 'duplicate' ? null : 'resolve';
+	// `duplicate`: the issue it duplicates decides. Not planned: no fix will ship, so no release
+	// to wait for. Older closes carry no reason and mean done.
+	if (stateReason === 'duplicate') return null;
+	return stateReason === 'not_planned' ? 'resolve' : 'resolve-next';
 }
 
 /**
@@ -89,13 +97,30 @@ export function commentFor({
 	action: BugsinkAction;
 	issue: { number: number; title: string; html_url: string; state_reason?: string | null };
 }): string {
-	const what =
-		action === 'reopen'
-			? 'Reopened'
-			: issue.state_reason === 'not_planned'
-				? 'Resolved (closed as not planned)'
-				: 'Resolved';
+	const what = {
+		reopen: 'Reopened',
+		resolve: issue.state_reason === 'not_planned' ? 'Resolved (closed as not planned)' : 'Resolved',
+		'resolve-next': 'Resolved by the next release'
+	}[action];
 	return `${what} by GitHub issue #${issue.number} (${issue.title}): ${issue.html_url}`;
+}
+
+export type ReleaseOutcome = 'created' | 'exists' | 'failed' | 'planned';
+
+/**
+ * Reads Bugsink's answer to creating a release. A release it already knows (an event of the new
+ * version came first, or the deploy runs again) answers 400 and is no failure.
+ */
+export function releaseOutcomeOf({
+	status,
+	body
+}: {
+	status: number;
+	body: string;
+}): ReleaseOutcome {
+	if (status >= 200 && status < 300) return 'created';
+	if (status === 400 && /already exists/i.test(body)) return 'exists';
+	return 'failed';
 }
 
 type GithubIssue = {
@@ -206,6 +231,51 @@ export function createBugsink({
 	}
 
 	return {
+		/**
+		 * Creates the release `version` in the project with the slug `project`. Bugsink pins every
+		 * issue resolved by the next release to the first new release it sees; creating it at the
+		 * deploy makes that the release being deployed rather than whichever event comes first.
+		 */
+		async announceRelease({
+			project,
+			version
+		}: {
+			project: string;
+			version: string;
+		}): Promise<ReleaseOutcome> {
+			if (dryRun) return 'planned';
+			// Bugsink pages its lists; `next` names the following page until the last
+			let page: string | null = `${api}/projects/`;
+			let found: { id: number; slug: string } | undefined;
+			while (page && !found) {
+				const response = await fetch(page, { headers });
+				if (!response.ok) {
+					console.log(`::error::Listing Bugsink projects: ${response.status}`);
+					return 'failed';
+				}
+				const body: { next: string | null; results: { id: number; slug: string }[] } =
+					await response.json();
+				found = body.results.find((candidate) => candidate.slug === project);
+				page = body.next;
+			}
+			if (!found) {
+				console.log(`::error::Bugsink has no project ${project}, or the token cannot see it`);
+				return 'failed';
+			}
+			const response = await fetch(`${api}/releases/`, {
+				method: 'POST',
+				headers,
+				body: JSON.stringify({ project: found.id, version })
+			});
+			const body = await response.text();
+			const outcome = releaseOutcomeOf({ status: response.status, body });
+			if (outcome === 'failed') {
+				console.log(
+					`::error::Creating release ${version}: ${response.status} ${body.slice(0, 300)}`
+				);
+			}
+			return outcome;
+		},
 		/** Changes one Bugsink issue and, when it changed, comments where the change came from. */
 		async apply({
 			id,
@@ -334,22 +404,32 @@ function report(rows: Row[]) {
 	}
 }
 
-async function main([mode, since]: string[]) {
-	const dryRun = process.env.DRY_RUN === 'true';
-	const github = createGithub({
-		repository: requireEnv('GITHUB_REPOSITORY'),
-		token: requireEnv('GITHUB_TOKEN')
-	});
-	const bugsink = createBugsink({
+function bugsinkFromEnv(dryRun: boolean): Bugsink {
+	return createBugsink({
 		url: requireEnv('BUGSINK_URL'),
 		token: requireEnv('BUGSINK_TOKEN'),
 		dryRun
 	});
-	const backfill = mode === 'backfill' && /^\d{4}-\d{2}-\d{2}$/.test(since ?? '');
-	if (mode !== 'event' && !backfill)
-		throw new Error('Usage: bugsinkSync.ts event | backfill <YYYY-MM-DD>');
+}
 
-	const rows = backfill
+/** `release <version>`: tells Bugsink the release being deployed. */
+async function announce({ version, dryRun }: { version: string; dryRun: boolean }) {
+	const outcome = await bugsinkFromEnv(dryRun).announceRelease({
+		project: requireEnv('BUGSINK_PROJECT'),
+		version
+	});
+	console.log(`Release ${version}: ${outcome}`);
+	if (outcome === 'failed') process.exitCode = 1;
+}
+
+/** `event` or `backfill <since>`: syncs closed and reopened GitHub issues. */
+async function sync({ since, dryRun }: { since: string | undefined; dryRun: boolean }) {
+	const github = createGithub({
+		repository: requireEnv('GITHUB_REPOSITORY'),
+		token: requireEnv('GITHUB_TOKEN')
+	});
+	const bugsink = bugsinkFromEnv(dryRun);
+	const rows = since
 		? await syncBackfill({ github, bugsink, since })
 		: await syncEvent({ github, bugsink });
 	if (dryRun) console.log('Dry run: these requests were not sent to Bugsink.');
@@ -357,6 +437,16 @@ async function main([mode, since]: string[]) {
 	if (rows.some((row) => row.outcome === 'failed' || row.outcome === 'comment-failed')) {
 		process.exitCode = 1;
 	}
+}
+
+async function main([mode, argument]: string[]) {
+	const dryRun = process.env.DRY_RUN === 'true';
+	if (mode === 'release' && argument) return announce({ version: argument, dryRun });
+	if (mode === 'event') return sync({ since: undefined, dryRun });
+	if (mode === 'backfill' && /^\d{4}-\d{2}-\d{2}$/.test(argument ?? '')) {
+		return sync({ since: argument, dryRun });
+	}
+	throw new Error('Usage: bugsinkSync.ts event | backfill <YYYY-MM-DD> | release <version>');
 }
 
 if (import.meta.main) await main(process.argv.slice(2));
