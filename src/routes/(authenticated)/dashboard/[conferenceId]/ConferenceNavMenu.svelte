@@ -19,15 +19,25 @@
 
 	/**
 	 * The menu itself: the conference's overview, then the registry's sections, each page a button,
-	 * the open one marked.
+	 * the open one marked. `reports`: the caller is participant care, whose "Reports" entry follows
+	 * "Messages" - known up front, so it stands there while the messages' counts load.
 	 */
 	let {
 		conferenceId,
-		sections
-	}: { conferenceId: string; sections: ReturnType<typeof groupedTeamRoutes> } = $props();
+		sections,
+		reports
+	}: {
+		conferenceId: string;
+		sections: ReturnType<typeof groupedTeamRoutes>;
+		reports: boolean;
+	} = $props();
 
 	const relativePath = $derived(teamRelativePath({ pathname: page.url.pathname, conferenceId }));
 	const openRoute = $derived(teamRouteForPath(relativePath));
+	// as `MessagesNavButton` marks it once loaded
+	const onReports = $derived(
+		openRoute?.id === 'messages' && page.url.searchParams.get('view') === 'reports'
+	);
 
 	const groupIcon = {
 		main: 'ph-house',
@@ -60,8 +70,16 @@
 					href={hrefOf(route)}
 					icon={route.icon}
 					title={route.title()}
-					active={openRoute?.id === route.id}
+					active={openRoute?.id === route.id && !onReports}
 				/>
+				{#if route.id === 'messages' && reports}
+					<NavMenuButton
+						href={resolve(`dashboard/${conferenceId}/team/messages?view=reports`)}
+						icon="ph-flag"
+						title={m.chatReports()}
+						active={onReports}
+					/>
+				{/if}
 			{/snippet}
 		</svelte:boundary>
 	{:else}

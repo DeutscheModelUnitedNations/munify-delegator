@@ -8,7 +8,12 @@
 	import CommandPalette from '#lib/components/commandPalette/CommandPalette.svelte';
 	import SearchHistoryWatcher from '#lib/components/commandPalette/SearchHistoryWatcher.svelte';
 	import { fetchTeamAccess } from '#lib/api/teamAccess';
-	import { hasAnyRole, isOnTeam, NO_TEAM_ACCESS } from '#lib/helpers/teamAccess';
+	import {
+		canManageParticipants,
+		hasAnyRole,
+		isOnTeam,
+		NO_TEAM_ACCESS
+	} from '#lib/helpers/teamAccess';
 	import { rememberTeamConference } from '#lib/state/lastTeamConference.svelte.js';
 	import { getOptionalCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { PARTICIPANT_CARE_ROLES } from '#lib/helpers/teamRoles';
@@ -65,7 +70,7 @@ overview (`BackToDashboard`) hide it beside the menu, by CSS, since they must no
 	{#if onTeam}
 		<div class="contents" data-conference-menu>
 			<SideNavigationDrawer>
-				<ConferenceNavMenu {conferenceId} {sections} />
+				<ConferenceNavMenu {conferenceId} {sections} reports={canManageParticipants(access)} />
 			</SideNavigationDrawer>
 		</div>
 	{/if}
