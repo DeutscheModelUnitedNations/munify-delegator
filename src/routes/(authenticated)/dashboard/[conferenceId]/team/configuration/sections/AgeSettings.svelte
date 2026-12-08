@@ -5,7 +5,10 @@
 	import FormTextInput from '#lib/components/form/FormTextInput.svelte';
 	import type { ConferenceSettings } from '../form-schema';
 
-	/** The conference's age range, which the entry flows warn with and the plausibility page checks. */
+	/**
+	 * The conference's age range, which the entry flows warn with and the plausibility page checks,
+	 * and its age of majority, which decides who is a minor.
+	 */
 	let { form }: { form: SuperForm<ConferenceSettings> } = $props();
 </script>
 
@@ -29,6 +32,15 @@
 			name="supervisorMinAge"
 			type="number"
 			label={m.conferenceSupervisorMinAge()}
+		/>
+	</div>
+	<div class="grid grid-cols-1 gap-x-4 sm:grid-cols-3">
+		<FormTextInput
+			{form}
+			name="ageOfMajority"
+			type="number"
+			label={m.conferenceAgeOfMajority()}
+			description={m.conferenceAgeOfMajorityHint()}
 		/>
 	</div>
 </FormSection>

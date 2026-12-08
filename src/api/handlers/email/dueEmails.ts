@@ -188,6 +188,8 @@ export interface EmailSnapshot {
 		/** Until when the postal documents are to arrive; `null` for no deadline. */
 		postalDeadline: Date | null;
 		startConference: Date;
+		/** From which age a person counts as of age on the first day; 18 when left out. */
+		ageOfMajority?: number;
 		/** The conference's IANA time zone, which times in its mails are given in. */
 		timezone: string;
 		/** A certificate template is uploaded, so certificates can be downloaded. */
@@ -467,11 +469,15 @@ const supervisorSummary: Rule = ({ conference, studentsOf }, person) => {
 		: [];
 };
 
-/** Documents and payment: unlocked while open (documents only once published), received once done. */
+/**
+ * Documents and payment: unlocked while open (documents only once published and some ask the
+ * person), received once done.
+ */
 const paperworkSteps: Rule = ({ conference, postalDone }, person) => {
 	const postal = postalDone(person);
+	const asked = !!person.documents && person.documents !== 'NOT_REQUIRED';
 	return [
-		...(conference.unlockPostals && person.documents && !postal
+		...(conference.unlockPostals && asked && !postal
 			? [email({ kind: 'POSTAL_UNLOCKED', person, subjectKey: 'postal' })]
 			: []),
 		...(conference.unlockPayments && !paid(person)

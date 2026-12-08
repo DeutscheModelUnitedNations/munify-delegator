@@ -176,6 +176,7 @@ const fieldDescriptions: Record<SettingsFieldKey, FieldDescription> = {
 		label: () => m.conferenceSupervisorMinAge(),
 		format: ageLimit
 	},
+	ageOfMajority: { group: 'general', label: () => m.conferenceAgeOfMajority() },
 	startConference: { group: 'general', label: () => m.conferenceStart(), format: formatDateOnly },
 	endConference: { group: 'general', label: () => m.conferenceEnd(), format: formatDateOnly },
 	timezone: { group: 'general', label: () => m.conferenceTimezone() },

@@ -10,7 +10,7 @@ export type Answers = Readonly<Record<string, AnswerValue | undefined>>;
 
 /** What is known of the person before they answer anything. */
 export type DocumentFacts = {
-	/** Under 18 on the conference's first day. */
+	/** Below the conference's age of majority on its first day, or without a birthday. */
 	minor: boolean;
 	participation: ParticipationKind;
 };

@@ -13431,6 +13431,18 @@ export const schema = {
             ]
           },
           {
+            "name": "ageOfMajority",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "applicationDeadline",
             "type": {
               "kind": "NON_NULL",
@@ -15445,6 +15457,14 @@ export const schema = {
         "name": "ConferenceOrderInputArgument",
         "inputFields": [
           {
+            "name": "ageOfMajority",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "applicationDeadline",
             "type": {
               "kind": "ENUM",
@@ -16192,6 +16212,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "WaitinglistentryWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "ageOfMajority",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IntWhereInputArgument",
               "ofType": null
             }
           },
@@ -17101,6 +17129,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "paperOnly",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "search_distance",
             "type": {
               "kind": "SCALAR",
@@ -17428,6 +17468,14 @@ export const schema = {
             }
           },
           {
+            "name": "paperOnly",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "sortOrder",
             "type": {
               "kind": "ENUM",
@@ -17684,6 +17732,14 @@ export const schema = {
           },
           {
             "name": "needsGuardianSignature",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "paperOnly",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "BooleanWhereInputArgument",
@@ -45775,6 +45831,14 @@ export const schema = {
               }
             },
             "args": [
+              {
+                "name": "ageOfMajority",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
               {
                 "name": "applicationDeadline",
                 "type": {

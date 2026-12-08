@@ -208,6 +208,12 @@ schemaBuilder.mutationFields((t) => ({
 						'How old supervisors are at least on the first conference day; `null` for no limit.'
 				})
 				.validate(conferenceSettingSchemas.supervisorMinAge),
+			ageOfMajority: t.arg
+				.int({
+					description:
+						'From which age (14 to 21) a person counts as of age on the first conference day; younger people and people without a birthday are minors, whose guardians sign. A change takes back digital signatures that recorded the other answer. `null` keeps it.'
+				})
+				.validate(conferenceSettingSchemas.ageOfMajority),
 			state: t.arg({ type: conferenceStateEnum }),
 			applicationDeadline: t.arg({ type: 'DateTime' }),
 			startConference: t.arg({ type: 'DateTime' }),

@@ -3,7 +3,7 @@ import type { ColumnMeta } from '#lib/dataGrid/columnTypes';
 import { PARTICIPANTS_COLUMNS } from '#lib/dataGrid/tables/participants';
 import { col, wordsIn, type DataTableSource, type SourceArgs } from '../source';
 import { participationCountJoin } from './participationCount';
-import { documentsStatusSql } from '#api/services/documentStatusSql';
+import { documentsStatusSql, minorAtConferenceSql } from '#api/services/documentStatusSql';
 
 /**
  * The participants table: everyone with a part in the conference - delegation members, single
@@ -85,7 +85,7 @@ const documentsStatus = documentsStatusSql({
 		when 'SINGLE_PARTICIPANT' then 'SINGLE'
 		when 'SUPERVISOR' then (case when reg.plans_own_attendance then 'SUPERVISOR' end)
 	end)`,
-	minor: sql`(u.birthday is not null and date_part('year', age(c.start_conference, u.birthday)) < 18)`
+	minor: minorAtConferenceSql({ birthday: sql`u.birthday`, conference: sql`c` })
 });
 
 /** Whether the documents still wait for someone: neither complete nor asked of the person. */

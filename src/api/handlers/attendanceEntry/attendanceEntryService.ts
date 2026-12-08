@@ -226,11 +226,11 @@ export async function entranceSummary({
 }) {
 	const conference = await db.query.conference.findFirst({
 		where: { id: conferenceId },
-		columns: { startConference: true }
+		columns: { startConference: true, ageOfMajority: true }
 	});
 	if (!conference) return { expected: 0, checkedIn: 0, minorsWithoutConsent: 0 };
 	const minorBirthdays = birthdayBoundsForAge({
-		range: { lte: 17 },
+		range: { lte: conference.ageOfMajority - 1 },
 		startConference: conference.startConference
 	});
 
@@ -258,7 +258,15 @@ export async function entranceSummary({
 			where: {
 				AND: [
 					seatedIn(conferenceId),
-					{ user: { birthday: { gt: minorBirthdays.gt ?? new Date(0) } } }
+					// without a birthday a minor too
+					{
+						user: {
+							OR: [
+								{ birthday: { gt: minorBirthdays.gt ?? new Date(0) } },
+								{ birthday: { isNull: true } }
+							]
+						}
+					}
 				]
 			},
 			columns: { id: true }

@@ -4,12 +4,14 @@ import { documentApplies } from '#lib/documents/status';
 
 /**
  * Whether a person may sign a document now, and what: its current version, while the conference
- * unlocked the documents and the document asks them (people without a part sign nothing).
+ * unlocked the documents and the document asks them (people without a part sign nothing). A
+ * paper-only document only the team records (`byTeam`).
  */
 export function signableOf<V, F extends DocumentFacts>({
 	unlocked,
 	document,
-	facts
+	facts,
+	byTeam
 }: {
 	unlocked: boolean;
 	document:
@@ -17,11 +19,14 @@ export function signableOf<V, F extends DocumentFacts>({
 				kind: DocumentKind;
 				audience: readonly ParticipationKind[];
 				conditionFacts: readonly string[] | null;
+				paperOnly: boolean;
 				currentVersion: V | null;
 		  }
 		| undefined;
 	facts: F | undefined;
-}): { refusal: 'locked' | 'missing' | 'notForYou' } | { version: V; facts: F } {
+	/** The team records a signature on paper. */
+	byTeam: boolean;
+}): { refusal: 'locked' | 'missing' | 'notForYou' | 'paperOnly' } | { version: V; facts: F } {
 	if (!unlocked) return { refusal: 'locked' };
 	if (!document) return { refusal: 'missing' };
 	const version = document.currentVersion;
@@ -34,7 +39,8 @@ export function signableOf<V, F extends DocumentFacts>({
 		participation: facts.participation,
 		minor: facts.minor
 	});
-	return applies ? { version, facts } : { refusal: 'notForYou' };
+	if (!applies) return { refusal: 'notForYou' };
+	return document.paperOnly && !byTeam ? { refusal: 'paperOnly' } : { version, facts };
 }
 
 /** What the participant flow learns about the person's part: null where it is not known. */

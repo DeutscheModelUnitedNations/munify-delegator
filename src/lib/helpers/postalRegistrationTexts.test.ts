@@ -8,14 +8,17 @@ const UNDECIDED = /wenn du|ggf\.|if you|if applicable/;
 
 function texts({
 	birthday,
-	start = startConference
+	start = startConference,
+	ageOfMajority = 18
 }: {
 	birthday: Date | null;
 	start?: Date | null;
+	ageOfMajority?: number;
 }) {
 	const { documents, whereTo, warning } = postalRegistrationTexts({
 		birthday,
 		startConference: start,
+		ageOfMajority,
 		conferenceStart: '5.12.2026'
 	});
 	// nobody but a minor is warned
@@ -34,6 +37,11 @@ describe.each(['de', 'en'] as const)('postalRegistrationTexts (%s)', (locale) =>
 		expect(texts({ birthday: new Date('2008-12-06') })).toHaveLength(3);
 		expect(texts({ birthday: new Date('2008-12-05') })).toHaveLength(2);
 		expect(texts({ birthday: null })).toHaveLength(2);
+	});
+
+	test("goes by the conference's age of majority", () => {
+		expect(texts({ birthday: new Date('2008-12-05'), ageOfMajority: 21 })).toHaveLength(3);
+		expect(texts({ birthday: new Date('2010-12-05'), ageOfMajority: 16 })).toHaveLength(2);
 	});
 
 	test('has the parents of a minor sign, without an if', () => {

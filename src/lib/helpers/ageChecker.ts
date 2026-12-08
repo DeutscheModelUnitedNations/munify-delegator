@@ -26,19 +26,31 @@ export function getAgeAtConference({
 	return years;
 }
 
+/** The age of majority a conference has unless its team set another (`conference.ageOfMajority`). */
+export const DEFAULT_AGE_OF_MAJORITY = 18;
+/** The ages of majority a conference may set (`updateConference`). */
+export const MIN_AGE_OF_MAJORITY = 14;
+export const MAX_AGE_OF_MAJORITY = 21;
+
+/**
+ * Whether a person is of age on the conference's first day: at least the conference's age of
+ * majority. Without a birthday nobody is: they count as a minor everywhere.
+ */
 export function ofAgeAtConference({
 	startConference,
-	dateOfBirth
+	dateOfBirth,
+	ageOfMajority
 }: {
 	startConference: Date | string | undefined | null;
 	dateOfBirth: Date | string | undefined | null;
+	ageOfMajority: number;
 }): boolean {
 	if (!startConference || !dateOfBirth) {
 		return false;
 	}
 
 	const ageAtConference = getAgeAtConference({ birthday: dateOfBirth, startConference });
-	return ageAtConference ? ageAtConference >= 18 : false;
+	return ageAtConference !== undefined && ageAtConference >= ageOfMajority;
 }
 
 /**

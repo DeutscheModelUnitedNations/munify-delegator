@@ -1,4 +1,9 @@
 import { isConferenceLanguage } from '#lib/helpers/conferenceLanguage';
+import {
+	DEFAULT_AGE_OF_MAJORITY,
+	MAX_AGE_OF_MAJORITY,
+	MIN_AGE_OF_MAJORITY
+} from '#lib/helpers/ageChecker';
 import valiator from 'validator';
 import { z } from 'zod';
 import { m } from '#lib/paraglide/messages';
@@ -73,6 +78,13 @@ export const conferenceSettingsFormSchema = z
 		participantMinAge: ageLimitSchema(),
 		participantMaxAge: ageLimitSchema(),
 		supervisorMinAge: ageLimitSchema(),
+		/** From which age people count as of age on the first conference day; minors' guardians sign. */
+		ageOfMajority: z
+			.number()
+			.int()
+			.min(MIN_AGE_OF_MAJORITY, { error: () => m.conferenceAgeOfMajorityRange() })
+			.max(MAX_AGE_OF_MAJORITY, { error: () => m.conferenceAgeOfMajorityRange() })
+			.default(DEFAULT_AGE_OF_MAJORITY),
 		startConference: z.date({
 			message: m.pleaseEnterAValidDate()
 		}),

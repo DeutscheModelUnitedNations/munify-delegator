@@ -30,6 +30,7 @@
 			client.liveQuery.conference({
 				__args: { id: conferenceId },
 				startConference: true,
+				ageOfMajority: true,
 				postalDeadline: true,
 				timezone: true
 			}),
@@ -56,7 +57,8 @@
 		country: 'DEU',
 		birthday: new Date(
 			Date.UTC(
-				new Date(startConference).getUTCFullYear() - 17,
+				// a year below the age of majority: the minor's steps
+				new Date(startConference).getUTCFullYear() - (conference.ageOfMajority - 1),
 				new Date(startConference).getUTCMonth(),
 				1
 			)
@@ -66,6 +68,7 @@
 		postalRegistrationTexts({
 			birthday: sample.birthday,
 			startConference,
+			ageOfMajority: conference.ageOfMajority,
 			conferenceStart: new Date(startConference).toLocaleDateString(getLocale())
 		}).age
 	);

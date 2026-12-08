@@ -9,17 +9,15 @@ vi.mock('$app/env/private', () => ({
 	REDIS_URL: undefined
 }));
 
-const { findParticipant, findLog, readStoredFile, sendByHand } = vi.hoisted(() => ({
+const { findParticipant, readStoredFile, sendOnceByHand } = vi.hoisted(() => ({
 	findParticipant: vi.fn(),
-	findLog: vi.fn(),
 	readStoredFile: vi.fn(),
-	sendByHand: vi.fn()
+	sendOnceByHand: vi.fn()
 }));
 vi.mock('#api/db/db', () => ({
 	db: {
 		query: {
-			conferenceParticipant: { findFirst: findParticipant },
-			emailLog: { findFirst: findLog }
+			conferenceParticipant: { findFirst: findParticipant }
 		}
 	},
 	schema: {}
@@ -29,7 +27,7 @@ vi.mock('../storedFile/storedFileService', () => ({ readStoredFile }));
 vi.mock('../email/emailDelivery', async (original) => ({
 	...(await original<typeof import('../email/emailDelivery')>()),
 	loadWording: async () => ({ texts: [], footers: [] }),
-	sendByHand
+	sendOnceByHand
 }));
 
 const { sendDocumentsSignedEmail } = await import('./documentsSignedEmail');
@@ -69,16 +67,15 @@ const participantWith = (signatures: ReturnType<typeof signature>[]) => ({
 	documentSignatures: signatures
 });
 
-/** The mail `sendByHand` was asked to send last. */
+/** The mail `sendOnceByHand` was asked to send last. */
 async function sentMail(): Promise<RenderedEmail> {
-	const render: () => Promise<RenderedEmail> = sendByHand.mock.calls.at(-1)?.[0].render;
+	const render: () => Promise<RenderedEmail> = sendOnceByHand.mock.calls.at(-1)?.[0].render;
 	return render();
 }
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	findLog.mockResolvedValue(undefined);
-	sendByHand.mockResolvedValue(undefined);
+	sendOnceByHand.mockResolvedValue(undefined);
 	readStoredFile.mockImplementation(onePage);
 });
 
@@ -87,7 +84,7 @@ describe('sendDocumentsSignedEmail', () => {
 		findParticipant.mockResolvedValue(participantWith([signature('a'), signature('b')]));
 		await sendDocumentsSignedEmail({ participantId: 'p1', origin: 'https://app.test' });
 
-		expect(sendByHand).toHaveBeenCalledWith(
+		expect(sendOnceByHand).toHaveBeenCalledWith(
 			expect.objectContaining({
 				kind: 'DOCUMENTS_SIGNED',
 				subjectKey: 'a,b',
@@ -107,7 +104,7 @@ describe('sendDocumentsSignedEmail', () => {
 			participantWith([signature('a'), signature('b', { pdf: false })])
 		);
 		await sendDocumentsSignedEmail({ participantId: 'p1', origin: undefined });
-		expect(sendByHand).not.toHaveBeenCalled();
+		expect(sendOnceByHand).not.toHaveBeenCalled();
 	});
 
 	test('does not wait for a paper signature, and attaches what there is', async () => {
@@ -120,10 +117,12 @@ describe('sendDocumentsSignedEmail', () => {
 		expect(readStoredFile).toHaveBeenCalledOnce();
 	});
 
-	test('sends nothing for a set that was confirmed already', async () => {
+	test('sends once per set of signatures, a new set again', async () => {
 		findParticipant.mockResolvedValue(participantWith([signature('a')]));
-		findLog.mockResolvedValue({ id: 'log1' });
 		await sendDocumentsSignedEmail({ participantId: 'p1', origin: undefined });
-		expect(sendByHand).not.toHaveBeenCalled();
+		findParticipant.mockResolvedValue(participantWith([signature('a'), signature('c')]));
+		await sendDocumentsSignedEmail({ participantId: 'p1', origin: undefined });
+		// whether a set went already is `sendOnceByHand`'s to decide, under its lock
+		expect(sendOnceByHand.mock.calls.map(([sent]) => sent.subjectKey)).toEqual(['a', 'a,c']);
 	});
 });

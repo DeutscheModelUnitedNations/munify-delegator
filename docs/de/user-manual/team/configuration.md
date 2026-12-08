@@ -70,7 +70,7 @@ Teilnehmende sehen nur das Ende der Bewerbungsphase, ab dann zeigt die Übersich
 
 ### Altersgrenzen {#age-limits}
 
-Unter **Altersgrenzen** im Reiter **Allgemeines** legt die Projektleitung **Mindestalter Teilnehmende** (anfangs 15), **Höchstalter Teilnehmende** (anfangs 21) und **Mindestalter Betreuende** (anfangs 21) fest. Gemessen wird am ersten Konferenztag. Ein leeres Feld schaltet die Grenze aus.
+Unter **Altersgrenzen** im Reiter **Allgemeines** legt die Projektleitung **Mindestalter Teilnehmende** (anfangs 15), **Höchstalter Teilnehmende** (anfangs 21) und **Mindestalter Betreuende** (anfangs 21) fest. Gemessen wird am ersten Konferenztag. Ein leeres Feld schaltet die Grenze aus. **Volljährig ab** (anfangs 18, von 14 bis 21) bestimmt, wer als minderjährig gilt: wer jünger ist oder keinen Geburtstag angegeben hat. Bei Minderjährigen unterschreiben die Erziehungsberechtigten mit; eine Änderung nimmt Unterschriften zurück, die das andere festgehalten haben.
 
 Was daraus folgt:
 

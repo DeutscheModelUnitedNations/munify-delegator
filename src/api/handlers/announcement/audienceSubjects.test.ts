@@ -36,7 +36,7 @@ const subjects = (
 	new Map(
 		participantSubjects({
 			participants,
-			conference: { state, assignmentReleased, startConference }
+			conference: { state, assignmentReleased, startConference, ageOfMajority: 18 }
 		}).map((person) => [person.participantId, person.subject])
 	);
 
@@ -96,13 +96,13 @@ describe('participantSubjects', () => {
 		expect(supervisor(false, true)?.seated).toBe(false);
 	});
 
-	test('a participant row without a registration is nobody, one without a birthday has no age', () => {
+	test('a participant row without a registration is nobody, one without a birthday is a minor', () => {
 		const all = subjects([
 			participant({ id: 'gone' }),
 			participant({ id: 'x', single: { roleId: null }, birthday: null })
 		]);
 		expect(all.has('gone')).toBe(false);
-		expect(all.get('x')).toMatchObject({ seated: false, ofAge: null });
+		expect(all.get('x')).toMatchObject({ seated: false, ofAge: false });
 	});
 });
 
@@ -149,7 +149,12 @@ describe('who "everyone" is', () => {
 
 describe('countAudience', () => {
 	const people = participantSubjects({
-		conference: { state: 'PREPARATION', assignmentReleased: true, startConference },
+		conference: {
+			state: 'PREPARATION',
+			assignmentReleased: true,
+			startConference,
+			ageOfMajority: 18
+		},
 		participants: [
 			participant({ id: 'd1', delegation: { roleId: 'fra', committeeId: 'ga' } }),
 			participant({ id: 'd2', delegation: { roleId: 'usa', committeeId: 'sc' } }),

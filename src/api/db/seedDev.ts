@@ -57,6 +57,7 @@ import {
 	addConferenceDocuments,
 	addDocumentStates,
 	addDocumentTemplates,
+	addPaperRecord,
 	addStepDocuments
 } from './seed-dev/documents';
 import { logger } from '#lib/logger';
@@ -132,6 +133,7 @@ for (const plan of conferencePlans) {
 	addCrowd(cs);
 	// after the people: who signed what, and the minors' guardian sheets
 	addDocumentStates({ cs, published });
+	if (plan.with.paperRecord) await addPaperRecord(cs);
 	if (plan.with.assignmentDraft) addAssignmentDraft(cs);
 	addWaitingList({ cs, personaUserId: 'dev-waitlist' });
 	addPapers(cs);

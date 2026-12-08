@@ -61,66 +61,8 @@ export const postalScan = snakeCase.table(
 	]
 );
 
-/**
- * What DMUN's old paper forms asked to tick, write or sign, as `agreement_detail` stored it. Kept
- * as the record of the paper flow; nothing reads them any more.
- */
-export const agreementField = pgEnum('agreement_field', [
-	'termsAccepted',
-	'termsPlaceDate',
-	'termsSignature',
-	'guardianPlaceDate',
-	'guardian1Name',
-	'guardian2Name',
-	'guardian1Signature',
-	'guardian2Signature',
-	'mediaPhoto',
-	'mediaVideo',
-	'mediaByDmun',
-	'mediaByOthers',
-	'mediaInternal',
-	'mediaDocumentation',
-	'mediaPapers',
-	'mediaPress',
-	'mediaWebsite',
-	'mediaSocial',
-	'mediaSearch',
-	'mediaAdvertising',
-	'mediaPlaceDate',
-	'mediaSignature',
-	'mediaGuardian1Name',
-	'mediaGuardian2Name',
-	'mediaGuardianPlaceDate',
-	'mediaGuardian1Signature',
-	'mediaGuardian2Signature'
-]);
-
-/** Ticked or written in, empty, or not read with certainty. */
+/** A line read off a scan: ticked or written in, empty, or not read with certainty. */
 export const agreementState = pgEnum('agreement_state', ['yes', 'no', 'unclear']);
-
-/** Read off a scan, or set by a person, which no scan changes any more. */
-export const agreementSource = pgEnum('agreement_source', ['SCAN', 'MANUAL']);
-
-/**
- * One thing a person did or did not agree to or sign on paper. The team works with the statuses on
- * `conferenceParticipant`; these are the details behind them, which scans fill in.
- */
-export const agreementDetail = snakeCase.table(
-	'agreement_detail',
-	{
-		...defaultIdAndTimestamps,
-		conferenceParticipantId: participantRef('cascade'),
-		field: agreementField().notNull(),
-		state: agreementState().notNull(),
-		source: agreementSource().notNull()
-	},
-	(table) => [
-		uniqueIndex('agreement_detail_conference_participant_id_field_key').on(
-			table.conferenceParticipantId,
-			table.field
-		)
-	]
-);
 
 /**
  * A login somebody's scanner delivers scans with, over WebDAV, into every conference whose participants

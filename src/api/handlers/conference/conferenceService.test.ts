@@ -93,7 +93,8 @@ vi.mock('#api/pubsub', () => ({
 	},
 	committeePubsub: { created: () => published.push('committee') },
 	conferenceRolePubsub: { created: () => published.push('role') },
-	conferenceDocumentPubsub: { created: () => published.push('documents') }
+	conferenceDocumentPubsub: { created: () => published.push('documents') },
+	documentSignaturePubsub: { created: () => undefined }
 }));
 const copyDocumentTemplates = vi.hoisted(() => vi.fn(async () => []));
 const addStepDocuments = vi.hoisted(() => vi.fn(async () => {}));

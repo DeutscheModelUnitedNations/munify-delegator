@@ -517,6 +517,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		redacted: ['bankAccountHolder', 'iban', 'bic', 'postalName'],
 		visible: [
 			...ROW,
+			'ageOfMajority',
 			'applicationDeadline',
 			'assignmentReleased',
 			'assignmentReleasedAt',
@@ -1140,6 +1141,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'guardiansSign',
 			'kind',
 			'needsGuardianSignature',
+			'paperOnly',
 			'sortOrder',
 			'step',
 			'templateId',

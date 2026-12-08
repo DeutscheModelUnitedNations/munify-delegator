@@ -6,28 +6,55 @@ const document = {
 	kind: 'SIGNED' as const,
 	audience: ['DELEGATE' as const],
 	conditionFacts: null,
+	paperOnly: false,
 	currentVersion: 'v2'
 };
 
 describe('signableOf', () => {
 	it('answers the current version for the people it asks', () => {
-		expect(signableOf({ unlocked: true, document, facts })).toEqual({ version: 'v2', facts });
+		expect(signableOf({ byTeam: false, unlocked: true, document, facts })).toEqual({
+			version: 'v2',
+			facts
+		});
 	});
 
 	it('names why a person cannot sign', () => {
-		expect(signableOf({ unlocked: false, document, facts })).toEqual({ refusal: 'locked' });
-		expect(signableOf({ unlocked: true, document: undefined, facts })).toEqual({
+		expect(signableOf({ byTeam: false, unlocked: false, document, facts })).toEqual({
+			refusal: 'locked'
+		});
+		expect(signableOf({ byTeam: false, unlocked: true, document: undefined, facts })).toEqual({
 			refusal: 'missing'
 		});
 		expect(
-			signableOf({ unlocked: true, document: { ...document, currentVersion: null }, facts })
+			signableOf({
+				byTeam: false,
+				unlocked: true,
+				document: { ...document, currentVersion: null },
+				facts
+			})
 		).toEqual({ refusal: 'notForYou' });
-		expect(signableOf({ unlocked: true, document, facts: undefined })).toEqual({
+		expect(signableOf({ byTeam: false, unlocked: true, document, facts: undefined })).toEqual({
 			refusal: 'notForYou'
 		});
 		expect(
-			signableOf({ unlocked: true, document: { ...document, audience: ['SINGLE'] }, facts })
+			signableOf({
+				byTeam: false,
+				unlocked: true,
+				document: { ...document, audience: ['SINGLE'] },
+				facts
+			})
 		).toEqual({ refusal: 'notForYou' });
+	});
+
+	it('lets only the team record a paper-only document', () => {
+		const paperOnly = { ...document, paperOnly: true };
+		expect(signableOf({ byTeam: false, unlocked: true, document: paperOnly, facts })).toEqual({
+			refusal: 'paperOnly'
+		});
+		expect(signableOf({ byTeam: true, unlocked: true, document: paperOnly, facts })).toEqual({
+			version: 'v2',
+			facts
+		});
 	});
 });
 

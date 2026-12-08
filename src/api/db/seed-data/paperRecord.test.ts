@@ -13,7 +13,7 @@ import {
 	paperRecordFieldId
 } from './paperRecord';
 
-const migration = readFileSync('drizzle/20261208000100_digital_documents/migration.sql', 'utf8');
+const migration = readFileSync('drizzle/20261208002438_digital_documents/migration.sql', 'utf8');
 const sqlText = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 describe('the paper registration record', () => {

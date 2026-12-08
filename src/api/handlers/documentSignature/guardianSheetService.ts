@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
 import { PDFDocument, type PDFPage } from 'pdf-lib';
 import { db, schema, type Transaction } from '#api/db/db';
 import {
@@ -16,7 +16,7 @@ import { withPageNumbers } from '#api/services/pageNumbers';
 import { compileAndQueryTypst } from '#api/services/typst';
 import { typstBrandingOf } from '#api/services/typstBranding';
 import { drawQr } from '#lib/api/pdfQr';
-import { PARTICIPATION_KINDS } from '#lib/documents/conditions';
+import type { ParticipationKind } from '#lib/documents/conditions';
 import {
 	guardianReadingsOf,
 	scanReadingsToWrite,
@@ -29,6 +29,7 @@ import {
 import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
 import { guardianSheetToTypst, SIGNATURE_LABEL } from '#lib/documents/guardianSheetTypst';
 import { participationKindOf } from '#lib/documents/signature';
+import { documentApplies } from '#lib/documents/status';
 import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import { fitQrSquare, minQrSide, qrMatrix } from '#lib/helpers/qrSize';
@@ -47,8 +48,14 @@ import { referencedVersions } from './referencesPdf';
  */
 
 /** The documents of a person's valid signatures that their guardians sign for. */
-async function guardianSignatures(participantId: string) {
-	const signatures = await db.query.documentSignature.findMany({
+async function guardianSignatures({
+	tx,
+	participantId
+}: {
+	tx: Transaction | typeof db;
+	participantId: string;
+}) {
+	const signatures = await tx.query.documentSignature.findMany({
 		where: {
 			participantId,
 			invalidatedAt: { isNull: true },
@@ -59,61 +66,128 @@ async function guardianSignatures(participantId: string) {
 	return signatures;
 }
 
-/** Whether the person is a minor at their conference (without a birthday nobody is). */
+/**
+ * Whether the person is a minor at their conference: below its age of majority, or without a
+ * birthday.
+ */
 async function minorParticipant(participantId: string) {
 	const participant = await db.query.conferenceParticipant.findFirst({
 		where: { id: participantId },
 		columns: { id: true, userId: true, conferenceId: true },
 		with: {
 			user: { columns: { birthday: true } },
-			conference: { columns: { startConference: true } },
+			conference: { columns: { startConference: true, ageOfMajority: true } },
 			delegationMember: { columns: { id: true } },
 			singleParticipant: { columns: { id: true } },
 			conferenceSupervisor: { columns: { plansOwnAttendenceAtConference: true } }
 		}
 	});
 	if (!participant) throw apiError({ code: 'NOT_FOUND', message: m.userNotInConference() });
-	const minor =
-		!!participant.user.birthday &&
-		!ofAgeAtConference({
-			startConference: participant.conference.startConference,
-			dateOfBirth: participant.user.birthday
-		});
+	const minor = !ofAgeAtConference({
+		startConference: participant.conference.startConference,
+		dateOfBirth: participant.user.birthday,
+		ageOfMajority: participant.conference.ageOfMajority
+	});
 	return { participant, minor };
 }
 
 /**
  * The documents that wait for the person's signature before their guardians can sign: those asking
- * for guardians, applying to them and published, but not signed.
+ * for guardians, published and asking the person (`documentApplies`: their part, and whether the
+ * text shows anything for them), but not signed. A paper-only one is the team's to record, so it
+ * holds back nothing.
  */
 async function unsignedGuardianDocuments({
+	tx,
 	conferenceId,
 	participation,
+	minor,
 	signed
 }: {
+	tx: Transaction | typeof db;
 	conferenceId: string;
-	participation: string | undefined;
+	participation: ParticipationKind | undefined;
+	minor: boolean;
 	signed: ReadonlySet<string>;
 }) {
-	const documents = await db.query.conferenceDocument.findMany({
+	const documents = await tx.query.conferenceDocument.findMany({
 		where: {
 			conferenceId,
 			kind: 'SIGNED',
 			needsGuardianSignature: true,
+			paperOnly: false,
 			currentVersionId: { isNotNull: true }
 		},
-		columns: { id: true, audience: true }
+		columns: { id: true, kind: true, audience: true, conditionFacts: true }
 	});
+	return guardianDocumentsWaiting({ documents, participation, minor, signed });
+}
+
+/**
+ * Of the published documents guardians sign, those that ask the person (their part, and whether
+ * the text shows anything for them at their age) and that they have not signed: a document they
+ * are never asked cannot hold their guardian sheet back.
+ */
+export function guardianDocumentsWaiting<
+	D extends Pick<
+		typeof schema.conferenceDocument.$inferSelect,
+		'id' | 'kind' | 'audience' | 'conditionFacts'
+	>
+>({
+	documents,
+	participation,
+	minor,
+	signed
+}: {
+	documents: readonly D[];
+	participation: ParticipationKind | undefined;
+	minor: boolean;
+	signed: ReadonlySet<string>;
+}) {
 	return documents.filter(
 		(document) =>
 			!signed.has(document.id) &&
-			PARTICIPATION_KINDS.some(
-				(kind) => kind === participation && document.audience.some((target) => target === kind)
-			)
+			documentApplies({
+				kind: document.kind,
+				audience: document.audience,
+				conditionFacts: document.conditionFacts,
+				published: true,
+				participation,
+				minor
+			})
 	);
 }
 
-/** Marks the current sheets standing for any of `signatureIds` as replaced; answers their ids. */
+/**
+ * Forgets that these people's guardian sheet was posted or arrived: once a sheet is replaced, the
+ * new one is owed, and the old one's marks would hold back its reminders and its "posted" report.
+ */
+async function forgetShipments({
+	tx,
+	participantIds
+}: {
+	tx: Transaction;
+	participantIds: readonly string[];
+}) {
+	if (participantIds.length === 0) return;
+	const p = schema.conferenceParticipant;
+	const cleared = await tx
+		.update(p)
+		.set({ postalSentAt: null, postalSentById: null, postalArrivedAt: null, updatedAt: new Date() })
+		.where(
+			and(
+				inArray(p.id, [...participantIds]),
+				or(isNotNull(p.postalSentAt), isNotNull(p.postalArrivedAt))
+			)
+		)
+		.returning({ id: p.id });
+	if (cleared.length > 0) conferenceParticipantPubsub.updated(cleared.map(({ id }) => id));
+}
+
+/**
+ * Marks the current sheets standing for any of `signatureIds` as replaced, and forgets that they
+ * were posted or arrived (`forgetShipments`); answers their ids.
+ */
 export async function supersedeSheetsOf({
 	tx,
 	signatureIds
@@ -139,7 +213,11 @@ export async function supersedeSheetsOf({
 				isNull(schema.guardianSheet.supersededAt)
 			)
 		)
-		.returning({ id: schema.guardianSheet.id });
+		.returning({ id: schema.guardianSheet.id, participantId: schema.guardianSheet.participantId });
+	await forgetShipments({
+		tx,
+		participantIds: [...new Set(superseded.map(({ participantId }) => participantId))]
+	});
 	return superseded.map(({ id }) => id);
 }
 
@@ -161,7 +239,9 @@ export function assertSheetIssuable({
 /**
  * Issues the person's guardian sheet for `guardianNames` (one or two), replacing the current one:
  * only for a minor (INVALID_INPUT) who signed every document asking for guardians (CONFLICT).
- * Answers the new sheet's id; its PDF is rendered on download (`renderGuardianSheetPdf`).
+ * Whether the old one was posted or arrived is forgotten: the new one is owed. Decided under a lock
+ * on the person, so a reset at the same moment cannot leave the sheet standing for signatures it
+ * took back. Answers the new sheet's id; its PDF is rendered on download (`renderGuardianSheetPdf`).
  */
 export async function issueGuardianSheet({
 	participantId,
@@ -171,15 +251,17 @@ export async function issueGuardianSheet({
 	guardianNames: readonly string[];
 }) {
 	const { participant, minor } = await minorParticipant(participantId);
-	const signatures = await guardianSignatures(participantId);
-	const open = await unsignedGuardianDocuments({
-		conferenceId: participant.conferenceId,
-		participation: participationKindOf(participant),
-		signed: new Set(signatures.map((signature) => signature.documentId))
-	});
-	assertSheetIssuable({ minor, open: open.length, signed: signatures.length });
-
 	const { sheetId, superseded } = await db.transaction(async (tx) => {
+		await lockParticipant({ tx, participantId });
+		const signatures = await guardianSignatures({ tx, participantId });
+		const open = await unsignedGuardianDocuments({
+			tx,
+			conferenceId: participant.conferenceId,
+			participation: participationKindOf(participant),
+			minor,
+			signed: new Set(signatures.map((signature) => signature.documentId))
+		});
+		assertSheetIssuable({ minor, open: open.length, signed: signatures.length });
 		const replaced = await tx
 			.update(schema.guardianSheet)
 			.set({ supersededAt: new Date() })
@@ -197,6 +279,7 @@ export async function issueGuardianSheet({
 		await tx
 			.insert(schema.guardianSheetSignature)
 			.values(signatures.map((signature) => ({ sheetId: sheet.id, signatureId: signature.id })));
+		await forgetShipments({ tx, participantIds: [participantId] });
 		return { sheetId: sheet.id, superseded: replaced.map(({ id }) => id) };
 	});
 	if (superseded.length > 0) guardianSheetPubsub.updated(superseded);
@@ -522,9 +605,10 @@ async function lockParticipant({ tx, participantId }: { tx: Transaction; partici
 
 /**
  * Starts a person's documents over, at their wish, while no guardian sheet of theirs was downloaded
- * by them (CONFLICT otherwise): their valid signatures are taken back (`RESET`, kept as a record),
- * their saved answers deleted, their current sheet replaced, and the steps before the documents
- * asked again.
+ * by them (CONFLICT otherwise): their valid signatures of the app are taken back (`RESET`, kept as
+ * a record), their saved answers deleted, the sheets standing for those signatures replaced, and
+ * the steps before the documents asked again. What the team recorded stays: signatures on paper,
+ * and the saved answers of a paper-only document.
  */
 export async function resetOwnDocuments({
 	participantId,
@@ -547,24 +631,28 @@ export async function resetOwnDocuments({
 			.where(
 				and(
 					eq(schema.documentSignature.participantId, participantId),
+					eq(schema.documentSignature.via, 'DIGITAL'),
 					isNull(schema.documentSignature.invalidatedAt)
 				)
 			)
 			.returning({ id: schema.documentSignature.id });
+		const paperOnly = tx
+			.select({ id: schema.conferenceDocument.id })
+			.from(schema.conferenceDocument)
+			.where(eq(schema.conferenceDocument.paperOnly, true));
 		const progress = await tx
 			.delete(schema.documentProgress)
-			.where(eq(schema.documentProgress.participantId, participantId))
-			.returning({ id: schema.documentProgress.id });
-		const sheets = await tx
-			.update(schema.guardianSheet)
-			.set({ supersededAt: now })
 			.where(
 				and(
-					eq(schema.guardianSheet.participantId, participantId),
-					isNull(schema.guardianSheet.supersededAt)
+					eq(schema.documentProgress.participantId, participantId),
+					notInArray(schema.documentProgress.documentId, paperOnly)
 				)
 			)
-			.returning({ id: schema.guardianSheet.id });
+			.returning({ id: schema.documentProgress.id });
+		const sheets = await supersedeSheetsOf({
+			tx,
+			signatureIds: signatures.map(({ id }) => id)
+		});
 		await tx
 			.update(schema.conferenceParticipant)
 			.set({
@@ -573,6 +661,7 @@ export async function resetOwnDocuments({
 				postalConfirmedOfAge: null,
 				postalSentAt: null,
 				postalSentById: null,
+				postalArrivedAt: null,
 				updatedAt: now
 			})
 			.where(eq(schema.conferenceParticipant.id, participantId));
@@ -584,6 +673,6 @@ export async function resetOwnDocuments({
 		documentSignaturePubsub.created();
 	}
 	if (changed.progress.length > 0) documentProgressPubsub.removed();
-	if (changed.sheets.length > 0) guardianSheetPubsub.updated(changed.sheets.map(({ id }) => id));
+	if (changed.sheets.length > 0) guardianSheetPubsub.updated(changed.sheets);
 	conferenceParticipantPubsub.updated(participantId);
 }

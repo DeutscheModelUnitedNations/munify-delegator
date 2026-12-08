@@ -1,8 +1,15 @@
 import { faker } from '@faker-js/faker';
 import { DOCUMENT_TEMPLATES, TEMPLATE_ID } from '../seed-data/documentTemplates';
+import {
+	PAPER_RECORD_CONTENT,
+	PAPER_RECORD_STATUSES,
+	PAPER_RECORD_TITLE,
+	paperRecordAnswer,
+	paperRecordFieldId
+} from '../seed-data/paperRecord';
 import type { DevAccountSub } from '../seed-data/devAccounts';
 import { publishedFacts } from '#lib/documents/applies';
-import type { Answers } from '#lib/documents/conditions';
+import { PARTICIPATION_KINDS, type Answers } from '#lib/documents/conditions';
 import { versionHash } from '#lib/documents/fingerprint';
 import { placeholderValues, type PlaceholderSources } from '#lib/documents/placeholders';
 import {
@@ -13,7 +20,7 @@ import {
 	type DocumentContent
 } from '#lib/documents/schema';
 import { STEP_DEFAULTS } from '#lib/documents/steps';
-import { ofAgeAtConference } from '#lib/helpers/ageChecker';
+import { DEFAULT_AGE_OF_MAJORITY, ofAgeAtConference } from '#lib/helpers/ageChecker';
 import { detailsFingerprint } from '../../../routes/(authenticated)/dashboard/[conferenceId]/documents/postalDetails';
 import type * as schema from '../schema';
 import type { SeedBatch } from './batch';
@@ -433,7 +440,8 @@ export function addDocumentStates({
 		if (!user || !taking.has(row.id)) continue;
 		const minor = !ofAgeAtConference({
 			startConference: cs.startConference,
-			dateOfBirth: user.birthday
+			dateOfBirth: user.birthday,
+			ageOfMajority: DEFAULT_AGE_OF_MAJORITY
 		});
 		const persona = userId.startsWith('dev-');
 		const plan = persona
@@ -571,4 +579,76 @@ function applyPlan({
 				createdAt: arrivedAt,
 				updatedAt: arrivedAt
 			});
+}
+
+/**
+ * The paper registration's record (`seed-data/paperRecord.ts`), as the migration leaves it in a
+ * conference that ran the paper flow: a paper-only document asking everyone; most people's paper
+ * registration was complete (a PAPER signature), every fourth one's was not (saved answers, every
+ * second of those a problem). The team records the rest on the user card.
+ */
+export async function addPaperRecord(cs: ConferenceSeed) {
+	const batch = cs.batch;
+	const documentId = cs.rowId('document-paper-record');
+	const versionId = cs.rowId('document-paper-record-v1');
+	const at = new Date(storyEnd(cs) - 60 * DAY);
+	batch.conferenceDocument.push({
+		id: documentId,
+		conferenceId: cs.id,
+		title: PAPER_RECORD_TITLE,
+		kind: 'SIGNED',
+		audience: [...PARTICIPATION_KINDS],
+		paperOnly: true,
+		sortOrder: 1000,
+		draftContent: PAPER_RECORD_CONTENT,
+		currentVersionId: versionId
+	});
+	batch.conferenceDocumentVersion.push({
+		id: versionId,
+		documentId,
+		number: 1,
+		title: PAPER_RECORD_TITLE,
+		content: PAPER_RECORD_CONTENT,
+		hash: await versionHash({
+			content: PAPER_RECORD_CONTENT,
+			title: PAPER_RECORD_TITLE,
+			referencedHashes: []
+		}),
+		requiresResign: false,
+		createdAt: at
+	});
+	const status = (n: number, value: string) => {
+		const field = PAPER_RECORD_STATUSES[n];
+		return [paperRecordFieldId(field.n), paperRecordAnswer({ field, value })] as const;
+	};
+	const accepted = new Set(cs.acceptedUsers);
+	const participants = batch.conferenceParticipant.filter(
+		(participant) => participant.conferenceId === cs.id && accepted.has(participant.userId)
+	);
+	participants.forEach((participant, index) => {
+		const participantId = participant.id;
+		if (!participantId) return;
+		const complete = index % 4 !== 3;
+		const problem = !complete && index % 8 === 7;
+		const answers = Object.fromEntries([
+			status(0, problem ? 'PROBLEM' : 'DONE'),
+			status(1, 'DONE'),
+			status(2, complete ? 'DONE' : 'PENDING')
+		]);
+		if (complete) {
+			batch.documentSignature.push({
+				participantId,
+				documentId,
+				versionId,
+				via: 'PAPER',
+				answers,
+				signedAt: at,
+				detailsSnapshot: { placeholders: {}, minor: false }
+			});
+			return;
+		}
+		batch.documentProgress.push({ participantId, documentId, versionId, answers });
+		if (problem)
+			batch.participantDocumentReview.push({ participantId, documentId, review: 'PROBLEM' });
+	});
 }

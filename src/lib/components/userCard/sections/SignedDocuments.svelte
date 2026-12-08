@@ -54,6 +54,7 @@
 			client.liveQuery.conferenceParticipants({
 				__args: { where: { id: { eq: participantId } } },
 				documentReviews: { documentId: true, review: true },
+				documentProgress: { documentId: true },
 				documentSignatures: {
 					documentId: true,
 					via: true,
@@ -116,6 +117,9 @@
 				status: asDocumentStatus(entry.status),
 				title: documents.find((document) => document.id === entry.documentId)?.title ?? '',
 				signature: validSignatureOf(entry.documentId),
+				saved: !!participant?.documentProgress.some(
+					(progress) => progress.documentId === entry.documentId
+				),
 				takenBack: takenBackOf(entry.documentId),
 				guardians: guardiansOf(entry.documentId),
 				review: participant?.documentReviews.find(
@@ -172,6 +176,7 @@
 					title={row.title}
 					status={row.status}
 					signature={row.signature}
+					saved={row.saved}
 					takenBack={row.takenBack}
 					review={row.review}
 					guardians={row.guardians}

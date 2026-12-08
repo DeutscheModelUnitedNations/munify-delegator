@@ -15,6 +15,7 @@
 	import { trackFlowStart } from '#lib/components/flowSteps/flowStart.svelte.js';
 	import Drawer from '#lib/components/Drawer.svelte';
 	import DocumentView from '#lib/components/documents/DocumentView.svelte';
+	import { DEFAULT_AGE_OF_MAJORITY } from '#lib/helpers/ageChecker';
 	import { postalRegistrationTexts } from '#lib/helpers/postalRegistrationTexts';
 	import { PARTICIPATION_KINDS, type Answers } from '#lib/documents/conditions';
 	import { parseDocumentContent, type DocumentContent } from '#lib/documents/schema';
@@ -28,7 +29,7 @@
 	import { guardianPartComplete } from '#lib/documents/guardianSheet';
 	import DocumentFlowStep from './DocumentFlowStep.svelte';
 	import SignedList from './SignedList.svelte';
-	import { documentsToSign } from './documentsToSign';
+	import { documentsToSign, paperOnlyOpen } from './documentsToSign';
 	import GuardianFlowStep from './GuardianFlowStep.svelte';
 	import DocumentStepNote from './DocumentStepNote.svelte';
 	import ResetDocuments from './ResetDocuments.svelte';
@@ -82,6 +83,7 @@
 				audience: true,
 				conditionFacts: true,
 				needsGuardianSignature: true,
+				paperOnly: true,
 				step: true,
 				currentVersion: { number: true, title: true, content: true }
 			}),
@@ -100,6 +102,7 @@
 				documentProgress: { documentId: true, versionId: true, answers: true },
 				conference: {
 					startConference: true,
+					ageOfMajority: true,
 					postalLostAfterDays: true,
 					postalDeadline: true,
 					timezone: true
@@ -133,6 +136,16 @@
 			minor: situation.minor ?? undefined,
 			signatures: participant?.documentSignatures ?? [],
 			progress: participant?.documentProgress ?? []
+		})
+	);
+
+	/** What only the team records, from paper, and has not yet: told, never signed here. */
+	const paperOpen = $derived(
+		paperOnlyOpen({
+			documents,
+			participation,
+			minor: situation.minor ?? undefined,
+			signatures: participant?.documentSignatures ?? []
 		})
 	);
 
@@ -186,6 +199,7 @@
 		postalRegistrationTexts({
 			birthday: user.birthday,
 			startConference,
+			ageOfMajority: participant?.conference.ageOfMajority ?? DEFAULT_AGE_OF_MAJORITY,
 			conferenceStart: onDate(startConference)
 		})
 	);
@@ -372,6 +386,20 @@
 	let openReference: string | undefined = $state();
 	const reference = $derived(documents.find((document) => document.id === openReference));
 </script>
+
+{#if paperOpen.length > 0}
+	<div role="status" class="alert alert-warning alert-soft mb-4 items-start">
+		<i aria-hidden="true" class="ph-duotone ph-envelope-simple text-xl"></i>
+		<div class="flex flex-col gap-1">
+			<p class="font-semibold">{m.documentsPaperOnlyOpenTitle()}</p>
+			<p>
+				{m.documentsPaperOnlyOpenBody({
+					titles: paperOpen.map((document) => document.title).join(', ')
+				})}
+			</p>
+		</div>
+	</div>
+{/if}
 
 {#if !situation.unlocked}
 	<div role="status" class="alert alert-info alert-soft">

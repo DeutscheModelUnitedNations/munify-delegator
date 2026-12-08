@@ -1729,6 +1729,7 @@ export type Conference = {
     search?: WaitinglistentrySearchInputArgument | null | undefined,
     where?: WaitinglistentryWhereInputArgument | null | undefined
   }) => Waitinglistentry[],
+  ageOfMajority: Int,
   applicationDeadline: DateTime,
   assignmentReleased: Boolean,
   assignmentReleasedAt: DateTime | null,
@@ -1959,6 +1960,7 @@ export type ConferenceNotificationSettings = {
 };
 		
 export type ConferenceOrderInputArgument = {
+  ageOfMajority?: SortingParameter | null | undefined,
   applicationDeadline?: SortingParameter | null | undefined,
   assignmentReleased?: SortingParameter | null | undefined,
   assignmentReleasedAt?: SortingParameter | null | undefined,
@@ -2045,6 +2047,7 @@ export type ConferenceWhereInputArgument = {
   NOT?: ConferenceWhereInputArgument | null | undefined,
   OR?: ConferenceWhereInputArgument[] | undefined,
   WaitingListEntry?: WaitinglistentryWhereInputArgument | null | undefined,
+  ageOfMajority?: IntWhereInputArgument | null | undefined,
   applicationDeadline?: DateTimeWhereInputArgument | null | undefined,
   assignmentReleased?: BooleanWhereInputArgument | null | undefined,
   assignmentReleasedAt?: DateTimeWhereInputArgument | null | undefined,
@@ -2155,6 +2158,7 @@ export type Conferencedocument = {
   id: ID,
   kind: DocumentkindEnum,
   needsGuardianSignature: Boolean,
+  paperOnly: Boolean,
   search_distance: Float | null,
   signatures: (p?: {
     limit?: Int | null | undefined,
@@ -2196,6 +2200,7 @@ export type ConferencedocumentOrderInputArgument = {
   id?: SortingParameter | null | undefined,
   kind?: SortingParameter | null | undefined,
   needsGuardianSignature?: SortingParameter | null | undefined,
+  paperOnly?: SortingParameter | null | undefined,
   sortOrder?: SortingParameter | null | undefined,
   step?: SortingParameter | null | undefined,
   templateId?: SortingParameter | null | undefined,
@@ -2229,6 +2234,7 @@ export type ConferencedocumentWhereInputArgument = {
   id?: IDWhereInputArgument | null | undefined,
   kind?: DocumentkindEnum | null | undefined,
   needsGuardianSignature?: BooleanWhereInputArgument | null | undefined,
+  paperOnly?: BooleanWhereInputArgument | null | undefined,
   signatures?: DocumentsignatureWhereInputArgument | null | undefined,
   sortOrder?: IntWhereInputArgument | null | undefined,
   step?: DocumentstepEnum | null | undefined,
@@ -5669,6 +5675,7 @@ export type Mutation = {
     resolutionHeadline?: String | null | undefined
   }) => Committee,
   updateConference: (p: {
+    ageOfMajority?: Int | null | undefined,
     applicationDeadline?: DateTime | null | undefined,
     bankAccountHolder?: String | null | undefined,
     bankName?: String | null | undefined,

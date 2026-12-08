@@ -154,6 +154,12 @@ export const conference = snakeCase.table('conference', {
 	 * nothing is refused. Empty switches that limit off.
 	 */
 	participantMinAge: integer().default(15),
+	/**
+	 * The age at which a person counts as of age on the first conference day; younger people are
+	 * minors (their guardians sign, announcements for minors reach them). People without a
+	 * birthday count as minors.
+	 */
+	ageOfMajority: integer().default(18).notNull(),
 	participantMaxAge: integer().default(21),
 	supervisorMinAge: integer().default(21),
 	/**

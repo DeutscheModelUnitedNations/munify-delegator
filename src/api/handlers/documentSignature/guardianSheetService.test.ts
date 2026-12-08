@@ -6,7 +6,8 @@ vi.mock('#api/pubsub', () => ({ guardianSheetPubsub: {}, guardianSheetReadingPub
 vi.mock('../signedCode/signingKeys', () => ({ signCode: vi.fn() }));
 vi.mock('../storedFile/storedFileService', () => ({ storeGeneratedFile: vi.fn() }));
 
-const { assertDocumentsResettable, assertSheetIssuable } = await import('./guardianSheetService');
+const { assertDocumentsResettable, assertSheetIssuable, guardianDocumentsWaiting } =
+	await import('./guardianSheetService');
 
 const codeOf = (run: () => void) => {
 	try {
@@ -35,5 +36,32 @@ describe('assertDocumentsResettable', () => {
 	it('resets documents until the person downloaded their sheet', () => {
 		expect(codeOf(() => assertDocumentsResettable({ downloaded: false }))).toBeUndefined();
 		expect(codeOf(() => assertDocumentsResettable({ downloaded: true }))).toBe('CONFLICT');
+	});
+});
+
+describe('guardianDocumentsWaiting', () => {
+	const document = (id: string, conditionFacts: string[] | null = null) => ({
+		id,
+		kind: 'SIGNED' as const,
+		audience: ['DELEGATE' as const, 'SINGLE' as const, 'SUPERVISOR' as const],
+		conditionFacts
+	});
+	const documents = [
+		document('contract'),
+		// shows only for single participants, or only for adults: never asks a minor delegate
+		document('singles', ['SINGLE:true', 'SINGLE:false']),
+		document('adults', ['DELEGATE:false', 'SINGLE:false', 'SUPERVISOR:false'])
+	];
+
+	it('waits only for what the person is asked and has not signed', () => {
+		const waiting = (signed: string[]) =>
+			guardianDocumentsWaiting({
+				documents,
+				participation: 'DELEGATE',
+				minor: true,
+				signed: new Set(signed)
+			}).map(({ id }) => id);
+		expect(waiting([])).toEqual(['contract']);
+		expect(waiting(['contract'])).toEqual([]);
 	});
 });

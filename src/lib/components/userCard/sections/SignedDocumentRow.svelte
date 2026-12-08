@@ -35,6 +35,8 @@
 					pdfFile?: { url: string; fileName?: string | null } | null;
 			  }
 			| undefined;
+		/** Answers are saved for it without a signature (the paper registration's record) */
+		saved: boolean;
 		/** The signature taken back last, said while the person has to sign again */
 		takenBack: { invalidatedAt: Date; invalidatedReason?: string | null } | undefined;
 		review: string | null | undefined;
@@ -65,6 +67,7 @@
 		title,
 		status,
 		signature,
+		saved,
 		takenBack,
 		review,
 		guardians,
@@ -81,14 +84,18 @@
 
 	let answersOpen = $state(false);
 	const answersId = $props.id();
-	const answersShown = $derived(signature !== undefined && answersOpen);
+	/** A signature's answers, or those saved without one */
+	const answersOf = $derived(
+		signature ? { signatureId: signature.id } : saved ? { documentId } : undefined
+	);
+	const answersShown = $derived(answersOf !== undefined && answersOpen);
 </script>
 
 <li class="flex flex-col gap-2 py-3">
 	<!-- The head opens the answers where there are some: a button stretched behind it, the menu and
 	the PDF link above it -->
 	<div class="relative flex items-start gap-x-3">
-		{#if signature}
+		{#if answersOf}
 			<button
 				type="button"
 				class="rounded-box hover:bg-base-content/5 focus-visible:outline-primary absolute -inset-x-2 -inset-y-1.5 cursor-pointer transition-colors focus-visible:outline-2"
@@ -103,7 +110,7 @@
 			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
 				<span class="flex min-h-8 items-center gap-2 font-medium">
 					{title}
-					{#if signature}
+					{#if answersOf}
 						<i
 							aria-hidden="true"
 							class={[
@@ -145,10 +152,10 @@
 
 	{#if answersShown || guardians}
 		<div class="flex flex-col gap-2 sm:pl-9">
-			{#if signature && answersOpen}
+			{#if answersOf && answersOpen}
 				<div id={answersId} class="bg-base-200/50 rounded-box px-4 py-3">
 					<LoadBoundary pendingClass="p-2">
-						<SignatureAnswers {participantId} signatureId={signature.id} />
+						<SignatureAnswers {participantId} of={answersOf} />
 					</LoadBoundary>
 				</div>
 			{/if}

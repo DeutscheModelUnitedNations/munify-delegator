@@ -67,6 +67,21 @@ export function documentsStatusSql({
 	) x)`;
 }
 
+/**
+ * Whether a person is a minor at a conference, in SQL as `ofAgeAtConference` says it: below the
+ * conference's age of majority on its first day, or without a birthday.
+ */
+export const minorAtConferenceSql = ({
+	birthday,
+	conference
+}: {
+	/** The person's `birthday` column. */
+	birthday: SQL;
+	/** The conference's table alias. */
+	conference: SQL;
+}) =>
+	sql`(${birthday} is null or date_part('year', age(${conference}.start_conference::date, ${birthday}::date)) < ${conference}.age_of_majority)`;
+
 /** Whether the conference has published a document people sign. */
 export const hasSignedDocumentsSql = (conferenceId: Expr) => sql`exists (
 	select 1 from conference_document hd

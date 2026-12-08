@@ -44,7 +44,7 @@ const ConferenceParticipantRef = object({
 	adjust: (t) => ({
 		ofAgeAtConference: t.field({
 			description:
-				'18 by the start of the conference, so no guardian has to consent; see `isOfAgeAtConference`.',
+				"At least the conference's age of majority (`Conference.ageOfMajority`) by its start, so no guardian has to consent; `false` without a birthday. See `isOfAgeAtConference`.",
 			type: 'Boolean',
 			resolve: (participant) => isOfAgeAtConference(participant.id)
 		}),

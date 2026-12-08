@@ -58,6 +58,7 @@ const PARTICIPANT_COLUMNS = {
 				title: true,
 				longTitle: true,
 				startConference: true,
+				ageOfMajority: true,
 				endConference: true,
 				timezone: true,
 				feeAmount: true,
@@ -90,9 +91,11 @@ type LoadedParticipant = NonNullable<Awaited<ReturnType<typeof loadParticipant>>
 /** What a person's documents depend on: their facts and what the placeholders print for them. */
 function situationOf(participant: LoadedParticipant) {
 	const participation = participationKindOf(participant);
+	// below the conference's age of majority, or without a birthday
 	const minor = !ofAgeAtConference({
 		startConference: participant.conference.startConference,
-		dateOfBirth: participant.user.birthday
+		dateOfBirth: participant.user.birthday,
+		ageOfMajority: participant.conference.ageOfMajority
 	});
 	const placeholders = placeholderValues({
 		user: participant.user,
@@ -129,17 +132,23 @@ async function signableVersion({
 }) {
 	const document = await db.query.conferenceDocument.findFirst({
 		where: { id: documentId, conferenceId: participant.conferenceId },
-		columns: { kind: true, audience: true, conditionFacts: true },
+		columns: { kind: true, audience: true, conditionFacts: true, paperOnly: true },
 		with: { currentVersion: { columns: { id: true, content: true, number: true, hash: true } } }
 	});
-	const signable = signableOf({ unlocked: participant.conference.unlockPostals, document, facts });
+	const signable = signableOf({
+		unlocked: participant.conference.unlockPostals,
+		document,
+		facts,
+		byTeam: false
+	});
 	if ('refusal' in signable) throw SIGN_REFUSALS[signable.refusal]();
 	return { ...signable, content: parseDocumentContent(signable.version.content) };
 }
 const SIGN_REFUSALS = {
 	locked: () => apiError({ code: 'FORBIDDEN', message: m.documentsLocked() }),
 	missing: () => apiError({ code: 'NOT_FOUND', message: m.updateNotFoundOrForbidden() }),
-	notForYou: () => apiError({ code: 'FORBIDDEN', message: m.documentNotForYou() })
+	notForYou: () => apiError({ code: 'FORBIDDEN', message: m.documentNotForYou() }),
+	paperOnly: () => apiError({ code: 'FORBIDDEN', message: m.documentPaperOnly() })
 };
 
 /** The team records for someone else: the document is not for *them*. */
@@ -517,17 +526,17 @@ export async function renderMissingSignaturePdfs({ origin }: { origin: string | 
 		if (await renderSignaturePdf(id)) completed.add(participantId);
 		else failed++;
 	}
+	// the team's to-do counts the PDFs still missing
+	if (completed.size > 0) documentSignaturePubsub.created();
 	for (const participantId of completed) await sendConfirmationOnceDone({ participantId, origin });
 	return { rendered: missing.length - failed, failed };
 }
-/** Takes back the signatures and supersedes the people's guardian sheets, then announces both. */
-async function takeBackForChangedDetails({
-	invalidated,
-	participantIds
-}: {
-	invalidated: string[];
-	participantIds: string[];
-}) {
+/**
+ * Takes back the signatures and supersedes the guardian sheets standing for them (not the people's
+ * other sheets: what their guardians signed for an unchanged document still holds), then announces
+ * both.
+ */
+async function takeBackForChangedDetails(invalidated: string[]) {
 	const supersededSheets = await db.transaction(async (tx) => {
 		await tx
 			.update(schema.documentSignature)
@@ -538,27 +547,18 @@ async function takeBackForChangedDetails({
 					isNull(schema.documentSignature.invalidatedAt)
 				)
 			);
-		return tx
-			.update(schema.guardianSheet)
-			.set({ supersededAt: new Date() })
-			.where(
-				and(
-					inArray(schema.guardianSheet.participantId, participantIds),
-					isNull(schema.guardianSheet.supersededAt)
-				)
-			)
-			.returning({ id: schema.guardianSheet.id });
+		return supersedeSheetsOf({ tx, signatureIds: invalidated });
 	});
 	documentSignaturePubsub.updated(invalidated);
 	// the statuses hear lists only
 	documentSignaturePubsub.created();
-	if (supersededSheets.length > 0) guardianSheetPubsub.updated(supersededSheets.map((s) => s.id));
+	if (supersededSheets.length > 0) guardianSheetPubsub.updated(supersededSheets);
 }
 
 /**
  * Takes back the valid signatures whose printed details or minor status no longer match the
- * person (a changed name, birthday, address, or conference dates), and the person's guardian sheets
- * with them. Of the given people, or of everyone in the given conference.
+ * person (a changed name, birthday, address, conference dates or age of majority), and the guardian
+ * sheets standing for them. Of the given people, or of everyone in the given conference.
  */
 async function invalidateChangedDetails(scope: { userId: string } | { conferenceId: string }) {
 	const validDigital = { invalidatedAt: { isNull: true }, via: 'DIGITAL' } as const;
@@ -578,7 +578,6 @@ async function invalidateChangedDetails(scope: { userId: string } | { conference
 		}
 	});
 	const invalidated: string[] = [];
-	const participantsWithChanges: string[] = [];
 	for (const participant of participants) {
 		const now = situationOf(participant).snapshot;
 		const changed = participant.documentSignatures.filter(
@@ -592,13 +591,16 @@ async function invalidateChangedDetails(scope: { userId: string } | { conference
 		);
 		if (changed.length === 0) continue;
 		invalidated.push(...changed.map((signature) => signature.id));
-		participantsWithChanges.push(participant.id);
 	}
 	if (invalidated.length === 0) return 0;
-	await takeBackForChangedDetails({ invalidated, participantIds: participantsWithChanges });
+	await takeBackForChangedDetails(invalidated);
 	return invalidated.length;
 }
-/** Runs `invalidateChangedDetails` without ever failing the write that triggered it. */
+/**
+ * Runs `invalidateChangedDetails` without ever failing the write that triggered it. A changed
+ * birthday, conference start or age of majority also changes who is a minor and which documents
+ * ask whom, so the statuses hear of it (`created`, as they listen to lists only) either way.
+ */
 export async function recheckSignedDetails(scope: { userId: string } | { conferenceId: string }) {
 	try {
 		const count = await invalidateChangedDetails(scope);
@@ -606,6 +608,7 @@ export async function recheckSignedDetails(scope: { userId: string } | { confere
 	} catch (error) {
 		logger.error('Checking signed documents against changed details failed', error);
 	}
+	documentSignaturePubsub.created();
 }
 /**
  * Records that a person signed the document's current version on paper, with the answers the
@@ -629,10 +632,10 @@ export async function recordPaperSignature({
 	const situation = situationOf(participant);
 	const document = await db.query.conferenceDocument.findFirst({
 		where: { id: documentId, conferenceId: participant.conferenceId },
-		columns: { kind: true, audience: true, conditionFacts: true },
+		columns: { kind: true, audience: true, conditionFacts: true, paperOnly: true },
 		with: { currentVersion: { columns: { id: true, content: true } } }
 	});
-	const signable = signableOf({ unlocked: true, document, facts: situation.facts });
+	const signable = signableOf({ unlocked: true, document, facts: situation.facts, byTeam: true });
 	if ('refusal' in signable) throw RECORD_REFUSALS[signable.refusal]();
 	const { version, facts } = signable;
 	const checked = answersSchemaFor({

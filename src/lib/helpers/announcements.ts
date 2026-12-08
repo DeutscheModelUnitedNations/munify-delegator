@@ -76,7 +76,10 @@ export interface AudienceSubject {
 	surveyOptionIds: readonly string[];
 	paymentOpen: boolean;
 	paperworkOpen: boolean;
-	/** Of age on the first day of the conference; `null` without a birthday. */
+	/**
+	 * Of age on the first day of the conference (its age of majority); `false` without a birthday,
+	 * as such a person counts as a minor everywhere. `null` where it does not apply.
+	 */
 	ofAge: boolean | null;
 	teamRoles: readonly AudienceTeamRole[];
 }

@@ -1,7 +1,7 @@
 import { documentsStatusSql, hasSignedDocumentsSql } from '#api/services/documentStatusSql';
 import { sql, type SQL } from 'drizzle-orm';
 import type { schema } from '#api/db/db';
-import { birthdayBoundsForAge } from '#lib/helpers/ageChecker';
+import { birthdayBoundsForAge, DEFAULT_AGE_OF_MAJORITY } from '#lib/helpers/ageChecker';
 import {
 	APPLICATION_REMINDER_DAYS,
 	PAYMENT_REMINDER_DAYS,
@@ -107,12 +107,13 @@ const accepted = (ctx: Ctx) =>
 	)})`;
 
 /**
- * Born early enough to be of age, with two days to spare either way (`ofAgeAtConference` counts
- * in local days): `surely` holds only for whom it holds, `maybe` for everyone it may hold for.
+ * Born early enough to be of age (the conference's age of majority), with two days to spare either
+ * way (`ofAgeAtConference` counts in local days): `surely` holds only for whom it holds, `maybe`
+ * for everyone it may hold for. Without a birthday nobody is.
  */
 function ofAge(conference: Conference) {
 	const bound = birthdayBoundsForAge({
-		range: { gte: 18 },
+		range: { gte: conference.ageOfMajority ?? DEFAULT_AGE_OF_MAJORITY },
 		startConference: conference.startConference
 	}).lte;
 	const shifted = (days: number) =>

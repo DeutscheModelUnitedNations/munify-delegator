@@ -100,6 +100,7 @@ export async function loadEmailConference(
 			paymentDeadline: true,
 			postalDeadline: true,
 			startConference: true,
+			ageOfMajority: true,
 			timezone: true,
 			certificateFileId: true
 		}

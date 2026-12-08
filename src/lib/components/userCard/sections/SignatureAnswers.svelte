@@ -1,7 +1,8 @@
 <!--
 	@component
-	The answers of one signature, read back with the labels of the version it was given to: for
-	signatures without a PDF (recorded on paper, the paper registration's record).
+	The answers of one signature, or the answers saved for a document nobody signed yet (`documentId`),
+	read back with the labels of the version they were given to: for signatures without a PDF
+	(recorded on paper, the paper registration's record) and what the team has yet to record.
 -->
 <script lang="ts">
 	import { client } from '#lib/api/rumbleClient/client';
@@ -12,22 +13,32 @@
 
 	interface Props {
 		participantId: string;
-		signatureId: string;
+		/** A signature's answers, or those saved for a document (`documentId`). */
+		of: { signatureId: string } | { documentId: string };
 	}
 
-	let { participantId, signatureId }: Props = $props();
+	let { participantId, of }: Props = $props();
 
+	const signatureId = $derived('signatureId' in of ? of.signatureId : undefined);
+	const documentId = $derived('documentId' in of ? of.documentId : undefined);
 	const [participant] = $derived(
 		await client.liveQuery.conferenceParticipants({
 			__args: { where: { id: { eq: participantId } } },
 			documentSignatures: {
-				__args: { where: { id: { eq: signatureId } } },
+				__args: { where: { id: { eq: signatureId ?? '' } } },
+				answers: true,
+				version: { content: true }
+			},
+			documentProgress: {
+				__args: { where: { documentId: { eq: documentId ?? '' } } },
 				answers: true,
 				version: { content: true }
 			}
 		})
 	);
-	const signature = $derived(participant?.documentSignatures[0]);
+	const signature = $derived(
+		signatureId ? participant?.documentSignatures[0] : participant?.documentProgress[0]
+	);
 	const lines = $derived(
 		signature
 			? answerLines({

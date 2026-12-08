@@ -57,17 +57,13 @@ export { nation, conferenceRoleKind, conferenceRole, committeeToRole } from './r
 export {
 	administrativeStatus,
 	conferenceParticipant,
-	legacyPostalStatus,
 	conferenceSupervisor,
 	supervision
 } from './participants';
 export {
 	postalScanSource,
 	postalScan,
-	agreementField,
 	agreementState,
-	agreementSource,
-	agreementDetail,
 	scannerAccess,
 	scanDelivery,
 	scanTaskKind,

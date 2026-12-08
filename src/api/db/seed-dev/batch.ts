@@ -64,7 +64,6 @@ export interface SeedBatch {
 	waitingListEntry: (typeof schema.waitingListEntry.$inferInsert)[];
 	conferenceParticipant: (typeof schema.conferenceParticipant.$inferInsert)[];
 	postalScan: (typeof schema.postalScan.$inferInsert)[];
-	agreementDetail: (typeof schema.agreementDetail.$inferInsert)[];
 	scannerAccess: (typeof schema.scannerAccess.$inferInsert)[];
 	attendanceSession: (typeof schema.attendanceSession.$inferInsert)[];
 	attendanceEntry: (typeof schema.attendanceEntry.$inferInsert)[];
@@ -157,7 +156,6 @@ export function emptyBatch(): SeedBatch {
 		waitingListEntry: [],
 		conferenceParticipant: [],
 		postalScan: [],
-		agreementDetail: [],
 		scannerAccess: [],
 		attendanceSession: [],
 		attendanceEntry: [],
@@ -319,10 +317,6 @@ export async function insertBatch({ db, batch }: { db: NodePgDatabase; batch: Se
 	await insertChunked({
 		rows: batch.postalScan,
 		insert: (rows) => db.insert(s.postalScan).values(rows)
-	});
-	await insertChunked({
-		rows: batch.agreementDetail,
-		insert: (rows) => db.insert(s.agreementDetail).values(rows)
 	});
 	await insertChunked({
 		rows: batch.delegation,

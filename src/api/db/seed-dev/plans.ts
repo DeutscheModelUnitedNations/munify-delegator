@@ -55,6 +55,11 @@ export interface ConferencePlan {
 		attendance: boolean;
 		participantStatus: boolean;
 		/**
+		 * The conference ran the paper registration before the switch to signing in the app: it has
+		 * the paper-only record "Papieranmeldung (bisher)", complete for most, open for some.
+		 */
+		paperRecord?: boolean;
+		/**
 		 * Shape the waiting list to show this status light, with the persona on it; absent = no
 		 * hand-made list (`crowd.bulk.waitingList` can still fill one).
 		 */
@@ -321,7 +326,7 @@ export const conferencePlans: ConferencePlan[] = [
 	{
 		key: 'second',
 		summary:
-			'PREPARATION: a second, smaller conference - dev-admin takes part in none, so its management dashboard shows without a role; no seat limit per school; the sessions list switched off on the certificate; payment and postal deadlines passed',
+			'PREPARATION: a second, smaller conference - dev-admin takes part in none, so its management dashboard shows without a role; no seat limit per school; the sessions list switched off on the certificate; payment and postal deadlines passed; the old paper registration recorded (open for every fourth person)',
 		conference: {
 			title: 'Seed 9 · Second conference',
 			longTitle: 'Zweite Seed-Konferenz',
@@ -350,7 +355,7 @@ export const conferencePlans: ConferencePlan[] = [
 			postalDeadline: -1
 		},
 		assigned: true,
-		with: { ...noExtras, templates: true },
+		with: { ...noExtras, templates: true, paperRecord: true },
 		crowd: {
 			committees: 3,
 			nationsPerCommittee: [6, 10],

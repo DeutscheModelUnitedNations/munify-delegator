@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mediaDocument } from '#lib/documents/testContent';
-import { documentsToSign } from './documentsToSign';
+import { documentsToSign, paperOnlyOpen } from './documentsToSign';
 
 const version = { id: 'v2', number: 2, content: mediaDocument() };
 const document = (id: string, overrides: object = {}) => ({
@@ -80,5 +80,28 @@ describe('documentsToSign', () => {
 		expect(list(false)).toEqual(['adults']);
 		expect(list(true)).toEqual([]);
 		expect(list(undefined)).toEqual(['adults']);
+	});
+});
+
+describe('paper-only documents', () => {
+	const documents = [document('record', { paperOnly: true }), document('contract')];
+	const recorded = [{ documentId: 'record', via: 'PAPER' as const, signedAt }];
+
+	it('are never offered for signing, and show once the team recorded them', () => {
+		const ask = { documents, participation: 'DELEGATE' as const, minor: false, progress: [] };
+		expect(documentsToSign({ ...ask, signatures: [] }).map(({ id }) => id)).toEqual(['contract']);
+		expect(documentsToSign({ ...ask, signatures: recorded }).map(({ id }) => id)).toEqual([
+			'record',
+			'contract'
+		]);
+	});
+
+	it('are named as open until recorded, for the people they ask', () => {
+		const ask = { documents, minor: false };
+		expect(
+			paperOnlyOpen({ ...ask, participation: 'DELEGATE', signatures: [] }).map(({ id }) => id)
+		).toEqual(['record']);
+		expect(paperOnlyOpen({ ...ask, participation: 'DELEGATE', signatures: recorded })).toEqual([]);
+		expect(paperOnlyOpen({ ...ask, participation: 'SINGLE', signatures: [] })).toEqual([]);
 	});
 });

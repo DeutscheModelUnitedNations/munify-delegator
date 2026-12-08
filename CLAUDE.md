@@ -475,8 +475,11 @@ bun run preview
   reference is not flagged and still needs matching by hand (`docs/architecture/bank-payments.md`).
   Papers are versioned with reviews. **What is on its way** is the payer's and sender's word:
   `transferReportedAt` and `postalSentAt` (`reportPostalSent`, supervisors for their students);
-  `postalArrivedAt` is set by the first scan, never by them; shown live in the
+  `postalArrivedAt` is set by the first scan of the current guardian sheet, never by them; issuing
+  or superseding a sheet clears both (`forgetShipments`); shown live in the
   statistics (`postalShipments`, `paymentTransfers`), see "In the post" in `postal-scans.md`.
+  **Who is a minor** is the conference's `ageOfMajority` (default 18) on its first day, and nobody
+  without a birthday is of age: use `ofAgeAtConference` / `minorAtConferenceSql`, never a literal 18.
 - **Review drafts** (`#api/handlers/paperReviewDraft/`, `paper_review_draft`): an AI assistant
   prepares a review over MCP (`upsertPaperReviewDraft`, Markdown → TipTap in `reviewMarkdown.ts`,
   unmatched quotes from `quoteCheck.ts`), the reviewer sends it in the app. One draft per paper and

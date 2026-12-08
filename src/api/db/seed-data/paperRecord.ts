@@ -3,9 +3,12 @@ import { parseDocumentContent, type DocumentContent } from '#lib/documents/schem
 
 /**
  * The record of the paper registration (migration `digital_documents`): every conference with
- * recorded paper values got this document, asking nobody, and every person with values a PAPER
- * signature answering it with them. The migration holds its JSON and hash as text;
- * `paperRecord.test.ts` keeps both equal to what is built here. Field and option ids are fixed.
+ * recorded paper values got this paper-only document, asking every part. Whoever's paper
+ * registration was complete (as main's statistics counted it) holds a PAPER signature answering it
+ * with their values; everyone else with values has them as saved answers (and the team's problem
+ * mark where a status was a problem) until participant care records their signature. The migration
+ * holds its JSON and hash as text; `paperRecord.test.ts` keeps both equal to what is built here.
+ * Field and option ids are fixed.
  */
 
 export const PAPER_RECORD_TITLE = 'Papieranmeldung (bisher)';
@@ -37,7 +40,7 @@ const READING: Values = [
 	['unclear', 'Nicht sicher lesbar']
 ];
 
-/** The three statuses of `legacy_postal_status`, by column. */
+/** The paper registration's three statuses, by their `conference_participant` column. */
 export const PAPER_RECORD_STATUSES = [
 	{ n: 1, column: 'terms_and_conditions', label: 'Vertrag', values: STATUS },
 	{
@@ -113,7 +116,7 @@ export const PAPER_RECORD_CONTENT: DocumentContent = parseDocumentContent({
 			type: 'paragraph',
 			content: [
 				text(
-					'Was DELEGATOR zur Anmeldung auf Papier festgehalten hat, bevor die Anmeldeunterlagen in die App kamen. Niemand unterschreibt dieses Dokument: Für jede Person mit festgehaltenen Werten steht hier eine Unterschrift „auf Papier“, deren Antworten diese Werte sind. Felder ohne Antwort waren nicht festgehalten.'
+					'Was DELEGATOR zur Anmeldung auf Papier festgehalten hat, bevor die Anmeldeunterlagen in die App kamen. In der App unterschreibt es niemand: Wessen Anmeldung auf Papier vollständig war, hat eine Unterschrift „auf Papier“, deren Antworten diese Werte sind; bei allen anderen sind die Werte gespeichert, bis das Team die Unterschrift auf Papier einträgt. Felder ohne Antwort waren nicht festgehalten.'
 				)
 			]
 		},

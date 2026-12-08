@@ -7,7 +7,7 @@ import type { SnapshotUser } from '../email/dueEmails';
 import {
 	loadWording,
 	renderNoticeEmail,
-	sendByHand,
+	sendOnceByHand,
 	type ConferenceWording
 } from '../email/emailDelivery';
 
@@ -111,7 +111,6 @@ export async function sendDocumentsSignedEmail({
 	if (!pdfsReady(signatures)) return;
 	const { conference, user, conferenceId } = participant;
 	const subjectKey = signatures.map((signature) => signature.id).join(',');
-	if (await alreadySent({ conferenceId, userId: user.id, subjectKey })) return;
 	const day = (date: Date) =>
 		new Intl.DateTimeFormat(user.locale ?? 'de', {
 			dateStyle: 'medium',
@@ -130,7 +129,8 @@ export async function sendDocumentsSignedEmail({
 			)
 	};
 	const wording = await loadWording(conferenceId);
-	const error = await sendByHand({
+	// once per set of signatures, whether the signing or the sweep gets here first (or both at once)
+	const error = await sendOnceByHand({
 		conferenceId,
 		kind: KIND,
 		userId: user.id,
@@ -143,23 +143,6 @@ export async function sendDocumentsSignedEmail({
 		})
 	});
 	if (error !== undefined) logger.warn('Sending the signed documents mail failed', { error });
-}
-
-/** Whether this set of signatures was confirmed already (or is being), by the signing or the sweep. */
-async function alreadySent({
-	conferenceId,
-	userId,
-	subjectKey
-}: {
-	conferenceId: string;
-	userId: string;
-	subjectKey: string;
-}) {
-	const sent = await db.query.emailLog.findFirst({
-		where: { conferenceId, userId, kind: KIND, subjectKey, status: { ne: 'FAILED' } },
-		columns: { id: true }
-	});
-	return !!sent;
 }
 
 /** The signatures' PDFs merged into the one the person gets (`signedDocumentsPdf`), attached. */

@@ -27,17 +27,22 @@ export function readsWholePerson({
 	return inConference && hasAnyRole({ access, roles: PARTICIPANT_CARE_ROLES });
 }
 
-/** How old the person is when the conference starts, if both days are known. */
+/**
+ * How old the person is when the conference starts, if both days are known, and whether that is
+ * below the conference's age of majority.
+ */
 export function ageAtStart({
 	birthday,
-	startConference
+	startConference,
+	ageOfMajority
 }: {
 	birthday: Date | null | undefined;
 	startConference: Date | null | undefined;
+	ageOfMajority: number;
 }): { age: number; minor: boolean } | undefined {
 	if (!birthday || !startConference) return undefined;
 	const age = getAgeAtConference({ birthday, startConference });
-	return age === undefined ? undefined : { age, minor: age < 18 };
+	return age === undefined ? undefined : { age, minor: age < ageOfMajority };
 }
 
 interface StoredAddress {

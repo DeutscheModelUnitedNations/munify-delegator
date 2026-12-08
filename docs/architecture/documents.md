@@ -53,8 +53,21 @@ The plan with its decisions and progress is `docs/plans/digital-documents.md`.
 `conference_document_version` (published, immutable) ← `document_signature` (one valid per person and
 document; `DIGITAL` or `PAPER`; taken back with a reason). Around them:
 `document_progress` (saved answers), `document_signature_change`, `document_signature_scan`,
-`participant_document_review` (the team's `PROBLEM` mark; "in review" was dropped, migration `drop_document_review_mark`) and the guardian
-sheet (`guardian_sheet`, its signatures and readings).
+`participant_document_review` (the team's `PROBLEM` mark) and the guardian sheet (`guardian_sheet`,
+its signatures and readings). All of it, the paper flow's conversion included, came in the one
+migration `digital_documents`; it writes its rows after every `ALTER` of the new tables and then
+checks the deferred triggers (`SET CONSTRAINTS ALL IMMEDIATE`), as Postgres alters no table with
+trigger events pending and drizzle runs all pending migrations in one transaction.
+
+A **paper-only** document (`paper_only`) counts for the people it asks like any other, but only
+participant care records its signature (`recordPaperSignature`); `signDocument` and
+`saveDocumentProgress` refuse it (`signableOf`), the flow leaves it out until recorded and names it
+as missing (`paperOnlyOpen`), a reset keeps its saved answers, and it holds back no guardian sheet.
+
+**Who is a minor**: below the conference's `age_of_majority` (18 unless the team sets 14 to 21) on
+its first day, or without a birthday, everywhere: `ofAgeAtConference` in TypeScript,
+`minorAtConferenceSql` and the statistics view in SQL. A changed age of majority takes back digital
+signatures whose recorded `minor` no longer holds, as a changed start does.
 
 ## Status in three places, one rule
 
@@ -75,14 +88,21 @@ listens to list signals only, so every write that changes a status also announce
   impersonating) as long as they never downloaded a guardian sheet of theirs: the download route
   records their first download before rendering (`guardian_sheet.downloaded_at`,
   `recordOwnSheetDownload`; participant care's and impersonated downloads don't count), which fixes
-  their answers, and the button asks before it. A reset takes back their signatures with reason
-  `RESET` (kept as a record, but the statuses and the flow treat the document as open, not as to
-  sign again), deletes saved answers, replaces the current sheet and clears the kept steps and the
-  "posted" report, under a lock on the participant row that the download takes too. Sheets issued
-  before downloads were recorded count as downloaded.
-- A changed name, birthday, address or conference date takes back digital signatures whose printed
-  details changed (`invalidateChangedDetails`). Publishing with "everyone signs again" takes back the
-  document's signatures and supersedes the guardian sheets covering them.
+  their answers, and the button asks before it. A reset takes back their signatures made in the app
+  with reason `RESET` (kept as a record, but the statuses and the flow treat the document as open,
+  not as to sign again); what the team recorded on paper stays. It deletes saved answers (not those
+  of a paper-only document), supersedes the sheets standing for the reset signatures and clears the
+  kept steps and the shipment, under a lock on the participant row that the download and issuing a
+  sheet take too. Sheets issued before downloads were recorded count as downloaded.
+- A changed name, birthday, address, conference date or age of majority takes back digital
+  signatures whose printed details or `minor` changed (`invalidateChangedDetails`). Publishing with
+  "everyone signs again" takes back the document's signatures. Every taking back supersedes only the
+  guardian sheets standing for the signatures taken back (`supersedeSheetsOf`).
+- **The shipment belongs to the current sheet**: issuing a sheet or superseding one forgets
+  `postalSentAt`/`postalArrivedAt` (`forgetShipments`), so the new sheet is owed, reminded of and
+  can be reported as posted; a scan of a superseded sheet notes no arrival.
+- The confirmation mail (`DOCUMENTS_SIGNED`) goes once per set of valid signatures, decided under an
+  advisory lock (`sendOnceByHand`), so a signing and the PDF sweep at the same moment send it once.
 - Every document PDF (a signature's, the guardians' document, the merged one) is numbered
   "Seite x von y" by `#api/services/pageNumbers` after Typst (whose footers leave the number out):
   each number is a content stream of its own that the page names, so numbering a merged PDF again
@@ -97,8 +117,7 @@ what follows (with the deadline, the conference's `postalDeadline`), the printed
 each document, and for a minor the guardian sheet: issuing it, then posting it (`reportPostalSent`),
 then where it is (`PostalArrival`, from `postalSentAt`/`postalArrivedAt`; any scan notes the
 arrival). Supervisors report their students' sheets there too (`StudentShipments`), and the personal
-status lists one step per document (`documentChecklist`). Until a conference is converted it has no
-published documents, which is why the server converts on start (below).
+status lists one step per document (`documentChecklist`).
 
 ## Guardian sheet
 
@@ -149,22 +168,27 @@ authenticated layout), unless it was watched or skipped during this visit; the t
 
 The paper flow is gone: no template uploads, no layout editor for the forms, no reading of the old
 forms, no statuses for them. What it recorded became answers once (migration `digital_documents`):
-every conference with recorded values got the document "Papieranmeldung (bisher)"
+every conference with recorded values got the paper-only document "Papieranmeldung (bisher)"
 (`seed-data/paperRecord.ts`, which `paperRecord.test.ts` keeps equal to the migration's JSON, hash
-and value mapping), asking nobody, so it counts for no status, and every person with values a
-`PAPER` signature whose answers are their three statuses, their photo status and the readings of
-their scans. The user card lists a document asking nobody when the person holds a signature of it,
-and shows a signature's answers when it has no PDF (`SignatureAnswers`, `answerLines`).
-`legacy_postal_status` (filled by the same migration) and `agreement_detail` stay as they
-were, without GraphQL types, read only by the personal data export. Ticks are recorded in the app
-now, so a scan is read for the guardian sheet's signature and date lines only.
+and value mapping), asking every part, with the answers being a person's three statuses (where any
+was not pending), their photo status and the readings of their scans. Whoever's paper registration
+was complete as main's statistics counted it (contract and media consent done, below 18 the
+guardians' consent too) holds a `PAPER` signature of it, dated when their post arrived; everyone
+else with values has them as saved answers (and the team's `PROBLEM` mark where a status was a
+problem) until participant care records their signature, the form starting from those answers
+(`PaperSignatureModal`). The user card opens a signature's answers when it has no PDF, and saved
+answers where nobody signed (`SignatureAnswers`, `answerLines`). The old statuses, `agreement_detail`
+and the uploaded paper forms are gone. Ticks are recorded in the app now, so a scan is read for the
+guardian sheet's signature and date lines only.
 
 ## Dev seed (`src/api/db/seed-dev/documents.ts`)
 
 Every conference with assigned seats has the templates published (Seed 5's contract twice, the
 second version taking back earlier signatures); the others keep drafts. Where the documents are
 unlocked, `addDocumentStates` gives the personas fixed states (`PERSONA_PLANS`) and spreads the crowd
-over the rest (`crowdPlan`). Where each state is:
+over the rest (`crowdPlan`). Seed 9 ran the paper registration before (`addPaperRecord`): its
+paper-only record is signed on paper for three of four accepted people and open (saved answers,
+every second a problem) for the rest. Where each state is:
 
 | State                                  | Seed 5 (deadline ahead)            | Seed 9 (deadline passed) | Seed 7 / 8 (running, after)  |
 | -------------------------------------- | ---------------------------------- | ------------------------ | ---------------------------- |

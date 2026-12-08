@@ -118,17 +118,36 @@ async function disownFile({ tx, fileId }: { tx: Transaction; fileId: string }) {
 		.where(eq(schema.storedFile.id, fileId));
 }
 
+/** Whether a page is of the person's current guardian sheet; a page naming no sheet always is. */
+async function ofCurrentSheet({
+	tx,
+	participantId,
+	sheetId
+}: {
+	tx: Transaction;
+	participantId: string;
+	sheetId: string | undefined;
+}) {
+	if (!sheetId) return true;
+	const sheet = await tx.query.guardianSheet.findFirst({
+		where: { id: sheetId, participantId, supersededAt: { isNull: true } },
+		columns: { id: true }
+	});
+	return !!sheet;
+}
+
 /**
  * Keeps a stored file as the scan of a person's page, unless they have one that says as much
  * (`judgeRescan`); one that says less is replaced. Two deliveries of a page at once are told apart
- * under a lock on the person. A file that was not kept goes with the next `file-cleanup`, and nobody
- * reads it until then.
+ * under a lock on the person. A new page notes that the documents arrived, unless it is of a
+ * guardian sheet replaced since. A file that was not kept goes with the next `file-cleanup`, and
+ * nobody reads it until then.
  */
 export async function keepPostalScan({
 	conferenceParticipantId,
 	fileId,
 	source,
-	page: { pageKey, fields },
+	page: { pageKey, fields, sheetId },
 	readings,
 	uploadedById
 }: {
@@ -152,7 +171,9 @@ export async function keepPostalScan({
 		const scan = { fileId, source, readings, uploadedById };
 		if (outcome === 'stored') {
 			await tx.insert(table).values({ ...scan, conferenceParticipantId, pageKey, fields });
-			await notePostalArrival({ tx, participantId: conferenceParticipantId });
+			// a replaced guardian sheet's page arrived too late: the current one is still on its way
+			if (await ofCurrentSheet({ tx, participantId: conferenceParticipantId, sheetId }))
+				await notePostalArrival({ tx, participantId: conferenceParticipantId });
 		}
 		if (outcome === 'replaced' && known) {
 			await tx

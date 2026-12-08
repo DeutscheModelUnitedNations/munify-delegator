@@ -49,7 +49,12 @@ export interface ParticipantFacts {
 const seatOf = (person: ParticipantFacts) => person.delegation?.roleId ?? person.single?.roleId;
 
 type ConferenceState = (typeof schema.conferenceState.enumValues)[number];
-type Conference = { state: ConferenceState; assignmentReleased: boolean; startConference: Date };
+type Conference = {
+	state: ConferenceState;
+	assignmentReleased: boolean;
+	startConference: Date;
+	ageOfMajority: number;
+};
 
 const SEATS_SETTLED: readonly ConferenceState[] = ['PREPARATION', 'ACTIVE', 'POST'];
 
@@ -61,7 +66,8 @@ const SEATS_SETTLED: readonly ConferenceState[] = ['PREPARATION', 'ACTIVE', 'POS
 export const everyoneIsSeated = ({
 	state,
 	assignmentReleased
-}: Omit<Conference, 'startConference'>) => assignmentReleased && SEATS_SETTLED.includes(state);
+}: Pick<Conference, 'state' | 'assignmentReleased'>) =>
+	assignmentReleased && SEATS_SETTLED.includes(state);
 
 /** Holds a seat, or supervises somebody who does (coming along or not). */
 const hasPart = ({ person, seated }: { person: ParticipantFacts; seated: boolean }) =>
@@ -103,12 +109,12 @@ function subjectOf({
 	part: NonNullable<ReturnType<typeof partOf>>;
 	conference: Conference;
 }): AudienceSubject {
-	const ofAge = person.birthday
-		? ofAgeAtConference({
-				startConference: conference.startConference,
-				dateOfBirth: person.birthday
-			})
-		: null;
+	// without a birthday a minor, as everywhere
+	const ofAge = ofAgeAtConference({
+		startConference: conference.startConference,
+		dateOfBirth: person.birthday,
+		ageOfMajority: conference.ageOfMajority
+	});
 	const seat = seatFacts({ person, released: conference.assignmentReleased });
 	return {
 		part,
@@ -226,7 +232,7 @@ export async function loadAudiencePeople({
 }): Promise<AudiencePerson[] | undefined> {
 	const conference = await db.query.conference.findFirst({
 		where: { id: conferenceId },
-		columns: { state: true, assignmentReleased: true, startConference: true }
+		columns: { state: true, assignmentReleased: true, startConference: true, ageOfMajority: true }
 	});
 	if (!conference) return undefined;
 	const own = userId ? { userId } : {};
@@ -309,12 +315,11 @@ export async function loadAudiencePeople({
 					part: 'WAITING_LIST' as const,
 					// whoever still waits holds no seat
 					everyone: !everyoneIsSeated(conference),
-					ofAge: entry.user.birthday
-						? ofAgeAtConference({
-								startConference: conference.startConference,
-								dateOfBirth: entry.user.birthday
-							})
-						: null,
+					ofAge: ofAgeAtConference({
+						startConference: conference.startConference,
+						dateOfBirth: entry.user.birthday,
+						ageOfMajority: conference.ageOfMajority
+					}),
 					teamRoles: []
 				}
 			})),

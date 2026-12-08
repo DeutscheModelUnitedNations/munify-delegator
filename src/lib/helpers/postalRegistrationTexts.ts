@@ -3,17 +3,19 @@ import { getAgeAtConference, ofAgeAtConference } from './ageChecker';
 
 /**
  * What the postal registration says about the documents and who signs them, as HTML: without the
- * parents for somebody of age at the conference, and with "if you are not of age" only where the
+ * parents for somebody of age at the conference (its `ageOfMajority`), and with "if you are not of age" only where the
  * birthday or the start of the conference is not known. `age` (plain text) is what is said about
  * their age, where it is known; `warning` reminds a minor of the parents' part.
  */
 export function postalRegistrationTexts({
 	birthday,
 	startConference,
+	ageOfMajority,
 	conferenceStart
 }: {
 	birthday: Date | null | undefined;
 	startConference: Date | null | undefined;
+	ageOfMajority: number;
 	/** The start of the conference as it is written. */
 	conferenceStart: string;
 }) {
@@ -25,7 +27,7 @@ export function postalRegistrationTexts({
 			whereTo: m.postalRegistrationFAQ1()
 		};
 	}
-	if (ofAgeAtConference({ startConference, dateOfBirth: birthday })) {
+	if (ofAgeAtConference({ startConference, dateOfBirth: birthday, ageOfMajority })) {
 		return {
 			documents: m.postalRegistrationDocumentsOfAge(),
 			whereTo: m.postalRegistrationFAQ1OfAge(),

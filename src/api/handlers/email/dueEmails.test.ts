@@ -184,6 +184,13 @@ describe('paperwork and payment', () => {
 		expect(kinds).toContain(`PAYMENT_RECEIVED:${done.user.id}:payment`);
 	});
 
+	test('unlocks no documents for someone no document asks', () => {
+		const adult = person({ ...seated(), documents: 'NOT_REQUIRED' });
+		const kinds = kindsOf(snapshot([adult], { unlockPostals: true, unlockPayments: true }));
+		expect(kinds.filter((kind) => kind.startsWith('POSTAL_'))).toEqual([]);
+		expect(kinds).toContain(`PAYMENT_UNLOCKED:${adult.user.id}:payment`);
+	});
+
 	test('tells of a problem with the documents or the payment', () => {
 		const problem = person({
 			...seated(),

@@ -6,12 +6,16 @@ import { enum_, object, schemaBuilder, type ApiContext } from '#api/rumble';
 import { m } from '#lib/paraglide/messages';
 import {
 	conferenceDocumentVersionPubsub,
+	conferenceParticipantPubsub,
 	conferencePubsub,
+	conferenceSupervisorPubsub,
+	delegationMemberPubsub,
 	documentProgressPubsub,
 	documentSignaturePubsub,
 	guardianSheetPubsub,
 	guardianSheetReadingPubsub,
 	participantDocumentReviewPubsub,
+	singleParticipantPubsub,
 	userPubsub
 } from '#api/pubsub';
 import { rawAnswersSchema } from '#lib/documents/answers';
@@ -95,7 +99,8 @@ const DocumentSituationRef = schemaBuilder.objectRef<Situation>('DocumentSituati
 			resolve: (situation) => situation.participation
 		}),
 		minor: t.boolean({
-			description: 'Under 18 on the first day of the conference; null without a participation.',
+			description:
+				"Below the conference's age of majority on its first day, or without a birthday; null without a participation.",
 			nullable: true,
 			resolve: (situation) => situation.minor
 		}),
@@ -215,10 +220,12 @@ schemaBuilder.queryFields((t) => ({
 		args: { conferenceId: t.arg.id({ required: true }) },
 		smartSubscription: true,
 		subscribe: (subscriptions) => {
+			// the sweep announces the PDFs it made as `created` too
 			for (const table of [
 				guardianSheetReadingPubsub,
 				participantDocumentReviewPubsub,
-				guardianSheetPubsub
+				guardianSheetPubsub,
+				documentSignaturePubsub
 			])
 				for (const action of ['created', 'removed'] as const)
 					table.registerOnInstance({ instance: subscriptions, action });
@@ -240,6 +247,8 @@ schemaBuilder.queryFields((t) => ({
 		},
 		smartSubscription: true,
 		// rumble announces updates per row only: writes that change a status announce `created` too
+		// (a changed birthday, conference start or age of majority through `recheckSignedDetails`);
+		// a person's part comes and goes with its rows
 		subscribe: (subscriptions) => {
 			for (const table of [
 				documentSignaturePubsub,
@@ -247,7 +256,11 @@ schemaBuilder.queryFields((t) => ({
 				guardianSheetPubsub,
 				guardianSheetReadingPubsub,
 				participantDocumentReviewPubsub,
-				conferenceDocumentVersionPubsub
+				conferenceDocumentVersionPubsub,
+				conferenceParticipantPubsub,
+				delegationMemberPubsub,
+				singleParticipantPubsub,
+				conferenceSupervisorPubsub
 			]) {
 				for (const action of ['created', 'removed'] as const)
 					table.registerOnInstance({ instance: subscriptions, action });

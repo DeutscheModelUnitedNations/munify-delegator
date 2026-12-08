@@ -125,21 +125,6 @@ export const conferenceParticipant = snakeCase.table(
 	]
 );
 
-/**
- * The paper registration's three statuses of a person, kept as the record of the paper flow: the
- * application documents do not take them over, nothing reads them but the personal data export.
- * The migration that took them off `conferenceParticipant` copied them here. Without relations or
- * a handler, so it stays out of the GraphQL schema.
- */
-export const legacyPostalStatus = snakeCase.table('legacy_postal_status', {
-	conferenceParticipantId: text()
-		.primaryKey()
-		.references(() => conferenceParticipant.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
-	termsAndConditions: administrativeStatus().notNull(),
-	guardianConsent: administrativeStatus().notNull(),
-	mediaConsent: administrativeStatus().notNull()
-});
-
 export const conferenceSupervisor = snakeCase.table(
 	'conference_supervisor',
 	{

@@ -54,7 +54,11 @@
 	const [user, conference, scans, participants] = $derived(
 		await Promise.all([
 			client.liveQuery.user({ __args: { id: userId }, birthday: true }),
-			client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true }),
+			client.liveQuery.conference({
+				__args: { id: conferenceId },
+				startConference: true,
+				ageOfMajority: true
+			}),
 			statusId
 				? client.liveQuery.postalScans({
 						__args: { where: { conferenceParticipantId: { eq: statusId } } },
@@ -72,8 +76,13 @@
 	const scanCount = $derived(scans.length);
 	const byPost = $derived(
 		goesByPost({
-			minor: ageAtStart({ birthday: user.birthday, startConference: conference.startConference })
-				?.minor,
+			// without a birthday a minor, as everywhere
+			minor:
+				ageAtStart({
+					birthday: user.birthday,
+					startConference: conference.startConference,
+					ageOfMajority: conference.ageOfMajority
+				})?.minor ?? true,
 			guardianSheet: (participants.at(0)?.guardianSheets.length ?? 0) > 0,
 			sentAt: status?.postalSentAt,
 			arrivedAt: status?.postalArrivedAt,

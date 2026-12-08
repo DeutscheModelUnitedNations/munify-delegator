@@ -32,19 +32,31 @@ describe('ageAtStart', () => {
 	const startConference = new Date('2027-03-04T12:00:00Z');
 
 	it('counts full years on the first conference day', () => {
-		expect(ageAtStart({ birthday: new Date('2009-04-06'), startConference })).toEqual({
+		expect(
+			ageAtStart({ birthday: new Date('2009-04-06'), startConference, ageOfMajority: 18 })
+		).toEqual({
 			age: 17,
 			minor: true
 		});
-		expect(ageAtStart({ birthday: new Date('2009-02-06'), startConference })).toEqual({
+		expect(
+			ageAtStart({ birthday: new Date('2009-02-06'), startConference, ageOfMajority: 18 })
+		).toEqual({
 			age: 18,
 			minor: false
 		});
 	});
 
+	it("goes by the conference's age of majority", () => {
+		expect(
+			ageAtStart({ birthday: new Date('2009-02-06'), startConference, ageOfMajority: 21 })
+		).toEqual({ age: 18, minor: true });
+	});
+
 	it('says nothing while a day is unknown', () => {
-		expect(ageAtStart({ birthday: null, startConference })).toBeUndefined();
-		expect(ageAtStart({ birthday: new Date(), startConference: undefined })).toBeUndefined();
+		expect(ageAtStart({ birthday: null, startConference, ageOfMajority: 18 })).toBeUndefined();
+		expect(
+			ageAtStart({ birthday: new Date(), startConference: undefined, ageOfMajority: 18 })
+		).toBeUndefined();
 	});
 });
 

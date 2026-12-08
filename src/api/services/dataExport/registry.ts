@@ -953,30 +953,6 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.from(s.postalScan)
 				.where(inArray(s.postalScan.conferenceParticipantId, subject.participantIds))
 	}),
-	agreementDetail: exported(s.agreementDetail, {
-		title: m.dataExportTableAgreementDetail,
-		columns: { ...ROW, conferenceParticipantId: KEEP, field: KEEP, state: KEEP, source: KEEP },
-		rows: (subject) =>
-			db
-				.select()
-				.from(s.agreementDetail)
-				.where(inArray(s.agreementDetail.conferenceParticipantId, subject.participantIds))
-	}),
-	// the paper flow's statuses, kept until the documents' conversion took them over
-	legacyPostalStatus: exported(s.legacyPostalStatus, {
-		title: m.dataExportTableLegacyPostalStatus,
-		columns: {
-			conferenceParticipantId: KEEP,
-			termsAndConditions: KEEP,
-			guardianConsent: KEEP,
-			mediaConsent: KEEP
-		},
-		rows: (subject) =>
-			db
-				.select()
-				.from(s.legacyPostalStatus)
-				.where(inArray(s.legacyPostalStatus.conferenceParticipantId, subject.participantIds))
-	}),
 
 	// --- Application documents ---------------------------------------------------------------------
 	documentTemplate: exported(s.documentTemplate, {
@@ -1008,6 +984,7 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			guardianText: { omit: 'conference content; that they edited it is what is about them' },
 			sortOrder: KEEP,
 			step: KEEP,
+			paperOnly: KEEP,
 			draftContent: { omit: 'conference content; that they edited it is what is about them' },
 			draftUpdatedAt: KEEP,
 			draftUpdatedById: KEEP,

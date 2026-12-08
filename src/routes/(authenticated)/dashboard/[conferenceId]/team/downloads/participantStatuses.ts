@@ -35,12 +35,13 @@ export async function fetchParticipantStatusesByUser(conferenceId: string) {
 	);
 }
 
-/** When the conference starts, which decides who counts as of age. */
-export async function fetchConferenceStart(conferenceId: string) {
+/** When the conference starts and its age of majority, which decide who counts as of age. */
+export async function fetchConferenceAge(conferenceId: string) {
 	const conference = await client.query.conference({
 		__args: { id: conferenceId },
 		id: true,
-		startConference: true
+		startConference: true,
+		ageOfMajority: true
 	});
-	return conference.startConference;
+	return { startConference: conference.startConference, ageOfMajority: conference.ageOfMajority };
 }

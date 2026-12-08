@@ -2242,6 +2242,7 @@ input CommitteeagendaitemWhereInputArgument {
 type Conference {
   """Get the waitingListEntries related to this conference"""
   WaitingListEntry(limit: Int, offset: Int, orderBy: WaitinglistentryOrderInputArgument, search: WaitinglistentrySearchInputArgument, where: WaitinglistentryWhereInputArgument): [Waitinglistentry!]!
+  ageOfMajority: Int!
   applicationDeadline: DateTime!
   assignmentReleased: Boolean!
   assignmentReleasedAt: DateTime
@@ -2441,6 +2442,7 @@ type ConferenceNotificationSettings {
 }
 
 input ConferenceOrderInputArgument {
+  ageOfMajority: SortingParameter
   applicationDeadline: SortingParameter
   assignmentReleased: SortingParameter
   assignmentReleasedAt: SortingParameter
@@ -2564,6 +2566,7 @@ input ConferenceWhereInputArgument {
   NOT: ConferenceWhereInputArgument
   OR: [ConferenceWhereInputArgument!]
   WaitingListEntry: WaitinglistentryWhereInputArgument
+  ageOfMajority: IntWhereInputArgument
   applicationDeadline: DateTimeWhereInputArgument
   assignmentReleased: BooleanWhereInputArgument
   assignmentReleasedAt: DateTimeWhereInputArgument
@@ -2672,6 +2675,7 @@ type Conferencedocument {
   id: ID!
   kind: DocumentkindEnum!
   needsGuardianSignature: Boolean!
+  paperOnly: Boolean!
 
   """
   The search distance of the object. If a search is provided, this field will be populated with the search distance.
@@ -2712,6 +2716,7 @@ input ConferencedocumentOrderInputArgument {
   id: SortingParameter
   kind: SortingParameter
   needsGuardianSignature: SortingParameter
+  paperOnly: SortingParameter
   sortOrder: SortingParameter
   step: SortingParameter
   templateId: SortingParameter
@@ -2761,6 +2766,7 @@ input ConferencedocumentWhereInputArgument {
   id: IDWhereInputArgument
   kind: DocumentkindEnum
   needsGuardianSignature: BooleanWhereInputArgument
+  paperOnly: BooleanWhereInputArgument
   signatures: DocumentsignatureWhereInputArgument
   sortOrder: IntWhereInputArgument
   step: DocumentstepEnum
@@ -4463,7 +4469,7 @@ type EntranceSummary {
   expected: Int!
 
   """
-  Of them, how many are under 18 at the conference's start and their application documents are not complete.
+  Of them, how many are minors at the conference's start (below its age of majority, or without a birthday) and their application documents are not complete.
   """
   minorsWithoutConsent: Int!
 }
@@ -7617,6 +7623,10 @@ type Mutation {
   Changes the given settings of a conference; left out keeps a setting, `null` clears a nullable one. Project management changes everything; the content roles (participant care, content lead) only the links, the announcement, the postal address, the templates, the status, the feature switches and which paper types delegates may start - any other argument is refused with FORBIDDEN. Uploaded files (logo, templates) are passed by the id `requestFileUpload` returned. Dates that end up out of order (the application deadline after the start, the start after the end) are refused with INVALID_INPUT.
   """
   updateConference(
+    """
+    From which age (14 to 21) a person counts as of age on the first conference day; younger people and people without a birthday are minors, whose guardians sign. A change takes back digital signatures that recorded the other answer. `null` keeps it.
+    """
+    ageOfMajority: Int
     applicationDeadline: DateTime
     bankAccountHolder: String
     bankName: String

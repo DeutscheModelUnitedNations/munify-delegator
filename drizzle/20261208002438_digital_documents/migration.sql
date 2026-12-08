@@ -1,8 +1,9 @@
-CREATE TYPE "document_invalidation" AS ENUM('NEW_VERSION', 'DETAILS_CHANGED', 'TEAM');--> statement-breakpoint
+CREATE TYPE "document_invalidation" AS ENUM('NEW_VERSION', 'DETAILS_CHANGED', 'TEAM', 'RESET');--> statement-breakpoint
 CREATE TYPE "document_kind" AS ENUM('SIGNED', 'REFERENCE');--> statement-breakpoint
 CREATE TYPE "document_participation" AS ENUM('DELEGATE', 'SINGLE', 'SUPERVISOR');--> statement-breakpoint
-CREATE TYPE "document_review" AS ENUM('PROBLEM', 'NEEDS_HUMAN_REVIEW');--> statement-breakpoint
+CREATE TYPE "document_review" AS ENUM('PROBLEM');--> statement-breakpoint
 CREATE TYPE "document_signature_via" AS ENUM('DIGITAL', 'PAPER');--> statement-breakpoint
+CREATE TYPE "document_step" AS ENUM('INFO', 'DETAILS', 'AGE', 'GUARDIAN_SHEET', 'GUARDIAN_POST', 'DONE');--> statement-breakpoint
 CREATE TYPE "guardian_reading_source" AS ENUM('SCAN', 'MANUAL');--> statement-breakpoint
 CREATE TYPE "guardian_reading_value" AS ENUM('YES', 'NO', 'UNCLEAR');--> statement-breakpoint
 ALTER TYPE "email_kind" ADD VALUE 'DOCUMENTS_SIGNED';--> statement-breakpoint
@@ -14,20 +15,19 @@ CREATE TABLE "conference_document" (
 	"template_id" text,
 	"title" text NOT NULL,
 	"kind" "document_kind" NOT NULL,
-	"audience" "document_participation"[] DEFAULT '{}'::"document_participation"[] NOT NULL,
-	"condition" jsonb,
-	"condition_facts" text[],
-	"needs_guardian_signature" boolean DEFAULT false NOT NULL,
-	"guardian_count" integer DEFAULT 2 NOT NULL,
-	"guardian_text" text,
 	"sort_order" integer DEFAULT 0 NOT NULL,
+	"guardians_sign" boolean DEFAULT false NOT NULL,
+	"audience" "document_participation"[] DEFAULT '{}'::"document_participation"[] NOT NULL,
+	"needs_guardian_signature" boolean DEFAULT false NOT NULL,
+	"guardian_text" text,
+	"condition_facts" text[],
+	"step" "document_step",
+	"paper_only" boolean DEFAULT false NOT NULL,
 	"draft_content" jsonb NOT NULL,
 	"draft_updated_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	"draft_updated_by_id" text,
-	"current_version_id" text,
-	CONSTRAINT "conference_document_guardian_count" CHECK ("guardian_count" in (1, 2))
-);
---> statement-breakpoint
+	"current_version_id" text
+);--> statement-breakpoint
 CREATE TABLE "conference_document_version" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -37,10 +37,10 @@ CREATE TABLE "conference_document_version" (
 	"content" jsonb NOT NULL,
 	"hash" text NOT NULL,
 	"requires_resign" boolean NOT NULL,
+	"needs_guardian_signature" boolean DEFAULT false NOT NULL,
 	"referenced_version_ids" text[] DEFAULT '{}'::text[] NOT NULL,
 	"published_by_id" text
-);
---> statement-breakpoint
+);--> statement-breakpoint
 CREATE TABLE "document_progress" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -49,8 +49,7 @@ CREATE TABLE "document_progress" (
 	"document_id" text NOT NULL,
 	"version_id" text NOT NULL,
 	"answers" jsonb NOT NULL
-);
---> statement-breakpoint
+);--> statement-breakpoint
 CREATE TABLE "document_signature" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -73,8 +72,7 @@ CREATE TABLE "document_signature" (
 	"invalidated_by_id" text,
 	CONSTRAINT "document_signature_digital_signer" CHECK ("via" <> 'DIGITAL' or "signer_name" is not null),
 	CONSTRAINT "document_signature_invalidation" CHECK (("invalidated_at" is null) = ("invalidated_reason" is null))
-);
---> statement-breakpoint
+);--> statement-breakpoint
 CREATE TABLE "document_signature_change" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -84,43 +82,33 @@ CREATE TABLE "document_signature_change" (
 	"after" jsonb,
 	"reason" text NOT NULL,
 	"changed_by_id" text
-);
---> statement-breakpoint
+);--> statement-breakpoint
 CREATE TABLE "document_signature_scan" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	"signature_id" text NOT NULL,
 	"scan_id" text NOT NULL
-);
---> statement-breakpoint
+);--> statement-breakpoint
 CREATE TABLE "document_template" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	"updated_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	"title" text NOT NULL,
 	"kind" "document_kind" NOT NULL,
-	"audience" "document_participation"[] DEFAULT '{}'::"document_participation"[] NOT NULL,
-	"condition" jsonb,
-	"condition_facts" text[],
-	"needs_guardian_signature" boolean DEFAULT false NOT NULL,
-	"guardian_count" integer DEFAULT 2 NOT NULL,
-	"guardian_text" text,
 	"sort_order" integer DEFAULT 0 NOT NULL,
+	"guardians_sign" boolean DEFAULT false NOT NULL,
 	"content" jsonb NOT NULL,
-	"updated_by_id" text,
-	CONSTRAINT "document_template_guardian_count" CHECK ("guardian_count" in (1, 2))
-);
---> statement-breakpoint
+	"updated_by_id" text
+);--> statement-breakpoint
 CREATE TABLE "guardian_sheet" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	"participant_id" text NOT NULL,
 	"guardian_names" text[] NOT NULL,
-	"pdf_file_id" text,
 	"superseded_at" timestamp(3),
+	"downloaded_at" timestamp(3),
 	CONSTRAINT "guardian_sheet_guardian_count" CHECK (cardinality("guardian_names") between 1 and 2)
-);
---> statement-breakpoint
+);--> statement-breakpoint
 CREATE TABLE "guardian_sheet_reading" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -134,22 +122,13 @@ CREATE TABLE "guardian_sheet_reading" (
 	"scan_id" text,
 	"read_by_id" text,
 	CONSTRAINT "guardian_sheet_reading_guardian_index" CHECK ("guardian_index" in (0, 1))
-);
---> statement-breakpoint
+);--> statement-breakpoint
 CREATE TABLE "guardian_sheet_signature" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	"sheet_id" text NOT NULL,
 	"signature_id" text NOT NULL
-);
---> statement-breakpoint
-CREATE TABLE "legacy_postal_status" (
-	"conference_participant_id" text PRIMARY KEY,
-	"terms_and_conditions" "administrative_status" NOT NULL,
-	"guardian_consent" "administrative_status" NOT NULL,
-	"media_consent" "administrative_status" NOT NULL
-);
---> statement-breakpoint
+);--> statement-breakpoint
 CREATE TABLE "participant_document_review" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp(3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -157,11 +136,11 @@ CREATE TABLE "participant_document_review" (
 	"participant_id" text NOT NULL,
 	"document_id" text NOT NULL,
 	"review" "document_review" NOT NULL,
-	"note" text,
 	"reviewed_by_id" text
-);
---> statement-breakpoint
+);--> statement-breakpoint
+ALTER TABLE "conference" ADD COLUMN "age_of_majority" integer DEFAULT 18 NOT NULL;--> statement-breakpoint
 CREATE INDEX "conference_document_conference_id_idx" ON "conference_document" ("conference_id","sort_order");--> statement-breakpoint
+CREATE UNIQUE INDEX "conference_document_step_key" ON "conference_document" ("conference_id","step") WHERE "step" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX "conference_document_version_number_key" ON "conference_document_version" ("document_id","number");--> statement-breakpoint
 CREATE UNIQUE INDEX "document_progress_participant_document_key" ON "document_progress" ("participant_id","document_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "document_signature_valid_key" ON "document_signature" ("participant_id","document_id") WHERE "invalidated_at" is null;--> statement-breakpoint
@@ -196,14 +175,12 @@ ALTER TABLE "document_signature_scan" ADD CONSTRAINT "document_signature_scan_si
 ALTER TABLE "document_signature_scan" ADD CONSTRAINT "document_signature_scan_scan_id_postal_scan_id_fkey" FOREIGN KEY ("scan_id") REFERENCES "postal_scan"("id") ON DELETE RESTRICT ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "document_template" ADD CONSTRAINT "document_template_updated_by_id_user_id_fkey" FOREIGN KEY ("updated_by_id") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "guardian_sheet" ADD CONSTRAINT "guardian_sheet_participant_id_conference_participant_id_fkey" FOREIGN KEY ("participant_id") REFERENCES "conference_participant"("id") ON DELETE RESTRICT ON UPDATE CASCADE;--> statement-breakpoint
-ALTER TABLE "guardian_sheet" ADD CONSTRAINT "guardian_sheet_pdf_file_id_stored_file_id_fkey" FOREIGN KEY ("pdf_file_id") REFERENCES "stored_file"("id") ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "guardian_sheet_reading" ADD CONSTRAINT "guardian_sheet_reading_sheet_id_guardian_sheet_id_fkey" FOREIGN KEY ("sheet_id") REFERENCES "guardian_sheet"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "guardian_sheet_reading" ADD CONSTRAINT "guardian_sheet_reading_document_id_conference_document_id_fkey" FOREIGN KEY ("document_id") REFERENCES "conference_document"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "guardian_sheet_reading" ADD CONSTRAINT "guardian_sheet_reading_scan_id_postal_scan_id_fkey" FOREIGN KEY ("scan_id") REFERENCES "postal_scan"("id") ON DELETE SET NULL ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "guardian_sheet_reading" ADD CONSTRAINT "guardian_sheet_reading_read_by_id_user_id_fkey" FOREIGN KEY ("read_by_id") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "guardian_sheet_signature" ADD CONSTRAINT "guardian_sheet_signature_sheet_id_guardian_sheet_id_fkey" FOREIGN KEY ("sheet_id") REFERENCES "guardian_sheet"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "guardian_sheet_signature" ADD CONSTRAINT "guardian_sheet_signature_XgxTkd9sUWfE_fkey" FOREIGN KEY ("signature_id") REFERENCES "document_signature"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
-ALTER TABLE "legacy_postal_status" ADD CONSTRAINT "legacy_postal_status_T2MHvUBMQlEC_fkey" FOREIGN KEY ("conference_participant_id") REFERENCES "conference_participant"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "participant_document_review" ADD CONSTRAINT "participant_document_review_wAOd7Nfvstgz_fkey" FOREIGN KEY ("participant_id") REFERENCES "conference_participant"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "participant_document_review" ADD CONSTRAINT "participant_document_review_g7OhwAtUNfnJ_fkey" FOREIGN KEY ("document_id") REFERENCES "conference_document"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "participant_document_review" ADD CONSTRAINT "participant_document_review_reviewed_by_id_user_id_fkey" FOREIGN KEY ("reviewed_by_id") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;--> statement-breakpoint
@@ -281,24 +258,33 @@ BEGIN
 	RETURN NULL;
 END $$;--> statement-breakpoint
 CREATE CONSTRAINT TRIGGER "guardian_sheet_reading_same_conference" AFTER INSERT OR UPDATE ON "guardian_sheet_reading"
-	DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "guardian_sheet_reading_same_conference"();
---> statement-breakpoint
+	DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "guardian_sheet_reading_same_conference"();--> statement-breakpoint
 CREATE TRIGGER "conference_document_conference_id_immutable" BEFORE UPDATE OF "conference_id" ON "conference_document"
-	FOR EACH ROW EXECUTE FUNCTION conference_id_is_immutable();
+	FOR EACH ROW EXECUTE FUNCTION conference_id_is_immutable();--> statement-breakpoint
 -- The statistics' participant status reads the paper statuses dropped below; it is rebuilt at the
 -- end, reading the application documents.
-DROP MATERIALIZED VIEW "statistics_participant_status";--> statement-breakpoint
--- The paper registration's three statuses keep their own table (read by the personal data export
--- only); rows still all pending held nothing.
-INSERT INTO "legacy_postal_status" ("conference_participant_id", "terms_and_conditions", "guardian_consent", "media_consent")
-SELECT "id", "terms_and_conditions", "guardian_consent", "media_consent"
-FROM "conference_participant"
-WHERE "terms_and_conditions" <> 'PENDING' OR "guardian_consent" <> 'PENDING' OR "media_consent" <> 'PENDING';--> statement-breakpoint
--- The paper registration's recorded values become answers: every conference with any gets the
--- unlisted record document "Papieranmeldung (bisher)" (asks nobody, so it counts for no status), and every person
--- with values a PAPER signature whose answers are their statuses, their photo status and what was
--- read off their scans. Generated once (content checked by the app's schema, hash by
--- `versionHash`); it reads the columns dropped below, so it runs before them.
+DROP MATERIALIZED VIEW "statistics_participant_status"--> statement-breakpoint
+-- The fixed steps of the participants' flow are rows of every conference's document list
+-- (`#lib/documents/steps`, STEP_DEFAULTS): never removed, unpublished, with an empty intro text.
+INSERT INTO "conference_document" ("id", "conference_id", "title", "kind", "audience", "sort_order", "step", "draft_content")
+SELECT gen_random_uuid()::text, c."id", s."title", 'REFERENCE'::document_kind, '{}'::document_participation[], s."sort_order", s."step"::document_step, '{"type":"doc","content":[{"type":"paragraph"}]}'::jsonb
+FROM "conference" c
+CROSS JOIN (VALUES
+	('INFO', 'Worum es geht', -3),
+	('DETAILS', 'Deine Angaben', -2),
+	('AGE', 'Volljährigkeit', -1),
+	('GUARDIAN_SHEET', 'Erziehungsberechtigte', 10000),
+	('GUARDIAN_POST', 'Dokument abschicken', 10001),
+	('DONE', 'Alles unterschrieben', 10002)
+) AS s ("step", "title", "sort_order")--> statement-breakpoint
+-- The paper registration's recorded values become answers of the paper-only record document
+-- "Papieranmeldung (bisher)" (`seed-data/paperRecord.ts`; content checked by the app's schema, hash
+-- by `versionHash`), which every conference with recorded values gets and which asks every part:
+-- their three statuses (where any was not pending), their photo status and what was read off their
+-- scans. Whoever's paper registration was complete, as main's statistics counted it (contract and
+-- media consent done, the guardians' consent too below the age of majority), holds a PAPER
+-- signature of it; everyone else has the values as saved answers, and the team's problem mark where
+-- main counted a problem. It reads the columns dropped below, so it runs before them.
 CREATE TEMPORARY TABLE "paper_record_answers" AS
 WITH "agreement_option" ("field", "state", "field_id", "option_id") AS (
 	VALUES
@@ -392,42 +378,69 @@ WITH "agreement_option" ("field", "state", "field_id", "option_id") AS (
 ),
 "from_statuses" AS (
 	SELECT cp."id" AS "conference_participant_id", jsonb_strip_nulls(jsonb_build_object(
-		'd0c20001-0000-4000-8000-000000000000', CASE l."terms_and_conditions"::text WHEN 'DONE' THEN 'd0c30010-0000-4000-8000-000000000000' WHEN 'PROBLEM' THEN 'd0c30011-0000-4000-8000-000000000000' WHEN 'PENDING' THEN 'd0c30012-0000-4000-8000-000000000000' WHEN 'NEEDS_HUMAN_REVIEW' THEN 'd0c30013-0000-4000-8000-000000000000' END,
-		'd0c20002-0000-4000-8000-000000000000', CASE l."guardian_consent"::text WHEN 'DONE' THEN 'd0c30020-0000-4000-8000-000000000000' WHEN 'PROBLEM' THEN 'd0c30021-0000-4000-8000-000000000000' WHEN 'PENDING' THEN 'd0c30022-0000-4000-8000-000000000000' WHEN 'NEEDS_HUMAN_REVIEW' THEN 'd0c30023-0000-4000-8000-000000000000' END,
-		'd0c20003-0000-4000-8000-000000000000', CASE l."media_consent"::text WHEN 'DONE' THEN 'd0c30030-0000-4000-8000-000000000000' WHEN 'PROBLEM' THEN 'd0c30031-0000-4000-8000-000000000000' WHEN 'PENDING' THEN 'd0c30032-0000-4000-8000-000000000000' WHEN 'NEEDS_HUMAN_REVIEW' THEN 'd0c30033-0000-4000-8000-000000000000' END,
-		'd0c20004-0000-4000-8000-000000000000', CASE WHEN cp."media_consent_status" = 'NOT_SET' THEN NULL ELSE CASE cp."media_consent_status"::text WHEN 'NOT_SET' THEN 'd0c30040-0000-4000-8000-000000000000' WHEN 'NOT_ALLOWED' THEN 'd0c30041-0000-4000-8000-000000000000' WHEN 'PARTIALLY_ALLOWED' THEN 'd0c30042-0000-4000-8000-000000000000' WHEN 'ALLOWED_ALL' THEN 'd0c30043-0000-4000-8000-000000000000' END END
+		'd0c20001-0000-4000-8000-000000000000', CASE cp."terms_and_conditions"::text WHEN 'DONE' THEN 'd0c30010-0000-4000-8000-000000000000' WHEN 'PROBLEM' THEN 'd0c30011-0000-4000-8000-000000000000' WHEN 'PENDING' THEN 'd0c30012-0000-4000-8000-000000000000' WHEN 'NEEDS_HUMAN_REVIEW' THEN 'd0c30013-0000-4000-8000-000000000000' END,
+		'd0c20002-0000-4000-8000-000000000000', CASE cp."guardian_consent"::text WHEN 'DONE' THEN 'd0c30020-0000-4000-8000-000000000000' WHEN 'PROBLEM' THEN 'd0c30021-0000-4000-8000-000000000000' WHEN 'PENDING' THEN 'd0c30022-0000-4000-8000-000000000000' WHEN 'NEEDS_HUMAN_REVIEW' THEN 'd0c30023-0000-4000-8000-000000000000' END,
+		'd0c20003-0000-4000-8000-000000000000', CASE cp."media_consent"::text WHEN 'DONE' THEN 'd0c30030-0000-4000-8000-000000000000' WHEN 'PROBLEM' THEN 'd0c30031-0000-4000-8000-000000000000' WHEN 'PENDING' THEN 'd0c30032-0000-4000-8000-000000000000' WHEN 'NEEDS_HUMAN_REVIEW' THEN 'd0c30033-0000-4000-8000-000000000000' END
 	)) AS "answers"
 	FROM "conference_participant" cp
-	LEFT JOIN "legacy_postal_status" l ON l."conference_participant_id" = cp."id"
+	WHERE cp."terms_and_conditions" <> 'PENDING' OR cp."guardian_consent" <> 'PENDING' OR cp."media_consent" <> 'PENDING'
+),
+"from_photo" AS (
+	SELECT cp."id" AS "conference_participant_id", jsonb_build_object(
+		'd0c20004-0000-4000-8000-000000000000', CASE cp."media_consent_status"::text WHEN 'NOT_SET' THEN 'd0c30040-0000-4000-8000-000000000000' WHEN 'NOT_ALLOWED' THEN 'd0c30041-0000-4000-8000-000000000000' WHEN 'PARTIALLY_ALLOWED' THEN 'd0c30042-0000-4000-8000-000000000000' WHEN 'ALLOWED_ALL' THEN 'd0c30043-0000-4000-8000-000000000000' END
+	) AS "answers"
+	FROM "conference_participant" cp
+	WHERE cp."media_consent_status" <> 'NOT_SET'
+),
+"judged" AS (
+	SELECT cp.*, COALESCE(date_part('year', age(c."start_conference"::date, u."birthday"::date)) >= c."age_of_majority", false) AS "of_age"
+	FROM "conference_participant" cp
+	JOIN "conference" c ON c."id" = cp."conference_id"
+	JOIN "user" u ON u."id" = cp."user_id"
 )
-SELECT cp."id" AS "participant_id", cp."conference_id",
-	COALESCE(s."answers", '{}'::jsonb) || COALESCE(a."answers", '{}'::jsonb) AS "answers",
-	COALESCE(u."birthday" > c."start_conference" - interval '18 years', false) AS "minor"
-FROM "conference_participant" cp
-JOIN "conference" c ON c."id" = cp."conference_id"
-JOIN "user" u ON u."id" = cp."user_id"
-LEFT JOIN "from_statuses" s ON s."conference_participant_id" = cp."id"
-LEFT JOIN "from_agreements" a ON a."conference_participant_id" = cp."id"
-WHERE COALESCE(s."answers", '{}'::jsonb) || COALESCE(a."answers", '{}'::jsonb) <> '{}'::jsonb;--> statement-breakpoint
-INSERT INTO "conference_document" ("id", "conference_id", "title", "kind", "audience", "sort_order", "draft_content")
-SELECT DISTINCT md5('paper-record-document:' || "conference_id")::uuid::text, "conference_id", 'Papieranmeldung (bisher)', 'SIGNED'::document_kind, '{}'::document_participation[], 1000, '{"content":[{"content":[{"text":"Was DELEGATOR zur Anmeldung auf Papier festgehalten hat, bevor die Anmeldeunterlagen in die App kamen. Niemand unterschreibt dieses Dokument: Für jede Person mit festgehaltenen Werten steht hier eine Unterschrift „auf Papier“, deren Antworten diese Werte sind. Felder ohne Antwort waren nicht festgehalten.","type":"text"}],"type":"paragraph"},{"attrs":{"level":2},"content":[{"text":"Status","type":"text"}],"type":"heading"},{"attrs":{"fieldId":"d0c20001-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag","multiple":false,"options":[{"label":"Erledigt","optionId":"d0c30010-0000-4000-8000-000000000000"},{"label":"Problem","optionId":"d0c30011-0000-4000-8000-000000000000"},{"label":"Ausstehend","optionId":"d0c30012-0000-4000-8000-000000000000"},{"label":"Zu prüfen","optionId":"d0c30013-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20002-0000-4000-8000-000000000000","fieldType":"choice","label":"Einwilligung der Erziehungsberechtigten","multiple":false,"options":[{"label":"Erledigt","optionId":"d0c30020-0000-4000-8000-000000000000"},{"label":"Problem","optionId":"d0c30021-0000-4000-8000-000000000000"},{"label":"Ausstehend","optionId":"d0c30022-0000-4000-8000-000000000000"},{"label":"Zu prüfen","optionId":"d0c30023-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20003-0000-4000-8000-000000000000","fieldType":"choice","label":"Einwilligung zur Bildnutzung","multiple":false,"options":[{"label":"Erledigt","optionId":"d0c30030-0000-4000-8000-000000000000"},{"label":"Problem","optionId":"d0c30031-0000-4000-8000-000000000000"},{"label":"Ausstehend","optionId":"d0c30032-0000-4000-8000-000000000000"},{"label":"Zu prüfen","optionId":"d0c30033-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20004-0000-4000-8000-000000000000","fieldType":"choice","label":"Fotostatus","multiple":false,"options":[{"label":"Noch nicht festgelegt","optionId":"d0c30040-0000-4000-8000-000000000000"},{"label":"Keine Fotos erlaubt","optionId":"d0c30041-0000-4000-8000-000000000000"},{"label":"Teilweise erlaubt","optionId":"d0c30042-0000-4000-8000-000000000000"},{"label":"Fotos uneingeschränkt erlaubt","optionId":"d0c30043-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"level":2},"content":[{"text":"Vom Scan gelesen","type":"text"}],"type":"heading"},{"attrs":{"fieldId":"d0c20010-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag: Bedingungen akzeptiert","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30100-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30101-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30102-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20011-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag: Ort und Datum","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30110-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30111-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30112-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20012-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30120-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30121-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30122-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20013-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag, Erziehungsberechtigte: Ort und Datum","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30130-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30131-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30132-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20014-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag, erste*r Erziehungsberechtigte*r: Name","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30140-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30141-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30142-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20015-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag, zweite*r Erziehungsberechtigte*r: Name","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30150-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30151-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30152-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20016-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag, erste*r Erziehungsberechtigte*r: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30160-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30161-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30162-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20017-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag, zweite*r Erziehungsberechtigte*r: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30170-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30171-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30172-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20018-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: als Foto","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30180-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30181-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30182-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20019-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: als Video","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30190-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30191-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30192-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001a-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: von DMUN erstellt","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301a0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301a1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301a2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001b-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: von Teilnehmenden erstellt","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301b0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301b1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301b2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001c-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: interne Kommunikation","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301c0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301c1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301c2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001d-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Dokumentation der Teilnahme","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301d0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301d1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301d2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001e-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Papiere, Berichte und Dokumentation","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301e0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301e1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301e2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001f-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Konferenzpresse","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301f0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301f1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301f2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20020-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Internetseiten und Online-Galerie","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30200-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30201-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30202-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20021-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: soziale Netzwerke","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30210-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30211-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30212-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20022-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Suchmaschinen","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30220-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30221-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30222-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20023-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Werbung und Berichterstattung","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30230-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30231-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30232-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20024-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Ort und Datum","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30240-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30241-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30242-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20025-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30250-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30251-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30252-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20026-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung, erste*r Erziehungsberechtigte*r: Name","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30260-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30261-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30262-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20027-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung, zweite*r Erziehungsberechtigte*r: Name","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30270-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30271-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30272-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20028-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung, Erziehungsberechtigte: Ort und Datum","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30280-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30281-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30282-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20029-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung, erste*r Erziehungsberechtigte*r: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30290-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30291-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30292-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2002a-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung, zweite*r Erziehungsberechtigte*r: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c302a0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c302a1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c302a2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"}],"type":"doc"}'::jsonb
-FROM "paper_record_answers";--> statement-breakpoint
+SELECT j."id" AS "participant_id", j."conference_id", j."postal_arrived_at",
+	COALESCE(s."answers", '{}'::jsonb) || COALESCE(p."answers", '{}'::jsonb) || COALESCE(a."answers", '{}'::jsonb) AS "answers",
+	NOT j."of_age" AS "minor",
+	COALESCE(j."terms_and_conditions" = 'DONE' AND (j."of_age" OR j."guardian_consent" = 'DONE') AND j."media_consent" = 'DONE', false) AS "complete",
+	COALESCE(j."terms_and_conditions" = 'PROBLEM' OR (NOT j."of_age" AND j."guardian_consent" = 'PROBLEM') OR j."media_consent" = 'PROBLEM', false) AS "problem"
+FROM "judged" j
+LEFT JOIN "from_statuses" s ON s."conference_participant_id" = j."id"
+LEFT JOIN "from_photo" p ON p."conference_participant_id" = j."id"
+LEFT JOIN "from_agreements" a ON a."conference_participant_id" = j."id"
+WHERE COALESCE(s."answers", '{}'::jsonb) || COALESCE(p."answers", '{}'::jsonb) || COALESCE(a."answers", '{}'::jsonb) <> '{}'::jsonb--> statement-breakpoint
+INSERT INTO "conference_document" ("id", "conference_id", "title", "kind", "audience", "paper_only", "sort_order", "draft_content")
+SELECT DISTINCT md5('paper-record-document:' || "conference_id")::uuid::text, "conference_id", 'Papieranmeldung (bisher)', 'SIGNED'::document_kind, '{DELEGATE,SINGLE,SUPERVISOR}'::document_participation[], true, 1000, '{"content":[{"content":[{"text":"Was DELEGATOR zur Anmeldung auf Papier festgehalten hat, bevor die Anmeldeunterlagen in die App kamen. In der App unterschreibt es niemand: Wessen Anmeldung auf Papier vollständig war, hat eine Unterschrift „auf Papier“, deren Antworten diese Werte sind; bei allen anderen sind die Werte gespeichert, bis das Team die Unterschrift auf Papier einträgt. Felder ohne Antwort waren nicht festgehalten.","type":"text"}],"type":"paragraph"},{"attrs":{"level":2},"content":[{"text":"Status","type":"text"}],"type":"heading"},{"attrs":{"fieldId":"d0c20001-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag","multiple":false,"options":[{"label":"Erledigt","optionId":"d0c30010-0000-4000-8000-000000000000"},{"label":"Problem","optionId":"d0c30011-0000-4000-8000-000000000000"},{"label":"Ausstehend","optionId":"d0c30012-0000-4000-8000-000000000000"},{"label":"Zu prüfen","optionId":"d0c30013-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20002-0000-4000-8000-000000000000","fieldType":"choice","label":"Einwilligung der Erziehungsberechtigten","multiple":false,"options":[{"label":"Erledigt","optionId":"d0c30020-0000-4000-8000-000000000000"},{"label":"Problem","optionId":"d0c30021-0000-4000-8000-000000000000"},{"label":"Ausstehend","optionId":"d0c30022-0000-4000-8000-000000000000"},{"label":"Zu prüfen","optionId":"d0c30023-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20003-0000-4000-8000-000000000000","fieldType":"choice","label":"Einwilligung zur Bildnutzung","multiple":false,"options":[{"label":"Erledigt","optionId":"d0c30030-0000-4000-8000-000000000000"},{"label":"Problem","optionId":"d0c30031-0000-4000-8000-000000000000"},{"label":"Ausstehend","optionId":"d0c30032-0000-4000-8000-000000000000"},{"label":"Zu prüfen","optionId":"d0c30033-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20004-0000-4000-8000-000000000000","fieldType":"choice","label":"Fotostatus","multiple":false,"options":[{"label":"Noch nicht festgelegt","optionId":"d0c30040-0000-4000-8000-000000000000"},{"label":"Keine Fotos erlaubt","optionId":"d0c30041-0000-4000-8000-000000000000"},{"label":"Teilweise erlaubt","optionId":"d0c30042-0000-4000-8000-000000000000"},{"label":"Fotos uneingeschränkt erlaubt","optionId":"d0c30043-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"level":2},"content":[{"text":"Vom Scan gelesen","type":"text"}],"type":"heading"},{"attrs":{"fieldId":"d0c20010-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag: Bedingungen akzeptiert","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30100-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30101-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30102-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20011-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag: Ort und Datum","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30110-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30111-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30112-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20012-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30120-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30121-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30122-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20013-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag, Erziehungsberechtigte: Ort und Datum","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30130-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30131-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30132-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20014-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag, erste*r Erziehungsberechtigte*r: Name","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30140-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30141-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30142-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20015-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag, zweite*r Erziehungsberechtigte*r: Name","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30150-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30151-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30152-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20016-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag, erste*r Erziehungsberechtigte*r: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30160-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30161-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30162-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20017-0000-4000-8000-000000000000","fieldType":"choice","label":"Vertrag, zweite*r Erziehungsberechtigte*r: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30170-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30171-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30172-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20018-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: als Foto","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30180-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30181-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30182-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20019-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: als Video","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30190-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30191-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30192-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001a-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: von DMUN erstellt","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301a0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301a1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301a2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001b-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: von Teilnehmenden erstellt","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301b0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301b1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301b2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001c-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: interne Kommunikation","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301c0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301c1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301c2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001d-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Dokumentation der Teilnahme","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301d0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301d1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301d2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001e-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Papiere, Berichte und Dokumentation","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301e0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301e1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301e2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2001f-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Konferenzpresse","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c301f0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c301f1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c301f2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20020-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Internetseiten und Online-Galerie","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30200-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30201-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30202-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20021-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: soziale Netzwerke","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30210-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30211-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30212-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20022-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Suchmaschinen","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30220-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30221-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30222-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20023-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Werbung und Berichterstattung","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30230-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30231-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30232-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20024-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Ort und Datum","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30240-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30241-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30242-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20025-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30250-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30251-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30252-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20026-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung, erste*r Erziehungsberechtigte*r: Name","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30260-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30261-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30262-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20027-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung, zweite*r Erziehungsberechtigte*r: Name","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30270-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30271-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30272-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20028-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung, Erziehungsberechtigte: Ort und Datum","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30280-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30281-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30282-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c20029-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung, erste*r Erziehungsberechtigte*r: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c30290-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c30291-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c30292-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"},{"attrs":{"fieldId":"d0c2002a-0000-4000-8000-000000000000","fieldType":"choice","label":"Bildnutzung, zweite*r Erziehungsberechtigte*r: Unterschrift","multiple":false,"options":[{"label":"Angekreuzt oder ausgefüllt","optionId":"d0c302a0-0000-4000-8000-000000000000"},{"label":"Leer","optionId":"d0c302a1-0000-4000-8000-000000000000"},{"label":"Nicht sicher lesbar","optionId":"d0c302a2-0000-4000-8000-000000000000"}],"required":false},"type":"documentField"}],"type":"doc"}'::jsonb
+FROM "paper_record_answers"--> statement-breakpoint
 INSERT INTO "conference_document_version" ("id", "document_id", "number", "title", "content", "hash", "requires_resign")
-SELECT md5('paper-record-version:' || d."conference_id")::uuid::text, d."id", 1, d."title", d."draft_content", 'a00461c28f494a857ef61bab24d0e48a337ed7851751fb3078fffb9f07bca2ff', false
+SELECT md5('paper-record-version:' || d."conference_id")::uuid::text, d."id", 1, d."title", d."draft_content", 'cb9ad1e09bcf1ae398f8af45c26faeaf6ce5c78bb0a63842489cf97363460bba', false
 FROM "conference_document" d
-WHERE d."id" = md5('paper-record-document:' || d."conference_id")::uuid::text;--> statement-breakpoint
+WHERE d."paper_only"--> statement-breakpoint
 UPDATE "conference_document" d SET "current_version_id" = md5('paper-record-version:' || d."conference_id")::uuid::text
-WHERE d."id" = md5('paper-record-document:' || d."conference_id")::uuid::text;--> statement-breakpoint
+WHERE d."paper_only"--> statement-breakpoint
 INSERT INTO "document_signature" ("id", "participant_id", "document_id", "version_id", "via", "answers", "signed_at", "details_snapshot")
 SELECT gen_random_uuid()::text, r."participant_id", md5('paper-record-document:' || r."conference_id")::uuid::text,
-	md5('paper-record-version:' || r."conference_id")::uuid::text, 'PAPER'::document_signature_via, r."answers", now(),
-	jsonb_build_object('placeholders', '{}'::jsonb, 'minor', r."minor")
-FROM "paper_record_answers" r;--> statement-breakpoint
-DROP TABLE "paper_record_answers";--> statement-breakpoint
+	md5('paper-record-version:' || r."conference_id")::uuid::text, 'PAPER'::document_signature_via, r."answers",
+	COALESCE(r."postal_arrived_at", now()), jsonb_build_object('placeholders', '{}'::jsonb, 'minor', r."minor")
+FROM "paper_record_answers" r
+WHERE r."complete"--> statement-breakpoint
+INSERT INTO "document_progress" ("id", "participant_id", "document_id", "version_id", "answers")
+SELECT gen_random_uuid()::text, r."participant_id", md5('paper-record-document:' || r."conference_id")::uuid::text,
+	md5('paper-record-version:' || r."conference_id")::uuid::text, r."answers"
+FROM "paper_record_answers" r
+WHERE NOT r."complete"--> statement-breakpoint
+INSERT INTO "participant_document_review" ("id", "participant_id", "document_id", "review")
+SELECT gen_random_uuid()::text, r."participant_id", md5('paper-record-document:' || r."conference_id")::uuid::text, 'PROBLEM'::document_review
+FROM "paper_record_answers" r
+WHERE r."problem" AND NOT r."complete"--> statement-breakpoint
+DROP TABLE "paper_record_answers"--> statement-breakpoint
+-- The rows above are checked now (the deferred `…_same_conference` triggers): Postgres alters no
+-- table with trigger events pending, and drizzle runs every pending migration in one transaction.
+SET CONSTRAINTS ALL IMMEDIATE--> statement-breakpoint
 ALTER TABLE "conference" DROP CONSTRAINT "conference_guardian_consent_file_id_stored_file_id_fkey";--> statement-breakpoint
 ALTER TABLE "conference" DROP CONSTRAINT "conference_media_consent_file_id_stored_file_id_fkey";--> statement-breakpoint
 ALTER TABLE "conference" DROP CONSTRAINT "conference_terms_and_conditions_file_id_stored_file_id_fkey";--> statement-breakpoint
 ALTER TABLE "conference" DROP CONSTRAINT "conference_contract_file_id_stored_file_id_fkey";--> statement-breakpoint
+DROP TABLE "agreement_detail";--> statement-breakpoint
 ALTER TABLE "conference" DROP COLUMN "guardian_consent_file_id";--> statement-breakpoint
 ALTER TABLE "conference" DROP COLUMN "media_consent_file_id";--> statement-breakpoint
 ALTER TABLE "conference" DROP COLUMN "terms_and_conditions_file_id";--> statement-breakpoint
@@ -437,9 +450,11 @@ ALTER TABLE "conference_participant" DROP COLUMN "media_consent";--> statement-b
 ALTER TABLE "conference_participant" DROP COLUMN "terms_and_conditions";--> statement-breakpoint
 ALTER TABLE "conference_participant" DROP COLUMN "media_consent_status";--> statement-breakpoint
 DROP TYPE "media_consent_status";--> statement-breakpoint
--- The statistics' participant status, its postal part now the application documents' summary
--- (`documentsStatusSql` as of this migration): done when complete, a problem when the team marked
--- one. Dropped above with the paper statuses it read.
+DROP TYPE "agreement_field";--> statement-breakpoint
+DROP TYPE "agreement_source";--> statement-breakpoint
+-- The statistics' participant status, its postal part the application documents' summary
+-- (`documentsStatusSql`): done when complete, a problem when the team marked one. A person is a
+-- minor below the conference's age of majority, or without a birthday.
 CREATE MATERIALIZED VIEW "statistics_participant_status" AS
 WITH expected AS (
 	SELECT
@@ -471,16 +486,15 @@ judged AS (
 	SELECT
 		ps.*,
 		(select coalesce(
-			(array_agg(x.st order by array_position(array['PROBLEM', 'IN_REVIEW', 'RESIGN', 'IN_PROGRESS', 'OPEN', 'AWAITING_GUARDIAN', 'COMPLETE'], x.st)))[1],
+			(array_agg(x.st order by array_position(array['PROBLEM', 'RESIGN', 'IN_PROGRESS', 'OPEN', 'AWAITING_GUARDIAN', 'COMPLETE'], x.st)))[1],
 			'NOT_REQUIRED')
 			from (
 				select case
 					when r.review = 'PROBLEM' then 'PROBLEM'
-					when r.review = 'NEEDS_HUMAN_REVIEW' then 'IN_REVIEW'
 					when exists (select 1 from document_signature ds
 						where ds.participant_id = ps.participant_id and ds.document_id = doc.id and ds.invalidated_at is null)
 					then (case
-						when doc.needs_guardian_signature and (u.birthday is not null and date_part('year', age(conf.start_conference::date, u.birthday::date)) < 18)
+						when doc.needs_guardian_signature and (u.birthday is null or date_part('year', age(conf.start_conference::date, u.birthday::date)) < conf.age_of_majority)
 							and not exists (
 								select 1 from guardian_sheet gs
 								join guardian_sheet_signature gss on gss.sheet_id = gs.id
@@ -502,8 +516,8 @@ judged AS (
 					and doc.kind = 'SIGNED' and doc.current_version_id is not null
 					and (ps.participation)::document_participation = any(doc.audience)
 					and (doc.condition_facts is null
-						or ((ps.participation)::text || ':' || coalesce(((u.birthday is not null and date_part('year', age(conf.start_conference::date, u.birthday::date)) < 18))::text, 'true')) = any(doc.condition_facts)
-						or (((u.birthday is not null and date_part('year', age(conf.start_conference::date, u.birthday::date)) < 18)) is null and ((ps.participation)::text || ':false') = any(doc.condition_facts)))
+						or ((ps.participation)::text || ':' || coalesce(((u.birthday is null or date_part('year', age(conf.start_conference::date, u.birthday::date)) < conf.age_of_majority))::text, 'true')) = any(doc.condition_facts)
+						or (((u.birthday is null or date_part('year', age(conf.start_conference::date, u.birthday::date)) < conf.age_of_majority)) is null and ((ps.participation)::text || ':false') = any(doc.condition_facts)))
 			) x) AS documents_status
 	FROM statuses ps
 	JOIN conference conf ON conf.id = ps.conference_id
@@ -524,20 +538,4 @@ WITH DATA;--> statement-breakpoint
 CREATE UNIQUE INDEX "statistics_participant_status_key" ON "statistics_participant_status" (
 	"conference_id", "expected", "has_status", "payment_status", "postal_done", "postal_problem",
 	"did_attend"
-) NULLS NOT DISTINCT;--> statement-breakpoint
--- The fixed steps of the participants' flow become rows of every conference's document list
--- (`#lib/documents/steps`, STEP_DEFAULTS): never removed, unpublished, with an empty intro text.
-CREATE TYPE "document_step" AS ENUM('INFO', 'DETAILS', 'AGE', 'GUARDIAN_SHEET', 'GUARDIAN_POST', 'DONE');--> statement-breakpoint
-ALTER TABLE "conference_document" ADD COLUMN "step" "document_step";--> statement-breakpoint
-CREATE UNIQUE INDEX "conference_document_step_key" ON "conference_document" ("conference_id","step") WHERE "step" is not null;--> statement-breakpoint
-INSERT INTO "conference_document" ("id", "conference_id", "title", "kind", "audience", "sort_order", "step", "draft_content")
-SELECT gen_random_uuid()::text, c."id", s."title", 'REFERENCE'::document_kind, '{}'::document_participation[], s."sort_order", s."step"::document_step, '{"type":"doc","content":[{"type":"paragraph"}]}'::jsonb
-FROM "conference" c
-CROSS JOIN (VALUES
-	('INFO', 'Worum es geht', -3),
-	('DETAILS', 'Deine Angaben', -2),
-	('AGE', 'Volljährigkeit', -1),
-	('GUARDIAN_SHEET', 'Erziehungsberechtigte', 10000),
-	('GUARDIAN_POST', 'Blatt abschicken', 10001),
-	('DONE', 'Alles unterschrieben', 10002)
-) AS s ("step", "title", "sort_order");
+) NULLS NOT DISTINCT;

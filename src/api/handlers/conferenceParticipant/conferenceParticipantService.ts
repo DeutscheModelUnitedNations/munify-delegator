@@ -1,4 +1,4 @@
-import { ofAgeAtConference } from '#lib/helpers/ageChecker';
+import { DEFAULT_AGE_OF_MAJORITY, ofAgeAtConference } from '#lib/helpers/ageChecker';
 import { type Transaction, db, schema } from '#api/db/db';
 import { lockConference } from '#api/db/lockConference';
 import { assertFirstEntryExists } from '@m1212e/rumble';
@@ -351,8 +351,8 @@ export async function setAttendanceForAll(args: {
 }
 
 /**
- * Whether the person is 18 by the start of the conference: what decides if a guardian has to
- * consent. Answered as a flag, so the people who see someone's paperwork (their co-delegates, for
+ * Whether the person has reached the conference's age of majority by its start (without a
+ * birthday they have not): what decides if a guardian has to consent. Answered as a flag, so the people who see someone's paperwork (their co-delegates, for
  * one) learn whether a guardian is involved, not the birthday.
  */
 export async function isOfAgeAtConference(participantId: string) {
@@ -361,12 +361,13 @@ export async function isOfAgeAtConference(participantId: string) {
 		columns: {},
 		with: {
 			user: { columns: { birthday: true } },
-			conference: { columns: { startConference: true } }
+			conference: { columns: { startConference: true, ageOfMajority: true } }
 		}
 	});
 	return ofAgeAtConference({
 		startConference: participant?.conference.startConference,
-		dateOfBirth: participant?.user.birthday
+		dateOfBirth: participant?.user.birthday,
+		ageOfMajority: participant?.conference.ageOfMajority ?? DEFAULT_AGE_OF_MAJORITY
 	});
 }
 

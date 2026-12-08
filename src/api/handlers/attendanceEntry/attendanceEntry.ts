@@ -74,7 +74,7 @@ const EntranceSummaryRef = schemaBuilder.simpleObject('EntranceSummary', {
 		}),
 		minorsWithoutConsent: t.int({
 			description:
-				"Of them, how many are under 18 at the conference's start and their application documents are not complete."
+				"Of them, how many are minors at the conference's start (below its age of majority, or without a birthday) and their application documents are not complete."
 		})
 	})
 });

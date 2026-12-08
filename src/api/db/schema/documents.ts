@@ -101,6 +101,12 @@ export const conferenceDocument = snakeCase.table(
 		conditionFacts: text().array(),
 		/** A fixed step of the flow: never removed, its text an intro above the step's own part. */
 		step: documentStep(),
+		/**
+		 * Signed on paper only: it counts for the people it asks, but only the team records their
+		 * signature (`recordPaperSignature`); nobody signs it in the app. The paper registration's
+		 * record (`#api/db/seed-data/paperRecord`) is one.
+		 */
+		paperOnly: boolean().notNull().default(false),
 		draftContent: jsonb().notNull(),
 		draftUpdatedAt: timestamp({ precision: 3 })
 			.default(sql`CURRENT_TIMESTAMP`)

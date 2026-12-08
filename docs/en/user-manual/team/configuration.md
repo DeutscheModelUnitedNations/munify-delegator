@@ -70,7 +70,7 @@ Participants only see the end of the application period, from then on the overvi
 
 ### Age limits {#age-limits}
 
-Under **Age limits** in the **General** tab, Project Management sets **Participants' minimum age** (15 to begin with), **Participants' maximum age** (21 to begin with) and **Supervisors' minimum age** (21 to begin with). Ages are measured on the first conference day. An empty field switches the limit off.
+Under **Age limits** in the **General** tab, Project Management sets **Participants' minimum age** (15 to begin with), **Participants' maximum age** (21 to begin with) and **Supervisors' minimum age** (21 to begin with). Ages are measured on the first conference day. An empty field switches the limit off. **Of age from** (18 to begin with, 14 to 21) decides who counts as a minor: whoever is younger or gave no birthday. Minors' guardians sign too; a change takes back signatures that recorded the other.
 
 What follows from them:
 

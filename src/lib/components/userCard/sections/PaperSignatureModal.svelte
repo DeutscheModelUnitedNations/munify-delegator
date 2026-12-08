@@ -1,14 +1,21 @@
 <!--
 	@component
 	Records that a person signed a document on paper: the answers the paper gives, filled in on the
-	document as the person sees it, and the day they signed. Always open; close in `onClose`.
+	document as the person sees it (starting from the answers saved for it, such as the paper
+	registration's record), and the day they signed. Always open; close in `onClose`.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import ActionModal from '#lib/components/ActionModal.svelte';
 	import DocumentView from '#lib/components/documents/DocumentView.svelte';
-	import { answerIssues, visibleDocument, type AnswerIssue } from '#lib/documents/answers';
+	import {
+		answerIssues,
+		rawAnswersSchema,
+		visibleDocument,
+		type AnswerIssue
+	} from '#lib/documents/answers';
 	import { PARTICIPATION_KINDS, type AnswerValue, type Answers } from '#lib/documents/conditions';
 	import { parsePlaceholderValues } from '#lib/documents/placeholders';
 	import { parseDocumentContent } from '#lib/documents/schema';
@@ -53,7 +60,18 @@
 		document?.currentVersion ? parseDocumentContent(document.currentVersion.content) : undefined
 	);
 
-	let answers = $state<Answers>({});
+	// a one-time seed: re-reading while the team fills it in would discard their edits
+	const seed = untrack(() => ({ participantId, documentId }));
+	const [saved] = await client.query.conferenceParticipants({
+		__args: { where: { id: { eq: seed.participantId } } },
+		documentProgress: {
+			__args: { where: { documentId: { eq: seed.documentId } } },
+			answers: true
+		}
+	});
+	let answers = $state<Answers>(
+		rawAnswersSchema.catch({}).parse(saved?.documentProgress.at(0)?.answers ?? {})
+	);
 	let issues = $state<AnswerIssue[]>([]);
 	let signedOn = $state(new Date().toISOString().slice(0, 10));
 	let saving = $state(false);
