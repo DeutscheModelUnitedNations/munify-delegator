@@ -16,6 +16,7 @@
 	import PaperHeaderCard from '../PaperHeaderCard.svelte';
 	import WriteToDelegateButton from '#lib/components/chat/WriteToDelegateButton.svelte';
 	import { fetchAnswersInbox } from '#lib/api/chats';
+	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
 	import PaperContent from '../PaperContent.svelte';
 	import { createLoadedPaper } from '../loadedPaper.svelte';
 	import { conferenceHeaderInfo } from '../conferenceHeaderInfo';
@@ -192,6 +193,18 @@
 					participantId={paper.authorParticipantId}
 					paperId={paper.id}
 				/>
+			{/if}
+			<!-- The card is for participant care (and admins), like its page -->
+			{#if baseViewMode === 'reviewer' && myRoles.caresForParticipants}
+				<button
+					type="button"
+					class="btn btn-sm"
+					onclick={() => openUserCard(paper.author.id)}
+					data-testid="open-participant-card"
+				>
+					<i aria-hidden="true" class="ph-duotone ph-address-book"></i>
+					{m.paperOpenParticipantCard()}
+				</button>
 			{/if}
 			<PaperExportButtons {paper} {conferenceId} {resolutionHeaderData} />
 		{/snippet}
