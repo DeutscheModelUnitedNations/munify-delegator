@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
+	import Tabs from '#lib/components/tabs/Tabs.svelte';
+	import Tab from '#lib/components/tabs/Tab.svelte';
 	import { fetchMyPaperHubRoles } from './myPaperHubRoles';
 	import { fetchMyParticipation } from '#lib/api/myConferenceParticipation';
 	import PaperHubOverview from './PaperHubOverview.svelte';
@@ -65,24 +67,16 @@
 	<h1 class="sr-only">{m.paperHub()}</h1>
 	<div class="flex flex-col gap-2">
 		{#if showViewToggle}
-			<div
-				role="tablist"
-				class="tabs tabs-border mt-2 max-sm:flex-nowrap max-sm:overflow-x-auto"
-				data-tour="paperhub.tabs"
-			>
+			<Tabs tourAnchor="paperhub.tabs" class="mt-2">
 				{#each viewTabs.filter((tab) => tab.available) as tab (tab.view)}
-					<button
-						role="tab"
-						class="tab shrink-0 whitespace-nowrap"
-						class:tab-active={currentView === tab.view}
-						aria-selected={currentView === tab.view}
+					<Tab
+						title={tab.label()}
+						icon={tab.icon}
+						active={currentView === tab.view}
 						onclick={() => (params.view = tab.view)}
-					>
-						<i aria-hidden="true" class="ph-duotone {tab.icon} mr-1"></i>
-						{tab.label()}
-					</button>
+					/>
 				{/each}
-			</div>
+			</Tabs>
 		{/if}
 	</div>
 

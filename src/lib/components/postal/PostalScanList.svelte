@@ -15,7 +15,7 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import ScanPreview from './ScanPreview.svelte';
 	import ScanThumbnail from './ScanThumbnail.svelte';
-	import { formatFileSize } from './fileSize';
+	import { formatFileSize } from '#lib/helpers/fileSize';
 	import { PAPER_FIELDS } from '#lib/paperScan/fields';
 
 	let { conferenceParticipantId }: { conferenceParticipantId: string } = $props();

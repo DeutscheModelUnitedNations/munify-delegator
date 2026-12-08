@@ -1,23 +1,19 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { E2E_EMAIL_PACE_CARE_ID, E2E_EMAIL_PACE_CONFERENCE_ID } from '../seed/emailPace';
+import { graphql } from '../support/graphql';
 
 // Participant care limits how many mails per second the conference's sweeps send, on the team's
 // e-mail page; the value saves when the field is left.
 
-type GraphQLResult = { data?: Record<string, unknown> | null; errors?: { message: string }[] };
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
-
 async function storedPace(page: Page) {
-	const result = await gql(page, `query ($id: ID!) { conference(id: $id) { emailsPerSecond } }`, {
-		id: E2E_EMAIL_PACE_CONFERENCE_ID
+	const result = await graphql({
+		page,
+		query: `query ($id: ID!) { conference(id: $id) { emailsPerSecond } }`,
+		variables: {
+			id: E2E_EMAIL_PACE_CONFERENCE_ID
+		},
+		locale: 'en'
 	});
 	const conference = result.data?.conference as { emailsPerSecond: number | null } | undefined;
 	return conference?.emailsPerSecond;
@@ -68,7 +64,12 @@ test("an old link to the settings' e-mail tab opens the e-mail page", async ({ p
 test('the API refuses a pace out of range', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_EMAIL_PACE_CARE_ID));
 	for (const n of [0, 1001]) {
-		const result = await gql(page, SET_PACE, { c: E2E_EMAIL_PACE_CONFERENCE_ID, n });
+		const result = await graphql({
+			page,
+			query: SET_PACE,
+			variables: { c: E2E_EMAIL_PACE_CONFERENCE_ID, n },
+			locale: 'en'
+		});
 		expect(result.errors?.length).toBeGreaterThan(0);
 	}
 	expect(await storedPace(page)).toBeNull();

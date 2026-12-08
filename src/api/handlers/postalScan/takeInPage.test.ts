@@ -16,21 +16,23 @@ const signed = { field: 'sheetGuardian1Signature', state: 'yes' } as const;
 const dated = { field: 'sheetGuardian1PlaceDate', state: 'yes' } as const;
 const take = ({
 	readings,
-	sheetId = 'sheet'
+	ofSheet = true
 }: {
 	readings: Parameters<typeof takeInPage>[0]['readings'];
-	sheetId?: string;
+	ofSheet?: boolean;
 }) =>
 	takeInPage({
 		participantId: 'ada',
 		source: 'WEBDAV',
 		uploadedById: 'care',
-		page: {
-			pageKey: 'code:1',
-			fields: ['sheetGuardian1Signature'],
-			sheetId,
-			documentId: 'contract'
-		},
+		page: ofSheet
+			? {
+					pageKey: 'code:1',
+					fields: ['sheetGuardian1Signature'],
+					sheetId: 'sheet',
+					documentId: 'contract'
+				}
+			: { pageKey: 'code:1', fields: ['sheetGuardian1Signature'] },
 		readings,
 		storeFile
 	});
@@ -79,7 +81,7 @@ describe('takeInPage', () => {
 	});
 
 	test('only keeps a page of no sheet', async () => {
-		expect(await take({ readings: [signed], sheetId: '' })).toBe('stored');
+		expect(await take({ readings: [signed], ofSheet: false })).toBe('stored');
 		expect(applyGuardianSheetReadings).not.toHaveBeenCalled();
 	});
 });

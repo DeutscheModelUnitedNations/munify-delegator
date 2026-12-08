@@ -20,7 +20,10 @@ object({ table: 'postalScan' });
 query({ table: 'postalScan' });
 
 const postalScanSourceEnum = enum_({ tsName: 'postalScanSource' });
-const readingStateEnum = enum_({ tsName: 'agreementState' });
+/** A line read off a scan: written on, empty, or not read with certainty (`FieldState`). */
+const readingStateEnum = schemaBuilder.enumType('ReadingState', {
+	values: ['yes', 'no', 'unclear'] as const
+});
 
 /** A line read off a page; `field` is any the printed codes name. */
 const PaperReadingInput = schemaBuilder.inputType('PaperReadingInput', {

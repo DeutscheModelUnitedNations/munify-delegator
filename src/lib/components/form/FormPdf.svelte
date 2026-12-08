@@ -2,18 +2,13 @@
 	lang="ts"
 	generics="A extends Record<string, unknown>, B, N extends FormPathLeaves<A, File> & FormPath<A>"
 >
-	import {
-		type FormPath,
-		type FormPathLeaves,
-		type SuperForm,
-		fieldProxy,
-		fileProxy
-	} from 'sveltekit-superforms';
+	import { type FormPath, type FormPathLeaves, type SuperForm } from 'sveltekit-superforms';
 	import { Control, Field, Label } from 'formsnap';
 	import { logger } from '#lib/logger';
 	import { renderTemplatePage } from '#lib/helpers/pdfPages';
 	import FormFieldErrors from './FormFieldErrors.svelte';
 	import { m } from '#lib/paraglide/messages';
+	import { createFileDrop } from './fileDrop.svelte.js';
 
 	/**
 	 * A PDF upload, as `FormImage` is one for pictures: a drop zone that takes a click or a dropped
@@ -42,25 +37,15 @@
 		removable = false
 	}: Props = $props();
 
-	const file = $derived(fileProxy(form, name));
-	const value = $derived(fieldProxy(form, name));
-	const removed = $derived($value === null && !!storedUrl);
-	let input: HTMLInputElement | undefined = $state();
-	let dragging = $state(false);
-
-	const picked = $derived($file?.[0]);
-	// Derived so the object URL is released when the file changes or the field goes away.
-	let pickedUrl = $state<string>();
-	$effect(() => {
-		if (!picked) {
-			pickedUrl = undefined;
-			return;
-		}
-		const url = URL.createObjectURL(picked);
-		pickedUrl = url;
-		return () => URL.revokeObjectURL(url);
+	const drop = createFileDrop({
+		form: () => form,
+		name: () => name,
+		storedUrl: () => storedUrl,
+		accepts: (picked) => picked.type === 'application/pdf'
 	});
-	const source = $derived(pickedUrl ?? (removed ? null : storedUrl));
+	const file = $derived(drop.file);
+	const source = $derived(drop.source);
+	const picked = $derived(drop.picked);
 
 	/** The first page, drawn small; how many pages there are once it is. */
 	let canvas: HTMLCanvasElement | undefined = $state();
@@ -85,30 +70,6 @@
 				failed = true;
 			});
 	});
-
-	function setFiles(files: FileList) {
-		if (!input) return;
-		input.files = files;
-		// bind:files listens for change; assigning `files` does not fire it
-		input.dispatchEvent(new Event('change', { bubbles: true }));
-	}
-
-	function onDrop(event: DragEvent) {
-		event.preventDefault();
-		dragging = false;
-		const files = event.dataTransfer?.files;
-		if (files?.[0]?.type === 'application/pdf') setFiles(files);
-	}
-
-	/** Back to the stored PDF, from a picked file and from a removal alike. */
-	function clearPicked() {
-		setFiles(new DataTransfer().files);
-	}
-
-	function removeStored() {
-		// Through the form itself: the proxies cannot know that this field's schema takes `null`
-		form.form.update(($form) => ({ ...$form, [name]: null }), { taint: true });
-	}
 </script>
 
 {#snippet preview()}
@@ -133,23 +94,23 @@
 {/snippet}
 
 {#snippet corner()}
-	{#if removable && storedUrl && !picked && !removed}
+	{#if removable && storedUrl && !picked && !drop.removed}
 		<button
 			type="button"
 			class="btn btn-circle btn-xs btn-error absolute top-1.5 right-1.5"
 			aria-label={m.templateRemove()}
 			title={m.templateRemove()}
-			onclick={removeStored}
+			onclick={drop.removeStored}
 		>
 			<i aria-hidden="true" class="ph-duotone ph-trash"></i>
 		</button>
-	{:else if removed}
+	{:else if drop.removed}
 		<button
 			type="button"
 			class="btn btn-circle btn-xs btn-neutral absolute top-1.5 right-1.5"
-			aria-label={m.templateUndoRemoval()}
-			title={m.templateUndoRemoval()}
-			onclick={clearPicked}
+			aria-label={m.undoRemoval()}
+			title={m.undoRemoval()}
+			onclick={drop.clearPicked}
 		>
 			<i aria-hidden="true" class="ph-duotone ph-arrow-counter-clockwise"></i>
 		</button>
@@ -158,9 +119,9 @@
 		<button
 			type="button"
 			class="btn btn-circle btn-xs btn-neutral absolute top-1.5 right-1.5"
-			aria-label={m.discardSelectedImage()}
-			title={m.discardSelectedImage()}
-			onclick={clearPicked}
+			aria-label={m.discardSelection()}
+			title={m.discardSelection()}
+			onclick={drop.clearPicked}
 		>
 			<i aria-hidden="true" class="ph-duotone ph-x"></i>
 		</button>
@@ -176,16 +137,13 @@
 				<!-- shaped like the page: a portrait A4 one until the first page is drawn -->
 				<div
 					role="presentation"
-					class="border-base-300 bg-base-200/50 hover:border-primary rounded-box relative w-full overflow-hidden border-2 border-dashed transition-colors {dragging
+					class="border-base-300 bg-base-200/50 hover:border-primary rounded-box relative w-full overflow-hidden border-2 border-dashed transition-colors {drop.dragging
 						? 'border-primary bg-primary/10'
 						: ''} {source && !failed ? 'border-solid' : ''}"
 					style="aspect-ratio: {aspect};"
-					ondragover={(e) => {
-						e.preventDefault();
-						dragging = true;
-					}}
-					ondragleave={() => (dragging = false)}
-					ondrop={onDrop}
+					ondragover={drop.ondragover}
+					ondragleave={drop.ondragleave}
+					ondrop={drop.ondrop}
 				>
 					{#if source}{@render preview()}{/if}
 					<label
@@ -197,7 +155,7 @@
 						<span class="font-medium">{source ? m.replacePdf() : m.chooseOrDropPdf()}</span>
 						<input
 							{...props}
-							bind:this={input}
+							{@attach drop.inputRef}
 							type="file"
 							class="sr-only"
 							accept="application/pdf"

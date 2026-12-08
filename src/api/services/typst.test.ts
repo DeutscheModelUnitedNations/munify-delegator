@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,9 +12,15 @@ import { signaturePlacementsOf } from '#lib/documents/guardianSheet';
 import { referencesToTypst } from '#lib/documents/referencesTypst';
 import { pdfText as pdfTextOf } from '#lib/paperScan/scanSimulation';
 import { guardianSheetToTypst, SIGNATURE_LABEL } from '#lib/documents/guardianSheetTypst';
-import { guardianSheetInput, signedDocumentInput } from '#lib/documents/testContent';
+import { sampleGuardianSheetInput, signedDocumentInput } from '#lib/documents/testContent';
 import { paperToTypst } from '#lib/helpers/paperTypst';
-import { compileAndQueryTypst, compileTypst, copyBrandLogo, typstFontArgs } from './typst';
+import {
+	compileAndQueryTypst,
+	compileTypst,
+	copyBrandLogo,
+	typstFontArgs,
+	withTempDir
+} from './typst';
 
 /**
  * The templates compiled by the real compiler with the shipped fonts: a template that stops
@@ -65,6 +72,37 @@ async function missingGlyphs(pdf: Buffer) {
 }
 
 const names = Object.values(NAMES_IN_EVERY_SCRIPT);
+
+describe('withTempDir', () => {
+	test('hands over a fresh folder and removes it with what was put in it', async () => {
+		let used = '';
+		const answer = await withTempDir({
+			prefix: 'with-temp-dir-',
+			run: async (dir) => {
+				used = dir;
+				await writeFile(join(dir, 'source.typ'), 'Hallo');
+				return 42;
+			}
+		});
+		expect(answer).toBe(42);
+		expect(used).toContain('with-temp-dir-');
+		expect(existsSync(used)).toBe(false);
+	});
+
+	test('removes the folder when the work fails too', async () => {
+		let used = '';
+		await expect(
+			withTempDir({
+				prefix: 'with-temp-dir-',
+				run: async (dir) => {
+					used = dir;
+					throw new Error('compile failed');
+				}
+			})
+		).rejects.toThrow('compile failed');
+		expect(existsSync(used)).toBe(false);
+	});
+});
 
 describe('typstFontArgs', () => {
 	test('points the compiler at the fonts of the checkout', () => {
@@ -173,7 +211,7 @@ describe('signed documents', () => {
 
 	test('a guardian sheet compiles', { timeout: 30_000 }, async () => {
 		const source = guardianSheetToTypst({
-			...guardianSheetInput,
+			...sampleGuardianSheetInput,
 			brand: 'mun-sh',
 			logo: await copyBrandLogo({ brand: 'mun-sh', dir })
 		});
@@ -185,12 +223,12 @@ describe('signed documents', () => {
 		'a guardian sheet reports a whole signature block per document',
 		{ timeout: 30_000 },
 		async () => {
-			const [media] = guardianSheetInput.documents;
+			const [media] = sampleGuardianSheetInput.documents;
 			const long = { ...media, blocks: Array.from({ length: 14 }, () => media.blocks).flat() };
 			const documents = [long, { ...media, documentId: 'second' }];
 			const { pdf, reported } = await compileAndQueryTypst({
 				dir,
-				source: guardianSheetToTypst({ ...guardianSheetInput, documents }),
+				source: guardianSheetToTypst({ ...sampleGuardianSheetInput, documents }),
 				label: SIGNATURE_LABEL
 			});
 			expect(pdfText(pdf).startsWith('%PDF')).toBe(true);
@@ -209,7 +247,7 @@ describe('referenced documents', () => {
 			brand: 'mun-sh',
 			lang: 'de',
 			conference: 'MUN-SH 2027',
-			references: guardianSheetInput.references,
+			references: sampleGuardianSheetInput.references,
 			labels: { version: 'Fassung', references: 'Verwiesene Dokumente' }
 		});
 		const pdf = await compileTypst({ dir, source });
@@ -222,7 +260,7 @@ describe('guardian sheet signatures', () => {
 		'a signature never stands alone on its page, wherever the text ends',
 		{ timeout: 120_000 },
 		async () => {
-			const [media] = guardianSheetInput.documents;
+			const [media] = sampleGuardianSheetInput.documents;
 			for (const repeats of [3, 4, 5, 6, 7, 8, 9]) {
 				const blocks = [
 					...Array.from({ length: repeats }, () => media.blocks).flat(),
@@ -231,7 +269,7 @@ describe('guardian sheet signatures', () => {
 				const { pdf, reported } = await compileAndQueryTypst({
 					dir,
 					source: guardianSheetToTypst({
-						...guardianSheetInput,
+						...sampleGuardianSheetInput,
 						documents: [{ ...media, blocks }],
 						references: []
 					}),

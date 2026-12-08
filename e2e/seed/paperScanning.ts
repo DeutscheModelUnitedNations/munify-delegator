@@ -128,7 +128,7 @@ async function seedPart({
 	await upsertConference(db, { id: conferenceId, title, state: 'PREPARATION', nations: {} });
 	await db
 		.update(schema.conference)
-		.set({ unlockPostals: true, documentLayouts: null })
+		.set({ unlockDocuments: true, documentLayouts: null })
 		.where(eq(schema.conference.id, conferenceId));
 	await seedContract({ db, conferenceId });
 	// a team row of its own in each conference: `upsertTeamMember` keys it by the user alone, which would

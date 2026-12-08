@@ -135,10 +135,7 @@ const fieldNode = (inline: boolean) =>
 				'maxLength',
 				'integer',
 				'min',
-				'max',
-				// set by older texts, when guardians signed for marked fields: kept, so opening one
-				// changes nothing; the document's setting decides now
-				'guardianConsent'
+				'max'
 			),
 			required: { default: false, rendered: false }
 		}),

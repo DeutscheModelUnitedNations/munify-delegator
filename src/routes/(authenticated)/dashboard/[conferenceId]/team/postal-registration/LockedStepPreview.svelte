@@ -8,7 +8,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import type { DocumentStepKind } from '#lib/documents/steps';
-	import { postalRegistrationTexts } from '#lib/helpers/postalRegistrationTexts';
+	import { ageTexts } from '#lib/helpers/ageTexts';
 	import DocumentsInfo from '../../documents/DocumentsInfo.svelte';
 	import DetailsCheck from '../../documents/DetailsCheck.svelte';
 	import AgeQuestion from '../../documents/AgeQuestion.svelte';
@@ -65,12 +65,12 @@
 		)
 	});
 	const age = $derived(
-		postalRegistrationTexts({
+		ageTexts({
 			birthday: sample.birthday,
 			startConference,
 			ageOfMajority: conference.ageOfMajority,
 			conferenceStart: new Date(startConference).toLocaleDateString(getLocale())
-		}).age
+		})
 	);
 	/** The published documents a delegate signs, as signed just now. */
 	const signed = $derived(

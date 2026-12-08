@@ -31,13 +31,9 @@ export const STEP_DEFAULTS: readonly {
 ];
 
 /** The steps that open the list, in this order, never moved: everything after reads them. */
-export const LOCKED_START = [
-	'INFO',
-	'DETAILS',
-	'AGE'
-] as const satisfies readonly DocumentStepKind[];
+const LOCKED_START = ['INFO', 'DETAILS', 'AGE'] as const satisfies readonly DocumentStepKind[];
 /** The steps that close the list, in this order, never moved. */
-export const LOCKED_END = ['GUARDIAN_POST', 'DONE'] as const satisfies readonly DocumentStepKind[];
+const LOCKED_END = ['GUARDIAN_POST', 'DONE'] as const satisfies readonly DocumentStepKind[];
 const LOCKED: readonly DocumentStepKind[] = [...LOCKED_START, ...LOCKED_END];
 export const isLockedStep = (step: DocumentStepKind | null | undefined) =>
 	LOCKED.some((locked) => locked === step);

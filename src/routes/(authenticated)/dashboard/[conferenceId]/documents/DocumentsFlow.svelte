@@ -16,7 +16,7 @@
 	import Drawer from '#lib/components/Drawer.svelte';
 	import DocumentView from '#lib/components/documents/DocumentView.svelte';
 	import { DEFAULT_AGE_OF_MAJORITY } from '#lib/helpers/ageChecker';
-	import { postalRegistrationTexts } from '#lib/helpers/postalRegistrationTexts';
+	import { ageTexts } from '#lib/helpers/ageTexts';
 	import { PARTICIPATION_KINDS, type Answers } from '#lib/documents/conditions';
 	import { parseDocumentContent, type DocumentContent } from '#lib/documents/schema';
 	import { parsePlaceholderValues } from '#lib/documents/placeholders';
@@ -195,8 +195,8 @@
 		date ? new Date(date).toLocaleDateString(getLocale()) : '';
 
 	const startConference = $derived(participant?.conference.startConference);
-	const texts = $derived(
-		postalRegistrationTexts({
+	const age = $derived(
+		ageTexts({
 			birthday: user.birthday,
 			startConference,
 			ageOfMajority: participant?.conference.ageOfMajority ?? DEFAULT_AGE_OF_MAJORITY,
@@ -208,7 +208,7 @@
 		kept: await keptProgress,
 		conferenceId: untrack(() => conferenceId),
 		user: () => user,
-		ofAge: () => texts.age?.ofAge
+		ofAge: () => age?.ofAge
 	});
 
 	/** The sheet is on its way or here: sending it asks nothing more (the done step shows the address). */
@@ -241,7 +241,7 @@
 			rereading: progress.rereading,
 			details: progress.details,
 			confirmedDetails: progress.confirmedDetails,
-			ofAge: texts.age?.ofAge,
+			ofAge: age?.ofAge,
 			confirmedOfAge: progress.confirmedOfAge,
 			documents: toSign.map((document) => ({
 				id: document.id,
@@ -303,7 +303,7 @@
 		},
 		age: {
 			title: titleOf('age', m.postalRegistrationAgeTitle()),
-			summary: texts.age?.summary ?? '',
+			summary: age?.summary ?? '',
 			reopen: progress.reopenAge
 		},
 		guardians: {
@@ -425,7 +425,7 @@
 				{:else if step === 'details'}
 					<DetailsCheck details={user} onConfirm={progress.confirmDetails} />
 				{:else if step === 'age'}
-					<AgeQuestion age={texts.age} birthday={user.birthday} onConfirm={progress.confirmAge} />
+					<AgeQuestion {age} birthday={user.birthday} onConfirm={progress.confirmAge} />
 				{:else if isGuardianStep(step)}
 					<GuardianFlowStep
 						{step}
@@ -487,7 +487,7 @@
 		overview={stepOverview(steps.all.map((step) => ({ step, title: looks[step].title })))}
 		{deadline}
 		{timezone}
-		minor={texts.age?.ofAge === false}
+		minor={age?.ofAge === false}
 		onContinue={progress.confirmRead}
 	/>
 {/snippet}

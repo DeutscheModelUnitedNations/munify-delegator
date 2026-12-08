@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getLocale } from '#lib/paraglide/runtime';
+	import { calendarDayText } from '#lib/helpers/calendarDay';
 	import type { PostalDetails } from './postalDetails';
 
 	/** What the documents print about the person. */
@@ -22,6 +22,6 @@
 	</div>
 	<i aria-hidden="true" class="ph-duotone ph-cake"></i>
 	<div>
-		{details.birthday ? new Date(details.birthday).toLocaleDateString(getLocale()) : ''}
+		{details.birthday ? calendarDayText(new Date(details.birthday)) : ''}
 	</div>
 </div>

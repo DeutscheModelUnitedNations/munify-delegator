@@ -573,8 +573,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'title',
 			'totalParticipants',
 			'totalSeats',
+			'unlockDocuments',
 			'unlockPayments',
-			'unlockPostals',
 			'waitingListLength',
 			'website'
 		]
@@ -1137,7 +1137,6 @@ const FIELDS: Record<string, TypeClassification> = {
 			'draftContent',
 			'draftUpdatedAt',
 			'draftUpdatedById',
-			'guardianText',
 			'guardiansSign',
 			'kind',
 			'needsGuardianSignature',
@@ -1276,21 +1275,21 @@ const FIELDS: Record<string, TypeClassification> = {
 	StatisticsResultPapersByType: {
 		visible: ['introductionPaper', 'positionPaper', 'workingPaper']
 	},
-	StatisticsResultPostalPaymentProgress: {
+	StatisticsResultDocumentsPaymentProgress: {
 		visible: [
 			'bothComplete',
+			'documentsDone',
+			'documentsOnlyComplete',
+			'documentsPending',
+			'documentsPercentage',
+			'documentsProblem',
 			'maxParticipants',
 			'neitherComplete',
 			'paymentDone',
 			'paymentOnlyComplete',
 			'paymentPending',
 			'paymentPercentage',
-			'paymentProblem',
-			'postalDone',
-			'postalOnlyComplete',
-			'postalPending',
-			'postalPercentage',
-			'postalProblem'
+			'paymentProblem'
 		]
 	},
 	StatisticsResultRegistered: { visible: ['applied', 'notApplied', 'supervisors', 'total'] },

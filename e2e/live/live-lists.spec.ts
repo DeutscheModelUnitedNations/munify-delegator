@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import {
@@ -8,12 +7,7 @@ import {
 	E2E_SEAT_PM_ID,
 	E2E_SEAT_SR_ID
 } from '../seed/seatPlanning';
-
-/** Writes as another session would: straight to the API, never through the page under test. */
-async function graphql(page: Page, query: string) {
-	const res = await page.request.post('/api/graphql', { data: { query } });
-	return (await res.json()) as { data?: Record<string, unknown> };
-}
+import { graphql } from '../support/graphql';
 
 // A live list has to follow rows that somebody else creates and deletes. The query and the
 // subscription of a live query are separate fields to graphcache, so this only works because
@@ -32,20 +26,20 @@ test('a live list shows rows created and deleted elsewhere', async ({ page }) =>
 	// keep changing an existing committee until the page shows it.
 	const marker = `Live check ${Date.now()}`;
 	await expect(async () => {
-		await graphql(
+		await graphql({
 			page,
-			`mutation { updateCommittee(id: "${E2E_SEAT_SR_ID}", resolutionHeadline: "${marker}") { id } }`
-		);
+			query: `mutation { updateCommittee(id: "${E2E_SEAT_SR_ID}", resolutionHeadline: "${marker}") { id } }`
+		});
 		// the field holds no edit, so it follows what was saved elsewhere
 		await expect(headline).toHaveValue(marker, { timeout: 3_000 });
 	}).toPass({ timeout: 30_000 });
 
 	try {
 		const abbreviation = `L${Date.now() % 100000}`;
-		const created = await graphql(
+		const created = await graphql({
 			page,
-			`mutation { createCommittee(conferenceId: "${E2E_SEAT_CONFERENCE_ID}", name: "Live", abbreviation: "${abbreviation}", numOfSeatsPerDelegation: 1) { id } }`
-		);
+			query: `mutation { createCommittee(conferenceId: "${E2E_SEAT_CONFERENCE_ID}", name: "Live", abbreviation: "${abbreviation}", numOfSeatsPerDelegation: 1) { id } }`
+		});
 		const committee = created.data?.createCommittee;
 		const id =
 			typeof committee === 'object' && committee && 'id' in committee ? String(committee.id) : '';
@@ -56,13 +50,13 @@ test('a live list shows rows created and deleted elsewhere', async ({ page }) =>
 		await page.waitForTimeout(2_000);
 		await expect(heading).toHaveCount(1);
 
-		await graphql(page, `mutation { deleteCommittee(id: "${id}") }`);
+		await graphql({ page, query: `mutation { deleteCommittee(id: "${id}") }` });
 		await expect(heading).toHaveCount(0, { timeout: 15_000 });
 	} finally {
-		await graphql(
+		await graphql({
 			page,
-			`mutation { updateCommittee(id: "${E2E_SEAT_SR_ID}", resolutionHeadline: null) { id } }`
-		);
+			query: `mutation { updateCommittee(id: "${E2E_SEAT_SR_ID}", resolutionHeadline: null) { id } }`
+		});
 	}
 });
 
@@ -80,19 +74,19 @@ test('the team members table shows someone added and removed elsewhere', async (
 	// As above: a change made before the subscription has its first result is lost, so add and
 	// remove until the page shows the addition.
 	const add = () =>
-		graphql(
+		graphql({
 			page,
-			`mutation { createTeamMemberInvitations(conferenceId: "${E2E_SEAT_CONFERENCE_ID}", invitations: [{ email: "${E2E_SEAT_LIVE_TEAM_ID}@e2e.test", role: MEMBER }]) { created { id } } }`
-		);
+			query: `mutation { createTeamMemberInvitations(conferenceId: "${E2E_SEAT_CONFERENCE_ID}", invitations: [{ email: "${E2E_SEAT_LIVE_TEAM_ID}@e2e.test", role: MEMBER }]) { created { id } } }`
+		});
 	const remove = async () => {
-		const found = await graphql(
+		const found = await graphql({
 			page,
-			`query { teamMembers(where: { conferenceId: { eq: "${E2E_SEAT_CONFERENCE_ID}" }, userId: { eq: "${E2E_SEAT_LIVE_TEAM_ID}" } }) { id } }`
-		);
+			query: `query { teamMembers(where: { conferenceId: { eq: "${E2E_SEAT_CONFERENCE_ID}" }, userId: { eq: "${E2E_SEAT_LIVE_TEAM_ID}" } }) { id } }`
+		});
 		const members = Array.isArray(found.data?.teamMembers) ? found.data.teamMembers : [];
 		for (const member of members) {
 			const id = typeof member === 'object' && member && 'id' in member ? String(member.id) : '';
-			await graphql(page, `mutation { deleteTeamMember(id: "${id}") }`);
+			await graphql({ page, query: `mutation { deleteTeamMember(id: "${id}") }` });
 		}
 	};
 

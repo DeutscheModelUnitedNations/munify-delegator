@@ -108,7 +108,7 @@ export const ASSIGNMENT_KINDS = [
 
 /** The mails changing one of these conference settings can make due. */
 const SETTING_EMAIL_KINDS = {
-	unlockPostals: ['POSTAL_UNLOCKED'],
+	unlockDocuments: ['POSTAL_UNLOCKED'],
 	unlockPayments: ['PAYMENT_UNLOCKED'],
 	state: ['CERTIFICATE_AVAILABLE'],
 	certificateBasePDF: ['CERTIFICATE_AVAILABLE']

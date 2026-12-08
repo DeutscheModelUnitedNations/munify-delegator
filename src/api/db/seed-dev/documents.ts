@@ -216,7 +216,7 @@ export function addStepDocuments(cs: ConferenceSeed) {
 type Reading = 'YES' | 'NO' | 'UNCLEAR';
 
 /** Where a person stands with their documents; the statuses follow from these rows. */
-export interface DocumentsPlan {
+interface DocumentsPlan {
 	/** How far through the first steps: nothing, the information read, details and age confirmed. */
 	flow?: 'none' | 'read' | 'confirmed';
 	/** How many of the documents to sign they signed, in order. */
@@ -389,7 +389,7 @@ export function addDocumentStates({
 	cs: ConferenceSeed;
 	published: PublishedDocuments | undefined;
 }) {
-	if (!published || !cs.conference.unlockPostals) return;
+	if (!published || !cs.conference.unlockDocuments) return;
 	const batch = cs.batch;
 	const users = new Map(batch.user.map((user) => [user.id, user]));
 	const userOf = new Map(

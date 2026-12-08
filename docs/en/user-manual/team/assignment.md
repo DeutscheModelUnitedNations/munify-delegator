@@ -94,7 +94,7 @@ The keys do nothing while you are typing in a field.
 
 ### Filtering and searching
 
-The **Status** field limits the deck to **All**, **Not reviewed yet**, **Rated**, **Flagged**, **Disqualified** or **With a note**. **Not reviewed yet** are applications without stars that are not disqualified, one that is only flagged counts too. The school field next to it searches for schools and filters by one of them or by **No school**. A delegation matches when any of its people has that school. The cross with the school's name removes the filter.
+The **Status** field limits the deck to **All**, **Not reviewed yet**, **Rated**, **Flagged**, **Disqualified** or **With a note**. **Not reviewed yet** are applications without stars that are not disqualified, one that is only flagged counts too. The **All schools** button next to it opens a search for schools and filters by one of them or by **No school**. A delegation matches when any of its people has that school. The cross with the school's name removes the filter.
 
 The search finds applications by codename and id, school, motivation and experience, and by names and email addresses of members and supervisors. It respects the filters. Instead of the card it shows the best matches with the field that matched. A click, or Enter for the first, opens the application in the deck and clears the search.
 

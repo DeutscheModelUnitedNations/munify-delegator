@@ -981,7 +981,6 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			conditionFacts: KEEP,
 			needsGuardianSignature: KEEP,
 			guardiansSign: KEEP,
-			guardianText: { omit: 'conference content; that they edited it is what is about them' },
 			sortOrder: KEEP,
 			step: KEEP,
 			paperOnly: KEEP,

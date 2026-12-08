@@ -174,7 +174,7 @@ describe('updateConference', () => {
 		participantMinAge: null,
 		participantMaxAge: null,
 		unlockPayments: false,
-		unlockPostals: false,
+		unlockDocuments: false,
 		isOpenPaperSubmission: false,
 		showCalendar: false,
 		messagingEnabled: false,
@@ -249,19 +249,19 @@ describe('updateConference', () => {
 	});
 
 	test('opens the documents only once one is published', async () => {
-		await expect(updateConference({ id: 'c', unlockPostals: true })).rejects.toMatchObject({
+		await expect(updateConference({ id: 'c', unlockDocuments: true })).rejects.toMatchObject({
 			extensions: { code: 'CONFLICT' }
 		});
 		stored.content = { document: true };
 		await updateConference({
 			id: 'c',
-			unlockPostals: true,
+			unlockDocuments: true,
 			postalName: 'DMUN e.V.',
 			postalStreet: 'Musterstraße 1',
 			postalZip: '10115',
 			postalCity: 'Berlin',
 			postalCountry: 'DEU'
 		});
-		expect(stored.row).toMatchObject({ unlockPostals: true });
+		expect(stored.row).toMatchObject({ unlockDocuments: true });
 	});
 });

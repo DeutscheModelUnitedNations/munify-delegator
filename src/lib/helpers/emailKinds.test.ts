@@ -9,8 +9,8 @@ import {
 
 describe('settingsEmailKinds', () => {
 	test('offers the mails the changed settings can make due', () => {
-		expect(settingsEmailKinds(['unlockPostals', 'title'])).toEqual(['POSTAL_UNLOCKED']);
-		expect(settingsEmailKinds(['unlockPayments', 'unlockPostals'])).toEqual([
+		expect(settingsEmailKinds(['unlockDocuments', 'title'])).toEqual(['POSTAL_UNLOCKED']);
+		expect(settingsEmailKinds(['unlockPayments', 'unlockDocuments'])).toEqual([
 			'POSTAL_UNLOCKED',
 			'PAYMENT_UNLOCKED'
 		]);

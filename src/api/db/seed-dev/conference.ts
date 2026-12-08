@@ -117,7 +117,7 @@ export function buildConferenceStructure({
 		imageFileId: file({ field: 'image', bytes: conferenceImageJpeg, mimeType: 'image/jpeg' }),
 		certificateFileId: template('certificate'),
 		unlockPayments: false,
-		unlockPostals: false,
+		unlockDocuments: false,
 		assignmentReleased: plan.assigned,
 		assignmentReleasedAt: plan.assigned ? at(plan.days.applicationDeadline) : null,
 		paymentDeadline: plan.days.paymentDeadline === undefined ? null : at(plan.days.paymentDeadline),

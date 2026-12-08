@@ -63,7 +63,6 @@ export {
 export {
 	postalScanSource,
 	postalScan,
-	agreementState,
 	scannerAccess,
 	scanDelivery,
 	scanTaskKind,

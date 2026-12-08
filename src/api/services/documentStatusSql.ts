@@ -68,6 +68,20 @@ export function documentsStatusSql({
 }
 
 /**
+ * A person's age in whole years on a conference's first day, in SQL as `getAgeAtConference` counts
+ * it; null without a birthday.
+ */
+export const ageAtConferenceSql = ({
+	birthday,
+	conference
+}: {
+	/** The person's `birthday` column. */
+	birthday: SQL;
+	/** The conference's table alias. */
+	conference: SQL;
+}) => sql`date_part('year', age(${conference}.start_conference::date, ${birthday}::date))`;
+
+/**
  * Whether a person is a minor at a conference, in SQL as `ofAgeAtConference` says it: below the
  * conference's age of majority on its first day, or without a birthday.
  */
@@ -80,7 +94,7 @@ export const minorAtConferenceSql = ({
 	/** The conference's table alias. */
 	conference: SQL;
 }) =>
-	sql`(${birthday} is null or date_part('year', age(${conference}.start_conference::date, ${birthday}::date)) < ${conference}.age_of_majority)`;
+	sql`(${birthday} is null or ${ageAtConferenceSql({ birthday, conference })} < ${conference}.age_of_majority)`;
 
 /** Whether the conference has published a document people sign. */
 export const hasSignedDocumentsSql = (conferenceId: Expr) => sql`exists (

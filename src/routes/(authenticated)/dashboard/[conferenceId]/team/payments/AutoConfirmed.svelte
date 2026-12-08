@@ -8,6 +8,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { resolve } from '$app/paths';
 	import { getLocale } from '#lib/paraglide/runtime';
+	import { formatMoney } from '#lib/helpers/paymentFormat';
 	import { asCount } from '#lib/api/queryHelpers';
 	import { namesByPayment } from './reviewCases';
 
@@ -95,7 +96,7 @@
 						</td>
 						<td class="min-w-48">{coveredNames.get(transfer.paymentTransactionId)?.join(', ')}</td>
 						<td class="text-right font-mono whitespace-nowrap">
-							{transfer.amount.toLocaleString(getLocale(), { style: 'currency', currency })}
+							{formatMoney({ amount: transfer.amount, currency, locale: getLocale() })}
 						</td>
 						<td class="text-base-content/60">{transfer.externalId}</td>
 					</tr>

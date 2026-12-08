@@ -144,7 +144,7 @@
 
 	{#snippet memberSpace()}
 		<DelegationStatusTableWrapper
-			withPostalSatus={!isStateParticipantRegistration}
+			withDocumentsStatus={!isStateParticipantRegistration}
 			withPaymentStatus={!isStateParticipantRegistration}
 			withCommittee={!isStateParticipantRegistration}
 			withPaperCount={!isStateParticipantRegistration}

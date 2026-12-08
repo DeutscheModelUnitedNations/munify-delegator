@@ -89,7 +89,7 @@ export const conference = snakeCase.table('conference', {
 	postalStreet: text(),
 	postalZip: text(),
 	unlockPayments: boolean().default(false).notNull(),
-	unlockPostals: boolean().default(false).notNull(),
+	unlockDocuments: boolean().default(false).notNull(),
 	/**
 	 * After how many days documents said to be in the post (`postalSentAt`) that have not arrived
 	 * count as possibly lost.

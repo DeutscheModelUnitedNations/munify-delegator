@@ -3,8 +3,8 @@ import {
 	documentApplies,
 	documentStatusOf,
 	documentsStatusOf,
-	postalStatusOfDocuments,
-	postalStatusOfEntries
+	documentsAdministrativeStatus,
+	documentsAdministrativeStatusOfEntries
 } from './status';
 
 const base = {
@@ -76,27 +76,32 @@ describe('documentApplies', () => {
 	});
 });
 
-describe('postalStatusOfDocuments', () => {
+describe('documentsAdministrativeStatus', () => {
 	it('is done only when complete, a problem only for one', () => {
-		expect(postalStatusOfDocuments('COMPLETE')).toBe('DONE');
-		expect(postalStatusOfDocuments('PROBLEM')).toBe('PROBLEM');
-		expect(postalStatusOfDocuments('AWAITING_GUARDIAN')).toBe('PENDING');
+		expect(documentsAdministrativeStatus('COMPLETE')).toBe('DONE');
+		expect(documentsAdministrativeStatus('PROBLEM')).toBe('PROBLEM');
+		expect(documentsAdministrativeStatus('AWAITING_GUARDIAN')).toBe('PENDING');
 	});
 });
 
-describe('postalStatusOfEntries', () => {
+describe('documentsAdministrativeStatusOfEntries', () => {
 	it('sums the entries up as done, pending or a problem', () => {
-		expect(postalStatusOfEntries([{ status: 'COMPLETE' }, { status: 'NOT_REQUIRED' }])).toBe(
-			'DONE'
-		);
-		expect(postalStatusOfEntries([{ status: 'COMPLETE' }, { status: 'AWAITING_GUARDIAN' }])).toBe(
-			'PENDING'
-		);
-		expect(postalStatusOfEntries([{ status: 'PROBLEM' }, { status: 'OPEN' }])).toBe('PROBLEM');
+		expect(
+			documentsAdministrativeStatusOfEntries([{ status: 'COMPLETE' }, { status: 'NOT_REQUIRED' }])
+		).toBe('DONE');
+		expect(
+			documentsAdministrativeStatusOfEntries([
+				{ status: 'COMPLETE' },
+				{ status: 'AWAITING_GUARDIAN' }
+			])
+		).toBe('PENDING');
+		expect(
+			documentsAdministrativeStatusOfEntries([{ status: 'PROBLEM' }, { status: 'OPEN' }])
+		).toBe('PROBLEM');
 	});
 
 	it('knows nothing without entries, and reads an unknown status as open', () => {
-		expect(postalStatusOfEntries([])).toBeUndefined();
-		expect(postalStatusOfEntries([{ status: 'SOMETHING_NEW' }])).toBe('PENDING');
+		expect(documentsAdministrativeStatusOfEntries([])).toBeUndefined();
+		expect(documentsAdministrativeStatusOfEntries([{ status: 'SOMETHING_NEW' }])).toBe('PENDING');
 	});
 });

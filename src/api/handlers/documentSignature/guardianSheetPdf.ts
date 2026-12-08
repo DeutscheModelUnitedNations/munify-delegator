@@ -3,11 +3,13 @@ import { rawAnswersSchema } from '#lib/documents/answers';
 import type { DocumentFacts } from '#lib/documents/conditions';
 import { guardianDocumentBlocks } from '#lib/documents/documentTypst';
 import type { GuardianSheetInput } from '#lib/documents/guardianSheetTypst';
+import { address } from '#lib/documents/placeholders';
 import { parseDocumentContent } from '#lib/documents/schema';
 import { participationKindOf } from '#lib/documents/signature';
 import { m } from '#lib/paraglide/messages';
 import { referenceDocumentsOf, type ReferencedVersion } from './referenceDocuments';
 import { placeholdersOfSnapshot } from './signaturePdf';
+import { fullName } from '#lib/helpers/fullName';
 
 const dateIn = ({ date, timeZone }: { date: Date; timeZone: string }) =>
 	new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone }).format(date);
@@ -39,19 +41,10 @@ type SheetForPdf = {
 			detailsSnapshot: unknown;
 			signedAt: Date;
 			version: { number: number; hash: string; title: string; content: unknown };
-			document: { id: string; guardianText: Nullable; sortOrder: number };
+			document: { id: string; sortOrder: number };
 		};
 	}[];
 };
-
-const addressOf = (user: SheetForPdf['participant']['user']) =>
-	[
-		[user.street, user.apartment].filter(Boolean).join(' '),
-		[user.zip, user.city].filter(Boolean).join(' '),
-		user.country
-	]
-		.filter(Boolean)
-		.join(', ');
 
 /**
  * What a guardian sheet shows: the child, and each document the guardians sign, in full as the
@@ -69,7 +62,7 @@ export function guardianSheetInput({
 }): GuardianSheetInput {
 	const { user, conference } = sheet.participant;
 	const participation = participationKindOf(sheet.participant);
-	const name = `${user.givenName} ${user.familyName}`;
+	const name = fullName(user);
 	const facts: DocumentFacts = { minor: true, participation: participation ?? 'DELEGATE' };
 	// the references read as the child saw them when signing
 	const placeholders = placeholdersOfSnapshot(sheet.signatures[0]?.signature.detailsSnapshot);
@@ -98,7 +91,7 @@ export function guardianSheetInput({
 		child: {
 			name,
 			birthday: user.birthday ? dateIn({ date: user.birthday, timeZone: 'UTC' }) : '–',
-			address: addressOf(user)
+			address: address(user)
 		},
 		documents: sheet.signatures
 			.map(({ signature }) => signature)
@@ -116,9 +109,7 @@ export function guardianSheetInput({
 					placeholders: placeholdersOfSnapshot(signature.detailsSnapshot),
 					labels: { notAnswered: m.documentPdfNotAnswered() },
 					headingShift: 2
-				}),
-				// a converted document's own words; one published in the app has none
-				guardianText: signature.document.guardianText
+				})
 			})),
 		references: referenceDocumentsOf({ versions: references, facts, placeholders }),
 		guardians: sheet.guardianNames

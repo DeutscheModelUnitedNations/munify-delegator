@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages';
-import { postalStatusOfDocuments } from '#lib/documents/status';
+import { documentsAdministrativeStatus } from '#lib/documents/status';
 import { asDocumentStatus } from '#lib/components/documents/labels';
 
 type Step = { task: string; status: 'DONE' | 'PROBLEM' | 'PENDING' | 'NOT_YET_POSSIBLE' };
@@ -24,7 +24,7 @@ export function documentChecklist({
 		.filter((entry) => entry.status !== 'NOT_REQUIRED')
 		.map((entry): Step => ({
 			task: titleOf(entry.documentId) ?? m.documentsTitle(),
-			status: postalStatusOfDocuments(entry.status)
+			status: documentsAdministrativeStatus(entry.status)
 		}));
 	return steps.length > 0 ? steps : [{ task: m.documentsTitle(), status: 'PENDING' }];
 }

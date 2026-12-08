@@ -5,6 +5,8 @@
  * everywhere.
  */
 
+import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
+
 export type ConferenceRoleKind = 'NATION' | 'NON_STATE_ACTOR' | 'CUSTOM';
 
 /**
@@ -19,6 +21,23 @@ export function splitRole<R extends { kind: ConferenceRoleKind; nation?: unknown
 		nation: role.kind === 'NATION' ? (role.nation ?? null) : null,
 		nonStateActor: role.kind === 'NON_STATE_ACTOR' ? role : null
 	};
+}
+
+/** What names a role: its nation, flat (`nationAlpha3Code`) or nested (`nation`), and its own name. */
+export interface NamedRole {
+	name?: string | null;
+	nationAlpha3Code?: string | null;
+	nation?: { alpha3Code: string } | null;
+}
+
+/**
+ * A role as everyone reads it: a nation's name in the reader's language, else the role's own
+ * name (non-state actor, custom role); undefined for no role or a role without a name.
+ */
+export function roleDisplayName(role: NamedRole | null | undefined): string | undefined {
+	const alpha3Code = role?.nationAlpha3Code ?? role?.nation?.alpha3Code;
+	if (alpha3Code) return getFullTranslatedCountryNameFromISO3Code(alpha3Code);
+	return role?.name ?? undefined;
 }
 
 /** The parts of a committee that decide how many seats a nation holds there. */

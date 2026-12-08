@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Modal from '#lib/components/Modal.svelte';
 	import { m } from '#lib/paraglide/messages';
+	import { copyText } from '#lib/utils/copyText';
 	import QrCode from '#lib/components/QrCode.svelte';
 	import { downloadQrPng } from '#lib/api/downloadQrPng';
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
@@ -43,35 +44,29 @@
 		<button
 			class="btn btn-square btn-ghost tooltip"
 			data-tip={m.copyEntryCode()}
-			onclick={() => {
-				navigator.clipboard.writeText(entryCode);
-				toast.success(m.codeCopied());
-			}}
+			onclick={() => copyText({ text: entryCode, success: m.codeCopied() })}
 			aria-label={m.copyEntryCode()}
-			><i aria-hidden="true" class="ph-duotone ph-clipboard text-xl"></i>
+		>
+			<i aria-hidden="true" class="ph-duotone ph-clipboard text-xl"></i>
 		</button>
 		{#if referralLink}
 			<button
 				class="btn btn-square btn-ghost tooltip"
 				data-tip={m.copyJoinLink()}
-				onclick={() => {
-					navigator.clipboard.writeText(referralLink);
-					toast.success(m.linkCopied());
-				}}
+				onclick={() => copyText({ text: referralLink, success: m.linkCopied() })}
 				aria-label={m.copyJoinLink()}
-				><i aria-hidden="true" class="ph-duotone ph-link text-xl"></i>
+			>
+				<i aria-hidden="true" class="ph-duotone ph-link text-xl"></i>
 			</button>
 		{/if}
 		{#if supervisorLink}
 			<button
 				class="btn btn-square btn-ghost tooltip"
 				data-tip={m.copySupervisorLink()}
-				onclick={() => {
-					navigator.clipboard.writeText(supervisorLink);
-					toast.success(m.linkCopied());
-				}}
+				onclick={() => copyText({ text: supervisorLink, success: m.linkCopied() })}
 				aria-label={m.copySupervisorLink()}
-				><i aria-hidden="true" class="ph-duotone ph-chalkboard-teacher text-xl"></i>
+			>
+				<i aria-hidden="true" class="ph-duotone ph-chalkboard-teacher text-xl"></i>
 			</button>
 		{/if}
 		{#if referralLink}
@@ -80,13 +75,14 @@
 				data-tip={m.showQrCode()}
 				onclick={() => (qrModalOpen = true)}
 				aria-label={m.showQrCode()}
-				><i aria-hidden="true" class="ph-duotone ph-qr-code text-xl"></i>
+			>
+				<i aria-hidden="true" class="ph-duotone ph-qr-code text-xl"></i>
 			</button>
 		{/if}
 		{#if userHasRotationPermission}
 			<div class="tooltip" data-tip={m.rotateCode()}>
-				<button class="btn btn-square btn-ghost" onclick={rotationFn} aria-label={m.rotateCode()}
-					><i aria-hidden="true" class="ph-duotone ph-arrows-clockwise text-xl"></i>
+				<button class="btn btn-square btn-ghost" onclick={rotationFn} aria-label={m.rotateCode()}>
+					<i aria-hidden="true" class="ph-duotone ph-arrows-clockwise text-xl"></i>
 				</button>
 			</div>
 		{/if}

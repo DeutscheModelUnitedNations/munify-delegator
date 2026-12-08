@@ -5,9 +5,6 @@ import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
 import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import type { PaperField } from '../fields';
 import { readPaper } from '../readPaper';
-import type { Point } from '../markerGeometry';
-import { areasAsPrinted, type PaperArea } from '../areas';
-import { printedInkOf } from '../printedInk';
 import {
 	penOn,
 	renderPdfPage,
@@ -74,18 +71,14 @@ export type ScanName = keyof typeof SCANS;
 
 /**
  * A guardian sheet's signature page (`#lib/documents/guardianSheet`) as the server draws it, with the
- * names printed above the lines as Typst prints them, and the `signed` lines written on. `placed`
- * moves where a field is read: the code then carries the print measured in it, as it did for
- * DMUN's old forms.
+ * names printed above the lines as Typst prints them, and the `signed` lines written on.
  */
 export async function guardianSheetPage({
 	guardians,
-	signed,
-	placed
+	signed
 }: {
 	guardians: number;
 	signed: readonly PaperField[];
-	placed?: (area: PaperArea) => PaperArea;
 }) {
 	const pdf = await PDFDocument.create();
 	const page = pdf.addPage([SHEET_PAGE.width * POINTS_PER_MM, SHEET_PAGE.height * POINTS_PER_MM]);
@@ -100,27 +93,17 @@ export async function guardianSheetPage({
 	}
 	drawGuardianSheetLines({ page, guardianCount: guardians, top: TEST_BLOCK_TOP });
 	const blank = await pdf.save();
-	const sheet = sheetAreas({ count: guardians, top: TEST_BLOCK_TOP });
-	const areas = placed
-		? await asPrinted({ bytes: blank, areas: sheet.areas.map(placed) })
-		: sheet.areas;
+	const areas = sheetAreas({ count: guardians, top: TEST_BLOCK_TOP });
 	// pdf-lib draws nothing more on a page once its document was saved: the pen gets a copy
 	const filled = await PDFDocument.load(blank);
 	const pen = penOn(filled.getPage(0));
-	for (const area of sheet.areas.filter(({ field }) => signed.includes(field))) {
+	for (const area of areas.areas.filter(({ field }) => signed.includes(field))) {
 		pen.write({ x: area.x + 2, line: area.y + area.height, length: area.width * 0.6 });
 	}
-	return { bytes: await filled.save(), areas: { ...sheet, areas } };
+	return { bytes: await filled.save(), areas };
 }
 
-/** `areas` with the print of the blank page `bytes` in them, as its code would carry it. */
-async function asPrinted({ bytes, areas }: { bytes: Uint8Array; areas: PaperArea[] }) {
-	const blank = await renderPdfPage({ bytes, dpi: 6 * 25.4 });
-	const toPicture = ({ x, y }: Point) => ({ x: x * 6, y: y * 6 });
-	return areasAsPrinted({ areas, printedInk: printedInkOf({ picture: blank, toPicture, areas }) });
-}
-
-/** Guardian sheets read back from a `name` scan: signed, left blank, and with fields placed off. */
+/** Guardian sheets read back from a `name` scan: signed and left blank. */
 export function describeScan(name: ScanName) {
 	const { dpi, scan } = SCANS[name];
 	const read = async (args: Parameters<typeof guardianSheetPage>[0]) => {
@@ -153,24 +136,6 @@ export function describeScan(name: ScanName) {
 				for (const { field, state } of readings ?? []) {
 					expect(state, field).toBe(signed.some((one) => one === field) ? 'yes' : 'no');
 				}
-			}
-		);
-	});
-
-	describe(`placed a little off, in a ${name} scan`, () => {
-		test.each([2, 3, 4])(
-			"lines %i mm too low are read above the sheet's line",
-			{ timeout: 60_000 },
-			async (low) => {
-				const readings = await read({
-					guardians: 1,
-					signed: ['sheetGuardian1PlaceDate'],
-					placed: (area) => ({ ...area, height: area.height + low })
-				});
-				expect(readings).toEqual([
-					{ field: 'sheetGuardian1PlaceDate', state: 'yes' },
-					{ field: 'sheetGuardian1Signature', state: 'no' }
-				]);
 			}
 		);
 	});

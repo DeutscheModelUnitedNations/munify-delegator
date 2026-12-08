@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { median, paymentTransferStatsOf, postalShipmentStatsOf } from './shipmentStats';
+import { paymentTransferStatsOf, postalShipmentStatsOf } from './shipmentStats';
 
 const now = new Date('2026-11-29T12:00:00Z');
 const daysAgo = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
@@ -92,13 +92,5 @@ describe('paymentTransferStatsOf', () => {
 		expect(
 			stats.timeline.find((day) => day.date.toISOString().startsWith('2026-11-26'))?.received
 		).toBe(75);
-	});
-});
-
-describe('median', () => {
-	it('takes the middle, or the mean of the two middle values', () => {
-		expect(median([5, 1, 3])).toBe(3);
-		expect(median([4, 1, 3, 2])).toBe(2.5);
-		expect(median([])).toBe(null);
 	});
 });

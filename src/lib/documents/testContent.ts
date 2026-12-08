@@ -73,20 +73,6 @@ export function mediaDocument(): DocumentContent {
 	};
 }
 
-/** `mediaDocument` as an older text had it: photos and channels marked for the guardians (`guardianConsent`). */
-export function guardianMediaDocument(): DocumentContent {
-	const content = mediaDocument();
-	return {
-		...content,
-		content: content.content?.map((node) =>
-			node.type === 'documentField' &&
-			(node.attrs?.fieldId === ID.photo || node.attrs?.fieldId === ID.channel)
-				? { ...node, attrs: { ...node.attrs, guardianConsent: true } }
-				: node
-		)
-	};
-}
-
 /** Ids of `infoDocument`. */
 export const INFO_ID = {
 	city: '50000000-0000-4000-8000-000000000001',
@@ -194,7 +180,7 @@ export const signedDocumentInput = (
 });
 
 /** A guardian sheet for two guardians, for the template's tests. */
-export const guardianSheetInput: GuardianSheetInput = {
+export const sampleGuardianSheetInput: GuardianSheetInput = {
 	brand: 'dmun',
 	lang: 'de',
 	conference: 'MUN-SH 2027',
@@ -224,14 +210,13 @@ export const guardianSheetInput: GuardianSheetInput = {
 			hash: 'abcdef0123456789',
 			signedAt: '03.12.2026',
 			blocks: guardianDocumentBlocks({
-				content: guardianMediaDocument(),
+				content: mediaDocument(),
 				facts: { minor: true, participation: 'DELEGATE' },
 				answers: { [ID.photo]: true, [ID.press]: true, [ID.channel]: [ID.optWeb] },
 				placeholders: signedDocumentInput().placeholders,
 				labels: { notAnswered: 'nicht beantwortet' },
 				headingShift: 2
-			}),
-			guardianText: 'Wir willigen ein #ernsthaft.'
+			})
 		}
 	],
 	references: [

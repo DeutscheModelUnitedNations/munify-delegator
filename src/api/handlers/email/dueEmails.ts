@@ -1,4 +1,4 @@
-import { owesSignature, postalStatusOfDocuments, type DocumentStatus } from '#lib/documents/status';
+import { owesSignature, type DocumentStatus } from '#lib/documents/status';
 import { currentRoundKey } from './reminderRounds';
 import type * as schema from '#api/db/schema/index';
 import { DEFAULT_POSTAL_LOST_AFTER_DAYS, postalShipmentOf } from '#lib/helpers/postalShipment';
@@ -178,7 +178,7 @@ export interface EmailSnapshot {
 		title: string;
 		state: (typeof schema.conferenceState.enumValues)[number];
 		assignmentReleased: boolean;
-		unlockPostals: boolean;
+		unlockDocuments: boolean;
 		/** After how many days documents in the post count as possibly lost; 14 when left out. */
 		postalLostAfterDays?: number;
 		unlockPayments: boolean;
@@ -188,8 +188,8 @@ export interface EmailSnapshot {
 		/** Until when the postal documents are to arrive; `null` for no deadline. */
 		postalDeadline: Date | null;
 		startConference: Date;
-		/** From which age a person counts as of age on the first day; 18 when left out. */
-		ageOfMajority?: number;
+		/** From which age a person counts as of age on the first day. */
+		ageOfMajority: number;
 		/** The conference's IANA time zone, which times in its mails are given in. */
 		timezone: string;
 		/** A certificate template is uploaded, so certificates can be downloaded. */
@@ -287,7 +287,7 @@ interface RuleContext {
 	surveys: { survey: SnapshotSurvey; answeredBy: ReadonlySet<string> }[];
 	/** Holds a seat, or supervises someone who does and comes along. */
 	accepted: (person: SnapshotPerson) => boolean;
-	postalDone: (person: SnapshotPerson) => boolean;
+	documentsDone: (person: SnapshotPerson) => boolean;
 	/** The person still has to do something about their documents (`postalOwed`). */
 	postalOwed: (person: SnapshotPerson) => boolean;
 }
@@ -352,8 +352,7 @@ function ruleContext({
 		accepted: (person) =>
 			!!seatOf(person) ||
 			(!!person.supervisor?.plansOwnAttendance && studentsOf(person).some((s) => !!seatOf(s))),
-		postalDone: (person) =>
-			!!person.documents && postalStatusOfDocuments(person.documents) === 'DONE',
+		documentsDone: (person) => person.documents === 'COMPLETE',
 		postalOwed: (person) => postalOwed({ person, conference, now })
 	};
 }
@@ -473,17 +472,17 @@ const supervisorSummary: Rule = ({ conference, studentsOf }, person) => {
  * Documents and payment: unlocked while open (documents only once published and some ask the
  * person), received once done.
  */
-const paperworkSteps: Rule = ({ conference, postalDone }, person) => {
-	const postal = postalDone(person);
+const paperworkSteps: Rule = ({ conference, documentsDone }, person) => {
+	const done = documentsDone(person);
 	const asked = !!person.documents && person.documents !== 'NOT_REQUIRED';
 	return [
-		...(conference.unlockPostals && asked && !postal
+		...(conference.unlockDocuments && asked && !done
 			? [email({ kind: 'POSTAL_UNLOCKED', person, subjectKey: 'postal' })]
 			: []),
 		...(conference.unlockPayments && !paid(person)
 			? [email({ kind: 'PAYMENT_UNLOCKED', person, subjectKey: 'payment' })]
 			: []),
-		...(postal ? [email({ kind: 'POSTAL_RECEIVED', person, subjectKey: 'postal' })] : []),
+		...(done ? [email({ kind: 'POSTAL_RECEIVED', person, subjectKey: 'postal' })] : []),
 		...(paid(person) ? [email({ kind: 'PAYMENT_RECEIVED', person, subjectKey: 'payment' })] : [])
 	];
 };
@@ -532,7 +531,7 @@ const paymentReminder: Rule = ({ conference, now, remindBefore }, person) => {
  */
 const postalReminder: Rule = ({ conference, now, remindBefore, postalOwed }, person) => {
 	const deadline = conference.postalDeadline;
-	return conference.unlockPostals &&
+	return conference.unlockDocuments &&
 		deadline &&
 		postalOwed(person) &&
 		remindBefore({ date: deadline, days: POSTAL_REMINDER_DAYS })
@@ -555,7 +554,7 @@ const postalReminder: Rule = ({ conference, now, remindBefore, postalOwed }, per
 /** The reminders before the conference: open tasks (every few days while open), then the phone. */
 const conferenceReminders: Rule = ({ conference, now, remindBefore, postalOwed }, person) => {
 	const openIssues =
-		(conference.unlockPostals && postalOwed(person)) ||
+		(conference.unlockDocuments && postalOwed(person)) ||
 		(conference.unlockPayments && paymentOwed({ person, now }));
 	const remindsOf = conference.startConference;
 	const within = (days: number) => remindBefore({ date: remindsOf, days });

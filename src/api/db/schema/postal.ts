@@ -61,9 +61,6 @@ export const postalScan = snakeCase.table(
 	]
 );
 
-/** A line read off a scan: ticked or written in, empty, or not read with certainty. */
-export const agreementState = pgEnum('agreement_state', ['yes', 'no', 'unclear']);
-
 /**
  * A login somebody's scanner delivers scans with, over WebDAV, into every conference whose participants
  * they manage: each page says which it is of, and is kept as if they uploaded it. Only a hash of the

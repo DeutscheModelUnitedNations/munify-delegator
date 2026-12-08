@@ -8,7 +8,6 @@ import {
 	parseReaderDocument,
 	placeholdersIn,
 	referencedFileIds,
-	referencedPageIds,
 	richBlocksIn,
 	youtubeIdOf,
 	type GuideDocument
@@ -50,7 +49,6 @@ const doc: GuideDocument = {
 
 test('references are collected from images, links and buttons', () => {
 	expect(referencedFileIds(doc).sort()).toEqual(['img1', 'pdf1']);
-	expect(referencedPageIds(doc).sort()).toEqual(['p2', 'p3']);
 	expect(richBlocksIn(doc).sort()).toEqual(['button', 'callout']);
 });
 

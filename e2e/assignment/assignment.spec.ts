@@ -10,19 +10,13 @@ import {
 	E2E_SPLIT_MEMBER_2_ID
 } from '../seed/seed';
 import { nationRoleId } from '../support/roles';
+import { graphql } from '../support/graphql';
 
 // The draft is planned through the API: the board's drag and drop (@thisux/sveltednd) is flaky to
 // drive from Playwright and not what is under test here. Applying goes through the finish tab,
 // which is. Both tests apply the whole draft of the same conference, so they run one after the
 // other.
 test.describe.configure({ mode: 'serial' });
-
-type GraphQLResult = { data?: Record<string, unknown> | null; errors?: { message: string }[] };
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', { data: { query, variables } });
-	return (await res.json()) as GraphQLResult;
-}
 
 async function applyFromFinishTab(page: Page) {
 	await page.goto(`/dashboard/${E2E_CONFERENCE_ID}/team/assignment/finish`);
@@ -42,19 +36,23 @@ test('an admin plans a nation for a delegation and applies it', async ({ page })
 		startUrl: `/dashboard/${E2E_CONFERENCE_ID}/team/assignment/sighting`
 	});
 
-	const planned = await gql(
+	const planned = await graphql({
 		page,
-		`mutation ($d: ID!, $r: ID) { assignDelegation(delegationId: $d, roleId: $r) }`,
-		{
+		query: `mutation ($d: ID!, $r: ID) { assignDelegation(delegationId: $d, roleId: $r) }`,
+		variables: {
 			d: E2E_ASSIGNMENT_DELEGATION_ID,
 			r: await nationRoleId(page, E2E_CONFERENCE_ID, E2E_ASSIGNMENT_NATION_ALPHA3)
 		}
-	);
+	});
 	expect(planned.data?.assignDelegation, JSON.stringify(planned)).toBe(true);
 
 	// Planned is not applied: the registration is untouched until the finish tab writes it.
-	const before = await gql(page, `query ($d: ID!) { delegation(id: $d) { assignedRoleId } }`, {
-		d: E2E_ASSIGNMENT_DELEGATION_ID
+	const before = await graphql({
+		page,
+		query: `query ($d: ID!) { delegation(id: $d) { assignedRoleId } }`,
+		variables: {
+			d: E2E_ASSIGNMENT_DELEGATION_ID
+		}
 	});
 	expect(before.data?.delegation).toEqual({ assignedRoleId: null });
 
@@ -63,11 +61,11 @@ test('an admin plans a nation for a delegation and applies it', async ({ page })
 	await expect
 		.poll(
 			async () => {
-				const json = await gql(
+				const json = await graphql({
 					page,
-					`query ($d: ID!) { delegation(id: $d) { assignedRole { nationAlpha3Code } } }`,
-					{ d: E2E_ASSIGNMENT_DELEGATION_ID }
-				);
+					query: `query ($d: ID!) { delegation(id: $d) { assignedRole { nationAlpha3Code } } }`,
+					variables: { d: E2E_ASSIGNMENT_DELEGATION_ID }
+				});
 				const delegation = json.data?.delegation as
 					{ assignedRole: { nationAlpha3Code: string | null } | null } | undefined;
 				return delegation?.assignedRole?.nationAlpha3Code;
@@ -82,17 +80,24 @@ test('an admin splits a delegation into two single-member delegations', async ({
 		startUrl: `/dashboard/${E2E_CONFERENCE_ID}/team/assignment/delegations`
 	});
 
-	const memberIds = await gql(page, `query ($d: ID!) { delegation(id: $d) { members { id } } }`, {
-		d: E2E_SPLIT_DELEGATION_ID
+	const memberIds = await graphql({
+		page,
+		query: `query ($d: ID!) { delegation(id: $d) { members { id } } }`,
+		variables: {
+			d: E2E_SPLIT_DELEGATION_ID
+		}
 	});
 	const members = (memberIds.data?.delegation as { members: { id: string }[] }).members;
 	expect(members).toHaveLength(2);
 
-	const split = await gql(
+	const split = await graphql({
 		page,
-		`mutation ($d: ID!, $p: [AssignmentSplitPartInput!]!) { splitDelegation(delegationId: $d, parts: $p) }`,
-		{ d: E2E_SPLIT_DELEGATION_ID, p: members.map((member) => ({ memberIds: [member.id] })) }
-	);
+		query: `mutation ($d: ID!, $p: [AssignmentSplitPartInput!]!) { splitDelegation(delegationId: $d, parts: $p) }`,
+		variables: {
+			d: E2E_SPLIT_DELEGATION_ID,
+			p: members.map((member) => ({ memberIds: [member.id] }))
+		}
+	});
 	expect(split.data?.splitDelegation, JSON.stringify(split)).toBe(true);
 
 	await applyFromFinishTab(page);
@@ -101,14 +106,14 @@ test('an admin splits a delegation into two single-member delegations', async ({
 		.poll(
 			async () => {
 				const userIds = JSON.stringify([E2E_SPLIT_MEMBER_1_ID, E2E_SPLIT_MEMBER_2_ID]);
-				const json = await gql(
+				const json = await graphql({
 					page,
-					`query {
+					query: `query {
 						delegationMembers(where: { conference: { id: { eq: "${E2E_CONFERENCE_ID}" } }, user: { id: { in: ${userIds} } } }) {
 							delegation { id members { id } }
 						}
 					}`
-				);
+				});
 				const rows = (json.data?.delegationMembers ?? []) as {
 					delegation: { id: string; members: { id: string }[] };
 				}[];

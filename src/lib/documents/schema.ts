@@ -29,11 +29,7 @@ export const FIELD_TYPES = ['checkbox', 'choice', 'text', 'number', 'date'] as c
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 /** The field types that sit inside a sentence (`documentInlineField`); the others are blocks. */
-export const INLINE_FIELD_TYPES = [
-	'text',
-	'number',
-	'date'
-] as const satisfies readonly FieldType[];
+const INLINE_FIELD_TYPES = ['text', 'number', 'date'] as const satisfies readonly FieldType[];
 export const isInlineFieldType = (type: FieldType) =>
 	(INLINE_FIELD_TYPES as readonly FieldType[]).includes(type);
 
@@ -44,12 +40,7 @@ const fieldBase = {
 	label: z.string().trim().min(1).max(2000),
 	help: z.string().max(4000).optional(),
 	required: z.boolean(),
-	condition: conditionSchema.optional(),
-	/**
-	 * Set by older texts, when marked fields made a document one guardians sign. Still accepted so
-	 * they stay valid; nothing reads it: the document's `guardiansSign` setting decides now.
-	 */
-	guardianConsent: z.boolean().optional()
+	condition: conditionSchema.optional()
 };
 
 const optionSchema = z.strictObject({
@@ -121,7 +112,7 @@ export const DOCUMENT_NODES = [
 ] as const;
 
 /** The node types a field is stored as: a block, or inside a sentence. */
-export const FIELD_NODES = ['documentField', 'documentInlineField'] as const;
+const FIELD_NODES = ['documentField', 'documentInlineField'] as const;
 export const isFieldNode = (type: string) => (FIELD_NODES as readonly string[]).includes(type);
 
 const TEXT_NODES = [

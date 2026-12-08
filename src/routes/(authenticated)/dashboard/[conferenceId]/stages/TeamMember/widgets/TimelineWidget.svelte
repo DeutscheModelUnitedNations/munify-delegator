@@ -57,21 +57,21 @@
 						.getConferenceStatistics({
 							__args: { conferenceId },
 							refreshedAt: true,
-							postalPaymentProgress: {
+							documentsPaymentProgress: {
 								paymentPending: true,
 								paymentProblem: true,
-								postalPending: true,
-								postalProblem: true
+								documentsPending: true,
+								documentsProblem: true
 							}
 						})
 						.then((stats) => ({
 							unpaid: seesPayments
-								? stats.postalPaymentProgress.paymentPending +
-									stats.postalPaymentProgress.paymentProblem
+								? stats.documentsPaymentProgress.paymentPending +
+									stats.documentsPaymentProgress.paymentProblem
 								: undefined,
 							postalOpen: seesPostals
-								? stats.postalPaymentProgress.postalPending +
-									stats.postalPaymentProgress.postalProblem
+								? stats.documentsPaymentProgress.documentsPending +
+									stats.documentsPaymentProgress.documentsProblem
 								: undefined,
 							asOf: freshness(stats.refreshedAt)
 						}))
@@ -142,8 +142,9 @@
 			<a
 				class="btn btn-sm"
 				href={resolve(`dashboard/${conferenceId}/team/configuration?tab=status`)}
-				>{m.teamWidgetTimelineChangeState()}</a
 			>
+				{m.teamWidgetTimelineChangeState()}
+			</a>
 		</div>
 	{/if}
 

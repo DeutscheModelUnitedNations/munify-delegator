@@ -1,3 +1,5 @@
+import { triggerDownload } from '#lib/utils/downloadHelpers';
+
 /**
  * The guardian sheet's PDF is rendered on each download, by a route of its own (not a stored file):
  * fetched here, so a failed render can be told instead of the browser saving an error page.
@@ -33,14 +35,8 @@ export async function downloadGuardianSheet({
 }) {
 	const response = await fetch(guardianSheetPath({ conferenceId, sheetId }));
 	if (!response.ok) throw new Error(`Rendering the guardian sheet answered ${response.status}`);
-	const url = URL.createObjectURL(await response.blob());
-	try {
-		const link = document.createElement('a');
-		link.href = url;
-		link.download = fileNameOf(response.headers.get('content-disposition')) ?? 'guardian-sheet.pdf';
-		link.click();
-	} finally {
-		// after the click has handed the file over
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
-	}
+	triggerDownload({
+		blob: await response.blob(),
+		filename: fileNameOf(response.headers.get('content-disposition')) ?? 'guardian-sheet.pdf'
+	});
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { client } from '#lib/api/rumbleClient/client';
 	import Modal from '#lib/components/Modal.svelte';
-	import DeadlineDisplay from '#lib/components/DeadlineDisplay.svelte';
+	import SurveyDeadline from './SurveyDeadline.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { saveWithToast } from '#lib/helpers/saveWithToast';
 
@@ -88,12 +88,12 @@
 		<span>{option.countSurveyAnswers}</span>
 		<span>&nbsp;{m.seatsOccupied({ seats: option.upperLimit })}</span>
 	{:else if capacity > 0}
-		<span
-			>{m.fewSeatsLeft({
+		<span>
+			{m.fewSeatsLeft({
 				seats: option.countSurveyAnswers,
 				upperLimit: option.upperLimit
-			})}</span
-		>
+			})}
+		</span>
 	{:else}
 		<span>{m.noSeatsLeft({ seats: option.countSurveyAnswers })}</span>
 	{/if}
@@ -155,7 +155,7 @@
 
 <Modal bind:open title={question.title} fullWidth {action}>
 	<div class="flex flex-col gap-4">
-		<DeadlineDisplay deadline={question.deadline} {conferenceTimezone} />
+		<SurveyDeadline deadline={question.deadline} {conferenceTimezone} />
 		{#if question.description}
 			<p class="whitespace-pre-line">{question.description}</p>
 		{/if}

@@ -4,6 +4,8 @@
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import Tabs from '#lib/components/tabs/Tabs.svelte';
+	import Tab from '#lib/components/tabs/Tab.svelte';
 	import SurveyResults from './SurveyResults.svelte';
 	import SurveyDetailsCard from './SurveyDetailsCard.svelte';
 	import SurveyOptionsEditor from './SurveyOptionsEditor.svelte';
@@ -91,28 +93,20 @@
 		{/if}
 	</header>
 
-	<div role="tablist" class="tabs-border tabs" data-tour="team.surveyDetail.tabs">
-		<button
-			role="tab"
-			class="tab gap-2"
-			class:tab-active={activeTab === 'results'}
-			aria-selected={activeTab === 'results'}
+	<Tabs tourAnchor="team.surveyDetail.tabs" class="">
+		<Tab
+			title={m.surveyResults()}
+			icon="chart-pie"
+			active={activeTab === 'results'}
 			onclick={() => (activeTab = 'results')}
-		>
-			<i aria-hidden="true" class="ph-duotone ph-chart-pie"></i>
-			{m.surveyResults()}
-		</button>
-		<button
-			role="tab"
-			class="tab gap-2"
-			class:tab-active={activeTab === 'settings'}
-			aria-selected={activeTab === 'settings'}
+		/>
+		<Tab
+			title={m.surveySettings()}
+			icon="gear"
+			active={activeTab === 'settings'}
 			onclick={() => (activeTab = 'settings')}
-		>
-			<i aria-hidden="true" class="ph-duotone ph-gear"></i>
-			{m.surveySettings()}
-		</button>
-	</div>
+		/>
+	</Tabs>
 
 	{#if activeTab === 'results'}
 		<SurveyResults {conferenceId} {surveyId} />

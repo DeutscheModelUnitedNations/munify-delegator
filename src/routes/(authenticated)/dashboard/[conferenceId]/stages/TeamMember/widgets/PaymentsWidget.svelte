@@ -23,13 +23,13 @@
 			client.query.getConferenceStatistics({
 				__args: { conferenceId },
 				refreshedAt: true,
-				postalPaymentProgress: {
+				documentsPaymentProgress: {
 					paymentDone: true,
 					paymentPending: true,
 					paymentProblem: true,
-					postalDone: true,
-					postalPending: true,
-					postalProblem: true
+					documentsDone: true,
+					documentsPending: true,
+					documentsProblem: true
 				}
 			}),
 			fetchPaymentsInReview(conferenceId),
@@ -44,10 +44,10 @@
 		])
 	);
 
-	const progress = $derived(stats.postalPaymentProgress);
+	const progress = $derived(stats.documentsPaymentProgress);
 	const people = $derived(progress.paymentDone + progress.paymentPending + progress.paymentProblem);
 	const postalPeople = $derived(
-		progress.postalDone + progress.postalPending + progress.postalProblem
+		progress.documentsDone + progress.documentsPending + progress.documentsProblem
 	);
 	const cases = $derived(reviewCases(inReview).length);
 	const lastMatchAt = $derived(lastMatch[0]?.createdAt);
@@ -70,7 +70,7 @@
 		<WidgetMeter label={m.teamWidgetPaymentsPaid()} value={progress.paymentDone} max={people} />
 		<WidgetMeter
 			label={m.teamWidgetPaymentsPostal()}
-			value={progress.postalDone}
+			value={progress.documentsDone}
 			max={postalPeople}
 			tone="accent"
 		/>
@@ -86,11 +86,11 @@
 			<span class="text-primary font-semibold">{m.teamWidgetPaymentsReview()}</span>
 		</a>
 	{/if}
-	{#if progress.paymentProblem > 0 || progress.postalProblem > 0}
+	{#if progress.paymentProblem > 0 || progress.documentsProblem > 0}
 		<p class="text-base-content/70 text-sm">
 			{m.teamWidgetPaymentsProblems({
 				payment: progress.paymentProblem,
-				postal: progress.postalProblem
+				postal: progress.documentsProblem
 			})}
 		</p>
 	{/if}

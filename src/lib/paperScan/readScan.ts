@@ -36,16 +36,15 @@ export function readPageOfCode({
 }
 
 /**
- * The guardian sheet a page's code names (`docs/plans/digital-documents.md`), if it is one's, and
- * the document signed on it (none on sheets printed before each document had its own page).
+ * The guardian sheet a page's code names (`docs/architecture/documents.md`), if it is one's, and
+ * the document signed on it.
  */
 export function sheetPageOfCode(
 	code: string | null
-): { sheetId: string; documentId?: string } | undefined {
+): { sheetId: string; documentId: string } | undefined {
 	const claims = code ? parseSignedCode(code)?.claims : undefined;
-	if (claims?.kind !== 'print' || !claims.sheetId) return undefined;
-	const { sheetId, documentId } = claims;
-	return documentId ? { sheetId, documentId } : { sheetId };
+	if (claims?.kind !== 'print' || claims.sheetId === undefined) return undefined;
+	return { sheetId: claims.sheetId, documentId: claims.documentId };
 }
 
 /** The fields printed on the page whose code is `code`; none for a page without any. */

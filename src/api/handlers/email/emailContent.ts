@@ -58,7 +58,6 @@ const fullName = (user: SnapshotUser) =>
 		}
 	});
 
-/** A calendar day; in `timeZone` where given, else in the server's. */
 /** Whether the reminder asks for the documents: always where the mail names nobody. */
 function postalStillOwed({
 	person,
@@ -71,6 +70,7 @@ function postalStillOwed({
 	return postalOwed({ person, conference, now: new Date() });
 }
 
+/** A calendar day; in `timeZone` where given, else in the server's. */
 const day = (date: Date, timeZone?: string) =>
 	date.toLocaleDateString(getLocale(), { dateStyle: 'long', timeZone });
 /** A deadline down to the minute, in the conference's time zone: a survey closes at its time. */
@@ -279,7 +279,7 @@ const CONTENT: Record<DueEmail['kind'], ContentBuilder> = {
 		values: { date: day(conference.startConference) },
 		items: [
 			// documents on their way are not asked for again
-			...(conference.unlockPostals && postalStillOwed({ person: email.person, conference })
+			...(conference.unlockDocuments && postalStillOwed({ person: email.person, conference })
 				? [m.emailAutoOpenIssuesPostal()]
 				: []),
 			...(conference.unlockPayments ? [m.emailAutoOpenIssuesPayment()] : [])

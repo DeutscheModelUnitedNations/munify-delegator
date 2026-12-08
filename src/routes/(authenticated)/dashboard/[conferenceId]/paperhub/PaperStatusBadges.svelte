@@ -1,47 +1,25 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
-	import { translatePaperStatus } from '#lib/utils/enumTranslations';
+	import {
+		SUBMITTED_PAPER_STATUSES,
+		paperStatusLook,
+		type PaperStatusCounts
+	} from '#lib/helpers/paperLooks';
 
 	interface Props {
-		counts: {
-			total: number;
-			SUBMITTED: number;
-			REVISED: number;
-			CHANGES_REQUESTED: number;
-			ACCEPTED: number;
-		};
+		counts: PaperStatusCounts;
 		size?: 'default' | 'small';
 		blur?: boolean;
 	}
 
 	let { counts, size = 'default', blur = false }: Props = $props();
 
-	const chips = $derived([
-		{
-			tip: translatePaperStatus('SUBMITTED'),
-			icon: 'ph-paper-plane-tilt',
-			color: 'text-warning',
-			count: counts.SUBMITTED
-		},
-		{
-			tip: translatePaperStatus('REVISED'),
-			icon: 'ph-arrows-clockwise',
-			color: 'text-info',
-			count: counts.REVISED
-		},
-		{
-			tip: translatePaperStatus('CHANGES_REQUESTED'),
-			icon: 'ph-warning',
-			color: 'text-error',
-			count: counts.CHANGES_REQUESTED
-		},
-		{
-			tip: translatePaperStatus('ACCEPTED'),
-			icon: 'ph-check-circle',
-			color: 'text-success',
-			count: counts.ACCEPTED
-		}
-	]);
+	const chips = $derived(
+		SUBMITTED_PAPER_STATUSES.map((status) => {
+			const look = paperStatusLook(status);
+			return { tip: look.label, icon: look.icon, color: look.text, count: counts[status] };
+		})
+	);
 </script>
 
 <!-- Counts per status; empty ones fade out so the ones with work stand out -->
@@ -53,6 +31,7 @@
 				: 'text-sm'}"
 		>
 			<i aria-hidden="true" class="ph-duotone ph-file-text"></i>
+			<span class="sr-only">{m.total()}:</span>
 			<span class:blur-sm={blur} class:select-none={blur}>{counts.total}</span>
 		</span>
 	</div>
@@ -64,6 +43,7 @@
 					: 'text-sm'} {chip.count === 0 ? 'opacity-30' : 'font-semibold'}"
 			>
 				<i aria-hidden="true" class="ph-duotone {chip.icon}"></i>
+				<span class="sr-only">{chip.tip}:</span>
 				<span class:blur-sm={blur} class:select-none={blur}>{chip.count}</span>
 			</span>
 		</div>

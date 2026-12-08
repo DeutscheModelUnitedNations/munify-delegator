@@ -38,7 +38,7 @@ export async function takeInPage({
 			readings: printed
 		});
 	}
-	if (page.sheetId) {
+	if (page.sheetId !== undefined) {
 		const scan = await findPostalScan({ conferenceParticipantId, pageKey: page.pageKey });
 		const applied = await applyGuardianSheetReadings({
 			participantId,

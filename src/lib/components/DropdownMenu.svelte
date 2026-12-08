@@ -32,6 +32,8 @@
 		/** The tour's anchor (`data-tour`), named as docs-kit finds anchors handed to a component */
 		tourAnchor?: string;
 		open?: boolean;
+		/** Shows the button disabled (a real `disabled` button) and keeps the menu closed */
+		disabled?: boolean;
 		children: Snippet;
 	}
 
@@ -47,10 +49,16 @@
 		testId,
 		tourAnchor,
 		open = $bindable(false),
+		disabled = false,
 		children
 	}: Props = $props();
 
 	let details = $state<HTMLDetailsElement>();
+
+	// a menu disabled while open opens closed again later
+	$effect(() => {
+		if (disabled) open = false;
+	});
 
 	function closeOutside(event: MouseEvent) {
 		if (open && event.target instanceof Node && !details?.contains(event.target)) open = false;
@@ -76,41 +84,60 @@
 		node.addEventListener('click', close);
 		return () => node.removeEventListener('click', close);
 	}
+	/** An icon-only trigger is named by `label`; a trigger snippet names itself. */
+	const faceLabel = $derived(trigger ? undefined : label);
+	const contentClass = $derived([
+		'dropdown-content bg-base-100 rounded-box border-base-300 z-20 mt-1 border p-2 shadow-lg',
+		!panel && 'menu',
+		menuClass
+	]);
 </script>
 
 <svelte:window onclick={closeOutside} />
 
-<!-- A <details> opens on click only, never because focus moved into it -->
-<details
-	bind:this={details}
-	bind:open
-	class={['dropdown', !alignStart && 'dropdown-end', className]}
-	{@attach closesOnEscape}
-	data-tour={tourAnchor}
->
-	<summary
-		class={['list-none', triggerClass]}
-		aria-label={trigger ? undefined : label}
-		title={trigger ? undefined : label}
-		data-testid={testId}
-	>
-		{#if trigger}
-			{@render trigger()}
-		{:else}
-			<i aria-hidden="true" class="ph-duotone ph-{icon} text-lg"></i>
-		{/if}
-	</summary>
-	{#if open}
-		<svelte:element
-			this={panel ? 'div' : 'ul'}
-			class={[
-				'dropdown-content bg-base-100 rounded-box border-base-300 z-20 mt-1 border p-2 shadow-lg',
-				!panel && 'menu',
-				menuClass
-			]}
-			{@attach closesOnChoice}
-		>
-			{@render children()}
-		</svelte:element>
+{#snippet face()}
+	{#if trigger}
+		{@render trigger()}
+	{:else}
+		<i aria-hidden="true" class="ph-duotone ph-{icon} text-lg"></i>
 	{/if}
-</details>
+{/snippet}
+
+{#if disabled}
+	<!-- a summary cannot be disabled, so a disabled menu is a plain disabled button -->
+	<div class={['dropdown', className]} data-tour={tourAnchor}>
+		<button
+			type="button"
+			class={triggerClass}
+			disabled
+			aria-label={faceLabel}
+			title={faceLabel}
+			data-testid={testId}
+		>
+			{@render face()}
+		</button>
+	</div>
+{:else}
+	<!-- A <details> opens on click only, never because focus moved into it -->
+	<details
+		bind:this={details}
+		bind:open
+		class={['dropdown', !alignStart && 'dropdown-end', className]}
+		{@attach closesOnEscape}
+		data-tour={tourAnchor}
+	>
+		<summary
+			class={['list-none', triggerClass]}
+			aria-label={faceLabel}
+			title={faceLabel}
+			data-testid={testId}
+		>
+			{@render face()}
+		</summary>
+		{#if open}
+			<svelte:element this={panel ? 'div' : 'ul'} class={contentClass} {@attach closesOnChoice}>
+				{@render children()}
+			</svelte:element>
+		{/if}
+	</details>
+{/if}

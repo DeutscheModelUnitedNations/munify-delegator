@@ -59,8 +59,6 @@ export type GuardianSheetDocument = {
 	 * (`guardianDocumentBlocks`).
 	 */
 	blocks: string[];
-	/** What guardians agree to for this document, where an older document says. */
-	guardianText: string | null;
 };
 
 export type GuardianSheetInput = {
@@ -215,10 +213,7 @@ function documentSection({
 	]
 		.map(escapeText)
 		.join(' · ');
-	const blocks = [
-		...document.blocks,
-		...(document.guardianText ? [escapeText(document.guardianText)] : [])
-	];
+	const { blocks } = document;
 	// every document on its own pages: a signed page holds one document's lines
 	const start = index > 0 ? '#pagebreak()\n' : '';
 	// version and date beside the title where they fit, else on the line below

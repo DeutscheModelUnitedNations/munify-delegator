@@ -179,18 +179,17 @@ function percentile({ values, share }: { values: ArrayLike<number>; share: numbe
  * The share of `box` covered in ink, and the share of its width the ink spans. Sampled about once
  * per pixel of the picture, so a small picture is not read finer than it is. `noise` is how noisy
  * the picture's paper is (`paperNoise`): ink has to stand out from it. `faintest` is the least dark
- * that counts, `around` the box whose surroundings are its paper (itself by default).
+ * that counts.
  */
 export function inkIn({
 	picture,
 	toPicture,
 	box,
 	noise = 0,
-	faintest = FAINTEST_INK,
-	around = box
-}: ReadArgs & { box: Box; noise?: number; faintest?: number; around?: Box }) {
+	faintest = FAINTEST_INK
+}: ReadArgs & { box: Box; noise?: number; faintest?: number }) {
 	const reach = reachFor(pixelsPerMm({ toPicture, point: box }));
-	const paper = paperAround({ picture, toPicture, box: around, reach });
+	const paper = paperAround({ picture, toPicture, box, reach });
 	const origin = toPicture({ x: box.x, y: box.y });
 	const across = toPicture({ x: box.x + box.width, y: box.y });
 	const down = toPicture({ x: box.x, y: box.y + box.height });
@@ -210,7 +209,7 @@ export function inkIn({
 	}
 	// the field's own paper may lie a little darker than what was found around it; its middle alone
 	// may be all ink
-	const own = around === box ? percentile({ values: darkness, share: 0.4 }) : 0;
+	const own = percentile({ values: darkness, share: 0.4 });
 	const threshold =
 		Math.min(MOST_OFF, Math.max(-MOST_OFF, own)) + Math.max(faintest, noise * ABOVE_NOISE);
 	let dark = 0;
@@ -250,30 +249,18 @@ function paperNoise({ picture, toPicture, within }: ReadArgs & { within: Box }) 
 }
 
 /** The share of a field in ink from which on it is written on, and below which it is empty. */
-export const INK_OF = { yes: 0.006, no: 0.002 } as const;
+const INK_OF = { yes: 0.006, no: 0.002 } as const;
 /** How much of a line's width writing runs along at the least. */
 const LEAST_SPAN = 0.2;
-/** Print comes out of a printer and a scanner thicker than it was measured on the page: how much. */
-const OF_PRINT = 1.5;
-const NOTHING = { ink: 0 };
 
 /**
  * Written on, empty or unclear from the ink found: writing on a line is thin but runs along it, a
- * speck does not. `printed` is what the page prints there itself: only clearly more than it is
- * writing. It never makes writing of what is none without it.
+ * speck does not.
  */
-export function judgeMark({
-	ink,
-	span,
-	printed = NOTHING
-}: {
-	ink: number;
-	span: number;
-	printed?: { ink: number };
-}): FieldState {
+export function judgeMark({ ink, span }: { ink: number; span: number }): FieldState {
 	const { yes, no } = INK_OF;
 	if (ink < no) return 'no';
-	return ink >= yes + printed.ink * OF_PRINT && span >= LEAST_SPAN ? 'yes' : 'unclear';
+	return ink >= yes && span >= LEAST_SPAN ? 'yes' : 'unclear';
 }
 
 /** How noisy the paper of a page is (`paperNoise`), between its `markers`. */
@@ -419,7 +406,7 @@ export function readPaper({
 	const faint = perMm < MIN_PIXELS_PER_MM || noise > MAX_NOISE || sharpness < MIN_SHARPNESS;
 	return areas.areas.map((area) => {
 		const ink = fieldInk({ picture, toPicture, area, noise });
-		const state = judgeMark({ ...ink, printed: area.printed });
+		const state = judgeMark(ink);
 		return { field: area.field, state: state === 'no' && faint ? 'unclear' : state };
 	});
 }
@@ -454,7 +441,7 @@ export function pageZones({
 }
 
 /** The ink in a field, read above its line: its share and how far along the line it spans. */
-export function fieldInk({
+function fieldInk({
 	picture,
 	toPicture,
 	area: { x, y, width, height },

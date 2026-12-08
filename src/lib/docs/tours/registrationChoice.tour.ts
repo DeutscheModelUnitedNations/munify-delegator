@@ -4,7 +4,7 @@ import { REGISTRATION_CHOICE_ANCHOR } from './anchors';
 
 /**
  * The registration on a conference's dashboard, for someone without a part in it yet. Anchors
- * live in `RegistrationLanding.svelte` and `apply/ApplyFlow.svelte`.
+ * live in `stages/Registration/RegistrationLanding.svelte` and `stages/Registration/apply/ApplyFlow.svelte`.
  */
 export const registrationChoiceTour: Tour = {
 	id: 'registration.choice',

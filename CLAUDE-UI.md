@@ -50,6 +50,22 @@ Components live in `src/lib/components/`: directories `camelCase`, files `Pascal
 `announcement/`, `email/`, `scanner/`, `teamManagement/`, `userCard/`. Route-local components that
 set a pattern are documented below too (Seat Planning, Assignment Board, Calendar Editor).
 
+## Paper Status and Type Looks
+
+`#lib/helpers/paperLooks.ts` is the one place a paper status or type gets its look:
+`paperStatusLook(status)` / `paperTypeLook(type)` answer `label` (the `translatePaper…`
+translations), `icon` (`enumIcons`), `badge`, `text`, `bg`, `onBg` and `chart` (hex for echarts);
+`PAPER_STATUSES`, `SUBMITTED_PAPER_STATUSES` (without drafts), `PAPER_TYPES` give the order and
+`countPaperStatuses(papers)` the counts. Never write a status colour, label or icon map again.
+
+- **`PaperEnum.Status` / `PaperEnum.Type`** (`#lib/components/paper/paperEnum/`): the badges,
+  `size` `xs`–`lg`; every status or type badge is one of them.
+- **`PaperStatusBar`** (`#lib/components/paper/PaperStatusBar.svelte`): papers per status as one
+  bar. Props `counts` (`countPaperStatuses`), `statuses` (default without drafts), `size`
+  (`large` with icon and count per share, `thin` line), `legend` (`none` / `labels` / `counts`),
+  `blur` (focus mode), `empty` (grey line when nothing to count), `tourAnchor`. Paper hub overview,
+  supervisors' delegation stats, team statistics.
+
 ## DetailedPaperStats Component
 
 `#lib/components/paperHub/DetailedPaperStats.svelte`: Paper Hub statistics. Props `allPapers`
@@ -232,6 +248,9 @@ related fields side by side with a `grid` inside. `<FormSection title={m.address
 `FormPdf`: the same for a PDF, previewing its first page small with its page count (pdf.js,
 `#lib/helpers/pdfPages`); `hideLabel` where a card titles it (`TemplateCard`), `removable` for a
 stored one; its drop zone takes the page's shape (portrait A4 until drawn), as wide as its container.
+Both build on `createFileDrop({ form, name, storedUrl, accepts })` (`form/fileDrop.svelte.ts`: the
+file proxy, drag state and drop handlers, the picked file's preview URL, discarding a pick, removing
+and restoring the stored file); a new file upload field uses it too.
 
 ### FormFieldset (Required for Grouping)
 
@@ -269,14 +288,18 @@ inline; `SchoolLine` (`#lib/components/userCard/sections/`) is the list row with
 Every menu that opens from a button ("⋮" by default, or a `trigger` snippet) is
 `#lib/components/DropdownMenu.svelte`: a `<details>` that closes on a choice (any button or link in
 it), a click elsewhere and Escape (stopped there, so a drawer around it stays), and renders its
-entries only while open. Entries are `<li>`s of a daisyUI `menu`, or anything with `panel`. Never a
-hand-rolled `dropdown`: those stayed open on a click outside or after a choice.
+entries only while open. Entries are `<li>`s of a daisyUI `menu`, or anything with `panel` (a
+search field and list: the sighting's school filter). `disabled` shows a real disabled button. A
+`trigger` snippet without visible text carries an `sr-only` name. In an editor toolbar's
+`menu-horizontal` `<li>` it is the item itself (`triggerClass=""`, guide editor) or sits in a `<div>`
+that is (`SnippetDropdown`). Never a hand-rolled `dropdown`: those stayed open on a click outside or
+after a choice.
 
 ## Modal Component
 
 `#lib/components/Modal.svelte`: closes on backdrop click (not with `keepOpenOnBackdrop`) or Escape, `role="dialog"` named by
 `title` (or first heading), keeps and returns focus (`modalFocus`). Props: `open` (bindable),
-`title`, `fullWidth` (90%), `wide` (`max-w-3xl`, for reading text), `wider` (`max-w-5xl`, column pickers), `children`, `action` (footer snippet), `onclose`. With a form inside,
+`title`, `fullWidth` (90%), `wide` (`max-w-3xl`, for reading text), `wider` (`max-w-5xl`, column pickers), `children`, `action` (footer snippet), `closeButton` (a plain Close button when there is no `action`, for dialogs that only show something), `onclose`. With a form inside,
 use `<Form {form} showSubmitButton={false}>` and submit from the `action` buttons.
 
 Footer buttons go in `{#snippet action()}…{/snippet}` (Cancel `btn`, confirm `btn btn-primary`).
@@ -461,7 +484,10 @@ a `<details>`, `FolderWatch` only where folders can be watched). Looking at one 
   drops the notes explaining open statuses.
 - **Registration flow** (`routes/(authenticated)/registration/[conferenceId]/`): every page is in
   `RegistrationStepPage`: a way back, a stepper for the page's path (`registrationSteps.ts`;
-  choosing the path on the dashboard is step 0), content in a `DashboardSection`.
+  choosing the path on the dashboard is step 0), content in a `DashboardSection`. Applying itself
+  happens on the dashboard: `dashboard/[conferenceId]/stages/Registration/` holds
+  `RegistrationLanding`, the application form (`apply/`, `applyHref` for links into it) and the
+  assistant (`AssistantModal/`); the old `registration/[conferenceId]/…` paths only redirect there.
 
 ## Country Information Components
 
@@ -807,8 +833,14 @@ All take `conferenceTimezone`.
 - **`SurveyAnswerModal`**: `open` (bindable), `question` (options with `upperLimit`,
   `countSurveyAnswers`), `currentAnswerOptionId`, `userId`. Radio option
   cards with capacity; locked after the deadline; runs its own `updateOneSurveyAnswer`.
-- **`DeadlineDisplay`** (`#lib/components/`): `deadline`. Open/closed badge
-  with the deadline in the conference timezone, plus local time when the user's differs.
+- **`SurveyDeadline`** (`#lib/components/survey/`): `deadline`, `plain` (a muted line instead of
+  badges). Open/closed (`deadlineState`) with the deadline in the conference timezone
+  (`formatInTimezone`), plus the reader's own time when their timezone differs.
+- **Team survey forms** (`team/survey/`): create (overview, `ActionModal`) and edit
+  (`SurveyDetailsCard`) share `SurveyFields` on one `mutationForm` with `surveyFormSchema`
+  (`surveyForm.ts`; the deadline is a `datetime-local` in the conference timezone, `surveyFields`
+  converts it). `ShowSelectionToggle` (`surveyId`, `checked`, `compact`) is the dashboard-pin switch
+  of the card and the details.
 
 ## Data Display
 
@@ -1058,7 +1090,10 @@ participant pages bring `BackToDashboard`, which hides itself beside the menu by
 ### Tabs
 
 `#lib/components/tabs/`: `<Tabs><Tab title icon active onclick /></Tabs>`, content switched with
-`{#if}` on your own state (or URL state). `tourAnchor` on `Tabs` sets its `data-tour`.
+`{#if}` on your own state (or URL state). `tourAnchor` on `Tabs` sets its `data-tour`; `class`
+replaces its default size and spacing (`sm:tabs-lg mb-6`; `class=""` inline beside other controls).
+A `Tab` with `href` is a link (a page of its own), without one a button; `icon` is optional. Never
+hand-roll a `role="tablist"`.
 
 ## Status Indicators
 
@@ -1199,6 +1234,14 @@ collapsibles), `transition:fade` for overlays; 150–300 ms.
   `ph-duotone ph-tray text-4xl text-base-content/30 mb-4` icon, `text-base-content/60` text.
 - **Buttons**: `btn btn-primary` (primary), `btn btn-ghost` (secondary), `btn btn-error` (danger),
   `btn btn-square btn-ghost btn-sm` + icon + `aria-label` (icon button).
+- **Copy buttons** call `copyText({ text, success })` (`#lib/utils/copyText`): toasts `success`,
+  or `failure` / "Kopieren fehlgeschlagen" when the browser refuses; never `navigator.clipboard` directly.
+- **Downloads** go through `#lib/utils/downloadHelpers` (`triggerDownload`, `downloadJSON`,
+  `downloadPDF`, `downloadCSV`, `downloadFromURL`); `triggerDownload` revokes the object URL a
+  second after the click. Never build an `<a download>` by hand.
+- **Formatting**: amounts `formatMoney` (`#lib/helpers/paymentFormat`), file sizes `formatFileSize`
+  (`#lib/helpers/fileSize`), "time ago" `timeAgo` (`#lib/helpers/timeAgo`, `Intl.RelativeTimeFormat`),
+  calendar days such as birthdays `calendarDayText` (`#lib/helpers/calendarDay`, UTC).
 
 ## URL State Management
 

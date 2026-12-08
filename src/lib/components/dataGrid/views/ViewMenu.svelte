@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { sortViews, type SavedView, type ViewAction } from '#lib/dataGrid/views';
 	import { viewActionEntry } from './viewActionLabels';
+	import DropdownMenu from '#lib/components/DropdownMenu.svelte';
 
 	/**
 	 * The views menu: the base view, the shared views, the caller's own - marked when they are a
@@ -22,23 +23,11 @@
 	const sorted = $derived(sortViews(views));
 	const shared = $derived(sorted.filter((view) => view.shared));
 	const personal = $derived(sorted.filter((view) => !view.shared));
-
-	/**
-	 * Runs a choice and closes the menu: a focus dropdown stays open while anything in it has
-	 * focus, so it would otherwise keep covering the table (and its own button) after a choice.
-	 */
-	function choose(run: () => void) {
-		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-		run();
-	}
 </script>
 
 {#snippet viewItem(view: SavedView)}
 	<li>
-		<button
-			class:menu-active={current?.id === view.id}
-			onclick={() => choose(() => onselect(view))}
-		>
+		<button class:menu-active={current?.id === view.id} onclick={() => onselect(view)}>
 			<span class="grow truncate">{view.name}</span>
 			{#if view.global}
 				<i
@@ -64,44 +53,49 @@
 	</li>
 {/snippet}
 
-<div class="dropdown no-print" data-tour="grid.views">
-	<button tabindex="0" class="btn btn-sm btn-ghost max-w-56" disabled={busy}>
+<DropdownMenu
+	label={current?.name ?? m.dataGridBaseView()}
+	class="no-print"
+	tourAnchor="grid.views"
+	testId="grid-views"
+	alignStart
+	disabled={busy}
+	triggerClass="btn btn-sm btn-ghost max-w-56"
+	menuClass="max-h-[70vh] w-72 flex-nowrap overflow-y-auto"
+>
+	{#snippet trigger()}
 		<i aria-hidden="true" class="ph-duotone ph-layout"></i>
 		<span class="truncate">{current?.name ?? m.dataGridBaseView()}</span>
 		{#if dirty}
 			<span class="badge badge-warning badge-xs" title={m.dataGridViewChanged()}></span>
 		{/if}
 		<i aria-hidden="true" class="ph-duotone ph-caret-down text-xs"></i>
-	</button>
-	<ul
-		class="dropdown-content menu bg-base-200 rounded-box z-20 max-h-[70vh] w-72 flex-nowrap overflow-y-auto p-2 shadow"
-	>
+	{/snippet}
+	<li>
+		<button class:menu-active={current === null} onclick={() => onselect(null)}>
+			<span class="grow">{m.dataGridBaseView()}</span>
+		</button>
+	</li>
+	{#if shared.length > 0}
+		<li class="menu-title">{m.dataGridSharedViews()}</li>
+		{#each shared as view (view.id)}
+			{@render viewItem(view)}
+		{/each}
+	{/if}
+	{#if personal.length > 0}
+		<li class="menu-title">{m.dataGridMyViews()}</li>
+		{#each personal as view (view.id)}
+			{@render viewItem(view)}
+		{/each}
+	{/if}
+	<li class="menu-title">{current?.name ?? m.dataGridBaseView()}</li>
+	{#each actions as action (action)}
+		{@const entry = viewActionEntry({ action, current })}
 		<li>
-			<button class:menu-active={current === null} onclick={() => choose(() => onselect(null))}>
-				<span class="grow">{m.dataGridBaseView()}</span>
+			<button class:text-error={entry.danger} onclick={() => onaction(action)}>
+				<i aria-hidden="true" class="ph-duotone {entry.icon}"></i>
+				{entry.label}
 			</button>
 		</li>
-		{#if shared.length > 0}
-			<li class="menu-title">{m.dataGridSharedViews()}</li>
-			{#each shared as view (view.id)}
-				{@render viewItem(view)}
-			{/each}
-		{/if}
-		{#if personal.length > 0}
-			<li class="menu-title">{m.dataGridMyViews()}</li>
-			{#each personal as view (view.id)}
-				{@render viewItem(view)}
-			{/each}
-		{/if}
-		<li class="menu-title">{current?.name ?? m.dataGridBaseView()}</li>
-		{#each actions as action (action)}
-			{@const entry = viewActionEntry({ action, current })}
-			<li>
-				<button class:text-error={entry.danger} onclick={() => choose(() => onaction(action))}>
-					<i aria-hidden="true" class="ph-duotone {entry.icon}"></i>
-					{entry.label}
-				</button>
-			</li>
-		{/each}
-	</ul>
-</div>
+	{/each}
+</DropdownMenu>

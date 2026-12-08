@@ -6,44 +6,34 @@ import {
 	E2E_ATTENDANCE_CONFERENCE_ID
 } from '../seed/attendance';
 import { E2E_PAPERS_CONFERENCE_ID, E2E_PAPERS_PEOPLE } from '../seed/conferencePapers';
+import { graphql } from '../support/graphql';
 
 // What identifies a participant is a signed code, and a scan has to be genuine to count: the
 // server checks the codes it is handed again, and a code's link (what a phone's camera app opens)
 // leads only the team anywhere, without telling anybody else whether the code is genuine.
 
-type GraphQLResult = {
-	data?: Record<string, Record<string, unknown> | null> | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-};
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
-
 const conferenceId = E2E_ATTENDANCE_CONFERENCE_ID;
 
 async function nametagCode(page: Page) {
-	const result = await gql(
+	const result = await graphql<{ issueNametagCode: { code: string } | null }>({
 		page,
-		`mutation ($c: ID!) { issueNametagCode(conferenceId: $c) { code } }`,
-		{ c: conferenceId }
-	);
+		query: `mutation ($c: ID!) { issueNametagCode(conferenceId: $c) { code } }`,
+		variables: { c: conferenceId },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	return String(result.data?.issueNametagCode?.code);
 }
 
 const lookup = (page: Page, code: string) =>
-	gql(
+	graphql<{ scanLookup: { found: boolean; userId: string | null } | null }>({
 		page,
-		`query ($c: ID!, $code: String!) {
+		query: `query ($c: ID!, $code: String!) {
 			scanLookup(conferenceId: $c, code: $code) { found userId }
 		}`,
-		{ c: conferenceId, code }
-	);
+		variables: { c: conferenceId, code },
+		locale: 'en'
+	});
 
 /** The code with one character changed, which breaks its signature. */
 const changedAt = ({ code, index }: { code: string; index: number }) =>
@@ -82,11 +72,12 @@ test("a supervisor gets their students' certificates, nobody else's", async ({ b
 	const teacher = await (await browser.newContext()).newPage();
 	await loginAs(teacher, fixedTestUser(supervisor));
 	const certificate = (userId: string) =>
-		gql(
-			teacher,
-			`query ($c: ID!, $u: ID!) { getCertificate(conferenceId: $c, userId: $u) { fullName } }`,
-			{ c: E2E_PAPERS_CONFERENCE_ID, u: userId }
-		);
+		graphql({
+			page: teacher,
+			query: `query ($c: ID!, $u: ID!) { getCertificate(conferenceId: $c, userId: $u) { fullName } }`,
+			variables: { c: E2E_PAPERS_CONFERENCE_ID, u: userId },
+			locale: 'en'
+		});
 
 	const studentCertificate = await certificate(delegate);
 	expect(studentCertificate.errors, JSON.stringify(studentCertificate)).toBeUndefined();

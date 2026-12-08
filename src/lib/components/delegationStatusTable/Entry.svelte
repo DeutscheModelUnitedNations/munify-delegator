@@ -14,9 +14,9 @@
 		email?: string;
 		headDelegate?: boolean;
 		committee?: string;
-		postalSatus?: AdministrativestatusEnum;
+		documentsStatus?: AdministrativestatusEnum;
 		paymentStatus?: AdministrativestatusEnum;
-		withPostalStatus?: boolean;
+		withDocumentsStatus?: boolean;
 		withPaymentStatus?: boolean;
 		withPaperCount?: boolean;
 		paperCount?: number;
@@ -29,9 +29,9 @@
 		email,
 		headDelegate = false,
 		committee,
-		postalSatus: postalStatusGiven = 'PENDING',
+		documentsStatus: documentsStatusGiven = 'PENDING',
 		paymentStatus: paymentStatusGiven = 'PENDING',
-		withPostalStatus = false,
+		withDocumentsStatus = false,
 		withPaymentStatus = false,
 		withPaperCount = false,
 		paperCount = 0,
@@ -39,11 +39,11 @@
 	}: Props = $props();
 
 	// participants and supervisors look at this table: the team's review flags read as open
-	const postalSatus = $derived(participantFacingStatus(postalStatusGiven));
+	const documentsStatus = $derived(participantFacingStatus(documentsStatusGiven));
 	const paymentStatus = $derived(participantFacingStatus(paymentStatusGiven));
 
-	const getMailStatusTooltip = () => {
-		switch (postalSatus) {
+	const getDocumentsStatusTooltip = () => {
+		switch (documentsStatus) {
 			case 'DONE':
 				return m.postalDone();
 			case 'PROBLEM':
@@ -87,8 +87,8 @@
 {/snippet}
 
 <tr>
-	<td
-		><span class="mr-2">{name}</span>
+	<td>
+		<span class="mr-2">{name}</span>
 		{#if headDelegate}
 			<HeadDelegateMark />
 		{/if}
@@ -111,9 +111,9 @@
 		</td>
 	{/if}
 
-	{#if withPostalStatus}
+	{#if withDocumentsStatus}
 		<td class="text-center">
-			{@render statusCell(postalSatus, getMailStatusTooltip())}
+			{@render statusCell(documentsStatus, getDocumentsStatusTooltip())}
 		</td>
 	{/if}
 	{#if withPaymentStatus}

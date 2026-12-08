@@ -1,4 +1,4 @@
-import { DEFAULT_AGE_OF_MAJORITY, ofAgeAtConference } from '#lib/helpers/ageChecker';
+import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 import { type Transaction, db, schema } from '#api/db/db';
 import { lockConference } from '#api/db/lockConference';
 import { assertFirstEntryExists } from '@m1212e/rumble';
@@ -364,10 +364,11 @@ export async function isOfAgeAtConference(participantId: string) {
 			conference: { columns: { startConference: true, ageOfMajority: true } }
 		}
 	});
+	if (!participant) return false;
 	return ofAgeAtConference({
-		startConference: participant?.conference.startConference,
-		dateOfBirth: participant?.user.birthday,
-		ageOfMajority: participant?.conference.ageOfMajority ?? DEFAULT_AGE_OF_MAJORITY
+		startConference: participant.conference.startConference,
+		dateOfBirth: participant.user.birthday,
+		ageOfMajority: participant.conference.ageOfMajority
 	});
 }
 

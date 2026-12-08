@@ -104,7 +104,7 @@ schemaBuilder.mutationFields((t) => ({
 				'guidePublished',
 				'qrCorporateDesign',
 				'unlockPayments',
-				'unlockPostals',
+				'unlockDocuments',
 				'isOpenPaperSubmission',
 				'nsaIntroductionPapers',
 				'nsaPositionPapers',
@@ -224,7 +224,7 @@ schemaBuilder.mutationFields((t) => ({
 				})
 				.validate(conferenceSettingSchemas.registrationDeadlineGracePeriodMinutes),
 			unlockPayments: t.arg.boolean(),
-			unlockPostals: t.arg.boolean(),
+			unlockDocuments: t.arg.boolean(),
 			postalDeadline: t.arg({
 				type: 'DateTime',
 				description:

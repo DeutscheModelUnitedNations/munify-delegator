@@ -16,7 +16,7 @@ export const PAPER_RECORD_TITLE = 'Papieranmeldung (bisher)';
 const uuid = (prefix: string, n: number) =>
 	`${prefix}${n.toString(16).padStart(4, '0')}-0000-4000-8000-000000000000`;
 export const paperRecordFieldId = (n: number) => uuid('d0c2', n);
-export const paperRecordOptionId = ({ field, option }: { field: number; option: number }) =>
+const paperRecordOptionId = ({ field, option }: { field: number; option: number }) =>
 	uuid('d0c3', field * 16 + option);
 
 /** Values as the old columns held them, with their labels; an answer is the value's option. */

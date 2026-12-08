@@ -104,7 +104,7 @@ const CONFERENCE_CONTENT_ARGS: readonly string[] = [
 	'state',
 	'unlockPayments',
 	'paymentDeadline',
-	'unlockPostals',
+	'unlockDocuments',
 	'postalDeadline',
 	'postalLostAfterDays',
 	'isOpenPaperSubmission',

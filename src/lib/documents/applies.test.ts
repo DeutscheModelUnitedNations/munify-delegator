@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { DocumentContent } from './schema';
 import { contentFactKeys, publishedFacts, showsAnythingFor } from './applies';
 import { visibleDocument } from './answers';
-import { contentIssues } from './schema';
 
 const doc = (...content: DocumentContent['content'] & object): DocumentContent => ({
 	type: 'doc',
@@ -55,24 +54,13 @@ describe('contentFactKeys', () => {
 	});
 });
 
-const consent = ({
-	fieldType = 'checkbox',
-	condition,
-	required = false
-}: {
-	fieldType?: 'checkbox' | 'text';
-	condition?: object;
-	required?: boolean;
-} = {}) => ({
+const consent = () => ({
 	type: 'documentField',
 	attrs: {
 		fieldId: '00000000-0000-4000-8000-000000000003',
 		label: 'Fotos dürfen gezeigt werden.',
-		fieldType,
-		required,
-		...(fieldType === 'text' ? { multiline: false, maxLength: 200 } : {}),
-		guardianConsent: true,
-		condition
+		fieldType: 'checkbox',
+		required: false
 	}
 });
 
@@ -85,7 +73,6 @@ describe('guardians signing', () => {
 		const content = doc(paragraph('Vertrag'));
 		expect(publishedFacts({ content, kind: 'SIGNED', guardiansSign: true })).toMatchObject({
 			needsGuardianSignature: true,
-			guardianText: null,
 			audience: ['DELEGATE', 'SINGLE', 'SUPERVISOR']
 		});
 		expect(publishedFacts({ content, kind: 'SIGNED', guardiansSign: false })).toMatchObject({
@@ -94,23 +81,6 @@ describe('guardians signing', () => {
 		expect(publishedFacts({ content, kind: 'REFERENCE', guardiansSign: true })).toMatchObject({
 			needsGuardianSignature: false
 		});
-	});
-
-	it('ignores fields an older text marked for their consent', () => {
-		expect(
-			publishedFacts({ content: doc(consent()), kind: 'SIGNED', guardiansSign: false })
-		).toMatchObject({ needsGuardianSignature: false });
-	});
-
-	it('a field an older text marked stays valid content, under any condition', () => {
-		const kind = 'SIGNED' as const;
-		for (const marked of [
-			consent(),
-			consent({ fieldType: 'text' }),
-			consent({ condition: { minor: false } }),
-			consent({ condition: { participation: ['SINGLE'] }, required: true })
-		])
-			expect(contentIssues({ content: doc(marked), kind })).toEqual([]);
 	});
 
 	it('are answered by the person, minor or of age', () => {

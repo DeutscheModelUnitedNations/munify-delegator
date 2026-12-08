@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import {
@@ -6,6 +5,7 @@ import {
 	E2E_MAKE_SUPERVISOR_CONFERENCE_ID,
 	E2E_MAKE_SUPERVISOR_PEOPLE
 } from '../seed/makeSupervisor';
+import { graphql } from '../support/graphql';
 
 // Participant care turns a delegate too old for a delegation into the supervisor of the
 // delegation they leave (e2e/seed/makeSupervisor.ts). The fixture is reset on every run; the
@@ -15,32 +15,20 @@ test.describe.configure({ mode: 'serial' });
 const PARTICIPANTS = `/dashboard/${E2E_MAKE_SUPERVISOR_CONFERENCE_ID}/team/participants`;
 const { olga, yara, yannick, sam } = E2E_MAKE_SUPERVISOR_PEOPLE;
 
-type GraphQLResult<T> = {
-	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-};
-
-async function graphql<T>(page: Page, query: string, variables: Record<string, unknown>) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult<T>;
-}
-
 test('a delegate cannot make anybody a supervisor', async ({ page }) => {
 	await loginAs(page, fixedTestUser(yara.id));
-	const result = await graphql(
+	const result = await graphql({
 		page,
-		`
+		query: `
 			mutation ($id: ID!) {
 				makeDelegationMemberSupervisor(delegationMemberId: $id) {
 					id
 				}
 			}
 		`,
-		{ id: olga.memberId }
-	);
+		variables: { id: olga.memberId },
+		locale: 'en'
+	});
 	expect(result.errors?.[0]?.extensions?.code, JSON.stringify(result)).toBe('NOT_FOUND');
 });
 
@@ -69,9 +57,9 @@ test('participant care makes a delegate too old for a delegation its supervisor'
 			supervisedDelegationMembers: { user: { id: string } }[];
 		}[];
 		delegationMembers: { user: { id: string }; isHeadDelegate: boolean }[];
-	}>(
+	}>({
 		page,
-		`
+		query: `
 			query ($c: ID!) {
 				conferenceSupervisors(where: { conference: { id: { eq: $c } } }) {
 					user {
@@ -91,8 +79,9 @@ test('participant care makes a delegate too old for a delegation its supervisor'
 				}
 			}
 		`,
-		{ c: E2E_MAKE_SUPERVISOR_CONFERENCE_ID }
-	);
+		variables: { c: E2E_MAKE_SUPERVISOR_CONFERENCE_ID },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 
 	// Olga left the delegation, and somebody else leads it now

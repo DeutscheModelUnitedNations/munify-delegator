@@ -9,7 +9,7 @@ export interface SignatureForMail {
 }
 
 /** All PDFs of one mail together stay below what mail servers commonly take. */
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 /**
  * Whether the confirmation can go: every signature made in the app has its PDF. Until then the

@@ -1,5 +1,6 @@
 import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
 import type { Bar3DChartData } from '#lib/components/charts/echarts/bar3DOptions';
+import { paperStatusLook } from '#lib/helpers/paperLooks';
 
 /**
  * Where the papers of each committee stood week by week, rebuilt from their history: a version
@@ -155,8 +156,7 @@ export function paperStatusWeeks({
 export function paperTimelineChart({
 	committees,
 	now,
-	labels,
-	colors
+	labels
 }: {
 	committees: TimelineCommittee[];
 	now: Date;
@@ -167,7 +167,6 @@ export function paperTimelineChart({
 		weeks: string;
 		papers: string;
 	};
-	colors: Record<TimelineStatus, string>;
 }): Bar3DChartData {
 	// Committees with papers only; the introduction papers of non-state actors have none.
 	const shown = committees.filter((committee) => committee.papers.length > 0);
@@ -180,7 +179,7 @@ export function paperTimelineChart({
 		zName: labels.papers,
 		series: TIMELINE_STATUSES.map((status) => ({
 			name: labels.status(status),
-			color: colors[status],
+			color: paperStatusLook(status).chart,
 			data: cells
 				.filter((cell) => cell.status === status)
 				.map((cell) => ({ x: cell.committee, y: cell.week, value: cell.count }))

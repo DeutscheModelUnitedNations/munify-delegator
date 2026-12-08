@@ -20,7 +20,7 @@
 	<i aria-hidden="true" class="ph-duotone ph-question"></i>
 </button>
 
-<Modal bind:open title={m.pdfTemplateHelpTitle()}>
+<Modal bind:open title={m.pdfTemplateHelpTitle()} closeButton>
 	<div class="flex flex-col gap-4 text-sm">
 		<p>{m.pdfTemplateHelpIntro()}</p>
 		<dl class="flex flex-col gap-3">
@@ -33,7 +33,4 @@
 		</dl>
 		<p class="text-base-content/60">{m.pdfTemplateHelpTip()}</p>
 	</div>
-	{#snippet action()}
-		<button type="button" class="btn" onclick={() => (open = false)}>{m.close()}</button>
-	{/snippet}
 </Modal>

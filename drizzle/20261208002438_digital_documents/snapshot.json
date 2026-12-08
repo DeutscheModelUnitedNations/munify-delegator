@@ -471,6 +471,25 @@
       ]
     },
     {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference",
+        "unlock_postals"
+      ],
+      "writes": [
+        "s|col|public.conference.unlock_postals",
+        "n|col|public.conference.unlock_postals",
+        "s|col|public.conference.unlock_documents",
+        "n|col|public.conference.unlock_documents"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public"
+      ]
+    },
+    {
       "statementType": "add_column",
       "statementTarget": [
         "column",
@@ -1685,9 +1704,33 @@
       "reads": [
         "n|sch|public"
       ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "agreement_state"
+      ],
+      "writes": [
+        "s|enum|public.agreement_state",
+        "n|enum|public.agreement_state",
+        "e|enum|public.agreement_state",
+        "n|type|public.agreement_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
     }
   ],
   "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"conference\",\"unlock_postals\"]",
+      "set": {
+        "name": "unlock_documents"
+      }
+    },
     {
       "op": "create",
       "row": {
@@ -2077,22 +2120,6 @@
         "notNull": true,
         "dimensions": 0,
         "default": "false",
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "conference_document",
-        "name": "guardian_text",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": false,
-        "dimensions": 0,
-        "default": null,
         "generated": null,
         "identity": null,
         "entityType": "columns"
@@ -4810,6 +4837,10 @@
     {
       "op": "drop",
       "key": "enums\u0000[\"public\",\"agreement_source\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"agreement_state\"]"
     },
     {
       "op": "drop",

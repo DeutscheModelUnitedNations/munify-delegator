@@ -3,6 +3,7 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import hotkeys from 'hotkeys-js';
 	import { m } from '#lib/paraglide/messages';
+	import { downloadJSON } from '#lib/utils/downloadHelpers';
 	import { toast } from 'svelte-sonner';
 	import { createPersistedState } from '#lib/state/persistedState.svelte.js';
 	import { onDestroy, onMount, untrack } from 'svelte';
@@ -919,14 +920,11 @@
 		const session = sessionStore.current;
 		if (!session) return;
 
-		const blob = new Blob([JSON.stringify(session, null, 2)], { type: 'application/json' });
-		const url = URL.createObjectURL(blob);
-		const a = document.createElement('a');
 		const date = new Date().toISOString().split('T')[0];
-		a.href = url;
-		a.download = `attendance-${session.occasion.replace(/\s+/g, '-')}-${date}.json`;
-		a.click();
-		URL.revokeObjectURL(url);
+		downloadJSON({
+			data: session,
+			filename: `attendance-${session.occasion.replace(/\s+/g, '-')}-${date}.json`
+		});
 	}
 
 	// --- Hotkeys ---
@@ -1033,16 +1031,18 @@
 		<div class="flex flex-wrap items-center gap-2">
 			{@render modeBadge(sessionMode, 'badge-sm')}
 			{#if sessionMode !== 'INFO'}
-				<span class="badge badge-soft badge-primary badge-sm"
-					>{m.scanCount({ count: totalScansCounter.toString() })}</span
-				>
-				<span class="badge badge-soft badge-success badge-sm"
-					>{syncedScansCounter} {m.scanSynced()}</span
-				>
+				<span class="badge badge-soft badge-primary badge-sm">
+					{m.scanCount({ count: totalScansCounter.toString() })}
+				</span>
+				<span class="badge badge-soft badge-success badge-sm">
+					{syncedScansCounter}
+					{m.scanSynced()}
+				</span>
 				{#if pendingScans > 0}
-					<span class="badge badge-soft badge-warning badge-sm"
-						>{pendingScans} {m.scanPending()}</span
-					>
+					<span class="badge badge-soft badge-warning badge-sm">
+						{pendingScans}
+						{m.scanPending()}
+					</span>
 				{/if}
 				{#if errorScans > 0}
 					<span class="badge badge-soft badge-error badge-sm">{errorScans} {m.errors()}</span>
@@ -1078,7 +1078,12 @@
 			canEdit={maySetUpSessions}
 			person={shown.person}
 			awaiting={shown.awaiting}
-			bind:badgeInput={shown.badgeInput}
+			bind:badgeInput={
+				() => (shown?.state === 'person' ? shown.badgeInput : ''),
+				(value) => {
+					if (shown?.state === 'person') shown.badgeInput = value;
+				}
+			}
 			{busy}
 			onConfirm={confirmResult}
 			onRecordAnyway={recordAnyway}

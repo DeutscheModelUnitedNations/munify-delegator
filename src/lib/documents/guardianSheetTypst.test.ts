@@ -1,21 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { guardianSheetToTypst, SIGNATURE_LABEL } from './guardianSheetTypst';
-import { guardianSheetInput } from './testContent';
+import { sampleGuardianSheetInput } from './testContent';
 
-const [media] = guardianSheetInput.documents;
+const [media] = sampleGuardianSheetInput.documents;
 const twoDocuments = {
-	...guardianSheetInput,
+	...sampleGuardianSheetInput,
 	documents: [media, { ...media, documentId: 'document-contract', title: 'Vertrag' }],
 	references: []
 };
 
 describe('guardianSheetToTypst', () => {
-	it('sets each document in full under its version, with the guardians’ text, escaped', () => {
-		const source = guardianSheetToTypst(guardianSheetInput);
+	it('sets each document in full under its version', () => {
+		const source = guardianSheetToTypst(sampleGuardianSheetInput);
 		expect(source).toContain('Fassung 2 · abcdef01');
 		expect(source).toContain('#heading(level: 2)[Einwilligung Bildnutzung #h(1fr) #box(');
 		expect(source).toContain('Hiermit willige ich ein');
-		expect(source).toContain('Wir willigen ein \\#ernsthaft.');
 	});
 
 	it('ends every document in its own unbreakable signature block that reports where it is', () => {
@@ -33,7 +32,7 @@ describe('guardianSheetToTypst', () => {
 	});
 
 	it('names the document signed, then each guardian above their column', () => {
-		const source = guardianSheetToTypst(guardianSheetInput);
+		const source = guardianSheetToTypst(sampleGuardianSheetInput);
 		expect(source).toContain('dx: 0mm');
 		expect(source).toContain('dx: 80mm');
 		expect(source).toContain('Gerd Kind');
@@ -42,26 +41,26 @@ describe('guardianSheetToTypst', () => {
 	});
 
 	it('marks the pages without signature lines as not to be printed', () => {
-		const source = guardianSheetToTypst(guardianSheetInput);
+		const source = guardianSheetToTypst(sampleGuardianSheetInput);
 		expect(source).toContain(`query(${SIGNATURE_LABEL}, loc).any(`);
 		expect(source).toContain('Nur zum Lesen: nicht ausdrucken, nicht mitschicken.');
 		expect(source).toContain('Unterschreiben und zurückschicken · Kim Kind');
 	});
 
 	it('appends the documents referred to, after a page break, without lines', () => {
-		const source = guardianSheetToTypst(guardianSheetInput);
+		const source = guardianSheetToTypst(sampleGuardianSheetInput);
 		const references = source.indexOf('#heading(level: 1)[Verwiesene Dokumente]');
 		expect(references).toBeGreaterThan(source.lastIndexOf('#block(breakable: false'));
 		expect(source.slice(references)).toContain('[Vertragsbedingungen #h(1fr)');
 		expect(source.slice(references)).toContain('Fassung 3 · 01234567');
 		expect(source.slice(references)).not.toContain(SIGNATURE_LABEL);
-		expect(guardianSheetToTypst({ ...guardianSheetInput, references: [] })).not.toContain(
+		expect(guardianSheetToTypst({ ...sampleGuardianSheetInput, references: [] })).not.toContain(
 			'Verwiesene Dokumente'
 		);
 	});
 
 	it('has one column for one guardian', () => {
-		const source = guardianSheetToTypst({ ...guardianSheetInput, guardians: ['Gabi Kind'] });
+		const source = guardianSheetToTypst({ ...sampleGuardianSheetInput, guardians: ['Gabi Kind'] });
 		expect(source).not.toContain('dx: 80mm');
 	});
 });

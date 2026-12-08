@@ -9,7 +9,7 @@ import { normalizeCountry } from './zipTable';
  * views are grouped by the filter dimensions, so every function here sums a few pre-aggregated
  * rows. `statisticsData.ts` loads them and keeps them refreshed.
  *
- * Not every block honours the filter: registration totals, the supervisor breakdown, postal and
+ * Not every block honours the filter: registration totals, the supervisor breakdown, documents and
  * payment progress, committee seats, the waiting list and the paper statistics always describe
  * the whole conference, because they are about its operational state rather than about a subset
  * of registrations.
@@ -387,19 +387,19 @@ export function ageStatisticsOf({ ages, filter }: { ages: AgesRow[]; filter: Sta
 	};
 }
 
-// ── Postal and payment status (unfiltered) ──────────────────────────────────
+// ── Documents and payment status (unfiltered) ───────────────────────────────
 
-/** Which of postal and payment are complete; neither is not counted, it is the remainder. */
-function completionBucket({ postal, payment }: { postal: boolean; payment: boolean }) {
-	if (postal && payment) return 'bothComplete';
-	if (postal) return 'postalOnlyComplete';
+/** Which of documents and payment are complete; neither is not counted, it is the remainder. */
+function completionBucket({ documents, payment }: { documents: boolean; payment: boolean }) {
+	if (documents && payment) return 'bothComplete';
+	if (documents) return 'documentsOnlyComplete';
 	if (payment) return 'paymentOnlyComplete';
 	return undefined;
 }
 
-function postalBucket(row: ParticipantStatusRow) {
-	if (row.postalDone) return 'postalDone';
-	return row.postalProblem ? 'postalProblem' : 'postalPending';
+function documentsBucket(row: ParticipantStatusRow) {
+	if (row.documentsDone) return 'documentsDone';
+	return row.documentsProblem ? 'documentsProblem' : 'documentsPending';
 }
 
 function paymentBucket(row: ParticipantStatusRow) {
@@ -408,29 +408,29 @@ function paymentBucket(row: ParticipantStatusRow) {
 }
 
 /**
- * Postal and payment progress of the people expected to complete both: participants who got a
+ * Documents and payment progress of the people expected to complete both: participants who got a
  * seat and supervisors who attend, counted even when nothing is recorded for them yet.
  */
-export function postalPaymentProgressOf(statuses: ParticipantStatusRow[]) {
+export function documentsPaymentProgressOf(statuses: ParticipantStatusRow[]) {
 	const withStatus = statuses.filter((row) => row.hasStatus);
 	const maxParticipants = sumWhere({ rows: statuses, predicate: (row) => row.expected });
 	const counts = {
-		postalDone: 0,
-		postalPending: 0,
-		postalProblem: 0,
+		documentsDone: 0,
+		documentsPending: 0,
+		documentsProblem: 0,
 		paymentDone: 0,
 		paymentPending: 0,
 		paymentProblem: 0,
 		bothComplete: 0,
-		postalOnlyComplete: 0,
+		documentsOnlyComplete: 0,
 		paymentOnlyComplete: 0
 	};
 	for (const row of withStatus) {
 		if (!row.expected) continue;
-		counts[postalBucket(row)] += row.count;
+		counts[documentsBucket(row)] += row.count;
 		counts[paymentBucket(row)] += row.count;
 		const completion = completionBucket({
-			postal: row.postalDone,
+			documents: row.documentsDone,
 			payment: row.paymentStatus === 'DONE'
 		});
 		if (completion) counts[completion] += row.count;
@@ -439,11 +439,14 @@ export function postalPaymentProgressOf(statuses: ParticipantStatusRow[]) {
 	return {
 		maxParticipants,
 		...counts,
-		postalPercentage: percentage({ part: counts.postalDone, whole: maxParticipants }),
+		documentsPercentage: percentage({ part: counts.documentsDone, whole: maxParticipants }),
 		paymentPercentage: percentage({ part: counts.paymentDone, whole: maxParticipants }),
 		// Participants with no status row at all fall in here too.
 		neitherComplete:
-			maxParticipants - counts.bothComplete - counts.postalOnlyComplete - counts.paymentOnlyComplete
+			maxParticipants -
+			counts.bothComplete -
+			counts.documentsOnlyComplete -
+			counts.paymentOnlyComplete
 	};
 }
 

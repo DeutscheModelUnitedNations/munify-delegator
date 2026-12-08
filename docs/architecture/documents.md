@@ -16,12 +16,9 @@ The plan with its decisions and progress is `docs/plans/digital-documents.md`.
   asks without reading the content. Besides the title, a document (and a template) has one
   setting, `guardians_sign`: a minor's guardians sign it too, the whole document on the guardian
   sheet (signed documents only, not steps). Publishing derives `audience` (every part for a signed
-  document), `needs_guardian_signature` (on the document and on the version, from
-  `guardians_sign`) and `guardian_text` (now always null; older documents may hold one)
-  (`publishedFacts`); the publish button compares the setting with the current version's too
-  (`draftIsPublished`). Fields once carried the setting (`guardianConsent`, a document with one
-  marked needed guardians); older texts keep the attribute, which nothing reads any more, and the
-  migration set `guardians_sign` from it. Templates store none of the derived columns. Fields have a type and an optional condition (`conditions.ts`: minor or adult, participation
+  document) and `needs_guardian_signature` (on the document and on the version, from
+  `guardians_sign`) (`publishedFacts`); the publish button compares the setting with the current
+  version's too (`draftIsPublished`). Templates store none of the derived columns. Fields have a type and an optional condition (`conditions.ts`: minor or adult, participation
   kind, an earlier answer). They stand for nothing outside their document: a signature carries its
   answers with the version they were given to, and that is the whole record. No column elsewhere is
   written from them. A field is a block (`documentField`) or sits inside a sentence
@@ -93,7 +90,7 @@ listens to list signals only, so every write that changes a status also announce
   not as to sign again); what the team recorded on paper stays. It deletes saved answers (not those
   of a paper-only document), supersedes the sheets standing for the reset signatures and clears the
   kept steps and the shipment, under a lock on the participant row that the download and issuing a
-  sheet take too. Sheets issued before downloads were recorded count as downloaded.
+  sheet take too.
 - A changed name, birthday, address, conference date or age of majority takes back digital
   signatures whose printed details or `minor` changed (`invalidateChangedDetails`). Publishing with
   "everyone signs again" takes back the document's signatures. Every taking back supersedes only the
@@ -136,8 +133,8 @@ read with `typst query` by `compileAndQueryTypst`, checked by `signaturePlacemen
 draws the alignment marks, the lines and the code of that page exactly there
 (`#lib/documents/guardianSheet`, `SIGNATURE_BLOCK`). Each page's code names the sheet and the
 document and carries the page's areas (at least 28 mm and as large as its modules need, as main's
-printed pages), so a scan sets the readings of that document only (`sheetPageDocuments`; a page of a
-sheet printed before names no document and stands for all of them). A sheet is a print template,
+printed pages), so a scan sets the readings of that document only (a code naming a sheet always names its
+document too). A sheet is a print template,
 not evidence (the scan is), so it is never stored: it is rendered for each download by `GET
 /dashboard/<conferenceId>/documents/guardian-sheet/<sheetId>`, with fresh codes, for the person and
 participant care (`assertCanDownloadGuardianSheet`, asked in-process through

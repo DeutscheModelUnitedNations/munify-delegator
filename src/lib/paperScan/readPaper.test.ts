@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	areasAsPrinted,
-	decodeAreas,
-	encodeAreas,
-	UNKNOWN_PRINT,
-	type PageAreas,
-	type PrintedInk
-} from './areas';
-import { fieldOfCode } from './fields';
+import { decodeAreas, encodeAreas, type PageAreas } from './areas';
 import { MARKER_CELLS, markerCells } from './markers';
 import { MARKER, type Point } from './markerGeometry';
 import { judgeMark, pageZones, perspective, readPaper } from './readPaper';
@@ -115,24 +107,9 @@ describe('encodeAreas', () => {
 		expect(decodeAreas([0, 0, ...values.slice(2)])).toBeNull();
 	});
 
-	it('carries the print in a field, which a version that knows none leaves out', () => {
-		const [first, ...rest] = areas.areas;
-		const printed = { ...first, printed: { ink: 0.0304 } };
-		const values = encodeAreas({ ...areas, areas: [printed, ...rest] });
-		expect(values).toHaveLength(10 + 4 * 5);
-		expect(decodeAreas(values)?.areas[0].printed).toEqual({ ink: 0.03 });
-		expect(
-			decodeAreas(values)
-				?.areas.slice(1)
-				.some((area) => area.printed)
-		).toBe(false);
-		// the record is one of a field of no known code
-		expect(fieldOfCode(values[10 + 3 * 5])).toBeUndefined();
-	});
-
-	it("reads the print of an older code, the ink of a box's middle it carried aside", () => {
+	it('skips the record of print an older code carried for a field', () => {
 		const values = [...encodeAreas(areas), 129, 30, 500, 0, 0];
-		expect(decodeAreas(values)?.areas[0].printed).toEqual({ ink: 0.03 });
+		expect(decodeAreas(values)).toEqual(areas);
 	});
 
 	it("leaves out a field it does not know, the old paper forms' too", () => {
@@ -205,62 +182,6 @@ describe('readPaper', () => {
 		const cut = Math.round(255 * 4);
 		picture.data.fill(255, cut * picture.width * 4);
 		expect(readPaper({ picture, areas })).toBeNull();
-	});
-});
-
-describe('judgeMark against the print in a field', () => {
-	const line = (ink: number, printed?: { ink: number }) => judgeMark({ ink, span: 1, printed });
-
-	it('takes only clearly more than the print for writing', () => {
-		expect(line(0.02)).toBe('yes');
-		expect(line(0.02, { ink: 0.02 })).toBe('unclear');
-		expect(line(0.06, { ink: 0.02 })).toBe('yes');
-		// unmeasured: a person, whatever is there
-		expect(line(0.5, UNKNOWN_PRINT)).toBe('unclear');
-	});
-
-	it('never makes writing of what is none without it', () => {
-		for (const printed of [{ ink: 0.5 }, { ink: 0 }]) {
-			expect(line(0.001, printed)).toBe('no');
-		}
-		expect(line(0.004, { ink: 0.5 })).toBe('unclear');
-	});
-});
-
-describe('areasAsPrinted', () => {
-	const [, , signature] = areas.areas;
-	const printed = (print: Omit<PrintedInk, 'field'>) =>
-		areasAsPrinted({
-			areas: [signature],
-			printedInk: [{ field: signature.field, ...print }]
-		})[0];
-
-	it("cuts a field to where it is clear of the sheet's lines, and carries its print", () => {
-		expect(printed({ ink: 0, clear: { top: 1, bottom: 6 } })).toEqual({
-			...signature,
-			y: signature.y + 1,
-			height: 5
-		});
-		expect(printed({ ink: 0.2 }).printed).toEqual({ ink: 0.2 });
-	});
-
-	it('leaves a field said to be clear where it cannot be to a person', () => {
-		for (const clear of [
-			{ top: 0, bottom: signature.height + 1 },
-			{ top: -1, bottom: 6 },
-			{ top: 6, bottom: 1 },
-			// no room to write: what would be read lies outside of it
-			{ top: 0, bottom: 0.1 },
-			{ top: 1, bottom: 5.9 }
-		]) {
-			expect(printed({ ink: 0, clear })).toEqual({ ...signature, printed: UNKNOWN_PRINT });
-		}
-	});
-
-	it('leaves a page nobody measured to a person', () => {
-		expect(areasAsPrinted({ areas: [signature], printedInk: undefined })[0].printed).toEqual(
-			UNKNOWN_PRINT
-		);
 	});
 });
 

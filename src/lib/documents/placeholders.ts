@@ -1,4 +1,5 @@
 import type { DocumentPlaceholderValues } from './fingerprint';
+import { formatMoney } from '#lib/helpers/paymentFormat';
 
 /**
  * What the placeholders of a document print for one person (`docs/plans/digital-documents.md`,
@@ -57,7 +58,14 @@ function day({ date, timeZone }: { date: Date | null | undefined; timeZone?: str
 	}).format(date);
 }
 
-function address(parts: { street: Text; apartment: Text; zip: Text; city: Text; country: Text }) {
+/** An address on one line: street and apartment, zip and city, country; empty parts left out. */
+export function address(parts: {
+	street: Text;
+	apartment: Text;
+	zip: Text;
+	city: Text;
+	country: Text;
+}) {
 	return joined(
 		[
 			joined([parts.street, parts.apartment], ' '),
@@ -70,9 +78,7 @@ function address(parts: { street: Text; apartment: Text; zip: Text; city: Text; 
 
 function fee({ amount, currency }: { amount: number | null | undefined; currency: Text }) {
 	if (amount === null || amount === undefined) return '';
-	return new Intl.NumberFormat('de-DE', { style: 'currency', currency: currency || 'EUR' }).format(
-		amount
-	);
+	return formatMoney({ amount, currency: currency || 'EUR', locale: 'de-DE' });
 }
 
 /** An IBAN in groups of four, as it is printed and read aloud. */

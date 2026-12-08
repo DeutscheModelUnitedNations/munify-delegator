@@ -17,7 +17,7 @@ export const TEMPLATE_ID = {
 
 const id = (n: number) => `d0c10000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-export const TEMPLATE_FIELD_ID = {
+const TEMPLATE_FIELD_ID = {
 	termsAccepted: id(1),
 	contractGuardians: id(2),
 	mediaPhoto: id(10),

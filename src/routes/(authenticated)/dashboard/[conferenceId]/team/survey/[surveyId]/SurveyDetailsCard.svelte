@@ -1,9 +1,14 @@
 <script lang="ts">
-	import { logger } from '#lib/logger';
+	import { defaults } from 'sveltekit-superforms';
+	import { zod4Client } from 'sveltekit-superforms/adapters';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import Form from '#lib/components/form/Form.svelte';
+	import { mutationForm } from '#lib/components/form/mutationForm';
 	import { dateToDatetimeLocal, formatInTimezone } from '#lib/helpers/conferenceTimezoneDate';
-	import { surveyFields } from '../surveyForm';
+	import { surveyFields, surveyFormSchema } from '../surveyForm';
+	import SurveyFields from '../SurveyFields.svelte';
+	import ShowSelectionToggle from '../ShowSelectionToggle.svelte';
 
 	interface Props {
 		conferenceId: string;
@@ -15,7 +20,6 @@
 	const survey = $derived(
 		await client.liveQuery.surveyQuestion({
 			__args: { id: surveyId },
-			id: true,
 			title: true,
 			description: true,
 			deadline: true,
@@ -31,58 +35,30 @@
 	const conferenceTimezone = $derived(conference?.timezone ?? 'UTC');
 
 	let editingSurvey = $state(false);
-	let isLoading = $state(false);
 
-	// Edit survey form state
-	let editTitle = $state('');
-	let editDescription = $state('');
-	let editDeadline = $state('');
-
-	const formatDeadline = (date: Date) => {
-		return formatInTimezone({ date, timezone: conferenceTimezone });
-	};
-
-	const toggleShowSelection = async () => {
-		isLoading = true;
-		try {
+	const form = mutationForm({
+		initial: defaults({ title: '', description: '', deadline: '' }, zod4Client(surveyFormSchema)),
+		validators: zod4Client(surveyFormSchema),
+		save: async (values) => {
 			await client.mutate.updateSurveyQuestion({
-				__args: { id: survey.id, showSelectionOnDashboard: !survey.showSelectionOnDashboard },
-				id: true
-			});
-		} catch (error) {
-			logger.error('Failed to toggle showSelectionOnDashboard', error);
-		} finally {
-			isLoading = false;
-		}
-	};
-
-	const startEditSurvey = () => {
-		editTitle = survey.title;
-		editDescription = survey.description;
-		editDeadline = dateToDatetimeLocal({ date: survey.deadline, timezone: conferenceTimezone });
-		editingSurvey = true;
-	};
-
-	const saveSurvey = async () => {
-		const fields = surveyFields({
-			title: editTitle,
-			description: editDescription,
-			deadline: editDeadline,
-			timezone: conferenceTimezone
-		});
-		if (!fields) return;
-		isLoading = true;
-		try {
-			await client.mutate.updateSurveyQuestion({
-				__args: { id: survey.id, ...fields },
+				__args: { id: surveyId, ...surveyFields({ values, timezone: conferenceTimezone }) },
 				id: true
 			});
 			editingSurvey = false;
-		} catch (error) {
-			logger.error('Failed to update survey', error);
-		} finally {
-			isLoading = false;
 		}
+	});
+	const { submitting, allErrors } = form;
+
+	const startEditSurvey = () => {
+		// the stored values, read once: re-reading while typing would discard edits
+		form.reset({
+			newState: {
+				title: survey.title,
+				description: survey.description,
+				deadline: dateToDatetimeLocal({ date: survey.deadline, timezone: conferenceTimezone })
+			}
+		});
+		editingSurvey = true;
 	};
 </script>
 
@@ -100,36 +76,24 @@
 		</div>
 
 		{#if editingSurvey}
-			<div class="mt-4 flex flex-col gap-4">
-				<fieldset class="fieldset">
-					<legend class="fieldset-legend">{m.title()}</legend>
-					<input type="text" bind:value={editTitle} class="input w-full" required />
-				</fieldset>
-				<fieldset class="fieldset">
-					<legend class="fieldset-legend">{m.description()}</legend>
-					<textarea bind:value={editDescription} class="textarea w-full" required></textarea>
-				</fieldset>
-				<fieldset class="fieldset">
-					<legend class="fieldset-legend">{m.deadline()}</legend>
-					<input type="datetime-local" bind:value={editDeadline} class="input w-full" required />
-				</fieldset>
+			<Form {form} class="mt-4 gap-4" showSubmitButton={false}>
+				<SurveyFields {form} />
 				<div class="flex gap-2">
 					<button type="button" class="btn" onclick={() => (editingSurvey = false)}>
 						{m.cancel()}
 					</button>
 					<button
-						type="button"
+						type="submit"
 						class="btn btn-primary"
-						onclick={saveSurvey}
-						disabled={isLoading || !editTitle || !editDescription || !editDeadline}
+						disabled={$submitting || $allErrors.length > 0}
 					>
-						{#if isLoading}
+						{#if $submitting}
 							<span class="loading loading-spinner loading-sm"></span>
 						{/if}
 						{m.save()}
 					</button>
 				</div>
-			</div>
+			</Form>
 		{:else}
 			<div class="mt-4 flex flex-col gap-4">
 				<div class="flex flex-col gap-1">
@@ -138,25 +102,13 @@
 				</div>
 				<div class="flex flex-col gap-1">
 					<span class="text-sm font-medium opacity-60">{m.deadline()}</span>
-					<p class="text-base">{formatDeadline(survey.deadline)}</p>
+					<p class="text-base">
+						{formatInTimezone({ date: survey.deadline, timezone: conferenceTimezone })}
+					</p>
 				</div>
 
-				<!-- Toggle switches -->
 				<div class="flex flex-col gap-3 pt-2">
-					<label class="flex cursor-pointer items-center gap-3">
-						<input
-							type="checkbox"
-							class="toggle toggle-success"
-							checked={survey.showSelectionOnDashboard}
-							onchange={toggleShowSelection}
-						/>
-						<div class="flex flex-col">
-							<span class="font-medium">{m.showSelectionOnDashboard()}</span>
-							<span class="text-base-content/50 text-xs"
-								>{m.showSelectionOnDashboardDescription()}</span
-							>
-						</div>
-					</label>
+					<ShowSelectionToggle {surveyId} checked={survey.showSelectionOnDashboard} />
 				</div>
 			</div>
 		{/if}

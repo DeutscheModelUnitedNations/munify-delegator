@@ -1,7 +1,7 @@
 import { documentsStatusSql, hasSignedDocumentsSql } from '#api/services/documentStatusSql';
 import { sql, type SQL } from 'drizzle-orm';
 import type { schema } from '#api/db/db';
-import { birthdayBoundsForAge, DEFAULT_AGE_OF_MAJORITY } from '#lib/helpers/ageChecker';
+import { birthdayBoundsForAge } from '#lib/helpers/ageChecker';
 import {
 	APPLICATION_REMINDER_DAYS,
 	PAYMENT_REMINDER_DAYS,
@@ -113,7 +113,7 @@ const accepted = (ctx: Ctx) =>
  */
 function ofAge(conference: Conference) {
 	const bound = birthdayBoundsForAge({
-		range: { gte: conference.ageOfMajority ?? DEFAULT_AGE_OF_MAJORITY },
+		range: { gte: conference.ageOfMajority },
 		startConference: conference.startConference
 	}).lte;
 	const shifted = (days: number) =>
@@ -128,7 +128,7 @@ function ofAge(conference: Conference) {
  * The documents may be complete (`maybeDone`), may still be open (`maybeOpen`), or are a problem;
  * nothing of it while the conference has published none. `dueEmails` reads their summary.
  */
-function postal(ctx: Ctx) {
+function documentsOf(ctx: Ctx) {
 	const age = ofAge(ctx.conference);
 	const { row } = ctx;
 	const documents = (minor: SQL) =>
@@ -274,9 +274,9 @@ const PARTICIPANT_PREDICATES: Record<
 		),
 	POSTAL_UNLOCKED: (ctx) =>
 		when(
-			released(ctx) && ctx.conference.unlockPostals,
+			released(ctx) && ctx.conference.unlockDocuments,
 			() =>
-				sql`(${accepted(ctx)} and ${postal(ctx).maybeOpen} and ${ctx.open({ kind: 'POSTAL_UNLOCKED', key: 'postal' })})`
+				sql`(${accepted(ctx)} and ${documentsOf(ctx).maybeOpen} and ${ctx.open({ kind: 'POSTAL_UNLOCKED', key: 'postal' })})`
 		),
 	PAYMENT_UNLOCKED: (ctx) =>
 		when(
@@ -288,7 +288,7 @@ const PARTICIPANT_PREDICATES: Record<
 		when(
 			released(ctx),
 			() =>
-				sql`(${accepted(ctx)} and ${postal(ctx).maybeDone} and ${ctx.open({ kind: 'POSTAL_RECEIVED', key: 'postal' })})`
+				sql`(${accepted(ctx)} and ${documentsOf(ctx).maybeDone} and ${ctx.open({ kind: 'POSTAL_RECEIVED', key: 'postal' })})`
 		),
 	PAYMENT_RECEIVED: (ctx) =>
 		when(
@@ -300,7 +300,7 @@ const PARTICIPANT_PREDICATES: Record<
 		when(released(ctx), () => {
 			const fields = [
 				sql`(${ctx.row.paymentStatus} = 'PROBLEM' and ${ctx.open({ kind: 'PAPERWORK_PROBLEM', key: 'paymentStatus' })})`,
-				sql`(${postal(ctx).problem} and ${ctx.open({ kind: 'PAPERWORK_PROBLEM', key: 'documents' })})`
+				sql`(${documentsOf(ctx).problem} and ${ctx.open({ kind: 'PAPERWORK_PROBLEM', key: 'documents' })})`
 			];
 			return sql`((${sql.join(fields, sql` or `)}) and ${accepted(ctx)})`;
 		}),
@@ -345,14 +345,14 @@ const PARTICIPANT_PREDICATES: Record<
 		);
 	},
 	POSTAL_DEADLINE_REMINDER: (ctx) => {
-		const { unlockPostals, postalDeadline } = ctx.conference;
+		const { unlockDocuments, postalDeadline } = ctx.conference;
 		return when(
 			released(ctx) &&
-				unlockPostals &&
+				unlockDocuments &&
 				!!postalDeadline &&
 				inWindowBefore({ now: ctx.now, date: postalDeadline, days: POSTAL_REMINDER_DAYS }),
 			() =>
-				sql`(${accepted(ctx)} and ${postal(ctx).maybeOpen} and ${ctx.open({
+				sql`(${accepted(ctx)} and ${documentsOf(ctx).maybeOpen} and ${ctx.open({
 					kind: 'POSTAL_DEADLINE_REMINDER',
 					key: currentRoundKey({
 						key: dateKey(postalDeadline ?? new Date(0)),
@@ -364,9 +364,9 @@ const PARTICIPANT_PREDICATES: Record<
 		);
 	},
 	OPEN_ISSUES_REMINDER: (ctx) => {
-		const { unlockPostals, unlockPayments, startConference } = ctx.conference;
+		const { unlockDocuments, unlockPayments, startConference } = ctx.conference;
 		const open = [
-			...(unlockPostals ? [postal(ctx).maybeOpen] : []),
+			...(unlockDocuments ? [documentsOf(ctx).maybeOpen] : []),
 			...(unlockPayments ? [paymentIs(ctx, false)] : [])
 		];
 		return when(

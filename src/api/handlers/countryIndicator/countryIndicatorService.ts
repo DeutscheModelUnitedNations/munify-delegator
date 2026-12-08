@@ -17,7 +17,8 @@ import {
 	type DatasetCache,
 	type DatasetFetcher
 } from './datasetCache';
-import { median, standingIn, type Standing } from './ranking';
+import { median } from '#lib/helpers/median';
+import { standingIn, type Standing } from './ranking';
 import { currentFigures } from './fetchSource';
 import { fetchImfDataset } from './imf';
 import { fetchOwidDataset } from './ourWorldInData';

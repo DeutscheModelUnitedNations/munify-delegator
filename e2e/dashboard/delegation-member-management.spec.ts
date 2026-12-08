@@ -1,5 +1,6 @@
 import { test, expect, acceptDialogs } from '../support/test';
 import { loginAs, makeTestUser, waitForHydration } from '../support/auth';
+import { graphql } from '../support/graphql';
 import {
 	chooseApplyPath,
 	fillApplicationSteps,
@@ -43,11 +44,6 @@ test('a head delegate can rotate the entry code, remove a member, and transfer h
 	await expect(entryCodeLocator).toBeVisible({ timeout: 15_000 });
 	const originalEntryCode = (await entryCodeLocator.textContent())?.trim();
 
-	async function graphql(query: string) {
-		const res = await headPage.request.post('/api/graphql', { data: { query } });
-		return (await res.json())?.data;
-	}
-
 	// --- two members join ---
 	async function joinAs(prefix: string, code: string) {
 		const context = await browser.newContext();
@@ -89,18 +85,24 @@ test('a head delegate can rotate the entry code, remove a member, and transfer h
 	// confirm()-gated action - otherwise the next click can land mid-rerender.
 	await waitForHydration(headPage);
 
-	const memberCData = await graphql(
-		`query { delegationMembers(where: { conference: { id: { eq: "${conferenceId}" } }, user: { id: { eq: "${memberCUserId}" } } }) { id } }`
-	);
+	const memberCData = (
+		await graphql<{ delegationMembers: { id: string }[] }>({
+			page: headPage,
+			query: `query { delegationMembers(where: { conference: { id: { eq: "${conferenceId}" } }, user: { id: { eq: "${memberCUserId}" } } }) { id } }`
+		})
+	).data;
 	expect(memberCData?.delegationMembers).toEqual([]);
 
 	// --- transfer head delegate to member B ---
 	const memberBRow = headPage.locator('tr', { hasText: /member-mgmt-b/i });
 
 	async function isMemberBHeadDelegate() {
-		const data = await graphql(
-			`query { delegationMembers(where: { conference: { id: { eq: "${conferenceId}" } }, user: { id: { eq: "${memberBUserId}" } } }) { isHeadDelegate } }`
-		);
+		const data = (
+			await graphql<{ delegationMembers: { isHeadDelegate: boolean }[] }>({
+				page: headPage,
+				query: `query { delegationMembers(where: { conference: { id: { eq: "${conferenceId}" } }, user: { id: { eq: "${memberBUserId}" } } }) { isHeadDelegate } }`
+			})
+		).data;
 		return data?.delegationMembers?.[0]?.isHeadDelegate;
 	}
 

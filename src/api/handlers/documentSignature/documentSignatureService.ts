@@ -1,5 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { and, eq, inArray, isNull, lt } from 'drizzle-orm';
 import { db, schema } from '#api/db/db';
@@ -11,7 +10,7 @@ import {
 } from '#api/pubsub';
 import { apiError, isUniqueViolationOn } from '#api/services/errors';
 import { withPageNumbers } from '#api/services/pageNumbers';
-import { compileTypst } from '#api/services/typst';
+import { compileTypst, withTempDir } from '#api/services/typst';
 import { typstBrandingOf } from '#api/services/typstBranding';
 import { answersSchemaFor, rawAnswersSchema } from '#lib/documents/answers';
 import type { Answers, DocumentFacts } from '#lib/documents/conditions';
@@ -73,7 +72,7 @@ const PARTICIPANT_COLUMNS = {
 				postalZip: true,
 				postalCity: true,
 				postalCountry: true,
-				unlockPostals: true
+				unlockDocuments: true
 			}
 		},
 		delegationMember: { columns: { id: true } },
@@ -116,7 +115,7 @@ export async function documentSituation(participantId: string) {
 	const participant = await loadParticipant(participantId);
 	if (!participant) throw apiError({ code: 'NOT_FOUND', message: m.userNotInConference() });
 	return situationAnswer({
-		unlocked: participant.conference.unlockPostals,
+		unlocked: participant.conference.unlockDocuments,
 		...situationOf(participant)
 	});
 }
@@ -136,7 +135,7 @@ async function signableVersion({
 		with: { currentVersion: { columns: { id: true, content: true, number: true, hash: true } } }
 	});
 	const signable = signableOf({
-		unlocked: participant.conference.unlockPostals,
+		unlocked: participant.conference.unlockDocuments,
 		document,
 		facts,
 		byTeam: false
@@ -393,19 +392,21 @@ async function renderSignaturePdf(signatureId: string) {
 	const signature = await loadSignatureForPdf(signatureId);
 	if (!signature) return null;
 	if (signature.pdfFileId) return signature.pdfFileId;
-	const dir = await mkdtemp(join(tmpdir(), 'document-signature-'));
 	try {
-		const source = await signatureSource({ signature, dir });
-		const pdf = await compileTypst({ dir, source });
-		return await storeSignaturePdf({
-			signature,
-			pdf: await withPageNumbers(new Uint8Array(pdf))
+		return await withTempDir({
+			prefix: 'document-signature-',
+			run: async (dir) => {
+				const source = await signatureSource({ signature, dir });
+				const pdf = await compileTypst({ dir, source });
+				return await storeSignaturePdf({
+					signature,
+					pdf: await withPageNumbers(new Uint8Array(pdf))
+				});
+			}
 		});
 	} catch (error) {
 		logger.warn('Rendering a signed document failed', { signatureId, error: String(error) });
 		return null;
-	} finally {
-		await rm(dir, { recursive: true, force: true });
 	}
 }
 

@@ -1,7 +1,7 @@
 import { db } from '#api/db/db';
 import type * as schema from '#api/db/schema/index';
 import { ofAgeAtConference } from '#lib/helpers/ageChecker';
-import { postalStatusOfDocuments, type DocumentStatus } from '#lib/documents/status';
+import type { DocumentStatus } from '#lib/documents/status';
 import {
 	documentStatusesOf,
 	summaryByParticipant
@@ -83,7 +83,7 @@ function partOf(person: ParticipantFacts) {
 
 /** Whether the person still has documents to sign or a problem with them. */
 const paperworkOpen = (person: ParticipantFacts) =>
-	!!person.documents && postalStatusOfDocuments(person.documents) !== 'DONE';
+	!!person.documents && person.documents !== 'COMPLETE';
 
 const WITHOUT_SEAT = { seated: false, roleId: null, committeeId: null } as const;
 

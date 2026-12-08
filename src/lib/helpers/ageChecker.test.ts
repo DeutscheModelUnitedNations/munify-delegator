@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { birthdayBoundsForAge, getAgeAtConference, ofAgeAtConference } from './ageChecker';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	birthdayBoundsForAge,
+	getAgeAtConference,
+	ofAgeAtConference,
+	youngestAllowedBirthday
+} from './ageChecker';
 
 const startConference = new Date('2027-03-04T12:00:00Z');
 
@@ -39,5 +44,39 @@ describe('birthdayBoundsForAge', () => {
 		const { lte, gt } = birthdayBoundsForAge({ range: { gte: 18, lte: 20 }, startConference });
 		expect(lte?.getUTCFullYear()).toBe(2009);
 		expect(gt?.getUTCFullYear()).toBe(2006);
+	});
+});
+
+describe('youngestAllowedBirthday', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('is the same calendar day 13 years back', () => {
+		const youngest = youngestAllowedBirthday(new Date(2026, 11, 8, 14, 30));
+		expect([youngest.getFullYear(), youngest.getMonth(), youngest.getDate()]).toEqual([
+			2013, 11, 8
+		]);
+	});
+
+	it('lets somebody turning 13 today in, and not a day younger', () => {
+		const now = new Date(2026, 11, 8, 14, 30);
+		expect(new Date(2013, 11, 8) <= youngestAllowedBirthday(now)).toBe(true);
+		expect(new Date(2013, 11, 9) <= youngestAllowedBirthday(now)).toBe(false);
+	});
+
+	it('moves a leap day to the 28th of February', () => {
+		const youngest = youngestAllowedBirthday(new Date(2028, 1, 29, 12));
+		expect([youngest.getFullYear(), youngest.getMonth(), youngest.getDate()]).toEqual([
+			2015, 1, 28
+		]);
+	});
+
+	it('is computed when asked, not once', () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date(2026, 11, 8, 12));
+		const before = youngestAllowedBirthday();
+		vi.setSystemTime(new Date(2026, 11, 9, 12));
+		expect(youngestAllowedBirthday().getTime() - before.getTime()).toBe(24 * 60 * 60 * 1000);
 	});
 });

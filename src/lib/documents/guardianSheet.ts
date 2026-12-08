@@ -236,18 +236,3 @@ export function scanReadingsToWrite({
 		})
 	);
 }
-
-/**
- * The documents a scanned signature page answers for: the one its code names, if it is on the sheet;
- * every document of the sheet for a page printed before each document had its own (no `documentId`).
- */
-export function sheetPageDocuments({
-	onSheet,
-	documentId
-}: {
-	onSheet: readonly string[];
-	documentId: string | undefined;
-}): string[] {
-	if (documentId === undefined) return [...onSheet];
-	return onSheet.filter((id) => id === documentId);
-}

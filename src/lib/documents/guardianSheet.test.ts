@@ -9,7 +9,6 @@ import {
 	SHEET_PAGE,
 	sheetAreas,
 	sheetCodeSquare,
-	sheetPageDocuments,
 	SIGNATURE_BLOCK,
 	signaturePlacementsOf
 } from './guardianSheet';
@@ -138,16 +137,5 @@ describe('scanReadingsToWrite', () => {
 			{ documentId: 'd', guardianIndex: 1, signed: 'NO', source: 'MANUAL' }
 		];
 		expect(scanReadingsToWrite({ documentIds: ['d'], lines, known })).toEqual([]);
-	});
-});
-
-describe('sheetPageDocuments', () => {
-	it('answers for the document the page names, if it is on the sheet', () => {
-		expect(sheetPageDocuments({ onSheet: ['a', 'b'], documentId: 'b' })).toEqual(['b']);
-		expect(sheetPageDocuments({ onSheet: ['a', 'b'], documentId: 'c' })).toEqual([]);
-	});
-
-	it('answers for every document on a page printed before documents had their own', () => {
-		expect(sheetPageDocuments({ onSheet: ['a', 'b'], documentId: undefined })).toEqual(['a', 'b']);
 	});
 });

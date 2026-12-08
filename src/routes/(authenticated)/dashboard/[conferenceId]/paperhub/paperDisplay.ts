@@ -7,10 +7,9 @@ import {
 	type ResolutionHeaderData
 } from '#lib/components/paper/editor/resolution/index';
 import { editorContentStore, resolutionStore } from '#lib/components/paper/editor/editorStore';
-import { splitRole, type ConferenceRoleKind } from '#lib/helpers/conferenceRole';
+import { roleDisplayName, type ConferenceRoleKind } from '#lib/helpers/conferenceRole';
 import { translatePaperType } from '#lib/utils/enumTranslations';
 import { m } from '#lib/paraglide/messages';
-import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 
 /** The role of a paper's delegation as the paper pages select it: a nation or a non-state actor. */
 export interface PaperDelegationRole {
@@ -55,10 +54,7 @@ export function paperEntityName(delegation: {
 		nation: { alpha3Code: string } | null;
 	} | null;
 }) {
-	const { nation, nonStateActor } = splitRole(delegation.assignedRole);
-	return nation
-		? getFullTranslatedCountryNameFromISO3Code(nation.alpha3Code)
-		: (nonStateActor?.name ?? undefined);
+	return roleDisplayName(delegation.assignedRole);
 }
 
 /** What a resolution header prints besides the conference. */

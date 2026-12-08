@@ -74,7 +74,7 @@
 			description: m.featurePaymentsDescription,
 			setUp: { tab: 'payments' }
 		},
-		unlockPostals: {
+		unlockDocuments: {
 			icon: 'envelope-simple',
 			description: m.featurePostalsDescription,
 			setUp: { tab: 'documents' }

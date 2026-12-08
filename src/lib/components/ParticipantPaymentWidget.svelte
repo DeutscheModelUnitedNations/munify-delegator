@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getLocale } from '#lib/paraglide/runtime';
+	import { formatMoney } from '#lib/helpers/paymentFormat';
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { resolve } from '$app/paths';
@@ -35,9 +36,10 @@
 	);
 
 	const formatAmount = (transaction: (typeof transactions)[number]) =>
-		transaction.amount.toLocaleString(getLocale(), {
-			style: 'currency',
-			currency: transaction.conference.currency ?? 'EUR'
+		formatMoney({
+			amount: transaction.amount,
+			currency: transaction.conference.currency ?? 'EUR',
+			locale: getLocale()
 		});
 
 	const nameOf = (user: { givenName: string; familyName: string }) =>

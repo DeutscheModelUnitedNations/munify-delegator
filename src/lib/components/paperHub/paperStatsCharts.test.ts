@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { m } from '#lib/paraglide/messages';
-import { committeeTooltip, paperTypeChartColors, paperTypeLabel } from './paperStatsCharts';
+import { committeeTooltip } from './paperStatsCharts';
 
 function point(seriesName: string, value: number | string) {
 	return {
@@ -18,15 +17,6 @@ function point(seriesName: string, value: number | string) {
 		$vars: []
 	};
 }
-
-describe('paper type labels and colors', () => {
-	test('every type has a label and color', () => {
-		expect(paperTypeLabel('POSITION_PAPER')).toBe(m.paperTypePositionPaper());
-		expect(paperTypeLabel('WORKING_PAPER')).toBe(m.paperTypeWorkingPaper());
-		expect(paperTypeLabel('INTRODUCTION_PAPER')).toBe(m.paperTypeIntroductionPaper());
-		expect(paperTypeChartColors.INTRODUCTION_PAPER).toBe('#f59e0b');
-	});
-});
 
 describe('committeeTooltip', () => {
 	test('nothing for a single point or an empty list', () => {

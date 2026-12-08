@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
+	import { copyText } from '#lib/utils/copyText';
 	import { confirmDialog } from '#lib/state/dialogs.svelte.js';
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
 	import { toast } from 'svelte-sonner';
@@ -20,10 +21,7 @@
 
 	let { code, name, rotate, icon }: Props = $props();
 
-	async function copy() {
-		await navigator.clipboard.writeText(code);
-		toast.success(m.codeCopied());
-	}
+	const copy = () => copyText({ text: code, success: m.codeCopied() });
 
 	async function renew() {
 		if (!(await confirmDialog({ text: m.confirmRotateCode() }))) return;

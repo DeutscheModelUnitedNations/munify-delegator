@@ -40,7 +40,7 @@ const empty: ConferenceFeatureFacts = {
 
 const off: FeatureSwitches = {
 	unlockPayments: false,
-	unlockPostals: false,
+	unlockDocuments: false,
 	isOpenPaperSubmission: false,
 	showCalendar: false,
 	messagingEnabled: false,
@@ -49,7 +49,7 @@ const off: FeatureSwitches = {
 };
 const on: FeatureSwitches = {
 	unlockPayments: true,
-	unlockPostals: true,
+	unlockDocuments: true,
 	isOpenPaperSubmission: true,
 	showCalendar: true,
 	messagingEnabled: true,
@@ -65,7 +65,7 @@ describe('missingFeatureRequirements', () => {
 	test('lists every unmet requirement; blank text counts as missing', () => {
 		expect(missingFeatureRequirements(empty)).toEqual({
 			unlockPayments: ['feeAmount', 'currency', 'bankAccountHolder', 'iban'],
-			unlockPostals: ['postalAddress', 'publishedDocument'],
+			unlockDocuments: ['postalAddress', 'publishedDocument'],
 			isOpenPaperSubmission: ['agendaItem'],
 			showCalendar: ['calendarDay'],
 			messagingEnabled: [],
@@ -77,7 +77,7 @@ describe('missingFeatureRequirements', () => {
 	test('a fee of zero is set; the postal address needs every line', () => {
 		const missing = missingFeatureRequirements({ ...complete, feeAmount: 0, postalZip: '' });
 		expect(missing.unlockPayments).toEqual([]);
-		expect(missing.unlockPostals).toEqual(['postalAddress']);
+		expect(missing.unlockDocuments).toEqual(['postalAddress']);
 	});
 });
 
@@ -97,7 +97,7 @@ describe('newlyUnmetFeatures', () => {
 				before: { switches: on, facts: complete },
 				after: { switches: on, facts: { ...complete, hasPublishedDocument: false } }
 			})
-		).toEqual([{ feature: 'unlockPostals', missing: ['publishedDocument'] }]);
+		).toEqual([{ feature: 'unlockDocuments', missing: ['publishedDocument'] }]);
 	});
 
 	test('setting up and switching on in one change passes', () => {

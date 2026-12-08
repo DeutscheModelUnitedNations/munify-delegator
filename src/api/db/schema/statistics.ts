@@ -122,8 +122,8 @@ export const statisticsParticipantStatus = snakeCase
 		expected: boolean().notNull(),
 		hasStatus: boolean().notNull(),
 		paymentStatus: administrativeStatus(),
-		postalDone: boolean().notNull(),
-		postalProblem: boolean().notNull(),
+		documentsDone: boolean().notNull(),
+		documentsProblem: boolean().notNull(),
 		didAttend: boolean().notNull(),
 		count: integer().notNull()
 	})

@@ -223,28 +223,6 @@ export function paperTopicsOf({
 export const hearsOfReports = (member: Pick<NotifiedMember, 'role'>) =>
 	careRoles.includes(member.role);
 
-/**
- * Whether `member` wants to hear on `channel` of a paper submitted in `committeeId`: one of
- * `paperTopicsOf` wants it. A member holding two functions there is told once either way.
- */
-export function wantsPaperNotification({
-	member,
-	committeeId,
-	preferences,
-	channel,
-	mailByDefault
-}: {
-	member: NotifiedMember;
-	committeeId: string;
-	preferences: readonly StoredPreference[];
-	channel: PreferenceChannel;
-	mailByDefault: boolean;
-}): boolean {
-	return paperTopicsOf({ member, committeeId }).some((key) =>
-		wantsNotification({ preferences, key, channel, mailByDefault })
-	);
-}
-
 /** One stored choice (`notificationPreference`). */
 export interface StoredPreference extends TopicKey {
 	channel: PreferenceChannel;

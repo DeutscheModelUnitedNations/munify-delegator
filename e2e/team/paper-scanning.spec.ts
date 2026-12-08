@@ -9,7 +9,8 @@ import {
 	E2E_PAPER_GRACE_ID,
 	E2E_PAPER_SECOND_CONFERENCE_ID
 } from '../seed/paperScanning';
-import { addSignedSheet, gql, guardianSheetOf, paperOf } from '../support/paperScans';
+import { addSignedSheet, guardianSheetOf, paperOf } from '../support/paperScans';
+import { graphql } from '../support/graphql';
 
 // Reading the paper: participant care uploads scans of guardian sheets and what the guardians
 // signed is taken in, unattended; scanners deliver the same over WebDAV.
@@ -187,7 +188,9 @@ test('a scanner login is its owner’s alone, and only for who manages participa
 	const make = 'mutation { createScannerAccess(name: "E2E fremd") { id } }';
 	// signed in elsewhere first: `loginAs` takes landing under /my-account for the profile it asks to complete
 	await loginAs(page, fixedTestUser(E2E_PAPER_CARE_ID), { startUrl: '/dashboard' });
-	const id = (await gql(page, make)).data.createScannerAccess.id;
+	const id = (
+		await graphql<{ createScannerAccess: { id: string } }>({ page, query: make, locale: 'de' })
+	).data?.createScannerAccess.id;
 
 	const other = await browser.newContext({ ignoreHTTPSErrors: true });
 	const participant = await other.newPage();
@@ -199,11 +202,15 @@ test('a scanner login is its owner’s alone, and only for who manages participa
 		participant.getByRole('button', { name: /zugang anlegen|make a login/i })
 	).toHaveCount(0);
 	const codeOf = async (query: string) =>
-		(await gql(participant, query)).errors?.[0]?.extensions?.code;
+		(await graphql({ page: participant, query, locale: 'de' })).errors?.[0]?.extensions?.code;
 	expect(await codeOf(make)).toBe('FORBIDDEN');
 	expect(await codeOf(`mutation { renewScannerAccess(id: "${id}") }`)).toBe('NOT_FOUND');
 	expect(await codeOf(`mutation { deleteScannerAccess(id: "${id}") }`)).toBe('NOT_FOUND');
-	const own = await gql(participant, '{ myScanners { allowed accesses { id } } }');
-	expect(own.data.myScanners).toEqual({ allowed: false, accesses: [] });
+	const own = await graphql({
+		page: participant,
+		query: '{ myScanners { allowed accesses { id } } }',
+		locale: 'de'
+	});
+	expect(own.data?.myScanners).toEqual({ allowed: false, accesses: [] });
 	await other.close();
 });

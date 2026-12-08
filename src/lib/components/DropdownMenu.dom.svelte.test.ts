@@ -65,4 +65,20 @@ describe('DropdownMenu', () => {
 		expect(details.open).toBe(false);
 		expect(reached).toBe(false);
 	});
+
+	test('a disabled menu is a disabled button that cannot open', () => {
+		target = document.body.appendChild(document.createElement('div'));
+		const children = createRawSnippet(() => ({
+			render: () => '<li><button type="button" data-choice>Delete</button></li>'
+		}));
+		app = mount(DropdownMenu, { target, props: { label: 'More', disabled: true, children } });
+		flushSync();
+		expect(target.querySelector('details')).toBeNull();
+		const button = target.querySelector('button');
+		expect(button?.disabled).toBe(true);
+		expect(button?.getAttribute('aria-label')).toBe('More');
+		button?.click();
+		flushSync();
+		expect(target.querySelector('[data-choice]')).toBeNull();
+	});
 });

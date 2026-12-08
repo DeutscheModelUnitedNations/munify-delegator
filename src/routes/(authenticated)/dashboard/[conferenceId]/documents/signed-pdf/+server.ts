@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { logger } from '#lib/logger';
+import { pdfResponse } from '#api/services/fileResponse';
 import { ownSignedDocumentsPdf } from '#api/handlers/documentSignature/signedDocumentsPdf';
 import { assertSignedIn } from '../../../../../api/pdf/pdfRequest';
 import { createDownloadRenders } from '../downloadRenders';
@@ -27,11 +28,5 @@ export const GET: RequestHandler = async (event) => {
 		.finally(release);
 	if (!pdf) error(404, 'Not found');
 	if (pdf === 'pending') error(409, 'Still being made, please try again in a moment');
-	return new Response(new Uint8Array(pdf.bytes), {
-		headers: {
-			'content-type': 'application/pdf',
-			'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(pdf.fileName)}`,
-			'cache-control': 'private, no-store'
-		}
-	});
+	return pdfResponse(pdf);
 };

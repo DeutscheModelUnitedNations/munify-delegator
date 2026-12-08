@@ -166,18 +166,6 @@ export function referencedFileIds(doc: GuideDocument) {
 	return [...ids];
 }
 
-/** The pages a document links to. */
-export function referencedPageIds(doc: GuideDocument) {
-	const ids = new Set<string>();
-	walk(doc, (node) => {
-		for (const ref of referencesOf(node)) {
-			const id = pageIdOf(ref);
-			if (id) ids.add(id);
-		}
-	});
-	return [...ids];
-}
-
 /** The rich blocks (`RICH_BLOCKS`) a document holds, each once. */
 export function richBlocksIn(doc: GuideDocument) {
 	const found = new Set<string>();

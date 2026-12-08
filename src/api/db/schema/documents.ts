@@ -91,8 +91,6 @@ export const conferenceDocument = snakeCase.table(
 			.default(sql`'{}'`),
 		/** Its published version is one a minor's guardians sign too, on their document. */
 		needsGuardianSignature: boolean().notNull().default(false),
-		/** What guardians agree to, its guardian consent fields' labels, printed on the sheet. */
-		guardianText: text(),
 		/**
 		 * The `participation:minor` keys its published version shows anything for
 		 * (`contentFactKeys`), written on publishing so SQL decides whom it asks without reading the

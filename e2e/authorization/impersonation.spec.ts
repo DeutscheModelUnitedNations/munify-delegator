@@ -8,30 +8,34 @@ import {
 	E2E_PREP_CONFERENCE_ID,
 	E2E_PREP_PARTICIPANT_USER_ID
 } from '../seed/seed';
+import { graphql } from '../support/graphql';
 
 // Impersonation runs through the mock's copy of Logto's flow (a subject token from the Management
 // API, exchanged with the impersonator's token as actor), so these pin down the whole chain: who
 // may impersonate whom, that the session is the target's afterwards, that it never lends a role,
 // and that the impersonation cannot be carried into somebody else's session.
 
-async function graphql(page: Page, query: string) {
-	const res = await page.request.post('/api/graphql', { data: { query } });
-	return res.json();
-}
+type ImpersonationStatus = {
+	isImpersonating: boolean;
+	originalUser?: { sub: string } | null;
+	impersonatedUser?: { sub: string; email: string } | null;
+};
 
 const status = (page: Page) =>
-	graphql(
+	graphql<{ impersonationStatus: ImpersonationStatus }>({
 		page,
-		'query { impersonationStatus { isImpersonating originalUser { sub } impersonatedUser { sub email } } }'
-	).then((json) => json.data.impersonationStatus);
+		query:
+			'query { impersonationStatus { isImpersonating originalUser { sub } impersonatedUser { sub email } } }'
+	}).then((json) => json.data?.impersonationStatus);
 
 const start = (page: Page, targetUserId: string) =>
-	graphql(page, `mutation { startImpersonation(targetUserId: "${targetUserId}") }`);
+	graphql({ page, query: `mutation { startImpersonation(targetUserId: "${targetUserId}") }` });
 
 const canImpersonate = (page: Page, targetUserId: string) =>
-	graphql(page, `query { canImpersonateUser(targetUserId: "${targetUserId}") }`).then(
-		(json) => json.data.canImpersonateUser
-	);
+	graphql<{ canImpersonateUser: boolean }>({
+		page,
+		query: `query { canImpersonateUser(targetUserId: "${targetUserId}") }`
+	}).then((json) => json.data?.canImpersonateUser);
 
 test('participant care acts as a participant of their conference, and stops again', async ({
 	page
@@ -69,7 +73,7 @@ test('participant care may not act as teammates, outsiders or themselves', async
 		const json = await start(page, target);
 		expect(json.errors?.[0]?.extensions?.code, target).toBe('FORBIDDEN');
 	}
-	expect((await status(page)).isImpersonating).toBe(false);
+	expect((await status(page))?.isImpersonating).toBe(false);
 });
 
 test('participant care may not act as a participant who also has a part elsewhere', async ({
@@ -107,14 +111,17 @@ test('a plain participant may not act as anybody', async ({ page }) => {
 
 test('acting as somebody never lends the system admin role', async ({ page }) => {
 	await loginAs(page, makeTestUser('impersonation-admin', { roles: ['admin'] }));
-	const roles = () => graphql(page, 'query { myOIDCRoles }').then((json) => json.data.myOIDCRoles);
+	const roles = () =>
+		graphql<{ myOIDCRoles: string[] }>({ page, query: 'query { myOIDCRoles }' }).then(
+			(json) => json.data?.myOIDCRoles
+		);
 	expect(await roles()).toEqual(['admin']);
 
 	expect((await start(page, E2E_MGMT_TARGET_USER_ID)).errors).toBeUndefined();
-	expect((await status(page)).impersonatedUser.sub).toBe(E2E_MGMT_TARGET_USER_ID);
+	expect((await status(page))?.impersonatedUser?.sub).toBe(E2E_MGMT_TARGET_USER_ID);
 	expect(await roles()).toEqual([]);
 
-	await graphql(page, 'mutation { stopImpersonation }');
+	await graphql({ page, query: 'mutation { stopImpersonation }' });
 	expect(await roles()).toEqual(['admin']);
 });
 
@@ -135,7 +142,7 @@ test('an impersonation cannot be carried into another session', async ({ page, b
 		await other.addCookies(impersonationCookies);
 
 		const stolen = await status(otherPage);
-		expect(stolen.isImpersonating).toBe(false);
+		expect(stolen?.isImpersonating).toBe(false);
 		// ... and dropped rather than kept around
 		const left = (await other.cookies()).filter((cookie) => cookie.name.includes('impersonation'));
 		expect(left).toEqual([]);
@@ -143,11 +150,14 @@ test('an impersonation cannot be carried into another session', async ({ page, b
 		// Without any session of its own the cookie is no session either
 		await other.clearCookies();
 		await other.addCookies(impersonationCookies);
-		const anonymous = await graphql(otherPage, 'query { impersonationStatus { isImpersonating } }');
-		expect(anonymous.data.impersonationStatus.isImpersonating).toBe(false);
+		const anonymous = await graphql<{ impersonationStatus: ImpersonationStatus }>({
+			page: otherPage,
+			query: 'query { impersonationStatus { isImpersonating } }'
+		});
+		expect(anonymous.data?.impersonationStatus.isImpersonating).toBe(false);
 	} finally {
 		await other.close();
 	}
 
-	await graphql(page, 'mutation { stopImpersonation }');
+	await graphql({ page, query: 'mutation { stopImpersonation }' });
 });

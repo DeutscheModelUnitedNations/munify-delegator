@@ -192,7 +192,7 @@ export const conferencePlans: ConferencePlan[] = [
 			seriesId: SEED_SERIES.sh,
 			guidePublished: true,
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			isOpenPaperSubmission: true,
 			// Non-state actors write all three types here (as before the switches); Seed 7 keeps the defaults
 			nsaIntroductionPapers: true,
@@ -267,7 +267,7 @@ export const conferencePlans: ConferencePlan[] = [
 			seriesId: SEED_SERIES.sh,
 			guidePublished: true,
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			isOpenPaperSubmission: true,
 			// Nations write position papers only; non-state actors keep the default (position papers)
 			nationWorkingPapers: false,
@@ -302,7 +302,7 @@ export const conferencePlans: ConferencePlan[] = [
 			// plain black QR codes, the certificates' too; every other conference has the corporate look
 			qrCorporateDesign: false,
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			isOpenPaperSubmission: false,
 			showCalendar: true
 		},
@@ -334,7 +334,7 @@ export const conferencePlans: ConferencePlan[] = [
 			seriesId: SEED_SERIES.bw,
 			guidePublished: true,
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			maxCollectiveGroupSize: null,
 			maxGuaranteedSeatsPerForeignSchool: null,
 			documentLayouts: {
@@ -377,7 +377,7 @@ export const conferencePlans: ConferencePlan[] = [
 			longTitle: 'Konferenz anderer Veranstalter',
 			state: 'POST',
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			isOpenPaperSubmission: false
 		},
 		days: { applicationDeadline: -420, startConference: -380, endConference: -377 },

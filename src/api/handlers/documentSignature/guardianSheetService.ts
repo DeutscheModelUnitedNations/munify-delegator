@@ -1,6 +1,3 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { and, eq, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
 import { PDFDocument, type PDFPage } from 'pdf-lib';
 import { db, schema, type Transaction } from '#api/db/db';
@@ -13,7 +10,7 @@ import {
 } from '#api/pubsub';
 import { apiError } from '#api/services/errors';
 import { withPageNumbers } from '#api/services/pageNumbers';
-import { compileAndQueryTypst } from '#api/services/typst';
+import { compileAndQueryTypst, withTempDir } from '#api/services/typst';
 import { typstBrandingOf } from '#api/services/typstBranding';
 import { drawQr } from '#lib/api/pdfQr';
 import type { ParticipationKind } from '#lib/documents/conditions';
@@ -21,7 +18,6 @@ import {
 	guardianReadingsOf,
 	scanReadingsToWrite,
 	sheetAreas,
-	sheetPageDocuments,
 	sheetCodeSquare,
 	signaturePlacementsOf,
 	type SignaturePlacement
@@ -40,6 +36,7 @@ import { signedCodeLink } from '#lib/signedCode/signedCode';
 import { signCode } from '../signedCode/signingKeys';
 import { guardianSheetInput } from './guardianSheetPdf';
 import { referencedVersions } from './referencesPdf';
+import { fullName } from '#lib/helpers/fullName';
 
 /**
  * The guardian sheet (`docs/plans/digital-documents.md`, "Guardian sheet"): the paper a minor's
@@ -400,7 +397,7 @@ export async function renderGuardianSheetPdf({
 									referencedVersionIds: true
 								}
 							},
-							document: { columns: { id: true, guardianText: true, sortOrder: true } }
+							document: { columns: { id: true, sortOrder: true } }
 						}
 					}
 				}
@@ -409,56 +406,55 @@ export async function renderGuardianSheetPdf({
 	});
 	if (!sheet) return null;
 	const { participant } = sheet;
-	const dir = await mkdtemp(join(tmpdir(), 'guardian-sheet-'));
-	try {
-		const branding = await typstBrandingOf({ conferenceId: participant.conferenceId, dir });
-		const input = guardianSheetInput({
-			sheet,
-			references: await referencedVersions(
-				sheet.signatures.flatMap(({ signature }) => signature.version.referencedVersionIds)
-			),
-			branding
-		});
-		const { pdf, reported } = await compileAndQueryTypst({
-			dir,
-			source: guardianSheetToTypst(input),
-			label: SIGNATURE_LABEL
-		});
-		const placements = signaturePlacementsOf({ reported, documentCount: input.documents.length });
-		if (!placements) throw new Error('The guardian sheet placed its signature blocks wrongly');
-		const guardianCount = sheet.guardianNames.length;
-		const issuedAt = Math.floor(Date.now() / 1000);
-		const bytes = await drawReadableParts({
-			pdf: new Uint8Array(pdf),
-			placements,
-			guardianCount,
-			codeOf: async (placement) =>
-				signedCodeLink({
-					origin,
-					code: await signCode({
-						kind: 'print',
-						userId: participant.userId,
-						conferenceId: participant.conferenceId,
-						issuedAt,
-						areas: encodeAreas(sheetAreas({ count: guardianCount, top: placement.y })),
-						sheetId,
-						documentId: input.documents[placement.document].documentId
+	return withTempDir({
+		prefix: 'guardian-sheet-',
+		run: async (dir) => {
+			const branding = await typstBrandingOf({ conferenceId: participant.conferenceId, dir });
+			const input = guardianSheetInput({
+				sheet,
+				references: await referencedVersions(
+					sheet.signatures.flatMap(({ signature }) => signature.version.referencedVersionIds)
+				),
+				branding
+			});
+			const { pdf, reported } = await compileAndQueryTypst({
+				dir,
+				source: guardianSheetToTypst(input),
+				label: SIGNATURE_LABEL
+			});
+			const placements = signaturePlacementsOf({ reported, documentCount: input.documents.length });
+			if (!placements) throw new Error('The guardian sheet placed its signature blocks wrongly');
+			const guardianCount = sheet.guardianNames.length;
+			const issuedAt = Math.floor(Date.now() / 1000);
+			const bytes = await drawReadableParts({
+				pdf: new Uint8Array(pdf),
+				placements,
+				guardianCount,
+				codeOf: async (placement) =>
+					signedCodeLink({
+						origin,
+						code: await signCode({
+							kind: 'print',
+							userId: participant.userId,
+							conferenceId: participant.conferenceId,
+							issuedAt,
+							areas: encodeAreas(sheetAreas({ count: guardianCount, top: placement.y })),
+							sheetId,
+							documentId: input.documents[placement.document].documentId
+						})
 					})
-				})
-		});
-		return {
-			bytes,
-			fileName: `${m.guardianSheetTitle()} - ${participant.user.givenName} ${participant.user.familyName}.pdf`
-		};
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
+			});
+			return {
+				bytes,
+				fileName: `${m.guardianSheetTitle()} - ${fullName(participant.user)}.pdf`
+			};
+		}
+	});
 }
 
 /**
  * Takes in what a scan read of a sheet's signature page: per guardian, whether they signed the
- * page's document (`documentId`; a page of a sheet printed before names none and stands for all
- * the sheet's documents) and wrote place and date. A person's word (`MANUAL`) stays, and a
+ * page's document (`documentId`) and wrote place and date. A person's word (`MANUAL`) stays, and a
  * signature read before is not taken back by a worse scan. A sheet replaced since completes nothing
  * (answers `superseded`); a document not on the sheet answers `unknown`.
  */
@@ -471,7 +467,7 @@ export async function applyGuardianSheetReadings({
 }: {
 	participantId: string;
 	sheetId: string;
-	documentId?: string;
+	documentId: string;
 	readings: readonly FieldReading[];
 	scanId: string | null;
 }): Promise<'applied' | 'superseded' | 'unknown'> {
@@ -482,9 +478,8 @@ export async function applyGuardianSheetReadings({
 	});
 	if (!sheet) return 'unknown';
 	if (sheet.supersededAt) return 'superseded';
-	const onSheet = sheet.signatures.map(({ signature }) => signature.documentId);
-	const documentIds = sheetPageDocuments({ onSheet, documentId });
-	if (documentIds.length === 0) return 'unknown';
+	if (!sheet.signatures.some(({ signature }) => signature.documentId === documentId))
+		return 'unknown';
 	const lines = guardianReadingsOf({ readings, count: sheet.guardianNames.length });
 	const table = schema.guardianSheetReading;
 	const written = await db.transaction(async (tx) => {
@@ -493,11 +488,7 @@ export async function applyGuardianSheetReadings({
 			columns: { id: true, documentId: true, guardianIndex: true, signed: true, source: true }
 		});
 		const ids: string[] = [];
-		const toWrite = scanReadingsToWrite({
-			documentIds,
-			lines,
-			known
-		});
+		const toWrite = scanReadingsToWrite({ documentIds: [documentId], lines, known });
 		for (const { documentId, guardianIndex, ...read } of toWrite) {
 			const values = { ...read, source: 'SCAN' as const, scanId, readById: null };
 			const [row] = await tx

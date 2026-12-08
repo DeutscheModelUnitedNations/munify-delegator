@@ -7,7 +7,7 @@
 /** The switches, in the order the settings page shows them. */
 export const CONFERENCE_FEATURES = [
 	'unlockPayments',
-	'unlockPostals',
+	'unlockDocuments',
 	'isOpenPaperSubmission',
 	'showCalendar',
 	'messagingEnabled',
@@ -66,7 +66,7 @@ export function missingFeatureRequirements(
 			['bankAccountHolder', filled(facts.bankAccountHolder)],
 			['iban', filled(facts.iban)]
 		]),
-		unlockPostals: unmet([
+		unlockDocuments: unmet([
 			[
 				'postalAddress',
 				[

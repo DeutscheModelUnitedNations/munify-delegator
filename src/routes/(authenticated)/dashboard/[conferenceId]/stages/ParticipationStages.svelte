@@ -2,7 +2,7 @@
 	import type { MyConferenceParticipation } from '#lib/api/myConferenceParticipation';
 	import type { CurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { watchSelectionInProgress } from './selectionInProgress.svelte';
-	import RegistrationLanding from '../../../registration/[conferenceId]/RegistrationLanding.svelte';
+	import RegistrationLanding from './Registration/RegistrationLanding.svelte';
 	import DelegationStages from './Delegation/DelegationStages.svelte';
 	import SingleParticipantStages from './SingleParticipant/SingleParticipantStages.svelte';
 	import Supervisor from './Supervisor/Supervisor.svelte';

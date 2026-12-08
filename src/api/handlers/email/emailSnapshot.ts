@@ -24,6 +24,7 @@ import {
 	loadUnreadOfTeam
 } from './unreadMessages';
 import { loadAnnouncementMails } from './announcementEmails';
+import { fullName } from '#lib/helpers/fullName';
 
 /**
  * What `dueEmails` decides from, read a page at a time: never a whole conference at once. A page
@@ -93,7 +94,7 @@ export async function loadEmailConference(
 			title: true,
 			state: true,
 			assignmentReleased: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			postalLostAfterDays: true,
 			unlockPayments: true,
 			applicationDeadline: true,
@@ -575,9 +576,7 @@ async function loadTeam({
 	const inviterOf = new Map(
 		accepted.map((invitation) => [
 			invitation.acceptedById,
-			invitation.invitedBy
-				? `${invitation.invitedBy.givenName} ${invitation.invitedBy.familyName}`
-				: null
+			invitation.invitedBy ? fullName(invitation.invitedBy) : null
 		])
 	);
 	return {
@@ -833,7 +832,7 @@ export function reviewPart(review: {
 			reviewer:
 				review.reviewer && !review.anonymousAs
 					? {
-							name: `${review.reviewer.givenName} ${review.reviewer.familyName}`,
+							name: fullName(review.reviewer),
 							email: review.reviewer.email
 						}
 					: null,

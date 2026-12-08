@@ -22,6 +22,7 @@ import {
 	wordingIn,
 	type ConferenceWording
 } from './emailDelivery';
+import { fullName } from '#lib/helpers/fullName';
 
 /** A mail of `kind` as the conference would send it, addressed to `user` with made-up details. */
 export async function previewEmail({
@@ -182,7 +183,7 @@ export async function previewEmail({
 			id: 'preview',
 			role: 'PARTICIPANT_CARE',
 			user,
-			inviterName: `${user.givenName} ${user.familyName}`
+			inviterName: fullName(user)
 		},
 		students: [student, rejectedStudent],
 		student,
@@ -238,7 +239,7 @@ function previewInvitationEmail({
 			recipientEmail: user.email,
 			conferenceTitle: conference.title,
 			role: 'PARTICIPANT_CARE',
-			inviterName: `${user.givenName} ${user.familyName}`,
+			inviterName: fullName(user),
 			inviteUrl: `${origin}/auth/accept-invitation?token=preview`,
 			expiresAt: getInvitationExpiryDate()
 		},

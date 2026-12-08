@@ -1,25 +1,6 @@
 import type { TooltipComponentFormatterCallbackParams } from 'echarts';
-import type { PapertypeEnum } from '#lib/api/rumbleClient/client';
-import { m } from '#lib/paraglide/messages';
 
 type TooltipPoint = Extract<TooltipComponentFormatterCallbackParams, unknown[]>[number];
-
-/** The bar color of each paper type in the status-by-type chart. */
-export const paperTypeChartColors: Record<PapertypeEnum, string> = {
-	POSITION_PAPER: '#3b82f6', // blue
-	WORKING_PAPER: '#8b5cf6', // violet
-	INTRODUCTION_PAPER: '#f59e0b' // amber
-};
-
-const paperTypeLabels: Record<PapertypeEnum, () => string> = {
-	POSITION_PAPER: m.paperTypePositionPaper,
-	WORKING_PAPER: m.paperTypeWorkingPaper,
-	INTRODUCTION_PAPER: m.paperTypeIntroductionPaper
-};
-
-export function paperTypeLabel(type: PapertypeEnum) {
-	return paperTypeLabels[type]();
-}
 
 const valueOf = (p: TooltipPoint) => (typeof p.value === 'number' ? p.value : 0);
 

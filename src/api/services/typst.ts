@@ -1,12 +1,32 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { TypstBrand, TypstLogo } from '#lib/helpers/typstTemplate';
 
 const execFileAsync = promisify(execFile);
+
+/**
+ * Runs `run` in a fresh temporary folder (named `prefix` and a random end) where a compile can put
+ * its source and files, and removes the folder afterwards, whatever `run` did.
+ */
+export async function withTempDir<T>({
+	prefix,
+	run
+}: {
+	prefix: string;
+	run: (dir: string) => Promise<T>;
+}): Promise<T> {
+	const dir = await mkdtemp(join(tmpdir(), prefix));
+	try {
+		return await run(dir);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+}
 
 /**
  * The compiler binary. It ships with the `typst` dependency, as the optional package of the

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { E2E_GUIDE } from '../seed/guide';
+import { graphql } from '../support/graphql';
 
 // The team's guide workspace (team/guide, docs/plans/guide.md): the tree of the sidebar draft
 // with pages outside it, publishing pages and sidebar together, who sees what, and the committee
@@ -12,11 +13,6 @@ const base = `/dashboard/${w.conference}/team/guide`;
 async function openAsContentLead(page: Page, path = '') {
 	await loginAs(page, fixedTestUser(E2E_GUIDE.people.contentLeadD), { startUrl: `${base}${path}` });
 	await waitForHydration(page);
-}
-
-async function gql(page: Page, query: string, variables: Record<string, unknown>) {
-	const res = await page.request.post('/api/graphql', { data: { query, variables } });
-	return (await res.json())?.data;
 }
 
 test('the content lead puts a page into the guide and publishes it with the sidebar', async ({
@@ -48,14 +44,19 @@ test('the content lead puts a page into the guide and publishes it with the side
 
 	await expect
 		.poll(async () => {
-			const data = await gql(
-				page,
-				`query ($c: ID!, $p: ID!) {
+			const data = (
+				await graphql<{
+					guideOutlineOf: { published: unknown } | null;
+					guidePage: { publishedVersionId: string | null } | null;
+				}>({
+					page,
+					query: `query ($c: ID!, $p: ID!) {
 					guideOutlineOf(conferenceId: $c) { published }
 					guidePage(id: $p) { publishedVersionId }
 				}`,
-				{ c: w.conference, p: w.pages.loose }
-			);
+					variables: { c: w.conference, p: w.pages.loose }
+				})
+			).data;
 			return {
 				named: JSON.stringify(data?.guideOutlineOf?.published ?? null).includes(w.pages.loose),
 				published: Boolean(data?.guidePage?.publishedVersionId)

@@ -4,7 +4,8 @@
 	import BinRow from './BinRow.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { buildNametagQrPdf } from '#lib/api/nametagQrPdf';
-	import { buildNametagSheetsPdf, downloadPdf } from '#lib/api/nametagSheetsPdf';
+	import { buildNametagSheetsPdf } from '#lib/api/nametagSheetsPdf';
+	import { downloadPDF } from '#lib/utils/downloadHelpers';
 	import { binTone, buildSheets } from './nametagSheets';
 	import { loadSheetAssets } from '#lib/api/nametagSheetImages';
 	import { defaults, superForm } from 'sveltekit-superforms';
@@ -81,7 +82,7 @@
 				loadSheetAssets(conferenceId),
 				buildSheets({ conferenceId, binCount: previewCount, bins })
 			]);
-			downloadPdf({
+			downloadPDF({
 				bytes: await buildNametagSheetsPdf({ sheets, ...assets }),
 				filename: 'nametag-tables.pdf'
 			});
@@ -100,7 +101,7 @@
 		downloadingQr = true;
 		try {
 			const assets = await loadSheetAssets(conferenceId);
-			downloadPdf({
+			downloadPDF({
 				bytes: await buildNametagQrPdf({
 					url: `${location.origin}/dashboard/${conferenceId}/check-in`,
 					prompt: m.nametagQrPrompt(),

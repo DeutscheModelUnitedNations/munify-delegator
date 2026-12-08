@@ -39,7 +39,7 @@ export async function seedDocumentReset(db: NodePgDatabase) {
 	await db
 		.update(schema.conference)
 		.set({
-			unlockPostals: true,
+			unlockDocuments: true,
 			startConference: new Date('2027-03-01'),
 			endConference: new Date('2027-03-04')
 		})

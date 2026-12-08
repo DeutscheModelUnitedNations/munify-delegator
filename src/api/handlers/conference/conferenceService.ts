@@ -207,7 +207,7 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 					args.registrationDeadlineGracePeriodMinutes
 				),
 				unlockPayments: nullToUndefined(args.unlockPayments),
-				unlockPostals: nullToUndefined(args.unlockPostals),
+				unlockDocuments: nullToUndefined(args.unlockDocuments),
 				postalLostAfterDays: nullToUndefined(args.postalLostAfterDays),
 				postalDeadline: args.postalDeadline,
 				feeAmount: args.feeAmount,
@@ -286,7 +286,7 @@ const SIGNED_CONFERENCE_DETAILS = [
 /** The conference columns the feature switches and their requirements are decided on. */
 const featureColumns = {
 	unlockPayments: schema.conference.unlockPayments,
-	unlockPostals: schema.conference.unlockPostals,
+	unlockDocuments: schema.conference.unlockDocuments,
 	isOpenPaperSubmission: schema.conference.isOpenPaperSubmission,
 	showCalendar: schema.conference.showCalendar,
 	messagingEnabled: schema.conference.messagingEnabled,
@@ -347,7 +347,7 @@ export async function loadConferenceFeatureContent({
 function featureState({ row, content }: { row: FeatureRow; content: ConferenceFeatureContent }) {
 	const switches: FeatureSwitches = {
 		unlockPayments: row.unlockPayments,
-		unlockPostals: row.unlockPostals,
+		unlockDocuments: row.unlockDocuments,
 		isOpenPaperSubmission: row.isOpenPaperSubmission,
 		showCalendar: row.showCalendar,
 		messagingEnabled: row.messagingEnabled,

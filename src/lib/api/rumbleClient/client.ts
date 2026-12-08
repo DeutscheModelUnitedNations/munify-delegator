@@ -146,8 +146,6 @@ export type AgendaItemPaperGroup = {
   papers: () => Paper[]    
 };
 		
-export type AgreementstateEnum = "no" | "unclear" | "yes";
-		
 export type AiAssistantConference = {
   canSwitch: Boolean,
   conferenceId: ID,
@@ -1936,8 +1934,8 @@ export type Conference = {
   title: String,
   totalParticipants: Int,
   totalSeats: Int,
+  unlockDocuments: Boolean,
   unlockPayments: Boolean,
-  unlockPostals: Boolean,
   updatedAt: DateTime,
   waitingListLength: Int,
   website: String | null    
@@ -2020,8 +2018,8 @@ export type ConferenceOrderInputArgument = {
   supervisorMinAge?: SortingParameter | null | undefined,
   timezone?: SortingParameter | null | undefined,
   title?: SortingParameter | null | undefined,
+  unlockDocuments?: SortingParameter | null | undefined,
   unlockPayments?: SortingParameter | null | undefined,
-  unlockPostals?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
   website?: SortingParameter | null | undefined    
 };
@@ -2130,8 +2128,8 @@ export type ConferenceWhereInputArgument = {
   teamMembers?: TeammemberWhereInputArgument | null | undefined,
   timezone?: StringWhereInputArgument | null | undefined,
   title?: StringWhereInputArgument | null | undefined,
+  unlockDocuments?: BooleanWhereInputArgument | null | undefined,
   unlockPayments?: BooleanWhereInputArgument | null | undefined,
-  unlockPostals?: BooleanWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   website?: StringWhereInputArgument | null | undefined    
 };
@@ -2153,7 +2151,6 @@ export type Conferencedocument = {
   draftContent: JSON,
   draftUpdatedAt: DateTime,
   draftUpdatedById: ID | null,
-  guardianText: String | null,
   guardiansSign: Boolean,
   id: ID,
   kind: DocumentkindEnum,
@@ -2195,7 +2192,6 @@ export type ConferencedocumentOrderInputArgument = {
   draftContent?: SortingParameter | null | undefined,
   draftUpdatedAt?: SortingParameter | null | undefined,
   draftUpdatedById?: SortingParameter | null | undefined,
-  guardianText?: SortingParameter | null | undefined,
   guardiansSign?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   kind?: SortingParameter | null | undefined,
@@ -2208,7 +2204,7 @@ export type ConferencedocumentOrderInputArgument = {
   updatedAt?: SortingParameter | null | undefined    
 };
 		
-export type ConferencedocumentSearchFieldEnum = "conditionFacts" | "conferenceId" | "currentVersionId" | "draftUpdatedById" | "guardianText" | "id" | "templateId" | "title";
+export type ConferencedocumentSearchFieldEnum = "conditionFacts" | "conferenceId" | "currentVersionId" | "draftUpdatedById" | "id" | "templateId" | "title";
 		
 export type ConferencedocumentSearchInputArgument = {
   fields?: ConferencedocumentSearchFieldEnum[] | undefined,
@@ -2229,7 +2225,6 @@ export type ConferencedocumentWhereInputArgument = {
   draftContent?: JSONWhereInputArgument | null | undefined,
   draftUpdatedAt?: DateTimeWhereInputArgument | null | undefined,
   draftUpdatedById?: IDWhereInputArgument | null | undefined,
-  guardianText?: StringWhereInputArgument | null | undefined,
   guardiansSign?: BooleanWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   kind?: DocumentkindEnum | null | undefined,
@@ -5325,9 +5320,6 @@ export type Mutation = {
   resetMyDocuments: (p: {
     conferenceId: ID
   }) => Conferenceparticipant,
-  resolveChatReport: (p: {
-    id: ID
-  }) => Chatreport,
   resolveChatReports: (p: {
     chatId: ID,
     note?: String | null | undefined
@@ -5729,8 +5721,8 @@ export type Mutation = {
     supervisorMinAge?: Int | null | undefined,
     timezone?: String | null | undefined,
     title?: String | null | undefined,
+    unlockDocuments?: Boolean | null | undefined,
     unlockPayments?: Boolean | null | undefined,
-    unlockPostals?: Boolean | null | undefined,
     website?: String | null | undefined
   }) => Conference,
   updateConferenceDocument: (p: {
@@ -6235,7 +6227,7 @@ export type PaperOrderInputArgument = {
 		
 export type PaperReadingInput = {
   field: String,
-  state: AgreementstateEnum    
+  state: ReadingState    
 };
 		
 export type PaperReviewDraftSave = {
@@ -7677,6 +7669,8 @@ export type Query = {
   }) => Waitinglistentry    
 };
 		
+export type ReadingState = "no" | "unclear" | "yes";
+		
 export type RegeneratedInvitation = {
   expiresAt: DateTime,
   token: String    
@@ -8322,11 +8316,11 @@ export type StatisticsResult = {
   countdowns: () => StatisticsResultCountdowns,
   diet: () => StatisticsResultRegisteredParticipantDiet,
   documentProgress: () => StatisticsResultDocumentProgress[],
+  documentsPaymentProgress: () => StatisticsResultDocumentsPaymentProgress,
   gender: () => StatisticsResultRegisteredParticipantGender,
   nationalityDistribution: () => StatisticsResultNationality[],
   paperStats: () => StatisticsResultPaperStats,
   paymentTransfers: () => StatisticsResultPaymentTransfers,
-  postalPaymentProgress: () => StatisticsResultPostalPaymentProgress,
   postalShipments: () => StatisticsResultPostalShipments,
   refreshedAt: DateTime | null,
   registered: () => StatisticsResultRegistered,
@@ -8422,6 +8416,22 @@ export type StatisticsResultDocumentProgress = {
   title: String    
 };
 		
+export type StatisticsResultDocumentsPaymentProgress = {
+  bothComplete: Int,
+  documentsDone: Int,
+  documentsOnlyComplete: Int,
+  documentsPending: Int,
+  documentsPercentage: Int,
+  documentsProblem: Int,
+  maxParticipants: Int,
+  neitherComplete: Int,
+  paymentDone: Int,
+  paymentOnlyComplete: Int,
+  paymentPending: Int,
+  paymentPercentage: Int,
+  paymentProblem: Int    
+};
+		
 export type StatisticsResultNationality = {
   count: Int,
   country: String    
@@ -8476,22 +8486,6 @@ export type StatisticsResultPaymentTransfers = {
   transferDays: () => StatisticsResultTransitBucket[],
   unreportedAmount: Float,
   unreportedCount: Int    
-};
-		
-export type StatisticsResultPostalPaymentProgress = {
-  bothComplete: Int,
-  maxParticipants: Int,
-  neitherComplete: Int,
-  paymentDone: Int,
-  paymentOnlyComplete: Int,
-  paymentPending: Int,
-  paymentPercentage: Int,
-  paymentProblem: Int,
-  postalDone: Int,
-  postalOnlyComplete: Int,
-  postalPending: Int,
-  postalPercentage: Int,
-  postalProblem: Int    
 };
 		
 export type StatisticsResultPostalShipmentDay = {

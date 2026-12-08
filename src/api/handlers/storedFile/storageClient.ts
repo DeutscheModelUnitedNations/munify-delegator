@@ -1,4 +1,5 @@
 import { S3mini } from 's3mini';
+import { contentDisposition } from '#api/services/fileResponse';
 
 /**
  * The S3 bucket every uploaded file lives in, through s3mini. Nothing here reads the
@@ -82,7 +83,7 @@ export function createStorage(config: StorageConfig) {
 			const query: Record<string, string> = {
 				'response-cache-control': `private, max-age=${DOWNLOAD_URL_REUSE_SECONDS}, immutable`
 			};
-			if (fileName) query['response-content-disposition'] = contentDisposition(fileName);
+			if (fileName) query['response-content-disposition'] = contentDisposition({ fileName });
 			const url = await external.getPresignedUrl('GET', key, DOWNLOAD_URL_SECONDS, query);
 			forgetExpiredDownloads(now);
 			downloads.set(rememberedAs, { url, signedAt: now });
@@ -208,23 +209,6 @@ async function* inParts(body: AsyncIterable<Uint8Array>) {
 		}
 	}
 	yield { bytes: part.subarray(0, filled), last: true };
-}
-
-/**
- * `inline` with the file's name: in full as UTF-8 (`filename*`, RFC 6266), and as plain ASCII for
- * clients that only read `filename` (accents dropped, anything else outside it becomes `_`).
- */
-export function contentDisposition(fileName: string) {
-	const ascii = fileName
-		.normalize('NFKD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.replace(/[^\w .-]/g, '_');
-	// RFC 5987 allows fewer characters unescaped than `encodeURIComponent` leaves alone.
-	const utf8 = encodeURIComponent(fileName).replace(
-		/['()*!]/g,
-		(char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`
-	);
-	return `inline; filename="${ascii}"; filename*=UTF-8''${utf8}`;
 }
 
 /** What a `stored_file` row records as its purpose (`conference/logo`), see `FILE_SOURCES`. */

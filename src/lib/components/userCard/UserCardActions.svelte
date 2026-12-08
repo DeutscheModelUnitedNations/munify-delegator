@@ -3,6 +3,7 @@
 	import { logger } from '#lib/logger';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { copyText } from '#lib/utils/copyText';
 	import { toast } from 'svelte-sonner';
 	import formatNames from '#lib/helpers/formatNames';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
@@ -61,10 +62,7 @@
 	/** The export just asked for, watched until it is done. */
 	let watchedExport = $state<string>();
 
-	const copyUserId = async () => {
-		await navigator.clipboard.writeText(userId);
-		toast.success(m.codeCopied());
-	};
+	const copyUserId = () => copyText({ text: userId, success: m.codeCopied() });
 
 	// --- Badge generation ---
 	const openBadgeGenerator = async () => {
@@ -243,10 +241,7 @@
 			{m.typeNameToConfirmDeletion()}
 			<button
 				class="font-semibold hover:underline cursor-pointer"
-				onclick={async () => {
-					await navigator.clipboard.writeText(confirmDisplayName);
-					toast.success(m.codeCopied());
-				}}
+				onclick={() => copyText({ text: confirmDisplayName, success: m.codeCopied() })}
 				title={m.copy()}
 			>
 				{confirmDisplayName}

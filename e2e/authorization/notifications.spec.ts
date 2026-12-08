@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { notificationsFixture as fixture } from '../seed/notifications';
+import { graphql, type GraphQLResult } from '../support/graphql';
 
 // The team's notification settings (`src/api/handlers/notification/`): everybody reads and
 // changes only their own, per topic they can be told about (an inbox they answer, the reports for
@@ -9,23 +10,6 @@ import { notificationsFixture as fixture } from '../seed/notifications';
 // API. The specs build on each other's choices, so they run in order (the fixture,
 // e2e/seed/notifications.ts, starts every run without any).
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
-
-type GraphQLResult<T = Record<string, unknown>> = {
-	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-};
-
-async function gql<T = Record<string, unknown>>(
-	page: Page,
-	query: string,
-	variables: Record<string, unknown> = {}
-) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult<T>;
-}
 
 const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
@@ -64,7 +48,7 @@ const SET = `mutation ($c: ID!, $topic: NotificationtopicEnum!, $fn: ID, $channe
 
 /** The caller's lines in the fixture's conference. */
 async function settingsOf(page: Page) {
-	const result = await gql<Settings>(page, SETTINGS);
+	const result = await graphql<Settings>({ page, query: SETTINGS, locale: 'en' });
 	expect(result.errors).toBeUndefined();
 	return (
 		result.data?.myNotificationSettings.find((entry) => entry.conferenceId === CONFERENCE) ?? null
@@ -142,25 +126,37 @@ test('mail starts off for whoever switched the unread mails off before, Slack on
 test('somebody on no team has no settings, and a visitor none at all', async ({ browser }) => {
 	const outsider = await signedIn(browser, fixture.outsiderId);
 	expect(await settingsOf(outsider)).toBeNull();
-	const refused = await gql(outsider, SET, {
-		c: CONFERENCE,
-		topic: 'PARTICIPANT_CARE',
-		channel: 'EMAIL',
-		on: false
+	const refused = await graphql({
+		page: outsider,
+		query: SET,
+		variables: {
+			c: CONFERENCE,
+			topic: 'PARTICIPANT_CARE',
+			channel: 'EMAIL',
+			on: false
+		},
+		locale: 'en'
 	});
 	expect(codeOf(refused)).toBe('NOT_FOUND');
 
 	const visitor = await (await browser.newContext()).newPage();
-	expect(codeOf(await gql(visitor, SETTINGS))).toBe('UNAUTHENTICATED');
+	expect(codeOf(await graphql({ page: visitor, query: SETTINGS, locale: 'en' }))).toBe(
+		'UNAUTHENTICATED'
+	);
 });
 
 test('a choice is stored for the caller alone', async ({ browser }) => {
 	const carePage = await signedIn(browser, care.id);
-	const saved = await gql(carePage, SET, {
-		c: CONFERENCE,
-		topic: 'CHAT_REPORT',
-		channel: 'SLACK',
-		on: false
+	const saved = await graphql({
+		page: carePage,
+		query: SET,
+		variables: {
+			c: CONFERENCE,
+			topic: 'CHAT_REPORT',
+			channel: 'SLACK',
+			on: false
+		},
+		locale: 'en'
 	});
 	expect(saved.errors).toBeUndefined();
 	expect((await settingsOf(carePage))?.settings).toEqual([
@@ -174,47 +170,72 @@ test('a choice is stored for the caller alone', async ({ browser }) => {
 	expect(waitingLines(managementSettings).every((setting) => setting.slack)).toBe(true);
 
 	// and back on
-	await gql(carePage, SET, { c: CONFERENCE, topic: 'CHAT_REPORT', channel: 'SLACK', on: true });
+	await graphql({
+		page: carePage,
+		query: SET,
+		variables: { c: CONFERENCE, topic: 'CHAT_REPORT', channel: 'SLACK', on: true },
+		locale: 'en'
+	});
 	expect(waitingLines(await settingsOf(carePage)).every((setting) => setting.slack)).toBe(true);
 });
 
 test('nobody chooses for a topic that is not theirs', async ({ browser }) => {
 	const chairPage = await signedIn(browser, chair.id);
 	// the participant care inbox is not a chair's
-	const notTheirs = await gql(chairPage, SET, {
-		c: CONFERENCE,
-		topic: 'PARTICIPANT_CARE',
-		channel: 'EMAIL',
-		on: false
+	const notTheirs = await graphql({
+		page: chairPage,
+		query: SET,
+		variables: {
+			c: CONFERENCE,
+			topic: 'PARTICIPANT_CARE',
+			channel: 'EMAIL',
+			on: false
+		},
+		locale: 'en'
 	});
 	expect(codeOf(notTheirs)).toBe('INVALID_INPUT');
 	// a committee inbox needs the caller's own function
 	const carePage = await signedIn(browser, care.id);
-	const borrowed = await gql(carePage, SET, {
-		c: CONFERENCE,
-		topic: 'COMMITTEE_INBOX',
-		fn: fixture.chairFunctionId,
-		channel: 'EMAIL',
-		on: false
+	const borrowed = await graphql({
+		page: carePage,
+		query: SET,
+		variables: {
+			c: CONFERENCE,
+			topic: 'COMMITTEE_INBOX',
+			fn: fixture.chairFunctionId,
+			channel: 'EMAIL',
+			on: false
+		},
+		locale: 'en'
 	});
 	expect(codeOf(borrowed)).toBe('INVALID_INPUT');
 	// their own works
-	const own = await gql(chairPage, SET, {
-		c: CONFERENCE,
-		topic: 'COMMITTEE_INBOX',
-		fn: fixture.chairFunctionId,
-		channel: 'EMAIL',
-		on: false
+	const own = await graphql({
+		page: chairPage,
+		query: SET,
+		variables: {
+			c: CONFERENCE,
+			topic: 'COMMITTEE_INBOX',
+			fn: fixture.chairFunctionId,
+			channel: 'EMAIL',
+			on: false
+		},
+		locale: 'en'
 	});
 	expect(own.errors).toBeUndefined();
 	expect((await settingsOf(chairPage))?.settings[0]).toMatchObject({ email: false, slack: true });
 	// and the committee's group, which the same function puts them in
-	const group = await gql(chairPage, SET, {
-		c: CONFERENCE,
-		topic: 'CHAT_GROUP',
-		fn: fixture.chairFunctionId,
-		channel: 'SLACK',
-		on: false
+	const group = await graphql({
+		page: chairPage,
+		query: SET,
+		variables: {
+			c: CONFERENCE,
+			topic: 'CHAT_GROUP',
+			fn: fixture.chairFunctionId,
+			channel: 'SLACK',
+			on: false
+		},
+		locale: 'en'
 	});
 	expect(group.errors).toBeUndefined();
 	expect((await settingsOf(chairPage))?.settings[1]).toMatchObject({
@@ -228,11 +249,16 @@ test('the summary is a choice per topic, the mails to the team keep a channel', 
 	browser
 }) => {
 	const carePage = await signedIn(browser, care.id);
-	const out = await gql(carePage, SET, {
-		c: CONFERENCE,
-		topic: 'CHAT_REPORT',
-		channel: 'DIGEST',
-		on: false
+	const out = await graphql({
+		page: carePage,
+		query: SET,
+		variables: {
+			c: CONFERENCE,
+			topic: 'CHAT_REPORT',
+			channel: 'DIGEST',
+			on: false
+		},
+		locale: 'en'
 	});
 	expect(out.errors).toBeUndefined();
 	expect((await settingsOf(carePage))?.settings[1]).toMatchObject({
@@ -241,37 +267,77 @@ test('the summary is a choice per topic, the mails to the team keep a channel', 
 		slack: true,
 		digest: false
 	});
-	await gql(carePage, SET, { c: CONFERENCE, topic: 'CHAT_REPORT', channel: 'DIGEST', on: true });
+	await graphql({
+		page: carePage,
+		query: SET,
+		variables: { c: CONFERENCE, topic: 'CHAT_REPORT', channel: 'DIGEST', on: true },
+		locale: 'en'
+	});
 
 	// the mails to the team are no part of the summary
 	expect(
 		codeOf(
-			await gql(carePage, SET, { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'DIGEST', on: true })
+			await graphql({
+				page: carePage,
+				query: SET,
+				variables: { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'DIGEST', on: true },
+				locale: 'en'
+			})
 		)
 	).toBe('INVALID_INPUT');
 	// and never come nowhere: mail goes off only once Slack is on
 	expect(
 		codeOf(
-			await gql(carePage, SET, { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'EMAIL', on: false })
+			await graphql({
+				page: carePage,
+				query: SET,
+				variables: { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'EMAIL', on: false },
+				locale: 'en'
+			})
 		)
 	).toBe('INVALID_INPUT');
-	await gql(carePage, SET, { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'SLACK', on: true });
-	const slackOnly = await gql(carePage, SET, {
-		c: CONFERENCE,
-		topic: 'TEAM_MAILS',
-		channel: 'EMAIL',
-		on: false
+	await graphql({
+		page: carePage,
+		query: SET,
+		variables: { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'SLACK', on: true },
+		locale: 'en'
+	});
+	const slackOnly = await graphql({
+		page: carePage,
+		query: SET,
+		variables: {
+			c: CONFERENCE,
+			topic: 'TEAM_MAILS',
+			channel: 'EMAIL',
+			on: false
+		},
+		locale: 'en'
 	});
 	expect(slackOnly.errors).toBeUndefined();
 	expect(teamMailsLine(await settingsOf(carePage))).toMatchObject({ email: false, slack: true });
 	expect(
 		codeOf(
-			await gql(carePage, SET, { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'SLACK', on: false })
+			await graphql({
+				page: carePage,
+				query: SET,
+				variables: { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'SLACK', on: false },
+				locale: 'en'
+			})
 		)
 	).toBe('INVALID_INPUT');
 	// back to mail alone
-	await gql(carePage, SET, { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'EMAIL', on: true });
-	await gql(carePage, SET, { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'SLACK', on: false });
+	await graphql({
+		page: carePage,
+		query: SET,
+		variables: { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'EMAIL', on: true },
+		locale: 'en'
+	});
+	await graphql({
+		page: carePage,
+		query: SET,
+		variables: { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'SLACK', on: false },
+		locale: 'en'
+	});
 	expect(teamMailsLine(await settingsOf(carePage))).toMatchObject({ email: true, slack: false });
 });
 
@@ -296,7 +362,7 @@ type Schedule = {
 test('when somebody is told is theirs alone, within the offered options', async ({ browser }) => {
 	const chairPage = await signedIn(browser, chair.id);
 	const scheduleOf = async (page: Page) =>
-		(await gql<Schedule>(page, SCHEDULE)).data?.myNotificationSchedule;
+		(await graphql<Schedule>({ page, query: SCHEDULE, locale: 'en' })).data?.myNotificationSchedule;
 	expect(await scheduleOf(chairPage)).toEqual({
 		id: chair.id,
 		delayMinutes: 15,
@@ -308,7 +374,12 @@ test('when somebody is told is theirs alone, within the offered options', async 
 	});
 
 	// a change names only what changes
-	const changed = await gql(chairPage, SET_SCHEDULE, { delay: 60, cooldown: 120, hour: 18 });
+	const changed = await graphql({
+		page: chairPage,
+		query: SET_SCHEDULE,
+		variables: { delay: 60, cooldown: 120, hour: 18 },
+		locale: 'en'
+	});
 	expect(changed.errors).toBeUndefined();
 	expect(await scheduleOf(chairPage)).toMatchObject({
 		delayMinutes: 60,
@@ -320,9 +391,23 @@ test('when somebody is told is theirs alone, within the offered options', async 
 	expect(await scheduleOf(await signedIn(browser, care.id))).toMatchObject({ delayMinutes: 15 });
 
 	// the summary switched off, and on again by Slack alone
-	expect((await gql(chairPage, SET_SCHEDULE, { days: null })).errors).toBeUndefined();
+	expect(
+		(
+			await graphql({
+				page: chairPage,
+				query: SET_SCHEDULE,
+				variables: { days: null },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
 	expect((await scheduleOf(chairPage))?.digestIntervalDays).toBeNull();
-	await gql(chairPage, SET_SCHEDULE, { days: 3, slack: true, email: false });
+	await graphql({
+		page: chairPage,
+		query: SET_SCHEDULE,
+		variables: { days: 3, slack: true, email: false },
+		locale: 'en'
+	});
 	expect(await scheduleOf(chairPage)).toMatchObject({
 		digestIntervalDays: 3,
 		digestEmail: false,
@@ -337,23 +422,31 @@ test('when somebody is told is theirs alone, within the offered options', async 
 		{ hour: 24 },
 		{ slack: false }
 	]) {
-		expect(codeOf(await gql(chairPage, SET_SCHEDULE, variables)), JSON.stringify(variables)).toBe(
-			'INVALID_INPUT'
-		);
+		expect(
+			codeOf(await graphql({ page: chairPage, query: SET_SCHEDULE, variables, locale: 'en' })),
+			JSON.stringify(variables)
+		).toBe('INVALID_INPUT');
 	}
 
 	// a visitor has none
 	const visitor = await (await browser.newContext()).newPage();
-	expect(codeOf(await gql(visitor, SCHEDULE))).toBe('UNAUTHENTICATED');
+	expect(codeOf(await graphql({ page: visitor, query: SCHEDULE, locale: 'en' }))).toBe(
+		'UNAUTHENTICATED'
+	);
 
 	// back to the defaults for the specs after this one
-	await gql(chairPage, SET_SCHEDULE, {
-		delay: 15,
-		cooldown: 0,
-		days: 1,
-		hour: 8,
-		email: true,
-		slack: false
+	await graphql({
+		page: chairPage,
+		query: SET_SCHEDULE,
+		variables: {
+			delay: 15,
+			cooldown: 0,
+			days: 1,
+			hour: 8,
+			email: true,
+			slack: false
+		},
+		locale: 'en'
 	});
 });
 
@@ -362,10 +455,18 @@ test('the summary is sent on request, and says when nothing waits', async ({ bro
 	// on the team, but answering nothing: nothing to sum up
 	const plainPage = await signedIn(browser, plain.id);
 	expect(
-		(await gql<{ sendDigestPreview: string }>(plainPage, PREVIEW)).data?.sendDigestPreview
+		(
+			await graphql<{ sendDigestPreview: string }>({
+				page: plainPage,
+				query: PREVIEW,
+				locale: 'en'
+			})
+		).data?.sendDigestPreview
 	).toBe('NOTHING');
 	const visitor = await (await browser.newContext()).newPage();
-	expect(codeOf(await gql(visitor, PREVIEW))).toBe('UNAUTHENTICATED');
+	expect(codeOf(await graphql({ page: visitor, query: PREVIEW, locale: 'en' }))).toBe(
+		'UNAUTHENTICATED'
+	);
 });
 
 const TEST = `mutation ($c: ID!, $topic: NotificationtopicEnum!, $fn: ID, $channel: NotificationchannelEnum!) {
@@ -378,18 +479,21 @@ const TEST_LOGS = `query ($c: ID!, $u: ID!) {
 test('a test notification goes to the caller alone, for their own topics', async ({ browser }) => {
 	const carePage = await signedIn(browser, care.id);
 	// mailed the way the real one is, logged as sent by hand; whether SMTP takes it does not matter
-	const mailed = await gql<{ sendNotificationTest: string }>(carePage, TEST, {
-		c: CONFERENCE,
-		topic: 'CHAT_REPORT',
-		channel: 'EMAIL'
+	const mailed = await graphql<{ sendNotificationTest: string }>({
+		page: carePage,
+		query: TEST,
+		variables: {
+			c: CONFERENCE,
+			topic: 'CHAT_REPORT',
+			channel: 'EMAIL'
+		},
+		locale: 'en'
 	});
 	expect(mailed.errors).toBeUndefined();
 	expect(['SENT', 'UNAVAILABLE']).toContain(mailed.data?.sendNotificationTest);
-	const logs = await gql<{ emailLogs: { kind: string; trigger: string; subjectKey: string }[] }>(
-		carePage,
-		TEST_LOGS,
-		{ c: CONFERENCE, u: care.id }
-	);
+	const logs = await graphql<{
+		emailLogs: { kind: string; trigger: string; subjectKey: string }[];
+	}>({ page: carePage, query: TEST_LOGS, variables: { c: CONFERENCE, u: care.id }, locale: 'en' });
 	expect(logs.data?.emailLogs).toContainEqual({
 		kind: 'CHAT_REPORTED',
 		trigger: 'MANUAL',
@@ -397,24 +501,41 @@ test('a test notification goes to the caller alone, for their own topics', async
 	});
 
 	// no workspace is picked yet
-	const slack = await gql(carePage, TEST, {
-		c: CONFERENCE,
-		topic: 'PARTICIPANT_CARE',
-		channel: 'SLACK'
+	const slack = await graphql({
+		page: carePage,
+		query: TEST,
+		variables: {
+			c: CONFERENCE,
+			topic: 'PARTICIPANT_CARE',
+			channel: 'SLACK'
+		},
+		locale: 'en'
 	});
 	expect(codeOf(slack)).toBe('CONFLICT');
 
 	// nobody tests somebody else's topic, and somebody on no team nothing
-	const borrowed = await gql(carePage, TEST, {
-		c: CONFERENCE,
-		topic: 'COMMITTEE_INBOX',
-		fn: fixture.chairFunctionId,
-		channel: 'EMAIL'
+	const borrowed = await graphql({
+		page: carePage,
+		query: TEST,
+		variables: {
+			c: CONFERENCE,
+			topic: 'COMMITTEE_INBOX',
+			fn: fixture.chairFunctionId,
+			channel: 'EMAIL'
+		},
+		locale: 'en'
 	});
 	expect(codeOf(borrowed)).toBe('INVALID_INPUT');
 	const outsider = await signedIn(browser, fixture.outsiderId);
 	expect(
-		codeOf(await gql(outsider, TEST, { c: CONFERENCE, topic: 'CHAT_REPORT', channel: 'EMAIL' }))
+		codeOf(
+			await graphql({
+				page: outsider,
+				query: TEST,
+				variables: { c: CONFERENCE, topic: 'CHAT_REPORT', channel: 'EMAIL' },
+				locale: 'en'
+			})
+		)
 	).toBe('NOT_FOUND');
 });
 
@@ -429,31 +550,90 @@ test('the workspaces are the system adminsâ€™, the choice is project managementâ
 	const adminPage = await signedIn(browser, 'e2e-ntf-admin', ['admin']);
 
 	// the whole list is for system admins
-	expect(codeOf(await gql(carePage, WORKSPACES))).toBe('FORBIDDEN');
-	expect(codeOf(await gql(managementPage, WORKSPACES))).toBe('FORBIDDEN');
-	const all = await gql<{ slackWorkspaces: { id: string }[] }>(adminPage, WORKSPACES);
+	expect(codeOf(await graphql({ page: carePage, query: WORKSPACES, locale: 'en' }))).toBe(
+		'FORBIDDEN'
+	);
+	expect(codeOf(await graphql({ page: managementPage, query: WORKSPACES, locale: 'en' }))).toBe(
+		'FORBIDDEN'
+	);
+	const all = await graphql<{ slackWorkspaces: { id: string }[] }>({
+		page: adminPage,
+		query: WORKSPACES,
+		locale: 'en'
+	});
 	expect(all.data?.slackWorkspaces.map((workspace) => workspace.id)).toContain(fixture.workspaceId);
 
 	// adding one is, too; a token Slack never issued is refused before anything is asked
 	const ADD = `mutation ($token: String!) { createSlackWorkspace(name: "Nope", botToken: $token) }`;
-	expect(codeOf(await gql(managementPage, ADD, { token: 'xoxb-e2e-1' }))).toBe('FORBIDDEN');
-	expect(codeOf(await gql(adminPage, ADD, { token: 'not-a-bot-token' }))).toBe('INVALID_INPUT');
+	expect(
+		codeOf(
+			await graphql({
+				page: managementPage,
+				query: ADD,
+				variables: { token: 'xoxb-e2e-1' },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
+	expect(
+		codeOf(
+			await graphql({
+				page: adminPage,
+				query: ADD,
+				variables: { token: 'not-a-bot-token' },
+				locale: 'en'
+			})
+		)
+	).toBe('INVALID_INPUT');
 
 	// project management sees the choices for its conference and picks; participant care does not
-	expect(codeOf(await gql(carePage, WORKSPACES, { c: CONFERENCE }))).toBe('FORBIDDEN');
-	expect(codeOf(await gql(carePage, PICK, { c: CONFERENCE, w: fixture.workspaceId }))).toBe(
-		'FORBIDDEN'
-	);
-	const choices = await gql<{ slackWorkspaces: { id: string }[] }>(managementPage, WORKSPACES, {
-		c: CONFERENCE
+	expect(
+		codeOf(
+			await graphql({
+				page: carePage,
+				query: WORKSPACES,
+				variables: { c: CONFERENCE },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
+	expect(
+		codeOf(
+			await graphql({
+				page: carePage,
+				query: PICK,
+				variables: { c: CONFERENCE, w: fixture.workspaceId },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
+	const choices = await graphql<{ slackWorkspaces: { id: string }[] }>({
+		page: managementPage,
+		query: WORKSPACES,
+		variables: {
+			c: CONFERENCE
+		},
+		locale: 'en'
 	});
 	expect(choices.data?.slackWorkspaces.map((workspace) => workspace.id)).toContain(
 		fixture.workspaceId
 	);
-	expect(codeOf(await gql(managementPage, PICK, { c: CONFERENCE, w: 'no-such-workspace' }))).toBe(
-		'NOT_FOUND'
-	);
-	const picked = await gql(managementPage, PICK, { c: CONFERENCE, w: fixture.workspaceId });
+	expect(
+		codeOf(
+			await graphql({
+				page: managementPage,
+				query: PICK,
+				variables: { c: CONFERENCE, w: 'no-such-workspace' },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
+	const picked = await graphql({
+		page: managementPage,
+		query: PICK,
+		variables: { c: CONFERENCE, w: fixture.workspaceId },
+		locale: 'en'
+	});
 	expect(picked.errors).toBeUndefined();
 
 	// the team now reads which workspace tells it
@@ -463,7 +643,11 @@ test('the workspaces are the system adminsâ€™, the choice is project managementâ
 test('a bot token is no field of the API', async ({ browser }) => {
 	const adminPage = await signedIn(browser, 'e2e-ntf-admin', ['admin']);
 	for (const field of ['botToken', 'botTokenCiphertext']) {
-		const result = await gql(adminPage, `{ slackWorkspaces { id ${field} } }`);
+		const result = await graphql({
+			page: adminPage,
+			query: `{ slackWorkspaces { id ${field} } }`,
+			locale: 'en'
+		});
 		expect(result.data ?? null).toBeNull();
 		expect(result.errors?.length).toBeGreaterThan(0);
 	}
@@ -557,7 +741,12 @@ test('a conference is switched off and on at once', async ({ browser }) => {
 	// with Slack on too, mail can go off again
 	await expect(teamMailByMail).toBeEnabled();
 	// back to mail alone for the mails to the team
-	await gql(page, SET, { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'SLACK', on: false });
+	await graphql({
+		page,
+		query: SET,
+		variables: { c: CONFERENCE, topic: 'TEAM_MAILS', channel: 'SLACK', on: false },
+		locale: 'en'
+	});
 });
 
 test('a member without an inbox only chooses how the mails to the team come', async ({

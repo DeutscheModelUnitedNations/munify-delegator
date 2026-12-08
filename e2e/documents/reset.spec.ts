@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { DOCUMENT_RESET } from '../seed/documentReset';
+import { graphql } from '../support/graphql';
 
 // Starting the documents over: possible until the person downloads their guardian sheet, which
 // asks first, as it fixes their answers; afterwards the reset is gone and the API refuses it.
@@ -8,25 +9,23 @@ import { DOCUMENT_RESET } from '../seed/documentReset';
 const { conferenceId } = DOCUMENT_RESET;
 const documentsPage = `/dashboard/${conferenceId}/documents`;
 
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const response = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'de' },
-		data: { query, variables }
-	});
-	return response.json();
-}
-
 const ownSignatures = (page: Page) =>
-	gql(
+	graphql<{
+		conferenceParticipants: {
+			documentSignatures: { invalidatedReason: string | null }[];
+			guardianSheets: { supersededAt: string | null }[];
+		}[];
+	}>({
 		page,
-		`query ($c: ID!) {
+		query: `query ($c: ID!) {
 			conferenceParticipants(where: { conferenceId: { eq: $c } }) {
 				documentSignatures { invalidatedReason }
 				guardianSheets { supersededAt }
 			}
 		}`,
-		{ c: conferenceId }
-	);
+		variables: { c: conferenceId },
+		locale: 'de'
+	});
 
 test.describe.configure({ mode: 'serial' });
 
@@ -44,7 +43,7 @@ test('a minor resets their documents before downloading the sheet and starts ove
 	// back at the start: nothing passed, nothing signed, nothing to reset
 	await expect(reset).toHaveCount(0);
 	await expect(page.getByTestId('guardian-address')).toHaveCount(0);
-	const [participant] = (await ownSignatures(page)).data.conferenceParticipants;
+	const [participant] = (await ownSignatures(page)).data?.conferenceParticipants ?? [];
 	expect(participant.documentSignatures).toEqual([{ invalidatedReason: 'RESET' }]);
 	expect(participant.guardianSheets[0].supersededAt).not.toBeNull();
 });
@@ -75,10 +74,11 @@ test('after a download the reset is refused', async ({ page }) => {
 	await expect(page.getByTestId('guardian-address')).toBeVisible();
 	await expect(page.getByTestId('documents-reset')).toHaveCount(0);
 
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`mutation ($c: ID!) { resetMyDocuments(conferenceId: $c) { id } }`,
-		{ c: conferenceId }
-	);
+		query: `mutation ($c: ID!) { resetMyDocuments(conferenceId: $c) { id } }`,
+		variables: { c: conferenceId },
+		locale: 'de'
+	});
 	expect(result.errors?.[0]?.extensions?.code).toBe('CONFLICT');
 });

@@ -2,10 +2,11 @@
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
-	import { translatePaperStatus, translatePaperType } from '#lib/utils/enumTranslations';
+	import { translatePaperType } from '#lib/utils/enumTranslations';
+	import PaperEnum from '#lib/components/paper/paperEnum/index';
 	import Empty from '../ui/Empty.svelte';
 	import Row from '../ui/Row.svelte';
-	import { fetchPapers, paperStatusBadge } from '../tabs/papers';
+	import { fetchPapers } from '../tabs/papers';
 
 	/** The person's papers, how far each of them is, and the way to it. */
 	interface Props {
@@ -66,9 +67,7 @@
 				{/if}
 			</span>
 			{#snippet actions()}
-				<span class="badge badge-sm {paperStatusBadge(paper.status)}">
-					{translatePaperStatus(paper.status)}
-				</span>
+				<PaperEnum.Status status={paper.status} size="sm" />
 			{/snippet}
 		</Row>
 	{/each}

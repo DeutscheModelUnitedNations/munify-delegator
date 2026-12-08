@@ -47,7 +47,7 @@ export async function seedPostalShipments(db: NodePgDatabase) {
 	await db
 		.update(schema.conference)
 		.set({
-			unlockPostals: true,
+			unlockDocuments: true,
 			postalLostAfterDays: 14,
 			startConference: new Date('2027-03-01'),
 			endConference: new Date('2027-03-04')

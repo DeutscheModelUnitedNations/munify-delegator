@@ -29,10 +29,9 @@ unused). Nothing else is drawn.
   "unclear"**: add a case there for every misreading found.
 
 A scan is never compared with the blank sheet: print comes back from a scan thicker, thinner and a little
-off, by more than a signature adds. A line is read above the sheet's own line (`clear`), so the line may
-lie inside the field. The code can carry the print measured in a field (`printedInkOf`, `areasAsPrinted`),
-which then raises what counts as a mark; the sheets print nothing in their fields, so only the tests use
-it (fields placed a few millimetres too low).
+off, by more than a signature adds. A field is read above the sheet's own line, and the sheets print
+nothing in their fields. A code's record of a field this version does not know (the old forms' fields,
+the print older codes measured in a field) is left out (`decodeAreas`).
 
 ## Camera (`src/lib/paperScan/camera/`, `#lib/components/scanner/pageCamera.svelte.ts`)
 
@@ -133,14 +132,15 @@ whose it is (`people.ts`, only signatures checked), keep it, name what came to n
   fonts) copied to `build/compute/scanReaderFiles`. Only `@napi-rs/canvas` (native code) is a runtime
   dependency. pdf.js decodes JBIG2 and JPEG 2000, which office scanners write, with wasm files: without
   `wasmUrl` / `BinaryDataFactory` those pages come out blank.
-- **A page is stored once.** Every printed page has a code of its own (person, print, the fields on it),
-  so `pageKey` is the hash of the code, unique per person, whatever file, stack, device or way in the
-  page comes by. A page scanned again is judged by what it says (`judgeRescan`): nothing new is dropped
-  (`known`), signed since or read better takes the old scan's place (`replaced`), something missing that
-  was there leaves the old one and tells (`differs`). The server decides, under a lock on the participant
-  row, and checks the code itself; the browser asks before it uploads (`importPostalScan` without
-  `fileId`). A new print has new codes: another document. Pages without a code, or
-  without fields (their code is that of the print's other such pages), go by file and page number.
+- **A page is stored once.** Every signature page of a guardian sheet has a code of its own (person,
+  sheet, document, the fields on it), so `pageKey` is the hash of the code, unique per person, whatever
+  file, stack, device or way in the page comes by. A page scanned again is judged by what it says
+  (`judgeRescan`): nothing new is dropped (`known`), signed since or read better takes the old scan's
+  place (`replaced`), something missing that was there leaves the old one and tells (`differs`). The
+  server decides, under a lock on the participant row, and checks the code itself; the browser asks
+  before it uploads (`importPostalScan` without `fileId`). A sheet downloaded again has new codes:
+  another page. Pages without a code, or with one without fields (the old paper forms' pages, still
+  accepted and kept unread), go by file and page number.
 - With an `owner` (upload on the participant card) a page without a code is theirs, one of somebody else
   is refused.
 - **Each page stands by itself.** A page is told by its own code, whatever is around it, and one that cannot be
@@ -202,9 +202,9 @@ earlier report stays; documents that arrived are refused (CONFLICT) either way.
   "posted" report work.
 
 The dev seed (`seed-dev/postalScans.ts`, `scannerAccesses.ts`) has scans for personas and scanner logins on
-profiles; it prints one that works. Its sheets are printed as the app prints them (marks, a code signed with
-`CERTIFICATE_SECRET` through `createCodeSigner`), signed as planned and scanned a little crooked, so they
-read as real ones (`postalScans.test.ts`).
+profiles; the seed overview prints one that works. The scans are pages without a code (a cover letter
+scanned a little crooked, a blurred photo), kept on the persona's card from every source
+(`postalScans.test.ts`); guardian sheets are not seeded, so nothing is read off them.
 
 **Where the fields were read** is not stored: opening a scan (`ScanPreview`) draws its kept file in the
 browser and looks for its code and marks again (`scanZones` → `pageZones`, the same alignment as
@@ -284,9 +284,9 @@ large a file may be:
 
 ## Guardian sheets
 
-Pages of a guardian sheet (`docs/architecture/documents.md`) carry a `print` code with a `sheetId`
-claim and, one page per document, a `documentId` claim (`sheetPageOfCode`). `takeInPage` sends them
-to `applyGuardianSheetReadings`, which sets the readings of that document only (a page printed
-before documents had their own names none and stands for all of the sheet's); pages without a
-`sheetId` are kept as they are.
+Signature pages of a guardian sheet (`docs/architecture/documents.md`), one per document, carry a
+`print` code with a `sheetId` and a `documentId` claim, always both (`sheetPageOfCode`; a code with
+one of them alone is refused). `takeInPage` sends them to `applyGuardianSheetReadings`, which sets
+the readings of that document only; pages without a `sheetId` (the old paper forms' codes) are kept
+as they are.
 Every scanner path (camera, upload, WebDAV, folder) takes them in the same way.

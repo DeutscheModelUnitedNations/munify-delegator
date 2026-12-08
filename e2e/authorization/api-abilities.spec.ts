@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '../support/test';
+import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs, makeTestUser } from '../support/auth';
 import {
 	E2E_AGENDA_ITEM_ID,
@@ -29,24 +29,12 @@ import {
 	E2E_UNSEATED_COMMITTEE_ID
 } from '../seed/seed';
 import { E2E_ATTENDANCE_ENDED_SESSION } from '../seed/attendance';
+import { graphql, type GraphQLResult } from '../support/graphql';
 
 // The route guards keep the UI honest; these keep the API honest. Each one sends the request a
 // curious participant could type into the browser console, and expects the API to refuse it - or,
 // for reads, to hand back nothing it should not. They pin down the rules in
 // src/api/services/authHelper/ and the handlers built on them.
-
-type GraphQLResult = {
-	data?: Record<string, unknown> | null;
-	errors?: { message: string; path?: (string | number)[] }[];
-};
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
 
 /** Refused, and for the reason the rule gives - not because the request was malformed. */
 function expectRefused(result: GraphQLResult, reason: RegExp) {
@@ -58,74 +46,84 @@ test('a participant cannot write on somebody else’s behalf', async ({ page }) 
 
 	// A status row for another user - the create path used to have no check at all.
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($c: ID!, $u: ID!) {
+			query: `mutation ($c: ID!, $u: ID!) {
 				upsertConferenceParticipant(conferenceId: $c, userId: $u, paymentStatus: DONE) { id }
 			}`,
-			{ c: E2E_CONFERENCE_ID, u: E2E_CONNECT_PARTICIPANT_ID }
-		),
+			variables: { c: E2E_CONFERENCE_ID, u: E2E_CONNECT_PARTICIPANT_ID },
+			locale: 'en'
+		}),
 		/requires one of|you may not change it/
 	);
 
 	// A survey answer for another participant. The caller takes no part in the survey's
 	// conference, so the option is not even theirs to read.
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($u: ID!, $o: ID!) { upsertSurveyAnswer(userId: $u, optionId: $o) { id } }`,
-			{ u: E2E_PREP_PARTICIPANT_USER_ID, o: E2E_SURVEY_OPTION_A_ID }
-		),
+			query: `mutation ($u: ID!, $o: ID!) { upsertSurveyAnswer(userId: $u, optionId: $o) { id } }`,
+			variables: { u: E2E_PREP_PARTICIPANT_USER_ID, o: E2E_SURVEY_OPTION_A_ID },
+			locale: 'en'
+		}),
 		/not found/i
 	);
 
 	// A paper for a delegation the caller is not in. The author is always the caller, so there is
 	// no name to give.
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($d: ID!, $i: ID) {
+			query: `mutation ($d: ID!, $i: ID) {
 				createPaper(delegationId: $d, agendaItemId: $i, type: POSITION_PAPER, content: {},
 					status: DRAFT) { id }
 			}`,
-			{ d: E2E_PAPER_DELEGATION_ID, i: E2E_AGENDA_ITEM_ID }
-		),
+			variables: { d: E2E_PAPER_DELEGATION_ID, i: E2E_AGENDA_ITEM_ID },
+			locale: 'en'
+		}),
 		/for your own delegation/
 	);
 
 	// Attaching another participant to a supervisor with a known code.
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($c: ID!, $code: String!, $u: ID) {
+			query: `mutation ($c: ID!, $code: String!, $u: ID) {
 				connectToConferenceSupervisor(conferenceId: $c, connectionCode: $code, userId: $u) { id }
 			}`,
-			{ c: E2E_CONFERENCE_ID, code: E2E_SUPERVISOR_CONNECTION_CODE, u: E2E_CONNECT_PARTICIPANT_ID }
-		),
+			variables: {
+				c: E2E_CONFERENCE_ID,
+				code: E2E_SUPERVISOR_CONNECTION_CODE,
+				u: E2E_CONNECT_PARTICIPANT_ID
+			},
+			locale: 'en'
+		}),
 		/requires one of/
 	);
 
 	// A payment reference in another person's name.
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($c: ID!, $u: ID!) {
+			query: `mutation ($c: ID!, $u: ID!) {
 				createPaymentTransaction(conferenceId: $c, userId: $u, paymentFor: [$u]) { id }
 			}`,
-			{ c: E2E_CONFERENCE_ID, u: E2E_CONNECT_PARTICIPANT_ID }
-		),
+			variables: { c: E2E_CONFERENCE_ID, u: E2E_CONNECT_PARTICIPANT_ID },
+			locale: 'en'
+		}),
 		/in your own name/
 	);
 
 	// Subscribing somebody else to the newsletter.
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($e: EmailAddress!) {
+			query: `mutation ($e: EmailAddress!) {
 				updateUsersNewsletterPreferences(email: $e, wantsToReceiveGeneralInformation: true)
 			}`,
-			{ e: `${E2E_CONNECT_PARTICIPANT_ID}@e2e.test` }
-		),
+			variables: { e: `${E2E_CONNECT_PARTICIPANT_ID}@e2e.test` },
+			locale: 'en'
+		}),
 		/Only the account itself/
 	);
 });
@@ -135,8 +133,13 @@ test('a participant cannot answer a hidden survey question', async ({ page }) =>
 
 	// The option id alone used to be enough: it was loaded past the read rules.
 	expectRefused(
-		await gql(page, `mutation ($o: ID!) { upsertSurveyAnswer(optionId: $o) { id } }`, {
-			o: E2E_HIDDEN_SURVEY_OPTION_ID
+		await graphql({
+			page,
+			query: `mutation ($o: ID!) { upsertSurveyAnswer(optionId: $o) { id } }`,
+			variables: {
+				o: E2E_HIDDEN_SURVEY_OPTION_ID
+			},
+			locale: 'en'
 		}),
 		/not found/i
 	);
@@ -145,10 +148,11 @@ test('a participant cannot answer a hidden survey question', async ({ page }) =>
 test('a participant reads nothing of conferences they are not part of', async ({ page }) => {
 	await loginAs(page, makeTestUser('authz-reader'));
 
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query { surveyQuestions(where: { conferenceId: { eq: "${E2E_PREP_CONFERENCE_ID}" } }) { id } }`
-	);
+		query: `query { surveyQuestions(where: { conferenceId: { eq: "${E2E_PREP_CONFERENCE_ID}" } }) { id } }`,
+		locale: 'en'
+	});
 	expect(result.data?.surveyQuestions, JSON.stringify(result)).toEqual([]);
 });
 
@@ -175,30 +179,33 @@ test('co-delegates see each other’s names and email addresses, no other contac
 	const memberClaims = makeTestUser('authz-member');
 	await loginAs(member, memberClaims);
 
-	const created = await gql(
-		head,
-		`mutation ($c: ID!) { createDelegation(conferenceId: $c) { id entryCode } }`,
-		{ c: E2E_CONFERENCE_ID }
-	);
+	const created = await graphql({
+		page: head,
+		query: `mutation ($c: ID!) { createDelegation(conferenceId: $c) { id entryCode } }`,
+		variables: { c: E2E_CONFERENCE_ID },
+		locale: 'en'
+	});
 	const delegation = created.data?.createDelegation as { id: string; entryCode: string };
 	expect(delegation?.entryCode, JSON.stringify(created)).toBeTruthy();
 
-	const joined = await gql(
-		member,
-		`mutation ($c: ID!, $code: String!) {
+	const joined = await graphql({
+		page: member,
+		query: `mutation ($c: ID!, $code: String!) {
 			createDelegationMember(conferenceId: $c, entryCode: $code) { id }
 		}`,
-		{ c: E2E_CONFERENCE_ID, code: delegation.entryCode }
-	);
+		variables: { c: E2E_CONFERENCE_ID, code: delegation.entryCode },
+		locale: 'en'
+	});
 	expect(joined.errors, JSON.stringify(joined)).toBeUndefined();
 
-	const read = await gql(
-		member,
-		`query ($id: ID!) {
+	const read = await graphql({
+		page: member,
+		query: `query ($id: ID!) {
 			delegation(id: $id) { members { user { id givenName phone emergencyContacts globalNotes birthday conferenceParticipationsCount } } }
 		}`,
-		{ id: delegation.id }
-	);
+		variables: { id: delegation.id },
+		locale: 'en'
+	});
 	type Member = {
 		user: {
 			id: string;
@@ -226,27 +233,29 @@ test('co-delegates see each other’s names and email addresses, no other contac
 
 	// How far somebody is in their postal registration is theirs alone: the fingerprint of their
 	// details, and whether they are of age.
-	const done = await gql(
-		head,
-		`mutation ($c: ID!) {
+	const done = await graphql({
+		page: head,
+		query: `mutation ($c: ID!) {
 			updatePostalProgress(conferenceId: $c, confirmedDetails: "0123abcd", confirmedOfAge: true) {
 				postalConfirmedDetails
 			}
 		}`,
-		{ c: E2E_CONFERENCE_ID }
-	);
+		variables: { c: E2E_CONFERENCE_ID },
+		locale: 'en'
+	});
 	expect(done.data?.updatePostalProgress, JSON.stringify(done)).toEqual({
 		postalConfirmedDetails: '0123abcd'
 	});
-	const progress = await gql(
-		member,
-		`query ($id: ID!) {
+	const progress = await graphql({
+		page: member,
+		query: `query ($id: ID!) {
 			delegation(id: $id) {
 				members { user { id } participant { postalConfirmedDetails postalConfirmedOfAge } }
 			}
 		}`,
-		{ id: delegation.id }
-	);
+		variables: { id: delegation.id },
+		locale: 'en'
+	});
 	expect(progress.errors, JSON.stringify(progress)).toBeUndefined();
 	const mates = (
 		progress.data?.delegation as { members: { user: { id: string }; participant: object }[] }
@@ -257,11 +266,12 @@ test('co-delegates see each other’s names and email addresses, no other contac
 	});
 
 	// Co-delegates may write to each other: the email address is theirs to read.
-	const withEmail = await gql(
-		member,
-		`query ($id: ID!) { delegation(id: $id) { members { user { id email } } } }`,
-		{ id: delegation.id }
-	);
+	const withEmail = await graphql({
+		page: member,
+		query: `query ($id: ID!) { delegation(id: $id) { members { user { id email } } } }`,
+		variables: { id: delegation.id },
+		locale: 'en'
+	});
 	expect(withEmail.errors, JSON.stringify(withEmail)).toBeUndefined();
 	const emails = (withEmail.data?.delegation as { members: { user: { email: string } }[] }).members;
 	expect(emails.every((m) => m.user.email)).toBe(true);
@@ -270,17 +280,18 @@ test('co-delegates see each other’s names and email addresses, no other contac
 test('a team coordinator cannot hand out project management', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_TEAM_COORDINATOR_ID));
 
-	const invited = await gql(
+	const invited = await graphql({
 		page,
-		`mutation ($c: ID!) {
+		query: `mutation ($c: ID!) {
 			createTeamMemberInvitations(conferenceId: $c,
 				invitations: [{ email: "authz-would-be-pm@e2e.test", role: PROJECT_MANAGEMENT }]) {
 				created { id }
 				errors { error }
 			}
 		}`,
-		{ c: E2E_CONFERENCE_ID }
-	);
+		variables: { c: E2E_CONFERENCE_ID },
+		locale: 'en'
+	});
 	const outcome = invited.data?.createTeamMemberInvitations as {
 		created: unknown[];
 		errors: unknown[];
@@ -295,30 +306,31 @@ test('an invitation link makes only the invited person a team member, once', asy
 }) => {
 	await loginAs(page, fixedTestUser(E2E_TEAM_COORDINATOR_ID));
 	const inviteeClaims = makeTestUser('authz-invitee');
-	const invited = await gql(
+	const invited = await graphql({
 		page,
-		`mutation ($c: ID!, $e: String!) {
+		query: `mutation ($c: ID!, $e: String!) {
 			createTeamMemberInvitations(conferenceId: $c, invitations: [{ email: $e, role: MEMBER }]) {
 				created { token }
 				errors { error }
 			}
 		}`,
-		// Invited in other case: the address is compared ignoring it.
-		{ c: E2E_CONFERENCE_ID, e: inviteeClaims.email.toUpperCase() }
-	);
+		variables: { c: E2E_CONFERENCE_ID, e: inviteeClaims.email.toUpperCase() },
+		locale: 'en'
+	});
 	const token = (
 		invited.data?.createTeamMemberInvitations as { created: { token: string | null }[] }
 	).created[0]?.token;
 	expect(token, JSON.stringify(invited)).toBeTruthy();
 
 	const isMember = async (email: string) => {
-		const members = await gql(
+		const members = await graphql({
 			page,
-			`query ($c: ID!, $e: String!) {
+			query: `query ($c: ID!, $e: String!) {
 				teamMembers(where: { conferenceId: { eq: $c }, user: { email: { eq: $e } } }) { id }
 			}`,
-			{ c: E2E_CONFERENCE_ID, e: email }
-		);
+			variables: { c: E2E_CONFERENCE_ID, e: email },
+			locale: 'en'
+		});
 		return ((members.data?.teamMembers as unknown[] | undefined) ?? []).length === 1;
 	};
 
@@ -343,10 +355,11 @@ test('only the paper team keeps reviewer snippets', async ({ page }) => {
 	// Snippets are text blocks for paper reviews; a participant writes none.
 	await loginAs(page, makeTestUser('authz-snippet-writer'));
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation { createReviewerSnippet(name: "authz", content: { type: "doc", content: [] }) { id } }`
-		),
+			query: `mutation { createReviewerSnippet(name: "authz", content: { type: "doc", content: [] }) { id } }`,
+			locale: 'en'
+		}),
 		/only people who review papers/i
 	);
 });
@@ -355,25 +368,36 @@ test('the last project management stays on the team', async ({ page }) => {
 	// The e2e conference has one project manager; demoting or removing them would leave nobody to
 	// manage the team, which only a system admin may do.
 	await loginAs(page, fixedTestUser(E2E_ASSIGNMENT_ADMIN_ID));
-	const own = await gql(
+	const own = await graphql({
 		page,
-		`query ($c: ID!, $u: ID!) {
+		query: `query ($c: ID!, $u: ID!) {
 			teamMembers(where: { conferenceId: { eq: $c }, user: { id: { eq: $u } } }) { id }
 		}`,
-		{ c: E2E_CONFERENCE_ID, u: E2E_ASSIGNMENT_ADMIN_ID }
-	);
+		variables: { c: E2E_CONFERENCE_ID, u: E2E_ASSIGNMENT_ADMIN_ID },
+		locale: 'en'
+	});
 	const id = (own.data?.teamMembers as { id: string }[] | undefined)?.[0]?.id;
 	expect(id, JSON.stringify(own)).toBeTruthy();
 
 	const lastOne = /at least one person in project management/i;
 	expectRefused(
-		await gql(page, `mutation ($id: ID!) { updateTeamMemberRole(id: $id, role: MEMBER) { id } }`, {
-			id
+		await graphql({
+			page,
+			query: `mutation ($id: ID!) { updateTeamMemberRole(id: $id, role: MEMBER) { id } }`,
+			variables: {
+				id
+			},
+			locale: 'en'
 		}),
 		lastOne
 	);
 	expectRefused(
-		await gql(page, `mutation ($id: ID!) { deleteTeamMember(id: $id) }`, { id }),
+		await graphql({
+			page,
+			query: `mutation ($id: ID!) { deleteTeamMember(id: $id) }`,
+			variables: { id },
+			locale: 'en'
+		}),
 		lastOne
 	);
 });
@@ -382,25 +406,27 @@ test('the invite form tells whether an address has an account, never whose', asy
 	await loginAs(page, fixedTestUser(E2E_TEAM_COORDINATOR_ID));
 	// The check used to answer with the account's user id.
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`query ($c: ID!) {
+			query: `query ($c: ID!) {
 				checkTeamInvitationEmails(conferenceId: $c, emails: ["${E2E_TEAMMATE_USER_ID}@e2e.test"]) {
 					status userId
 				}
 			}`,
-			{ c: E2E_CONFERENCE_ID }
-		),
+			variables: { c: E2E_CONFERENCE_ID },
+			locale: 'en'
+		}),
 		/userId/
 	);
 	// And it looks at a bounded number of addresses at once.
 	const many = Array.from({ length: 101 }, (_, i) => `authz-many-${i}@e2e.test`);
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`query ($c: ID!, $e: [String!]!) { checkTeamInvitationEmails(conferenceId: $c, emails: $e) { status } }`,
-			{ c: E2E_CONFERENCE_ID, e: many }
-		),
+			query: `query ($c: ID!, $e: [String!]!) { checkTeamInvitationEmails(conferenceId: $c, emails: $e) { status } }`,
+			variables: { c: E2E_CONFERENCE_ID, e: many },
+			locale: 'en'
+		}),
 		/at most 100/i
 	);
 });
@@ -433,8 +459,13 @@ test('a reviewer reads delegations without their join codes', async ({ page }) =
 	await loginAs(page, fixedTestUser(E2E_PAPER_REVIEWER_ID));
 
 	// The delegation itself is readable...
-	const delegation = await gql(page, `query ($id: ID!) { delegation(id: $id) { id applied } }`, {
-		id: E2E_PAPER_DELEGATION_ID
+	const delegation = await graphql({
+		page,
+		query: `query ($id: ID!) { delegation(id: $id) { id applied } }`,
+		variables: {
+			id: E2E_PAPER_DELEGATION_ID
+		},
+		locale: 'en'
 	});
 	expect(delegation.data?.delegation, JSON.stringify(delegation)).toMatchObject({
 		id: E2E_PAPER_DELEGATION_ID
@@ -442,8 +473,13 @@ test('a reviewer reads delegations without their join codes', async ({ page }) =
 
 	// ...its join code is masked for this row, and a non-null column that is masked cannot be
 	// selected at all. Production masks the message, so the error is recognised by its path.
-	const withCode = await gql(page, `query ($id: ID!) { delegation(id: $id) { id entryCode } }`, {
-		id: E2E_PAPER_DELEGATION_ID
+	const withCode = await graphql({
+		page,
+		query: `query ($id: ID!) { delegation(id: $id) { id entryCode } }`,
+		variables: {
+			id: E2E_PAPER_DELEGATION_ID
+		},
+		locale: 'en'
 	});
 	expect(withCode.data?.delegation ?? null, JSON.stringify(withCode)).toBeNull();
 	expect(withCode.errors?.[0]?.path, JSON.stringify(withCode)).toEqual(['delegation', 'entryCode']);
@@ -475,22 +511,43 @@ test('the team uploads resolutions, everybody with a part in it downloads them',
 	// Participants cannot publish resolutions, though they download them.
 	const participant = await as(fixedTestUser(E2E_PAPER_DELEGATE_USER_ID));
 	expectRefused(
-		await gql(participant, requestUpload, pdfUpload('delegate.pdf')),
+		await graphql({
+			page: participant,
+			query: requestUpload,
+			variables: pdfUpload('delegate.pdf'),
+			locale: 'en'
+		}),
 		/requires one of: Project Management, Participant Care, Content Lead/
 	);
 
 	const management = await as(fixedTestUser(E2E_ASSIGNMENT_ADMIN_ID));
 	expectRefused(
-		await gql(management, requestUpload, { ...pdfUpload('page.html'), t: 'text/html' }),
+		await graphql({
+			page: management,
+			query: requestUpload,
+			variables: { ...pdfUpload('page.html'), t: 'text/html' },
+			locale: 'en'
+		}),
 		/file type cannot be uploaded/
 	);
 	const fileName = `E2E Resolution ${Date.now()}.pdf`;
-	const upload = (await gql(management, requestUpload, pdfUpload(fileName))).data
-		?.requestFileUpload as { id: string; uploadUrl: string };
+	const upload = (
+		await graphql({
+			page: management,
+			query: requestUpload,
+			variables: pdfUpload(fileName),
+			locale: 'en'
+		})
+	).data?.requestFileUpload as { id: string; uploadUrl: string };
 
 	// Claiming the file before it arrived in the bucket is refused.
 	expectRefused(
-		await gql(management, create, { c: E2E_CONFERENCE_ID, f: upload.id }),
+		await graphql({
+			page: management,
+			query: create,
+			variables: { c: E2E_CONFERENCE_ID, f: upload.id },
+			locale: 'en'
+		}),
 		/not been uploaded completely/
 	);
 	// The URL is signed for the announced type and size, so nothing else goes up through it.
@@ -505,9 +562,14 @@ test('the team uploads resolutions, everybody with a part in it downloads them',
 	});
 	expect(uploaded.ok(), await uploaded.text()).toBe(true);
 
-	const created = await gql(management, create, {
-		c: E2E_CONFERENCE_ID,
-		f: upload.id
+	const created = await graphql({
+		page: management,
+		query: create,
+		variables: {
+			c: E2E_CONFERENCE_ID,
+			f: upload.id
+		},
+		locale: 'en'
 	});
 	const resolution = created.data?.createResolution as {
 		id: string;
@@ -517,13 +579,14 @@ test('the team uploads resolutions, everybody with a part in it downloads them',
 
 	// A delegate of the conference downloads it straight from the bucket.
 	const delegate = await as(fixedTestUser(E2E_PAPER_DELEGATE_USER_ID));
-	const delegateView = await gql(
-		delegate,
-		`query ($id: ID!) { resolution(id: $id) { file { url } } }`,
-		{
+	const delegateView = await graphql({
+		page: delegate,
+		query: `query ($id: ID!) { resolution(id: $id) { file { url } } }`,
+		variables: {
 			id: resolution.id
-		}
-	);
+		},
+		locale: 'en'
+	});
 	const contentUrl = (delegateView.data?.resolution as { file: { url: string } } | undefined)?.file
 		.url;
 	expect(contentUrl, JSON.stringify(delegateView)).toMatch(/^https?:\/\/.*X-Amz-Signature=/);
@@ -533,13 +596,23 @@ test('the team uploads resolutions, everybody with a part in it downloads them',
 
 	// Somebody without a part in the conference sees none of them, so gets no URL either.
 	const outsider = await as(makeTestUser('authz-resolutions'));
-	const outsiderList = await gql(outsider, list, { c: E2E_CONFERENCE_ID });
+	const outsiderList = await graphql({
+		page: outsider,
+		query: list,
+		variables: { c: E2E_CONFERENCE_ID },
+		locale: 'en'
+	});
 	expect(outsiderList.data?.resolutions, JSON.stringify(outsiderList)).toEqual([]);
 
 	expect(
 		(
-			await gql(management, `mutation ($id: ID!) { deleteResolution(id: $id) }`, {
-				id: resolution.id
+			await graphql({
+				page: management,
+				query: `mutation ($id: ID!) { deleteResolution(id: $id) }`,
+				variables: {
+					id: resolution.id
+				},
+				locale: 'en'
 			})
 		).data?.deleteResolution
 	).toBe(true);
@@ -557,26 +630,37 @@ test('a members-only template hands its URL to members only', async ({ browser }
 
 	const management = await as(fixedTestUser(E2E_ASSIGNMENT_ADMIN_ID));
 	const upload = (
-		await gql(
-			management,
-			`mutation ($c: ID!, $s: Int!) {
+		await graphql({
+			page: management,
+			query: `mutation ($c: ID!, $s: Int!) {
 				requestFileUpload(conferenceId: $c, kind: "conference", field: "certificate", fileName: "certificate.pdf", mimeType: "application/pdf", size: $s) { id uploadUrl }
 			}`,
-			{ c: E2E_CONFERENCE_ID, s: pdf.length }
-		)
+			variables: { c: E2E_CONFERENCE_ID, s: pdf.length },
+			locale: 'en'
+		})
 	).data?.requestFileUpload as { id: string; uploadUrl: string };
 	const put = await management.request.put(upload.uploadUrl, {
 		headers: { 'content-type': 'application/pdf' },
 		data: pdf
 	});
 	expect(put.ok(), await put.text()).toBe(true);
-	const saved = await gql(management, setCertificate, { id: E2E_CONFERENCE_ID, f: upload.id });
+	const saved = await graphql({
+		page: management,
+		query: setCertificate,
+		variables: { id: E2E_CONFERENCE_ID, f: upload.id },
+		locale: 'en'
+	});
 	expect(saved.errors, JSON.stringify(saved)).toBeUndefined();
 
 	try {
 		// A delegate of the conference gets the template.
 		const delegate = await as(fixedTestUser(E2E_PAPER_DELEGATE_USER_ID));
-		const forDelegate = await gql(delegate, certificateUrl, { id: E2E_CONFERENCE_ID });
+		const forDelegate = await graphql({
+			page: delegate,
+			query: certificateUrl,
+			variables: { id: E2E_CONFERENCE_ID },
+			locale: 'en'
+		});
 		const url = (
 			forDelegate.data?.conference as { certificateFile: { url: string } | null } | undefined
 		)?.certificateFile?.url;
@@ -585,12 +669,22 @@ test('a members-only template hands its URL to members only', async ({ browser }
 
 		// Anybody else sees the open conference, but the relation behind the masked id is empty.
 		const outsider = await as(makeTestUser('authz-templates'));
-		const forOutsider = await gql(outsider, certificateUrl, { id: E2E_CONFERENCE_ID });
+		const forOutsider = await graphql({
+			page: outsider,
+			query: certificateUrl,
+			variables: { id: E2E_CONFERENCE_ID },
+			locale: 'en'
+		});
 		expect(forOutsider.data?.conference, JSON.stringify(forOutsider)).toEqual({
 			certificateFile: null
 		});
 	} finally {
-		await gql(management, setCertificate, { id: E2E_CONFERENCE_ID, f: null });
+		await graphql({
+			page: management,
+			query: setCertificate,
+			variables: { id: E2E_CONFERENCE_ID, f: null },
+			locale: 'en'
+		});
 	}
 });
 
@@ -605,15 +699,16 @@ test('a supervisor reaches a student only in the conference they supervise them 
 	// registrations reach conference and person through the participant row
 	const registrationOfStudent = (conferenceId: string) =>
 		`conference: { id: { eq: "${conferenceId}" } }, user: { id: { eq: "${E2E_SUPERVISED_PARTICIPANT_USER_ID}" } }`;
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query {
+		query: `query {
 			supervised: conferenceParticipants(where: { ${ofStudent(E2E_CONFERENCE_ID)} }) { id }
 			supervisedRegistration: singleParticipants(where: { ${registrationOfStudent(E2E_CONFERENCE_ID)} }) { id }
 			elsewhere: conferenceParticipants(where: { ${ofStudent(E2E_PREP_CONFERENCE_ID)} }) { id }
 			elsewhereRegistration: singleParticipants(where: { ${registrationOfStudent(E2E_PREP_CONFERENCE_ID)} }) { id }
-		}`
-	);
+		}`,
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	expect(result.data).toEqual({
 		supervised: [{ id: expect.any(String) }],
@@ -629,17 +724,19 @@ test('anybody finds schools by name, but only their participants’ care team re
 	await loginAs(page, makeTestUser('authz-school-reader'));
 
 	// Applicants pick an existing school, so its name is public...
-	const created = await gql(
+	const created = await graphql({
 		page,
-		`mutation ($c: ID!) {
+		query: `mutation ($c: ID!) {
 			createWaitingListEntry(conferenceId: $c, schoolName: "E2E Schule Ablesbar", motivation: "m", experience: "e") { id }
 		}`,
-		{ c: E2E_PREP_CONFERENCE_ID }
-	);
-	const found = await gql(
+		variables: { c: E2E_PREP_CONFERENCE_ID },
+		locale: 'en'
+	});
+	const found = await graphql({
 		page,
-		`query { searchSchools(search: "E2E Schule Ablesbar") { id name notes contactEmail street } }`
-	);
+		query: `query { searchSchools(search: "E2E Schule Ablesbar") { id name notes contactEmail street } }`,
+		locale: 'en'
+	});
 	expect(found.errors, JSON.stringify(found)).toBeUndefined();
 	const schools = found.data?.searchSchools;
 	// The waiting list may be closed for this conference; then the school was never created and
@@ -651,7 +748,11 @@ test('anybody finds schools by name, but only their participants’ care team re
 	}
 
 	// ...while address, contact and the team's notes stay with the team.
-	const any = await gql(page, `query { schools(limit: 25) { notes contactEmail street } }`);
+	const any = await graphql({
+		page,
+		query: `query { schools(limit: 25) { notes contactEmail street } }`,
+		locale: 'en'
+	});
 	expect(any.errors, JSON.stringify(any)).toBeUndefined();
 	for (const school of [
 		...(Array.isArray(schools) ? schools : []),
@@ -662,25 +763,34 @@ test('anybody finds schools by name, but only their participants’ care team re
 
 	// Nor may they edit or merge one.
 	expectRefused(
-		await gql(page, `mutation { updateSchool(id: "missing", notes: "x") { id } }`),
+		await graphql({
+			page,
+			query: `mutation { updateSchool(id: "missing", notes: "x") { id } }`,
+			locale: 'en'
+		}),
 		/not found/i
 	);
 	// A school's history across conferences is participant care's.
 	expectRefused(
-		await gql(page, `query { schoolMetrics(schoolId: "missing") { conferenceId } }`),
+		await graphql({
+			page,
+			query: `query { schoolMetrics(schoolId: "missing") { conferenceId } }`,
+			locale: 'en'
+		}),
 		/not found/i
 	);
 
 	// A school of one's own only exists in a conference one takes part in: the waiting list
 	// gives no participant row to set it on.
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($c: ID!) { setParticipantSchool(conferenceId: $c, schoolName: "x") { id } }`,
-			{
+			query: `mutation ($c: ID!) { setParticipantSchool(conferenceId: $c, schoolName: "x") { id } }`,
+			variables: {
 				c: E2E_PREP_CONFERENCE_ID
-			}
-		),
+			},
+			locale: 'en'
+		}),
 		/not found/i
 	);
 });
@@ -692,23 +802,34 @@ test('participant care reads every school in full, but changes only those of its
 	// registration; the admin is participant care there.
 	await loginAs(page, fixedTestUser(E2E_ASSIGNMENT_ADMIN_ID));
 
-	const read = await gql(page, `query ($id: ID!) { school(id: $id) { name notes } }`, {
-		id: E2E_UNRELEASED_FORMER_SCHOOL_ID
+	const read = await graphql({
+		page,
+		query: `query ($id: ID!) { school(id: $id) { name notes } }`,
+		variables: {
+			id: E2E_UNRELEASED_FORMER_SCHOOL_ID
+		},
+		locale: 'en'
 	});
 	expect(read.errors, JSON.stringify(read)).toBeUndefined();
 	expect(read.data?.school).toMatchObject({ name: 'E2E Schule Ehemalig' });
 
-	const metrics = await gql(
+	const metrics = await graphql({
 		page,
-		`query ($id: ID!) { schoolMetrics(schoolId: $id) { conferenceId } canUpdateSchool(id: $id) }`,
-		{ id: E2E_UNRELEASED_FORMER_SCHOOL_ID }
-	);
+		query: `query ($id: ID!) { schoolMetrics(schoolId: $id) { conferenceId } canUpdateSchool(id: $id) }`,
+		variables: { id: E2E_UNRELEASED_FORMER_SCHOOL_ID },
+		locale: 'en'
+	});
 	expect(metrics.errors, JSON.stringify(metrics)).toBeUndefined();
 	expect(metrics.data?.canUpdateSchool).toBe(false);
 
 	expectRefused(
-		await gql(page, `mutation ($id: ID!) { updateSchool(id: $id, notes: "x") { id } }`, {
-			id: E2E_UNRELEASED_FORMER_SCHOOL_ID
+		await graphql({
+			page,
+			query: `mutation ($id: ID!) { updateSchool(id: $id, notes: "x") { id } }`,
+			variables: {
+				id: E2E_UNRELEASED_FORMER_SCHOOL_ID
+			},
+			locale: 'en'
 		}),
 		/not found/i
 	);
@@ -726,11 +847,12 @@ test('participant care does not look after the team; the team admins read it wit
 	const readTeammate = async (actorId: string) => {
 		const page = await (await browser.newContext()).newPage();
 		await loginAs(page, fixedTestUser(actorId));
-		const result = await gql(
+		const result = await graphql({
 			page,
-			`query ($id: ID!) { user(id: $id) { givenName phone street globalNotes } }`,
-			{ id: E2E_TEAMMATE_USER_ID }
-		);
+			query: `query ($id: ID!) { user(id: $id) { givenName phone street globalNotes } }`,
+			variables: { id: E2E_TEAMMATE_USER_ID },
+			locale: 'en'
+		});
 		expect(result.errors, JSON.stringify(result)).toBeUndefined();
 		return { page, user: result.data?.user as Teammate };
 	};
@@ -743,11 +865,12 @@ test('participant care does not look after the team; the team admins read it wit
 	expect(care.user?.globalNotes).toBeNull();
 	// ... and may neither write care notes about them nor correct who they are.
 	expectRefused(
-		await gql(
-			care.page,
-			`mutation ($id: ID!) { updateUsersGlobalNotes(id: $id, globalNotes: "x") { id } }`,
-			{ id: E2E_TEAMMATE_USER_ID }
-		),
+		await graphql({
+			page: care.page,
+			query: `mutation ($id: ID!) { updateUsersGlobalNotes(id: $id, globalNotes: "x") { id } }`,
+			variables: { id: E2E_TEAMMATE_USER_ID },
+			locale: 'en'
+		}),
 		/do not look after them/
 	);
 
@@ -780,15 +903,16 @@ test('the participants table does not reveal a teammate’s address to participa
 			grouping: [],
 			path: []
 		};
-		const result = await gql(
+		const result = await graphql({
 			page,
-			`query ($c: ID!, $q: JSON!) {
+			query: `query ($c: ID!, $q: JSON!) {
 				dataTablePage(table: "participants", conferenceId: $c, query: $q, limit: 10, offset: 0) {
 					total
 				}
 			}`,
-			{ c: E2E_CONFERENCE_ID, q: query }
-		);
+			variables: { c: E2E_CONFERENCE_ID, q: query },
+			locale: 'en'
+		});
 		expect(result.errors, JSON.stringify(result)).toBeUndefined();
 		return (result.data?.dataTablePage as { total: number }).total;
 	};
@@ -804,13 +928,18 @@ test('the entrance scanner refuses a session of another conference', async ({ pa
 	// has to be one of the conference the caller is on the team of.
 	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`query ($c: ID!, $s: ID!, $code: String!) {
+			query: `query ($c: ID!, $s: ID!, $code: String!) {
 				scanLookup(conferenceId: $c, code: $code, sessionId: $s, asScan: true) { found }
 			}`,
-			{ c: E2E_CONFERENCE_ID, s: E2E_ATTENDANCE_ENDED_SESSION.id, code: E2E_TEAMMATE_USER_ID }
-		),
+			variables: {
+				c: E2E_CONFERENCE_ID,
+				s: E2E_ATTENDANCE_ENDED_SESSION.id,
+				code: E2E_TEAMMATE_USER_ID
+			},
+			locale: 'en'
+		}),
 		/does not belong to the conference/
 	);
 });
@@ -820,8 +949,13 @@ test('a profile is changed by its owner, not by the care team', async ({ page })
 	// answer as if it had saved, writing nothing.
 	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
 	expectRefused(
-		await gql(page, `mutation ($id: ID!) { updateUser(id: $id, pronouns: "authz") { id } }`, {
-			id: E2E_PAPER_DELEGATE_USER_ID
+		await graphql({
+			page,
+			query: `mutation ($id: ID!) { updateUser(id: $id, pronouns: "authz") { id } }`,
+			variables: {
+				id: E2E_PAPER_DELEGATE_USER_ID
+			},
+			locale: 'en'
 		}),
 		/not found, or you may not change it/
 	);
@@ -832,11 +966,12 @@ test('only who may delete a registration unregisters a participant', async ({ pa
 	// pass as success.
 	await loginAs(page, fixedTestUser(E2E_TEAM_COORDINATOR_ID));
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($c: ID!, $u: ID!) { unregisterParticipant(conferenceId: $c, userId: $u) { id } }`,
-			{ c: E2E_CONFERENCE_ID, u: E2E_PAPER_DELEGATE_USER_ID }
-		),
+			query: `mutation ($c: ID!, $u: ID!) { unregisterParticipant(conferenceId: $c, userId: $u) { id } }`,
+			variables: { c: E2E_CONFERENCE_ID, u: E2E_PAPER_DELEGATE_USER_ID },
+			locale: 'en'
+		}),
 		/not found, or you may not delete it/
 	);
 });
@@ -849,19 +984,25 @@ test('nobody registers into a conference that is not taking applications', async
 	const closed = /registration period is closed/;
 
 	expectRefused(
-		await gql(page, `mutation ($c: ID!) { createDelegation(conferenceId: $c) { id } }`, {
-			c: E2E_PREP_CONFERENCE_ID
+		await graphql({
+			page,
+			query: `mutation ($c: ID!) { createDelegation(conferenceId: $c) { id } }`,
+			variables: {
+				c: E2E_PREP_CONFERENCE_ID
+			},
+			locale: 'en'
 		}),
 		closed
 	);
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($c: ID!, $code: String!) {
+			query: `mutation ($c: ID!, $code: String!) {
 				createDelegationMember(conferenceId: $c, entryCode: $code) { id }
 			}`,
-			{ c: E2E_PREP_CONFERENCE_ID, code: 'ABCDEFGH' }
-		),
+			variables: { c: E2E_PREP_CONFERENCE_ID, code: 'ABCDEFGH' },
+			locale: 'en'
+		}),
 		closed
 	);
 });
@@ -875,30 +1016,32 @@ test('a head delegate seats members only in committees that seat their delegatio
 	const unseated = /committee does not belong/i;
 
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($id: ID!, $c: ID!) {
+			query: `mutation ($id: ID!, $c: ID!) {
 				updateDelegationMemberCommittee(id: $id, assignedCommitteeId: $c) { id }
 			}`,
-			{ id: E2E_COMMITTEE_ASSIGN_MEMBER_ID, c: E2E_UNSEATED_COMMITTEE_ID }
-		),
+			variables: { id: E2E_COMMITTEE_ASSIGN_MEMBER_ID, c: E2E_UNSEATED_COMMITTEE_ID },
+			locale: 'en'
+		}),
 		unseated
 	);
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($conf: ID!, $id: ID!, $c: ID) {
+			query: `mutation ($conf: ID!, $id: ID!, $c: ID) {
 				assignCommitteesToDelegationMembers(
 					conferenceId: $conf
 					assignments: [{ delegationMemberId: $id, committeeId: $c }]
 				) { id }
 			}`,
-			{
+			variables: {
 				conf: E2E_CONFERENCE_ID,
 				id: E2E_COMMITTEE_ASSIGN_MEMBER_ID,
 				c: E2E_UNSEATED_COMMITTEE_ID
-			}
-		),
+			},
+			locale: 'en'
+		}),
 		unseated
 	);
 });
@@ -911,21 +1054,23 @@ test('a head delegate does not move a seated co-delegate out of a full committee
 	await loginAs(page, fixedTestUser(E2E_COMMITTEE_ASSIGN_HEAD_USER_ID));
 
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($id: ID!, $c: ID!) {
+			query: `mutation ($id: ID!, $c: ID!) {
 				updateDelegationMemberCommittee(id: $id, assignedCommitteeId: $c) { id }
 			}`,
-			{ id: E2E_COMMITTEE_ASSIGN_MEMBER_ID, c: E2E_FULL_COMMITTEE_ID }
-		),
+			variables: { id: E2E_COMMITTEE_ASSIGN_MEMBER_ID, c: E2E_FULL_COMMITTEE_ID },
+			locale: 'en'
+		}),
 		/more members of this delegation than it seats/
 	);
 
-	const seated = await gql(
+	const seated = await graphql({
 		page,
-		`query ($id: ID!) { delegationMember(id: $id) { assignedCommitteeId } }`,
-		{ id: E2E_COMMITTEE_ASSIGN_SEATED_MEMBER_ID }
-	);
+		query: `query ($id: ID!) { delegationMember(id: $id) { assignedCommitteeId } }`,
+		variables: { id: E2E_COMMITTEE_ASSIGN_SEATED_MEMBER_ID },
+		locale: 'en'
+	});
 	expect(seated.data, JSON.stringify(seated)).toEqual({
 		delegationMember: { assignedCommitteeId: E2E_FULL_COMMITTEE_ID }
 	});
@@ -938,14 +1083,15 @@ test('a delegate writes papers only on their committee’s agenda items, as thei
 	// one of the conference's, in a committee that even seats the same nation.
 	await loginAs(page, fixedTestUser(E2E_PAPER_DELEGATE_USER_ID));
 	const create = (type: string, agendaItemId: string | null) =>
-		gql(
+		graphql({
 			page,
-			`mutation ($d: ID!, $i: ID) {
+			query: `mutation ($d: ID!, $i: ID) {
 				createPaper(delegationId: $d, agendaItemId: $i, type: ${type}, content: {},
 					status: DRAFT) { id }
 			}`,
-			{ d: E2E_PAPER_DELEGATION_ID, i: agendaItemId }
-		);
+			variables: { d: E2E_PAPER_DELEGATION_ID, i: agendaItemId },
+			locale: 'en'
+		});
 
 	expectRefused(
 		await create('POSITION_PAPER', E2E_OTHER_COMMITTEE_AGENDA_ITEM_ID),
@@ -959,11 +1105,12 @@ test('a reviewer edits a paper’s text but never its status', async ({ page }) 
 	// to a draft or undo a verdict without a review.
 	await loginAs(page, fixedTestUser(E2E_PAPER_REVIEWER_ID));
 	expectRefused(
-		await gql(
+		await graphql({
 			page,
-			`mutation ($p: ID!) { updatePaper(paperId: $p, content: {}, status: SUBMITTED) { id } }`,
-			{ p: E2E_DRAFT_PAPER_ID }
-		),
+			query: `mutation ($p: ID!) { updatePaper(paperId: $p, content: {}, status: SUBMITTED) { id } }`,
+			variables: { p: E2E_DRAFT_PAPER_ID },
+			locale: 'en'
+		}),
 		/only be accepted or sent back through a review/
 	);
 });

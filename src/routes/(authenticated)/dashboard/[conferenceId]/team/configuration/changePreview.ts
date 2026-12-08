@@ -1,5 +1,6 @@
 import { m } from '#lib/paraglide/messages';
 import { getLocale } from '#lib/paraglide/runtime';
+import { formatFileSize } from '#lib/helpers/fileSize';
 import type { ConferenceSettings } from './form-schema';
 
 type SettingsFieldKey = keyof ConferenceSettings;
@@ -193,7 +194,7 @@ const fieldDescriptions: Record<SettingsFieldKey, FieldDescription> = {
 		highImpact: true,
 		note: featureToggleNote
 	},
-	unlockPostals: {
+	unlockDocuments: {
 		group: 'status',
 		label: () => m.postalOpen(),
 		highImpact: true,
@@ -321,18 +322,13 @@ function isUploadedFile(value: unknown): value is File {
 	return value instanceof File && value.size > 0;
 }
 
-function formatFileSize(bytes: number): string {
-	if (bytes < 1024) return `${bytes} B`;
-	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 /** The generic display of a settings value; `format` in a field description overrides it. */
 export function formatValue(value: unknown): string {
 	if (isEmpty(value)) return m.configChangeValueNotSet();
 	if (typeof value === 'boolean') return value ? m.on() : m.off();
 	if (value instanceof Date) return value.toLocaleString(getLocale());
-	if (value instanceof File) return `${value.name} (${formatFileSize(value.size)})`;
+	if (value instanceof File)
+		return `${value.name} (${formatFileSize({ bytes: value.size, locale: getLocale() })})`;
 	if (typeof value === 'number') return value.toLocaleString(getLocale());
 	if (typeof value === 'string') return value;
 	return JSON.stringify(value) ?? '';

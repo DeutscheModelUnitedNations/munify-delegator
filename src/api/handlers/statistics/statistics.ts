@@ -14,7 +14,7 @@ import {
 	genderOf,
 	nationalityDistributionOf,
 	paperStatsOf,
-	postalPaymentProgressOf,
+	documentsPaymentProgressOf,
 	registrationStatisticsOf,
 	registrationTimelineOf,
 	roleBasedOf,
@@ -48,7 +48,7 @@ import {
 import {
 	paperStatsType,
 	paymentTransfersType,
-	postalPaymentProgressType,
+	documentsPaymentProgressType,
 	postalShipmentsType,
 	documentProgressType,
 	supervisorStatsType,
@@ -208,10 +208,10 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 			description: 'The supervisors, accepted or not and attending or not. Ignores the filter.',
 			resolve: async ({ rows }) => supervisorStatsOf(await rows.people())
 		}),
-		postalPaymentProgress: t.field({
-			type: postalPaymentProgressType,
-			description: 'How far postal registration and payment are. Ignores the filter.',
-			resolve: async ({ rows }) => postalPaymentProgressOf(await rows.participantStatus())
+		documentsPaymentProgress: t.field({
+			type: documentsPaymentProgressType,
+			description: 'How far the application documents and payment are. Ignores the filter.',
+			resolve: async ({ rows }) => documentsPaymentProgressOf(await rows.participantStatus())
 		}),
 		postalShipments: t.field({
 			type: postalShipmentsType,

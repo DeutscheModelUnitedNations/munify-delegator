@@ -73,8 +73,6 @@ export function publishedFacts({
 	return {
 		audience: kind === 'SIGNED' ? [...PARTICIPATION_KINDS] : [],
 		conditionFacts: contentFactKeys(content),
-		needsGuardianSignature: kind === 'SIGNED' && guardiansSign,
-		// the sheet prints the document itself
-		guardianText: null
+		needsGuardianSignature: kind === 'SIGNED' && guardiansSign
 	};
 }

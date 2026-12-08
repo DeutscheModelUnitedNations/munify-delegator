@@ -23,7 +23,12 @@ export const STATISTICS_BLOCKS = {
 	seats: ['committeeFillRates', 'rolePopularity', 'roleWishes'],
 	people: ['age', 'nationalityDistribution', 'schoolStats'],
 	dietAndGender: ['diet', 'gender'],
-	formalities: ['postalPaymentProgress', 'postalShipments', 'paymentTransfers', 'documentProgress'],
+	formalities: [
+		'documentsPaymentProgress',
+		'postalShipments',
+		'paymentTransfers',
+		'documentProgress'
+	],
 	papers: ['paperStats']
 } as const satisfies Record<string, readonly string[]>;
 

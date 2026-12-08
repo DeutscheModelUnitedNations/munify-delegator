@@ -99,7 +99,7 @@ export const conferenceSettingsFormSchema = z
 			z.literal('POST')
 		]),
 		unlockPayments: z.boolean().default(false),
-		unlockPostals: z.boolean().default(false),
+		unlockDocuments: z.boolean().default(false),
 		feeAmount: z
 			.number()
 			.positive({

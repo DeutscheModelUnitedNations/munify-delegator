@@ -7,24 +7,12 @@ import {
 	E2E_PAPER_REVIEWER_ID,
 	E2E_TEAM_COORDINATOR_ID
 } from '../seed/seed';
+import { graphql, type GraphQLResult } from '../support/graphql';
 
 // Saved views of the team's tables (`src/api/handlers/tableView/`): personal views are their
 // owner's alone, shared views are read by the conference's team and changed by `manageTableViews`
 // (project management and participant care), global shared views by system admins; and the tables
 // themselves (`dataTablePage`) answer only whoever may open their page.
-
-type GraphQLResult = {
-	data?: Record<string, unknown> | null;
-	errors?: { message: string }[];
-};
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
 
 function expectRefused(result: GraphQLResult, reason: RegExp) {
 	expect(result.errors?.[0]?.message, JSON.stringify(result)).toMatch(reason);
@@ -60,13 +48,19 @@ async function create(
 	page: Page,
 	{ name, shared, global = false }: { name: string; shared: boolean; global?: boolean }
 ) {
-	return gql(page, CREATE, { c: E2E_CONFERENCE_ID, name, state, shared, global });
+	return graphql({
+		page,
+		query: CREATE,
+		variables: { c: E2E_CONFERENCE_ID, name, state, shared, global },
+		locale: 'en'
+	});
 }
 
 const listed = async (page: Page) =>
-	((await gql(page, LIST, { c: E2E_CONFERENCE_ID })).data?.tableViews as { id: string }[]).map(
-		(view) => view.id
-	);
+	(
+		(await graphql({ page, query: LIST, variables: { c: E2E_CONFERENCE_ID }, locale: 'en' })).data
+			?.tableViews as { id: string }[]
+	).map((view) => view.id);
 
 test('a personal view is its owner’s alone', async ({ browser }) => {
 	const care = await signedIn(browser, E2E_MGMT_ADMIN_ID);
@@ -79,24 +73,40 @@ test('a personal view is its owner’s alone', async ({ browser }) => {
 	expect(await listed(care)).toContain(id);
 	expect(await listed(pm)).not.toContain(id);
 	expectRefused(
-		await gql(pm, `mutation ($id: ID!) { updateTableView(id: $id, name: "taken") { id } }`, { id }),
+		await graphql({
+			page: pm,
+			query: `mutation ($id: ID!) { updateTableView(id: $id, name: "taken") { id } }`,
+			variables: { id },
+			locale: 'en'
+		}),
 		/not found/i
 	);
 	expectRefused(
-		await gql(pm, `mutation ($id: ID!) { deleteTableView(id: $id) }`, { id }),
+		await graphql({
+			page: pm,
+			query: `mutation ($id: ID!) { deleteTableView(id: $id) }`,
+			variables: { id },
+			locale: 'en'
+		}),
 		/not found/i
 	);
 	// Nobody else picks it as their default either: they cannot read it.
 	expectRefused(
-		await gql(
-			pm,
-			`mutation ($c: ID!, $v: ID!) { setMyTableViewDefault(tableKey: "participants", conferenceId: $c, viewId: $v) }`,
-			{ c: E2E_CONFERENCE_ID, v: id }
-		),
+		await graphql({
+			page: pm,
+			query: `mutation ($c: ID!, $v: ID!) { setMyTableViewDefault(tableKey: "participants", conferenceId: $c, viewId: $v) }`,
+			variables: { c: E2E_CONFERENCE_ID, v: id },
+			locale: 'en'
+		}),
 		/not exist/i
 	);
 
-	const deleted = await gql(care, `mutation ($id: ID!) { deleteTableView(id: $id) }`, { id });
+	const deleted = await graphql({
+		page: care,
+		query: `mutation ($id: ID!) { deleteTableView(id: $id) }`,
+		variables: { id },
+		locale: 'en'
+	});
 	expect(deleted.errors, JSON.stringify(deleted)).toBeUndefined();
 });
 
@@ -121,28 +131,40 @@ test('a shared view is read by the team and changed by those who manage views', 
 	expect(await listed(pm)).toContain(id);
 	expect(await listed(reviewer)).toContain(id);
 	// Project management changes it, the reviewer does not.
-	const renamed = await gql(
-		pm,
-		`mutation ($id: ID!) { updateTableView(id: $id, name: "renamed by pm") { name } }`,
-		{ id }
-	);
+	const renamed = await graphql({
+		page: pm,
+		query: `mutation ($id: ID!) { updateTableView(id: $id, name: "renamed by pm") { name } }`,
+		variables: { id },
+		locale: 'en'
+	});
 	expect(renamed.errors, JSON.stringify(renamed)).toBeUndefined();
 	expectRefused(
-		await gql(reviewer, `mutation ($id: ID!) { deleteTableView(id: $id) }`, { id }),
+		await graphql({
+			page: reviewer,
+			query: `mutation ($id: ID!) { deleteTableView(id: $id) }`,
+			variables: { id },
+			locale: 'en'
+		}),
 		/not found/i
 	);
 	expectRefused(
-		await gql(
-			reviewer,
-			`mutation ($id: ID!) { setTableViewDefault(id: $id, isDefault: true) { id } }`,
-			{
+		await graphql({
+			page: reviewer,
+			query: `mutation ($id: ID!) { setTableViewDefault(id: $id, isDefault: true) { id } }`,
+			variables: {
 				id
-			}
-		),
+			},
+			locale: 'en'
+		}),
 		/not found/i
 	);
 
-	const deleted = await gql(pm, `mutation ($id: ID!) { deleteTableView(id: $id) }`, { id });
+	const deleted = await graphql({
+		page: pm,
+		query: `mutation ($id: ID!) { deleteTableView(id: $id) }`,
+		variables: { id },
+		locale: 'en'
+	});
 	expect(deleted.errors, JSON.stringify(deleted)).toBeUndefined();
 });
 
@@ -151,18 +173,24 @@ test('the team coordinator keeps personal views of the team table, but shares no
 }) => {
 	const coordinator = await signedIn(browser, E2E_TEAM_COORDINATOR_ID);
 	const createTeamView = (shared: boolean) =>
-		gql(
-			coordinator,
-			`mutation ($c: ID!, $state: JSON!, $shared: Boolean!) {
+		graphql({
+			page: coordinator,
+			query: `mutation ($c: ID!, $state: JSON!, $shared: Boolean!) {
 				createTableView(tableKey: "teamMembers", conferenceId: $c, name: "e2e team", state: $state, shared: $shared) { id }
 			}`,
-			{ c: E2E_CONFERENCE_ID, state: { ...state, grouping: [] }, shared }
-		);
+			variables: { c: E2E_CONFERENCE_ID, state: { ...state, grouping: [] }, shared },
+			locale: 'en'
+		});
 	expectRefused(await createTeamView(true), /access denied/i);
 	const personal = await createTeamView(false);
 	expect(personal.errors, JSON.stringify(personal)).toBeUndefined();
 	const id = (personal.data?.createTableView as { id: string }).id;
-	await gql(coordinator, `mutation ($id: ID!) { deleteTableView(id: $id) }`, { id });
+	await graphql({
+		page: coordinator,
+		query: `mutation ($id: ID!) { deleteTableView(id: $id) }`,
+		variables: { id },
+		locale: 'en'
+	});
 });
 
 test('a table answers only whoever may open its page', async ({ browser }) => {
@@ -174,25 +202,50 @@ test('a table answers only whoever may open its page', async ({ browser }) => {
 	const query = { filter: state.filter, sorting: [], grouping: [], path: [] };
 
 	expectRefused(
-		await gql(reviewer, page('participants'), { c: E2E_CONFERENCE_ID, q: query }),
+		await graphql({
+			page: reviewer,
+			query: page('participants'),
+			variables: { c: E2E_CONFERENCE_ID, q: query },
+			locale: 'en'
+		}),
 		/access denied/i
 	);
 	expectRefused(
-		await gql(reviewer, page('teamMembers'), { c: E2E_CONFERENCE_ID, q: query }),
+		await graphql({
+			page: reviewer,
+			query: page('teamMembers'),
+			variables: { c: E2E_CONFERENCE_ID, q: query },
+			locale: 'en'
+		}),
 		/access denied/i
 	);
 	// The team coordinator manages the team, but not the participants.
-	const team = await gql(coordinator, page('teamMembers'), { c: E2E_CONFERENCE_ID, q: query });
+	const team = await graphql({
+		page: coordinator,
+		query: page('teamMembers'),
+		variables: { c: E2E_CONFERENCE_ID, q: query },
+		locale: 'en'
+	});
 	expect(team.errors, JSON.stringify(team)).toBeUndefined();
 	expectRefused(
-		await gql(coordinator, page('participants'), { c: E2E_CONFERENCE_ID, q: query }),
+		await graphql({
+			page: coordinator,
+			query: page('participants'),
+			variables: { c: E2E_CONFERENCE_ID, q: query },
+			locale: 'en'
+		}),
 		/access denied/i
 	);
 	// A query that does not fit is an input error, not a crash.
 	expectRefused(
-		await gql(coordinator, page('teamMembers'), {
-			c: E2E_CONFERENCE_ID,
-			q: { ...query, path: ['x'] }
+		await graphql({
+			page: coordinator,
+			query: page('teamMembers'),
+			variables: {
+				c: E2E_CONFERENCE_ID,
+				q: { ...query, path: ['x'] }
+			},
+			locale: 'en'
 		}),
 		/deeper than the table is grouped/i
 	);

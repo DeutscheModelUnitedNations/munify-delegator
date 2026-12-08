@@ -28,10 +28,13 @@ async function keepPage({
 	args: KeepArgs<string>;
 	task: ScanTask;
 }): Promise<KeptPage> {
+	const sheetPage = sheetPageOfCode(page.code);
 	const outcome = await takeInPage({
 		participantId,
 		source: 'WEBDAV',
-		page: { pageKey, fields: page.fields, ...sheetPageOfCode(page.code) },
+		page: sheetPage
+			? { pageKey, fields: page.fields, ...sheetPage }
+			: { pageKey, fields: page.fields },
 		readings: page.readings,
 		uploadedById: userId,
 		storeFile: async () =>

@@ -1,27 +1,18 @@
 <script lang="ts">
 	import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
-	import { getPaperStatusIcon } from '#lib/utils/enumIcons';
-	import { translatePaperStatus } from '#lib/utils/enumTranslations';
+	import { paperStatusLook } from '#lib/helpers/paperLooks';
 	import Common from './Common.svelte';
 
 	interface Props {
 		status: PaperstatusEnum;
-		size?: 'xs' | 'sm' | 'md';
+		size?: 'xs' | 'sm' | 'md' | 'lg';
 	}
 
 	let { status, size = 'sm' }: Props = $props();
 
-	/** Badge classes per status; drafts and anything unlisted get the ghost badge. */
-	const statusColors: Partial<Record<PaperstatusEnum, string>> = {
-		SUBMITTED: 'badge-warning badge-soft',
-		REVISED: 'badge-info badge-soft',
-		CHANGES_REQUESTED: 'badge-error badge-soft',
-		ACCEPTED: 'badge-success badge-soft'
-	};
-
-	let color = $derived(statusColors[status] ?? 'badge-ghost');
-
-	let icon = $derived(getPaperStatusIcon(status));
+	const look = $derived(paperStatusLook(status));
+	/** Drafts keep the ghost badge; the others are soft. */
+	const color = $derived(status === 'DRAFT' ? look.badge : `${look.badge} badge-soft`);
 </script>
 
-<Common {icon} {size} text={translatePaperStatus(status)} {color} />
+<Common icon={look.icon} {size} text={look.label} {color} />

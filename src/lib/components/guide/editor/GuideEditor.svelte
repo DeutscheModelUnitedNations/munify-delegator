@@ -16,6 +16,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { fileHref, PLACEHOLDERS, type GuideDocument } from '#lib/guide/document';
 	import CalloutControls from './CalloutControls.svelte';
+	import DropdownMenu from '#lib/components/DropdownMenu.svelte';
 	import { calloutColor, calloutIcon, DEFAULT_CALLOUT_ICON } from '#lib/guide/blocks';
 	import { guideExtensions } from './guideExtensions';
 	import './guideEditor.css';
@@ -308,20 +309,19 @@
 		{/if}
 		<MenuDivider />
 		<li>
-			<details class="dropdown">
-				<summary aria-label={m.guideEditorPlaceholders()}>
+			<DropdownMenu label={m.guideEditorPlaceholders()} triggerClass="" menuClass="w-56" alignStart>
+				{#snippet trigger()}
 					<i class="ph-duotone ph-brackets-curly" aria-hidden="true"></i>
-				</summary>
-				<ul class="dropdown-content menu bg-base-100 rounded-box z-20 w-56 p-2 shadow">
-					{#each PLACEHOLDERS as name (name)}
-						<li>
-							<button type="button" onclick={() => run((c) => c.insertContent(`{{${name}}}`))}>
-								{`{{${name}}}`}
-							</button>
-						</li>
-					{/each}
-				</ul>
-			</details>
+					<span class="sr-only">{m.guideEditorPlaceholders()}</span>
+				{/snippet}
+				{#each PLACEHOLDERS as name (name)}
+					<li>
+						<button type="button" onclick={() => run((c) => c.insertContent(`{{${name}}}`))}>
+							{`{{${name}}}`}
+						</button>
+					</li>
+				{/each}
+			</DropdownMenu>
 		</li>
 		<HistoryButtons {tools} />
 	</ul>

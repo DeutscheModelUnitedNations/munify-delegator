@@ -7,6 +7,7 @@ import { readStoredFile } from '../storedFile/storedFileService';
 import { referenceDocumentsOf } from './referenceDocuments';
 import { referencedVersions, renderReferencesPdf } from './referencesPdf';
 import { isSnapshot, placeholdersOfSnapshot } from './signaturePdf';
+import { fullName } from '#lib/helpers/fullName';
 
 /**
  * The one PDF a person gets of everything they signed (`docs/architecture/documents.md`): the PDFs
@@ -46,7 +47,7 @@ export function signedPdfsInOrder<
 
 /** The merged PDF's file name, for a person. */
 export const signedDocumentsFileName = (name: { givenName: string; familyName: string }) =>
-	`${m.documentsSignedPdfName()} - ${name.givenName} ${name.familyName}.pdf`;
+	`${m.documentsSignedPdfName()} - ${fullName(name)}.pdf`;
 
 /** `files` merged, the pages numbered through the whole file (`withPageNumbers`). */
 const numberedMerge = async (files: readonly (Uint8Array | null | undefined)[]) =>

@@ -73,7 +73,7 @@ test('a head delegate can set preferences and complete their delegation signup',
 	await memberContext.close();
 
 	// --- back on the head delegate's dashboard: set 3 preferences and complete signup ---
-	const modal = headPage.locator('dialog.modal');
+	const modal = headPage.getByRole('dialog');
 	// Scoped to the pool's own add-buttons (not the "your preferences" table, which uses the
 	// same icon set once populated) so the count check below only tracks the pool shrinking.
 	const poolAddButtons = modal.locator('.collapse-content button:has(.ph-caret-double-up)');

@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs, makeTestUser, waitForHydration } from '../support/auth';
 import { E2E_CONFERENCE_ID, E2E_ASSIGNMENT_ADMIN_ID } from '../seed/seed';
+import { graphqlData } from '../support/graphql';
 
 // Surveys (management UI + SurveyQuestion/SurveyOption resolvers) had no coverage at all despite
 // being recently added. Covers the admin half of the feature: create a question, give it an
@@ -79,13 +79,6 @@ test('an admin can create a survey question and add an option to it', async ({ p
 	expect(question?.options).toEqual([{ title: optionTitle, upperLimit: 5 }]);
 });
 
-async function gql(page: Page, query: string) {
-	const res = await page.request.post('/api/graphql', { data: { query } });
-	const body = await res.json();
-	expect(body?.errors, `GraphQL errors for: ${query}`).toBeUndefined();
-	return body.data;
-}
-
 // System admins (OIDC role `admin`) can open every conference's management without being on its
 // team, so creating a survey must not hinge on a TeamMember row.
 test('a system admin without a team role can manage surveys and options', async ({ page }) => {
@@ -111,38 +104,38 @@ test('a system admin without a team role can manage surveys and options', async 
 	await expect(modal).toBeHidden({ timeout: 15_000 });
 	await expect(page.getByText(surveyTitle).first()).toBeVisible({ timeout: 15_000 });
 
-	const found = await gql(
+	const found = await graphqlData<{ surveyQuestions: { id: string; draft: boolean }[] }>({
 		page,
-		`query { surveyQuestions(where: { conferenceId: { eq: "${E2E_CONFERENCE_ID}" }, title: { eq: "${surveyTitle}" } }) { id draft } }`
-	);
-	const surveyId: string = found.surveyQuestions?.[0]?.id;
+		query: `query { surveyQuestions(where: { conferenceId: { eq: "${E2E_CONFERENCE_ID}" }, title: { eq: "${surveyTitle}" } }) { id draft } }`
+	});
+	const surveyId = found.surveyQuestions[0]?.id;
 	expect(surveyId, 'survey question was not persisted').toBeTruthy();
 	expect(found.surveyQuestions[0].draft).toBe(true);
 
-	const updated = await gql(
+	const updated = await graphqlData({
 		page,
-		`mutation { updateSurveyQuestion(id: "${surveyId}", description: "Edited", draft: false) { description draft } }`
-	);
+		query: `mutation { updateSurveyQuestion(id: "${surveyId}", description: "Edited", draft: false) { description draft } }`
+	});
 	expect(updated.updateSurveyQuestion).toEqual({ description: 'Edited', draft: false });
 
-	const option = await gql(
+	const option = await graphqlData<{ createSurveyOption: { id: string } | null }>({
 		page,
-		`mutation { createSurveyOption(questionId: "${surveyId}", title: "Option A", description: "A", upperLimit: 5) { id } }`
-	);
-	const optionId: string = option.createSurveyOption?.id;
+		query: `mutation { createSurveyOption(questionId: "${surveyId}", title: "Option A", description: "A", upperLimit: 5) { id } }`
+	});
+	const optionId = option.createSurveyOption?.id;
 	expect(optionId, 'survey option was not created').toBeTruthy();
 
-	const updatedOption = await gql(
+	const updatedOption = await graphqlData({
 		page,
-		`mutation { updateSurveyOption(id: "${optionId}", title: "Option B") { title } }`
-	);
+		query: `mutation { updateSurveyOption(id: "${optionId}", title: "Option B") { title } }`
+	});
 	expect(updatedOption.updateSurveyOption).toEqual({ title: 'Option B' });
 
-	await gql(page, `mutation { deleteSurveyOption(id: "${optionId}") }`);
-	await gql(page, `mutation { deleteSurveyQuestion(id: "${surveyId}") }`);
-	const after = await gql(
+	await graphqlData({ page, query: `mutation { deleteSurveyOption(id: "${optionId}") }` });
+	await graphqlData({ page, query: `mutation { deleteSurveyQuestion(id: "${surveyId}") }` });
+	const after = await graphqlData({
 		page,
-		`query { surveyQuestions(where: { id: { eq: "${surveyId}" } }) { id } }`
-	);
+		query: `query { surveyQuestions(where: { id: { eq: "${surveyId}" } }) { id } }`
+	});
 	expect(after.surveyQuestions).toEqual([]);
 });

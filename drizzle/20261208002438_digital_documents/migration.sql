@@ -19,7 +19,6 @@ CREATE TABLE "conference_document" (
 	"guardians_sign" boolean DEFAULT false NOT NULL,
 	"audience" "document_participation"[] DEFAULT '{}'::"document_participation"[] NOT NULL,
 	"needs_guardian_signature" boolean DEFAULT false NOT NULL,
-	"guardian_text" text,
 	"condition_facts" text[],
 	"step" "document_step",
 	"paper_only" boolean DEFAULT false NOT NULL,
@@ -139,6 +138,7 @@ CREATE TABLE "participant_document_review" (
 	"reviewed_by_id" text
 );--> statement-breakpoint
 ALTER TABLE "conference" ADD COLUMN "age_of_majority" integer DEFAULT 18 NOT NULL;--> statement-breakpoint
+ALTER TABLE "conference" RENAME COLUMN "unlock_postals" TO "unlock_documents";--> statement-breakpoint
 CREATE INDEX "conference_document_conference_id_idx" ON "conference_document" ("conference_id","sort_order");--> statement-breakpoint
 CREATE UNIQUE INDEX "conference_document_step_key" ON "conference_document" ("conference_id","step") WHERE "step" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX "conference_document_version_number_key" ON "conference_document_version" ("document_id","number");--> statement-breakpoint
@@ -433,6 +433,9 @@ SELECT gen_random_uuid()::text, r."participant_id", md5('paper-record-document:'
 FROM "paper_record_answers" r
 WHERE r."problem" AND NOT r."complete"--> statement-breakpoint
 DROP TABLE "paper_record_answers"--> statement-breakpoint
+-- The paper forms' layouts went with them: only the certificate's stays (`LAYOUT_DOCUMENTS`).
+UPDATE "conference" SET "document_layouts" = "document_layouts" - 'contract' - 'guardianConsent' - 'mediaConsent'
+	WHERE jsonb_typeof("document_layouts") = 'object';--> statement-breakpoint
 -- The rows above are checked now (the deferred `…_same_conference` triggers): Postgres alters no
 -- table with trigger events pending, and drizzle runs every pending migration in one transaction.
 SET CONSTRAINTS ALL IMMEDIATE--> statement-breakpoint
@@ -452,8 +455,9 @@ ALTER TABLE "conference_participant" DROP COLUMN "media_consent_status";--> stat
 DROP TYPE "media_consent_status";--> statement-breakpoint
 DROP TYPE "agreement_field";--> statement-breakpoint
 DROP TYPE "agreement_source";--> statement-breakpoint
--- The statistics' participant status, its postal part the application documents' summary
--- (`documentsStatusSql`): done when complete, a problem when the team marked one. A person is a
+DROP TYPE "agreement_state";--> statement-breakpoint
+-- The statistics' participant status, its documents part the application documents' summary
+-- (`documentsStatusSql`, the same SQL: `documentStatusSql.test.ts` keeps the two alike): done when complete, a problem when the team marked one. A person is a
 -- minor below the conference's age of majority, or without a birthday.
 CREATE MATERIALIZED VIEW "statistics_participant_status" AS
 WITH expected AS (
@@ -505,7 +509,8 @@ judged AS (
 										>= cardinality(gs.guardian_names))
 						then 'AWAITING_GUARDIAN' else 'COMPLETE' end)
 					when exists (select 1 from document_signature ds
-						where ds.participant_id = ps.participant_id and ds.document_id = doc.id) then 'RESIGN'
+						where ds.participant_id = ps.participant_id and ds.document_id = doc.id
+					and ds.invalidated_reason is distinct from 'RESET') then 'RESIGN'
 					when exists (select 1 from document_progress dp
 						where dp.participant_id = ps.participant_id and dp.document_id = doc.id) then 'IN_PROGRESS'
 					else 'OPEN' end as st
@@ -528,14 +533,14 @@ SELECT
 	expected,
 	has_status,
 	payment_status,
-	documents_status = 'COMPLETE' AS postal_done,
-	documents_status = 'PROBLEM' AS postal_problem,
+	documents_status = 'COMPLETE' AS documents_done,
+	documents_status = 'PROBLEM' AS documents_problem,
 	did_attend,
 	count(*)::int AS count
 FROM judged
 GROUP BY 1, 2, 3, 4, 5, 6, 7
 WITH DATA;--> statement-breakpoint
 CREATE UNIQUE INDEX "statistics_participant_status_key" ON "statistics_participant_status" (
-	"conference_id", "expected", "has_status", "payment_status", "postal_done", "postal_problem",
+	"conference_id", "expected", "has_status", "payment_status", "documents_done", "documents_problem",
 	"did_attend"
 ) NULLS NOT DISTINCT;

@@ -4,6 +4,7 @@
 >
 	import type { FormPath, FormPathLeaves, SuperForm } from 'sveltekit-superforms';
 	import { m } from '#lib/paraglide/messages';
+	import { youngestAllowedBirthday } from '#lib/helpers/ageChecker';
 	import FormDateTimeInput from './FormDateTimeInput.svelte';
 	import FormSelect from './FormSelect.svelte';
 	import FormTextInput from './FormTextInput.svelte';
@@ -31,7 +32,7 @@
 	{form}
 	name={fields.birthday}
 	label={m.birthDate()}
-	defaultYear={new Date(Date.now() - 13 * 365 * 24 * 60 * 60 * 1000).getFullYear()}
+	defaultYear={youngestAllowedBirthday().getFullYear()}
 	enableFutureDates={false}
 />
 <FormSelect {form} name={fields.gender} label={m.gender()} options={genderOptions()} />

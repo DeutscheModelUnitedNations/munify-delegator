@@ -379,15 +379,3 @@ export async function buildNametagSheetsPdf({
 
 	return pdf.save();
 }
-
-/** Hands the PDF to the browser as a download. */
-export function downloadPdf({ bytes, filename }: { bytes: Uint8Array; filename: string }) {
-	// copied into a plain ArrayBuffer-backed array, which is what a Blob accepts
-	const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement('a');
-	link.href = url;
-	link.download = filename;
-	link.click();
-	URL.revokeObjectURL(url);
-}

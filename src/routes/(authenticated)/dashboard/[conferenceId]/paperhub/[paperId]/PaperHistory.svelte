@@ -12,9 +12,8 @@
 		VersionForComparison,
 		DiffStats
 	} from '#lib/components/paper/editor/diffViewer/index';
-	import { reviewSignature, translatePaperStatus } from '#lib/utils/enumTranslations';
-	import { getPaperStatusIcon } from '#lib/utils/enumIcons';
-	import { getStatusBadgeClass } from '../paperStatusHelpers';
+	import { reviewSignature } from '#lib/utils/enumTranslations';
+	import PaperEnum from '#lib/components/paper/paperEnum/index';
 	import { versionHeading } from '../paperDisplay';
 	import { SvelteMap } from 'svelte/reactivity';
 
@@ -123,10 +122,7 @@
 </script>
 
 {#snippet statusBadge(status: PaperstatusEnum)}
-	<div class="badge {getStatusBadgeClass(status)} badge-sm gap-1">
-		<i aria-hidden="true" class="ph-duotone {getPaperStatusIcon(status)} text-xs"></i>
-		{translatePaperStatus(status)}
-	</div>
+	<PaperEnum.Status {status} size="sm" />
 {/snippet}
 
 {#snippet versionEvent(version: Version)}
@@ -194,12 +190,12 @@
 					</span>
 				{/if}
 			{:else if review.anonymousAs}
-				<span class="font-semibold"
-					>{reviewSignature({
+				<span class="font-semibold">
+					{reviewSignature({
 						anonymousAs: review.anonymousAs,
 						anonymousName: review.anonymousName
-					})}</span
-				>
+					})}
+				</span>
 			{/if}
 		</div>
 		{#if review.statusBefore && review.statusAfter}

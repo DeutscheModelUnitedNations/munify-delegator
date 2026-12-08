@@ -9,7 +9,7 @@ import {
 	type DocumentReview,
 	type DocumentStatus
 } from '#lib/documents/status';
-import { DEFAULT_AGE_OF_MAJORITY, ofAgeAtConference } from '#lib/helpers/ageChecker';
+import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 
 /**
  * Where people stand with a conference's documents (`docs/plans/digital-documents.md`), computed
@@ -130,6 +130,7 @@ export async function documentStatusesOf({
 		where: { id: conferenceId },
 		columns: { startConference: true, ageOfMajority: true }
 	});
+	if (!conference) return [];
 	const participants = await db.query.conferenceParticipant.findMany({
 		where: { conferenceId, ...(participantIds ? { id: { in: [...participantIds] } } : {}) },
 		columns: { id: true },
@@ -162,9 +163,9 @@ export async function documentStatusesOf({
 				participation: participationKindOf(participant),
 				// below the conference's age of majority, or without a birthday
 				minor: !ofAgeAtConference({
-					startConference: conference?.startConference,
+					startConference: conference.startConference,
 					dateOfBirth: participant.user.birthday,
-					ageOfMajority: conference?.ageOfMajority ?? DEFAULT_AGE_OF_MAJORITY
+					ageOfMajority: conference.ageOfMajority
 				}),
 				signatures: participant.documentSignatures,
 				progress: participant.documentProgress,

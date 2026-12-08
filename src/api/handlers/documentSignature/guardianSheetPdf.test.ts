@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guardianMediaDocument, ID, mediaDocument } from '#lib/documents/testContent';
+import { ID, mediaDocument } from '#lib/documents/testContent';
 import { guardianSheetInput } from './guardianSheetPdf';
 
 const signed = ({ title, sortOrder }: { title: string; sortOrder: number }) => ({
@@ -8,7 +8,7 @@ const signed = ({ title, sortOrder }: { title: string; sortOrder: number }) => (
 		detailsSnapshot: null,
 		signedAt: new Date('2027-03-01T23:30:00Z'),
 		version: { number: 1, hash: 'h', title, content: mediaDocument() },
-		document: { id: `document-${sortOrder}`, guardianText: null, sortOrder }
+		document: { id: `document-${sortOrder}`, sortOrder }
 	}
 });
 
@@ -47,7 +47,7 @@ describe('guardianSheetInput', () => {
 		expect(input.brand).toBe('dmun');
 	});
 
-	it('prints each document in full as answered, nothing marked, fields an older text marked too', () => {
+	it('prints each document in full as answered, nothing marked', () => {
 		const one = signed({ title: 'Eins', sortOrder: 1 });
 		const input = guardianSheetInput({
 			sheet: {
@@ -56,7 +56,7 @@ describe('guardianSheetInput', () => {
 					{
 						signature: {
 							...one.signature,
-							version: { ...one.signature.version, content: guardianMediaDocument() },
+							version: { ...one.signature.version, content: mediaDocument() },
 							answers: { [ID.photo]: true, [ID.press]: true, [ID.channel]: [ID.optWeb] }
 						}
 					}

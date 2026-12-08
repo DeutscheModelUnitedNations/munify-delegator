@@ -6,6 +6,7 @@ import {
 	renderGuardianSheetPdf
 } from '#api/handlers/documentSignature/guardianSheetService';
 import { logger } from '#lib/logger';
+import { pdfResponse } from '#api/services/fileResponse';
 import { assertSignedIn } from '../../../../../../api/pdf/pdfRequest';
 import { createDownloadRenders } from '../../downloadRenders';
 
@@ -26,13 +27,7 @@ export const GET: RequestHandler = async (event) => {
 		if (downloader === 'OWN') await recordOwnSheetDownload(sheetId);
 		const pdf = await renderGuardianSheetPdf({ sheetId, origin: event.url.origin });
 		if (!pdf) error(404, 'Not found');
-		return new Response(new Uint8Array(pdf.bytes), {
-			headers: {
-				'content-type': 'application/pdf',
-				'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(pdf.fileName)}`,
-				'cache-control': 'private, no-store'
-			}
-		});
+		return pdfResponse(pdf);
 	} catch (failure) {
 		if (isHttpError(failure)) throw failure;
 		logger.error('Rendering a guardian sheet failed', { sheetId, error: String(failure) });

@@ -53,7 +53,11 @@ vi.mock('#api/services/dataExport/registry', () => ({ EXPORT_REGISTRY: {} }));
 vi.mock('#api/services/dataExport/identityProvider', () => ({
 	identityProviderData: mocks.identityProviderData
 }));
-vi.mock('#api/services/typst', () => ({ compileTypst: mocks.compileTypst }));
+// the real temporary folder, a stand-in compiler
+vi.mock('#api/services/typst', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#api/services/typst')>()),
+	compileTypst: mocks.compileTypst
+}));
 vi.mock('../storedFile/storedFileService', () => ({
 	storeGeneratedFile: mocks.storeGeneratedFile,
 	readStoredFile: mocks.readStoredFile,

@@ -16,13 +16,14 @@ const conference: EmailSnapshot['conference'] = {
 	title: 'MUN-SH 2027',
 	state: 'PREPARATION',
 	assignmentReleased: true,
-	unlockPostals: true,
+	unlockDocuments: true,
 	unlockPayments: true,
 	applicationDeadline: new Date('2026-12-01T12:00:00Z'),
 	// late in the evening in Berlin: still the 14th there, the 15th in UTC
 	paymentDeadline: new Date('2027-02-14T22:30:00Z'),
 	postalDeadline: new Date('2027-02-20T10:00:00Z'),
 	startConference: new Date('2027-03-01T08:00:00Z'),
+	ageOfMajority: 18,
 	timezone: 'Europe/Berlin',
 	certificateAvailable: true,
 	chaseUrl: null

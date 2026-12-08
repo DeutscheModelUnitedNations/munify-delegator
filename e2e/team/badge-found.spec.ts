@@ -5,45 +5,38 @@ import {
 	E2E_ATTENDANCE_CARE_ID,
 	E2E_ATTENDANCE_CONFERENCE_ID
 } from '../seed/attendance';
+import { graphql } from '../support/graphql';
 
 // Participant care tells someone their lost badge was handed in, with the button next to the
 // access card number in the user card. Nothing is stored but the mail's log row, sent by hand;
 // whether the SMTP server takes it does not matter here, the row is written either way.
 
-type GraphQLResult = { data?: Record<string, unknown> | null; errors?: { message: string }[] };
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
-
 const conferenceId = E2E_ATTENDANCE_CONFERENCE_ID;
 
 /** How many found badge mails Ada was sent, as participant care reads the log. */
 async function badgeMailsToAda(page: Page) {
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query ($c: ID!, $u: ID!) {
+		query: `query ($c: ID!, $u: ID!) {
 			emailLogs(where: { conferenceId: { eq: $c }, userId: { eq: $u } }) { kind trigger }
 		}`,
-		{ c: conferenceId, u: E2E_ATTENDANCE_ADA_ID }
-	);
+		variables: { c: conferenceId, u: E2E_ATTENDANCE_ADA_ID },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	const rows = (result.data?.emailLogs ?? []) as { kind: string; trigger: string }[];
 	return rows.filter((row) => row.kind === 'BADGE_FOUND' && row.trigger === 'MANUAL').length;
 }
 
 async function adaParticipantId(page: Page) {
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query ($c: ID!, $u: ID!) {
+		query: `query ($c: ID!, $u: ID!) {
 			conferenceParticipants(where: { conferenceId: { eq: $c }, userId: { eq: $u } }) { id }
 		}`,
-		{ c: conferenceId, u: E2E_ATTENDANCE_ADA_ID }
-	);
+		variables: { c: conferenceId, u: E2E_ATTENDANCE_ADA_ID },
+		locale: 'en'
+	});
 	const rows = (result.data?.conferenceParticipants ?? []) as { id: string }[];
 	expect(rows.length, JSON.stringify(result)).toBe(1);
 	return rows[0].id;
@@ -85,8 +78,13 @@ test('only participant care can send it', async ({ page }) => {
 	const id = await adaParticipantId(page);
 
 	await loginAs(page, fixedTestUser(E2E_ATTENDANCE_ADA_ID));
-	const own = await gql(page, `mutation ($id: ID!) { notifyBadgeFound(id: $id) { sent } }`, {
-		id
+	const own = await graphql({
+		page,
+		query: `mutation ($id: ID!) { notifyBadgeFound(id: $id) { sent } }`,
+		variables: {
+			id
+		},
+		locale: 'en'
 	});
 	expect(own.data?.notifyBadgeFound ?? null).toBeNull();
 	expect(own.errors?.length ?? 0, JSON.stringify(own)).toBeGreaterThan(0);

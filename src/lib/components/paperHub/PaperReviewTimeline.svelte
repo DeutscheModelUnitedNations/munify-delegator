@@ -4,12 +4,8 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import Bar3DChart from '#lib/components/charts/echarts/Bar3DChart.svelte';
 	import ChartDataTable from '#lib/components/charts/ChartDataTable.svelte';
-	import {
-		TIMELINE_STATUSES,
-		paperTimelineChart,
-		paperTimelineTable,
-		type TimelineStatus
-	} from './paperTimeline';
+	import { TIMELINE_STATUSES, paperTimelineChart, paperTimelineTable } from './paperTimeline';
+	import { paperStatusLook } from '#lib/helpers/paperLooks';
 
 	// Where each committee's papers stood week by week: the review backlog shows as the yellow
 	// share of a committee's column, and how it was worked off going back in time.
@@ -37,20 +33,6 @@
 		}))
 	);
 
-	const statusLabels: Record<TimelineStatus, () => string> = {
-		ACCEPTED: () => m.paperStatusAccepted(),
-		REVISED: () => m.paperStatusRevised(),
-		SUBMITTED: () => m.paperStatusSubmitted(),
-		CHANGES_REQUESTED: () => m.paperStatusChangesRequested()
-	};
-	// The paper hub's status colours (`DetailedPaperStats`).
-	const colors: Record<TimelineStatus, string> = {
-		ACCEPTED: '#4ade80',
-		REVISED: '#38bdf8',
-		SUBMITTED: '#facc15',
-		CHANGES_REQUESTED: '#f87171'
-	};
-
 	const weekLabel = (monday: Date) =>
 		m.statsWeekOf({
 			date: new Intl.DateTimeFormat(getLocale(), {
@@ -67,12 +49,11 @@
 			now,
 			labels: {
 				week: weekLabel,
-				status: (status) => statusLabels[status](),
+				status: (status) => paperStatusLook(status).label,
 				committees: m.committees(),
 				weeks: m.statsWeeks(),
 				papers: m.papers()
-			},
-			colors
+			}
 		})
 	);
 
@@ -98,7 +79,7 @@
 							<th scope="col">{m.statsWeeks()}</th>
 							<th scope="col">{m.committees()}</th>
 							{#each TIMELINE_STATUSES as status (status)}
-								<th scope="col" class="text-right">{statusLabels[status]()}</th>
+								<th scope="col" class="text-right">{paperStatusLook(status).label}</th>
 							{/each}
 						</tr>
 					</thead>

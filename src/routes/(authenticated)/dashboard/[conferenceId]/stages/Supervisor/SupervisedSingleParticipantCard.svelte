@@ -70,7 +70,7 @@
 
 	{#snippet memberSpace()}
 		<DelegationStatusTableWrapper
-			withPostalSatus={!isStateParticipantRegistration}
+			withDocumentsStatus={!isStateParticipantRegistration}
 			withPaymentStatus={!isStateParticipantRegistration}
 			withEmail
 			title={m.details()}

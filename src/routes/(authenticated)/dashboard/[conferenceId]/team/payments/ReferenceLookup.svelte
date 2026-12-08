@@ -7,6 +7,7 @@
 <script lang="ts">
 	import { logger } from '#lib/logger';
 	import { getLocale } from '#lib/paraglide/runtime';
+	import { formatMoney } from '#lib/helpers/paymentFormat';
 	import {
 		client,
 		type AdministrativestatusEnum,
@@ -188,7 +189,7 @@
 
 	/** What a remembered transaction is called: its payers, else its amount. */
 	const historyName = (amount: number) =>
-		payers || amount.toLocaleString(getLocale(), { style: 'currency', currency });
+		payers || formatMoney({ amount, currency, locale: getLocale() });
 
 	$effect(() => {
 		const found = paymentTransaction;
@@ -484,10 +485,7 @@
 	<!-- Amount display -->
 	<div class="bg-base-200 mb-4 w-fit max-w-sm rounded-field p-3">
 		<div class="font-mono text-3xl font-bold">
-			{transaction.amount.toLocaleString(getLocale(), {
-				style: 'currency',
-				currency: conference?.currency ?? 'EUR'
-			})}
+			{formatMoney({ amount: transaction.amount, currency, locale: getLocale() })}
 		</div>
 	</div>
 
@@ -503,10 +501,7 @@
 							{look.label()}
 						</span>
 						<span class="font-mono font-bold">
-							{transfer.amount.toLocaleString(getLocale(), {
-								style: 'currency',
-								currency: conference?.currency ?? 'EUR'
-							})}
+							{formatMoney({ amount: transfer.amount, currency, locale: getLocale() })}
 						</span>
 						<span class="text-sm opacity-70">
 							{m.bankTransferBooked({

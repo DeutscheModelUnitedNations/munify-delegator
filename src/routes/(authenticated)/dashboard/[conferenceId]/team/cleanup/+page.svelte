@@ -1,15 +1,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
-	import Modal from './Modal.svelte';
 	import NormalizeSchools from './NormalizeSchools.svelte';
-	import type { ModalData } from './types';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
 	const conferenceId = untrack(() => params.conferenceId);
-
-	let modalData = $state<ModalData>();
 </script>
 
 <div class="flex w-full min-w-0 flex-col gap-8 py-4 sm:gap-10 sm:p-10">
@@ -24,5 +20,3 @@
 		<NormalizeSchools {conferenceId} />
 	</div>
 </div>
-
-<Modal {modalData} open={!!modalData} closeModal={() => (modalData = undefined)} />

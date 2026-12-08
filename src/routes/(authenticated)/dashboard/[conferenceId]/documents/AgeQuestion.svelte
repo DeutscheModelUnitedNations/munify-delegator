@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { slide } from 'svelte/transition';
 	import { m } from '#lib/paraglide/messages';
-	import { getLocale } from '#lib/paraglide/runtime';
+	import { calendarDayText } from '#lib/helpers/calendarDay';
 	import ProfileLink from '#lib/components/ProfileLink.svelte';
 
 	/** Whether the person is of age at the conference, as their birthday says, and if that is right. */
@@ -16,7 +16,7 @@
 
 	let wrong = $state(false);
 	/** The birthday as it is written. */
-	const written = $derived(birthday ? new Date(birthday).toLocaleDateString(getLocale()) : '');
+	const written = $derived(birthday ? calendarDayText(new Date(birthday)) : '');
 </script>
 
 {#if age}

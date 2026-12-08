@@ -46,14 +46,20 @@ const CLOCK_SKEW_SECONDS = 2 * 60;
  *   One per page; on a page with fields it carries where its alignment marks and fields are
  *   (`areas`, `#lib/paperScan/areas`), so a scan is read as that page was printed. A guardian
  *   sheet's signature page names the sheet (`sheetId`), so a sheet replaced since completes
- *   nothing, and the document signed on it (`documentId`; sheets printed before name none and
- *   stand for all their documents);
+ *   nothing, and the document signed on it (`documentId`, always with the sheet);
  * - `certificate`: a participation certificate, which anybody may check (`/validateCertificate`);
  * - `nsaCard`: a non-state actor's printed card, which MUNify CHASE's chairs scan to check them in
  *   and out of committees (`docs/plans/chase-link.md`). Good until the day after the conference
  *   ends, and only while its `cardNumber` is the person's current one: printing a new card raises
  *   it, so a lost card stops counting.
  */
+/**
+ * A guardian sheet's signature page names the sheet it is of (`docs/architecture/documents.md`) and
+ * the document signed on it; every other printed page names neither.
+ */
+type SheetPageClaims =
+	{ sheetId: string; documentId: string } | { sheetId?: undefined; documentId?: undefined };
+
 export type SignedCodeClaims =
 	| {
 			kind: 'live';
@@ -64,18 +70,14 @@ export type SignedCodeClaims =
 			/** Unix seconds */
 			expiresAt: number;
 	  }
-	| {
+	| ({
 			kind: 'print';
 			userId: string;
 			conferenceId: string;
 			issuedAt: number;
 			/** The page's fields (`encodeAreas`), on a page with any. */
 			areas?: number[];
-			/** The guardian sheet the page is of (`docs/plans/digital-documents.md`). */
-			sheetId?: string;
-			/** The document a guardian sheet's page is signed for. */
-			documentId?: string;
-	  }
+	  } & SheetPageClaims)
 	| {
 			kind: 'nsaCard';
 			userId: string;
@@ -111,8 +113,10 @@ function claimsMap(claims: SignedCodeClaims): Map<number | string, unknown> {
 	if (claims.kind === 'live' || claims.kind === 'nsaCard') map.set(CLAIM_EXP, claims.expiresAt);
 	if (claims.kind === 'nsaCard') map.set(CLAIM_CARD_NUMBER, claims.cardNumber);
 	if (claims.kind === 'print' && claims.areas) map.set(CLAIM_AREAS, claims.areas);
-	if (claims.kind === 'print' && claims.sheetId) map.set(CLAIM_SHEET, claims.sheetId);
-	if (claims.kind === 'print' && claims.documentId) map.set(CLAIM_DOCUMENT, claims.documentId);
+	if (claims.kind === 'print' && claims.sheetId !== undefined) {
+		map.set(CLAIM_SHEET, claims.sheetId);
+		map.set(CLAIM_DOCUMENT, claims.documentId);
+	}
 	return map;
 }
 
@@ -148,12 +152,9 @@ function printClaims({
 	const areas = map.get(CLAIM_AREAS);
 	const sheetId = map.get(CLAIM_SHEET);
 	const documentId = map.get(CLAIM_DOCUMENT);
-	if (sheetId !== undefined && !isId(sheetId)) return null;
-	if (documentId !== undefined && !isId(documentId)) return null;
-	const sheet = {
-		...(sheetId === undefined ? {} : { sheetId }),
-		...(documentId === undefined ? {} : { documentId })
-	};
+	let sheet: SheetPageClaims = {};
+	if (isId(sheetId) && isId(documentId)) sheet = { sheetId, documentId };
+	else if (sheetId !== undefined || documentId !== undefined) return null;
 	if (areas === undefined) return { kind: 'print', ...claims, ...sheet };
 	return isWholeNumbers(areas) ? { kind: 'print', ...claims, areas, ...sheet } : null;
 }

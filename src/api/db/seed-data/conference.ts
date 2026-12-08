@@ -104,7 +104,7 @@ export function makeSeedConference(
 		updatedAt: faker.date.past(),
 		linkToPreparationGuide: faker.internet.url(),
 		unlockPayments: state === 'PREPARATION',
-		unlockPostals: state === 'PREPARATION',
+		unlockDocuments: state === 'PREPARATION',
 		currency: faker.finance.currencyCode()
 	};
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { median, standingIn } from './ranking';
+import { standingIn } from './ranking';
 
 const dataset = {
 	AAA: { value: 10, year: 2024 },
@@ -7,17 +7,6 @@ const dataset = {
 	CCC: { value: 20, year: 2023 },
 	DDD: { value: 30, year: 2024 }
 };
-
-describe('median', () => {
-	test.each([
-		[[], undefined],
-		[[3], 3],
-		[[3, 1, 2], 2],
-		[[4, 1, 3, 2], 2.5]
-	])('of %j is %j', (values, expected) => {
-		expect(median(values)).toBe(expected);
-	});
-});
 
 describe('standingIn', () => {
 	test('ranks the highest value first, sharing a rank on ties', () => {

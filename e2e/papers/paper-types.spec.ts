@@ -7,6 +7,7 @@ import {
 	E2E_PAPER_TYPES_NSA_DELEGATE_ID,
 	E2E_PAPER_TYPES_PM_ID
 } from '../seed/paperTypes';
+import { graphql } from '../support/graphql';
 
 // Which papers delegates may start is set per conference and role kind (`#lib/helpers/paperTypes`).
 // The fixture conference starts with the defaults of a new one: a non-state actor writes position
@@ -15,27 +16,15 @@ test.describe.configure({ mode: 'serial' });
 
 const paperhub = `/dashboard/${E2E_PAPER_TYPES_CONFERENCE_ID}/paperhub`;
 
-type GqlResult<T> = {
-	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-};
-
-async function gql<T>(page: Page, query: string, variables: Record<string, unknown>) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GqlResult<T>;
-}
-
 function createIntroductionPaper(page: Page) {
-	return gql<{ createPaper: { id: string } }>(
+	return graphql<{ createPaper: { id: string } }>({
 		page,
-		`mutation ($d: ID!) {
+		query: `mutation ($d: ID!) {
 			createPaper(delegationId: $d, type: INTRODUCTION_PAPER, content: {type: "doc", content: [{type: "paragraph"}]}, status: DRAFT) { id }
 		}`,
-		{ d: E2E_PAPER_TYPES_DELEGATION_ID }
-	);
+		variables: { d: E2E_PAPER_TYPES_DELEGATION_ID },
+		locale: 'en'
+	});
 }
 
 /** The cards under "Submit a paper", by the paper type they name. */
@@ -99,11 +88,12 @@ test('project management switches introduction papers on, and the delegate may w
 	await expect(section.locator('input[name="nsaPositionPapers"]')).toBeChecked();
 	await expect(section.locator('input[name="nationWorkingPapers"]')).toBeChecked();
 
-	const switched = await gql<{ updateConference: { nsaIntroductionPapers: boolean } }>(
+	const switched = await graphql<{ updateConference: { nsaIntroductionPapers: boolean } }>({
 		page,
-		`mutation ($id: ID!) { updateConference(id: $id, nsaIntroductionPapers: true) { nsaIntroductionPapers } }`,
-		{ id: E2E_PAPER_TYPES_CONFERENCE_ID }
-	);
+		query: `mutation ($id: ID!) { updateConference(id: $id, nsaIntroductionPapers: true) { nsaIntroductionPapers } }`,
+		variables: { id: E2E_PAPER_TYPES_CONFERENCE_ID },
+		locale: 'en'
+	});
 	expect(switched.errors, JSON.stringify(switched)).toBeUndefined();
 	expect(switched.data?.updateConference.nsaIntroductionPapers).toBe(true);
 

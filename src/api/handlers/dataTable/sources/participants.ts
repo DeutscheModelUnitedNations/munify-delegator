@@ -3,7 +3,11 @@ import type { ColumnMeta } from '#lib/dataGrid/columnTypes';
 import { PARTICIPANTS_COLUMNS } from '#lib/dataGrid/tables/participants';
 import { col, wordsIn, type DataTableSource, type SourceArgs } from '../source';
 import { participationCountJoin } from './participationCount';
-import { documentsStatusSql, minorAtConferenceSql } from '#api/services/documentStatusSql';
+import {
+	ageAtConferenceSql,
+	documentsStatusSql,
+	minorAtConferenceSql
+} from '#api/services/documentStatusSql';
 
 /**
  * The participants table: everyone with a part in the conference - delegation members, single
@@ -126,7 +130,9 @@ const VALUES: Record<string, { expr: SQL; teammatePrivate?: true }> = {
 	country: { expr: sql`u.country`, teammatePrivate: true },
 	gender: { expr: sql`u.gender::text`, teammatePrivate: true },
 	foodPreference: { expr: sql`u.food_preference::text`, teammatePrivate: true },
-	ageAtConference: { expr: sql`date_part('year', age(c.start_conference, u.birthday))::int` },
+	ageAtConference: {
+		expr: sql`${ageAtConferenceSql({ birthday: sql`u.birthday`, conference: sql`c` })}::int`
+	},
 	hasBirthdayDuringConference: { expr: birthdayDuringConference },
 	role: { expr: sql`reg.role` },
 	nation: { expr: sql`coalesce(reg.nsa_name, reg.nation_code)` },

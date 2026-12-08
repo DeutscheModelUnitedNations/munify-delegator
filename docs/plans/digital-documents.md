@@ -1,5 +1,7 @@
 # Digital application documents
 
+> Status: built; see `docs/architecture/documents.md`.
+
 The postal registration moves online. Contracts, consents and every answer in them are filled in and
 signed in the app; **only a minor's guardians still sign on paper**, on one generated sheet, which is
 the only thing sent by post and scanned. Participants of age are done without printing anything.

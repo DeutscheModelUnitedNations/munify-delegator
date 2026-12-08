@@ -2,6 +2,7 @@ import type { Browser } from '@playwright/test';
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { paperNotificationsFixture as fixture } from '../seed/paperNotifications';
+import { graphql } from '../support/graphql';
 
 // A paper handed in on an agenda item tells whoever on the paper team follows it by mail and has no
 // delay right away (`announcePaperSubmission`, `paperNotices.ts`), in the committee or not: a
@@ -11,23 +12,6 @@ import { paperNotificationsFixture as fixture } from '../seed/paperNotifications
 // run in order. Mails are matched to the version they are about (`subjectKey`), so a retry, which
 // runs the group again on the same database, finds only its own.
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
-
-type GraphQLResult<T = Record<string, unknown>> = {
-	data?: T | null;
-	errors?: { message: string }[];
-};
-
-async function gql<T = Record<string, unknown>>(
-	page: Page,
-	query: string,
-	variables: Record<string, unknown> = {}
-) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult<T>;
-}
 
 async function signedIn(browser: Browser, id: string) {
 	const page = await (await browser.newContext()).newPage();
@@ -57,7 +41,12 @@ type LogRow = { userId: string; subjectKey: string; trigger: string; sentById: s
 
 /** The paper mails of the conference, as participant care reads the log. */
 async function paperMails(page: Page) {
-	const result = await gql<{ emailLogs: LogRow[] }>(page, LOG, { c: fixture.conferenceId });
+	const result = await graphql<{ emailLogs: LogRow[] }>({
+		page,
+		query: LOG,
+		variables: { c: fixture.conferenceId },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	return result.data?.emailLogs ?? [];
 }
@@ -71,7 +60,12 @@ const mailsAbout = async (versionId: string) =>
 /** The id of the paper's newest version, as its author reads it. */
 async function newestVersion(page: Page, paperId: string) {
 	type Versions = { paper: { versions: { id: string; version: number }[] } };
-	const result = await gql<Versions>(page, VERSIONS, { id: paperId });
+	const result = await graphql<Versions>({
+		page,
+		query: VERSIONS,
+		variables: { id: paperId },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	const versions = result.data?.paper.versions ?? [];
 	const newest = versions.toSorted((a, b) => b.version - a.version)[0];
@@ -81,7 +75,12 @@ async function newestVersion(page: Page, paperId: string) {
 
 /** Saves the paper again with `status`; answers the version it wrote. */
 async function save(status: 'DRAFT' | 'SUBMITTED', text: string) {
-	const saved = await gql(author, UPDATE, { id: paperId, content: content(text), status });
+	const saved = await graphql({
+		page: author,
+		query: UPDATE,
+		variables: { id: paperId, content: content(text), status },
+		locale: 'en'
+	});
 	expect(saved.errors, JSON.stringify(saved)).toBeUndefined();
 	return newestVersion(author, paperId);
 }
@@ -103,11 +102,16 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test('a draft tells nobody', async () => {
-	const created = await gql<{ createPaper: { id: string } }>(author, CREATE, {
-		d: fixture.delegationId,
-		i: fixture.gvAgendaItemId,
-		content: content('A draft of the committee notification paper.'),
-		status: 'DRAFT'
+	const created = await graphql<{ createPaper: { id: string } }>({
+		page: author,
+		query: CREATE,
+		variables: {
+			d: fixture.delegationId,
+			i: fixture.gvAgendaItemId,
+			content: content('A draft of the committee notification paper.'),
+			status: 'DRAFT'
+		},
+		locale: 'en'
 	});
 	expect(created.errors, JSON.stringify(created)).toBeUndefined();
 	paperId = created.data?.createPaper.id ?? '';
@@ -149,11 +153,16 @@ test('each further submitted version tells again, a draft save does not', async 
 
 test('a paper on another agenda item tells who follows that one', async ({ browser }) => {
 	const srAuthor = await signedIn(browser, fixture.srAuthor.id);
-	const created = await gql<{ createPaper: { id: string } }>(srAuthor, CREATE, {
-		d: fixture.delegationId,
-		i: fixture.srAgendaItemId,
-		content: content('A paper for the Sicherheitsrat.'),
-		status: 'SUBMITTED'
+	const created = await graphql<{ createPaper: { id: string } }>({
+		page: srAuthor,
+		query: CREATE,
+		variables: {
+			d: fixture.delegationId,
+			i: fixture.srAgendaItemId,
+			content: content('A paper for the Sicherheitsrat.'),
+			status: 'SUBMITTED'
+		},
+		locale: 'en'
 	});
 	expect(created.errors, JSON.stringify(created)).toBeUndefined();
 	const version = await newestVersion(srAuthor, created.data?.createPaper.id ?? '');
@@ -181,7 +190,7 @@ test('the papers of a committee are only in the summary; reviewers follow agenda
 	};
 	const settingsOf = async (id: string) => {
 		const page = await signedIn(browser, id);
-		const result = await gql<Settings>(page, SETTINGS);
+		const result = await graphql<Settings>({ page, query: SETTINGS, locale: 'en' });
 		expect(result.errors, JSON.stringify(result)).toBeUndefined();
 		return result.data?.myNotificationSettings.find(
 			(entry) => entry.conferenceId === fixture.conferenceId

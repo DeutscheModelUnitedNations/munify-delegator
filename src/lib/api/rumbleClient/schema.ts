@@ -1063,21 +1063,6 @@ export const schema = {
         "interfaces": []
       },
       {
-        "kind": "ENUM",
-        "name": "AgreementstateEnum",
-        "enumValues": [
-          {
-            "name": "no"
-          },
-          {
-            "name": "unclear"
-          },
-          {
-            "name": "yes"
-          }
-        ]
-      },
-      {
         "kind": "OBJECT",
         "name": "AiAssistantConference",
         "fields": [
@@ -15256,7 +15241,7 @@ export const schema = {
             "args": []
           },
           {
-            "name": "unlockPayments",
+            "name": "unlockDocuments",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -15268,7 +15253,7 @@ export const schema = {
             "args": []
           },
           {
-            "name": "unlockPostals",
+            "name": "unlockPayments",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -15937,7 +15922,7 @@ export const schema = {
             }
           },
           {
-            "name": "unlockPayments",
+            "name": "unlockDocuments",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -15945,7 +15930,7 @@ export const schema = {
             }
           },
           {
-            "name": "unlockPostals",
+            "name": "unlockPayments",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -16880,7 +16865,7 @@ export const schema = {
             }
           },
           {
-            "name": "unlockPayments",
+            "name": "unlockDocuments",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "BooleanWhereInputArgument",
@@ -16888,7 +16873,7 @@ export const schema = {
             }
           },
           {
-            "name": "unlockPostals",
+            "name": "unlockPayments",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "BooleanWhereInputArgument",
@@ -17067,15 +17052,6 @@ export const schema = {
             "type": {
               "kind": "SCALAR",
               "name": "ID",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
-            "name": "guardianText",
-            "type": {
-              "kind": "SCALAR",
-              "name": "String",
               "ofType": null
             },
             "args": []
@@ -17428,14 +17404,6 @@ export const schema = {
             }
           },
           {
-            "name": "guardianText",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "guardiansSign",
             "type": {
               "kind": "ENUM",
@@ -17532,9 +17500,6 @@ export const schema = {
           },
           {
             "name": "draftUpdatedById"
-          },
-          {
-            "name": "guardianText"
           },
           {
             "name": "id"
@@ -17695,14 +17660,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianText",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StringWhereInputArgument",
               "ofType": null
             }
           },
@@ -42706,30 +42663,6 @@ export const schema = {
             ]
           },
           {
-            "name": "resolveChatReport",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Chatreport",
-                "kind": "OBJECT",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "id",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              }
-            ]
-          },
-          {
             "name": "resolveChatReports",
             "type": {
               "kind": "NON_NULL",
@@ -46267,7 +46200,7 @@ export const schema = {
                 }
               },
               {
-                "name": "unlockPayments",
+                "name": "unlockDocuments",
                 "type": {
                   "kind": "SCALAR",
                   "name": "Boolean",
@@ -46275,7 +46208,7 @@ export const schema = {
                 }
               },
               {
-                "name": "unlockPostals",
+                "name": "unlockPayments",
                 "type": {
                   "kind": "SCALAR",
                   "name": "Boolean",
@@ -50302,7 +50235,7 @@ export const schema = {
             "type": {
               "kind": "NON_NULL",
               "ofType": {
-                "name": "AgreementstateEnum",
+                "name": "ReadingState",
                 "kind": "ENUM",
                 "ofType": null
               }
@@ -62254,6 +62187,21 @@ export const schema = {
         "interfaces": []
       },
       {
+        "kind": "ENUM",
+        "name": "ReadingState",
+        "enumValues": [
+          {
+            "name": "no"
+          },
+          {
+            "name": "unclear"
+          },
+          {
+            "name": "yes"
+          }
+        ]
+      },
+      {
         "kind": "OBJECT",
         "name": "RegeneratedInvitation",
         "fields": [
@@ -67320,6 +67268,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "documentsPaymentProgress",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultDocumentsPaymentProgress",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "gender",
             "type": {
               "kind": "NON_NULL",
@@ -67367,18 +67327,6 @@ export const schema = {
               "kind": "NON_NULL",
               "ofType": {
                 "name": "StatisticsResultPaymentTransfers",
-                "kind": "OBJECT",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalPaymentProgress",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "StatisticsResultPostalPaymentProgress",
                 "kind": "OBJECT",
                 "ofType": null
               }
@@ -68202,6 +68150,169 @@ export const schema = {
       },
       {
         "kind": "OBJECT",
+        "name": "StatisticsResultDocumentsPaymentProgress",
+        "fields": [
+          {
+            "name": "bothComplete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsDone",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsOnlyComplete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsPending",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsPercentage",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsProblem",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "maxParticipants",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "neitherComplete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paymentDone",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paymentOnlyComplete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paymentPending",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paymentPercentage",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paymentProblem",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
         "name": "StatisticsResultNationality",
         "fields": [
           {
@@ -68671,169 +68782,6 @@ export const schema = {
           },
           {
             "name": "unreportedCount",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          }
-        ],
-        "interfaces": []
-      },
-      {
-        "kind": "OBJECT",
-        "name": "StatisticsResultPostalPaymentProgress",
-        "fields": [
-          {
-            "name": "bothComplete",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "maxParticipants",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "neitherComplete",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "paymentDone",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "paymentOnlyComplete",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "paymentPending",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "paymentPercentage",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "paymentProblem",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalDone",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalOnlyComplete",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalPending",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalPercentage",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalProblem",
             "type": {
               "kind": "NON_NULL",
               "ofType": {

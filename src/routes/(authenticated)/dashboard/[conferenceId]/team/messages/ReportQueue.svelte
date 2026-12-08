@@ -9,7 +9,8 @@
 	import { chatAvatar, chatTitle } from '#lib/components/chat/chatLabels';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { m } from '#lib/paraglide/messages';
-	import { waitingSince, type CaseReport, type ReportCase } from './reportCases';
+	import { type CaseReport, type ReportCase } from './reportCases';
+	import { timeAgo } from '#lib/helpers/timeAgo';
 
 	interface Props {
 		cases: readonly ReportCase<CaseReport>[];
@@ -46,7 +47,7 @@
 							{chat ? chatTitle(chat) : m.chatReportedChat()}
 						</span>
 						<span class="text-base-content/60 shrink-0 text-xs">
-							{waitingSince({ since: entry.since, now, locale: getLocale() })}
+							{timeAgo({ since: entry.since, now, locale: getLocale(), style: 'short' })}
 						</span>
 					</span>
 					<span class="text-base-content/70 line-clamp-2 text-sm">

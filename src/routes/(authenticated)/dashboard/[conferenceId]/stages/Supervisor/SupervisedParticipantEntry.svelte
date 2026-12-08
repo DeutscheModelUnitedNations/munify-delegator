@@ -2,7 +2,7 @@
 	import DelegationStatusTableEntry from '#lib/components/delegationStatusTable/Entry.svelte';
 	import formatNames from '#lib/helpers/formatNames';
 	import { client } from '#lib/api/rumbleClient/client';
-	import { postalStatusOfEntries } from '#lib/documents/status';
+	import { documentsAdministrativeStatusOfEntries } from '#lib/documents/status';
 	import type { SupervisedUser } from './supervisedParticipant';
 
 	/**
@@ -42,7 +42,7 @@
 			: []
 	);
 	/** Pending while the conference published no documents to sign. */
-	const postalStatus = $derived(postalStatusOfEntries(documentStatuses));
+	const documentsStatus = $derived(documentsAdministrativeStatusOfEntries(documentStatuses));
 </script>
 
 <DelegationStatusTableEntry
@@ -55,9 +55,9 @@
 	email={user.email}
 	{committee}
 	withPaymentStatus={!isStateParticipantRegistration}
-	withPostalStatus={!isStateParticipantRegistration}
+	withDocumentsStatus={!isStateParticipantRegistration}
 	{withPaperCount}
 	{paperCount}
-	postalSatus={postalStatus}
+	{documentsStatus}
 	paymentStatus={participantStatus?.paymentStatus}
 />

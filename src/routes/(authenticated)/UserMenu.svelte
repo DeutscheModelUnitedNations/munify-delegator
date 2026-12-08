@@ -3,6 +3,7 @@
 	import { PUBLIC_FEEDBACK_URL } from '$app/env/public';
 	import { client } from '#lib/api/rumbleClient/client';
 	import LanguageSwitcher from '#lib/components/LanguageSwitcher.svelte';
+	import DropdownMenu from '#lib/components/DropdownMenu.svelte';
 	import { getOptionalCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { m } from '#lib/paraglide/messages';
 
@@ -32,103 +33,104 @@
 		{m.signIn()}
 	</a>
 {:else}
-	<div class="dropdown dropdown-end z-30">
-		<div tabindex="0" role="button" class="btn btn-ghost btn-sm btn-circle">
+	<DropdownMenu
+		label={displayName || user.email}
+		class="z-30"
+		triggerClass="btn btn-ghost btn-sm btn-circle"
+		menuClass="mt-3! w-64 p-0! shadow-xl"
+		panel
+	>
+		{#snippet trigger()}
 			<i aria-hidden="true" class="ph-duotone ph-user-circle text-2xl"></i>
 			<span class="sr-only">{displayName || user.email}</span>
-		</div>
-		<div
-			tabindex="-1"
-			class="dropdown-content rounded-box bg-base-100 border-base-300 mt-3 w-64 border shadow-xl"
+		{/snippet}
+		<a
+			href={resolve('my-account')}
+			class="hover:bg-base-200 rounded-t-box group flex items-center gap-3 px-4 pt-4 pb-3 transition-colors"
 		>
-			<a
-				href={resolve('my-account')}
-				class="hover:bg-base-200 rounded-t-box group flex items-center gap-3 px-4 pt-4 pb-3 transition-colors"
-			>
-				<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-					{#if displayName}
-						<span class="leading-tight font-semibold">{displayName}</span>
-					{/if}
-					<span class="text-base-content/70 truncate text-xs">{user.email}</span>
-					<span class="text-primary mt-1 text-xs font-medium group-hover:underline">
-						{m.myAccount()}
-					</span>
-				</div>
-				<i
-					class="ph-duotone ph-caret-right text-base-content/40 group-hover:text-primary text-xs transition-all group-hover:translate-x-0.5"
-					aria-hidden="true"
-				></i>
-			</a>
-			<div class="divider my-0"></div>
-			<ul class="menu w-full p-2">
-				<li>
-					<a href={resolve('dashboard')}>
-						<i aria-hidden="true" class="ph-duotone ph-squares-four w-4"></i>
-						{m.conferences()}
-					</a>
-				</li>
-				{#if user.isAdmin}
-					<!-- What concerns the whole instance rather than one conference -->
-					<li data-testid="user-menu-administration">
-						<details>
-							<summary>
-								<i aria-hidden="true" class="ph-duotone ph-shield-star w-4"></i>
-								{m.administration()}
-							</summary>
-							<ul>
-								<li>
-									<a href={resolve('dashboard/create')}>
-										<i aria-hidden="true" class="ph-duotone ph-plus w-4"></i>
-										{m.seedConference()}
-									</a>
-								</li>
-								<li>
-									<a href={resolve('dashboard/chase-link')}>
-										<i aria-hidden="true" class="ph-duotone ph-link w-4"></i>
-										{m.chaseLinkTitle()}
-									</a>
-								</li>
-								<li>
-									<a href={resolve('dashboard/slack-workspaces')}>
-										<i aria-hidden="true" class="ph-duotone ph-slack-logo w-4"></i>
-										{m.slackWorkspaces()}
-									</a>
-								</li>
-								<li>
-									<a href={resolve('dashboard/document-templates')}>
-										<i aria-hidden="true" class="ph-duotone ph-signature w-4"></i>
-										{m.documentTemplatesTitle()}
-									</a>
-								</li>
-								<li>
-									<a href={resolve('dashboard/conference-series')}>
-										<i aria-hidden="true" class="ph-duotone ph-stack w-4"></i>
-										{m.conferenceSeriesTitle()}
-									</a>
-								</li>
-							</ul>
-						</details>
-					</li>
+			<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+				{#if displayName}
+					<span class="leading-tight font-semibold">{displayName}</span>
 				{/if}
-				{#if PUBLIC_FEEDBACK_URL}
-					<li>
-						<a href={PUBLIC_FEEDBACK_URL} target="_blank" rel="external">
-							<i aria-hidden="true" class="ph-duotone ph-chat w-4"></i>
-							{m.feedback()}
-						</a>
-					</li>
-				{/if}
-				<li>
-					<a class={logoutUrl ? '' : 'disabled'} href={logoutUrl} rel="external">
-						<i aria-hidden="true" class="ph-duotone ph-sign-out w-4"></i>
-						{m.logout()}
-					</a>
-				</li>
-			</ul>
-			<div class="divider my-0"></div>
-			<div class="flex justify-center p-3">
-				<LanguageSwitcher />
+				<span class="text-base-content/70 truncate text-xs">{user.email}</span>
+				<span class="text-primary mt-1 text-xs font-medium group-hover:underline">
+					{m.myAccount()}
+				</span>
 			</div>
+			<i
+				class="ph-duotone ph-caret-right text-base-content/40 group-hover:text-primary text-xs transition-all group-hover:translate-x-0.5"
+				aria-hidden="true"
+			></i>
+		</a>
+		<div class="divider my-0"></div>
+		<ul class="menu w-full p-2">
+			<li>
+				<a href={resolve('dashboard')}>
+					<i aria-hidden="true" class="ph-duotone ph-squares-four w-4"></i>
+					{m.conferences()}
+				</a>
+			</li>
+			{#if user.isAdmin}
+				<!-- What concerns the whole instance rather than one conference -->
+				<li data-testid="user-menu-administration">
+					<details>
+						<summary>
+							<i aria-hidden="true" class="ph-duotone ph-shield-star w-4"></i>
+							{m.administration()}
+						</summary>
+						<ul>
+							<li>
+								<a href={resolve('dashboard/create')}>
+									<i aria-hidden="true" class="ph-duotone ph-plus w-4"></i>
+									{m.seedConference()}
+								</a>
+							</li>
+							<li>
+								<a href={resolve('dashboard/chase-link')}>
+									<i aria-hidden="true" class="ph-duotone ph-link w-4"></i>
+									{m.chaseLinkTitle()}
+								</a>
+							</li>
+							<li>
+								<a href={resolve('dashboard/slack-workspaces')}>
+									<i aria-hidden="true" class="ph-duotone ph-slack-logo w-4"></i>
+									{m.slackWorkspaces()}
+								</a>
+							</li>
+							<li>
+								<a href={resolve('dashboard/document-templates')}>
+									<i aria-hidden="true" class="ph-duotone ph-signature w-4"></i>
+									{m.documentTemplatesTitle()}
+								</a>
+							</li>
+							<li>
+								<a href={resolve('dashboard/conference-series')}>
+									<i aria-hidden="true" class="ph-duotone ph-stack w-4"></i>
+									{m.conferenceSeriesTitle()}
+								</a>
+							</li>
+						</ul>
+					</details>
+				</li>
+			{/if}
+			{#if PUBLIC_FEEDBACK_URL}
+				<li>
+					<a href={PUBLIC_FEEDBACK_URL} target="_blank" rel="external">
+						<i aria-hidden="true" class="ph-duotone ph-chat w-4"></i>
+						{m.feedback()}
+					</a>
+				</li>
+			{/if}
+			<li>
+				<a class={logoutUrl ? '' : 'disabled'} href={logoutUrl} rel="external">
+					<i aria-hidden="true" class="ph-duotone ph-sign-out w-4"></i>
+					{m.logout()}
+				</a>
+			</li>
+		</ul>
+		<div class="divider my-0"></div>
+		<div class="flex justify-center p-3">
+			<LanguageSwitcher />
 		</div>
-	</div>
+	</DropdownMenu>
 {/if}

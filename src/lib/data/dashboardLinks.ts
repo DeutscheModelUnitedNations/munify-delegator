@@ -17,7 +17,7 @@ export interface DashboardLinkContext {
 	conferenceState?: ConferenceState;
 	isHeadDelegate?: boolean;
 	unlockPayments?: boolean;
-	unlockPostals?: boolean;
+	unlockDocuments?: boolean;
 	linkToPreparationGuide?: string | null;
 	/** Whether the guide inside the app is open to the caller: published, roles released. */
 	guideOpen?: boolean;
@@ -113,7 +113,7 @@ const dashboardLinks: DashboardLink[] = [
 		// signed in the app, a minor's guardian sheet by post; supervisors also send their students'
 		// sheets from there, whether or not they sign anything themselves
 		isVisible: (ctx) => ctx.userType === 'supervisor' || ctx.owesOwnFormalities !== false,
-		isDisabled: (ctx) => !ctx.unlockPostals,
+		isDisabled: (ctx) => !ctx.unlockDocuments,
 		isImportant: () => true
 	},
 	{

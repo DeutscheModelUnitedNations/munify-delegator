@@ -3,6 +3,7 @@
 	import { confirmDialog } from '#lib/state/dialogs.svelte.js';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { copyText } from '#lib/utils/copyText';
 	import { toast } from 'svelte-sonner';
 	import { translateTeamRole } from '#lib/utils/enumTranslations';
 	import { page } from '$app/state';
@@ -49,8 +50,7 @@
 				}),
 			onSuccess: async (result) => {
 				const inviteUrl = `${page.url.origin}/auth/accept-invitation?token=${result.token}`;
-				await navigator.clipboard.writeText(inviteUrl);
-				toast.success(m.linkCopied());
+				await copyText({ text: inviteUrl, success: m.linkCopied() });
 			},
 			failureLog: 'Failed to regenerate invitation'
 		});

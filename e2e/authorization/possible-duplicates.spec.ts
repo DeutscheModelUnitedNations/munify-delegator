@@ -8,44 +8,37 @@ import {
 	E2E_POSSIBLE_DUPLICATE_ID,
 	E2E_TEAM_COORDINATOR_ID
 } from '../seed/seed';
+import { graphql } from '../support/graphql';
 
 // A possible duplicate lets participant care read an account outside their conferences: its name
 // and its care note, the reason the pair is shown - not its contact details, not for anybody else
 // on the team. Once the pair is dismissed the note is withheld again, the name stays.
 
-type GraphQLResult = { data?: Record<string, unknown> | null; errors?: { message: string }[] };
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
-
 /** The earlier account as the caller may read it: `undefined` when not at all. */
 async function earlierAccount(page: Page) {
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query {
+		query: `query {
 			users(where: { id: { eq: "${E2E_DUPLICATE_EARLIER_USER_ID}" } }) {
 				id familyName globalNotes phone street
 			}
-		}`
-	);
+		}`,
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	const users = result.data?.users;
 	return Array.isArray(users) ? users[0] : undefined;
 }
 
 async function decide(page: Page, status: 'OPEN' | 'DISMISSED' | 'CONFIRMED') {
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`mutation ($id: ID!, $s: PossibleduplicatestatusEnum!) {
+		query: `mutation ($id: ID!, $s: PossibleduplicatestatusEnum!) {
 			decidePossibleDuplicate(id: $id, status: $s) { status }
 		}`,
-		{ id: E2E_POSSIBLE_DUPLICATE_ID, s: status }
-	);
+		variables: { id: E2E_POSSIBLE_DUPLICATE_ID, s: status },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 }
 
@@ -54,10 +47,11 @@ test('participant care reads the other account’s name and note, not its contac
 }) => {
 	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
 
-	const pairs = await gql(
+	const pairs = await graphql({
 		page,
-		`query { possibleDuplicates { id user { id globalNotes } candidate { id } } }`
-	);
+		query: `query { possibleDuplicates { id user { id globalNotes } candidate { id } } }`,
+		locale: 'en'
+	});
 	expect(pairs.errors, JSON.stringify(pairs)).toBeUndefined();
 	expect(JSON.stringify(pairs.data)).toContain(E2E_DUPLICATE_EARLIER_NOTE);
 
@@ -77,10 +71,11 @@ test('a dismissed pair keeps the name, loses the note, and can be reopened', asy
 		expect(await earlierAccount(page)).toMatchObject({ globalNotes: null, phone: null });
 
 		// still listed, so the dismissal can be undone
-		const pairs = await gql(
+		const pairs = await graphql({
 			page,
-			`query { possibleDuplicates { id status candidate { id } user { id familyName } } }`
-		);
+			query: `query { possibleDuplicates { id status candidate { id } user { id familyName } } }`,
+			locale: 'en'
+		});
 		expect(pairs.errors, JSON.stringify(pairs)).toBeUndefined();
 		expect(JSON.stringify(pairs.data)).toContain('DISMISSED');
 	} finally {
@@ -93,14 +88,15 @@ test('a confirmed pair carries the old account’s note over to the new one', as
 	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
 
 	const linkedNotes = async () => {
-		const result = await gql(
+		const result = await graphql({
 			page,
-			`query {
+			query: `query {
 				users(where: { id: { eq: "${E2E_MGMT_TARGET_USER_ID}" } }) {
 					duplicatesAsCandidate(where: { status: CONFIRMED }) { user { globalNotes } }
 				}
-			}`
-		);
+			}`,
+			locale: 'en'
+		});
 		expect(result.errors, JSON.stringify(result)).toBeUndefined();
 		return JSON.stringify(result.data);
 	};
@@ -119,14 +115,15 @@ test('a confirmed pair carries the old account’s note over to the new one', as
 test('the rest of the team sees neither the pairs nor the other account', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_TEAM_COORDINATOR_ID));
 
-	const pairs = await gql(page, `query { possibleDuplicates { id } }`);
+	const pairs = await graphql({ page, query: `query { possibleDuplicates { id } }`, locale: 'en' });
 	expect(pairs.data?.possibleDuplicates, JSON.stringify(pairs)).toEqual([]);
 	expect(await earlierAccount(page)).toBeUndefined();
 
-	const decision = await gql(
+	const decision = await graphql({
 		page,
-		`mutation ($id: ID!) { decidePossibleDuplicate(id: $id, status: DISMISSED) { id } }`,
-		{ id: E2E_POSSIBLE_DUPLICATE_ID }
-	);
+		query: `mutation ($id: ID!) { decidePossibleDuplicate(id: $id, status: DISMISSED) { id } }`,
+		variables: { id: E2E_POSSIBLE_DUPLICATE_ID },
+		locale: 'en'
+	});
 	expect(decision.errors?.[0]?.message, JSON.stringify(decision)).toMatch(/not found/);
 });

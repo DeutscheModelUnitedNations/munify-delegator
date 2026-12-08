@@ -2,7 +2,9 @@
 	import { m } from '#lib/paraglide/messages';
 	import { participantFacingStatus } from '#lib/helpers/administrativeStatus';
 	import { client, type AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
-	import { postalStatusOfEntries } from '#lib/documents/status';
+	import { documentsAdministrativeStatusOfEntries } from '#lib/documents/status';
+	import PaperStatusBar from '#lib/components/paper/PaperStatusBar.svelte';
+	import { countPaperStatuses, SUBMITTED_PAPER_STATUSES } from '#lib/helpers/paperLooks';
 
 	interface Props {
 		conferenceId: string;
@@ -74,21 +76,17 @@
 	let postalStats = $derived(
 		countStatuses(
 			(member) =>
-				postalStatusOfEntries(documentsOf.get(participantStatusOf(member)?.id ?? '') ?? []) ??
-				'PENDING'
+				documentsAdministrativeStatusOfEntries(
+					documentsOf.get(participantStatusOf(member)?.id ?? '') ?? []
+				) ?? 'PENDING'
 		)
 	);
 
-	// Calculate paper status counts
-	let paperStats = $derived.by(() => {
-		const counts = { SUBMITTED: 0, REVISED: 0, CHANGES_REQUESTED: 0, ACCEPTED: 0 };
-		papers.forEach((paper) => {
-			if (paper.status !== 'DRAFT' && paper.status in counts) {
-				counts[paper.status as keyof typeof counts]++;
-			}
-		});
-		return counts;
-	});
+	// Papers per status; drafts are the authors' own business
+	let paperStats = $derived(countPaperStatuses(papers));
+	let submittedPapers = $derived(
+		SUBMITTED_PAPER_STATUSES.reduce((sum, status) => sum + paperStats[status], 0)
+	);
 
 	const total = (stats: Record<string, number>) => Object.values(stats).reduce((a, b) => a + b, 0);
 </script>
@@ -166,35 +164,10 @@
 			<i aria-hidden="true" class="ph-duotone ph-file-text text-primary"></i>
 			<span class="text-sm font-medium">{m.papers()}</span>
 		</div>
-		<div class="flex h-2 rounded-full overflow-hidden">
-			{#if total(paperStats) > 0}
-				<div
-					class="tooltip bg-warning"
-					style="width: {(paperStats.SUBMITTED / total(paperStats)) * 100}%"
-					data-tip="{paperStats.SUBMITTED} {m.paperStatusSubmitted()}"
-				></div>
-				<div
-					class="tooltip bg-info"
-					style="width: {(paperStats.REVISED / total(paperStats)) * 100}%"
-					data-tip="{paperStats.REVISED} {m.paperStatusRevised()}"
-				></div>
-				<div
-					class="tooltip bg-error"
-					style="width: {(paperStats.CHANGES_REQUESTED / total(paperStats)) * 100}%"
-					data-tip="{paperStats.CHANGES_REQUESTED} {m.paperStatusChangesRequested()}"
-				></div>
-				<div
-					class="tooltip bg-success"
-					style="width: {(paperStats.ACCEPTED / total(paperStats)) * 100}%"
-					data-tip="{paperStats.ACCEPTED} {m.paperStatusAccepted()}"
-				></div>
-			{:else}
-				<div class="bg-base-300 w-full"></div>
-			{/if}
-		</div>
+		<PaperStatusBar counts={paperStats} size="thin" legend="none" empty />
 		<div class="text-xs text-base-content/70 mt-1">
-			{#if total(paperStats) > 0}
-				{paperStats.ACCEPTED}/{total(paperStats)} {m.paperStatusAccepted()}
+			{#if submittedPapers > 0}
+				{paperStats.ACCEPTED}/{submittedPapers} {m.paperStatusAccepted()}
 			{:else}
 				{m.noPapersSubmittedYet()}
 			{/if}

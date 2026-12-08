@@ -14,7 +14,7 @@ const formalities = ({
 }) =>
 	getLinksForUserType({
 		userType,
-		ctx: { conferenceId: 'c', userType, unlockPostals: true, owesOwnFormalities }
+		ctx: { conferenceId: 'c', userType, unlockDocuments: true, owesOwnFormalities }
 	})
 		.map((link) => link.id)
 		.filter((id) => id === 'documents' || id === 'postalRegistration');

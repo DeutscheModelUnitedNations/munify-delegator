@@ -43,7 +43,7 @@ export async function seedPostalDeadline(db: NodePgDatabase) {
 		.update(schema.conference)
 		.set({
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			assignmentReleased: true,
 			assignmentReleasedAt: new Date('2027-01-12T10:00:00Z'),
 			timezone: 'Europe/Berlin',

@@ -26,7 +26,7 @@ export async function seedFeatureRequirements(db: NodePgDatabase) {
 		.update(schema.conference)
 		.set({
 			unlockPayments: false,
-			unlockPostals: false,
+			unlockDocuments: false,
 			isOpenPaperSubmission: false,
 			showCalendar: false,
 			messagingEnabled: false,

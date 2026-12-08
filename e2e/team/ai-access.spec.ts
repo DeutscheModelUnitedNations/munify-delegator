@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { aiAccessFixture as fixture } from '../seed/aiAccess';
+import { graphql } from '../support/graphql';
 
 // The personal AI access page (`my-account/ai-access`): every team member and system admin connects
 // their assistant there, sees the conferences it is about with the switch of each (changeable by
@@ -14,14 +15,6 @@ async function signedIn(page: Page, id: string, roles?: string[]) {
 	await loginAs(page, fixedTestUser(id, { ...fixture.claims(id), ...(roles ? { roles } : {}) }));
 	await page.goto('/my-account/ai-access');
 	await waitForHydration(page);
-}
-
-async function gql<T>(page: Page, query: string) {
-	const response = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query }
-	});
-	return (await response.json()) as { data?: T; errors?: { message: string }[] };
 }
 
 const row = (page: Page) =>
@@ -85,10 +78,11 @@ test.describe('personal AI access', () => {
 		await page.goto('/my-account');
 		await waitForHydration(page);
 		await expect(page.getByRole('tab', { name: 'KI-Zugang' })).toHaveCount(0);
-		const result = await gql<{ myAiAssistantConferences: unknown[] }>(
+		const result = await graphql<{ myAiAssistantConferences: unknown[] }>({
 			page,
-			'{ myAiAssistantConferences { conferenceId } }'
-		);
+			query: '{ myAiAssistantConferences { conferenceId } }',
+			locale: 'en'
+		});
 		expect(result.data?.myAiAssistantConferences).toEqual([]);
 	});
 
@@ -100,10 +94,11 @@ test.describe('personal AI access', () => {
 
 	test('the API answers each person only their own calls', async ({ page }) => {
 		await signedIn(page, content.id);
-		const result = await gql<{ mcpAuditEntries: { tool: string }[] }>(
+		const result = await graphql<{ mcpAuditEntries: { tool: string }[] }>({
 			page,
-			`{ mcpAuditEntries(where: { conferenceId: { eq: "${fixture.conferenceId}" } }) { tool } }`
-		);
+			query: `{ mcpAuditEntries(where: { conferenceId: { eq: "${fixture.conferenceId}" } }) { tool } }`,
+			locale: 'en'
+		});
 		expect(result.data?.mcpAuditEntries.map((entry) => entry.tool)).toEqual([
 			fixture.tools.content
 		]);

@@ -8,18 +8,11 @@ import type { PaperArea } from '../../src/lib/paperScan/areas';
 import { pageOfCode } from '../../src/lib/paperScan/readScan';
 import { penOn, renderPdfPage } from '../../src/lib/paperScan/scanSimulation';
 import { fixedTestUser, loginAs } from './auth';
+import { graphql } from './graphql';
 
 /** Paper for the scanning specs: guardian sheets as the app prints them, signed by a guardian. */
 
 const A4 = { width: 595.28, height: 841.89 };
-
-export async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'de' },
-		data: { query, variables }
-	});
-	return res.json();
-}
 
 /** What was read of one guardian's lines for one document. */
 type SheetReading = { guardianIndex: number; signed: string; placeDate: string; source: string };
@@ -33,17 +26,18 @@ export async function paperOf({
 	conferenceId: string;
 	userId: string;
 }) {
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query {
+		query: `query {
 			conferenceParticipants(where: {
 				conferenceId: { eq: "${who.conferenceId}" }, userId: { eq: "${who.userId}" }
 			}) {
 				postalScans { source fields file { fileName } }
 				guardianSheets { supersededAt readings { guardianIndex signed placeDate source } }
 			}
-		}`
-	);
+		}`,
+		locale: 'de'
+	});
 	const participant = result.data?.conferenceParticipants?.[0];
 	const sheets: { supersededAt: string | null; readings: SheetReading[] }[] =
 		participant?.guardianSheets ?? [];
@@ -69,13 +63,14 @@ export async function guardianSheetOf({
 	try {
 		const page = await context.newPage();
 		await loginAs(page, fixedTestUser(person.userId), { startUrl: '/dashboard' });
-		const issued = await gql(
+		const issued = await graphql<{ issueGuardianSheet: { id: string } | null }>({
 			page,
-			`mutation ($c: ID!) {
+			query: `mutation ($c: ID!) {
 				issueGuardianSheet(conferenceId: $c, guardianNames: ["Erika Muster"]) { id }
 			}`,
-			{ c: person.conferenceId }
-		);
+			variables: { c: person.conferenceId },
+			locale: 'de'
+		});
 		const sheetId: unknown = issued.data?.issueGuardianSheet?.id;
 		if (typeof sheetId !== 'string')
 			throw new Error(`No guardian sheet: ${JSON.stringify(issued)}`);

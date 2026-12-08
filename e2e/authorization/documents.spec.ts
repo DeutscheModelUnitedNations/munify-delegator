@@ -1,26 +1,14 @@
 import pg from 'pg';
-import { test, expect, type Page } from '../support/test';
+import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { E2E_CONTRACT_CONTENT, E2E_DOCUMENTS } from '../seed/documents';
+import { graphql, type GraphQLResult } from '../support/graphql';
 
 // Application documents (src/api/handlers/conferenceDocument/, documentTemplate/,
 // documentSignature/, docs/plans/digital-documents.md): the content roles of a conference edit
 // and publish its documents; participants read published versions but never drafts; templates are
 // written by system admins and read by content roles; a signature is read by its signer and
 // participant care, never by other participants. The database keeps every row in its conference.
-
-type GraphQLResult = {
-	data?: Record<string, unknown> | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-};
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
 
 const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
@@ -66,7 +54,12 @@ const SIGNATURES = `query ($c: ID!) {
 test.describe('conference documents', () => {
 	test('participants read published versions, never drafts', async ({ browser }) => {
 		const delegate = await signedIn(browser, d.people.delegateA);
-		const published = await gql(delegate, PUBLISHED, { c: d.conferenceA });
+		const published = await graphql({
+			page: delegate,
+			query: PUBLISHED,
+			variables: { c: d.conferenceA },
+			locale: 'en'
+		});
 		expect(published.errors).toBeUndefined();
 		const documents = published.data?.conferenceDocuments;
 		expect(documents).toEqual(
@@ -78,53 +71,114 @@ test.describe('conference documents', () => {
 			])
 		);
 		// the draft is masked for readers outside the content roles: selecting it fails
-		expect((await gql(delegate, DRAFTS, { c: d.conferenceA })).errors).toBeDefined();
+		expect(
+			(
+				await graphql({
+					page: delegate,
+					query: DRAFTS,
+					variables: { c: d.conferenceA },
+					locale: 'en'
+				})
+			).errors
+		).toBeDefined();
 	});
 
 	test('other conferences’ content leads and reviewers change nothing', async ({ browser }) => {
 		const leadB = await signedIn(browser, d.people.contentLeadB);
-		expect(await gql(leadB, PUBLISHED, { c: d.conferenceA })).toMatchObject({
+		expect(
+			await graphql({
+				page: leadB,
+				query: PUBLISHED,
+				variables: { c: d.conferenceA },
+				locale: 'en'
+			})
+		).toMatchObject({
 			data: { conferenceDocuments: [] }
 		});
-		expect(codeOf(await gql(leadB, UPDATE, { id: d.documents.contract, title: 'x' }))).toBe(
-			'NOT_FOUND'
-		);
-		expect(codeOf(await gql(leadB, CREATE, { c: d.conferenceA }))).toBe('FORBIDDEN');
+		expect(
+			codeOf(
+				await graphql({
+					page: leadB,
+					query: UPDATE,
+					variables: { id: d.documents.contract, title: 'x' },
+					locale: 'en'
+				})
+			)
+		).toBe('NOT_FOUND');
+		expect(
+			codeOf(
+				await graphql({ page: leadB, query: CREATE, variables: { c: d.conferenceA }, locale: 'en' })
+			)
+		).toBe('FORBIDDEN');
 
 		const reviewer = await signedIn(browser, d.people.reviewerA);
-		expect(codeOf(await gql(reviewer, UPDATE, { id: d.documents.contract, title: 'x' }))).toBe(
-			'NOT_FOUND'
-		);
-		expect(codeOf(await gql(reviewer, PUBLISH, { id: d.documents.contract, resign: false }))).toBe(
-			'NOT_FOUND'
-		);
+		expect(
+			codeOf(
+				await graphql({
+					page: reviewer,
+					query: UPDATE,
+					variables: { id: d.documents.contract, title: 'x' },
+					locale: 'en'
+				})
+			)
+		).toBe('NOT_FOUND');
+		expect(
+			codeOf(
+				await graphql({
+					page: reviewer,
+					query: PUBLISH,
+					variables: { id: d.documents.contract, resign: false },
+					locale: 'en'
+				})
+			)
+		).toBe('NOT_FOUND');
 	});
 
 	test('the content lead edits the draft and is told when it changed meanwhile', async ({
 		browser
 	}) => {
 		const lead = await signedIn(browser, d.people.contentLeadA);
-		const drafts = await gql(lead, DRAFTS, { c: d.conferenceA });
+		const drafts = await graphql({
+			page: lead,
+			query: DRAFTS,
+			variables: { c: d.conferenceA },
+			locale: 'en'
+		});
 		expect(drafts.errors).toBeUndefined();
 
-		const first = await gql(lead, UPDATE, { id: d.documents.contract, title: 'Anmeldung' });
+		const first = await graphql({
+			page: lead,
+			query: UPDATE,
+			variables: { id: d.documents.contract, title: 'Anmeldung' },
+			locale: 'en'
+		});
 		expect(first.errors).toBeUndefined();
 		const stale = new Date(Date.now() - 60_000).toISOString();
 		expect(
 			codeOf(
-				await gql(lead, UPDATE, {
-					id: d.documents.contract,
-					draftContent: E2E_CONTRACT_CONTENT,
-					expected: stale
+				await graphql({
+					page: lead,
+					query: UPDATE,
+					variables: {
+						id: d.documents.contract,
+						draftContent: E2E_CONTRACT_CONTENT,
+						expected: stale
+					},
+					locale: 'en'
 				})
 			)
 		).toBe('CONFLICT');
 		// a draft that is not a document at all is refused before it is stored
 		expect(
 			codeOf(
-				await gql(lead, UPDATE, {
-					id: d.documents.contract,
-					draftContent: { type: 'doc', content: [{ type: 'script' }] }
+				await graphql({
+					page: lead,
+					query: UPDATE,
+					variables: {
+						id: d.documents.contract,
+						draftContent: { type: 'doc', content: [{ type: 'script' }] }
+					},
+					locale: 'en'
 				})
 			)
 		).toBe('INVALID_INPUT');
@@ -132,7 +186,12 @@ test.describe('conference documents', () => {
 
 	test('publishing with re-sign invalidates earlier signatures', async ({ browser }) => {
 		const lead = await signedIn(browser, d.people.contentLeadA);
-		const published = await gql(lead, PUBLISH, { id: d.documents.contract, resign: true });
+		const published = await graphql({
+			page: lead,
+			query: PUBLISH,
+			variables: { id: d.documents.contract, resign: true },
+			locale: 'en'
+		});
 		expect(published.errors).toBeUndefined();
 		expect(published.data?.publishConferenceDocument).toMatchObject({
 			currentVersion: { number: 2 }
@@ -146,7 +205,12 @@ test.describe('conference documents', () => {
 
 	test('a link to an unpublished document stops publishing', async ({ browser }) => {
 		const lead = await signedIn(browser, d.people.contentLeadA);
-		const created = await gql(lead, CREATE, { c: d.conferenceA });
+		const created = await graphql({
+			page: lead,
+			query: CREATE,
+			variables: { c: d.conferenceA },
+			locale: 'en'
+		});
 		const id = (created.data?.createConferenceDocument as { id: string }).id;
 		const linking = {
 			type: 'doc',
@@ -157,19 +221,41 @@ test.describe('conference documents', () => {
 				}
 			]
 		};
-		expect((await gql(lead, UPDATE, { id, draftContent: linking })).errors).toBeUndefined();
-		expect(codeOf(await gql(lead, PUBLISH, { id, resign: false }))).toBe('INVALID_INPUT');
+		expect(
+			(
+				await graphql({
+					page: lead,
+					query: UPDATE,
+					variables: { id, draftContent: linking },
+					locale: 'en'
+				})
+			).errors
+		).toBeUndefined();
+		expect(
+			codeOf(
+				await graphql({
+					page: lead,
+					query: PUBLISH,
+					variables: { id, resign: false },
+					locale: 'en'
+				})
+			)
+		).toBe('INVALID_INPUT');
 	});
 });
 
 test.describe('document templates', () => {
 	test('content roles read the templates, only system admins write them', async ({ browser }) => {
 		const lead = await signedIn(browser, d.people.contentLeadA);
-		expect((await gql(lead, TEMPLATES)).errors).toBeUndefined();
-		expect(codeOf(await gql(lead, CREATE_TEMPLATE))).toBe('FORBIDDEN');
+		expect((await graphql({ page: lead, query: TEMPLATES, locale: 'en' })).errors).toBeUndefined();
+		expect(codeOf(await graphql({ page: lead, query: CREATE_TEMPLATE, locale: 'en' }))).toBe(
+			'FORBIDDEN'
+		);
 
 		const delegate = await signedIn(browser, d.people.delegateA);
-		expect(await gql(delegate, TEMPLATES)).toMatchObject({ data: { documentTemplates: [] } });
+		expect(await graphql({ page: delegate, query: TEMPLATES, locale: 'en' })).toMatchObject({
+			data: { documentTemplates: [] }
+		});
 	});
 });
 
@@ -187,11 +273,27 @@ test.describe('signatures', () => {
 			);
 
 		const signer = await signedIn(browser, d.people.delegateA);
-		expect(signaturesOf(await gql(signer, SIGNATURES, { c: d.conferenceA }))).toEqual([
-			d.signature
-		]);
+		expect(
+			signaturesOf(
+				await graphql({
+					page: signer,
+					query: SIGNATURES,
+					variables: { c: d.conferenceA },
+					locale: 'en'
+				})
+			)
+		).toEqual([d.signature]);
 		const other = await signedIn(browser, d.people.otherDelegateA);
-		expect(signaturesOf(await gql(other, SIGNATURES, { c: d.conferenceA }))).toEqual([]);
+		expect(
+			signaturesOf(
+				await graphql({
+					page: other,
+					query: SIGNATURES,
+					variables: { c: d.conferenceA },
+					locale: 'en'
+				})
+			)
+		).toEqual([]);
 	});
 
 	test('the database keeps a signature in its document’s conference', async () => {

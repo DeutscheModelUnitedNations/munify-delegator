@@ -1,6 +1,6 @@
 <script lang="ts">
-	import DisabledInput from '#lib/components/DisabledInput.svelte';
 	import { m } from '#lib/paraglide/messages';
+	import CopyField from './CopyField.svelte';
 	import GiroCode from './GiroCode.svelte';
 	import type { ConferencePaymentData } from './conferencePaymentData';
 
@@ -30,10 +30,10 @@
 			class="grid w-full max-w-2xl grid-cols-1 items-center gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]"
 		>
 			<dt class="text-primary font-bold">{m.reason()}</dt>
-			<dd><DisabledInput value={reference} /></dd>
+			<dd><CopyField value={reference} label={m.reason()} /></dd>
 			{#each details as detail (detail.label)}
 				<dt class="font-bold">{detail.label}</dt>
-				<dd><DisabledInput value={detail.value} /></dd>
+				<dd><CopyField value={detail.value} label={detail.label} /></dd>
 			{/each}
 		</dl>
 		<GiroCode

@@ -174,23 +174,6 @@ export function updateTopicOverview({
 	};
 }
 
-/** Whether the outline names a page that is missing from `available` (not reaching the conference). */
-export function missingPages({
-	outline,
-	available
-}: {
-	outline: Outline;
-	available: ReadonlySet<string>;
-}) {
-	const named = [
-		...outline.sections.flatMap((section) => section.entries.map((entry) => entry.pageId)),
-		...(outline.committeeTemplate?.slots ?? []).flatMap((slot) =>
-			slot.type === 'page' ? [slot.pageId] : []
-		)
-	];
-	return [...new Set(named.filter((pageId) => !available.has(pageId)))];
-}
-
 /** A custom-role audience with `roleId` added or taken out; it keeps at least one role. */
 export function toggleRole({
 	audience,
@@ -206,17 +189,6 @@ export function toggleRole({
 		? [...new Set([...audience.roleIds, roleId])]
 		: audience.roleIds.filter((id) => id !== roleId);
 	return roleIds.length > 0 ? { type: 'customRoles', roleIds } : audience;
-}
-
-/** A new template slot of `type`; a page slot starts with `firstPageId`. */
-export function newSlot({
-	type,
-	firstPageId
-}: {
-	type: TemplateSlot['type'];
-	firstPageId: string;
-}): TemplateSlot {
-	return type === 'page' ? { type, pageId: firstPageId } : { type };
 }
 
 // --- The workspace tree (`team/guide`) ----------------------------------------------------------

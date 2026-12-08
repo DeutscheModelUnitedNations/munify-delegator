@@ -9,8 +9,7 @@
 	import Flag from '#lib/components/Flag.svelte';
 	import { splitRole } from '#lib/helpers/conferenceRole';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
-	import { getPaperTypeIcon, getPaperStatusIcon } from '#lib/utils/enumIcons';
-	import { translatePaperType, translatePaperStatus } from '#lib/utils/enumTranslations';
+	import { paperStatusLook, paperTypeLook, type PaperLook } from '#lib/helpers/paperLooks';
 	import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
 	import type { PaperDelegationRole } from './paperDisplay';
 	import type { PaperSortKey, SortConfig } from './paperSorting';
@@ -55,28 +54,6 @@
 		draftPaperIds,
 		tourAnchor
 	}: Props = $props();
-
-	// Type colors for icon badges
-	const getTypeColor = (type: PapertypeEnum) => {
-		switch (type) {
-			case 'POSITION_PAPER':
-				return 'text-primary';
-			case 'WORKING_PAPER':
-			case 'INTRODUCTION_PAPER':
-			default:
-				return 'text-secondary';
-		}
-	};
-
-	// Status colors for icon badges
-	const STATUS_COLORS: Record<PaperstatusEnum, string> = {
-		DRAFT: 'text-base-content/50',
-		SUBMITTED: 'text-warning',
-		REVISED: 'text-info',
-		CHANGES_REQUESTED: 'text-error',
-		ACCEPTED: 'text-success'
-	};
-	const getStatusColor = (status: PaperstatusEnum) => STATUS_COLORS[status];
 
 	/** Placeholder rows while the papers load, cell by cell; the widths vary so they read as text. */
 	const placeholders = $derived(
@@ -131,6 +108,11 @@
 		}
 	};
 </script>
+
+{#snippet typeCell(look: PaperLook)}
+	<i aria-hidden="true" class="ph-duotone {look.icon} {look.text}"></i>
+	{look.label}
+{/snippet}
 
 {#snippet sortableHeader(
 	key: PaperSortKey,
@@ -227,20 +209,15 @@
 					</td>
 					<td>
 						<span class="flex items-center gap-2 whitespace-nowrap">
-							<i
-								aria-hidden="true"
-								class="ph-duotone {getPaperTypeIcon(paper.type)} {getTypeColor(paper.type)}"
-							></i>
-							{translatePaperType(paper.type)}
+							{@render typeCell(paperTypeLook(paper.type))}
 						</span>
 					</td>
 					{#if showStatus}
+						{@const statusLook = paperStatusLook(paper.status)}
 						<td>
-							<span
-								class="flex items-center gap-2 whitespace-nowrap {getStatusColor(paper.status)}"
-							>
-								<i aria-hidden="true" class="ph-duotone {getPaperStatusIcon(paper.status)}"></i>
-								{translatePaperStatus(paper.status)}
+							<span class="flex items-center gap-2 whitespace-nowrap {statusLook.text}">
+								<i aria-hidden="true" class="ph-duotone {statusLook.icon}"></i>
+								{statusLook.label}
 							</span>
 						</td>
 					{/if}

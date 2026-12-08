@@ -237,12 +237,6 @@ type AgendaItemPaperGroup {
   papers: [Paper!]!
 }
 
-enum AgreementstateEnum {
-  no
-  unclear
-  yes
-}
-
 """
 A conference the caller's AI assistant is about: one they are on the team of, or any for a system admin. Read its title and whether it switched assistants on (`mcpEnabled`) from the conference itself.
 """
@@ -2391,8 +2385,8 @@ type Conference {
   Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every non-state actor its `seatAmount`.
   """
   totalSeats: Int!
+  unlockDocuments: Boolean!
   unlockPayments: Boolean!
-  unlockPostals: Boolean!
   updatedAt: DateTime!
 
   """
@@ -2502,8 +2496,8 @@ input ConferenceOrderInputArgument {
   supervisorMinAge: SortingParameter
   timezone: SortingParameter
   title: SortingParameter
+  unlockDocuments: SortingParameter
   unlockPayments: SortingParameter
-  unlockPostals: SortingParameter
   updatedAt: SortingParameter
   website: SortingParameter
 }
@@ -2649,8 +2643,8 @@ input ConferenceWhereInputArgument {
   teamMembers: TeammemberWhereInputArgument
   timezone: StringWhereInputArgument
   title: StringWhereInputArgument
+  unlockDocuments: BooleanWhereInputArgument
   unlockPayments: BooleanWhereInputArgument
-  unlockPostals: BooleanWhereInputArgument
   updatedAt: DateTimeWhereInputArgument
   website: StringWhereInputArgument
 }
@@ -2670,7 +2664,6 @@ type Conferencedocument {
   draftContent: JSON!
   draftUpdatedAt: DateTime!
   draftUpdatedById: ID
-  guardianText: String
   guardiansSign: Boolean!
   id: ID!
   kind: DocumentkindEnum!
@@ -2711,7 +2704,6 @@ input ConferencedocumentOrderInputArgument {
   draftContent: SortingParameter
   draftUpdatedAt: SortingParameter
   draftUpdatedById: SortingParameter
-  guardianText: SortingParameter
   guardiansSign: SortingParameter
   id: SortingParameter
   kind: SortingParameter
@@ -2730,7 +2722,6 @@ enum ConferencedocumentSearchFieldEnum {
   conferenceId
   currentVersionId
   draftUpdatedById
-  guardianText
   id
   templateId
   title
@@ -2761,7 +2752,6 @@ input ConferencedocumentWhereInputArgument {
   draftContent: JSONWhereInputArgument
   draftUpdatedAt: DateTimeWhereInputArgument
   draftUpdatedById: IDWhereInputArgument
-  guardianText: StringWhereInputArgument
   guardiansSign: BooleanWhereInputArgument
   id: IDWhereInputArgument
   kind: DocumentkindEnum
@@ -3079,7 +3069,7 @@ type Conferenceparticipant {
   nsaCardNumber: Int!
 
   """
-  18 by the start of the conference, so no guardian has to consent; see `isOfAgeAtConference`.
+  At least the conference's age of majority (`Conference.ageOfMajority`) by its start, so no guardian has to consent; `false` without a birthday. See `isOfAgeAtConference`.
   """
   ofAgeAtConference: Boolean!
   paymentInfoRead: Boolean!
@@ -3823,7 +3813,7 @@ type DocumentSituation {
   birthdayKnown: Boolean!
 
   """
-  Under 18 on the first day of the conference; null without a participation.
+  Below the conference's age of majority on its first day, or without a birthday; null without a participation.
   """
   minor: Boolean
 
@@ -7063,11 +7053,6 @@ type Mutation {
   resetMyDocuments(conferenceId: ID!): Conferenceparticipant!
 
   """
-  Settles a report. Once none of its reports is open the chat is private again. Participant care of its conference only (NOT_FOUND otherwise).
-  """
-  resolveChatReport(id: ID!): Chatreport!
-
-  """
   Settles every open report of a chat at once, with an optional note for the team, and answers how many it settled; the chat is private again. Participant care of the chat's conference only (NOT_FOUND otherwise, and for a chat without an open report).
   """
   resolveChatReports(chatId: ID!, note: String): Int!
@@ -7778,8 +7763,8 @@ type Mutation {
     """An IANA time zone, such as `Europe/Berlin`."""
     timezone: String
     title: String
+    unlockDocuments: Boolean
     unlockPayments: Boolean
-    unlockPostals: Boolean
     website: String
   ): Conference!
 
@@ -8562,7 +8547,7 @@ input PaperOrderInputArgument {
 
 input PaperReadingInput {
   field: String!
-  state: AgreementstateEnum!
+  state: ReadingState!
 }
 
 type PaperReviewDraftSave {
@@ -10360,6 +10345,12 @@ type Query {
   waitingListEntry(id: ID!): Waitinglistentry!
 }
 
+enum ReadingState {
+  no
+  unclear
+  yes
+}
+
 type RegeneratedInvitation {
   expiresAt: DateTime!
 
@@ -11342,6 +11333,9 @@ type StatisticsResult {
   """
   documentProgress: [StatisticsResultDocumentProgress!]!
 
+  """How far the application documents and payment are. Ignores the filter."""
+  documentsPaymentProgress: StatisticsResultDocumentsPaymentProgress!
+
   """Genders, of the registrations the filter selects and of the team."""
   gender: StatisticsResultRegisteredParticipantGender!
 
@@ -11357,9 +11351,6 @@ type StatisticsResult {
   The money on its way: transfers said to be made and not received yet. Current; ignores the filter.
   """
   paymentTransfers: StatisticsResultPaymentTransfers!
-
-  """How far postal registration and payment are. Ignores the filter."""
-  postalPaymentProgress: StatisticsResultPostalPaymentProgress!
 
   """
   Where the postal documents are: not sent, on their way, possibly lost, arrived. Current; ignores the filter.
@@ -11606,6 +11597,64 @@ type StatisticsResultDocumentProgress {
   title: String!
 }
 
+"""
+Application documents and payment of the people expected to complete them: delegation members and single participants with a role, and supervisors who attend.
+"""
+type StatisticsResultDocumentsPaymentProgress {
+  """Expected people done with both."""
+  bothComplete: Int!
+
+  """Expected people whose application documents are complete."""
+  documentsDone: Int!
+
+  """
+  Expected people done with the application documents but not the payment.
+  """
+  documentsOnlyComplete: Int!
+
+  """
+  Expected people whose application documents are neither complete nor faulty.
+  """
+  documentsPending: Int!
+
+  """
+  `documentsDone` of `maxParticipants`, in whole percent; 0 when nobody is expected.
+  """
+  documentsPercentage: Int!
+
+  """Expected people whose application documents have a problem."""
+  documentsProblem: Int!
+
+  """
+  Everybody expected to complete them, the whole the other figures add up to.
+  """
+  maxParticipants: Int!
+
+  """
+  Expected people done with neither, including those nothing is recorded for.
+  """
+  neitherComplete: Int!
+
+  """Expected people whose payment is complete."""
+  paymentDone: Int!
+
+  """
+  Expected people done with the payment but not the application documents.
+  """
+  paymentOnlyComplete: Int!
+
+  """Expected people whose payment is still open."""
+  paymentPending: Int!
+
+  """
+  `paymentDone` of `maxParticipants`, in whole percent; 0 when nobody is expected.
+  """
+  paymentPercentage: Int!
+
+  """Expected people whose payment has a problem."""
+  paymentProblem: Int!
+}
+
 """Delegation members and single participants living in one country."""
 type StatisticsResultNationality {
   """People living there."""
@@ -11736,60 +11785,6 @@ type StatisticsResultPaymentTransfers {
 
   """References nobody said they transferred yet."""
   unreportedCount: Int!
-}
-
-"""
-Postal registration and payment of the people expected to complete them: delegation members and single participants with a role, and supervisors who attend.
-"""
-type StatisticsResultPostalPaymentProgress {
-  """Expected people done with both."""
-  bothComplete: Int!
-
-  """
-  Everybody expected to complete them, the whole the other figures add up to.
-  """
-  maxParticipants: Int!
-
-  """
-  Expected people done with neither, including those nothing is recorded for.
-  """
-  neitherComplete: Int!
-
-  """Expected people whose payment is complete."""
-  paymentDone: Int!
-
-  """Expected people done with the payment but not the postal registration."""
-  paymentOnlyComplete: Int!
-
-  """Expected people whose payment is still open."""
-  paymentPending: Int!
-
-  """
-  `paymentDone` of `maxParticipants`, in whole percent; 0 when nobody is expected.
-  """
-  paymentPercentage: Int!
-
-  """Expected people whose payment has a problem."""
-  paymentProblem: Int!
-
-  """Expected people whose postal registration is complete."""
-  postalDone: Int!
-
-  """Expected people done with the postal registration but not the payment."""
-  postalOnlyComplete: Int!
-
-  """
-  Expected people whose postal registration is neither complete nor faulty.
-  """
-  postalPending: Int!
-
-  """
-  `postalDone` of `maxParticipants`, in whole percent; 0 when nobody is expected.
-  """
-  postalPercentage: Int!
-
-  """Expected people whose postal registration has a problem."""
-  postalProblem: Int!
 }
 
 """One day of the postal timeline."""

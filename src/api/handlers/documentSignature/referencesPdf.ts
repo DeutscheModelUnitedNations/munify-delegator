@@ -1,9 +1,6 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { db } from '#api/db/db';
-import { compileTypst } from '#api/services/typst';
-import { typstBrandingOf } from '#api/services/typstBranding';
+import { compileTypst, withTempDir } from '#api/services/typst';
+import { typstBrandingOf, type TypstBranding } from '#api/services/typstBranding';
 import { referencesToTypst, type ReferenceDocument } from '#lib/documents/referencesTypst';
 import { referenceLabels, type ReferencedVersion } from './referenceDocuments';
 
@@ -26,6 +23,25 @@ export async function referencedVersions(
 	return ids.flatMap((id) => versions.filter((version) => version.id === id));
 }
 
+/** The Typst source of the references, in the conference's brand and language (DMUN, German without). */
+export function referencesSource({
+	branding,
+	conference,
+	references
+}: {
+	branding: Pick<TypstBranding, 'brand' | 'lang'> | null | undefined;
+	conference: string;
+	references: readonly ReferenceDocument[];
+}) {
+	return referencesToTypst({
+		brand: branding?.brand ?? 'dmun',
+		lang: branding?.lang ?? 'de',
+		conference,
+		references,
+		labels: referenceLabels()
+	});
+}
+
 /**
  * The referenced documents as a PDF of their own, in the conference's design; null without any.
  * Rendered for each download, never stored.
@@ -40,18 +56,12 @@ export async function renderReferencesPdf({
 	references: readonly ReferenceDocument[];
 }) {
 	if (references.length === 0) return null;
-	const dir = await mkdtemp(join(tmpdir(), 'references-'));
-	try {
-		const branding = await typstBrandingOf({ conferenceId, dir });
-		const source = referencesToTypst({
-			brand: branding?.brand ?? 'dmun',
-			lang: branding?.lang ?? 'de',
-			conference,
-			references,
-			labels: referenceLabels()
-		});
-		return new Uint8Array(await compileTypst({ dir, source }));
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
+	return withTempDir({
+		prefix: 'references-',
+		run: async (dir) => {
+			const branding = await typstBrandingOf({ conferenceId, dir });
+			const source = referencesSource({ branding, conference, references });
+			return new Uint8Array(await compileTypst({ dir, source }));
+		}
+	});
 }

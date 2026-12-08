@@ -48,15 +48,13 @@ export const importArgsSchema = z.looseObject({
 
 type ScanSource = (typeof schema.postalScan.$inferInsert)['source'];
 
-/** A page as its printed code says it is. */
-export interface PrintedScanPage {
-	pageKey: string;
-	fields: PaperField[];
-	/** The guardian sheet the page is of, which its code names. */
-	sheetId?: string;
-	/** The document signed on the sheet's page, which its code names (older sheets' don't). */
-	documentId?: string;
-}
+/**
+ * A page as its printed code says it is: of a guardian sheet, the sheet and the document signed on
+ * the page, which its code names.
+ */
+export type PrintedScanPage = { pageKey: string; fields: PaperField[] } & (
+	{ sheetId: string; documentId: string } | { sheetId?: undefined; documentId?: undefined }
+);
 
 /**
  * What page of whose documents a code is printed on, checked here, whatever the client made of it:
@@ -86,12 +84,9 @@ export async function printedPage({
 		throw apiError({ code: 'INVALID_INPUT', message: m.postalScanWrongCode() });
 	}
 	const fields = fieldsOfCode(checked.code);
-	return {
-		pageKey: await pageKeyOf({ code: checked.code, fields, contentKey }),
-		fields,
-		sheetId: checked.claims.sheetId,
-		documentId: checked.claims.documentId
-	};
+	const pageKey = await pageKeyOf({ code: checked.code, fields, contentKey });
+	const { sheetId, documentId } = checked.claims;
+	return sheetId === undefined ? { pageKey, fields } : { pageKey, fields, sheetId, documentId };
 }
 
 /** The scan of a page a person has already, if any. */

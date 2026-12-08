@@ -26,6 +26,18 @@ export function getAgeAtConference({
 	return years;
 }
 
+/** How old somebody has to be for an account of their own. */
+const MIN_ACCOUNT_AGE = 13;
+
+/**
+ * The latest birthday an account holder may have: `now` (the current time by default)
+ * `MIN_ACCOUNT_AGE` calendar years back, on a leap day the 28th. Computed per call, so a page
+ * open over midnight or a long-running server never checks against a day that has passed.
+ */
+export function youngestAllowedBirthday(now: Date = new Date()) {
+	return dayjs(now).subtract(MIN_ACCOUNT_AGE, 'year').toDate();
+}
+
 /** The age of majority a conference has unless its team set another (`conference.ageOfMajority`). */
 export const DEFAULT_AGE_OF_MAJORITY = 18;
 /** The ages of majority a conference may set (`updateConference`). */

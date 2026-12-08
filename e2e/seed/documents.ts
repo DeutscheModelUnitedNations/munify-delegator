@@ -125,7 +125,7 @@ export async function seedDocuments(db: NodePgDatabase) {
 	});
 	await db
 		.update(schema.conference)
-		.set({ unlockPostals: true })
+		.set({ unlockDocuments: true })
 		.where(eq(schema.conference.id, d.conferenceC));
 	const conferences = [d.conferenceA, d.conferenceB, d.conferenceC];
 	const documentIds = (
