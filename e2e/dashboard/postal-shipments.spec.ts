@@ -22,6 +22,9 @@ test('a minor says the guardian sheet is in the post, waits for it, and can take
 	await expect(address.locator('address')).toBeVisible();
 	await address.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByRole('heading', { name: 'Wohin das Dokument geht' })).toBeVisible();
+	// the address step closes a while after going on (in CI later than the default 5 s), then
+	// only the address kept under its heading is left
+	await expect(address).toHaveCount(0, { timeout: 15_000 });
 	await expect(page.locator('address')).toBeVisible();
 	// she watched the guide before, so the sheet to download and print follows
 	await expect(page.getByTestId('guardian-post')).toBeVisible();
