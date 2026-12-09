@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy, type Snippet } from 'svelte';
 	import type { Readable } from 'svelte/store';
-	import { Editor, EditorContent } from 'svelte-tiptap';
-	import BubbleMenu from './BubbleMenu.svelte';
+	import { Editor, EditorContent, BubbleMenu } from 'svelte-tiptap';
 	import { createEditor } from './createEditor';
 	import { editorContentStore } from './editorStore';
 	import { paperStatsStore, type PaperStats } from './paperStatsStore';
