@@ -2701,7 +2701,7 @@
 	"giroCodeDescription": "Scan the GiroCode with your banking app to pay quickly and easily (might only work from EU countries with SEPA transactions).",
 	"givenName": "Given Name",
 	"globalNotes": "Global Notes",
-	"globalNotesHint": "Please include the date, conference and author with every note – that is very helpful for future evaluation.",
+	"globalNotesHint": "Global notes follow the person to every conference. Use them mainly for misconduct and warnings that other conferences should know about, not for notes that only matter within this conference. Please include the date, conference and author with every note – that is very helpful for future evaluation.",
 	"goToConferenceInfo": "Access Information Page",
 	"goToDashboard": "Go to overview",
 	"goToPaperHub": "Go to Paper Hub",

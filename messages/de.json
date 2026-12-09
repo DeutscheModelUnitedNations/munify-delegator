@@ -2701,7 +2701,7 @@
 	"giroCodeDescription": "Scanne den GiroCode mit deiner Banking-App, um schnell und einfach zu zahlen.",
 	"givenName": "Vorname",
 	"globalNotes": "Globale Notizen",
-	"globalNotesHint": "Bitte gib bei jeder Notiz Datum, Konferenz und Autor*in an – das hilft bei späteren Einschätzungen sehr.",
+	"globalNotesHint": "Globale Notizen begleiten die Person auf jede Konferenz. Nutze sie vor allem für Fehlverhalten und Warnungen, die auch andere Konferenzen kennen sollten, und nicht für Notizen, die nur innerhalb dieser Konferenz wichtig sind. Bitte gib bei jeder Notiz Datum, Konferenz und Autor*in an – das hilft bei späteren Einschätzungen sehr.",
 	"goToConferenceInfo": "Zur Informationsseite",
 	"goToDashboard": "Zur Übersicht",
 	"goToPaperHub": "Zum Papier-Hub",
