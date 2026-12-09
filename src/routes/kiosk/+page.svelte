@@ -5,6 +5,7 @@
 	in kiosk mode why its link did not open one.
 -->
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -57,6 +58,6 @@
 				{refused === 'NEEDS_PIN' ? m.kioskClaimNeedsPin() : m.kioskClaimInvalid()}
 			</span>
 		</div>
-		<a class="btn self-start" href="/">{m.kioskToStart()}</a>
+		<a class="btn self-start" href={resolve('/')}>{m.kioskToStart()}</a>
 	</main>
 {/if}

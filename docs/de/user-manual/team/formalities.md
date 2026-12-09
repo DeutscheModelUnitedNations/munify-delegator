@@ -130,6 +130,15 @@ Auf der Personenkarte stehen unter **Formalitäten** alle Dokumente der Person m
 
 Erinnerungsmails zählen ab der ersten Veröffentlichung, was die Person noch unterschreiben muss oder ob ihr Dokument der Erziehungsberechtigten noch nicht abgeschickt oder verloren ist.
 
+### Am Gerät des Teams ausfüllen lassen {#kiosk}
+
+Hat jemand am Anmeldetag die Unterlagen noch nicht fertig, gibst du der Person ein Gerät des Teams in die Hand, am besten ein Tablet mit Stift. Auf der Personenkarte startet die Teilnehmendenbetreuung im Reiter **Formalitäten** mit **Gerät übergeben** den Kiosk-Modus, solange noch Dokumente offen sind:
+
+- **Dieses Gerät**: Du legst eine PIN aus 4 bis 6 Ziffern fest und gibst dein Gerät weiter. Zurück in dein Konto kommst du nur mit dieser PIN oder, falls du sie vergessen hast, indem du das Gerät abmeldest.
+- **Anderes Tablet**: Du scannst den QR-Code mit einem Tablet, auf dem niemand angemeldet ist. Der Code gilt einmal und zehn Minuten.
+
+Auf dem Gerät macht die Person dort weiter, wo sie aufgehört hat, und unterschreibt mit Stift oder Finger. Sonst ist dort nichts möglich: keine anderen Seiten, keine Downloads, kein Zurücksetzen. Ist sie minderjährig, erstellt sie das Dokument der Erziehungsberechtigten, und ihr druckt es für sie aus. Mit **Fertig, Gerät zurückgeben** endet der Kiosk-Modus. Er endet auch nach zehn Minuten ohne Eingabe oder wenn du auf der Personenkarte **Beenden** wählst. Über **Für das Team** oben auf dem Gerät verlässt du ihn mit der PIN. Sperre das Tablet am besten zusätzlich auf den Browser (iPad: Geführter Zugriff, Android: Bildschirm anpinnen).
+
 ## Dokumentvorlagen {#document-templates}
 
 Systemadmins pflegen die Vorlagen unter **Dokumentvorlagen** im Kontomenü, mit demselben Editor, aber ohne Fassungen. Eine geänderte Vorlage erreicht neue Konferenzen sofort. Bestehende Konferenzen übernehmen sie über **Auf Vorlage zurücksetzen** oder fügen sie über **Aus Vorlagen** neu hinzu.
