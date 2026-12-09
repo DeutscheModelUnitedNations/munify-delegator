@@ -16,7 +16,7 @@ import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singlePart
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { detailsFingerprint } from '../../src/routes/(authenticated)/dashboard/[conferenceId]/documents/postalDetails';
 import { upsertConference } from './conference';
-import { publishGuardianContract } from './documents';
+import { publishGuardianContract, signGuardianContractOnPaper } from './documents';
 import { upsertParticipant } from './participant';
 import { upsertTeamMember } from './teamMember';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
@@ -167,24 +167,6 @@ async function seedGuardianSheets(
 	await publishGuardianContract({ db, conferenceId, documentId, versionId });
 
 	for (const participantId of people) {
-		const [signature] = await db
-			.insert(schema.documentSignature)
-			.values({
-				participantId,
-				documentId,
-				versionId,
-				via: 'PAPER',
-				answers: {},
-				signedAt: new Date(),
-				detailsSnapshot: { placeholders: {}, minor: true }
-			})
-			.returning({ id: schema.documentSignature.id });
-		const [sheet] = await db
-			.insert(schema.guardianSheet)
-			.values({ participantId, guardianNames: ['Erika Muster'] })
-			.returning({ id: schema.guardianSheet.id });
-		await db
-			.insert(schema.guardianSheetSignature)
-			.values({ sheetId: sheet.id, signatureId: signature.id });
+		await signGuardianContractOnPaper({ db, participantId, documentId, versionId });
 	}
 }
