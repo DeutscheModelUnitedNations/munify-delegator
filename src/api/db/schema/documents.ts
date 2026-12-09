@@ -180,6 +180,53 @@ export const documentProgress = snakeCase.table(
 	]
 );
 
+/** Why a kiosk session ended (`docs/architecture/documents.md`, "Kiosk mode"). */
+export const kioskEndReason = pgEnum('kiosk_end_reason', [
+	/** The person reached the end of the flow and handed the device back. */
+	'DONE',
+	/** A team member ended it, on the device (with the PIN) or from the user card. */
+	'STAFF',
+	/** Nobody used the device for a while. */
+	'IDLE',
+	/** A newer session for the same person replaced it. */
+	'REPLACED',
+	/** The link to open it was not opened in time. */
+	'EXPIRED'
+]);
+
+/**
+ * A device handed to a person by participant care to finish their documents on it (kiosk mode).
+ * The device keeps a cookie with the session's token (`kioskToken.ts`, derived from the id, never
+ * stored); while it is valid, requests from that device act as the person, limited to their
+ * documents. One open session per person.
+ */
+export const kioskSession = snakeCase.table(
+	'kiosk_session',
+	{
+		...defaultIdAndTimestamps,
+		participantId: participantRef('cascade'),
+		/** The team member who started it. */
+		startedById: userSetNull(),
+		/** scrypt hash of the PIN that lets a team member leave kiosk mode on their own device. */
+		pinHash: text(),
+		/** Wrong PINs entered in a row; too many end the session for good. */
+		pinAttempts: integer().notNull().default(0),
+		/** Until when the link opening it on a device works; once opened (`claimedAt`) it never does again. */
+		claimExpiresAt: timestamp({ precision: 3 }).notNull(),
+		claimedAt: timestamp({ precision: 3 }),
+		/** The device's last sign of life, for the idle timeout. */
+		lastSeenAt: timestamp({ precision: 3 }),
+		endedAt: timestamp({ precision: 3 }),
+		endedReason: kioskEndReason(),
+		endedById: userSetNull()
+	},
+	(table) => [
+		uniqueIndex('kiosk_session_open_key')
+			.on(table.participantId)
+			.where(sql`${table.endedAt} is null`)
+	]
+);
+
 /** A person's signature of one version, with what proves it. */
 export const documentSignature = snakeCase.table(
 	'document_signature',
@@ -212,7 +259,12 @@ export const documentSignature = snakeCase.table(
 		recordedById: userSetNull(),
 		invalidatedAt: timestamp({ precision: 3 }),
 		invalidatedReason: documentInvalidation(),
-		invalidatedById: userSetNull()
+		invalidatedById: userSetNull(),
+		/** The kiosk session it was signed in, on a device of the team; null on the person's own. */
+		kioskSessionId: text().references(() => kioskSession.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		})
 	},
 	(table) => [
 		uniqueIndex('document_signature_valid_key')

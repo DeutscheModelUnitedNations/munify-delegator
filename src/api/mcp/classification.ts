@@ -1182,7 +1182,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'invalidatedAt',
 			'invalidatedReason',
 			'invalidatedById',
-			'recordedById'
+			'recordedById',
+			'kioskSessionId'
 		],
 		redacted: [
 			'answers',
@@ -1194,6 +1195,24 @@ const FIELDS: Record<string, TypeClassification> = {
 			'detailsSnapshot'
 		]
 	},
+	// When a device was handed to a person to sign on, and by whom; the PIN hash is never answered.
+	Kiosksession: {
+		visible: [
+			...ROW,
+			'participantId',
+			'startedById',
+			'pinAttempts',
+			'claimExpiresAt',
+			'claimedAt',
+			'lastSeenAt',
+			'endedAt',
+			'endedReason',
+			'endedById'
+		],
+		redacted: ['pinHash']
+	},
+	KioskStart: { visible: ['sessionId', 'claimExpiresAt'], redacted: ['claimUrl'] },
+	KioskDevice: { visible: ['sessionId', 'state', 'conferenceId', 'userId', 'hasPin'] },
 	Documentsignaturechange: {
 		visible: ['id', 'createdAt', 'search_distance', 'signatureId', 'fieldId', 'changedById'],
 		redacted: ['before', 'after', 'reason']

@@ -1051,13 +1051,35 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			recordedById: TEAM,
 			invalidatedAt: KEEP,
 			invalidatedReason: KEEP,
-			invalidatedById: TEAM
+			invalidatedById: TEAM,
+			kioskSessionId: KEEP
 		},
 		rows: (subject) =>
 			db
 				.select()
 				.from(s.documentSignature)
 				.where(inArray(s.documentSignature.participantId, subject.participantIds))
+	}),
+	kioskSession: exported(s.kioskSession, {
+		title: m.dataExportTableKioskSession,
+		columns: {
+			...ROW,
+			participantId: KEEP,
+			startedById: TEAM,
+			pinHash: { omit: 'a secret of the team member who started it, never about the person' },
+			pinAttempts: KEEP,
+			claimExpiresAt: KEEP,
+			claimedAt: KEEP,
+			lastSeenAt: KEEP,
+			endedAt: KEEP,
+			endedReason: KEEP,
+			endedById: TEAM
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.kioskSession)
+				.where(inArray(s.kioskSession.participantId, subject.participantIds))
 	}),
 	documentSignatureScan: exported(s.documentSignatureScan, {
 		title: m.dataExportTableDocumentSignatureScan,

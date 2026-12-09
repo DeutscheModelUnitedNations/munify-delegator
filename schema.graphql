@@ -3065,6 +3065,9 @@ type Conferenceparticipant {
   """Get the guardianSheets related to this conferenceParticipant"""
   guardianSheets(limit: Int, offset: Int, orderBy: GuardiansheetOrderInputArgument, search: GuardiansheetSearchInputArgument, where: GuardiansheetWhereInputArgument): [Guardiansheet!]!
   id: ID!
+
+  """Get the kioskSessions related to this conferenceParticipant"""
+  kioskSessions(limit: Int, offset: Int, orderBy: KiosksessionOrderInputArgument, search: KiosksessionSearchInputArgument, where: KiosksessionWhereInputArgument): [Kiosksession!]!
   messagingSuspended: Boolean!
   nsaCardNumber: Int!
 
@@ -3167,6 +3170,7 @@ input ConferenceparticipantWhereInputArgument {
   documentSignatures: DocumentsignatureWhereInputArgument
   guardianSheets: GuardiansheetWhereInputArgument
   id: IDWhereInputArgument
+  kioskSessions: KiosksessionWhereInputArgument
   messagingSuspended: BooleanWhereInputArgument
   nsaCardNumber: IntWhereInputArgument
   paymentInfoRead: BooleanWhereInputArgument
@@ -3977,6 +3981,10 @@ type Documentsignature {
   invalidatedReason: DocumentinvalidationEnum
   ip: String
 
+  """Get the kioskSessions related to this documentSignature"""
+  kioskSession(orderBy: KiosksessionOrderInputArgument, where: KiosksessionWhereInputArgument): Kiosksession
+  kioskSessionId: ID
+
   """Get the conferenceParticipants related to this documentSignature"""
   participant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
   participantId: ID!
@@ -4021,6 +4029,7 @@ input DocumentsignatureOrderInputArgument {
   invalidatedById: SortingParameter
   invalidatedReason: SortingParameter
   ip: SortingParameter
+  kioskSessionId: SortingParameter
   participantId: SortingParameter
   pdfFileId: SortingParameter
   recordedById: SortingParameter
@@ -4039,6 +4048,7 @@ enum DocumentsignatureSearchFieldEnum {
   id
   invalidatedById
   ip
+  kioskSessionId
   participantId
   pdfFileId
   recordedById
@@ -4075,6 +4085,8 @@ input DocumentsignatureWhereInputArgument {
   invalidatedById: IDWhereInputArgument
   invalidatedReason: DocumentinvalidationEnum
   ip: StringWhereInputArgument
+  kioskSession: KiosksessionWhereInputArgument
+  kioskSessionId: IDWhereInputArgument
   participant: ConferenceparticipantWhereInputArgument
   participantId: IDWhereInputArgument
   pdfFile: StoredfileWhereInputArgument
@@ -5661,6 +5673,137 @@ type JWK {
   use: String
 }
 
+"""The kiosk session of the device asking."""
+type KioskDevice {
+  conferenceId: ID!
+
+  """Leaving kiosk mode on this device takes the PIN it was started with."""
+  hasPin: Boolean!
+  sessionId: ID!
+  state: KioskState!
+
+  """The person the device was handed to, whose documents it shows."""
+  userId: ID!
+}
+
+"""A kiosk session just started, with the link that opens it on a device."""
+type KioskStart {
+  claimExpiresAt: DateTime!
+
+  """
+  Opens the session on the device that follows it (the QR code), once and until `claimExpiresAt`. Secret: whoever follows it first gets the device acting as the person. Answered only now, never again.
+  """
+  claimUrl: String!
+  sessionId: ID!
+}
+
+enum KioskState {
+  ENDED
+  EXPIRED
+  OPEN
+  WAITING
+}
+
+enum KioskendreasonEnum {
+  DONE
+  EXPIRED
+  IDLE
+  REPLACED
+  STAFF
+}
+
+type Kiosksession {
+  claimExpiresAt: DateTime!
+  claimedAt: DateTime
+  createdAt: DateTime!
+  endedAt: DateTime
+
+  """Get the users related to this kioskSession"""
+  endedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  endedById: ID
+  endedReason: KioskendreasonEnum
+  id: ID!
+  lastSeenAt: DateTime
+
+  """Get the conferenceParticipants related to this kioskSession"""
+  participant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
+  participantId: ID!
+  pinAttempts: Int!
+  pinHash: String
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+
+  """Get the documentSignatures related to this kioskSession"""
+  signatures(limit: Int, offset: Int, orderBy: DocumentsignatureOrderInputArgument, search: DocumentsignatureSearchInputArgument, where: DocumentsignatureWhereInputArgument): [Documentsignature!]!
+
+  """Get the users related to this kioskSession"""
+  startedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  startedById: ID
+  updatedAt: DateTime!
+}
+
+input KiosksessionOrderInputArgument {
+  claimExpiresAt: SortingParameter
+  claimedAt: SortingParameter
+  createdAt: SortingParameter
+  endedAt: SortingParameter
+  endedById: SortingParameter
+  endedReason: SortingParameter
+  id: SortingParameter
+  lastSeenAt: SortingParameter
+  participantId: SortingParameter
+  pinAttempts: SortingParameter
+  pinHash: SortingParameter
+  startedById: SortingParameter
+  updatedAt: SortingParameter
+}
+
+"""A column of kioskSession the search can look at"""
+enum KiosksessionSearchFieldEnum {
+  endedById
+  id
+  participantId
+  pinHash
+  startedById
+}
+
+"""
+Fuzzy search on kioskSession, ranked by how close the columns are to the term
+"""
+input KiosksessionSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [KiosksessionSearchFieldEnum!]
+  term: String!
+}
+
+input KiosksessionWhereInputArgument {
+  AND: [KiosksessionWhereInputArgument!]
+  NOT: KiosksessionWhereInputArgument
+  OR: [KiosksessionWhereInputArgument!]
+  claimExpiresAt: DateTimeWhereInputArgument
+  claimedAt: DateTimeWhereInputArgument
+  createdAt: DateTimeWhereInputArgument
+  endedAt: DateTimeWhereInputArgument
+  endedBy: UserWhereInputArgument
+  endedById: IDWhereInputArgument
+  endedReason: KioskendreasonEnum
+  id: IDWhereInputArgument
+  lastSeenAt: DateTimeWhereInputArgument
+  participant: ConferenceparticipantWhereInputArgument
+  participantId: IDWhereInputArgument
+  pinAttempts: IntWhereInputArgument
+  pinHash: StringWhereInputArgument
+  signatures: DocumentsignatureWhereInputArgument
+  startedBy: UserWhereInputArgument
+  startedById: IDWhereInputArgument
+  updatedAt: DateTimeWhereInputArgument
+}
+
 enum LayoutDocument {
   certificate
 }
@@ -6623,9 +6766,19 @@ type Mutation {
   endAttendanceSession(id: ID!): Boolean!
 
   """
+  Ends a kiosk session from the team side: its device shows that it is to be handed back. False when it had already ended. Participant care of its conference only.
+  """
+  endKioskSession(id: ID!): Boolean!
+
+  """
   The guide page of a committee (`committeeId`) or of an agenda item (`agendaItemId`), created empty and titled after it when there is none yet. These pages fill the sidebar's committee template and stay in their conference. `editGuide` in its conference (NOT_FOUND otherwise).
   """
   ensureGuidePageOf(agendaItemId: ID, committeeId: ID): Guidepage!
+
+  """
+  The person is done on the device in kiosk mode and hands it back: the session ends. FORBIDDEN for anything but a device in kiosk mode.
+  """
+  finishKioskSession: Boolean!
 
   """
   The caller follows an agenda item: its papers reach them right away by mail and in the summary, until they choose otherwise (`updateAgendaItemSubscription`). FORBIDDEN without `reviewPapers` in its conference, NOT_FOUND for an unknown agenda item.
@@ -6683,6 +6836,11 @@ type Mutation {
   The printable cards of the conference's NSA delegates, all of them or those of the given participant rows (participant care). A mutation so no cache hands back old codes; signing writes nothing, so a card comes out the same until its number is raised.
   """
   issueNsaCards(conferenceId: ID!, conferenceParticipantIds: [ID!]): [NsaCard!]!
+
+  """
+  The device in kiosk mode is in use (someone touches it): keeps its session from ending for being idle. FORBIDDEN once it ended.
+  """
+  kioskHeartbeat: Boolean!
 
   """
   Participant care turning a delegate into a supervisor, for someone too old to be a delegate: they leave their delegation (a new head delegate, an empty delegation deleted), keep their part in the conference, are no longer supervised, and supervise everyone left in the delegation. Attending in person.
@@ -7402,7 +7560,7 @@ type Mutation {
   setTableViewDefault(id: ID!, isDefault: Boolean!): Tableview!
 
   """
-  Signs the document's current version (`versionId`, CONFLICT when it is no longer current or already signed) with the answers, the full name as in the profile and the drawn strokes (null: typed name only, for anyone who cannot draw). INVALID_INPUT for missing or unfitting answers, another name or details the document prints that are missing. Only for the caller themselves, never while impersonating (FORBIDDEN), once the documents are unlocked and the document asks them. The PDF follows (`pdfFile`); once nothing is left to sign a confirmation mail goes out.
+  Signs the document's current version (`versionId`, CONFLICT when it is no longer current or already signed) with the answers, the full name as in the profile and the drawn strokes (null: typed name only, for anyone who cannot draw). On a device in kiosk mode the signature names its kiosk session. INVALID_INPUT for missing or unfitting answers, another name or details the document prints that are missing. Only for the caller themselves, never while impersonating (FORBIDDEN), once the documents are unlocked and the document asks them. The PDF follows (`pdfFile`); once nothing is left to sign a confirmation mail goes out.
   """
   signDocument(answers: JSON!, documentId: ID!, signerName: String!, strokes: JSON, versionId: ID!): Documentsignature!
 
@@ -7448,6 +7606,11 @@ type Mutation {
   Acts as `targetUserId` from the next request on, until `stopImpersonation`, the session ends or the impersonation token expires. The provider issues the target's tokens through a token exchange that names the caller as their actor (`act`), and the OIDC library keeps them next to the caller's own session and checks them against it on every request. Whether the caller may still impersonate the target is checked on every request too (`impersonationHandle` in `userPermissions.ts`). FORBIDDEN when the caller may not or already impersonates somebody, or the deployment is not set up for it; CONFLICT when the provider refuses the exchange.
   """
   startImpersonation(targetUserId: ID!): Boolean!
+
+  """
+  Starts kiosk mode for a person of the conference: a device handed to them shows only their documents, acting as them, until it is ended. `pin` (4 to 6 digits) is for the team member's own device: leaving kiosk mode there takes it. Replaces a session of the person that runs. Participant care only (`manageParticipants`), on their own account (FORBIDDEN while impersonating, over MCP or in kiosk mode).
+  """
+  startKioskSession(conferenceId: ID!, pin: String, userId: ID!): KioskStart!
 
   """
   Puts the caller back in their own session; outside an impersonation nothing changes.
@@ -9868,6 +10031,17 @@ type Query {
 
   """List all instanceLinks"""
   instanceLinks(limit: Int, offset: Int, orderBy: InstancelinkOrderInputArgument, search: InstancelinkSearchInputArgument, where: InstancelinkWhereInputArgument): [Instancelink!]!
+
+  """
+  The kiosk session of the device asking, also once it ended (the device then shows that it is to be handed back). FORBIDDEN for anything but a device in kiosk mode.
+  """
+  kioskDevice: KioskDevice!
+
+  """Get a single kioskSession by ID"""
+  kioskSession(id: ID!): Kiosksession!
+
+  """List all kioskSessions"""
+  kioskSessions(limit: Int, offset: Int, orderBy: KiosksessionOrderInputArgument, search: KiosksessionSearchInputArgument, where: KiosksessionWhereInputArgument): [Kiosksession!]!
 
   """Where to send the browser to end the session at the identity provider."""
   logoutUrl: String!
@@ -12628,6 +12802,12 @@ type Subscription {
 
   """List all instanceLinks"""
   instanceLinks(limit: Int, offset: Int, orderBy: InstancelinkOrderInputArgument, search: InstancelinkSearchInputArgument, where: InstancelinkWhereInputArgument): [Instancelink!]!
+
+  """Get a single kioskSession by ID"""
+  kioskSession(id: ID!): Kiosksession!
+
+  """List all kioskSessions"""
+  kioskSessions(limit: Int, offset: Int, orderBy: KiosksessionOrderInputArgument, search: KiosksessionSearchInputArgument, where: KiosksessionWhereInputArgument): [Kiosksession!]!
 
   """List all mcpAuditEntries"""
   mcpAuditEntries(limit: Int, offset: Int, orderBy: McpauditentryOrderInputArgument, search: McpauditentrySearchInputArgument, where: McpauditentryWhereInputArgument): [Mcpauditentry!]!

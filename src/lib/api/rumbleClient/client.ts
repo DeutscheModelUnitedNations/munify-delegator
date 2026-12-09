@@ -2496,6 +2496,13 @@ export type Conferenceparticipant = {
     where?: GuardiansheetWhereInputArgument | null | undefined
   }) => Guardiansheet[],
   id: ID,
+  kioskSessions: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: KiosksessionOrderInputArgument | null | undefined,
+    search?: KiosksessionSearchInputArgument | null | undefined,
+    where?: KiosksessionWhereInputArgument | null | undefined
+  }) => Kiosksession[],
   messagingSuspended: Boolean,
   nsaCardNumber: Int,
   ofAgeAtConference: Boolean,
@@ -2586,6 +2593,7 @@ export type ConferenceparticipantWhereInputArgument = {
   documentSignatures?: DocumentsignatureWhereInputArgument | null | undefined,
   guardianSheets?: GuardiansheetWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
+  kioskSessions?: KiosksessionWhereInputArgument | null | undefined,
   messagingSuspended?: BooleanWhereInputArgument | null | undefined,
   nsaCardNumber?: IntWhereInputArgument | null | undefined,
   paymentInfoRead?: BooleanWhereInputArgument | null | undefined,
@@ -3259,6 +3267,11 @@ export type Documentsignature = {
   invalidatedById: ID | null,
   invalidatedReason: DocumentinvalidationEnum | null,
   ip: String | null,
+  kioskSession: (p?: {
+    orderBy?: KiosksessionOrderInputArgument | null | undefined,
+    where?: KiosksessionWhereInputArgument | null | undefined
+  }) => Kiosksession | null,
+  kioskSessionId: ID | null,
   participant: (p?: {
     orderBy?: ConferenceparticipantOrderInputArgument | null | undefined,
     where?: ConferenceparticipantWhereInputArgument | null | undefined
@@ -3309,6 +3322,7 @@ export type DocumentsignatureOrderInputArgument = {
   invalidatedById?: SortingParameter | null | undefined,
   invalidatedReason?: SortingParameter | null | undefined,
   ip?: SortingParameter | null | undefined,
+  kioskSessionId?: SortingParameter | null | undefined,
   participantId?: SortingParameter | null | undefined,
   pdfFileId?: SortingParameter | null | undefined,
   recordedById?: SortingParameter | null | undefined,
@@ -3321,7 +3335,7 @@ export type DocumentsignatureOrderInputArgument = {
   via?: SortingParameter | null | undefined    
 };
 		
-export type DocumentsignatureSearchFieldEnum = "documentId" | "id" | "invalidatedById" | "ip" | "participantId" | "pdfFileId" | "recordedById" | "signatureFileId" | "signerName" | "userAgent" | "versionId";
+export type DocumentsignatureSearchFieldEnum = "documentId" | "id" | "invalidatedById" | "ip" | "kioskSessionId" | "participantId" | "pdfFileId" | "recordedById" | "signatureFileId" | "signerName" | "userAgent" | "versionId";
 		
 export type DocumentsignatureSearchInputArgument = {
   fields?: DocumentsignatureSearchFieldEnum[] | undefined,
@@ -3344,6 +3358,8 @@ export type DocumentsignatureWhereInputArgument = {
   invalidatedById?: IDWhereInputArgument | null | undefined,
   invalidatedReason?: DocumentinvalidationEnum | null | undefined,
   ip?: StringWhereInputArgument | null | undefined,
+  kioskSession?: KiosksessionWhereInputArgument | null | undefined,
+  kioskSessionId?: IDWhereInputArgument | null | undefined,
   participant?: ConferenceparticipantWhereInputArgument | null | undefined,
   participantId?: IDWhereInputArgument | null | undefined,
   pdfFile?: StoredfileWhereInputArgument | null | undefined,
@@ -4542,6 +4558,106 @@ export type JWK = {
   use: String | null    
 };
 		
+export type KioskDevice = {
+  conferenceId: ID,
+  hasPin: Boolean,
+  sessionId: ID,
+  state: KioskState,
+  userId: ID    
+};
+		
+export type KioskStart = {
+  claimExpiresAt: DateTime,
+  claimUrl: String,
+  sessionId: ID    
+};
+		
+export type KioskState = "ENDED" | "EXPIRED" | "OPEN" | "WAITING";
+		
+export type KioskendreasonEnum = "DONE" | "EXPIRED" | "IDLE" | "REPLACED" | "STAFF";
+		
+export type Kiosksession = {
+  claimExpiresAt: DateTime,
+  claimedAt: DateTime | null,
+  createdAt: DateTime,
+  endedAt: DateTime | null,
+  endedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  endedById: ID | null,
+  endedReason: KioskendreasonEnum | null,
+  id: ID,
+  lastSeenAt: DateTime | null,
+  participant: (p?: {
+    orderBy?: ConferenceparticipantOrderInputArgument | null | undefined,
+    where?: ConferenceparticipantWhereInputArgument | null | undefined
+  }) => Conferenceparticipant,
+  participantId: ID,
+  pinAttempts: Int,
+  pinHash: String | null,
+  search_distance: Float | null,
+  signatures: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: DocumentsignatureOrderInputArgument | null | undefined,
+    search?: DocumentsignatureSearchInputArgument | null | undefined,
+    where?: DocumentsignatureWhereInputArgument | null | undefined
+  }) => Documentsignature[],
+  startedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  startedById: ID | null,
+  updatedAt: DateTime    
+};
+		
+export type KiosksessionOrderInputArgument = {
+  claimExpiresAt?: SortingParameter | null | undefined,
+  claimedAt?: SortingParameter | null | undefined,
+  createdAt?: SortingParameter | null | undefined,
+  endedAt?: SortingParameter | null | undefined,
+  endedById?: SortingParameter | null | undefined,
+  endedReason?: SortingParameter | null | undefined,
+  id?: SortingParameter | null | undefined,
+  lastSeenAt?: SortingParameter | null | undefined,
+  participantId?: SortingParameter | null | undefined,
+  pinAttempts?: SortingParameter | null | undefined,
+  pinHash?: SortingParameter | null | undefined,
+  startedById?: SortingParameter | null | undefined,
+  updatedAt?: SortingParameter | null | undefined    
+};
+		
+export type KiosksessionSearchFieldEnum = "endedById" | "id" | "participantId" | "pinHash" | "startedById";
+		
+export type KiosksessionSearchInputArgument = {
+  fields?: KiosksessionSearchFieldEnum[] | undefined,
+  term: String    
+};
+		
+export type KiosksessionWhereInputArgument = {
+  AND?: KiosksessionWhereInputArgument[] | undefined,
+  NOT?: KiosksessionWhereInputArgument | null | undefined,
+  OR?: KiosksessionWhereInputArgument[] | undefined,
+  claimExpiresAt?: DateTimeWhereInputArgument | null | undefined,
+  claimedAt?: DateTimeWhereInputArgument | null | undefined,
+  createdAt?: DateTimeWhereInputArgument | null | undefined,
+  endedAt?: DateTimeWhereInputArgument | null | undefined,
+  endedBy?: UserWhereInputArgument | null | undefined,
+  endedById?: IDWhereInputArgument | null | undefined,
+  endedReason?: KioskendreasonEnum | null | undefined,
+  id?: IDWhereInputArgument | null | undefined,
+  lastSeenAt?: DateTimeWhereInputArgument | null | undefined,
+  participant?: ConferenceparticipantWhereInputArgument | null | undefined,
+  participantId?: IDWhereInputArgument | null | undefined,
+  pinAttempts?: IntWhereInputArgument | null | undefined,
+  pinHash?: StringWhereInputArgument | null | undefined,
+  signatures?: DocumentsignatureWhereInputArgument | null | undefined,
+  startedBy?: UserWhereInputArgument | null | undefined,
+  startedById?: IDWhereInputArgument | null | undefined,
+  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+};
+		
 export type LayoutDocument = "certificate";
 		
 export type Locale = string;
@@ -5079,10 +5195,14 @@ export type Mutation = {
   endAttendanceSession: (p: {
     id: ID
   }) => Boolean,
+  endKioskSession: (p: {
+    id: ID
+  }) => Boolean,
   ensureGuidePageOf: (p?: {
     agendaItemId?: ID | null | undefined,
     committeeId?: ID | null | undefined
   }) => Guidepage,
+  finishKioskSession: Boolean,
   followAgendaItem: (p: {
     agendaItemId: ID
   }) => Boolean,
@@ -5128,6 +5248,7 @@ export type Mutation = {
     conferenceId: ID,
     conferenceParticipantIds?: ID[] | null | undefined
   }) => NsaCard[],
+  kioskHeartbeat: Boolean,
   makeDelegationMemberSupervisor: (p: {
     delegationMemberId: ID
   }) => Conferencesupervisor,
@@ -5570,6 +5691,11 @@ export type Mutation = {
   startImpersonation: (p: {
     targetUserId: ID
   }) => Boolean,
+  startKioskSession: (p: {
+    conferenceId: ID,
+    pin?: String | null | undefined,
+    userId: ID
+  }) => KioskStart,
   stopImpersonation: Boolean,
   swapRoleApplicationRanks: (p: {
     firstRoleApplicationId: ID,
@@ -7283,6 +7409,17 @@ export type Query = {
     search?: InstancelinkSearchInputArgument | null | undefined,
     where?: InstancelinkWhereInputArgument | null | undefined
   }) => Instancelink[],
+  kioskDevice: () => KioskDevice,
+  kioskSession: (p: {
+    id: ID
+  }) => Kiosksession,
+  kioskSessions: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: KiosksessionOrderInputArgument | null | undefined,
+    search?: KiosksessionSearchInputArgument | null | undefined,
+    where?: KiosksessionWhereInputArgument | null | undefined
+  }) => Kiosksession[],
   logoutUrl: String,
   managedAccount: (p: {
     conferenceId: ID,
@@ -9164,6 +9301,16 @@ export type Subscription = {
     search?: InstancelinkSearchInputArgument | null | undefined,
     where?: InstancelinkWhereInputArgument | null | undefined
   }) => Instancelink[],
+  kioskSession: (p: {
+    id: ID
+  }) => Kiosksession,
+  kioskSessions: (p?: {
+    limit?: Int | null | undefined,
+    offset?: Int | null | undefined,
+    orderBy?: KiosksessionOrderInputArgument | null | undefined,
+    search?: KiosksessionSearchInputArgument | null | undefined,
+    where?: KiosksessionWhereInputArgument | null | undefined
+  }) => Kiosksession[],
   mcpAuditEntries: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -10367,7 +10514,7 @@ export const client = {
    */
   liveQuery: makeLiveQuery<Query, false, 'id'>({
 	  urqlClient,
-	  availableSubscriptions: new Set(["accountAction", "accountActions", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceDocuments", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "documentStatuses", "documentTemplates", "documentTodo", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myDocumentSituation", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
+	  availableSubscriptions: new Set(["accountAction", "accountActions", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceDocuments", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "documentStatuses", "documentTemplates", "documentTodo", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "kioskSession", "kioskSessions", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myDocumentSituation", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
 		schema,
     autoIncludeIdField: 'id'
   }),

@@ -11,6 +11,7 @@ import {
 import { oidcHandle, userInfoHandle } from '#api/services/oidc/OIDC';
 import { paraglideMiddleware } from '#lib/paraglide/server';
 import { impersonationHandle } from '#api/handlers/user/userPermissions';
+import { kioskHandle } from '#api/handlers/kioskSession/kioskHandle';
 import { localeOfRequest, runWithLocale } from '#api/services/requestLocale';
 import { createRequestFailureLog } from '#api/services/requestFailure';
 import { building } from '$app/env';
@@ -104,6 +105,9 @@ const linkHandle: Handle = async ({ event, resolve }) => {
 export const handle: Handle = sequence(
 	Sentry.sentryHandle(),
 	linkHandle,
+	// A device in kiosk mode acts as the person it was handed to and opens only the kiosk pages,
+	// whatever account is signed in on it (`docs/architecture/documents.md`, "Kiosk mode").
+	kioskHandle,
 	// Protects the authenticated routes, serves both callback routes and puts the validated session
 	// on `event.locals.oidc`. Everything auth-related used to be spread across route loads.
 	oidcHandle,

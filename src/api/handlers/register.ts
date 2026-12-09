@@ -22,6 +22,7 @@ import './conferenceSeries/conferenceSeries';
 import './documentTemplate/documentTemplate';
 import './conferenceDocument/conferenceDocument';
 import './documentSignature/documentSignature';
+import './kioskSession/kioskSession';
 import './conferenceSupervisor/conferenceSupervisor';
 import './countryIndicator/countryIndicator';
 import './delegation/delegation';

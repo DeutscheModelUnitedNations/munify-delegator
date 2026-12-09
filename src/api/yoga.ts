@@ -3,6 +3,7 @@ import { dev } from '$app/env';
 import { databaseRuleError, missingRowError } from '#api/services/errors';
 import { reportingMaskError } from '#api/services/maskErrors';
 import { createResolverFailureLog } from '#api/services/requestFailure';
+import { kioskFieldGuard } from '#api/handlers/kioskSession/kioskFieldGuard';
 
 import '#api/handlers/register';
 
@@ -26,6 +27,8 @@ export const yoga = createYoga({
 	// levels down.
 	armorConfig: { maxDepth: { n: 7 } },
 	plugins: [
+		// A device in kiosk mode reaches only the fields of the person's documents
+		kioskFieldGuard,
 		// Answers a write the database's triggers refused as the input error it is, and a single row
 		// that does not exist (or is not the caller's to read) as NOT_FOUND, before masking would
 		// turn either into an unexpected one (yoga runs these plugins ahead of its masking).
