@@ -86,7 +86,7 @@
 	{/if}
 
 	{#if loaded.initialized && paperData}
-		<div class="w-full flex flex-col gap-4" data-tour="paperhub.read.content">
+		<div class="w-full max-w-3xl mx-auto flex flex-col gap-4" data-tour="paperhub.read.content">
 			<!-- Paper Content -->
 
 			<PaperContent paper={paperData} {loaded} editable={false} headerData={resolutionHeaderData} />

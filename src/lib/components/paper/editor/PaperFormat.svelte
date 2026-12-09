@@ -31,7 +31,14 @@
 </script>
 
 {#if settings}
-	<CommonEditor {settings} {editable} {onQuoteSelection} showStats>
+	<!-- The text fills its box: the page sets the reading width (paperColumn) -->
+	<CommonEditor
+		{settings}
+		{editable}
+		{onQuoteSelection}
+		showStats
+		additionalClasses="prose prose-sm max-w-none"
+	>
 		{#snippet fixedMenu(editor)}
 			<Menu.Wrapper sticky>
 				<Menu.Button
