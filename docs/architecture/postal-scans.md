@@ -168,8 +168,8 @@ page's post step):
 `reportPostalSent` sets `conferenceParticipant.postalSentAt` (with the reporter, `postalSentById`), or
 clears it. Only their word, no status changes. Who may: the person themselves and, naming them by
 participant id, their supervisors (`assertCanReportPostalSent`: `facts.supervised` of the conference),
-so a teacher sending a group's sheets in one envelope says so once (`StudentShipments` on the documents
-page, listing students with a current sheet, also for supervisors who do not come along). Never an AI assistant or whoever impersonates. An
+so a teacher sending a group's sheets in one envelope says so once (the supervisors' page
+`student-documents`, see "Supervisors" in `documents.md`, also for supervisors who do not come along). Never an AI assistant or whoever impersonates. An
 earlier report stays; documents that arrived are refused (CONFLICT) either way.
 
 - **Arrived** (`postalArrivedAt`) is set by what reaches the team, never by the person: the first scan

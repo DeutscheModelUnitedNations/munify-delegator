@@ -114,6 +114,7 @@
 					guardianNames: true,
 					supersededAt: true,
 					downloadedAt: true,
+					downloadedById: true,
 					readings: { documentId: true, guardianIndex: true, signed: true }
 				}
 			})
@@ -163,6 +164,11 @@
 		return {
 			id: current.id,
 			guardianNames: current.guardianNames,
+			// a supervisor printed it for them: it goes back to them signed
+			printedBySupervisorAt:
+				current.downloadedAt && current.downloadedById && current.downloadedById !== userId
+					? current.downloadedAt
+					: undefined,
 			received: guardianPartComplete({
 				guardianCount: current.guardianNames.length,
 				readings: current.readings

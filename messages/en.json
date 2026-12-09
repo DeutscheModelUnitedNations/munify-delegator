@@ -2920,6 +2920,7 @@
 	"guardianSheetPost": "Print the pages with signature fields (one per document) on A4 without scaling and send them signed to the conference's postal address. The pages marked in yellow, including the referenced documents at the end, are for reading only.",
 	"guardianSheetPostTitle": "Send the document",
 	"guardianSheetPrintNow": "Download the document and print its pages with signature fields.",
+	"guardianSheetPrintedBySupervisor": "Your supervisor printed your sheet for your guardians on {date}. Have it signed and give it back: your supervisor posts the sheets together.",
 	"guardianSheetReadOnlyPage": "For reading only: please do not print or send this page. Only the pages with signature fields are signed and sent.",
 	"guardianSheetReportSent": "I have posted the document",
 	"guardianSheetSecondOptional": "Guardian 2 (if any)",

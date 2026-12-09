@@ -2920,6 +2920,7 @@
 	"guardianSheetPost": "Druck die Seiten mit Unterschriftsfeldern (eine je Dokument) auf A4 ohne Skalierung aus und schick sie unterschrieben an die Postanschrift der Konferenz. Die gelb markierten Seiten, auch die verwiesenen Dokumente am Ende, sind nur zum Lesen.",
 	"guardianSheetPostTitle": "Dokument abschicken",
 	"guardianSheetPrintNow": "Lade das Dokument herunter und druck die Seiten mit Unterschriftsfeldern aus.",
+	"guardianSheetPrintedBySupervisor": "Deine Betreuungsperson hat deinen Bogen für die Erziehungsberechtigten am {date} ausgedruckt. Lass ihn unterschreiben und gib ihn zurück: Deine Betreuungsperson schickt die Bögen gesammelt ab.",
 	"guardianSheetReadOnlyPage": "Nur zum Lesen: Diese Seite bitte nicht ausdrucken und nicht mitschicken. Unterschrieben und geschickt werden nur die Seiten mit Unterschriftsfeldern.",
 	"guardianSheetReportSent": "Ich habe das Dokument abgeschickt",
 	"guardianSheetSecondOptional": "Erziehungsberechtigte*r 2 (falls vorhanden)",

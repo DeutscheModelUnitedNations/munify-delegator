@@ -7,6 +7,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { logger } from '#lib/logger';
+	import { getLocale } from '#lib/paraglide/runtime';
 	import GuardianSheetButton from '#lib/components/documents/GuardianSheetButton.svelte';
 
 	interface Props {
@@ -17,9 +18,11 @@
 		recorded: boolean;
 		/** The download would be the person's first, which fixes their answers. */
 		freezes?: boolean;
+		/** When a supervisor printed the sheet for them, to hand back signed. */
+		printedBySupervisorAt?: Date;
 	}
 
-	let { conferenceId, sheetId, recorded, freezes = false }: Props = $props();
+	let { conferenceId, sheetId, recorded, freezes = false, printedBySupervisorAt }: Props = $props();
 
 	let busy = $state(false);
 
@@ -36,6 +39,16 @@
 </script>
 
 <div class="flex flex-col gap-4" data-testid="guardian-post">
+	{#if printedBySupervisorAt}
+		<div role="status" class="alert alert-info alert-soft" data-testid="printed-by-supervisor">
+			<i aria-hidden="true" class="ph-duotone ph-student text-xl"></i>
+			<span>
+				{m.guardianSheetPrintedBySupervisor({
+					date: new Date(printedBySupervisorAt).toLocaleDateString(getLocale())
+				})}
+			</span>
+		</div>
+	{/if}
 	{#if sheetId}
 		<!-- the address box's look -->
 		<div class="bg-base-200 rounded-box flex gap-6 p-4">

@@ -237,12 +237,32 @@ interface DocumentsPlan {
 		sentDaysAgo?: number;
 		/** Who said so: the person or a supervisor; the person by default. */
 		sentBy?: string;
+		/**
+		 * Who downloaded it first (which fixes the person's answers): the person or a supervisor;
+		 * whoever posted it by default, nobody while it is not posted.
+		 */
+		downloadedBy?: string;
 		/** What was read of each guardian's signature once arrived; all yes without. */
 		readings?: Reading[];
 	};
 }
 
 type Plans = Partial<Record<DevAccountSub, DocumentsPlan>>;
+
+/** Who first downloaded a seeded sheet and when: a day after it was issued, if anybody did. */
+function downloadOf({
+	sheet,
+	createdAt,
+	userId
+}: {
+	sheet: NonNullable<DocumentsPlan['sheet']>;
+	createdAt: Date;
+	userId: string;
+}) {
+	const by = sheet.downloadedBy ?? (sheet.post === 'none' ? undefined : (sheet.sentBy ?? userId));
+	if (!by) return {};
+	return { downloadedAt: new Date(Math.min(Date.now(), +createdAt + DAY)), downloadedById: by };
+}
 
 const ALL: DocumentsPlan = { signed: 'all' };
 const ALL_DONE_MINOR = (readings: Reading[]): DocumentsPlan => ({
@@ -262,7 +282,13 @@ const PERSONA_PLANS: Partial<Record<ConferenceSeed['plan']['key'], Plans>> = {
 		// everything signed, the sheet posted by the supervisor, not arrived
 		'dev-delegate-minor': {
 			signed: 'all',
-			sheet: { guardians: 2, post: 'sent', sentDaysAgo: 3, sentBy: 'dev-supervisor' }
+			sheet: {
+				guardians: 2,
+				post: 'sent',
+				sentDaysAgo: 3,
+				sentBy: 'dev-supervisor',
+				downloadedBy: 'dev-supervisor'
+			}
 		},
 		// everything signed, the sheet printed for one guardian, not posted
 		'dev-single-minor': { signed: 'all', sheet: { guardians: 1, post: 'none' } },
@@ -555,7 +581,8 @@ function applyPlan({
 			{ length: sheet.guardians },
 			() => `${faker.person.firstName()} ${user.familyName}`
 		),
-		createdAt
+		createdAt,
+		...downloadOf({ sheet, createdAt, userId: row.userId })
 	});
 	for (const document of guardianDocuments)
 		batch.guardianSheetSignature.push({ sheetId, signatureId: signatureIds.get(document.id)! });

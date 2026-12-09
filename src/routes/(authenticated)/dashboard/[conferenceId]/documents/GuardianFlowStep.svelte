@@ -15,7 +15,15 @@
 		step: GuardianStep;
 		conferenceId: string;
 		/** The current guardians' document, if one was issued. */
-		sheet: { id: string; guardianNames: string[]; received: boolean } | undefined;
+		sheet:
+			| {
+					id: string;
+					guardianNames: string[];
+					received: boolean;
+					/** When a supervisor of theirs printed it for them. */
+					printedBySupervisorAt?: Date;
+			  }
+			| undefined;
 		/** False while impersonating: nothing is kept. */
 		recorded: boolean;
 		/** The next download is the person's first, which fixes their answers. */
@@ -45,5 +53,11 @@
 {:else if step === 'guide'}
 	<SheetGuide onDone={onGuideSeen} />
 {:else}
-	<GuardianPostStep {conferenceId} sheetId={sheet?.id} {recorded} {freezes} />
+	<GuardianPostStep
+		{conferenceId}
+		sheetId={sheet?.id}
+		printedBySupervisorAt={sheet?.printedBySupervisorAt}
+		{recorded}
+		{freezes}
+	/>
 {/if}
