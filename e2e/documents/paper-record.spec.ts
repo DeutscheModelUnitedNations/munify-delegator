@@ -20,7 +20,8 @@ test('participant care reads the recorded photo status on the card', async ({ pa
 	await expect(row).toContainText('not required');
 	await expect(row.getByRole('button', { name: /^Papieranmeldung \(bisher\):/ })).toHaveCount(0);
 
-	await row.getByText('Answers', { exact: true }).click();
+	// the row's head opens what was recorded
+	await row.getByRole('button', { name: 'Answers: Papieranmeldung (bisher)' }).click();
 	const answers = row.getByRole('definition');
 	await expect(row.getByRole('term').filter({ hasText: 'Fotostatus' })).toBeVisible();
 	await expect(answers.filter({ hasText: 'Teilweise erlaubt' })).toBeVisible();

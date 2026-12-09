@@ -658,7 +658,11 @@ test('the page lists the topics and a switch saves', async ({ browser }) => {
 	await page.goto('/dashboard');
 	// a click before hydration attaches the handler is lost
 	await waitForHydration(page);
-	await page.getByRole('button', { name: /Nora Care/ }).click();
+	// the account menu opens from its summary, named by the person
+	await page
+		.locator('summary')
+		.filter({ hasText: /Nora Care/ })
+		.click();
 	// the notifications are a tab of the account
 	await page.locator('a[href$="/my-account"]').click();
 	await page.getByRole('tab', { name: /Benachrichtigungen|Notifications/ }).click();

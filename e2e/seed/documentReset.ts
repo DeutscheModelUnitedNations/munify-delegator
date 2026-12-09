@@ -113,7 +113,9 @@ export async function seedDocumentReset(db: NodePgDatabase) {
 				participantId,
 				documentId,
 				versionId,
-				via: 'PAPER',
+				// signed in the app: a reset takes back those, never what the team recorded on paper
+				via: 'DIGITAL',
+				signerName: `${user.givenName} ${user.familyName}`,
 				answers: {},
 				signedAt: new Date(),
 				detailsSnapshot: { placeholders: {}, minor: true }

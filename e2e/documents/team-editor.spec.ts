@@ -1,5 +1,5 @@
 import { test, expect } from '../support/test';
-import { fixedTestUser, loginAs } from '../support/auth';
+import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { E2E_DOCUMENTS } from '../seed/documents';
 
 // The documents tab of the postal registration (`team/postal-registration?tab=documents`,
@@ -10,8 +10,10 @@ import { E2E_DOCUMENTS } from '../seed/documents';
 const d = E2E_DOCUMENTS;
 
 test('the content lead orders the documents and sets when one is asked', async ({ page }) => {
-	await loginAs(page, fixedTestUser(d.people.contentLeadA));
-	await page.goto(`/en/dashboard/${d.conferenceA}/team/postal-registration?tab=documents`);
+	// signed in right on the page: a key pressed before it hydrated would be lost
+	await loginAs(page, fixedTestUser(d.people.contentLeadA), {
+		startUrl: `/en/dashboard/${d.conferenceA}/team/postal-registration?tab=documents`
+	});
 	// the content lead takes in no post: the documents are their one tab
 	await expect(page.getByRole('tab')).toHaveText(['Application documents']);
 
@@ -26,6 +28,7 @@ test('the content lead orders the documents and sets when one is asked', async (
 	await list.getByRole('button', { name: /Verbindliche Anmeldung/ }).press('Alt+ArrowDown');
 	await expect(titles).toHaveText(['Vertragsbedingungen', 'Verbindliche Anmeldung']);
 	await page.reload();
+	await waitForHydration(page);
 	await expect(titles).toHaveText(['Vertragsbedingungen', 'Verbindliche Anmeldung']);
 
 	// and back, as the fixture has it
@@ -42,7 +45,8 @@ test('the content lead orders the documents and sets when one is asked', async (
 	await expect(page.getByRole('heading', { name: 'Verbindliche Anmeldung' })).toBeVisible();
 
 	// no settings beside the text: whom it asks follows from its fields
-	await expect(page.getByText('Settings', { exact: true })).toHaveCount(0);
+	const editor = page.getByRole('region', { name: 'Verbindliche Anmeldung' });
+	await expect(editor.getByText('Settings', { exact: true })).toHaveCount(0);
 
 	// whether guardians sign is the document's switch, saved like the title and kept on reload
 	const guardians = page.getByRole('checkbox', { name: "Minors need their guardians' signature" });
@@ -50,6 +54,7 @@ test('the content lead orders the documents and sets when one is asked', async (
 	await guardians.uncheck();
 	await expect(page.getByTestId('document-save-state')).toContainText('Saved');
 	await page.reload();
+	await waitForHydration(page);
 	await expect(guardians).not.toBeChecked();
 	await guardians.check();
 	await expect(page.getByTestId('document-save-state')).toContainText('Saved');

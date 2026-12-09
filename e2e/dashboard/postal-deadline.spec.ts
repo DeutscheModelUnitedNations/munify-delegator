@@ -30,7 +30,7 @@ test('the participant sees the documents deadline in the status and on the docum
 	// Personal status: the deadline under the documents, the payment deadline under the payment
 	const step = (task: string, hint: string) =>
 		page.locator('li').filter({ hasText: task }).filter({ hasText: hint });
-	await expect(step('Anmeldeunterlagen', 'bis 8. Feb.')).toBeVisible({ timeout: 30_000 });
+	await expect(step('Verbindliche Anmeldung', 'bis 8. Feb.')).toBeVisible({ timeout: 30_000 });
 	await expect(step('Beitragszahlung', 'bis 1. Feb.')).toBeVisible();
 
 	// The documents page: the deadline ahead, not yet passed

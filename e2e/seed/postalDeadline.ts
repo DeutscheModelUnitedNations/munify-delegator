@@ -13,12 +13,15 @@ import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singlePart
 import { makeSeedTeamMember } from '../../src/api/db/seed-data/teamMember';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { upsertConference } from './conference';
+import { publishGuardianContract } from './documents';
 import { upsertParticipant } from './participant';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
 export const POSTAL_DEADLINE = {
 	conferenceId: 'e2e00000conference0000pdl',
 	roleId: 'e2e00000pdlrole0000000001',
+	documentId: 'e2e00000pdldocument000001',
+	versionId: 'e2e00000pdlversion0000001',
 	singleParticipantId: 'e2e00000pdlsingle00000001',
 	teamMemberId: 'e2e00000pdlteammember0001',
 	pollyId: 'e2e-pdl-polly',
@@ -30,8 +33,16 @@ export const POSTAL_DEADLINE = {
 } as const;
 
 export async function seedPostalDeadline(db: NodePgDatabase) {
-	const { conferenceId, roleId, singleParticipantId, teamMemberId, pollyId, managementId } =
-		POSTAL_DEADLINE;
+	const {
+		conferenceId,
+		roleId,
+		documentId,
+		versionId,
+		singleParticipantId,
+		teamMemberId,
+		pollyId,
+		managementId
+	} = POSTAL_DEADLINE;
 	await upsertConference(db, {
 		id: conferenceId,
 		title: 'E2E Postal Deadline Conference',
@@ -91,6 +102,9 @@ export async function seedPostalDeadline(db: NodePgDatabase) {
 		.insert(schema.conferenceRole)
 		.values(role)
 		.onConflictDoUpdate({ target: schema.conferenceRole.id, set: role });
+
+	// something to sign, so the documents have a step and their deadline
+	await publishGuardianContract({ db, conferenceId, documentId, versionId });
 
 	const participantId = await upsertParticipant(db, conferenceId, pollyId);
 	// Neither paid nor sent: every formal step still open, the postal guide at its first step

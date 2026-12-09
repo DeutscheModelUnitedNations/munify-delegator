@@ -9,8 +9,10 @@ import { E2E_DOCUMENTS } from '../seed/documents';
 const d = E2E_DOCUMENTS;
 
 test('a delegate of age signs the contract in the app', async ({ page }) => {
-	await loginAs(page, fixedTestUser(d.people.signerC));
-	await page.goto(`/en/dashboard/${d.conferenceC}/documents`);
+	// signed in right on the page: a click before it hydrated would be lost
+	await loginAs(page, fixedTestUser(d.people.signerC), {
+		startUrl: `/en/dashboard/${d.conferenceC}/documents`
+	});
 
 	await page.getByRole('button', { name: "Let's start" }).click();
 	await page.getByRole('button', { name: 'My details are correct' }).click();
@@ -37,6 +39,8 @@ test('a delegate of age signs the contract in the app', async ({ page }) => {
 	await expect(signing.getByTestId('signature-name')).toHaveText('Sina Signer');
 
 	const pad = signing.getByTestId('signature-pad');
+	// the mouse draws at viewport coordinates: the pad has to be on screen
+	await pad.scrollIntoViewIfNeeded();
 	const box = await pad.boundingBox();
 	if (!box) throw new Error('the signature pad is not on screen');
 	await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.6);

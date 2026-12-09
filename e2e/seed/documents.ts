@@ -156,10 +156,37 @@ export async function seedDocuments(db: NodePgDatabase) {
 	await upsertTeamMember(db, d.conferenceA, d.people.contentLeadA, 'CONTENT_LEAD');
 	await upsertTeamMember(db, d.conferenceA, d.people.reviewerA, 'REVIEWER');
 	await upsertTeamMember(db, d.conferenceB, d.people.contentLeadB, 'CONTENT_LEAD');
-	const delegate = await upsertParticipant(db, d.conferenceA, d.people.delegateA);
-	await upsertParticipant(db, d.conferenceA, d.people.otherDelegateA);
 	await upsertTeamMember(db, d.conferenceB, d.people.careB, 'PARTICIPANT_CARE');
-	const delegateB = await upsertParticipant(db, d.conferenceB, d.people.delegateB);
+	// delegates, registered (a participant row alone reads none of the conference's documents)
+	await upsertSeatedDelegations(db, {
+		conferenceId: d.conferenceA,
+		delegations: [[A_DELEGATION, 'deu']]
+	});
+	await upsertSeatedDelegations(db, {
+		conferenceId: d.conferenceB,
+		delegations: [[B_DELEGATION, 'deu']]
+	});
+	const delegate = await upsertDelegate(db, {
+		conferenceId: d.conferenceA,
+		userId: d.people.delegateA,
+		delegationId: A_DELEGATION,
+		memberId: A_MEMBER,
+		isHeadDelegate: true
+	});
+	await upsertDelegate(db, {
+		conferenceId: d.conferenceA,
+		userId: d.people.otherDelegateA,
+		delegationId: A_DELEGATION,
+		memberId: A_OTHER_MEMBER,
+		isHeadDelegate: false
+	});
+	const delegateB = await upsertDelegate(db, {
+		conferenceId: d.conferenceB,
+		userId: d.people.delegateB,
+		delegationId: B_DELEGATION,
+		memberId: B_MEMBER,
+		isHeadDelegate: true
+	});
 
 	await db.insert(schema.conferenceDocument).values([
 		{
@@ -278,6 +305,45 @@ async function seedPaperRecord(db: NodePgDatabase, participantId: string) {
 		signedAt: new Date(),
 		detailsSnapshot: { placeholders: {}, minor: false }
 	});
+}
+
+const A_DELEGATION = 'e2e00000docdelegation0002';
+const A_MEMBER = 'e2e00000docmember00000002';
+const A_OTHER_MEMBER = 'e2e00000docmember00000003';
+const B_DELEGATION = 'e2e00000docdelegation0003';
+const B_MEMBER = 'e2e00000docmember00000004';
+
+/** The person's participant row, registered as a member of the delegation. Returns its id. */
+async function upsertDelegate(
+	db: NodePgDatabase,
+	{
+		conferenceId,
+		userId,
+		delegationId,
+		memberId,
+		isHeadDelegate
+	}: {
+		conferenceId: string;
+		userId: string;
+		delegationId: string;
+		memberId: string;
+		isHeadDelegate: boolean;
+	}
+) {
+	const participantId = await upsertParticipant(db, conferenceId, userId);
+	const member = {
+		...makeSeedDelegationMember({
+			delegationId,
+			conferenceParticipantId: participantId,
+			isHeadDelegate
+		}),
+		id: memberId
+	};
+	await db
+		.insert(schema.delegationMember)
+		.values(member)
+		.onConflictDoUpdate({ target: schema.delegationMember.id, set: member });
+	return participantId;
 }
 
 const C_DELEGATION = 'e2e00000docdelegation0001';

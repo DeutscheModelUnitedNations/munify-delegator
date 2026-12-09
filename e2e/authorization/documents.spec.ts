@@ -43,7 +43,7 @@ const CREATE = `mutation ($c: ID!) {
 	createConferenceDocument(conferenceId: $c, title: "E2E created", kind: SIGNED) { id }
 }`;
 const PUBLISH = `mutation ($id: ID!, $resign: Boolean!) {
-	publishConferenceDocument(id: $id, requiresResign: $resign) { id currentVersion { number } }
+	publishConferenceDocument(id: $id, requiresResign: $resign) { id currentVersionId }
 }`;
 const TEMPLATES = `query { documentTemplates { id title } }`;
 const CREATE_TEMPLATE = `mutation { createDocumentTemplate(title: "E2E template", kind: SIGNED) { id } }`;
@@ -153,6 +153,14 @@ test.describe('conference documents', () => {
 			locale: 'en'
 		});
 		expect(first.errors).toBeUndefined();
+		// back as the fixture has it: the team editor's spec reads the titles
+		const restored = await graphql({
+			page: lead,
+			query: UPDATE,
+			variables: { id: d.documents.contract, title: 'Verbindliche Anmeldung' },
+			locale: 'en'
+		});
+		expect(restored.errors).toBeUndefined();
 		const stale = new Date(Date.now() - 60_000).toISOString();
 		expect(
 			codeOf(
@@ -193,9 +201,16 @@ test.describe('conference documents', () => {
 			locale: 'en'
 		});
 		expect(published.errors).toBeUndefined();
-		expect(published.data?.publishConferenceDocument).toMatchObject({
-			currentVersion: { number: 2 }
-		});
+		// the version itself is read afterwards: a mutation's nested selections are planned (and
+		// their filters resolved) before it writes, so the new version is not among them yet
+		const { currentVersionId } = published.data?.publishConferenceDocument as {
+			currentVersionId: string;
+		};
+		const [version] = await sql<{ number: number }>(
+			'select number from conference_document_version where id = $1',
+			[currentVersionId]
+		);
+		expect(version.number).toBe(2);
 		const [signature] = await sql<{ invalidated_reason: string | null }>(
 			'select invalidated_reason from document_signature where id = $1',
 			[d.signature]
@@ -241,6 +256,17 @@ test.describe('conference documents', () => {
 				})
 			)
 		).toBe('INVALID_INPUT');
+		// gone again, never published: the team editor's spec reads the conference's list
+		expect(
+			(
+				await graphql({
+					page: lead,
+					query: `mutation ($id: ID!) { deleteConferenceDocument(id: $id) }`,
+					variables: { id },
+					locale: 'en'
+				})
+			).errors
+		).toBeUndefined();
 	});
 });
 
@@ -308,6 +334,6 @@ test.describe('signatures', () => {
 				 values ('e2e-cross-signature', $1, $2, $3, 'DIGITAL', '{}', 'X', now(), '{}')`,
 				[participant.id, d.documents.contract, d.versions.contract]
 			)
-		).rejects.toThrow(/document_signature_same_conference/);
+		).rejects.toMatchObject({ constraint: 'document_signature_same_conference' });
 	});
 });
