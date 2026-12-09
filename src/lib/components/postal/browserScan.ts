@@ -1,8 +1,9 @@
 import { BarcodeDetector } from '#lib/components/scanner/barcodeDetector';
 import { loadSignedCodeKeys } from '#lib/api/signedCodeKeys';
 import type { ScanPlatform } from '#lib/paperScan/intake/pages';
-import type { CheckCode } from '#lib/paperScan/intake/people';
+import { checkPageCode, type CheckCode } from '#lib/paperScan/intake/people';
 import { verifySignedCode } from '#lib/signedCode/signedCode';
+import { findSheetPageOfCode } from './sheetPageLookup';
 
 /** What the shared reading of scans (`#lib/paperScan/intake`) takes of the browser. */
 
@@ -77,6 +78,13 @@ export const browserPlatform: ScanPlatform<HTMLCanvasElement> = {
 	}
 };
 
-/** Checks a code in the browser, against the keys kept there. */
+/**
+ * Checks a code in the browser, against the keys kept there, and asks the server whose sheet page
+ * a genuine one names.
+ */
 export const checkCode: CheckCode = async (text) =>
-	verifySignedCode({ text, keys: await loadSignedCodeKeys() });
+	checkPageCode({
+		text,
+		verify: async (code) => verifySignedCode({ text: code, keys: await loadSignedCodeKeys() }),
+		findPage: ({ code }) => findSheetPageOfCode(code)
+	});

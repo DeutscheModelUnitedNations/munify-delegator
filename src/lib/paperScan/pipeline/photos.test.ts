@@ -8,13 +8,7 @@ import { cutPage } from '../cutPage';
 import { isBlank } from '../intake/blank';
 import { centerOf, locateMarkers, locateMarkersNear, uprightTurn } from '../markers';
 import { readPaper } from '../readPaper';
-import {
-	renderPdfPage,
-	simulatePhoto,
-	simulateScan,
-	TEST_BLOCK_TOP,
-	type Pixels
-} from '../scanSimulation';
+import { renderPdfPage, simulatePhoto, simulateScan, type Pixels } from '../scanSimulation';
 import { guardianSheetPage, SCANS } from './cases';
 
 /** The mean brightness of the outermost `band` pixels all around `picture` (all of it, given its size). */
@@ -133,7 +127,7 @@ test(
 	async () => {
 		const pdf = await PDFDocument.create();
 		const page = pdf.addPage([SHEET_PAGE.width * POINTS_PER_MM, SHEET_PAGE.height * POINTS_PER_MM]);
-		drawGuardianSheetLines({ page, guardianCount: 2, top: TEST_BLOCK_TOP });
+		drawGuardianSheetLines({ page, guardianCount: 2 });
 		const bytes = await pdf.save();
 		for (const [name, { scan }] of Object.entries(SCANS)) {
 			expect(isBlank(scan(await renderPdfPage({ bytes, dpi: 100 }))), name).toBe(false);

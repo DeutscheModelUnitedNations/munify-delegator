@@ -14,6 +14,7 @@ import { createPhotoReaders } from '#lib/paperScan/camera/photoReaders';
 import type { PhotoReading } from '#lib/paperScan/camera/pageReaderProtocol';
 import type { PageFile } from '#lib/paperScan/intake/takePage';
 import type { FieldReading } from '#lib/paperScan/readPaper';
+import type { SheetPage } from '#lib/documents/guardianSheet';
 import { m } from '#lib/paraglide/messages';
 import { looksLikeSignedCode } from '#lib/signedCode/signedCode';
 import { previewPicture, takePhoto } from './camera';
@@ -32,9 +33,14 @@ import { createWakeLock } from './wakeLock';
  * goes on, and the page is found again in the list. The screen stays on.
  */
 
-/** A page read by the camera: its bare code, what it says (`null`: not readable), and its photo. */
+/**
+ * A page read by the camera: its bare code, whose it is (and the guardian sheet's page it is, as the
+ * server knows it), what it says (`null`: not readable), and its photo.
+ */
 export interface CameraPage {
 	code: string;
+	userId: string;
+	sheetPage?: SheetPage;
 	readings: FieldReading[] | null;
 	file: PageFile;
 }
@@ -81,8 +87,9 @@ type PhotoRead = { photo: PhotoReading } | { failed: unknown };
 
 const pause = (milliseconds: number) => new Promise((later) => setTimeout(later, milliseconds));
 
-/** A code as checked: the bare code, or why it is refused. */
-export type CodeVerdict = { code: string } | { refused: string };
+/** A code as checked: the bare code and whose page it is, or why it is refused. */
+export type CodeVerdict =
+	{ code: string; userId: string; sheetPage?: SheetPage } | { refused: string };
 
 /** The first of a photo's signed codes, checked, with what it says. */
 async function acceptedCode({
@@ -210,10 +217,8 @@ export function createPageCamera({
 		if (running !== run) return;
 		if (!found || !photo.file) return problemWith({ run, message: m.paperCameraNoCode() });
 		if ('refused' in found) return problemWith({ run, message: found.refused });
-		handOn({
-			run,
-			page: { code: found.code, readings: found.readings, file: fileOf(photo.file.bytes) }
-		});
+		const { code, userId, sheetPage, readings } = found;
+		handOn({ run, page: { code, userId, sheetPage, readings, file: fileOf(photo.file.bytes) } });
 	}
 
 	/** Starts reading a photo taken at once; it settles either way, and is handed in in its turn. */

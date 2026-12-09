@@ -4586,6 +4586,18 @@ enum GuardianSheetDownloader {
   TEAM
 }
 
+"""
+A guardian sheet's signature page, as its printed code names it: whose sheet, for how many guardians, and the document signed on it.
+"""
+type GuardianSheetPage {
+  conferenceId: ID!
+  documentId: ID!
+  guardianCount: Int!
+  id: ID!
+  sheetId: ID!
+  userId: ID!
+}
+
 enum GuardianreadingsourceEnum {
   MANUAL
   SCAN
@@ -9794,6 +9806,11 @@ type Query {
   Who downloads the guardian sheet, for its download route, which renders it then: the person it is for (OWN, whose first download fixes their answers: `resetMyDocuments` is refused from then on) or participant care and whoever impersonates the person (TEAM). NOT_FOUND otherwise, also for an AI assistant.
   """
   guardianSheetDownloader(conferenceId: ID!, sheetId: ID!): GuardianSheetDownloader!
+
+  """
+  The guardian sheet's page a scanned code (or its link) names, checked here: whose it is and what to read off it. Null for a code that is forged, of another kind, of a sheet gone, or of a conference where the caller does not take in scans (`manageParticipants`).
+  """
+  guardianSheetPage(code: String!): GuardianSheetPage
 
   """
   The draft's committee template against the committees, as the workspace's committee tab shows it: a row per slot (agenda item pages one per agenda item number), each committee's page state or what is missing, and per committee how many of its own pages are published. `editGuide` in the conference (FORBIDDEN otherwise).

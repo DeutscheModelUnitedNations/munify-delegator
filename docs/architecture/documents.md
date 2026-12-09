@@ -127,16 +127,23 @@ never splits the box across pages, and it takes the document's last block or two
 carries a yellow banner not to print or send it. After the documents follow, for reading, the
 informational documents they refer to (terms, privacy notice), in the versions the signed ones
 pinned (`referencedVersionIds`). The text is set close (9.5 pt, small headings, page
-margins just clear of the marks), so a block follows its document's text where it ends instead of
-at a fixed place: Typst reports where each block's lines start (`<guardian-signature>` metadata,
-read with `typst query` by `compileAndQueryTypst`, checked by `signaturePlacementsOf`), and pdf-lib
-draws the alignment marks, the lines and the code of that page exactly there
-(`#lib/documents/guardianSheet`, `SIGNATURE_BLOCK`). Each page's code names the sheet and the
-document and carries the page's areas (at least 28 mm and as large as its modules need, as main's
-printed pages), so a scan sets the readings of that document only (a code naming a sheet always names its
-document too). A sheet is a print template,
+margins just clear of the marks). **Every block stands at the same place**: at the foot of the page
+its document's text ends on, or of the next where the text leaves less room than the block
+(`SIGNATURE_FRAME_TOP`; the flow keeps the block's height free, and the frame is placed in it at the
+foot). Typst still reports where each block's lines start (`<guardian-signature>` metadata, read with
+`typst query` by `compileAndQueryTypst`), and `signaturePlacementsOf` refuses a render where one is
+not at `SIGNATURE_TOP`. pdf-lib draws the alignment marks, the lines (a sheet for one guardian leaves
+the second column empty) and the code of that page there (`#lib/documents/guardianSheet`,
+`SIGNATURE_BLOCK`). So where a scan reads is the same on every signature page (`sheetAreas`), and
+**the code only names the page**: a signed `print` code with the sheet's id and the document's place
+among the sheet's documents ordered by id (`sheetDocumentPlace`; ids never change, the print order
+may), no issuing time. Whose it is, the conference, the guardian count and the document are looked
+up from the sheet (`findSheetPage`; in the browser `guardianSheetPage`, for `manageParticipants`).
+The link is about 220 characters, a version 10 QR code at error correction Q (`drawPageCode`): 57
+modules in the 38 mm square, 0.58 mm each, and a quarter of it may be written or stained over. A
+sheet is a print template,
 not evidence (the scan is), so it is never stored: it is rendered for each download by `GET
-/dashboard/<conferenceId>/documents/guardian-sheet/<sheetId>`, with fresh codes, for the person and
+/dashboard/<conferenceId>/documents/guardian-sheet/<sheetId>`, with the same codes each time, for the person and
 participant care (`assertCanDownloadGuardianSheet`, asked in-process through
 `mayDownloadGuardianSheet`; supervisors don't download it), limited to 20 renders per account in ten
 minutes. A failed render answers 500 and the button (`GuardianSheetButton`) shows a toast to try

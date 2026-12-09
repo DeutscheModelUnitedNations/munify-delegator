@@ -1,5 +1,10 @@
 import { abilityBuilder, type ApiContext } from '#api/rumble';
-import { assertTeamPermission, handledScans, systemAdmin } from '#api/services/authHelper/rules';
+import {
+	assertTeamPermission,
+	handledScans,
+	hasTeamPermission,
+	systemAdmin
+} from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { assertAllowed } from '#api/services/authHelper/utils';
 import { partIn } from '#api/handlers/conferenceParticipant/conferenceParticipantPermissions';
@@ -42,4 +47,18 @@ export async function assertCanImportPostalScan({
 /** Refuses (NOT_FOUND) unless the caller's delete ability reaches the scan. */
 export async function assertCanDeletePostalScan({ ctx, id }: { ctx: ApiContext; id: string }) {
 	await assertAllowed({ ctx, table: 'postalScan', action: 'delete', id });
+}
+
+/**
+ * Whether the caller may be told whose a guardian sheet's page in the conference is, from its code:
+ * whoever takes in scans there (`manageParticipants`).
+ */
+export function mayLookUpSheetPage({
+	ctx,
+	conferenceId
+}: {
+	ctx: ApiContext;
+	conferenceId: string;
+}) {
+	return hasTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' });
 }

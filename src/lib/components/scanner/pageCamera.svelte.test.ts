@@ -56,7 +56,8 @@ const photoOf = (readings: FieldReading[] | null, text = 'signed:page'): PhotoRe
 });
 
 const accepting = async (text: string): Promise<CodeVerdict> => ({
-	code: text.slice('signed:'.length)
+	code: text.slice('signed:'.length),
+	userId: 'ada'
 });
 
 function setUp({

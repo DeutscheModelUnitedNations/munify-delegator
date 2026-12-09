@@ -4411,6 +4411,8 @@
 	"scanSessionSetupNeedsRole": "Only participant care and project management can start a session. Join an open one to scan along.",
 	"scanSessionType": "Type of session",
 	"scanSessions": "Sessions",
+	"scanSheetPageLookupFailed": "Could not look up whose page this is. Check the connection and scan it again.",
+	"scanSheetPageUnknown": "This page belongs to no guardian sheet you can see here.",
 	"scanStartInfo": "Start info",
 	"scanSwitchSession": "Switch session",
 	"scanSynced": "synced",

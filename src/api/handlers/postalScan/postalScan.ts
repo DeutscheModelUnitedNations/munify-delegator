@@ -1,9 +1,12 @@
+import { z } from 'zod';
 import { enum_, object, query, schemaBuilder } from '#api/rumble';
 import { keptOutcomeSchema } from '#lib/paperScan/intake/rescan';
 import { ensureUploadComplete } from '#api/handlers/storedFile/storedFileService';
+import type { SheetPage } from '#lib/documents/guardianSheet';
 import {
 	assertCanDeletePostalScan,
 	assertCanImportPostalScan,
+	mayLookUpSheetPage,
 	registerPostalScanAbilities
 } from './postalScanPermissions';
 import {
@@ -12,6 +15,7 @@ import {
 	knownReadings,
 	printedPage
 } from './postalScanService';
+import { checkPageCodeHere } from './pageCode';
 import { takeInPage } from './takeInPage';
 
 registerPostalScanAbilities();
@@ -39,6 +43,38 @@ const PostalScanOutcome = schemaBuilder.enumType('PostalScanOutcome', {
 		'`stored`: kept. `replaced`: kept in place of an earlier scan of the page, which said less. `known`: that one says as much already. `differs`: something there before is missing now; the earlier scan stays.',
 	values: keptOutcomeSchema.options
 });
+
+const GuardianSheetPageRef = schemaBuilder.objectRef<SheetPage>('GuardianSheetPage');
+GuardianSheetPageRef.implement({
+	description:
+		"A guardian sheet's signature page, as its printed code names it: whose sheet, for how many guardians, and the document signed on it.",
+	fields: (t) => ({
+		id: t.id({ resolve: ({ sheetId, documentId }) => `${sheetId}.${documentId}` }),
+		userId: t.id({ resolve: ({ userId }) => userId }),
+		conferenceId: t.id({ resolve: ({ conferenceId }) => conferenceId }),
+		sheetId: t.id({ resolve: ({ sheetId }) => sheetId }),
+		documentId: t.id({ resolve: ({ documentId }) => documentId }),
+		guardianCount: t.int({ resolve: ({ guardianCount }) => guardianCount })
+	})
+});
+
+schemaBuilder.queryFields((t) => ({
+	guardianSheetPage: t.field({
+		description:
+			"The guardian sheet's page a scanned code (or its link) names, checked here: whose it is and what to read off it. Null for a code that is forged, of another kind, of a sheet gone, or of a conference where the caller does not take in scans (`manageParticipants`).",
+		type: GuardianSheetPageRef,
+		nullable: true,
+		args: { code: t.arg.string({ required: true }) },
+		validate: z.looseObject({ code: z.string().max(4000) }),
+		resolve: async (_root, { code }, ctx) => {
+			ctx.mustBeLoggedIn();
+			const checked = await checkPageCodeHere(code);
+			const page = checked?.valid ? checked.page : null;
+			if (!page) return null;
+			return (await mayLookUpSheetPage({ ctx, conferenceId: page.conferenceId })) ? page : null;
+		}
+	})
+}));
 
 schemaBuilder.mutationFields((t) => ({
 	importPostalScan: t.field({

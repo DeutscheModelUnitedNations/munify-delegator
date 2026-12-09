@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { m } from '#lib/paraglide/messages';
 import { fetchTeamAccess } from '#lib/api/teamAccess';
 import { verifyCode } from '#api/handlers/signedCode/signedCodeService';
+import { findSheetPage } from '#api/handlers/documentSignature/guardianSheetService';
 import { openIdLink } from './idLink';
 import type { PageServerLoad } from './$types';
 
@@ -21,7 +22,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		path: url.pathname,
 		signedIn: !!locals.oidc,
 		accessOf: fetchTeamAccess,
-		verify: (code) => verifyCode({ text: code })
+		verify: (code) => verifyCode({ text: code }),
+		findPage: findSheetPage
 	});
 	if ('redirect' in outcome) redirect(302, outcome.redirect);
 	error(outcome.status, messages[outcome.reason]());

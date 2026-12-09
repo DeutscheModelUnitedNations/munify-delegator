@@ -15,13 +15,17 @@ import {
 const { keepScan, queryUser } = vi.hoisted(() => ({ keepScan: vi.fn(), queryUser: vi.fn() }));
 vi.mock('#lib/api/rumbleClient/client', () => ({ client: { query: { user: queryUser } } }));
 vi.mock('#lib/components/postal/uploadScan', () => ({ keepScan }));
-vi.mock('#lib/components/scanner/scanAcceptance', () => ({
-	userIdOfCode: (code: string) => code.split('/')[0]
-}));
-vi.mock('#lib/paperScan/readScan', () => ({ fieldsOfCode: () => ['sheetGuardian1Signature'] }));
 
 const pageOf = (readings: CameraPage['readings']): CameraPage => ({
 	code: 'ada/1',
+	userId: 'ada',
+	sheetPage: {
+		userId: 'ada',
+		conferenceId: 'conference',
+		sheetId: 'sheet',
+		documentId: 'contract',
+		guardianCount: 1
+	},
 	readings,
 	file: { name: 'camera.jpg', type: 'image/jpeg', bytes: new Uint8Array([1, 2, 3]) }
 });
@@ -38,7 +42,12 @@ describe('takeCameraPage', () => {
 			conferenceId: 'conference',
 			args: {
 				userId: 'ada',
-				page: { page: 1, code: 'ada/1', fields: ['sheetGuardian1Signature'], readings: signed },
+				page: {
+					page: 1,
+					code: 'ada/1',
+					fields: ['sheetGuardian1PlaceDate', 'sheetGuardian1Signature'],
+					readings: signed
+				},
 				contentKey: expect.stringMatching(/^[0-9a-f]{64}:1$/),
 				file: pageOf(signed).file
 			}

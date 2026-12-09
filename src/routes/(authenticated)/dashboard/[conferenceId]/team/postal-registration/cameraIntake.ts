@@ -4,11 +4,10 @@ import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
 import { keepScan } from '#lib/components/postal/uploadScan';
 import type { CameraPage } from '#lib/components/scanner/pageCamera.svelte';
-import { userIdOfCode } from '#lib/components/scanner/scanAcceptance';
 import { z } from 'zod';
 import { keptOutcomeSchema, type KeptOutcome } from '#lib/paperScan/intake/rescan';
 import { contentKeyOf, hashOf } from '#lib/paperScan/intake/scanFile';
-import { fieldsOfCode } from '#lib/paperScan/readScan';
+import { sheetFieldsOf, sheetReadingsOf } from '#lib/documents/guardianSheet';
 import { errorToastMessage } from '#lib/utils/toast';
 
 /**
@@ -62,15 +61,17 @@ function problemOf({ outcome, readings }: Pick<CameraPage, 'readings'> & { outco
 
 /** Keeps a page the camera read as a scan of its person, and enters what it says. */
 export async function takeCameraPage({
-	page: { code, readings, file },
+	page: { code, userId, sheetPage, readings: read, file },
 	conferenceId
 }: {
 	page: CameraPage;
 	conferenceId: string;
 }): Promise<CameraTaken> {
-	const userId = userIdOfCode(code);
+	// read for two guardians: a sheet for one leaves the second column blank
+	const count = sheetPage?.guardianCount ?? 2;
+	const readings = read && sheetReadingsOf({ readings: read, count });
 	try {
-		const page = { page: 1, code, fields: fieldsOfCode(code), readings };
+		const page = { page: 1, code, fields: sheetFieldsOf(count), readings };
 		const contentKey = contentKeyOf({ hash: await hashOf(file.bytes), page: 1 });
 		const args = { userId, page, contentKey, file };
 		const outcome = await keepScan({ args, source: 'CAMERA', conferenceId });

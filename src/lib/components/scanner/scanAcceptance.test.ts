@@ -3,6 +3,7 @@ import { judgeScan, type ScanAcceptance } from './scanAcceptance';
 import type { SignedCodeCheck } from '#lib/signedCode/signedCode';
 
 vi.mock('#lib/api/signedCodeKeys', () => ({ loadSignedCodeKeys: vi.fn() }));
+vi.mock('#lib/components/postal/sheetPageLookup', () => ({ findSheetPageOfCode: vi.fn() }));
 
 const attendance: ScanAcceptance = { conferenceId: 'mun', kinds: ['live'], printedNametags: true };
 const postal: ScanAcceptance = { conferenceId: 'mun', kinds: ['print'], printedNametags: false };
@@ -26,6 +27,36 @@ describe('judgeScan', () => {
 		).toMatchObject({ accepted: false });
 		expect(
 			judgeScan({ text: 'x', format: 'qr_code', check: live('other'), acceptance: attendance })
+		).toMatchObject({ accepted: false });
+	});
+
+	test("a sheet's page leads to whose the server says it is, in its conference", () => {
+		const print: SignedCodeCheck = {
+			valid: true,
+			code: 'CODE',
+			claims: { kind: 'print', sheetId: 'sheet', document: 0 }
+		};
+		const sheetPage = {
+			userId: 'alice',
+			conferenceId: 'mun',
+			sheetId: 'sheet',
+			documentId: 'contract',
+			guardianCount: 2
+		};
+		const judge = (found: Parameters<typeof judgeScan>[0]['sheetPage']) =>
+			judgeScan({
+				text: 'x',
+				format: 'qr_code',
+				check: print,
+				sheetPage: found,
+				acceptance: postal
+			});
+		expect(judge(sheetPage)).toEqual({ accepted: true, code: 'CODE', userId: 'alice', sheetPage });
+		expect(judge({ ...sheetPage, conferenceId: 'other' })).toMatchObject({ accepted: false });
+		expect(judge(null)).toMatchObject({ accepted: false });
+		expect(judge('failed')).toMatchObject({ accepted: false });
+		expect(
+			judgeScan({ text: 'x', format: 'qr_code', check: print, sheetPage, acceptance: attendance })
 		).toMatchObject({ accepted: false });
 	});
 

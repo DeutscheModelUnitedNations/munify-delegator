@@ -18,37 +18,40 @@ const live: Extract<SignedCodeClaims, { kind: 'live' }> = {
 };
 const print: Extract<SignedCodeClaims, { kind: 'print' }> = {
 	kind: 'print',
-	userId: 'alice',
-	conferenceId: 'mun',
-	issuedAt: 0
+	sheetId: 'sheet',
+	document: 0
 };
+const alice = { userId: 'alice', conferenceId: 'mun' };
+const sheetPage = { ...alice, sheetId: 'sheet', documentId: 'contract', guardianCount: 2 };
 
 describe('idTarget', () => {
 	test('participant care opens a nametag on the user card', () => {
-		expect(idTarget({ claims: live, code: 'C', access: as('PARTICIPANT_CARE') })).toBe(
-			'/dashboard/mun/team/user/alice'
-		);
-		expect(idTarget({ claims: live, code: 'C', access: { isAdmin: true, roles: [] } })).toBe(
-			'/dashboard/mun/team/user/alice'
-		);
+		expect(
+			idTarget({ kind: 'live', person: alice, code: 'C', access: as('PARTICIPANT_CARE') })
+		).toBe('/dashboard/mun/team/user/alice');
+		expect(
+			idTarget({ kind: 'live', person: alice, code: 'C', access: { isAdmin: true, roles: [] } })
+		).toBe('/dashboard/mun/team/user/alice');
 	});
 
 	test('the rest of the team checks a nametag on the entrance scanner', () => {
-		expect(idTarget({ claims: live, code: 'C', access: as('MEMBER') })).toBe(
+		expect(idTarget({ kind: 'live', person: alice, code: 'C', access: as('MEMBER') })).toBe(
 			'/dashboard/mun/team/attendance?code=C'
 		);
 	});
 
 	test("a guardian sheet opens the person's user card, for participant care only", () => {
-		expect(idTarget({ claims: print, code: 'C', access: as('PARTICIPANT_CARE') })).toBe(
-			'/dashboard/mun/team/user/alice'
-		);
-		expect(idTarget({ claims: print, code: 'C', access: as('MEMBER') })).toBeNull();
+		expect(
+			idTarget({ kind: 'print', person: alice, code: 'C', access: as('PARTICIPANT_CARE') })
+		).toBe('/dashboard/mun/team/user/alice');
+		expect(idTarget({ kind: 'print', person: alice, code: 'C', access: as('MEMBER') })).toBeNull();
 	});
 
 	test('nobody outside the team is sent anywhere', () => {
-		expect(idTarget({ claims: live, code: 'C', access: NO_TEAM_ACCESS })).toBeNull();
-		expect(idTarget({ claims: print, code: 'C', access: NO_TEAM_ACCESS })).toBeNull();
+		expect(idTarget({ kind: 'live', person: alice, code: 'C', access: NO_TEAM_ACCESS })).toBeNull();
+		expect(
+			idTarget({ kind: 'print', person: alice, code: 'C', access: NO_TEAM_ACCESS })
+		).toBeNull();
 	});
 });
 
@@ -68,12 +71,14 @@ describe('openIdLink', () => {
 		code,
 		signedIn = true,
 		access = as('PARTICIPANT_CARE'),
-		check = { valid: true } as const
+		check = { valid: true },
+		page = sheetPage
 	}: {
 		code: string;
 		signedIn?: boolean;
 		access?: TeamAccess;
 		check?: { valid: true } | { valid: false; reason: 'forged' };
+		page?: typeof sheetPage | null;
 	}) => {
 		const verify = vi.fn(async (): Promise<SignedCodeCheck> => {
 			if (!check.valid) return check;
@@ -86,7 +91,8 @@ describe('openIdLink', () => {
 			path: `/id/${code}`,
 			signedIn,
 			accessOf: async () => access,
-			verify
+			verify,
+			findPage: async () => page
 		});
 		return { outcome, verify };
 	};
@@ -114,9 +120,21 @@ describe('openIdLink', () => {
 	});
 
 	test('someone the team role does not reach is refused before the code is checked', async () => {
-		const { outcome, verify } = open({ code: await sign(print), access: as('MEMBER') });
+		const { outcome, verify } = open({ code: await sign(live), access: NO_TEAM_ACCESS });
 		expect(await outcome).toEqual({ status: 403, reason: 'noAccess' });
 		expect(verify).not.toHaveBeenCalled();
+	});
+
+	test("a sheet's page is checked, then looked up, and leads participant care to the person", async () => {
+		const code = await sign(print);
+		expect(await open({ code }).outcome).toEqual({ redirect: '/dashboard/mun/team/user/alice' });
+		expect(await open({ code, access: as('MEMBER') }).outcome).toEqual({
+			status: 403,
+			reason: 'noAccess'
+		});
+		expect(await open({ code, page: null }).outcome).toEqual({ status: 404, reason: 'notFound' });
+		const forged = open({ code, check: { valid: false, reason: 'forged' } });
+		expect(await forged.outcome).toEqual({ status: 400, reason: 'forged' });
 	});
 
 	test('the team is sent to the person, unless the code is not genuine', async () => {

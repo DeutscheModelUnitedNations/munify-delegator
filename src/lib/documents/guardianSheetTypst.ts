@@ -9,17 +9,24 @@ import {
 import { breakableRuns } from './documentTypst';
 import { shortHash } from './fingerprint';
 import { typstReferences, type ReferenceDocument } from './referencesTypst';
-import { SHEET_MARGIN, SHEET_PAGE, SIGNATURE_BLOCK } from './guardianSheet';
+import {
+	SHEET_MARGIN,
+	SHEET_PAGE,
+	SIGNATURE_BLOCK,
+	SIGNATURE_FRAME_HEIGHT,
+	SIGNATURE_FRAME_TOP
+} from './guardianSheet';
 
 /**
  * A guardian sheet as Typst source (`docs/plans/digital-documents.md`, "Guardian sheet"): the
  * child, then every document their guardians agree to, each in full as the child answered it
  * (version, when the child signed it, its text with every field, the ones guardians approve
  * marked), each ending in its own signature block: per
- * guardian, their name above where their lines go. A block is never split across pages; the
- * pages with one are signed and sent, every other page carries a banner not to print it. Each
- * block reports where its lines start (`<guardian-signature>`, `signaturePlacementsOf`), so the
- * server draws marks, lines and code of its page exactly there (`renderGuardianSheetPdf`).
+ * guardian, their name above where their lines go. A block is never split across pages and always
+ * stands at the foot of its page, at the same place on every one; the pages with one are signed and
+ * sent, every other page carries a banner not to print it. Each block reports where its lines start
+ * (`<guardian-signature>`, `signaturePlacementsOf` checks it is that place), and the server draws
+ * marks, lines and code of its page there (`renderGuardianSheetPdf`).
  */
 
 export type GuardianSheetLabels = {
@@ -111,9 +118,11 @@ const FIT_TO_LINE = `// a guardian's name on one line, smaller where it is long,
 const KEEP_WITH_SIGNATURE = `#let keep-with-signature(tail, signature) = style(styles => {
   let tall(body) = measure(block(width: ${mm(TEXT_WIDTH)}, body), styles).height > ${mm(KEPT_HEIGHT)}
   let joined(items) = items.join(parbreak())
-  if tail.len() == 2 and not tall(joined((..tail, signature))) {
+  // measured with an empty block of its height: what it places is to be laid out once, on its page
+  let room = block(above: 16pt, height: ${mm(SIGNATURE_FRAME_HEIGHT)})
+  if tail.len() == 2 and not tall(joined((..tail, room))) {
     block(breakable: false, joined((..tail, signature)))
-  } else if tail.len() >= 1 and not tall(joined((tail.last(), signature))) {
+  } else if tail.len() >= 1 and not tall(joined((tail.last(), room))) {
     if tail.len() == 2 { tail.first(); parbreak() }
     block(breakable: false, joined((tail.last(), signature)))
   } else {
@@ -175,6 +184,10 @@ function signatureColumns(input: GuardianSheetInput) {
 /**
  * A document's signature block, a framed box whole on one page: which document it signs, beside
  * the code, then the guardians' columns, in a part of fixed height that reports where it starts.
+ * The flow keeps room for it below the text (moving to the next page where the text leaves too
+ * little); the frame is placed in that room at the foot of the page (`SIGNATURE_FRAME_TOP`), so the
+ * fields a scan reads are where they are on every signature page and its code needs to say nothing
+ * of them.
  */
 function signatureBlock({
 	input,
@@ -185,12 +198,15 @@ function signatureBlock({
 	document: GuardianSheetDocument;
 	index: number;
 }) {
-	return `block(breakable: false, width: 100%, above: 16pt, stroke: 0.75pt + dmun-muted, radius: 3pt, inset: ${mm(SIGNATURE_BLOCK.inset)})[
-  #block(width: 100%, height: ${mm(SIGNATURE_BLOCK.height)})[#locate(loc => [#metadata((document: ${index}, page: loc.page(), y: loc.position().y / 1mm)) ${SIGNATURE_LABEL}])
-    ${signatureInfo({ input, document })}
-    ${signatureColumns(input)}
-  ]
-]`;
+	const frame = `block(breakable: false, width: 100%, stroke: 0.75pt + dmun-muted, radius: 3pt, inset: ${mm(SIGNATURE_BLOCK.inset)})[
+    #block(width: 100%, height: ${mm(SIGNATURE_BLOCK.height)})[#locate(loc => [#metadata((document: ${index}, page: loc.page(), y: loc.position().y / 1mm)) ${SIGNATURE_LABEL}])
+      ${signatureInfo({ input, document })}
+      ${signatureColumns(input)}
+    ]
+  ]`;
+	// Typst 0.10 lays out a `place` that is all a `locate` answers in a loop that never settles,
+	// the frame then at the wrong place: an empty element before it anchors it
+	return `block(breakable: false, width: 100%, above: 16pt, height: ${mm(SIGNATURE_FRAME_HEIGHT)})[#locate(room => [#metadata(none)#place(top + left, dy: ${mm(SIGNATURE_FRAME_TOP)} - room.position().y, ${frame})])]`;
 }
 
 /** A Typst array of the markup `blocks`, each as content. */

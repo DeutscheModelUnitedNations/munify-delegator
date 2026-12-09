@@ -1,18 +1,11 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, expect, test } from 'vitest';
-import { guardianLines, SHEET_PAGE, sheetAreas } from '#lib/documents/guardianSheet';
+import { guardianLines, SHEET_PAGE, SIGNATURE_TOP, sheetAreas } from '#lib/documents/guardianSheet';
 import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
 import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import type { PaperField } from '../fields';
 import { readPaper } from '../readPaper';
-import {
-	penOn,
-	renderPdfPage,
-	simulatePhoto,
-	simulateScan,
-	TEST_BLOCK_TOP,
-	type Pixels
-} from '../scanSimulation';
+import { penOn, renderPdfPage, simulatePhoto, simulateScan, type Pixels } from '../scanSimulation';
 
 // A guardian sheet, printed with its marks, signed by pen, scanned the ways scans come back, and
 // read: what `readPaper` says must be what was written. The tests are spread over the files of this
@@ -84,16 +77,16 @@ export async function guardianSheetPage({
 	const page = pdf.addPage([SHEET_PAGE.width * POINTS_PER_MM, SHEET_PAGE.height * POINTS_PER_MM]);
 	const font = await pdf.embedFont(StandardFonts.Helvetica);
 	const top = (millimetres: number) => (SHEET_PAGE.height - millimetres) * POINTS_PER_MM;
-	for (const line of guardianLines({ count: guardians, top: TEST_BLOCK_TOP })) {
+	for (const line of guardianLines(guardians)) {
 		const x = line.x * POINTS_PER_MM;
-		page.drawText('Erziehungsberechtigte*r', { x, y: top(TEST_BLOCK_TOP + 3), size: 8.5, font });
-		page.drawText('Gabi Mustermann', { x, y: top(TEST_BLOCK_TOP + 7), size: 10, font });
+		page.drawText('Erziehungsberechtigte*r', { x, y: top(SIGNATURE_TOP + 3), size: 8.5, font });
+		page.drawText('Gabi Mustermann', { x, y: top(SIGNATURE_TOP + 7), size: 10, font });
 		page.drawText('Ort, Datum', { x, y: top(line.placeDateY + 4), size: 8, font });
 		page.drawText('Unterschrift', { x, y: top(line.signatureY + 4), size: 8, font });
 	}
-	drawGuardianSheetLines({ page, guardianCount: guardians, top: TEST_BLOCK_TOP });
+	drawGuardianSheetLines({ page, guardianCount: guardians });
 	const blank = await pdf.save();
-	const areas = sheetAreas({ count: guardians, top: TEST_BLOCK_TOP });
+	const areas = sheetAreas(guardians);
 	// pdf-lib draws nothing more on a page once its document was saved: the pen gets a copy
 	const filled = await PDFDocument.load(blank);
 	const pen = penOn(filled.getPage(0));

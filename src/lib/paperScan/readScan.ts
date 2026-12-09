@@ -1,20 +1,17 @@
+import { sheetAreas } from '#lib/documents/guardianSheet';
 import { parseSignedCode } from '#lib/signedCode/signedCode';
-import { decodeAreas, type PageAreas } from './areas';
-import type { PaperField } from './fields';
+import type { PageAreas } from './areas';
 import type { FoundMarker } from './markers';
 import { pageZones, readPaper, type FieldReading, type FieldZone } from './readPaper';
 import type { Picture } from './picture';
 
-/** The fields a page's code says it carries; `null` for a code of a page without any. */
-function areasOfCode(code: string): PageAreas | null {
-	const areas = pageOfCode(code);
-	return areas && areas.areas.length > 0 ? areas : null;
-}
-
-/** The size and marks of the page whose code is `code`; `null` for a code that does not say. */
+/**
+ * The size, marks and fields of the page whose code is `code`: a guardian sheet's signature page's,
+ * the same on every one, read for two guardians before anybody knows the sheet (`sheetReadingsOf`
+ * keeps those of the guardians it has); `null` for a code of no such page.
+ */
 export function pageOfCode(code: string): PageAreas | null {
-	const claims = parseSignedCode(code)?.claims;
-	return claims?.kind === 'print' && claims.areas ? decodeAreas(claims.areas) : null;
+	return parseSignedCode(code)?.claims.kind === 'print' ? sheetAreas(2) : null;
 }
 
 /**
@@ -31,25 +28,9 @@ export function readPageOfCode({
 	/** The markers in the picture, where they were looked for already. */
 	located?: readonly FoundMarker[];
 }): FieldReading[] | null {
-	const areas = areasOfCode(code);
+	const areas = pageOfCode(code);
 	return areas ? readPaper({ picture, areas, located }) : [];
 }
-
-/**
- * The guardian sheet a page's code names (`docs/architecture/documents.md`), if it is one's, and
- * the document signed on it.
- */
-export function sheetPageOfCode(
-	code: string | null
-): { sheetId: string; documentId: string } | undefined {
-	const claims = code ? parseSignedCode(code)?.claims : undefined;
-	if (claims?.kind !== 'print' || claims.sheetId === undefined) return undefined;
-	return { sheetId: claims.sheetId, documentId: claims.documentId };
-}
-
-/** The fields printed on the page whose code is `code`; none for a page without any. */
-export const fieldsOfCode = (code: string): PaperField[] =>
-	areasOfCode(code)?.areas.map(({ field }) => field) ?? [];
 
 /**
  * Where the fields of the page whose code is `code` are read in a picture whose markers are
@@ -62,6 +43,6 @@ export function zonesOfCode({
 	code: string;
 	located: readonly FoundMarker[];
 }): FieldZone[] | null {
-	const areas = areasOfCode(code);
+	const areas = pageOfCode(code);
 	return areas && pageZones({ areas, located });
 }

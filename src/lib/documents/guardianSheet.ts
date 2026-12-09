@@ -7,9 +7,11 @@ import type { FieldReading, FieldState } from '#lib/paperScan/readPaper';
 /**
  * Where everything a scan reads sits on a guardian sheet (`docs/plans/digital-documents.md`,
  * "Guardian sheet"), in millimetres on A4 from the top left. Each document on the sheet ends in its
- * own signature block, kept whole on one page wherever its text ends: Typst sets the text and the
- * names and labels of the block and reports where each block's lines start (`SignaturePlacement`),
- * pdf-lib draws marks, lines and the code of that page there, and the code carries the same areas.
+ * own signature block, always at the same place: at the foot of the page its text ends on (or of the
+ * next, where the text leaves no room). Typst sets the text and the names and labels of the block
+ * and reports where each block's lines start (`SignaturePlacement`, checked to be `SIGNATURE_TOP`),
+ * pdf-lib draws marks, lines and the code of that page there. So the areas a scan reads are the
+ * same on every signature page (`sheetAreas`), and the code only names the page.
  */
 
 export const SHEET_PAGE = { width: 210, height: 297 };
@@ -48,6 +50,14 @@ export const SIGNATURE_BLOCK = {
 };
 /** Where a block's lines and code start across the page: the text's margin and the frame's inset. */
 const BLOCK_LEFT = SHEET_MARGIN.x + SIGNATURE_BLOCK.inset;
+/** The block's frame, top to bottom, ending on the bottom margin of its page. */
+export const SIGNATURE_FRAME_HEIGHT = SIGNATURE_BLOCK.height + 2 * SIGNATURE_BLOCK.inset;
+/** Where every signature block's frame starts: its foot on the bottom margin. */
+export const SIGNATURE_FRAME_TOP = SHEET_PAGE.height - SHEET_MARGIN.bottom - SIGNATURE_FRAME_HEIGHT;
+/** Where every signature block's lines part starts, the top all its positions are measured from. */
+export const SIGNATURE_TOP = SIGNATURE_FRAME_TOP + SIGNATURE_BLOCK.inset;
+/** How far Typst may report a block from `SIGNATURE_TOP` (rounding), in millimetres. */
+const PLACEMENT_TOLERANCE = 0.2;
 
 /** What a scan reads above a line: up to a millimetre above it, so the line itself is never inside. */
 const WRITING_HEIGHT = 11;
@@ -80,7 +90,7 @@ const placementSchema = z.object({
 
 /**
  * The signature blocks as Typst reported them, one per document of `documentCount` in order, each
- * whole on its page; null when they are not.
+ * on a page of its own at `SIGNATURE_TOP`; null when they are not.
  */
 export function signaturePlacementsOf({
 	reported,
@@ -91,16 +101,10 @@ export function signaturePlacementsOf({
 }): SignaturePlacement[] | null {
 	const parsed = z.array(placementSchema).safeParse(reported);
 	if (!parsed.success || parsed.data.length !== documentCount) return null;
-	// tenths of a millimetre, as a code carries them (`encodeAreas`)
-	const placements = parsed.data
-		.map((placement) => ({ ...placement, y: Math.round(placement.y * 10) / 10 }))
-		.toSorted((a, b) => a.document - b.document);
+	const placements = parsed.data.toSorted((a, b) => a.document - b.document);
 	const fits = placements.every(
 		(placement, index) =>
-			placement.document === index &&
-			placement.y >= SHEET_MARGIN.top &&
-			placement.y + SIGNATURE_BLOCK.height + SIGNATURE_BLOCK.inset <=
-				SHEET_PAGE.height - SHEET_MARGIN.bottom
+			placement.document === index && Math.abs(placement.y - SIGNATURE_TOP) <= PLACEMENT_TOLERANCE
 	);
 	const pages = new Set(placements.map(({ page }) => page));
 	return fits && pages.size === placements.length ? placements : null;
@@ -108,21 +112,29 @@ export function signaturePlacementsOf({
 
 const guardianIndexes = (count: number): GuardianIndex[] => (count >= 2 ? [0, 1] : [0]);
 
-/** The lines of each of `count` guardians (one or two), left to right, in a block whose lines start at `top`. */
-export function guardianLines({ count, top }: { count: number; top: number }): GuardianLines[] {
+/**
+ * The lines of each of `count` guardians (one or two), left to right. With one guardian the second
+ * column stays empty.
+ */
+export function guardianLines(count: number): GuardianLines[] {
 	return guardianIndexes(count).map((guardianIndex) => ({
 		guardianIndex,
 		x: BLOCK_LEFT + SIGNATURE_BLOCK.columns[guardianIndex],
 		width: SIGNATURE_BLOCK.lineWidth,
-		placeDateY: top + SIGNATURE_BLOCK.placeDateY,
-		signatureY: top + SIGNATURE_BLOCK.signatureY
+		placeDateY: SIGNATURE_TOP + SIGNATURE_BLOCK.placeDateY,
+		signatureY: SIGNATURE_TOP + SIGNATURE_BLOCK.signatureY
 	}));
 }
 
-/** The code's square in a block whose lines start at `top` (it grows around its centre where it needs more room). */
-export function sheetCodeSquare(top: number) {
+/** The code's square on a signature page (it grows around its centre where it needs more room). */
+export function sheetCodeSquare() {
 	const { code } = SIGNATURE_BLOCK;
-	return { x: BLOCK_LEFT + code.x, y: top + code.y, side: code.side, minSide: code.minSide };
+	return {
+		x: BLOCK_LEFT + code.x,
+		y: SIGNATURE_TOP + code.y,
+		side: code.side,
+		minSide: code.minSide
+	};
 }
 
 const above = ({
@@ -145,20 +157,72 @@ const above = ({
 	}) satisfies PaperArea;
 
 /**
- * What the code of a signature page for `count` guardians, with the block's lines starting at
- * `top`, says about its page. Nothing is printed inside.
+ * Where a scan reads a signature page for `count` guardians: the same on every such page. Nothing
+ * is printed inside. Read with two, as the reader does before it knows the sheet; the second
+ * column of a sheet for one guardian is then blank paper, and its readings are left out
+ * (`sheetFieldsOf`).
  */
-export function sheetAreas({ count, top }: { count: number; top: number }): PageAreas {
+export function sheetAreas(count: number): PageAreas {
 	return {
 		page: SHEET_PAGE,
 		markers: SHEET_MARKERS,
-		areas: guardianLines({ count, top }).flatMap(
-			({ guardianIndex, x, width, placeDateY, signatureY }) => [
-				above({ x, width, y: placeDateY, field: FIELDS[guardianIndex].placeDate }),
-				above({ x, width, y: signatureY, field: FIELDS[guardianIndex].signature })
-			]
-		)
+		areas: guardianLines(count).flatMap(({ guardianIndex, x, width, placeDateY, signatureY }) => [
+			above({ x, width, y: placeDateY, field: FIELDS[guardianIndex].placeDate }),
+			above({ x, width, y: signatureY, field: FIELDS[guardianIndex].signature })
+		])
 	};
+}
+
+/** The fields a signature page for `count` guardians has. */
+export const sheetFieldsOf = (count: number): PaperField[] =>
+	sheetAreas(count).areas.map(({ field }) => field);
+
+/**
+ * A guardian sheet's signature page as the server knows it from the page's code (`findSheetPage`):
+ * whose sheet, in which conference, for how many guardians, and which document is signed on it.
+ */
+export type SheetPage = {
+	userId: string;
+	conferenceId: string;
+	sheetId: string;
+	documentId: string;
+	guardianCount: number;
+};
+
+/**
+ * The places a page's code names a sheet's documents by: ordered by id, which never changes, unlike
+ * the order they are printed in.
+ */
+const byId = (documentIds: readonly string[]) => documentIds.toSorted();
+
+/** The place of `documentId` among a sheet's documents, as the code of its page names it. */
+export const sheetDocumentPlace = ({
+	documentIds,
+	documentId
+}: {
+	documentIds: readonly string[];
+	documentId: string;
+}) => byId(documentIds).indexOf(documentId);
+
+/** The document at `place` among a sheet's documents; `undefined` beyond them. */
+export const sheetDocumentAt = ({
+	documentIds,
+	place
+}: {
+	documentIds: readonly string[];
+	place: number;
+}): string | undefined => byId(documentIds)[place];
+
+/** Only the readings of the fields a page for `count` guardians has. */
+export function sheetReadingsOf({
+	readings,
+	count
+}: {
+	readings: readonly FieldReading[];
+	count: number;
+}): FieldReading[] {
+	const fields = sheetFieldsOf(count);
+	return readings.filter(({ field }) => fields.includes(field));
 }
 
 /** What was read of one guardian's lines; a line not read is unclear. */

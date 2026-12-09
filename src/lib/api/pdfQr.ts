@@ -1,5 +1,11 @@
 import { rgb, type Color, type PDFDocument, type PDFPage } from 'pdf-lib';
-import { BRANDED_PADDING, QUIET_ZONE_MODULES, qrMatrix, type QrMatrix } from '#lib/helpers/qrSize';
+import {
+	BRANDED_PADDING,
+	QUIET_ZONE_MODULES,
+	qrMatrix,
+	type QrErrorCorrection,
+	type QrMatrix
+} from '#lib/helpers/qrSize';
 import { NEUTRAL, PRIMARY, roundedRectPath, WHITE } from './pdfStyle';
 
 /**
@@ -169,8 +175,18 @@ async function drawBrandedQr({
  * row is one rectangle, which keeps the PDF small; they overlap a hair so no seam shows between
  * rows.
  */
-function drawPlainQr({ page, text, box }: { page: PDFPage; text: string; box: QrBox }) {
-	const matrix = qrMatrix({ text, withEmblem: false });
+function drawPlainQr({
+	page,
+	text,
+	box,
+	errorCorrection
+}: {
+	page: PDFPage;
+	text: string;
+	box: QrBox;
+	errorCorrection?: QrErrorCorrection;
+}) {
+	const matrix = qrMatrix({ text, withEmblem: false, errorCorrection });
 	const module = box.side / (matrix.size + QUIET_ZONE_MODULES * 2);
 	const originX = box.x + QUIET_ZONE_MODULES * module;
 	const originTop = box.top - QUIET_ZONE_MODULES * module;
@@ -212,7 +228,8 @@ export async function drawQr({
 	text,
 	box,
 	corporate,
-	emblemBytes = null
+	emblemBytes = null,
+	errorCorrection
 }: {
 	pdf: PDFDocument;
 	page: PDFPage;
@@ -221,7 +238,9 @@ export async function drawQr({
 	corporate: boolean;
 	/** The conference's emblem as PNG; only the corporate design shows it. */
 	emblemBytes?: Uint8Array | null;
+	/** A plain code's (`qrMatrix`); size `box` at the same. */
+	errorCorrection?: QrErrorCorrection;
 }) {
 	if (corporate) await drawBrandedQr({ pdf, page, text, box, emblemBytes });
-	else drawPlainQr({ page, text, box });
+	else drawPlainQr({ page, text, box, errorCorrection });
 }
