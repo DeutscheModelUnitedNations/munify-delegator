@@ -17,7 +17,7 @@
 	} from './suggestions';
 	import { searchUsers } from './userSearch';
 	import { acceptScan, type ScanAcceptance } from './scanAcceptance';
-	import { focusAt, openScannerCamera, reportCameraError } from './camera';
+	import { focusAt, openScannerCamera, reportCameraError, showStream } from './camera';
 	import { createCameraControls } from './cameraControls.svelte.js';
 	import { createCodeCamera, type CodeOutcome } from './codeCamera.svelte.js';
 	import { createPageCamera, type CameraPage } from './pageCamera.svelte.js';
@@ -148,10 +148,12 @@
 	}
 
 	/** Starts the stream in the video element. */
-	async function openCamera(video: HTMLVideoElement) {
+	async function openCamera() {
 		streamedForPage = readsPages;
 		const stream = await openScannerCamera({ facingMode, page: streamedForPage });
-		video.srcObject = stream;
+		// closed while the browser asked for the camera: nothing left to show it in
+		const video = showStream({ stream, video: videoElem });
+		if (!video) return;
 		await video.play();
 		streaming = true;
 		controls.started(stream);
@@ -170,7 +172,7 @@
 		starting = true;
 		try {
 			stopVideo();
-			await openCamera(videoElem);
+			await openCamera();
 		} catch (error) {
 			toast.error(reportCameraError(error));
 			// Do not retry on every visit when the camera is denied or missing

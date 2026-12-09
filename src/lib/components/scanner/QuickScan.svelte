@@ -5,7 +5,7 @@
 	import ScanViewfinder from './ScanViewfinder.svelte';
 	import { acceptScan, type ScanAcceptance } from './scanAcceptance';
 	import { readAimIdentifier } from './aimIdentifier';
-	import { focusAt, openScannerCamera, reportCameraError } from './camera';
+	import { focusAt, openScannerCamera, reportCameraError, showStream } from './camera';
 	import { createCameraControls } from './cameraControls.svelte.js';
 	import { createCodeCamera, type CameraCode, type CodeOutcome } from './codeCamera.svelte.js';
 
@@ -60,8 +60,10 @@
 		if (!videoElem) return;
 		try {
 			const stream = await openScannerCamera({ facingMode: 'environment' });
-			videoElem.srcObject = stream;
-			await videoElem.play();
+			// closed while the browser asked for the camera: nothing left to show it in
+			const video = showStream({ stream, video: videoElem });
+			if (!video) return;
+			await video.play();
 			streaming = true;
 			controls.started(stream);
 			codeCamera.start();
