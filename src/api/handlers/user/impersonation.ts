@@ -78,13 +78,54 @@ async function takesPartIn({ userId, conferenceId }: { userId: string; conferenc
 }
 
 /**
+ * The conference whose overview to open as `targetId` after starting from `returnTo`: the one
+ * `returnTo` is inside of, if the target takes part in it; else null (their dashboard).
+ */
+async function landingConference({
+	targetId,
+	returnTo,
+	origin
+}: {
+	targetId: string;
+	returnTo: string | null | undefined;
+	origin: string;
+}): Promise<string | null> {
+	const conferenceId = conferenceIdInPath({ path: returnTo, origin });
+	if (!conferenceId) return null;
+	return (await takesPartIn({ userId: targetId, conferenceId })) ? conferenceId : null;
+}
+
+/** Hands the session of `event` the target's delegated tokens; CONFLICT when that fails. */
+async function switchSession({
+	event,
+	actorId,
+	targetId
+}: {
+	event: RequestEvent;
+	actorId: string;
+	targetId: string;
+}) {
+	try {
+		const tokens = await impersonationTokens({ event, userId: targetId });
+		await OIDC.startImpersonation(event, tokens);
+	} catch (error) {
+		logger.warn('Impersonation failed to start', {
+			actor: actorId,
+			subject: targetId,
+			reason: error instanceof Error ? error.message : String(error)
+		});
+		throw apiError({ code: 'CONFLICT', message: m.impersonationFailed() });
+	}
+	logger.info('Impersonation started', { actor: actorId, subject: targetId });
+}
+
+/**
  * Starts acting as `targetId` in the session of `event`: tokens delegated to the actor, kept by the
  * OIDC library next to the actor's own session. Remembers `returnTo`, the page the actor started
- * from, for `stopImpersonation` (`impersonationReturn.ts`). Answers the conference whose overview
- * the actor should see as the target: the one `returnTo` is inside of, if the target takes part in
- * it, else null (their dashboard). Refuses (FORBIDDEN) when the deployment lacks the Management API
- * credentials, and (CONFLICT) when the provider does not issue the tokens. Checks no permissions;
- * `assertCanImpersonate` comes first.
+ * from, for `stopImpersonation` (`impersonationReturn.ts`), and answers `landingConference`.
+ * Refuses (FORBIDDEN) when the deployment lacks the Management API credentials, and (CONFLICT)
+ * when the provider does not issue the tokens. Checks no permissions; `assertCanImpersonate`
+ * comes first.
  */
 export async function startImpersonation({
 	event,
@@ -102,19 +143,7 @@ export async function startImpersonation({
 	}
 	if (!event.locals.oidc) throw apiError({ code: 'UNAUTHENTICATED', message: m.mustBeLoggedIn() });
 
-	try {
-		const tokens = await impersonationTokens({ event, userId: targetId });
-		await OIDC.startImpersonation(event, tokens);
-	} catch (error) {
-		logger.warn('Impersonation failed to start', {
-			actor: actorId,
-			subject: targetId,
-			reason: error instanceof Error ? error.message : String(error)
-		});
-		throw apiError({ code: 'CONFLICT', message: m.impersonationFailed() });
-	}
-	logger.info('Impersonation started', { actor: actorId, subject: targetId });
-
+	await switchSession({ event, actorId, targetId });
 	const origin = event.url.origin;
 	rememberReturnPath({
 		cookies: event.cookies,
@@ -123,9 +152,7 @@ export async function startImpersonation({
 		subject: targetId,
 		path: returnTo
 	});
-	const conferenceId = conferenceIdInPath({ path: returnTo, origin });
-	if (!conferenceId) return null;
-	return (await takesPartIn({ userId: targetId, conferenceId })) ? conferenceId : null;
+	return landingConference({ targetId, returnTo, origin });
 }
 
 /**
