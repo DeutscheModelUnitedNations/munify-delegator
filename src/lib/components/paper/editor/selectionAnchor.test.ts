@@ -68,7 +68,7 @@ describe('createSelectionAnchor', () => {
 
 	it('gives nothing while the editor is not in the page or destroyed', () => {
 		const detached = mountedEditor({ attached: false });
-		detached.view.dom.remove();
+		vi.spyOn(detached.view, 'coordsAtPos').mockImplementation(indexSizeError);
 		expect(createSelectionAnchor(detached)()).toBeNull();
 
 		const destroyed = mountedEditor();
