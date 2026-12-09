@@ -21,6 +21,8 @@ export type DocumentStatusEntry = {
 	participantId: string;
 	documentId: string;
 	status: DocumentStatus;
+	/** The person's guardians sign it too (a minor's document that asks them), on the sheet. */
+	guardiansSign: boolean;
 };
 
 type StatusDocument = {
@@ -67,15 +69,16 @@ export function statusesOfPerson({
 		const signatures = person.signatures.filter(({ documentId }) => documentId === document.id);
 		const guardianOwed = person.minor && document.needsGuardianSignature;
 		const sheetCovers = person.sheet?.documentIds.includes(document.id) ?? false;
+		const applies = documentApplies({
+			kind: 'SIGNED',
+			audience: document.audience,
+			conditionFacts: document.conditionFacts,
+			published: true,
+			participation: person.participation,
+			minor: person.minor
+		});
 		const status = documentStatusOf({
-			applies: documentApplies({
-				kind: 'SIGNED',
-				audience: document.audience,
-				conditionFacts: document.conditionFacts,
-				published: true,
-				participation: person.participation,
-				minor: person.minor
-			}),
+			applies,
 			review: person.reviews.find(({ documentId }) => documentId === document.id)?.review,
 			signed: signatures.some(({ invalidatedAt }) => !invalidatedAt),
 			// a reset of the person's own starts the document over: nothing to sign again
@@ -92,7 +95,12 @@ export function statusesOfPerson({
 					readings: person.sheet.readings.filter(({ documentId }) => documentId === document.id)
 				})
 		});
-		return { participantId: person.participantId, documentId: document.id, status };
+		return {
+			participantId: person.participantId,
+			documentId: document.id,
+			status,
+			guardiansSign: applies && guardianOwed
+		};
 	});
 }
 

@@ -11,7 +11,7 @@
 	import { logger } from '#lib/logger';
 	import { downloadGuardianSheet } from '#lib/documents/guardianSheetDownload';
 	import { passPostalGuide } from '#lib/state/postalGuide.svelte.js';
-	import Modal from '#lib/components/Modal.svelte';
+	import FreezeConfirmModal from './FreezeConfirmModal.svelte';
 
 	interface Props {
 		conferenceId: string;
@@ -21,6 +21,8 @@
 		withGuide?: boolean;
 		/** The person's first download, which fixes their answers: they confirm it first. */
 		freezes?: boolean;
+		/** What the confirmation says, when somebody else than the person downloads. */
+		freezeText?: string;
 		/** After the download was handed to the browser. */
 		onDownloaded?: () => void;
 	}
@@ -31,6 +33,7 @@
 		class: className = 'btn btn-ghost btn-xs',
 		withGuide = false,
 		freezes = false,
+		freezeText,
 		onDownloaded
 	}: Props = $props();
 
@@ -42,10 +45,13 @@
 		else void download();
 	}
 
+	/** The guide to sending it plays first where it should, and may be left without going on. */
+	const guidePassed = () => (withGuide ? passPostalGuide() : Promise.resolve(true));
+
 	async function download() {
 		confirming = false;
 		if (busy) return;
-		if (withGuide && !(await passPostalGuide())) return;
+		if (!(await guidePassed())) return;
 		busy = true;
 		try {
 			await downloadGuardianSheet({ conferenceId, sheetId });
@@ -74,13 +80,4 @@
 	{m.guardianSheetDownload()}
 </button>
 
-<Modal bind:open={confirming} title={m.guardianSheetFreezeTitle()}>
-	<p>{m.guardianSheetFreezeText()}</p>
-	{#snippet action()}
-		<button type="button" class="btn" onclick={() => (confirming = false)}>{m.cancel()}</button>
-		<button type="button" class="btn btn-primary" onclick={() => void download()}>
-			<i aria-hidden="true" class="ph-duotone ph-file-pdf"></i>
-			{m.guardianSheetFreezeConfirm()}
-		</button>
-	{/snippet}
-</Modal>
+<FreezeConfirmModal bind:open={confirming} text={freezeText} onConfirm={() => void download()} />

@@ -3146,6 +3146,7 @@ export type DocumentSituation = {
 		
 export type DocumentStatusEntry = {
   documentId: ID,
+  guardiansSign: Boolean,
   participantId: ID,
   status: String    
 };
@@ -3700,7 +3701,7 @@ export type FoodpreferenceEnum = "OMNIVORE" | "VEGAN" | "VEGETARIAN";
 		
 export type GenderEnum = "DIVERSE" | "FEMALE" | "MALE" | "NO_STATEMENT";
 		
-export type GuardianSheetDownloader = "OWN" | "TEAM";
+export type GuardianSheetDownloader = "OWN" | "SUPERVISOR" | "TEAM";
 		
 export type GuardianreadingsourceEnum = "MANUAL" | "SCAN";
 		
@@ -3709,6 +3710,11 @@ export type GuardianreadingvalueEnum = "NO" | "UNCLEAR" | "YES";
 export type Guardiansheet = {
   createdAt: DateTime,
   downloadedAt: DateTime | null,
+  downloadedBy: (p?: {
+    orderBy?: UserOrderInputArgument | null | undefined,
+    where?: UserWhereInputArgument | null | undefined
+  }) => User | null,
+  downloadedById: ID | null,
   guardianNames: String[],
   id: ID,
   participant: (p?: {
@@ -3737,13 +3743,14 @@ export type Guardiansheet = {
 export type GuardiansheetOrderInputArgument = {
   createdAt?: SortingParameter | null | undefined,
   downloadedAt?: SortingParameter | null | undefined,
+  downloadedById?: SortingParameter | null | undefined,
   guardianNames?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   participantId?: SortingParameter | null | undefined,
   supersededAt?: SortingParameter | null | undefined    
 };
 		
-export type GuardiansheetSearchFieldEnum = "guardianNames" | "id" | "participantId";
+export type GuardiansheetSearchFieldEnum = "downloadedById" | "guardianNames" | "id" | "participantId";
 		
 export type GuardiansheetSearchInputArgument = {
   fields?: GuardiansheetSearchFieldEnum[] | undefined,
@@ -3756,6 +3763,8 @@ export type GuardiansheetWhereInputArgument = {
   OR?: GuardiansheetWhereInputArgument[] | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   downloadedAt?: DateTimeWhereInputArgument | null | undefined,
+  downloadedBy?: UserWhereInputArgument | null | undefined,
+  downloadedById?: IDWhereInputArgument | null | undefined,
   guardianNames?: StringArrayWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   participant?: ConferenceparticipantWhereInputArgument | null | undefined,

@@ -6,7 +6,7 @@ import { ownSignedDocumentsPdf } from '#api/handlers/documentSignature/signedDoc
 import { assertSignedIn } from '../../../../../api/pdf/pdfRequest';
 import { createDownloadRenders } from '../downloadRenders';
 
-const renders = createDownloadRenders('signed-documents-pdf');
+const renders = createDownloadRenders({ prefix: 'signed-documents-pdf' });
 
 /**
  * The one PDF of everything the caller signed in the conference (`ownSignedDocumentsPdf`): their

@@ -1212,7 +1212,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'search_distance',
 			'participantId',
 			'supersededAt',
-			'downloadedAt'
+			'downloadedAt',
+			'downloadedById'
 		],
 		redacted: ['guardianNames']
 	},
@@ -1232,7 +1233,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'readById'
 		]
 	},
-	DocumentStatusEntry: { visible: ['participantId', 'documentId', 'status'] },
+	DocumentStatusEntry: { visible: ['participantId', 'documentId', 'status', 'guardiansSign'] },
 	DocumentTodo: { visible: ['unclearGuardianSheets', 'failedDocumentPdfs'] },
 	Participantdocumentreview: {
 		visible: [...ROW, 'documentId', 'participantId', 'review', 'reviewedById']

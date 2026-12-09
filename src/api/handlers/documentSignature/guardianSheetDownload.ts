@@ -2,6 +2,9 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { parse } from 'graphql';
 import { yoga } from '#api/yoga';
 
+/** Who downloads a sheet; the first two fix the person's answers. */
+const DOWNLOADERS = ['OWN', 'SUPERVISOR', 'TEAM'] as const;
+
 const MAY_DOWNLOAD = parse(/* GraphQL */ `
 	query GuardianSheetDownloader($conferenceId: ID!, $sheetId: ID!) {
 		guardianSheetDownloader(conferenceId: $conferenceId, sheetId: $sheetId)
@@ -9,7 +12,7 @@ const MAY_DOWNLOAD = parse(/* GraphQL */ `
 `);
 
 /**
- * Who the request's caller downloads the sheet as (`OWN`, `TEAM`), or null when they may not,
+ * Who the request's caller downloads the sheet as (`OWN`, `SUPERVISOR`, `TEAM`), or null when they may not,
  * asked through the API in-process so the permission check runs with the caller's full context
  * (`assertCanDownloadGuardianSheet`).
  */
@@ -31,5 +34,5 @@ export async function guardianSheetDownloader({
 	});
 	if (Symbol.asyncIterator in result) throw new Error('Incremental delivery is not supported');
 	const downloader = result.data?.guardianSheetDownloader;
-	return downloader === 'OWN' || downloader === 'TEAM' ? downloader : null;
+	return DOWNLOADERS.find((known) => known === downloader) ?? null;
 }

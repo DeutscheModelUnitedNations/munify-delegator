@@ -60,7 +60,7 @@ object({ table: 'documentSignatureScan' });
 object({ table: 'documentSignatureChange' });
 const GuardianSheetRef = object({ table: 'guardianSheet' });
 const GuardianSheetDownloaderEnum = schemaBuilder.enumType('GuardianSheetDownloader', {
-	values: ['OWN', 'TEAM'] as const
+	values: ['OWN', 'SUPERVISOR', 'TEAM'] as const
 });
 object({ table: 'guardianSheetSignature' });
 const GuardianSheetReadingRef = object({ table: 'guardianSheetReading' });
@@ -136,7 +136,7 @@ const signSchema = z.looseObject({
 schemaBuilder.queryFields((t) => ({
 	guardianSheetDownloader: t.field({
 		description:
-			'Who downloads the guardian sheet, for its download route, which renders it then: the person it is for (OWN, whose first download fixes their answers: `resetMyDocuments` is refused from then on) or participant care and whoever impersonates the person (TEAM). NOT_FOUND otherwise, also for an AI assistant.',
+			'Who downloads the guardian sheet, for its download route, which renders it then: the person it is for (OWN) or a supervisor of theirs (SUPERVISOR), whose first download fixes their answers (`resetMyDocuments` is refused from then on), or participant care and whoever impersonates (TEAM). NOT_FOUND otherwise, also for an AI assistant.',
 		type: GuardianSheetDownloaderEnum,
 		args: { conferenceId: t.arg.id({ required: true }), sheetId: t.arg.id({ required: true }) },
 		resolve: (_root, args, ctx) =>
@@ -194,7 +194,11 @@ const DocumentStatusEntryRef = schemaBuilder
 		fields: (t) => ({
 			participantId: t.exposeID('participantId'),
 			documentId: t.exposeID('documentId'),
-			status: t.exposeString('status')
+			status: t.exposeString('status'),
+			guardiansSign: t.exposeBoolean('guardiansSign', {
+				description:
+					"The person's guardians sign this document too, on their guardian sheet: they are a minor and the document asks for guardians."
+			})
 		})
 	});
 

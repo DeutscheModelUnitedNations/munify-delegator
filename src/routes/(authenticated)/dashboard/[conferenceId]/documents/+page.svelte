@@ -6,7 +6,7 @@
 	import { owesOwnFormalities } from '#lib/helpers/owesOwnFormalities';
 	import type { PageProps } from './$types';
 	import DocumentsFlow from './DocumentsFlow.svelte';
-	import StudentShipments from './StudentShipments.svelte';
+	import { resolve } from '$app/paths';
 
 	let { params }: PageProps = $props();
 
@@ -41,8 +41,15 @@
 	{/if}
 
 	{#if participation?.supervisor}
-		{#key conferenceId}
-			<StudentShipments userId={currentUser.sub} {conferenceId} />
-		{/key}
+		<a
+			class="alert alert-soft hover:bg-base-300"
+			href={resolve('/(authenticated)/dashboard/[conferenceId]/student-documents', {
+				conferenceId
+			})}
+		>
+			<i aria-hidden="true" class="ph-duotone ph-student text-xl"></i>
+			<span>{m.studentDocumentsPointer()}</span>
+			<i aria-hidden="true" class="ph-bold ph-arrow-right"></i>
+		</a>
 	{/if}
 </div>

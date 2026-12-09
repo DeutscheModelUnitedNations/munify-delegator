@@ -36,6 +36,7 @@ import { signedCodeLink } from '#lib/signedCode/signedCode';
 import { signCode } from '../signedCode/signingKeys';
 import { guardianSheetInput } from './guardianSheetPdf';
 import { referencedVersions } from './referencesPdf';
+import { mergePdfs } from './signedDocumentsPdf';
 import { fullName } from '#lib/helpers/fullName';
 
 /**
@@ -345,18 +346,30 @@ async function drawReadableParts({
 	return withPageNumbers(await document.save());
 }
 
+/** The given pages (counted from 1) of `pdf`, once each and in order, keeping their numbers. */
+async function pagesOf({ pdf, pages }: { pdf: Uint8Array; pages: readonly number[] }) {
+	const source = await PDFDocument.load(pdf);
+	const kept = await PDFDocument.create();
+	const indices = [...new Set(pages)].toSorted((a, b) => a - b).map((page) => page - 1);
+	for (const page of await kept.copyPages(source, indices)) kept.addPage(page);
+	return kept.save();
+}
+
 /**
  * Renders a sheet's PDF, with fresh codes linking to `origin`: on every download, as the sheet is
  * only a print template (the scan is the record) and its content never changes. Each document's
  * signature page gets its own code, naming the sheet and the document. Answers the bytes and file
  * name, or null for no such sheet; a failed render throws.
  */
-export async function renderGuardianSheetPdf({
+async function renderGuardianSheetPdf({
 	sheetId,
-	origin
+	origin,
+	signaturePagesOnly = false
 }: {
 	sheetId: string;
 	origin: string;
+	/** Only the pages that are signed and sent, as a supervisor prints them for many at once. */
+	signaturePagesOnly?: boolean;
 }) {
 	const sheet = await db.query.guardianSheet.findFirst({
 		where: { id: sheetId },
@@ -445,7 +458,9 @@ export async function renderGuardianSheetPdf({
 					})
 			});
 			return {
-				bytes,
+				bytes: signaturePagesOnly
+					? await pagesOf({ pdf: bytes, pages: placements.map(({ page }) => page) })
+					: bytes,
 				fileName: `${m.guardianSheetTitle()} - ${fullName(participant.user)}.pdf`
 			};
 		}
@@ -565,10 +580,11 @@ export function assertDocumentsResettable({ downloaded }: { downloaded: boolean 
 }
 
 /**
- * Notes that the person downloaded their sheet themselves, before it is rendered: their answers are
- * fixed from then on (`resetOwnDocuments`). Only the first download counts.
+ * Notes that the person or a supervisor of theirs (`userId`) downloaded the sheet, before it is
+ * rendered: the person's answers are fixed from then on (`resetOwnDocuments`). Only the first
+ * download counts.
  */
-export async function recordOwnSheetDownload(sheetId: string) {
+async function recordSheetDownload({ sheetId, userId }: { sheetId: string; userId: string }) {
 	const recorded = await db.transaction(async (tx) => {
 		const [sheet] = await tx
 			.select({ participantId: schema.guardianSheet.participantId })
@@ -579,11 +595,66 @@ export async function recordOwnSheetDownload(sheetId: string) {
 		await lockParticipant({ tx, participantId: sheet.participantId });
 		return tx
 			.update(schema.guardianSheet)
-			.set({ downloadedAt: new Date() })
+			.set({ downloadedAt: new Date(), downloadedById: userId })
 			.where(and(eq(schema.guardianSheet.id, sheetId), isNull(schema.guardianSheet.downloadedAt)))
 			.returning({ id: schema.guardianSheet.id });
 	});
 	if (recorded.length > 0) guardianSheetPubsub.updated(recorded.map(({ id }) => id));
+}
+
+/**
+ * A sheet's PDF for a download by `userId`: a download by the person or a supervisor
+ * (`downloader`, see `assertCanDownloadGuardianSheet`) is recorded first, which fixes the person's
+ * answers. Null for no such sheet.
+ */
+export async function downloadGuardianSheetPdf({
+	sheetId,
+	userId,
+	downloader,
+	origin,
+	signaturePagesOnly = false
+}: {
+	sheetId: string;
+	userId: string;
+	downloader: 'OWN' | 'SUPERVISOR' | 'TEAM';
+	origin: string;
+	signaturePagesOnly?: boolean;
+}) {
+	if (downloader !== 'TEAM') await recordSheetDownload({ sheetId, userId });
+	return renderGuardianSheetPdf({ sheetId, origin, signaturePagesOnly });
+}
+
+/**
+ * Several sheets as one PDF for a download by `userId` (`downloadGuardianSheetPdf` each, one after
+ * the other), each keeping its own page numbers. Null when a sheet is gone.
+ */
+export async function downloadGuardianSheetsPdf({
+	sheets,
+	userId,
+	origin,
+	signaturePagesOnly
+}: {
+	sheets: readonly { sheetId: string; downloader: 'OWN' | 'SUPERVISOR' | 'TEAM' }[];
+	userId: string;
+	origin: string;
+	signaturePagesOnly: boolean;
+}) {
+	const files: Uint8Array[] = [];
+	for (const { sheetId, downloader } of sheets) {
+		const pdf = await downloadGuardianSheetPdf({
+			sheetId,
+			userId,
+			downloader,
+			origin,
+			signaturePagesOnly
+		});
+		if (!pdf) return null;
+		files.push(pdf.bytes);
+	}
+	return {
+		bytes: await mergePdfs(files),
+		fileName: `${m.guardianSheetsFileName({ count: files.length })}.pdf`
+	};
 }
 
 async function lockParticipant({ tx, participantId }: { tx: Transaction; participantId: string }) {
