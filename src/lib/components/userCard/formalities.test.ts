@@ -19,9 +19,7 @@ describe('formalitiesOf', () => {
 			'paymentStatus',
 			'documents'
 		]);
-		expect(
-			formalitiesOf({ paymentStatus: 'NEEDS_HUMAN_REVIEW', documents: ['PROBLEM'] })
-		).toEqual([
+		expect(formalitiesOf({ paymentStatus: 'NEEDS_HUMAN_REVIEW', documents: ['PROBLEM'] })).toEqual([
 			{ key: 'paymentStatus', state: 'problem' },
 			{ key: 'documents', state: 'problem' }
 		]);

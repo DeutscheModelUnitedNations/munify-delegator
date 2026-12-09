@@ -136,9 +136,9 @@
 		<div>
 			<span class="font-bold">{codenmz(delegation.id)}</span>
 			{#if nation}
-				<span class="text-base-content/60 text-xs"
-					>({getFullTranslatedCountryNameFromISO3Code(nation.alpha3Code)})</span
-				>
+				<span class="text-base-content/60 text-xs">
+					({getFullTranslatedCountryNameFromISO3Code(nation.alpha3Code)})
+				</span>
 			{:else if nonStateActor}
 				<span class="text-base-content/60 text-xs">({nonStateActor.name})</span>
 			{/if}
