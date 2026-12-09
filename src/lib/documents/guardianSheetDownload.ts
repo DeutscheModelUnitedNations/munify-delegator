@@ -1,18 +1,10 @@
 import { triggerDownload } from '#lib/utils/downloadHelpers';
+import { guardianSheetPath } from './guardianSheetPaths';
 
 /**
  * The guardian sheet's PDF is rendered on each download, by a route of its own (not a stored file):
  * fetched here, so a failed render can be told instead of the browser saving an error page.
  */
-
-/** Where a sheet's PDF is rendered. */
-export const guardianSheetPath = ({
-	conferenceId,
-	sheetId
-}: {
-	conferenceId: string;
-	sheetId: string;
-}) => `/dashboard/${conferenceId}/documents/guardian-sheet/${sheetId}`;
 
 /** The file name a `content-disposition` header names (`filename*=UTF-8''…`), if any. */
 export function fileNameOf(disposition: string | null): string | undefined {
