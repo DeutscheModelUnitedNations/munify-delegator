@@ -119,6 +119,19 @@ describe('clientNoiseFilter', () => {
 		expect(await drop(event, { originalException: 'Object Not Found' })).toBe(event);
 	});
 
+	test('drops, with a warning, the editor failing to measure its selection (#753)', async () => {
+		const { drop, warn } = setup();
+		const event = { event_id: '1' };
+		const error = new DOMException(
+			'Index or size is negative or greater than the allowed amount',
+			'IndexSizeError'
+		);
+		expect(await drop(event, { originalException: error })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('The editor could not measure its selection', error);
+		const other = new DOMException('The operation is insecure.', 'SecurityError');
+		expect(await drop(event, { originalException: other })).toBe(event);
+	});
+
 	test('drops, with a warning, what a script that is not the app’s threw (#700, #716)', async () => {
 		const { drop, warn } = setup();
 		const error = new RangeError('Maximum call stack size exceeded.');

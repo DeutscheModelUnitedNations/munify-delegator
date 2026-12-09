@@ -254,6 +254,23 @@ function isForeignRejection(error: unknown) {
 	return typeof error === 'string' && FOREIGN_REJECTION.test(error);
 }
 
+/**
+ * Whether an error is the `IndexSizeError` ProseMirror's `coordsAtPos` throws when a TipTap bubble
+ * menu measures the selection while the editor's DOM lags behind its document (#753). It is
+ * thrown in the menu's positioning timer; the menu only skips that one move and the next update
+ * places it again, so nothing breaks for the user. Matched by name: the client sees the bundled
+ * stack before source maps, so the frames don't name ProseMirror reliably, and the app itself
+ * measures no ranges.
+ */
+function isEditorMeasuringError(error: unknown) {
+	return (
+		typeof error === 'object' &&
+		error !== null &&
+		'name' in error &&
+		error.name === 'IndexSizeError'
+	);
+}
+
 /** What `missingBuiltIns` looks at: the globals of the browser the page runs in. */
 type BuiltInScope = {
 	Object: object;
@@ -291,8 +308,9 @@ const UNSUPPORTED_BROWSER = 'The browser is too old to run the app';
  * (`isConnectionError`), answers carrying only resolver errors the API masked and reported itself
  * (`isMaskedApiError`), SvelteKit's error for a page `handleError` handled (`isHandledPageError`),
  * errors of scripts that are not the app's (`isForeignCode`, `isForeignRejection`), anything
- * from a browser too old to run the app (`missingBuiltIns`), and imports `staleBuildExcuse`
- * explains, with a warning for the last three.
+ * from a browser too old to run the app (`missingBuiltIns`), the editor's failed selection
+ * measuring (`isEditorMeasuringError`), and imports `staleBuildExcuse` explains, with a warning
+ * for the last four.
  */
 export function clientNoiseFilter({
 	warn,
@@ -309,6 +327,10 @@ export function clientNoiseFilter({
 		}
 		if (isForeignCode(event) || isForeignRejection(error)) {
 			warn('A script that is not the app’s failed', error);
+			return null;
+		}
+		if (isEditorMeasuringError(error)) {
+			warn('The editor could not measure its selection', error);
 			return null;
 		}
 		const excuse = await staleBuildExcuse({ error, ...checks });
