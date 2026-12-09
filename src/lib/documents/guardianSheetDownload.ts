@@ -1,5 +1,3 @@
-import { triggerDownload } from '#lib/utils/downloadHelpers';
-
 /**
  * The guardian sheet's PDF is rendered on each download, by a route of its own (not a stored file):
  * fetched here, so a failed render can be told instead of the browser saving an error page.
@@ -35,6 +33,8 @@ export async function downloadGuardianSheet({
 }) {
 	const response = await fetch(guardianSheetPath({ conferenceId, sheetId }));
 	if (!response.ok) throw new Error(`Rendering the guardian sheet answered ${response.status}`);
+	// loaded here: the e2e suite imports this module in Node, where the helpers' `$app/env` is missing
+	const { triggerDownload } = await import('#lib/utils/downloadHelpers');
 	triggerDownload({
 		blob: await response.blob(),
 		filename: fileNameOf(response.headers.get('content-disposition')) ?? 'guardian-sheet.pdf'
