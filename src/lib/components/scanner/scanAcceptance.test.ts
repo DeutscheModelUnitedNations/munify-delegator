@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { acceptScan, judgeScan, type ScanAcceptance } from './scanAcceptance';
-import { verifySignedCode, type SignedCodeCheck } from '#lib/signedCode/signedCode';
+import { acceptScan, judgeScan, userIdOfCode, type ScanAcceptance } from './scanAcceptance';
+import {
+	signClaims,
+	verifySignedCode,
+	type SignedCodeCheck,
+	type SignedCodeClaims
+} from '#lib/signedCode/signedCode';
 import { findSheetPageOfCode } from '#lib/components/postal/sheetPageLookup';
 
 vi.mock('#lib/api/signedCodeKeys', () => ({ loadSignedCodeKeys: vi.fn() }));
@@ -176,5 +181,37 @@ describe('acceptScan', () => {
 		vi.mocked(verifySignedCode).mockRejectedValue(new Error('no keys'));
 		expect(await scan(postal)).toMatchObject({ accepted: false });
 		expect(findSheetPageOfCode).not.toHaveBeenCalled();
+	});
+});
+
+describe('userIdOfCode', () => {
+	/** Unverified: `userIdOfCode` only reads what an accepted code says. */
+	const codeOf = (claims: SignedCodeClaims) =>
+		signClaims({ claims, kid: 1, sign: async () => new Uint8Array(64) });
+
+	test('a nametag or NSA card leads to its holder', async () => {
+		const live = await codeOf({
+			kind: 'live',
+			userId: 'alice',
+			conferenceId: 'mun',
+			issuedAt: 0,
+			expiresAt: 1
+		});
+		expect(userIdOfCode(live)).toBe('alice');
+		const card = await codeOf({
+			kind: 'nsaCard',
+			userId: 'bob',
+			conferenceId: 'mun',
+			issuedAt: 0,
+			expiresAt: 1,
+			cardNumber: 7
+		});
+		expect(userIdOfCode(card)).toBe('bob');
+	});
+
+	test("a printed nametag's code is the user id, and a sheet's page names nobody", async () => {
+		expect(userIdOfCode('alice')).toBe('alice');
+		const page = await codeOf({ kind: 'print', sheetId: 'sheet', document: 0 });
+		expect(userIdOfCode(page)).toBe(page);
 	});
 });
