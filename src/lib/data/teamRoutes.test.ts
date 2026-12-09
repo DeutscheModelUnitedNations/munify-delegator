@@ -1,7 +1,9 @@
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { m } from '#lib/paraglide/messages';
 import {
+	conferencePageTitle,
 	groupedTeamRoutes,
 	mayOpenTeamRoute,
 	pathInOtherConference,
@@ -132,6 +134,16 @@ describe('who sees what', () => {
 		}
 		expect(route('messages').group).toBe('info');
 		expect(teamRouteForPath('team/messages')?.id).toBe('messages');
+	});
+});
+
+describe('conferencePageTitle', () => {
+	test('names the overview, every team page, and nothing else', () => {
+		expect(conferencePageTitle('')).toBe(m.overview());
+		expect(conferencePageTitle('team/members')).toBe(route('members').title());
+		expect(conferencePageTitle('team/invitations')).toBe(route('members').title());
+		expect(conferencePageTitle('team/ai-log')).toBe(route('aiLog').title());
+		expect(conferencePageTitle('somewhere-else')).toBeUndefined();
 	});
 });
 

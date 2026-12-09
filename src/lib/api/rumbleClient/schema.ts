@@ -39368,14 +39368,19 @@ export const schema = {
           {
             "name": "startImpersonation",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Boolean",
-                "kind": "SCALAR",
-                "ofType": null
-              }
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
             },
             "args": [
+              {
+                "name": "returnTo",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "String",
+                  "ofType": null
+                }
+              },
               {
                 "name": "targetUserId",
                 "type": {
@@ -39392,12 +39397,9 @@ export const schema = {
           {
             "name": "stopImpersonation",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Boolean",
-                "kind": "SCALAR",
-                "ofType": null
-              }
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
             },
             "args": []
           },

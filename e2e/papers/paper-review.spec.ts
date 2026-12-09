@@ -31,7 +31,14 @@ test('a delegate can submit a position paper and a reviewer can accept it', asyn
 	// then open the paper row.
 	await openPaperGroup(reviewerPage, 'E2E Test Committee');
 	await openPaperGroup(reviewerPage, 'E2E Test Agenda Item');
-	await reviewerPage.locator('tbody tr').first().click();
+	// A visible paper row: collapsed groups keep their tables (hidden) in the page, and the seed
+	// gives committees a random `createdAt`, which orders them, so the page's first row may be one
+	// of those. Placeholder rows while papers load are aria-hidden.
+	await reviewerPage
+		.locator('tbody tr:not([aria-hidden="true"])')
+		.filter({ visible: true })
+		.first()
+		.click();
 
 	const commentsEditor = reviewerPage.locator('[contenteditable="true"]').first();
 	await expect(commentsEditor).toBeVisible({ timeout: 15_000 });

@@ -9,7 +9,8 @@ import {
 	failureOf,
 	MAX_ANSWER_LENGTH,
 	McpRefusal,
-	refusalOfErrors
+	refusalOfErrors,
+	validationMessages
 } from './toolResults';
 
 const schema = buildClientSchema(introspection);
@@ -91,5 +92,53 @@ describe('dataOfResult', () => {
 		expect(() => dataOfResult({ data: null, errors: [new GraphQLError('Nope')] })).toThrow(
 			McpRefusal
 		);
+	});
+});
+
+/** A `GraphQLError` of another copy of graphql, as graphql-armor (on graphql 16) throws it. */
+class ForeignGraphQLError extends Error {
+	override name = 'GraphQLError';
+}
+
+describe('validationMessages', () => {
+	it('answers the messages of the errors a validation returned', () => {
+		expect(validationMessages(() => [new GraphQLError('Unknown field.')])).toEqual([
+			'Unknown field.'
+		]);
+	});
+
+	it('answers a limit graphql-armor threw from its own copy of graphql as a problem', () => {
+		const message = 'Syntax Error: Aliases limit of 15 exceeded, found 18.';
+		expect(
+			validationMessages(() => {
+				throw new ForeignGraphQLError(message);
+			})
+		).toEqual([message]);
+	});
+
+	it('lets any other failure through', () => {
+		expect(() =>
+			validationMessages(() => {
+				throw new Error('boom');
+			})
+		).toThrow('boom');
+	});
+
+	it('refuses an over-aliased query without reporting it', () => {
+		const error = vi.spyOn(logger, 'error');
+		const message = 'Syntax Error: Aliases limit of 15 exceeded, found 18.';
+		const attempt = () =>
+			checkedQuery({
+				schema,
+				query: '{ __typename }',
+				variables: {},
+				validateDocument: () =>
+					validationMessages(() => {
+						throw new ForeignGraphQLError(message);
+					})
+			});
+		expect(attempt).toThrow(new McpRefusal(message));
+		expect(error).not.toHaveBeenCalled();
+		error.mockRestore();
 	});
 });

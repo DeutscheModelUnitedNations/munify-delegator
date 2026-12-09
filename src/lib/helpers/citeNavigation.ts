@@ -1,11 +1,24 @@
 /**
- * Service for finding and highlighting quoted text in papers
+ * "Find in paper": finds a review's quote in the paper, highlights it for a moment and scrolls to
+ * it. A plain paper is a TipTap editor and is highlighted by decorations (`CiteHighlight`), whether
+ * it is read-only or being edited; other paper content (the resolution editor) by wrapping the
+ * matches in the DOM.
  */
+import type { Editor, TiptapEditorHTMLElement } from '@tiptap/core';
+import {
+	findCiteRanges,
+	setCiteHighlights
+} from '#lib/components/paper/editor/extensions/CiteHighlight';
 
 export interface FindCiteResult {
 	found: boolean;
 	matchCount: number;
 }
+
+/** How long a found quote stays highlighted (the length of `cite-highlight-pulse`). */
+const HIGHLIGHT_MS = 2000;
+
+const NOT_FOUND: FindCiteResult = { found: false, matchCount: 0 };
 
 /**
  * Finds all occurrences of the quoted text in the paper container,
@@ -18,29 +31,63 @@ export function findAndHighlightCite({
 	searchText: string;
 	paperContainer: HTMLElement | null;
 }): FindCiteResult {
-	if (!paperContainer || !searchText.trim()) {
-		return { found: false, matchCount: 0 };
-	}
+	// Normalize search text (collapse whitespace)
+	const normalizedSearch = searchText.replace(/\s+/g, ' ').trim();
+	if (!paperContainer || !normalizedSearch) return NOT_FOUND;
 
+	const editor = paperEditorIn(paperContainer);
+	if (editor) return highlightInEditor({ editor, searchText: normalizedSearch });
+	return highlightInDom({ paperContainer, searchText: normalizedSearch });
+}
+
+/** The TipTap editor showing the paper, if the paper is one (TipTap keeps it on its root). */
+function paperEditorIn(container: HTMLElement): Editor | undefined {
+	const root = container.querySelector<TiptapEditorHTMLElement>('.ProseMirror');
+	const editor = root?.editor;
+	return editor && !editor.isDestroyed ? editor : undefined;
+}
+
+/** The pending end of each editor's highlight, so a new search is not cut short by an old one. */
+const highlightTimers = new WeakMap<Editor, ReturnType<typeof setTimeout>>();
+
+function highlightInEditor({
+	editor,
+	searchText
+}: {
+	editor: Editor;
+	searchText: string;
+}): FindCiteResult {
+	clearTimeout(highlightTimers.get(editor));
+	const ranges = findCiteRanges({ doc: editor.state.doc, searchText });
+	setCiteHighlights({ view: editor.view, ranges });
+	if (ranges.length === 0) return NOT_FOUND;
+
+	editor.view.dom.querySelector('.cite-highlight')?.scrollIntoView({
+		behavior: 'smooth',
+		block: 'center'
+	});
+	highlightTimers.set(
+		editor,
+		setTimeout(() => {
+			if (!editor.isDestroyed) setCiteHighlights({ view: editor.view, ranges: [] });
+		}, HIGHLIGHT_MS)
+	);
+	return { found: true, matchCount: ranges.length };
+}
+
+function highlightInDom({
+	paperContainer,
+	searchText
+}: {
+	paperContainer: HTMLElement;
+	searchText: string;
+}): FindCiteResult {
 	// Clean up any existing highlights first
 	clearCiteHighlights(paperContainer);
 
-	// Normalize search text (collapse whitespace)
-	const normalizedSearch = searchText.replace(/\s+/g, ' ').trim();
-
-	if (!normalizedSearch) {
-		return { found: false, matchCount: 0 };
-	}
-
 	// Find all matches and wrap them in highlight spans
-	const highlightSpans = findAndWrapMatches({
-		container: paperContainer,
-		searchText: normalizedSearch
-	});
-
-	if (highlightSpans.length === 0) {
-		return { found: false, matchCount: 0 };
-	}
+	const highlightSpans = findAndWrapMatches({ container: paperContainer, searchText });
+	if (highlightSpans.length === 0) return NOT_FOUND;
 
 	// Scroll to the first match
 	highlightSpans[0].scrollIntoView({
@@ -51,7 +98,7 @@ export function findAndHighlightCite({
 	// Schedule cleanup after animation
 	setTimeout(() => {
 		clearCiteHighlights(paperContainer);
-	}, 2000);
+	}, HIGHLIGHT_MS);
 
 	return { found: true, matchCount: highlightSpans.length };
 }

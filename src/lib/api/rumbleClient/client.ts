@@ -4862,9 +4862,10 @@ export type Mutation = {
     surveyOptionIds?: ID[] | null | undefined
   }) => Attendancesession,
   startImpersonation: (p: {
+    returnTo?: String | null | undefined,
     targetUserId: ID
-  }) => Boolean,
-  stopImpersonation: Boolean,
+  }) => ID | null,
+  stopImpersonation: String | null,
   swapRoleApplicationRanks: (p: {
     firstRoleApplicationId: ID,
     secondRoleApplicationId: ID

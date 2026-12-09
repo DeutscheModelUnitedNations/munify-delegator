@@ -12,12 +12,14 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import { getEmptyTipTapDocument } from '#lib/components/paper/editor/contentValidation';
 	import { onDestroy, tick, untrack } from 'svelte';
+	import { on } from 'svelte/events';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { browser } from '$app/env';
 	import PaperHistory from './PaperHistory.svelte';
 	import ReviewStatusPicker from './ReviewStatusPicker.svelte';
 	import { hasTextContent } from '../tiptapText';
 	import { unlockedPiece, type UnlockedPiece } from './unlockedPiece';
+	import { reviewSentPopup } from './reviewSentPopup';
 	import {
 		changedElsewhere,
 		draftBannerFacts,
@@ -35,6 +37,7 @@
 	import ReviewDraftFooter from './ReviewDraftFooter.svelte';
 	import ReviewDraftBanner from './ReviewDraftBanner.svelte';
 	import ReviewSentNotice from './ReviewSentNotice.svelte';
+	import NextPaperModal from './NextPaperModal.svelte';
 	import { createPersistedState } from '#lib/state/persistedState.svelte.js';
 	import ReviewAnonymityToggle from './ReviewAnonymityToggle.svelte';
 	import {
@@ -282,14 +285,19 @@
 
 	/**
 	 * After a review went out: up to the card's top, where the success message and the way to the
-	 * next paper are, and keyboard focus on that way (or on the message without one). The piece
-	 * found modal, if it opened, keeps focus.
+	 * next paper are, and keyboard focus on that way (or on the message without one). A popup that
+	 * opened (piece found, or the question about the next paper) keeps focus.
 	 */
 	async function revealReviewedState() {
 		await tick();
 		// A button's focus keeps still with preventScroll, unlike the editor's (`jumpToDraft`).
-		if (!showPieceFoundModal) sentNotice?.focus();
+		if (!showPieceFoundModal && !showNextPaperModal) sentNotice?.focus();
 		revealReviewCard();
+	}
+
+	/** A popup closed without going on: focus back on the way on below, where it would have been. */
+	function popupClosed() {
+		sentNotice?.focus();
 	}
 
 	const assistantChangedDraft = $derived(
@@ -371,6 +379,9 @@
 		void saver.flush();
 		event.preventDefault();
 	}
+	// Attached here rather than by `<svelte:window>`, which attaches before the top-level awaits
+	// above finish: leaving the page while they still loaded found no saver yet (#754).
+	$effect(() => on(window, 'beforeunload', warnUnsaved));
 
 	/** What the editor holds right now, to tell whether it changed meanwhile. */
 	const editorSnapshot = () =>
@@ -449,6 +460,8 @@
 	// Piece found modal state
 	let showPieceFoundModal = $state(false);
 	let pieceFoundData = $state<UnlockedPiece | null>(null);
+	// Without a piece, a popup still offers the way on to the next paper
+	let showNextPaperModal = $state(false);
 
 	// Available status options for reviews (both options always available for reviewable statuses)
 	let availableTransitions = $derived.by((): { value: PaperstatusEnum; label: string }[] =>
@@ -535,16 +548,20 @@
 			// The review is out; the server deleted the draft along with it.
 			afterDraftGone(before);
 
-			// Check if a piece was unlocked and show the modal
-			const piece = unlockedPiece(result);
-			if (piece) {
-				pieceFoundData = piece;
-				showPieceFoundModal = true;
-			}
-
-			// Looked up before the review shows as sent, so the scroll lands with the button in place.
+			// Looked up before the review shows as sent, so the scroll lands with the button in place
+			// and the popups open with the way on.
 			if (agendaItemId) {
 				nextPaperId = await findNextPaperId(agendaItemId);
+			}
+
+			// A found piece shows its popup with the way on; without one, a popup asks for it.
+			const piece = unlockedPiece(result);
+			const popup = reviewSentPopup({ pieceFound: piece !== null, nextPaperId });
+			if (piece && popup === 'piece') {
+				pieceFoundData = piece;
+				showPieceFoundModal = true;
+			} else if (popup === 'nextPaper') {
+				showNextPaperModal = true;
 			}
 			reviewed = true;
 			void revealReviewedState();
@@ -556,8 +573,6 @@
 		}
 	};
 </script>
-
-<svelte:window onbeforeunload={warnUnsaved} />
 
 <ReviewDraftBanner
 	show={bannerShown}
@@ -683,7 +698,13 @@
 <!-- Piece Found Modal -->
 {#if pieceFoundData}
 	<PieceFoundModal
-		bind:open={showPieceFoundModal}
+		bind:open={
+			() => showPieceFoundModal,
+			(open) => {
+				showPieceFoundModal = open;
+				if (!open) popupClosed();
+			}
+		}
 		flagName={pieceFoundData.flagName}
 		flagAlpha2Code={pieceFoundData.flagAlpha2Code}
 		flagAlpha3Code={pieceFoundData.flagAlpha3Code}
@@ -694,8 +715,12 @@
 		foundCount={pieceFoundData.foundCount}
 		totalCount={pieceFoundData.totalCount}
 		onclose={() => (pieceFoundData = null)}
+		onNext={nextPaperId !== null ? jumpToNextPaper : undefined}
+		allPapersReviewed={agendaItemId !== undefined && nextPaperId === null}
 		onViewCollection={() => {
 			goto(resolve(`dashboard/${conferenceId}/paperhub#flag-collection`));
 		}}
 	/>
 {/if}
+
+<NextPaperModal bind:open={showNextPaperModal} onNext={jumpToNextPaper} onclose={popupClosed} />

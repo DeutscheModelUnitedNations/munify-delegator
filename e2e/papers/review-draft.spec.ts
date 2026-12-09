@@ -614,6 +614,13 @@ test.describe('scrolling around the review', () => {
 
 		const sent = page.getByTestId('review-sent-notice');
 		await expect(sent).toBeInViewport({ timeout: 15_000 });
+		// A popup (piece found, or the question about the next paper) opens in the same update and
+		// holds the focus; closing it without going on hands the focus to the way on below.
+		const popup = page.getByRole('dialog');
+		if (await popup.isVisible()) {
+			await page.keyboard.press('Escape');
+			await expect(popup).toBeHidden();
+		}
 		// focus sits on the next paper's button, or on the message when none waits
 		await expect
 			.poll(() =>

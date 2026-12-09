@@ -7,7 +7,11 @@
 	 * The guide, the paper forms and the paper page show the same box. Nothing without points.
 	 */
 	interface Props {
-		points: readonly string[];
+		/**
+		 * Optional so the box shows nothing while a parent's awaited value is still pending: with
+		 * async Svelte its `{#if}` ran once with the prop not set yet (#756).
+		 */
+		points?: readonly string[];
 		/** The heading; "Punkte zur Diskussion" in the reader's language by default. */
 		heading?: string;
 		/** The heading's anchor, for the guide's table of contents. */
@@ -16,7 +20,7 @@
 		compact?: boolean;
 	}
 
-	let { points, heading, anchor, compact = false }: Props = $props();
+	let { points = [], heading, anchor, compact = false }: Props = $props();
 	const generatedId = $props.id();
 	const headingId = $derived(anchor ?? generatedId);
 

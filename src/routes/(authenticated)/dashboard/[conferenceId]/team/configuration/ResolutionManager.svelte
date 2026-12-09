@@ -13,6 +13,14 @@
 
 	let { conferenceId }: { conferenceId: string } = $props();
 
+	// Declared before the first await: the template reads them, and a template effect running
+	// before the code after an await found them missing (#749).
+	let uploading = $state(false);
+	let uploadCommitteeId = $state('');
+
+	let deleteModalOpen = $state(false);
+	let deleteTarget = $state<{ id: string; title: string }>({ id: '', title: '' });
+
 	const [resolutions, committees, chaseLink] = $derived(
 		await Promise.all([
 			client.liveQuery.resolutions({
@@ -31,12 +39,6 @@
 			fetchActiveChaseLink()
 		])
 	);
-
-	let uploading = $state(false);
-	let uploadCommitteeId = $state('');
-
-	let deleteModalOpen = $state(false);
-	let deleteTarget = $state<{ id: string; title: string }>({ id: '', title: '' });
 
 	async function handleFilesSelected(
 		event: Event & { currentTarget: EventTarget & HTMLInputElement }

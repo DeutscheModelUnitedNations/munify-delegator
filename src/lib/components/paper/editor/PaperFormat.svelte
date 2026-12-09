@@ -6,6 +6,7 @@
 	import Placeholder from '@tiptap/extension-placeholder';
 	import { UndoRedo } from '@tiptap/extensions';
 	import Menu from './menu';
+	import { CiteHighlight } from './extensions/CiteHighlight';
 	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
@@ -25,13 +26,22 @@
 			Placeholder.configure({
 				placeholder: m.editorPlaceholder(),
 				showOnlyCurrent: true
-			})
+			}),
+			// "Find in paper" from a review highlights quotes with it
+			CiteHighlight
 		]
 	};
 </script>
 
 {#if settings}
-	<CommonEditor {settings} {editable} {onQuoteSelection} showStats>
+	<!-- The text fills its box: the page sets the reading width (paperColumn) -->
+	<CommonEditor
+		{settings}
+		{editable}
+		{onQuoteSelection}
+		showStats
+		additionalClasses="prose prose-sm max-w-none"
+	>
 		{#snippet fixedMenu(editor)}
 			<Menu.Wrapper sticky>
 				<Menu.Button

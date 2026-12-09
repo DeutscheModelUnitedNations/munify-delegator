@@ -8,6 +8,7 @@ import {
 	streamZoom,
 	switchTorch,
 	reportCameraError,
+	showStream,
 	takePhoto,
 	tappedPoint,
 	zoomStream,
@@ -142,6 +143,26 @@ describe('stopVideoStream', () => {
 		vi.unstubAllGlobals();
 		vi.stubGlobal('MediaStream', undefined);
 		expect(() => stopVideoStream(undefined)).not.toThrow();
+	});
+});
+
+describe('showStream', () => {
+	it('shows the stream in a video that is still on the page', () => {
+		const track = fakeTrack({});
+		const stream = streamOf(track);
+		const video = document.body.appendChild(videoOf(null));
+		expect(showStream({ stream, video })).toBe(video);
+		expect(video.srcObject).toBe(stream);
+		expect(track.stop).not.toHaveBeenCalled();
+		video.remove();
+	});
+
+	it('turns the camera off when the video is gone or left the page', () => {
+		for (const video of [undefined, null, videoOf(null)]) {
+			const track = fakeTrack({});
+			expect(showStream({ stream: streamOf(track), video })).toBeUndefined();
+			expect(track.stop).toHaveBeenCalled();
+		}
 	});
 });
 

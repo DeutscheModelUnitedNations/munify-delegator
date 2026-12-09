@@ -16,6 +16,7 @@
 	import PaperHeaderCard from '../PaperHeaderCard.svelte';
 	import WriteToDelegateButton from '#lib/components/chat/WriteToDelegateButton.svelte';
 	import { fetchAnswersInbox } from '#lib/api/chats';
+	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
 	import PaperContent from '../PaperContent.svelte';
 	import { createLoadedPaper } from '../loadedPaper.svelte';
 	import { conferenceHeaderInfo } from '../conferenceHeaderInfo';
@@ -193,6 +194,18 @@
 					paperId={paper.id}
 				/>
 			{/if}
+			<!-- The card is for participant care (and admins), like its page -->
+			{#if baseViewMode === 'reviewer' && myRoles.caresForParticipants}
+				<button
+					type="button"
+					class="btn btn-sm"
+					onclick={() => openUserCard(paper.author.id)}
+					data-testid="open-participant-card"
+				>
+					<i aria-hidden="true" class="ph-duotone ph-address-book"></i>
+					{m.paperOpenParticipantCard()}
+				</button>
+			{/if}
 			<PaperExportButtons {paper} {conferenceId} {resolutionHeaderData} />
 		{/snippet}
 	</PaperHeaderCard>
@@ -207,7 +220,8 @@
 {/snippet}
 
 {#snippet paperBody(paper: PaperDetail)}
-	<div class="w-full flex flex-col gap-4">
+	<!-- Paper, review and history share one centred reading column; the header above stays wide -->
+	<div class="w-full max-w-3xl mx-auto flex flex-col gap-4">
 		<!-- What papers on the agenda item should answer: for writing and for reviewing -->
 		{#if paper.agendaItem && paper.agendaItem.discussionPoints.length > 0}
 			<div data-tour="paperhub.paper.discussion-points">

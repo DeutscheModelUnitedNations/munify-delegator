@@ -1,7 +1,9 @@
 name: Bugsink Sync
 
 # Resolves the Bugsink issues a GitHub issue names (`bugsink-issue: <uuid>` lines or Bugsink issue
-# links) when it is closed, and reopens them when it is reopened. A manual run catches up on every
+# links) when it is closed, and reopens them when it is reopened. Closed as done, they are resolved by
+# the next release (the deploy job in ci.yml announces it), so events from the release still running
+# until then are no regression. A manual run catches up on every
 # issue closed since a given day. Only closes and reopens by people with triage access or more count.
 # The logic is `scripts/bugsinkSync.ts`.
 #

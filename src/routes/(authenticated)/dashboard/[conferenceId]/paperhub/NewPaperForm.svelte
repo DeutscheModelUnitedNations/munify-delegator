@@ -35,7 +35,11 @@
 			<span>{m.paperTypeNotOfferedHint()}</span>
 		</div>
 	{:else}
-		<Form {form} class="w-full flex flex-col xl:flex-row-reverse gap-4" showSubmitButton={false}>
+		<Form
+			{form}
+			class="w-full flex flex-col xl:flex-row-reverse xl:justify-center gap-4"
+			showSubmitButton={false}
+		>
 			<!-- Below xl the column dissolves, so the buttons can follow the editor -->
 			<div class="contents xl:flex xl:flex-col xl:gap-4 xl:w-1/3">
 				<div class="w-full" data-tour="paperhub.new-paper.details">
@@ -61,7 +65,8 @@
 					</button>
 				</div>
 			</div>
-			<div class="w-full" data-tour="paperhub.new-paper.editor">
+			<!-- The paper's reading column, as on the paper page -->
+			<div class="w-full max-w-3xl max-xl:mx-auto" data-tour="paperhub.new-paper.editor">
 				{@render editor()}
 			</div>
 		</Form>
