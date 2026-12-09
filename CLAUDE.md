@@ -122,7 +122,7 @@ bun run preview
 | `mcp-server.md`          | `/mcp` for AI assistants: auth, confinement, classification/redaction, tools                                                                             |
 | `possible-duplicates.md` | Duplicate account matching, decisions, transitive links, seed scenarios                                                                                  |
 | `conference-features.md` | Calendar tracks, survey-limited entries, scanner sessions, entrance check, age limits, waiting list, withdrawal, document layouts, certificates          |
-| `documents.md`           | Application documents: model, status (TS/SQL), signing, guardian sheet, the paper flow's record                                                          |
+| `documents.md`           | Application documents: model, status (TS/SQL), signing, kiosk mode, guardian sheet, the paper flow's record                                              |
 | `postal-scans.md`        | Reading scanned guardian sheets, taking in scans (browser and server), scanners delivering by WebDAV/folder                                              |
 | `pdf-templates.md`       | Typst PDFs in the DMUN corporate design: shared template, brands, fonts, papers and committee texts                                                      |
 | `bank-payments.md`       | Bank payment sync from BuchhaltungsButler: matching references, `NEEDS_HUMAN_REVIEW`, `bank_transfer`                                                    |
