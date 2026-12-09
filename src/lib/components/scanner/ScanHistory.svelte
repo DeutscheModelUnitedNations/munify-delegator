@@ -50,9 +50,11 @@
 						<i aria-hidden="true" class="ph-duotone ph-clock-counter-clockwise text-base-content/50"
 						></i>
 						<span class="min-w-0 truncate font-medium">{entry.name}</span>
-						<span class="ml-auto min-w-0 shrink-[2] truncate font-mono text-xs text-base-content/50"
-							>{entry.id}</span
+						<span
+							class="ml-auto min-w-0 shrink-[2] truncate font-mono text-xs text-base-content/50"
 						>
+							{entry.id}
+						</span>
 					</button>
 				</li>
 			{/each}

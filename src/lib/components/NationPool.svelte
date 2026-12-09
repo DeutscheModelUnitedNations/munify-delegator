@@ -116,8 +116,9 @@
 			data-tip={m.tooManySeatsForDelegationSize({ size: delegationSize, seats })}
 		>
 			<i aria-hidden="true" class="ph-fill ph-warning text-warning ml-1"></i>
-			<span class="sr-only">{m.tooManySeatsForDelegationSize({ size: delegationSize, seats })}</span
-			>
+			<span class="sr-only">
+				{m.tooManySeatsForDelegationSize({ size: delegationSize, seats })}
+			</span>
 		</div>
 	{/if}
 {/snippet}

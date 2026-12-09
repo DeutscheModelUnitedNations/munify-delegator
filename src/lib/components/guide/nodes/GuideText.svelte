@@ -24,8 +24,9 @@
 {#snippet marked(value: string, rest: readonly GuideMark[])}
 	{@const [mark, ...more] = rest}
 	{@const tag = mark ? TAGS[mark.type] : undefined}
-	{#if tag}<svelte:element this={tag}>{@render marked(value, more)}</svelte:element
-		>{:else if mark}{@render marked(value, more)}{:else}{value}{/if}
+	{#if tag}<svelte:element this={tag}>
+			{@render marked(value, more)}
+		</svelte:element>{:else if mark}{@render marked(value, more)}{:else}{value}{/if}
 {/snippet}
 
 {#if href}
@@ -33,8 +34,10 @@
 		{href}
 		class="link link-primary"
 		target={external ? '_blank' : undefined}
-		rel={external ? 'noopener noreferrer' : undefined}>{@render marked(node.text ?? '', marks)}</a
+		rel={external ? 'noopener noreferrer' : undefined}
 	>
+		{@render marked(node.text ?? '', marks)}
+	</a>
 {:else}
 	{@render marked(node.text ?? '', marks)}
 {/if}

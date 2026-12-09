@@ -27,9 +27,9 @@
 		>
 			<option disabled selected={!$formData[name]} value={null}>{placeholder}</option>
 			{#each options as option (option.value)}
-				<option value={option.value} selected={option.value === $formData[name]}
-					>{option.label}</option
-				>
+				<option value={option.value} selected={option.value === $formData[name]}>
+					{option.label}
+				</option>
 			{/each}
 		</select>
 	{/snippet}
