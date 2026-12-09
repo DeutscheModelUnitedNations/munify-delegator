@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages';
+import { forgetReturnPath } from './impersonationReturn';
 import { db } from '#api/db/db';
 import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
@@ -468,6 +469,7 @@ async function checkImpersonation({
 	const target = await impersonatableUser({ actor, targetId: session.user.sub });
 	if (!target) {
 		OIDC.stopImpersonation(event);
+		forgetReturnPath(event.cookies);
 		logger.info('Impersonation revoked', { actor: actor.sub, subject: session.user.sub });
 		return;
 	}
@@ -481,11 +483,15 @@ async function checkImpersonation({
 	};
 }
 
-/** The hook that runs `checkImpersonation` for every request made while impersonating. */
+/**
+ * The hook that runs `checkImpersonation` for every request made while impersonating, and forgets
+ * the page an impersonation was started from while none is running (`impersonationReturn.ts`).
+ */
 export const impersonationHandle: Handle = async ({ event, resolve }) => {
 	const session = event.locals.oidc;
 	if (session?.impersonator)
 		await checkImpersonation({ event, session, impersonator: session.impersonator });
+	else forgetReturnPath(event.cookies);
 	return resolve(event);
 };
 

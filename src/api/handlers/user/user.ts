@@ -27,6 +27,8 @@ import {
 	registerUserAbilities
 } from './userPermissions';
 import { impersonationConfigured, startImpersonation, stopImpersonation } from './impersonation';
+import { RETURN_TO_MAX_LENGTH } from './impersonationReturn';
+import { z } from 'zod';
 import { refreshCallerAbilities } from '#api/services/authHelper/callerFacts';
 import { requestBatch } from '#api/services/requestBatch';
 
@@ -256,28 +258,35 @@ schemaBuilder.mutationFields((t) => {
 
 		startImpersonation: t.field({
 			description:
-				"Acts as `targetUserId` from the next request on, until `stopImpersonation`, the session ends or the impersonation token expires. The provider issues the target's tokens through a token exchange that names the caller as their actor (`act`), and the OIDC library keeps them next to the caller's own session and checks them against it on every request. Whether the caller may still impersonate the target is checked on every request too (`impersonationHandle` in `userPermissions.ts`). FORBIDDEN when the caller may not or already impersonates somebody, or the deployment is not set up for it; CONFLICT when the provider refuses the exchange.",
-			type: 'Boolean',
-			args: { targetUserId: t.arg.id({ required: true }) },
+				"Acts as `targetUserId` from the next request on, until `stopImpersonation`, the session ends or the impersonation token expires. The provider issues the target's tokens through a token exchange that names the caller as their actor (`act`), and the OIDC library keeps them next to the caller's own session and checks them against it on every request. Whether the caller may still impersonate the target is checked on every request too (`impersonationHandle` in `userPermissions.ts`). `returnTo` is the page the caller starts from (path, query and hash on this site), which `stopImpersonation` answers again. Answers the conference whose overview to open as the target: the one `returnTo` is inside of, when the target takes part in it or waits on its waiting list; null for the target's dashboard. FORBIDDEN when the caller may not or already impersonates somebody, or the deployment is not set up for it; CONFLICT when the provider refuses the exchange.",
+			type: 'ID',
+			nullable: true,
+			args: {
+				targetUserId: t.arg.id({ required: true }),
+				returnTo: t.arg.string().validate(z.string().max(RETURN_TO_MAX_LENGTH).nullish())
+			},
 			resolve: async (_root, args, ctx) => {
 				const { actorId } = await assertCanImpersonate({ ctx, targetId: args.targetUserId });
-				await startImpersonation({ event: ctx.event, actorId, targetId: args.targetUserId });
-				return true;
+				return startImpersonation({
+					event: ctx.event,
+					actorId,
+					targetId: args.targetUserId,
+					returnTo: args.returnTo
+				});
 			}
 		}),
 
 		stopImpersonation: t.field({
 			description:
-				'Puts the caller back in their own session; outside an impersonation nothing changes.',
-			type: 'Boolean',
-			resolve: (_root, _args, ctx) => {
+				"Puts the caller back in their own session; outside an impersonation nothing changes. Answers the page the impersonation was started from (`startImpersonation`'s `returnTo`, a path on this site), or null for the dashboard: when none was given, or the impersonation ended otherwise before (expired, revoked, signed out).",
+			type: 'String',
+			nullable: true,
+			resolve: (_root, _args, ctx) =>
 				stopImpersonation({
 					event: ctx.event,
 					actorId: ctx.oidc.impersonator?.sub,
 					targetId: ctx.oidc.user?.sub
-				});
-				return true;
-			}
+				})
 		})
 	};
 });

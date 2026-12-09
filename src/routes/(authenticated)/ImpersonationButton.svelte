@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { logger } from '#lib/logger';
-	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
-	import { genericPromiseToastMessages } from '#lib/utils/toast';
-	import { toast } from 'svelte-sonner';
-	import { loadDashboardAfresh } from '#lib/api/startImpersonation';
+	import { stopImpersonation as stop } from '#lib/api/impersonation';
 
 	/**
-	 * Shown while impersonating someone: hovering tells whom, clicking stops the impersonation.
+	 * Shown while impersonating someone: hovering tells whom, clicking stops the impersonation and
+	 * returns to the page it was started from.
 	 */
 	interface Props {
 		impersonatedEmail?: string | null;
@@ -31,11 +29,8 @@
 	async function stopImpersonation() {
 		if (isStoppingImpersonation) return;
 		isStoppingImpersonation = true;
-		const promise = Promise.resolve(client.mutate.stopImpersonation());
-		toast.promise(promise, genericPromiseToastMessages);
 		try {
-			await promise;
-			loadDashboardAfresh();
+			await stop();
 		} catch (error) {
 			logger.error('Failed to stop impersonation', error);
 		} finally {

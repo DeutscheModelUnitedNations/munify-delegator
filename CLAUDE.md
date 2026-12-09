@@ -380,7 +380,13 @@ bun run preview
   `impersonatableBy` (`userPermissions.ts`) — admins anyone but themselves, participant care and
   project management their conferences' participants, never team members; re-checked per request by
   `impersonationHandle`. While impersonating `ctx.oidc.user` is the target, `ctx.oidc.impersonator`
-  the caller, system roles only those both hold. `e2e/authorization/impersonation.spec.ts`.
+  the caller, system roles only those both hold. Starting sends the page it starts from
+  (`returnTo`), kept in the httpOnly `impersonation_return` cookie tied to actor and target
+  (`impersonationReturn.ts`, checked with `sameSitePath`, dropped by `impersonationHandle` whenever
+  no impersonation runs); `stopImpersonation` answers it, and the client loads it as a new page
+  (`#lib/api/impersonation`). `startImpersonation` answers the conference of `returnTo` when the
+  target takes part in it (its overview opens), else null (their dashboard).
+  `e2e/authorization/impersonation.spec.ts`.
 - **Managing logins** (`#api/handlers/accountManagement/`, user card tab **Login**): participant care
   (`manageAccounts`) resets passwords to a temporary one that Logto expires (needs Logto's password
   expiration policy; otherwise it mails a link to `/auth/reset-password`, which starts sign-in on
