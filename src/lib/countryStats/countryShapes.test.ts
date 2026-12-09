@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
-import { loadCountryShapes, shapeUrlOf, zoomForArea } from './countryShapes';
+import { logger } from '#lib/logger';
+import { loadCountryShapes, shapeUrlOf, tryLoadCountryShapes, zoomForArea } from './countryShapes';
 
 const square = {
 	type: 'Polygon',
@@ -73,6 +74,48 @@ describe('loadCountryShapes', () => {
 				fetcher: fetcherFor({ failing: ['KEN'] })
 			})
 		).rejects.toThrow();
+	});
+});
+
+describe('tryLoadCountryShapes', () => {
+	test('answers the shapes when they load', async () => {
+		const shapes = await tryLoadCountryShapes({
+			alpha3Code: 'GBR',
+			borders: ['IRL'],
+			nameOf,
+			fetcher: fetcherFor()
+		});
+		expect(shapes).not.toBe('failed');
+	});
+
+	test("answers 'failed' and only warns when the country's outline is gone (#755)", async () => {
+		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+		const error = vi.spyOn(logger, 'error');
+		const shapes = await tryLoadCountryShapes({
+			alpha3Code: 'GBR',
+			borders: ['IRL'],
+			nameOf,
+			fetcher: fetcherFor({ failing: ['GBR'] })
+		});
+		expect(shapes).toBe('failed');
+		expect(warn).toHaveBeenCalledOnce();
+		expect(error).not.toHaveBeenCalled();
+		warn.mockRestore();
+		error.mockRestore();
+	});
+
+	test("answers 'failed' when the request cannot be sent", async () => {
+		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+		const shapes = await tryLoadCountryShapes({
+			alpha3Code: 'GBR',
+			borders: [],
+			nameOf,
+			fetcher: vi.fn(async () => {
+				throw new TypeError('Failed to fetch');
+			})
+		});
+		expect(shapes).toBe('failed');
+		warn.mockRestore();
 	});
 });
 

@@ -6,7 +6,10 @@
 
 	/**
 	 * A part of the country information that loads on its own: grey blocks while it loads, a retry
-	 * when it fails, so a slow source holds up nothing around it.
+	 * when it fails, so a slow source holds up nothing around it. Svelte hands every error the
+	 * boundary catches to SvelteKit's `handleError` first, which reports what it cannot excuse
+	 * (`#lib/sentryNoise`): content whose failure is expected answers it instead of throwing
+	 * (`CountryGlobe`, #755).
 	 */
 	interface Props {
 		children: Snippet;

@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { browser } from '$app/env';
+	import { updated } from '$app/state';
+	import LoadError from '#lib/components/LoadError.svelte';
+	import { reloadPage } from '#lib/helpers/reloadPage';
 	import { m } from '#lib/paraglide/messages';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
-	import { loadCountryShapes, zoomForArea } from '#lib/countryStats/countryShapes';
+	import { tryLoadCountryShapes, zoomForArea } from '#lib/countryStats/countryShapes';
 	import type { CountryFacts } from '#lib/countryStats/countryFacts';
 	import CountryGlobeMap from './CountryGlobeMap.svelte';
 
@@ -15,20 +18,32 @@
 	const borders = $derived(facts.borders);
 	const name = $derived(getFullTranslatedCountryNameFromISO3Code(alpha3Code));
 
-	// The outlines are fetched from the app's assets, which the server has no URL for
-	const shapes = $derived(
-		browser
-			? await loadCountryShapes({
-					alpha3Code,
-					borders,
-					nameOf: getFullTranslatedCountryNameFromISO3Code
-				})
-			: undefined
-	);
+	/** Counts the retries: a new value loads the outlines again */
+	let attempt = $state(0);
+
+	function load(_attempt: number) {
+		return tryLoadCountryShapes({
+			alpha3Code,
+			borders,
+			nameOf: getFullTranslatedCountryNameFromISO3Code
+		});
+	}
+
+	// The outlines are fetched from the app's assets, which the server has no URL for. A failure
+	// is answered, not thrown: a boundary would hand it to `handleError` and Bugsink (#755).
+	const shapes = $derived(browser ? await load(attempt) : undefined);
+
+	// On a tab whose build a release replaced, the outline's hashed URL is gone: load the new build
+	function retry() {
+		if (updated.current) reloadPage();
+		else attempt += 1;
+	}
 </script>
 
 <figure class="flex flex-col gap-2">
-	{#if shapes}
+	{#if shapes === 'failed'}
+		<LoadError onretry={retry} />
+	{:else if shapes}
 		<CountryGlobeMap
 			{shapes}
 			center={facts.center}
