@@ -220,7 +220,8 @@
 {/snippet}
 
 {#snippet paperBody(paper: PaperDetail)}
-	<div class="w-full flex flex-col gap-4">
+	<!-- Paper, review and history share one centred reading column; the header above stays wide -->
+	<div class="w-full max-w-3xl mx-auto flex flex-col gap-4">
 		<!-- What papers on the agenda item should answer: for writing and for reviewing -->
 		{#if paper.agendaItem && paper.agendaItem.discussionPoints.length > 0}
 			<div data-tour="paperhub.paper.discussion-points">
