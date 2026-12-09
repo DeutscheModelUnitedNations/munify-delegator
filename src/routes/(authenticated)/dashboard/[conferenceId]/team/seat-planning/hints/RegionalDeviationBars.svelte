@@ -38,8 +38,10 @@
 			class="truncate"
 			title="{translateRegionalGroup({ group })}: {actual} / {target.toLocaleString(getLocale(), {
 				maximumFractionDigits: 1
-			})}">{translateRegionalGroup({ group, short: true })}</span
+			})}"
 		>
+			{translateRegionalGroup({ group, short: true })}
+		</span>
 		<span class="flex h-2.5 justify-end">
 			{#if deviation < 0}
 				<span class="bg-warning h-full rounded-selector" style:width="{width(deviation)}px"></span>

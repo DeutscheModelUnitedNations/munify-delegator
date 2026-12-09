@@ -22,8 +22,9 @@
 				: 'ph-check-circle text-success'}"
 		></i>
 		<span class="min-w-0 grow">{headline}</span>
-		<span class="text-3xl tabular-nums {found ? '' : 'text-base-content/40'}">{entries.length}</span
-		>
+		<span class="text-3xl tabular-nums {found ? '' : 'text-base-content/40'}">
+			{entries.length}
+		</span>
 	</h2>
 	<p class="text-base-content/60 text-xs">{rule}</p>
 	<ul class="flex max-h-48 min-h-12 flex-col overflow-y-auto">

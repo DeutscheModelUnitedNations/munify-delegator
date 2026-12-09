@@ -69,8 +69,9 @@
 				{series.conferences.map((conference) => conference.title).join(', ') ||
 					m.conferenceSeriesNoConferences()}
 			</span>
-			<button class="btn btn-xs" onclick={() => rename(series)}>{m.conferenceSeriesRename()}</button
-			>
+			<button class="btn btn-xs" onclick={() => rename(series)}>
+				{m.conferenceSeriesRename()}
+			</button>
 			<button
 				class="btn btn-xs btn-error btn-outline"
 				aria-label={m.delete()}

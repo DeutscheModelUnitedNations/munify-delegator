@@ -275,9 +275,9 @@
 							>
 								<div class="px-1 pb-1 text-center">
 									<span class="text-sm font-bold">{day.name}</span>
-									<span class="text-base-content/60 ml-1 text-xs"
-										>{dateFormat.format(day.date)}</span
-									>
+									<span class="text-base-content/60 ml-1 text-xs">
+										{dateFormat.format(day.date)}
+									</span>
 								</div>
 								<div class="flex min-h-0 grow">
 									{#each block.columns as column (column.trackId ?? '')}

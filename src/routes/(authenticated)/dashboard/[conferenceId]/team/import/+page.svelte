@@ -429,11 +429,11 @@
 			<tbody>
 				{#each selectedEvents as event (event.id)}
 					<tr>
-						<td
-							>{new Date(event.timestamp).toLocaleDateString(getLocale()) +
+						<td>
+							{new Date(event.timestamp).toLocaleDateString(getLocale()) +
 								' ' +
-								new Date(event.timestamp).toLocaleTimeString(getLocale())}</td
-						>
+								new Date(event.timestamp).toLocaleTimeString(getLocale())}
+						</td>
 						<td>{committeeName(event.committeeId)}</td>
 						<td>{event.present ? m.present() + ' ✅' : m.absent() + ' ❌'}</td>
 					</tr>
