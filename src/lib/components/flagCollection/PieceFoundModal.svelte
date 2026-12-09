@@ -18,6 +18,10 @@
 		totalCount: number;
 		onclose: () => void;
 		onViewCollection?: () => void;
+		/** Given when another paper waits: its button leads the way on, the others only close. */
+		onNext?: () => void;
+		/** Nothing of the agenda item waits any more: says so instead of the way on. */
+		allPapersReviewed?: boolean;
 	}
 
 	let {
@@ -32,7 +36,9 @@
 		foundCount,
 		totalCount,
 		onclose,
-		onViewCollection
+		onViewCollection,
+		onNext,
+		allPapersReviewed = false
 	}: Props = $props();
 
 	// Get the translated country name for nations, fallback to flagName for NSAs
@@ -45,6 +51,11 @@
 	const handleViewCollection = () => {
 		open = false;
 		onViewCollection?.();
+	};
+
+	const handleNext = () => {
+		open = false;
+		onNext?.();
 	};
 </script>
 
@@ -98,6 +109,12 @@
 				<span>{m.congratulationsFlagComplete()}</span>
 			</div>
 		{/if}
+
+		{#if allPapersReviewed && !onNext}
+			<p class="font-semibold text-success text-center" data-testid="piece-found-all-reviewed">
+				{m.allPapersReviewed()}
+			</p>
+		{/if}
 	</div>
 
 	{#snippet action()}
@@ -108,15 +125,29 @@
 					{m.viewCollection()}
 				</button>
 			{/if}
-			<button class="btn btn-primary" onclick={() => (open = false)}>
-				{#if isComplete}
-					<i aria-hidden="true" class="ph-duotone ph-confetti"></i>
-					{m.celebrate()}
-				{:else}
-					<i aria-hidden="true" class="ph-duotone ph-arrow-right"></i>
-					{m.continueReviewing()}
-				{/if}
-			</button>
+			{#if onNext}
+				<button class="btn btn-ghost" onclick={() => (open = false)}>{m.close()}</button>
+				<!-- svelte-ignore a11y_autofocus -->
+				<button
+					class="btn btn-primary"
+					autofocus
+					onclick={handleNext}
+					data-testid="piece-found-next-paper"
+				>
+					<i aria-hidden="true" class="ph-duotone ph-caret-double-right"></i>
+					{m.goToNextPaper()}
+				</button>
+			{:else}
+				<button class="btn btn-primary" onclick={() => (open = false)}>
+					{#if isComplete}
+						<i aria-hidden="true" class="ph-duotone ph-confetti"></i>
+						{m.celebrate()}
+					{:else}
+						<i aria-hidden="true" class="ph-duotone ph-arrow-right"></i>
+						{m.continueReviewing()}
+					{/if}
+				</button>
+			{/if}
 		</div>
 	{/snippet}
 </Modal>
