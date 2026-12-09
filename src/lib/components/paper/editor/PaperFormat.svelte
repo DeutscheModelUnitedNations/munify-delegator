@@ -6,6 +6,7 @@
 	import Placeholder from '@tiptap/extension-placeholder';
 	import { UndoRedo } from '@tiptap/extensions';
 	import Menu from './menu';
+	import { CiteHighlight } from './extensions/CiteHighlight';
 	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
@@ -25,7 +26,9 @@
 			Placeholder.configure({
 				placeholder: m.editorPlaceholder(),
 				showOnlyCurrent: true
-			})
+			}),
+			// "Find in paper" from a review highlights quotes with it
+			CiteHighlight
 		]
 	};
 </script>

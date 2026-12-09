@@ -1,4 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { Editor } from '@tiptap/core';
+import Document from '@tiptap/extension-document';
+import Paragraph from '@tiptap/extension-paragraph';
+import Text from '@tiptap/extension-text';
+import Bold from '@tiptap/extension-bold';
+import { CiteHighlight } from '#lib/components/paper/editor/extensions/CiteHighlight';
 import { findAndHighlightCite } from './citeNavigation';
 
 function container(html: string) {
@@ -115,5 +121,82 @@ describe('findAndHighlightCite', () => {
 			matchCount: 0
 		});
 		surround.mockRestore();
+	});
+});
+
+describe('findAndHighlightCite in a paper editor', () => {
+	const scrollIntoView = vi.fn();
+	const editors: Editor[] = [];
+
+	/** A paper as `PaperFormat` shows it: a TipTap editor with `CiteHighlight` in a container. */
+	function paperEditor(content: string, { editable }: { editable: boolean }) {
+		const paperContainer = document.createElement('div');
+		document.body.appendChild(paperContainer);
+		const editor = new Editor({
+			element: paperContainer,
+			editable,
+			content,
+			extensions: [Document, Paragraph, Text, Bold, CiteHighlight]
+		});
+		editors.push(editor);
+		return { editor, paperContainer };
+	}
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		Element.prototype.scrollIntoView = scrollIntoView;
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		scrollIntoView.mockReset();
+		for (const editor of editors.splice(0)) editor.destroy();
+		document.body.innerHTML = '';
+	});
+
+	// The author's view is editable: ProseMirror read the spans wrapped into its DOM back and
+	// redrew the paragraph without them, so the author never saw a highlight.
+	test.each([true, false])(
+		'keeps the highlight in an editor that is editable: %s',
+		async (editable) => {
+			const { editor, paperContainer } = paperEditor(
+				'<p>Die Delegation <strong>fordert</strong> mehr Schulen.</p>',
+				{ editable }
+			);
+			const before = editor.getJSON();
+
+			expect(findAndHighlightCite({ searchText: 'fordert mehr', paperContainer })).toEqual({
+				found: true,
+				matchCount: 1
+			});
+			// ProseMirror reads DOM changes back from its MutationObserver, a microtask later
+			await Promise.resolve();
+			await vi.advanceTimersByTimeAsync(0);
+
+			expect(highlights(paperContainer).join('')).toBe('fordert mehr');
+			expect(scrollIntoView).toHaveBeenCalledOnce();
+			expect(editor.getJSON()).toEqual(before);
+		}
+	);
+
+	test('clears the highlight after two seconds, a new search keeping its own', async () => {
+		const { paperContainer } = paperEditor('<p>alpha beta</p>', { editable: true });
+		findAndHighlightCite({ searchText: 'alpha', paperContainer });
+		vi.advanceTimersByTime(1500);
+		findAndHighlightCite({ searchText: 'beta', paperContainer });
+		vi.advanceTimersByTime(1000);
+		expect(highlights(paperContainer)).toEqual(['beta']);
+		vi.advanceTimersByTime(1000);
+		expect(highlights(paperContainer)).toEqual([]);
+	});
+
+	test('a quote the paper does not hold clears the earlier highlight', () => {
+		const { paperContainer } = paperEditor('<p>alpha beta</p>', { editable: true });
+		findAndHighlightCite({ searchText: 'alpha', paperContainer });
+		expect(findAndHighlightCite({ searchText: 'gamma', paperContainer })).toEqual({
+			found: false,
+			matchCount: 0
+		});
+		expect(highlights(paperContainer)).toEqual([]);
 	});
 });

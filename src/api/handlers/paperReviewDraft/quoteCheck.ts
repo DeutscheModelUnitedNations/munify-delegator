@@ -1,8 +1,9 @@
 /**
  * Which quotes of a review would not be found in the paper. Mirrors "Find in paper"
- * (`BlockquoteWithFind`, `#lib/helpers/citeNavigation`): a quote's text is all of its text run
- * together, whitespace collapsed, and it is found when it stands inside one block of the paper (a
- * paragraph, heading, list item or clause), whitespace collapsed too.
+ * (`BlockquoteWithFind`, `#lib/helpers/citeNavigation`, `findCiteRanges` in `CiteHighlight`): a
+ * quote's text is all of its text run together, whitespace collapsed, and it is found when it
+ * stands inside one block of the paper (a paragraph, heading, list item or clause), whitespace
+ * collapsed too.
  */
 
 function normalize(text: string) {
