@@ -507,7 +507,6 @@ function applyPlan({
 	};
 	const batch = cs.batch;
 	const end = storyEnd(cs);
-	const start = +published.publishedAt + DAY;
 	const flow = plan.signed === 'none' ? (plan.flow ?? 'none') : 'confirmed';
 	if (flow !== 'none') row.postalInfoRead = true;
 	if (flow === 'confirmed') {
@@ -521,43 +520,16 @@ function applyPlan({
 	const signedBy = +sentAt - 2 * DAY;
 	const count = plan.signed === 'all' ? published.signed.length : plan.signed === 'first' ? 1 : 0;
 
-	const signatureIds = new Map<string, string>();
-	for (const [index, document] of published.signed.entries()) {
-		if (index >= count) {
-			if (index === count && plan.progress)
-				batch.documentProgress.push({
-					participantId: row.id,
-					documentId: document.id,
-					versionId: document.versionId,
-					answers: Object.fromEntries(Object.entries(answersOf(document.content)).slice(0, 2))
-				});
-			continue;
-		}
-		const resign = plan.resign && index === 0 && document.earlierVersionId && published.resignedAt;
-		const paper = plan.paper && index === 0;
-		const signedAt = resign
-			? between(start, +published.resignedAt! - DAY)
-			: between(Math.max(start, +(published.resignedAt ?? 0) + DAY), signedBy);
-		const id = cs.rowId(`signature-${row.id}-${document.id}`);
-		batch.documentSignature.push({
-			id,
-			participantId: row.id,
-			documentId: document.id,
-			versionId: resign ? document.earlierVersionId! : document.versionId,
-			via: paper ? 'PAPER' : 'DIGITAL',
-			answers: answersOf(document.content),
-			signerName: paper ? null : signerName,
-			signedAt,
-			ip: paper ? null : faker.internet.ipv4(),
-			userAgent: paper ? null : faker.internet.userAgent(),
-			detailsSnapshot: snapshot,
-			recordedById: paper ? 'dev-team-care' : null,
-			...(resign
-				? { invalidatedAt: published.resignedAt, invalidatedReason: 'NEW_VERSION' as const }
-				: {})
-		});
-		if (!resign) signatureIds.set(document.id, id);
-	}
+	const signatureIds = seedSignatures({
+		cs,
+		published,
+		row,
+		plan,
+		count,
+		signedBy,
+		snapshot,
+		signerName
+	});
 
 	const reviewed = published.signed[1];
 	if (plan.problem && reviewed)
@@ -568,6 +540,136 @@ function applyPlan({
 			reviewedById: 'dev-team-care'
 		});
 
+	seedGuardianSheet({ cs, published, row, user, minor, plan, signatureIds, signedBy, sentAt });
+}
+
+/** The documents the plan has the person sign (`count` of them), by id of the document. */
+function seedSignatures({
+	cs,
+	published,
+	row,
+	plan,
+	count,
+	signedBy,
+	snapshot,
+	signerName
+}: {
+	cs: ConferenceSeed;
+	published: PublishedDocuments;
+	row: ReturnType<ConferenceSeed['participant']>;
+	plan: DocumentsPlan;
+	count: number;
+	signedBy: number;
+	snapshot: (typeof schema.documentSignature.$inferInsert)['detailsSnapshot'];
+	signerName: string;
+}) {
+	const signatureIds = new Map<string, string>();
+	for (const [index, document] of published.signed.slice(0, count).entries()) {
+		const signature = signatureRow({
+			cs,
+			published,
+			row,
+			plan,
+			first: index === 0,
+			document,
+			signedBy,
+			snapshot,
+			signerName
+		});
+		cs.batch.documentSignature.push(signature);
+		if (!signature.invalidatedAt) signatureIds.set(document.id, signature.id);
+	}
+	// the next document is begun, its first answers saved
+	const next = published.signed[count];
+	if (next && plan.progress)
+		cs.batch.documentProgress.push({
+			participantId: row.id,
+			documentId: next.id,
+			versionId: next.versionId,
+			answers: Object.fromEntries(Object.entries(answersOf(next.content)).slice(0, 2))
+		});
+	return signatureIds;
+}
+
+/** One signature of the person's: the first document re-signed or on paper if the plan says so. */
+function signatureRow({
+	cs,
+	published,
+	row,
+	plan,
+	first,
+	document,
+	signedBy,
+	snapshot,
+	signerName
+}: {
+	cs: ConferenceSeed;
+	published: PublishedDocuments;
+	row: ReturnType<ConferenceSeed['participant']>;
+	plan: DocumentsPlan;
+	first: boolean;
+	document: PublishedDocuments['signed'][number];
+	signedBy: number;
+	snapshot: (typeof schema.documentSignature.$inferInsert)['detailsSnapshot'];
+	signerName: string;
+}) {
+	const start = +published.publishedAt + DAY;
+	const resignedAt = first && document.earlierVersionId ? published.resignedAt : undefined;
+	const resign = plan.resign && resignedAt ? resignedAt : undefined;
+	const paper = plan.paper && first;
+	const signer = paper
+		? {
+				via: 'PAPER' as const,
+				signerName: null,
+				ip: null,
+				userAgent: null,
+				recordedById: 'dev-team-care'
+			}
+		: {
+				via: 'DIGITAL' as const,
+				signerName,
+				ip: faker.internet.ipv4(),
+				userAgent: faker.internet.userAgent(),
+				recordedById: null
+			};
+	return {
+		id: cs.rowId(`signature-${row.id}-${document.id}`),
+		participantId: row.id,
+		documentId: document.id,
+		versionId: resign ? (document.earlierVersionId ?? document.versionId) : document.versionId,
+		answers: answersOf(document.content),
+		signedAt: resign
+			? between(start, +resign - DAY)
+			: between(Math.max(start, +(published.resignedAt ?? 0) + DAY), signedBy),
+		detailsSnapshot: snapshot,
+		...signer,
+		...(resign ? { invalidatedAt: resign, invalidatedReason: 'NEW_VERSION' as const } : {})
+	};
+}
+
+/** A minor's guardian sheet once every guardian document is signed: posted and read as planned. */
+function seedGuardianSheet({
+	cs,
+	published,
+	row,
+	user,
+	minor,
+	plan,
+	signatureIds,
+	signedBy,
+	sentAt
+}: {
+	cs: ConferenceSeed;
+	published: PublishedDocuments;
+	row: ReturnType<ConferenceSeed['participant']>;
+	user: typeof schema.user.$inferInsert;
+	minor: boolean;
+	plan: DocumentsPlan;
+	signatureIds: ReadonlyMap<string, string>;
+	signedBy: number;
+	sentAt: Date;
+}) {
+	const batch = cs.batch;
 	const guardianDocuments = published.signed.filter((document) => document.guardians);
 	const sheet = plan.sheet;
 	if (!minor || !sheet || !guardianDocuments.every((document) => signatureIds.has(document.id)))
