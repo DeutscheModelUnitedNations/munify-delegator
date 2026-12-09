@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount, onDestroy, type Snippet } from 'svelte';
 	import type { Readable } from 'svelte/store';
-	import { Editor, EditorContent, BubbleMenu } from 'svelte-tiptap';
+	import { Editor, EditorContent } from 'svelte-tiptap';
+	import BubbleMenu from './BubbleMenu.svelte';
 	import { createEditor } from './createEditor';
 	import { editorContentStore } from './editorStore';
 	import { paperStatsStore, type PaperStats } from './paperStatsStore';
@@ -139,13 +140,13 @@
 		</div>
 
 		{#if editable}
-			<BubbleMenu editor={$editor}>
+			<BubbleMenu editor={$editor} pluginKey="formatBubbleMenu">
 				{@render bubbleMenu?.($editor)}
 			</BubbleMenu>
 		{/if}
 
 		{#if !editable && onQuoteSelection}
-			<BubbleMenu editor={$editor} shouldShow={shouldShowQuoteBubble}>
+			<BubbleMenu editor={$editor} pluginKey="quoteBubbleMenu" shouldShow={shouldShowQuoteBubble}>
 				<button
 					class="btn btn-sm btn-primary shadow-lg"
 					onclick={handleQuoteClick}

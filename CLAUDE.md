@@ -574,7 +574,7 @@ condition in `imports` appending `.ts`, plus keys for Paraglide's `.js` and `…
 PDFs `pdf-lib` (custom fonts; every typed text through `#lib/api/pdfTextFont`, never `page.drawText` or a
 standard font: any script must print) and Typst (papers, committee texts, resolutions; Go Noto behind Outfit;
 `docs/architecture/pdf-templates.md`); barcodes/QR `@bwip-js/browser`, `@svelte-put/qr`,
-`barcode-detector` (imported from `#lib/components/scanner/barcodeDetector`, which serves its wasm from the app, never a CDN); TipTap rich text (editors from `createEditor` in `#lib/components/paper/editor/`, never svelte-tiptap's: its store writes state inside a transaction); maps via `svelte-maplibre` with OpenFreeMap styles
+`barcode-detector` (imported from `#lib/components/scanner/barcodeDetector`, which serves its wasm from the app, never a CDN); TipTap rich text (editors from `createEditor` in `#lib/components/paper/editor/`, never svelte-tiptap's: its store writes state inside a transaction; bubble menus from its `BubbleMenu.svelte`, whose positioning cannot throw); maps via `svelte-maplibre` with OpenFreeMap styles
 (`#lib/components/map/`); Listmonk (`src/jobs/apis/`); S3 via `s3mini`. Logos, favicons, manifest,
 launch images: `@deutschemodelunitednations/munify-brand` (`Logo`, `BrandHead`, the `munifyBrand`
 Vite plugin; see "Brand" in CLAUDE-UI.md).
