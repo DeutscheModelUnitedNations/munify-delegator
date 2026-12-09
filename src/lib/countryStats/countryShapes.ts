@@ -1,4 +1,5 @@
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
+import { logger } from '#lib/logger';
 
 /**
  * The outlines world-countries ships, one GeoJSON file per country (9 MB together, Russia alone
@@ -57,8 +58,8 @@ async function shapeOf({
 
 /**
  * The country's outline and its neighbours', in one collection for the globe's layers to filter
- * by `role`. A neighbour that fails to load is left out; the country itself failing throws, so
- * the globe can offer to try again.
+ * by `role`. A neighbour that fails to load is left out; the country itself failing throws
+ * (`tryLoadCountryShapes` turns that into an answer).
  */
 export async function loadCountryShapes({
 	alpha3Code,
@@ -81,6 +82,25 @@ export async function loadCountryShapes({
 	]);
 	// neighbours first, so the country is drawn over shared border lines
 	return { type: 'FeatureCollection', features: [...neighbours.flat(), ...(country ?? [])] };
+}
+
+/**
+ * `loadCountryShapes`, answering `'failed'` instead of throwing when the country's own outline
+ * cannot be had, so the globe offers to try again. A failure is expected, not a fault: the
+ * outlines are content-hashed assets, and a tab opened before a release asks for files the new
+ * build no longer has (#755). It is only logged as a warning; thrown, it would reach
+ * `handleError` and Bugsink even inside a `<svelte:boundary>`, which hands every error it
+ * catches to SvelteKit's `handleError` first.
+ */
+export async function tryLoadCountryShapes(
+	args: Parameters<typeof loadCountryShapes>[0]
+): Promise<CountryShapes | 'failed'> {
+	try {
+		return await loadCountryShapes(args);
+	} catch (error) {
+		logger.warn('Loading the country outline failed', error);
+		return 'failed';
+	}
 }
 
 /**
