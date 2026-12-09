@@ -1,4 +1,4 @@
-import { guardianSheetPath } from '../../src/lib/documents/guardianSheetDownload';
+import { guardianSheetPath } from '../../src/lib/documents/guardianSheetPaths';
 import type { Browser, Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 import { readFileSync } from 'node:fs';

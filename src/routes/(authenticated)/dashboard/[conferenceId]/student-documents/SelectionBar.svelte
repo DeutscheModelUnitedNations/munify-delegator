@@ -7,10 +7,8 @@
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
 	import { logger } from '#lib/logger';
-	import {
-		downloadGuardianSheets,
-		MAX_SHEETS_PER_DOWNLOAD
-	} from '#lib/documents/guardianSheetDownload';
+	import { downloadGuardianSheets } from '#lib/documents/guardianSheetDownload';
+	import { MAX_SHEETS_PER_DOWNLOAD } from '#lib/documents/guardianSheetPaths';
 	import FreezeConfirmModal from '#lib/components/documents/FreezeConfirmModal.svelte';
 	import { sendable, sheetIdOf, type StudentProgressRow } from './studentProgress';
 

@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { guardianSheetDownloader } from '#api/handlers/documentSignature/guardianSheetDownload';
 import { downloadGuardianSheetsPdf } from '#api/handlers/documentSignature/guardianSheetService';
-import { guardianSheetsRequest } from '#lib/documents/guardianSheetDownload';
+import { guardianSheetsRequest } from '#lib/documents/guardianSheetPaths';
 import { assertSignedIn } from '../../../../../api/pdf/pdfRequest';
 import { createDownloadRenders, renderedPdfResponse } from '../downloadRenders';
 
