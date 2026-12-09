@@ -96,7 +96,8 @@
 		postalCity: true,
 		postalCountry: true,
 		postalDeadline: true,
-		postalLostAfterDays: true
+		postalLostAfterDays: true,
+		signButtonLabel: true
 	});
 
 	/** Only project management (and system admins) may change the conference; others look. */
@@ -178,7 +179,8 @@
 		postalCity: storedConference.postalCity ?? undefined,
 		postalCountry: storedConference.postalCountry ?? undefined,
 		postalDeadline: storedConference.postalDeadline ?? undefined,
-		postalLostAfterDays: storedConference.postalLostAfterDays
+		postalLostAfterDays: storedConference.postalLostAfterDays,
+		signButtonLabel: storedConference.signButtonLabel ?? undefined
 	};
 
 	/**
@@ -228,6 +230,8 @@
 					// emptied, the deadline is cleared
 					postalDeadline: settings.postalDeadline ?? null,
 					postalLostAfterDays: settings.postalLostAfterDays,
+					// emptied, the default label is back
+					signButtonLabel: settings.signButtonLabel || null,
 					state: settings.state,
 					unlockPayments: settings.unlockPayments,
 					// emptied, the deadline is cleared
@@ -260,7 +264,8 @@
 					...savedSettings,
 					...content,
 					paymentDeadline: settings.paymentDeadline,
-					postalDeadline: settings.postalDeadline
+					postalDeadline: settings.postalDeadline,
+					signButtonLabel: settings.signButtonLabel
 				};
 				void offerEmailsFor(changedFields);
 				return;
@@ -274,6 +279,8 @@
 					// emptied, the deadline is cleared
 					paymentDeadline: settings.paymentDeadline ?? null,
 					postalDeadline: settings.postalDeadline ?? null,
+					// emptied, the default label is back
+					signButtonLabel: settings.signButtonLabel || null,
 					id: conferenceId,
 					...(await uploadConferenceFiles({
 						conferenceId,

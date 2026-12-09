@@ -308,6 +308,7 @@ const fieldDescriptions: Record<SettingsFieldKey, FieldDescription> = {
 		format: formatDateTime
 	},
 	postalLostAfterDays: { group: 'documents', label: () => m.postalLostAfterDays() },
+	signButtonLabel: { group: 'documents', label: () => m.signButtonLabel() },
 	certificateBasePDF: { group: 'documents', label: () => m.certificateTemplate() }
 };
 

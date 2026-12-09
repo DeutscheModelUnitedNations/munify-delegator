@@ -31,7 +31,8 @@ test('a delegate of age signs the contract in the app', async ({ page }) => {
 	// signing is a step of its own
 	const signing = page.getByTestId('document-sign');
 
-	const sign = signing.getByRole('button', { name: 'Sign bindingly' });
+	// labelled as the conference says, not with the default
+	const sign = signing.getByRole('button', { name: d.signButtonLabelC });
 	await expect(sign).toBeDisabled();
 	// the name comes from the profile, printed under the signature line
 	await expect(signing.getByTestId('signature-name')).toHaveText('Sina Signer');

@@ -566,6 +566,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'registrationDeadlineGracePeriodMinutes',
 			'seriesId',
 			'showCalendar',
+			'signButtonLabel',
 			'startConference',
 			'state',
 			'supervisorMinAge',

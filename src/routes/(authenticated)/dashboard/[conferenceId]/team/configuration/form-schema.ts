@@ -10,6 +10,7 @@ import { m } from '#lib/paraglide/messages';
 import { conferenceDatesProblem } from '#lib/helpers/conferenceDates';
 import { ageLimitSchema } from '#lib/schemata/ageLimit';
 import { bicSchema, ibanSchema } from '#lib/schemata/bankAccount';
+import { signButtonLabelSchema } from '#lib/documents/signButtonLabel';
 
 export const conferenceSettingsFormSchema = z
 	.object({
@@ -131,6 +132,8 @@ export const conferenceSettingsFormSchema = z
 		/** Until when the postal documents are to arrive; empty for no deadline. */
 		postalDeadline: z.date({ message: m.pleaseEnterAValidDate() }).optional(),
 		postalLostAfterDays: z.number().int().min(1).max(120).default(14),
+		/** The sign button's label in the documents flow; empty for the default. */
+		signButtonLabel: signButtonLabelSchema.optional(),
 		/** The certificate's template: a picked `File` replaces the stored one, `null` removes it. */
 		certificateBasePDF: z
 			.instanceof(File)

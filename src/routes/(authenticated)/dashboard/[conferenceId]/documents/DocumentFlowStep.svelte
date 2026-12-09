@@ -16,6 +16,8 @@
 		sign: DocumentToSign | undefined;
 		facts: DocumentFacts;
 		placeholders: DocumentPlaceholderValues;
+		/** The label of the sign button (`signButtonLabelOf`). */
+		signLabel: string;
 		answersOf: (document: DocumentToSign) => Answers;
 		onAnswers: (change: { document: DocumentToSign; answers: Answers }) => void;
 		onFilled: (document: DocumentToSign) => void;
@@ -31,6 +33,7 @@
 		sign,
 		facts,
 		placeholders,
+		signLabel,
 		answersOf,
 		onAnswers,
 		onFilled,
@@ -58,6 +61,7 @@
 		document={sign}
 		{facts}
 		{placeholders}
+		{signLabel}
 		answers={answersOf(sign)}
 		onEdit={() => onEdit(sign)}
 		{recorded}

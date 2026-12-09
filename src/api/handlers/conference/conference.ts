@@ -87,6 +87,7 @@ schemaBuilder.mutationFields((t) => ({
 				'linkToTeamWiki',
 				'linkToServicesPage',
 				'linkToPaperInbox',
+				'signButtonLabel',
 				'timezone',
 				'currency',
 				'bankName',
@@ -225,6 +226,12 @@ schemaBuilder.mutationFields((t) => ({
 				.validate(conferenceSettingSchemas.registrationDeadlineGracePeriodMinutes),
 			unlockPayments: t.arg.boolean(),
 			unlockDocuments: t.arg.boolean(),
+			signButtonLabel: t.arg
+				.string({
+					description:
+						'The label of the button participants sign their application documents with in the app (at most 60 characters). Empty or `null` puts back the translated default ("Verbindlich unterschreiben").'
+				})
+				.validate(conferenceSettingSchemas.signButtonLabel),
 			postalDeadline: t.arg({
 				type: 'DateTime',
 				description:

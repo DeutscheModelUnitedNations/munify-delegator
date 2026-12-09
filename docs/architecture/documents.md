@@ -81,6 +81,11 @@ listens to list signals only, so every write that changes a status also announce
 
 - `signDocument` (the person themselves, never while impersonating), `recordPaperSignature`,
   `invalidateDocumentSignature` and `setDocumentReview` (participant care, never over MCP).
+- **The sign button's label** is the conference's (`conference.sign_button_label`, set in the
+  configuration's documents tab by the content roles, at most 60 characters), the same for every
+  document; `null` (an emptied field) shows the translated "Verbindlich unterschreiben"
+  (`signButtonLabelOf` in `#lib/documents/signButtonLabel`). A custom label is shown as written,
+  in every locale. It is not recorded with a signature.
 - **Starting over**: the person resets their documents themselves (`resetMyDocuments`, never while
   impersonating) as long as they never downloaded a guardian sheet of theirs: the download route
   records their first download before rendering (`guardian_sheet.downloaded_at`,

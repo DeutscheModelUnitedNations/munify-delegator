@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fab36b61-fce5-4f2b-97e8-2b03c7d7e49a",
+  "prevIds": [
+    "65a6e319-7869-4d7d-908b-4ba988fb3c3f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference",
+        "sign_button_label"
+      ],
+      "writes": [
+        "s|col|public.conference.sign_button_label",
+        "n|col|public.conference.sign_button_label",
+        "e|col|public.conference.sign_button_label"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "conference",
+        "name": "sign_button_label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -14924,6 +14924,15 @@ export const schema = {
             "args": []
           },
           {
+            "name": "signButtonLabel",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "singleParticipants",
             "type": {
               "kind": "NON_NULL",
@@ -15882,6 +15891,14 @@ export const schema = {
             }
           },
           {
+            "name": "signButtonLabel",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "startConference",
             "type": {
               "kind": "ENUM",
@@ -16109,6 +16126,9 @@ export const schema = {
           },
           {
             "name": "seriesId"
+          },
+          {
+            "name": "signButtonLabel"
           },
           {
             "name": "timezone"
@@ -16789,6 +16809,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "BooleanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signButtonLabel",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringWhereInputArgument",
               "ofType": null
             }
           },
@@ -46156,6 +46184,14 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "Boolean",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "signButtonLabel",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "String",
                   "ofType": null
                 }
               },
