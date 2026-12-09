@@ -1098,6 +1098,10 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: ['different_school', 'school_city', 'school_name'],
 		redacted: ['family_name', 'given_name']
 	},
+	// The sheet page a printed guardian sheet code names: ids and the number of guardians.
+	GuardianSheetPage: {
+		visible: ['id', 'sheetId', 'documentId', 'userId', 'conferenceId', 'guardianCount']
+	},
 	ScanLookupResult: {
 		visible: [
 			'checkPassed',
