@@ -37,9 +37,9 @@
 			<h3 class="font-bold">{m.schoolOutcomesMixedTitle()}</h3>
 			<p class="text-sm opacity-80">{m.schoolOutcomesMixedHint()}</p>
 			<details class="text-sm">
-				<summary class="cursor-pointer"
-					>{m.schoolOutcomesMixedShow({ count: mixed.length })}</summary
-				>
+				<summary class="cursor-pointer">
+					{m.schoolOutcomesMixedShow({ count: mixed.length })}
+				</summary>
 				<ul class="mt-2 flex flex-col gap-2">
 					{#each mixed as outcome (outcome.school.id)}
 						<li>

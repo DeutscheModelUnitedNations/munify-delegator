@@ -48,9 +48,9 @@
 						{#each Array.from(data[0] ?? [], (_, column) => column) as i (i)}
 							<td class="text-center font-bold">{data.reduce((a, b) => a + b[i], 0)}</td>
 						{/each}
-						<td class="text-center font-bold"
-							>{data.reduce((a, b) => a + b.reduce((c, d) => c + d, 0), 0)}</td
-						>
+						<td class="text-center font-bold">
+							{data.reduce((a, b) => a + b.reduce((c, d) => c + d, 0), 0)}
+						</td>
 					</tr>
 				</tbody>
 			</table>

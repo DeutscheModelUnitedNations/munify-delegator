@@ -120,22 +120,22 @@
 	{/if}
 	<div class="grid gap-3 sm:grid-cols-2">
 		<div class="bg-base-200 rounded-box flex flex-col px-4 py-3">
-			<span class="text-base-content/70 text-xs font-semibold uppercase tracking-wide"
-				>{m.teamWidgetPapersToReview()}</span
-			>
-			<span class="text-xl font-bold tabular-nums" data-testid="papers-waiting"
-				>{number(waiting)}</span
-			>
+			<span class="text-base-content/70 text-xs font-semibold uppercase tracking-wide">
+				{m.teamWidgetPapersToReview()}
+			</span>
+			<span class="text-xl font-bold tabular-nums" data-testid="papers-waiting">
+				{number(waiting)}
+			</span>
 			{#if mine}
-				<span class="text-base-content/70 text-sm"
-					>{m.teamWidgetPapersMyReviews({ count: mine.totalReviews })}</span
-				>
+				<span class="text-base-content/70 text-sm">
+					{m.teamWidgetPapersMyReviews({ count: mine.totalReviews })}
+				</span>
 			{/if}
 		</div>
 		<div class="bg-base-200 rounded-box flex flex-col px-4 py-3">
-			<span class="text-base-content/70 text-xs font-semibold uppercase tracking-wide"
-				>{m.teamWidgetPapersHelpNeeded()}</span
-			>
+			<span class="text-base-content/70 text-xs font-semibold uppercase tracking-wide">
+				{m.teamWidgetPapersHelpNeeded()}
+			</span>
 			{#if helpNeeded.length === 0}
 				<span class="text-base-content/70 text-sm">{m.teamWidgetPapersNoHelpNeeded()}</span>
 			{:else}

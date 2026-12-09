@@ -37,9 +37,9 @@
 >
 	<i aria-hidden="true" class="ph-duotone ph-translate text-info mt-0.5 text-base"></i>
 	<span>
-		<strong class="text-base-content font-semibold"
-			>{m.conferenceLanguageNoticeTitle({ language })}.</strong
-		>
+		<strong class="text-base-content font-semibold">
+			{m.conferenceLanguageNoticeTitle({ language })}.
+		</strong>
 		{m.conferenceLanguageNoticeText({ language })}
 	</span>
 </p>

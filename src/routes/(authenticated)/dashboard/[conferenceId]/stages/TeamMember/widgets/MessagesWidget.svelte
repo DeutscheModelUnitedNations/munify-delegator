@@ -85,8 +85,8 @@
 					<span class="text-base-content/70 text-sm">
 						· {m.teamWidgetMessagesOpenSince({
 							duration: waitedFor({ since: new Date(oldestReport), now })
-						})}</span
-					>
+						})}
+					</span>
 				{/if}
 			</span>
 			<span class="text-primary font-semibold">{m.teamWidgetMessagesOpenReports()}</span>

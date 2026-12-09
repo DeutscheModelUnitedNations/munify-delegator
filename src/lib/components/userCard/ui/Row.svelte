@@ -18,17 +18,18 @@
 
 <div class="flex items-start gap-x-3 py-1.5">
 	<!-- Beside the value, where there is one, as the actions are; else beside the title -->
-	<span class={['flex items-center', children && !titleHidden ? 'mt-5 h-6' : 'h-11']}
-		><ToneIcon {icon} {tone} /></span
-	>
+	<span class={['flex items-center', children && !titleHidden ? 'mt-5 h-6' : 'h-11']}>
+		<ToneIcon {icon} {tone} />
+	</span>
 	<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
 		<!-- As high with a value as without, so the rows of every section keep one rhythm.
 		     As wide as a status's name at least, so what follows stands in one line down the section -->
 		<div class="flex min-h-11 max-w-full min-w-56 flex-col justify-center gap-1">
 			<span
 				class={[titleHidden ? 'sr-only' : children ? 'text-base-content/60 text-xs' : 'text-sm']}
-				>{title}</span
 			>
+				{title}
+			</span>
 			{#if children}
 				<div class="text-sm/6">{@render children()}</div>
 			{/if}

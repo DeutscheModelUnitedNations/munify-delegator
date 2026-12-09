@@ -57,8 +57,9 @@
 				<button type="button" onclick={() => pick(page.id)}>
 					<StateDot state={page.state} />
 					<span class="min-w-0 flex-1 truncate">{page.title}</span>
-					{#if page.inGuide}<span class="badge badge-ghost badge-xs">{m.guideTreeInGuide()}</span
-						>{/if}
+					{#if page.inGuide}<span class="badge badge-ghost badge-xs">
+							{m.guideTreeInGuide()}
+						</span>{/if}
 				</button>
 			</li>
 		{:else}

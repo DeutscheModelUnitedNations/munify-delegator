@@ -282,9 +282,9 @@
 						<li>
 							<span class="font-semibold">{subjects[impact.subject](impact.rating)}</span>
 							{#each impact.effects as effect, index (effect.effect)}
-								<span class={toneClass[effect.tone]}
-									>{index > 0 ? ' · ' : ': '}{effects[effect.effect]()}</span
-								>
+								<span class={toneClass[effect.tone]}>
+									{index > 0 ? ' · ' : ': '}{effects[effect.effect]()}
+								</span>
 							{/each}
 						</li>
 					{/each}

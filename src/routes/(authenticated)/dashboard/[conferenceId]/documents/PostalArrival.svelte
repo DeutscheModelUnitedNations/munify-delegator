@@ -65,9 +65,9 @@
 		<div role="alert" class="alert alert-warning">
 			<i aria-hidden="true" class="ph-duotone ph-warning text-2xl"></i>
 			<div class="flex flex-col gap-2">
-				<span
-					>{m.postalPossiblyLostText({ days: daysBetween({ from: lost, to: new Date() }) })}</span
-				>
+				<span>
+					{m.postalPossiblyLostText({ days: daysBetween({ from: lost, to: new Date() }) })}
+				</span>
 				{#if canMessage}
 					<a
 						class="btn btn-sm self-start"

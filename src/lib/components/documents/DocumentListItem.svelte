@@ -89,14 +89,14 @@
 				title={kindText}
 				class={['ph-duotone shrink-0 text-lg', documentIconOf(document)]}
 			></i>
-			<span class="min-w-0 flex-1 truncate leading-snug font-medium" title={document.title}
-				>{document.title}</span
-			>
+			<span class="min-w-0 flex-1 truncate leading-snug font-medium" title={document.title}>
+				{document.title}
+			</span>
 			<span class="sr-only">({kindText})</span>
 			{#if document.step}
-				<span class="badge badge-soft badge-secondary badge-xs shrink-0"
-					>{m.documentStepBadge()}</span
-				>
+				<span class="badge badge-soft badge-secondary badge-xs shrink-0">
+					{m.documentStepBadge()}
+				</span>
 			{/if}
 			{#if draft === 'unpublished'}
 				<span class="badge badge-ghost badge-xs shrink-0">{m.documentUnpublished()}</span>

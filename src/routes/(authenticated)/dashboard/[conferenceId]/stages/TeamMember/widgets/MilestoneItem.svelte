@@ -69,8 +69,10 @@
 	<span
 		class="text-xs font-semibold tracking-wide uppercase {milestone.done
 			? 'text-base-content/60'
-			: 'text-base-content/80'}">{WHEN[when.kind](when, date)}</span
+			: 'text-base-content/80'}"
 	>
+		{WHEN[when.kind](when, date)}
+	</span>
 	{#if href}
 		<a class="link link-hover font-semibold" {href}>{TITLES[milestone.kind](milestone)}</a>
 	{:else}

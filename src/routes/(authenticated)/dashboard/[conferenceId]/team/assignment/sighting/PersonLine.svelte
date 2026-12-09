@@ -50,9 +50,9 @@
 		{/if}
 	</td>
 	<td class="text-right tabular-nums">{age ?? '?'}</td>
-	<td class="text-center"
-		><i aria-hidden="true" class="ph-duotone ph-{genderIcon(person.gender)}"></i></td
-	>
+	<td class="text-center">
+		<i aria-hidden="true" class="ph-duotone ph-{genderIcon(person.gender)}"></i>
+	</td>
 	<td class="text-right tabular-nums">
 		<PreviousParticipations count={person.conferenceParticipationsCount}>
 			{#snippet none()}

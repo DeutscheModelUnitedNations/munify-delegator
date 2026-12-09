@@ -94,9 +94,9 @@
 	>
 		<i aria-hidden="true" class="ph-duotone ph-users-three text-sm"></i>
 		<span>
-			<span class="text-base-content/80 font-medium"
-				>{m.announcementAudienceReaches({ count: counts.total })}</span
-			>{#if breakdownText}
+			<span class="text-base-content/80 font-medium">
+				{m.announcementAudienceReaches({ count: counts.total })}
+			</span>{#if breakdownText}
 				· {breakdownText}{/if}
 		</span>
 	</p>

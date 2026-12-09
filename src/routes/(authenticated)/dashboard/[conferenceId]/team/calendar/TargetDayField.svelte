@@ -15,9 +15,9 @@
 	<legend class="fieldset-legend">{m.calendarTargetDay()}</legend>
 	<select class="select w-full" bind:value>
 		{#each days as day (day.id)}
-			<option value={day.id}
-				>{day.name} – {new Date(day.date).toLocaleDateString(getLocale())}</option
-			>
+			<option value={day.id}>
+				{day.name} – {new Date(day.date).toLocaleDateString(getLocale())}
+			</option>
 		{/each}
 	</select>
 </fieldset>

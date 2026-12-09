@@ -180,9 +180,9 @@
 	empty={items.length === 0 ? m.teamWidgetReadyNothing() : undefined}
 >
 	{#snippet headerAction()}
-		<span class="badge badge-ghost tabular-nums" data-testid="readiness-progress"
-			>{m.teamWidgetReadyProgress({ done: doneCount, total: items.length })}</span
-		>
+		<span class="badge badge-ghost tabular-nums" data-testid="readiness-progress">
+			{m.teamWidgetReadyProgress({ done: doneCount, total: items.length })}
+		</span>
 	{/snippet}
 	<ul class="grid gap-x-6 gap-y-1 {size === 'large' ? 'md:grid-cols-2' : ''}">
 		{#each items as item (item.id)}
