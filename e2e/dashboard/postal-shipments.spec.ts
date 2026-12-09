@@ -50,7 +50,7 @@ test('a minor says the guardian sheet is in the post, waits for it, and can take
 	await expect(address.locator('address')).toBeVisible();
 	await address.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByRole('heading', { name: 'Wohin das Dokument geht' })).toBeVisible();
-	await expect(page.locator('address')).toBeVisible();
+	await expect(page.locator('address').first()).toBeVisible();
 	// she watched the guide before, so the sheet to download and print follows
 	await expect(page.getByTestId('guardian-post')).toBeVisible();
 	await button(page, 'Ich habe das Dokument abgeschickt').click();
