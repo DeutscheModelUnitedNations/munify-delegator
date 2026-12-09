@@ -29,7 +29,6 @@ const CLAIM_IAT = 6;
 const CLAIM_KIND = 'k';
 const CLAIM_CONFERENCE = 'c';
 const CLAIM_CARD_NUMBER = 'v';
-const CLAIM_AREAS = 'a';
 const CLAIM_SHEET = 's';
 const CLAIM_DOCUMENT = 'd';
 
@@ -42,24 +41,20 @@ const CLOCK_SKEW_SECONDS = 2 * 60;
  * What a code says, by kind:
  * - `live`: the digital nametag, renewed while it is shown and good for minutes only, so a
  *   screenshot passed on is of little use;
- * - `print`: the application documents, printed and sent by post, good for as long as the paper.
- *   One per page; on a page with fields it carries where its alignment marks and fields are
- *   (`areas`, `#lib/paperScan/areas`), so a scan is read as that page was printed. A guardian
- *   sheet's signature page names the sheet (`sheetId`), so a sheet replaced since completes
- *   nothing, and the document signed on it (`documentId`, always with the sheet);
+ * - `print`: a guardian sheet's signature page, printed and sent by post, good for as long as the
+ *   paper. As little as names the page, so its QR code stays coarse enough to scan off any print:
+ *   the sheet (`sheetId`) and the document signed on it, by its place among the sheet's documents
+ *   ordered by id (`document`, `#lib/documents/guardianSheet`'s `sheetDocumentAt`). Whose it is, in
+ *   which conference, and for how many guardians is the sheet's, which the server looks up
+ *   (`findSheetPage`); where the fields are is the same on every such page (`sheetAreas`). No
+ *   issuing time either: every download of a sheet prints the same codes, so a page scanned off
+ *   another print of it is still the same page;
  * - `certificate`: a participation certificate, which anybody may check (`/validateCertificate`);
  * - `nsaCard`: a non-state actor's printed card, which MUNify CHASE's chairs scan to check them in
  *   and out of committees (`docs/plans/chase-link.md`). Good until the day after the conference
  *   ends, and only while its `cardNumber` is the person's current one: printing a new card raises
  *   it, so a lost card stops counting.
  */
-/**
- * A guardian sheet's signature page names the sheet it is of (`docs/architecture/documents.md`) and
- * the document signed on it; every other printed page names neither.
- */
-type SheetPageClaims =
-	{ sheetId: string; documentId: string } | { sheetId?: undefined; documentId?: undefined };
-
 export type SignedCodeClaims =
 	| {
 			kind: 'live';
@@ -70,14 +65,12 @@ export type SignedCodeClaims =
 			/** Unix seconds */
 			expiresAt: number;
 	  }
-	| ({
+	| {
 			kind: 'print';
-			userId: string;
-			conferenceId: string;
-			issuedAt: number;
-			/** The page's fields (`encodeAreas`), on a page with any. */
-			areas?: number[];
-	  } & SheetPageClaims)
+			sheetId: string;
+			/** The document signed on the page: its place among the sheet's, ordered by id. */
+			document: number;
+	  }
 	| {
 			kind: 'nsaCard';
 			userId: string;
@@ -98,6 +91,13 @@ const KIND_LETTERS: Record<SignedCodeKind, string> = {
 };
 
 function claimsMap(claims: SignedCodeClaims): Map<number | string, unknown> {
+	if (claims.kind === 'print') {
+		return new Map<string, unknown>([
+			[CLAIM_KIND, KIND_LETTERS.print],
+			[CLAIM_SHEET, claims.sheetId],
+			[CLAIM_DOCUMENT, claims.document]
+		]);
+	}
 	const map = new Map<number | string, unknown>([
 		[CLAIM_KIND, KIND_LETTERS[claims.kind]],
 		[CLAIM_IAT, claims.issuedAt]
@@ -112,21 +112,14 @@ function claimsMap(claims: SignedCodeClaims): Map<number | string, unknown> {
 	map.set(CLAIM_CONFERENCE, claims.conferenceId);
 	if (claims.kind === 'live' || claims.kind === 'nsaCard') map.set(CLAIM_EXP, claims.expiresAt);
 	if (claims.kind === 'nsaCard') map.set(CLAIM_CARD_NUMBER, claims.cardNumber);
-	if (claims.kind === 'print' && claims.areas) map.set(CLAIM_AREAS, claims.areas);
-	if (claims.kind === 'print' && claims.sheetId !== undefined) {
-		map.set(CLAIM_SHEET, claims.sheetId);
-		map.set(CLAIM_DOCUMENT, claims.documentId);
-	}
 	return map;
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isBytes = (value: unknown): value is Uint8Array => value instanceof Uint8Array;
-/** A list of whole numbers, none negative and at most 500 (a page's fields: `#lib/paperScan/areas`). */
-const isWholeNumbers = (value: unknown): value is number[] =>
-	Array.isArray(value) &&
-	value.length <= 500 &&
-	value.every((item) => Number.isSafeInteger(item) && item >= 0);
+/** A sheet holds a handful of documents; a place beyond is none. */
+const isDocumentPlace = (value: unknown): value is number =>
+	typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value < 100;
 const isTime = (value: unknown): value is number => Number.isSafeInteger(value);
 /** An id we signed never holds a control character; Postgres refuses a NUL in any query. */
 const isId = (value: unknown): value is string => isText(value) && !/\p{Cc}/u.test(value);
@@ -139,27 +132,15 @@ function certificateOf(map: Map<unknown, unknown>): CertificateJWTPayload | null
 	return { n, t, s, e, a };
 }
 
-/** A `print` code's claims, the page's fields with them where it has any. */
-function printClaims({
-	map,
-	...claims
-}: {
-	map: Map<unknown, unknown>;
-	userId: string;
-	conferenceId: string;
-	issuedAt: number;
-}): SignedCodeClaims | null {
-	const areas = map.get(CLAIM_AREAS);
+/** A `print` code's claims: a guardian sheet's page, and nothing else. */
+function printClaims(map: Map<unknown, unknown>): SignedCodeClaims | null {
 	const sheetId = map.get(CLAIM_SHEET);
-	const documentId = map.get(CLAIM_DOCUMENT);
-	let sheet: SheetPageClaims = {};
-	if (isId(sheetId) && isId(documentId)) sheet = { sheetId, documentId };
-	else if (sheetId !== undefined || documentId !== undefined) return null;
-	if (areas === undefined) return { kind: 'print', ...claims, ...sheet };
-	return isWholeNumbers(areas) ? { kind: 'print', ...claims, areas, ...sheet } : null;
+	const document = map.get(CLAIM_DOCUMENT);
+	if (map.size !== 3 || !isId(sheetId) || !isDocumentPlace(document)) return null;
+	return { kind: 'print', sheetId, document };
 }
 
-/** The claims of a code naming a participant (`print`, `live` or `nsaCard`), or `null`. */
+/** The claims of a code naming a participant (`live` or `nsaCard`), or `null`. */
 function participantClaims({
 	map,
 	kind,
@@ -172,7 +153,6 @@ function participantClaims({
 	const userId = map.get(CLAIM_SUB);
 	const conferenceId = map.get(CLAIM_CONFERENCE);
 	if (!isId(userId) || !isId(conferenceId)) return null;
-	if (kind === KIND_LETTERS.print) return printClaims({ map, userId, conferenceId, issuedAt });
 	const expiresAt = map.get(CLAIM_EXP);
 	if (!isTime(expiresAt)) return null;
 	if (kind === KIND_LETTERS.live)
@@ -185,6 +165,7 @@ function participantClaims({
 /** The claims a decoded payload holds, or `null` when it is not one of ours. */
 function readClaims(map: unknown): SignedCodeClaims | null {
 	if (!(map instanceof Map)) return null;
+	if (map.get(CLAIM_KIND) === KIND_LETTERS.print) return printClaims(map);
 	const issuedAt = map.get(CLAIM_IAT);
 	if (!isTime(issuedAt)) return null;
 	const kind = map.get(CLAIM_KIND);
@@ -327,6 +308,8 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
 }
 
 function expired({ claims, now }: { claims: SignedCodeClaims; now: number }) {
+	// a printed page is good for as long as the paper, whenever it was printed
+	if (claims.kind === 'print') return false;
 	const seconds = now / 1000;
 	if (claims.issuedAt > seconds + CLOCK_SKEW_SECONDS) return true;
 	return (claims.kind === 'live' || claims.kind === 'nsaCard') && claims.expiresAt < seconds;

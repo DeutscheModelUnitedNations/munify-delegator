@@ -120,7 +120,9 @@
 		video: () => videoElem,
 		async accept(text) {
 			const verdict = await acceptScan({ text, format: 'qr_code', acceptance });
-			return verdict.accepted ? { code: verdict.code } : { refused: verdict.message };
+			if (!verdict.accepted) return { refused: verdict.message };
+			const { code, userId, sheetPage } = verdict;
+			return { code, userId, sheetPage };
 		},
 		onPage: async (page) => takePage?.(page),
 		onProblem: (message) => onPageProblem?.(message),

@@ -17,9 +17,11 @@ import type { ParticipationKind } from '#lib/documents/conditions';
 import {
 	guardianReadingsOf,
 	scanReadingsToWrite,
-	sheetAreas,
 	sheetCodeSquare,
+	sheetDocumentAt,
+	sheetDocumentPlace,
 	signaturePlacementsOf,
+	type SheetPage,
 	type SignaturePlacement
 } from '#lib/documents/guardianSheet';
 import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
@@ -30,7 +32,6 @@ import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import { fitQrSquare, minQrSide, qrMatrix } from '#lib/helpers/qrSize';
 import { m } from '#lib/paraglide/messages';
-import { encodeAreas } from '#lib/paperScan/areas';
 import type { FieldReading } from '#lib/paperScan/readPaper';
 import { signedCodeLink } from '#lib/signedCode/signedCode';
 import { signCode } from '../signedCode/signingKeys';
@@ -296,6 +297,9 @@ async function drawPageCode({
 	code: string;
 	square: ReturnType<typeof sheetCodeSquare>;
 }) {
+	// a signature or a stain across it costs nothing (a quarter of it may be lost), and the code
+	// holds so little that its modules stay large at that
+	const errorCorrection = 'Q';
 	const { width, height } = page.getSize();
 	const side = at.side * POINTS_PER_MM;
 	const square = fitQrSquare({
@@ -303,7 +307,10 @@ async function drawPageCode({
 		// as every printed page's code: never under 28 mm, nor under what its modules need
 		minSide: Math.max(
 			at.minSide * POINTS_PER_MM,
-			minQrSide({ modules: qrMatrix({ text: code, withEmblem: false }).size, corporate: false })
+			minQrSide({
+				modules: qrMatrix({ text: code, withEmblem: false, errorCorrection }).size,
+				corporate: false
+			})
 		),
 		page: { width, height }
 	});
@@ -312,7 +319,8 @@ async function drawPageCode({
 		page,
 		text: code,
 		box: { x: square.left, top: square.bottom + square.side, side: square.side },
-		corporate: false
+		corporate: false,
+		errorCorrection
 	});
 }
 
@@ -334,22 +342,22 @@ async function drawReadableParts({
 	const document = await PDFDocument.load(pdf);
 	for (const placement of placements) {
 		const page = document.getPage(placement.page - 1);
-		drawGuardianSheetLines({ page, guardianCount, top: placement.y });
+		drawGuardianSheetLines({ page, guardianCount });
 		await drawPageCode({
 			pdf: document,
 			page,
 			code: await codeOf(placement),
-			square: sheetCodeSquare(placement.y)
+			square: sheetCodeSquare()
 		});
 	}
 	return withPageNumbers(await document.save());
 }
 
 /**
- * Renders a sheet's PDF, with fresh codes linking to `origin`: on every download, as the sheet is
- * only a print template (the scan is the record) and its content never changes. Each document's
- * signature page gets its own code, naming the sheet and the document. Answers the bytes and file
- * name, or null for no such sheet; a failed render throws.
+ * Renders a sheet's PDF, with codes linking to `origin`: on every download, as the sheet is only a
+ * print template (the scan is the record) and its content never changes. Each document's signature
+ * page gets its own code, naming the sheet and the document, the same on every download. Answers
+ * the bytes and file name, or null for no such sheet; a failed render throws.
  */
 export async function renderGuardianSheetPdf({
 	sheetId,
@@ -425,7 +433,7 @@ export async function renderGuardianSheetPdf({
 			const placements = signaturePlacementsOf({ reported, documentCount: input.documents.length });
 			if (!placements) throw new Error('The guardian sheet placed its signature blocks wrongly');
 			const guardianCount = sheet.guardianNames.length;
-			const issuedAt = Math.floor(Date.now() / 1000);
+			const documentIds = input.documents.map(({ documentId }) => documentId);
 			const bytes = await drawReadableParts({
 				pdf: new Uint8Array(pdf),
 				placements,
@@ -435,12 +443,11 @@ export async function renderGuardianSheetPdf({
 						origin,
 						code: await signCode({
 							kind: 'print',
-							userId: participant.userId,
-							conferenceId: participant.conferenceId,
-							issuedAt,
-							areas: encodeAreas(sheetAreas({ count: guardianCount, top: placement.y })),
 							sheetId,
-							documentId: input.documents[placement.document].documentId
+							document: sheetDocumentPlace({
+								documentIds,
+								documentId: input.documents[placement.document].documentId
+							})
 						})
 					})
 			});
@@ -450,6 +457,37 @@ export async function renderGuardianSheetPdf({
 			};
 		}
 	});
+}
+
+/**
+ * A sheet's signature page as its code names it (`sheetId`, the document's place): whose sheet, in
+ * which conference, for how many guardians, and the document signed on it. `null` for a sheet that
+ * is gone, or a place beyond its documents. A sheet replaced since is still found: its page is the
+ * person's, it only completes nothing (`applyGuardianSheetReadings`).
+ */
+export async function findSheetPage({
+	sheetId,
+	document
+}: {
+	sheetId: string;
+	document: number;
+}): Promise<SheetPage | null> {
+	const sheet = await db.query.guardianSheet.findFirst({
+		where: { id: sheetId },
+		columns: { id: true, guardianNames: true },
+		with: {
+			participant: { columns: { userId: true, conferenceId: true } },
+			signatures: { with: { signature: { columns: { documentId: true } } } }
+		}
+	});
+	if (!sheet) return null;
+	const documentId = sheetDocumentAt({
+		documentIds: sheet.signatures.map(({ signature }) => signature.documentId),
+		place: document
+	});
+	if (documentId === undefined) return null;
+	const { userId, conferenceId } = sheet.participant;
+	return { userId, conferenceId, sheetId, documentId, guardianCount: sheet.guardianNames.length };
 }
 
 /**

@@ -39,19 +39,8 @@ const live: SignedCodeClaims = {
 	issuedAt,
 	expiresAt: issuedAt + LIVE_CODE_VALIDITY_SECONDS
 };
-const print: SignedCodeClaims = {
-	kind: 'print',
-	userId: 'user1',
-	conferenceId: 'conference1',
-	issuedAt
-};
-/** A page of the application documents with its fields (`#lib/paperScan/areas`). */
-const printedPage: SignedCodeClaims = {
-	...print,
-	areas: [2100, 2970, 130, 310, 1, 199, 2311, 36, 36]
-};
 /** A document's signature page of a guardian sheet, which names the sheet and the document. */
-const sheetPage: SignedCodeClaims = { ...printedPage, sheetId: 'sheet1', documentId: 'document1' };
+const print = { kind: 'print', sheetId: 'sheet1', document: 1 } satisfies SignedCodeClaims;
 const certificate: SignedCodeClaims = {
 	kind: 'certificate',
 	issuedAt,
@@ -73,7 +62,7 @@ describe('scanner safe text', () => {
 });
 
 describe('signed codes', () => {
-	test.each([live, print, printedPage, sheetPage, certificate])(
+	test.each([live, print, certificate])(
 		'a $kind code verifies and says what was signed',
 		async (claims) => {
 			const code = await sign({ claims });
@@ -121,9 +110,9 @@ describe('signed codes', () => {
 		});
 	});
 
-	test('a print code whose page data is not whole numbers is no code of ours', async () => {
-		for (const areas of [[-1], [1.5], Array.from({ length: 501 }, () => 1)]) {
-			const code = await sign({ claims: { ...print, areas } });
+	test('a print code whose document is no place on a sheet is no code of ours', async () => {
+		for (const document of [-1, 1.5, 100]) {
+			const code = await sign({ claims: { ...print, document } });
 			expect(await verifySignedCode({ text: code, keys, now: NOW })).toEqual({
 				valid: false,
 				reason: 'malformed'
@@ -175,8 +164,14 @@ describe('signed codes', () => {
 
 	test('a code whose ids hold a control character is no signed code', async () => {
 		// a garbled character can decode to a NUL, which Postgres refuses in any lookup
-		const code = await sign({ claims: { ...print, conferenceId: 'conference\u00001' } });
+		const code = await sign({ claims: { ...print, sheetId: 'sheet\u00001' } });
 		expect(parseSignedCode(code)).toBeNull();
+	});
+
+	test("a sheet page's link stays short enough for a coarse QR code", async () => {
+		const code = await sign({ claims: { ...print, sheetId: 'x'.repeat(30) } });
+		const link = signedCodeLink({ origin: 'https://delegator.dmun.de', code });
+		expect(link.length).toBeLessThanOrEqual(230);
 	});
 
 	test('a user id, a short code or any other text is no signed code', () => {

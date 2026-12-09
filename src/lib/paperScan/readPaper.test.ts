@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeAreas, encodeAreas, type PageAreas } from './areas';
+import type { PageAreas } from './areas';
 import { MARKER_CELLS, markerCells } from './markers';
 import { MARKER, type Point } from './markerGeometry';
 import { judgeMark, pageZones, perspective, readPaper } from './readPaper';
@@ -89,39 +89,6 @@ const signature = (pen: (from: Point, to: Point) => void, index: number) => {
 		last = next;
 	}
 };
-
-describe('encodeAreas', () => {
-	it('round-trips the page, its marks and its fields to a tenth of a millimetre', () => {
-		const odd = { ...areas, areas: [{ ...areas.areas[0], x: 30.04, width: -1 }] };
-		expect(decodeAreas(encodeAreas(areas))).toEqual(areas);
-		// rounded, and never below nothing
-		expect(decodeAreas(encodeAreas(odd))?.areas[0]).toMatchObject({ x: 30, width: 0 });
-	});
-
-	it('takes ten numbers for the page and its marks, five a field, and refuses other shapes', () => {
-		const values = encodeAreas(areas);
-		expect(values).toHaveLength(10 + 3 * 5);
-		expect(values.slice(0, 4)).toEqual([2100, 2970, 130, 310]);
-		expect(decodeAreas(values.slice(0, 9))).toBeNull();
-		expect(decodeAreas(values.slice(0, 12))).toBeNull();
-		expect(decodeAreas([0, 0, ...values.slice(2)])).toBeNull();
-	});
-
-	it('skips the record of print an older code carried for a field', () => {
-		const values = [...encodeAreas(areas), 129, 30, 500, 0, 0];
-		expect(decodeAreas(values)).toEqual(areas);
-	});
-
-	it("leaves out a field it does not know, the old paper forms' too", () => {
-		const values = encodeAreas(areas);
-		// the first field's code, the eleventh number
-		values[10] = 1;
-		expect(decodeAreas(values)?.areas.map((area) => area.field)).toEqual([
-			'sheetGuardian1Signature',
-			'sheetGuardian2Signature'
-		]);
-	});
-});
 
 describe('perspective', () => {
 	it('maps the corners it was given and what lies between them', () => {

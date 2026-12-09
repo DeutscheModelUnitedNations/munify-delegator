@@ -3702,6 +3702,15 @@ export type GenderEnum = "DIVERSE" | "FEMALE" | "MALE" | "NO_STATEMENT";
 		
 export type GuardianSheetDownloader = "OWN" | "TEAM";
 		
+export type GuardianSheetPage = {
+  conferenceId: ID,
+  documentId: ID,
+  guardianCount: Int,
+  id: ID,
+  sheetId: ID,
+  userId: ID    
+};
+		
 export type GuardianreadingsourceEnum = "MANUAL" | "SCAN";
 		
 export type GuardianreadingvalueEnum = "NO" | "UNCLEAR" | "YES";
@@ -7231,6 +7240,9 @@ export type Query = {
     conferenceId: ID,
     sheetId: ID
   }) => GuardianSheetDownloader,
+  guardianSheetPage: (p: {
+    code: String
+  }) => GuardianSheetPage | null,
   guideCommitteeMatrix: (p: {
     conferenceId: ID
   }) => GuideCommitteeMatrixView,

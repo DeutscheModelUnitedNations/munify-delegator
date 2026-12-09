@@ -12,9 +12,6 @@ import { perspective } from './readPaper';
  * where it stands, a print-and-scan's distortions, and a pen to fill a page in with.
  */
 
-/** Where a test guardian sheet's signature block starts: low on the page, as after a document's text. */
-export const TEST_BLOCK_TOP = 150;
-
 /** A picture with its pixels writable, as the browser's `ImageData`. */
 export type Pixels = Picture & { data: Uint8ClampedArray };
 

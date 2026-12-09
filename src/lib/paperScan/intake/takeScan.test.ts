@@ -13,16 +13,17 @@ const signed = { field: 'sheetGuardian1Signature', state: 'yes' } as const;
 
 const check: CheckCode = async (text) =>
 	text === 'forged'
-		? { valid: false, reason: 'forged' }
+		? { valid: false }
 		: {
 				valid: true,
 				code: text,
 				// somebody in another conference: `ada@second`
-				claims: {
-					kind: 'print',
+				page: {
 					userId: text.split('@')[0],
 					conferenceId: text.split('@')[1] ?? CONFERENCE,
-					issuedAt: 0
+					sheetId: 'sheet',
+					documentId: 'contract',
+					guardianCount: 2
 				}
 			};
 
@@ -146,7 +147,8 @@ describe('takeScan', () => {
 		await take({ source });
 		const keys = keptPages().map(({ pageKey }) => pageKey);
 		expect(keys.slice(0, 3)).toEqual(keys.slice(3));
-		expect(new Set(keys).size).toBe(3);
+		// one sheet page printed thrice: its code names it, whatever print it is
+		expect(new Set(keys).size).toBe(1);
 	});
 
 	test('tells of a page that says something else than the scan kept of it', async () => {

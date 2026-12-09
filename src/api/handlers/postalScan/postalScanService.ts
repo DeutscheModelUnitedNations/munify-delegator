@@ -8,9 +8,9 @@ import { m } from '#lib/paraglide/messages';
 import { PAPER_FIELDS, type PaperField } from '#lib/paperScan/fields';
 import { judgeRescan, type KeptOutcome, type StoredReadings } from '#lib/paperScan/intake/rescan';
 import { pageKeyOf } from '#lib/paperScan/intake/scanFile';
-import { fieldsOfCode } from '#lib/paperScan/readScan';
 import type { FieldReading, FieldState } from '#lib/paperScan/readPaper';
-import { verifyCode } from '#api/handlers/signedCode/signedCodeService';
+import { sheetFieldsOf } from '#lib/documents/guardianSheet';
+import { checkPageCodeHere } from './pageCode';
 
 /** More than every line of a sheet, each read on a few copies. */
 const MAX_READINGS = 500;
@@ -74,19 +74,14 @@ export async function printedPage({
 }): Promise<PrintedScanPage> {
 	if (!code)
 		return { pageKey: await pageKeyOf({ code: null, fields: [], contentKey }), fields: [] };
-	const checked = await verifyCode({ text: code });
-	if (
-		!checked.valid ||
-		checked.claims.kind !== 'print' ||
-		checked.claims.conferenceId !== conferenceId ||
-		checked.claims.userId !== userId
-	) {
+	const checked = await checkPageCodeHere(code);
+	const sheet = checked?.valid ? checked.page : null;
+	if (!checked?.valid || !sheet || sheet.conferenceId !== conferenceId || sheet.userId !== userId) {
 		throw apiError({ code: 'INVALID_INPUT', message: m.postalScanWrongCode() });
 	}
-	const fields = fieldsOfCode(checked.code);
+	const fields = sheetFieldsOf(sheet.guardianCount);
 	const pageKey = await pageKeyOf({ code: checked.code, fields, contentKey });
-	const { sheetId, documentId } = checked.claims;
-	return sheetId === undefined ? { pageKey, fields } : { pageKey, fields, sheetId, documentId };
+	return { pageKey, fields, sheetId: sheet.sheetId, documentId: sheet.documentId };
 }
 
 /** The scan of a page a person has already, if any. */

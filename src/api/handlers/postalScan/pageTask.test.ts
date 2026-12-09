@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
 	findFirst: vi.fn(),
 	conferencesToDeliverInto: vi.fn(),
 	verifyCode: vi.fn(),
+	findSheetPage: vi.fn(),
 	readStoredFile: vi.fn(),
 	storeGeneratedFile: vi.fn(),
 	finishPage: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('#api/db/db', () => ({
 }));
 vi.mock('#api/handlers/scannerAccess/scannerAccessPermissions', () => mocks);
 vi.mock('#api/handlers/signedCode/signedCodeService', () => mocks);
+vi.mock('#api/handlers/documentSignature/guardianSheetService', () => mocks);
 vi.mock('#api/handlers/storedFile/storedFileService', () => mocks);
 vi.mock('./scanTaskService', () => mocks);
 vi.mock('./takeInPage', () => mocks);
@@ -49,12 +51,19 @@ beforeEach(() => {
 	mocks.read.mockResolvedValue({
 		page: 1,
 		blank: false,
-		codes: [{ text: 'code', readings: [{ field: 'termsSignature', state: 'yes' }] }]
+		codes: [{ text: 'code', readings: [{ field: 'sheetGuardian1Signature', state: 'yes' }] }]
 	});
 	mocks.verifyCode.mockResolvedValue({
 		valid: true,
 		code: 'code',
-		claims: { kind: 'print', userId: 'bob', conferenceId: 'conf', issuedAt: 0 }
+		claims: { kind: 'print', sheetId: 'sheet', document: 0 }
+	});
+	mocks.findSheetPage.mockResolvedValue({
+		userId: 'bob',
+		conferenceId: 'conf',
+		sheetId: 'sheet',
+		documentId: 'contract',
+		guardianCount: 1
 	});
 	mocks.findFirst.mockResolvedValue({ id: 'bobs-row' });
 	mocks.takeInPage.mockResolvedValue('stored');
@@ -70,7 +79,13 @@ describe('takeInPageTask', () => {
 		expect(kept).toMatchObject({
 			participantId: 'bobs-row',
 			source: 'WEBDAV',
-			uploadedById: 'ada'
+			uploadedById: 'ada',
+			page: {
+				fields: ['sheetGuardian1PlaceDate', 'sheetGuardian1Signature'],
+				sheetId: 'sheet',
+				documentId: 'contract'
+			},
+			readings: [{ field: 'sheetGuardian1Signature', state: 'yes' }]
 		});
 		expect(await kept.storeFile()).toBe('file-7');
 		expect(mocks.finishPage).toHaveBeenCalledWith({

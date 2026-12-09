@@ -1,10 +1,11 @@
 import { resolve } from '$app/paths';
 import { mayOpenTeamRoute, teamRoutes } from '#lib/data/teamRoutes';
+import type { SheetPage } from '#lib/documents/guardianSheet';
 import type { TeamAccess } from '#lib/helpers/teamAccess';
 import {
 	parseSignedCode,
 	type SignedCodeCheck,
-	type SignedCodeClaims
+	type SignedCodeKind
 } from '#lib/signedCode/signedCode';
 
 function mayOpen({ id, access }: { id: string; access: TeamAccess }) {
@@ -22,22 +23,23 @@ function mayOpen({ id, access }: { id: string; access: TeamAccess }) {
  * Certificates are public and never come here.
  */
 export function idTarget({
-	claims,
+	kind,
+	person: { conferenceId, userId },
 	code,
 	access
 }: {
-	claims: Exclude<SignedCodeClaims, { kind: 'certificate' }>;
+	kind: Exclude<SignedCodeKind, 'certificate'>;
+	/** Whose code it is: a nametag names them, a sheet's page is looked up. */
+	person: { conferenceId: string; userId: string };
 	code: string;
 	access: TeamAccess;
 }): string | null {
-	const { conferenceId, userId } = claims;
 	const userCard = () =>
 		resolve('/(authenticated)/dashboard/[conferenceId]/team/user/[userId]', {
 			conferenceId,
 			userId
 		});
-	if (claims.kind === 'print')
-		return mayOpen({ id: 'postalRegistration', access }) ? userCard() : null;
+	if (kind === 'print') return mayOpen({ id: 'postalRegistration', access }) ? userCard() : null;
 	if (mayOpen({ id: 'participants', access })) return userCard();
 	if (!mayOpen({ id: 'attendance', access })) return null;
 	const path = resolve('/(authenticated)/dashboard/[conferenceId]/team/attendance', {
@@ -58,14 +60,16 @@ type SignedCodeRefusal = Extract<SignedCodeCheck, { valid: false }>['reason'];
  * public check. Anything else tells nobody anything, not even whether it is genuine, unless they
  * may check it: without a session the visitor signs in first (`next` brings them back), and a
  * signed-in caller whose part in the conference's team does not reach it gets a 403. Only then is
- * the code checked, and the caller sent to the person's page (`idTarget`).
+ * the code checked, and the caller sent to the person's page (`idTarget`). A guardian sheet's page
+ * names only the sheet: it is checked first, then looked up (`findPage`; 404 for a sheet gone).
  */
 export async function openIdLink({
 	code,
 	path,
 	signedIn,
 	accessOf,
-	verify
+	verify,
+	findPage
 }: {
 	code: string;
 	/** The link's own path, to come back to after signing in */
@@ -73,6 +77,7 @@ export async function openIdLink({
 	signedIn: boolean;
 	accessOf: (conferenceId: string) => Promise<TeamAccess>;
 	verify: (code: string) => Promise<SignedCodeCheck>;
+	findPage: (page: { sheetId: string; document: number }) => Promise<SheetPage | null>;
 }): Promise<IdLinkOutcome> {
 	const parsed = parseSignedCode(code);
 	if (parsed?.claims.kind === 'certificate') {
@@ -82,8 +87,18 @@ export async function openIdLink({
 	if (!parsed) return { status: 404, reason: 'notFound' };
 
 	const { claims } = parsed;
+	if (claims.kind === 'print') {
+		const checked = await verify(parsed.code);
+		if (!checked.valid) return { status: 400, reason: checked.reason };
+		const person = await findPage(claims);
+		if (!person) return { status: 404, reason: 'notFound' };
+		const access = await accessOf(person.conferenceId);
+		const target = idTarget({ kind: claims.kind, person, code: parsed.code, access });
+		return target ? { redirect: target } : { status: 403, reason: 'noAccess' };
+	}
 	const target = idTarget({
-		claims,
+		kind: claims.kind,
+		person: claims,
 		code: parsed.code,
 		access: await accessOf(claims.conferenceId)
 	});

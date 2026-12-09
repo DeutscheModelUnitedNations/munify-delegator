@@ -6,7 +6,7 @@ interface StoredScan {
 	readings: StoredReadings;
 }
 
-const { state, writes, published, tx, verifyCode } = vi.hoisted(() => {
+const { state, writes, published, tx, verifyCode, findSheetPage } = vi.hoisted(() => {
 	const state: {
 		/** The scan of the page kept already. */
 		known: StoredScan | undefined;
@@ -26,7 +26,7 @@ const { state, writes, published, tx, verifyCode } = vi.hoisted(() => {
 		update: () => ({ set: (set: object) => ({ where: async () => writes.push({ set }) }) }),
 		delete: () => ({ where: async () => writes.push({ delete: true }) })
 	};
-	return { state, writes, published, tx, verifyCode: vi.fn() };
+	return { state, writes, published, tx, verifyCode: vi.fn(), findSheetPage: vi.fn() };
 });
 
 vi.mock('#api/db/db', async () => ({
@@ -47,9 +47,7 @@ vi.mock('#api/pubsub', () => ({
 	conferenceParticipantPubsub: { updated: (id: string) => published.push(`participant ${id}`) }
 }));
 vi.mock('#api/handlers/signedCode/signedCodeService', () => ({ verifyCode }));
-vi.mock('#lib/paperScan/readScan', () => ({
-	fieldsOfCode: (code: string) => (code === 'blank' ? [] : ['sheetGuardian1Signature'])
-}));
+vi.mock('#api/handlers/documentSignature/guardianSheetService', () => ({ findSheetPage }));
 
 const { deletePostalScan, importArgsSchema, keepPostalScan, printedPage } =
 	await import('./postalScanService');
@@ -78,26 +76,42 @@ describe('importArgsSchema', () => {
 describe('printedPage', () => {
 	const page = (code?: string | null) =>
 		printedPage({ code, contentKey: 'hash:1', conferenceId: 'conference', userId: 'ada' });
-	const claims = { kind: 'print', conferenceId: 'conference', userId: 'ada' };
-	const verified = (claimed: object, code = 'signed') =>
-		verifyCode.mockResolvedValue({ valid: true, code, claims: { ...claims, ...claimed } });
+	const claims = { kind: 'print', sheetId: 'sheet', document: 0 };
+	const sheet = {
+		conferenceId: 'conference',
+		userId: 'ada',
+		sheetId: 'sheet',
+		documentId: 'contract',
+		guardianCount: 1
+	};
+	const verified = (claimed: object, found: object | null = {}) => {
+		verifyCode.mockResolvedValue({
+			valid: true,
+			code: 'signed',
+			claims: { ...claims, ...claimed }
+		});
+		findSheetPage.mockResolvedValue(found && { ...sheet, ...found });
+	};
 
 	test.each([undefined, null, ''])('goes by the file without a code (%j)', async (code) => {
 		expect(await page(code)).toEqual({ pageKey: 'file:hash:1', fields: [] });
 		expect(verifyCode).not.toHaveBeenCalled();
 	});
 
-	test('goes by the code of the documents, with the fields on it', async () => {
+	test("goes by the code of a sheet's page, with the fields of its guardians", async () => {
 		verified({});
 		expect(await page('text')).toEqual({
 			pageKey: expect.stringMatching(/^code:[0-9a-f]{64}$/),
-			fields: ['sheetGuardian1Signature']
+			fields: ['sheetGuardian1PlaceDate', 'sheetGuardian1Signature'],
+			sheetId: 'sheet',
+			documentId: 'contract'
 		});
+		expect(findSheetPage).toHaveBeenCalledWith({ code: 'signed', sheetId: 'sheet', document: 0 });
 	});
 
-	test('goes by the file for a code without fields', async () => {
-		verified({}, 'blank');
-		expect(await page('text')).toEqual({ pageKey: 'file:hash:1', fields: [] });
+	test('refuses the page of a sheet gone', async () => {
+		verified({}, null);
+		await expect(page('text')).rejects.toMatchObject(refused);
 	});
 
 	test('refuses a code that is not genuine', async () => {
@@ -105,10 +119,15 @@ describe('printedPage', () => {
 		await expect(page('text')).rejects.toMatchObject(refused);
 	});
 
-	test.each([{ kind: 'identity' }, { conferenceId: 'other' }, { userId: 'bob' }])(
-		'refuses a code of something else (%j)',
-		async (claimed) => {
-			verified(claimed);
+	test('refuses a code of another kind', async () => {
+		verified({ kind: 'live' });
+		await expect(page('text')).rejects.toMatchObject(refused);
+	});
+
+	test.each([{ conferenceId: 'other' }, { userId: 'bob' }])(
+		"refuses a page of somebody else's sheet (%j)",
+		async (found) => {
+			verified({}, found);
 			await expect(page('text')).rejects.toMatchObject(refused);
 		}
 	);

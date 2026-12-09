@@ -7,13 +7,7 @@ const { issueCertificateCode, issueLiveCode, scannedUserId, verifyCode } =
 const { signCode } = await import('./signingKeys');
 
 /** A guardian sheet's code, as its PDF prints it. */
-const issuePrintCode = ({ now = Date.now() }: { now?: number } = {}) =>
-	signCode({
-		kind: 'print',
-		userId: 'alice',
-		conferenceId: 'mun',
-		issuedAt: Math.floor(now / 1000)
-	});
+const issuePrintCode = () => signCode({ kind: 'print', sheetId: 'sheet', document: 0 });
 
 const NOW = Date.UTC(2026, 10, 8, 9, 0, 0);
 
@@ -36,7 +30,7 @@ describe('issued codes', () => {
 	});
 
 	test('the keys survive a restart: a code issued before still verifies', async () => {
-		const code = await issuePrintCode({ now: NOW });
+		const code = await issuePrintCode();
 		vi.resetModules();
 		const reloaded = await import('./signedCodeService');
 		expect(await reloaded.verifyCode({ text: code })).toMatchObject({ valid: true });
@@ -56,11 +50,23 @@ describe('the user a scan leads to', () => {
 	});
 
 	test('a code of another kind or conference is refused', async () => {
-		const code = await issuePrintCode();
-		await expect(scannedUserId({ code, conferenceId: 'mun', kinds: ['live'] })).rejects.toThrow();
+		const print = await issuePrintCode();
 		await expect(
-			scannedUserId({ code, conferenceId: 'other', kinds: ['print'] })
+			scannedUserId({ code: print, conferenceId: 'mun', kinds: ['live', 'nsaCard'] })
 		).rejects.toThrow();
+		const live = await issueLiveCode({ userId: 'alice', conferenceId: 'mun' });
+		await expect(
+			scannedUserId({ code: live, conferenceId: 'other', kinds: ['live'] })
+		).rejects.toThrow();
+	});
+
+	test('a printed sheet page never expires, however old', async () => {
+		const code = await issuePrintCode();
+		const later = Date.UTC(2040, 0, 1);
+		expect(await verifyCode({ text: code, now: later })).toMatchObject({
+			valid: true,
+			claims: { kind: 'print', sheetId: 'sheet', document: 0 }
+		});
 	});
 
 	test('an expired nametag code is refused', async () => {

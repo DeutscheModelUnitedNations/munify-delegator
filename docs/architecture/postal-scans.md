@@ -7,10 +7,12 @@ app (`docs/architecture/documents.md`).
 ## Reading (`src/lib/paperScan/`)
 
 Each signature page of a guardian sheet (one per document) carries four ArUco marks and a signed QR
-code that says whose sheet and which document it is, where the marks are and where its fields are
-(`areas`, wherever the page's signature block landed): per guardian a line for place and date and one
-for the signature (`#lib/paperScan/fields`, codes 29 to 32; 1 to 28 were DMUN's old paper forms and stay
-unused). Nothing else is drawn.
+code that names the sheet and the document (`documents.md`, "Guardian sheet"). The marks and fields
+are at the same place on every such page (`sheetAreas`): per guardian a line for place and date and
+one for the signature (`#lib/paperScan/fields`). A page is read for two guardians before anybody knows
+the sheet (`pageOfCode`), so reading needs no server (the sandboxed readers have none); once the
+sheet is looked up, the second column of a sheet for one guardian, blank paper, is left out
+(`sheetReadingsOf`). Nothing else is drawn.
 
 - `picture.ts`: variants of a picture that are easier to read (light evened out, less noise, sharper).
   `brightnessAt` takes the darker of red and green: any pen is dark in one of them, and the yellow
@@ -30,8 +32,7 @@ unused). Nothing else is drawn.
 
 A scan is never compared with the blank sheet: print comes back from a scan thicker, thinner and a little
 off, by more than a signature adds. A field is read above the sheet's own line, and the sheets print
-nothing in their fields. A code's record of a field this version does not know (the old forms' fields,
-the print older codes measured in a field) is left out (`decodeAreas`).
+nothing in their fields.
 
 ## Camera (`src/lib/paperScan/camera/`, `#lib/components/scanner/pageCamera.svelte.ts`)
 
@@ -132,15 +133,14 @@ whose it is (`people.ts`, only signatures checked), keep it, name what came to n
   fonts) copied to `build/compute/scanReaderFiles`. Only `@napi-rs/canvas` (native code) is a runtime
   dependency. pdf.js decodes JBIG2 and JPEG 2000, which office scanners write, with wasm files: without
   `wasmUrl` / `BinaryDataFactory` those pages come out blank.
-- **A page is stored once.** Every signature page of a guardian sheet has a code of its own (person,
-  sheet, document, the fields on it), so `pageKey` is the hash of the code, unique per person, whatever
-  file, stack, device or way in the page comes by. A page scanned again is judged by what it says
+- **A page is stored once.** Every signature page of a guardian sheet has a code of its own (sheet and
+  document), so `pageKey` is the hash of the code, unique per person, whatever file, stack, device,
+  print or way in the page comes by. A page scanned again is judged by what it says
   (`judgeRescan`): nothing new is dropped (`known`), signed since or read better takes the old scan's
   place (`replaced`), something missing that was there leaves the old one and tells (`differs`). The
   server decides, under a lock on the participant row, and checks the code itself; the browser asks
-  before it uploads (`importPostalScan` without `fileId`). A sheet downloaded again has new codes:
-  another page. Pages without a code, or with one without fields (the old paper forms' pages, still
-  accepted and kept unread), go by file and page number.
+  before it uploads (`importPostalScan` without `fileId`). A sheet downloaded again has the same codes:
+  the same pages. Pages without a code go by file and page number.
 - With an `owner` (upload on the participant card) a page without a code is theirs, one of somebody else
   is refused.
 - **Each page stands by itself.** A page is told by its own code, whatever is around it, and one that cannot be
@@ -285,8 +285,10 @@ large a file may be:
 ## Guardian sheets
 
 Signature pages of a guardian sheet (`docs/architecture/documents.md`), one per document, carry a
-`print` code with a `sheetId` and a `documentId` claim, always both (`sheetPageOfCode`; a code with
-one of them alone is refused). `takeInPage` sends them to `applyGuardianSheetReadings`, which sets
-the readings of that document only; pages without a `sheetId` (the old paper forms' codes) are kept
-as they are.
-Every scanner path (camera, upload, WebDAV, folder) takes them in the same way.
+`print` code with the sheet's id and the document's place on it, nothing else. Every path checks it
+and looks the page up (`checkPageCode`: on the server `checkPageCodeHere` → `findSheetPage`, in the
+browser `checkCode` and `acceptScan` → the `guardianSheetPage` query, asked once per code), which
+says whose it is, in which conference, for how many guardians and which document. A sheet gone, or
+one the caller may not see, leaves the page nobody's (`otherCode`). `takeInPage` sends the page to
+`applyGuardianSheetReadings`, which sets the readings of that document only; pages without a code
+are kept as they are. Every scanner path (camera, upload, WebDAV, folder) takes them in the same way.

@@ -103,7 +103,8 @@ export async function scannedUserId({
 }: {
 	code: string;
 	conferenceId: string;
-	kinds: readonly SignedCodeKind[];
+	/** A guardian sheet's page names no person, only the sheet: it is no scan of anybody. */
+	kinds: readonly Exclude<SignedCodeKind, 'certificate' | 'print'>[];
 }) {
 	if (!looksLikeSignedCode(code)) return code;
 	const checked = await verifyCode({ text: code });
@@ -111,7 +112,7 @@ export async function scannedUserId({
 		throw apiError({ code: 'INVALID_INPUT', message: refusals[checked.reason]() });
 	}
 	const { claims } = checked;
-	if (claims.kind === 'certificate' || !kinds.includes(claims.kind)) {
+	if (claims.kind === 'certificate' || claims.kind === 'print' || !kinds.includes(claims.kind)) {
 		throw apiError({ code: 'INVALID_INPUT', message: m.scanCodeWrongKind() });
 	}
 	if (claims.conferenceId !== conferenceId) {

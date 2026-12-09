@@ -1,29 +1,47 @@
 import { describe, expect, test } from 'vitest';
+import type { SheetPage } from '#lib/documents/guardianSheet';
 import type { SignedCodeCheck, SignedCodeClaims } from '#lib/signedCode/signedCode';
-import { placePage, readingsOf, unreadableOf, type CheckCode } from './people';
+import { checkPageCode, placePage, readingsOf, unreadableOf, type CheckCode } from './people';
 import type { ReadPage } from './pages';
 
 const CONFERENCE = 'conf';
 const signed = { field: 'sheetGuardian1Signature', state: 'yes' } as const;
+const second = { field: 'sheetGuardian2Signature', state: 'no' } as const;
 
-const valid = (claims: SignedCodeClaims, code: string): SignedCodeCheck => ({
-	valid: true,
-	claims,
-	code
+/** A sheet page of `userId` in `conferenceId`, for `guardianCount` guardians. */
+const sheetPage = ({
+	userId,
+	conferenceId = CONFERENCE,
+	guardianCount = 2
+}: {
+	userId: string;
+	conferenceId?: string;
+	guardianCount?: number;
+}): SheetPage => ({
+	userId,
+	conferenceId,
+	sheetId: `sheet-${userId}`,
+	documentId: 'contract',
+	guardianCount
 });
 
-/** Codes of the tests: `ada`'s and `bob`'s documents, another conference's, a nametag, a forgery. */
+/**
+ * Codes of the tests: `ada`'s and `bob`'s sheet pages, another conference's, a nametag, a forgery,
+ * a sheet gone, `solo` with one guardian.
+ */
 const check: CheckCode = async (text) => {
-	const base = { userId: text, conferenceId: CONFERENCE, issuedAt: 0 };
-	if (text === 'forged') return { valid: false, reason: 'forged' };
+	if (text === 'forged') return { valid: false };
 	if (text === 'nothing') return null;
-	if (text === 'nametag') return valid({ ...base, kind: 'live', expiresAt: 1 }, text);
+	if (text === 'nametag' || text === 'gone') return { valid: true, code: text, page: null };
 	if (text === 'elsewhere') {
-		return valid({ ...base, kind: 'print', conferenceId: 'other' }, text);
+		return { valid: true, code: text, page: sheetPage({ userId: text, conferenceId: 'other' }) };
+	}
+	if (text === 'solo') {
+		return { valid: true, code: text, page: sheetPage({ userId: text, guardianCount: 1 }) };
 	}
 	// somebody in another conference that is scanned for: `ada@second`
 	const [userId, conferenceId = CONFERENCE] = text.split('@');
-	return valid({ ...base, kind: 'print', userId, conferenceId }, text);
+	return { valid: true, code: text, page: sheetPage({ userId, conferenceId }) };
 };
 
 const place = ({
@@ -35,7 +53,7 @@ const place = ({
 		page: {
 			page: 3,
 			blank: false,
-			codes: codes.map((text) => ({ text, readings: [signed] })),
+			codes: codes.map((text) => ({ text, readings: [signed, second] })),
 			...page
 		},
 		conferenceIds: new Set([CONFERENCE, 'second']),
@@ -50,7 +68,14 @@ describe('placePage', () => {
 			conferenceId: CONFERENCE,
 			page: 3,
 			code: 'ada',
-			readings: [signed]
+			fields: [
+				'sheetGuardian1PlaceDate',
+				'sheetGuardian1Signature',
+				'sheetGuardian2PlaceDate',
+				'sheetGuardian2Signature'
+			],
+			readings: [signed, second],
+			sheet: { sheetId: 'sheet-ada', documentId: 'contract' }
 		});
 		expect(await place({ codes: ['ada@second'] })).toMatchObject({
 			userId: 'ada',
@@ -66,10 +91,18 @@ describe('placePage', () => {
 		['forged', 'otherCode'],
 		['elsewhere', 'otherCode'],
 		['nametag', 'otherCode'],
+		['gone', 'otherCode'],
 		// a code, but none of ours
 		['nothing', 'noCode']
 	])('says why a page with a code “%s” is nobody’s: %s', async (code, reason) => {
 		expect(await place({ codes: [code] })).toBe(reason);
+	});
+
+	test('keeps only the first column of a sheet for one guardian', async () => {
+		expect(await place({ codes: ['solo'] })).toMatchObject({
+			fields: ['sheetGuardian1PlaceDate', 'sheetGuardian1Signature'],
+			readings: [signed]
+		});
 	});
 
 	test('tells an empty back, a page without a code and one that could not be read apart', async () => {
@@ -105,4 +138,36 @@ test('a person’s pages together, and those whose fields were not readable', ()
 	};
 	expect(readingsOf(person)).toEqual([signed]);
 	expect(unreadableOf(person)).toEqual([4]);
+});
+
+describe('checkPageCode', () => {
+	const valid = (claims: SignedCodeClaims): SignedCodeCheck => ({ valid: true, claims, code: 'C' });
+	const found = sheetPage({ userId: 'ada' });
+
+	test('looks up the page a genuine sheet code names, and nothing else', async () => {
+		const asked: unknown[] = [];
+		const findPage = async (page: unknown) => {
+			asked.push(page);
+			return found;
+		};
+		const print = valid({ kind: 'print', sheetId: 's', document: 2 });
+		expect(await checkPageCode({ text: 'x', verify: async () => print, findPage })).toEqual({
+			valid: true,
+			code: 'C',
+			page: found
+		});
+		expect(asked).toEqual([{ code: 'C', sheetId: 's', document: 2 }]);
+
+		const live = valid({ kind: 'live', userId: 'u', conferenceId: 'c', issuedAt: 0, expiresAt: 1 });
+		expect(await checkPageCode({ text: 'x', verify: async () => live, findPage })).toEqual({
+			valid: true,
+			code: 'C',
+			page: null
+		});
+		const forged: SignedCodeCheck = { valid: false, reason: 'forged' };
+		expect(await checkPageCode({ text: 'x', verify: async () => forged, findPage })).toEqual({
+			valid: false
+		});
+		expect(asked).toHaveLength(1);
+	});
 });

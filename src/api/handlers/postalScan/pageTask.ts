@@ -1,13 +1,12 @@
 import { db } from '#api/db/db';
 import { conferencesToDeliverInto } from '#api/handlers/scannerAccess/scannerAccessPermissions';
-import { verifyCode } from '#api/handlers/signedCode/signedCodeService';
 import { filePurpose } from '#api/handlers/storedFile/storageClient';
 import { readStoredFile, storeGeneratedFile } from '#api/handlers/storedFile/storedFileService';
 import { logger } from '#lib/logger';
 import { scanFileType } from '#lib/paperScan/intake/scanFile';
-import { sheetPageOfCode } from '#lib/paperScan/readScan';
 import { takePage, type KeepArgs, type KeptPage } from '#lib/paperScan/intake/takePage';
 import type { ReadPage, ScanContent } from '#lib/paperScan/intake/pages';
+import { checkPageCodeHere } from './pageCode';
 import { finishPage, type ScanTask } from './scanTaskService';
 import { takeInPage } from './takeInPage';
 
@@ -28,12 +27,11 @@ async function keepPage({
 	args: KeepArgs<string>;
 	task: ScanTask;
 }): Promise<KeptPage> {
-	const sheetPage = sheetPageOfCode(page.code);
 	const outcome = await takeInPage({
 		participantId,
 		source: 'WEBDAV',
-		page: sheetPage
-			? { pageKey, fields: page.fields, ...sheetPage }
+		page: page.sheet
+			? { pageKey, fields: page.fields, ...page.sheet }
 			: { pageKey, fields: page.fields },
 		readings: page.readings,
 		uploadedById: userId,
@@ -84,7 +82,7 @@ export async function takeInPageTask({
 				}
 				return read;
 			},
-			check: (text) => verifyCode({ text }),
+			check: checkPageCodeHere,
 			participant: participantIdOf,
 			keep: (args) => keepPage({ args, task })
 		}

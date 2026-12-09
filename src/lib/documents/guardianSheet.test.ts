@@ -1,47 +1,55 @@
 import { describe, expect, it } from 'vitest';
-import { decodeAreas, encodeAreas } from '#lib/paperScan/areas';
+import type { FieldReading } from '#lib/paperScan/readPaper';
 import {
 	guardianLines,
 	guardianPartComplete,
 	guardianReadingsOf,
 	scanReadingsToWrite,
 	SHEET_MARGIN,
+	SHEET_MARKERS,
 	SHEET_PAGE,
 	sheetAreas,
 	sheetCodeSquare,
+	sheetDocumentAt,
+	sheetDocumentPlace,
+	sheetFieldsOf,
+	sheetReadingsOf,
 	SIGNATURE_BLOCK,
+	SIGNATURE_FRAME_HEIGHT,
+	SIGNATURE_FRAME_TOP,
+	SIGNATURE_TOP,
 	signaturePlacementsOf
 } from './guardianSheet';
 
 describe('sheetAreas', () => {
 	it('reads above each line, never on it, for both guardians', () => {
-		const { areas } = sheetAreas({ count: 2, top: 120 });
+		const { areas } = sheetAreas(2);
 		expect(areas.map((area) => area.field)).toEqual([
 			'sheetGuardian1PlaceDate',
 			'sheetGuardian1Signature',
 			'sheetGuardian2PlaceDate',
 			'sheetGuardian2Signature'
 		]);
-		const [first] = guardianLines({ count: 2, top: 120 });
+		const [first] = guardianLines(2);
 		const signature = areas[1];
 		expect(signature.y + signature.height).toBeLessThan(first.signatureY);
 		expect(signature.y).toBeGreaterThan(first.placeDateY);
 	});
 
-	it('has one column for one guardian', () => {
-		expect(sheetAreas({ count: 1, top: 120 }).areas).toHaveLength(2);
+	it('has one column for one guardian, the first of two', () => {
+		expect(sheetAreas(1).areas).toEqual(sheetAreas(2).areas.slice(0, 2));
+		expect(sheetFieldsOf(1)).toEqual(['sheetGuardian1PlaceDate', 'sheetGuardian1Signature']);
 	});
 
 	it('keeps the lines inside the frame, below the names and the code, which may grow', () => {
-		const top = 120;
-		const code = sheetCodeSquare(top);
+		const code = sheetCodeSquare();
 		// a code that needs more room grows around its centre, by a few millimetres
 		const grown = code.y + code.side + 3;
-		for (const area of sheetAreas({ count: 2, top }).areas) {
+		for (const area of sheetAreas(2).areas) {
 			const { nameY, nameOffset, nameHeight } = SIGNATURE_BLOCK;
-			expect(area.y).toBeGreaterThan(top + nameY + nameOffset + nameHeight);
+			expect(area.y).toBeGreaterThan(SIGNATURE_TOP + nameY + nameOffset + nameHeight);
 			expect(area.y).toBeGreaterThan(grown);
-			expect(area.y + area.height).toBeLessThan(top + SIGNATURE_BLOCK.height);
+			expect(area.y + area.height).toBeLessThan(SIGNATURE_TOP + SIGNATURE_BLOCK.height);
 			expect(area.x + area.width).toBeLessThanOrEqual(code.x + code.side);
 			expect(area.x).toBeGreaterThanOrEqual(SHEET_MARGIN.x + SIGNATURE_BLOCK.inset);
 			expect(area.x + area.width).toBeLessThanOrEqual(
@@ -50,38 +58,63 @@ describe('sheetAreas', () => {
 		}
 	});
 
-	it('survives the code as it is printed', () => {
-		const page = sheetAreas({ count: 2, top: 120.3 });
-		expect(decodeAreas(encodeAreas(page))).toEqual(page);
+	it('puts the block at the foot of the page, its frame clear of the marks', () => {
+		expect(SIGNATURE_FRAME_TOP + SIGNATURE_FRAME_HEIGHT).toBe(
+			SHEET_PAGE.height - SHEET_MARGIN.bottom
+		);
+		const lowestMark = Math.max(...SHEET_MARKERS.map(({ y }) => y));
+		expect(SIGNATURE_FRAME_TOP + SIGNATURE_FRAME_HEIGHT).toBeLessThan(lowestMark - 5);
+	});
+});
+
+describe('sheetReadingsOf', () => {
+	it('leaves out the blank second column of a sheet for one guardian', () => {
+		const readings: FieldReading[] = [
+			{ field: 'sheetGuardian1Signature', state: 'yes' },
+			{ field: 'sheetGuardian2Signature', state: 'unclear' }
+		];
+		expect(sheetReadingsOf({ readings, count: 1 })).toEqual([readings[0]]);
+		expect(sheetReadingsOf({ readings, count: 2 })).toEqual(readings);
+	});
+});
+
+describe('sheet document places', () => {
+	it('names a document by its place among the ids, whatever order they come in', () => {
+		const documentIds = ['media', 'contract', 'terms'];
+		expect(sheetDocumentPlace({ documentIds, documentId: 'media' })).toBe(1);
+		expect(sheetDocumentAt({ documentIds: documentIds.toReversed(), place: 1 })).toBe('media');
+		expect(sheetDocumentAt({ documentIds, place: 3 })).toBeUndefined();
 	});
 });
 
 describe('signaturePlacementsOf', () => {
-	it('takes one block per document, in order, at tenths of a millimetre', () => {
+	it('takes one block per document, in order', () => {
 		expect(
 			signaturePlacementsOf({
 				reported: [
-					{ document: 1, page: 3, y: 60.04 },
-					{ document: 0, page: 1, y: 150.26307 }
+					{ document: 1, page: 3, y: SIGNATURE_TOP },
+					{ document: 0, page: 1, y: SIGNATURE_TOP + 0.05 }
 				],
 				documentCount: 2
 			})
 		).toEqual([
-			{ document: 0, page: 1, y: 150.3 },
-			{ document: 1, page: 3, y: 60 }
+			{ document: 0, page: 1, y: SIGNATURE_TOP + 0.05 },
+			{ document: 1, page: 3, y: SIGNATURE_TOP }
 		]);
 	});
 
-	it('refuses a missing block, two on one page or one running into the marks', () => {
-		const one = { document: 0, page: 1, y: 100 };
+	it('refuses a missing block, two on one page or one off its place', () => {
+		const one = { document: 0, page: 1, y: SIGNATURE_TOP };
 		expect(signaturePlacementsOf({ reported: [one], documentCount: 2 })).toBeNull();
 		expect(
 			signaturePlacementsOf({
-				reported: [one, { document: 1, page: 1, y: 150 }],
+				reported: [one, { document: 1, page: 1, y: SIGNATURE_TOP }],
 				documentCount: 2
 			})
 		).toBeNull();
-		expect(signaturePlacementsOf({ reported: [{ ...one, y: 190 }], documentCount: 1 })).toBeNull();
+		expect(
+			signaturePlacementsOf({ reported: [{ ...one, y: SIGNATURE_TOP - 1 }], documentCount: 1 })
+		).toBeNull();
 		expect(signaturePlacementsOf({ reported: 'nonsense', documentCount: 1 })).toBeNull();
 	});
 });
