@@ -1,3 +1,4 @@
+import { median } from '#lib/helpers/median';
 import { daysBetween, postalShipmentOf, type PostalShipment } from '#lib/helpers/postalShipment';
 
 /**
@@ -40,14 +41,6 @@ function bucketCounts(days: readonly number[]) {
 		bucket: bucket.key,
 		count: days.filter((day) => day >= bucket.from && day <= bucket.to).length
 	}));
-}
-
-/** The middle value; null for none. */
-export function median(values: readonly number[]) {
-	if (values.length === 0) return null;
-	const sorted = values.toSorted((a, b) => a - b);
-	const middle = Math.floor(sorted.length / 2);
-	return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 const dayKey = (date: Date) => date.toISOString().slice(0, 10);
@@ -120,7 +113,7 @@ export function postalShipmentStatsOf({
 		arrivedWithoutReport: arrived - arrivedAfterReport.length,
 		reportedBySupervisor: reported.filter((row) => row.sentBySelf === false).length,
 		lostAfterDays,
-		medianTransitDays: median(transitDays),
+		medianTransitDays: median(transitDays) ?? null,
 		transitDays: bucketCounts(transitDays),
 		waitingDays: bucketCounts(waitingDays),
 		timeline: timeline({
@@ -169,7 +162,7 @@ export function paymentTransferStatsOf({
 		unreportedCount: unreported.length,
 		unreportedAmount: sum(unreported),
 		receivedAmount: sum(rows.filter((row) => row.recievedAt)),
-		medianTransferDays: median(transferDays),
+		medianTransferDays: median(transferDays) ?? null,
 		transferDays: bucketCounts(transferDays),
 		timeline: timeline({
 			now,

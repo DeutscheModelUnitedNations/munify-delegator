@@ -7,11 +7,16 @@
 	import { toast } from 'svelte-sonner';
 	import MenuButton from '#lib/components/paper/editor/menu/Button.svelte';
 	import MenuDivider from '#lib/components/paper/editor/menu/Divider.svelte';
+	import MarkButtons from '#lib/components/paper/editor/menu/MarkButtons.svelte';
+	import BlockButtons from '#lib/components/paper/editor/menu/BlockButtons.svelte';
+	import HistoryButtons from '#lib/components/paper/editor/menu/HistoryButtons.svelte';
+	import { createEditorTools } from '#lib/components/paper/editor/menu/editorTools';
 	import { promptDialog } from '#lib/state/dialogs.svelte.js';
 	import { uploadFile } from '#lib/api/uploadFile';
 	import { m } from '#lib/paraglide/messages';
 	import { fileHref, PLACEHOLDERS, type GuideDocument } from '#lib/guide/document';
 	import CalloutControls from './CalloutControls.svelte';
+	import DropdownMenu from '#lib/components/DropdownMenu.svelte';
 	import { calloutColor, calloutIcon, DEFAULT_CALLOUT_ICON } from '#lib/guide/blocks';
 	import { guideExtensions } from './guideExtensions';
 	import './guideEditor.css';
@@ -53,22 +58,11 @@
 		$editor?.destroy();
 	});
 
-	const run = (action: (chain: ReturnType<Editor['chain']>) => ReturnType<Editor['chain']>) =>
-		$editor && action($editor.chain().focus()).run();
-	const isActive = (name: string, attrs?: Record<string, unknown>) =>
-		$editor?.isActive(name, attrs) ?? false;
+	const tools = createEditorTools(() => $editor);
+	const { run, isActive } = tools;
 
-	async function setLink() {
-		const current = $editor?.getAttributes('link').href;
-		const href = await promptDialog({
-			title: m.guideEditorLink(),
-			text: m.guideEditorLinkPrompt(),
-			initialValue: typeof current === 'string' ? current : 'https://'
-		});
-		if (href === null) return;
-		if (href.trim() === '') run((chain) => chain.extendMarkRange('link').unsetLink());
-		else run((chain) => chain.extendMarkRange('link').setLink({ href: href.trim() }));
-	}
+	const setLink = () =>
+		tools.setLink({ title: m.guideEditorLink(), text: m.guideEditorLinkPrompt() });
 
 	/** Uploads a file as a guide file of the conference; its id, or undefined when that failed. */
 	async function uploadGuideFile(file: File) {
@@ -256,24 +250,7 @@
 		class="menu menu-horizontal bg-base-100 border-base-300 rounded-box sticky top-16 z-10 w-full flex-wrap gap-1 border shadow-sm"
 		aria-label={m.guideEditorToolbar()}
 	>
-		<MenuButton
-			label={m.bold()}
-			icon="text-b"
-			active={isActive('bold')}
-			onClick={() => run((c) => c.toggleBold())}
-		/>
-		<MenuButton
-			label={m.italic()}
-			icon="text-italic"
-			active={isActive('italic')}
-			onClick={() => run((c) => c.toggleItalic())}
-		/>
-		<MenuButton
-			label={m.underline()}
-			icon="text-underline"
-			active={isActive('underline')}
-			onClick={() => run((c) => c.toggleUnderline())}
-		/>
+		<MarkButtons {tools} />
 		<MenuButton
 			label={m.guideEditorStrike()}
 			icon="text-strikethrough"
@@ -287,32 +264,7 @@
 			onClick={() => run((c) => c.toggleMark('code'))}
 		/>
 		<MenuDivider />
-		{#each [2, 3, 4] as const as level (level)}
-			<MenuButton
-				label={m.guideEditorHeading({ level })}
-				icon="text-h-{['', '', 'two', 'three', 'four'][level]}"
-				active={isActive('heading', { level })}
-				onClick={() => run((c) => c.toggleHeading({ level }))}
-			/>
-		{/each}
-		<MenuButton
-			label={m.bulletList()}
-			icon="list-bullets"
-			active={isActive('bulletList')}
-			onClick={() => run((c) => c.toggleBulletList())}
-		/>
-		<MenuButton
-			label={m.orderedList()}
-			icon="list-numbers"
-			active={isActive('orderedList')}
-			onClick={() => run((c) => c.toggleOrderedList())}
-		/>
-		<MenuButton
-			label={m.guideEditorQuote()}
-			icon="quotes"
-			active={isActive('blockquote')}
-			onClick={() => run((c) => c.toggleBlockquote())}
-		/>
+		<BlockButtons {tools} />
 		<MenuButton
 			label={m.guideEditorRule()}
 			icon="minus"
@@ -357,27 +309,21 @@
 		{/if}
 		<MenuDivider />
 		<li>
-			<details class="dropdown">
-				<summary aria-label={m.guideEditorPlaceholders()}>
+			<DropdownMenu label={m.guideEditorPlaceholders()} triggerClass="" menuClass="w-56" alignStart>
+				{#snippet trigger()}
 					<i class="ph-duotone ph-brackets-curly" aria-hidden="true"></i>
-				</summary>
-				<ul class="dropdown-content menu bg-base-100 rounded-box z-20 w-56 p-2 shadow">
-					{#each PLACEHOLDERS as name (name)}
-						<li>
-							<button type="button" onclick={() => run((c) => c.insertContent(`{{${name}}}`))}>
-								{`{{${name}}}`}
-							</button>
-						</li>
-					{/each}
-				</ul>
-			</details>
+					<span class="sr-only">{m.guideEditorPlaceholders()}</span>
+				{/snippet}
+				{#each PLACEHOLDERS as name (name)}
+					<li>
+						<button type="button" onclick={() => run((c) => c.insertContent(`{{${name}}}`))}>
+							{`{{${name}}}`}
+						</button>
+					</li>
+				{/each}
+			</DropdownMenu>
 		</li>
-		<MenuButton
-			label={m.undo()}
-			icon="arrow-counter-clockwise"
-			onClick={() => run((c) => c.undo())}
-		/>
-		<MenuButton label={m.redo()} icon="arrow-clockwise" onClick={() => run((c) => c.redo())} />
+		<HistoryButtons {tools} />
 	</ul>
 {/if}
 

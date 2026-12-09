@@ -2,20 +2,13 @@ import { rgb, type PDFPage } from 'pdf-lib';
 import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import { MARKER, type Point } from './markerGeometry';
 import { markerCells, MARKER_CELLS } from './markers';
-import { pageAreas, type PostalDocument } from './pageAreas';
 
 /**
- * What a page of the application documents carries to be read off a scan, drawn into it with
- * pdf-lib (`#lib/utils/pdfGenerator` calls it for every main page where the conference reads its
- * paper): its alignment marks, nothing else. The fields are only where a scan is read: each sits on
- * the template's own box or line, and nothing is drawn for it.
+ * The alignment marks (`./markers`) centred at `centers` (millimetres), drawn into a page with pdf-lib
+ * (`#lib/documents/guardianSheetDraw`), each on white a cell wider than it, so whatever the page has
+ * there does not touch it.
  */
-
-/**
- * The alignment marks (`./markers`) centred at `centers` (millimetres), each on white a cell wider
- * than it, so whatever the template has there does not touch it.
- */
-function drawAlignmentMarks({ page, centers }: { page: PDFPage; centers: Point[] }) {
+export function drawAlignmentMarks({ page, centers }: { page: PDFPage; centers: Point[] }) {
 	const { height } = page.getSize();
 	const cell = (MARKER.side / MARKER_CELLS) * POINTS_PER_MM;
 	const side = MARKER_CELLS * cell;
@@ -43,26 +36,4 @@ function drawAlignmentMarks({ page, centers }: { page: PDFPage; centers: Point[]
 			});
 		});
 	}
-}
-
-/** Draws the alignment marks of page `pageIndex` (from 0) of a `document`'s template as `layout` places them. */
-export function drawPaperPage({
-	page,
-	document,
-	layout,
-	pageIndex
-}: {
-	page: PDFPage;
-	document: PostalDocument;
-	layout: Parameters<typeof pageAreas>[0]['layout'];
-	pageIndex: number;
-}) {
-	const { width, height } = page.getSize();
-	const { markers } = pageAreas({
-		document,
-		layout,
-		page: pageIndex,
-		size: { width, height }
-	});
-	drawAlignmentMarks({ page, centers: markers });
 }

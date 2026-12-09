@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
+	import { copyText } from '#lib/utils/copyText';
 
 	/** A value to type into a device, with its name and a button to copy it. */
 	interface Props {
@@ -10,10 +10,7 @@
 
 	let { label, value }: Props = $props();
 
-	async function copy() {
-		await navigator.clipboard.writeText(value);
-		toast.success(m.codeCopied());
-	}
+	const copy = () => copyText({ text: value, success: m.codeCopied() });
 </script>
 
 <div class="flex items-center gap-2 text-sm">

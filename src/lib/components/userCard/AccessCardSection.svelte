@@ -61,8 +61,9 @@
 {/snippet}
 
 <EditableRow
-	icon="identification-card"
+	icon="hash"
 	title={m.accessCardId()}
+	titleHidden
 	value={accessCardId ?? undefined}
 	{onSave}
 	actions={accessCardId ? found : undefined}

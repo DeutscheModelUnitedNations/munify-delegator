@@ -37,13 +37,6 @@ export const administrativeStatus = pgEnum('administrative_status', [
 	'NEEDS_HUMAN_REVIEW'
 ]);
 
-export const mediaConsentStatus = pgEnum('media_consent_status', [
-	'NOT_SET',
-	'ALLOWED_ALL',
-	'PARTIALLY_ALLOWED',
-	'NOT_ALLOWED'
-]);
-
 /**
  * A person's part in a conference: one row per user and conference, created when they first
  * register there - as a delegate, single participant or supervisor - and kept while they take part.
@@ -60,10 +53,6 @@ export const conferenceParticipant = snakeCase.table(
 		conferenceId: conferenceRef('restrict'),
 		paymentStatus: administrativeStatus().default('PENDING').notNull(),
 		didAttend: boolean().default(false).notNull(),
-		guardianConsent: administrativeStatus().default('PENDING').notNull(),
-		mediaConsent: administrativeStatus().default('PENDING').notNull(),
-		termsAndConditions: administrativeStatus().default('PENDING').notNull(),
-		mediaConsentStatus: mediaConsentStatus().default('NOT_SET').notNull(),
 		// The database column keeps the original typo; the code and the API do not.
 		assignedDocumentNumber: integer('assigend_document_number'),
 		accessCardId: text(),
@@ -94,10 +83,7 @@ export const conferenceParticipant = snakeCase.table(
 		postalSentAt: timestamp({ precision: 3 }),
 		/** Who said so: the person or one of their supervisors. */
 		postalSentById: text().references(() => user.id, { onDelete: 'set null', onUpdate: 'cascade' }),
-		/**
-		 * When the first of the documents reached the team: the first scan kept, or the first postal
-		 * status set to anything but pending. Never cleared, so a status set back stays "arrived".
-		 */
+		/** When the first scan of the person's guardian sheet reached the team. Never cleared. */
 		postalArrivedAt: timestamp({ precision: 3 }),
 		/** Whether the person read what the fee payment is about, the first step of the payment page. */
 		paymentInfoRead: boolean().default(false).notNull(),

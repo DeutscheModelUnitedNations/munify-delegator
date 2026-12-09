@@ -4,7 +4,7 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import formatNames from '#lib/helpers/formatNames';
-	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
+	import { roleDisplayName } from '#lib/helpers/conferenceRole';
 	import {
 		applySeatSwitch,
 		isHeadDelegateInvolved,
@@ -60,14 +60,7 @@
 	);
 
 	const delegationLabels = $derived(
-		new Map(
-			delegations.map((d) => [
-				d.id,
-				d.assignedRole?.nation
-					? getFullTranslatedCountryNameFromISO3Code(d.assignedRole.nation.alpha3Code)
-					: d.assignedRole?.name
-			])
-		)
+		new Map(delegations.map((d) => [d.id, roleDisplayName(d.assignedRole)]))
 	);
 
 	// head delegates as preselected for the delegations the switch touches

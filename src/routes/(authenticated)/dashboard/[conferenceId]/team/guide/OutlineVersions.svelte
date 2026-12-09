@@ -22,9 +22,9 @@
 				<li class="flex items-center gap-2 text-sm">
 					<span class="badge badge-sm">{version.number}</span>
 					<span class="flex-1">{dateTime(version.createdAt)}</span>
-					<button class="btn btn-xs" onclick={() => onRestore(version.id)}
-						>{m.guideRestore()}</button
-					>
+					<button class="btn btn-xs" onclick={() => onRestore(version.id)}>
+						{m.guideRestore()}
+					</button>
 				</li>
 			{/each}
 		</ul>

@@ -227,6 +227,10 @@ export const relations = defineRelations(schema, (r) => ({
 		})
 	},
 	conference: {
+		documents: r.many.conferenceDocument({
+			from: r.conference.id,
+			to: r.conferenceDocument.conferenceId
+		}),
 		series: r.one.conferenceSeries({
 			from: r.conference.seriesId,
 			to: r.conferenceSeries.id
@@ -245,22 +249,6 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 		logoFile: r.one.storedFile({
 			from: r.conference.logoFileId,
-			to: r.storedFile.id
-		}),
-		contractFile: r.one.storedFile({
-			from: r.conference.contractFileId,
-			to: r.storedFile.id
-		}),
-		guardianConsentFile: r.one.storedFile({
-			from: r.conference.guardianConsentFileId,
-			to: r.storedFile.id
-		}),
-		mediaConsentFile: r.one.storedFile({
-			from: r.conference.mediaConsentFileId,
-			to: r.storedFile.id
-		}),
-		termsAndConditionsFile: r.one.storedFile({
-			from: r.conference.termsAndConditionsFileId,
 			to: r.storedFile.id
 		}),
 		certificateFile: r.one.storedFile({
@@ -337,6 +325,22 @@ export const relations = defineRelations(schema, (r) => ({
 		})
 	},
 	conferenceParticipant: {
+		documentSignatures: r.many.documentSignature({
+			from: r.conferenceParticipant.id,
+			to: r.documentSignature.participantId
+		}),
+		documentProgress: r.many.documentProgress({
+			from: r.conferenceParticipant.id,
+			to: r.documentProgress.participantId
+		}),
+		guardianSheets: r.many.guardianSheet({
+			from: r.conferenceParticipant.id,
+			to: r.guardianSheet.participantId
+		}),
+		documentReviews: r.many.participantDocumentReview({
+			from: r.conferenceParticipant.id,
+			to: r.participantDocumentReview.participantId
+		}),
 		attendanceEntries: r.many.attendanceEntry({
 			from: r.conferenceParticipant.id,
 			to: r.attendanceEntry.conferenceParticipantId
@@ -376,10 +380,6 @@ export const relations = defineRelations(schema, (r) => ({
 		postalScans: r.many.postalScan({
 			from: r.conferenceParticipant.id,
 			to: r.postalScan.conferenceParticipantId
-		}),
-		agreementDetails: r.many.agreementDetail({
-			from: r.conferenceParticipant.id,
-			to: r.agreementDetail.conferenceParticipantId
 		})
 	},
 	postalScan: {
@@ -391,13 +391,6 @@ export const relations = defineRelations(schema, (r) => ({
 		file: r.one.storedFile({
 			from: r.postalScan.fileId,
 			to: r.storedFile.id,
-			optional: false
-		})
-	},
-	agreementDetail: {
-		participant: r.one.conferenceParticipant({
-			from: r.agreementDetail.conferenceParticipantId,
-			to: r.conferenceParticipant.id,
 			optional: false
 		})
 	},
@@ -661,22 +654,6 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.storedFile.id,
 			to: r.conference.logoFileId
 		}),
-		contractOf: r.many.conference({
-			from: r.storedFile.id,
-			to: r.conference.contractFileId
-		}),
-		guardianConsentOf: r.many.conference({
-			from: r.storedFile.id,
-			to: r.conference.guardianConsentFileId
-		}),
-		mediaConsentOf: r.many.conference({
-			from: r.storedFile.id,
-			to: r.conference.mediaConsentFileId
-		}),
-		termsAndConditionsOf: r.many.conference({
-			from: r.storedFile.id,
-			to: r.conference.termsAndConditionsFileId
-		}),
 		certificateOf: r.many.conference({
 			from: r.storedFile.id,
 			to: r.conference.certificateFileId
@@ -696,6 +673,16 @@ export const relations = defineRelations(schema, (r) => ({
 		postalScanOf: r.many.postalScan({
 			from: r.storedFile.id,
 			to: r.postalScan.fileId
+		}),
+		signaturePdfOf: r.many.documentSignature({
+			from: r.storedFile.id,
+			to: r.documentSignature.pdfFileId,
+			alias: 'signaturePdfFile'
+		}),
+		signatureImageOf: r.many.documentSignature({
+			from: r.storedFile.id,
+			to: r.documentSignature.signatureFileId,
+			alias: 'signatureFile'
 		}),
 		guidePageFileOf: r.many.guidePageFile({
 			from: r.storedFile.id,
@@ -1286,6 +1273,179 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.conferenceSeries.id,
 			to: r.conference.seriesId
 		})
+	},
+	documentTemplate: {
+		updatedBy: r.one.user({ from: r.documentTemplate.updatedById, to: r.user.id })
+	},
+	conferenceDocument: {
+		conference: r.one.conference({
+			from: r.conferenceDocument.conferenceId,
+			to: r.conference.id,
+			optional: false
+		}),
+		template: r.one.documentTemplate({
+			from: r.conferenceDocument.templateId,
+			to: r.documentTemplate.id
+		}),
+		currentVersion: r.one.conferenceDocumentVersion({
+			from: r.conferenceDocument.currentVersionId,
+			to: r.conferenceDocumentVersion.id,
+			alias: 'currentVersion'
+		}),
+		versions: r.many.conferenceDocumentVersion({
+			from: r.conferenceDocument.id,
+			to: r.conferenceDocumentVersion.documentId,
+			alias: 'documentVersions'
+		}),
+		signatures: r.many.documentSignature({
+			from: r.conferenceDocument.id,
+			to: r.documentSignature.documentId
+		})
+	},
+	conferenceDocumentVersion: {
+		document: r.one.conferenceDocument({
+			from: r.conferenceDocumentVersion.documentId,
+			to: r.conferenceDocument.id,
+			optional: false,
+			alias: 'documentVersions'
+		}),
+		publishedBy: r.one.user({ from: r.conferenceDocumentVersion.publishedById, to: r.user.id })
+	},
+	documentProgress: {
+		participant: r.one.conferenceParticipant({
+			from: r.documentProgress.participantId,
+			to: r.conferenceParticipant.id,
+			optional: false
+		}),
+		document: r.one.conferenceDocument({
+			from: r.documentProgress.documentId,
+			to: r.conferenceDocument.id,
+			optional: false
+		}),
+		version: r.one.conferenceDocumentVersion({
+			from: r.documentProgress.versionId,
+			to: r.conferenceDocumentVersion.id,
+			optional: false
+		})
+	},
+	documentSignature: {
+		participant: r.one.conferenceParticipant({
+			from: r.documentSignature.participantId,
+			to: r.conferenceParticipant.id,
+			optional: false
+		}),
+		document: r.one.conferenceDocument({
+			from: r.documentSignature.documentId,
+			to: r.conferenceDocument.id,
+			optional: false
+		}),
+		version: r.one.conferenceDocumentVersion({
+			from: r.documentSignature.versionId,
+			to: r.conferenceDocumentVersion.id,
+			optional: false
+		}),
+		signatureFile: r.one.storedFile({
+			from: r.documentSignature.signatureFileId,
+			to: r.storedFile.id,
+			alias: 'signatureFile'
+		}),
+		pdfFile: r.one.storedFile({
+			from: r.documentSignature.pdfFileId,
+			to: r.storedFile.id,
+			alias: 'signaturePdfFile'
+		}),
+		recordedBy: r.one.user({
+			from: r.documentSignature.recordedById,
+			to: r.user.id,
+			alias: 'signatureRecordedBy'
+		}),
+		invalidatedBy: r.one.user({
+			from: r.documentSignature.invalidatedById,
+			to: r.user.id,
+			alias: 'signatureInvalidatedBy'
+		}),
+		scans: r.many.documentSignatureScan({
+			from: r.documentSignature.id,
+			to: r.documentSignatureScan.signatureId
+		}),
+		changes: r.many.documentSignatureChange({
+			from: r.documentSignature.id,
+			to: r.documentSignatureChange.signatureId
+		})
+	},
+	documentSignatureScan: {
+		signature: r.one.documentSignature({
+			from: r.documentSignatureScan.signatureId,
+			to: r.documentSignature.id,
+			optional: false
+		}),
+		scan: r.one.postalScan({
+			from: r.documentSignatureScan.scanId,
+			to: r.postalScan.id,
+			optional: false
+		})
+	},
+	documentSignatureChange: {
+		signature: r.one.documentSignature({
+			from: r.documentSignatureChange.signatureId,
+			to: r.documentSignature.id,
+			optional: false
+		}),
+		changedBy: r.one.user({ from: r.documentSignatureChange.changedById, to: r.user.id })
+	},
+	guardianSheet: {
+		participant: r.one.conferenceParticipant({
+			from: r.guardianSheet.participantId,
+			to: r.conferenceParticipant.id,
+			optional: false
+		}),
+		signatures: r.many.guardianSheetSignature({
+			from: r.guardianSheet.id,
+			to: r.guardianSheetSignature.sheetId
+		}),
+		readings: r.many.guardianSheetReading({
+			from: r.guardianSheet.id,
+			to: r.guardianSheetReading.sheetId
+		})
+	},
+	guardianSheetSignature: {
+		sheet: r.one.guardianSheet({
+			from: r.guardianSheetSignature.sheetId,
+			to: r.guardianSheet.id,
+			optional: false
+		}),
+		signature: r.one.documentSignature({
+			from: r.guardianSheetSignature.signatureId,
+			to: r.documentSignature.id,
+			optional: false
+		})
+	},
+	guardianSheetReading: {
+		sheet: r.one.guardianSheet({
+			from: r.guardianSheetReading.sheetId,
+			to: r.guardianSheet.id,
+			optional: false
+		}),
+		document: r.one.conferenceDocument({
+			from: r.guardianSheetReading.documentId,
+			to: r.conferenceDocument.id,
+			optional: false
+		}),
+		scan: r.one.postalScan({ from: r.guardianSheetReading.scanId, to: r.postalScan.id }),
+		readBy: r.one.user({ from: r.guardianSheetReading.readById, to: r.user.id })
+	},
+	participantDocumentReview: {
+		participant: r.one.conferenceParticipant({
+			from: r.participantDocumentReview.participantId,
+			to: r.conferenceParticipant.id,
+			optional: false
+		}),
+		document: r.one.conferenceDocument({
+			from: r.participantDocumentReview.documentId,
+			to: r.conferenceDocument.id,
+			optional: false
+		}),
+		reviewedBy: r.one.user({ from: r.participantDocumentReview.reviewedById, to: r.user.id })
 	},
 	guidePage: {
 		series: r.one.conferenceSeries({

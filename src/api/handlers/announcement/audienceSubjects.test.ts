@@ -18,9 +18,7 @@ const participant = (overrides: Partial<ParticipantFacts> & { id: string }): Par
 	userId: `user-${overrides.id}`,
 	birthday: new Date('2000-01-01'),
 	paymentStatus: 'PENDING',
-	termsAndConditions: 'PENDING',
-	guardianConsent: 'PENDING',
-	mediaConsent: 'PENDING',
+	documents: 'OPEN',
 	delegation: null,
 	single: null,
 	supervisor: null,
@@ -38,7 +36,7 @@ const subjects = (
 	new Map(
 		participantSubjects({
 			participants,
-			conference: { state, assignmentReleased, startConference }
+			conference: { state, assignmentReleased, startConference, ageOfMajority: 18 }
 		}).map((person) => [person.participantId, person.subject])
 	);
 
@@ -67,26 +65,25 @@ describe('participantSubjects', () => {
 		});
 	});
 
-	test('finished paperwork is not open, and a minor needs the guardian consent too', () => {
-		const done = {
-			termsAndConditions: 'DONE',
-			mediaConsent: 'DONE',
-			paymentStatus: 'DONE'
-		} as const;
-		const adult = participant({ id: 'a', single: { roleId: 'press' }, ...done });
-		const minor = participant({
-			id: 'm',
-			single: { roleId: 'press' },
-			birthday: new Date('2012-06-01'),
-			...done
-		});
-		const all = subjects([adult, minor]);
+	test('complete documents are not open, nor are documents the conference did not publish', () => {
+		const press = { single: { roleId: 'press' }, paymentStatus: 'DONE' } as const;
+		const all = subjects([
+			participant({ id: 'a', ...press, documents: 'COMPLETE' }),
+			participant({
+				id: 'm',
+				...press,
+				birthday: new Date('2012-06-01'),
+				documents: 'AWAITING_GUARDIAN'
+			}),
+			participant({ id: 'n', ...press, documents: undefined })
+		]);
 		expect(all.get('a')).toMatchObject({
 			part: 'SINGLE',
 			paymentOpen: false,
 			paperworkOpen: false
 		});
 		expect(all.get('m')).toMatchObject({ ofAge: false, paperworkOpen: true });
+		expect(all.get('n')).toMatchObject({ paperworkOpen: false });
 	});
 
 	test('a supervisor is seated when they come along and a student holds a seat', () => {
@@ -99,13 +96,13 @@ describe('participantSubjects', () => {
 		expect(supervisor(false, true)?.seated).toBe(false);
 	});
 
-	test('a participant row without a registration is nobody, one without a birthday has no age', () => {
+	test('a participant row without a registration is nobody, one without a birthday is a minor', () => {
 		const all = subjects([
 			participant({ id: 'gone' }),
 			participant({ id: 'x', single: { roleId: null }, birthday: null })
 		]);
 		expect(all.has('gone')).toBe(false);
-		expect(all.get('x')).toMatchObject({ seated: false, ofAge: null });
+		expect(all.get('x')).toMatchObject({ seated: false, ofAge: false });
 	});
 });
 
@@ -152,7 +149,12 @@ describe('who "everyone" is', () => {
 
 describe('countAudience', () => {
 	const people = participantSubjects({
-		conference: { state: 'PREPARATION', assignmentReleased: true, startConference },
+		conference: {
+			state: 'PREPARATION',
+			assignmentReleased: true,
+			startConference,
+			ageOfMajority: 18
+		},
 		participants: [
 			participant({ id: 'd1', delegation: { roleId: 'fra', committeeId: 'ga' } }),
 			participant({ id: 'd2', delegation: { roleId: 'usa', committeeId: 'sc' } }),
@@ -191,9 +193,6 @@ describe('participantFacts', () => {
 		id: 'p1',
 		userId: 'u1',
 		paymentStatus: 'DONE',
-		termsAndConditions: 'PENDING',
-		guardianConsent: 'PENDING',
-		mediaConsent: 'PENDING',
 		user: { birthday: null },
 		delegationMember: null,
 		singleParticipant: null,

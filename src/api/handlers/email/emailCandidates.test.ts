@@ -19,12 +19,13 @@ const conference: EmailSnapshot['conference'] = {
 	title: 'MUN',
 	state: 'PREPARATION',
 	assignmentReleased: true,
-	unlockPostals: false,
+	unlockDocuments: false,
 	unlockPayments: false,
 	applicationDeadline: new Date(now.getTime() - 30 * DAY),
 	paymentDeadline: null,
 	postalDeadline: null,
 	startConference: new Date(now.getTime() + 60 * DAY),
+	ageOfMajority: 18,
 	timezone: 'Europe/Berlin',
 	certificateAvailable: false,
 	chaseUrl: null
@@ -90,7 +91,7 @@ describe('participantCandidates', () => {
 		);
 		expect(
 			kindsIn(
-				filter(['OPEN_ISSUES_REMINDER'], { ...soon, unlockPayments: true, unlockPostals: true })
+				filter(['OPEN_ISSUES_REMINDER'], { ...soon, unlockPayments: true, unlockDocuments: true })
 			)
 		).toEqual(new Set(['OPEN_ISSUES_REMINDER']));
 		expect(render(filter(['OPEN_ISSUES_REMINDER'], { unlockPayments: true })).sql).toBe('false');

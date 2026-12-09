@@ -36,6 +36,11 @@ vi.mock('./emailCandidates', () => ({
 }));
 vi.mock('#api/handlers/chaseLink/linkAuth', () => ({ linkConfig: vi.fn() }));
 vi.mock('./unreadMessages', () => unread);
+// conferences without published documents: the paper flow's statuses decide
+vi.mock('../documentSignature/documentStatusService', () => ({
+	documentStatusesOf: async () => [],
+	summaryByParticipant: () => new Map()
+}));
 vi.mock('./announcementEmails', () => ({ loadAnnouncementMails }));
 
 const { emailPages, loadUserSnapshot } = await import('./emailSnapshot');
@@ -45,12 +50,13 @@ const conference: EmailConference = {
 	title: 'MUN',
 	state: 'PARTICIPANT_REGISTRATION',
 	assignmentReleased: false,
-	unlockPostals: false,
+	unlockDocuments: false,
 	unlockPayments: false,
 	applicationDeadline: new Date('2027-01-01'),
 	paymentDeadline: null,
 	postalDeadline: null,
 	startConference: new Date('2027-03-01'),
+	ageOfMajority: 18,
 	timezone: 'Europe/Berlin',
 	certificateAvailable: false,
 	chaseUrl: null
@@ -80,9 +86,6 @@ const participant = ({
 }) => ({
 	id,
 	paymentStatus: 'PENDING',
-	termsAndConditions: 'PENDING',
-	guardianConsent: 'PENDING',
-	mediaConsent: 'PENDING',
 	postalSentAt: null,
 	postalArrivedAt: null,
 	didAttend: false,

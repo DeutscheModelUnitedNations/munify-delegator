@@ -4,7 +4,6 @@ import {
 	audienceKindLabel,
 	audienceLabel,
 	isAnnouncementState,
-	roleLabel,
 	type AudienceLookups
 } from './announcementLabels';
 
@@ -51,14 +50,6 @@ describe('audienceLabel', () => {
 			lookups
 		});
 		expect(care).toBe(`${team}: Teilnehmendenbetreuung`);
-	});
-});
-
-describe('roleLabel', () => {
-	test('a nation in the reader language, anything else by its own name', () => {
-		expect(roleLabel({ nationAlpha3Code: 'FRA', name: null })).toBe('Frankreich');
-		expect(roleLabel({ name: 'Presse' })).toBe('Presse');
-		expect(roleLabel({})).toBe('');
 	});
 });
 

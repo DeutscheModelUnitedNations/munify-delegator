@@ -13,7 +13,6 @@ export interface Badge {
 	alternativeImage?: string | null;
 	pronouns?: string | null;
 	id?: string | null;
-	mediaConsentStatus?: string;
 }
 
 /** The columns of the badge CSV. */
@@ -24,8 +23,7 @@ export const badgeHeader = [
 	'countryAlpha2Code',
 	'alternativeImage',
 	'pronouns',
-	'id',
-	'mediaConsentStatus'
+	'id'
 ];
 
 /** One badge as a CSV row matching `badgeHeader`; missing values become empty cells. */
@@ -37,8 +35,7 @@ export function badgeRow(badge: Badge): string[] {
 		badge.countryAlpha2Code ?? '',
 		badge.alternativeImage ?? '',
 		badge.pronouns ?? '',
-		badge.id ?? '',
-		badge.mediaConsentStatus ?? 'NOT_SET'
+		badge.id ?? ''
 	];
 }
 
@@ -53,15 +50,10 @@ export function personBadge({
 	person,
 	seat
 }: {
-	person: { name: string; pronouns?: string | null; id: string; mediaConsentStatus?: string };
+	person: { name: string; pronouns?: string | null; id: string };
 	seat: BadgeSeat;
 }): Badge {
-	const shared = {
-		name: person.name,
-		pronouns: person.pronouns,
-		id: person.id,
-		mediaConsentStatus: person.mediaConsentStatus
-	};
+	const shared = { name: person.name, pronouns: person.pronouns, id: person.id };
 	switch (seat.kind) {
 		case 'nation':
 			return {
@@ -115,15 +107,13 @@ export function placardBadges({
 					name: '',
 					committee: committee.abbreviation,
 					countryName: countryName(nation.alpha3Code),
-					countryAlpha2Code: nation.alpha2Code,
-					mediaConsentStatus: 'ALLOWED_ALL'
+					countryAlpha2Code: nation.alpha2Code
 				})),
 				...[...new Set(committee.nonStateActors)].map((label) => ({
 					name: '',
 					committee: committee.abbreviation,
 					countryName: label,
-					countryAlpha2Code: 'un',
-					mediaConsentStatus: 'ALLOWED_ALL'
+					countryAlpha2Code: 'un'
 				}))
 			].sort(byName)
 		);
@@ -131,8 +121,7 @@ export function placardBadges({
 		.map((label) => ({
 			name: label,
 			countryName: label,
-			countryAlpha2Code: 'un',
-			mediaConsentStatus: 'ALLOWED_ALL'
+			countryAlpha2Code: 'un'
 		}))
 		.sort(byName);
 	return [...seated, ...unseated];

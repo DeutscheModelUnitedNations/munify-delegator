@@ -27,7 +27,7 @@ This order follows from what DELEGATOR allows in each stage.
 4. Plan the seats (Project Management, Content Lead): the states in the committees, the non-state actors and the individual roles. This is best done now, while the conference is **Before registration starts**. After that, every change is public at once and can remove applications.
 5. Enter the links, above all the link to the preparation guide, which visitors see without signing in too.
 6. Enter the **Banking Information** (Project Management) before you allow payments.
-7. Store the postal address and the templates: the four templates of the postal registration, place the fields on them and check them with **Test document**. You only need the certificate template after the conference.
+7. Store the postal address and prepare the [application documents](./formalities#documents) participants sign in the app. You only need the certificate template after the conference.
 8. Set the status to **Registration Phase** and save. From now on the conference is public and applications are possible.
 
 What comes next is described in [Typical sequence](#typical-sequence).
@@ -38,7 +38,7 @@ The **Settings** page splits the configuration into tabs: **General**, **Status 
 
 ![The conference settings with their tabs and the save button](shot:team/configuration)
 
-**Project Management**, **Participant Care** and **Content Lead** may open the page. Only Project Management may change everything. Participant Care and Content Lead change the status, the feature switches, the links, the postal address, the payment deadline, the postal registration deadline, the templates with their layout, and the resolutions. They see **General** and the rest of **Banking Information** locked, and a note at the top tells them what they can change.
+**Project Management**, **Participant Care** and **Content Lead** may open the page. Only Project Management may change everything. Participant Care and Content Lead change the status, the feature switches, the links, the postal address, the payment deadline, the postal registration deadline, the certificate template with its layout, and the resolutions. They see **General** and the rest of **Banking Information** locked, and a note at the top tells them what they can change.
 
 ### Saving with a preview {#saving}
 
@@ -52,10 +52,10 @@ A newly picked file replaces the one stored so far, a removed one is listed as *
 
 If the end of the application period lies after the conference starts, the start after the end, or the participants' minimum age above their maximum age, you cannot save. The message is shown at the field concerned.
 
-If saving made emails due, the page then asks **Send emails now?** and names which kinds are open and how many. This happens with **Payments**, **Postal registration**, the status **After the conference** and a new certificate template. **Send {count} emails now** sends them, with **Later** you find them again on the [Emails](./communication#emails) page. Only Project Management and Participant Care, who may manage the emails, are asked.
+If saving made emails due, the page then asks **Send emails now?** and names which kinds are open and how many. This happens with **Payments**, **Application documents**, the status **After the conference** and a new certificate template. **Send {count} emails now** sends them, with **Later** you find them again on the [Emails](./communication#emails) page. Only Project Management and Participant Care, who may manage the emails, are asked.
 
 :::note Outside the form
-Resolutions and the layout on the templates save right away in their own windows. The save button only covers the form fields.
+Resolutions and the layout on the certificate template save right away in their own windows. The save button only covers the form fields.
 :::
 
 ### General {#general}
@@ -70,7 +70,7 @@ Participants only see the end of the application period, from then on the overvi
 
 ### Age limits {#age-limits}
 
-Under **Age limits** in the **General** tab, Project Management sets **Participants' minimum age** (15 to begin with), **Participants' maximum age** (21 to begin with) and **Supervisors' minimum age** (21 to begin with). Ages are measured on the first conference day. An empty field switches the limit off.
+Under **Age limits** in the **General** tab, Project Management sets **Participants' minimum age** (15 to begin with), **Participants' maximum age** (21 to begin with) and **Supervisors' minimum age** (21 to begin with). Ages are measured on the first conference day. An empty field switches the limit off. **Of age from** (18 to begin with, 14 to 21) decides who counts as a minor: whoever is younger or gave no birthday. Minors' guardians sign too; a change takes back signatures that recorded the other.
 
 What follows from them:
 
@@ -115,7 +115,7 @@ The stages also make emails due. In the registration phase, a reminder becomes d
 2. After the application period, [review](./assignment#sighting) the applications, [assign](./assignment#delegations) the seats and [apply](./assignment#finish-and-release) the assignment.
 3. Set **Preparation Phase**. This opens the waiting list.
 4. [Release](./assignment#releasing) the assignment. Only now do participants see their roles and the quick links.
-5. Switch on **Payments** and **Postal registration**, plus calendar, paper submission and messages as needed.
+5. Switch on **Payments** and **Application documents**, plus calendar, paper submission and messages as needed.
 6. Set **Active Conference** for the conference itself.
 7. Afterwards store the certificate template and set **After the conference**. The page then offers the certificate email.
 
@@ -126,18 +126,18 @@ Under **Features** you unlock individual parts regardless of the stage, each on 
 A feature can only be switched on once what it needs is set up. Until then its switch is locked, the card lists what is missing under **Still needs** and **Set up** takes you there. You can do both in one go: enter the bank details, switch payments on, save once.
 
 - **Payments**: participation fee, currency, account holder and IBAN
-- **Postal registration**: the complete postal address and all four [templates](#documents)
+- **Application documents**: the complete postal address and a published [document to sign](./formalities#documents)
 - **Paper submission**: a committee with an agenda item
 - **Calendar**: at least one calendar day
 - **Preparation guide**: a published sidebar in the [guide](./communication#guide)
 - **Messages between delegations** needs nothing.
 
-Switching off always works. If a feature that is on later lacks something, say because a template was removed, it stays on and its card warns **Switched on, but missing**. Taking away something a switched-on feature needs, such as deleting the IBAN, is refused on saving. Switch the feature off first then.
+Switching off always works. If a feature that is on later lacks something, say because the last calendar day was deleted, it stays on and its card warns **Switched on, but missing**. Taking away something a switched-on feature needs, such as deleting the IBAN, is refused on saving. Switch the feature off first then.
 
-The cards under **Quick Links** on the participants' dashboard, such as **Fee Payment**, **Postal Registration**, **Paper Hub** or **Schedule**, only appear for people with a seat and for supervisors of someone with a seat. And only in **Preparation Phase** and **Active Conference** after the assignment is released. A switch you turn on earlier only shows from then on.
+The cards under **Quick Links** on the participants' dashboard, such as **Fee Payment**, **Application documents**, **Paper Hub** or **Schedule**, only appear for people with a seat and for supervisors of someone with a seat. And only in **Preparation Phase** and **Active Conference** after the assignment is released. A switch you turn on earlier only shows from then on.
 
 - **Payments**: participants see [how and where to pay](../participant/dashboard#payment). For everyone with a seat who has not paid yet, the email **Participation fee unlocked** becomes due once the assignment is released. Open payments are also named in the reminders from 21 days before the conference.
-- **Postal registration**: participants download their [postal registration](../participant/dashboard#postal-registration). This only works when all four [templates](#documents) are stored. For everyone with a seat whose documents are not complete yet, **Postal registration unlocked** becomes due.
+- **Application documents**: participants sign the published [application documents](../participant/dashboard#documents) in the app. Only the [guardians' document](../participant/dashboard#guardian-sheet) of minors comes by post. For everyone with a seat whose documents are not complete yet, **Postal registration unlocked** becomes due.
 - **Paper submission**: participants create papers on their committees' agenda items in the [Paper Hub](../participant/paper-hub) and save new versions. With the switch off, DELEGATOR refuses both with "Paper cannot be submitted because the paper mailbox is closed.", and the **Paper Hub** is missing from the quick links.
 - **Calendar**: participants see the [schedule](./communication#calendar). The team always sees it.
 - **Messages between delegations**: unlocks the direct chats between participants of different delegations once the assignment is released (see [Messages](./communication#messages)). Participants always reach the team and their own delegation. Switched off, existing direct chats stay readable, but nobody writes anything new there.
@@ -152,7 +152,7 @@ Under **Paper types** you decide which papers delegates can start in the [Paper 
 - Project Management, Participant Care and Content Lead may change this, like the switches above. Whether papers are taken at all is still up to **Paper submission**.
 
 :::tip Release first, then the paperwork
-**Participation fee unlocked** and **Postal registration unlocked** only become due once the assignment is released. If you allow payments before that, saving offers no emails. After the release they go out with the next automatic run if the kind is set to automatic. Otherwise they wait on the [Emails](./communication#emails) page until you send them.
+**Participation fee unlocked** and **Postal registration unlocked** only become due once the assignment is released, the second also only once a document is published. If you allow payments before that, saving offers no emails. After the release they go out with the next automatic run if the kind is set to automatic. Otherwise they wait on the [Emails](./communication#emails) page until you send them.
 :::
 
 ### School rules {#school-rules}
@@ -167,47 +167,41 @@ The [assignment](./assignment#delegations) warns when a draft breaks a rule and 
 
 ## Documents and templates {#documents}
 
-The **Documents & Templates** tab holds everything DELEGATOR builds the participants' paperwork from. Project Management, Participant Care and Content Lead may change it.
+The **Documents & Templates** tab holds the postal address and the template for the certificates. Project Management, Participant Care and Content Lead may change it. What participants sign is set on its own page, [Application documents](./formalities#documents).
 
-- **Postal Registration**: the postal address participants send their documents to (**Name**, **Street**, **e.g. Apartment**, **ZIP**, **City**, **Country**). It is shown on the postal registration page and printed as the recipient address on the binding registration. Next to it the **Postal registration deadline**: by when the documents should have arrived. It is shown on the postal registration page, in the participants' **Personal Status** and in the timeline of the team overview; empty means no deadline. Sending stays possible afterwards, and there is no reminder email for it.
-- **Postal Templates**: one PDF each for **Binding Registration**, **Parental Agreement** (only included for minors), **Media Usage Agreement** and **Terms & Conditions**. Participants can only download their postal registration when all four are stored.
+- **Postal Registration**: the postal address minors send their [guardians' document](../participant/dashboard#guardian-sheet) to (**Name**, **Street**, **e.g. Apartment**, **ZIP**, **City**, **Country**). It is shown on the application documents page. Next to it the **Postal registration deadline**: by when everything should be signed and the document should have arrived. It is shown on the application documents page, in the participants' **Personal Status** and in the timeline of the team overview; empty means no deadline. Sending stays possible afterwards. **Possibly lost after (days)** sets when a document that was sent but has not arrived counts as possibly lost.
 - **Certificate of participation**: the PDF the certificates are printed on. Without it no certificate can be downloaded.
 
-Every template has its own card whose icon at the bottom right shows (its name appears when you point at it) whether it is **Stored**, **Missing**, **Uploaded on saving** or **Removed on save**. On the card:
+The template's card shows with the icon at the bottom right (its name appears when you point at it) whether it is **Stored**, **Missing**, **Uploaded on saving** or **Removed on save**. On the card:
 
 - **Choose a PDF or drop it here** (for a stored template **Replace PDF**) takes a file of up to 10 MB, by clicking or by dropping it on the card. The card shows the first page and how many pages the PDF has. It is only uploaded with **Save settings**.
 - The eye (**View the stored template**) opens the stored file.
 - The bin (**Remove template**) removes it on the next save, **Undo removal** takes that back.
-- **Place fields** and **Test document** only work once the template is saved ("Upload and save a template first", "Save the new template first"). The four templates of the postal registration share one **Generate test document** below their cards, which needs all four.
+- **Place fields** and **Test document** only work once the template is saved ("Upload and save a template first", "Save the new template first"). **Test document** prints a certificate with made-up details, as if the person had attended every session.
 
-The question mark next to the headings (**Help on the PDF templates**) explains what goes on which template.
+The question mark next to the heading (**Help on the PDF templates**) explains what goes on the template.
 
-:::warning Replacing or removing templates
-A new template applies at once to every document generated after it. If you remove a template of the postal registration, participants can no longer download their documents. Without a certificate template there are no certificates.
+:::warning Replacing or removing the template
+A new template applies at once to every certificate generated after it. Without a certificate template there are no certificates.
 :::
 
 ### Placing fields on the template {#document-layouts}
 
-The templates contain no placeholders. DELEGATOR writes the person's details onto the first page of the PDF in the Space Mono font, and where is up to you with **Place fields**. The window **Layout on the template:** with the document's name shows the page, and you drag each field to its spot, up to 10 mm from the edge (the dashed line; printers leave the edge blank). The magnifier above the page (or Ctrl and the mouse wheel) zooms in, to hit small boxes exactly:
+The template contains no placeholders. DELEGATOR writes the person's details onto the first page of the PDF, and where is up to you with **Place fields**. The window **Layout on the template: Certificate of participation** shows the page, and you drag each field to its spot, up to 10 mm from the edge (the dashed line; printers leave the edge blank). The magnifier above the page (or Ctrl and the mouse wheel) zooms in so you can place things exactly. The fields are:
 
-| Document                         | Fields                                                                                                                                       |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Certificate of participation** | **Name** (centred), **Check-in list** with the check-ins the person attended, **QR code** for the authenticity check                         |
-| **Binding Registration**         | **Recipient address** (four lines for the window of an envelope), **Name**, **Date of Birth**, **QR code with name and ID**, **Page number** |
-| **Parental Agreement**           | **Name**, **Date of Birth**, **QR code with name and ID**, **Page number**                                                                   |
-| **Media Usage Agreement**        | **Name**, **Date of Birth**, **Address**, **QR code with name and ID**, **Page number**                                                      |
+- **Name**, centred,
+- **Check-in list** with the check-ins the person attended. It is missing as long as no session is chosen for the certificates; you choose them on [Entrance & Attendance](./formalities#sessions).
+- **QR code** for the authenticity check.
 
-You resize the check-in list and the QR codes from their bottom right corner, and change the texts' font size with minus and plus under **Font sizes** in the column beside the page. What your template does not need, such as the address or the check-in list, you switch off under **Inserted details**; the QR code, page number, marks and the fields read off scans always stay. **Default** puts everything back at the default positions, which also apply as long as you place nothing. **Generate test document** prints a sample with made-up details using the unsaved layout already. **Save** applies it at once to every document generated afterwards.
-
-The terms and conditions are appended unchanged at the end, nothing is placed on them. Every page of the postal registration gets the signed QR code with the ID and name below it where its document places it, and the page number at the bottom right, the pages of the terms and conditions too. The certificate can have any page size, landscape too.
+You resize the check-in list and the QR code from their bottom right corner, and change the font size with minus and plus under **Font sizes** in the column beside the page. What your template does not need, such as the check-in list, you switch off under **Inserted details**. **Default** puts everything back at the default positions, which also apply as long as you place nothing. **Generate test document** prints a sample using the unsaved layout already. **Save** applies it at once to every certificate generated afterwards. The certificate can have any page size, landscape too.
 
 :::tip Leave room
-Leave room on your template where the fields go. **Readability** beside the page tells you where parts overlap or lie on the template's text. Where the QR code, a mark or a field is involved, **Save** only works once you have moved it. The test document shows the result with made-up details and the postal address as it currently stands in the form.
+Leave room on your template where the fields go. **Readability** beside the page tells you where parts overlap or lie on the template's text. Where the QR code is involved, **Save** only works once you have moved it.
 :::
 
 ### Adopted resolutions {#resolutions}
 
-Below the templates, in the **Adopted resolutions** section, you upload the resolutions as PDF. Project Management, Participant Care and Content Lead may do so.
+Below the certificate template, in the **Adopted resolutions** section, you upload the resolutions as PDF. Project Management, Participant Care and Content Lead may do so.
 
 1. Under **Assign to committee (optional)**, pick a committee or **No committee**.
 2. Under **Upload resolutions (PDF)**, pick one or more files, at most 50 at once and at most 10 MB each.

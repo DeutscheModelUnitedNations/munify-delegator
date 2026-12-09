@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { announcementsFixture } from '../seed/announcements';
+import { graphql, type GraphQLResult } from '../support/graphql';
 
 // The announcements (`src/api/handlers/announcement/`): the rows are their editors' (the
 // conference's content roles); everybody else reads only their own feed, which holds what is out
@@ -9,23 +10,6 @@ import { announcementsFixture } from '../seed/announcements';
 // (e2e/seed/announcements.ts) starts every run with the same announcements.
 // Several people sign in per test, each through the provider once.
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
-
-type GraphQLResult<T = Record<string, unknown>> = {
-	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-};
-
-async function gql<T = Record<string, unknown>>(
-	page: Page,
-	query: string,
-	variables: Record<string, unknown> = {}
-) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult<T>;
-}
 
 const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
@@ -62,11 +46,24 @@ type FeedRow = { id: string; title: string; read: boolean; importance: string };
 type Row = { id: string; title: string; state: string; recipientCount: number; readCount: number };
 
 const feedOf = async (page: Page, conference = CONFERENCE) =>
-	(await gql<{ announcementFeed: FeedRow[] }>(page, FEED, { c: conference })).data
-		?.announcementFeed ?? [];
+	(
+		await graphql<{ announcementFeed: FeedRow[] }>({
+			page,
+			query: FEED,
+			variables: { c: conference },
+			locale: 'en'
+		})
+	).data?.announcementFeed ?? [];
 const idsOf = (feed: { id: string }[]) => feed.map((item) => item.id).toSorted();
 const rowsOf = async (page: Page, conference = CONFERENCE) =>
-	(await gql<{ announcements: Row[] }>(page, ROWS, { c: conference })).data?.announcements ?? [];
+	(
+		await graphql<{ announcements: Row[] }>({
+			page,
+			query: ROWS,
+			variables: { c: conference },
+			locale: 'en'
+		})
+	).data?.announcements ?? [];
 
 test('a feed holds what is out for the reader, and nothing else of the conference', async ({
 	browser
@@ -86,12 +83,22 @@ test('a feed holds what is out for the reader, and nothing else of the conferenc
 
 test('a visitor gets an empty feed, not an error, and marks nothing read', async ({ page }) => {
 	// the header asks on the public conference pages too
-	const feed = await gql<{ announcementFeed: FeedRow[] }>(page, FEED, { c: CONFERENCE });
+	const feed = await graphql<{ announcementFeed: FeedRow[] }>({
+		page,
+		query: FEED,
+		variables: { c: CONFERENCE },
+		locale: 'en'
+	});
 	expect(feed.errors).toBeUndefined();
 	expect(feed.data?.announcementFeed).toEqual([]);
-	const read = await gql<{ markAnnouncementsRead: FeedRow[] }>(page, READ, {
-		c: CONFERENCE,
-		ids: [seeded.welcome.id]
+	const read = await graphql<{ markAnnouncementsRead: FeedRow[] }>({
+		page,
+		query: READ,
+		variables: {
+			c: CONFERENCE,
+			ids: [seeded.welcome.id]
+		},
+		locale: 'en'
 	});
 	expect(read.data?.markAnnouncementsRead).toEqual([]);
 
@@ -114,7 +121,12 @@ test('the rows are the content roles’: participants and the rest of the team r
 		expect(await rowsOf(page), person.id).toEqual([]);
 		// not even one in their own feed, and never a draft
 		for (const id of [seeded.welcome.id, seeded.draft.id]) {
-			const result = await gql<{ announcement: unknown }>(page, ROW, { id });
+			const result = await graphql<{ announcement: unknown }>({
+				page,
+				query: ROW,
+				variables: { id },
+				locale: 'en'
+			});
 			expect(result.data?.announcement ?? null, person.id).toBeNull();
 		}
 	}
@@ -123,17 +135,32 @@ test('the rows are the content roles’: participants and the rest of the team r
 test('only the content roles write, publish, take back and delete', async ({ browser }) => {
 	for (const person of [anna, reviewer, member, outsider]) {
 		const page = await signedIn(browser, person.id);
-		const created = await gql(page, CREATE, {
-			c: CONFERENCE,
-			title: 'Nope',
-			audiences: [{ kind: 'EVERYONE' }]
+		const created = await graphql({
+			page,
+			query: CREATE,
+			variables: {
+				c: CONFERENCE,
+				title: 'Nope',
+				audiences: [{ kind: 'EVERYONE' }]
+			},
+			locale: 'en'
 		});
 		expect(codeOf(created), person.id).toBe('FORBIDDEN');
 		for (const mutation of [UPDATE, PUBLISH, WITHDRAW, DELETE]) {
-			const result = await gql(page, mutation, { id: seeded.draft.id, title: 'Hijacked' });
+			const result = await graphql({
+				page,
+				query: mutation,
+				variables: { id: seeded.draft.id, title: 'Hijacked' },
+				locale: 'en'
+			});
 			expect(codeOf(result), `${person.id} ${mutation.slice(0, 30)}`).toBe('NOT_FOUND');
 		}
-		const preview = await gql(page, PREVIEW, { c: CONFERENCE, audiences: [{ kind: 'EVERYONE' }] });
+		const preview = await graphql({
+			page,
+			query: PREVIEW,
+			variables: { c: CONFERENCE, audiences: [{ kind: 'EVERYONE' }] },
+			locale: 'en'
+		});
 		expect(codeOf(preview), person.id).toBe('FORBIDDEN');
 	}
 	const carePage = await signedIn(browser, care.id);
@@ -145,10 +172,15 @@ test('only the content roles write, publish, take back and delete', async ({ bro
 test('an announcement needs an audience, and one of its own conference', async ({ browser }) => {
 	const carePage = await signedIn(browser, care.id);
 	const create = (audiences: unknown[]) =>
-		gql<{ createAnnouncement: { id: string; state: string } }>(carePage, CREATE, {
-			c: CONFERENCE,
-			title: 'Audience check',
-			audiences
+		graphql<{ createAnnouncement: { id: string; state: string } }>({
+			page: carePage,
+			query: CREATE,
+			variables: {
+				c: CONFERENCE,
+				title: 'Audience check',
+				audiences
+			},
+			locale: 'en'
 		});
 
 	expect(codeOf(await create([]))).toBe('INVALID_INPUT');
@@ -166,15 +198,22 @@ test('an announcement needs an audience, and one of its own conference', async (
 	expect(idsOf(await feedOf(bertPage))).toEqual([seeded.welcome.id]);
 
 	const id = created.data?.createAnnouncement.id ?? '';
-	const published = await gql<{ publishAnnouncement: { state: string } }>(carePage, PUBLISH, {
-		id
+	const published = await graphql<{ publishAnnouncement: { state: string } }>({
+		page: carePage,
+		query: PUBLISH,
+		variables: {
+			id
+		},
+		locale: 'en'
 	});
 	expect(published.data?.publishAnnouncement.state).toBe('PUBLISHED');
 	expect(idsOf(await feedOf(bertPage))).toContain(id);
 	// publishing twice is refused
-	expect(codeOf(await gql(carePage, PUBLISH, { id }))).toBe('CONFLICT');
+	expect(
+		codeOf(await graphql({ page: carePage, query: PUBLISH, variables: { id }, locale: 'en' }))
+	).toBe('CONFLICT');
 
-	await gql(carePage, DELETE, { id });
+	await graphql({ page: carePage, query: DELETE, variables: { id }, locale: 'en' });
 	expect(idsOf(await feedOf(bertPage))).toEqual([seeded.welcome.id]);
 });
 
@@ -182,9 +221,14 @@ test('the audience count counts each person once and the team apart', async ({ b
 	const carePage = await signedIn(browser, care.id);
 	const preview = async (audiences: unknown[]) =>
 		(
-			await gql<{ announcementAudiencePreview: Record<string, number> }>(carePage, PREVIEW, {
-				c: CONFERENCE,
-				audiences
+			await graphql<{ announcementAudiencePreview: Record<string, number> }>({
+				page: carePage,
+				query: PREVIEW,
+				variables: {
+					c: CONFERENCE,
+					audiences
+				},
+				locale: 'en'
 			})
 		).data?.announcementAudiencePreview;
 
@@ -210,9 +254,14 @@ test('the audience count counts each person once and the team apart', async ({ b
 test('reading counts only for what is in the reader’s own feed', async ({ browser }) => {
 	const bertPage = await signedIn(browser, bert.id);
 	// the GV announcement is not Bert's, the draft nobody's
-	const result = await gql<{ markAnnouncementsRead: FeedRow[] }>(bertPage, READ, {
-		c: CONFERENCE,
-		ids: [seeded.gv.id, seeded.draft.id, seeded.welcome.id]
+	const result = await graphql<{ markAnnouncementsRead: FeedRow[] }>({
+		page: bertPage,
+		query: READ,
+		variables: {
+			c: CONFERENCE,
+			ids: [seeded.gv.id, seeded.draft.id, seeded.welcome.id]
+		},
+		locale: 'en'
 	});
 	expect(result.data?.markAnnouncementsRead).toEqual([
 		expect.objectContaining({ id: seeded.welcome.id, read: true })
@@ -231,11 +280,12 @@ test('a committee audience tells nobody their seat before the assignment is rele
 	const carePage = await signedIn(browser, care.id);
 	const annaPage = await signedIn(browser, anna.id);
 	const setReleased = (released: boolean) =>
-		gql(
-			carePage,
-			`mutation ($c: ID!, $released: Boolean!) { setAssignmentReleased(conferenceId: $c, released: $released) }`,
-			{ c: CONFERENCE, released }
-		);
+		graphql({
+			page: carePage,
+			query: `mutation ($c: ID!, $released: Boolean!) { setAssignmentReleased(conferenceId: $c, released: $released) }`,
+			variables: { c: CONFERENCE, released },
+			locale: 'en'
+		});
 
 	expect(idsOf(await feedOf(annaPage))).toContain(seeded.gv.id);
 	const hidden = await setReleased(false);

@@ -9,7 +9,7 @@ import type { KeepArgs, KeptPage } from './takePage';
 import { takeScan } from './takeScan';
 
 const CONFERENCE = 'conf';
-const signed = { field: 'termsSignature', state: 'yes' } as const;
+const signed = { field: 'sheetGuardian1Signature', state: 'yes' } as const;
 
 const check: CheckCode = async (text) =>
 	text === 'forged'

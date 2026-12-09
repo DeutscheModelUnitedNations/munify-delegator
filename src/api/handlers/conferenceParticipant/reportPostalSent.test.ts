@@ -25,11 +25,9 @@ vi.mock('#api/db/db', async () => {
 	};
 });
 vi.mock('#api/pubsub', () => ({
-	agreementDetailPubsub: {},
 	conferenceParticipantPubsub: { updated: (ids: string[]) => published.push(ids) }
 }));
 vi.mock('#api/handlers/school/schoolService', () => ({}));
-vi.mock('#api/handlers/agreementDetail/agreementDetailService', () => ({}));
 
 const { reportPostalSent } = await import('./conferenceParticipantService');
 

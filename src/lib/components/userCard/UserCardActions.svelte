@@ -1,7 +1,9 @@
 <script lang="ts">
+	import DropdownMenu from '#lib/components/DropdownMenu.svelte';
 	import { logger } from '#lib/logger';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { copyText } from '#lib/utils/copyText';
 	import { toast } from 'svelte-sonner';
 	import formatNames from '#lib/helpers/formatNames';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
@@ -60,20 +62,11 @@
 	/** The export just asked for, watched until it is done. */
 	let watchedExport = $state<string>();
 
-	const copyUserId = async () => {
-		await navigator.clipboard.writeText(userId);
-		toast.success(m.codeCopied());
-	};
+	const copyUserId = () => copyText({ text: userId, success: m.codeCopied() });
 
 	// --- Badge generation ---
 	const openBadgeGenerator = async () => {
 		try {
-			// Only the badge needs it, so it is read when a badge is asked for.
-			const [status] = await client.query.conferenceParticipants({
-				__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
-				id: true,
-				mediaConsentStatus: true
-			});
 			const body = badgeSessionBody({
 				givenName,
 				familyName,
@@ -82,8 +75,7 @@
 					countryName: getFullTranslatedCountryNameFromISO3Code
 				}),
 				pronouns,
-				id: userId,
-				mediaConsentStatus: status?.mediaConsentStatus
+				id: userId
 			});
 			window.open(
 				await requestBadgeSession({ baseUrl: PUBLIC_BADGE_GENERATOR_URL, body }),
@@ -116,38 +108,12 @@
 	);
 
 	/** The person's nametag as the one row of a badge CSV. */
-	const badgeRows = async () => {
-		if (!badgeSeat) return [];
-		const [status] = await client.query.conferenceParticipants({
-			__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
-			id: true,
-			mediaConsentStatus: true
-		});
-		// The team is photographed anyway; a participant's own consent decides for them
-		const mediaConsentStatus = teamMember ? 'ALLOWED_ALL' : status?.mediaConsentStatus;
-		return [
-			personBadge({
-				person: { name: badgeName, pronouns, id: userId, mediaConsentStatus },
-				seat: badgeSeat
-			})
-		];
-	};
+	const badgeRows = () =>
+		badgeSeat
+			? [personBadge({ person: { name: badgeName, pronouns, id: userId }, seat: badgeSeat })]
+			: [];
 
 	let badgeModalOpen = $state(false);
-	let actionsOpen = $state(false);
-	let actionsMenu = $state<HTMLDetailsElement>();
-
-	/** Runs a menu entry and closes the menu, which a `<details>` does not do on its own. */
-	const menuAction = (action: () => void) => () => {
-		actionsOpen = false;
-		action();
-	};
-
-	const closeActionsOutside = (event: MouseEvent) => {
-		if (actionsOpen && event.target instanceof Node && !actionsMenu?.contains(event.target)) {
-			actionsOpen = false;
-		}
-	};
 
 	// --- Delete participant ---
 	let deleteModalOpen = $state(false);
@@ -175,71 +141,52 @@
 	};
 </script>
 
-<!-- A <details> opens on click only, never because focus moved into it -->
-<details
-	class="dropdown dropdown-end"
-	bind:open={actionsOpen}
-	bind:this={actionsMenu}
-	data-tour="team.userCard.actions"
->
-	<summary
-		class="btn btn-ghost btn-sm btn-square list-none text-xl"
-		aria-label={m.userCardMoreActions()}
-		title={m.userCardMoreActions()}
-	>
-		<i aria-hidden="true" class="ph-duotone ph-dots-three-vertical"></i>
-	</summary>
-	<ul
-		class="dropdown-content menu bg-base-100 rounded-box border-base-300 z-20 mt-1 w-64 border p-2 shadow-lg"
-	>
-		{#if badgeSeat}
-			<li>
-				<button onclick={menuAction(() => (badgeModalOpen = true))}>
-					<i aria-hidden="true" class="ph-duotone ph-identification-badge"></i>
-					{m.generateBadge()}
-				</button>
-			</li>
-		{/if}
-		<ImpersonationEntry {userId} />
+<DropdownMenu label={m.userCardMoreActions()} menuClass="w-64" tourAnchor="team.userCard.actions">
+	{#if badgeSeat}
 		<li>
-			<button onclick={menuAction(onEditNote)}>
-				<i aria-hidden="true" class="ph-duotone ph-note"></i>
-				{m.editGlobalNotes()}
+			<button onclick={() => (badgeModalOpen = true)}>
+				<i aria-hidden="true" class="ph-duotone ph-identification-badge"></i>
+				{m.generateBadge()}
 			</button>
 		</li>
-		{#if canExportData}
-			<li>
-				<button onclick={menuAction(() => (dataExportOpen = true))}>
-					<i aria-hidden="true" class="ph-duotone ph-file-zip"></i>
-					{m.dataExportMenuEntry()}
-				</button>
-			</li>
-		{/if}
+	{/if}
+	<ImpersonationEntry {userId} />
+	<li>
+		<button onclick={onEditNote}>
+			<i aria-hidden="true" class="ph-duotone ph-note"></i>
+			{m.editGlobalNotes()}
+		</button>
+	</li>
+	{#if canExportData}
 		<li>
-			<button onclick={menuAction(copyUserId)}>
-				<i aria-hidden="true" class="ph-duotone ph-copy"></i>
-				{m.copyUserId()}
+			<button onclick={() => (dataExportOpen = true)}>
+				<i aria-hidden="true" class="ph-duotone ph-file-zip"></i>
+				{m.dataExportMenuEntry()}
 			</button>
 		</li>
-		<!-- The destructive one last -->
-		{#if isParticipant}
-			<li>
-				<button
-					class="text-error"
-					onclick={menuAction(() => {
-						deleteConfirmInput = '';
-						deleteModalOpen = true;
-					})}
-				>
-					<i aria-hidden="true" class="ph-duotone ph-user-minus"></i>
-					{m.deleteParticipant()}
-				</button>
-			</li>
-		{/if}
-	</ul>
-</details>
-
-<svelte:window onclick={closeActionsOutside} />
+	{/if}
+	<li>
+		<button onclick={copyUserId}>
+			<i aria-hidden="true" class="ph-duotone ph-copy"></i>
+			{m.copyUserId()}
+		</button>
+	</li>
+	<!-- The destructive one last -->
+	{#if isParticipant}
+		<li>
+			<button
+				class="text-error"
+				onclick={() => {
+					deleteConfirmInput = '';
+					deleteModalOpen = true;
+				}}
+			>
+				<i aria-hidden="true" class="ph-duotone ph-user-minus"></i>
+				{m.deleteParticipant()}
+			</button>
+		</li>
+	{/if}
+</DropdownMenu>
 
 <Modal bind:open={badgeModalOpen} title={m.badgeForPerson()}>
 	<div class="flex flex-col gap-2">
@@ -294,10 +241,7 @@
 			{m.typeNameToConfirmDeletion()}
 			<button
 				class="font-semibold hover:underline cursor-pointer"
-				onclick={async () => {
-					await navigator.clipboard.writeText(confirmDisplayName);
-					toast.success(m.codeCopied());
-				}}
+				onclick={() => copyText({ text: confirmDisplayName, success: m.codeCopied() })}
 				title={m.copy()}
 			>
 				{confirmDisplayName}

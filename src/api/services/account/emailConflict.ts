@@ -1,11 +1,9 @@
 /**
  * What the app does when a sign-in finds the account's email address taken by another account:
- * describing the conflict without writing whole addresses into logs, reporting it, and answering
- * with an `EMAIL_CONFLICT` error (or, on the login callback, the page that explains it).
+ * describing the conflict without writing whole addresses into logs, reporting it, and sending
+ * the person to the page that explains it.
  */
 import { db } from '#api/db/db';
-import { apiError } from '#api/services/errors';
-import { m } from '#lib/paraglide/messages';
 import { logger } from '#lib/logger';
 
 /** Enough of an address to recognise it in a log without writing the whole thing down. */
@@ -66,8 +64,8 @@ export function describeEmailConflict({
 /**
  * Someone else already holds this address. Two ways to get here: a brand new account whose address
  * is taken, or an existing account changing to a taken one. Looks up which it is, logs it (which
- * makes it a Sentry issue), and hands the description back for the caller to answer with - the login
- * flow redirects, the mutation throws - since the frontend shows a different page for each.
+ * makes it a Sentry issue), and hands the description back for the login flow to redirect with,
+ * since the frontend shows a different page for each.
  */
 export async function reportEmailConflict({
 	userSubject,
@@ -89,24 +87,4 @@ export async function reportEmailConflict({
 	});
 
 	return conflict;
-}
-
-export type EmailConflict = ReturnType<typeof describeEmailConflict>;
-
-/**
- * The conflict as the API answers it: `EMAIL_CONFLICT`, carrying what the explaining page needs
- * (`redirectTo` included, so a client only has to follow it).
- */
-export function emailConflictError(conflict: EmailConflict) {
-	return apiError({
-		code: 'EMAIL_CONFLICT',
-		message: m.userEmailInUse(),
-		extensions: {
-			isNewUser: conflict.isNewUser,
-			maskedConflictingEmail: conflict.maskedConflictingEmail,
-			maskedExistingEmail: conflict.maskedExistingEmail,
-			refId: conflict.refId,
-			redirectTo: conflict.redirectTo
-		}
-	});
 }

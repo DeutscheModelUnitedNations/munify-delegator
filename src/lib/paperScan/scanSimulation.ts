@@ -1,6 +1,7 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { rgb, type PDFPage } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { SHEET_MARKERS, SHEET_PAGE } from '#lib/documents/guardianSheet';
 import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import type { Point } from './markerGeometry';
 import type { Picture } from './picture';
@@ -10,6 +11,9 @@ import { perspective } from './readPaper';
  * For the tests of paper scanning (Node only): a PDF page as a scanner would see it, the text on it
  * where it stands, a print-and-scan's distortions, and a pen to fill a page in with.
  */
+
+/** Where a test guardian sheet's signature block starts: low on the page, as after a document's text. */
+export const TEST_BLOCK_TOP = 150;
 
 /** A picture with its pixels writable, as the browser's `ImageData`. */
 export type Pixels = Picture & { data: Uint8ClampedArray };
@@ -162,7 +166,8 @@ export function simulateScan({
  * `picture` as a phone photographs it: the page seen at an angle (`tilt`, how far the top edge
  * draws in, as a share of the width), in a frame `margin` larger on a dark desk, a shadow falling
  * across it (`shadow`, how dark it gets at the bottom right), out of focus by `blur` pixels, noisy.
- * `covered` names corners (0 top left, clockwise) a thumb or a clip lies on. `curl`: the sheet does
+ * `covered` names corners (0 top left, clockwise) a thumb or a clip lies on, over the mark there of a
+ * guardian sheet (`SHEET_MARKERS`). `curl`: the sheet does
  * not lie flat, so its middle lies off where its corners say it is, by this share of its width at the
  * most (to the right and down), and not at all at its top and bottom edge.
  */
@@ -207,8 +212,8 @@ export function simulatePhoto({
 		]
 	});
 	const thumbs = covered.map((corner) => ({
-		x: corner === 1 || corner === 2 ? width * 0.94 : width * 0.06,
-		y: corner < 2 ? height * 0.1 : height * 0.9,
+		x: (SHEET_MARKERS[corner].x / SHEET_PAGE.width) * width,
+		y: (SHEET_MARKERS[corner].y / SHEET_PAGE.height) * height,
 		radius: width * 0.05
 	}));
 	const DESK = 50;
@@ -282,52 +287,7 @@ export function penOn(page: PDFPage) {
 			thickness: 0.9,
 			color: ink
 		});
-	type Box = { x: number; y: number; width: number; height: number };
 	return {
-		/** A cross in a box. */
-		cross({ x, y, width, height: boxHeight }: Box) {
-			line({ x: x + 0.6, y: y + 0.6 }, { x: x + width - 0.6, y: y + boxHeight - 0.6 });
-			line({ x: x + width - 0.6, y: y + 0.6 }, { x: x + 0.6, y: y + boxHeight - 0.6 });
-		},
-		/**
-		 * A cross as a hand in a hurry makes it: larger than the box, and its middle towards the
-		 * box's left side instead of on the box's, so neither stroke goes through the box's middle.
-		 */
-		looseCross({ x, y, width, height: boxHeight }: Box) {
-			const middle = { x: x + width * 0.2, y: y + boxHeight * 0.4 };
-			const reach = Math.max(width, boxHeight) * 0.75;
-			line(
-				{ x: middle.x - reach, y: middle.y - reach },
-				{ x: middle.x + reach, y: middle.y + reach }
-			);
-			line(
-				{ x: middle.x + reach, y: middle.y - reach * 0.8 },
-				{ x: middle.x - reach, y: middle.y + reach * 0.8 }
-			);
-		},
-		/**
-		 * A tick: a short stroke down into the box's lower left, a long one up and out of it to the
-		 * right, through the box's lower right and past its middle.
-		 */
-		tick({ x, y, width, height: boxHeight }: Box) {
-			const low = { x: x + width * 0.4, y: y + boxHeight * 0.85 };
-			line({ x: x + width * 0.1, y: y + boxHeight * 0.6 }, low);
-			line(low, { x: x + width * 1.35, y: y + boxHeight * 0.3 });
-		},
-		/** A box blacked out to take its cross back: filled in all over, stroke beside stroke. */
-		filledIn({ x, y, width, height: boxHeight }: Box) {
-			for (let down = 0.5; down <= boxHeight - 0.5; down += 0.25) {
-				line({ x: x + 0.5, y: y + down }, { x: x + width - 0.5, y: y + down });
-			}
-		},
-		/** A cross taken back by scribbling over it: a zigzag to and fro across the whole box. */
-		scribbled({ x, y, width, height: boxHeight }: Box) {
-			this.cross({ x, y, width, height: boxHeight });
-			for (let down = 0.6; down + 0.6 <= boxHeight - 0.6; down += 0.6) {
-				line({ x: x + 0.6, y: y + down }, { x: x + width - 0.6, y: y + down + 0.6 });
-				line({ x: x + width - 0.6, y: y + down + 0.6 }, { x: x + 0.6, y: y + down + 0.6 });
-			}
-		},
 		/** Handwriting `length` millimetres long, a little above `line`, from `x` on. */
 		write({ x, line: baseline, length }: { x: number; line: number; length: number }) {
 			let last = { x, y: baseline - 1.5 };

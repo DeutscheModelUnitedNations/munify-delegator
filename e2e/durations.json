@@ -37,7 +37,6 @@
 	"e2e/dashboard/delegation-members.spec.ts": 3.3,
 	"e2e/dashboard/delegation-signup.spec.ts": 28.8,
 	"e2e/dashboard/next-entries.spec.ts": 43.7,
-	"e2e/dashboard/postal-guide.spec.ts": 12.8,
 	"e2e/dashboard/postal-shipments.spec.ts": 21.7,
 	"e2e/dashboard/role-applications.spec.ts": 2.7,
 	"e2e/dashboard/seats-overview.spec.ts": 6.2,

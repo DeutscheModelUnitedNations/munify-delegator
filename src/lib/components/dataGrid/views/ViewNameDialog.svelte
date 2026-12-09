@@ -122,9 +122,9 @@
 				/>
 				<span>
 					<span class="font-medium">{m.dataGridViewEveryConference()}</span>
-					<span class="text-base-content/60 block text-sm"
-						>{m.dataGridViewEveryConferenceHint()}</span
-					>
+					<span class="text-base-content/60 block text-sm">
+						{m.dataGridViewEveryConferenceHint()}
+					</span>
 				</span>
 			</label>
 			{#if shared}

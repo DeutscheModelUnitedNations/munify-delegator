@@ -1,26 +1,15 @@
-import type {
-	AdministrativestatusEnum,
-	MediaconsentstatusEnum
-} from '#lib/api/rumbleClient/client';
-import { ofAgeAtConference } from '#lib/helpers/ageChecker';
+import type { AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
+import { documentsStatusOf, type DocumentStatus } from '#lib/documents/status';
 
-/** The statuses of a `conferenceParticipant` row that have to be settled before the conference. */
-export interface FormalityStatuses {
-	paymentStatus: AdministrativestatusEnum;
-	termsAndConditions: AdministrativestatusEnum;
-	guardianConsent: AdministrativestatusEnum;
-	mediaConsent: AdministrativestatusEnum;
-	mediaConsentStatus: MediaconsentstatusEnum;
-}
-
-export type FormalityKey = keyof FormalityStatuses;
+/** What has to be settled with a person before the conference: the fee and the documents. */
+export type FormalityKey = 'paymentStatus' | 'documents';
 
 export interface Formality {
 	key: FormalityKey;
 	state: 'done' | 'pending' | 'problem';
 }
 
-const STATE: Record<AdministrativestatusEnum, Formality['state']> = {
+const PAYMENT: Record<AdministrativestatusEnum, Formality['state']> = {
 	DONE: 'done',
 	PENDING: 'pending',
 	PROBLEM: 'problem',
@@ -28,69 +17,71 @@ const STATE: Record<AdministrativestatusEnum, Formality['state']> = {
 	NEEDS_HUMAN_REVIEW: 'problem'
 };
 
+const DOCUMENTS: Record<DocumentStatus, Formality['state']> = {
+	NOT_REQUIRED: 'done',
+	COMPLETE: 'done',
+	OPEN: 'pending',
+	IN_PROGRESS: 'pending',
+	RESIGN: 'pending',
+	AWAITING_GUARDIAN: 'pending',
+	PROBLEM: 'problem'
+};
+
 /**
- * What has to be settled for the person, in the order the card lists it. Without a row yet
- * everything is pending. What the consent allows (`mediaConsentStatus`) is read off the signed
- * paper, so it only counts as open once that has arrived.
+ * What has to be settled for the person, in the order the card lists it: the payment (pending
+ * without a row yet), and all their documents as one (`documentsStatusOf`).
  */
 export function formalitiesOf({
-	status,
-	needsGuardian
+	paymentStatus,
+	documents
 }: {
-	status: FormalityStatuses | undefined;
-	/** See `needsGuardian` */
-	needsGuardian: boolean;
+	paymentStatus: AdministrativestatusEnum | undefined;
+	documents: readonly DocumentStatus[];
 }): Formality[] {
-	const administrative = (key: Exclude<FormalityKey, 'mediaConsentStatus'>): Formality => ({
-		key,
-		state: STATE[status?.[key] ?? 'PENDING']
-	});
-	const mediaConsent = administrative('mediaConsent');
-	const photosOpen =
-		mediaConsent.state === 'done' && (status?.mediaConsentStatus ?? 'NOT_SET') === 'NOT_SET';
 	return [
-		administrative('paymentStatus'),
-		administrative('termsAndConditions'),
-		...(needsGuardian ? [administrative('guardianConsent')] : []),
-		mediaConsent,
-		{ key: 'mediaConsentStatus', state: photosOpen ? 'pending' : 'done' }
+		{ key: 'paymentStatus', state: PAYMENT[paymentStatus ?? 'PENDING'] },
+		{ key: 'documents', state: DOCUMENTS[documentsStatusOf(documents)] }
 	];
 }
 
-/**
- * Whether what the consent allows is shown: once a paper has come in that says it, or somebody has set
- * it all the same.
- */
-export const photoStatusShown = ({
-	mediaConsent,
-	mediaConsentStatus
-}: Pick<FormalityStatuses, 'mediaConsent' | 'mediaConsentStatus'>) =>
-	mediaConsent !== 'PENDING' || mediaConsentStatus !== 'NOT_SET';
-
-/** How many of the signed papers are settled; the photo consent is one with what it allows. */
-export function postalProgress(formalities: readonly Formality[]) {
-	const papers = formalities.filter(
-		({ key }) => key !== 'paymentStatus' && key !== 'mediaConsentStatus'
-	);
-	const photosOpen = formalities.some(
-		(formality) => formality.key === 'mediaConsentStatus' && isOpen(formality)
-	);
-	const open = papers.filter(
-		(formality) => isOpen(formality) || (formality.key === 'mediaConsent' && photosOpen)
-	);
-	return { done: papers.length - open.length, total: papers.length };
+/** How many of the documents that ask the person to sign are complete. */
+export function documentsProgress(documents: readonly DocumentStatus[]) {
+	const required = documents.filter((status) => status !== 'NOT_REQUIRED');
+	return {
+		done: required.filter((status) => status === 'COMPLETE').length,
+		total: required.length
+	};
 }
-
-/** Whether a guardian has to consent: adults at the conference and supervisors sign for themselves. */
-export const needsGuardian = ({
-	isConferenceSupervisor,
-	birthday,
-	startConference
-}: {
-	isConferenceSupervisor: boolean;
-	birthday: Date | null | undefined;
-	startConference: Date | null | undefined;
-}) => !isConferenceSupervisor && !ofAgeAtConference({ startConference, dateOfBirth: birthday });
 
 /** Whether a formality still needs somebody to do something. */
 export const isOpen = (formality: Formality) => formality.state !== 'done';
+
+/**
+ * Whether the person's documents go by post: a minor's guardians sign on paper, an adult signs in
+ * the app only. Shown too while the age is unknown, and wherever something was posted, scanned or
+ * filed already (the paper flow before, which asked adults too).
+ */
+export function goesByPost({
+	minor,
+	guardianSheet,
+	sentAt,
+	arrivedAt,
+	documentNumber,
+	scans
+}: {
+	minor: boolean | undefined;
+	guardianSheet: boolean;
+	sentAt: Date | null | undefined;
+	arrivedAt: Date | null | undefined;
+	documentNumber: number | null | undefined;
+	scans: number;
+}) {
+	return (
+		minor !== false ||
+		guardianSheet ||
+		!!sentAt ||
+		!!arrivedAt ||
+		typeof documentNumber === 'number' ||
+		scans > 0
+	);
+}

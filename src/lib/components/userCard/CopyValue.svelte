@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
-	import { toast } from 'svelte-sonner';
+	import { copyText as copyTextToClipboard } from '#lib/utils/copyText';
 
 	/** A value a click copies. One that leads somewhere is a link with the copy button beside it. */
 	interface Props {
@@ -15,10 +15,7 @@
 
 	let { value, copyText = value, href, mono = false, label }: Props = $props();
 
-	const copy = async () => {
-		await navigator.clipboard.writeText(copyText);
-		toast.success(m.codeCopied());
-	};
+	const copy = () => copyTextToClipboard({ text: copyText, success: m.codeCopied() });
 </script>
 
 {#if href}

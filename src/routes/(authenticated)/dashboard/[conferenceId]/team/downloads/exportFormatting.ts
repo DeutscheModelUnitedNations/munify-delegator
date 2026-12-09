@@ -1,5 +1,7 @@
 import formatNames from '#lib/helpers/formatNames';
 import type { AdministrativeStatus } from '#lib/helpers/administrativeStatus';
+import type { DocumentStatus } from '#lib/documents/status';
+import { documentsOpen } from '../participants/dataTransform';
 
 interface NamedUser {
 	givenName: string | null;
@@ -39,14 +41,22 @@ export function formatRegistrationStatus(status: RegistrationStatus | undefined)
 	return 'X';
 }
 
-interface RegistrationStatuses {
-	paymentStatus: RegistrationStatus;
-	termsAndConditions: RegistrationStatus;
-	guardianConsent: RegistrationStatus;
-	mediaConsent: RegistrationStatus;
+/**
+ * The documents' cell, read like a status cell: empty when complete or asked of nobody, `P` on a
+ * problem, `X` while anything else is open (or nothing is known).
+ */
+export function formatDocumentsStatus(status: DocumentStatus | undefined): string {
+	if (status && !documentsOpen(status)) return '';
+	if (status === 'PROBLEM') return 'P';
+	return 'X';
 }
 
-/** The payment and paperwork columns; adults need no guardian consent. Ends with the of-age flag. */
+interface RegistrationStatuses {
+	paymentStatus: RegistrationStatus;
+	documentsStatus: DocumentStatus;
+}
+
+/** The payment and documents columns. Ends with the of-age flag. */
 export function registrationStatusColumns({
 	status,
 	ofAge
@@ -56,9 +66,7 @@ export function registrationStatusColumns({
 }): string[] {
 	return [
 		formatRegistrationStatus(status?.paymentStatus),
-		formatRegistrationStatus(status?.termsAndConditions),
-		ofAge ? '' : formatRegistrationStatus(status?.guardianConsent),
-		formatRegistrationStatus(status?.mediaConsent),
+		formatDocumentsStatus(status?.documentsStatus),
 		ofAge ? 'Y' : 'N'
 	];
 }
@@ -75,8 +83,7 @@ export function supervisorRow({
 		supervisor.user.familyName ?? '',
 		supervisor.user.givenName ?? '',
 		formatRegistrationStatus(status?.paymentStatus),
-		formatRegistrationStatus(status?.termsAndConditions),
-		formatRegistrationStatus(status?.mediaConsent),
+		formatDocumentsStatus(status?.documentsStatus),
 		supervisor.plansOwnAttendenceAtConference ? 'Y' : 'N'
 	];
 }

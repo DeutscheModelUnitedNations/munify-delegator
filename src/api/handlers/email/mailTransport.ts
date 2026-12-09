@@ -11,6 +11,13 @@ import {
 } from '$app/env/private';
 import { logger } from '#lib/logger';
 
+/** A file sent with a mail. */
+export interface EmailAttachment {
+	filename: string;
+	content: Uint8Array;
+	contentType: string;
+}
+
 /** One rendered mail to send. */
 interface OutgoingEmail {
 	to: string | string[];
@@ -18,6 +25,7 @@ interface OutgoingEmail {
 	html: string;
 	text?: string;
 	replyTo?: string;
+	attachments?: EmailAttachment[];
 }
 
 /** How sending went: the provider's message id, or why it failed. */
@@ -56,7 +64,12 @@ function createMailTransport() {
 					subject: options.subject,
 					html: options.html,
 					text: options.text,
-					replyTo: options.replyTo
+					replyTo: options.replyTo,
+					attachments: options.attachments?.map((attachment) => ({
+						filename: attachment.filename,
+						content: Buffer.from(attachment.content),
+						contentType: attachment.contentType
+					}))
 				});
 				return { success: true, messageId: result.messageId };
 			} catch (error) {

@@ -1,6 +1,5 @@
 import { m } from '#lib/paraglide/messages';
 import { translateTeamRole } from '#lib/utils/enumTranslations';
-import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 import type { AnnouncementState, Audience, AudienceKind } from '#lib/helpers/announcements';
 
 /** What the editor and the list call the audiences, states and importances. */
@@ -39,13 +38,6 @@ const KIND_LABEL: Record<AudienceKind, () => string> = {
 };
 
 export const audienceKindLabel = (kind: AudienceKind) => KIND_LABEL[kind]();
-
-/** A role as the team names it: the nation in the reader's language, or the role's own name. */
-export function roleLabel(role: { name?: string | null; nationAlpha3Code?: string | null }) {
-	return role.nationAlpha3Code
-		? getFullTranslatedCountryNameFromISO3Code(role.nationAlpha3Code)
-		: (role.name ?? '');
-}
 
 /** What the audiences' ids stand for. */
 export interface AudienceLookups {

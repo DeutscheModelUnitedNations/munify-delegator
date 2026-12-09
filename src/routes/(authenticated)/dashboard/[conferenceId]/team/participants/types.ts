@@ -1,5 +1,6 @@
 import type { AdministrativeStatus } from '#lib/helpers/administrativeStatus';
 import type { PostalShipment } from '#lib/helpers/postalShipment';
+import type { DocumentStatus } from '#lib/documents/status';
 
 export type ParticipationRole =
 	| 'SUPERVISOR'
@@ -38,14 +39,12 @@ export interface ParticipantRow {
 	plansOwnAttendance: boolean | null;
 
 	paymentStatus: AdministrativeStatus | null;
-	postalRegistrationStatus: AdministrativeStatus | null;
+	/** All of the person's application documents as one (`documentsStatusOf`). */
+	documentsStatus: DocumentStatus;
 	/** Where the documents are (`postalShipmentOf`). */
 	postalShipment: PostalShipment;
 	postalSentAt: Date | null;
 	postalArrivedAt: Date | null;
-	termsAndConditions: AdministrativeStatus | null;
-	guardianConsent: AdministrativeStatus | null;
-	mediaConsent: AdministrativeStatus | null;
 	didAttend: boolean | null;
 	documentNumber: number | null;
 	accessCardId: string | null;
@@ -57,7 +56,7 @@ export interface ParticipantRow {
 	waitingListSince: Date | null;
 	/** When the person was given a seat from the waiting list. */
 	seatedFromWaitingListAt: Date | null;
-	/** Accepted and expected on site, but payment or a registration document is not DONE. */
+	/** Accepted and expected on site, but payment or documents are not complete. */
 	hasOpenIssue: boolean;
 	ageAtConference: number | null;
 	hasBirthdayDuringConference: boolean;

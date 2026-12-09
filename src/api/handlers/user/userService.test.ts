@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('#api/db/db', async () => ({ db: {}, schema: await import('#api/db/schema/index') }));
 vi.mock('#api/pubsub', () => ({}));
+vi.mock('../documentSignature/documentSignatureService', () => ({
+	recheckSignedDetails: vi.fn()
+}));
 vi.mock('#api/handlers/possibleDuplicate/possibleDuplicateService', () => ({
 	scanUserForDuplicatesInBackground: () => {}
 }));

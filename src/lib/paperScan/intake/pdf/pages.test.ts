@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import {
 	PDFArray,
@@ -8,16 +7,16 @@ import {
 	PDFName,
 	PDFRawStream,
 	rgb,
+	StandardFonts,
 	type PDFObject
 } from 'pdf-lib';
 import { describe, expect, test, vi } from 'vitest';
-import { pdfText, renderPdfPage } from '#lib/paperScan/scanSimulation';
+import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
+import { pdfText, renderPdfPage, TEST_BLOCK_TOP } from '#lib/paperScan/scanSimulation';
 import { bytesSource, type ScanSource } from '../source';
 import { PageError, ScanUnreadableError, SourceReadError } from '../errors';
 import { pdfPages } from './pages';
 
-const template = (name: string) =>
-	new Uint8Array(readFileSync(`src/api/db/seed-data/templates/${name}.pdf`));
 const latin1 = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0));
 
 /** A picture told by its width. */
@@ -48,6 +47,32 @@ async function sharing(widths: number[]) {
 	const shared = context.register(context.obj({ XObject: all }));
 	for (const page of pdf.getPages()) page.node.set(PDFName.of('Resources'), shared);
 	return pdf;
+}
+
+/**
+ * A document as the app prints one: text in two fonts sharing the file, a picture, and a guardian
+ * sheet with its marks and lines.
+ */
+async function printedDocument() {
+	const pdf = await PDFDocument.create();
+	const [sans, serif] = await Promise.all([
+		pdf.embedFont(StandardFonts.Helvetica),
+		pdf.embedFont(StandardFonts.TimesRoman)
+	]);
+	const picture = await pdf.embedPng(png(120));
+	for (const [index, title] of ['Teilnahmebedingungen', 'Einwilligung', 'Bestätigung'].entries()) {
+		const page = pdf.addPage([595.28, 841.89]);
+		page.drawText(title, { x: 60, y: 760, size: 18, font: sans });
+		page.drawText(`Seite ${index + 1}: Ort, Datum und Unterschrift`, {
+			x: 60,
+			y: 720,
+			size: 11,
+			font: serif
+		});
+		if (index === 1) page.drawImage(picture, { x: 60, y: 500, width: 240, height: 20 });
+		if (index === 2) drawGuardianSheetLines({ page, guardianCount: 2, top: TEST_BLOCK_TOP });
+	}
+	return saved(pdf);
 }
 
 const saved = async (pdf: PDFDocument, useObjectStreams = true) =>
@@ -105,27 +130,24 @@ describe('pdfPages', () => {
 		expect(await widths(source, 41)).toEqual([]);
 	});
 
-	test.each(['contract', 'guardianConsent', 'mediaConsent', 'termsAndConditions'])(
-		'DMUN’s %s looks and reads the same, page by page',
-		async (name) => {
-			const bytes = template(name);
-			const pages = await cutAll(bytesSource(bytes));
-			expect(pages.length).toBeGreaterThan(0);
-			for (const { page, bytes: cut } of pages) {
-				const [whole, own] = await Promise.all([
-					renderPdfPage({ bytes, page: page - 1, dpi: 50 }),
-					renderPdfPage({ bytes: cut, page: 0, dpi: 50 })
-				]);
-				expect([own.width, own.height]).toEqual([whole.width, whole.height]);
-				expect(Buffer.compare(Buffer.from(own.data), Buffer.from(whole.data))).toBe(0);
-				const texts = await Promise.all([
-					pdfText({ bytes, page: page - 1 }),
-					pdfText({ bytes: cut, page: 0 })
-				]);
-				expect(texts[1].texts).toEqual(texts[0].texts);
-			}
+	test('a printed document looks and reads the same, page by page', async () => {
+		const bytes = await printedDocument();
+		const pages = await cutAll(bytesSource(bytes));
+		expect(pages).toHaveLength(3);
+		for (const { page, bytes: cut } of pages) {
+			const [whole, own] = await Promise.all([
+				renderPdfPage({ bytes, page: page - 1, dpi: 50 }),
+				renderPdfPage({ bytes: cut, page: 0, dpi: 50 })
+			]);
+			expect([own.width, own.height]).toEqual([whole.width, whole.height]);
+			expect(Buffer.compare(Buffer.from(own.data), Buffer.from(whole.data))).toBe(0);
+			const texts = await Promise.all([
+				pdfText({ bytes, page: page - 1 }),
+				pdfText({ bytes: cut, page: 0 })
+			]);
+			expect(texts[1].texts).toEqual(texts[0].texts);
 		}
-	);
+	});
 
 	test('takes no picture of another page along, though every page lists all of them', async () => {
 		const bytes = await saved(await sharing([40, 50, 60]));

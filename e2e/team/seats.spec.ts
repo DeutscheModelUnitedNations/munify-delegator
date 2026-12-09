@@ -10,6 +10,7 @@ import {
 	E2E_SEATS_ROME_SCHOOL,
 	E2E_SEATS_WAITING
 } from '../seed/seats';
+import { graphql } from '../support/graphql';
 
 // The switch specs move delegates, so the specs run in order. The fixture (e2e/seed/seats.ts) is
 // reset on every run; within a run, later specs only rely on Carla and Dora staying in France.
@@ -17,20 +18,6 @@ test.describe.configure({ mode: 'serial' });
 
 const SEATS = `/dashboard/${E2E_SEATS_CONFERENCE_ID}/team/seats`;
 const { anna, bert, carla, dora } = E2E_SEATS_DELEGATES;
-
-interface GraphQLResponse<T> {
-	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-}
-
-async function graphql<T = unknown>(
-	page: Page,
-	query: string,
-	variables: Record<string, unknown> = {}
-): Promise<GraphQLResponse<T>> {
-	const res = await page.request.post('/api/graphql', { data: { query, variables } });
-	return await res.json();
-}
 
 /** Every delegate of the conference as "nation committee", with "head" for head delegates */
 async function seats(page: Page) {
@@ -41,9 +28,9 @@ async function seats(page: Page) {
 			assignedCommittee: { abbreviation: string } | null;
 			delegation: { assignedRole: { nationAlpha3Code: string | null } | null };
 		}[];
-	}>(
+	}>({
 		page,
-		`
+		query: `
 			query {
 				delegationMembers(where: { conference: { id: { eq: "${E2E_SEATS_CONFERENCE_ID}" } } }) {
 					isHeadDelegate
@@ -53,7 +40,7 @@ async function seats(page: Page) {
 				}
 			}
 		`
-	);
+	});
 	return Object.fromEntries(
 		(data?.delegationMembers ?? []).map((x) => [
 			x.user.id,
@@ -70,9 +57,9 @@ async function seats(page: Page) {
 
 /** The id of the conference's role for a nation */
 async function nationRoleId(page: Page, alpha3Code: string) {
-	const { data } = await graphql<{ conferenceRoles: { id: string }[] }>(
+	const { data } = await graphql<{ conferenceRoles: { id: string }[] }>({
 		page,
-		`
+		query: `
 			query {
 				conferenceRoles(
 					where: {
@@ -82,7 +69,7 @@ async function nationRoleId(page: Page, alpha3Code: string) {
 				) { id }
 			}
 		`
-	);
+	});
 	return data?.conferenceRoles[0]?.id;
 }
 
@@ -148,10 +135,14 @@ test('two delegates of different delegations swap seats and each delegation keep
 		});
 
 	// put them back without the UI
-	const { errors } = await graphql(page, SWITCH_MUTATION, {
-		conferenceId: E2E_SEATS_CONFERENCE_ID,
-		memberId: anna.memberId,
-		otherMemberId: carla.memberId
+	const { errors } = await graphql({
+		page,
+		query: SWITCH_MUTATION,
+		variables: {
+			conferenceId: E2E_SEATS_CONFERENCE_ID,
+			memberId: anna.memberId,
+			otherMemberId: carla.memberId
+		}
 	});
 	expect(errors).toBeUndefined();
 	expect(await seats(page)).toMatchObject({
@@ -180,11 +171,15 @@ test('a delegate moves into a free seat of a role without a delegation, a taken 
 	// Italy's delegation is created with Bert as its only member and head
 	await expect.poll(() => seats(page)).toMatchObject({ [bert.id]: 'ita STGV head' });
 
-	const { errors } = await graphql(page, SWITCH_MUTATION, {
-		conferenceId: E2E_SEATS_CONFERENCE_ID,
-		memberId: bert.memberId,
-		targetRoleId: await nationRoleId(page, 'deu'),
-		targetCommitteeId: E2E_SEATS_GV_ID
+	const { errors } = await graphql({
+		page,
+		query: SWITCH_MUTATION,
+		variables: {
+			conferenceId: E2E_SEATS_CONFERENCE_ID,
+			memberId: bert.memberId,
+			targetRoleId: await nationRoleId(page, 'deu'),
+			targetCommitteeId: E2E_SEATS_GV_ID
+		}
 	});
 	expect(errors?.[0].extensions?.code).toBe('CONFLICT');
 	expect(await seats(page)).toMatchObject({
@@ -295,9 +290,9 @@ test('participant care seats a person from the waiting list, who brings their sc
 	const { data } = await graphql<{
 		waitingListEntries: { assignedAt: string | null }[];
 		conferenceParticipants: { school: { name: string } | null }[];
-	}>(
+	}>({
 		page,
-		`
+		query: `
 			query ($c: ID!, $u: ID!) {
 				waitingListEntries(where: { conferenceId: { eq: $c }, userId: { eq: $u } }) {
 					assignedAt
@@ -309,8 +304,8 @@ test('participant care seats a person from the waiting list, who brings their sc
 				}
 			}
 		`,
-		{ c: E2E_SEATS_CONFERENCE_ID, u: waiting.id }
-	);
+		variables: { c: E2E_SEATS_CONFERENCE_ID, u: waiting.id }
+	});
 	// the entry counts as seated, and the school it named is now the participant's
 	expect(data?.waitingListEntries[0]?.assignedAt).toBeTruthy();
 	expect(data?.conferenceParticipants[0]?.school?.name).toBe(E2E_SEATS_ROME_SCHOOL);

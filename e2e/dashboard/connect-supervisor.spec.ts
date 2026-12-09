@@ -6,11 +6,7 @@ import {
 	E2E_SUPERVISOR_CONNECTION_CODE,
 	E2E_SUPERVISOR_ID
 } from '../seed/seed';
-
-async function graphql(page: import('@playwright/test').Page, query: string) {
-	const res = await page.request.post('/api/graphql', { data: { query } });
-	return (await res.json())?.data;
-}
+import { graphql } from '../support/graphql';
 
 // Covers a participant linking themselves to an existing supervisor via connection code - a
 // self-service action distinct from the supervisor's own dashboard (supervisor.spec.ts), and
@@ -35,10 +31,12 @@ test('a participant can connect themselves to a supervisor via connection code',
 
 	// The participant can read their own SingleParticipant record (including `supervisors`), but
 	// not the supervisor's full supervised-participant list, so verify from their own side.
-	const data = await graphql(
-		page,
-		`query { singleParticipants(where: { conference: { id: { eq: "${E2E_CONFERENCE_ID}" } }, user: { id: { eq: "${E2E_CONNECT_PARTICIPANT_ID}" } } }) { supervisors { id } } }`
-	);
+	const data = (
+		await graphql({
+			page,
+			query: `query { singleParticipants(where: { conference: { id: { eq: "${E2E_CONFERENCE_ID}" } }, user: { id: { eq: "${E2E_CONNECT_PARTICIPANT_ID}" } } }) { supervisors { id } } }`
+		})
+	).data;
 	const supervisorIds = data?.singleParticipants?.[0]?.supervisors?.map(
 		(s: { id: string }) => s.id
 	);

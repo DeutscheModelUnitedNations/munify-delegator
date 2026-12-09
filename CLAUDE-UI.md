@@ -50,6 +50,22 @@ Components live in `src/lib/components/`: directories `camelCase`, files `Pascal
 `announcement/`, `email/`, `scanner/`, `teamManagement/`, `userCard/`. Route-local components that
 set a pattern are documented below too (Seat Planning, Assignment Board, Calendar Editor).
 
+## Paper Status and Type Looks
+
+`#lib/helpers/paperLooks.ts` is the one place a paper status or type gets its look:
+`paperStatusLook(status)` / `paperTypeLook(type)` answer `label` (the `translatePaper…`
+translations), `icon` (`enumIcons`), `badge`, `text`, `bg`, `onBg` and `chart` (hex for echarts);
+`PAPER_STATUSES`, `SUBMITTED_PAPER_STATUSES` (without drafts), `PAPER_TYPES` give the order and
+`countPaperStatuses(papers)` the counts. Never write a status colour, label or icon map again.
+
+- **`PaperEnum.Status` / `PaperEnum.Type`** (`#lib/components/paper/paperEnum/`): the badges,
+  `size` `xs`–`lg`; every status or type badge is one of them.
+- **`PaperStatusBar`** (`#lib/components/paper/PaperStatusBar.svelte`): papers per status as one
+  bar. Props `counts` (`countPaperStatuses`), `statuses` (default without drafts), `size`
+  (`large` with icon and count per share, `thin` line), `legend` (`none` / `labels` / `counts`),
+  `blur` (focus mode), `empty` (grey line when nothing to count), `tourAnchor`. Paper hub overview,
+  supervisors' delegation stats, team statistics.
+
 ## DetailedPaperStats Component
 
 `#lib/components/paperHub/DetailedPaperStats.svelte`: Paper Hub statistics. Props `allPapers`
@@ -103,7 +119,7 @@ unless `prefersReducedMotion` (then `instant`).
 
 `src/lib/components/calendar/`:
 
-- `CalendarDisplay`: `days`, `timezone` (IANA, default `'UTC'`). One day at a time, with day tabs; picks "today" in the conference timezone; track filter, opening on the first of `ownTrackIds` a day has
+- `CalendarDisplay`: `days`, `timezone` (IANA, default `'UTC'`). One day at a time, with day tabs; picks "today" in the conference timezone; track filter (`CalendarTrackFilter`, tabs like the days, on the right), opening on the first of `ownTrackIds` a day has
 - `CalendarDayView`: `dayName`, `date`, `tracks`, `entries`, `filterTrackId`, `timezone`, `onEntryClick`. One day's hour grid with entries and the "now" marker
 - `CalendarTimeMarker`: `date`, `startHour`, `endHour`, `hourHeight`, `timezone`. Red "now" line, on today only, positioned via `Intl.DateTimeFormat` in the conference timezone
 - `CalendarEntryCard`: One entry as a coloured card: icon, name, time, room, track
@@ -173,26 +189,40 @@ postal registration), in an `<ol>`: open while worked on, folded to its `summary
 `await`) lets opened steps scroll into view. Show steps with `{#if}`, not in an `{#each}`, whose removed
 steps stay in the page.
 
-## Postal Guide
+Flows built on `shownSteps` (payment, documents) render each step through
+`ShownFlowStep` (`shown`, `step`, `look`, the step's content as children; nothing while the step does
+not show) and set the interaction context with `trackFlowStart()` (`onclickcapture={() =>
+flow.start()}`). The documents' info, details and age steps keep their progress in
+`documents/keptSteps.svelte.ts` (`createKeptSteps`). A minor's guardian sheet is four steps there:
+issuing it (`GuardianSheetStep`, the names form; reopened until the sheet is posted to change
+the names, which issues it again), where it goes (`GuardianAddressStep`; the address stays as the
+step's note, `ShownFlowStep`'s `doneNote`, a snippet given the step; `DocumentStepNote`), the postal guide (`SheetGuide`) and posting it
+(`GuardianPostStep`: download, "posted" report), then
+`PostalArrival` in the last step until it arrived (a card with a status badge and `StageBar`, below
+the `SignedList` card with the one merged PDF); supervisors report their students' sheets on the
+same page (`StudentShipments`). A signed document's done step shows/hides the signed version with
+its answers, read only, as its note (`DocumentStepNote` → `SignedDocumentView`). The steps' bodies are
+`GuardianFlowStep` and `DocumentFlowStep` (fill, then sign). Only touched fields show their issues
+(`createTouchedIssues`, shared with the team's `DocumentPreview`). Below the steps, `ResetDocuments` starts
+everything over (confirm modal) until the person downloaded their guardian sheet; that first
+download asks before (`GuardianSheetButton`'s `freezes`). The page remounts the flow after a reset. `DeadlineFigure` (`#lib/components/`) is a deadline in a `<dl>`
+(payment, documents).
 
-`#lib/components/postalGuide/`: what whoever downloads postal documents watches first, animated step
-by step (`PostalGuide`). The payment guide (`dashboard/[conferenceId]/payment/PaymentHints`) shares its
-frame: `PostalGuide` takes `steps`, `finale`, `doneTitle` and `closingWarning`; its scenes
-(`payment/scenes/`) put a bank (`AccountDisplay`) where the postal ones have the scanner, and share
-`Scene`, `Strike`, `Check`, `ScreenSigns` and `Jam` with them. Mandatory once per account there too
-(`user.paymentGuideCompletedAt`). A step of the postal registration page
-(`SendingHints`); elsewhere (supervisors) `passPostalGuide()` (`#lib/state/postalGuide`), which
-`downloadPostalRegistration` calls, opens it as a dialog (`PostalGuideHost` in the authenticated layout).
-Mandatory once per account (`user.postalGuideCompletedAt`), then skippable, and asked for once per page
-load.
+## Animated Guide
 
-- `steps.ts`: the steps, in the order things are done (read, fill in, print, sign, send); a new one is an entry with a scene, texts and its line in the closing list.
+`#lib/components/postalGuide/`: the frame of an animated step-by-step guide (`PostalGuide`; the
+postal documents' own guide went with the paper flow). The payment guide
+(`dashboard/[conferenceId]/payment/PaymentHints`) is the one using it: `PostalGuide` takes `steps`,
+`finale`, `doneTitle` and `closingWarning`; its scenes (`payment/scenes/`) share `Scene`, `Strike`,
+`Check`, `ScreenSigns` and `Jam` from `postalGuide/scenes/`. Mandatory once per account
+(`user.paymentGuideCompletedAt`), then skippable.
+
+- `steps.ts`: the `GuideStep` type; a new step is an entry with a scene, texts and its line in the closing list.
 - `guideProgress.svelte.ts`: when the next step opens; only frames actually shown count.
 - `scenes/`: CSS-animated SVGs, each looping over `SCENE_MS` in the beats `Scene` describes (the mistake,
-  the strike, the right way, back to the first picture), from `Sheet`, `Scanner`, `Feed`, `Strike`,
-  `Check`, `Laptop`, `Pen`; a step that is no rule has no mistake to strike. A loop's last picture is its first; check that when changing one. Reduced motion shows the
-  right way, the pause button holds them. **No daisyUI class names in there** (`stack` makes children
-  see-through).
+  the strike, the right way, back to the first picture). A loop's last picture is its first; check that
+  when changing one. Reduced motion shows the right way, the pause button holds them. **No daisyUI
+  class names in there** (`stack` makes children see-through).
 
 ## Kbd Component
 
@@ -218,6 +248,9 @@ related fields side by side with a `grid` inside. `<FormSection title={m.address
 `FormPdf`: the same for a PDF, previewing its first page small with its page count (pdf.js,
 `#lib/helpers/pdfPages`); `hideLabel` where a card titles it (`TemplateCard`), `removable` for a
 stored one; its drop zone takes the page's shape (portrait A4 until drawn), as wide as its container.
+Both build on `createFileDrop({ form, name, storedUrl, accepts })` (`form/fileDrop.svelte.ts`: the
+file proxy, drag state and drop handlers, the picked file's preview URL, discarding a pick, removing
+and restoring the stored file); a new file upload field uses it too.
 
 ### FormFieldset (Required for Grouping)
 
@@ -250,11 +283,23 @@ clears both (a school is always optional). A hint line says which. To change one
 inline; `SchoolLine` (`#lib/components/userCard/sections/`) is the list row with that button;
 `stages/Common/MySchool.svelte` is the caller's own on the dashboard (`setParticipantSchool` without `id`).
 
+## DropdownMenu Component
+
+Every menu that opens from a button ("⋮" by default, or a `trigger` snippet) is
+`#lib/components/DropdownMenu.svelte`: a `<details>` that closes on a choice (any button or link in
+it), a click elsewhere and Escape (stopped there, so a drawer around it stays), and renders its
+entries only while open. Entries are `<li>`s of a daisyUI `menu`, or anything with `panel` (a
+search field and list: the sighting's school filter). `disabled` shows a real disabled button. A
+`trigger` snippet without visible text carries an `sr-only` name. In an editor toolbar's
+`menu-horizontal` `<li>` it is the item itself (`triggerClass=""`, guide editor) or sits in a `<div>`
+that is (`SnippetDropdown`). Never a hand-rolled `dropdown`: those stayed open on a click outside or
+after a choice.
+
 ## Modal Component
 
 `#lib/components/Modal.svelte`: closes on backdrop click (not with `keepOpenOnBackdrop`) or Escape, `role="dialog"` named by
 `title` (or first heading), keeps and returns focus (`modalFocus`). Props: `open` (bindable),
-`title`, `fullWidth` (90%), `wide` (`max-w-3xl`, for reading text), `wider` (`max-w-5xl`, column pickers), `children`, `action` (footer snippet), `onclose`. With a form inside,
+`title`, `fullWidth` (90%), `wide` (`max-w-3xl`, for reading text), `wider` (`max-w-5xl`, column pickers), `children`, `action` (footer snippet), `closeButton` (a plain Close button when there is no `action`, for dialogs that only show something), `onclose`. With a form inside,
 use `<Form {form} showSubmitButton={false}>` and submit from the `action` buttons.
 
 Footer buttons go in `{#snippet action()}…{/snippet}` (Cancel `btn`, confirm `btn btn-primary`).
@@ -300,14 +345,14 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
   everything the person entered, the account included, what is looked up most first. A narrow card shows
   the facts as the tab `person` instead (`narrow` in `userCardTabs.ts`).
 - **Tabs** (`userCardTabs.ts`, tested): registration & seat (one section each, the application on top while people
-  apply, `isApplicationTime`, and the seat afterwards), formalities & access (payment, postal
-  registration, on site; on site first from ACTIVE on), program & papers (the next entries, papers, surveys and the
+  apply, `isApplicationTime`, and the seat afterwards), formalities & access (payment, documents,
+  on site; on site first from ACTIVE on), program & papers (the next entries, papers, surveys and the
   calendar), history, and login (`account`, last: `AccountTab` for whoever may manage the login,
   `fetchCanManageAccount`; never prefetched, it asks the identity provider; its log is
   `sections/AccountActionLog` in the history, for everyone holding `manageAccounts`, `canReadAccountLog`). There is no overview: the side column is it. The card opens on the tab with what is to do
   with the person (`openingUserCardTab`).
 - **Look** (`ui/`): the side column is the only surface; nothing beside it is boxed. Every topic is a
-  `Section` (icon, title, `subtitle`, `actions`; `columns` lays its children side by side, as many of three as
+  `Section` (icon, title, `subtitle`, `actions` beside the title, `status` below it; `columns` lays its children side by side, as many of three as
   fit), set off by a rule as `FormSection` does. `Row` (icon, small
   label, value, actions), `PersonRow` (the whole row opens the card), `StatusRow` and `Empty` start
   with an icon of the heading's width, so a column has one edge for icons and one for text, and what changes
@@ -321,29 +366,29 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
 - **Values are text, never disabled inputs.** `Fact` is an icon, a small label and the value in a
   `<dl>`: a click copies the value, `href` opens it. `matters` says an empty value is missing; pass `wholePerson` (`readsWholePerson`), since
   masked columns come back empty too. A form shows only while editing (`PersonForm`, in a dialog).
-- **Statuses**: `formalitiesOf` / `isOpen` (`formalities.ts`) decide what is open, `FormalityRow` →
+- **Statuses**: `formalitiesOf` / `isOpen` (`formalities.ts`) decide what is open, `PaymentStatusRow` →
   `StatusRow` shows the current one only: `StateMenu` (icon and name, `short` where the label is long) opens the others,
-  and an open one has the button that settles it. Nothing that is settled or empty takes color or room; a number is
+  and an open one has the button that settles it. An option's `detail` stands beside it in the menu (how
+  full), `unlisted` states show but are never offered (no answer), `action` is one step below the states;
+  survey answers are such a menu (`SurveyAnswerCard`, `surveyAnswerOptions.ts`), never an inline editor. Nothing that is settled or empty takes color or room; a number is
   text with a pencil, its field in the text's place and size (`EditableRow`).
-  Rarely needed rows fold in `CollapsibleRow` (`value`, `actions`, `unfolded`).
 - The panel is as wide as the app; `group-data-wide/card:min-[1700px]:` (set in the panel only, the page has
   the team menu beside it) adds a column on wide windows.
 - No container queries around it: a `container-type` would trap the modals its sections open.
 
 ## Postal Components
 
-`#lib/components/postal/`, on the user card's formalities tab and the postal registration page:
-`PostalScans` (a "Scans" row with the count and `UploadScanButton`, folded below it the person's
-stored scans as `PostalScanList`: cards with a thumbnail (`ScanThumbnail`), opened large in
-`ScanPreview` with where the fields are read laid over it (`ScanZones`: green detected, warning colour
-not), deleted; `unfolded` lists them right away) and `AgreementDetails` (every box and line of the
-documents, filled in by scans, folded in a `CollapsibleRow` around `AgreementDetailList`: lower priority
-than the statuses on purpose; its groups stand in as many columns as fit) are rows of a list without a
-heading of their own, as on the postal registration page. Both take `conferenceParticipantId`,
-`PostalScans` also `conferenceId` and `userId`, and need a `svelte:boundary`. The formalities tab
-shows the lists themselves instead, across the whole width below its columns, as always-open tabs
-(`userCard/sections/FormalityRecords`): scans (`PostalScanList` with the upload), `AttendanceLog`
-(with a confirmed place) and `AgreementDetailList`.
+`#lib/components/postal/`, on the user card's formalities tab: the person's stored scans as
+`PostalScanList` (cards with a thumbnail, `ScanThumbnail`, labelled as a guardian sheet or by file
+name, opened large in `ScanPreview` with where the fields are read laid over it, `ScanZones`: green
+detected, warning colour not; deleted there), with `UploadScanButton`. The formalities tab has
+payment (`PaymentStatusRow`), on site (`AccessPanel`: participation, certificate) and the cards
+(`CardsPanel`: access card, NSA card; both with a confirmed place) side by side; below them, two
+columns where they fit: the person's documents (`SignedDocuments`, one row each, mark and taking
+back in the status's `StateMenu`), with their post below them (`PostalRecord`: shipment, document number,
+scans) only where they go by post (`goesByPost`: a minor, unknown age, or anything posted, filed or
+scanned already), and `AttendanceLog`. The sidebar's open formalities are the payment and the documents as one
+(`formalitiesOf`).
 
 `PostalShipmentBadge` shows where someone's documents are (`postalShipmentOf`: not sent, on their way
 since, on their way for N days, arrived on), in the participants table, the user card and the
@@ -382,7 +427,7 @@ phone too with `compact`).
   missing), the hint (`pageCameraHints.ts`, `ScanStatus`) instead of `scanPromptText`, green frame
   corners once the page lies right, a flash (`ScanAlert`: green for a page photographed, red for one a
   person has to look at; the camera never waits) and how many photos are still read. Tapping the
-  picture focuses there. `ScanFlowPage` passes it through
+  picture focuses there.
 - `onPageProblem`: `(message: string) => void`: a photo of `takePage`'s camera that came to no page
   (no readable code, one refused), to be listed
 - `search` (default `true`): `false` leaves out the search box: the scanner is its camera alone
@@ -396,15 +441,11 @@ Exposes `reset()` (clears the code, restarts camera or refocuses input), `stopCa
 duplicates, failed saves, open points); call them via `bind:this`
 after saving.
 
-**Postal registration** (`team/postal-registration/`) is three tabs (`postalMode.ts`, the last one kept
-in the browser, a person named in the link opens "Person prüfen"): **Person prüfen** is `ScanFlowPage`
-(search, compact camera, the person beside it; below `lg` the person opens as a bottom `SlidePanel`
-with the actions sticky, `ScanResultPanel`'s `stickyActions`, recent people as `ScanHistory` `chips`
-under the search, no placeholder); **Seiten scannen** is `PageScanner.svelte` (`takePage` camera, full
+**Postal registration** (`team/postal-registration/`) is two tabs (`postalMode.ts`, the last one kept
+in the browser, files first): **Seiten scannen** is `PageScanner.svelte` (`takePage` camera, full
 screen below `md` with counts, **Fertig** and a problems sheet; the `CameraLog` kept in localStorage per
 conference until **Neuer Stapel**); **Dateien** is `PaperBatch` (a button below `md`, the explanation in
-a `<details>`, `FolderWatch` only where folders can be watched). Typical binding into URL state:
-`bind:scannedCode={() => params.queryUserId, (code) => (params.queryUserId = code ? userIdOfCode(code) : code)}`.
+a `<details>`, `FolderWatch` only where folders can be watched). Looking at one person is the user card.
 
 ## Dashboard Components
 
@@ -443,7 +484,10 @@ a `<details>`, `FolderWatch` only where folders can be watched). Typical binding
   drops the notes explaining open statuses.
 - **Registration flow** (`routes/(authenticated)/registration/[conferenceId]/`): every page is in
   `RegistrationStepPage`: a way back, a stepper for the page's path (`registrationSteps.ts`;
-  choosing the path on the dashboard is step 0), content in a `DashboardSection`.
+  choosing the path on the dashboard is step 0), content in a `DashboardSection`. Applying itself
+  happens on the dashboard: `dashboard/[conferenceId]/stages/Registration/` holds
+  `RegistrationLanding`, the application form (`apply/`, `applyHref` for links into it) and the
+  assistant (`AssistantModal/`); the old `registration/[conferenceId]/…` paths only redirect there.
 
 ## Country Information Components
 
@@ -521,7 +565,9 @@ The preparation guide (`docs/plans/guide.md`) lives in `src/lib/components/guide
   component per node type in `nodes/` (a lookup, not one big `{#if}` chain); children come in as
   a snippet so the node components never import `GuideNodes` back. Videos (`GuideEmbed`) load
   only after a click.
-- **`editor/GuideEditor`** — the WYSIWYG editor (TipTap, `guideExtensions.ts`): marks, headings
+- **`editor/GuideEditor`** — the WYSIWYG editor (TipTap, `guideExtensions.ts`; toolbar parts shared
+  with `DocumentEditor`: `MarkButtons`, `BlockButtons`, `HistoryButtons` over `createEditorTools` in
+  `#lib/components/paper/editor/menu/`): marks, headings
   2–4, lists, quotes, rules, links (`guide:<id>`, `file:<id>`), uploads as guide files, callouts (Phosphor icon via `IconPicker` + colour, `CalloutControls.svelte`),
   toggles, buttons, embeds, placeholders. Block attributes are changed through `promptDialog`.
 - **`nodes/GuideDiscussionPoints`** — the reader-only `discussionPoints` node that
@@ -553,6 +599,108 @@ of `#lib/guide/outlineEditing` and reads `#lib/guide/workspace`.
   overview's row opens `TopicReadersModal`.
 - **`committees/`** — the template as a matrix (`committeeMatrix`): shared pages span the columns,
   missing committee/agenda item pages are created in place (`ensureGuidePageOf`).
+
+## Document Components (`#lib/components/documents/`)
+
+Application documents (`docs/plans/digital-documents.md`). Logic lives in `#lib/documents/`; the
+components only show it.
+
+- **`DocumentWorkspace`**: the editor shell shared by the documents tab of `team/postal-registration` and the admin's
+  `dashboard/document-templates`. A sticky heading of two rows: the document (the title with a pen,
+  `EditableTitle`; `header` wraps it with its state as badges, `DocumentStatusHeader`; then the
+  save state, publish and the "⋮" menu) and the work on it (tabs Text / Preview, the shown one's
+  tools, and for a signed document the guardians toggle: a short label, the full sentence and hint as tooltip and accessible name). Publish is the
+  one strong button while there is something to publish and a quiet "Published" otherwise. No
+  settings box: whom it asks follows from the fields. Autosave for draft and title (1.5 s
+  after the last change; `changedSettings` sends only what changed; a status shows saving, saved
+  or failed with retry, a failed state is not retried on its own; navigating away saves, a
+  workspace dropped otherwise discards), content issues as a warning. Seeded once
+  from `initial`; the final step (publish) comes in through `primaryAction`, whose `flush()` saves
+  first, rarer ones (reset, delete) as `<li>` entries of `menuActions`, shown in a "⋮" menu (pass it
+  only when it has entries).
+- **`editor/DocumentEditor`**: the toolbar over the full width (handed to the caller as a snippet through `onToolbar`: `DocumentWorkspace` shows it in the second row of its sticky heading, after the Text/Preview switch), below it two columns at every width: the text on the left, the panel, fields,
+  placeholders and references in a sticky column on the right; `preview` takes the whole width while
+  `previewing`. TipTap (`createEditor`) with `documentExtensions.ts`: fields (atom
+  chips, blocks or inside a sentence), info blocks (framed text under a condition), placeholders,
+  document links; no sections (a part signed apart is its own document). The
+  toolbar only formats. Fields (signed documents), placeholders and references are `InsertList`
+  boxes under the panel (no frame; chip + description): a click inserts at the cursor (`run` refocuses, the
+  selection survives the blur), a drag (`insertDrag.ts`, own MIME type) drops it where the drop
+  cursor shows (`handleDrop` in `editorProps`). The column follows the selection: a selected field shows only its `FieldPanel` (× or Escape
+  leaves it, as does a press outside toolbar, text and column: `deselect` moves the cursor to the
+  nearest text); nothing selected shows the insert lists, under `InfoPanel` while the cursor is in an
+  info block (its condition; remove the frame or the block with its text). A field inserted into a
+  paragraph with text goes inside the sentence when its type can (`canBeInline`); the panel's
+  toggle moves it in or out (`setFieldInline`). Inserting an info block over selected text frames
+  it (`wrapIn`). A field's box in the text has
+  its own delete button (node view `fieldView` in `documentExtensions.ts`), switched off for a required field;
+  `keepRequiredFields` (`requiredFields.ts`) refuses any transaction removing one). The panel names the selected field (`PanelHeading`,
+  `FieldPanel`) and groups its settings into titled parts (`PanelSection`: text, answer; the
+  condition as the last, in the same look), set apart by space, no lines or frames; switches as
+  settings rows (`PanelToggle`); conditions through `ConditionBuilder` (rules joined by all/any,
+  `toRuleList`/`fromRuleList`; anything else read only). Whether a minor's guardians sign is the
+  document's setting, not a field's: `DocumentWorkspace` shows its toggle at the end of the heading's
+  second row for a signed document (`guardiansSetting`), saved with the title (`DocumentSettings.guardiansSign`).
+  Sending the guardian sheet has the postal guide as a step (`postalGuide/`, `SheetGuide`;
+  watched once, skippable after, `#lib/state/postalGuide`), before the step with the download. Sheet
+  downloads go through `GuardianSheetButton` (rendered on download, toast on failure). TipTap writes unset attributes
+  as null, `fromEditorJson` drops them before saving. The panel and `ConditionBuilder` edit their own copy (`fieldDraft.ts`): the editor
+  only ever gets fields the schema accepts (otherwise the inputs are marked and a note says so), and
+  the copy stays shown until the editor reports the write, so quick changes build on each other.
+  Parts: `InsertList`, `PanelHeading`, `FieldPanel` (`ChoiceOptions`, `FieldBounds`),
+  `ConditionRuleRow` (`YesNoSelect`, `FieldSelect`).
+- **Fixed steps in the document list**: `DocumentList` shows the flow's steps (`step` on the entry)
+  with their own icon (`documentIconOf`, `STEP_ICONS`) and a "Fester Schritt" badge; no settings,
+  no delete, an untouched one shows no "unpublished" badge. `ConferenceDocumentDetail` puts what
+  the step does (`stepDescription`) into `DocumentWorkspace`'s `intro` slot. `DocumentsManager`
+  refuses an order `stepOrderIssue` rejects before saving it. The participant's `DocumentsFlow`
+  renders `documentSteps(...).shown` in that order, each fixed step with its published intro.
+- **`DocumentView`** / `DocumentNodes` / `DocumentFieldInput`: a document as the person filling it
+  in sees it, with fields shown by `evaluate` (`showsIn`). One component per node kind
+  (`DocumentFieldNode`, `DocumentInlineFieldNode`: a compact input in the line, label as its
+  accessible name; `DocumentInfoNode`, `DocumentInlineNode`). Context (`documentView.ts`)
+  carries facts, answers, issues, placeholder values (absent: names shown) and `onAnswer`. Used by
+  `DocumentPreview` (team, nothing saved) and the participant flow.
+- **`HoverRail`**: holds the `DocumentList` on both documents pages. Nothing picked (`pinned`): the
+  list stays open at 24rem, `NoDocumentSelected` fills the rest. Otherwise a 3.5rem column that widens to 24rem while hovered or
+  keyboard-focused (short open/close delays, width transition) and pushes the workspace aside; the
+  snippet gets `collapsed`. Collapsed, `DocumentList` shows its narrow column (kind icon, a dot for
+  an unpublished draft, `initialsOf` the title, the title as tooltip; pointer only, `aria-hidden`),
+  the full list stays mounted but hidden so the keyboard reaches it and opens the rail.
+- **`DocumentList`**: the list beside the workspace, the kind as the icon before the title, the
+  other attributes as small badges with tooltips (an icon per part via `participationIcon`, condition
+  via `conditionSummary`, guardians, version, signed),
+  one `DocumentListItem` per document (`draftStateOf`, `listFactsOf`). With `onReorder` it is ordered by dragging
+  or Alt+↑/↓ (`movedBefore`/`movedBy` in `#lib/documents/order`; the API's `reorderConferenceDocuments` /
+  `reorderDocumentTemplates` write `sortOrder`, the order participants sign in), showing the new order until
+  the live list arrives in it.
+- **`PdfLink`**: the download link of a stored PDF (`rel="external"`, presigned), with label or
+  icon only (`iconOnly`).
+- **`SignaturePad`**: draws a signature with mouse, pen or finger (pointer events, `touch-none`),
+  bound as strokes in pad units (`SIGNATURE_WIDTH` × `SIGNATURE_HEIGHT`), with undo and clear. The
+  server builds the SVG from the numbers (`signatureSvg`); a browser never sends markup. Always
+  next to the "I cannot draw" choice, which signs with the typed name alone.
+- Labels for the closed lists (participation, kind, field type, status) and
+  `answerLabel` (an answer as text, for reviews and the team) are in `labels.ts`, with
+  `documentStatusBadge` (badge colour per status) and `asDocumentStatus` (a status read as text).
+- **User card** (`userCard/sections/SignedDocuments.svelte`, in `FormalitiesTab`): one
+  `SignedDocumentRow` per document: title and status, for participant care a `StateMenu` whose
+  first option is the derived status (or, once marked, taking the mark off), then "in review" and
+  "problem", and below them as its action "take signature back" (an `ActionModal`) or "signed on
+  paper" (`PaperSignatureModal`: the document in a `DocumentView` to enter the paper's answers, plus
+  the day). Options, icons and tones in `documentRowOptions.ts`. Under the title: signing day (and
+  "on paper"), or when and why it was taken back while it is to sign again; the PDF and the answers
+  (`SignatureAnswers`, loaded when opened, for every signature: the media consent is read there).
+  For a minor, a line per guardian with a `StateMenu` per part of their lines (`GuardianReadingRow`;
+  "not read" is shown, never offered). A document asking nobody shows only when the person holds a
+  signature of it (the paper registration's record), its status read only. Below the rows, the
+  current guardian sheet's names and download, then the post.
+- **Statistics**: `team/stats/widgets/DocumentProgress.svelte`, a stacked bar per document and the
+  signatures per day; hidden while nothing is published.
+- **Participant flow** (`dashboard/[conferenceId]/documents/`): `DocumentsFlow` frames info,
+  details and age (reusing the postal registration's steps and progress) and two steps per unsigned
+  document (`documentSteps.ts`, `documentsToSign.ts`): `FillStep` (text and fields) and
+  `SignOffStep` (`SignatureForm`); a signed document is one done step. Reference documents open from links in a `Drawer`.
 
 ## Points for Discussion (`#lib/components/discussionPoints/`)
 
@@ -685,8 +833,14 @@ All take `conferenceTimezone`.
 - **`SurveyAnswerModal`**: `open` (bindable), `question` (options with `upperLimit`,
   `countSurveyAnswers`), `currentAnswerOptionId`, `userId`. Radio option
   cards with capacity; locked after the deadline; runs its own `updateOneSurveyAnswer`.
-- **`DeadlineDisplay`** (`#lib/components/`): `deadline`. Open/closed badge
-  with the deadline in the conference timezone, plus local time when the user's differs.
+- **`SurveyDeadline`** (`#lib/components/survey/`): `deadline`, `plain` (a muted line instead of
+  badges). Open/closed (`deadlineState`) with the deadline in the conference timezone
+  (`formatInTimezone`), plus the reader's own time when their timezone differs.
+- **Team survey forms** (`team/survey/`): create (overview, `ActionModal`) and edit
+  (`SurveyDetailsCard`) share `SurveyFields` on one `mutationForm` with `surveyFormSchema`
+  (`surveyForm.ts`; the deadline is a `datetime-local` in the conference timezone, `surveyFields`
+  converts it). `ShowSelectionToggle` (`surveyId`, `checked`, `compact`) is the dashboard-pin switch
+  of the card and the details.
 
 ## Data Display
 
@@ -888,7 +1042,7 @@ conference** ("Übersicht" and below). "Dashboard" names neither in the UI.
   members (`my-account/notifications`: `NotificationScheduleSection` with delay, pause and summary as
   selects saving on change, then the matrix of `NotificationRow`s with mail, Slack and summary
   toggles; the mails to the team lock their last channel on), scanners for participant care, "KI-Zugang" for team members of any conference and system
-  admins: MCP address with `McpSetupGuides` (a guide per common AI app, `mcpClientGuides.ts`), the conferences their assistant reaches with `AiAccessSwitch`, own
+  admins: MCP address as a `CopySnippet` (also the guides' commands) with `McpSetupGuides` (a guide per common AI app, `mcpClientGuides.ts`), the conferences their assistant reaches with `AiAccessSwitch`, own
   `AiAuditLog`; both in `#lib/components/aiAccess/`, shared with the team page `team/ai-log`),
   "Konferenzen", "Administration" for system admins (create conference, CHASE link, Slack
   workspaces), feedback, logout, language.
@@ -936,7 +1090,10 @@ participant pages bring `BackToDashboard`, which hides itself beside the menu by
 ### Tabs
 
 `#lib/components/tabs/`: `<Tabs><Tab title icon active onclick /></Tabs>`, content switched with
-`{#if}` on your own state (or URL state). `tourAnchor` on `Tabs` sets its `data-tour`.
+`{#if}` on your own state (or URL state). `tourAnchor` on `Tabs` sets its `data-tour`; `class`
+replaces its default size and spacing (`sm:tabs-lg mb-6`; `class=""` inline beside other controls).
+A `Tab` with `href` is a link (a page of its own), without one a button; `icon` is optional. Never
+hand-roll a `role="tablist"`.
 
 ## Status Indicators
 
@@ -1077,6 +1234,14 @@ collapsibles), `transition:fade` for overlays; 150–300 ms.
   `ph-duotone ph-tray text-4xl text-base-content/30 mb-4` icon, `text-base-content/60` text.
 - **Buttons**: `btn btn-primary` (primary), `btn btn-ghost` (secondary), `btn btn-error` (danger),
   `btn btn-square btn-ghost btn-sm` + icon + `aria-label` (icon button).
+- **Copy buttons** call `copyText({ text, success })` (`#lib/utils/copyText`): toasts `success`,
+  or `failure` / "Kopieren fehlgeschlagen" when the browser refuses; never `navigator.clipboard` directly.
+- **Downloads** go through `#lib/utils/downloadHelpers` (`triggerDownload`, `downloadJSON`,
+  `downloadPDF`, `downloadCSV`, `downloadFromURL`); `triggerDownload` revokes the object URL a
+  second after the click. Never build an `<a download>` by hand.
+- **Formatting**: amounts `formatMoney` (`#lib/helpers/paymentFormat`), file sizes `formatFileSize`
+  (`#lib/helpers/fileSize`), "time ago" `timeAgo` (`#lib/helpers/timeAgo`, `Intl.RelativeTimeFormat`),
+  calendar days such as birthdays `calendarDayText` (`#lib/helpers/calendarDay`, UTC).
 
 ## URL State Management
 

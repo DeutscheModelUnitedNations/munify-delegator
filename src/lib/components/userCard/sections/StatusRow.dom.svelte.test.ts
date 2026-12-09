@@ -17,14 +17,17 @@ describe('StatusRow', () => {
 		const change = vi.fn(async () => undefined);
 		app = mount(StatusRow<string>, {
 			target,
-			props: { title: 'Payment', icon: 'money', active, options, change }
+			props: { title: 'Payment', active, options, change }
 		});
 		flushSync();
 		return change;
 	}
 
 	const state = () => target.querySelector('[popovertarget]');
-	const settle = () => target.querySelector<HTMLButtonElement>('.btn[aria-label="Payment: Done"]');
+	const settle = () =>
+		target.querySelector<HTMLButtonElement>(
+			'button[aria-label="Payment: Done"]:not([popovertarget])'
+		);
 	const inMenu = (label: string) =>
 		[...target.querySelectorAll<HTMLButtonElement>('[popover] button')].find(
 			(button) => button.textContent?.trim() === label

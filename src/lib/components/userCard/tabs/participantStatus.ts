@@ -1,7 +1,8 @@
 import { client, type Mutation } from '#lib/api/rumbleClient/client';
 import { genericPromiseToastMessages } from '#lib/utils/toast';
 import { toast } from 'svelte-sonner';
-import { formalitiesOf, needsGuardian } from '../formalities';
+import { asDocumentStatus } from '#lib/components/documents/labels';
+import { formalitiesOf } from '../formalities';
 import { ensureSent } from '../sections/owedEmails';
 
 /**
@@ -19,10 +20,6 @@ export function fetchParticipantStatus({
 		__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
 		id: true,
 		paymentStatus: true,
-		termsAndConditions: true,
-		guardianConsent: true,
-		mediaConsent: true,
-		mediaConsentStatus: true,
 		didAttend: true,
 		assignedDocumentNumber: true,
 		accessCardId: true,
@@ -34,57 +31,45 @@ export function fetchParticipantStatus({
 /** The statuses that decide what mails a person is owed, as one value. */
 export const owedEmailsRevision = (
 	status: Awaited<ReturnType<typeof fetchParticipantStatus>>[number] | undefined
-) =>
-	status &&
-	[
-		status.paymentStatus,
-		status.termsAndConditions,
-		status.guardianConsent,
-		status.mediaConsent,
-		status.didAttend
-	].join();
+) => status && [status.paymentStatus, status.didAttend].join();
 
 /**
- * The status row plus the two dates that decide whether a guardian has to consent: the person's
- * birthday and the conference's start.
+ * The status row, the status of each of the person's documents (none without a row) and what the
+ * formalities tab shows of the conference.
  */
-export async function fetchStatusWithAge({
+export async function fetchFormalities({
 	userId,
 	conferenceId
 }: {
 	userId: string;
 	conferenceId: string;
 }) {
-	const [statuses, user, conference] = await Promise.all([
+	const [statuses, conference] = await Promise.all([
 		fetchParticipantStatus({ userId, conferenceId }),
-		client.liveQuery.user({ __args: { id: userId }, id: true, birthday: true }),
 		client.liveQuery.conference({
 			__args: { id: conferenceId },
 			id: true,
-			startConference: true,
 			postalLostAfterDays: true
 		})
 	]);
-	return { statuses, user, conference };
+	const participantId = statuses.at(0)?.id;
+	const documents = participantId
+		? await client.liveQuery.documentStatuses({
+				__args: { conferenceId, participantIds: [participantId] },
+				documentId: true,
+				status: true
+			})
+		: [];
+	return {
+		statuses,
+		conference,
+		documents: documents.map(({ status }) => asDocumentStatus(status))
+	};
 }
 
-/** What the person has to settle, from what `fetchStatusWithAge` answered. */
-export function personFormalities({
-	data,
-	isConferenceSupervisor
-}: {
-	data: Awaited<ReturnType<typeof fetchStatusWithAge>>;
-	isConferenceSupervisor: boolean;
-}) {
-	return formalitiesOf({
-		status: data.statuses.at(0),
-		needsGuardian: needsGuardian({
-			isConferenceSupervisor,
-			birthday: data.user.birthday,
-			startConference: data.conference.startConference
-		})
-	});
-}
+/** What the person has to settle, from what `fetchFormalities` answered. */
+export const personFormalities = (data: Awaited<ReturnType<typeof fetchFormalities>>) =>
+	formalitiesOf({ paymentStatus: data.statuses.at(0)?.paymentStatus, documents: data.documents });
 
 /** The mutation's own argument type minus the identifying fields `changeParticipantStatus` fills in. */
 export type StatusChange = Omit<
@@ -103,10 +88,6 @@ export async function changeParticipantStatus({
 	const promise = client.mutate.upsertConferenceParticipant({
 		__args: { ...input, ...target },
 		id: true,
-		termsAndConditions: true,
-		guardianConsent: true,
-		mediaConsent: true,
-		mediaConsentStatus: true,
 		paymentStatus: true,
 		didAttend: true,
 		assignedDocumentNumber: true,

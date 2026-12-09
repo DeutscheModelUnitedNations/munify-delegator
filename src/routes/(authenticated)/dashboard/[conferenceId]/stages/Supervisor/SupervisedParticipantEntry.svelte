@@ -1,10 +1,9 @@
 <script lang="ts">
 	import DelegationStatusTableEntry from '#lib/components/delegationStatusTable/Entry.svelte';
 	import formatNames from '#lib/helpers/formatNames';
-	import { ofAgeAtConference } from '#lib/helpers/ageChecker';
-	import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
-	import { downloadPostalRegistration } from '#lib/api/postalRegistrationPdf';
-	import type { PostalConference, SupervisedUser } from './supervisedParticipant';
+	import { client } from '#lib/api/rumbleClient/client';
+	import { documentsAdministrativeStatusOfEntries } from '#lib/documents/status';
+	import type { SupervisedUser } from './supervisedParticipant';
 
 	/**
 	 * A supervised participant's row in a status table. Postal and payment status only matter once
@@ -13,7 +12,6 @@
 	interface Props {
 		user: SupervisedUser;
 		conferenceId: string;
-		conference: PostalConference;
 		isStateParticipantRegistration: boolean;
 		headDelegate?: boolean;
 		committee?: string;
@@ -24,7 +22,6 @@
 	let {
 		user,
 		conferenceId,
-		conference,
 		isStateParticipantRegistration,
 		headDelegate,
 		committee,
@@ -35,6 +32,17 @@
 	const participantStatus = $derived(
 		user.conferenceParticipants.find((x) => x.conference.id === conferenceId)
 	);
+	const participantId = $derived(participantStatus?.id);
+	const documentStatuses = $derived(
+		participantId
+			? await client.liveQuery.documentStatuses({
+					__args: { conferenceId, participantIds: [participantId] },
+					status: true
+				})
+			: []
+	);
+	/** Pending while the conference published no documents to sign. */
+	const documentsStatus = $derived(documentsAdministrativeStatusOfEntries(documentStatuses));
 </script>
 
 <DelegationStatusTableEntry
@@ -47,18 +55,9 @@
 	email={user.email}
 	{committee}
 	withPaymentStatus={!isStateParticipantRegistration}
-	withPostalStatus={!isStateParticipantRegistration}
+	withDocumentsStatus={!isStateParticipantRegistration}
 	{withPaperCount}
 	{paperCount}
-	downloadPostalDocuments={conference.unlockPostals
-		? () => downloadPostalRegistration({ userId: user.id, conferenceId })
-		: undefined}
-	postalSatus={getSimplifiedPostalStatus({
-		participantStatus,
-		ofAge: ofAgeAtConference({
-			startConference: conference.startConference,
-			dateOfBirth: user.birthday
-		})
-	})}
+	{documentsStatus}
 	paymentStatus={participantStatus?.paymentStatus}
 />

@@ -46,11 +46,12 @@ export const PAYMENT_REMINDER_DAYS = 14;
  * hand): the invitation into the team, whose link carries a token only the inviting request knows,
  * the note that a lost badge was found, which participant care sends from the user card, the word to
  * a committee's chairs and consultants that a paper was submitted there, and to a scanner's owner
- * that pages it delivered came to nothing, both sent the moment it happens (each of them decides in
- * their notification settings whether they get it), and the word to somebody that the team changed
+ * that pages it delivered came to nothing, both sent the moment it happens, and the confirmation
+ * to a person who signed their last application document (each of them decides in
+ * their notification settings whether they get it), the word to somebody that the team changed
  * their login (`#api/handlers/accountManagement`), and the kickoff that tells a team member how
-they are notified, sent when they get a function and by hand from the team table
-(`#api/handlers/notification/teamKickoff`). Only their text
+ * they are notified, sent when they get a function and by hand from the team table
+ * (`#api/handlers/notification/teamKickoff`). Only their text
  * is the conference's to change, so the e-mail page lists them without a switch, and `dueEmails`
  * never owes them.
  */
@@ -59,6 +60,7 @@ const ALWAYS_SENT_KINDS = [
 	'BADGE_FOUND',
 	'PAPER_SUBMITTED',
 	'SCAN_PROBLEM',
+	'DOCUMENTS_SIGNED',
 	'ACCOUNT_CHANGED',
 	'TEAM_KICKOFF'
 ] as const satisfies readonly EmailkindEnum[];
@@ -70,9 +72,12 @@ export const isAlwaysSent = (kind: string): kind is AlwaysSentKind =>
 /** The kickoff: sent when a team member gets a function, and again by hand from the team table. */
 export const isSentOnNewFunction = (kind: string) => kind === 'TEAM_KICKOFF';
 
-/** Those sent where they happen without anybody sending them: a paper or a scan was delivered. */
+/**
+ * Those sent where they happen without anybody sending them: a paper or a scan was delivered, a
+ * person signed their last document.
+ */
 export const isSentOnSubmission = (kind: string) =>
-	kind === 'PAPER_SUBMITTED' || kind === 'SCAN_PROBLEM';
+	kind === 'PAPER_SUBMITTED' || kind === 'SCAN_PROBLEM' || kind === 'DOCUMENTS_SIGNED';
 
 /**
  * The automatic mails without a switch, which the sweeps always send: an announcement's mail,
@@ -103,7 +108,7 @@ export const ASSIGNMENT_KINDS = [
 
 /** The mails changing one of these conference settings can make due. */
 const SETTING_EMAIL_KINDS = {
-	unlockPostals: ['POSTAL_UNLOCKED'],
+	unlockDocuments: ['POSTAL_UNLOCKED'],
 	unlockPayments: ['PAYMENT_UNLOCKED'],
 	state: ['CERTIFICATE_AVAILABLE'],
 	certificateBasePDF: ['CERTIFICATE_AVAILABLE']
@@ -170,7 +175,13 @@ export const EMAIL_GROUPS = [
 	{ id: 'unlocked', kinds: ['POSTAL_UNLOCKED', 'PAYMENT_UNLOCKED'] },
 	{
 		id: 'received',
-		kinds: ['POSTAL_RECEIVED', 'PAYMENT_RECEIVED', 'PAPERWORK_PROBLEM', 'SCAN_PROBLEM']
+		kinds: [
+			'DOCUMENTS_SIGNED',
+			'POSTAL_RECEIVED',
+			'PAYMENT_RECEIVED',
+			'PAPERWORK_PROBLEM',
+			'SCAN_PROBLEM'
+		]
 	},
 	{ id: 'surveys', kinds: ['SURVEY_PUBLISHED'] },
 	{ id: 'reminders', kinds: REMINDER_KINDS },

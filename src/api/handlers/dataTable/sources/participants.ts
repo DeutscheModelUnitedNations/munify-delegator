@@ -3,11 +3,16 @@ import type { ColumnMeta } from '#lib/dataGrid/columnTypes';
 import { PARTICIPANTS_COLUMNS } from '#lib/dataGrid/tables/participants';
 import { col, wordsIn, type DataTableSource, type SourceArgs } from '../source';
 import { participationCountJoin } from './participationCount';
+import {
+	ageAtConferenceSql,
+	documentsStatusSql,
+	minorAtConferenceSql
+} from '#api/services/documentStatusSql';
 
 /**
  * The participants table: everyone with a part in the conference - delegation members, single
  * participants, supervisors, the team, and the people waiting without any registration - one row
- * per person, with the state of their paperwork. A row's id is the user id.
+ * per person, with the state of their payment and documents. A row's id is the user id.
  */
 
 /**
@@ -75,13 +80,20 @@ function registrations(conferenceId: string) {
 	`;
 }
 
-/** The paperwork as the table has always summed it up: a problem anywhere, else done or pending. */
-const postalStatus = sql`(case
-	when s.id is null then 'PENDING'
-	when s.terms_and_conditions = 'PROBLEM' or s.media_consent = 'PROBLEM' or s.guardian_consent = 'PROBLEM' then 'PROBLEM'
-	when s.terms_and_conditions = 'DONE' and s.media_consent = 'DONE'
-		and (s.guardian_consent = 'DONE' or coalesce(date_part('year', age(c.start_conference, u.birthday)), 0) >= 18) then 'DONE'
-	else 'PENDING' end)`;
+/** All of a person's application documents in one status (`documentsStatusSql`). */
+const documentsStatus = documentsStatusSql({
+	participantId: sql`s.id`,
+	conferenceId: sql`c.id`,
+	participation: sql`(case reg.role
+		when 'DELEGATION_MEMBER' then 'DELEGATE'
+		when 'SINGLE_PARTICIPANT' then 'SINGLE'
+		when 'SUPERVISOR' then (case when reg.plans_own_attendance then 'SUPERVISOR' end)
+	end)`,
+	minor: minorAtConferenceSql({ birthday: sql`u.birthday`, conference: sql`c` })
+});
+
+/** Whether the documents still wait for someone: neither complete nor asked of the person. */
+const documentsOpen = sql`(${documentsStatus} not in ('COMPLETE', 'NOT_REQUIRED'))`;
 
 const paymentStatus = sql`coalesce(s.payment_status::text, 'PENDING')`;
 
@@ -118,7 +130,9 @@ const VALUES: Record<string, { expr: SQL; teammatePrivate?: true }> = {
 	country: { expr: sql`u.country`, teammatePrivate: true },
 	gender: { expr: sql`u.gender::text`, teammatePrivate: true },
 	foodPreference: { expr: sql`u.food_preference::text`, teammatePrivate: true },
-	ageAtConference: { expr: sql`date_part('year', age(c.start_conference, u.birthday))::int` },
+	ageAtConference: {
+		expr: sql`${ageAtConferenceSql({ birthday: sql`u.birthday`, conference: sql`c` })}::int`
+	},
 	hasBirthdayDuringConference: { expr: birthdayDuringConference },
 	role: { expr: sql`reg.role` },
 	nation: { expr: sql`coalesce(reg.nsa_name, reg.nation_code)` },
@@ -129,10 +143,7 @@ const VALUES: Record<string, { expr: SQL; teammatePrivate?: true }> = {
 	teamRole: { expr: sql`reg.team_role` },
 	plansOwnAttendance: { expr: sql`reg.plans_own_attendance` },
 	paymentStatus: { expr: paymentStatus },
-	termsAndConditions: { expr: sql`coalesce(s.terms_and_conditions::text, 'PENDING')` },
-	guardianConsent: { expr: sql`coalesce(s.guardian_consent::text, 'PENDING')` },
-	mediaConsent: { expr: sql`coalesce(s.media_consent::text, 'PENDING')` },
-	postalRegistrationStatus: { expr: postalStatus },
+	documentsStatus: { expr: documentsStatus },
 	postalShipment: { expr: postalShipment },
 	postalSentAt: { expr: sql`s.postal_sent_at` },
 	postalArrivedAt: { expr: sql`s.postal_arrived_at` },
@@ -144,7 +155,7 @@ const VALUES: Record<string, { expr: SQL; teammatePrivate?: true }> = {
 	seatedFromWaitingListAt: { expr: sql`wl.assigned_at` },
 	onWaitingList: { expr: sql`(wl.id is not null and wl.assigned_at is null)` },
 	hasOpenIssue: {
-		expr: sql`(reg.accepted and reg.role <> 'TEAM_MEMBER' and (${paymentStatus} <> 'DONE' or ${postalStatus} <> 'DONE'))`
+		expr: sql`(reg.accepted and reg.role <> 'TEAM_MEMBER' and (${paymentStatus} <> 'DONE' or ${documentsOpen}))`
 	},
 	// seats actually held in any conference: joined only when asked for (see `rows`)
 	participationCount: { expr: sql`coalesce(pc.n, 0)::int` }

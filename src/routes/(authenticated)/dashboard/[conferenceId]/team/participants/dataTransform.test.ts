@@ -27,9 +27,6 @@ function status(userId: string, overrides: Partial<Status> = {}): Status {
 		id: `status-${userId}`,
 		user: { id: userId },
 		paymentStatus: 'PENDING',
-		termsAndConditions: 'PENDING',
-		guardianConsent: 'PENDING',
-		mediaConsent: 'PENDING',
 		didAttend: false,
 		assignedDocumentNumber: null,
 		accessCardId: null,
@@ -45,7 +42,8 @@ const empty: QueryData = {
 	singleParticipants: [],
 	teamMembers: [],
 	participantStatuses: [],
-	waitingListEntries: []
+	waitingListEntries: [],
+	documentStatuses: []
 };
 
 const start = new Date('2026-03-12T09:00:00Z');
@@ -93,7 +91,7 @@ describe('transformParticipants', () => {
 			phone: '123',
 			participationCount: 3,
 			paymentStatus: 'PENDING',
-			postalRegistrationStatus: 'PENDING',
+			documentsStatus: 'NOT_REQUIRED',
 			didAttend: null,
 			documentNumber: null,
 			ageAtConference: null,
@@ -360,29 +358,33 @@ describe('transformParticipants', () => {
 		expect(supervisor(false).hasOpenIssue).toBe(false);
 	});
 
-	test('joins the status row and derives the postal registration status', () => {
+	test('joins the status row and sums up the documents of its participant row', () => {
 		const adult = user('adult', { birthday: new Date('1990-01-01') });
-		const minor = user('minor', { birthday: new Date('2015-01-01') });
-		const problem = user('problem');
+		const people = ['open', 'problem', 'none'].map((id) => user(id));
 		const rows = transformParticipants({
 			queryData: {
 				...empty,
-				teamMembers: [
-					{ id: 'member-2', role: 'MEMBER', user: adult },
-					{ id: 'member-3', role: 'MEMBER', user: minor },
-					{ id: 'member-4', role: 'MEMBER', user: problem }
-				],
+				teamMembers: [adult, ...people].map((person, index) => ({
+					id: `member-${index}`,
+					role: 'MEMBER',
+					user: person
+				})),
 				participantStatuses: [
 					status('adult', {
 						paymentStatus: 'DONE',
-						termsAndConditions: 'DONE',
-						mediaConsent: 'DONE',
 						didAttend: true,
 						assignedDocumentNumber: 7,
 						accessCardId: 'card'
 					}),
-					status('minor', { termsAndConditions: 'DONE', mediaConsent: 'DONE' }),
-					status('problem', { mediaConsent: 'PROBLEM' })
+					status('open'),
+					status('problem')
+				],
+				documentStatuses: [
+					{ participantId: 'status-adult', status: 'COMPLETE' },
+					{ participantId: 'status-open', status: 'COMPLETE' },
+					{ participantId: 'status-open', status: 'IN_PROGRESS' },
+					{ participantId: 'status-problem', status: 'PROBLEM' },
+					{ participantId: 'status-problem', status: 'OPEN' }
 				]
 			},
 			startConference: start,
@@ -390,14 +392,46 @@ describe('transformParticipants', () => {
 		});
 		expect(rows[0]).toMatchObject({
 			paymentStatus: 'DONE',
-			postalRegistrationStatus: 'DONE',
+			documentsStatus: 'COMPLETE',
 			didAttend: true,
 			documentNumber: 7,
 			accessCardId: 'card'
 		});
 		expect(rows[0].ageAtConference).toBe(36);
-		expect(rows[1].postalRegistrationStatus).toBe('PENDING');
-		expect(rows[2].postalRegistrationStatus).toBe('PROBLEM');
+		expect(rows.slice(1).map((row) => row.documentsStatus)).toEqual([
+			'IN_PROGRESS',
+			'PROBLEM',
+			'NOT_REQUIRED'
+		]);
+	});
+
+	test('open documents are an open issue, complete or unasked ones are not', () => {
+		const single = (documentStatus: string | undefined) =>
+			transformParticipants({
+				queryData: {
+					...empty,
+					singleParticipants: [
+						{
+							id: 'single-1',
+							applied: true,
+							school: null,
+							assignedRole: { id: 'role-1', name: 'Press', icon: null },
+							user: user('s')
+						}
+					],
+					participantStatuses: [status('s', { paymentStatus: 'DONE' })],
+					documentStatuses: documentStatus
+						? [{ participantId: 'status-s', status: documentStatus }]
+						: []
+				},
+				startConference: start,
+				endConference: end
+			})[0].hasOpenIssue;
+
+		expect(single('AWAITING_GUARDIAN')).toBe(true);
+		expect(single('PROBLEM')).toBe(true);
+		expect(single('COMPLETE')).toBe(false);
+		expect(single(undefined)).toBe(false);
 	});
 
 	test('tells where the documents are, by the conference setting', () => {

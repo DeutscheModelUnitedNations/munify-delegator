@@ -22,9 +22,9 @@
 	const zones = $derived(await scanZones({ picture, readCodes: browserPlatform.readCodes }));
 
 	const stateLabel: Record<FieldState, () => string> = {
-		yes: () => m.agreementStateYes(),
-		no: () => m.agreementStateNo(),
-		unclear: () => m.agreementStateUnclear()
+		yes: () => m.readingStateYes(),
+		no: () => m.readingStateNo(),
+		unclear: () => m.readingStateUnclear()
 	};
 </script>
 
@@ -50,7 +50,7 @@
 				<title>
 					{m.postalScanZone({
 						field: fieldLabel[zone.field](),
-						state: state ? stateLabel[state]() : m.agreementStateUnknown()
+						state: state ? stateLabel[state]() : m.readingStateUnknown()
 					})}
 				</title>
 			</polygon>

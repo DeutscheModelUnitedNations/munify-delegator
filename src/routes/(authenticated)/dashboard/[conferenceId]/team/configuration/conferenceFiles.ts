@@ -4,10 +4,6 @@ const CONFERENCE_FILE_FIELDS = [
 	'image',
 	'emblem',
 	'logo',
-	'contract',
-	'guardianConsent',
-	'mediaConsent',
-	'termsAndConditions',
 	'certificate'
 ] as const satisfies ConferenceFileField[];
 

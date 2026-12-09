@@ -1,7 +1,7 @@
 <!--
 	@component
-	The postal guide as a dialog, shown before documents are downloaded outside the postal
-	registration page. Closed before its end there is no download, and it goes on where it was.
+	The postal guide as a dialog, shown before the guardian sheet is downloaded outside the
+	documents flow's own guide. Closed before its end there is no download, and it goes on where it was.
 -->
 <script module lang="ts">
 	import { createGuideProgress, type GuideProgress } from './guideProgress.svelte.js';
@@ -44,7 +44,7 @@
 		{progress}
 		onComplete={complete}
 		finish={{
-			label: m.downloadDocuments(),
+			label: m.guardianSheetDownload(),
 			icon: 'download-simple',
 			onclick: () => postalGuide.close(true)
 		}}

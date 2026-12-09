@@ -19,6 +19,7 @@ vi.mock('#api/db/db', () => ({
 }));
 vi.mock('./mailTransport', () => ({ mailTransport: {} }));
 vi.mock('#api/pubsub', () => ({ emailLogPubsub: { updated: () => undefined } }));
+vi.mock('../storedFile/storedFileService', () => ({ readStoredFile: async () => undefined }));
 vi.mock('#api/services/requestLocale', () => ({
 	localeOfUser: (locale: string | null) => locale ?? 'de',
 	runWithLocale: ({ fn }: { locale: string; fn: () => unknown }) => fn()
@@ -40,12 +41,13 @@ const conference: EmailSnapshot['conference'] = {
 	title: 'MUN-SH 2027',
 	state: 'PREPARATION',
 	assignmentReleased: true,
-	unlockPostals: true,
+	unlockDocuments: true,
 	unlockPayments: true,
 	applicationDeadline: new Date('2026-12-01T12:00:00Z'),
 	paymentDeadline: null,
 	postalDeadline: null,
 	startConference: new Date('2027-03-01T08:00:00Z'),
+	ageOfMajority: 18,
 	timezone: 'Europe/Berlin',
 	certificateAvailable: true,
 	chaseUrl: null

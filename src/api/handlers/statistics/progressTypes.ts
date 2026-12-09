@@ -1,28 +1,30 @@
 import { schemaBuilder } from '#api/rumble';
 
-// The GraphQL types of the statistics about the conference's operational state: postal
-// registration and payment, the waiting list, the supervisors and the papers. They describe the
+// The GraphQL types of the statistics about the conference's operational state: application
+// documents and payment, the waiting list, the supervisors and the papers. They describe the
 // whole conference, whatever the filter. `statisticsViews.ts` computes them.
 
-export const postalPaymentProgressType = schemaBuilder.simpleObject(
-	'StatisticsResultPostalPaymentProgress',
+export const documentsPaymentProgressType = schemaBuilder.simpleObject(
+	'StatisticsResultDocumentsPaymentProgress',
 	{
 		description:
-			'Postal registration and payment of the people expected to complete them: delegation members and single participants with a role, and supervisors who attend.',
+			'Application documents and payment of the people expected to complete them: delegation members and single participants with a role, and supervisors who attend.',
 		fields: (t) => ({
 			maxParticipants: t.int({
 				description: 'Everybody expected to complete them, the whole the other figures add up to.'
 			}),
-			postalDone: t.int({ description: 'Expected people whose postal registration is complete.' }),
-			postalPending: t.int({
-				description: 'Expected people whose postal registration is neither complete nor faulty.'
+			documentsDone: t.int({
+				description: 'Expected people whose application documents are complete.'
 			}),
-			postalProblem: t.int({
-				description: 'Expected people whose postal registration has a problem.'
+			documentsPending: t.int({
+				description: 'Expected people whose application documents are neither complete nor faulty.'
 			}),
-			postalPercentage: t.int({
+			documentsProblem: t.int({
+				description: 'Expected people whose application documents have a problem.'
+			}),
+			documentsPercentage: t.int({
 				description:
-					'`postalDone` of `maxParticipants`, in whole percent; 0 when nobody is expected.'
+					'`documentsDone` of `maxParticipants`, in whole percent; 0 when nobody is expected.'
 			}),
 			paymentDone: t.int({ description: 'Expected people whose payment is complete.' }),
 			paymentPending: t.int({ description: 'Expected people whose payment is still open.' }),
@@ -32,11 +34,11 @@ export const postalPaymentProgressType = schemaBuilder.simpleObject(
 					'`paymentDone` of `maxParticipants`, in whole percent; 0 when nobody is expected.'
 			}),
 			bothComplete: t.int({ description: 'Expected people done with both.' }),
-			postalOnlyComplete: t.int({
-				description: 'Expected people done with the postal registration but not the payment.'
+			documentsOnlyComplete: t.int({
+				description: 'Expected people done with the application documents but not the payment.'
 			}),
 			paymentOnlyComplete: t.int({
-				description: 'Expected people done with the payment but not the postal registration.'
+				description: 'Expected people done with the payment but not the application documents.'
 			}),
 			neitherComplete: t.int({
 				description: 'Expected people done with neither, including those nothing is recorded for.'
@@ -208,6 +210,34 @@ export const paymentTransfersType = schemaBuilder.simpleObject('StatisticsResult
 		timeline: t.field({
 			type: [paymentTransferDay],
 			description: 'Amounts reported and received per day, the last six weeks.'
+		})
+	})
+});
+
+const documentProgressDay = schemaBuilder.simpleObject('StatisticsResultDocumentDay', {
+	description: 'One day of a document timeline.',
+	fields: (t) => ({
+		date: t.field({ type: 'Date', description: 'The day (UTC).' }),
+		signed: t.int({ description: 'Valid signatures made that day.' })
+	})
+});
+
+export const documentProgressType = schemaBuilder.simpleObject('StatisticsResultDocumentProgress', {
+	description:
+		'How far the people a published document asks are with it, by its status (`documentStatuses`). Current; ignores the filter.',
+	fields: (t) => ({
+		documentId: t.string(),
+		title: t.string(),
+		asked: t.int({ description: 'Everybody the document asks for a signature.' }),
+		open: t.int(),
+		inProgress: t.int({ description: 'Answers saved, not signed.' }),
+		resign: t.int({ description: 'Their signature was taken back; to sign again.' }),
+		awaitingGuardian: t.int({ description: 'Signed by a minor, the guardians have not yet.' }),
+		problem: t.int({ description: 'Marked as a problem by the team.' }),
+		complete: t.int(),
+		timeline: t.field({
+			type: [documentProgressDay],
+			description: 'Valid signatures per day, the last six weeks.'
 		})
 	})
 });

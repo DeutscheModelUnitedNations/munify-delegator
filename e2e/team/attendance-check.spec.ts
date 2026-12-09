@@ -5,80 +5,76 @@ import {
 	E2E_ATTENDANCE_CARE_ID,
 	E2E_ATTENDANCE_CONFERENCE_ID
 } from '../seed/attendance';
+import { graphql } from '../support/graphql';
 
 // The entrance check is the server's: the scanner shows what the lookup finds open, and a recorded
 // scan stores the verdict the server reaches, never one the scanner sends. Ada's payment and terms
 // are pending in the attendance seed, so her check never passes.
 
-type GraphQLResult = {
-	data?: Record<string, Record<string, unknown> | null> | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-};
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
+/** Each root field's row, as far as these checks read it. */
+type Rows = Record<string, Record<string, unknown> | null>;
 
 const conferenceId = E2E_ATTENDANCE_CONFERENCE_ID;
 
 async function startSession(page: Page, mode: 'CHECK' | 'RECORD' | 'BADGE') {
 	const id = crypto.randomUUID();
-	const result = await gql(
+	const result = await graphql<Rows>({
 		page,
-		`mutation ($id: ID!, $c: ID!, $o: String!, $mode: AttendancesessionmodeEnum!) {
+		query: `mutation ($id: ID!, $c: ID!, $o: String!, $mode: AttendancesessionmodeEnum!) {
 			startAttendanceSession(id: $id, conferenceId: $c, occasion: $o, mode: $mode) { id }
 		}`,
-		{ id, c: conferenceId, o: `Check ${id.slice(0, 8)}`, mode }
-	);
+		variables: { id, c: conferenceId, o: `Check ${id.slice(0, 8)}`, mode },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	return id;
 }
 
 const lookup = (page: Page, sessionId: string) =>
-	gql(
+	graphql<Rows>({
 		page,
-		`query ($c: ID!, $code: String!, $s: ID) {
+		query: `query ($c: ID!, $code: String!, $s: ID) {
 			scanLookup(conferenceId: $c, code: $code, sessionId: $s, asScan: true) {
 				issues checkPassed mayRecordAnyway
 			}
 		}`,
-		{ c: conferenceId, code: E2E_ATTENDANCE_ADA_ID, s: sessionId }
-	);
+		variables: { c: conferenceId, code: E2E_ATTENDANCE_ADA_ID, s: sessionId },
+		locale: 'en'
+	});
 
 const record = (page: Page, sessionId: string) =>
-	gql(
+	graphql<Rows>({
 		page,
-		`mutation ($u: ID!, $c: ID!, $s: ID!) {
+		query: `mutation ($u: ID!, $c: ID!, $s: ID!) {
 			createAttendanceEntry(userId: $u, conferenceId: $c, sessionId: $s) { checkPassed }
 		}`,
-		{ u: E2E_ATTENDANCE_ADA_ID, c: conferenceId, s: sessionId }
-	);
+		variables: { u: E2E_ATTENDANCE_ADA_ID, c: conferenceId, s: sessionId },
+		locale: 'en'
+	});
 
 /** Records Ada's scan, handing her the card. */
 const recordCard = (page: Page, sessionId: string, accessCardId: string) =>
-	gql(
+	graphql<Rows>({
 		page,
-		`mutation ($u: ID!, $c: ID!, $s: ID!, $card: String!) {
+		query: `mutation ($u: ID!, $c: ID!, $s: ID!, $card: String!) {
 			createAttendanceEntry(userId: $u, conferenceId: $c, sessionId: $s, accessCardId: $card) {
 				id checkPassed
 			}
 		}`,
-		{ u: E2E_ATTENDANCE_ADA_ID, c: conferenceId, s: sessionId, card: accessCardId }
-	);
+		variables: { u: E2E_ATTENDANCE_ADA_ID, c: conferenceId, s: sessionId, card: accessCardId },
+		locale: 'en'
+	});
 
 /** The card Ada carries, as a session's lookup tells it. */
 async function adasCard(page: Page, sessionId: string) {
-	const result = await gql(
+	const result = await graphql<Rows>({
 		page,
-		`query ($c: ID!, $code: String!, $s: ID) {
+		query: `query ($c: ID!, $code: String!, $s: ID) {
 			scanLookup(conferenceId: $c, code: $code, sessionId: $s) { accessCardId }
 		}`,
-		{ c: conferenceId, code: E2E_ATTENDANCE_ADA_ID, s: sessionId }
-	);
+		variables: { c: conferenceId, code: E2E_ATTENDANCE_ADA_ID, s: sessionId },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	return result.data?.scanLookup?.accessCardId;
 }
@@ -92,7 +88,7 @@ test('a checking session stores the verdict the server reaches', async ({ page }
 
 	const first = await lookup(page, sessionId);
 	expect(first.data?.scanLookup).toMatchObject({
-		issues: ['paymentOpen', 'termsOpen'],
+		issues: ['paymentOpen'],
 		checkPassed: false,
 		mayRecordAnyway: true
 	});
@@ -103,7 +99,7 @@ test('a checking session stores the verdict the server reaches', async ({ page }
 	// Scanned again, the earlier scan is open too, and that one cannot be overridden
 	const again = await lookup(page, sessionId);
 	expect(again.data?.scanLookup).toMatchObject({
-		issues: ['paymentOpen', 'termsOpen', 'alreadyScanned'],
+		issues: ['paymentOpen', 'alreadyScanned'],
 		checkPassed: false,
 		mayRecordAnyway: false
 	});
@@ -117,13 +113,14 @@ test('a session that only records checks nothing', async ({ page }) => {
 
 test('the scanner cannot hand in a verdict of its own', async ({ page }) => {
 	const sessionId = await startSession(page, 'CHECK');
-	const result = await gql(
+	const result = await graphql<Rows>({
 		page,
-		`mutation ($u: ID!, $c: ID!, $s: ID!) {
+		query: `mutation ($u: ID!, $c: ID!, $s: ID!) {
 			createAttendanceEntry(userId: $u, conferenceId: $c, sessionId: $s, checkPassed: true) { id }
 		}`,
-		{ u: E2E_ATTENDANCE_ADA_ID, c: conferenceId, s: sessionId }
-	);
+		variables: { u: E2E_ATTENDANCE_ADA_ID, c: conferenceId, s: sessionId },
+		locale: 'en'
+	});
 	expect(result.errors?.[0]?.message).toMatch(/checkPassed/);
 });
 
@@ -166,8 +163,13 @@ test('an ended badge session hands out no more cards', async ({ page }) => {
 	const stored = await recordCard(page, sessionId, card);
 	expect(stored.errors, JSON.stringify(stored)).toBeUndefined();
 
-	const ended = await gql(page, `mutation ($id: ID!) { endAttendanceSession(id: $id) }`, {
-		id: sessionId
+	const ended = await graphql<Rows>({
+		page,
+		query: `mutation ($id: ID!) { endAttendanceSession(id: $id) }`,
+		variables: {
+			id: sessionId
+		},
+		locale: 'en'
 	});
 	expect(ended.errors, JSON.stringify(ended)).toBeUndefined();
 

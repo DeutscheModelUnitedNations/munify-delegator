@@ -1,13 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { logger } from '#lib/logger';
-import { hasErrorCode } from '#lib/api/errorCodes';
-import { CombinedError } from '@urql/core';
-import {
-	describeEmailConflict,
-	emailConflictError,
-	maskEmail,
-	reportEmailConflict
-} from './emailConflict';
+import { describeEmailConflict, maskEmail, reportEmailConflict } from './emailConflict';
 
 const findFirst = vi.hoisted(() => vi.fn());
 vi.mock('#api/db/db', () => ({ db: { query: { user: { findFirst } } } }));
@@ -72,25 +65,6 @@ describe('describeEmailConflict', () => {
 		});
 		expect(conflict.maskedExistingEmail).toBeUndefined();
 		expect(conflict.redirectTo).not.toContain('existingEmail');
-	});
-
-	test('answers as an EMAIL_CONFLICT error carrying the page to show', () => {
-		const conflict = describeEmailConflict({
-			userSubject: 'u1',
-			email: 'new@example.org',
-			existing: { email: 'old@example.org' }
-		});
-		const error = emailConflictError(conflict);
-		expect(
-			hasErrorCode({ err: new CombinedError({ graphQLErrors: [error] }), code: 'EMAIL_CONFLICT' })
-		).toBe(true);
-		expect(error.extensions).toMatchObject({
-			isNewUser: false,
-			maskedConflictingEmail: 'ne***@example.org',
-			maskedExistingEmail: 'ol***@example.org',
-			refId: 'u1',
-			redirectTo: conflict.redirectTo
-		});
 	});
 });
 

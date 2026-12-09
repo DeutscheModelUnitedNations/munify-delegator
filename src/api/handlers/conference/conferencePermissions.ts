@@ -31,10 +31,6 @@ const MEMBERS_ONLY = {
 	postalZip: false,
 	postalCity: false,
 	postalCountry: false,
-	contractFileId: false,
-	guardianConsentFileId: false,
-	mediaConsentFileId: false,
-	termsAndConditionsFileId: false,
 	certificateFileId: false,
 	documentLayouts: false
 };
@@ -104,15 +100,11 @@ const CONFERENCE_CONTENT_ARGS: readonly string[] = [
 	'postalZip',
 	'postalCity',
 	'postalCountry',
-	'contractFileId',
-	'guardianConsentFileId',
-	'mediaConsentFileId',
-	'termsAndConditionsFileId',
 	'certificateFileId',
 	'state',
 	'unlockPayments',
 	'paymentDeadline',
-	'unlockPostals',
+	'unlockDocuments',
 	'postalDeadline',
 	'postalLostAfterDays',
 	'isOpenPaperSubmission',
@@ -185,10 +177,6 @@ export async function assertCanClaimConferenceFiles({
 	await claim({ field: 'image', fileId: args.imageFileId });
 	await claim({ field: 'emblem', fileId: args.emblemFileId });
 	await claim({ field: 'logo', fileId: args.logoFileId });
-	await claim({ field: 'contract', fileId: args.contractFileId });
-	await claim({ field: 'guardianConsent', fileId: args.guardianConsentFileId });
-	await claim({ field: 'mediaConsent', fileId: args.mediaConsentFileId });
-	await claim({ field: 'termsAndConditions', fileId: args.termsAndConditionsFileId });
 	await claim({ field: 'certificate', fileId: args.certificateFileId });
 }
 

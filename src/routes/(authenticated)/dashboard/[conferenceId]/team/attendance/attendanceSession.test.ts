@@ -60,9 +60,7 @@ describe('attendanceSession', () => {
 				graphQLErrors: [new GraphQLError(message, { extensions: { code } })]
 			});
 		expect(isAlreadyScanned(refused('ALREADY_SCANNED', 'Schon eingecheckt'))).toBe(true);
-		expect(isAlreadyScanned(refused('EMAIL_CONFLICT', 'Already scanned in this session'))).toBe(
-			false
-		);
+		expect(isAlreadyScanned(refused('CONFLICT', 'Already scanned in this session'))).toBe(false);
 		expect(isAlreadyScanned(new Error('Already scanned in this session'))).toBe(false);
 		expect(isAlreadyScanned('ALREADY_SCANNED')).toBe(false);
 	});

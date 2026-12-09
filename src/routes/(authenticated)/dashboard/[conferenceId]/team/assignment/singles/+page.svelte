@@ -284,9 +284,9 @@
 					{onDrop}
 				>
 					{#snippet children(listHeight)}
-						<VirtualList items={holders} height={listHeight} let:item={single}>
+						<VirtualList items={holders} height={listHeight} let:item>
 							<div class="pb-2">
-								{@render singleCard(single, roleContainer(role.id), true)}
+								{@render singleCard(item, roleContainer(role.id), true)}
 							</div>
 						</VirtualList>
 					{/snippet}

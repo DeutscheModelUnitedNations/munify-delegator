@@ -4,7 +4,7 @@ import type { ConferenceFeature, FeatureRequirement } from './conferenceFeatures
 /** The feature switches' names, as the settings cards and the API's refusals call them. */
 const FEATURE_LABELS: Record<ConferenceFeature, () => string> = {
 	unlockPayments: m.featurePayments,
-	unlockPostals: m.featurePostals,
+	unlockDocuments: m.featurePostals,
 	isOpenPaperSubmission: m.featurePaperSubmission,
 	showCalendar: m.featureCalendar,
 	messagingEnabled: m.featureMessaging,
@@ -18,7 +18,7 @@ const REQUIREMENT_LABELS: Record<FeatureRequirement, () => string> = {
 	bankAccountHolder: m.featureRequirementBankAccountHolder,
 	iban: m.featureRequirementIban,
 	postalAddress: m.featureRequirementPostalAddress,
-	postalTemplates: m.featureRequirementPostalTemplates,
+	publishedDocument: m.featureRequirementPublishedDocument,
 	agendaItem: m.featureRequirementAgendaItem,
 	calendarDay: m.featureRequirementCalendarDay,
 	publishedGuide: m.featureRequirementPublishedGuide

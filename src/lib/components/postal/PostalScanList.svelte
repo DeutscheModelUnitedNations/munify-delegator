@@ -15,8 +15,8 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import ScanPreview from './ScanPreview.svelte';
 	import ScanThumbnail from './ScanThumbnail.svelte';
-	import { formatFileSize } from './fileSize';
-	import { inDocumentOrder, pageLabel } from './agreementGroupLabels';
+	import { formatFileSize } from '#lib/helpers/fileSize';
+	import { PAPER_FIELDS } from '#lib/paperScan/fields';
 
 	let { conferenceParticipantId }: { conferenceParticipantId: string } = $props();
 
@@ -34,7 +34,7 @@
 		})
 	);
 
-	const scans = $derived(inDocumentOrder(stored));
+	const scans = $derived(stored);
 
 	const sourceLabel: Record<PostalscansourceEnum, () => string> = {
 		UPLOAD: () => m.postalScanSourceUpload(),
@@ -48,7 +48,9 @@
 	const opened = $derived(scans.find((scan) => scan.id === openId));
 
 	const nameOf = (scan: { fields: string[]; file: { fileName?: string | null } }) =>
-		pageLabel(scan.fields) ?? scan.file.fileName ?? m.postalScanUntitled();
+		(scan.fields.some((field) => Object.hasOwn(PAPER_FIELDS, field))
+			? m.userCardGuardianSheet()
+			: scan.file.fileName) ?? m.postalScanUntitled();
 
 	async function remove(id: string) {
 		const promise = Promise.resolve(client.mutate.deletePostalScan({ __args: { id } }));

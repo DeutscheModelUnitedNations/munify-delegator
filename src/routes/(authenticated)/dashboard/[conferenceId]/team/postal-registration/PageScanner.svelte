@@ -131,16 +131,16 @@
 		>
 			<h2 class="text-lg font-bold">{m.paperSessionSummaryTitle()}</h2>
 			<div class="flex flex-wrap gap-2">
-				<span class="badge badge-lg badge-ghost"
-					>{m.paperSessionPages({ count: summary.pages })}</span
-				>
+				<span class="badge badge-lg badge-ghost">
+					{m.paperSessionPages({ count: summary.pages })}
+				</span>
 				<span class="badge badge-lg badge-success badge-soft">
 					{m.paperSessionStored({ count: summary.stored })}
 				</span>
 				{#if summary.known > 0}
-					<span class="badge badge-lg badge-ghost"
-						>{m.paperBatchKnown({ count: summary.known })}</span
-					>
+					<span class="badge badge-lg badge-ghost">
+						{m.paperBatchKnown({ count: summary.known })}
+					</span>
 				{/if}
 				{#if summary.problems > 0}
 					<span class="badge badge-lg badge-error badge-soft">

@@ -81,35 +81,32 @@ export const conference = snakeCase.table('conference', {
 	 * no deadline. Paying stays possible after it.
 	 */
 	paymentDeadline: timestamp({ precision: 3 }),
-	guardianConsentFileId: fileRef(),
 	iban: text(),
-	mediaConsentFileId: fileRef(),
 	postalApartment: text(),
 	postalCity: text(),
 	postalCountry: text(),
 	postalName: text(),
 	postalStreet: text(),
 	postalZip: text(),
-	termsAndConditionsFileId: fileRef(),
 	unlockPayments: boolean().default(false).notNull(),
-	unlockPostals: boolean().default(false).notNull(),
+	unlockDocuments: boolean().default(false).notNull(),
 	/**
 	 * After how many days documents said to be in the post (`postalSentAt`) that have not arrived
 	 * count as possibly lost.
 	 */
 	postalLostAfterDays: integer().default(14).notNull(),
 	/**
-	 * Until when the postal documents are to arrive; shown on the postal registration page, the
-	 * participants' status and the team's timeline. `null` for no deadline. Sending stays possible
-	 * after it.
+	 * Until when the application documents are to be signed and a minor's guardian sheet is to
+	 * arrive; shown on the documents page, the participants' status and the team's timeline. `null`
+	 * for no deadline. Signing and sending stay possible after it.
 	 */
 	postalDeadline: timestamp({ precision: 3 }),
 	linkToPaperInbox: text(),
-	contractFileId: fileRef(),
 	certificateFileId: fileRef(),
 	/**
-	 * Where the generated parts go on each template - the certificate, the contract, the consents -
-	 * by document (`#lib/helpers/documentLayout.ts`); a document or element without one uses its default.
+	 * Where the generated parts go on the certificate's template, by document
+	 * (`#lib/helpers/documentLayout.ts`); an element without one uses its default. Layouts of the
+	 * paper forms stored before stay in it unread.
 	 */
 	documentLayouts: jsonb(),
 	registrationDeadlineGracePeriodMinutes: integer().default(30).notNull(),
@@ -157,6 +154,12 @@ export const conference = snakeCase.table('conference', {
 	 * nothing is refused. Empty switches that limit off.
 	 */
 	participantMinAge: integer().default(15),
+	/**
+	 * The age at which a person counts as of age on the first conference day; younger people are
+	 * minors (their guardians sign, announcements for minors reach them). People without a
+	 * birthday count as minors.
+	 */
+	ageOfMajority: integer().default(18).notNull(),
 	participantMaxAge: integer().default(21),
 	supervisorMinAge: integer().default(21),
 	/**

@@ -3,6 +3,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { searchSchools } from './applications';
+	import DropdownMenu from '#lib/components/DropdownMenu.svelte';
 
 	/** The status and school filters of the sighting. */
 	interface Props {
@@ -33,7 +34,6 @@
 	function choose(id: string) {
 		typed = '';
 		onSchool(id);
-		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 	}
 
 	const statusLabels: Record<SightingStatus, string> = {
@@ -56,20 +56,30 @@
 		<option value={option}>{statusLabels[option]}</option>
 	{/each}
 </select>
-<div class="dropdown">
-	<label class="input w-auto max-w-xs">
+<DropdownMenu
+	label={m.school()}
+	triggerClass="btn max-w-xs font-normal"
+	menuClass="w-80"
+	alignStart
+	panel
+>
+	{#snippet trigger()}
 		<i aria-hidden="true" class="ph-duotone ph-graduation-cap opacity-60"></i>
+		<span class="sr-only">{m.school()}:</span>
+		<span class="truncate">{schoolId === null ? m.assignmentAllSchools() : chosenName}</span>
+		<i aria-hidden="true" class="ph-duotone ph-caret-down text-xs"></i>
+	{/snippet}
+	<label class="input input-sm w-full">
+		<i aria-hidden="true" class="ph-duotone ph-magnifying-glass opacity-60"></i>
 		<input
 			type="search"
 			aria-label={m.school()}
-			placeholder={schoolId === null ? m.assignmentAllSchools() : chosenName}
+			placeholder={m.search()}
 			bind:value={typed}
+			{@attach (node) => node.focus()}
 		/>
 	</label>
-	<ul
-		tabindex="-1"
-		class="dropdown-content menu bg-base-100 rounded-box border-base-300 z-10 mt-1 max-h-80 w-80 flex-nowrap overflow-y-auto border p-2 shadow-lg"
-	>
+	<ul class="menu mt-2 max-h-80 w-full flex-nowrap overflow-y-auto p-0">
 		{#each schools as option (option.schoolId ?? '')}
 			<li>
 				<button type="button" onclick={() => choose(option.schoolId ?? '')}>
@@ -84,7 +94,7 @@
 			</li>
 		{/each}
 	</ul>
-</div>
+</DropdownMenu>
 {#if schoolId !== null}
 	<button
 		class="btn btn-ghost btn-sm"

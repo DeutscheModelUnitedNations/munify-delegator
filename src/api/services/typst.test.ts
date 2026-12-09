@@ -1,3 +1,5 @@
+// @vitest-environment node
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -5,8 +7,20 @@ import { decodePDFRawStream, PDFArray, PDFDocument, PDFRawStream } from 'pdf-lib
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { NAMES_IN_EVERY_SCRIPT } from '#lib/api/namesInEveryScript';
 import { committeeTextToTypst } from '#lib/guide/guideTypst';
+import { signedDocumentToTypst } from '#lib/documents/documentTypst';
+import { signaturePlacementsOf } from '#lib/documents/guardianSheet';
+import { referencesToTypst } from '#lib/documents/referencesTypst';
+import { pdfText as pdfTextOf } from '#lib/paperScan/scanSimulation';
+import { guardianSheetToTypst, SIGNATURE_LABEL } from '#lib/documents/guardianSheetTypst';
+import { sampleGuardianSheetInput, signedDocumentInput } from '#lib/documents/testContent';
 import { paperToTypst } from '#lib/helpers/paperTypst';
-import { compileTypst, copyBrandLogo, typstFontArgs } from './typst';
+import {
+	compileAndQueryTypst,
+	compileTypst,
+	copyBrandLogo,
+	typstFontArgs,
+	withTempDir
+} from './typst';
 
 /**
  * The templates compiled by the real compiler with the shipped fonts: a template that stops
@@ -58,6 +72,37 @@ async function missingGlyphs(pdf: Buffer) {
 }
 
 const names = Object.values(NAMES_IN_EVERY_SCRIPT);
+
+describe('withTempDir', () => {
+	test('hands over a fresh folder and removes it with what was put in it', async () => {
+		let used = '';
+		const answer = await withTempDir({
+			prefix: 'with-temp-dir-',
+			run: async (dir) => {
+				used = dir;
+				await writeFile(join(dir, 'source.typ'), 'Hallo');
+				return 42;
+			}
+		});
+		expect(answer).toBe(42);
+		expect(used).toContain('with-temp-dir-');
+		expect(existsSync(used)).toBe(false);
+	});
+
+	test('removes the folder when the work fails too', async () => {
+		let used = '';
+		await expect(
+			withTempDir({
+				prefix: 'with-temp-dir-',
+				run: async (dir) => {
+					used = dir;
+					throw new Error('compile failed');
+				}
+			})
+		).rejects.toThrow('compile failed');
+		expect(existsSync(used)).toBe(false);
+	});
+});
 
 describe('typstFontArgs', () => {
 	test('points the compiler at the fonts of the checkout', () => {
@@ -146,6 +191,98 @@ describe('templates', () => {
 		const pdf = await compileTypst({ dir, source });
 		expect(pdfText(pdf)).toContain('Outfit');
 	});
+});
+
+describe('signed documents', () => {
+	// ticked and empty boxes, a choice and a text answer, then the proof
+	test('a signed document compiles', { timeout: 30_000 }, async () => {
+		const source = signedDocumentToTypst(
+			signedDocumentInput({
+				facts: { minor: true, participation: 'DELEGATE' },
+				// a full SHA-256, which once ran into the next column
+				version: { number: 2, hash: 'f'.repeat(64) },
+				brand: 'munbw',
+				logo: await copyBrandLogo({ brand: 'munbw', dir })
+			})
+		);
+		const pdf = await compileTypst({ dir, source });
+		expect(pdfText(pdf).startsWith('%PDF')).toBe(true);
+	});
+
+	test('a guardian sheet compiles', { timeout: 30_000 }, async () => {
+		const source = guardianSheetToTypst({
+			...sampleGuardianSheetInput,
+			brand: 'mun-sh',
+			logo: await copyBrandLogo({ brand: 'mun-sh', dir })
+		});
+		const pdf = await compileTypst({ dir, source });
+		expect(pdfText(pdf).startsWith('%PDF')).toBe(true);
+	});
+
+	test(
+		'a guardian sheet reports a whole signature block per document',
+		{ timeout: 30_000 },
+		async () => {
+			const [media] = sampleGuardianSheetInput.documents;
+			const long = { ...media, blocks: Array.from({ length: 14 }, () => media.blocks).flat() };
+			const documents = [long, { ...media, documentId: 'second' }];
+			const { pdf, reported } = await compileAndQueryTypst({
+				dir,
+				source: guardianSheetToTypst({ ...sampleGuardianSheetInput, documents }),
+				label: SIGNATURE_LABEL
+			});
+			expect(pdfText(pdf).startsWith('%PDF')).toBe(true);
+			const placements = signaturePlacementsOf({ reported, documentCount: 2 });
+			expect(placements).not.toBeNull();
+			const [first, second] = placements ?? [];
+			expect(first.page).toBeGreaterThan(1);
+			expect(second.page).toBe(first.page + 1);
+		}
+	);
+});
+
+describe('referenced documents', () => {
+	test('compile as a PDF of their own', { timeout: 30_000 }, async () => {
+		const source = referencesToTypst({
+			brand: 'mun-sh',
+			lang: 'de',
+			conference: 'MUN-SH 2027',
+			references: sampleGuardianSheetInput.references,
+			labels: { version: 'Fassung', references: 'Verwiesene Dokumente' }
+		});
+		const pdf = await compileTypst({ dir, source });
+		expect(pdfText(pdf).startsWith('%PDF')).toBe(true);
+	});
+});
+
+describe('guardian sheet signatures', () => {
+	test(
+		'a signature never stands alone on its page, wherever the text ends',
+		{ timeout: 120_000 },
+		async () => {
+			const [media] = sampleGuardianSheetInput.documents;
+			for (const repeats of [3, 4, 5, 6, 7, 8, 9]) {
+				const blocks = [
+					...Array.from({ length: repeats }, () => media.blocks).flat(),
+					'Schlusssatz des Dokuments.'
+				];
+				const { pdf, reported } = await compileAndQueryTypst({
+					dir,
+					source: guardianSheetToTypst({
+						...sampleGuardianSheetInput,
+						documents: [{ ...media, blocks }],
+						references: []
+					}),
+					label: SIGNATURE_LABEL
+				});
+				const [placement] = signaturePlacementsOf({ reported, documentCount: 1 }) ?? [];
+				expect(placement, `${repeats} repeats`).toBeDefined();
+				const { texts } = await pdfTextOf({ bytes: new Uint8Array(pdf), page: placement.page - 1 });
+				const page = texts.map(({ text }) => text).join(' ');
+				expect(page, `${repeats} repeats`).toContain('Schlusssatz');
+			}
+		}
+	);
 });
 
 describe('marks followed by brackets', () => {

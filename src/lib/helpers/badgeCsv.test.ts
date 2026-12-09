@@ -16,20 +16,10 @@ describe('badgeRow', () => {
 			countryAlpha2Code: 'de',
 			alternativeImage: 'img',
 			pronouns: 'she/her',
-			id: 'u',
-			mediaConsentStatus: 'ALLOWED_ALL'
+			id: 'u'
 		});
 		expect(full).toHaveLength(badgeHeader.length);
-		expect(full).toEqual([
-			'Ada Lovelace',
-			'GA',
-			'Germany',
-			'de',
-			'img',
-			'she/her',
-			'u',
-			'ALLOWED_ALL'
-		]);
+		expect(full).toEqual(['Ada Lovelace', 'GA', 'Germany', 'de', 'img', 'she/her', 'u']);
 		expect(badgeRow({ name: 'Ada', countryName: 'Team' })).toEqual([
 			'Ada',
 			'',
@@ -37,8 +27,7 @@ describe('badgeRow', () => {
 			'',
 			'',
 			'',
-			'',
-			'NOT_SET'
+			''
 		]);
 	});
 });
@@ -47,8 +36,7 @@ describe('personBadge', () => {
 	const person = {
 		name: 'Ada Lovelace',
 		pronouns: 'sie/ihr',
-		id: 'u1',
-		mediaConsentStatus: 'NOT_SET'
+		id: 'u1'
 	};
 
 	test('shows a nation by its flag, a label under the UN flag, a supervisor by an image', () => {
@@ -67,16 +55,7 @@ describe('personBadge', () => {
 		const image = badgeRow(
 			personBadge({ person, seat: { kind: 'image', label: 'Betreuung', image: 'supervisor' } })
 		);
-		expect(nation).toEqual([
-			'Ada Lovelace',
-			'GV',
-			'Deutschland',
-			'de',
-			'',
-			'sie/ihr',
-			'u1',
-			'NOT_SET'
-		]);
+		expect(nation).toEqual(['Ada Lovelace', 'GV', 'Deutschland', 'de', '', 'sie/ihr', 'u1']);
 		expect(label[3]).toBe('un');
 		expect(image[4]).toBe('supervisor');
 		expect([nation, label, image].every(generatorAccepts)).toBe(true);

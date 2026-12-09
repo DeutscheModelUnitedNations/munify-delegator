@@ -53,6 +53,13 @@ import { addMessages, addMessagingAccountSettings } from './seed-dev/messages';
 import { addAnnouncements } from './seed-dev/announcements';
 import { addNotifications, addSlackWorkspaces } from './seed-dev/notifications';
 import { addGuide, addGuideBasics } from './seed-dev/guide';
+import {
+	addConferenceDocuments,
+	addDocumentStates,
+	addDocumentTemplates,
+	addPaperRecord,
+	addStepDocuments
+} from './seed-dev/documents';
 import { logger } from '#lib/logger';
 
 // Run outside SvelteKit, so the connection string comes straight off the process rather than
@@ -102,6 +109,7 @@ addSlackWorkspaces(batch);
 addScannerAccesses(batch);
 addDuplicateScenarioAccounts(batch);
 addGuideBasics(batch);
+addDocumentTemplates(batch);
 
 for (const plan of conferencePlans) {
 	const templates = await conferenceTemplatePdfs(
@@ -111,14 +119,21 @@ for (const plan of conferencePlans) {
 	if (plan.key === 'elsewhere') {
 		// Another organizer's conference: nothing of the dev team in it, only the duplicate scenarios.
 		addElsewhereTeam(cs);
+		// every conference has the flow's fixed steps
+		addStepDocuments(cs);
 		addDuplicateScenarioParticipants(cs);
 		continue;
 	}
 	addTeam(cs);
+	const published = await addConferenceDocuments(cs);
+	addStepDocuments(cs);
 	// Personas before the crowd: their fixed codes and nation are reserved first.
 	if (plan.assigned) addAssignedPersonas(cs);
 	else addRegistrationPersonas(cs);
 	addCrowd(cs);
+	// after the people: who signed what, and the minors' guardian sheets
+	addDocumentStates({ cs, published });
+	if (plan.with.paperRecord) await addPaperRecord(cs);
 	if (plan.with.assignmentDraft) addAssignmentDraft(cs);
 	addWaitingList({ cs, personaUserId: 'dev-waitlist' });
 	addPapers(cs);

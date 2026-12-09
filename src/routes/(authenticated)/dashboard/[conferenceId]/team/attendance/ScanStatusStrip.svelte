@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
+	import { documentStatusBadge, documentStatusLabel } from '#lib/components/documents/labels';
 	import type { FoundPerson } from './scanLoad';
 
 	interface Props {
@@ -27,7 +28,12 @@
 
 <div class="flex flex-wrap items-center gap-2 text-sm">
 	{@render administrative(m.payment(), status.paymentStatus)}
-	{@render administrative(m.userAgreement(), status.termsAndConditions)}
+	{#if status.documentsStatus}
+		<span class="badge badge-soft gap-1.5 {documentStatusBadge[status.documentsStatus]}">
+			<i aria-hidden="true" class="ph-duotone ph-file-text text-xs"></i>
+			{m.documentsTitle()}: {documentStatusLabel[status.documentsStatus]()}
+		</span>
+	{/if}
 	<span class="badge badge-soft gap-1.5 {status.didAttend ? 'badge-success' : 'badge-neutral'}">
 		<i
 			aria-hidden="true"

@@ -29,13 +29,33 @@ export {
 	calendarEntryToSurveyOption,
 	calendarFeed
 } from './calendar';
+export {
+	documentKind,
+	documentParticipation,
+	documentSignatureVia,
+	documentStep,
+	documentInvalidation,
+	documentReview,
+	guardianReadingValue,
+	guardianReadingSource,
+	documentTemplate,
+	conferenceDocument,
+	conferenceDocumentVersion,
+	documentProgress,
+	documentSignature,
+	documentSignatureScan,
+	documentSignatureChange,
+	guardianSheet,
+	guardianSheetSignature,
+	guardianSheetReading,
+	participantDocumentReview
+} from './documents';
 export { surveyQuestion, surveyOption, surveyAnswer } from './surveys';
 export { teamRole, teamMember, teamMemberInvitation, searchHistory } from './team';
 export { regionalBaseline, reviewHelpStatus, committee, committeeAgendaItem } from './committees';
 export { nation, conferenceRoleKind, conferenceRole, committeeToRole } from './roles';
 export {
 	administrativeStatus,
-	mediaConsentStatus,
 	conferenceParticipant,
 	conferenceSupervisor,
 	supervision
@@ -43,10 +63,6 @@ export {
 export {
 	postalScanSource,
 	postalScan,
-	agreementField,
-	agreementState,
-	agreementSource,
-	agreementDetail,
 	scannerAccess,
 	scanDelivery,
 	scanTaskKind,

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import DeadlineDisplay from '#lib/components/DeadlineDisplay.svelte';
+	import SurveyDeadline from './SurveyDeadline.svelte';
 	import SurveyAnswerModal from './SurveyAnswerModal.svelte';
 	import { m } from '#lib/paraglide/messages';
 
@@ -83,7 +83,7 @@
 		{#if question.description}
 			<p class="text-base-content/70 whitespace-pre-line text-sm">{question.description}</p>
 		{/if}
-		<DeadlineDisplay deadline={question.deadline} {conferenceTimezone} plain />
+		<SurveyDeadline deadline={question.deadline} {conferenceTimezone} plain />
 	</div>
 
 	<div class="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">

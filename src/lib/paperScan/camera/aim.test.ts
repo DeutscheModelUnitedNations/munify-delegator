@@ -1,10 +1,6 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { PDFDocument } from 'pdf-lib';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { defaultLayout } from '#lib/helpers/documentLayout';
-import { drawPaperPage } from '../drawPaper';
+import { guardianSheetPage } from '../pipeline/cases';
 import { AIM_SIDE, aimingVariants } from '../picture';
 import { renderPdfPage, simulatePhoto, type Pixels } from '../scanSimulation';
 import {
@@ -18,22 +14,10 @@ import {
 	type AimMark
 } from './aim';
 
-/** The contract's first page as printed, with its marks. */
+/** A guardian sheet as printed, with its marks and lines. */
 async function printedPage() {
-	const template = readFileSync(
-		fileURLToPath(new URL('../../../api/db/seed-data/templates/contract.pdf', import.meta.url))
-	);
-	const source = await PDFDocument.load(template);
-	const pdf = await PDFDocument.create();
-	const [copy] = await pdf.copyPages(source, [0]);
-	pdf.addPage(copy);
-	drawPaperPage({
-		page: copy,
-		document: 'contract',
-		layout: defaultLayout('contract'),
-		pageIndex: 0
-	});
-	return renderPdfPage({ bytes: await pdf.save(), dpi: 110 });
+	const { bytes } = await guardianSheetPage({ guardians: 2, signed: [] });
+	return renderPdfPage({ bytes, dpi: 110 });
 }
 
 /** `picture` darker, as in a dim room. */

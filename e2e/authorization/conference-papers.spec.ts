@@ -11,6 +11,7 @@ import {
 	E2E_PAPERS_UNRELEASED_PAPER_ID,
 	E2E_PAPERS_VERSION_IDS
 } from '../seed/conferencePapers';
+import { graphql } from '../support/graphql';
 
 // The paper hub's "conference papers": everybody with a seat in a conference reads every paper
 // handed in there, as it stands - the latest submitted version, and nothing around it. Drafts,
@@ -18,33 +19,21 @@ import {
 // supervisors and the paper team. The rules are in src/api/handlers/paper/paperPermissions.ts and
 // paperVersion/paperVersionPermissions.ts; the fixture is e2e/seed/conferencePapers.ts.
 
-type GraphQLResult = {
-	data?: Record<string, unknown> | null;
-	errors?: { message: string; path?: (string | number)[]; extensions?: { code?: string } }[];
-};
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
-
 type ListedPaper = { id: string; versions: { id: string }[] };
 type PaperGroups = { agendaItems: { papers: ListedPaper[] }[] }[];
 
 /** The papers the conference view lists for the caller, with the versions each comes with. */
 async function conferencePapers(page: Page, conferenceId = E2E_PAPERS_CONFERENCE_ID) {
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query ($c: ID!) {
+		query: `query ($c: ID!) {
 			findPapersGroupedByCommittee(conferenceId: $c) {
 				agendaItems { papers { id type firstSubmittedAt versions { id } } }
 			}
 		}`,
-		{ c: conferenceId }
-	);
+		variables: { c: conferenceId },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	const groups = result.data?.findPapersGroupedByCommittee as PaperGroups;
 	return groups.flatMap((group) => group.agendaItems.flatMap((item) => item.papers));
@@ -52,9 +41,9 @@ async function conferencePapers(page: Page, conferenceId = E2E_PAPERS_CONFERENCE
 
 /** The paper as the read-only view asks for it; null when the caller may not read it. */
 async function viewedPaper(page: Page, id: string) {
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query ($id: ID!) {
+		query: `query ($id: ID!) {
 			paper(id: $id) {
 				id
 				type
@@ -63,8 +52,9 @@ async function viewedPaper(page: Page, id: string) {
 				versions(orderBy: { version: desc }, limit: 1) { id content }
 			}
 		}`,
-		{ id }
-	);
+		variables: { id },
+		locale: 'en'
+	});
 	return (result.data?.paper ?? null) as
 		| (ListedPaper & {
 				delegation: { id: string; assignedRole: { nation: { alpha3Code: string } } };
@@ -112,11 +102,12 @@ test('a reader of the conference papers gets neither earlier versions, reviews n
 	const id = E2E_PAPERS_SUBMITTED_PAPER_ID;
 
 	// every version there is to read, and the reviews of it: one version, no review
-	const versions = await gql(
+	const versions = await graphql({
 		page,
-		`query ($id: ID!) { paper(id: $id) { versions { id version reviews { id } } } }`,
-		{ id }
-	);
+		query: `query ($id: ID!) { paper(id: $id) { versions { id version reviews { id } } } }`,
+		variables: { id },
+		locale: 'en'
+	});
 	expect(versions.errors, JSON.stringify(versions)).toBeUndefined();
 	expect(versions.data?.paper).toEqual({
 		versions: [{ id: E2E_PAPERS_VERSION_IDS.accepted, version: 2, reviews: [] }]
@@ -124,33 +115,41 @@ test('a reader of the conference papers gets neither earlier versions, reviews n
 
 	// The status is the reviewers' verdict, on the paper and on its version. A masked non-null
 	// column cannot be selected; production masks the message, so the error goes by its path.
-	const status = await gql(page, `query ($id: ID!) { paper(id: $id) { id status } }`, { id });
+	const status = await graphql({
+		page,
+		query: `query ($id: ID!) { paper(id: $id) { id status } }`,
+		variables: { id },
+		locale: 'en'
+	});
 	expect(status.data?.paper ?? null, JSON.stringify(status)).toBeNull();
 	expect(status.errors?.[0]?.path, JSON.stringify(status)).toEqual(['paper', 'status']);
-	const versionStatus = await gql(
+	const versionStatus = await graphql({
 		page,
-		`query ($id: ID!) { paper(id: $id) { versions { id status } } }`,
-		{ id }
-	);
+		query: `query ($id: ID!) { paper(id: $id) { versions { id status } } }`,
+		variables: { id },
+		locale: 'en'
+	});
 	expect(JSON.stringify(versionStatus)).not.toContain('ACCEPTED');
 	expect(versionStatus.errors?.length, JSON.stringify(versionStatus)).toBeGreaterThan(0);
 
 	// who of the delegation wrote it stays with them
-	const author = await gql(
+	const author = await graphql({
 		page,
-		`query ($id: ID!) { paper(id: $id) { id author { id } authorParticipant { id } } }`,
-		{ id }
-	);
+		query: `query ($id: ID!) { paper(id: $id) { id author { id } authorParticipant { id } } }`,
+		variables: { id },
+		locale: 'en'
+	});
 	expect(JSON.stringify(author)).not.toContain(E2E_PAPERS_PEOPLE.author);
 
 	// nor can the verdict be found by filtering for it
-	const accepted = await gql(
+	const accepted = await graphql({
 		page,
-		`query ($c: ID!) {
+		query: `query ($c: ID!) {
 			papers(where: { conference: { id: { eq: $c } }, status: ACCEPTED }) { id }
 		}`,
-		{ c: E2E_PAPERS_CONFERENCE_ID }
-	);
+		variables: { c: E2E_PAPERS_CONFERENCE_ID },
+		locale: 'en'
+	});
 	expect(accepted.data?.papers ?? [], JSON.stringify(accepted)).toEqual([]);
 });
 
@@ -160,18 +159,24 @@ test('a reader of the conference papers sees of a delegation only which role it 
 	await loginAs(page, fixedTestUser(E2E_PAPERS_PEOPLE.single));
 	const id = E2E_PAPERS_AUTHOR_DELEGATION_ID;
 
-	const delegation = await gql(
+	const delegation = await graphql({
 		page,
-		`query ($id: ID!) { delegation(id: $id) { id assignedRole { id } members { id } } }`,
-		{ id }
-	);
+		query: `query ($id: ID!) { delegation(id: $id) { id assignedRole { id } members { id } } }`,
+		variables: { id },
+		locale: 'en'
+	});
 	expect(delegation.errors, JSON.stringify(delegation)).toBeUndefined();
 	expect(delegation.data?.delegation).toMatchObject({ id, members: [] });
 
 	// its join code and application stay masked
 	for (const column of ['entryCode', 'applied', 'memberCount']) {
-		const masked = await gql(page, `query ($id: ID!) { delegation(id: $id) { id ${column} } }`, {
-			id
+		const masked = await graphql({
+			page,
+			query: `query ($id: ID!) { delegation(id: $id) { id ${column} } }`,
+			variables: {
+				id
+			},
+			locale: 'en'
 		});
 		expect(masked.data?.delegation ?? null, JSON.stringify(masked)).toBeNull();
 	}
@@ -183,13 +188,14 @@ test('the delegation and its supervisors keep what they read of their own papers
 	// Mia Mate did not write the paper, but it is her delegation's: every submitted version, and
 	// the status. The reviews are the author's and the paper team's.
 	await loginAs(page, fixedTestUser(E2E_PAPERS_PEOPLE.mate));
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query ($id: ID!) {
+		query: `query ($id: ID!) {
 			paper(id: $id) { id status versions(orderBy: { version: asc }) { id status reviews { id } } }
 		}`,
-		{ id: E2E_PAPERS_SUBMITTED_PAPER_ID }
-	);
+		variables: { id: E2E_PAPERS_SUBMITTED_PAPER_ID },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	expect(result.data?.paper).toEqual({
 		id: E2E_PAPERS_SUBMITTED_PAPER_ID,
@@ -204,13 +210,14 @@ test('the delegation and its supervisors keep what they read of their own papers
 
 test('the author still reads every version of their paper, with its reviews', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_PAPERS_PEOPLE.author));
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query ($id: ID!) {
+		query: `query ($id: ID!) {
 			paper(id: $id) { status versions(orderBy: { version: asc }) { id reviews { id } } }
 		}`,
-		{ id: E2E_PAPERS_SUBMITTED_PAPER_ID }
-	);
+		variables: { id: E2E_PAPERS_SUBMITTED_PAPER_ID },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	const paper = result.data?.paper as { versions: { id: string; reviews: unknown[] }[] };
 	expect(paper.versions.map((version) => [version.id, version.reviews.length])).toEqual([
@@ -231,23 +238,30 @@ test('a participant without a seat reads no paper of the conference', async ({ p
 test('somebody outside the conference reads none of its papers', async ({ page }) => {
 	await loginAs(page, makeTestUser('papers-outsider'));
 
-	const list = await gql(
+	const list = await graphql({
 		page,
-		`query ($c: ID!) { findPapersGroupedByCommittee(conferenceId: $c) { agendaItems { papers { id } } } }`,
-		{ c: E2E_PAPERS_CONFERENCE_ID }
-	);
+		query: `query ($c: ID!) { findPapersGroupedByCommittee(conferenceId: $c) { agendaItems { papers { id } } } }`,
+		variables: { c: E2E_PAPERS_CONFERENCE_ID },
+		locale: 'en'
+	});
 	expect(list.errors?.[0]?.extensions?.code, JSON.stringify(list)).toBe('FORBIDDEN');
 	expect(await viewedPaper(page, E2E_PAPERS_SUBMITTED_PAPER_ID)).toBeNull();
 
-	const papers = await gql(
+	const papers = await graphql({
 		page,
-		`query ($c: ID!) { papers(where: { conference: { id: { eq: $c } } }) { id } }`,
-		{ c: E2E_PAPERS_CONFERENCE_ID }
-	);
+		query: `query ($c: ID!) { papers(where: { conference: { id: { eq: $c } } }) { id } }`,
+		variables: { c: E2E_PAPERS_CONFERENCE_ID },
+		locale: 'en'
+	});
 	expect(papers.data?.papers ?? [], JSON.stringify(papers)).toEqual([]);
 
-	const delegation = await gql(page, `query ($id: ID!) { delegation(id: $id) { id } }`, {
-		id: E2E_PAPERS_AUTHOR_DELEGATION_ID
+	const delegation = await graphql({
+		page,
+		query: `query ($id: ID!) { delegation(id: $id) { id } }`,
+		variables: {
+			id: E2E_PAPERS_AUTHOR_DELEGATION_ID
+		},
+		locale: 'en'
 	});
 	expect(delegation.data?.delegation ?? null, JSON.stringify(delegation)).toBeNull();
 });

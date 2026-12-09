@@ -1,26 +1,22 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, expect, test } from 'vitest';
-import { defaultLayout } from '#lib/helpers/documentLayout';
-import { drawPaperPage } from '../drawPaper';
+import { guardianLines, SHEET_PAGE, sheetAreas } from '#lib/documents/guardianSheet';
+import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
+import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import type { PaperField } from '../fields';
-import { pageAreas, type PostalDocument } from '../pageAreas';
-import { proposePaperChange } from '../proposal';
 import { readPaper } from '../readPaper';
-import type { Point } from '../markerGeometry';
-import { areasAsPrinted, type PaperArea } from '../areas';
-import { printedInkOf } from '../printedInk';
-import { penOn, renderPdfPage, simulatePhoto, simulateScan, type Pixels } from '../scanSimulation';
+import {
+	penOn,
+	renderPdfPage,
+	simulatePhoto,
+	simulateScan,
+	TEST_BLOCK_TOP,
+	type Pixels
+} from '../scanSimulation';
 
-// A page of DMUN's own forms, printed with its marks, filled in by pen, scanned the ways scans
-// come back, and read: what `readPaper` says must be what was written. The tests are spread over
-// the files of this folder, one a scan, as a file is what the test runner runs in parallel.
-
-const template = (document: PostalDocument) =>
-	readFileSync(
-		fileURLToPath(new URL(`../../../api/db/seed-data/templates/${document}.pdf`, import.meta.url))
-	);
+// A guardian sheet, printed with its marks, signed by pen, scanned the ways scans come back, and
+// read: what `readPaper` says must be what was written. The tests are spread over the files of this
+// folder, one a scan, as a file is what the test runner runs in parallel.
 
 type Distortion = (picture: Pixels) => Pixels;
 
@@ -60,7 +56,7 @@ export const SCANS = {
 		dpi: 150,
 		scan: (picture) => simulatePhoto({ picture, tilt: 0.03, noise: 15, covered: [2] })
 	},
-	// the boxes of the forms lie about 1.2 mm off where the marks say they are
+	// the middle of the sheet lies about 1.2 mm off where the marks say it is
 	curled: {
 		dpi: 150,
 		scan: (picture) => simulatePhoto({ picture, tilt: 0.03, noise: 15, curl: 0.006 })
@@ -73,276 +69,74 @@ export const SCANS = {
 
 export type ScanName = keyof typeof SCANS;
 
-/** How a box is ticked: a cross from corner to corner, or what a hand makes of it (`penOn`). */
-type BoxMark = 'cross' | 'looseCross' | 'tick' | 'filledIn' | 'scribbled';
-
 /**
- * The template's page as printed before anything is drawn on it, rendered at 6 px per millimetre,
- * and the print measured in its fields where they are on the form. Both depend on the page alone,
- * and take about a second, as long as the scan and its reading: every case of a file reuses them.
+ * A guardian sheet's signature page (`#lib/documents/guardianSheet`) as the server draws it, with the
+ * names printed above the lines as Typst prints them, and the `signed` lines written on.
  */
-const blankPages = new Map<
-	string,
-	Promise<{ blank: Pixels; printedInk: ReturnType<typeof printedInkOf> }>
->();
-
-const toPicture = ({ x, y }: Point) => ({ x: x * 6, y: y * 6 });
-
-function blankPage({
-	document,
-	page,
-	bytes,
-	areas
+export async function guardianSheetPage({
+	guardians,
+	signed
 }: {
-	document: PostalDocument;
-	page: number;
-	bytes: () => Promise<Uint8Array>;
-	areas: readonly PaperArea[];
+	guardians: number;
+	signed: readonly PaperField[];
 }) {
-	const key = `${document}:${page}`;
-	let blankPage = blankPages.get(key);
-	if (!blankPage) {
-		blankPage = (async () => {
-			const blank = await renderPdfPage({ bytes: await bytes(), dpi: 6 * 25.4 });
-			return { blank, printedInk: printedInkOf({ picture: blank, toPicture, areas }) };
-		})();
-		blankPages.set(key, blankPage);
-	}
-	return blankPage;
-}
-
-/**
- * Page `page` of `document`'s template with what the generator draws for it, filled in: the
- * fields of `filled` ticked or written in.
- */
-export async function filledPage({
-	document,
-	page,
-	filled,
-	placed = (area) => area,
-	boxMark = 'cross'
-}: {
-	document: PostalDocument;
-	page: number;
-	filled: readonly PaperField[];
-	/** Where a field was placed, instead of on the form's own box or line. */
-	placed?: (area: PaperArea) => PaperArea;
-	boxMark?: BoxMark;
-}) {
-	const source = await PDFDocument.load(template(document));
 	const pdf = await PDFDocument.create();
-	const [copy] = await pdf.copyPages(source, [page]);
-	pdf.addPage(copy);
-	const layout = defaultLayout(document);
-	const size = copy.getSize();
-	const onForm = pageAreas({ document, layout, page, size }).areas;
-	const areas = onForm.map(placed);
-	// what the form prints in its fields, as its code carries it: measured where the fields are
-	// placed, which is the form's own place unless a case moves them
-	const unplaced = await blankPage({ document, page, bytes: () => pdf.save(), areas: onForm });
-	const movedAny = areas.some((area, index) => area !== onForm[index]);
-	const printedInk = movedAny
-		? printedInkOf({ picture: unplaced.blank, toPicture, areas })
-		: unplaced.printedInk;
-	drawPaperPage({ page: copy, document, layout, pageIndex: page });
-	const pen = penOn(copy);
-	for (const area of onForm.filter(({ field }) => filled.includes(field))) {
-		if (area.width < 10) pen[boxMark](area);
-		else pen.write({ x: area.x + 2, line: area.y + area.height, length: area.width * 0.6 });
+	const page = pdf.addPage([SHEET_PAGE.width * POINTS_PER_MM, SHEET_PAGE.height * POINTS_PER_MM]);
+	const font = await pdf.embedFont(StandardFonts.Helvetica);
+	const top = (millimetres: number) => (SHEET_PAGE.height - millimetres) * POINTS_PER_MM;
+	for (const line of guardianLines({ count: guardians, top: TEST_BLOCK_TOP })) {
+		const x = line.x * POINTS_PER_MM;
+		page.drawText('Erziehungsberechtigte*r', { x, y: top(TEST_BLOCK_TOP + 3), size: 8.5, font });
+		page.drawText('Gabi Mustermann', { x, y: top(TEST_BLOCK_TOP + 7), size: 10, font });
+		page.drawText('Ort, Datum', { x, y: top(line.placeDateY + 4), size: 8, font });
+		page.drawText('Unterschrift', { x, y: top(line.signatureY + 4), size: 8, font });
 	}
-	return {
-		bytes: await pdf.save(),
-		areas: {
-			...pageAreas({ document, layout, page, size }),
-			areas: areasAsPrinted({ areas, printedInk })
-		}
-	};
+	drawGuardianSheetLines({ page, guardianCount: guardians, top: TEST_BLOCK_TOP });
+	const blank = await pdf.save();
+	const areas = sheetAreas({ count: guardians, top: TEST_BLOCK_TOP });
+	// pdf-lib draws nothing more on a page once its document was saved: the pen gets a copy
+	const filled = await PDFDocument.load(blank);
+	const pen = penOn(filled.getPage(0));
+	for (const area of areas.areas.filter(({ field }) => signed.includes(field))) {
+		pen.write({ x: area.x + 2, line: area.y + area.height, length: area.width * 0.6 });
+	}
+	return { bytes: await filled.save(), areas };
 }
 
-/** The forms read back from a `name` scan: filled in, left blank, and with fields placed off. */
+/** Guardian sheets read back from a `name` scan: signed and left blank. */
 export function describeScan(name: ScanName) {
 	const { dpi, scan } = SCANS[name];
+	const read = async (args: Parameters<typeof guardianSheetPage>[0]) => {
+		const { bytes, areas } = await guardianSheetPage(args);
+		return readPaper({ picture: scan(await renderPdfPage({ bytes, dpi })), areas });
+	};
 
-	describe(`a ${name} scan`, () => {
-		test('of the contract, filled in, is read as filled in', { timeout: 30_000 }, async () => {
-			const { bytes, areas } = await filledPage({
-				document: 'contract',
-				page: 0,
-				filled: ['termsAccepted', 'termsPlaceDate', 'termsSignature']
-			});
-			const picture = scan(await renderPdfPage({ bytes, dpi }));
-			const readings = readPaper({ picture, areas });
-			expect(readings).toEqual([
-				{ field: 'termsAccepted', state: 'yes' },
-				{ field: 'termsPlaceDate', state: 'yes' },
-				{ field: 'termsSignature', state: 'yes' }
-			]);
-			expect(
-				proposePaperChange({
-					readings: readings ?? [],
-					status: {
-						termsAndConditions: 'PENDING',
-						guardianConsent: 'PENDING',
-						mediaConsent: 'PENDING',
-						mediaConsentStatus: 'NOT_SET'
-					},
-					confirm: false,
-					minor: false
-				}).change
-			).toEqual({ termsAndConditions: 'DONE' });
-		});
-
-		test('of the contract, left blank, is read as empty', { timeout: 30_000 }, async () => {
-			const { bytes, areas } = await filledPage({ document: 'contract', page: 0, filled: [] });
-			const picture = scan(await renderPdfPage({ bytes, dpi }));
-			expect(readPaper({ picture, areas })?.map(({ state }) => state)).toEqual(['no', 'no', 'no']);
-		});
-
-		// a mark is seldom a cross from corner to corner through the box's middle
+	describe(`a guardian sheet in a ${name} scan`, () => {
 		test.each([
 			{
-				boxMark: 'cross',
-				ticked: ['mediaInternal', 'mediaPress', 'mediaSocial', 'mediaAdvertising']
+				guardians: 2,
+				signed: [
+					'sheetGuardian1PlaceDate',
+					'sheetGuardian1Signature',
+					'sheetGuardian2PlaceDate',
+					'sheetGuardian2Signature'
+				]
 			},
-			{ boxMark: 'looseCross', ticked: ['mediaDocumentation', 'mediaPapers', 'mediaAdvertising'] },
-			{ boxMark: 'tick', ticked: ['mediaDocumentation', 'mediaPapers', 'mediaAdvertising'] }
-		] as const)(
-			"of the media consent's purposes reads a $boxMark in each box ticked",
+			{ guardians: 2, signed: ['sheetGuardian1PlaceDate', 'sheetGuardian1Signature'] },
+			{ guardians: 2, signed: ['sheetGuardian2Signature'] },
+			{ guardians: 2, signed: [] },
+			{ guardians: 1, signed: ['sheetGuardian1PlaceDate', 'sheetGuardian1Signature'] },
+			{ guardians: 1, signed: [] }
+		] satisfies { guardians: number; signed: PaperField[] }[])(
+			'for $guardians guardian(s) reads what was signed: $signed',
 			{ timeout: 30_000 },
-			async ({ boxMark, ticked }) => {
-				const { bytes, areas } = await filledPage({
-					document: 'mediaConsent',
-					page: 1,
-					filled: ticked,
-					boxMark
-				});
-				const picture = scan(await renderPdfPage({ bytes, dpi }));
-				const readings = readPaper({ picture, areas });
-				expect(readings).toHaveLength(8);
+			async ({ guardians, signed }) => {
+				const readings = await read({ guardians, signed });
+				expect(readings).toHaveLength(guardians * 2);
 				for (const { field, state } of readings ?? []) {
-					expect(state, field).toBe(ticked.some((tick) => tick === field) ? 'yes' : 'no');
+					expect(state, field).toBe(signed.some((one) => one === field) ? 'yes' : 'no');
 				}
 			}
 		);
-
-		// a cross taken back is no mark, and never read as one: the box is left to a person. In a
-		// shadowed photo a scribble over the media consent's small boxes comes out as light as a
-		// cross in black and white (about 0.7 of the box), and still reads as ticked.
-		test.each(name === 'shadowed' ? (['filledIn'] as const) : (['filledIn', 'scribbled'] as const))(
-			"of the media consent's purposes leaves a box %s to a person",
-			{ timeout: 30_000 },
-			async (boxMark) => {
-				const { bytes, areas } = await filledPage({
-					document: 'mediaConsent',
-					page: 1,
-					filled: ['mediaPress'],
-					boxMark
-				});
-				const picture = scan(await renderPdfPage({ bytes, dpi }));
-				const readings = readingsByField(readPaper({ picture, areas }));
-				expect(readings.mediaPress).toBe('unclear');
-				expect(readings.mediaSocial).toBe('no');
-			}
-		);
-
-		// a cross taken back (blacked out, scribbled over) is left to a person
-		test.each([
-			{ boxMark: 'looseCross', state: 'yes' },
-			{ boxMark: 'tick', state: 'yes' },
-			{ boxMark: 'filledIn', state: 'unclear' },
-			{ boxMark: 'scribbled', state: 'unclear' }
-		] as const)(
-			'of the contract reads its round box with a $boxMark as $state',
-			{ timeout: 30_000 },
-			async ({ boxMark, state }) => {
-				const { bytes, areas } = await filledPage({
-					document: 'contract',
-					page: 0,
-					filled: ['termsAccepted'],
-					boxMark
-				});
-				const picture = scan(await renderPdfPage({ bytes, dpi }));
-				expect(readPaper({ picture, areas })?.map(({ state }) => state)).toEqual([
-					state,
-					'no',
-					'no'
-				]);
-			}
-		);
-
-		test(
-			"of the media consent's last page tells the person's signature from the guardians'",
-			{
-				timeout: 30_000
-			},
-			async () => {
-				const { bytes, areas } = await filledPage({
-					document: 'mediaConsent',
-					page: 2,
-					filled: ['mediaPlaceDate', 'mediaSignature']
-				});
-				const picture = scan(await renderPdfPage({ bytes, dpi }));
-				const readings = readingsByField(readPaper({ picture, areas }));
-				expect(readings).toEqual({
-					mediaPlaceDate: 'yes',
-					mediaSignature: 'yes',
-					mediaGuardian1Name: 'no',
-					mediaGuardian2Name: 'no',
-					mediaGuardianPlaceDate: 'no',
-					mediaGuardian1Signature: 'no',
-					mediaGuardian2Signature: 'no'
-				});
-			}
-		);
 	});
-
-	describe(`placed a little off, in a ${name} scan`, () => {
-		const read = async (args: Parameters<typeof filledPage>[0]) => {
-			const { bytes, areas } = await filledPage(args);
-			const picture = scan(await renderPdfPage({ bytes, dpi }));
-			return (readPaper({ picture, areas }) ?? []).map(({ field, state }) => [field, state]);
-		};
-
-		test(
-			'boxes with their frame inside are read by their middle',
-			{ timeout: 60_000 },
-			async () => {
-				const ticked = ['mediaInternal', 'mediaPress', 'mediaSocial'] as const;
-				const readings = await read({
-					document: 'mediaConsent',
-					page: 1,
-					filled: ticked,
-					placed: (area) => ({ ...area, x: area.x + 0.25, y: area.y + 0.25 })
-				});
-				expect(readings).toHaveLength(8);
-				for (const [field, state] of readings) {
-					expect(state, field).toBe(ticked.some((tick) => tick === field) ? 'yes' : 'no');
-				}
-			}
-		);
-
-		test.each([2, 3, 4])(
-			"lines %i mm too low are read above the form's line",
-			{ timeout: 60_000 },
-			async (low) => {
-				const readings = await read({
-					document: 'contract',
-					page: 0,
-					filled: ['termsPlaceDate'],
-					placed: (area) =>
-						area.field === 'termsAccepted' ? area : { ...area, height: area.height + low }
-				});
-				expect(readings).toEqual([
-					['termsAccepted', 'no'],
-					['termsPlaceDate', 'yes'],
-					['termsSignature', 'no']
-				]);
-			}
-		);
-	});
-}
-
-/** What `readPaper` read, by field. */
-function readingsByField(readings: ReturnType<typeof readPaper>) {
-	return Object.fromEntries((readings ?? []).map(({ field, state }) => [field, state]));
 }

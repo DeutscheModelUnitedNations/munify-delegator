@@ -1,3 +1,4 @@
+import { median } from '#lib/helpers/median';
 import type { Dataset } from './fetchSource';
 
 /**
@@ -6,16 +7,6 @@ import type { Dataset } from './fetchSource';
  * are not counted.
  */
 export type Standing = { rank: number; count: number; median: number };
-
-export function median(values: number[]): number | undefined {
-	if (values.length === 0) return undefined;
-	const sorted = values.toSorted((a, b) => a - b);
-	const middle = Math.floor(sorted.length / 2);
-	const upper = sorted[middle];
-	const lower = sorted[middle - 1];
-	if (upper === undefined) return undefined;
-	return sorted.length % 2 === 1 || lower === undefined ? upper : (lower + upper) / 2;
-}
 
 /** `alpha3Code`'s standing among the countries `members` lets in; undefined without a figure. */
 export function standingIn({

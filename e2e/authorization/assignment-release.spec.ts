@@ -12,30 +12,21 @@ import {
 	E2E_UNRELEASED_REVIEW_NOTE
 } from '../seed/seed';
 import { nationRoleId } from '../support/roles';
-
-const roleIdAs = (page: Page) =>
-	nationRoleId(page, E2E_UNRELEASED_CONFERENCE_ID, E2E_UNRELEASED_NATION_ALPHA3);
+import { graphql } from '../support/graphql';
 
 // Until the assignment is released, a participant must not learn their role through any path the
 // API offers: the masked columns, the relations they back, and the relations pointing back from
 // the role and the committee. Setting the flag then shows it, and clearing it hides it again. No
 // mutation sets it, so the test writes it straight into the database.
 
-type GraphQLResult = { data?: Record<string, unknown> | null; errors?: { message: string }[] };
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
+const roleIdAs = (page: Page) =>
+	nationRoleId(page, E2E_UNRELEASED_CONFERENCE_ID, E2E_UNRELEASED_NATION_ALPHA3);
 
 /** Everything a participant could ask to find out their nation and committee. */
 async function whatTheParticipantSees(page: Page) {
-	const result = await gql(
+	const result = await graphql({
 		page,
-		`query ($r: ID!, $k: ID!) {
+		query: `query ($r: ID!, $k: ID!) {
 			delegationMembers(where: { conference: { id: { eq: "${E2E_UNRELEASED_CONFERENCE_ID}" } }, user: { id: { eq: "${E2E_UNRELEASED_PARTICIPANT_USER_ID}" } } }) {
 				assignedCommitteeId
 				assignedCommittee { id }
@@ -44,8 +35,9 @@ async function whatTheParticipantSees(page: Page) {
 			conferenceRole(id: $r) { assignedDelegations { id } }
 			committee(id: $k) { delegationMembers { id } }
 		}`,
-		{ r: await roleIdAs(page), k: E2E_UNRELEASED_COMMITTEE_ID }
-	);
+		variables: { r: await roleIdAs(page), k: E2E_UNRELEASED_COMMITTEE_ID },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	return result.data;
 }
@@ -127,7 +119,12 @@ const reviewQuery = `query ($d: ID!) {
 test('a participant does not read the assignment draft', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_UNRELEASED_PARTICIPANT_USER_ID));
 
-	const draft = await gql(page, reviewQuery, { d: E2E_UNRELEASED_DELEGATION_ID });
+	const draft = await graphql({
+		page,
+		query: reviewQuery,
+		variables: { d: E2E_UNRELEASED_DELEGATION_ID },
+		locale: 'en'
+	});
 	expect(draft.data, JSON.stringify(draft)).toEqual({
 		assignmentUnits: [],
 		assignmentReviews: [],
@@ -139,7 +136,12 @@ test('a participant does not read the assignment draft', async ({ page }) => {
 test('participant care reads the review note', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_ASSIGNMENT_ADMIN_ID));
 
-	const draft = await gql(page, reviewQuery, { d: E2E_UNRELEASED_DELEGATION_ID });
+	const draft = await graphql({
+		page,
+		query: reviewQuery,
+		variables: { d: E2E_UNRELEASED_DELEGATION_ID },
+		locale: 'en'
+	});
 	expect(draft.data, JSON.stringify(draft)).toEqual({
 		assignmentUnits: [],
 		assignmentReviews: [{ note: E2E_UNRELEASED_REVIEW_NOTE }],
@@ -178,17 +180,18 @@ test('a participant cannot find their unreleased role by filtering or sorting', 
 	for (const [name, probe] of Object.entries(
 		probes(await roleIdAs(participant), E2E_UNRELEASED_NATION_ALPHA3, E2E_UNRELEASED_COMMITTEE_ID)
 	)) {
-		const result = await gql(participant, `query { ${probe} }`);
+		const result = await graphql({ page: participant, query: `query { ${probe} }`, locale: 'en' });
 		expect(result.errors, `${name}: ${JSON.stringify(result)}`).toBeUndefined();
 		// A filter on a masked column matches nothing, whether the role it names is right or not.
 		expect(Object.values(result.data ?? {})[0], name).toEqual([]);
 	}
 
 	// What a participant legitimately asks for is untouched.
-	const own = await gql(
-		participant,
-		`query { delegationMembers(where: { ${memberConference}, ${me} }) { id } }`
-	);
+	const own = await graphql({
+		page: participant,
+		query: `query { delegationMembers(where: { ${memberConference}, ${me} }) { id } }`,
+		locale: 'en'
+	});
 	expect(own.errors, JSON.stringify(own)).toBeUndefined();
 	expect(own.data?.delegationMembers).toHaveLength(1);
 });
@@ -202,14 +205,22 @@ test('the team can still filter by assignment', async ({ page }) => {
 	);
 	const wrong = probes('not-a-role', 'XXX', 'not-a-committee');
 
-	const found = await gql(page, `query { found: ${byColumn} viaRelation: ${byRelation} }`);
+	const found = await graphql({
+		page,
+		query: `query { found: ${byColumn} viaRelation: ${byRelation} }`,
+		locale: 'en'
+	});
 	expect(found.errors, JSON.stringify(found)).toBeUndefined();
 	expect(found.data).toEqual({
 		found: [{ id: expect.any(String) }],
 		viaRelation: [{ id: expect.any(String) }]
 	});
 
-	const missing = await gql(page, `query { missing: ${wrong.byColumn} }`);
+	const missing = await graphql({
+		page,
+		query: `query { missing: ${wrong.byColumn} }`,
+		locale: 'en'
+	});
 	expect(missing.data).toEqual({ missing: [] });
 });
 
@@ -218,28 +229,30 @@ test('the team can still filter by assignment', async ({ page }) => {
 test('a head delegate seats nobody before the assignment is released', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_UNRELEASED_PARTICIPANT_USER_ID));
 
-	const moved = await gql(
+	const moved = await graphql({
 		page,
-		`mutation ($id: ID!, $c: ID!) {
+		query: `mutation ($id: ID!, $c: ID!) {
 			updateDelegationMemberCommittee(id: $id, assignedCommitteeId: $c) { id }
 		}`,
-		{ id: E2E_UNRELEASED_CODELEGATE_MEMBER_ID, c: E2E_UNRELEASED_COMMITTEE_ID }
-	);
+		variables: { id: E2E_UNRELEASED_CODELEGATE_MEMBER_ID, c: E2E_UNRELEASED_COMMITTEE_ID },
+		locale: 'en'
+	});
 	expect(moved.errors?.[0]?.message, JSON.stringify(moved)).toMatch(/not found/i);
 
-	const assigned = await gql(
+	const assigned = await graphql({
 		page,
-		`mutation ($conf: ID!, $id: ID!, $c: ID) {
+		query: `mutation ($conf: ID!, $id: ID!, $c: ID) {
 			assignCommitteesToDelegationMembers(
 				conferenceId: $conf
 				assignments: [{ delegationMemberId: $id, committeeId: $c }]
 			) { id }
 		}`,
-		{
+		variables: {
 			conf: E2E_UNRELEASED_CONFERENCE_ID,
 			id: E2E_UNRELEASED_CODELEGATE_MEMBER_ID,
 			c: E2E_UNRELEASED_COMMITTEE_ID
-		}
-	);
+		},
+		locale: 'en'
+	});
 	expect(assigned.errors?.[0]?.message, JSON.stringify(assigned)).toMatch(/not found/i);
 });

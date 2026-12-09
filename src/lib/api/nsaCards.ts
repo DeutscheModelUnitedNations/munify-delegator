@@ -1,9 +1,9 @@
 import { client } from '#lib/api/rumbleClient/client';
 import { iconPng, loadSheetAssets } from '#lib/api/nametagSheetImages';
-import { downloadPdf } from '#lib/api/nametagSheetsPdf';
 import { buildNsaCardsPdf } from '#lib/api/nsaCardsPdf';
 import { m } from '#lib/paraglide/messages';
 import { signedCodeLink } from '#lib/signedCode/signedCode';
+import { downloadPDF } from '#lib/utils/downloadHelpers';
 
 const cardSelection = {
 	givenName: true,
@@ -40,7 +40,7 @@ async function download({
 		icons.set(key, known);
 		return known;
 	};
-	downloadPdf({
+	downloadPDF({
 		bytes: await buildNsaCardsPdf({
 			cards: await Promise.all(
 				cards.map(async (card) => ({

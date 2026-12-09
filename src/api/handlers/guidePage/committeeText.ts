@@ -1,8 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { db } from '#api/db/db';
-import { compileTypst } from '#api/services/typst';
+import { compileTypst, withTempDir } from '#api/services/typst';
 import { apiError } from '#api/services/errors';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
@@ -51,40 +48,42 @@ export async function renderCommitteeText(page: {
 		// as they stand when the page is published: the PDF is not rendered again when they change
 		discussionPoints: { heading: m.discussionPoints(), points: item.discussionPoints }
 	});
-	const dir = await mkdtemp(join(tmpdir(), 'guide-committee-text-'));
 	try {
-		const images = new Map<string, string>();
-		for (const [index, fileId] of imageFileIdsOf(doc).entries()) {
-			const path = await writeTypstImage({ dir, fileId, name: `image-${index}` });
-			if (path) images.set(fileId, path);
-		}
-		const branding = await typstBrandingOf({ conferenceId: committee.conference.id, dir });
-		const source = committeeTextToTypst({
-			doc,
-			images,
-			header: {
-				conference: committee.conference.title,
-				committee: `${committee.name} (${committee.abbreviation})`,
-				agendaItem: item.title,
-				logo: branding?.logo,
-				agendaItemLabel: m.guideAgendaItemLabel(),
-				brand: branding?.brand ?? 'dmun',
-				lang: branding?.lang ?? 'de'
+		return await withTempDir({
+			prefix: 'guide-committee-text-',
+			run: async (dir) => {
+				const images = new Map<string, string>();
+				for (const [index, fileId] of imageFileIdsOf(doc).entries()) {
+					const path = await writeTypstImage({ dir, fileId, name: `image-${index}` });
+					if (path) images.set(fileId, path);
+				}
+				const branding = await typstBrandingOf({ conferenceId: committee.conference.id, dir });
+				const source = committeeTextToTypst({
+					doc,
+					images,
+					header: {
+						conference: committee.conference.title,
+						committee: `${committee.name} (${committee.abbreviation})`,
+						agendaItem: item.title,
+						logo: branding?.logo,
+						agendaItemLabel: m.guideAgendaItemLabel(),
+						brand: branding?.brand ?? 'dmun',
+						lang: branding?.lang ?? 'de'
+					}
+				});
+				const pdf = await compileTypst({ dir, source });
+				return await storeGeneratedFile({
+					conferenceId: committee.conference.id,
+					purpose: 'guide/committeeText',
+					fileName: `${committee.abbreviation} - ${item.title}.pdf`,
+					mimeType: 'application/pdf',
+					bytes: new Uint8Array(pdf)
+				});
 			}
-		});
-		const pdf = await compileTypst({ dir, source });
-		return await storeGeneratedFile({
-			conferenceId: committee.conference.id,
-			purpose: 'guide/committeeText',
-			fileName: `${committee.abbreviation} - ${item.title}.pdf`,
-			mimeType: 'application/pdf',
-			bytes: new Uint8Array(pdf)
 		});
 	} catch (error) {
 		logger.warn('Rendering a committee text failed', { pageId: page.id, error: String(error) });
 		throw apiError({ code: 'INVALID_INPUT', message: m.guideCommitteeTextFailed() });
-	} finally {
-		await rm(dir, { recursive: true, force: true });
 	}
 }
 

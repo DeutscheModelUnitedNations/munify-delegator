@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
-	import { toast } from 'svelte-sonner';
+	import { copyText } from '#lib/utils/copyText';
 	import {
 		MCP_CLIENT_GROUPS,
 		mcpClientGroupLabel,
@@ -15,15 +15,9 @@
 	let selected = $state<McpClientId>('claude');
 	const guide = $derived(guides.find((entry) => entry.id === selected) ?? guides[0]);
 
-	const copy = async (text: string) => {
-		try {
-			await navigator.clipboard.writeText(text);
-			toast.success(m.aiGuideCopied());
-		} catch {
-			// no clipboard (insecure context, denied): the snippet stays selectable
-			toast.error(m.aiGuideCopyFailed());
-		}
-	};
+	// no clipboard (insecure context, denied): the snippet stays selectable
+	const copy = (text: string) =>
+		copyText({ text, success: m.aiGuideCopied(), failure: m.aiGuideCopyFailed() });
 </script>
 
 <div class="flex flex-col gap-4" data-testid="ai-access-guides">

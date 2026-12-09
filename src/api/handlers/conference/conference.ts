@@ -104,7 +104,7 @@ schemaBuilder.mutationFields((t) => ({
 				'guidePublished',
 				'qrCorporateDesign',
 				'unlockPayments',
-				'unlockPostals',
+				'unlockDocuments',
 				'isOpenPaperSubmission',
 				'nsaIntroductionPapers',
 				'nsaPositionPapers',
@@ -208,6 +208,12 @@ schemaBuilder.mutationFields((t) => ({
 						'How old supervisors are at least on the first conference day; `null` for no limit.'
 				})
 				.validate(conferenceSettingSchemas.supervisorMinAge),
+			ageOfMajority: t.arg
+				.int({
+					description:
+						'From which age (14 to 21) a person counts as of age on the first conference day; younger people and people without a birthday are minors, whose guardians sign. A change takes back digital signatures that recorded the other answer. `null` keeps it.'
+				})
+				.validate(conferenceSettingSchemas.ageOfMajority),
 			state: t.arg({ type: conferenceStateEnum }),
 			applicationDeadline: t.arg({ type: 'DateTime' }),
 			startConference: t.arg({ type: 'DateTime' }),
@@ -218,7 +224,7 @@ schemaBuilder.mutationFields((t) => ({
 				})
 				.validate(conferenceSettingSchemas.registrationDeadlineGracePeriodMinutes),
 			unlockPayments: t.arg.boolean(),
-			unlockPostals: t.arg.boolean(),
+			unlockDocuments: t.arg.boolean(),
 			postalDeadline: t.arg({
 				type: 'DateTime',
 				description:
@@ -256,10 +262,6 @@ schemaBuilder.mutationFields((t) => ({
 			imageFileId: t.arg.id({ description: fileArgDescription }),
 			emblemFileId: t.arg.id({ description: fileArgDescription }),
 			logoFileId: t.arg.id({ description: fileArgDescription }),
-			contractFileId: t.arg.id({ description: fileArgDescription }),
-			guardianConsentFileId: t.arg.id({ description: fileArgDescription }),
-			mediaConsentFileId: t.arg.id({ description: fileArgDescription }),
-			termsAndConditionsFileId: t.arg.id({ description: fileArgDescription }),
 			certificateFileId: t.arg.id({ description: fileArgDescription })
 		},
 		resolve: async (query, _root, args, ctx) => {
@@ -341,7 +343,10 @@ const ConferenceFeatureContent = schemaBuilder.simpleObject('ConferenceFeatureCo
 			description: 'Some committee has an agenda item (paper submission).'
 		}),
 		hasCalendarDay: t.boolean({ description: 'The calendar has a day (calendar).' }),
-		hasPublishedGuide: t.boolean({ description: 'The guide sidebar is published (guide).' })
+		hasPublishedGuide: t.boolean({ description: 'The guide sidebar is published (guide).' }),
+		hasPublishedDocument: t.boolean({
+			description: 'A document to sign is published (application documents).'
+		})
 	})
 });
 

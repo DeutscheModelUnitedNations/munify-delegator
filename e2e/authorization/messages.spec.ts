@@ -2,6 +2,7 @@ import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { messagesFixture } from '../seed/messages';
 import { E2E_SEATS_GV_ID } from '../seed/seats';
+import { graphql, type GraphQLResult } from '../support/graphql';
 
 // The chats (`src/api/handlers/chat/`): a chat is read by its parties and, for a team chat, by
 // whoever answers its inbox; participants know each other by role only; participant care reads a
@@ -11,23 +12,6 @@ import { E2E_SEATS_GV_ID } from '../seed/seats';
 // (the fixture, e2e/seed/messages.ts, starts every run without any).
 // Several people sign in per test, each through the provider once.
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
-
-type GraphQLResult<T = Record<string, unknown>> = {
-	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-};
-
-async function gql<T = Record<string, unknown>>(
-	page: Page,
-	query: string,
-	variables: Record<string, unknown> = {}
-) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult<T>;
-}
 
 const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
@@ -101,14 +85,33 @@ interface TermsRow {
 }
 
 const chatsOf = async (page: Page) =>
-	(await gql<{ chats: ChatRow[] }>(page, CHATS, { c: CONFERENCE })).data?.chats ?? [];
+	(
+		await graphql<{ chats: ChatRow[] }>({
+			page,
+			query: CHATS,
+			variables: { c: CONFERENCE },
+			locale: 'en'
+		})
+	).data?.chats ?? [];
 const messagesOf = async (page: Page, chat: string) =>
-	(await gql<{ chatMessages: MessageRow[] }>(page, MESSAGES, { chat })).data?.chatMessages ?? [];
+	(
+		await graphql<{ chatMessages: MessageRow[] }>({
+			page,
+			query: MESSAGES,
+			variables: { chat },
+			locale: 'en'
+		})
+	).data?.chatMessages ?? [];
 
 async function openDirect(page: Page, to: { id: string }) {
-	const result = await gql<{ openDirectChat: { id: string } }>(page, OPEN_DIRECT, {
-		c: CONFERENCE,
-		p: participant(to)
+	const result = await graphql<{ openDirectChat: { id: string } }>({
+		page,
+		query: OPEN_DIRECT,
+		variables: {
+			c: CONFERENCE,
+			p: participant(to)
+		},
+		locale: 'en'
 	});
 	return { id: result.data?.openDirectChat?.id ?? '', result };
 }
@@ -117,14 +120,20 @@ async function openTeam(
 	page: Page,
 	args: { inbox: string; committee?: string; p?: string; trusted?: string }
 ) {
-	const result = await gql<{ openTeamChat: { id: string } }>(page, OPEN_TEAM, {
-		c: CONFERENCE,
-		...args
+	const result = await graphql<{ openTeamChat: { id: string } }>({
+		page,
+		query: OPEN_TEAM,
+		variables: {
+			c: CONFERENCE,
+			...args
+		},
+		locale: 'en'
 	});
 	return { id: result.data?.openTeamChat?.id ?? '', result };
 }
 
-const send = (page: Page, chat: string, body: string) => gql(page, SEND, { chat, body });
+const send = (page: Page, chat: string, body: string) =>
+	graphql({ page, query: SEND, variables: { chat, body }, locale: 'en' });
 
 /** The chats the specs below build up, by who they are between. */
 const chat = { annaCarla: '', annaChairs: '', annaConsultants: '', bertCare: '' };
@@ -133,15 +142,16 @@ test('two delegates write each other and know each other by role only', async ({
 	const annaPage = await signedIn(browser, anna.id);
 	const carlaPage = await signedIn(browser, carla.id);
 
-	const contacts = await gql<{
+	const contacts = await graphql<{
 		chatContacts: { participantId: string; nationAlpha3Code: string; userId: string | null }[];
-	}>(
-		annaPage,
-		`query ($c: ID!) { chatContacts(conferenceId: $c) { participantId nationAlpha3Code userId } }`,
-		{
+	}>({
+		page: annaPage,
+		query: `query ($c: ID!) { chatContacts(conferenceId: $c) { participantId nationAlpha3Code userId } }`,
+		variables: {
 			c: CONFERENCE
-		}
-	);
+		},
+		locale: 'en'
+	});
 	const listed = contacts.data?.chatContacts ?? [];
 	// everybody seated but herself, and nobody's account
 	expect(listed.map((contact) => contact.participantId).sort()).toEqual(
@@ -160,7 +170,9 @@ test('two delegates write each other and know each other by role only', async ({
 		'TERMS_NOT_ACCEPTED'
 	);
 	expect(await messagesOf(carlaPage, chat.annaCarla)).toEqual([]);
-	const terms = (await gql<{ messagingTerms: TermsRow }>(annaPage, TERMS)).data?.messagingTerms;
+	const terms = (
+		await graphql<{ messagingTerms: TermsRow }>({ page: annaPage, query: TERMS, locale: 'en' })
+	).data?.messagingTerms;
 	if (!terms) throw new Error('The terms of the message service did not load');
 	const shown = {
 		version: terms.version,
@@ -174,12 +186,16 @@ test('two delegates write each other and know each other by role only', async ({
 		{ ...shown, contentHash: 'not-what-she-was-shown' },
 		{ ...shown, confirmationIds: shown.confirmationIds.slice(1) }
 	]) {
-		expect(codeOf(await gql(annaPage, ACCEPT_TERMS, wrong))).toBe('INVALID_INPUT');
+		expect(
+			codeOf(await graphql({ page: annaPage, query: ACCEPT_TERMS, variables: wrong, locale: 'en' }))
+		).toBe('INVALID_INPUT');
 	}
 	expect(codeOf(await send(annaPage, chat.annaCarla, 'Hallo Frankreich!'))).toBe(
 		'TERMS_NOT_ACCEPTED'
 	);
-	expect((await gql(annaPage, ACCEPT_TERMS, shown)).errors).toBeUndefined();
+	expect(
+		(await graphql({ page: annaPage, query: ACCEPT_TERMS, variables: shown, locale: 'en' })).errors
+	).toBeUndefined();
 
 	expect((await send(annaPage, chat.annaCarla, 'Hallo Frankreich!')).errors).toBeUndefined();
 	expect((await send(carlaPage, chat.annaCarla, 'Hallo Deutschland!')).errors).toBeUndefined();
@@ -228,13 +244,14 @@ test('supervisors and team members without an inbox take no part', async ({ brow
 	const memberPage = await signedIn(browser, member.id);
 	expect(
 		codeOf(
-			await gql(
-				memberPage,
-				`query ($c: ID!) { chatContacts(conferenceId: $c) { participantId } }`,
-				{
+			await graphql({
+				page: memberPage,
+				query: `query ($c: ID!) { chatContacts(conferenceId: $c) { participantId } }`,
+				variables: {
 					c: CONFERENCE
-				}
-			)
+				},
+				locale: 'en'
+			})
 		)
 	).toBe('FORBIDDEN');
 	expect(
@@ -253,11 +270,12 @@ test('a team inbox is read by whoever answers it, and answers carry a name', asy
 
 	// Anna sits in GV: its chairs and consultants are hers to write to, participant care and the
 	// trusted persons anybody's
-	const inboxes = await gql<{ chatInboxes: { inbox: string; committeeId: string | null }[] }>(
-		annaPage,
-		`query ($c: ID!) { chatInboxes(conferenceId: $c) { inbox committeeId } }`,
-		{ c: CONFERENCE }
-	);
+	const inboxes = await graphql<{ chatInboxes: { inbox: string; committeeId: string | null }[] }>({
+		page: annaPage,
+		query: `query ($c: ID!) { chatInboxes(conferenceId: $c) { inbox committeeId } }`,
+		variables: { c: CONFERENCE },
+		locale: 'en'
+	});
 	expect(inboxes.data?.chatInboxes).toEqual([
 		{ inbox: 'PARTICIPANT_CARE', committeeId: null },
 		// the trusted persons together, and each of the two
@@ -337,24 +355,59 @@ test('an inbox files its chats in an archive until the next message', async ({ b
 	}`;
 	type Filed = { archived: boolean; teamArchivedAt: string | null; unreadCount: number };
 	const filed = async (page: Page, id: string) =>
-		(await gql<{ chats: Filed[] }>(page, FILED, { chat: id })).data?.chats[0];
+		(
+			await graphql<{ chats: Filed[] }>({
+				page,
+				query: FILED,
+				variables: { chat: id },
+				locale: 'en'
+			})
+		).data?.chats[0];
 
 	// only whoever answers the inbox files its chats: not the participant, not another inbox, and
 	// a chat between participants has no archive
-	expect(codeOf(await gql(bertPage, ARCHIVE, { chat: chat.bertCare, archived: true }))).toBe(
-		'FORBIDDEN'
-	);
-	expect(codeOf(await gql(chairPage, ARCHIVE, { chat: chat.bertCare, archived: true }))).toBe(
-		'NOT_FOUND'
-	);
-	expect(codeOf(await gql(annaPage, ARCHIVE, { chat: chat.annaCarla, archived: true }))).toBe(
-		'FORBIDDEN'
-	);
+	expect(
+		codeOf(
+			await graphql({
+				page: bertPage,
+				query: ARCHIVE,
+				variables: { chat: chat.bertCare, archived: true },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
+	expect(
+		codeOf(
+			await graphql({
+				page: chairPage,
+				query: ARCHIVE,
+				variables: { chat: chat.bertCare, archived: true },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
+	expect(
+		codeOf(
+			await graphql({
+				page: annaPage,
+				query: ARCHIVE,
+				variables: { chat: chat.annaCarla, archived: true },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
 	expect((await filed(carePage, chat.bertCare))?.archived).toBe(false);
 
 	// participant care puts the chat away, which reads it; the participant is not told
 	expect(
-		(await gql(carePage, ARCHIVE, { chat: chat.bertCare, archived: true })).errors
+		(
+			await graphql({
+				page: carePage,
+				query: ARCHIVE,
+				variables: { chat: chat.bertCare, archived: true },
+				locale: 'en'
+			})
+		).errors
 	).toBeUndefined();
 	const put = await filed(carePage, chat.bertCare);
 	expect(put).toMatchObject({ archived: true, unreadCount: 0 });
@@ -365,11 +418,21 @@ test('an inbox files its chats in an archive until the next message', async ({ b
 	});
 
 	// it can be taken out again by hand
-	await gql(carePage, ARCHIVE, { chat: chat.bertCare, archived: false });
+	await graphql({
+		page: carePage,
+		query: ARCHIVE,
+		variables: { chat: chat.bertCare, archived: false },
+		locale: 'en'
+	});
 	expect((await filed(carePage, chat.bertCare))?.archived).toBe(false);
 
 	// and the next message brings it back by itself, unread
-	await gql(carePage, ARCHIVE, { chat: chat.bertCare, archived: true });
+	await graphql({
+		page: carePage,
+		query: ARCHIVE,
+		variables: { chat: chat.bertCare, archived: true },
+		locale: 'en'
+	});
 	expect((await send(bertPage, chat.bertCare, 'Noch eine Frage')).errors).toBeUndefined();
 	expect(await filed(carePage, chat.bertCare)).toMatchObject({
 		archived: false,
@@ -386,18 +449,37 @@ test('blocking closes a direct chat for both, and only that chat', async ({ brow
 	const BLOCK = `mutation ($chat: ID!, $blocked: Boolean!) { setChatBlocked(chatId: $chat, blocked: $blocked) }`;
 
 	expect(
-		(await gql(carlaPage, BLOCK, { chat: chat.annaCarla, blocked: true })).errors
+		(
+			await graphql({
+				page: carlaPage,
+				query: BLOCK,
+				variables: { chat: chat.annaCarla, blocked: true },
+				locale: 'en'
+			})
+		).errors
 	).toBeUndefined();
 	expect(codeOf(await send(annaPage, chat.annaCarla, 'noch da?'))).toBe('CONFLICT');
 	expect(codeOf(await send(carlaPage, chat.annaCarla, 'nein'))).toBe('CONFLICT');
 	// the team is still hers to write to
 	expect((await send(annaPage, chat.annaChairs, 'Danke!')).errors).toBeUndefined();
 	// a team chat has nobody to block
-	expect(codeOf(await gql(annaPage, BLOCK, { chat: chat.annaChairs, blocked: true }))).toBe(
-		'INVALID_INPUT'
-	);
+	expect(
+		codeOf(
+			await graphql({
+				page: annaPage,
+				query: BLOCK,
+				variables: { chat: chat.annaChairs, blocked: true },
+				locale: 'en'
+			})
+		)
+	).toBe('INVALID_INPUT');
 
-	await gql(carlaPage, BLOCK, { chat: chat.annaCarla, blocked: false });
+	await graphql({
+		page: carlaPage,
+		query: BLOCK,
+		variables: { chat: chat.annaCarla, blocked: false },
+		locale: 'en'
+	});
 	expect((await send(annaPage, chat.annaCarla, 'wieder da')).errors).toBeUndefined();
 });
 
@@ -411,14 +493,35 @@ test('participant care reads a chat only while it is reported, and may suspend',
 
 	// only a party reports, and only chats between participants
 	const REPORT = `mutation ($chat: ID!, $reason: String!) { reportChat(chatId: $chat, reason: $reason) }`;
-	expect(codeOf(await gql(carePage, REPORT, { chat: chat.annaCarla, reason: 'x' }))).toBe(
-		'NOT_FOUND'
-	);
-	expect(codeOf(await gql(annaPage, REPORT, { chat: chat.annaChairs, reason: 'x' }))).toBe(
-		'INVALID_INPUT'
-	);
 	expect(
-		(await gql(carlaPage, REPORT, { chat: chat.annaCarla, reason: 'Unfreundlich' })).errors
+		codeOf(
+			await graphql({
+				page: carePage,
+				query: REPORT,
+				variables: { chat: chat.annaCarla, reason: 'x' },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
+	expect(
+		codeOf(
+			await graphql({
+				page: annaPage,
+				query: REPORT,
+				variables: { chat: chat.annaChairs, reason: 'x' },
+				locale: 'en'
+			})
+		)
+	).toBe('INVALID_INPUT');
+	expect(
+		(
+			await graphql({
+				page: carlaPage,
+				query: REPORT,
+				variables: { chat: chat.annaCarla, reason: 'Unfreundlich' },
+				locale: 'en'
+			})
+		).errors
 	).toBeUndefined();
 
 	// participant care now reads it, with the names, but does not write; the chair still sees nothing
@@ -434,38 +537,81 @@ test('participant care reads a chat only while it is reported, and may suspend',
 	expect((await chatsOf(chairPage)).map((row) => row.id)).not.toContain(chat.annaCarla);
 
 	const REPORTS = `query ($c: ID!) { chatReports(where: { conferenceId: { eq: $c } }) { id reason status reporterName } }`;
-	const reports = await gql<{
+	const reports = await graphql<{
 		chatReports: { id: string; reason: string; status: string; reporterName: string }[];
-	}>(carePage, REPORTS, { c: CONFERENCE });
+	}>({ page: carePage, query: REPORTS, variables: { c: CONFERENCE }, locale: 'en' });
 	expect(reports.data?.chatReports).toEqual([
 		expect.objectContaining({ reason: 'Unfreundlich', status: 'OPEN', reporterName: 'Carla Gamma' })
 	]);
 	// reports are participant care's alone
 	for (const page of [annaPage, carlaPage, chairPage]) {
 		expect(
-			(await gql<{ chatReports: unknown[] }>(page, REPORTS, { c: CONFERENCE })).data?.chatReports
+			(
+				await graphql<{ chatReports: unknown[] }>({
+					page,
+					query: REPORTS,
+					variables: { c: CONFERENCE },
+					locale: 'en'
+				})
+			).data?.chatReports
 		).toEqual([]);
 	}
 
 	// suspending is participant care's; a suspended person still reaches the team
 	const SUSPEND = `mutation ($p: ID!, $suspended: Boolean!) { setMessagingSuspended(participantId: $p, suspended: $suspended) }`;
-	expect(codeOf(await gql(chairPage, SUSPEND, { p: participant(anna), suspended: true }))).toBe(
-		'FORBIDDEN'
-	);
 	expect(
-		(await gql(carePage, SUSPEND, { p: participant(anna), suspended: true })).errors
+		codeOf(
+			await graphql({
+				page: chairPage,
+				query: SUSPEND,
+				variables: { p: participant(anna), suspended: true },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
+	expect(
+		(
+			await graphql({
+				page: carePage,
+				query: SUSPEND,
+				variables: { p: participant(anna), suspended: true },
+				locale: 'en'
+			})
+		).errors
 	).toBeUndefined();
 	await expect
 		.poll(async () => codeOf(await send(annaPage, chat.annaCarla, 'gesperrt?')))
 		.toBe('CONFLICT');
 	expect((await send(annaPage, chat.annaChairs, 'Ich bin gesperrt')).errors).toBeUndefined();
-	await gql(carePage, SUSPEND, { p: participant(anna), suspended: false });
+	await graphql({
+		page: carePage,
+		query: SUSPEND,
+		variables: { p: participant(anna), suspended: false },
+		locale: 'en'
+	});
 
 	// settling the report makes the chat private again
-	const RESOLVE = `mutation ($id: ID!) { resolveChatReport(id: $id) { status } }`;
-	const reportId = reports.data?.chatReports[0]?.id ?? '';
-	expect(codeOf(await gql(chairPage, RESOLVE, { id: reportId }))).toBe('NOT_FOUND');
-	expect((await gql(carePage, RESOLVE, { id: reportId })).errors).toBeUndefined();
+	const RESOLVE = `mutation ($chatId: ID!) { resolveChatReports(chatId: $chatId) }`;
+	expect(
+		codeOf(
+			await graphql({
+				page: chairPage,
+				query: RESOLVE,
+				variables: { chatId: chat.annaCarla },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
+	expect(
+		(
+			await graphql({
+				page: carePage,
+				query: RESOLVE,
+				variables: { chatId: chat.annaCarla },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
 	expect((await chatsOf(carePage)).map((row) => row.id)).not.toContain(chat.annaCarla);
 	expect(await messagesOf(carePage, chat.annaCarla)).toEqual([]);
 });
@@ -479,11 +625,12 @@ test("a reported delegation group names all its members, and a chat's reports ar
 	const carePage = await signedIn(browser, care.id);
 	const chairPage = await signedIn(browser, chair.id);
 
-	const opened = await gql<{ openDelegationChat: { id: string } }>(
-		bertPage,
-		`mutation ($c: ID!) { openDelegationChat(conferenceId: $c) { id } }`,
-		{ c: CONFERENCE }
-	);
+	const opened = await graphql<{ openDelegationChat: { id: string } }>({
+		page: bertPage,
+		query: `mutation ($c: ID!) { openDelegationChat(conferenceId: $c) { id } }`,
+		variables: { c: CONFERENCE },
+		locale: 'en'
+	});
 	const group = opened.data?.openDelegationChat.id ?? '';
 	expect((await send(bertPage, group, 'Hallo Delegation')).errors).toBeUndefined();
 
@@ -493,9 +640,28 @@ test("a reported delegation group names all its members, and a chat's reports ar
 		people: []
 	});
 	const REPORT = `mutation ($chat: ID!, $reason: String!) { reportChat(chatId: $chat, reason: $reason) }`;
-	expect(codeOf(await gql(carlaPage, REPORT, { chat: group, reason: 'x' }))).toBe('NOT_FOUND');
-	await gql(bertPage, REPORT, { chat: group, reason: 'Erste Meldung' });
-	await gql(bertPage, REPORT, { chat: group, reason: 'Zweite Meldung' });
+	expect(
+		codeOf(
+			await graphql({
+				page: carlaPage,
+				query: REPORT,
+				variables: { chat: group, reason: 'x' },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
+	await graphql({
+		page: bertPage,
+		query: REPORT,
+		variables: { chat: group, reason: 'Erste Meldung' },
+		locale: 'en'
+	});
+	await graphql({
+		page: bertPage,
+		query: REPORT,
+		variables: { chat: group, reason: 'Zweite Meldung' },
+		locale: 'en'
+	});
 
 	// participant care gets every member, by role and by name
 	const reviewed = (await chatsOf(carePage)).find((row) => row.id === group);
@@ -521,7 +687,14 @@ test("a reported delegation group names all its members, and a chat's reports ar
 		resolvedByName: string | null;
 	};
 	const reportsOf = async (page: Page) =>
-		(await gql<{ chatReports: Report[] }>(page, REPORTS, { chat: group })).data?.chatReports ?? [];
+		(
+			await graphql<{ chatReports: Report[] }>({
+				page,
+				query: REPORTS,
+				variables: { chat: group },
+				locale: 'en'
+			})
+		).data?.chatReports ?? [];
 	expect(await reportsOf(carePage)).toEqual([
 		expect.objectContaining({ reason: 'Erste Meldung', reporterParticipantId: participant(bert) }),
 		expect.objectContaining({ reason: 'Zweite Meldung', status: 'OPEN', resolutionNote: null })
@@ -530,14 +703,28 @@ test("a reported delegation group names all its members, and a chat's reports ar
 	// only participant care settles them, all at once, with a note the team reads
 	const SETTLE = `mutation ($chat: ID!, $note: String) { resolveChatReports(chatId: $chat, note: $note) }`;
 	for (const page of [chairPage, bertPage]) {
-		expect(codeOf(await gql(page, SETTLE, { chat: group }))).toBe('NOT_FOUND');
+		expect(
+			codeOf(await graphql({ page, query: SETTLE, variables: { chat: group }, locale: 'en' }))
+		).toBe('NOT_FOUND');
 	}
-	expect(codeOf(await gql(carePage, SETTLE, { chat: group, note: 'x'.repeat(2001) }))).toBe(
-		'INVALID_INPUT'
-	);
-	const settled = await gql<{ resolveChatReports: number }>(carePage, SETTLE, {
-		chat: group,
-		note: ' Mit der Delegation gesprochen. '
+	expect(
+		codeOf(
+			await graphql({
+				page: carePage,
+				query: SETTLE,
+				variables: { chat: group, note: 'x'.repeat(2001) },
+				locale: 'en'
+			})
+		)
+	).toBe('INVALID_INPUT');
+	const settled = await graphql<{ resolveChatReports: number }>({
+		page: carePage,
+		query: SETTLE,
+		variables: {
+			chat: group,
+			note: ' Mit der Delegation gesprochen. '
+		},
+		locale: 'en'
 	});
 	expect(settled.data?.resolveChatReports).toBe(2);
 	for (const report of await reportsOf(carePage)) {
@@ -550,17 +737,35 @@ test("a reported delegation group names all its members, and a chat's reports ar
 	expect(await reportsOf(bertPage)).toEqual([]);
 	// the group is private again, and there is nothing left to settle
 	expect((await chatsOf(carePage)).map((row) => row.id)).not.toContain(group);
-	expect(codeOf(await gql(carePage, SETTLE, { chat: group }))).toBe('NOT_FOUND');
+	expect(
+		codeOf(
+			await graphql({ page: carePage, query: SETTLE, variables: { chat: group }, locale: 'en' })
+		)
+	).toBe('NOT_FOUND');
 
 	// a later report shows what there was before about the chats of each person, their own aside:
 	// Anna's chat with Carla (settled above) and her delegation's group; Carla filed hers herself
-	await gql(carlaPage, REPORT, { chat: chat.annaCarla, reason: 'Schon wieder' });
+	await graphql({
+		page: carlaPage,
+		query: REPORT,
+		variables: { chat: chat.annaCarla, reason: 'Schon wieder' },
+		locale: 'en'
+	});
 	const again = (await chatsOf(carePage)).find((row) => row.id === chat.annaCarla);
 	const earlier = (person: { id: string }) =>
 		again?.people.find((row) => row.userId === person.id)?.earlierReports;
 	expect(earlier(anna)).toBe(3);
 	expect(earlier(carla)).toBe(0);
-	expect((await gql(carePage, SETTLE, { chat: chat.annaCarla })).data).toEqual({
+	expect(
+		(
+			await graphql({
+				page: carePage,
+				query: SETTLE,
+				variables: { chat: chat.annaCarla },
+				locale: 'en'
+			})
+		).data
+	).toEqual({
 		resolveChatReports: 1
 	});
 	// five more sessions than the specs before: hand them back
@@ -577,17 +782,36 @@ test('committee functions are handed out by whoever manages the team', async ({ 
 	}`;
 	const teamMemberId = `e2e-team-${member.id}`;
 
-	expect(codeOf(await gql(memberPage, GIVE, { member: teamMemberId, committee: SR }))).toBe(
-		'FORBIDDEN'
-	);
+	expect(
+		codeOf(
+			await graphql({
+				page: memberPage,
+				query: GIVE,
+				variables: { member: teamMemberId, committee: SR },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
 	// a committee of another conference is refused by the database
 	expect(
-		codeOf(await gql(managementPage, GIVE, { member: teamMemberId, committee: E2E_SEATS_GV_ID }))
+		codeOf(
+			await graphql({
+				page: managementPage,
+				query: GIVE,
+				variables: { member: teamMemberId, committee: E2E_SEATS_GV_ID },
+				locale: 'en'
+			})
+		)
 	).toBe('INVALID_INPUT');
 
-	const given = await gql<{ giveTeamFunction: { id: string } }>(managementPage, GIVE, {
-		member: teamMemberId,
-		committee: SR
+	const given = await graphql<{ giveTeamFunction: { id: string } }>({
+		page: managementPage,
+		query: GIVE,
+		variables: {
+			member: teamMemberId,
+			committee: SR
+		},
+		locale: 'en'
 	});
 	expect(given.errors).toBeUndefined();
 
@@ -600,8 +824,26 @@ test('committee functions are handed out by whoever manages the team', async ({ 
 
 	const REMOVE = `mutation ($id: ID!) { removeTeamFunction(id: $id) }`;
 	const functionId = given.data?.giveTeamFunction.id ?? '';
-	expect(codeOf(await gql(memberPage, REMOVE, { id: functionId }))).toBe('NOT_FOUND');
-	expect((await gql(managementPage, REMOVE, { id: functionId })).errors).toBeUndefined();
+	expect(
+		codeOf(
+			await graphql({
+				page: memberPage,
+				query: REMOVE,
+				variables: { id: functionId },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
+	expect(
+		(
+			await graphql({
+				page: managementPage,
+				query: REMOVE,
+				variables: { id: functionId },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
 	// without the function the inbox is nobody's any more
 	expect(await chatsOf(memberPage)).toEqual([]);
 });
@@ -618,7 +860,12 @@ test('what is written to the trusted persons stays with them', async ({ browser 
 	// Dora finds the trusted persons together, and each of them by name (never by account)
 	const INBOXES = `query ($c: ID!) { chatInboxes(conferenceId: $c) { inbox trustedPersonId personName } }`;
 	type Inbox = { inbox: string; trustedPersonId: string | null; personName: string | null };
-	const listed = await gql<{ chatInboxes: Inbox[] }>(doraPage, INBOXES, { c: CONFERENCE });
+	const listed = await graphql<{ chatInboxes: Inbox[] }>({
+		page: doraPage,
+		query: INBOXES,
+		variables: { c: CONFERENCE },
+		locale: 'en'
+	});
 	const trusted = (listed.data?.chatInboxes ?? []).filter((row) => row.inbox === 'TRUSTED_PERSON');
 	expect(trusted.map((row) => row.personName)).toEqual([
 		null,
@@ -677,7 +924,11 @@ test('what is written to the trusted persons stays with them', async ({ browser 
 
 	// such a chat cannot be reported to participant care
 	const REPORT = `mutation ($chat: ID!) { reportChat(chatId: $chat, reason: "x") }`;
-	expect(codeOf(await gql(doraPage, REPORT, { chat: personal }))).toBe('INVALID_INPUT');
+	expect(
+		codeOf(
+			await graphql({ page: doraPage, query: REPORT, variables: { chat: personal }, locale: 'en' })
+		)
+	).toBe('INVALID_INPUT');
 
 	// a trusted person is one for the whole conference: no committee, and no committee function without one
 	const GIVE = `mutation ($member: ID!, $committee: ID, $kind: TeamfunctionkindEnum!) {
@@ -686,15 +937,34 @@ test('what is written to the trusted persons stays with them', async ({ browser 
 	const memberRow = `e2e-team-${member.id}`;
 	expect(
 		codeOf(
-			await gql(managementPage, GIVE, { member: memberRow, committee: GV, kind: 'TRUSTED_PERSON' })
+			await graphql({
+				page: managementPage,
+				query: GIVE,
+				variables: { member: memberRow, committee: GV, kind: 'TRUSTED_PERSON' },
+				locale: 'en'
+			})
 		)
 	).toBe('INVALID_INPUT');
-	expect(codeOf(await gql(managementPage, GIVE, { member: memberRow, kind: 'CHAIR' }))).toBe(
-		'INVALID_INPUT'
-	);
-	expect(codeOf(await gql(tessaPage, GIVE, { member: memberRow, kind: 'TRUSTED_PERSON' }))).toBe(
-		'FORBIDDEN'
-	);
+	expect(
+		codeOf(
+			await graphql({
+				page: managementPage,
+				query: GIVE,
+				variables: { member: memberRow, kind: 'CHAIR' },
+				locale: 'en'
+			})
+		)
+	).toBe('INVALID_INPUT');
+	expect(
+		codeOf(
+			await graphql({
+				page: tessaPage,
+				query: GIVE,
+				variables: { member: memberRow, kind: 'TRUSTED_PERSON' },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
 });
 
 test('switching messaging off closes the chats between delegations, not the team or the own group', async ({
@@ -706,8 +976,26 @@ test('switching messaging off closes the chats between delegations, not the team
 	const managementPage = await signedIn(browser, management.id);
 	const SWITCH = `mutation ($c: ID!, $on: Boolean!) { updateConference(id: $c, messagingEnabled: $on) { messagingEnabled } }`;
 
-	expect(codeOf(await gql(chairPage, SWITCH, { c: CONFERENCE, on: false }))).toBe('FORBIDDEN');
-	expect((await gql(managementPage, SWITCH, { c: CONFERENCE, on: false })).errors).toBeUndefined();
+	expect(
+		codeOf(
+			await graphql({
+				page: chairPage,
+				query: SWITCH,
+				variables: { c: CONFERENCE, on: false },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
+	expect(
+		(
+			await graphql({
+				page: managementPage,
+				query: SWITCH,
+				variables: { c: CONFERENCE, on: false },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
 	try {
 		expect(codeOf(await send(annaPage, chat.annaCarla, 'aus?'))).toBe('CONFLICT');
 		expect(codeOf((await openDirect(annaPage, dora)).result)).toBe('CONFLICT');
@@ -715,13 +1003,23 @@ test('switching messaging off closes the chats between delegations, not the team
 		// the team answers and is written to as before, and a delegation's group stays open
 		expect((await send(chairPage, chat.annaChairs, 'trotzdem da')).errors).toBeUndefined();
 		expect((await send(bertPage, chat.bertCare, 'noch eine Frage')).errors).toBeUndefined();
-		const group = await gql<{ openDelegationChat: { id: string } }>(bertPage, OPEN_GROUP, {
-			c: CONFERENCE
+		const group = await graphql<{ openDelegationChat: { id: string } }>({
+			page: bertPage,
+			query: OPEN_GROUP,
+			variables: {
+				c: CONFERENCE
+			},
+			locale: 'en'
 		});
 		const groupId = group.data?.openDelegationChat.id ?? '';
 		expect((await send(bertPage, groupId, 'Gruppe offen')).errors).toBeUndefined();
 	} finally {
-		await gql(managementPage, SWITCH, { c: CONFERENCE, on: true });
+		await graphql({
+			page: managementPage,
+			query: SWITCH,
+			variables: { c: CONFERENCE, on: true },
+			locale: 'en'
+		});
 	}
 	expect((await send(annaPage, chat.annaCarla, 'wieder an')).errors).toBeUndefined();
 });
@@ -735,11 +1033,34 @@ test("an applicant reaches the team and their group before the release, and a re
 	const RELEASE = `mutation ($c: ID!, $on: Boolean!) { setAssignmentReleased(conferenceId: $c, released: $on) }`;
 	const SWITCH = `mutation ($c: ID!, $on: Boolean!) { updateConference(id: $c, messagingEnabled: $on) { messagingEnabled } }`;
 	const openGroup = async () =>
-		gql<{ openDelegationChat: { id: string } }>(emilPage, OPEN_GROUP, { c: CONFERENCE });
+		graphql<{ openDelegationChat: { id: string } }>({
+			page: emilPage,
+			query: OPEN_GROUP,
+			variables: { c: CONFERENCE },
+			locale: 'en'
+		});
 
 	// while the team still selects, with the switch off: the group and the team are open
-	expect((await gql(managementPage, RELEASE, { c: CONFERENCE, on: false })).errors).toBeUndefined();
-	expect((await gql(managementPage, SWITCH, { c: CONFERENCE, on: false })).errors).toBeUndefined();
+	expect(
+		(
+			await graphql({
+				page: managementPage,
+				query: RELEASE,
+				variables: { c: CONFERENCE, on: false },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
+	expect(
+		(
+			await graphql({
+				page: managementPage,
+				query: SWITCH,
+				variables: { c: CONFERENCE, on: false },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
 	// assigned in the `try`, so the release is put back whatever fails there
 	let groupId: string;
 	try {
@@ -748,11 +1069,12 @@ test("an applicant reaches the team and their group before the release, and a re
 		groupId = opened.data?.openDelegationChat.id ?? '';
 		expect((await send(emilPage, groupId, 'Wir bewerben uns!')).errors).toBeUndefined();
 
-		const inboxes = await gql<{ chatInboxes: { inbox: string }[] }>(
-			emilPage,
-			`query ($c: ID!) { chatInboxes(conferenceId: $c) { inbox } }`,
-			{ c: CONFERENCE }
-		);
+		const inboxes = await graphql<{ chatInboxes: { inbox: string }[] }>({
+			page: emilPage,
+			query: `query ($c: ID!) { chatInboxes(conferenceId: $c) { inbox } }`,
+			variables: { c: CONFERENCE },
+			locale: 'en'
+		});
 		// participant care, but no committee's inbox without a seat
 		expect(inboxes.data?.chatInboxes.map((row) => row.inbox)).toContain('PARTICIPANT_CARE');
 		expect(inboxes.data?.chatInboxes.some((row) => row.inbox === 'CHAIR')).toBe(false);
@@ -763,8 +1085,18 @@ test("an applicant reaches the team and their group before the release, and a re
 		// other participants only once the roles are released and the switch is on
 		expect(codeOf((await openDirect(emilPage, anna)).result)).toBe('CONFLICT');
 	} finally {
-		await gql(managementPage, SWITCH, { c: CONFERENCE, on: true });
-		await gql(managementPage, RELEASE, { c: CONFERENCE, on: true });
+		await graphql({
+			page: managementPage,
+			query: SWITCH,
+			variables: { c: CONFERENCE, on: true },
+			locale: 'en'
+		});
+		await graphql({
+			page: managementPage,
+			query: RELEASE,
+			variables: { c: CONFERENCE, on: true },
+			locale: 'en'
+		});
 	}
 
 	// released without a role: the group stays readable but closed, the team stays reachable
@@ -801,8 +1133,14 @@ test('participant care hides messages of a reported chat for everybody, for good
 		hiddenByName: string | null;
 	};
 	const rowsOf = async (page: Page) =>
-		(await gql<{ chatMessages: Row[] }>(page, WITH_IDS, { chat: chat.annaCarla })).data
-			?.chatMessages ?? [];
+		(
+			await graphql<{ chatMessages: Row[] }>({
+				page,
+				query: WITH_IDS,
+				variables: { chat: chat.annaCarla },
+				locale: 'en'
+			})
+		).data?.chatMessages ?? [];
 
 	expect((await send(annaPage, chat.annaCarla, 'Du bist so ein Idiot')).errors).toBeUndefined();
 	expect((await send(carlaPage, chat.annaCarla, 'Selber!')).errors).toBeUndefined();
@@ -810,28 +1148,81 @@ test('participant care hides messages of a reported chat for everybody, for good
 	if (!insult) throw new Error('The message was not written');
 
 	// nobody hides in a chat that is not reported: it is private
-	expect(codeOf(await gql(carePage, HIDE, { id: insult.id, reason: 'Beleidigung' }))).toBe(
-		'NOT_FOUND'
-	);
+	expect(
+		codeOf(
+			await graphql({
+				page: carePage,
+				query: HIDE,
+				variables: { id: insult.id, reason: 'Beleidigung' },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
 
 	const REPORT = `mutation ($chat: ID!, $reason: String!) { reportChat(chatId: $chat, reason: $reason) }`;
 	expect(
-		(await gql(carlaPage, REPORT, { chat: chat.annaCarla, reason: 'Beleidigung' })).errors
+		(
+			await graphql({
+				page: carlaPage,
+				query: REPORT,
+				variables: { chat: chat.annaCarla, reason: 'Beleidigung' },
+				locale: 'en'
+			})
+		).errors
 	).toBeUndefined();
 
 	// only participant care hides, with a reason; a party, the chair and an empty reason are refused
-	expect(codeOf(await gql(carlaPage, HIDE, { id: insult.id, reason: 'weg damit' }))).toBe(
-		'NOT_FOUND'
-	);
-	expect(codeOf(await gql(chairPage, HIDE, { id: insult.id, reason: 'weg damit' }))).toBe(
-		'NOT_FOUND'
-	);
-	expect(codeOf(await gql(carePage, HIDE, { id: insult.id, reason: '  ' }))).toBe('INVALID_INPUT');
 	expect(
-		(await gql(carePage, HIDE, { id: insult.id, reason: 'Beleidigung' })).errors
+		codeOf(
+			await graphql({
+				page: carlaPage,
+				query: HIDE,
+				variables: { id: insult.id, reason: 'weg damit' },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
+	expect(
+		codeOf(
+			await graphql({
+				page: chairPage,
+				query: HIDE,
+				variables: { id: insult.id, reason: 'weg damit' },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
+	expect(
+		codeOf(
+			await graphql({
+				page: carePage,
+				query: HIDE,
+				variables: { id: insult.id, reason: '  ' },
+				locale: 'en'
+			})
+		)
+	).toBe('INVALID_INPUT');
+	expect(
+		(
+			await graphql({
+				page: carePage,
+				query: HIDE,
+				variables: { id: insult.id, reason: 'Beleidigung' },
+				locale: 'en'
+			})
+		).errors
 	).toBeUndefined();
 	// final: hiding again is refused, the reason stays
-	expect(codeOf(await gql(carePage, HIDE, { id: insult.id, reason: 'anders' }))).toBe('CONFLICT');
+	expect(
+		codeOf(
+			await graphql({
+				page: carePage,
+				query: HIDE,
+				variables: { id: insult.id, reason: 'anders' },
+				locale: 'en'
+			})
+		)
+	).toBe('CONFLICT');
 
 	// the parties, the author included, learn that it was hidden, not what it said, who hid it or why
 	for (const page of [annaPage, carlaPage]) {
@@ -849,16 +1240,22 @@ test('participant care hides messages of a reported chat for everybody, for good
 			b: chatMessages(where: { chatId: { eq: $chat } }, search: { term: "Idiot" }) { id }
 			c: chatMessages(where: { chatId: { eq: $chat }, hiddenReason: { isNotNull: true } }) { id }
 		}`;
-		const found = await gql<{ a: unknown[]; b: unknown[]; c: unknown[] }>(page, BY_TEXT, {
-			chat: chat.annaCarla
+		const found = await graphql<{ a: unknown[]; b: unknown[]; c: unknown[] }>({
+			page,
+			query: BY_TEXT,
+			variables: {
+				chat: chat.annaCarla
+			},
+			locale: 'en'
 		});
 		expect(found.data).toEqual({ a: [], b: [], c: [] });
 	}
-	const preview = await gql<{ chats: { lastMessagePreview: string | null }[] }>(
-		carlaPage,
-		`query ($c: ID!) { chats(where: { id: { eq: $c } }) { lastMessagePreview } }`,
-		{ c: chat.annaCarla }
-	);
+	const preview = await graphql<{ chats: { lastMessagePreview: string | null }[] }>({
+		page: carlaPage,
+		query: `query ($c: ID!) { chats(where: { id: { eq: $c } }) { lastMessagePreview } }`,
+		variables: { c: chat.annaCarla },
+		locale: 'en'
+	});
 	expect(JSON.stringify(preview.data)).not.toContain('Idiot');
 
 	// participant care keeps reading it, with who hid it and why
@@ -869,10 +1266,15 @@ test('participant care hides messages of a reported chat for everybody, for good
 	});
 
 	// everything a person wrote so far, and only that: what follows stays visible
-	const all = await gql<{ hideChatMessagesOf: number }>(carePage, HIDE_ALL, {
-		chat: chat.annaCarla,
-		p: participant(carla),
-		reason: 'Zurückbeleidigt'
+	const all = await graphql<{ hideChatMessagesOf: number }>({
+		page: carePage,
+		query: HIDE_ALL,
+		variables: {
+			chat: chat.annaCarla,
+			p: participant(carla),
+			reason: 'Zurückbeleidigt'
+		},
+		locale: 'en'
 	});
 	expect(all.data?.hideChatMessagesOf).toBeGreaterThan(0);
 	const carlas = (await rowsOf(annaPage)).filter(
@@ -882,16 +1284,25 @@ test('participant care hides messages of a reported chat for everybody, for good
 
 	// once settled the chat is private again; the report keeps what was hidden under it
 	const SETTLE = `mutation ($chat: ID!) { resolveChatReports(chatId: $chat) }`;
-	expect((await gql(carePage, SETTLE, { chat: chat.annaCarla })).errors).toBeUndefined();
+	expect(
+		(
+			await graphql({
+				page: carePage,
+				query: SETTLE,
+				variables: { chat: chat.annaCarla },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
 	expect(await messagesOf(carePage, chat.annaCarla)).toEqual([]);
 	const REPORTS = `query ($c: ID!) {
 		chatReports(where: { conferenceId: { eq: $c } }, orderBy: { createdAt: desc }) {
 			reason hiddenMessages { body authorName hiddenReason hiddenByName }
 		}
 	}`;
-	const history = await gql<{
+	const history = await graphql<{
 		chatReports: { reason: string; hiddenMessages: { body: string; hiddenReason: string }[] }[];
-	}>(carePage, REPORTS, { c: CONFERENCE });
+	}>({ page: carePage, query: REPORTS, variables: { c: CONFERENCE }, locale: 'en' });
 	const record = history.data?.chatReports.find((report) => report.reason === 'Beleidigung');
 	expect(record?.hiddenMessages).toEqual(
 		expect.arrayContaining([
@@ -901,7 +1312,14 @@ test('participant care hides messages of a reported chat for everybody, for good
 	);
 	// and stays participant care's
 	expect(
-		(await gql<{ chatReports: unknown[] }>(annaPage, REPORTS, { c: CONFERENCE })).data?.chatReports
+		(
+			await graphql<{ chatReports: unknown[] }>({
+				page: annaPage,
+				query: REPORTS,
+				variables: { c: CONFERENCE },
+				locale: 'en'
+			})
+		).data?.chatReports
 	).toEqual([]);
 
 	// a new message after the hiding reads as written

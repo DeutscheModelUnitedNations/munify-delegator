@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { AppLinks } from './appLinks';
 import { ADMINISTRATIVE_STATUSES } from '#lib/helpers/administrativeStatus';
+import { DOCUMENT_STATUSES, documentsStatusOf, type DocumentStatus } from '#lib/documents/status';
 import { roleSeats } from '#lib/helpers/conferenceRole';
 import { MIN_GROUP_SIZE, SMALL_GROUP } from './classification';
 
@@ -31,10 +32,6 @@ query McpParticipants($conferenceId: ID!, $limit: Int!, $offset: Int!) {
 		userId
 		ofAgeAtConference
 		paymentStatus
-		termsAndConditions
-		guardianConsent
-		mediaConsent
-		mediaConsentStatus
 		didAttend
 		checkIssues
 		school { id name city }
@@ -43,19 +40,41 @@ query McpParticipants($conferenceId: ID!, $limit: Int!, $offset: Int!) {
 		singleParticipant { id applied assignedRoleId }
 		conferenceSupervisor { id plansOwnAttendenceAtConference }
 	}
+	documentStatuses(conferenceId: $conferenceId) { participantId status }
 }`;
 
 const nullableString = z.string().nullable().optional();
+
+const documentStatusesSchema = z.array(
+	z.object({ participantId: z.string(), status: z.enum(DOCUMENT_STATUSES) })
+);
+
+/**
+ * Each row with all of its person's documents in one status; null where the conference published
+ * none or the row has none.
+ */
+function withDocumentsStatus<Row extends { id: string }>({
+	rows,
+	statuses
+}: {
+	rows: readonly Row[];
+	statuses: z.infer<typeof documentStatusesSchema>;
+}) {
+	const byPerson = Map.groupBy(statuses, ({ participantId }) => participantId);
+	return rows.map((row) => {
+		const own = byPerson.get(row.id);
+		const documentsStatus: DocumentStatus | null = own
+			? documentsStatusOf(own.map(({ status }) => status))
+			: null;
+		return { ...row, documentsStatus };
+	});
+}
 
 const participantRowSchema = z.object({
 	id: z.string(),
 	userId: z.string(),
 	ofAgeAtConference: z.boolean().nullable().optional(),
 	paymentStatus: z.string(),
-	termsAndConditions: z.string(),
-	guardianConsent: z.string(),
-	mediaConsent: z.string(),
-	mediaConsentStatus: nullableString,
 	didAttend: z.boolean(),
 	checkIssues: z.array(z.string()).nullable().optional(),
 	school: z.object({ id: z.string(), name: z.string(), city: nullableString }).nullable(),
@@ -75,11 +94,19 @@ const participantRowSchema = z.object({
 		.nullable()
 });
 
-export const participantsDataSchema = z.object({
-	conferenceParticipants: z.array(participantRowSchema)
-});
+export const participantsDataSchema = z
+	.object({
+		conferenceParticipants: z.array(participantRowSchema),
+		documentStatuses: documentStatusesSchema
+	})
+	.transform(({ conferenceParticipants, documentStatuses }) => ({
+		conferenceParticipants: withDocumentsStatus({
+			rows: conferenceParticipants,
+			statuses: documentStatuses
+		})
+	}));
 
-type ParticipantRow = z.infer<typeof participantRowSchema>;
+type ParticipantRow = z.output<typeof participantsDataSchema>['conferenceParticipants'][number];
 
 const PARTICIPANT_KINDS = ['DELEGATE', 'SINGLE_PARTICIPANT', 'SUPERVISOR', 'NONE'] as const;
 type ParticipantKind = (typeof PARTICIPANT_KINDS)[number];
@@ -99,9 +126,7 @@ function participantKind(row: {
 export const participantFilterSchema = z.object({
 	kind: z.enum(PARTICIPANT_KINDS).optional(),
 	paymentStatus: z.enum(ADMINISTRATIVE_STATUSES).optional(),
-	termsAndConditions: z.enum(ADMINISTRATIVE_STATUSES).optional(),
-	guardianConsent: z.enum(ADMINISTRATIVE_STATUSES).optional(),
-	mediaConsent: z.enum(ADMINISTRATIVE_STATUSES).optional(),
+	documentsStatus: z.enum(DOCUMENT_STATUSES).optional(),
 	minor: z.boolean().optional(),
 	didAttend: z.boolean().optional(),
 	withCheckIssues: z.boolean().optional()
@@ -122,10 +147,7 @@ function matches({ row, filter }: { row: ParticipantRow; filter: ParticipantFilt
 	return (
 		(filter.kind === undefined || participantKind(row) === filter.kind) &&
 		(filter.paymentStatus === undefined || row.paymentStatus === filter.paymentStatus) &&
-		(filter.termsAndConditions === undefined ||
-			row.termsAndConditions === filter.termsAndConditions) &&
-		(filter.guardianConsent === undefined || row.guardianConsent === filter.guardianConsent) &&
-		(filter.mediaConsent === undefined || row.mediaConsent === filter.mediaConsent) &&
+		(filter.documentsStatus === undefined || row.documentsStatus === filter.documentsStatus) &&
 		(filter.minor === undefined || isMinor(row) === filter.minor) &&
 		(filter.didAttend === undefined || row.didAttend === filter.didAttend) &&
 		(filter.withCheckIssues === undefined ||
@@ -134,10 +156,12 @@ function matches({ row, filter }: { row: ParticipantRow; filter: ParticipantFilt
 }
 
 /** Counts of each value `of` takes over `rows`. */
-function tally<T>({ rows, of }: { rows: readonly T[]; of: (row: T) => string }) {
+function tally<T>({ rows, of }: { rows: readonly T[]; of: (row: T) => string | null }) {
 	const counts: Record<string, number> = {};
 	for (const row of rows) {
+		// documents count only where the conference has any
 		const key = of(row);
+		if (key === null) continue;
 		counts[key] = (counts[key] ?? 0) + 1;
 	}
 	return counts;
@@ -169,10 +193,9 @@ export function participantOverview({
 			registered: registered.length,
 			byKind: tally({ rows, of: participantKind }),
 			paymentStatus: tally({ rows: registered, of: (row) => row.paymentStatus }),
-			termsAndConditions: tally({ rows: registered, of: (row) => row.termsAndConditions }),
-			mediaConsent: tally({ rows: registered, of: (row) => row.mediaConsent }),
+			documentsStatus: tally({ rows: registered, of: (row) => row.documentsStatus }),
 			minors: minors.length,
-			guardianConsentOfMinors: tally({ rows: minors, of: (row) => row.guardianConsent }),
+			documentsStatusOfMinors: tally({ rows: minors, of: (row) => row.documentsStatus }),
 			attended: registered.filter((row) => row.didAttend).length,
 			withCheckIssues: registered.filter((row) => (row.checkIssues?.length ?? 0) > 0).length
 		},
@@ -185,10 +208,7 @@ export function participantOverview({
 			kind: participantKind(row),
 			minor: isMinorOrUnknown(row),
 			paymentStatus: row.paymentStatus,
-			termsAndConditions: row.termsAndConditions,
-			guardianConsent: row.guardianConsent,
-			mediaConsent: row.mediaConsent,
-			mediaConsentStatus: row.mediaConsentStatus ?? null,
+			documentsStatus: row.documentsStatus,
 			didAttend: row.didAttend,
 			checkIssues: row.checkIssues ?? [],
 			school: row.school ? { id: row.school.id, name: row.school.name } : null,
@@ -214,11 +234,9 @@ query McpParticipantCounts($conferenceId: ID!, $limit: Int!, $offset: Int!) {
 		limit: $limit
 		offset: $offset
 	) {
+		id
 		ofAgeAtConference
 		paymentStatus
-		termsAndConditions
-		guardianConsent
-		mediaConsent
 		didAttend
 		school { name }
 		user { city country gender foodPreference }
@@ -226,14 +244,13 @@ query McpParticipantCounts($conferenceId: ID!, $limit: Int!, $offset: Int!) {
 		singleParticipant { assignedRoleId }
 		conferenceSupervisor { id }
 	}
+	documentStatuses(conferenceId: $conferenceId) { participantId status }
 }`;
 
 const countRowSchema = z.object({
+	id: z.string(),
 	ofAgeAtConference: z.boolean().nullable().optional(),
 	paymentStatus: z.string(),
-	termsAndConditions: z.string(),
-	guardianConsent: z.string(),
-	mediaConsent: z.string(),
 	didAttend: z.boolean(),
 	school: z.object({ name: z.string() }).nullable(),
 	user: z.object({
@@ -252,18 +269,26 @@ const countRowSchema = z.object({
 	conferenceSupervisor: z.object({ id: z.string() }).nullable()
 });
 
-export const countDataSchema = z.object({ conferenceParticipants: z.array(countRowSchema) });
+export const countDataSchema = z
+	.object({
+		conferenceParticipants: z.array(countRowSchema),
+		documentStatuses: documentStatusesSchema
+	})
+	.transform(({ conferenceParticipants, documentStatuses }) => ({
+		conferenceParticipants: withDocumentsStatus({
+			rows: conferenceParticipants,
+			statuses: documentStatuses
+		})
+	}));
 
-type CountRow = z.infer<typeof countRowSchema>;
+type CountRow = z.output<typeof countDataSchema>['conferenceParticipants'][number];
 
 /** What participants can be counted by. */
 export const COUNT_DIMENSIONS = [
 	'kind',
 	'minor',
 	'paymentStatus',
-	'termsAndConditions',
-	'guardianConsent',
-	'mediaConsent',
+	'documentsStatus',
 	'didAttend',
 	'committeeId',
 	'roleId',
@@ -283,9 +308,7 @@ const DIMENSIONS: Record<CountDimension, (row: CountRow) => string | null> = {
 			? null
 			: String(!row.ofAgeAtConference),
 	paymentStatus: (row) => row.paymentStatus,
-	termsAndConditions: (row) => row.termsAndConditions,
-	guardianConsent: (row) => row.guardianConsent,
-	mediaConsent: (row) => row.mediaConsent,
+	documentsStatus: (row) => row.documentsStatus,
 	didAttend: (row) => String(row.didAttend),
 	committeeId: (row) => row.delegationMember?.assignedCommitteeId ?? null,
 	roleId: (row) =>

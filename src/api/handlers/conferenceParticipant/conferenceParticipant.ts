@@ -23,6 +23,8 @@ import {
 	registerConferenceParticipantAbilities
 } from './conferenceParticipantPermissions';
 import { mcpTool } from '#api/mcp/mcpTool';
+import { assertCanActOnOwnDocuments } from '#api/handlers/documentSignature/documentSignaturePermissions';
+import { resetOwnDocuments } from '#api/handlers/documentSignature/guardianSheetService';
 import { refreshCallerAbilities } from '#api/services/authHelper/callerFacts';
 
 registerConferenceParticipantAbilities();
@@ -42,7 +44,7 @@ const ConferenceParticipantRef = object({
 	adjust: (t) => ({
 		ofAgeAtConference: t.field({
 			description:
-				'18 by the start of the conference, so no guardian has to consent; see `isOfAgeAtConference`.',
+				"At least the conference's age of majority (`Conference.ageOfMajority`) by its start, so no guardian has to consent; `false` without a birthday. See `isOfAgeAtConference`.",
 			type: 'Boolean',
 			resolve: (participant) => isOfAgeAtConference(participant.id)
 		}),
@@ -70,20 +72,12 @@ const BulkStatusUpdateResult = schemaBuilder.simpleObject(
 query({ table: 'conferenceParticipant' });
 
 const administrativeStatusEnum = enum_({ tsName: 'administrativeStatus' });
-const mediaConsentStatusEnum = enum_({ tsName: 'mediaConsentStatus' });
 
 schemaBuilder.mutationFields((t) => ({
 	upsertConferenceParticipant: t.drizzleField({
 		// A status a mail follows from (payment received, documents complete, the certificate).
 		extensions: mcpTool({
-			outwardArguments: [
-				'paymentStatus',
-				'termsAndConditions',
-				'guardianConsent',
-				'mediaConsent',
-				'mediaConsentStatus',
-				'didAttend'
-			]
+			outwardArguments: ['paymentStatus', 'didAttend']
 		}),
 		description:
 			"Writes the given fields of a person's status in a conference (participant care); fields left out or `null` stay as they are. The row is addressed by id, or by conference plus user id or email: a person without a row gets one if they take part in the conference or are on its team. An unknown email answers NOT_FOUND, an access card another participant carries or a document number another one has CONFLICT.",
@@ -93,10 +87,6 @@ schemaBuilder.mutationFields((t) => ({
 			conferenceId: t.arg.id({ required: true }),
 			userId: t.arg.id(),
 			userEmail: t.arg({ type: 'EmailAddress' }),
-			termsAndConditions: t.arg({ type: administrativeStatusEnum }),
-			guardianConsent: t.arg({ type: administrativeStatusEnum }),
-			mediaConsent: t.arg({ type: administrativeStatusEnum }),
-			mediaConsentStatus: t.arg({ type: mediaConsentStatusEnum }),
 			paymentStatus: t.arg({ type: administrativeStatusEnum }),
 			didAttend: t.arg.boolean(),
 			assignedDocumentNumber: t.arg.int(),
@@ -168,6 +158,21 @@ schemaBuilder.mutationFields((t) => ({
 			const { participantId } = await assertCanUpdatePostalProgress({ ctx, conferenceId });
 			await updatePostalProgress({ participantId, progress });
 
+			return db.query.conferenceParticipant
+				.findFirst(query(await readableParticipant({ ctx, id: participantId })))
+				.then(assertFindFirstExists);
+		}
+	}),
+
+	resetMyDocuments: t.drizzleField({
+		description:
+			"Starts the caller's application documents over: their signatures are taken back (kept as a record, reason RESET), saved answers deleted, the guardian sheet replaced and the steps before the documents asked again. CONFLICT once they downloaded a guardian sheet of theirs; FORBIDDEN for an AI assistant and while impersonating, NOT_FOUND without a part in the conference.",
+		type: ConferenceParticipantRef,
+		args: { conferenceId: t.arg.id({ required: true }) },
+		resolve: async (query, _root, args, ctx) => {
+			const conferenceId = String(args.conferenceId);
+			const participantId = await assertCanActOnOwnDocuments({ ctx, conferenceId });
+			await resetOwnDocuments({ participantId, userId: ctx.mustBeLoggedIn().sub });
 			return db.query.conferenceParticipant
 				.findFirst(query(await readableParticipant({ ctx, id: participantId })))
 				.then(assertFindFirstExists);

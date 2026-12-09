@@ -33,6 +33,7 @@ import {
 	tellInboxOnSlack,
 	tellReportOnSlack
 } from '#api/handlers/notification/slackNotifications';
+import { fullName } from '#lib/helpers/fullName';
 
 export type ChatRow = typeof schema.chat.$inferSelect;
 
@@ -178,7 +179,7 @@ async function conferenceInboxes(conferenceId: string): Promise<InboxOption[]> {
 		} else if (kind === 'ROLE_SUPPORT' && role) {
 			roleInboxes.set(role.id, { inbox: kind, committee: null, role, person: null });
 		} else if (kind === 'TRUSTED_PERSON' && teamMember.user) {
-			const name = `${teamMember.user.givenName} ${teamMember.user.familyName}`;
+			const name = fullName(teamMember.user);
 			trusted.push({
 				inbox: kind,
 				committee: null,
@@ -694,37 +695,6 @@ export async function reportChat({
 	tellReportOnSlack({ conferenceId: chat.conferenceId, reportId, origin });
 }
 
-/** Settles a report; the chat is private again once none of its reports is open. */
-export async function resolveChatReport({
-	id,
-	resolvedById
-}: {
-	id: string;
-	resolvedById: string;
-}) {
-	const chatId = await db.transaction(async (tx) => {
-		const [report] = await tx
-			.update(schema.chatReport)
-			.set({ status: 'RESOLVED', resolvedById, resolvedAt: new Date() })
-			.where(eq(schema.chatReport.id, id))
-			.returning({ chatId: schema.chatReport.chatId });
-		if (!report) throw apiError({ code: 'NOT_FOUND', message: m.chatReportNotFound() });
-		const open = await tx.query.chatReport.findFirst({
-			where: { chatId: report.chatId, status: 'OPEN' },
-			columns: { id: true }
-		});
-		if (!open) {
-			await tx
-				.update(schema.chat)
-				.set({ underReview: false })
-				.where(eq(schema.chat.id, report.chatId));
-		}
-		return report.chatId;
-	});
-	chatReportPubsub.updated(id);
-	chatPubsub.updated(chatId);
-}
-
 /**
  * Settles every open report of a chat at once, with what participant care noted about it; the
  * chat is private again.
@@ -1036,7 +1006,7 @@ const userNameBatcher = createBatcher(async (userIds: string[]) => {
 		where: { id: { in: userIds } },
 		columns: { id: true, givenName: true, familyName: true }
 	});
-	return new Map(users.map((user) => [user.id, `${user.givenName} ${user.familyName}`]));
+	return new Map(users.map((user) => [user.id, fullName(user)]));
 });
 
 /** A person's full name, for the places the chats show one (`chatPermissions.ts` says where). */
@@ -1053,7 +1023,7 @@ const participantPersonBatcher = createBatcher(async (participantIds: string[]) 
 	return new Map(
 		rows.map(({ id, userId, user }) => [
 			id,
-			{ participantId: id, userId, name: user ? `${user.givenName} ${user.familyName}` : null }
+			{ participantId: id, userId, name: user ? fullName(user) : null }
 		])
 	);
 });

@@ -1,4 +1,4 @@
-import { client, type MediaconsentstatusEnum } from '#lib/api/rumbleClient/client';
+import { client } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import formatNames from '#lib/helpers/formatNames';
 import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
@@ -7,20 +7,7 @@ import { sortedBadges, tableBadges, type SortableBadge } from './badgeOrder';
 
 /** The rows of the badge generator's CSVs, read when one is downloaded. */
 
-// Only this conference's status row, not every conference the person ever attended.
-function badgeUser(conferenceId: string) {
-	return {
-		id: true,
-		givenName: true,
-		familyName: true,
-		pronouns: true,
-		conferenceParticipants: {
-			__args: { where: { conferenceId: { eq: conferenceId } } },
-			id: true,
-			mediaConsentStatus: true
-		}
-	} as const;
-}
+const badgeUser = { id: true, givenName: true, familyName: true, pronouns: true } as const;
 
 interface BadgeUser {
 	id: string;
@@ -32,12 +19,10 @@ interface BadgeUser {
 /** One person's nametag, with what it is sorted by. */
 function sortableBadge({
 	user,
-	mediaConsentStatus,
 	seat,
 	label
 }: {
 	user: BadgeUser;
-	mediaConsentStatus: MediaconsentstatusEnum;
 	seat: BadgeSeat;
 	label: string;
 }): SortableBadge {
@@ -48,7 +33,7 @@ function sortableBadge({
 	});
 	return {
 		badge: personBadge({
-			person: { name, pronouns: user.pronouns, id: user.id, mediaConsentStatus },
+			person: { name, pronouns: user.pronouns, id: user.id },
 			seat
 		}),
 		label,
@@ -56,41 +41,21 @@ function sortableBadge({
 	};
 }
 
-/** The person's media consent in this conference, as `badgeUser` selects it. */
-function mediaConsentOf(user: {
-	conferenceParticipants: { mediaConsentStatus: MediaconsentstatusEnum }[];
-}): MediaconsentstatusEnum {
-	return user.conferenceParticipants[0]?.mediaConsentStatus ?? 'NOT_SET';
-}
-
 /** Someone holding a role that has no flag: shown by the role's name under the UN flag. */
-function labelBadge({
-	user,
-	label
-}: {
-	user: BadgeUser & Parameters<typeof mediaConsentOf>[0];
-	label: string;
-}) {
+function labelBadge({ user, label }: { user: BadgeUser; label: string }) {
 	return sortableBadge({
 		user,
-		mediaConsentStatus: mediaConsentOf(user),
 		label,
 		seat: { kind: 'label', label }
 	});
 }
 
-export async function committeeBadges({
-	conferenceId,
-	committeeId
-}: {
-	conferenceId: string;
-	committeeId: string;
-}): Promise<Badge[]> {
+export async function committeeBadges(committeeId: string): Promise<Badge[]> {
 	const committee = await client.query.committee({
 		__args: { id: committeeId },
 		abbreviation: true,
 		delegationMembers: {
-			user: badgeUser(conferenceId),
+			user: badgeUser,
 			delegation: { assignedRole: { nation: { alpha2Code: true, alpha3Code: true } } }
 		}
 	});
@@ -102,7 +67,6 @@ export async function committeeBadges({
 			return [
 				sortableBadge({
 					user,
-					mediaConsentStatus: mediaConsentOf(user),
 					label: countryName,
 					seat: {
 						kind: 'nation',
@@ -125,7 +89,7 @@ async function nationBadgeRows(conferenceId: string) {
 				delegation: { assignedRole: { kind: 'NATION' } }
 			}
 		},
-		user: badgeUser(conferenceId),
+		user: badgeUser,
 		assignedCommittee: { abbreviation: true },
 		delegation: { assignedRole: { nation: { alpha2Code: true, alpha3Code: true } } }
 	});
@@ -137,7 +101,6 @@ async function nationBadgeRows(conferenceId: string) {
 			{
 				...sortableBadge({
 					user,
-					mediaConsentStatus: mediaConsentOf(user),
 					label: countryName,
 					seat: {
 						kind: 'nation',
@@ -160,7 +123,7 @@ async function nonStateActorBadgeRows(conferenceId: string) {
 				delegation: { assignedRole: { kind: 'NON_STATE_ACTOR' } }
 			}
 		},
-		user: badgeUser(conferenceId),
+		user: badgeUser,
 		delegation: { assignedRole: { name: true } }
 	});
 	return members.flatMap(({ user, delegation }) =>
@@ -176,7 +139,7 @@ async function singleParticipantBadgeRows(conferenceId: string) {
 				assignedRoleId: { isNotNull: true }
 			}
 		},
-		user: badgeUser(conferenceId),
+		user: badgeUser,
 		assignedRole: { name: true }
 	});
 	return singles.flatMap(({ user, assignedRole }) =>
@@ -188,7 +151,7 @@ async function singleParticipantBadgeRows(conferenceId: string) {
 async function supervisorBadgeRows(conferenceId: string) {
 	const supervisors = await client.query.conferenceSupervisors({
 		__args: { where: { conference: { id: { eq: conferenceId } } } },
-		user: badgeUser(conferenceId),
+		user: badgeUser,
 		supervisedDelegationMembers: { delegation: { applied: true, assignedRoleId: true } },
 		supervisedSingleParticipants: { applied: true, assignedRole: { id: true } }
 	});
@@ -205,7 +168,6 @@ async function supervisorBadgeRows(conferenceId: string) {
 		.map(({ user }) =>
 			sortableBadge({
 				user,
-				mediaConsentStatus: mediaConsentOf(user),
 				label: m.supervisor(),
 				seat: { kind: 'image', label: m.supervisor(), image: 'supervisor' }
 			})
@@ -224,13 +186,12 @@ export const supervisorBadges = async (conferenceId: string) =>
 export async function teamMemberBadges(conferenceId: string) {
 	const members = await client.query.teamMembers({
 		__args: { where: { conferenceId: { eq: conferenceId } } },
-		user: { id: true, givenName: true, familyName: true, pronouns: true }
+		user: badgeUser
 	});
 	return sortedBadges(
 		members.map(({ user }) =>
 			sortableBadge({
 				user,
-				mediaConsentStatus: 'ALLOWED_ALL',
 				label: m.teamBadge(),
 				seat: { kind: 'label', label: m.teamBadge() }
 			})

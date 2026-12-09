@@ -78,8 +78,8 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 	'/(authenticated)/dashboard/[conferenceId]/payment': {
 		docs: 'user-manual/participant/dashboard#payment'
 	},
-	'/(authenticated)/dashboard/[conferenceId]/postal-registration': {
-		docs: 'user-manual/participant/dashboard#postal-registration'
+	'/(authenticated)/dashboard/[conferenceId]/documents': {
+		docs: 'user-manual/participant/dashboard#documents'
 	},
 	'/(authenticated)/dashboard/[conferenceId]/committee-assignment': {
 		docs: 'user-manual/participant/dashboard#committee-assignment'
@@ -141,6 +141,9 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 	'/(authenticated)/dashboard/chase-link': { docs: 'user-manual/team/overview#chase-link' },
 	'/(authenticated)/dashboard/slack-workspaces': {
 		docs: 'user-manual/team/overview#slack-workspaces'
+	},
+	'/(authenticated)/dashboard/document-templates': {
+		docs: 'user-manual/team/formalities#document-templates'
 	},
 	'/(authenticated)/dashboard/conference-series': {
 		docs: 'user-manual/team/communication#guide'

@@ -43,24 +43,27 @@ export const RICH_BLOCKS = ['callout', 'toggle', 'button', 'embed'] as const;
 
 const MAX_DEPTH = 30;
 
-const markSchema = z.object({
-	type: z.enum(GUIDE_MARKS),
-	attrs: z.record(z.string(), z.unknown()).optional()
-});
-
 /**
  * Nodes only a reader gets, made when the placeholders are filled (`fillPlaceholders`): never
  * stored, so a page's text cannot hold them.
  */
 const FILLED_NODES = ['discussionPoints'] as const;
 
-function nodeSchemaOf(types: readonly [string, ...string[]]) {
+/** TipTap nodes of the given types, with the given marks (the guide's unless told otherwise). */
+export function nodeSchemaOf(
+	types: readonly [string, ...string[]],
+	marks: readonly [string, ...string[]] = GUIDE_MARKS
+) {
+	const mark = z.object({
+		type: z.enum(marks),
+		attrs: z.record(z.string(), z.unknown()).optional()
+	});
 	const node: z.ZodType<GuideNode> = z.lazy(() =>
 		z.object({
 			type: z.enum(types),
 			attrs: z.record(z.string(), z.unknown()).optional(),
 			content: z.array(node).optional(),
-			marks: z.array(markSchema).optional(),
+			marks: z.array(mark).optional(),
 			text: z.string().optional()
 		})
 	);
@@ -102,7 +105,7 @@ export function parseReaderDocument(value: unknown): GuideDocument {
 }
 
 /** Visits every node, depth first. */
-function walk(node: GuideNode | GuideDocument, visit: (node: GuideNode) => void) {
+export function walk(node: GuideNode | GuideDocument, visit: (node: GuideNode) => void) {
 	for (const child of node.content ?? []) {
 		visit(child);
 		walk(child, visit);
@@ -157,18 +160,6 @@ export function referencedFileIds(doc: GuideDocument) {
 	walk(doc, (node) => {
 		for (const ref of referencesOf(node)) {
 			const id = fileIdOf(ref);
-			if (id) ids.add(id);
-		}
-	});
-	return [...ids];
-}
-
-/** The pages a document links to. */
-export function referencedPageIds(doc: GuideDocument) {
-	const ids = new Set<string>();
-	walk(doc, (node) => {
-		for (const ref of referencesOf(node)) {
-			const id = pageIdOf(ref);
 			if (id) ids.add(id);
 		}
 	});

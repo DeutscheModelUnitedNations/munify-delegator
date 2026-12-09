@@ -1,158 +1,56 @@
 <script lang="ts">
-	import { m } from '#lib/paraglide/messages';
-	import { client } from '#lib/api/rumbleClient/client';
-	import { toast } from 'svelte-sonner';
-	import Kbd from '#lib/components/Kbd.svelte';
-	import ScanFlowPage from '#lib/components/scanner/ScanFlowPage.svelte';
-	import {
-		createScannedUserFlow,
-		type StatusChange
-	} from '#lib/components/scanner/scannedUserFlow.svelte.js';
-	import type { PageProps } from './$types';
-	import { confirmAllChange, scannedUserWithStatus } from './postalConfirm';
-	import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 	import { untrack } from 'svelte';
+	import { queryParameters } from 'sveltekit-search-params';
 	import { createPersistedState } from '#lib/state/persistedState.svelte.js';
-	import PaperBatch from './PaperBatch.svelte';
+	import { fetchTeamAccess } from '#lib/api/teamAccess';
+	import { canManageParticipants } from '#lib/helpers/teamAccess';
 	import LoadBoundary from '#lib/components/LoadBoundary.svelte';
+	import DocumentsManager from './DocumentsManager.svelte';
+	import PaperBatch from './PaperBatch.svelte';
 	import PageScanner from './PageScanner.svelte';
 	import PostalModeTabs from './PostalModeTabs.svelte';
-	import PostalPersonCard from './PostalPersonCard.svelte';
 	import { openingMode, type PostalMode } from './postalMode';
-	import { fetchPostalStatus, postalStatusFields } from './postalStatus';
 	import ShipmentsHint from './ShipmentsHint.svelte';
+	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
 	// read once: under the team area's pathname-keyed boundary, `params` can be `{}` meanwhile
 	const conferenceId = untrack(() => params.conferenceId);
 
-	const conference = $derived(
-		await client.liveQuery.conference({
-			__args: { id: conferenceId },
-			id: true,
-			startConference: true
-		})
-	);
-
-	/** Whether a person born on `dateOfBirth` still needs a guardian's consent at the conference. */
-	const needsGuardian = (dateOfBirth: Date | string | undefined | null) =>
-		!ofAgeAtConference({ startConference: conference?.startConference, dateOfBirth });
-
-	/** The postal paperwork we are here to tick off. */
-	const flow = createScannedUserFlow((userId) => fetchPostalStatus({ conferenceId, userId }));
-
-	// --- Actions ---
-
-	const changeAdministrativestatusEnum = ({
-		statusId,
-		userId,
-		change
-	}: {
-		statusId: string | undefined;
-		userId: string | undefined;
-		change: StatusChange;
-	}) =>
-		flow.changeStatus({
-			userId,
-			write: (userId) =>
-				client.mutate.upsertConferenceParticipant({
-					__args: { ...change, id: statusId, conferenceId, userId },
-					...postalStatusFields
-				})
-		});
-
-	// --- The page's three jobs, a tab each (`postalMode`) ---
-
+	const query = queryParameters({ tab: true });
 	const storedMode = createPersistedState<unknown>({
 		key: 'postalRegistrationMode',
-		initial: 'person'
+		initial: 'files'
 	});
-	let mode = $state<PostalMode>(
-		untrack(() => openingMode({ stored: storedMode.current, personInLink: !!flow.queryUserId }))
-	);
+	const access = $derived(await fetchTeamAccess(conferenceId));
+	const canScan = $derived(canManageParticipants(access));
+	const mode = $derived(openingMode({ requested: query.tab, stored: storedMode.current, canScan }));
 
 	function open(next: PostalMode) {
-		mode = next;
+		query.tab = next;
 		storedMode.current = next;
 	}
-
-	// a person opened from elsewhere (the command palette, a link) is shown whatever tab was open
-	$effect(() => {
-		if (flow.queryUserId) untrack(() => (mode = 'person'));
-	});
-
-	const confirmAllStatuses = () =>
-		flow.runExclusive(async () => {
-			const scanned = scannedUserWithStatus(flow.data);
-			if (!scanned) {
-				toast.error(m.userNotFound());
-				return;
-			}
-
-			await changeAdministrativestatusEnum({
-				statusId: scanned.status.id,
-				userId: scanned.user.id,
-				change: confirmAllChange({
-					startConference: conference?.startConference,
-					birthday: scanned.user.birthday
-				})
-			});
-		});
 </script>
 
 <div class="flex w-full min-w-0 flex-col md:p-10">
-	<PostalModeTabs {mode} onopen={open} />
+	<PostalModeTabs {mode} {canScan} onopen={open} />
 
-	<!-- what the mailbox should bring, whichever way the post is worked through -->
-	<div class="mb-4 empty:hidden">
-		<LoadBoundary pendingClass="hidden">
-			<ShipmentsHint {conferenceId} />
-		</LoadBoundary>
-	</div>
-
-	{#if mode === 'pages'}
-		<PageScanner {conferenceId} />
-	{:else if mode === 'files'}
-		<PaperBatch {conferenceId} />
+	{#if mode === 'documents'}
+		<div class="flex w-full flex-col gap-10 py-4">
+			<DocumentsManager {conferenceId} />
+		</div>
 	{:else}
-		<ScanFlowPage
-			{flow}
-			{conferenceId}
-			barcodeFormats={['qr_code']}
-			acceptance={{
-				conferenceId,
-				kinds: ['print'],
-				printedNametags: false
-			}}
-			persistKey="useCameraForPostalRegistration"
-			notFoundMessage={m.userNotFoundForPostalRegistration()}
-			drawerTitle={m.postalRegistration()}
-			drawerIcon="ph-envelope-simple"
-			confirmLabel={m.confirmAll()}
-			onConfirm={confirmAllStatuses}
-			onClose={() => flow.reset()}
-		>
-			{#snippet description()}
-				{m.scanPostalRegistrationCode()}
-				<Kbd hotkey="alt+a" size="xs" />
-				{m.scanPostalRegistrationCodeHotkeyConfirmAll()}
-				<Kbd hotkey="alt+1" size="xs" />, <Kbd hotkey="alt+2" size="xs" />, <Kbd
-					hotkey="alt+3"
-					size="xs"
-				/>
-				{m.scanPostalRegistrationCodeHotkeyMedia()}
-			{/snippet}
+		<!-- what the mailbox should bring, whichever way the post is worked through -->
+		<div class="mb-4 empty:hidden">
+			<LoadBoundary pendingClass="hidden">
+				<ShipmentsHint {conferenceId} />
+			</LoadBoundary>
+		</div>
 
-			{#snippet children(user, status)}
-				<PostalPersonCard
-					{conferenceId}
-					{user}
-					{status}
-					guardianNeeded={needsGuardian(user.birthday)}
-					change={(change: StatusChange) =>
-						changeAdministrativestatusEnum({ statusId: status?.id, userId: user.id, change })}
-				/>
-			{/snippet}
-		</ScanFlowPage>
+		{#if mode === 'pages'}
+			<PageScanner {conferenceId} />
+		{:else}
+			<PaperBatch {conferenceId} />
+		{/if}
 	{/if}
 </div>

@@ -8,9 +8,12 @@
 	import AnnouncementEditor from './AnnouncementEditor.svelte';
 	import PublishDialog from './PublishDialog.svelte';
 	import { fetchAnnouncements, type AnnouncementRow as Row } from './announcementRows';
-	import { roleLabel, STATE_LOOK, STATE_ORDER, type AudienceLookups } from './announcementLabels';
+	import { roleDisplayName } from '#lib/helpers/conferenceRole';
+	import { STATE_LOOK, STATE_ORDER, type AudienceLookups } from './announcementLabels';
 	import { rowView, type RowAction } from './announcementRowView';
 	import FilterChips from '#lib/components/FilterChips.svelte';
+	import DropdownMenu from '#lib/components/DropdownMenu.svelte';
+	import { confirmDialog } from '#lib/state/dialogs.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -44,7 +47,7 @@
 		),
 		roles: new Map(
 			roles
-				.map((role) => [role.id, roleLabel(role)] as const)
+				.map((role) => [role.id, roleDisplayName(role) ?? ''] as const)
 				.toSorted((a, b) => a[1].localeCompare(b[1], getLocale()))
 		),
 		surveyOptions: new Map(
@@ -122,8 +125,11 @@
 		run(client.mutate.withdrawAnnouncement({ __args: { id: row.id, archive }, state: true }));
 	const duplicate = (row: Row) =>
 		run(client.mutate.duplicateAnnouncement({ __args: { id: row.id }, state: true }));
-	const renotify = (row: Row) => {
-		if (!confirm(m.announcementRenotifyConfirm({ count: row.recipientCount }))) return;
+	const renotify = async (row: Row) => {
+		if (
+			!(await confirmDialog({ text: m.announcementRenotifyConfirm({ count: row.recipientCount }) }))
+		)
+			return;
 		run(
 			Promise.resolve(client.mutate.renotifyAnnouncement({ __args: { id: row.id } })),
 			m.announcementRenotified()
@@ -134,12 +140,18 @@
 			Promise.resolve(client.mutate.sendAnnouncementTestMail({ __args: { id: row.id } })),
 			m.announcementTestMailSent()
 		);
-	const remove = (row: Row) => {
-		if (!confirm(m.announcementDeleteConfirm({ title: row.title }))) return;
+	const remove = async (row: Row) => {
+		if (
+			!(await confirmDialog({
+				text: m.announcementDeleteConfirm({ title: row.title }),
+				danger: true
+			}))
+		)
+			return;
 		run(Promise.resolve(client.mutate.deleteAnnouncement({ __args: { id: row.id } })));
 	};
 
-	const ACTIONS: Record<RowAction, (row: Row) => void> = {
+	const ACTIONS: Record<RowAction, (row: Row) => unknown> = {
 		edit,
 		publish,
 		withdraw: (row) => withdraw(row, false),
@@ -159,7 +171,7 @@
 	// selecting text; keyboards reach the editor through the title's button
 	function onRowClick(event: MouseEvent, id: string) {
 		if (!(event.target instanceof Element)) return;
-		if (event.target.closest('button, a, .dropdown')) return;
+		if (event.target.closest('button, a, details')) return;
 		if (window.getSelection()?.toString()) return;
 		act('edit', id);
 	}
@@ -263,8 +275,10 @@
 					type="button"
 					class="hover:text-primary focus-visible:text-primary cursor-pointer text-left"
 					onclick={() => act('edit', view.id)}
-					data-testid="announcement-edit">{view.title}</button
+					data-testid="announcement-edit"
 				>
+					{view.title}
+				</button>
 			</h2>
 			{#each view.badges as badge (badge.key)}
 				<span class={['shrink-0 text-base', badge.tone]} title={badge.label}>
@@ -367,37 +381,25 @@
 				<i aria-hidden="true" class="ph-duotone {button.icon} text-lg"></i>
 			</button>
 		{/each}
-		<div class="dropdown dropdown-end">
-			<button
-				type="button"
-				class="btn btn-ghost btn-sm btn-square"
-				title={m.announcementMoreActions({ title: view.title })}
-				aria-label={m.announcementMoreActions({ title: view.title })}
-				data-testid="announcement-more"
-			>
-				<i aria-hidden="true" class="ph-duotone ph-dots-three-vertical text-lg"></i>
-			</button>
-			<ul
-				class="menu dropdown-content bg-base-100 rounded-box border-base-300 z-10 w-56 border p-2 shadow-lg"
-			>
-				{#each view.more as button (button.action)}
-					<li>
-						<button
-							type="button"
-							class={button.action === 'delete' ? 'text-error' : ''}
-							onclick={(event) => {
-								event.currentTarget.blur();
-								act(button.action, view.id);
-							}}
-							data-testid="announcement-{button.action}"
-						>
-							<i aria-hidden="true" class="ph-duotone {button.icon}"></i>
-							{button.label}
-						</button>
-					</li>
-				{/each}
-			</ul>
-		</div>
+		<DropdownMenu
+			label={m.announcementMoreActions({ title: view.title })}
+			menuClass="w-56"
+			testId="announcement-more"
+		>
+			{#each view.more as button (button.action)}
+				<li>
+					<button
+						type="button"
+						class={button.action === 'delete' ? 'text-error' : ''}
+						onclick={() => act(button.action, view.id)}
+						data-testid="announcement-{button.action}"
+					>
+						<i aria-hidden="true" class="ph-duotone {button.icon}"></i>
+						{button.label}
+					</button>
+				</li>
+			{/each}
+		</DropdownMenu>
 	</div>
 {/snippet}
 

@@ -255,7 +255,8 @@ export const devAccounts = [
 	{
 		sub: 'dev-delegate-minor',
 		label: '[Participant] Delegate under 18',
-		description: '16 years old: guardian consent step, a draft paper, did not attend',
+		description:
+			'16 years old: guardian sheet posted by the supervisor (Seed 5), nothing done yet (Seed 9), one guardian unclear (Seed 7), a draft paper, did not attend',
 		givenName: 'Mina',
 		familyName: 'Minderjaehrig',
 		roles: [],
@@ -281,6 +282,17 @@ export const devAccounts = [
 		roles: [],
 		profile: 'complete',
 		age: 18
+	},
+	{
+		sub: 'dev-single-minor',
+		label: '[Participant] Single participant under 18',
+		description:
+			'16 years old, holds a custom role: guardian sheet printed but not posted (Seed 5), posted weeks ago and not arrived (Seed 9)',
+		givenName: 'Lina',
+		familyName: 'Jungpresse',
+		roles: [],
+		profile: 'complete',
+		age: 16
 	},
 	{
 		sub: 'dev-supervisor',

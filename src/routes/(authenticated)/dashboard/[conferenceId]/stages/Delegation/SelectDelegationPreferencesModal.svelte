@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { modalFocus } from '#lib/helpers/modalFocus';
+	import Modal from '#lib/components/Modal.svelte';
 	import type { Snippet } from 'svelte';
 	import Flag from '#lib/components/Flag.svelte';
 	import { m } from '#lib/paraglide/messages';
@@ -167,8 +167,9 @@
 		{:else}
 			<td class="tooltip" data-tip={nation ? getNationRegionalGroup(nation.alpha3Code) : undefined}>
 				<i aria-hidden="true" class="ph-duotone ph-globe"></i>
-				<span class="sr-only">{nation ? getNationRegionalGroup(nation.alpha3Code) : undefined}</span
-				>
+				<span class="sr-only">
+					{nation ? getNationRegionalGroup(nation.alpha3Code) : undefined}
+				</span>
 			</td>
 		{/if}
 		{#each conference.committees as committee (committee.id)}
@@ -290,55 +291,35 @@
 	</NsaPool>
 {/snippet}
 
-<dialog class="modal modal-open">
-	<div
-		class="modal-box relative w-11/12 max-w-5xl"
-		role="dialog"
-		aria-modal="true"
-		{@attach modalFocus(onClose)}
-	>
-		<div class="flex flex-col gap-10">
-			{#if maxDelegationSizeReached}
-				<div class="alert alert-error">
-					<i aria-hidden="true" class="ph-fill ph-warning-octagon text-5xl"></i>
-					<div class="flex flex-col gap-2">
-						<h2 class="text-xl font-bold">{m.delegationSizeExceeded()}</h2>
-						<p>{m.delegationSizeExceededDescription()}</p>
-					</div>
+<Modal open wider onclose={onClose}>
+	<div class="flex flex-col gap-10">
+		{#if maxDelegationSizeReached}
+			<div class="alert alert-error">
+				<i aria-hidden="true" class="ph-fill ph-warning-octagon text-5xl"></i>
+				<div class="flex flex-col gap-2">
+					<h2 class="text-xl font-bold">{m.delegationSizeExceeded()}</h2>
+					<p>{m.delegationSizeExceededDescription()}</p>
 				</div>
-			{:else}
-				{@render preferences()}
-				{@render pool(
-					m.nationsPool(),
-					m.nationsPoolDescription(),
-					m.noNationsAvailable(),
-					nationPool.length === 0,
-					nationList
-				)}
-				{@render pool(
-					m.nsaPool(),
-					m.nsaPoolDescription(),
-					m.noNSAAvailable(),
-					nonStateActorPool.length === 0,
-					nsaList
-				)}
-			{/if}
-		</div>
-		<div class="absolute top-2 right-2">
-			<button
-				class="btn btn-circle btn-ghost"
-				onclick={() => {
-					onClose();
-				}}
-				aria-label={m.close()}><i aria-hidden="true" class="ph-duotone ph-x"></i></button
-			>
-		</div>
+			</div>
+		{:else}
+			{@render preferences()}
+			{@render pool(
+				m.nationsPool(),
+				m.nationsPoolDescription(),
+				m.noNationsAvailable(),
+				nationPool.length === 0,
+				nationList
+			)}
+			{@render pool(
+				m.nsaPool(),
+				m.nsaPoolDescription(),
+				m.noNSAAvailable(),
+				nonStateActorPool.length === 0,
+				nsaList
+			)}
+		{/if}
 	</div>
-	<form method="dialog" class="modal-backdrop">
-		<button
-			onclick={() => {
-				onClose();
-			}}>close</button
-		>
-	</form>
-</dialog>
+	{#snippet action()}
+		<button type="button" class="btn" onclick={onClose}>{m.close()}</button>
+	{/snippet}
+</Modal>

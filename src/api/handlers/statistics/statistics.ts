@@ -1,3 +1,5 @@
+import { documentStatsOf } from './documentStats';
+import { documentStatusesOf, signedDocumentsOf } from '../documentSignature/documentStatusService';
 import { db } from '#api/db/db';
 import { schemaBuilder } from '#api/rumble';
 import { assertFindFirstExists } from '@m1212e/rumble';
@@ -12,7 +14,7 @@ import {
 	genderOf,
 	nationalityDistributionOf,
 	paperStatsOf,
-	postalPaymentProgressOf,
+	documentsPaymentProgressOf,
 	registrationStatisticsOf,
 	registrationTimelineOf,
 	roleBasedOf,
@@ -46,8 +48,9 @@ import {
 import {
 	paperStatsType,
 	paymentTransfersType,
-	postalPaymentProgressType,
+	documentsPaymentProgressType,
 	postalShipmentsType,
+	documentProgressType,
 	supervisorStatsType,
 	waitingListStats
 } from './progressTypes';
@@ -205,10 +208,10 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 			description: 'The supervisors, accepted or not and attending or not. Ignores the filter.',
 			resolve: async ({ rows }) => supervisorStatsOf(await rows.people())
 		}),
-		postalPaymentProgress: t.field({
-			type: postalPaymentProgressType,
-			description: 'How far postal registration and payment are. Ignores the filter.',
-			resolve: async ({ rows }) => postalPaymentProgressOf(await rows.participantStatus())
+		documentsPaymentProgress: t.field({
+			type: documentsPaymentProgressType,
+			description: 'How far the application documents and payment are. Ignores the filter.',
+			resolve: async ({ rows }) => documentsPaymentProgressOf(await rows.participantStatus())
 		}),
 		postalShipments: t.field({
 			type: postalShipmentsType,
@@ -228,6 +231,22 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 				'The money on its way: transfers said to be made and not received yet. Current; ignores the filter.',
 			resolve: async ({ conferenceId }) =>
 				paymentTransferStatsOf({ rows: await paymentTransferRowsOf(conferenceId) })
+		}),
+		documentProgress: t.field({
+			type: [documentProgressType],
+			description:
+				'How far people are with each published application document. Current; ignores the filter.',
+			resolve: async ({ conferenceId }) => {
+				const [documents, entries, signatures] = await Promise.all([
+					signedDocumentsOf(conferenceId),
+					documentStatusesOf({ conferenceId }),
+					db.query.documentSignature.findMany({
+						where: { invalidatedAt: { isNull: true }, participant: { conferenceId } },
+						columns: { documentId: true, signedAt: true }
+					})
+				]);
+				return documentStatsOf({ documents, entries, signedAt: signatures, now: new Date() });
+			}
 		}),
 		paperStats: t.field({
 			type: paperStatsType,

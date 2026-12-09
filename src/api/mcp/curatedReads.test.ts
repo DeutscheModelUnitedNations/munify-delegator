@@ -18,10 +18,6 @@ function participant(overrides: Record<string, unknown> = {}) {
 		userId: 'u',
 		ofAgeAtConference: true,
 		paymentStatus: 'DONE',
-		termsAndConditions: 'DONE',
-		guardianConsent: 'PENDING',
-		mediaConsent: 'DONE',
-		mediaConsentStatus: 'ALLOWED_ALL',
 		didAttend: false,
 		checkIssues: [],
 		school: null,
@@ -44,6 +40,12 @@ describe('participantOverview', () => {
 				conferenceSupervisor: { id: 's', plansOwnAttendenceAtConference: true }
 			}),
 			participant({ id: 'p4', delegationMember: null })
+		],
+		documentStatuses: [
+			{ participantId: 'p1', status: 'COMPLETE' },
+			{ participantId: 'p2', status: 'COMPLETE' },
+			{ participantId: 'p2', status: 'AWAITING_GUARDIAN' },
+			{ participantId: 'p3', status: 'OPEN' }
 		]
 	});
 
@@ -53,7 +55,8 @@ describe('participantOverview', () => {
 		expect(summary.byKind).toEqual({ DELEGATE: 2, SUPERVISOR: 1, NONE: 1 });
 		expect(summary.paymentStatus).toEqual({ PROBLEM: 1, DONE: 2 });
 		expect(summary.minors).toBe(1);
-		expect(summary.guardianConsentOfMinors).toEqual({ PENDING: 1 });
+		expect(summary.documentsStatus).toEqual({ COMPLETE: 1, AWAITING_GUARDIAN: 1, OPEN: 1 });
+		expect(summary.documentsStatusOfMinors).toEqual({ AWAITING_GUARDIAN: 1 });
 		expect(summary.withCheckIssues).toBe(1);
 	});
 
@@ -67,13 +70,25 @@ describe('participantOverview', () => {
 		expect(filtered.matching).toBe(1);
 		expect(filtered.participants.map((row) => row.participantId)).toEqual(['p1']);
 
+		const open = participantOverview({
+			rows,
+			filter: { documentsStatus: 'AWAITING_GUARDIAN' },
+			offset: 0,
+			limit: 10
+		});
+		expect(open.participants.map((row) => row.participantId)).toEqual(['p2']);
+		expect(open.participants[0]?.documentsStatus).toBe('AWAITING_GUARDIAN');
+
 		const page = participantOverview({ rows, filter: {}, offset: 1, limit: 2 });
 		expect(page.participants.map((row) => row.participantId)).toEqual(['p2', 'p3']);
 		expect(page.participants[0]?.minor).toBe(true);
 	});
 
 	it('links each person to their card in the app', () => {
-		const rows = [participant({ id: 'p1', userId: 'u1' })];
+		const { conferenceParticipants: rows } = participantsDataSchema.parse({
+			conferenceParticipants: [participant({ id: 'p1', userId: 'u1' })],
+			documentStatuses: []
+		});
 		const links = createAppLinks({ origin: 'https://delegator.example.org', conferenceId: 'c1' });
 		const overview = participantOverview({ rows, filter: {}, offset: 0, limit: 10, links });
 		expect(overview.participants[0]?.url).toBe(
@@ -85,13 +100,13 @@ describe('participantOverview', () => {
 });
 
 describe('participantCounts', () => {
+	let nextId = 0;
 	function countRow(gender: string | null, minor = false) {
+		nextId += 1;
 		return {
+			id: `p${nextId}`,
 			ofAgeAtConference: !minor,
 			paymentStatus: 'DONE',
-			termsAndConditions: 'DONE',
-			guardianConsent: 'DONE',
-			mediaConsent: 'DONE',
 			didAttend: false,
 			school: { name: 'Schule' },
 			user: { city: 'Bonn', country: 'DEU', gender, foodPreference: null },
@@ -105,6 +120,10 @@ describe('participantCounts', () => {
 			...Array.from({ length: 6 }, () => countRow('FEMALE')),
 			...Array.from({ length: 2 }, () => countRow('DIVERSE', true)),
 			countRow(null, true)
+		],
+		documentStatuses: [
+			{ participantId: 'p1', status: 'OPEN' },
+			{ participantId: 'p7', status: 'AWAITING_GUARDIAN' }
 		]
 	});
 
@@ -124,6 +143,17 @@ describe('participantCounts', () => {
 			groups: [
 				{ minor: 'false', count: 6 },
 				{ minor: 'true', count: 3 }
+			]
+		});
+	});
+
+	it('counts by the documents, people without any under null', () => {
+		expect(participantCounts({ rows, groupBy: ['documentsStatus'] })).toEqual({
+			total: 9,
+			groups: [
+				{ documentsStatus: null, count: 7 },
+				{ documentsStatus: 'OPEN', count: 1 },
+				{ documentsStatus: 'AWAITING_GUARDIAN', count: 1 }
 			]
 		});
 	});

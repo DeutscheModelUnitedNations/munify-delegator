@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { roleSeats, splitRole } from './conferenceRole';
+import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
+import { roleDisplayName, roleSeats, splitRole } from './conferenceRole';
+
+describe('roleDisplayName', () => {
+	it("names a nation in the reader's language, flat or nested", () => {
+		const france = getFullTranslatedCountryNameFromISO3Code('FRA');
+		expect(roleDisplayName({ nationAlpha3Code: 'FRA', name: null })).toBe(france);
+		expect(roleDisplayName({ nation: { alpha3Code: 'FRA' }, name: 'ignored' })).toBe(france);
+	});
+
+	it('names any other role by its own name', () => {
+		expect(roleDisplayName({ name: 'Presse' })).toBe('Presse');
+		expect(roleDisplayName({ nation: null, name: 'Greenpeace' })).toBe('Greenpeace');
+	});
+
+	it('is undefined without a role or a name', () => {
+		expect(roleDisplayName(null)).toBeUndefined();
+		expect(roleDisplayName(undefined)).toBeUndefined();
+		expect(roleDisplayName({})).toBeUndefined();
+	});
+});
 
 describe('splitRole', () => {
 	const france = { alpha3Code: 'FRA' };

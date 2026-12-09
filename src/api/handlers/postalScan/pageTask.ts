@@ -5,6 +5,7 @@ import { filePurpose } from '#api/handlers/storedFile/storageClient';
 import { readStoredFile, storeGeneratedFile } from '#api/handlers/storedFile/storedFileService';
 import { logger } from '#lib/logger';
 import { scanFileType } from '#lib/paperScan/intake/scanFile';
+import { sheetPageOfCode } from '#lib/paperScan/readScan';
 import { takePage, type KeepArgs, type KeptPage } from '#lib/paperScan/intake/takePage';
 import type { ReadPage, ScanContent } from '#lib/paperScan/intake/pages';
 import { finishPage, type ScanTask } from './scanTaskService';
@@ -27,10 +28,13 @@ async function keepPage({
 	args: KeepArgs<string>;
 	task: ScanTask;
 }): Promise<KeptPage> {
+	const sheetPage = sheetPageOfCode(page.code);
 	const outcome = await takeInPage({
 		participantId,
 		source: 'WEBDAV',
-		page: { pageKey, fields: page.fields },
+		page: sheetPage
+			? { pageKey, fields: page.fields, ...sheetPage }
+			: { pageKey, fields: page.fields },
 		readings: page.readings,
 		uploadedById: userId,
 		storeFile: async () =>

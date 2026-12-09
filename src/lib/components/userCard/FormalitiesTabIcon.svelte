@@ -6,7 +6,6 @@
 		icon: string;
 		userId: string;
 		conferenceId: string;
-		isConferenceSupervisor: boolean;
 	}
 
 	let props: Props = $props();

@@ -226,8 +226,25 @@ export const teamRoutes: readonly TeamRoute[] = [
 		icon: 'ph-envelope',
 		group: 'workflows',
 		category: 'workflows',
-		keywords: ['postalische anmeldung', 'postal registration', 'brief', 'post', 'dokumente'],
-		roles: PARTICIPANT_CARE_ROLES
+		keywords: [
+			'postalische anmeldung',
+			'postal registration',
+			'brief',
+			'post',
+			'anmeldeunterlagen',
+			'dokumente',
+			'documents',
+			'vertrag',
+			'contract',
+			'einwilligung',
+			'consent',
+			'unterschrift',
+			'signature',
+			'vertragsbedingungen',
+			'terms'
+		],
+		// the documents tab is the content roles' too; taking in scans stays participant care's
+		roles: CONFERENCE_CONTENT_ROLES
 	},
 	{
 		id: 'payments',

@@ -37,6 +37,9 @@ const { writes, published, tx, stored } = vi.hoisted(() => {
 			},
 			guideOutline: {
 				findFirst: async () => (stored.content.guide ? { id: 'g' } : undefined)
+			},
+			conferenceDocument: {
+				findFirst: async () => (stored.content.document ? { id: 'doc' } : undefined)
 			}
 		},
 		select: () => ({
@@ -89,7 +92,15 @@ vi.mock('#api/pubsub', () => ({
 		updated: () => published.push('conference updated')
 	},
 	committeePubsub: { created: () => published.push('committee') },
-	conferenceRolePubsub: { created: () => published.push('role') }
+	conferenceRolePubsub: { created: () => published.push('role') },
+	conferenceDocumentPubsub: { created: () => published.push('documents') },
+	documentSignaturePubsub: { created: () => undefined }
+}));
+const copyDocumentTemplates = vi.hoisted(() => vi.fn(async () => []));
+const addStepDocuments = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('#api/handlers/conferenceDocument/conferenceDocumentService', () => ({
+	copyDocumentTemplates,
+	addStepDocuments
 }));
 vi.mock('#api/handlers/storedFile/storedFileService', () => ({ ensureUploadComplete: vi.fn() }));
 
@@ -139,7 +150,9 @@ describe('seedConference', () => {
 			{ a: 'GA', b: 'role-fra' },
 			{ conferenceId: 'conference', abbreviation: 'SC' }
 		]);
-		expect(published).toEqual(['conference', 'committee', 'role']);
+		expect(copyDocumentTemplates).toHaveBeenCalledWith({ tx, conferenceId: 'conference' });
+		expect(addStepDocuments).toHaveBeenCalledWith({ tx, conferenceId: 'conference' });
+		expect(published).toEqual(['conference', 'documents', 'committee', 'role']);
 	});
 
 	test('refuses nations there are no rows for, naming them all', async () => {
@@ -161,7 +174,7 @@ describe('updateConference', () => {
 		participantMinAge: null,
 		participantMaxAge: null,
 		unlockPayments: false,
-		unlockPostals: false,
+		unlockDocuments: false,
 		isOpenPaperSubmission: false,
 		showCalendar: false,
 		messagingEnabled: false,
@@ -174,11 +187,7 @@ describe('updateConference', () => {
 		postalStreet: null,
 		postalZip: null,
 		postalCity: null,
-		postalCountry: null,
-		contractFileId: null,
-		guardianConsentFileId: null,
-		mediaConsentFileId: null,
-		termsAndConditionsFileId: null
+		postalCountry: null
 	};
 	const bankDetails = {
 		feeAmount: 75,
@@ -237,5 +246,22 @@ describe('updateConference', () => {
 			messagingEnabled: true
 		});
 		expect(stored.row).toMatchObject({ showCalendar: true, guidePublished: true });
+	});
+
+	test('opens the documents only once one is published', async () => {
+		await expect(updateConference({ id: 'c', unlockDocuments: true })).rejects.toMatchObject({
+			extensions: { code: 'CONFLICT' }
+		});
+		stored.content = { document: true };
+		await updateConference({
+			id: 'c',
+			unlockDocuments: true,
+			postalName: 'DMUN e.V.',
+			postalStreet: 'Musterstraße 1',
+			postalZip: '10115',
+			postalCity: 'Berlin',
+			postalCountry: 'DEU'
+		});
+		expect(stored.row).toMatchObject({ unlockDocuments: true });
 	});
 });

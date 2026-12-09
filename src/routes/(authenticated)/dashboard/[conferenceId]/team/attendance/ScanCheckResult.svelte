@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getLocale } from '#lib/paraglide/runtime';
+	import { calendarDayText } from '#lib/helpers/calendarDay';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { toast } from 'svelte-sonner';
@@ -60,8 +61,7 @@
 		teamMember: m.scanTeamMemberNotRecorded,
 		notInConference: m.notInConference,
 		paymentOpen: m.scanIssuePaymentOpen,
-		termsOpen: m.scanIssueTermsOpen,
-		guardianConsentOpen: m.scanIssueGuardianConsentOpen,
+		documentsOpen: m.scanIssueDocumentsOpen,
 		surveyOptionMissing: () =>
 			m.scanIssueSurveyOptionMissing({
 				options: new Intl.ListFormat(getLocale(), { type: 'disjunction' }).format(
@@ -138,9 +138,7 @@
 			>
 				<i aria-hidden="true" class="ph-duotone ph-cake md:text-xl"></i>
 				<span class="md:text-xl">
-					{person.user.birthday
-						? new Date(person.user.birthday).toLocaleDateString(getLocale(), { dateStyle: 'long' })
-						: '—'}
+					{person.user.birthday ? calendarDayText(new Date(person.user.birthday)) : '—'}
 				</span>
 			</EditableIdentityField>
 		</div>

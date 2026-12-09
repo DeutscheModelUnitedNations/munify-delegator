@@ -2,6 +2,7 @@ import type { Browser } from '@playwright/test';
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { paperNotificationsFixture as fixture } from '../seed/paperNotifications';
+import { graphql, type GraphQLResult } from '../support/graphql';
 
 // Following agenda items and the webhooks they call (`src/api/handlers/agendaItemSubscription/`,
 // `notificationWebhook/`): only who may review papers in the conference follows, any agenda item
@@ -9,23 +10,6 @@ import { paperNotificationsFixture as fixture } from '../seed/paperNotifications
 // network are refused. Uses the paper notification fixture (e2e/seed/paperNotifications.ts),
 // whose people no other spec gives webhooks.
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
-
-type GraphQLResult<T = Record<string, unknown>> = {
-	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-};
-
-async function gql<T = Record<string, unknown>>(
-	page: Page,
-	query: string,
-	variables: Record<string, unknown> = {}
-) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult<T>;
-}
 
 const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
@@ -54,22 +38,49 @@ test.beforeAll(async ({ browser }) => {
 	owner = await signedIn(browser, fixture.team.srChair.id);
 	other = await signedIn(browser, fixture.team.quiet.id);
 	for (const page of [owner, other]) {
-		const stored = await gql<{ myNotificationWebhooks: { id: string }[] }>(page, WEBHOOKS);
+		const stored = await graphql<{ myNotificationWebhooks: { id: string }[] }>({
+			page,
+			query: WEBHOOKS,
+			locale: 'en'
+		});
 		for (const webhook of stored.data?.myNotificationWebhooks ?? []) {
-			await gql(page, DELETE_WEBHOOK, { id: webhook.id });
+			await graphql({ page, query: DELETE_WEBHOOK, variables: { id: webhook.id }, locale: 'en' });
 		}
 	}
 });
 
 test('a role that may not review papers follows nothing', async ({ browser }) => {
 	const member = await signedIn(browser, fixture.team.member.id);
-	expect(codeOf(await gql(member, FOLLOWABLE, { c: fixture.conferenceId }))).toBe('FORBIDDEN');
-	expect(codeOf(await gql(member, FOLLOW, { i: fixture.srAgendaItemId }))).toBe('FORBIDDEN');
+	expect(
+		codeOf(
+			await graphql({
+				page: member,
+				query: FOLLOWABLE,
+				variables: { c: fixture.conferenceId },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
+	expect(
+		codeOf(
+			await graphql({
+				page: member,
+				query: FOLLOW,
+				variables: { i: fixture.srAgendaItemId },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
 });
 
 test('a reviewer sees every agenda item of the conference, own committees marked', async () => {
 	type Items = { myFollowableAgendaItems: { id: string; ownCommittee: boolean }[] };
-	const result = await gql<Items>(owner, FOLLOWABLE, { c: fixture.conferenceId });
+	const result = await graphql<Items>({
+		page: owner,
+		query: FOLLOWABLE,
+		variables: { c: fixture.conferenceId },
+		locale: 'en'
+	});
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
 	const items = result.data?.myFollowableAgendaItems ?? [];
 	expect(items.map((item) => [item.id, item.ownCommittee]).sort()).toEqual(
@@ -81,23 +92,37 @@ test('a reviewer sees every agenda item of the conference, own committees marked
 });
 
 test('a webhook is saved without giving its token back, and refused inside a private network', async () => {
-	const created = await gql<{ createNotificationWebhook: string }>(owner, CREATE_WEBHOOK, {
-		name: 'Korrektur',
-		kind: 'CLAUDE_ROUTINE',
-		url: ROUTINE_URL,
-		token: 'sk-ant-oat01-e2e-not-a-real-token'
+	const created = await graphql<{ createNotificationWebhook: string }>({
+		page: owner,
+		query: CREATE_WEBHOOK,
+		variables: {
+			name: 'Korrektur',
+			kind: 'CLAUDE_ROUTINE',
+			url: ROUTINE_URL,
+			token: 'sk-ant-oat01-e2e-not-a-real-token'
+		},
+		locale: 'en'
 	});
 	expect(created.errors, JSON.stringify(created)).toBeUndefined();
 	webhookId = created.data?.createNotificationWebhook ?? '';
 
-	const tokenRead = await gql(owner, `{ myNotificationWebhooks { id token } }`);
+	const tokenRead = await graphql({
+		page: owner,
+		query: `{ myNotificationWebhooks { id token } }`,
+		locale: 'en'
+	});
 	expect(tokenRead.errors?.[0]?.message).toMatch(/token/);
 
-	const taken = await gql(owner, CREATE_WEBHOOK, {
-		name: 'Korrektur',
-		kind: 'CLAUDE_ROUTINE',
-		url: ROUTINE_URL,
-		token: 'sk-ant-oat01-e2e-not-a-real-token'
+	const taken = await graphql({
+		page: owner,
+		query: CREATE_WEBHOOK,
+		variables: {
+			name: 'Korrektur',
+			kind: 'CLAUDE_ROUTINE',
+			url: ROUTINE_URL,
+			token: 'sk-ant-oat01-e2e-not-a-real-token'
+		},
+		locale: 'en'
 	});
 	expect(codeOf(taken)).toBe('CONFLICT');
 
@@ -106,11 +131,16 @@ test('a webhook is saved without giving its token back, and refused inside a pri
 		'https://localhost/hook',
 		'http://hooks.example.org'
 	]) {
-		const refused = await gql(owner, CREATE_WEBHOOK, {
-			name: `Intern ${url}`,
-			kind: 'GENERIC',
-			url,
-			token: 'e2e-generic-token'
+		const refused = await graphql({
+			page: owner,
+			query: CREATE_WEBHOOK,
+			variables: {
+				name: `Intern ${url}`,
+				kind: 'GENERIC',
+				url,
+				token: 'e2e-generic-token'
+			},
+			locale: 'en'
 		});
 		expect(codeOf(refused), url).toBe('INVALID_INPUT');
 	}
@@ -118,7 +148,7 @@ test('a webhook is saved without giving its token back, and refused inside a pri
 
 test("nobody reads, changes, tests, deletes or picks somebody else's webhook", async () => {
 	type Webhooks = { myNotificationWebhooks: { id: string }[] };
-	const seen = await gql<Webhooks>(other, WEBHOOKS);
+	const seen = await graphql<Webhooks>({ page: other, query: WEBHOOKS, locale: 'en' });
 	expect(seen.data?.myNotificationWebhooks.map((webhook) => webhook.id)).not.toContain(webhookId);
 
 	for (const [query, variables] of [
@@ -126,18 +156,52 @@ test("nobody reads, changes, tests, deletes or picks somebody else's webhook", a
 		[`mutation ($id: ID!) { testNotificationWebhook(id: $id) { status } }`, {}],
 		[DELETE_WEBHOOK, {}]
 	] as const) {
-		expect(codeOf(await gql(other, query, { id: webhookId, ...variables })), query).toBe(
-			'NOT_FOUND'
-		);
+		expect(
+			codeOf(
+				await graphql({
+					page: other,
+					query,
+					variables: { id: webhookId, ...variables },
+					locale: 'en'
+				})
+			),
+			query
+		).toBe('NOT_FOUND');
 	}
-	expect(codeOf(await gql(other, UPDATE, { i: fixture.gvAgendaItemId, w: webhookId }))).toBe(
-		'NOT_FOUND'
-	);
+	expect(
+		codeOf(
+			await graphql({
+				page: other,
+				query: UPDATE,
+				variables: { i: fixture.gvAgendaItemId, w: webhookId },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
 
 	// its owner picks it
-	const picked = await gql(owner, UPDATE, { i: fixture.srAgendaItemId, w: webhookId });
+	const picked = await graphql({
+		page: owner,
+		query: UPDATE,
+		variables: { i: fixture.srAgendaItemId, w: webhookId },
+		locale: 'en'
+	});
 	expect(picked.errors, JSON.stringify(picked)).toBeUndefined();
-	const removed = await gql(owner, UPDATE, { i: fixture.srAgendaItemId, w: null });
+	const removed = await graphql({
+		page: owner,
+		query: UPDATE,
+		variables: { i: fixture.srAgendaItemId, w: null },
+		locale: 'en'
+	});
 	expect(removed.errors, JSON.stringify(removed)).toBeUndefined();
-	expect((await gql(owner, DELETE_WEBHOOK, { id: webhookId })).errors).toBeUndefined();
+	expect(
+		(
+			await graphql({
+				page: owner,
+				query: DELETE_WEBHOOK,
+				variables: { id: webhookId },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
 });

@@ -1,7 +1,6 @@
 import { Matrix, solve } from 'ml-matrix';
-import { PAPER_FIELDS, type PaperField, type PaperMark } from './fields';
+import type { PaperField } from './fields';
 import type { PageAreas, PaperArea } from './areas';
-import { findBox, hasFrame } from './boxFrame';
 import { locateMarkers, markerCells, MARKER_CELLS, type FoundMarker } from './markers';
 import { MARKER, type Point } from './markerGeometry';
 import { brightnessAt, type Picture } from './picture';
@@ -11,13 +10,12 @@ import { brightnessAt, type Picture } from './picture';
  * perspective through their corners, which the code says where they are; it also takes in a page
  * printed smaller, stretched by the printer, scanned crooked or upside down; three of the four are
  * enough, so a thumb on a corner does not stop it), and each field the share of the paper inside it
- * that is darker than the paper around it. The marks say where a box lies only on a sheet lying flat:
- * the form's own frame around a box is looked for around there, and the box read inside it
- * (`./boxFrame`). The line a field is written on (the template's) is kept out by reading above it.
- * A picture too blurred, noisy or small to tell nothing from something thin never says a field is empty.
+ * that is darker than the paper around it. Every field is a line written on: the line itself (the
+ * template's) is kept out by reading above it. A picture too blurred, noisy or small to tell nothing
+ * from something thin never says a field is empty.
  */
 
-/** What a field holds: ticked or signed, empty, or too little to tell (a person decides). */
+/** What a field holds: written on, empty, or too little to tell (a person decides). */
 export type FieldState = 'yes' | 'no' | 'unclear';
 export type FieldReading = { field: PaperField; state: FieldState };
 
@@ -86,23 +84,13 @@ function brightness({
 /** A box on the page in millimetres. */
 type Box = { x: number; y: number; width: number; height: number };
 
-/**
- * Where a field is read: inside a box's frame, with room for a scan aligned a little off; above the
- * template's line a field is written on (a signature, place and date), which handwriting crosses.
- */
-function innerBox({ box, mark }: { box: Box; mark: PaperMark }): Box {
-	if (mark === 'checkbox') {
-		// past the form's frame and a scan aligned up to 0.3 mm off
-		const inset = Math.max(0.6, Math.min(box.width, box.height) * 0.2);
-		return {
-			x: box.x + inset,
-			y: box.y + inset,
-			width: box.width - 2 * inset,
-			height: box.height - 2 * inset
-		};
-	}
-	return { x: box.x + 1, y: box.y + 0.5, width: box.width - 2, height: box.height - 2.5 };
-}
+/** Where a field is read: above the template's line it is written on, which handwriting crosses. */
+const innerBox = ({ x, y, width, height }: Box): Box => ({
+	x: x + 1,
+	y: y + 0.5,
+	width: width - 2,
+	height: height - 2.5
+});
 
 type ReadArgs = { picture: Picture; toPicture: (point: Point) => Point };
 
@@ -142,7 +130,7 @@ function paperAround({ picture, toPicture, box, reach }: ReadArgs & { box: Box; 
 		Array.from({ length: steps }, (_, step) =>
 			value({ x: box.x - BESIDE + (piece + (step + 0.5) / steps) * length, y })
 		);
-	// a box to tick is short: what lies left and right of it counts as well
+	// a short field: what lies left and right of it counts as well
 	const ends =
 		pieces > 1
 			? []
@@ -181,14 +169,6 @@ const MAX_SAMPLES = 240;
 
 const samplesAcross = (pixels: number) => Math.min(MAX_SAMPLES, Math.max(4, Math.ceil(pixels)));
 
-/** The middle of `box`, half as wide and high. */
-const middleOf = ({ x, y, width, height }: Box): Box => ({
-	x: x + width / 4,
-	y: y + height / 4,
-	width: width / 2,
-	height: height / 2
-});
-
 /** The value `share` (0 to 1) of `values` are at most. */
 function percentile({ values, share }: { values: ArrayLike<number>; share: number }) {
 	const sorted = Float32Array.from(values).sort();
@@ -199,18 +179,17 @@ function percentile({ values, share }: { values: ArrayLike<number>; share: numbe
  * The share of `box` covered in ink, and the share of its width the ink spans. Sampled about once
  * per pixel of the picture, so a small picture is not read finer than it is. `noise` is how noisy
  * the picture's paper is (`paperNoise`): ink has to stand out from it. `faintest` is the least dark
- * that counts, `around` the box whose surroundings are its paper (itself by default).
+ * that counts.
  */
 export function inkIn({
 	picture,
 	toPicture,
 	box,
 	noise = 0,
-	faintest = FAINTEST_INK,
-	around = box
-}: ReadArgs & { box: Box; noise?: number; faintest?: number; around?: Box }) {
+	faintest = FAINTEST_INK
+}: ReadArgs & { box: Box; noise?: number; faintest?: number }) {
 	const reach = reachFor(pixelsPerMm({ toPicture, point: box }));
-	const paper = paperAround({ picture, toPicture, box: around, reach });
+	const paper = paperAround({ picture, toPicture, box, reach });
 	const origin = toPicture({ x: box.x, y: box.y });
 	const across = toPicture({ x: box.x + box.width, y: box.y });
 	const down = toPicture({ x: box.x, y: box.y + box.height });
@@ -230,7 +209,7 @@ export function inkIn({
 	}
 	// the field's own paper may lie a little darker than what was found around it; its middle alone
 	// may be all ink
-	const own = around === box ? percentile({ values: darkness, share: 0.4 }) : 0;
+	const own = percentile({ values: darkness, share: 0.4 });
 	const threshold =
 		Math.min(MOST_OFF, Math.max(-MOST_OFF, own)) + Math.max(faintest, noise * ABOVE_NOISE);
 	let dark = 0;
@@ -242,110 +221,6 @@ export function inkIn({
 	}
 	return { ink: dark / (rows * columns), span: inked.size / COLUMNS };
 }
-
-/**
- * How far (millimetres) from where the marks say it is a box's frame is looked for: a sheet lifted
- * half a centimetre off the table shows what is on it two to three millimetres off.
- */
-const FRAME_REACH = 3;
-/** How far (millimetres) a frame is looked for to tell that the form has frames at all. */
-const FRAME_ASTRAY = 7;
-/** How much of the page around that (millimetres) is looked at with it: what lies beside a frame. */
-const AROUND_FRAME = 0.8;
-/** The most samples to the millimetre a box is looked at with: a scan at 300 dpi. */
-const FINEST = 12;
-/** The fewest: a frame's line is two of them. */
-const COARSEST = 8;
-
-/**
- * `brightness` between pixels, blended from the four around `point`: a coarse picture is looked at
- * finer than its pixels, so where a frame's line ends is told to less than a pixel.
- */
-function brightnessBetween({ picture, point, reach }: Parameters<typeof brightness>[0]) {
-	const [x, y] = [Math.floor(point.x), Math.floor(point.y)];
-	const [right, down] = [point.x - x, point.y - y];
-	const at = (dx: number, dy: number) =>
-		brightness({ picture, point: { x: x + dx, y: y + dy }, reach });
-	const top = at(0, 0) * (1 - right) + at(1, 0) * right;
-	const bottom = at(0, 1) * (1 - right) + at(1, 1) * right;
-	return top * (1 - down) + bottom * down;
-}
-
-/**
- * How dark the page is around where the marks say `box` is, up to `reach` millimetres from it and
- * a little beyond (what `./boxFrame` looks for a frame in), and where a sample of it is on the page.
- */
-function inkAround({
-	picture,
-	toPicture,
-	box,
-	reach,
-	noise = 0
-}: ReadArgs & { box: Box; reach: number; noise?: number }) {
-	const inPicture = pixelsPerMm({ toPicture, point: box });
-	// twice as fine as a coarse picture's pixels, which are blended then
-	const perMm = Math.min(FINEST, Math.max(COARSEST, 2 * inPicture));
-	const light = perMm > inPicture * 1.1 ? brightnessBetween : brightness;
-	const averaged = reachFor(inPicture);
-	const margin = reach + AROUND_FRAME;
-	const columns = Math.ceil((box.width + 2 * margin) * perMm);
-	const rows = Math.ceil((box.height + 2 * margin) * perMm);
-	const onPage = ({ x, y }: Point) => ({
-		x: box.x - margin + (x + 0.5) / perMm,
-		y: box.y - margin + (y + 0.5) / perMm
-	});
-	const lights = new Float32Array(columns * rows);
-	for (let row = 0; row < rows; row++) {
-		for (let column = 0; column < columns; column++) {
-			const point = toPicture(onPage({ x: column, y: row }));
-			lights[row * columns + column] = light({ picture, point, reach: averaged });
-		}
-	}
-	// most of what lies around a box is paper
-	const paper = Math.max(1, percentile({ values: lights, share: 0.8 }));
-	return {
-		onPage,
-		perMm,
-		find: {
-			grid: { columns, rows, perMm, darkness: lights.map((value) => 1 - value / paper) },
-			expected: {
-				x: margin * perMm - 0.5,
-				y: margin * perMm - 0.5,
-				width: box.width * perMm,
-				height: box.height * perMm
-			},
-			reach: Math.round(reach * perMm),
-			threshold: Math.max(FAINTEST_INK, noise * ABOVE_NOISE)
-		}
-	};
-}
-
-type BoxArgs = ReadArgs & { box: Box; noise?: number };
-
-/**
- * The box of the form around where the marks say `box` is, found by its frame, with the ink inside
- * it and where that was read (`zone`, on the page); how far off it lies in millimetres. `undefined`
- * where no frame is found.
- */
-function framedBox(args: BoxArgs) {
-	const { find, perMm, onPage } = inkAround({ ...args, reach: FRAME_REACH });
-	const found = findBox(find);
-	if (!found) return undefined;
-	return {
-		ink: found.ink,
-		mark: found.mark,
-		crossed: found.crossed,
-		offset: { x: found.offset.x / perMm, y: found.offset.y / perMm },
-		zone: found.zone.map(onPage)
-	};
-}
-
-/**
- * Whether the form has a frame of the size of `box` farther off than a box is read at: the sheet is
- * bent so far that the box is somewhere else than the marks say (or this is the next box's frame, on
- * a form that frames its boxes, with this one's hidden).
- */
-const isAstray = (args: BoxArgs) => hasFrame(inkAround({ ...args, reach: FRAME_ASTRAY }).find);
 
 /** How many places across and down a page its noise is told from. */
 const NOISE_PLACES = 64;
@@ -373,106 +248,19 @@ function paperNoise({ picture, toPicture, within }: ReadArgs & { within: Box }) 
 	return percentile({ values: differences, share: 0.5 }) / 0.95;
 }
 
-/** The share of a field in ink from which on it is filled in, and below which it is empty. */
-export const INK_OF = {
-	checkbox: { yes: 0.08, no: 0.025 },
-	line: { yes: 0.006, no: 0.002 }
-} as const;
+/** The share of a field in ink from which on it is written on, and below which it is empty. */
+const INK_OF = { yes: 0.006, no: 0.002 } as const;
 /** How much of a line's width writing runs along at the least. */
 const LEAST_SPAN = 0.2;
-/** Print comes out of a printer and a scanner thicker than it was measured on the page: how much. */
-const OF_PRINT = 1.5;
-/** How much more of a box its printed frame may take in a scan than on the page, as a share of it. */
-const FRAME_VARIES = 0.15;
-/** More print than this in a box's middle (a share of it) is no frame, whatever a scan shows. */
-export const MOST_IN_MIDDLE = 0.25;
-/**
- * A box this much in ink (a share of what the form leaves blank in it) is blacked out or scribbled
- * over, the way a hand takes its cross back: no mark, whatever else it says. A cross covers up to
- * about 0.75 of the small boxes of DMUN's media consent, scanned in black and white, where its
- * strokes come out thickest; a tick or a loose cross half of that.
- */
-const BLACKED_OUT = 0.8;
-/** A stroke goes through a box's frame from this much (millimetres along the frame) in ink right outside it. */
-const CROSSED = 0.25;
-/** A stroke that comes in through the frame is a mark with this share of the ink a mark inside has. */
-const THROUGH = 0.5;
-const NOTHING = { ink: 0, core: 0 };
 
 /**
- * Ticked, empty or unclear from the ink found: a cross covers a good part of a box, a stray dot
- * almost none of it; writing on a line is thin but runs along it, a speck does not.
- *
- * A box found by its frame (`framed`) on a form that prints nothing inside it is told by all that is
- * inside the frame: a tick or a cross is a mark wherever in the box it is. Ink that only runs along
- * the frame may be the frame's own, so a person decides.
- *
- * Otherwise a box's `core` is the ink around its middle, which a cross goes through: ink along an
- * edge only may be the frame of a page aligned a little off, so a person decides. `printed` is what
- * the page prints there itself: only clearly more than it is a mark (in a box's middle, which its
- * frame stays out of, or on a line), and a box with its frame inside is empty while its middle is.
- * It never makes a mark of what is none without it.
- *
- * A box blacked out or scribbled over all of it is a cross taken back: a person decides.
+ * Written on, empty or unclear from the ink found: writing on a line is thin but runs along it, a
+ * speck does not.
  */
-export function judgeMark({
-	mark,
-	ink,
-	span,
-	core = ink,
-	framed,
-	printed = NOTHING
-}: {
-	mark: PaperMark;
-	ink: number;
-	span: number;
-	core?: number;
-	framed?: FramedInk;
-	printed?: { ink: number; core: number };
-}): FieldState {
-	if (framed && printed.ink === 0 && printed.core === 0) return judgeFramed(framed);
-	const { yes, no } = INK_OF[mark];
+export function judgeMark({ ink, span }: { ink: number; span: number }): FieldState {
+	const { yes, no } = INK_OF;
 	if (ink < no) return 'no';
-	if (mark === 'checkbox') {
-		return isBlackedOut({ ink, printed: printed.ink })
-			? 'unclear'
-			: judgeMiddle({ ink, core, printed });
-	}
-	return ink >= yes + printed.ink * OF_PRINT && span >= LEAST_SPAN ? 'yes' : 'unclear';
-}
-
-/** The ink of a box found by its frame: inside it, of that what is no line along it, and through it. */
-type FramedInk = { ink: number; mark: number; crossed: number };
-
-/** `judgeMark` of a box found by its frame, on a form that prints nothing inside it. */
-function judgeFramed({ ink, mark, crossed }: FramedInk): FieldState {
-	const { yes, no } = INK_OF.checkbox;
-	if (isBlackedOut({ ink, printed: 0 })) return 'unclear';
-	const through = crossed >= CROSSED;
-	if (mark >= (through ? yes * THROUGH : yes)) return 'yes';
-	return ink < no && !through ? 'no' : 'unclear';
-}
-
-/** Whether a box with `ink` in it, `printed` of that the form's own print, is blacked out (`BLACKED_OUT`). */
-function isBlackedOut({ ink, printed }: { ink: number; printed: number }) {
-	const blank = 1 - printed;
-	return blank > 0 && (ink - printed) / blank >= BLACKED_OUT;
-}
-
-/** `judgeMark` of a box that is not empty, by its middle. */
-function judgeMiddle({
-	ink,
-	core,
-	printed
-}: {
-	ink: number;
-	core: number;
-	printed: { ink: number; core: number };
-}): FieldState {
-	const { yes, no } = INK_OF.checkbox;
-	if (ink >= yes && core >= yes + printed.core * OF_PRINT) return 'yes';
-	const frameInside = printed.ink > 0 && printed.core < MOST_IN_MIDDLE;
-	return frameInside && core < no && ink < printed.ink + FRAME_VARIES ? 'no' : 'unclear';
+	return ink >= yes && span >= LEAST_SPAN ? 'yes' : 'unclear';
 }
 
 /** How noisy the paper of a page is (`paperNoise`), between its `markers`. */
@@ -532,23 +320,6 @@ function sharpnessOf({
 const MAX_OFF_MM = 2;
 /** Fewer markers than this do not tell how the page lies. */
 const MIN_MARKERS = 3;
-
-/** Which side of the line from `a` to `b` a point is on: its distance, times the line's length. */
-const sideOf = ({ a, b, point }: { a: Point; b: Point; point: Point }) =>
-	(b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
-
-/**
- * Whether `point` of the page lies between the markers it was aligned on. Outside of them (beyond
- * the line of two, where the third corner was covered) the perspective is only continued, and drifts
- * by up to a millimetre: too far for a box a few millimetres wide.
- */
-function isBetween({ corners, point }: { corners: readonly Point[]; point: Point }) {
-	if (corners.length > MIN_MARKERS) return true;
-	const sides = corners.map((a, index) =>
-		sideOf({ a, b: corners[(index + 1) % corners.length], point })
-	);
-	return sides.every((side) => side >= 0) || sides.every((side) => side <= 0);
-}
 
 /** The corners of the marker centred at `center` on the page, clockwise from the top left. */
 const markerCorners = ({ x, y }: Point): Point[] => {
@@ -633,48 +404,32 @@ export function readPaper({
 	const noise = noiseBetween({ picture, toPicture, markers: areas.markers });
 	const sharpness = sharpnessOf({ picture, toPicture, markers: areas.markers, found });
 	const faint = perMm < MIN_PIXELS_PER_MM || noise > MAX_NOISE || sharpness < MIN_SHARPNESS;
-	const corners = found.map(({ corner }) => areas.markers[corner]);
-	return readFields({ picture, toPicture, areas: areas.areas, noise, faint }).map(
-		({ field, state, framed }, index) => {
-			const { x, y, width, height } = areas.areas[index];
-			const between = isBetween({ corners, point: { x: x + width / 2, y: y + height / 2 } });
-			// a box found by its own frame is read where it is, wherever the perspective puts it
-			const adrift = PAPER_FIELDS[field].mark === 'checkbox' && !between && !framed;
-			return { field, state: adrift ? 'unclear' : state };
-		}
-	);
+	return areas.areas.map((area) => {
+		const ink = fieldInk({ picture, toPicture, area, noise });
+		const state = judgeMark(ink);
+		return { field: area.field, state: state === 'no' && faint ? 'unclear' : state };
+	});
 }
 
-/**
- * Where a field is read on the picture: the outline of the part of its box looked at, clockwise from
- * the top left (the four corners of a rectangle, or the points around a round box).
- */
+/** Where a field is read on the picture: the corners of the part looked at, clockwise from the top left. */
 export type FieldZone = { field: PaperField; corners: Point[] };
 
 /**
- * Where the fields of `areas` are read in `picture`, whose markers are `located`, as `readPaper` reads
- * them: a box inside its frame where that is found; `null` when the markers do not tell how the page
- * lies.
+ * Where the fields of `areas` are read in a picture whose markers are `located`, as `readPaper` reads
+ * them; `null` when the markers do not tell how the page lies.
  */
 export function pageZones({
-	picture,
 	areas,
 	located
 }: {
-	picture: Picture;
 	areas: PageAreas;
 	located: readonly FoundMarker[];
 }): FieldZone[] | null {
 	const aligned = alignPage({ found: located, markers: areas.markers });
 	if (!aligned) return null;
 	const { toPicture } = aligned;
-	const noise = noiseBetween({ picture, toPicture, markers: areas.markers });
-	return areas.areas.map(({ field, x, y, width, height }) => {
-		const { mark } = PAPER_FIELDS[field];
-		const box = { x, y, width, height };
-		const framed = mark === 'checkbox' ? framedBox({ picture, toPicture, box, noise }) : undefined;
-		if (framed) return { field, corners: framed.zone.map(toPicture) };
-		const inner = innerBox({ box, mark });
+	return areas.areas.map(({ field, ...box }) => {
+		const inner = innerBox(box);
 		const corners = [
 			{ x: inner.x, y: inner.y },
 			{ x: inner.x + inner.width, y: inner.y },
@@ -685,76 +440,12 @@ export function pageZones({
 	});
 }
 
-/**
- * The ink in a field: its share and how far it spans. For a box also the share of its middle, and,
- * where its frame is found, the ink inside that (`framed`); share and middle are then taken where
- * the frame says the box is. `astray`: no frame where the box is read, but one of its size farther
- * off.
- */
-export function fieldInk({
+/** The ink in a field, read above its line: its share and how far along the line it spans. */
+function fieldInk({
 	picture,
 	toPicture,
-	area: { field, ...placed },
+	area: { x, y, width, height },
 	noise
 }: ReadArgs & { area: PaperArea; noise?: number }) {
-	const { mark } = PAPER_FIELDS[field];
-	if (mark === 'line') {
-		const inner = innerBox({ box: placed, mark });
-		const written = inkIn({ picture, toPicture, box: inner, noise });
-		return { ...written, core: undefined, framed: undefined, astray: false };
-	}
-	const found = framedBox({ picture, toPicture, box: placed, noise });
-	const offset = found?.offset ?? { x: 0, y: 0 };
-	const inner = innerBox({
-		box: { ...placed, x: placed.x + offset.x, y: placed.y + offset.y },
-		mark
-	});
-	const { ink, span } = inkIn({ picture, toPicture, box: inner, noise });
-	const core = inkIn({ picture, toPicture, box: middleOf(inner), noise, around: inner }).ink;
-	const framed = found && {
-		ink: found.ink,
-		mark: found.mark,
-		crossed: found.crossed,
-		/** How far (millimetres) the frame lies from where the field is placed. */
-		off: Math.hypot(found.offset.x, found.offset.y)
-	};
-	const astray = !found && isAstray({ picture, toPicture, box: placed, noise });
-	return { ink, span, core, framed, astray };
-}
-
-type ReadFieldsArgs = ReadArgs & {
-	areas: readonly PaperArea[];
-	noise?: number;
-	faint?: boolean;
-};
-
-/**
- * `readAreas`, and whether each box was found by its frame. A form frames all of its boxes or none:
- * a box without a frame on a page where frames are found, or with a frame of its size farther off
- * than a box is read at, is covered or lies somewhere else than the marks say, and whatever is read
- * where they put it is left to a person.
- */
-function readFields({ picture, toPicture, areas, noise = 0, faint = false }: ReadFieldsArgs) {
-	const read = areas.map((area) => {
-		const { field, printed } = area;
-		const { mark } = PAPER_FIELDS[field];
-		const { framed, astray, ...ink } = fieldInk({ picture, toPicture, area, noise });
-		const state = judgeMark({ mark, printed, framed, ...ink });
-		return { field, mark, state, astray, framed: framed !== undefined };
-	});
-	const frames = read.some(({ framed }) => framed);
-	return read.map(({ field, mark, state, astray, framed }): FieldReading & { framed: boolean } => {
-		const lost = mark === 'checkbox' && !framed && (frames || astray);
-		return { field, state: lost || (state === 'no' && faint) ? 'unclear' : state, framed };
-	});
-}
-
-/**
- * The fields of `areas` read off `picture`, page millimetres mapped into it by `toPicture`: a scan
- * (`readPaper`), or the blank template itself, to tell whether its own print would already read
- * as filled in (the layout editor). `noise` is how noisy the picture's paper is; `faint`: it is too
- * poor to show a thin stroke.
- */
-export function readAreas(args: ReadFieldsArgs): FieldReading[] {
-	return readFields(args).map(({ field, state }) => ({ field, state }));
+	return inkIn({ picture, toPicture, box: innerBox({ x, y, width, height }), noise });
 }

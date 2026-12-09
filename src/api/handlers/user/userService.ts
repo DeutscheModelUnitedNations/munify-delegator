@@ -1,6 +1,6 @@
 import { db, schema } from '#api/db/db';
+import { recheckSignedDetails } from '../documentSignature/documentSignatureService';
 import {
-	agreementDetailPubsub,
 	conferenceParticipantPubsub,
 	conferenceSupervisorPubsub,
 	delegationMemberPubsub,
@@ -212,7 +212,6 @@ export async function removeParticipation({
 	conferenceSupervisorPubsub.removed();
 	conferenceParticipantPubsub.removed();
 	// what hangs on the row went with it
-	agreementDetailPubsub.removed();
 	postalScanPubsub.removed();
 	// how many conferences they took part in may have changed
 	userPubsub.updated(userId);
@@ -335,7 +334,21 @@ export async function updateUser({
 		.where(where)
 		.returning({ id: schema.user.id });
 	for (const { id } of updated) userPubsub.updated(id);
+	if (SIGNED_DETAILS.some((column) => changes[column] !== undefined))
+		for (const { id } of updated) await recheckSignedDetails({ userId: id });
 }
+
+/** What a signed document prints of a person, or decides by (the birthday: minor or not). */
+const SIGNED_DETAILS = [
+	'givenName',
+	'familyName',
+	'birthday',
+	'street',
+	'apartment',
+	'zip',
+	'city',
+	'country'
+] as const satisfies readonly (keyof UserChanges)[];
 
 /** Records that the user watched the postal guide to its end; the first time stays. */
 export async function completePostalGuide(userId: string) {

@@ -2,17 +2,12 @@
 	lang="ts"
 	generics="A extends Record<string, unknown>, B, N extends FormPathLeaves<A, File> & FormPath<A>"
 >
-	import {
-		type FormPath,
-		type FormPathLeaves,
-		type SuperForm,
-		fieldProxy,
-		fileProxy
-	} from 'sveltekit-superforms';
+	import { type FormPath, type FormPathLeaves, type SuperForm } from 'sveltekit-superforms';
 	import { Control, Field, Label } from 'formsnap';
 	import FormDescription from './FormDescription.svelte';
 	import FormFieldErrors from './FormFieldErrors.svelte';
 	import { m } from '#lib/paraglide/messages';
+	import { createFileDrop } from './fileDrop.svelte.js';
 
 	/**
 	 * An image upload: a drop zone that takes a click or a dropped file and previews what was picked,
@@ -41,55 +36,14 @@
 		removable = false
 	}: Props = $props();
 
-	const file = $derived(fileProxy(form, name));
-	const value = $derived(fieldProxy(form, name));
-	const removed = $derived($value === null && !!storedUrl);
-	let input: HTMLInputElement | undefined = $state();
-	let dragging = $state(false);
-
-	const picked = $derived($file?.[0]);
-	// Derived so the object URL is released when the file changes or the field goes away.
-	let pickedUrl = $state<string>();
-	$effect(() => {
-		if (!picked) {
-			pickedUrl = undefined;
-			return;
-		}
-		const url = URL.createObjectURL(picked);
-		pickedUrl = url;
-		return () => URL.revokeObjectURL(url);
+	const drop = createFileDrop({
+		form: () => form,
+		name: () => name,
+		storedUrl: () => storedUrl,
+		accepts: (picked) => picked.type.startsWith('image/')
 	});
-	const src = $derived(pickedUrl ?? (removed ? null : storedUrl));
-
-	function setFiles(files: FileList) {
-		if (!input) return;
-		input.files = files;
-		// bind:files listens for change; assigning `files` does not fire it
-		input.dispatchEvent(new Event('change', { bubbles: true }));
-	}
-
-	/** The dropped files, when the first one is an image. */
-	function droppedImages(transfer: DataTransfer | null) {
-		const first = transfer?.files[0];
-		return first?.type.startsWith('image/') ? transfer?.files : undefined;
-	}
-
-	function onDrop(event: DragEvent) {
-		event.preventDefault();
-		dragging = false;
-		const files = droppedImages(event.dataTransfer);
-		if (files) setFiles(files);
-	}
-
-	/** Back to the stored image, from a picked file and from a removal alike. */
-	function clearPicked() {
-		setFiles(new DataTransfer().files);
-	}
-
-	function removeStored() {
-		// Through the form itself: the proxies cannot know that this field's schema takes `null`
-		form.form.update(($form) => ({ ...$form, [name]: null }), { taint: true });
-	}
+	const file = $derived(drop.file);
+	const src = $derived(drop.source);
 </script>
 
 <Field {form} {name}>
@@ -100,15 +54,12 @@
 				<FormDescription {description} />
 				<div
 					role="presentation"
-					class="border-base-300 bg-base-200/50 hover:border-primary relative flex min-h-36 items-center justify-center overflow-hidden rounded-box border-2 border-dashed transition-colors {dragging
+					class="border-base-300 bg-base-200/50 hover:border-primary relative flex min-h-36 items-center justify-center overflow-hidden rounded-box border-2 border-dashed transition-colors {drop.dragging
 						? 'border-primary bg-primary/10'
 						: ''}"
-					ondragover={(e) => {
-						e.preventDefault();
-						dragging = true;
-					}}
-					ondragleave={() => (dragging = false)}
-					ondrop={onDrop}
+					ondragover={drop.ondragover}
+					ondragleave={drop.ondragleave}
+					ondrop={drop.ondrop}
 				>
 					{#if src}
 						<img {src} alt={label} class="max-h-48 w-full object-contain p-2" />
@@ -122,39 +73,40 @@
 						<span class="font-medium">{src ? m.replaceImage() : m.chooseOrDropImage()}</span>
 						<input
 							{...props}
-							bind:this={input}
+							{@attach drop.inputRef}
 							type="file"
 							class="sr-only"
 							{accept}
 							bind:files={$file}
 						/>
 					</label>
-					{#if removable && storedUrl && !picked && !removed}
+					{#if removable && storedUrl && !drop.picked && !drop.removed}
 						<button
 							type="button"
 							class="btn btn-circle btn-xs btn-error absolute top-2 right-2"
 							aria-label={m.removeImage()}
 							title={m.removeImage()}
-							onclick={removeStored}
+							onclick={drop.removeStored}
 						>
 							<i aria-hidden="true" class="ph-duotone ph-trash"></i>
 						</button>
-					{:else if removed}
+					{:else if drop.removed}
 						<button
 							type="button"
 							class="btn btn-xs btn-neutral absolute top-2 right-2"
-							onclick={clearPicked}
+							onclick={drop.clearPicked}
 						>
 							<i aria-hidden="true" class="ph-duotone ph-arrow-counter-clockwise"></i>
-							{m.undoImageRemoval()}
+							{m.undoRemoval()}
 						</button>
 					{/if}
-					{#if picked}
+					{#if drop.picked}
 						<button
 							type="button"
 							class="btn btn-circle btn-xs btn-neutral absolute top-2 right-2"
-							aria-label={m.discardSelectedImage()}
-							onclick={clearPicked}
+							aria-label={m.discardSelection()}
+							title={m.discardSelection()}
+							onclick={drop.clearPicked}
 						>
 							<i aria-hidden="true" class="ph-duotone ph-x"></i>
 						</button>

@@ -29,7 +29,6 @@
 		/** Whether the participant was given a role. */
 		accepted: boolean;
 		status: MyConferenceParticipation['participantStatus'] | null;
-		ofAge: boolean;
 		/** The role the certificate names. */
 		certificateRole: Pick<
 			ComponentProps<typeof Certificate>,
@@ -48,7 +47,6 @@
 		application,
 		accepted,
 		status,
-		ofAge,
 		certificateRole,
 		registration,
 		preparation
@@ -67,7 +65,7 @@
 	<!-- A place can only still be handed out while the conference is running. -->
 	<ApplicationRejected conferenceIdForWaitingListLink={isPreparing ? conferenceId : undefined} />
 {:else if isPreparing}
-	<ConferenceStatusWidget {conferenceId} {status} ofAgeAtConference={ofAge} surveyUserId={userId} />
+	<ConferenceStatusWidget {conferenceId} {status} surveyUserId={userId} />
 	<ChaseCard {conferenceId} {userId} />
 	{@render preparation()}
 {:else if conferenceState === 'POST'}

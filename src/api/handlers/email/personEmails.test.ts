@@ -22,9 +22,9 @@ const due: DueEmail[] = [
 	{ kind: 'PAYMENT_RECEIVED', subjectKey: 'payment', recipient: user('u1') },
 	{
 		kind: 'PAPERWORK_PROBLEM',
-		subjectKey: 'mediaConsent',
+		subjectKey: 'documents',
 		recipient: user('u1'),
-		field: 'mediaConsent'
+		field: 'documents'
 	},
 	{ kind: 'PAYMENT_RECEIVED', subjectKey: 'payment', recipient: user('u2') }
 ];

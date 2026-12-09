@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '../support/test';
+import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import {
 	E2E_AGENDA_ITEM_ID,
@@ -12,6 +12,7 @@ import {
 	E2E_WORKING_PAPER_OPERATIVE,
 	E2E_WORKING_PAPER_PREAMBLE
 } from '../seed/workingPapers';
+import { graphqlData } from '../support/graphql';
 
 // Working papers are written in the resolution editor (@deutschemodelunitednations/munify-resolution-editor),
 // whose clauses are textareas named by their placeholders, not the rich text editor of the other
@@ -31,13 +32,6 @@ type StoredPaper = {
 	status: string;
 	versions: { version: number; content: StoredResolution }[];
 };
-
-async function gql<T>(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', { data: { query, variables } });
-	const body = (await res.json()) as { data?: T; errors?: unknown };
-	expect(body.errors, JSON.stringify(body)).toBeUndefined();
-	return body.data as T;
-}
 
 /** The content of the paper's newest version. */
 function latestContent(paper: StoredPaper) {
@@ -84,15 +78,15 @@ test('a delegate writes a new working paper in the resolution editor and submits
 	await page.getByRole('button', { name: 'Papier einreichen' }).click();
 	await page.waitForURL(new RegExp(`/paperhub$`), { timeout: 15_000 });
 
-	const { papers } = await gql<{ papers: StoredPaper[] }>(
+	const { papers } = await graphqlData<{ papers: StoredPaper[] }>({
 		page,
-		`query ($d: ID!) {
+		query: `query ($d: ID!) {
 			papers(where: { delegationId: { eq: $d }, type: WORKING_PAPER }) {
 				id type status versions { version content }
 			}
 		}`,
-		{ d: E2E_PAPER_DELEGATION_ID }
-	);
+		variables: { d: E2E_PAPER_DELEGATION_ID }
+	});
 	const created = papers.find((paper) =>
 		latestContent(paper)?.preamble?.some((clause) => clause.content === preamble)
 	);
@@ -137,11 +131,11 @@ test('an author reopens a working paper draft in the resolution editor, extends 
 		timeout: 15_000
 	});
 
-	const { paper } = await gql<{ paper: StoredPaper }>(
+	const { paper } = await graphqlData<{ paper: StoredPaper }>({
 		page,
-		`query ($p: ID!) { paper(id: $p) { id type status versions { version content } } }`,
-		{ p: E2E_WORKING_PAPER_ID }
-	);
+		query: `query ($p: ID!) { paper(id: $p) { id type status versions { version content } } }`,
+		variables: { p: E2E_WORKING_PAPER_ID }
+	});
 	expect(paper.type).toBe('WORKING_PAPER');
 	expect(paper.status).toBe('SUBMITTED');
 	const content = latestContent(paper);

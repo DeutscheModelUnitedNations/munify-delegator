@@ -23,7 +23,8 @@
 		}}
 		disabled={disabled || loading}
 		class="btn btn-primary w-full"
-		>{m.save()}
+	>
+		{m.save()}
 
 		{#if loading}
 			<Spinner />

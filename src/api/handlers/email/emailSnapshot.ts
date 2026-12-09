@@ -1,3 +1,7 @@
+import {
+	documentStatusesOf,
+	summaryByParticipant
+} from '../documentSignature/documentStatusService';
 import { and, eq, inArray, max, type SQL } from 'drizzle-orm';
 import { db, schema } from '#api/db/db';
 import { schedulesOfUsers } from '#api/handlers/notification/notificationStore';
@@ -20,6 +24,7 @@ import {
 	loadUnreadOfTeam
 } from './unreadMessages';
 import { loadAnnouncementMails } from './announcementEmails';
+import { fullName } from '#lib/helpers/fullName';
 
 /**
  * What `dueEmails` decides from, read a page at a time: never a whole conference at once. A page
@@ -89,13 +94,14 @@ export async function loadEmailConference(
 			title: true,
 			state: true,
 			assignmentReleased: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			postalLostAfterDays: true,
 			unlockPayments: true,
 			applicationDeadline: true,
 			paymentDeadline: true,
 			postalDeadline: true,
 			startConference: true,
+			ageOfMajority: true,
 			timezone: true,
 			certificateFileId: true
 		}
@@ -125,9 +131,6 @@ const emptySnapshot = (conference: EmailConference): EmailSnapshot => ({
 const PARTICIPANT_COLUMNS = {
 	id: true,
 	paymentStatus: true,
-	termsAndConditions: true,
-	guardianConsent: true,
-	mediaConsent: true,
 	postalSentAt: true,
 	postalArrivedAt: true,
 	didAttend: true
@@ -316,10 +319,14 @@ async function toPeople({
 		participant.user ? [participant.user.id] : []
 	);
 	const participantIds = participants.map((participant) => participant.id);
-	const [seatedEntries, reportedAt] = await Promise.all([
+	const [seatedEntries, reportedAt, documentStatuses] = await Promise.all([
 		seatedFromWaitingList({ conferenceId, userIds }),
-		transferReportedFor(participantIds)
+		transferReportedFor(participantIds),
+		participantIds.length > 0
+			? documentStatusesOf({ conferenceId, participantIds })
+			: Promise.resolve([])
 	]);
+	const documents = summaryByParticipant(documentStatuses);
 	const seatedFrom = new Map(seatedEntries.map((entry) => [entry.userId, entry.id]));
 	return participants.flatMap((participant): SnapshotPerson[] => {
 		const user = participant.user;
@@ -330,11 +337,9 @@ async function toPeople({
 				participantId: participant.id,
 				user,
 				paymentStatus: participant.paymentStatus,
-				termsAndConditions: participant.termsAndConditions,
-				guardianConsent: participant.guardianConsent,
-				mediaConsent: participant.mediaConsent,
 				postalSentAt: participant.postalSentAt,
 				postalArrivedAt: participant.postalArrivedAt,
+				documents: documents.get(participant.id),
 				transferReportedAt: reportedAt.get(participant.id) ?? null,
 				didAttend: participant.didAttend,
 				delegation: delegationPart(participant.delegationMember),
@@ -571,9 +576,7 @@ async function loadTeam({
 	const inviterOf = new Map(
 		accepted.map((invitation) => [
 			invitation.acceptedById,
-			invitation.invitedBy
-				? `${invitation.invitedBy.givenName} ${invitation.invitedBy.familyName}`
-				: null
+			invitation.invitedBy ? fullName(invitation.invitedBy) : null
 		])
 	);
 	return {
@@ -829,7 +832,7 @@ export function reviewPart(review: {
 			reviewer:
 				review.reviewer && !review.anonymousAs
 					? {
-							name: `${review.reviewer.givenName} ${review.reviewer.familyName}`,
+							name: fullName(review.reviewer),
 							email: review.reviewer.email
 						}
 					: null,

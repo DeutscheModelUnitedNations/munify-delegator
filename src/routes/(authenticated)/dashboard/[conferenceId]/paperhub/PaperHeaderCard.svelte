@@ -2,12 +2,11 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import type { Snippet } from 'svelte';
 	import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
+	import PaperEnum from '#lib/components/paper/paperEnum/index';
 	import Flag from '#lib/components/Flag.svelte';
 	import { splitRole } from '#lib/helpers/conferenceRole';
 	import { m } from '#lib/paraglide/messages';
-	import { getPaperStatusIcon, getPaperTypeIcon } from '#lib/utils/enumIcons';
-	import { translatePaperStatus, translatePaperType } from '#lib/utils/enumTranslations';
-	import { getStatusBadgeClass } from './paperStatusHelpers';
+	import { paperTypeLook } from '#lib/helpers/paperLooks';
 	import { paperEntityName, paperTitle, type PaperIdentity } from './paperDisplay';
 
 	interface Props {
@@ -28,6 +27,7 @@
 	let { paper, status, versionNumber, createdAt, meta, actions, footer }: Props = $props();
 
 	let { nation, nonStateActor: nsa } = $derived(splitRole(paper.delegation.assignedRole));
+	const typeLook = $derived(paperTypeLook(paper.type));
 </script>
 
 <div class="card bg-base-200 border border-base-300" data-tour="paperhub.paper.header">
@@ -36,15 +36,12 @@
 		<div class="flex items-center justify-between gap-4 flex-wrap">
 			<div class="flex min-w-0 items-center gap-3">
 				<Flag size="md" alpha2Code={nation?.alpha2Code} nsa={!!nsa} icon={nsa?.icon} />
-				<span class="text-lg font-semibold min-w-0 break-words"
-					>{paperEntityName(paper.delegation)}</span
-				>
+				<span class="text-lg font-semibold min-w-0 break-words">
+					{paperEntityName(paper.delegation)}
+				</span>
 			</div>
 			{#if status}
-				<div class="badge {getStatusBadgeClass(status)} badge-lg max-sm:badge-md gap-2">
-					<i aria-hidden="true" class="ph-duotone {getPaperStatusIcon(status)}"></i>
-					{translatePaperStatus(status)}
-				</div>
+				<PaperEnum.Status {status} size="lg" />
 			{/if}
 		</div>
 
@@ -55,8 +52,8 @@
 		<div class="flex items-center justify-between gap-3 mt-2 flex-wrap">
 			<div class="flex items-center gap-3 text-sm text-base-content/70 flex-wrap">
 				<span class="flex items-center gap-1">
-					<i aria-hidden="true" class="ph-duotone {getPaperTypeIcon(paper.type)}"></i>
-					{translatePaperType(paper.type)}
+					<i aria-hidden="true" class="ph-duotone {typeLook.icon}"></i>
+					{typeLook.label}
 				</span>
 				{#if versionNumber !== undefined}
 					<span class="text-base-content/30">•</span>

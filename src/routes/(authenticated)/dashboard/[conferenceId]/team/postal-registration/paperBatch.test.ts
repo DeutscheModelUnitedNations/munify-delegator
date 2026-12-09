@@ -7,8 +7,6 @@ const result = (changes: Partial<PersonResult>): PersonResult => ({
 	name: 'Ada',
 	pages: 1,
 	unreadable: 0,
-	change: {},
-	notes: [],
 	missing: false,
 	stored: 1,
 	replaced: 0,
@@ -22,23 +20,15 @@ describe('withResult', () => {
 		expect(people.map(({ userId }) => userId)).toEqual(['ada', 'bob']);
 	});
 
-	test("adds up a person's files, with the notes of the last", () => {
-		const first = result({
-			pages: 2,
-			unreadable: 1,
-			change: { termsAndConditions: 'DONE' },
-			notes: [{ kind: 'incomplete', document: 'mediaConsent' }],
-			error: 'offline'
-		});
-		const second = result({ change: { mediaConsent: 'DONE' }, stored: 0, known: 1 });
+	test("adds up a person's files, keeping an error", () => {
+		const first = result({ pages: 2, unreadable: 1, error: 'offline' });
+		const second = result({ stored: 0, known: 1 });
 		expect(withResult({ people: [first], result: second })).toEqual([
 			result({
 				pages: 3,
 				unreadable: 1,
 				stored: 1,
 				known: 1,
-				change: { termsAndConditions: 'DONE', mediaConsent: 'DONE' },
-				notes: [],
 				error: 'offline'
 			})
 		]);
@@ -55,28 +45,16 @@ describe('personReport', () => {
 				code: 'A',
 				fields: [],
 				readings: [
-					{ field: 'termsAccepted', state: 'yes' },
-					{ field: 'termsSignature', state: 'yes' },
-					{ field: 'mediaPhoto', state: 'no' }
+					{ field: 'sheetGuardian1PlaceDate', state: 'yes' },
+					{ field: 'sheetGuardian1Signature', state: 'yes' }
 				]
 			},
 			{ page: 2, code: 'B', fields: [], readings: null }
 		]
 	};
-	const row = {
-		termsAndConditions: 'PENDING',
-		guardianConsent: 'PENDING',
-		mediaConsent: 'PENDING',
-		mediaConsentStatus: 'NOT_SET',
-		agreementDetails: [
-			{ field: 'termsPlaceDate', state: 'yes', source: 'SCAN' },
-			{ field: 'mediaPhoto', state: 'yes', source: 'MANUAL' }
-		],
-		user: { givenName: 'Ada', familyName: 'Lovelace', birthday: new Date('1990-01-01') },
-		conference: { startConference: new Date('2026-05-21') }
-	} as const;
+	const row = { user: { givenName: 'Ada', familyName: 'Lovelace' } };
 
-	test('tells what changes, knowing the details of earlier scans, and what was left', () => {
+	test('tells what became of the pages, and which could not be read', () => {
 		const report = personReport({
 			person,
 			row,
@@ -88,20 +66,18 @@ describe('personReport', () => {
 			missing: false,
 			stored: 0,
 			replaced: 1,
-			known: 1,
-			change: { termsAndConditions: 'DONE' }
+			known: 1
 		});
 		expect(report.name).toContain('Ada');
-		expect(report.notes).toContainEqual({ kind: 'detailDiffers', field: 'mediaPhoto' });
 	});
 
-	test('claims no change where a page could not be saved', () => {
+	test('tells why a page could not be saved', () => {
 		const report = personReport({
 			person,
 			row,
 			kept: [{ outcome: 'failed', error: 'offline' }, { outcome: 'stored' }]
 		});
-		expect(report).toMatchObject({ error: 'offline', change: {}, stored: 1 });
+		expect(report).toMatchObject({ error: 'offline', stored: 1 });
 	});
 
 	test('tells what was read of somebody not registered, by their id', () => {

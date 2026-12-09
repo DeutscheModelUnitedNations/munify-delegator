@@ -34,7 +34,7 @@ describe('contentKeyOf', () => {
 });
 
 describe('pageKeyOf', () => {
-	const fields = ['termsSignature'];
+	const fields = ['sheetGuardian1Signature'];
 
 	test('names a page by its code, whatever file it is in', async () => {
 		const key = await pageKeyOf({ code: 'ADA', fields, contentKey: 'a:1' });

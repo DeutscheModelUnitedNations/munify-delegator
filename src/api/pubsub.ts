@@ -1,6 +1,5 @@
 import { pubsub } from '#api/rumble';
 
-export const agreementDetailPubsub = pubsub({ table: 'agreementDetail' });
 export const agendaItemSubscriptionPubsub = pubsub({ table: 'agendaItemSubscription' });
 export const announcementPubsub = pubsub({ table: 'announcement' });
 export const announcementAudiencePubsub = pubsub({ table: 'announcementAudience' });
@@ -23,6 +22,8 @@ export const committeePubsub = pubsub({ table: 'committee' });
 export const committeeAgendaItemPubsub = pubsub({ table: 'committeeAgendaItem' });
 export const conferencePubsub = pubsub({ table: 'conference' });
 export const conferenceSlackWorkspacePubsub = pubsub({ table: 'conferenceSlackWorkspace' });
+export const conferenceDocumentPubsub = pubsub({ table: 'conferenceDocument' });
+export const conferenceDocumentVersionPubsub = pubsub({ table: 'conferenceDocumentVersion' });
 export const conferenceEmailSettingPubsub = pubsub({ table: 'conferenceEmailSetting' });
 export const conferenceEmailTextPubsub = pubsub({ table: 'conferenceEmailText' });
 export const conferenceEmailFooterPubsub = pubsub({ table: 'conferenceEmailFooter' });
@@ -32,7 +33,12 @@ export const conferenceParticipantPubsub = pubsub({ table: 'conferenceParticipan
 export const conferenceSupervisorPubsub = pubsub({ table: 'conferenceSupervisor' });
 export const delegationPubsub = pubsub({ table: 'delegation' });
 export const delegationMemberPubsub = pubsub({ table: 'delegationMember' });
+export const documentProgressPubsub = pubsub({ table: 'documentProgress' });
+export const documentSignaturePubsub = pubsub({ table: 'documentSignature' });
+export const documentTemplatePubsub = pubsub({ table: 'documentTemplate' });
 export const emailLogPubsub = pubsub({ table: 'emailLog' });
+export const guardianSheetPubsub = pubsub({ table: 'guardianSheet' });
+export const guardianSheetReadingPubsub = pubsub({ table: 'guardianSheetReading' });
 export const accountActionPubsub = pubsub({ table: 'accountAction' });
 export const guideOutlinePubsub = pubsub({ table: 'guideOutline' });
 export const guideOutlineVersionPubsub = pubsub({ table: 'guideOutlineVersion' });
@@ -44,6 +50,7 @@ export const notificationPreferencePubsub = pubsub({ table: 'notificationPrefere
 export const notificationSchedulePubsub = pubsub({ table: 'notificationSchedule' });
 export const notificationWebhookPubsub = pubsub({ table: 'notificationWebhook' });
 export const paperPubsub = pubsub({ table: 'paper' });
+export const participantDocumentReviewPubsub = pubsub({ table: 'participantDocumentReview' });
 export const paperReviewPubsub = pubsub({ table: 'paperReview' });
 export const paperReviewDraftPubsub = pubsub({ table: 'paperReviewDraft' });
 export const paperVersionPubsub = pubsub({ table: 'paperVersion' });

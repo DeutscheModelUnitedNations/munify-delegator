@@ -7,7 +7,7 @@
 /** The switches, in the order the settings page shows them. */
 export const CONFERENCE_FEATURES = [
 	'unlockPayments',
-	'unlockPostals',
+	'unlockDocuments',
 	'isOpenPaperSubmission',
 	'showCalendar',
 	'messagingEnabled',
@@ -23,7 +23,7 @@ export type FeatureRequirement =
 	| 'bankAccountHolder'
 	| 'iban'
 	| 'postalAddress'
-	| 'postalTemplates'
+	| 'publishedDocument'
 	| 'agendaItem'
 	| 'calendarDay'
 	| 'publishedGuide';
@@ -39,8 +39,8 @@ export interface ConferenceFeatureFacts {
 	postalZip: string | null | undefined;
 	postalCity: string | null | undefined;
 	postalCountry: string | null | undefined;
-	/** All four postal templates (contract, guardian consent, media consent, terms) are stored. */
-	postalTemplates: boolean;
+	/** The conference has published a document to sign. */
+	hasPublishedDocument: boolean;
 	/** Some committee of the conference has an agenda item. */
 	hasAgendaItem: boolean;
 	/** The conference's calendar has at least one day. */
@@ -66,7 +66,7 @@ export function missingFeatureRequirements(
 			['bankAccountHolder', filled(facts.bankAccountHolder)],
 			['iban', filled(facts.iban)]
 		]),
-		unlockPostals: unmet([
+		unlockDocuments: unmet([
 			[
 				'postalAddress',
 				[
@@ -77,7 +77,7 @@ export function missingFeatureRequirements(
 					facts.postalCountry
 				].every(filled)
 			],
-			['postalTemplates', facts.postalTemplates]
+			['publishedDocument', facts.hasPublishedDocument]
 		]),
 		isOpenPaperSubmission: unmet([['agendaItem', facts.hasAgendaItem]]),
 		showCalendar: unmet([['calendarDay', facts.hasCalendarDay]]),

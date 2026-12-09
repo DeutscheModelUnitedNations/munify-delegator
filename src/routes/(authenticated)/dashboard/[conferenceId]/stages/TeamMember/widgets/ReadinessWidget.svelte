@@ -25,43 +25,48 @@
 
 	const clock = createMinuteClock();
 
-	const [conference, committees, calendarDays, agendaItems, checkSessions, chaseLinks] = $derived(
-		await Promise.all([
-			client.liveQuery.conference({
-				__args: { id: conferenceId },
-				state: true,
-				applicationDeadline: true,
-				feeAmount: true,
-				iban: true,
-				contractFileId: true,
-				guidePublished: true,
-				startConference: true,
-				endConference: true,
-				timezone: true,
-				certificateFileId: true,
-				assignmentReleased: true
-			}),
-			// The committees' own seats: non-state actors have seats before any committee does
-			client.liveQuery.committees({
-				__args: { where: { conferenceId: { eq: conferenceId } } },
-				numOfSeatsPerDelegation: true,
-				roles: { id: true }
-			}),
-			client.liveQuery.calendarDays({
-				__args: { where: { conferenceId: { eq: conferenceId } } },
-				date: true
-			}),
-			client.liveQuery.committeeAgendaItems({
-				__args: { where: { committee: { conferenceId: { eq: conferenceId } } } },
-				discussionPoints: true
-			}),
-			client.liveQuery.attendanceSessions({
-				__args: { where: { conferenceId: { eq: conferenceId }, mode: 'CHECK' } },
-				startedAt: true
-			}),
-			fetchChaseLinks()
-		])
-	);
+	const [conference, committees, calendarDays, agendaItems, checkSessions, chaseLinks, documents] =
+		$derived(
+			await Promise.all([
+				client.liveQuery.conference({
+					__args: { id: conferenceId },
+					state: true,
+					applicationDeadline: true,
+					feeAmount: true,
+					iban: true,
+					guidePublished: true,
+					startConference: true,
+					endConference: true,
+					timezone: true,
+					certificateFileId: true,
+					assignmentReleased: true
+				}),
+				// The committees' own seats: non-state actors have seats before any committee does
+				client.liveQuery.committees({
+					__args: { where: { conferenceId: { eq: conferenceId } } },
+					numOfSeatsPerDelegation: true,
+					roles: { id: true }
+				}),
+				client.liveQuery.calendarDays({
+					__args: { where: { conferenceId: { eq: conferenceId } } },
+					date: true
+				}),
+				client.liveQuery.committeeAgendaItems({
+					__args: { where: { committee: { conferenceId: { eq: conferenceId } } } },
+					discussionPoints: true
+				}),
+				client.liveQuery.attendanceSessions({
+					__args: { where: { conferenceId: { eq: conferenceId }, mode: 'CHECK' } },
+					startedAt: true
+				}),
+				fetchChaseLinks(),
+				client.liveQuery.conferenceDocuments({
+					__args: { conferenceId },
+					kind: true,
+					currentVersion: { number: true }
+				})
+			])
+		);
 
 	// Read in its own derived, so a link configured or removed meanwhile shows
 	const chaseLink = $derived(chaseLinks.at(0));
@@ -100,7 +105,9 @@
 				applicationDeadline: conference.applicationDeadline,
 				feeAmount: conference.feeAmount,
 				iban: conference.iban,
-				contractFileId: conference.contractFileId,
+				publishedDocument: documents.some(
+					(document) => document.kind === 'SIGNED' && !!document.currentVersion
+				),
 				guidePublished: conference.guidePublished,
 				startConference: conference.startConference,
 				endConference: conference.endConference,
@@ -173,9 +180,9 @@
 	empty={items.length === 0 ? m.teamWidgetReadyNothing() : undefined}
 >
 	{#snippet headerAction()}
-		<span class="badge badge-ghost tabular-nums" data-testid="readiness-progress"
-			>{m.teamWidgetReadyProgress({ done: doneCount, total: items.length })}</span
-		>
+		<span class="badge badge-ghost tabular-nums" data-testid="readiness-progress">
+			{m.teamWidgetReadyProgress({ done: doneCount, total: items.length })}
+		</span>
 	{/snippet}
 	<ul class="grid gap-x-6 gap-y-1 {size === 'large' ? 'md:grid-cols-2' : ''}">
 		{#each items as item (item.id)}

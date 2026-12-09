@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '../support/test';
+import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import {
 	E2E_CONFERENCE_ID,
@@ -7,21 +7,12 @@ import {
 	E2E_MGMT_TARGET_USER_ID,
 	E2E_PAPER_REVIEWER_ID
 } from '../seed/seed';
+import { graphql } from '../support/graphql';
 
 // Participant care sends a person a mail they are owed by hand, from the user card. The seeded
 // management target holds a released seat, so they are owed their acceptance whether or not the
 // conference sends it on its own. Whether the SMTP server takes it does not matter here: the send
 // is logged as sent by hand either way.
-
-type GraphQLResult = { data?: Record<string, unknown> | null; errors?: { message: string }[] };
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
 
 const PERSON_EMAILS = `query ($c: ID!, $u: ID!) {
 	personEmails(conferenceId: $c, userId: $u) { kind subjectKey lastStatus }
@@ -72,26 +63,37 @@ test('the API sends only what the person is owed, and only for participant care'
 	page
 }) => {
 	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
-	const listed = await gql(page, PERSON_EMAILS, {
-		c: E2E_CONFERENCE_ID,
-		u: E2E_MGMT_TARGET_USER_ID
+	const listed = await graphql({
+		page,
+		query: PERSON_EMAILS,
+		variables: {
+			c: E2E_CONFERENCE_ID,
+			u: E2E_MGMT_TARGET_USER_ID
+		},
+		locale: 'en'
 	});
 	const emails = (listed.data?.personEmails ?? []) as { kind: string; subjectKey: string }[];
 	expect(emails.map((email) => email.kind)).toContain('ASSIGNMENT_ACCEPTED');
 
-	const notOwed = await gql(
+	const notOwed = await graphql({
 		page,
-		`mutation ($c: ID!, $u: ID!) {
+		query: `mutation ($c: ID!, $u: ID!) {
 			sendPersonEmail(conferenceId: $c, userId: $u, kind: CERTIFICATE_AVAILABLE, subjectKey: "certificate") { sent }
 		}`,
-		{ c: E2E_CONFERENCE_ID, u: E2E_MGMT_TARGET_USER_ID }
-	);
+		variables: { c: E2E_CONFERENCE_ID, u: E2E_MGMT_TARGET_USER_ID },
+		locale: 'en'
+	});
 	expect(notOwed.errors?.[0]?.message, JSON.stringify(notOwed)).toMatch(/not owed/);
 
 	await loginAs(page, fixedTestUser(E2E_PAPER_REVIEWER_ID));
-	const reviewer = await gql(page, PERSON_EMAILS, {
-		c: E2E_CONFERENCE_ID,
-		u: E2E_MGMT_TARGET_USER_ID
+	const reviewer = await graphql({
+		page,
+		query: PERSON_EMAILS,
+		variables: {
+			c: E2E_CONFERENCE_ID,
+			u: E2E_MGMT_TARGET_USER_ID
+		},
+		locale: 'en'
 	});
 	expect(reviewer.data?.personEmails ?? null).toBeNull();
 	expect(reviewer.errors?.length ?? 0).toBeGreaterThan(0);

@@ -1,5 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 import { test, expect } from '../support/test';
+import { graphql } from '../support/graphql';
 import {
 	E2E_CONFERENCE_ID,
 	E2E_PREP_CONFERENCE_ID,
@@ -14,8 +15,6 @@ import {
 // (the LINK_* variables in playwright.config.ts); oidc-mock issues the tokens.
 
 const ISSUER = 'http://127.0.0.1:8090/oidc';
-
-type GraphQLResult = { data?: Record<string, unknown> | null; errors?: { message: string }[] };
 
 /**
  * A client credentials token from oidc-mock, which issues one to any client, with whatever scope
@@ -52,11 +51,12 @@ async function asChase({
 					resource: new URL('/api', String(test.info().project.use.baseURL)).href
 				})
 			: token;
-	const res = await request.post('/api/graphql', {
-		headers: { 'x-locale': 'en', ...(linkToken ? { 'x-munify-link-token': linkToken } : {}) },
-		data: { query }
+	return graphql({
+		request,
+		query,
+		locale: 'en',
+		headers: linkToken ? { 'x-munify-link-token': linkToken } : {}
 	});
-	return (await res.json()) as GraphQLResult;
 }
 
 const participantsOf = (conferenceId: string) => `{

@@ -72,6 +72,16 @@ describe('typstFactBox', () => {
 			'[Thema] #linebreak() #text(size: 9.5pt)[\\#1]'
 		);
 	});
+
+	test('puts a wide fact below both columns', () => {
+		const box = typstFactBox([
+			{ label: 'Fassung', value: '2' },
+			{ label: 'Prüfsumme', value: 'abc', wide: true }
+		]);
+		// after the grid, so it gets the whole width
+		expect(box.indexOf('[Prüfsumme]')).toBeGreaterThan(box.lastIndexOf('[Fassung]'));
+		expect(box.slice(0, box.indexOf('#v(8pt)'))).not.toContain('Prüfsumme');
+	});
 });
 
 describe('typstLogoImage', () => {

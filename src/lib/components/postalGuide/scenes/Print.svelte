@@ -1,22 +1,24 @@
-<!-- The printer prints everything, and then the terms with their Roman page numbers are left out. -->
+<!-- Of the guardians' document only the pages with signature lines are printed; the yellow reading pages drop out. -->
 <script lang="ts">
 	import Check from './Check.svelte';
 	import Scene from './Scene.svelte';
 	import Sheet from './Sheet.svelte';
 	import Strike from './Strike.svelte';
 
+	/** The yellow banner of the pages only for reading, as the PDF prints it. */
+	const READ_ONLY = '#F5A524';
+	// the signature page stays, wherever it is in the document; the reading pages drop out
 	const PAGES = [
-		{ name: 'first', number: '1' },
-		{ name: 'second', number: '2' },
-		{ name: 'third', number: 'I' },
-		{ name: 'fourth', number: 'II' }
+		{ name: 'first', number: '2', signed: true },
+		{ name: 'third', number: '1', signed: false },
+		{ name: 'fourth', number: '3', signed: false }
 	];
 </script>
 
 <Scene>
-	{#each PAGES as { name, number } (name)}
+	{#each PAGES as { name, number, signed } (name)}
 		<g transform="translate(50 106) scale(0.8)">
-			<g class={name}><Sheet {number} signed={false} /></g>
+			<g class={name}><Sheet {number} {signed} owner={signed ? undefined : READ_ONLY} /></g>
 		</g>
 	{/each}
 	<path d="M44 104V66h64v38Z" class="stock" />
@@ -53,10 +55,6 @@
 		animation: first var(--scene) ease-out infinite both;
 	}
 
-	.second {
-		animation: second var(--scene) ease-out infinite both;
-	}
-
 	.third {
 		animation: third var(--scene) ease-out infinite both;
 	}
@@ -79,7 +77,7 @@
 		74%,
 		92% {
 			opacity: 1;
-			transform: translateX(150px);
+			transform: translateX(200px);
 			animation-timing-function: ease-in;
 		}
 		97% {
@@ -93,34 +91,7 @@
 		}
 	}
 
-	@keyframes second {
-		0%,
-		12% {
-			opacity: 1;
-			transform: none;
-		}
-		19%,
-		65% {
-			transform: translateX(200px);
-		}
-		74%,
-		92% {
-			opacity: 1;
-			transform: translateX(250px);
-			animation-timing-function: ease-in;
-		}
-		97% {
-			opacity: 0;
-			transform: translate(250px, 70px);
-		}
-		97.1%,
-		100% {
-			opacity: 0;
-			transform: none;
-		}
-	}
-
-	/* The terms, which drop out */
+	/* The reading pages, which drop out */
 	@keyframes third {
 		0%,
 		20% {

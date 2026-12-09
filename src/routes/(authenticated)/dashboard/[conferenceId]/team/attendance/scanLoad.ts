@@ -1,5 +1,7 @@
 import { client, type ScanIssue } from '#lib/api/rumbleClient/client';
 import type { AdministrativeStatus } from '#lib/helpers/administrativeStatus';
+import type { DocumentStatus } from '#lib/documents/status';
+import { asDocumentStatus } from '#lib/components/documents/labels';
 
 /**
  * A scanned person as the entrance scanner shows them. The code is a user id; the server answers
@@ -29,8 +31,8 @@ export interface FoundPerson {
 	status: {
 		didAttend: boolean;
 		paymentStatus: AdministrativeStatus;
-		termsAndConditions: AdministrativeStatus;
-		guardianConsent: AdministrativeStatus;
+		/** All application documents in one status; null when the conference published none. */
+		documentsStatus: DocumentStatus | null;
 	};
 	/** The access card the person carries, known only in a session that hands out cards. */
 	accessCardId: string | null;
@@ -83,8 +85,7 @@ export async function loadScannedPerson({
 		accessCardId: true,
 		didAttend: true,
 		paymentStatus: true,
-		termsAndConditions: true,
-		guardianConsent: true,
+		documentsStatus: true,
 		missingSurveyOptions: true,
 		issues: true,
 		checkPassed: true,
@@ -114,8 +115,7 @@ export async function loadScannedPerson({
 		status: {
 			didAttend: found.didAttend,
 			paymentStatus: found.paymentStatus,
-			termsAndConditions: found.termsAndConditions,
-			guardianConsent: found.guardianConsent
+			documentsStatus: found.documentsStatus ? asDocumentStatus(found.documentsStatus) : null
 		},
 		accessCardId: orNull(found.accessCardId),
 		missingSurveyOptions: [...found.missingSurveyOptions],

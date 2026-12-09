@@ -136,12 +136,7 @@
 	<CareNotes {userId} bind:editing={careNoteOpen} />
 
 	{#if access}
-		<OpenFormalities
-			{userId}
-			{conferenceId}
-			isConferenceSupervisor={!!roles.conferenceSupervisor}
-			onOpenTab={onOpenFormalities}
-		/>
+		<OpenFormalities {userId} {conferenceId} onOpenTab={onOpenFormalities} />
 	{/if}
 
 	{@render facts?.()}

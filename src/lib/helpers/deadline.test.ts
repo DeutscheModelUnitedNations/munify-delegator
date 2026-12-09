@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest';
-import { deadlineState, formatDeadlineDay } from './deadline';
+import { describe, expect, it, test } from 'vitest';
+import { daysUntilDeadline, deadlineSheet, deadlineState, formatDeadlineDay } from './deadline';
 
 describe('deadlineState', () => {
 	const now = new Date('2027-02-10T12:00:00Z');
@@ -36,5 +36,30 @@ describe('formatDeadlineDay', () => {
 		expect(formatDeadlineDay({ deadline: midnight, timezone: 'Europe/Berlin', locale: 'de' })).toBe(
 			'09.02.2027'
 		);
+	});
+});
+
+describe('deadlineSheet', () => {
+	it('splits the day as the conference time zone has it', () => {
+		// 23:30 UTC on the 7th is already the 8th in Berlin
+		expect(
+			deadlineSheet({
+				deadline: new Date('2027-02-07T23:30:00Z'),
+				timezone: 'Europe/Berlin',
+				locale: 'de'
+			})
+		).toEqual({ day: '8', month: 'Februar', weekday: 'Montag', year: '2027' });
+	});
+});
+
+describe('daysUntilDeadline', () => {
+	const deadline = new Date('2027-02-08T22:59:00Z');
+	const at = (now: string) =>
+		daysUntilDeadline({ deadline, now: new Date(now), timezone: 'Europe/Berlin' });
+
+	it('counts calendar days in the conference time zone', () => {
+		expect(at('2027-02-01T10:00:00Z')).toBe(7);
+		expect(at('2027-02-08T06:00:00Z')).toBe(0);
+		expect(at('2027-02-09T10:00:00Z')).toBe(-1);
 	});
 });

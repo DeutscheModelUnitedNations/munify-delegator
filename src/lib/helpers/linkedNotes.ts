@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages';
+import { fullName } from '#lib/helpers/fullName';
 
 type Nullable<T> = T | null | undefined;
 
@@ -35,7 +36,7 @@ export function linkedAccountNotes(person: WithLinkedAccounts) {
 	];
 	return accounts.flatMap((account) => {
 		const note = account.globalNotes?.trim();
-		return note ? [{ name: `${account.givenName} ${account.familyName}`, note }] : [];
+		return note ? [{ name: fullName(account), note }] : [];
 	});
 }
 

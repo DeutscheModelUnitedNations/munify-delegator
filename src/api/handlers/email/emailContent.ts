@@ -18,7 +18,6 @@ import type {
 	SnapshotUser
 } from './dueEmails';
 import { postalOwed, seatOf } from './dueEmails';
-import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 import {
 	fillEmailText,
 	resolveEmailText,
@@ -59,7 +58,6 @@ const fullName = (user: SnapshotUser) =>
 		}
 	});
 
-/** A calendar day; in `timeZone` where given, else in the server's. */
 /** Whether the reminder asks for the documents: always where the mail names nobody. */
 function postalStillOwed({
 	person,
@@ -69,13 +67,10 @@ function postalStillOwed({
 	conference: EmailSnapshot['conference'];
 }) {
 	if (!person) return true;
-	const ofAge = ofAgeAtConference({
-		startConference: conference.startConference,
-		dateOfBirth: person.user.birthday
-	});
-	return postalOwed({ person, conference, now: new Date(), ofAge });
+	return postalOwed({ person, conference, now: new Date() });
 }
 
+/** A calendar day; in `timeZone` where given, else in the server's. */
 const day = (date: Date, timeZone?: string) =>
 	date.toLocaleDateString(getLocale(), { dateStyle: 'long', timeZone });
 /** A deadline down to the minute, in the conference's time zone: a survey closes at its time. */
@@ -109,9 +104,7 @@ function seatDescription(person: SnapshotPerson) {
 
 const paperworkLabel: Record<PaperworkField, () => string> = {
 	paymentStatus: () => m.emailAutoProblemPayment(),
-	termsAndConditions: () => m.emailAutoProblemTerms(),
-	guardianConsent: () => m.emailAutoProblemGuardian(),
-	mediaConsent: () => m.emailAutoProblemMedia()
+	documents: () => m.emailAutoProblemDocuments()
 };
 
 /** What every kind's text can draw on. */
@@ -279,14 +272,14 @@ const CONTENT: Record<DueEmail['kind'], ContentBuilder> = {
 		},
 		button: {
 			label: m.emailAutoPostalReminderButton(),
-			url: `${origin}/dashboard/${conference.id}/postal-registration`
+			url: `${origin}/dashboard/${conference.id}/documents`
 		}
 	}),
 	OPEN_ISSUES_REMINDER: ({ email, conference, dashboard }) => ({
 		values: { date: day(conference.startConference) },
 		items: [
 			// documents on their way are not asked for again
-			...(conference.unlockPostals && postalStillOwed({ person: email.person, conference })
+			...(conference.unlockDocuments && postalStillOwed({ person: email.person, conference })
 				? [m.emailAutoOpenIssuesPostal()]
 				: []),
 			...(conference.unlockPayments ? [m.emailAutoOpenIssuesPayment()] : [])
@@ -437,9 +430,7 @@ export function emailContent({
 /** The paperwork as the user card names it. */
 const paperworkTitle: Record<PaperworkField, () => string> = {
 	paymentStatus: () => m.payment(),
-	termsAndConditions: () => m.userAgreement(),
-	guardianConsent: () => m.guardianAgreement(),
-	mediaConsent: () => m.mediaAgreement()
+	documents: () => m.userCardSignedDocuments()
 };
 
 /**

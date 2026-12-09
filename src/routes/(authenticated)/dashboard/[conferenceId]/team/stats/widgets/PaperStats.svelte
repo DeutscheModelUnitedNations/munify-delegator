@@ -3,7 +3,9 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import { getSelectedHistoryEntry, statsQueryFilter } from '../stats.svelte';
 	import StatsDesc from './StatsDesc.svelte';
-	import { PieChart, StackedBarChart } from '#lib/components/charts/echarts/index';
+	import { PieChart } from '#lib/components/charts/echarts/index';
+	import PaperStatusBar from '#lib/components/paper/PaperStatusBar.svelte';
+	import { SUBMITTED_PAPER_STATUSES, paperTypeLook } from '#lib/helpers/paperLooks';
 
 	let { conferenceId }: { conferenceId: string } = $props();
 
@@ -13,7 +15,13 @@
 			paperStats: {
 				total: true,
 				byType: { positionPaper: true, workingPaper: true, introductionPaper: true },
-				byStatus: { draft: true, submitted: true, changesRequested: true, accepted: true },
+				byStatus: {
+					draft: true,
+					submitted: true,
+					revised: true,
+					changesRequested: true,
+					accepted: true
+				},
 				withReviews: true,
 				withoutReviews: true,
 				byCommittee: { committeeId: true, abbreviation: true, count: true }
@@ -29,39 +37,27 @@
 	let historicPaperStats = $derived(selectedHistory?.stats.paperStats);
 
 	// Pie chart data for paper types
-	const typeChartData = $derived.by(() => [
-		{
-			name: m.paperTypePositionPaper(),
-			value: paperStats.byType.positionPaper,
-			color: '#3b82f6'
-		},
-		{ name: m.paperTypeWorkingPaper(), value: paperStats.byType.workingPaper, color: '#8b5cf6' },
-		{
-			name: m.paperTypeIntroductionPaper(),
-			value: paperStats.byType.introductionPaper,
-			color: '#f59e0b'
-		}
-	]);
+	const typeChartData = $derived(
+		(
+			[
+				['POSITION_PAPER', paperStats.byType.positionPaper],
+				['WORKING_PAPER', paperStats.byType.workingPaper],
+				['INTRODUCTION_PAPER', paperStats.byType.introductionPaper]
+			] as const
+		).map(([type, value]) => {
+			const look = paperTypeLook(type);
+			return { name: look.label, value, color: look.chart };
+		})
+	);
 
-	// Stacked bar for status distribution (matching PaperHub colors)
-	const statusChartData = $derived.by(() => [
-		{
-			name: m.paperStatusSubmitted(),
-			value: paperStats.byStatus.submitted,
-			color: '#facc15'
-		}, // warning
-		{
-			name: m.paperStatusChangesRequested(),
-			value: paperStats.byStatus.changesRequested,
-			color: '#f87171'
-		}, // error
-		{
-			name: m.paperStatusAccepted(),
-			value: paperStats.byStatus.accepted,
-			color: '#4ade80'
-		}, // success
-		{ name: m.paperStatusDraft(), value: paperStats.byStatus.draft, color: '#9ca3af' } // gray
-	]);
+	// Papers per status, in the paper hub's status bar
+	const statusCounts = $derived({
+		DRAFT: paperStats.byStatus.draft,
+		SUBMITTED: paperStats.byStatus.submitted,
+		REVISED: paperStats.byStatus.revised,
+		CHANGES_REQUESTED: paperStats.byStatus.changesRequested,
+		ACCEPTED: paperStats.byStatus.accepted
+	});
 
 	let byCommitteeOpen = $state(false);
 </script>
@@ -124,26 +120,11 @@
 				<div>
 					<h3 class="text-sm font-semibold mb-2">{m.statsPapersByStatus()}</h3>
 					{#if paperStats.total > 0}
-						<StackedBarChart data={statusChartData} height="40px" showPercentage={true} />
-						<!-- Legend -->
-						<div class="flex flex-wrap gap-3 text-xs text-base-content/70 mt-2">
-							<span class="flex items-center gap-1">
-								<span class="inline-block w-3 h-3 bg-warning rounded-field"></span>
-								{m.paperStatusSubmitted()} ({paperStats.byStatus.submitted})
-							</span>
-							<span class="flex items-center gap-1">
-								<span class="inline-block w-3 h-3 bg-error rounded-field"></span>
-								{m.paperStatusChangesRequested()} ({paperStats.byStatus.changesRequested})
-							</span>
-							<span class="flex items-center gap-1">
-								<span class="inline-block w-3 h-3 bg-success rounded-field"></span>
-								{m.paperStatusAccepted()} ({paperStats.byStatus.accepted})
-							</span>
-							<span class="flex items-center gap-1">
-								<span class="inline-block w-3 h-3 bg-base-300 rounded-field"></span>
-								{m.paperStatusDraft()} ({paperStats.byStatus.draft})
-							</span>
-						</div>
+						<PaperStatusBar
+							counts={statusCounts}
+							statuses={[...SUBMITTED_PAPER_STATUSES, 'DRAFT']}
+							legend="counts"
+						/>
 					{:else}
 						<p class="text-base-content/50 text-sm">{m.noDataAvailable()}</p>
 					{/if}

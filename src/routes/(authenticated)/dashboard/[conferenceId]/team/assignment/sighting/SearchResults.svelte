@@ -67,9 +67,9 @@
 											{reasonLabels[reason.kind]()}
 										</span>
 										<span class="truncate">
-											{snippet.before}<mark class="bg-warning/40 rounded-selector"
-												>{snippet.hit}</mark
-											>{snippet.after}
+											{snippet.before}<mark class="bg-warning/40 rounded-selector">
+												{snippet.hit}
+											</mark>{snippet.after}
 										</span>
 									</span>
 								{/each}

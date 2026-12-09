@@ -94,7 +94,7 @@ Die Tasten wirken nicht, während du in ein Feld tippst.
 
 ### Filtern und suchen
 
-Mit dem Feld **Status** beschränkst du den Stapel auf **Alle**, **Noch nicht gesichtet**, **Bewertet**, **Markiert**, **Ausgeschlossen** oder **Mit Notiz**. **Noch nicht gesichtet** sind Bewerbungen ohne Sterne, die nicht ausgeschlossen sind, eine nur markierte zählt dazu. Das Schulfeld daneben sucht nach Schulen und filtert nach einer davon oder nach **Keine Schule**. Eine Delegation passt, wenn eine ihrer Personen die Schule hat. Das Kreuz mit dem Schulnamen hebt den Filter auf.
+Mit dem Feld **Status** beschränkst du den Stapel auf **Alle**, **Noch nicht gesichtet**, **Bewertet**, **Markiert**, **Ausgeschlossen** oder **Mit Notiz**. **Noch nicht gesichtet** sind Bewerbungen ohne Sterne, die nicht ausgeschlossen sind, eine nur markierte zählt dazu. Der Knopf **Alle Schulen** daneben öffnet eine Suche nach Schulen und filtert nach einer davon oder nach **Keine Schule**. Eine Delegation passt, wenn eine ihrer Personen die Schule hat. Das Kreuz mit dem Schulnamen hebt den Filter auf.
 
 Die Suche findet Bewerbungen nach Codename und ID, Schule, Motivation und Erfahrung sowie nach Namen und E-Mail-Adressen der Mitglieder und Betreuenden. Sie beachtet die Filter. Statt der Karte zeigt sie die besten Treffer mit dem passenden Feld. Ein Klick, oder Enter für den ersten, öffnet die Bewerbung im Stapel und leert die Suche.
 

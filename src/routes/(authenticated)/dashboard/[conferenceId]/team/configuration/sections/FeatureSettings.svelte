@@ -29,18 +29,10 @@
 	let {
 		form,
 		conferenceId,
-		storedTemplates,
 		onOpenTab
 	}: {
 		form: SuperForm<ConferenceSettings>;
 		conferenceId: string;
-		/** Which postal templates the server holds. */
-		storedTemplates: {
-			contractFile?: unknown;
-			guardianConsentFile?: unknown;
-			mediaConsentFile?: unknown;
-			termsAndConditionsFile?: unknown;
-		};
 		onOpenTab: (tab: 'payments' | 'documents') => void;
 	} = $props();
 	let formData = $derived(form.form);
@@ -50,13 +42,10 @@
 			__args: { conferenceId },
 			hasAgendaItem: true,
 			hasCalendarDay: true,
-			hasPublishedGuide: true
+			hasPublishedGuide: true,
+			hasPublishedDocument: true
 		})
 	);
-
-	/** A template counts as there when picked, as gone when removed, else as the server has it. */
-	const templateThere = (picked: File | null | undefined, stored: unknown) =>
-		picked === undefined ? !!stored : picked !== null;
 
 	const missing = $derived(
 		missingFeatureRequirements({
@@ -69,11 +58,7 @@
 			postalZip: $formData.postalZip,
 			postalCity: $formData.postalCity,
 			postalCountry: $formData.postalCountry,
-			postalTemplates:
-				templateThere($formData.contractBasePDF, storedTemplates.contractFile) &&
-				templateThere($formData.guardianConsentBasePDF, storedTemplates.guardianConsentFile) &&
-				templateThere($formData.mediaConsentBasePDF, storedTemplates.mediaConsentFile) &&
-				templateThere($formData.termsAndConditionsBasePDF, storedTemplates.termsAndConditionsFile),
+			hasPublishedDocument: content.hasPublishedDocument,
 			hasAgendaItem: content.hasAgendaItem,
 			hasCalendarDay: content.hasCalendarDay,
 			hasPublishedGuide: content.hasPublishedGuide
@@ -89,7 +74,7 @@
 			description: m.featurePaymentsDescription,
 			setUp: { tab: 'payments' }
 		},
-		unlockPostals: {
+		unlockDocuments: {
 			icon: 'envelope-simple',
 			description: m.featurePostalsDescription,
 			setUp: { tab: 'documents' }

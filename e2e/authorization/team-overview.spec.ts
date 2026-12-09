@@ -1,24 +1,11 @@
-import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { TEAM_OVERVIEW } from '../seed/teamOverview';
+import { graphql } from '../support/graphql';
 
 // The figures the team overview's widgets added to the API: the entrance today and the
 // certificates for participant care only, and how many have not answered a survey only for those
 // who manage the participants (null for anybody else reading the question).
-
-interface GraphQLResult {
-	data?: Record<string, unknown> | null;
-	errors?: { message: string }[];
-}
-
-async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult;
-}
 
 const ENTRANCE = `query ($id: ID!, $since: DateTime!) {
 	entranceSummary(conferenceId: $id, since: $since) { expected checkedIn minorsWithoutConsent }
@@ -38,17 +25,32 @@ test('participant care reads the entrance, the certificates and the open answers
 }) => {
 	await loginAs(page, fixedTestUser(TEAM_OVERVIEW.careId));
 
-	const entrance = await gql(page, ENTRANCE, { id: TEAM_OVERVIEW.activeId, since: startOfToday() });
+	const entrance = await graphql({
+		page,
+		query: ENTRANCE,
+		variables: { id: TEAM_OVERVIEW.activeId, since: startOfToday() },
+		locale: 'en'
+	});
 	expect(entrance.data?.entranceSummary, JSON.stringify(entrance)).toEqual({
 		expected: 2,
 		checkedIn: 1,
 		minorsWithoutConsent: 1
 	});
 
-	const certificates = await gql(page, CERTIFICATES, { id: TEAM_OVERVIEW.postId });
+	const certificates = await graphql({
+		page,
+		query: CERTIFICATES,
+		variables: { id: TEAM_OVERVIEW.postId },
+		locale: 'en'
+	});
 	expect(certificates.data?.certificateHoldersCount, JSON.stringify(certificates)).toBe(1);
 
-	const surveys = await gql(page, SURVEYS, { id: TEAM_OVERVIEW.preparationId });
+	const surveys = await graphql({
+		page,
+		query: SURVEYS,
+		variables: { id: TEAM_OVERVIEW.preparationId },
+		locale: 'en'
+	});
 	expect(surveys.data?.surveyQuestions, JSON.stringify(surveys)).toEqual([
 		{ id: TEAM_OVERVIEW.surveyId, unansweredCount: 1 }
 	]);
@@ -57,17 +59,32 @@ test('participant care reads the entrance, the certificates and the open answers
 test('a reviewer reads neither the entrance nor the certificates', async ({ page }) => {
 	await loginAs(page, fixedTestUser(TEAM_OVERVIEW.reviewerId));
 
-	const entrance = await gql(page, ENTRANCE, { id: TEAM_OVERVIEW.activeId, since: startOfToday() });
+	const entrance = await graphql({
+		page,
+		query: ENTRANCE,
+		variables: { id: TEAM_OVERVIEW.activeId, since: startOfToday() },
+		locale: 'en'
+	});
 	expect(entrance.errors?.[0]?.message, JSON.stringify(entrance)).toMatch(/Access denied/);
 
-	const certificates = await gql(page, CERTIFICATES, { id: TEAM_OVERVIEW.postId });
+	const certificates = await graphql({
+		page,
+		query: CERTIFICATES,
+		variables: { id: TEAM_OVERVIEW.postId },
+		locale: 'en'
+	});
 	expect(certificates.errors?.[0]?.message, JSON.stringify(certificates)).toMatch(/Access denied/);
 });
 
 test('a participant reads the survey, but not how many have not answered', async ({ page }) => {
 	await loginAs(page, fixedTestUser('e2e-ovw-delegate'));
 
-	const surveys = await gql(page, SURVEYS, { id: TEAM_OVERVIEW.preparationId });
+	const surveys = await graphql({
+		page,
+		query: SURVEYS,
+		variables: { id: TEAM_OVERVIEW.preparationId },
+		locale: 'en'
+	});
 	expect(surveys.data?.surveyQuestions, JSON.stringify(surveys)).toEqual([
 		{ id: TEAM_OVERVIEW.surveyId, unansweredCount: null }
 	]);

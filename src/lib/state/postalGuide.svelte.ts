@@ -1,7 +1,7 @@
 /**
- * The guide to sending the postal documents (`PostalGuide`), which whoever downloads them watches
- * first: `if (!(await passPostalGuide())) return;`. The postal registration page has it as one of
- * its steps; elsewhere `PostalGuideHost` renders it as a dialog.
+ * The guide to sending the guardian sheet (`PostalGuide`), which whoever downloads it watches first:
+ * `if (!(await passPostalGuide())) return;`. The documents flow plays it inline after issuing a
+ * sheet (`SheetGuide`); elsewhere `PostalGuideHost` renders it as a dialog.
  */
 
 import { browser } from '$app/env';
@@ -24,8 +24,7 @@ interface PostalGuideRequest extends PostalGuideStatus {
 let current = $state.raw<PostalGuideRequest>();
 
 /**
- * Once watched or skipped, nothing asks again until the page is reloaded: a supervisor downloads
- * one student's documents after the other. Only ever set in the browser.
+ * Once watched or skipped, nothing asks again until the page is reloaded. Only ever set in the browser.
  */
 let passed = false;
 

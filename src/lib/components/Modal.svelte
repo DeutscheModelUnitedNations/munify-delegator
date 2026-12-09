@@ -17,6 +17,8 @@
 		keepOpenOnBackdrop?: boolean;
 		children: Snippet;
 		action?: Snippet;
+		/** A plain Close button as the action, for dialogs that only show something. */
+		closeButton?: boolean;
 		onclose?: () => void;
 	}
 
@@ -29,6 +31,7 @@
 		keepOpenOnBackdrop = false,
 		children,
 		action,
+		closeButton = false,
 		onclose
 	}: Props = $props();
 
@@ -73,6 +76,10 @@
 			{#if action}
 				<div class="modal-action">
 					{@render action()}
+				</div>
+			{:else if closeButton}
+				<div class="modal-action">
+					<button type="button" class="btn" onclick={close}>{m.close()}</button>
 				</div>
 			{/if}
 		</div>

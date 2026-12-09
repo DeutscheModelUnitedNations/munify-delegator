@@ -1,4 +1,5 @@
 import { db, schema, type Transaction } from '#api/db/db';
+import { recheckSignedDetails } from '../documentSignature/documentSignatureService';
 import { assertAgeRangeInOrder, assertConferenceDatesInOrder } from './conferenceSettings';
 import { assertFindFirstExists, assertFirstEntryExists } from '@m1212e/rumble';
 import { ConferenceSeedingSchema } from '#lib/seeding/seedSchema';
@@ -21,12 +22,17 @@ import {
 import { featureLabel, featureRequirementLabel } from '#lib/helpers/conferenceFeatureLabels';
 import {
 	committeePubsub,
+	conferenceDocumentPubsub,
 	conferencePubsub,
 	conferenceRolePubsub,
 	delegationMemberPubsub,
 	delegationPubsub,
 	singleParticipantPubsub
 } from '#api/pubsub';
+import {
+	addStepDocuments,
+	copyDocumentTemplates
+} from '#api/handlers/conferenceDocument/conferenceDocumentService';
 
 /** Everyone who actually holds a seat - delegates of assigned delegations plus role holders. */
 export async function countSeatedParticipants(conferenceId: string) {
@@ -146,10 +152,6 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 		imageFileId: await ensureUploadComplete(args.imageFileId),
 		emblemFileId: await ensureUploadComplete(args.emblemFileId),
 		logoFileId: await ensureUploadComplete(args.logoFileId),
-		contractFileId: await ensureUploadComplete(args.contractFileId),
-		guardianConsentFileId: await ensureUploadComplete(args.guardianConsentFileId),
-		mediaConsentFileId: await ensureUploadComplete(args.mediaConsentFileId),
-		termsAndConditionsFileId: await ensureUploadComplete(args.termsAndConditionsFileId),
 		certificateFileId: await ensureUploadComplete(args.certificateFileId)
 	};
 
@@ -196,6 +198,7 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 				participantMinAge: args.participantMinAge,
 				participantMaxAge: args.participantMaxAge,
 				supervisorMinAge: args.supervisorMinAge,
+				ageOfMajority: nullToUndefined(args.ageOfMajority),
 				state: nullToUndefined(args.state),
 				applicationDeadline: nullToUndefined(args.applicationDeadline),
 				startConference: nullToUndefined(args.startConference),
@@ -204,7 +207,7 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 					args.registrationDeadlineGracePeriodMinutes
 				),
 				unlockPayments: nullToUndefined(args.unlockPayments),
-				unlockPostals: nullToUndefined(args.unlockPostals),
+				unlockDocuments: nullToUndefined(args.unlockDocuments),
 				postalLostAfterDays: nullToUndefined(args.postalLostAfterDays),
 				postalDeadline: args.postalDeadline,
 				feeAmount: args.feeAmount,
@@ -254,12 +257,36 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 	});
 	conferencePubsub.updated(args.id);
 	if (args.assignmentReleased !== undefined) await announceReleaseVisibility(args.id);
+	if (SIGNED_CONFERENCE_DETAILS.some((key) => args[key] !== undefined))
+		await recheckSignedDetails({ conferenceId: args.id });
 }
+
+/** What signed documents print of a conference, or decide by (its start: who is a minor). */
+const SIGNED_CONFERENCE_DETAILS = [
+	'title',
+	'longTitle',
+	'startConference',
+	'ageOfMajority',
+	'endConference',
+	'timezone',
+	'feeAmount',
+	'currency',
+	'bankAccountHolder',
+	'bankName',
+	'iban',
+	'bic',
+	'postalName',
+	'postalStreet',
+	'postalApartment',
+	'postalZip',
+	'postalCity',
+	'postalCountry'
+] as const satisfies readonly (keyof ConferenceUpdateArgs)[];
 
 /** The conference columns the feature switches and their requirements are decided on. */
 const featureColumns = {
 	unlockPayments: schema.conference.unlockPayments,
-	unlockPostals: schema.conference.unlockPostals,
+	unlockDocuments: schema.conference.unlockDocuments,
 	isOpenPaperSubmission: schema.conference.isOpenPaperSubmission,
 	showCalendar: schema.conference.showCalendar,
 	messagingEnabled: schema.conference.messagingEnabled,
@@ -273,18 +300,17 @@ const featureColumns = {
 	postalStreet: schema.conference.postalStreet,
 	postalZip: schema.conference.postalZip,
 	postalCity: schema.conference.postalCity,
-	postalCountry: schema.conference.postalCountry,
-	contractFileId: schema.conference.contractFileId,
-	guardianConsentFileId: schema.conference.guardianConsentFileId,
-	mediaConsentFileId: schema.conference.mediaConsentFileId,
-	termsAndConditionsFileId: schema.conference.termsAndConditionsFileId
+	postalCountry: schema.conference.postalCountry
 };
 type FeatureRow = Pick<typeof schema.conference.$inferSelect, keyof typeof featureColumns>;
 
-/** What feature requirements other tables decide: agenda items, calendar days, the published guide. */
+/**
+ * What feature requirements other tables decide: agenda items, calendar days, the published guide,
+ * a published document to sign.
+ */
 export type ConferenceFeatureContent = Pick<
 	ConferenceFeatureFacts,
-	'hasAgendaItem' | 'hasCalendarDay' | 'hasPublishedGuide'
+	'hasAgendaItem' | 'hasCalendarDay' | 'hasPublishedGuide' | 'hasPublishedDocument'
 >;
 
 /** Loads the feature requirements that live outside the conference row. */
@@ -295,7 +321,7 @@ export async function loadConferenceFeatureContent({
 	conferenceId: string;
 	tx?: Transaction | typeof db;
 }): Promise<ConferenceFeatureContent> {
-	const [agendaItem, calendarDay, outline] = await Promise.all([
+	const [agendaItem, calendarDay, outline, document] = await Promise.all([
 		tx.query.committeeAgendaItem.findFirst({
 			where: { committee: { conferenceId } },
 			columns: { id: true }
@@ -304,19 +330,24 @@ export async function loadConferenceFeatureContent({
 		tx.query.guideOutline.findFirst({
 			where: { conferenceId, published: { isNotNull: true } },
 			columns: { id: true }
+		}),
+		tx.query.conferenceDocument.findFirst({
+			where: { conferenceId, kind: 'SIGNED', currentVersionId: { isNotNull: true } },
+			columns: { id: true }
 		})
 	]);
 	return {
 		hasAgendaItem: !!agendaItem,
 		hasCalendarDay: !!calendarDay,
-		hasPublishedGuide: !!outline
+		hasPublishedGuide: !!outline,
+		hasPublishedDocument: !!document
 	};
 }
 
 function featureState({ row, content }: { row: FeatureRow; content: ConferenceFeatureContent }) {
 	const switches: FeatureSwitches = {
 		unlockPayments: row.unlockPayments,
-		unlockPostals: row.unlockPostals,
+		unlockDocuments: row.unlockDocuments,
 		isOpenPaperSubmission: row.isOpenPaperSubmission,
 		showCalendar: row.showCalendar,
 		messagingEnabled: row.messagingEnabled,
@@ -333,12 +364,7 @@ function featureState({ row, content }: { row: FeatureRow; content: ConferenceFe
 		postalStreet: row.postalStreet,
 		postalZip: row.postalZip,
 		postalCity: row.postalCity,
-		postalCountry: row.postalCountry,
-		postalTemplates:
-			!!row.contractFileId &&
-			!!row.guardianConsentFileId &&
-			!!row.mediaConsentFileId &&
-			!!row.termsAndConditionsFileId
+		postalCountry: row.postalCountry
 	};
 	return { switches, facts };
 }
@@ -495,9 +521,14 @@ export async function seedConference(data: ConferenceSeedingData) {
 			}
 		}
 
+		// every conference starts with the global application documents as drafts
+		await copyDocumentTemplates({ tx, conferenceId: conference.id });
+		await addStepDocuments({ tx, conferenceId: conference.id });
+
 		return conference;
 	});
 	conferencePubsub.created();
+	conferenceDocumentPubsub.created();
 	// with its committees and roles
 	committeePubsub.created();
 	conferenceRolePubsub.created();

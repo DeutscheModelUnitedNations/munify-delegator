@@ -17,7 +17,11 @@ vi.mock('#api/db/db', () => ({
 	db: { query: { committeeAgendaItem: { findFirst }, guidePage: { findFirst: findPage } } }
 }));
 vi.mock('#api/services/typstBranding', () => ({ writeTypstImage, typstBrandingOf }));
-vi.mock('#api/services/typst', () => ({ compileTypst }));
+// the real temporary folder, a stand-in compiler
+vi.mock('#api/services/typst', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#api/services/typst')>()),
+	compileTypst
+}));
 vi.mock('../storedFile/storedFileService', () => ({ storeGeneratedFile }));
 
 const content: GuideDocument = {

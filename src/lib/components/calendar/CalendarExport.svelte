@@ -3,6 +3,7 @@
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { copyText } from '#lib/utils/copyText';
 	import Modal from '#lib/components/Modal.svelte';
 	import ActionModal from '#lib/components/ActionModal.svelte';
 	import Tabs from '#lib/components/tabs/Tabs.svelte';
@@ -43,8 +44,7 @@
 
 	async function copy() {
 		if (!feedUrl) return;
-		await navigator.clipboard.writeText(feedUrl);
-		toast.success(m.linkCopied());
+		await copyText({ text: feedUrl, success: m.linkCopied() });
 	}
 
 	async function reset() {

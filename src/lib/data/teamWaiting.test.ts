@@ -20,7 +20,9 @@ const everything: WaitingCounts = {
 	reviewHelpNeeded: 8,
 	waitingList: 9,
 	failedEmails: 10,
-	possiblyLostPost: 11
+	possiblyLostPost: 11,
+	unclearGuardianSheets: 12,
+	failedDocumentPdfs: 14
 };
 const ids = ({ counts, access }: { counts: WaitingCounts; access: WaitingAccess }) =>
 	waitingItems({ counts, access }).map((item) => item.id);
@@ -32,6 +34,14 @@ describe('waitingItems', () => {
 		);
 	});
 
+	test('gives every tile its own title, also where several open one page', () => {
+		const titles = waitingItems({
+			counts: everything,
+			access: { isAdmin: true, roles: [] }
+		}).map((item) => item.title);
+		expect(new Set(titles).size).toBe(titles.length);
+	});
+
 	test('lists everything for an admin, reports first', () => {
 		expect(ids({ counts: everything, access: { isAdmin: true, roles: [] } })).toEqual([
 			'reportedChats',
@@ -39,6 +49,8 @@ describe('waitingItems', () => {
 			'openDuplicates',
 			'schoolSuggestions',
 			'possiblyLostPost',
+			'unclearGuardianSheets',
+			'failedDocumentPdfs',
 			'waitingList',
 			'failedEmails',
 			'openEmails',

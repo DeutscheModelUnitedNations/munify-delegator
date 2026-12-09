@@ -174,6 +174,14 @@ export const breadcrumbs: Record<string, LocalizedBreadcrumb> = {
 		icon: 'slack-logo',
 		translation: () => m.slackWorkspaces()
 	},
+	'document-templates': {
+		icon: 'signature',
+		translation: () => m.documentTemplatesTitle()
+	},
+	documents: {
+		icon: 'signature',
+		translation: () => m.documentsTitle()
+	},
 	'conference-series': {
 		icon: 'stack',
 		translation: () => m.conferenceSeriesTitle()

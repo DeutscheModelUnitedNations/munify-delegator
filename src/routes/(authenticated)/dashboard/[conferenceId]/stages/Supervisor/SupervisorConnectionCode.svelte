@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { copyText } from '#lib/utils/copyText';
 	import DashboardSection from '#lib/components/dashboard/DashboardSection.svelte';
 	import { toast } from 'svelte-sonner';
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
@@ -32,10 +33,7 @@
 		})
 	);
 
-	const copyLink = async () => {
-		await navigator.clipboard.writeText(connectionLink);
-		toast.success(m.linkCopied());
-	};
+	const copyLink = () => copyText({ text: connectionLink, success: m.linkCopied() });
 
 	const downloadQr = () => {
 		const promise = downloadQrPng({

@@ -14,6 +14,7 @@ const answer = {
 	openDuplicates: [{ id: 'd1' }, { id: 'd2' }],
 	schoolSuggestions: [],
 	lostPost: { postalShipments: { possiblyLost: 3 } },
+	documentTodo: { unclearGuardianSheets: 2, failedDocumentPdfs: 0 },
 	waitingList: 4,
 	failedEmails: [{ id: 'f1' }],
 	openEmails: [
@@ -58,6 +59,8 @@ describe('teamTodoCounts', () => {
 			openDuplicates: 2,
 			schoolSuggestions: 0,
 			possiblyLostPost: 3,
+			unclearGuardianSheets: 2,
+			failedDocumentPdfs: 0,
 			waitingList: 4,
 			failedEmails: 1,
 			openEmails: 5,
@@ -87,6 +90,7 @@ describe('teamTodo', () => {
 		expect(waiting.map((item) => item.id)).toEqual([
 			'openDuplicates',
 			'possiblyLostPost',
+			'unclearGuardianSheets',
 			'waitingList',
 			'failedEmails',
 			'openEmails',

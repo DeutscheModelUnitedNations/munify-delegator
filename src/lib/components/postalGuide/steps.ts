@@ -2,9 +2,7 @@ import type { Component } from 'svelte';
 import { m } from '#lib/paraglide/messages';
 import Codes from './scenes/Codes.svelte';
 import Crumple from './scenes/Crumple.svelte';
-import FillIn from './scenes/FillIn.svelte';
 import Intro from './scenes/Intro.svelte';
-import Order from './scenes/Order.svelte';
 import PaperKind from './scenes/PaperKind.svelte';
 import Print from './scenes/Print.svelte';
 import Read from './scenes/Read.svelte';
@@ -28,7 +26,7 @@ export interface GuideStep {
 	done?: readonly { icon: string; text: () => string; dont?: boolean }[];
 }
 
-/** What the postal guide goes through, in the order it is done: from reading to the envelope. */
+/** What the postal guide goes through for the guardian sheet, in the order it is done: from reading to the envelope. */
 export const GUIDE_STEPS: readonly GuideStep[] = [
 	{
 		id: 'read',
@@ -39,22 +37,11 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
 		done: [{ icon: 'book-open-text', text: m.postalGuideDoneRead }]
 	},
 	{
-		id: 'fill-in',
-		scene: FillIn,
-		title: m.postalGuideFillInTitle,
-		text: m.postalGuideFillInText,
-		warning: m.postalGuideFillInWarning,
-		done: [{ icon: 'pencil-line', text: m.postalGuideDoneFillIn }]
-	},
-	{
 		id: 'print',
 		scene: Print,
 		title: m.postalGuidePrintTitle,
 		text: m.postalGuidePrintText,
-		done: [
-			{ icon: 'printer', text: m.postalGuideDoneActualSize },
-			{ icon: 'x-circle', text: m.postalGuideDoneTerms, dont: true }
-		]
+		done: [{ icon: 'printer', text: m.postalGuideDoneActualSize }]
 	},
 	{
 		id: 'paper',
@@ -105,13 +92,6 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
 		title: m.postalGuideCodesTitle,
 		text: m.postalGuideCodesText,
 		done: [{ icon: 'qr-code', text: m.postalGuideDoneCodes }]
-	},
-	{
-		id: 'order',
-		scene: Order,
-		title: m.postalGuideOrderTitle,
-		text: m.postalGuideOrderText,
-		done: [{ icon: 'stack', text: m.postalGuideDoneOrder }]
 	}
 ];
 

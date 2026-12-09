@@ -1,3 +1,4 @@
+import { DOCUMENT_STATUSES } from '#lib/documents/status';
 import type { ColumnMeta } from '../columnTypes';
 import { ADMINISTRATIVE_STATUSES } from '#lib/helpers/administrativeStatus';
 import { POSTAL_SHIPMENTS } from '#lib/helpers/postalShipment';
@@ -57,14 +58,11 @@ export const PARTICIPANTS_COLUMNS = [
 	{ id: 'seatedFromWaitingListAt', type: 'date' },
 	{ id: 'plansOwnAttendance', type: 'boolean' },
 	{ id: 'paymentStatus', type: 'enum', options: ADMINISTRATIVE_STATUSES },
-	{ id: 'postalRegistrationStatus', type: 'enum', options: ADMINISTRATIVE_STATUSES },
 	{ id: 'postalShipment', type: 'enum', options: POSTAL_SHIPMENTS },
 	{ id: 'postalSentAt', type: 'date' },
 	{ id: 'postalArrivedAt', type: 'date' },
 	{ id: 'didAttend', type: 'boolean' },
-	{ id: 'termsAndConditions', type: 'enum', options: ADMINISTRATIVE_STATUSES },
-	{ id: 'guardianConsent', type: 'enum', options: ADMINISTRATIVE_STATUSES },
-	{ id: 'mediaConsent', type: 'enum', options: ADMINISTRATIVE_STATUSES },
+	{ id: 'documentsStatus', type: 'enum', options: DOCUMENT_STATUSES },
 	{ id: 'documentNumber', type: 'text', groupable: false },
 	{ id: 'accessCardId', type: 'text', groupable: false },
 	{ id: 'accepted', type: 'boolean' },

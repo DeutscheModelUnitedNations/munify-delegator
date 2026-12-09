@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
+	import { formatMoney } from '#lib/helpers/paymentFormat';
 	import type { CaseTransfer } from './reviewCases';
 
 	interface Props {
@@ -17,8 +18,7 @@
 
 	let { transfer, expected, people, currency }: Props = $props();
 
-	const money = (amount: number) =>
-		amount.toLocaleString(getLocale(), { style: 'currency', currency });
+	const money = (amount: number) => formatMoney({ amount, currency, locale: getLocale() });
 	const fee = $derived(expected / Math.max(people, 1));
 	const difference = $derived(transfer ? transfer.amount - expected : 0);
 </script>

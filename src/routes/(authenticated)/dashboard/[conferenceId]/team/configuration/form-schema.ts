@@ -1,4 +1,9 @@
 import { isConferenceLanguage } from '#lib/helpers/conferenceLanguage';
+import {
+	DEFAULT_AGE_OF_MAJORITY,
+	MAX_AGE_OF_MAJORITY,
+	MIN_AGE_OF_MAJORITY
+} from '#lib/helpers/ageChecker';
 import valiator from 'validator';
 import { z } from 'zod';
 import { m } from '#lib/paraglide/messages';
@@ -73,6 +78,13 @@ export const conferenceSettingsFormSchema = z
 		participantMinAge: ageLimitSchema(),
 		participantMaxAge: ageLimitSchema(),
 		supervisorMinAge: ageLimitSchema(),
+		/** From which age people count as of age on the first conference day; minors' guardians sign. */
+		ageOfMajority: z
+			.number()
+			.int()
+			.min(MIN_AGE_OF_MAJORITY, { error: () => m.conferenceAgeOfMajorityRange() })
+			.max(MAX_AGE_OF_MAJORITY, { error: () => m.conferenceAgeOfMajorityRange() })
+			.default(DEFAULT_AGE_OF_MAJORITY),
 		startConference: z.date({
 			message: m.pleaseEnterAValidDate()
 		}),
@@ -87,7 +99,7 @@ export const conferenceSettingsFormSchema = z
 			z.literal('POST')
 		]),
 		unlockPayments: z.boolean().default(false),
-		unlockPostals: z.boolean().default(false),
+		unlockDocuments: z.boolean().default(false),
 		feeAmount: z
 			.number()
 			.positive({
@@ -119,23 +131,7 @@ export const conferenceSettingsFormSchema = z
 		/** Until when the postal documents are to arrive; empty for no deadline. */
 		postalDeadline: z.date({ message: m.pleaseEnterAValidDate() }).optional(),
 		postalLostAfterDays: z.number().int().min(1).max(120).default(14),
-		/** The templates: a picked `File` replaces the stored one, `null` removes it. */
-		contractBasePDF: z
-			.instanceof(File)
-			.refine((f) => (f.size ? f.size < 10_000_000 : true), 'Max 10mb upload size.')
-			.nullish(),
-		guardianConsentBasePDF: z
-			.instanceof(File)
-			.refine((f) => (f.size ? f.size < 10_000_000 : true), 'Max 10mb upload size.')
-			.nullish(),
-		mediaConsentBasePDF: z
-			.instanceof(File)
-			.refine((f) => (f.size ? f.size < 10_000_000 : true), 'Max 10mb upload size.')
-			.nullish(),
-		termsAndConditionsBasePDF: z
-			.instanceof(File)
-			.refine((f) => (f.size ? f.size < 10_000_000 : true), 'Max 10mb upload size.')
-			.nullish(),
+		/** The certificate's template: a picked `File` replaces the stored one, `null` removes it. */
 		certificateBasePDF: z
 			.instanceof(File)
 			.refine((f) => (f.size ? f.size < 10_000_000 : true), 'Max 10mb upload size.')

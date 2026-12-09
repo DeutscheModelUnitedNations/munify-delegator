@@ -1,5 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { inArray } from 'drizzle-orm';
 import { resolutionToTypst } from '@deutschemodelunitednations/munify-resolution-editor/res-markup';
@@ -10,7 +9,7 @@ import type {
 import { emblemFileOf, resolutionHeader, resolutionTitle } from './resolutionHeader';
 import { db, schema } from '#api/db/db';
 import { resolutionPubsub } from '#api/pubsub';
-import { compileTypst } from '#api/services/typst';
+import { compileTypst, withTempDir } from '#api/services/typst';
 import { readStoredFile, storeGeneratedFile } from '#api/handlers/storedFile/storedFileService';
 import { filePurpose } from '#api/handlers/storedFile/storageClient';
 import {
@@ -185,13 +184,13 @@ async function renderPdf({
 	header: ResolutionHeaderData;
 	emblem?: HeaderContext['emblem'];
 }) {
-	const dir = await mkdtemp(join(tmpdir(), 'mun-link-'));
-	try {
-		const emblemFile = emblemFileOf(emblem);
-		await writeFile(join(dir, emblemFile.path), emblemFile.bytes);
-		const source = resolutionToTypst(content, header, { emblemPath: emblemFile.path });
-		return await compileTypst({ dir, source });
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
+	return withTempDir({
+		prefix: 'mun-link-',
+		run: async (dir) => {
+			const emblemFile = emblemFileOf(emblem);
+			await writeFile(join(dir, emblemFile.path), emblemFile.bytes);
+			const source = resolutionToTypst(content, header, { emblemPath: emblemFile.path });
+			return await compileTypst({ dir, source });
+		}
+	});
 }

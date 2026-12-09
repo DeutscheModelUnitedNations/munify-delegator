@@ -2,6 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { collectConfigChanges, formatValue, groupConfigChanges } from './changePreview';
 import { getLocale } from '#lib/paraglide/runtime';
 import { m } from '#lib/paraglide/messages';
+import { formatFileSize } from '#lib/helpers/fileSize';
+
+const size = (bytes: number) => formatFileSize({ bytes, locale: getLocale() });
 
 type ConferenceState = 'PRE' | 'PARTICIPANT_REGISTRATION' | 'PREPARATION' | 'ACTIVE' | 'POST';
 
@@ -164,7 +167,7 @@ describe('collectConfigChanges', () => {
 		expect(changes).toHaveLength(1);
 		expect(changes[0].isFile).toBe(true);
 		expect(changes[0].after).toContain('certificate.pdf');
-		expect(changes[0].after).toContain('2.0 KB');
+		expect(changes[0].after).toContain(size(2048));
 		expect(changes[0].group).toBe('documents');
 	});
 
@@ -199,7 +202,7 @@ describe('collectConfigChanges for files', () => {
 		);
 		expect(changes).toHaveLength(1);
 		expect(changes[0].before).toBe(formatValue(undefined));
-		expect(changes[0].after).toBe('tiny.pdf (1 B)');
+		expect(changes[0].after).toBe(`tiny.pdf (${size(1)})`);
 		expect(changes[0].highImpact).toBe(false);
 		expect(changes[0].note).toBeUndefined();
 	});
@@ -232,10 +235,13 @@ describe('formatValue', () => {
 		expect(formatValue('Kiel')).toBe('Kiel');
 	});
 
-	test('names a file with its size in B, KB or MB', () => {
-		expect(formatValue(new File(['abc'], 'a.pdf'))).toBe('a.pdf (3 B)');
-		expect(formatValue(new File(['x'.repeat(1536)], 'b.pdf'))).toBe('b.pdf (1.5 KB)');
-		expect(formatValue(new File(['x'.repeat(2 * 1024 * 1024)], 'c.pdf'))).toBe('c.pdf (2.0 MB)');
+	test('names a file with its size as people read it', () => {
+		expect(formatValue(new File(['abc'], 'a.pdf'))).toBe(`a.pdf (${size(3)})`);
+		expect(formatValue(new File(['x'.repeat(1536)], 'b.pdf'))).toBe(`b.pdf (${size(1536)})`);
+		expect(formatValue(new File(['x'.repeat(2_000_000)], 'c.pdf'))).toBe(
+			`c.pdf (${size(2_000_000)})`
+		);
+		expect(size(2_000_000)).toMatch(/2\s?MB/);
 	});
 
 	test('falls back to JSON for anything else', () => {

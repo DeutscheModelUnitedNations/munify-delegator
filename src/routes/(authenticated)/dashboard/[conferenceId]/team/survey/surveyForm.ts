@@ -1,24 +1,30 @@
+import { z } from 'zod';
+import { m } from '#lib/paraglide/messages';
 import { datetimeLocalToDate } from '#lib/helpers/conferenceTimezoneDate';
 
 /**
- * The fields a survey form writes, or `undefined` while one is still empty. The deadline is a
- * `datetime-local` value in the conference's timezone.
+ * What the survey create and edit forms ask for. The deadline is a `datetime-local` value in the
+ * conference's timezone, turned into a date by `surveyFields` on save.
  */
-export function surveyFields({
-	title,
-	description,
-	deadline,
-	timezone
-}: {
-	title: string;
-	description: string;
-	deadline: string;
-	timezone: string;
-}) {
-	if (!title || !description || !deadline) return undefined;
+export const surveyFormSchema = z.object({
+	title: z
+		.string()
+		.trim()
+		.min(1, { error: () => m.surveyTitleRequired() }),
+	description: z
+		.string()
+		.trim()
+		.min(1, { error: () => m.surveyDescriptionRequired() }),
+	deadline: z.string().min(1, { error: () => m.surveyDeadlineRequired() })
+});
+
+export type SurveyFormValues = z.infer<typeof surveyFormSchema>;
+
+/** The fields a survey mutation writes from the form's values. */
+export function surveyFields({ values, timezone }: { values: SurveyFormValues; timezone: string }) {
 	return {
-		title,
-		description,
-		deadline: datetimeLocalToDate({ datetimeLocal: deadline, timezone })
+		title: values.title,
+		description: values.description,
+		deadline: datetimeLocalToDate({ datetimeLocal: values.deadline, timezone })
 	};
 }

@@ -14,11 +14,19 @@
 	const [user, conference] = $derived(
 		await Promise.all([
 			client.liveQuery.user({ __args: { id: userId }, birthday: true }),
-			client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true })
+			client.liveQuery.conference({
+				__args: { id: conferenceId },
+				startConference: true,
+				ageOfMajority: true
+			})
 		])
 	);
 	const age = $derived(
-		ageAtStart({ birthday: user.birthday, startConference: conference.startConference })
+		ageAtStart({
+			birthday: user.birthday,
+			startConference: conference.startConference,
+			ageOfMajority: conference.ageOfMajority
+		})
 	);
 </script>
 

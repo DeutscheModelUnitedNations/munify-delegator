@@ -8,6 +8,7 @@ import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 import { reconcileLinks, type LinkChanges, type LinkPair } from './sameLinks';
+import { fullName } from '#lib/helpers/fullName';
 
 /*
  * Looks for accounts that may belong to the same person, so a care note survives a fresh signup.
@@ -260,7 +261,7 @@ async function assertNoLinkConflict({
 		columns: { id: true, givenName: true, familyName: true },
 		where: { id: { in: [conflict.userId, conflict.candidateId] } }
 	});
-	const [first, second] = names.map((user) => `${user.givenName} ${user.familyName}`);
+	const [first, second] = names.map((user) => fullName(user));
 	throw apiError({
 		code: 'CONFLICT',
 		message: m.possibleDuplicateLinkConflict({ first: first ?? '', second: second ?? '' })

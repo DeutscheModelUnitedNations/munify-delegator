@@ -12,6 +12,7 @@ import {
 	E2E_SEAT_PM_ID,
 	E2E_SEAT_SR_ID
 } from '../seed/seatPlanning';
+import { graphql } from '../support/graphql';
 
 // The fixture (e2e/seed/seatPlanning.ts) is reset on every run, but the specs below change it, so
 // they run in order and each one leaves the seats as it found them.
@@ -21,20 +22,10 @@ const MANAGEMENT = `/dashboard/${E2E_SEAT_CONFERENCE_ID}/team`;
 const SEAT_PLANNING = `${MANAGEMENT}/seat-planning`;
 const COMMITTEES = `${MANAGEMENT}/committees`;
 
-interface GraphQLResponse<T> {
-	data?: T | null;
-	errors?: { message: string }[];
-}
-
-async function graphql<T = unknown>(page: Page, query: string): Promise<GraphQLResponse<T>> {
-	const res = await page.request.post('/api/graphql', { data: { query } });
-	return await res.json();
-}
-
 async function committeeNations(page: Page, committeeId: string) {
 	const { data } = await graphql<{
 		committee: { roles: { nationAlpha3Code: string | null }[] } | null;
-	}>(page, `query { committee(id: "${committeeId}") { roles { nationAlpha3Code } } }`);
+	}>({ page, query: `query { committee(id: "${committeeId}") { roles { nationAlpha3Code } } }` });
 	return (data?.committee?.roles ?? []).flatMap((role) => role.nationAlpha3Code ?? []).sort();
 }
 
@@ -67,10 +58,10 @@ test('a seat with an assigned delegate is locked in the matrix and on the server
 	});
 	await expect(page.getByRole('button', { name: 'Niederlande: SPGV', exact: true })).toHaveCount(0);
 
-	const { errors } = await graphql(
+	const { errors } = await graphql({
 		page,
-		`mutation { setCommitteeNationSeat(committeeId: "${E2E_SEAT_GV_ID}", nationAlpha3Code: "nld", enabled: false) { id } }`
-	);
+		query: `mutation { setCommitteeNationSeat(committeeId: "${E2E_SEAT_GV_ID}", nationAlpha3Code: "nld", enabled: false) { id } }`
+	});
 	// formatNames normalizes the casing of the name
 	expect(errors?.[0].message.toLowerCase()).toContain(E2E_SEAT_DELEGATE_FAMILY_NAME.toLowerCase());
 	expect(await committeeNations(page, E2E_SEAT_GV_ID)).toEqual(['deu', 'fra', 'nld']);
@@ -105,10 +96,10 @@ test('non-state actors are created, edited and deleted in the list', async ({ pa
 	const assignedRow = rows.first();
 	await expect(assignedRow.getByLabel('Name')).toHaveValue(E2E_SEAT_ASSIGNED_NSA_NAME);
 	await expect(assignedRow.getByRole('button', { name: 'Löschen' })).toBeDisabled();
-	const { errors } = await graphql(
+	const { errors } = await graphql({
 		page,
-		`mutation { deleteNonStateActor(id: "${E2E_SEAT_ASSIGNED_NSA_ID}") }`
-	);
+		query: `mutation { deleteNonStateActor(id: "${E2E_SEAT_ASSIGNED_NSA_ID}") }`
+	});
 	expect(errors?.length).toBeGreaterThan(0);
 
 	await row.getByRole('button', { name: 'Löschen' }).click();
@@ -132,10 +123,10 @@ test('a content lead reaches the seat planning, not the care pages', async ({ pa
 	await expect(page.locator(`a[href="${MANAGEMENT}/participants"]`)).toHaveCount(0);
 
 	// may plan seats
-	const seat = await graphql(
+	const seat = await graphql({
 		page,
-		`mutation { setCommitteeNationSeat(committeeId: "${E2E_SEAT_SR_ID}", nationAlpha3Code: "nld", enabled: true) { id } }`
-	);
+		query: `mutation { setCommitteeNationSeat(committeeId: "${E2E_SEAT_SR_ID}", nationAlpha3Code: "nld", enabled: true) { id } }`
+	});
 	expect(seat.errors).toBeUndefined();
 });
 
@@ -156,19 +147,25 @@ test('a content lead adds committees on their page, but only project management 
 	await expect(settingsName(page)).toBeEnabled();
 	await expect(page.getByRole('button', { name: /gremium löschen/i })).toHaveCount(0);
 
-	const committees = await graphql<{ committees: { id: string; abbreviation: string }[] }>(
+	const committees = await graphql<{ committees: { id: string; abbreviation: string }[] }>({
 		page,
-		`query { committees(where: { conferenceId: { eq: "${E2E_SEAT_CONFERENCE_ID}" } }) { id abbreviation } }`
-	);
+		query: `query { committees(where: { conferenceId: { eq: "${E2E_SEAT_CONFERENCE_ID}" } }) { id abbreviation } }`
+	});
 	const created = committees.data?.committees.find((c) => c.abbreviation === abbreviation);
 	expect(created).toBeDefined();
-	const refused = await graphql(page, `mutation { deleteCommittee(id: "${created?.id}") }`);
+	const refused = await graphql({
+		page,
+		query: `mutation { deleteCommittee(id: "${created?.id}") }`
+	});
 	expect(refused.errors?.[0]?.message).not.toMatch(/must not have a selection|Cannot query field/);
 	expect(refused.errors?.length).toBeGreaterThan(0);
 
 	// project management removes it again, so the fixture stays as it was
 	await loginAs(page, fixedTestUser(E2E_SEAT_PM_ID), { startUrl: COMMITTEES });
-	const removed = await graphql(page, `mutation { deleteCommittee(id: "${created?.id}") }`);
+	const removed = await graphql({
+		page,
+		query: `mutation { deleteCommittee(id: "${created?.id}") }`
+	});
 	expect(removed.errors).toBeUndefined();
 });
 
@@ -210,10 +207,10 @@ test('participant care reads the committees but changes nothing', async ({ page 
 	await expect(page.getByRole('button', { name: /gremium hinzufügen/i })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
 
-	const committee = await graphql(
+	const committee = await graphql({
 		page,
-		`mutation { createCommittee(conferenceId: "${E2E_SEAT_CONFERENCE_ID}", name: "Forbidden", abbreviation: "NO", numOfSeatsPerDelegation: 1) { id } }`
-	);
+		query: `mutation { createCommittee(conferenceId: "${E2E_SEAT_CONFERENCE_ID}", name: "Forbidden", abbreviation: "NO", numOfSeatsPerDelegation: 1) { id } }`
+	});
 	expect(committee.errors?.length).toBeGreaterThan(0);
 });
 
@@ -236,10 +233,10 @@ test('participant care cannot open the seat planning', async ({ page }) => {
 
 	const res = await page.goto(SEAT_PLANNING);
 	expect(res?.status()).toBe(403);
-	const seat = await graphql(
+	const seat = await graphql({
 		page,
-		`mutation { setCommitteeNationSeat(committeeId: "${E2E_SEAT_SR_ID}", nationAlpha3Code: "fra", enabled: true) { id } }`
-	);
+		query: `mutation { setCommitteeNationSeat(committeeId: "${E2E_SEAT_SR_ID}", nationAlpha3Code: "fra", enabled: true) { id } }`
+	});
 	expect(seat.errors?.length).toBeGreaterThan(0);
 });
 
@@ -361,18 +358,18 @@ test('the regional baseline of a committee is set in the hints sidebar', async (
 		.poll(async () => {
 			const { data } = await graphql<{
 				committee: { regionalBaseline: string; regionalBaselineTargets: number[] } | null;
-			}>(
+			}>({
 				page,
-				`query { committee(id: "${E2E_SEAT_SR_ID}") { regionalBaseline regionalBaselineTargets } }`
-			);
+				query: `query { committee(id: "${E2E_SEAT_SR_ID}") { regionalBaseline regionalBaselineTargets } }`
+			});
 			return data?.committee;
 		})
 		.toMatchObject({ regionalBaseline: 'MANUAL', regionalBaselineTargets: [1, 0, 0, 0, 0] });
 
 	// all-zero targets are refused by the server
-	const { errors } = await graphql(
+	const { errors } = await graphql({
 		page,
-		`mutation { setCommitteeRegionalBaseline(committeeId: "${E2E_SEAT_SR_ID}", baseline: MANUAL, targets: [0, 0, 0, 0, 0]) { id } }`
-	);
+		query: `mutation { setCommitteeRegionalBaseline(committeeId: "${E2E_SEAT_SR_ID}", baseline: MANUAL, targets: [0, 0, 0, 0, 0]) { id } }`
+	});
 	expect(errors?.length).toBeGreaterThan(0);
 });

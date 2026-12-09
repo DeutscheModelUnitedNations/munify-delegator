@@ -36,6 +36,7 @@ const LOGIN_ONLY_DASHBOARD_PAGES = [
 	'seed',
 	'conference-request',
 	'slack-workspaces',
+	'document-templates',
 	'conference-series'
 ];
 

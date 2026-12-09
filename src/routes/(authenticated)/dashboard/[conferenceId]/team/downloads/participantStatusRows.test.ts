@@ -4,15 +4,11 @@ import {
 	defaultStatus,
 	exportRow,
 	formatSupervisorNames,
-	summarizePostalStatus,
 	type StatusData
 } from './participantStatusRows';
 
 const done: StatusData = {
-	termsAndConditions: 'DONE',
-	guardianConsent: 'DONE',
-	mediaConsent: 'DONE',
-	mediaConsentStatus: 'ALLOWED_ALL',
+	documentsStatus: 'COMPLETE',
 	paymentStatus: 'DONE',
 	didAttend: true
 };
@@ -30,26 +26,21 @@ describe('formatSupervisorNames', () => {
 	});
 });
 
-describe('summarizePostalStatus', () => {
-	test('a problem wins over pending, pending over done', () => {
-		expect(summarizePostalStatus(done)).toBe('DONE');
-		expect(summarizePostalStatus({ ...done, mediaConsent: 'PENDING' })).toBe('PENDING');
-		expect(
-			summarizePostalStatus({ ...done, mediaConsent: 'PENDING', guardianConsent: 'PROBLEM' })
-		).toBe('PROBLEM');
-	});
-});
-
 describe('calculateCombinedStatus', () => {
 	test('names what is still open', () => {
 		expect(calculateCombinedStatus(done)).toBe('Both not pending');
 		expect(calculateCombinedStatus({ ...done, paymentStatus: 'PENDING' })).toBe(
 			'Only Payment pending'
 		);
-		expect(calculateCombinedStatus({ ...done, termsAndConditions: 'PROBLEM' })).toBe(
-			'Only Postal pending'
+		expect(calculateCombinedStatus({ ...done, documentsStatus: 'AWAITING_GUARDIAN' })).toBe(
+			'Only Documents pending'
 		);
-		expect(calculateCombinedStatus(defaultStatus)).toBe('Postal and Payment pending');
+		expect(calculateCombinedStatus({ ...done, documentsStatus: 'NOT_REQUIRED' })).toBe(
+			'Both not pending'
+		);
+		expect(calculateCombinedStatus({ ...defaultStatus, documentsStatus: 'OPEN' })).toBe(
+			'Documents and Payment pending'
+		);
 	});
 });
 
@@ -70,11 +61,7 @@ describe('exportRow', () => {
 			'Germany',
 			'GA',
 			'T',
-			'DONE',
-			'DONE',
-			'DONE',
-			'DONE',
-			'ALLOWED_ALL',
+			'COMPLETE',
 			'DONE',
 			'true',
 			'Both not pending'

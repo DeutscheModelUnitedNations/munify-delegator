@@ -170,11 +170,7 @@
 				'roleName',
 				'committeeAssignment',
 				'supervisors',
-				'termsAndConditions',
-				'guardianConsent',
-				'mediaConsent',
-				'postalStatusSummary',
-				'mediaConsentStatus',
+				'documentsStatus',
 				'paymentStatus',
 				'didAttend',
 				'combinedStatus'

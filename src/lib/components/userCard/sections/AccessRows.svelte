@@ -1,15 +1,13 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
-	import AccessCardSection from '../AccessCardSection.svelte';
 	import Row from '../ui/Row.svelte';
 	import {
 		changeParticipantStatus,
 		fetchParticipantStatus,
-		notifyBadgeFound,
 		type StatusChange
 	} from '../tabs/participantStatus';
 
-	/** Whether the person is at the conference, and their access card, as rows of a list. */
+	/** Whether the person took part in the conference, as a row of a `Section`. */
 	interface Props {
 		userId: string;
 		conferenceId: string;
@@ -26,8 +24,11 @@
 		changeParticipantStatus({ target: { id: statusId, conferenceId, userId }, input });
 </script>
 
-<Row icon="calendar-check" title={m.participation()}>
-	{didAttend ? m.userCardParticipated() : m.userCardNotParticipated()}
+<!-- The state says what it is about: no label above it -->
+<Row
+	icon="calendar-check"
+	title={didAttend ? m.userCardParticipated() : m.userCardNotParticipated()}
+>
 	{#snippet actions()}
 		<input
 			type="checkbox"
@@ -38,8 +39,3 @@
 		/>
 	{/snippet}
 </Row>
-<AccessCardSection
-	accessCardId={status?.accessCardId}
-	onSave={(accessCardId) => change({ accessCardId })}
-	onNotifyFound={statusId ? () => notifyBadgeFound(statusId) : undefined}
-/>

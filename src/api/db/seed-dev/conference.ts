@@ -55,12 +55,8 @@ const AGENDA_TOPICS = [
 
 const REVIEW_HELP = ['UNSPECIFIED', 'HELP_NEEDED', 'NO_HELP_WANTED'] as const;
 
-/** The PDF templates a conference prints its documents on. */
+/** The PDF templates a conference prints its documents on: its certificate. */
 export interface ConferenceTemplates {
-	contract: Uint8Array;
-	guardianConsent: Uint8Array;
-	mediaConsent: Uint8Array;
-	termsAndConditions: Uint8Array;
 	certificate: Uint8Array;
 }
 
@@ -119,13 +115,9 @@ export function buildConferenceStructure({
 		feeAmount: 85,
 		linkToPreparationGuide: 'https://example.org/vorbereitung',
 		imageFileId: file({ field: 'image', bytes: conferenceImageJpeg, mimeType: 'image/jpeg' }),
-		contractFileId: template('contract'),
-		guardianConsentFileId: template('guardianConsent'),
-		mediaConsentFileId: template('mediaConsent'),
-		termsAndConditionsFileId: template('termsAndConditions'),
 		certificateFileId: template('certificate'),
 		unlockPayments: false,
-		unlockPostals: false,
+		unlockDocuments: false,
 		assignmentReleased: plan.assigned,
 		assignmentReleasedAt: plan.assigned ? at(plan.days.applicationDeadline) : null,
 		paymentDeadline: plan.days.paymentDeadline === undefined ? null : at(plan.days.paymentDeadline),
@@ -265,15 +257,6 @@ function crowdStatus(cs: ConferenceSeed): StatusPlan {
 	const didAttend = cs.plan.with.attendance ? faker.datatype.boolean(0.9) : false;
 	return {
 		paymentStatus: pick(),
-		termsAndConditions: pick(),
-		guardianConsent: pick(),
-		mediaConsent: pick(),
-		mediaConsentStatus: faker.helpers.arrayElement([
-			'NOT_SET',
-			'ALLOWED_ALL',
-			'PARTIALLY_ALLOWED',
-			'NOT_ALLOWED'
-		] as const),
 		didAttend,
 		// Whoever showed up got a card at the door
 		withAccessCard: didAttend,

@@ -1,11 +1,10 @@
-import { CODE_CAPTION, codeCaptionBaselines, codeCaptionSize } from './codeCaption';
 import { elementsByShape, elementsOf, POINTS_PER_MM, type LayoutDocument } from './documentLayout';
 
 /**
  * Where each generated part of a document lands on the page, to tell parts that would print over
  * each other (`layoutOverlaps`) or over the template's own print (the layout editor's check). A
  * text's extent follows from its lines: the generator writes them in Space Mono, a monospaced
- * font, so a line is as wide as its characters; a code's caption counts with the code.
+ * font, so a line is as wide as its characters; the code's caption counts with the code.
  */
 
 /** A rectangle on the page, as fractions of its width and height. */
@@ -15,24 +14,18 @@ export type Extent = {
 	id: string;
 	/** Where it prints: one area, or a code and its caption. */
 	rects: PageRect[];
-	/** The page it prints on, from 0; `every` for the code, the page number and the marks. */
-	page: number | 'every';
-	/** The page number and the marks, which never move. */
-	fixed: boolean;
-	shape: 'text' | 'box' | 'square' | 'field';
+	shape: 'text' | 'box' | 'square';
 };
 
 /**
- * Whether an overlap of `a` and `b` makes the paper unreadable to a machine: a code, an alignment
- * mark (fixed) or a field is in it. Texts and the check-in list over each other only look bad.
+ * Whether an overlap of `a` and `b` makes the paper unreadable to a machine: a code is in it.
+ * Texts and the check-in list over each other only look bad.
  */
 export const breaksReading = ({ a, b }: { a: Extent; b: Extent }) =>
-	[a, b].some(({ shape, fixed }) => fixed || shape === 'square' || shape === 'field');
+	[a, b].some(({ shape }) => shape === 'square');
 
 /** Space Mono's advance, in ems: every character is this wide. */
 const MONO_ADVANCE = 0.6;
-/** Helvetica's average advance for names and ids, in ems (the code's caption). */
-const SANS_ADVANCE = 0.56;
 /** How far a line reaches above its baseline and below it, in ems. */
 const ASCENT = 0.8;
 const DESCENT = 0.25;
@@ -81,47 +74,23 @@ function textRect({
 	};
 }
 
-/**
- * A code's caption, as the generator draws it: the certificate's one line centred above the code,
- * the documents' lines centred below it (`#lib/helpers/codeCaption`).
- */
+/** The certificate's caption, one line centred above its code. */
 function captionRect({
 	square,
-	caption,
-	lines,
-	pageHeight
+	lines
 }: {
 	square: { left: number; top: number; side: number };
-	caption: 'above' | 'below';
 	lines: readonly string[];
-	pageHeight: number;
 }): PageRect | null {
 	if (lines.length === 0) return null;
-	const centre = square.left + square.side / 2;
-	if (caption === 'above') {
-		return textRect({
-			x: centre,
-			baseline: square.top - CAPTION_ABOVE.gap,
-			size: CAPTION_ABOVE.size,
-			lines: lines.slice(0, 1),
-			advance: MONO_ADVANCE,
-			align: 'center'
-		});
-	}
-	const { size } = CODE_CAPTION;
-	const baselines = codeCaptionBaselines({
-		square: { ...square, bottom: pageHeight - square.top - square.side },
-		lines: lines.length
+	return textRect({
+		x: square.left + square.side / 2,
+		baseline: square.top - CAPTION_ABOVE.gap,
+		size: CAPTION_ABOVE.size,
+		lines: lines.slice(0, 1),
+		advance: MONO_ADVANCE,
+		align: 'center'
 	});
-	const width = Math.max(
-		...lines.map((line) => {
-			const ems = line.length * SANS_ADVANCE;
-			return ems * codeCaptionSize({ width: ems * size, side: square.side });
-		})
-	);
-	const top = pageHeight - Math.max(...baselines) - ASCENT * size;
-	const bottom = pageHeight - Math.min(...baselines) + DESCENT * size;
-	return { x: centre - width / 2, y: top, width, height: bottom - top };
 }
 
 /**
@@ -139,7 +108,7 @@ export function layoutExtents({
 	page: Page;
 	lines: (id: string) => readonly string[];
 }): Extent[] {
-	const { texts, boxes, squares, fields } = elementsByShape({
+	const { texts, boxes, squares } = elementsByShape({
 		elements: elementsOf(document),
 		layout
 	});
@@ -153,15 +122,14 @@ export function layoutExtents({
 			advance: MONO_ADVANCE,
 			align
 		});
-		extents.push({ id, rects: [ofPage(rect, page)], page: 0, fixed: false, shape: 'text' });
+		extents.push({ id, rects: [ofPage(rect, page)], shape: 'text' });
 	}
-	for (const { id, placement, fixed, list } of boxes) {
+	for (const { id, placement, list } of boxes) {
 		// a list with nothing to list (a certificate without check-in sessions) prints nothing
 		if (list && lines(id).length === 0) continue;
-		// the page number and the marks print on every page, the check-in list on the first
-		extents.push({ id, rects: [placement], page: fixed ? 'every' : 0, fixed, shape: 'box' });
+		extents.push({ id, rects: [placement], shape: 'box' });
 	}
-	for (const { id, placement, caption } of squares) {
+	for (const { id, placement } of squares) {
 		const square = {
 			left: placement.x * page.width,
 			top: placement.y * page.height,
@@ -174,44 +142,23 @@ export function layoutExtents({
 			width: square.side + 2 * quiet,
 			height: square.side + 2 * quiet
 		};
-		const text = captionRect({
-			square,
-			caption,
-			lines: lines(id),
-			pageHeight: page.height
-		});
+		const text = captionRect({ square, lines: lines(id) });
 		const rects = [code, ...(text ? [text] : [])].map((rect) => ofPage(rect, page));
-		extents.push({ id, rects, page: 'every', fixed: false, shape: 'square' });
-	}
-	for (const { id, placement } of fields) {
-		extents.push({
-			id,
-			rects: [placement],
-			page: placement.page,
-			fixed: false,
-			shape: 'field'
-		});
+		extents.push({ id, rects, shape: 'square' });
 	}
 	return extents;
 }
 
-const samePage = (a: Extent, b: Extent) =>
-	a.page === 'every' || b.page === 'every' || a.page === b.page;
-
 const intersect = (a: PageRect, b: PageRect) =>
 	a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/**
- * The pairs of parts that would print over each other on some page, each pair once. The fixed
- * parts among themselves are left out: they are where they always are.
- */
+/** The pairs of parts that would print over each other, each pair once. */
 export function layoutOverlaps(extents: readonly Extent[]) {
 	const pairs: { a: Extent; b: Extent }[] = [];
 	extents.forEach((a, index) => {
 		for (const b of extents.slice(index + 1)) {
-			if (a.fixed && b.fixed) continue;
 			const meet = a.rects.some((one) => b.rects.some((other) => intersect(one, other)));
-			if (samePage(a, b) && meet) pairs.push({ a, b });
+			if (meet) pairs.push({ a, b });
 		}
 	});
 	return pairs;

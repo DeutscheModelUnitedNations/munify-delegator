@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { groupChatsFixture } from '../seed/groupChats';
+import { graphql, type GraphQLResult } from '../support/graphql';
 
 // The groups of committees and custom roles and the inboxes of custom roles
 // (`src/api/handlers/chat/`, "Messages" in docs/architecture/messages.md): a group is read by the
@@ -9,23 +10,6 @@ import { groupChatsFixture } from '../seed/groupChats';
 // inbox is answered by whoever looks after it. The specs build on each other's chats, so they run
 // in order (the fixture, e2e/seed/groupChats.ts, starts every run without any).
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
-
-type GraphQLResult<T = Record<string, unknown>> = {
-	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-};
-
-async function gql<T = Record<string, unknown>>(
-	page: Page,
-	query: string,
-	variables: Record<string, unknown> = {}
-) {
-	const res = await page.request.post('/api/graphql', {
-		headers: { 'x-locale': 'en' },
-		data: { query, variables }
-	});
-	return (await res.json()) as GraphQLResult<T>;
-}
 
 const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
@@ -98,18 +82,44 @@ function listOf<T>(result: GraphQLResult<Record<string, T[]>>, field: string) {
 }
 
 const groupsOf = async (page: Page) =>
-	listOf(await gql<{ chatGroups: GroupRow[] }>(page, GROUPS, { c: CONFERENCE }), 'chatGroups');
-const chatsOf = async (page: Page) =>
-	listOf(await gql<{ chats: ChatRow[] }>(page, CHATS, { c: CONFERENCE }), 'chats');
-const messagesOf = async (page: Page, chat: string) =>
-	listOf(await gql<{ chatMessages: MessageRow[] }>(page, MESSAGES, { chat }), 'chatMessages');
-const send = (page: Page, chat: string, body: string) => gql(page, SEND, { chat, body });
-const openGroup = async (page: Page, group: { committee?: string; role?: string }) => {
-	const result = await gql<{ openGroupChat: { id: string; kind: string; side: string } }>(
-		page,
-		OPEN_GROUP,
-		{ c: CONFERENCE, ...group }
+	listOf(
+		await graphql<{ chatGroups: GroupRow[] }>({
+			page,
+			query: GROUPS,
+			variables: { c: CONFERENCE },
+			locale: 'en'
+		}),
+		'chatGroups'
 	);
+const chatsOf = async (page: Page) =>
+	listOf(
+		await graphql<{ chats: ChatRow[] }>({
+			page,
+			query: CHATS,
+			variables: { c: CONFERENCE },
+			locale: 'en'
+		}),
+		'chats'
+	);
+const messagesOf = async (page: Page, chat: string) =>
+	listOf(
+		await graphql<{ chatMessages: MessageRow[] }>({
+			page,
+			query: MESSAGES,
+			variables: { chat },
+			locale: 'en'
+		}),
+		'chatMessages'
+	);
+const send = (page: Page, chat: string, body: string) =>
+	graphql({ page, query: SEND, variables: { chat, body }, locale: 'en' });
+const openGroup = async (page: Page, group: { committee?: string; role?: string }) => {
+	const result = await graphql<{ openGroupChat: { id: string; kind: string; side: string } }>({
+		page,
+		query: OPEN_GROUP,
+		variables: { c: CONFERENCE, ...group },
+		locale: 'en'
+	});
 	return { chat: result.data?.openGroupChat, result };
 };
 
@@ -210,15 +220,42 @@ test('somebody in a group mutes it for themselves only', async ({ browser }) => 
 	const annaPage = await signedIn(browser, anna.id);
 	const bertPage = await signedIn(browser, bert.id);
 
-	expect((await gql(carlaPage, MUTE, { chat: chat.gv, muted: true })).errors).toBeUndefined();
+	expect(
+		(
+			await graphql({
+				page: carlaPage,
+				query: MUTE,
+				variables: { chat: chat.gv, muted: true },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
 	const carlaChat = (await chatsOf(carlaPage)).find((row) => row.id === chat.gv);
 	expect(carlaChat).toMatchObject({ muted: true, unreadCount: 0 });
 	const annaChat = (await chatsOf(annaPage)).find((row) => row.id === chat.gv);
 	expect(annaChat?.muted).toBe(false);
 	// nobody mutes a group they are not in
-	expect(codeOf(await gql(bertPage, MUTE, { chat: chat.gv, muted: true }))).toBe('NOT_FOUND');
+	expect(
+		codeOf(
+			await graphql({
+				page: bertPage,
+				query: MUTE,
+				variables: { chat: chat.gv, muted: true },
+				locale: 'en'
+			})
+		)
+	).toBe('NOT_FOUND');
 
-	expect((await gql(carlaPage, MUTE, { chat: chat.gv, muted: false })).errors).toBeUndefined();
+	expect(
+		(
+			await graphql({
+				page: carlaPage,
+				query: MUTE,
+				variables: { chat: chat.gv, muted: false },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
 	expect((await chatsOf(carlaPage)).find((row) => row.id === chat.gv)?.unreadCount).toBe(2);
 });
 
@@ -227,7 +264,16 @@ test('closing the groups shuts the participants out, never the team', async ({ b
 	const annaPage = await signedIn(browser, anna.id);
 	const chairPage = await signedIn(browser, chair.id);
 
-	expect((await gql(pmPage, SWITCH, { c: CONFERENCE, on: false })).errors).toBeUndefined();
+	expect(
+		(
+			await graphql({
+				page: pmPage,
+				query: SWITCH,
+				variables: { c: CONFERENCE, on: false },
+				locale: 'en'
+			})
+		).errors
+	).toBeUndefined();
 	try {
 		expect(await groupsOf(annaPage)).toEqual([]);
 		expect((await chatsOf(annaPage)).some((row) => row.id === chat.gv)).toBe(false);
@@ -235,7 +281,16 @@ test('closing the groups shuts the participants out, never the team', async ({ b
 		// the team prepares the groups before they open
 		expect((await send(chairPage, chat.gv, 'Bald geht es los.')).errors).toBeUndefined();
 	} finally {
-		expect((await gql(pmPage, SWITCH, { c: CONFERENCE, on: true })).errors).toBeUndefined();
+		expect(
+			(
+				await graphql({
+					page: pmPage,
+					query: SWITCH,
+					variables: { c: CONFERENCE, on: true },
+					locale: 'en'
+				})
+			).errors
+		).toBeUndefined();
 	}
 	const annaReads = await messagesOf(annaPage, chat.gv);
 	expect(annaReads.at(-1)?.body).toBe('Bald geht es los.');
@@ -249,9 +304,25 @@ test('a reported group is read by participant care, who hides in it', async ({ b
 
 	const REPORT = `mutation ($chat: ID!, $reason: String!) { reportChat(chatId: $chat, reason: $reason) }`;
 	// the team in a group reports nothing; its people do
-	expect(codeOf(await gql(chairPage, REPORT, { chat: chat.gv, reason: 'x' }))).toBe('FORBIDDEN');
 	expect(
-		(await gql(carlaPage, REPORT, { chat: chat.gv, reason: 'Unpassend' })).errors
+		codeOf(
+			await graphql({
+				page: chairPage,
+				query: REPORT,
+				variables: { chat: chat.gv, reason: 'x' },
+				locale: 'en'
+			})
+		)
+	).toBe('FORBIDDEN');
+	expect(
+		(
+			await graphql({
+				page: carlaPage,
+				query: REPORT,
+				variables: { chat: chat.gv, reason: 'Unpassend' },
+				locale: 'en'
+			})
+		).errors
 	).toBeUndefined();
 
 	const reviewed = (await chatsOf(carePage)).find((row) => row.id === chat.gv);
@@ -259,7 +330,14 @@ test('a reported group is read by participant care, who hides in it', async ({ b
 	const [first] = await messagesOf(carePage, chat.gv);
 	const HIDE = `mutation ($id: ID!, $reason: String!) { hideChatMessage(id: $id, reason: $reason) }`;
 	expect(
-		(await gql(carePage, HIDE, { id: first?.id, reason: 'Testweise ausgeblendet' })).errors
+		(
+			await graphql({
+				page: carePage,
+				query: HIDE,
+				variables: { id: first?.id, reason: 'Testweise ausgeblendet' },
+				locale: 'en'
+			})
+		).errors
 	).toBeUndefined();
 	// everybody of the group reads the placeholder, the team too
 	for (const page of [annaPage, chairPage]) {
@@ -285,9 +363,9 @@ test("a custom role's group and inbox are its people's and its support's", async
 	const INBOXES = `query ($c: ID!) { chatInboxes(conferenceId: $c) { inbox roleId roleName } }`;
 	const piaInboxes =
 		(
-			await gql<{
+			await graphql<{
 				chatInboxes: { inbox: string; roleId: string | null; roleName: string | null }[];
-			}>(piaPage, INBOXES, { c: CONFERENCE })
+			}>({ page: piaPage, query: INBOXES, variables: { c: CONFERENCE }, locale: 'en' })
 		).data?.chatInboxes ?? [];
 	expect(piaInboxes).toContainEqual({
 		inbox: 'ROLE_SUPPORT',
@@ -298,9 +376,14 @@ test("a custom role's group and inbox are its people's and its support's", async
 	const OPEN_TEAM = `mutation ($c: ID!, $role: ID) {
 		openTeamChat(conferenceId: $c, inbox: ROLE_SUPPORT, roleId: $role) { id kind side }
 	}`;
-	const inbox = await gql<{ openTeamChat: { id: string } }>(piaPage, OPEN_TEAM, {
-		c: CONFERENCE,
-		role: fixture.pressRoleId
+	const inbox = await graphql<{ openTeamChat: { id: string } }>({
+		page: piaPage,
+		query: OPEN_TEAM,
+		variables: {
+			c: CONFERENCE,
+			role: fixture.pressRoleId
+		},
+		locale: 'en'
 	});
 	chat.pressInbox = inbox.data?.openTeamChat.id ?? '';
 	expect((await send(piaPage, chat.pressInbox, 'Gibt es Presseausweise?')).errors).toBeUndefined();
@@ -308,7 +391,14 @@ test("a custom role's group and inbox are its people's and its support's", async
 	expect((await chatsOf(chairPage)).some((row) => row.id === chat.pressInbox)).toBe(false);
 	// somebody without the role is not reached by its support
 	expect(
-		codeOf(await gql(quirinPage, OPEN_TEAM, { c: CONFERENCE, role: fixture.pressRoleId }))
+		codeOf(
+			await graphql({
+				page: quirinPage,
+				query: OPEN_TEAM,
+				variables: { c: CONFERENCE, role: fixture.pressRoleId },
+				locale: 'en'
+			})
+		)
 	).toBe('CONFLICT');
 });
 
@@ -320,22 +410,39 @@ test('support is a custom role’s, chairs a committee’s', async ({ browser })
 	const memberId = `e2e-team-${member.id}`;
 	expect(
 		codeOf(
-			await gql(pmPage, GIVE, { member: memberId, kind: 'ROLE_SUPPORT', committee: fixture.gvId })
+			await graphql({
+				page: pmPage,
+				query: GIVE,
+				variables: { member: memberId, kind: 'ROLE_SUPPORT', committee: fixture.gvId },
+				locale: 'en'
+			})
 		)
 	).toBe('INVALID_INPUT');
 	expect(
 		codeOf(
-			await gql(pmPage, GIVE, {
-				member: memberId,
-				kind: 'CHAIR',
-				committee: fixture.gvId,
-				role: fixture.pressRoleId
+			await graphql({
+				page: pmPage,
+				query: GIVE,
+				variables: {
+					member: memberId,
+					kind: 'CHAIR',
+					committee: fixture.gvId,
+					role: fixture.pressRoleId
+				},
+				locale: 'en'
 			})
 		)
 	).toBe('INVALID_INPUT');
 	// a nation is no custom role
 	const nationRole = `e2e-nation-${CONFERENCE}-deu`;
 	expect(
-		codeOf(await gql(pmPage, GIVE, { member: memberId, kind: 'ROLE_SUPPORT', role: nationRole }))
+		codeOf(
+			await graphql({
+				page: pmPage,
+				query: GIVE,
+				variables: { member: memberId, kind: 'ROLE_SUPPORT', role: nationRole },
+				locale: 'en'
+			})
+		)
 	).toBe('INVALID_INPUT');
 });

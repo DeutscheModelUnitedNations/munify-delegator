@@ -1,108 +1,71 @@
 import { describe, expect, it } from 'vitest';
-import {
-	formalitiesOf,
-	isOpen,
-	needsGuardian,
-	photoStatusShown,
-	postalProgress,
-	type FormalityStatuses
-} from './formalities';
+import { documentsProgress, formalitiesOf, goesByPost, isOpen } from './formalities';
 
-const done: FormalityStatuses = {
-	paymentStatus: 'DONE',
-	termsAndConditions: 'DONE',
-	guardianConsent: 'DONE',
-	mediaConsent: 'DONE',
-	mediaConsentStatus: 'ALLOWED_ALL'
-};
-
-const openKeys = (status: FormalityStatuses | undefined, needsGuardian = true) =>
-	formalitiesOf({ status, needsGuardian })
+const openKeys = (args: Parameters<typeof formalitiesOf>[0]) =>
+	formalitiesOf(args)
 		.filter(isOpen)
 		.map(({ key }) => key);
 
 describe('formalitiesOf', () => {
-	it('has nothing open once everything is settled', () => {
-		expect(openKeys(done)).toEqual([]);
+	it('has nothing open once the fee is paid and the documents are complete', () => {
+		expect(openKeys({ paymentStatus: 'DONE', documents: ['COMPLETE', 'NOT_REQUIRED'] })).toEqual(
+			[]
+		);
+		expect(openKeys({ paymentStatus: 'DONE', documents: [] })).toEqual([]);
 	});
 
-	it('lists what is pending or a problem, in order', () => {
-		expect(openKeys({ ...done, mediaConsent: 'PENDING', paymentStatus: 'PROBLEM' })).toEqual([
+	it('lists what is pending or a problem, the payment first', () => {
+		expect(openKeys({ paymentStatus: undefined, documents: ['COMPLETE', 'OPEN'] })).toEqual([
 			'paymentStatus',
-			'mediaConsent'
+			'documents'
 		]);
-		expect(
-			formalitiesOf({ status: { ...done, paymentStatus: 'PROBLEM' }, needsGuardian: true })[0]
-		).toEqual({ key: 'paymentStatus', state: 'problem' });
-	});
-
-	it('asks for a guardian only where one is needed', () => {
-		expect(openKeys({ ...done, guardianConsent: 'PENDING' }, true)).toEqual(['guardianConsent']);
-		expect(openKeys({ ...done, guardianConsent: 'PENDING' }, false)).toEqual([]);
-	});
-
-	it('asks what photos are allowed only once the signed consent is there', () => {
-		expect(openKeys({ ...done, mediaConsentStatus: 'NOT_SET' })).toEqual(['mediaConsentStatus']);
-		expect(openKeys({ ...done, mediaConsent: 'PENDING', mediaConsentStatus: 'NOT_SET' })).toEqual([
-			'mediaConsent'
+		expect(formalitiesOf({ paymentStatus: 'NEEDS_HUMAN_REVIEW', documents: ['PROBLEM'] })).toEqual([
+			{ key: 'paymentStatus', state: 'problem' },
+			{ key: 'documents', state: 'problem' }
 		]);
 	});
 
-	it('counts everything as pending without a row', () => {
-		expect(openKeys(undefined)).toEqual([
-			'paymentStatus',
-			'termsAndConditions',
-			'guardianConsent',
-			'mediaConsent'
-		]);
+	it('waits for the guardians as for the person', () => {
+		expect(formalitiesOf({ paymentStatus: 'DONE', documents: ['AWAITING_GUARDIAN'] })[1]).toEqual({
+			key: 'documents',
+			state: 'pending'
+		});
 	});
 });
 
-describe('needsGuardian', () => {
-	const startConference = new Date('2027-03-04');
-	const minor = { birthday: new Date('2010-01-01'), startConference };
-
-	it('is for those under age at the conference who do not supervise', () => {
-		expect(needsGuardian({ ...minor, isConferenceSupervisor: false })).toBe(true);
-		expect(needsGuardian({ ...minor, isConferenceSupervisor: true })).toBe(false);
-		expect(
-			needsGuardian({
-				birthday: new Date('2000-01-01'),
-				startConference,
-				isConferenceSupervisor: false
-			})
-		).toBe(false);
-	});
-
-	it('is assumed while the birthday is unknown', () => {
-		expect(needsGuardian({ birthday: null, startConference, isConferenceSupervisor: false })).toBe(
-			true
-		);
+describe('documentsProgress', () => {
+	it('counts the documents that ask for a signature, complete ones done', () => {
+		expect(documentsProgress(['COMPLETE', 'OPEN', 'NOT_REQUIRED', 'AWAITING_GUARDIAN'])).toEqual({
+			done: 1,
+			total: 3
+		});
+		expect(documentsProgress([])).toEqual({ done: 0, total: 0 });
 	});
 });
 
-describe('postalProgress', () => {
-	const progress = (status: FormalityStatuses) =>
-		postalProgress(formalitiesOf({ status, needsGuardian: true }));
+describe('goesByPost', () => {
+	const nothing = {
+		guardianSheet: false,
+		sentAt: null,
+		arrivedAt: null,
+		documentNumber: null,
+		scans: 0
+	};
 
-	it('counts the signed papers, the payment left out', () => {
-		expect(progress({ ...done, paymentStatus: 'PENDING' })).toEqual({ done: 3, total: 3 });
-		expect(progress({ ...done, guardianConsent: 'PROBLEM' })).toEqual({ done: 2, total: 3 });
+	it('leaves the post out for an adult with nothing posted', () => {
+		expect(goesByPost({ ...nothing, minor: false })).toBe(false);
 	});
 
-	it('counts the photo consent as open until it is known what it allows', () => {
-		expect(progress({ ...done, mediaConsentStatus: 'NOT_SET' })).toEqual({ done: 2, total: 3 });
+	it('shows the post for a minor, and while the age is unknown', () => {
+		expect(goesByPost({ ...nothing, minor: true })).toBe(true);
+		expect(goesByPost({ ...nothing, minor: undefined })).toBe(true);
 	});
-});
 
-describe('photoStatusShown', () => {
-	it('waits for the consent unless it is set already', () => {
-		expect(photoStatusShown({ mediaConsent: 'PENDING', mediaConsentStatus: 'NOT_SET' })).toBe(
-			false
-		);
-		expect(photoStatusShown({ mediaConsent: 'PENDING', mediaConsentStatus: 'NOT_ALLOWED' })).toBe(
-			true
-		);
-		expect(photoStatusShown({ mediaConsent: 'DONE', mediaConsentStatus: 'NOT_SET' })).toBe(true);
+	it('shows what an adult has on record from the paper flow', () => {
+		expect(goesByPost({ ...nothing, minor: false, scans: 1 })).toBe(true);
+		expect(goesByPost({ ...nothing, minor: false, documentNumber: 12 })).toBe(true);
+		expect(goesByPost({ ...nothing, minor: false, sentAt: new Date() })).toBe(true);
+		expect(goesByPost({ ...nothing, minor: false, arrivedAt: new Date() })).toBe(true);
+		expect(goesByPost({ ...nothing, minor: false, guardianSheet: true })).toBe(true);
 	});
 });

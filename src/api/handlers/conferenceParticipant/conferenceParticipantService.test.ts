@@ -70,7 +70,7 @@ vi.mock('#api/pubsub', () => ({
 }));
 vi.mock('#api/handlers/school/schoolService', () => ({}));
 
-const { postalFingerprintSchema, postalStatusSet, statusFields, upsertParticipantStatus } =
+const { postalFingerprintSchema, statusFields, upsertParticipantStatus } =
 	await import('./conferenceParticipantService');
 
 beforeEach(() => {
@@ -83,43 +83,13 @@ describe('statusFields', () => {
 	it('writes the fields given, and null keeps a field like leaving it out', () => {
 		expect(
 			statusFields({
-				termsAndConditions: 'DONE',
-				guardianConsent: null,
-				mediaConsentStatus: 'PARTIALLY_ALLOWED',
-				paymentStatus: 'DONE',
+				paymentStatus: null,
 				didAttend: false,
 				accessCardId: 'card'
 			})
 		).toEqual({
-			termsAndConditions: 'DONE',
-			guardianConsent: undefined,
-			mediaConsent: undefined,
-			mediaConsentStatus: 'PARTIALLY_ALLOWED',
-			paymentStatus: 'DONE',
+			paymentStatus: undefined,
 			didAttend: false
-		});
-	});
-});
-
-describe('postalStatusSet', () => {
-	it('says the documents arrived once a postal status is set to anything but pending', () => {
-		expect(postalStatusSet({ termsAndConditions: 'DONE' })).toBe(true);
-		expect(postalStatusSet({ mediaConsent: 'PROBLEM' })).toBe(true);
-		expect(postalStatusSet({ guardianConsent: 'PENDING', paymentStatus: 'DONE' })).toBe(false);
-		expect(postalStatusSet({ didAttend: true, termsAndConditions: null })).toBe(false);
-	});
-
-	it('notes the arrival with the status, keeping an earlier one', async () => {
-		await upsertParticipantStatus({
-			conferenceId: 'conference',
-			target: { existingId: 'own' },
-			args: { termsAndConditions: 'DONE' }
-		});
-		expect(steps).toContainEqual({
-			set: expect.objectContaining({
-				termsAndConditions: 'DONE',
-				postalArrivedAt: expect.anything()
-			})
 		});
 	});
 });
@@ -184,11 +154,11 @@ describe('the document number', () => {
 	});
 
 	it('is left alone, without a lock, by a change of something else', async () => {
-		await write({ termsAndConditions: 'DONE', assignedDocumentNumber: null });
+		await write({ paymentStatus: 'DONE', assignedDocumentNumber: null });
 		expect(steps).toEqual([
 			{
 				set: expect.objectContaining({
-					termsAndConditions: 'DONE',
+					paymentStatus: 'DONE',
 					assignedDocumentNumber: undefined
 				})
 			}

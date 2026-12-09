@@ -17,7 +17,7 @@ export interface DashboardLinkContext {
 	conferenceState?: ConferenceState;
 	isHeadDelegate?: boolean;
 	unlockPayments?: boolean;
-	unlockPostals?: boolean;
+	unlockDocuments?: boolean;
 	linkToPreparationGuide?: string | null;
 	/** Whether the guide inside the app is open to the caller: published, roles released. */
 	guideOpen?: boolean;
@@ -27,7 +27,6 @@ export interface DashboardLinkContext {
 	hasNationAssigned?: boolean;
 	membersLackCommittees?: boolean;
 	paymentStatus?: AdministrativeStatus;
-	postalRegistrationStatus?: AdministrativeStatus;
 	/** Whether the caller owes paperwork of their own (`owesOwnFormalities`); left out, they do. */
 	owesOwnFormalities?: boolean;
 	user?: { sub: string; email: string };
@@ -102,21 +101,19 @@ const dashboardLinks: DashboardLink[] = [
 		isImportant: () => true
 	},
 	{
-		id: 'postalRegistration',
-		icon: 'envelope-simple',
-		getTitle: () => m.postalRegistration(),
-		getDescription: () => m.postalRegistrationLinkDescription(),
+		id: 'documents',
+		icon: 'signature',
+		getTitle: () => m.documentsTitle(),
+		getDescription: () => m.documentsLinkDescription(),
 		getHref: (ctx) =>
-			resolve('/(authenticated)/dashboard/[conferenceId]/postal-registration', {
+			resolve('/(authenticated)/dashboard/[conferenceId]/documents', {
 				conferenceId: ctx.conferenceId
 			}),
 		showFor: ['delegation', 'singleParticipant', 'supervisor'],
-		// Supervisors also say there when their students' documents went
-		isVisible: (ctx) =>
-			ctx.userType === 'supervisor' ||
-			(ctx.owesOwnFormalities !== false && ctx.postalRegistrationStatus !== 'DONE'),
-		isDisabled: (ctx) => !ctx.unlockPostals,
-		getBadge: (ctx) => (!ctx.unlockPostals ? undefined : { value: '!', type: 'warning' }),
+		// signed in the app, a minor's guardian sheet by post; supervisors also send their students'
+		// sheets from there, whether or not they sign anything themselves
+		isVisible: (ctx) => ctx.userType === 'supervisor' || ctx.owesOwnFormalities !== false,
+		isDisabled: (ctx) => !ctx.unlockDocuments,
 		isImportant: () => true
 	},
 	{

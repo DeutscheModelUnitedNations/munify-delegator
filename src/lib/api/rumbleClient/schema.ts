@@ -1064,460 +1064,6 @@ export const schema = {
       },
       {
         "kind": "OBJECT",
-        "name": "Agreementdetail",
-        "fields": [
-          {
-            "name": "conferenceParticipantId",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "ID",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "createdAt",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "DateTime",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "field",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AgreementfieldEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "id",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "ID",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "participant",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Conferenceparticipant",
-                "kind": "OBJECT",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceparticipantOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceparticipantWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "search_distance",
-            "type": {
-              "kind": "SCALAR",
-              "name": "Float",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
-            "name": "source",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AgreementsourceEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "state",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AgreementstateEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "updatedAt",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "DateTime",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          }
-        ],
-        "interfaces": []
-      },
-      {
-        "kind": "INPUT_OBJECT",
-        "name": "AgreementdetailOrderInputArgument",
-        "inputFields": [
-          {
-            "name": "conferenceParticipantId",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "createdAt",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "field",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "id",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "source",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "state",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "updatedAt",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          }
-        ]
-      },
-      {
-        "kind": "ENUM",
-        "name": "AgreementdetailSearchFieldEnum",
-        "enumValues": [
-          {
-            "name": "conferenceParticipantId"
-          },
-          {
-            "name": "id"
-          }
-        ]
-      },
-      {
-        "kind": "INPUT_OBJECT",
-        "name": "AgreementdetailSearchInputArgument",
-        "inputFields": [
-          {
-            "name": "fields",
-            "type": {
-              "kind": "LIST",
-              "ofType": {
-                "kind": "NON_NULL",
-                "ofType": {
-                  "name": "AgreementdetailSearchFieldEnum",
-                  "kind": "ENUM",
-                  "ofType": null
-                }
-              }
-            }
-          },
-          {
-            "name": "term",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "String",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          }
-        ]
-      },
-      {
-        "kind": "INPUT_OBJECT",
-        "name": "AgreementdetailWhereInputArgument",
-        "inputFields": [
-          {
-            "name": "AND",
-            "type": {
-              "kind": "LIST",
-              "ofType": {
-                "kind": "NON_NULL",
-                "ofType": {
-                  "name": "AgreementdetailWhereInputArgument",
-                  "kind": "INPUT_OBJECT",
-                  "ofType": null
-                }
-              }
-            }
-          },
-          {
-            "name": "NOT",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "AgreementdetailWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "OR",
-            "type": {
-              "kind": "LIST",
-              "ofType": {
-                "kind": "NON_NULL",
-                "ofType": {
-                  "name": "AgreementdetailWhereInputArgument",
-                  "kind": "INPUT_OBJECT",
-                  "ofType": null
-                }
-              }
-            }
-          },
-          {
-            "name": "conferenceParticipantId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "createdAt",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "DateTimeWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "field",
-            "type": {
-              "kind": "ENUM",
-              "name": "AgreementfieldEnum",
-              "ofType": null
-            }
-          },
-          {
-            "name": "id",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "participant",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ConferenceparticipantWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "source",
-            "type": {
-              "kind": "ENUM",
-              "name": "AgreementsourceEnum",
-              "ofType": null
-            }
-          },
-          {
-            "name": "state",
-            "type": {
-              "kind": "ENUM",
-              "name": "AgreementstateEnum",
-              "ofType": null
-            }
-          },
-          {
-            "name": "updatedAt",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "DateTimeWhereInputArgument",
-              "ofType": null
-            }
-          }
-        ]
-      },
-      {
-        "kind": "ENUM",
-        "name": "AgreementfieldEnum",
-        "enumValues": [
-          {
-            "name": "guardian1Name"
-          },
-          {
-            "name": "guardian1Signature"
-          },
-          {
-            "name": "guardian2Name"
-          },
-          {
-            "name": "guardian2Signature"
-          },
-          {
-            "name": "guardianPlaceDate"
-          },
-          {
-            "name": "mediaAdvertising"
-          },
-          {
-            "name": "mediaByDmun"
-          },
-          {
-            "name": "mediaByOthers"
-          },
-          {
-            "name": "mediaDocumentation"
-          },
-          {
-            "name": "mediaGuardian1Name"
-          },
-          {
-            "name": "mediaGuardian1Signature"
-          },
-          {
-            "name": "mediaGuardian2Name"
-          },
-          {
-            "name": "mediaGuardian2Signature"
-          },
-          {
-            "name": "mediaGuardianPlaceDate"
-          },
-          {
-            "name": "mediaInternal"
-          },
-          {
-            "name": "mediaPapers"
-          },
-          {
-            "name": "mediaPhoto"
-          },
-          {
-            "name": "mediaPlaceDate"
-          },
-          {
-            "name": "mediaPress"
-          },
-          {
-            "name": "mediaSearch"
-          },
-          {
-            "name": "mediaSignature"
-          },
-          {
-            "name": "mediaSocial"
-          },
-          {
-            "name": "mediaVideo"
-          },
-          {
-            "name": "mediaWebsite"
-          },
-          {
-            "name": "termsAccepted"
-          },
-          {
-            "name": "termsPlaceDate"
-          },
-          {
-            "name": "termsSignature"
-          }
-        ]
-      },
-      {
-        "kind": "ENUM",
-        "name": "AgreementsourceEnum",
-        "enumValues": [
-          {
-            "name": "MANUAL"
-          },
-          {
-            "name": "SCAN"
-          }
-        ]
-      },
-      {
-        "kind": "ENUM",
-        "name": "AgreementstateEnum",
-        "enumValues": [
-          {
-            "name": "no"
-          },
-          {
-            "name": "unclear"
-          },
-          {
-            "name": "yes"
-          }
-        ]
-      },
-      {
-        "kind": "OBJECT",
         "name": "AiAssistantConference",
         "fields": [
           {
@@ -12377,34 +11923,6 @@ export const schema = {
         ]
       },
       {
-        "kind": "INPUT_OBJECT",
-        "name": "ClearSpanInput",
-        "inputFields": [
-          {
-            "name": "bottom",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "top",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          }
-        ]
-      },
-      {
         "kind": "OBJECT",
         "name": "CollectiveGroup",
         "fields": [
@@ -13898,6 +13416,18 @@ export const schema = {
             ]
           },
           {
+            "name": "ageOfMajority",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "applicationDeadline",
             "type": {
               "kind": "NON_NULL",
@@ -14288,41 +13818,6 @@ export const schema = {
             ]
           },
           {
-            "name": "contractFile",
-            "type": {
-              "kind": "OBJECT",
-              "name": "Storedfile",
-              "ofType": null
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "contractFileId",
-            "type": {
-              "kind": "SCALAR",
-              "name": "ID",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
             "name": "createdAt",
             "type": {
               "kind": "NON_NULL",
@@ -14471,6 +13966,65 @@ export const schema = {
             "args": []
           },
           {
+            "name": "documents",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Conferencedocument",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
             "name": "emailsPerSecond",
             "type": {
               "kind": "SCALAR",
@@ -14544,41 +14098,6 @@ export const schema = {
                 "kind": "SCALAR",
                 "ofType": null
               }
-            },
-            "args": []
-          },
-          {
-            "name": "guardianConsentFile",
-            "type": {
-              "kind": "OBJECT",
-              "name": "Storedfile",
-              "ofType": null
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "guardianConsentFileId",
-            "type": {
-              "kind": "SCALAR",
-              "name": "ID",
-              "ofType": null
             },
             "args": []
           },
@@ -14822,41 +14341,6 @@ export const schema = {
                 "kind": "SCALAR",
                 "ofType": null
               }
-            },
-            "args": []
-          },
-          {
-            "name": "mediaConsentFile",
-            "type": {
-              "kind": "OBJECT",
-              "name": "Storedfile",
-              "ofType": null
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "mediaConsentFileId",
-            "type": {
-              "kind": "SCALAR",
-              "name": "ID",
-              "ofType": null
             },
             "args": []
           },
@@ -15709,41 +15193,6 @@ export const schema = {
             ]
           },
           {
-            "name": "termsAndConditionsFile",
-            "type": {
-              "kind": "OBJECT",
-              "name": "Storedfile",
-              "ofType": null
-            },
-            "args": [
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "StoredfileWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "termsAndConditionsFileId",
-            "type": {
-              "kind": "SCALAR",
-              "name": "ID",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
             "name": "timezone",
             "type": {
               "kind": "NON_NULL",
@@ -15792,7 +15241,7 @@ export const schema = {
             "args": []
           },
           {
-            "name": "unlockPayments",
+            "name": "unlockDocuments",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -15804,7 +15253,7 @@ export const schema = {
             "args": []
           },
           {
-            "name": "unlockPostals",
+            "name": "unlockPayments",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -15869,6 +15318,18 @@ export const schema = {
           },
           {
             "name": "hasCalendarDay",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "hasPublishedDocument",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -15981,6 +15442,14 @@ export const schema = {
         "name": "ConferenceOrderInputArgument",
         "inputFields": [
           {
+            "name": "ageOfMajority",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "applicationDeadline",
             "type": {
               "kind": "ENUM",
@@ -16030,14 +15499,6 @@ export const schema = {
           },
           {
             "name": "certificateFileId",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "contractFileId",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -16102,14 +15563,6 @@ export const schema = {
           },
           {
             "name": "groupChatsEnabled",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianConsentFileId",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -16246,14 +15699,6 @@ export const schema = {
           },
           {
             "name": "mcpEnabled",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsentFileId",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -16461,14 +15906,6 @@ export const schema = {
             }
           },
           {
-            "name": "termsAndConditionsFileId",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "timezone",
             "type": {
               "kind": "ENUM",
@@ -16485,7 +15922,7 @@ export const schema = {
             }
           },
           {
-            "name": "unlockPayments",
+            "name": "unlockDocuments",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -16493,7 +15930,7 @@ export const schema = {
             }
           },
           {
-            "name": "unlockPostals",
+            "name": "unlockPayments",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -16614,16 +16051,10 @@ export const schema = {
             "name": "certificateFileId"
           },
           {
-            "name": "contractFileId"
-          },
-          {
             "name": "currency"
           },
           {
             "name": "emblemFileId"
-          },
-          {
-            "name": "guardianConsentFileId"
           },
           {
             "name": "iban"
@@ -16659,9 +16090,6 @@ export const schema = {
             "name": "longTitle"
           },
           {
-            "name": "mediaConsentFileId"
-          },
-          {
             "name": "postalApartment"
           },
           {
@@ -16681,9 +16109,6 @@ export const schema = {
           },
           {
             "name": "seriesId"
-          },
-          {
-            "name": "termsAndConditionsFileId"
           },
           {
             "name": "timezone"
@@ -16772,6 +16197,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "WaitinglistentryWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "ageOfMajority",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IntWhereInputArgument",
               "ofType": null
             }
           },
@@ -16880,22 +16313,6 @@ export const schema = {
             }
           },
           {
-            "name": "contractFile",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StoredfileWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "contractFileId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "createdAt",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -16932,6 +16349,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documents",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentWhereInputArgument",
               "ofType": null
             }
           },
@@ -16980,22 +16405,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "BooleanWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianConsentFile",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StoredfileWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianConsentFileId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
               "ofType": null
             }
           },
@@ -17156,22 +16565,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "BooleanWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsentFile",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StoredfileWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsentFileId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
               "ofType": null
             }
           },
@@ -17456,22 +16849,6 @@ export const schema = {
             }
           },
           {
-            "name": "termsAndConditionsFile",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "StoredfileWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "termsAndConditionsFileId",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "timezone",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -17488,7 +16865,7 @@ export const schema = {
             }
           },
           {
-            "name": "unlockPayments",
+            "name": "unlockDocuments",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "BooleanWhereInputArgument",
@@ -17496,7 +16873,7 @@ export const schema = {
             }
           },
           {
-            "name": "unlockPostals",
+            "name": "unlockPayments",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "BooleanWhereInputArgument",
@@ -17513,6 +16890,1378 @@ export const schema = {
           },
           {
             "name": "website",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringWhereInputArgument",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Conferencedocument",
+        "fields": [
+          {
+            "name": "audience",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "DocumentparticipationEnum",
+                    "kind": "ENUM",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "conditionFacts",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "String",
+                  "kind": "SCALAR",
+                  "ofType": null
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "conference",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conference",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "conferenceId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "currentVersion",
+            "type": {
+              "kind": "OBJECT",
+              "name": "Conferencedocumentversion",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentversionOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentversionWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "currentVersionId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "draftContent",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "JSON",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "draftUpdatedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "draftUpdatedById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "kind",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DocumentkindEnum",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "needsGuardianSignature",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paperOnly",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "signatures",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Documentsignature",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "sortOrder",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "step",
+            "type": {
+              "kind": "ENUM",
+              "name": "DocumentstepEnum",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "template",
+            "type": {
+              "kind": "OBJECT",
+              "name": "Documenttemplate",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumenttemplateOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumenttemplateWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "templateId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "title",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "validSignatureCount",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Int",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "versions",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Conferencedocumentversion",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentversionOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentversionSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentversionWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "ConferencedocumentOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "audience",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "conditionFacts",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "conferenceId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "currentVersionId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "draftContent",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "draftUpdatedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "draftUpdatedById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "kind",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "needsGuardianSignature",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "paperOnly",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "sortOrder",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "step",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "templateId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "title",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "ConferencedocumentSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "conditionFacts"
+          },
+          {
+            "name": "conferenceId"
+          },
+          {
+            "name": "currentVersionId"
+          },
+          {
+            "name": "draftUpdatedById"
+          },
+          {
+            "name": "id"
+          },
+          {
+            "name": "templateId"
+          },
+          {
+            "name": "title"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "ConferencedocumentSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "ConferencedocumentSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "ConferencedocumentWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "ConferencedocumentWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "ConferencedocumentWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "audience",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentparticipationEnumWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "conditionFacts",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringArrayWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "conference",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferenceWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "conferenceId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "currentVersion",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentversionWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "currentVersionId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "draftContent",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "draftUpdatedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "draftUpdatedById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "kind",
+            "type": {
+              "kind": "ENUM",
+              "name": "DocumentkindEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "needsGuardianSignature",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "paperOnly",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatures",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignatureWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "sortOrder",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IntWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "step",
+            "type": {
+              "kind": "ENUM",
+              "name": "DocumentstepEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "template",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumenttemplateWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "templateId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "title",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "versions",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentversionWhereInputArgument",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Conferencedocumentversion",
+        "fields": [
+          {
+            "name": "content",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "JSON",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "document",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferencedocument",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "hash",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "needsGuardianSignature",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "number",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "publishedBy",
+            "type": {
+              "kind": "OBJECT",
+              "name": "User",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "publishedById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "referencedVersionIds",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "String",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "requiresResign",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "title",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "ConferencedocumentversionOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "content",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "hash",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "needsGuardianSignature",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "number",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "publishedById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "referencedVersionIds",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "requiresResign",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "title",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "ConferencedocumentversionSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "documentId"
+          },
+          {
+            "name": "hash"
+          },
+          {
+            "name": "id"
+          },
+          {
+            "name": "publishedById"
+          },
+          {
+            "name": "referencedVersionIds"
+          },
+          {
+            "name": "title"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "ConferencedocumentversionSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "ConferencedocumentversionSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "ConferencedocumentversionWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "ConferencedocumentversionWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentversionWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "ConferencedocumentversionWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "content",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "document",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "hash",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "needsGuardianSignature",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "number",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IntWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "publishedBy",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "UserWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "publishedById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "referencedVersionIds",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringArrayWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "requiresResign",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "title",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "StringWhereInputArgument",
@@ -18564,65 +19313,6 @@ export const schema = {
             "args": []
           },
           {
-            "name": "agreementDetails",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Agreementdetail",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
             "name": "assignedDocumentNumber",
             "type": {
               "kind": "SCALAR",
@@ -18826,16 +19516,240 @@ export const schema = {
             "args": []
           },
           {
-            "name": "guardianConsent",
+            "name": "documentProgress",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
-                "name": "AdministrativestatusEnum",
-                "kind": "ENUM",
-                "ofType": null
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Documentprogress",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
               }
             },
-            "args": []
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentprogressOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentprogressSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentprogressWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "documentReviews",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Participantdocumentreview",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ParticipantdocumentreviewOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ParticipantdocumentreviewSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ParticipantdocumentreviewWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "documentSignatures",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Documentsignature",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "guardianSheets",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Guardiansheet",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
           },
           {
             "name": "id",
@@ -18844,30 +19758,6 @@ export const schema = {
               "ofType": {
                 "name": "ID",
                 "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "mediaConsent",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AdministrativestatusEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "mediaConsentStatus",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "MediaconsentstatusEnum",
-                "kind": "ENUM",
                 "ofType": null
               }
             },
@@ -19179,18 +20069,6 @@ export const schema = {
             ]
           },
           {
-            "name": "termsAndConditions",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AdministrativestatusEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
             "name": "updatedAt",
             "type": {
               "kind": "NON_NULL",
@@ -19291,31 +20169,7 @@ export const schema = {
             }
           },
           {
-            "name": "guardianConsent",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
             "name": "id",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsent",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsentStatus",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -19404,14 +20258,6 @@ export const schema = {
           },
           {
             "name": "schoolId",
-            "type": {
-              "kind": "ENUM",
-              "name": "SortingParameter",
-              "ofType": null
-            }
-          },
-          {
-            "name": "termsAndConditions",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -19543,14 +20389,6 @@ export const schema = {
             }
           },
           {
-            "name": "agreementDetails",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "AgreementdetailWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "assignedDocumentNumber",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -19615,10 +20453,34 @@ export const schema = {
             }
           },
           {
-            "name": "guardianConsent",
+            "name": "documentProgress",
             "type": {
-              "kind": "ENUM",
-              "name": "AdministrativestatusEnum",
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentprogressWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentReviews",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ParticipantdocumentreviewWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentSignatures",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignatureWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "guardianSheets",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "GuardiansheetWhereInputArgument",
               "ofType": null
             }
           },
@@ -19627,22 +20489,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsent",
-            "type": {
-              "kind": "ENUM",
-              "name": "AdministrativestatusEnum",
-              "ofType": null
-            }
-          },
-          {
-            "name": "mediaConsentStatus",
-            "type": {
-              "kind": "ENUM",
-              "name": "MediaconsentstatusEnum",
               "ofType": null
             }
           },
@@ -19763,14 +20609,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "ConferencesupervisorWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "termsAndConditions",
-            "type": {
-              "kind": "ENUM",
-              "name": "AdministrativestatusEnum",
               "ofType": null
             }
           },
@@ -24006,6 +24844,2884 @@ export const schema = {
         ]
       },
       {
+        "kind": "OBJECT",
+        "name": "DocumentSituation",
+        "fields": [
+          {
+            "name": "birthdayKnown",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "minor",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Boolean",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "participation",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "placeholders",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "JSON",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "unlocked",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "DocumentStatusEntry",
+        "fields": [
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "status",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "DocumentTodo",
+        "fields": [
+          {
+            "name": "failedDocumentPdfs",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "unclearGuardianSheets",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentinvalidationEnum",
+        "enumValues": [
+          {
+            "name": "DETAILS_CHANGED"
+          },
+          {
+            "name": "NEW_VERSION"
+          },
+          {
+            "name": "RESET"
+          },
+          {
+            "name": "TEAM"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentkindEnum",
+        "enumValues": [
+          {
+            "name": "REFERENCE"
+          },
+          {
+            "name": "SIGNED"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentparticipationEnum",
+        "enumValues": [
+          {
+            "name": "DELEGATE"
+          },
+          {
+            "name": "SINGLE"
+          },
+          {
+            "name": "SUPERVISOR"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentparticipationEnumWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentparticipationEnumWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentparticipationEnumWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentparticipationEnumWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "arrayContained",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentparticipationEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "arrayContains",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentparticipationEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "arrayOverlaps",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentparticipationEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "eq",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentparticipationEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "in",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "kind": "LIST",
+                  "ofType": {
+                    "kind": "NON_NULL",
+                    "ofType": {
+                      "name": "DocumentparticipationEnum",
+                      "kind": "ENUM",
+                      "ofType": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "isNotNull",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Boolean",
+              "ofType": null
+            }
+          },
+          {
+            "name": "isNull",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Boolean",
+              "ofType": null
+            }
+          },
+          {
+            "name": "ne",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentparticipationEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "notIn",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "kind": "LIST",
+                  "ofType": {
+                    "kind": "NON_NULL",
+                    "ofType": {
+                      "name": "DocumentparticipationEnum",
+                      "kind": "ENUM",
+                      "ofType": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Documentprogress",
+        "fields": [
+          {
+            "name": "answers",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "JSON",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "document",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferencedocument",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "participant",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferenceparticipant",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceparticipantOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceparticipantWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "version",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferencedocumentversion",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentversionOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentversionWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "versionId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentprogressOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "answers",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "versionId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentprogressSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "documentId"
+          },
+          {
+            "name": "id"
+          },
+          {
+            "name": "participantId"
+          },
+          {
+            "name": "versionId"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentprogressSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentprogressSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentprogressWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentprogressWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentprogressWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentprogressWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "answers",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "document",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participant",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferenceparticipantWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "version",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentversionWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "versionId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentreviewEnum",
+        "enumValues": [
+          {
+            "name": "PROBLEM"
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Documentsignature",
+        "fields": [
+          {
+            "name": "answers",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "JSON",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "changes",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Documentsignaturechange",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignaturechangeOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignaturechangeSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignaturechangeWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "detailsSnapshot",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "JSON",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "document",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferencedocument",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "invalidatedAt",
+            "type": {
+              "kind": "SCALAR",
+              "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "invalidatedBy",
+            "type": {
+              "kind": "OBJECT",
+              "name": "User",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "invalidatedById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "invalidatedReason",
+            "type": {
+              "kind": "ENUM",
+              "name": "DocumentinvalidationEnum",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "ip",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "participant",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferenceparticipant",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceparticipantOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceparticipantWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "pdfFile",
+            "type": {
+              "kind": "OBJECT",
+              "name": "Storedfile",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "StoredfileOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "StoredfileWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "pdfFileId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "recordedBy",
+            "type": {
+              "kind": "OBJECT",
+              "name": "User",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "recordedById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "scans",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Documentsignaturescan",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignaturescanOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignaturescanSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignaturescanWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "signatureFile",
+            "type": {
+              "kind": "OBJECT",
+              "name": "Storedfile",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "StoredfileOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "StoredfileWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "signatureFileId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "signedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "signerName",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "userAgent",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "version",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferencedocumentversion",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentversionOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentversionWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "versionId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "via",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DocumentsignatureviaEnum",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentsignatureOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "answers",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "detailsSnapshot",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "invalidatedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "invalidatedById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "invalidatedReason",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "ip",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "pdfFileId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "recordedById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatureFileId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signerName",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "userAgent",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "versionId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "via",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentsignatureSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "documentId"
+          },
+          {
+            "name": "id"
+          },
+          {
+            "name": "invalidatedById"
+          },
+          {
+            "name": "ip"
+          },
+          {
+            "name": "participantId"
+          },
+          {
+            "name": "pdfFileId"
+          },
+          {
+            "name": "recordedById"
+          },
+          {
+            "name": "signatureFileId"
+          },
+          {
+            "name": "signerName"
+          },
+          {
+            "name": "userAgent"
+          },
+          {
+            "name": "versionId"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentsignatureSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentsignatureSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentsignatureWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentsignatureWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignatureWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentsignatureWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "answers",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "changes",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignaturechangeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "detailsSnapshot",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "document",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "invalidatedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "invalidatedBy",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "UserWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "invalidatedById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "invalidatedReason",
+            "type": {
+              "kind": "ENUM",
+              "name": "DocumentinvalidationEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "ip",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participant",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferenceparticipantWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "pdfFile",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StoredfileWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "pdfFileId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "recordedBy",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "UserWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "recordedById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "scans",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignaturescanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatureFile",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StoredfileWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatureFileId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signerName",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "userAgent",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "version",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentversionWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "versionId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "via",
+            "type": {
+              "kind": "ENUM",
+              "name": "DocumentsignatureviaEnum",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Documentsignaturechange",
+        "fields": [
+          {
+            "name": "after",
+            "type": {
+              "kind": "SCALAR",
+              "name": "JSON",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "before",
+            "type": {
+              "kind": "SCALAR",
+              "name": "JSON",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "changedBy",
+            "type": {
+              "kind": "OBJECT",
+              "name": "User",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "changedById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "fieldId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "reason",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "signature",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Documentsignature",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "signatureId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentsignaturechangeOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "after",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "before",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "changedById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "fieldId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "reason",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatureId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentsignaturechangeSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "changedById"
+          },
+          {
+            "name": "fieldId"
+          },
+          {
+            "name": "id"
+          },
+          {
+            "name": "reason"
+          },
+          {
+            "name": "signatureId"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentsignaturechangeSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentsignaturechangeSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentsignaturechangeWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentsignaturechangeWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignaturechangeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentsignaturechangeWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "after",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "before",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "changedBy",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "UserWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "changedById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "fieldId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "reason",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signature",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignatureWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatureId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Documentsignaturescan",
+        "fields": [
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "scan",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Postalscan",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PostalscanOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PostalscanWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "scanId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "signature",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Documentsignature",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "signatureId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentsignaturescanOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "scanId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatureId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentsignaturescanSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "id"
+          },
+          {
+            "name": "scanId"
+          },
+          {
+            "name": "signatureId"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentsignaturescanSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentsignaturescanSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumentsignaturescanWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentsignaturescanWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignaturescanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumentsignaturescanWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "scan",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "PostalscanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "scanId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signature",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignatureWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatureId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentsignatureviaEnum",
+        "enumValues": [
+          {
+            "name": "DIGITAL"
+          },
+          {
+            "name": "PAPER"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "DocumentstepEnum",
+        "enumValues": [
+          {
+            "name": "AGE"
+          },
+          {
+            "name": "DETAILS"
+          },
+          {
+            "name": "DONE"
+          },
+          {
+            "name": "GUARDIAN_POST"
+          },
+          {
+            "name": "GUARDIAN_SHEET"
+          },
+          {
+            "name": "INFO"
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Documenttemplate",
+        "fields": [
+          {
+            "name": "content",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "JSON",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "kind",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DocumentkindEnum",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "sortOrder",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "title",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "updatedBy",
+            "type": {
+              "kind": "OBJECT",
+              "name": "User",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "updatedById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumenttemplateOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "content",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "kind",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "sortOrder",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "title",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "DocumenttemplateWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumenttemplateWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumenttemplateWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "DocumenttemplateWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "content",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "JSONWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "kind",
+            "type": {
+              "kind": "ENUM",
+              "name": "DocumentkindEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "sortOrder",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IntWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "title",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedBy",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "UserWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
         "kind": "SCALAR",
         "name": "EmailAddress"
       },
@@ -24168,6 +27884,9 @@ export const schema = {
           },
           {
             "name": "DELEGATION_MEMBER_JOINED"
+          },
+          {
+            "name": "DOCUMENTS_SIGNED"
           },
           {
             "name": "OPEN_ISSUES_REMINDER"
@@ -25641,6 +29360,1350 @@ export const schema = {
           },
           {
             "name": "NO_STATEMENT"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "GuardianSheetDownloader",
+        "enumValues": [
+          {
+            "name": "OWN"
+          },
+          {
+            "name": "TEAM"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "GuardianreadingsourceEnum",
+        "enumValues": [
+          {
+            "name": "MANUAL"
+          },
+          {
+            "name": "SCAN"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "GuardianreadingvalueEnum",
+        "enumValues": [
+          {
+            "name": "NO"
+          },
+          {
+            "name": "UNCLEAR"
+          },
+          {
+            "name": "YES"
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Guardiansheet",
+        "fields": [
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "downloadedAt",
+            "type": {
+              "kind": "SCALAR",
+              "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "guardianNames",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "String",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "participant",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferenceparticipant",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceparticipantOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceparticipantWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "readings",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Guardiansheetreading",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetreadingOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetreadingSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetreadingWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "signatures",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Guardiansheetsignature",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetsignatureOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetsignatureSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetsignatureWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "supersededAt",
+            "type": {
+              "kind": "SCALAR",
+              "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "GuardiansheetOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "downloadedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "guardianNames",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "supersededAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "GuardiansheetSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "guardianNames"
+          },
+          {
+            "name": "id"
+          },
+          {
+            "name": "participantId"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "GuardiansheetSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "GuardiansheetSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "GuardiansheetWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "GuardiansheetWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "GuardiansheetWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "GuardiansheetWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "downloadedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "guardianNames",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringArrayWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participant",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferenceparticipantWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "readings",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "GuardiansheetreadingWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatures",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "GuardiansheetsignatureWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "supersededAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Guardiansheetreading",
+        "fields": [
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "document",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferencedocument",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "guardianIndex",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "placeDate",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "GuardianreadingvalueEnum",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "readBy",
+            "type": {
+              "kind": "OBJECT",
+              "name": "User",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "readById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "scan",
+            "type": {
+              "kind": "OBJECT",
+              "name": "Postalscan",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PostalscanOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PostalscanWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "scanId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "sheet",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Guardiansheet",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "sheetId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "signed",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "GuardianreadingvalueEnum",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "source",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "GuardianreadingsourceEnum",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "GuardiansheetreadingOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "guardianIndex",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "placeDate",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "readById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "scanId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "sheetId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signed",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "source",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "GuardiansheetreadingSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "documentId"
+          },
+          {
+            "name": "id"
+          },
+          {
+            "name": "readById"
+          },
+          {
+            "name": "scanId"
+          },
+          {
+            "name": "sheetId"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "GuardiansheetreadingSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "GuardiansheetreadingSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "GuardiansheetreadingWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "GuardiansheetreadingWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "GuardiansheetreadingWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "GuardiansheetreadingWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "document",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "guardianIndex",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IntWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "placeDate",
+            "type": {
+              "kind": "ENUM",
+              "name": "GuardianreadingvalueEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "readBy",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "UserWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "readById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "scan",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "PostalscanWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "scanId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "sheet",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "GuardiansheetWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "sheetId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signed",
+            "type": {
+              "kind": "ENUM",
+              "name": "GuardianreadingvalueEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "source",
+            "type": {
+              "kind": "ENUM",
+              "name": "GuardianreadingsourceEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Guardiansheetsignature",
+        "fields": [
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "sheet",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Guardiansheet",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "GuardiansheetWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "sheetId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "signature",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Documentsignature",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "signatureId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "GuardiansheetsignatureOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "sheetId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatureId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "GuardiansheetsignatureSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "id"
+          },
+          {
+            "name": "sheetId"
+          },
+          {
+            "name": "signatureId"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "GuardiansheetsignatureSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "GuardiansheetsignatureSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "GuardiansheetsignatureWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "GuardiansheetsignatureWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "GuardiansheetsignatureWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "GuardiansheetsignatureWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "sheet",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "GuardiansheetWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "sheetId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signature",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignatureWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signatureId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
           }
         ]
       },
@@ -30825,15 +35888,6 @@ export const schema = {
         "enumValues": [
           {
             "name": "certificate"
-          },
-          {
-            "name": "contract"
-          },
-          {
-            "name": "guardianConsent"
-          },
-          {
-            "name": "mediaConsent"
           }
         ]
       },
@@ -31460,24 +36514,6 @@ export const schema = {
         ]
       },
       {
-        "kind": "ENUM",
-        "name": "MediaconsentstatusEnum",
-        "enumValues": [
-          {
-            "name": "ALLOWED_ALL"
-          },
-          {
-            "name": "NOT_ALLOWED"
-          },
-          {
-            "name": "NOT_SET"
-          },
-          {
-            "name": "PARTIALLY_ALLOWED"
-          }
-        ]
-      },
-      {
         "kind": "OBJECT",
         "name": "MessagingTerms",
         "fields": [
@@ -31791,6 +36827,53 @@ export const schema = {
                     "name": "Int",
                     "kind": "SCALAR",
                     "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "addConferenceDocumentsFromTemplates",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Conferencedocument",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "templateIds",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "kind": "LIST",
+                    "ofType": {
+                      "kind": "NON_NULL",
+                      "ofType": {
+                        "name": "ID",
+                        "kind": "SCALAR",
+                        "ofType": null
+                      }
+                    }
                   }
                 }
               }
@@ -33035,6 +38118,52 @@ export const schema = {
             ]
           },
           {
+            "name": "createConferenceDocument",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferencedocument",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "kind",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "DocumentkindEnum",
+                    "kind": "ENUM",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "String",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "createConferenceSeries",
             "type": {
               "kind": "NON_NULL",
@@ -33290,6 +38419,41 @@ export const schema = {
                   "kind": "SCALAR",
                   "name": "String",
                   "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "createDocumentTemplate",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Documenttemplate",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "kind",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "DocumentkindEnum",
+                    "kind": "ENUM",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "String",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
                 }
               }
             ]
@@ -34543,6 +39707,30 @@ export const schema = {
             ]
           },
           {
+            "name": "deleteConferenceDocument",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "deleteConferenceSeries",
             "type": {
               "kind": "NON_NULL",
@@ -34616,6 +39804,30 @@ export const schema = {
           },
           {
             "name": "deleteDelegationMember",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "deleteDocumentTemplate",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -35618,19 +40830,37 @@ export const schema = {
             ]
           },
           {
-            "name": "issueDocumentCodes",
+            "name": "invalidateDocumentSignature",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
-                "kind": "LIST",
-                "ofType": {
+                "name": "Documentsignature",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "signatureId",
+                "type": {
                   "kind": "NON_NULL",
                   "ofType": {
-                    "name": "SignedCode",
-                    "kind": "OBJECT",
+                    "name": "ID",
+                    "kind": "SCALAR",
                     "ofType": null
                   }
                 }
+              }
+            ]
+          },
+          {
+            "name": "issueGuardianSheet",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Guardiansheet",
+                "kind": "OBJECT",
+                "ofType": null
               }
             },
             "args": [
@@ -35646,15 +40876,7 @@ export const schema = {
                 }
               },
               {
-                "name": "layouts",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "JSON",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "pages",
+                "name": "guardianNames",
                 "type": {
                   "kind": "NON_NULL",
                   "ofType": {
@@ -35662,22 +40884,11 @@ export const schema = {
                     "ofType": {
                       "kind": "NON_NULL",
                       "ofType": {
-                        "name": "PrintedPageInput",
-                        "kind": "INPUT_OBJECT",
+                        "name": "PersonName",
+                        "kind": "SCALAR",
                         "ofType": null
                       }
                     }
-                  }
-                }
-              },
-              {
-                "name": "userId",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
                   }
                 }
               }
@@ -36338,6 +41549,41 @@ export const schema = {
             ]
           },
           {
+            "name": "publishConferenceDocument",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferencedocument",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "requiresResign",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Boolean",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "publishGuideChanges",
             "type": {
               "kind": "NON_NULL",
@@ -36473,18 +41719,29 @@ export const schema = {
             ]
           },
           {
-            "name": "recordPaperReadings",
+            "name": "recordPaperSignature",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
-                "name": "Boolean",
-                "kind": "SCALAR",
+                "name": "Documentsignature",
+                "kind": "OBJECT",
                 "ofType": null
               }
             },
             "args": [
               {
-                "name": "conferenceId",
+                "name": "answers",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "JSON",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "documentId",
                 "type": {
                   "kind": "NON_NULL",
                   "ofType": {
@@ -36495,39 +41752,22 @@ export const schema = {
                 }
               },
               {
-                "name": "confirm",
+                "name": "participantId",
                 "type": {
                   "kind": "NON_NULL",
                   "ofType": {
-                    "name": "Boolean",
+                    "name": "ID",
                     "kind": "SCALAR",
                     "ofType": null
                   }
                 }
               },
               {
-                "name": "readings",
+                "name": "signedAt",
                 "type": {
                   "kind": "NON_NULL",
                   "ofType": {
-                    "kind": "LIST",
-                    "ofType": {
-                      "kind": "NON_NULL",
-                      "ofType": {
-                        "name": "PaperReadingInput",
-                        "kind": "INPUT_OBJECT",
-                        "ofType": null
-                      }
-                    }
-                  }
-                }
-              },
-              {
-                "name": "userId",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
+                    "name": "Date",
                     "kind": "SCALAR",
                     "ofType": null
                   }
@@ -36904,6 +42144,77 @@ export const schema = {
                     "name": "ID",
                     "kind": "SCALAR",
                     "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "reorderConferenceDocuments",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "ids",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "kind": "LIST",
+                    "ofType": {
+                      "kind": "NON_NULL",
+                      "ofType": {
+                        "name": "ID",
+                        "kind": "SCALAR",
+                        "ofType": null
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "reorderDocumentTemplates",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "ids",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "kind": "LIST",
+                    "ofType": {
+                      "kind": "NON_NULL",
+                      "ofType": {
+                        "name": "ID",
+                        "kind": "SCALAR",
+                        "ofType": null
+                      }
+                    }
                   }
                 }
               }
@@ -37304,11 +42615,11 @@ export const schema = {
             ]
           },
           {
-            "name": "resolveChatReport",
+            "name": "resetConferenceDocumentToTemplate",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
-                "name": "Chatreport",
+                "name": "Conferencedocument",
                 "kind": "OBJECT",
                 "ofType": null
               }
@@ -37316,6 +42627,30 @@ export const schema = {
             "args": [
               {
                 "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "resetMyDocuments",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferenceparticipant",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
                 "type": {
                   "kind": "NON_NULL",
                   "ofType": {
@@ -37490,6 +42825,52 @@ export const schema = {
             "args": [
               {
                 "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "saveDocumentProgress",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Documentprogress",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "answers",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "JSON",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "documentId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "versionId",
                 "type": {
                   "kind": "NON_NULL",
                   "ofType": {
@@ -38071,49 +43452,6 @@ export const schema = {
                     "kind": "ENUM",
                     "ofType": null
                   }
-                }
-              }
-            ]
-          },
-          {
-            "name": "setAgreementDetail",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Boolean",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "conferenceParticipantId",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              },
-              {
-                "name": "field",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "AgreementfieldEnum",
-                    "kind": "ENUM",
-                    "ofType": null
-                  }
-                }
-              },
-              {
-                "name": "state",
-                "type": {
-                  "kind": "ENUM",
-                  "name": "AgreementstateEnum",
-                  "ofType": null
                 }
               }
             ]
@@ -38709,6 +44047,49 @@ export const schema = {
             ]
           },
           {
+            "name": "setDocumentReview",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "documentId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "participantId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "review",
+                "type": {
+                  "kind": "ENUM",
+                  "name": "DocumentreviewEnum",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
             "name": "setGroupMessageNotificationEmails",
             "type": {
               "kind": "NON_NULL",
@@ -38726,6 +44107,74 @@ export const schema = {
                   "ofType": {
                     "name": "Boolean",
                     "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "setGuardianReading",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Guardiansheetreading",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "documentId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "guardianIndex",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Int",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "placeDate",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "GuardianreadingvalueEnum",
+                    "kind": "ENUM",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "sheetId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "signed",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "GuardianreadingvalueEnum",
+                    "kind": "ENUM",
                     "ofType": null
                   }
                 }
@@ -39159,6 +44608,71 @@ export const schema = {
                   "kind": "NON_NULL",
                   "ofType": {
                     "name": "Boolean",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "signDocument",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Documentsignature",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "answers",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "JSON",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "documentId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "signerName",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "String",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "strokes",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "JSON",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "versionId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
                     "kind": "SCALAR",
                     "ofType": null
                   }
@@ -40253,6 +45767,14 @@ export const schema = {
             },
             "args": [
               {
+                "name": "ageOfMajority",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "applicationDeadline",
                 "type": {
                   "kind": "SCALAR",
@@ -40286,14 +45808,6 @@ export const schema = {
               },
               {
                 "name": "certificateFileId",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "ID",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "contractFileId",
                 "type": {
                   "kind": "SCALAR",
                   "name": "ID",
@@ -40337,14 +45851,6 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "Boolean",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "guardianConsentFileId",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "ID",
                   "ofType": null
                 }
               },
@@ -40476,14 +45982,6 @@ export const schema = {
                 "type": {
                   "kind": "SCALAR",
                   "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "mediaConsentFileId",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "ID",
                   "ofType": null
                 }
               },
@@ -40688,14 +46186,6 @@ export const schema = {
                 }
               },
               {
-                "name": "termsAndConditionsFileId",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "ID",
-                  "ofType": null
-                }
-              },
-              {
                 "name": "timezone",
                 "type": {
                   "kind": "SCALAR",
@@ -40712,6 +46202,14 @@ export const schema = {
                 }
               },
               {
+                "name": "unlockDocuments",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Boolean",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "unlockPayments",
                 "type": {
                   "kind": "SCALAR",
@@ -40720,7 +46218,44 @@ export const schema = {
                 }
               },
               {
-                "name": "unlockPostals",
+                "name": "website",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "String",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "updateConferenceDocument",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferencedocument",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "draftContent",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "JSON",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "expectedDraftUpdatedAt",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "DateTime",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "guardiansSign",
                 "type": {
                   "kind": "SCALAR",
                   "name": "Boolean",
@@ -40728,7 +46263,18 @@ export const schema = {
                 }
               },
               {
-                "name": "website",
+                "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "title",
                 "type": {
                   "kind": "SCALAR",
                   "name": "String",
@@ -40963,6 +46509,54 @@ export const schema = {
                     "kind": "SCALAR",
                     "ofType": null
                   }
+                }
+              }
+            ]
+          },
+          {
+            "name": "updateDocumentTemplate",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Documenttemplate",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "content",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "JSON",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "guardiansSign",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Boolean",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "String",
+                  "ofType": null
                 }
               }
             ]
@@ -42746,14 +48340,6 @@ export const schema = {
                 }
               },
               {
-                "name": "guardianConsent",
-                "type": {
-                  "kind": "ENUM",
-                  "name": "AdministrativestatusEnum",
-                  "ofType": null
-                }
-              },
-              {
                 "name": "id",
                 "type": {
                   "kind": "SCALAR",
@@ -42762,31 +48348,7 @@ export const schema = {
                 }
               },
               {
-                "name": "mediaConsent",
-                "type": {
-                  "kind": "ENUM",
-                  "name": "AdministrativestatusEnum",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "mediaConsentStatus",
-                "type": {
-                  "kind": "ENUM",
-                  "name": "MediaconsentstatusEnum",
-                  "ofType": null
-                }
-              },
-              {
                 "name": "paymentStatus",
-                "type": {
-                  "kind": "ENUM",
-                  "name": "AdministrativestatusEnum",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "termsAndConditions",
                 "type": {
                   "kind": "ENUM",
                   "name": "AdministrativestatusEnum",
@@ -44675,7 +50237,7 @@ export const schema = {
             "type": {
               "kind": "NON_NULL",
               "ofType": {
-                "name": "AgreementstateEnum",
+                "name": "ReadingState",
                 "kind": "ENUM",
                 "ofType": null
               }
@@ -46094,6 +51656,420 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IntWhereInputArgument",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Participantdocumentreview",
+        "fields": [
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "document",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferencedocument",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferencedocumentWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "participant",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferenceparticipant",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceparticipantOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceparticipantWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "review",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DocumentreviewEnum",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "reviewedBy",
+            "type": {
+              "kind": "OBJECT",
+              "name": "User",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "reviewedById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "ParticipantdocumentreviewOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "review",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "reviewedById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "ParticipantdocumentreviewSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "documentId"
+          },
+          {
+            "name": "id"
+          },
+          {
+            "name": "participantId"
+          },
+          {
+            "name": "reviewedById"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "ParticipantdocumentreviewSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "ParticipantdocumentreviewSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "ParticipantdocumentreviewWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "ParticipantdocumentreviewWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ParticipantdocumentreviewWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "ParticipantdocumentreviewWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "document",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferencedocumentWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participant",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferenceparticipantWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "participantId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "review",
+            "type": {
+              "kind": "ENUM",
+              "name": "DocumentreviewEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "reviewedBy",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "UserWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "reviewedById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
               "ofType": null
             }
           }
@@ -48168,21 +54144,6 @@ export const schema = {
       },
       {
         "kind": "ENUM",
-        "name": "PostalDocument",
-        "enumValues": [
-          {
-            "name": "contract"
-          },
-          {
-            "name": "guardianConsent"
-          },
-          {
-            "name": "mediaConsent"
-          }
-        ]
-      },
-      {
-        "kind": "ENUM",
         "name": "PostalScanOutcome",
         "enumValues": [
           {
@@ -48746,117 +54707,6 @@ export const schema = {
         "interfaces": []
       },
       {
-        "kind": "INPUT_OBJECT",
-        "name": "PrintedInkInput",
-        "inputFields": [
-          {
-            "name": "clear",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ClearSpanInput",
-              "ofType": null
-            }
-          },
-          {
-            "name": "core",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "field",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "String",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "ink",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          }
-        ]
-      },
-      {
-        "kind": "INPUT_OBJECT",
-        "name": "PrintedPageInput",
-        "inputFields": [
-          {
-            "name": "document",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "PostalDocument",
-                "kind": "ENUM",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "height",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "page",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          },
-          {
-            "name": "printedInk",
-            "type": {
-              "kind": "LIST",
-              "ofType": {
-                "kind": "NON_NULL",
-                "ofType": {
-                  "name": "PrintedInkInput",
-                  "kind": "INPUT_OBJECT",
-                  "ofType": null
-                }
-              }
-            }
-          },
-          {
-            "name": "width",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Float",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            }
-          }
-        ]
-      },
-      {
         "kind": "ENUM",
         "name": "ProfileField",
         "enumValues": [
@@ -49057,89 +54907,6 @@ export const schema = {
                     "kind": "SCALAR",
                     "ofType": null
                   }
-                }
-              }
-            ]
-          },
-          {
-            "name": "agreementDetail",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Agreementdetail",
-                "kind": "OBJECT",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "id",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "name": "agreementDetails",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Agreementdetail",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailWhereInputArgument",
-                  "ofType": null
                 }
               }
             ]
@@ -50913,6 +56680,36 @@ export const schema = {
             ]
           },
           {
+            "name": "conferenceDocuments",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Conferencedocument",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "conferenceEmailFooter",
             "type": {
               "kind": "NON_NULL",
@@ -51973,6 +57770,116 @@ export const schema = {
             ]
           },
           {
+            "name": "documentSituationOf",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DocumentSituation",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "participantId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "documentStatuses",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "DocumentStatusEntry",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "participantIds",
+                "type": {
+                  "kind": "LIST",
+                  "ofType": {
+                    "kind": "NON_NULL",
+                    "ofType": {
+                      "name": "ID",
+                      "kind": "SCALAR",
+                      "ofType": null
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "documentTemplates",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Documenttemplate",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentTodo",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DocumentTodo",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "emailLog",
             "type": {
               "kind": "NON_NULL",
@@ -52454,6 +58361,41 @@ export const schema = {
                   "kind": "ENUM",
                   "name": "StatsFilter",
                   "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "guardianSheetDownloader",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "GuardianSheetDownloader",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "sheetId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
                 }
               }
             ]
@@ -53118,6 +59060,30 @@ export const schema = {
               }
             },
             "args": []
+          },
+          {
+            "name": "myDocumentSituation",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DocumentSituation",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
           },
           {
             "name": "myFollowableAgendaItems",
@@ -56223,6 +62189,21 @@ export const schema = {
         "interfaces": []
       },
       {
+        "kind": "ENUM",
+        "name": "ReadingState",
+        "enumValues": [
+          {
+            "name": "no"
+          },
+          {
+            "name": "unclear"
+          },
+          {
+            "name": "yes"
+          }
+        ]
+      },
+      {
         "kind": "OBJECT",
         "name": "RegeneratedInvitation",
         "fields": [
@@ -57553,7 +63534,7 @@ export const schema = {
             "name": "alreadyScanned"
           },
           {
-            "name": "guardianConsentOpen"
+            "name": "documentsOpen"
           },
           {
             "name": "notInConference"
@@ -57566,9 +63547,6 @@ export const schema = {
           },
           {
             "name": "teamMember"
-          },
-          {
-            "name": "termsOpen"
           }
         ]
       },
@@ -57628,6 +63606,15 @@ export const schema = {
             "args": []
           },
           {
+            "name": "documentsStatus",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "familyName",
             "type": {
               "kind": "SCALAR",
@@ -57654,18 +63641,6 @@ export const schema = {
               "kind": "SCALAR",
               "name": "String",
               "ofType": null
-            },
-            "args": []
-          },
-          {
-            "name": "guardianConsent",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AdministrativestatusEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
             },
             "args": []
           },
@@ -57831,18 +63806,6 @@ export const schema = {
               "kind": "SCALAR",
               "name": "String",
               "ofType": null
-            },
-            "args": []
-          },
-          {
-            "name": "termsAndConditions",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "AdministrativestatusEnum",
-                "kind": "ENUM",
-                "ofType": null
-              }
             },
             "args": []
           },
@@ -61289,6 +67252,36 @@ export const schema = {
             "args": []
           },
           {
+            "name": "documentProgress",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "StatisticsResultDocumentProgress",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsPaymentProgress",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultDocumentsPaymentProgress",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "gender",
             "type": {
               "kind": "NON_NULL",
@@ -61336,18 +67329,6 @@ export const schema = {
               "kind": "NON_NULL",
               "ofType": {
                 "name": "StatisticsResultPaymentTransfers",
-                "kind": "OBJECT",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalPaymentProgress",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "StatisticsResultPostalPaymentProgress",
                 "kind": "OBJECT",
                 "ofType": null
               }
@@ -62007,6 +67988,333 @@ export const schema = {
       },
       {
         "kind": "OBJECT",
+        "name": "StatisticsResultDocumentDay",
+        "fields": [
+          {
+            "name": "date",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Date",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "signed",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "StatisticsResultDocumentProgress",
+        "fields": [
+          {
+            "name": "asked",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "awaitingGuardian",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "complete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "inProgress",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "open",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "problem",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "resign",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "timeline",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "StatisticsResultDocumentDay",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "title",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "StatisticsResultDocumentsPaymentProgress",
+        "fields": [
+          {
+            "name": "bothComplete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsDone",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsOnlyComplete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsPending",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsPercentage",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentsProblem",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "maxParticipants",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "neitherComplete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paymentDone",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paymentOnlyComplete",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paymentPending",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paymentPercentage",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "paymentProblem",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
         "name": "StatisticsResultNationality",
         "fields": [
           {
@@ -62476,169 +68784,6 @@ export const schema = {
           },
           {
             "name": "unreportedCount",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          }
-        ],
-        "interfaces": []
-      },
-      {
-        "kind": "OBJECT",
-        "name": "StatisticsResultPostalPaymentProgress",
-        "fields": [
-          {
-            "name": "bothComplete",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "maxParticipants",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "neitherComplete",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "paymentDone",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "paymentOnlyComplete",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "paymentPending",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "paymentPercentage",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "paymentProblem",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalDone",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalOnlyComplete",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalPending",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalPercentage",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalProblem",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -64235,65 +70380,6 @@ export const schema = {
             ]
           },
           {
-            "name": "contractOf",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Conference",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
             "name": "createdAt",
             "type": {
               "kind": "NON_NULL",
@@ -64372,65 +70458,6 @@ export const schema = {
               "ofType": null
             },
             "args": []
-          },
-          {
-            "name": "guardianConsentOf",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Conference",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
           },
           {
             "name": "guidePageFileOf",
@@ -64576,65 +70603,6 @@ export const schema = {
           },
           {
             "name": "logoOf",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Conference",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "mediaConsentOf",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -64844,6 +70812,124 @@ export const schema = {
             "args": []
           },
           {
+            "name": "signatureImageOf",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Documentsignature",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "signaturePdfOf",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Documentsignature",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "DocumentsignatureWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
             "name": "sitePlanOf",
             "type": {
               "kind": "NON_NULL",
@@ -64913,65 +70999,6 @@ export const schema = {
               }
             },
             "args": []
-          },
-          {
-            "name": "termsAndConditionsOf",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Conference",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "ConferenceWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
           },
           {
             "name": "updatedAt",
@@ -65153,14 +71180,6 @@ export const schema = {
             }
           },
           {
-            "name": "contractOf",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ConferenceWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "createdAt",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -65181,14 +71200,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "StringWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "guardianConsentOf",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ConferenceWhereInputArgument",
               "ofType": null
             }
           },
@@ -65233,14 +71244,6 @@ export const schema = {
             }
           },
           {
-            "name": "mediaConsentOf",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ConferenceWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
             "name": "mimeType",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -65273,6 +71276,22 @@ export const schema = {
             }
           },
           {
+            "name": "signatureImageOf",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignatureWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "signaturePdfOf",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DocumentsignatureWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
             "name": "sitePlanOf",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -65285,14 +71304,6 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IntWhereInputArgument",
-              "ofType": null
-            }
-          },
-          {
-            "name": "termsAndConditionsOf",
-            "type": {
-              "kind": "INPUT_OBJECT",
-              "name": "ConferenceWhereInputArgument",
               "ofType": null
             }
           },
@@ -65776,89 +71787,6 @@ export const schema = {
                 "type": {
                   "kind": "INPUT_OBJECT",
                   "name": "AccountactionWhereInputArgument",
-                  "ofType": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "agreementDetail",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Agreementdetail",
-                "kind": "OBJECT",
-                "ofType": null
-              }
-            },
-            "args": [
-              {
-                "name": "id",
-                "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ID",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "name": "agreementDetails",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "Agreementdetail",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
-            },
-            "args": [
-              {
-                "name": "limit",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "offset",
-                "type": {
-                  "kind": "SCALAR",
-                  "name": "Int",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "orderBy",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailOrderInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "search",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailSearchInputArgument",
-                  "ofType": null
-                }
-              },
-              {
-                "name": "where",
-                "type": {
-                  "kind": "INPUT_OBJECT",
-                  "name": "AgreementdetailWhereInputArgument",
                   "ofType": null
                 }
               }
@@ -67289,6 +73217,36 @@ export const schema = {
             ]
           },
           {
+            "name": "conferenceDocuments",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Conferencedocument",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "conferenceEmailFooter",
             "type": {
               "kind": "NON_NULL",
@@ -68096,6 +74054,92 @@ export const schema = {
             ]
           },
           {
+            "name": "documentStatuses",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "DocumentStatusEntry",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "participantIds",
+                "type": {
+                  "kind": "LIST",
+                  "ofType": {
+                    "kind": "NON_NULL",
+                    "ofType": {
+                      "name": "ID",
+                      "kind": "SCALAR",
+                      "ofType": null
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "documentTemplates",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Documenttemplate",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "documentTodo",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DocumentTodo",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "emailLog",
             "type": {
               "kind": "NON_NULL",
@@ -68567,6 +74611,30 @@ export const schema = {
               }
             },
             "args": []
+          },
+          {
+            "name": "myDocumentSituation",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DocumentSituation",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
           },
           {
             "name": "myFollowableAgendaItems",

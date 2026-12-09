@@ -5,6 +5,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import PieChart from '#lib/components/charts/echarts/PieChart.svelte';
 	import { formatInTimezone } from '#lib/helpers/conferenceTimezoneDate';
+	import ShowSelectionToggle from './ShowSelectionToggle.svelte';
 
 	interface Props {
 		surveyId: string;
@@ -66,23 +67,6 @@
 			logger.error('Failed to toggle hidden status', error);
 		}
 	};
-
-	const toggleShowSelection = async ({
-		id,
-		currentValue
-	}: {
-		id: string;
-		currentValue: boolean;
-	}) => {
-		try {
-			await client.mutate.updateSurveyQuestion({
-				__args: { id, showSelectionOnDashboard: !currentValue },
-				id: true
-			});
-		} catch (error) {
-			logger.error('Failed to toggle showSelectionOnDashboard', error);
-		}
-	};
 </script>
 
 {#snippet optionStats()}
@@ -120,8 +104,10 @@
 							<span class="truncate">{option.title}</span>
 							<span class="shrink-0 font-semibold tabular-nums">
 								{option.countSurveyAnswers}{#if option.upperLimit > 0}<span
-										class="font-normal text-base-content/40">/{option.upperLimit}</span
-									>{/if}
+										class="font-normal text-base-content/40"
+									>
+										/{option.upperLimit}
+									</span>{/if}
 							</span>
 						</div>
 						<progress
@@ -194,17 +180,7 @@
 	<footer
 		class="flex flex-col gap-3 border-t border-base-300 pt-4 sm:flex-row sm:items-center sm:justify-between"
 	>
-		<label class="flex cursor-pointer flex-wrap items-center gap-2">
-			<input
-				type="checkbox"
-				class="toggle toggle-sm toggle-success"
-				checked={survey.showSelectionOnDashboard}
-				onchange={() =>
-					toggleShowSelection({ id: survey.id, currentValue: survey.showSelectionOnDashboard })}
-			/>
-			<span class="text-sm">{m.showSelectionOnDashboard()}</span>
-			<span class="text-xs text-base-content/50">({m.showSelectionOnDashboardDescription()})</span>
-		</label>
+		<ShowSelectionToggle surveyId={survey.id} checked={survey.showSelectionOnDashboard} compact />
 		<a
 			class="btn btn-sm btn-primary"
 			href={resolve(`dashboard/${conferenceId}/team/survey/${survey.id}`)}

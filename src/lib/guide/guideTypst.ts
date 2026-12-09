@@ -47,7 +47,13 @@ function hrefOf(mark: GuideMark) {
  * Wraps the content in its marks, in order. The `;` ends the call: without it a following "(" or
  * "." would continue it (`#strong[a](b)` is an argument list).
  */
-function applyMarks({ content, marks }: { content: string; marks: GuideMark[] | undefined }) {
+export function applyMarks({
+	content,
+	marks
+}: {
+	content: string;
+	marks: GuideMark[] | undefined;
+}) {
 	const wrapped = (marks ?? []).reduce((out, mark) => {
 		switch (mark.type) {
 			case 'bold':
@@ -240,7 +246,7 @@ export function committeeTextToTypst({
 		.map(escapeText)
 		.join(' · ');
 	return `${typstPreamble({ brand: header.brand, lang: header.lang })}
-#set page(paper: "a4", margin: (x: 25mm, top: 20mm, bottom: 30mm), footer: ${typstFooter(footer)})
+#set page(paper: "a4", margin: (x: 25mm, top: 20mm, bottom: 30mm), footer: ${typstFooter({ left: footer })})
 
 ${titleBlock(header)}
 

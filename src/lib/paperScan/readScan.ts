@@ -35,23 +35,33 @@ export function readPageOfCode({
 	return areas ? readPaper({ picture, areas, located }) : [];
 }
 
+/**
+ * The guardian sheet a page's code names (`docs/architecture/documents.md`), if it is one's, and
+ * the document signed on it.
+ */
+export function sheetPageOfCode(
+	code: string | null
+): { sheetId: string; documentId: string } | undefined {
+	const claims = code ? parseSignedCode(code)?.claims : undefined;
+	if (claims?.kind !== 'print' || claims.sheetId === undefined) return undefined;
+	return { sheetId: claims.sheetId, documentId: claims.documentId };
+}
+
 /** The fields printed on the page whose code is `code`; none for a page without any. */
 export const fieldsOfCode = (code: string): PaperField[] =>
 	areasOfCode(code)?.areas.map(({ field }) => field) ?? [];
 
 /**
- * Where the fields of the page whose code is `code` are read in `picture`, whose markers are `located`;
- * `null` for a page without any, or where the markers do not tell how it lies.
+ * Where the fields of the page whose code is `code` are read in a picture whose markers are
+ * `located`; `null` for a page without any, or where the markers do not tell how it lies.
  */
 export function zonesOfCode({
-	picture,
 	code,
 	located
 }: {
-	picture: Picture;
 	code: string;
 	located: readonly FoundMarker[];
 }): FieldZone[] | null {
 	const areas = areasOfCode(code);
-	return areas && pageZones({ picture, areas, located });
+	return areas && pageZones({ areas, located });
 }

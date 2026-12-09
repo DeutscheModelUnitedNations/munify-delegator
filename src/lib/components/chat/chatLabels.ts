@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages';
-import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
+import { roleDisplayName } from '#lib/helpers/conferenceRole';
 import type { ChatInbox, ChatKind, ChatSide } from '#lib/helpers/chat';
 
 /**
@@ -22,9 +22,10 @@ export interface ContactLabelSource {
 
 /** The role's name: the nation in the reader's language, or the role's own. */
 export function contactName(contact: ContactLabelSource) {
-	return contact.nationAlpha3Code
-		? getFullTranslatedCountryNameFromISO3Code(contact.nationAlpha3Code)
-		: (contact.roleName ?? m.chatUnknownRole());
+	return (
+		roleDisplayName({ nationAlpha3Code: contact.nationAlpha3Code, name: contact.roleName }) ??
+		m.chatUnknownRole()
+	);
 }
 
 /**

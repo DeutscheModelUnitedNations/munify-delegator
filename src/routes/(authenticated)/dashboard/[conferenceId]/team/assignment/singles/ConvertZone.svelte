@@ -34,12 +34,12 @@
 		{#each converted as { singleParticipantId, single } (singleParticipantId)}
 			<li class="flex items-center justify-between gap-2 text-sm">
 				{#if single}
-					<span
-						>{formatNames({
+					<span>
+						{formatNames({
 							givenName: single.user.givenName,
 							familyName: single.user.familyName
-						})}</span
-					>
+						})}
+					</span>
 				{/if}
 				<button
 					class="btn btn-ghost btn-xs"

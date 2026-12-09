@@ -40,9 +40,6 @@ export async function fetchMyConferenceParticipation({
 			__args: { where: forUser },
 			id: true,
 			paymentStatus: true,
-			termsAndConditions: true,
-			guardianConsent: true,
-			mediaConsent: true,
 			didAttend: true
 		}),
 		// a list, so a conference id that does not exist yields nothing rather than an error

@@ -1,3 +1,7 @@
+import {
+	renderDocumentsSignedEmail,
+	sampleDocumentsSigned
+} from '../documentSignature/documentsSignedEmail';
 import { localeOfUser } from '#api/services/requestLocale';
 import { m } from '#lib/paraglide/messages';
 import { isAlwaysSent } from '#lib/helpers/emailKinds';
@@ -18,6 +22,7 @@ import {
 	wordingIn,
 	type ConferenceWording
 } from './emailDelivery';
+import { fullName } from '#lib/helpers/fullName';
 
 /** A mail of `kind` as the conference would send it, addressed to `user` with made-up details. */
 export async function previewEmail({
@@ -78,6 +83,13 @@ export async function previewEmail({
 			origin,
 			wording
 		});
+	if (kind === 'DOCUMENTS_SIGNED')
+		return renderDocumentsSignedEmail({
+			recipient: user,
+			notice: sampleDocumentsSigned({ conferenceId, conferenceTitle: conference.title }),
+			origin,
+			wording
+		});
 	if (kind === 'SCAN_PROBLEM')
 		return renderScanProblemEmail({
 			recipient: user,
@@ -119,9 +131,6 @@ export async function previewEmail({
 	const sample = (person: Partial<SnapshotPerson> & { user: SnapshotUser }): SnapshotPerson => ({
 		participantId: person.user.id,
 		paymentStatus: 'PENDING',
-		termsAndConditions: 'PENDING',
-		guardianConsent: 'PENDING',
-		mediaConsent: 'PENDING',
 		didAttend: true,
 		delegation: {
 			id: 'sample-delegation',
@@ -174,14 +183,14 @@ export async function previewEmail({
 			id: 'preview',
 			role: 'PARTICIPANT_CARE',
 			user,
-			inviterName: `${user.givenName} ${user.familyName}`
+			inviterName: fullName(user)
 		},
 		students: [student, rejectedStudent],
 		student,
 		supervisor,
 		member: student,
 		waitingListEntry: { id: 'preview', user },
-		field: 'termsAndConditions',
+		field: 'documents',
 		review: {
 			id: 'preview',
 			authorParticipantId: user.id,
@@ -230,7 +239,7 @@ function previewInvitationEmail({
 			recipientEmail: user.email,
 			conferenceTitle: conference.title,
 			role: 'PARTICIPANT_CARE',
-			inviterName: `${user.givenName} ${user.familyName}`,
+			inviterName: fullName(user),
 			inviteUrl: `${origin}/auth/accept-invitation?token=preview`,
 			expiresAt: getInvitationExpiryDate()
 		},

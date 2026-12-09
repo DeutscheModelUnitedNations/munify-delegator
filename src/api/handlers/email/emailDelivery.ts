@@ -1,6 +1,7 @@
+import { sql } from 'drizzle-orm';
 import { db, schema } from '#api/db/db';
 import { assertFirstEntryExists } from '@m1212e/rumble';
-import { mailTransport } from './mailTransport';
+import { mailTransport, type EmailAttachment } from './mailTransport';
 import { localeOfUser, runWithLocale } from '#api/services/requestLocale';
 import { getLocale, toLocale, type Locale } from '#lib/paraglide/runtime';
 import { renderEmail, NotificationEmail } from './templates/index';
@@ -62,6 +63,8 @@ export interface RenderedEmail {
 	html: string;
 	text: string;
 	replyTo?: string;
+	/** Files sent along (the signed documents' PDFs). */
+	attachments?: EmailAttachment[];
 }
 
 /**
@@ -276,27 +279,15 @@ export async function deliver({
 	render: () => Promise<RenderedEmail>;
 }) {
 	try {
-		const { subject, html, text, replyTo } = await render();
-		const result = await mailTransport.sendEmail({ to, subject, html, text, replyTo });
+		const { subject, html, text, replyTo, attachments } = await render();
+		const result = await mailTransport.sendEmail({ to, subject, html, text, replyTo, attachments });
 		return await settle({ logIds, error: sendingError(result) });
 	} catch (error) {
 		return settle({ logIds, error: errorText(error) });
 	}
 }
 
-/**
- * Sends one mail the team sends by hand, as a log row of its own: it is sent however often it was
- * before. Answers why it failed, `undefined` when it went out.
- */
-export async function sendByHand({
-	conferenceId,
-	kind,
-	userId,
-	subjectKey,
-	to,
-	sentById,
-	render
-}: {
+type ByHandMail = {
 	conferenceId: string;
 	kind: EmailKind;
 	/** None for a team invitation, which goes to an address. */
@@ -306,24 +297,71 @@ export async function sendByHand({
 	/** None for a mail the app sends where something happens (a paper submitted). */
 	sentById: string | null;
 	render: () => Promise<RenderedEmail>;
-}) {
+};
+
+/** The log row a mail sent by hand starts as, while it is being sent. */
+const byHandRow = ({ conferenceId, kind, userId, subjectKey, to, sentById }: ByHandMail) => ({
+	conferenceId,
+	kind,
+	userId,
+	subjectKey,
+	trigger: 'MANUAL' as const,
+	sentById,
+	status: 'SENDING' as const,
+	attempts: 1,
+	email: to
+});
+
+/** Sends the mail of a log row just written, and announces the row. */
+async function deliverLogged({ id, mail }: { id: string; mail: ByHandMail }) {
+	emailLogPubsub.created();
+	const error = await deliver({ logIds: [id], to: mail.to, render: mail.render });
+	emailLogPubsub.updated(id);
+	return error;
+}
+
+/**
+ * Sends one mail the team sends by hand, as a log row of its own: it is sent however often it was
+ * before. Answers why it failed, `undefined` when it went out.
+ */
+export async function sendByHand(mail: ByHandMail) {
 	const row = await db
 		.insert(schema.emailLog)
-		.values({
-			conferenceId,
-			kind,
-			userId,
-			subjectKey,
-			trigger: 'MANUAL',
-			sentById,
-			status: 'SENDING',
-			attempts: 1,
-			email: to
-		})
+		.values(byHandRow(mail))
 		.returning({ id: schema.emailLog.id })
 		.then(assertFirstEntryExists);
-	emailLogPubsub.created();
-	const error = await deliver({ logIds: [row.id], to, render });
-	emailLogPubsub.updated(row.id);
-	return error;
+	return deliverLogged({ id: row.id, mail });
+}
+
+/**
+ * Sends a mail the app sends where something happens, unless one of the same kind and subject went
+ * (or is going) to the person already; a failed one is sent again. Decided under a lock on the
+ * subject, so two triggers at the same moment send it once. Answers why it failed, `undefined`
+ * when it went out or was sent before.
+ */
+export async function sendOnceByHand(mail: ByHandMail) {
+	const { conferenceId, kind, userId, subjectKey } = mail;
+	const row = await db.transaction(async (tx) => {
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtextextended(${`mail:${conferenceId}:${kind}:${userId}:${subjectKey}`}, 0))`
+		);
+		const sent = await tx.query.emailLog.findFirst({
+			where: {
+				conferenceId,
+				kind,
+				userId: userId ?? { isNull: true },
+				subjectKey,
+				status: { ne: 'FAILED' }
+			},
+			columns: { id: true }
+		});
+		if (sent) return undefined;
+		const [inserted] = await tx
+			.insert(schema.emailLog)
+			.values(byHandRow(mail))
+			.returning({ id: schema.emailLog.id });
+		return inserted;
+	});
+	if (!row) return undefined;
+	return deliverLogged({ id: row.id, mail });
 }

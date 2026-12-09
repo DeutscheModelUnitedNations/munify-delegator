@@ -71,9 +71,9 @@
 
 			<div class="divider"></div>
 
-			<a class="link link-hover text-sm" href={resolve('my-account')}
-				>{m.teamTenderManagePreferences()}</a
-			>
+			<a class="link link-hover text-sm" href={resolve('my-account')}>
+				{m.teamTenderManagePreferences()}
+			</a>
 		</div>
 	</div>
 </div>

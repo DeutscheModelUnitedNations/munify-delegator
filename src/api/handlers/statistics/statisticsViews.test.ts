@@ -6,7 +6,7 @@ import {
 	dietOf,
 	nationalityDistributionOf,
 	paperStatsOf,
-	postalPaymentProgressOf,
+	documentsPaymentProgressOf,
 	registrationStatisticsOf,
 	registrationTimelineOf,
 	roleBasedOf,
@@ -18,7 +18,7 @@ import { matchesStatsFilter } from './statisticsFilters';
 type PeopleRow = Parameters<typeof supervisorStatsOf>[0][number];
 type DelegationsRow = Parameters<typeof roleBasedOf>[0]['delegations'][number];
 type AgesRow = Parameters<typeof ageStatisticsOf>[0]['ages'][number];
-type StatusRow = Parameters<typeof postalPaymentProgressOf>[0][number];
+type StatusRow = Parameters<typeof documentsPaymentProgressOf>[0][number];
 
 const person = (overrides: Partial<PeopleRow>): PeopleRow => ({
 	conferenceId: 'c',
@@ -241,40 +241,40 @@ describe('ageStatisticsOf', () => {
 	});
 });
 
-describe('postalPaymentProgressOf', () => {
+describe('documentsPaymentProgressOf', () => {
 	const status = (overrides: Partial<StatusRow>): StatusRow => ({
 		conferenceId: 'c',
 		expected: true,
 		hasStatus: true,
 		paymentStatus: 'PENDING',
-		postalDone: false,
-		postalProblem: false,
+		documentsDone: false,
+		documentsProblem: false,
 		didAttend: false,
 		count: 1,
 		...overrides
 	});
 
 	test('measures progress against everyone expected, with or without a status row', () => {
-		const postalPaymentProgress = postalPaymentProgressOf([
-			status({ paymentStatus: 'DONE', postalDone: true, count: 2 }),
+		const documentsPaymentProgress = documentsPaymentProgressOf([
+			status({ paymentStatus: 'DONE', documentsDone: true, count: 2 }),
 			status({ paymentStatus: 'DONE' }),
-			status({ postalProblem: true }),
+			status({ documentsProblem: true }),
 			status({ hasStatus: false, paymentStatus: null, count: 4 }),
 			status({ expected: false, paymentStatus: 'DONE', didAttend: true })
 		]);
 
-		expect(postalPaymentProgress).toEqual({
+		expect(documentsPaymentProgress).toEqual({
 			maxParticipants: 8,
-			postalDone: 2,
-			postalPending: 1,
-			postalProblem: 1,
-			postalPercentage: 25,
+			documentsDone: 2,
+			documentsPending: 1,
+			documentsProblem: 1,
+			documentsPercentage: 25,
 			paymentDone: 3,
 			paymentPending: 1,
 			paymentProblem: 0,
 			paymentPercentage: 38,
 			bothComplete: 2,
-			postalOnlyComplete: 0,
+			documentsOnlyComplete: 0,
 			paymentOnlyComplete: 1,
 			neitherComplete: 5
 		});

@@ -3,7 +3,7 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import type { PageProps } from './$types';
 	import RegistrationStepPage from '../RegistrationStepPage.svelte';
-	import SupervisorSteps from '../apply/SupervisorSteps.svelte';
+	import SupervisorSteps from '../../../dashboard/[conferenceId]/stages/Registration/apply/SupervisorSteps.svelte';
 	import AgeNotice from '#lib/components/registration/AgeNotice.svelte';
 
 	// Its own page as well as a path of the dashboard's form: a supervisor may sign up after

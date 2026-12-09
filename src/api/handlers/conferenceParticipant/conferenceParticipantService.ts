@@ -6,8 +6,7 @@ import { and, eq, inArray, isNotNull, isNull, max, or, sql } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
-import { agreementDetailPubsub, conferenceParticipantPubsub } from '#api/pubsub';
-import { forgetRejectedDetails } from '#api/handlers/agreementDetail/agreementDetailService';
+import { conferenceParticipantPubsub } from '#api/pubsub';
 import { resolveSchoolChoice, type SchoolChoice } from '#api/handlers/school/schoolService';
 import { z } from 'zod';
 import type { ParticipantStatusTarget } from './conferenceParticipantPermissions';
@@ -96,7 +95,7 @@ export async function changeParticipantSchool({
  * with it: the number is on their papers already. Refuses (CONFLICT) a number another participant of
  * the conference has.
  */
-export async function documentNumberToWrite({
+async function documentNumberToWrite({
 	tx,
 	conferenceId,
 	existingId,
@@ -160,12 +159,6 @@ async function nextDocumentNumber({ tx, conferenceId }: { tx: Transaction; confe
 }
 
 export type StatusUpdateArgs = {
-	termsAndConditions?:
-		(typeof schema.conferenceParticipant.$inferInsert)['termsAndConditions'] | null;
-	guardianConsent?: (typeof schema.conferenceParticipant.$inferInsert)['guardianConsent'] | null;
-	mediaConsent?: (typeof schema.conferenceParticipant.$inferInsert)['mediaConsent'] | null;
-	mediaConsentStatus?:
-		(typeof schema.conferenceParticipant.$inferInsert)['mediaConsentStatus'] | null;
 	paymentStatus?: (typeof schema.conferenceParticipant.$inferInsert)['paymentStatus'] | null;
 	didAttend?: boolean | null;
 	assignedDocumentNumber?: number | null;
@@ -194,20 +187,9 @@ async function assertAccessCardFree({
 /** The plain status fields to write; `null` keeps a field, like leaving it out. */
 export function statusFields(args: StatusUpdateArgs) {
 	return {
-		termsAndConditions: args.termsAndConditions ?? undefined,
-		guardianConsent: args.guardianConsent ?? undefined,
-		mediaConsent: args.mediaConsent ?? undefined,
-		mediaConsentStatus: args.mediaConsentStatus ?? undefined,
 		paymentStatus: args.paymentStatus ?? undefined,
 		didAttend: args.didAttend ?? undefined
 	};
-}
-
-/** Whether the arguments set a postal document's status to anything but pending: it arrived. */
-export function postalStatusSet(args: StatusUpdateArgs) {
-	return [args.termsAndConditions, args.guardianConsent, args.mediaConsent].some(
-		(status) => !!status && status !== 'PENDING'
-	);
 }
 
 /** The time the documents first arrived: kept once set. */
@@ -279,8 +261,7 @@ export async function reportPostalSent({
  * Writes the given fields of a participant's status where `assertCanUpsertParticipantStatus`
  * pointed: the existing row, or a new one for the user. Left out and `null` both keep a field.
  * Refuses (CONFLICT) an access card another participant of the conference carries and a document
- * number another one has. A document newly marked as a problem loses what scans told of it. Returns the
- * row's id.
+ * number another one has. Returns the row's id.
  */
 export async function upsertParticipantStatus({
 	conferenceId,
@@ -295,7 +276,7 @@ export async function upsertParticipantStatus({
 	const accessCardId = args.accessCardId ?? undefined;
 	await assertAccessCardFree({ conferenceId, accessCardId, ownId: existingId });
 
-	const { id, forgotten } = await db.transaction(async (tx) => {
+	const id = await db.transaction(async (tx) => {
 		const values = {
 			...statusFields(args),
 			assignedDocumentNumber: await documentNumberToWrite({ tx, conferenceId, existingId, args }),
@@ -303,38 +284,26 @@ export async function upsertParticipantStatus({
 		};
 
 		if ('existingId' in target) {
-			const { termsAndConditions, guardianConsent, mediaConsent } = values;
-			const forgotten = await forgetRejectedDetails({
-				tx,
-				participantId: target.existingId,
-				set: { termsAndConditions, guardianConsent, mediaConsent }
-			});
 			await tx
 				.update(schema.conferenceParticipant)
-				.set({
-					...values,
-					postalArrivedAt: postalStatusSet(args) ? firstArrival : undefined,
-					updatedAt: new Date()
-				})
+				.set({ ...values, updatedAt: new Date() })
 				.where(
 					whereRows({ table: schema.conferenceParticipant, filter: { id: target.existingId } })
 				);
-			return { id: target.existingId, forgotten };
+			return target.existingId;
 		}
 		const created = await tx
 			.insert(schema.conferenceParticipant)
 			.values({
 				...values,
-				postalArrivedAt: postalStatusSet(args) ? new Date() : undefined,
 				userId: target.userId,
 				conferenceId
 			})
 			.returning({ id: schema.conferenceParticipant.id })
 			.then(assertFirstEntryExists);
-		return { id: created.id, forgotten: false };
+		return created.id;
 	});
 
-	if (forgotten) agreementDetailPubsub.removed();
 	if (!existingId) conferenceParticipantPubsub.created();
 	conferenceParticipantPubsub.updated(id);
 	return id;
@@ -382,8 +351,8 @@ export async function setAttendanceForAll(args: {
 }
 
 /**
- * Whether the person is 18 by the start of the conference: what decides if a guardian has to
- * consent. Answered as a flag, so the people who see someone's paperwork (their co-delegates, for
+ * Whether the person has reached the conference's age of majority by its start (without a
+ * birthday they have not): what decides if a guardian has to consent. Answered as a flag, so the people who see someone's paperwork (their co-delegates, for
  * one) learn whether a guardian is involved, not the birthday.
  */
 export async function isOfAgeAtConference(participantId: string) {
@@ -392,12 +361,14 @@ export async function isOfAgeAtConference(participantId: string) {
 		columns: {},
 		with: {
 			user: { columns: { birthday: true } },
-			conference: { columns: { startConference: true } }
+			conference: { columns: { startConference: true, ageOfMajority: true } }
 		}
 	});
+	if (!participant) return false;
 	return ofAgeAtConference({
-		startConference: participant?.conference.startConference,
-		dateOfBirth: participant?.user.birthday
+		startConference: participant.conference.startConference,
+		dateOfBirth: participant.user.birthday,
+		ageOfMajority: participant.conference.ageOfMajority
 	});
 }
 

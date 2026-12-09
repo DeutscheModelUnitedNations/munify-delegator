@@ -102,13 +102,19 @@ export const downloadFromURL = async ({
 };
 
 /**
- * Triggers a browser download for a blob
+ * Triggers a browser download for a blob. The object URL is revoked a second later, once the
+ * click has handed the file over (revoking at once can cancel the download in some browsers).
  */
 export const triggerDownload = ({ blob, filename }: { blob: Blob; filename: string }): void => {
 	const url = URL.createObjectURL(blob);
-	const a = document.createElement('a');
-	a.href = url;
-	a.download = filename;
-	a.click();
-	URL.revokeObjectURL(url);
+	try {
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = filename;
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+	} finally {
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
 };

@@ -26,13 +26,3 @@ export function fetchPapers(person: { userId: string; conferenceId: string }) {
 		versions: { id: true, reviews: { id: true } }
 	});
 }
-
-const statusBadges: Partial<Record<string, string>> = {
-	ACCEPTED: 'badge-success',
-	CHANGES_REQUESTED: 'badge-error',
-	SUBMITTED: 'badge-info',
-	REVISED: 'badge-accent'
-};
-
-/** The badge color of a paper's status. */
-export const paperStatusBadge = (status: string) => statusBadges[status] ?? 'badge-ghost';

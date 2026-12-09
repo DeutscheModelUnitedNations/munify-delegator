@@ -41,6 +41,15 @@ describe('conferenceSettingSchemas', () => {
 		expect(accepts(schema, 13.5)).toBe(false);
 	});
 
+	it('takes an age of majority from 14 to 21', () => {
+		const schema = conferenceSettingSchemas.ageOfMajority;
+		expect(accepts(schema, 18)).toBe(true);
+		expect(accepts(schema, 21)).toBe(true);
+		expect(accepts(schema, 13)).toBe(false);
+		expect(accepts(schema, 22)).toBe(false);
+		expect(accepts(schema, 18.5)).toBe(false);
+	});
+
 	it('leaves out and clears every setting', () => {
 		for (const schema of Object.values(conferenceSettingSchemas)) {
 			expect(accepts(schema, undefined)).toBe(true);
@@ -95,11 +104,6 @@ describe('documentLayoutArgsSchema', () => {
 				m.documentLayoutInvalid()
 			]);
 		}
-	});
-
-	it("refuses another document's layout", () => {
-		const parsed = documentLayoutArgsSchema.safeParse(args(defaultLayout('guardianConsent')));
-		expect(parsed.success).toBe(false);
 	});
 
 	it('refuses a document that has no layout', () => {

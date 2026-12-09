@@ -2,10 +2,11 @@
 	import IconPicker from '#lib/components/IconPicker.svelte';
 	import { onMount } from 'svelte';
 	import worldCountries from '@deutschemodelunitednations/world-countries';
-	import { toast } from 'svelte-sonner';
 	import { z } from 'zod';
 	import FormFieldset from '#lib/components/form/FormFieldset.svelte';
 	import { m } from '#lib/paraglide/messages';
+	import { copyText } from '#lib/utils/copyText';
+	import { triggerDownload } from '#lib/utils/downloadHelpers';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import {
 		emptyRequestForm,
@@ -84,18 +85,13 @@
 		importError = false;
 	};
 
-	const copyJson = async () => {
-		await navigator.clipboard.writeText(jsonText);
-		toast.success(m.conferenceRequestCopied());
-	};
+	const copyJson = () => copyText({ text: jsonText, success: m.conferenceRequestCopied() });
 
 	const downloadJson = () => {
-		const url = URL.createObjectURL(new Blob([jsonText], { type: 'application/json' }));
-		const link = document.createElement('a');
-		link.href = url;
-		link.download = `${form.title.trim().replace(/\W+/g, '-').toLowerCase() || 'conference'}.json`;
-		link.click();
-		URL.revokeObjectURL(url);
+		triggerDownload({
+			blob: new Blob([jsonText], { type: 'application/json' }),
+			filename: `${form.title.trim().replace(/\W+/g, '-').toLowerCase() || 'conference'}.json`
+		});
 	};
 
 	const addNation = ({
@@ -297,9 +293,9 @@
 								</button>
 							</div>
 							<div class="flex flex-col">
-								<label class="label mb-2 whitespace-break-spaces" for="icon-{nsa.key}"
-									>{m.iconName()}</label
-								>
+								<label class="label mb-2 whitespace-break-spaces" for="icon-{nsa.key}">
+									{m.iconName()}
+								</label>
 								<div class="join w-full">
 									<IconPicker
 										value={nsa.icon}
@@ -337,9 +333,9 @@
 									<input class="input w-full" bind:value={role.name} />
 								</label>
 								<div class="flex flex-col">
-									<label class="label mb-2 whitespace-break-spaces" for="icon-{role.key}"
-										>{m.iconName()}</label
-									>
+									<label class="label mb-2 whitespace-break-spaces" for="icon-{role.key}">
+										{m.iconName()}
+									</label>
 									<div class="join w-full">
 										<IconPicker
 											value={role.icon}

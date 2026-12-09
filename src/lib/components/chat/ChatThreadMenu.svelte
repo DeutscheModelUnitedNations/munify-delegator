@@ -5,6 +5,7 @@
 	care.
 -->
 <script lang="ts">
+	import DropdownMenu from '#lib/components/DropdownMenu.svelte';
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -49,48 +50,36 @@
 	}
 </script>
 
-<div class="dropdown dropdown-end">
-	<button
-		type="button"
-		class="btn btn-ghost btn-sm btn-square"
-		aria-label={m.chatMoreActions()}
-		data-testid="chat-menu"
-	>
-		<i aria-hidden="true" class="ph-duotone ph-dots-three-vertical text-lg"></i>
-	</button>
-	<ul
-		class="menu dropdown-content bg-base-100 rounded-box border-base-300 z-10 w-64 border p-2 shadow-lg"
-	>
-		{#if direct}
-			<li>
-				<button type="button" onclick={() => setBlocked(!blockedByMe)} data-testid="chat-block">
-					<i aria-hidden="true" class="ph-duotone ph-prohibit"></i>
-					{blockedByMe ? m.chatUnblock() : m.chatBlock()}
-				</button>
-			</li>
-		{/if}
-		{#if muted !== undefined}
-			<li>
-				<button
-					type="button"
-					onclick={() => setMuted(!muted)}
-					aria-pressed={muted}
-					data-testid="chat-mute"
-				>
-					<i aria-hidden="true" class={['ph-duotone', muted ? 'ph-bell' : 'ph-bell-slash']}></i>
-					{muted ? m.chatUnmute() : m.chatMute()}
-				</button>
-			</li>
-		{/if}
-		{#if canReport}
-			<li>
-				<button type="button" onclick={() => (reportOpen = true)} data-testid="chat-report">
-					<i aria-hidden="true" class="ph-duotone ph-flag"></i>
-					{m.chatReport()}
-				</button>
-			</li>
-		{/if}
-	</ul>
-</div>
+<DropdownMenu label={m.chatMoreActions()} testId="chat-menu" menuClass="w-64">
+	{#if direct}
+		<li>
+			<button type="button" onclick={() => setBlocked(!blockedByMe)} data-testid="chat-block">
+				<i aria-hidden="true" class="ph-duotone ph-prohibit"></i>
+				{blockedByMe ? m.chatUnblock() : m.chatBlock()}
+			</button>
+		</li>
+	{/if}
+	{#if muted !== undefined}
+		<li>
+			<button
+				type="button"
+				onclick={() => setMuted(!muted)}
+				aria-pressed={muted}
+				data-testid="chat-mute"
+			>
+				<i aria-hidden="true" class={['ph-duotone', muted ? 'ph-bell' : 'ph-bell-slash']}></i>
+				{muted ? m.chatUnmute() : m.chatMute()}
+			</button>
+		</li>
+	{/if}
+	{#if canReport}
+		<li>
+			<button type="button" onclick={() => (reportOpen = true)} data-testid="chat-report">
+				<i aria-hidden="true" class="ph-duotone ph-flag"></i>
+				{m.chatReport()}
+			</button>
+		</li>
+	{/if}
+</DropdownMenu>
 
 <ReportChatModal bind:open={reportOpen} {chatId} />

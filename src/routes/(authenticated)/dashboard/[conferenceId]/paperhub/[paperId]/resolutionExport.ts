@@ -8,22 +8,12 @@ import {
 	type PaperTypstBranding,
 	type PaperTypstMeta
 } from '#lib/helpers/paperTypst';
+import { triggerDownload } from '#lib/utils/downloadHelpers';
 
 /** Build a filesystem-safe base filename from a resolution document number. */
 function safeBaseName(documentNumber: string | null | undefined): string {
 	const base = (documentNumber ?? 'resolution').replace(/[^a-zA-Z0-9._-]+/g, '_');
 	return base || 'resolution';
-}
-
-function triggerDownload({ blob, filename }: { blob: Blob; filename: string }) {
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement('a');
-	a.href = url;
-	a.download = filename;
-	document.body.appendChild(a);
-	a.click();
-	a.remove();
-	URL.revokeObjectURL(url);
 }
 
 /** Serialize the resolution to a Typst source file and download it (client-side). */

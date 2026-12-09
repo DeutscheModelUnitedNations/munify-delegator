@@ -92,12 +92,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'assignedDocumentNumber',
 			'checkIssues',
 			'didAttend',
-			'guardianConsent',
-			'mediaConsent',
-			'mediaConsentStatus',
 			'ofAgeAtConference',
 			'paymentStatus',
-			'termsAndConditions',
 			'nsaCardNumber',
 			'postalSentAt',
 			'postalSentById',
@@ -114,8 +110,6 @@ const FIELDS: Record<string, TypeClassification> = {
 			'paymentInfoRead'
 		]
 	},
-	// What somebody ticked and signed, like the statuses it makes.
-	Agreementdetail: { visible: [...ROW, 'conferenceParticipantId', 'field', 'state', 'source'] },
 	Postalscan: {
 		visible: [...ROW, 'conferenceParticipantId', 'fileId', 'source', 'fields', 'uploadedById'],
 		redacted: ['pageKey', 'readings']
@@ -523,19 +517,18 @@ const FIELDS: Record<string, TypeClassification> = {
 		redacted: ['bankAccountHolder', 'iban', 'bic', 'postalName'],
 		visible: [
 			...ROW,
+			'ageOfMajority',
 			'applicationDeadline',
 			'assignmentReleased',
 			'assignmentReleasedAt',
 			'bankName',
 			'certificateFileId',
-			'contractFileId',
 			'currency',
 			'documentLayouts',
 			'emailsPerSecond',
 			'emblemFileId',
 			'endConference',
 			'feeAmount',
-			'guardianConsentFileId',
 			'guidePublished',
 			'imageFileId',
 			'isOpenPaperSubmission',
@@ -553,7 +546,6 @@ const FIELDS: Record<string, TypeClassification> = {
 			'mcpEnabled',
 			'messagingEnabled',
 			'groupChatsEnabled',
-			'mediaConsentFileId',
 			'nametagBinCount',
 			'nationPositionPapers',
 			'nationWorkingPapers',
@@ -577,13 +569,12 @@ const FIELDS: Record<string, TypeClassification> = {
 			'startConference',
 			'state',
 			'supervisorMinAge',
-			'termsAndConditionsFileId',
 			'timezone',
 			'title',
 			'totalParticipants',
 			'totalSeats',
+			'unlockDocuments',
 			'unlockPayments',
-			'unlockPostals',
 			'waitingListLength',
 			'website'
 		]
@@ -591,7 +582,9 @@ const FIELDS: Record<string, TypeClassification> = {
 	// --- Preparation guide (`docs/plans/guide.md`): the team's texts about the conference, never
 	// about people; who edited is an id.
 	Conferenceseries: { visible: [...ROW, 'abbreviation', 'name'] },
-	ConferenceFeatureContent: { visible: ['hasAgendaItem', 'hasCalendarDay', 'hasPublishedGuide'] },
+	ConferenceFeatureContent: {
+		visible: ['hasAgendaItem', 'hasCalendarDay', 'hasPublishedDocument', 'hasPublishedGuide']
+	},
 	Guidepage: {
 		visible: [
 			...ROW,
@@ -1110,8 +1103,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'checkPassed',
 			'committeeAbbreviation',
 			'didAttend',
+			'documentsStatus',
 			'found',
-			'guardianConsent',
 			'inConference',
 			'isHeadDelegate',
 			'isSupervisor',
@@ -1126,10 +1119,123 @@ const FIELDS: Record<string, TypeClassification> = {
 			'nonStateActorName',
 			'paymentStatus',
 			'singleRoleName',
-			'termsAndConditions',
 			'userId'
 		],
 		redacted: ['accessCardId', 'birthday', 'familyName', 'givenName']
+	},
+
+	// --- Application documents (`docs/plans/digital-documents.md`) ------------------------------
+	// The documents' texts are the team's, not about anybody; what a person answered, typed, drew
+	// or sent from, and their guardians' names, are theirs.
+	Conferencedocument: {
+		visible: [
+			...ROW,
+			'audience',
+			'conditionFacts',
+			'conferenceId',
+			'currentVersionId',
+			'draftContent',
+			'draftUpdatedAt',
+			'draftUpdatedById',
+			'guardiansSign',
+			'kind',
+			'needsGuardianSignature',
+			'paperOnly',
+			'sortOrder',
+			'step',
+			'templateId',
+			'title',
+			'validSignatureCount'
+		]
+	},
+	Conferencedocumentversion: {
+		visible: [
+			'id',
+			'createdAt',
+			'search_distance',
+			'content',
+			'documentId',
+			'hash',
+			'needsGuardianSignature',
+			'number',
+			'publishedById',
+			'referencedVersionIds',
+			'requiresResign',
+			'title'
+		]
+	},
+	Documenttemplate: {
+		visible: [...ROW, 'content', 'guardiansSign', 'kind', 'sortOrder', 'title', 'updatedById']
+	},
+	Documentprogress: {
+		visible: [...ROW, 'documentId', 'participantId', 'versionId'],
+		redacted: ['answers']
+	},
+	Documentsignature: {
+		visible: [
+			...ROW,
+			'documentId',
+			'participantId',
+			'versionId',
+			'via',
+			'signedAt',
+			'invalidatedAt',
+			'invalidatedReason',
+			'invalidatedById',
+			'recordedById'
+		],
+		redacted: [
+			'answers',
+			'signerName',
+			'signatureFileId',
+			'pdfFileId',
+			'ip',
+			'userAgent',
+			'detailsSnapshot'
+		]
+	},
+	Documentsignaturechange: {
+		visible: ['id', 'createdAt', 'search_distance', 'signatureId', 'fieldId', 'changedById'],
+		redacted: ['before', 'after', 'reason']
+	},
+	Documentsignaturescan: {
+		visible: ['id', 'createdAt', 'search_distance', 'signatureId', 'scanId']
+	},
+	DocumentSituation: {
+		visible: ['unlocked', 'participation', 'minor', 'birthdayKnown'],
+		redacted: ['placeholders']
+	},
+	Guardiansheet: {
+		visible: [
+			'id',
+			'createdAt',
+			'search_distance',
+			'participantId',
+			'supersededAt',
+			'downloadedAt'
+		],
+		redacted: ['guardianNames']
+	},
+	Guardiansheetsignature: {
+		visible: ['id', 'createdAt', 'search_distance', 'sheetId', 'signatureId']
+	},
+	Guardiansheetreading: {
+		visible: [
+			...ROW,
+			'sheetId',
+			'documentId',
+			'guardianIndex',
+			'signed',
+			'placeDate',
+			'source',
+			'scanId',
+			'readById'
+		]
+	},
+	DocumentStatusEntry: { visible: ['participantId', 'documentId', 'status'] },
+	DocumentTodo: { visible: ['unclearGuardianSheets', 'failedDocumentPdfs'] },
+	Participantdocumentreview: {
+		visible: [...ROW, 'documentId', 'participantId', 'review', 'reviewedById']
 	},
 
 	// --- Statistics -----------------------------------------------------------------------------
@@ -1169,21 +1275,21 @@ const FIELDS: Record<string, TypeClassification> = {
 	StatisticsResultPapersByType: {
 		visible: ['introductionPaper', 'positionPaper', 'workingPaper']
 	},
-	StatisticsResultPostalPaymentProgress: {
+	StatisticsResultDocumentsPaymentProgress: {
 		visible: [
 			'bothComplete',
+			'documentsDone',
+			'documentsOnlyComplete',
+			'documentsPending',
+			'documentsPercentage',
+			'documentsProblem',
 			'maxParticipants',
 			'neitherComplete',
 			'paymentDone',
 			'paymentOnlyComplete',
 			'paymentPending',
 			'paymentPercentage',
-			'paymentProblem',
-			'postalDone',
-			'postalOnlyComplete',
-			'postalPending',
-			'postalPercentage',
-			'postalProblem'
+			'paymentProblem'
 		]
 	},
 	StatisticsResultRegistered: { visible: ['applied', 'notApplied', 'supervisors', 'total'] },
@@ -1275,6 +1381,20 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	StatisticsResultPostalShipmentDay: { visible: ['arrived', 'date', 'sent'] },
+	StatisticsResultDocumentProgress: {
+		visible: [
+			'documentId',
+			'title',
+			'asked',
+			'open',
+			'inProgress',
+			'resign',
+			'awaitingGuardian',
+			'problem',
+			'complete'
+		]
+	},
+	StatisticsResultDocumentDay: { visible: ['date', 'signed'] },
 	StatisticsResultPaymentTransfers: {
 		visible: [
 			'inTransitAmount',
@@ -1366,6 +1486,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	// --- Root fields returning plain values -----------------------------------------------------
 	Query: {
 		visible: [
+			'guardianSheetDownloader',
 			'assignmentReviewsCount',
 			'bankTransfersCount',
 			'certificateHoldersCount',

@@ -26,15 +26,17 @@
 	</a>
 	<nav class="flex flex-wrap items-center gap-x-7 gap-y-3 text-[15px]">
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the resolved path with the reader's locale prefix -->
-		<a class="link link-hover" href={localizeHref(resolve('/docs/[...slug]', { slug: '' }))}
-			>{m.docsTitle()}</a
-		>
+		<a class="link link-hover" href={localizeHref(resolve('/docs/[...slug]', { slug: '' }))}>
+			{m.docsTitle()}
+		</a>
 		<a
 			class="link link-hover hidden sm:inline"
 			href="https://github.com/DeutscheModelUnitedNations/munify-delegator"
 			target="_blank"
-			rel="noopener noreferrer">GitHub</a
+			rel="noopener noreferrer"
 		>
+			GitHub
+		</a>
 
 		{#if signedIn && lastTeamConferenceId}
 			<!-- A conference gone, or a team left, shows no shortcut rather than an error -->

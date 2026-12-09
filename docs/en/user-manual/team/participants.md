@@ -25,13 +25,13 @@ Someone who applied, got no seat and then joined the waiting list keeps the row 
 
 ### Columns and statuses
 
-At first you see the name, **E-mail**, **Type of Participation**, **Nation**, **Committee**, **Fee Payment**, **Postal Registration**, **Attendance** and **Accepted**. More columns are in the column picker, for example **School / Institution**, **Head Delegate**, **Assigned Role** (for individual participants), **Attendance Plan** (for supervisors), **Filing number**, **Access Card ID**, **Age at Conference** or **Birthday during Conference**.
+At first you see the name, **E-mail**, **Type of Participation**, **Nation**, **Committee**, **Fee Payment**, **Application documents**, **Attendance** and **Accepted**. More columns are in the column picker, for example **School / Institution**, **Head Delegate**, **Assigned Role** (for individual participants), **Attendance Plan** (for supervisors), **Filing number**, **Access Card ID**, **Age at Conference** or **Birthday during Conference**.
 
 - **Nation** shows the delegation's state or non-state actor, **Committee** the member's committee.
 - **Accepted** means the person has a seat. For delegation members their delegation holds a role, for individual participants they do themselves, supervisors count once someone they supervise has a seat, and the team always counts. The team sees this as soon as the assignment is [applied](./assignment#finish-and-release). Participants only see their role once it is released.
-- **Fee Payment**, **Terms & Conditions**, **Guardian Consent** and **Media Status** (the media usage agreement) read **Done**, **Pending** or **Problem**. For adults, guardian consent reads **Not required**.
-- **Postal Registration** sums up the documents: **Problem** as soon as one of them has a problem, **Done** once terms and conditions, media usage and, for minors, guardian consent are done, otherwise **Pending**.
-- **Open issues** marks accepted people outside the team whose fee payment or postal registration is not done yet.
+- **Fee Payment** reads **Done**, **Pending** or **Problem**.
+- **Application documents** sums up all of the person's [documents](./formalities#documents) in one state, from open to complete (see [Who is how far](./formalities#documents)).
+- **Open issues** marks accepted people outside the team whose fee payment or application documents are not done yet.
 - **On the waiting list since** and **Seated from the waiting list on** show when the person signed up and when they got a seat from the waiting list.
 - **Participations** counts how often the person held a seat in any conference.
 
@@ -65,7 +65,7 @@ Only the person changes their details, in their account. You see **Edit** only o
 **Change school** next to the school picks an existing school, enters a new one or removes it. This is the person's school in this conference. It counts in the numbers per school and in the assignment's [school rules](./assignment). The school's name leads to [its page](#schools).
 
 - **Possible duplicate account** and **Confirmed duplicate account** lead to the [Plausibility](./maintenance#duplicates) page, where you decide whether two accounts belong to the same person.
-- Once the person has a seat, it lists which formalities are still open: **Fee Payment**, **Binding Registration**, for minors the **Parental Agreement**, the **Media Usage Agreement** and, once that has arrived, the **Media Status**. A click opens the **Formalities & access** tab. The bar shows how many are done. Once all are, nothing is listed here and the tab carries a green check.
+- Once the person has a seat, it lists which formalities are still open: **Fee Payment** and **Documents**. A click opens the **Formalities & access** tab. The bar shows how many are done. Once all are, nothing is listed here and the tab carries a green check.
 - **Global Notes** sit highlighted in yellow in the column so nobody misses them. Notes on accounts confirmed to be the same person appear below as **Note on the linked account (…)**.
 
 The three dots next to the name open **More actions**:
@@ -105,11 +105,13 @@ And what the person holds in the conference: their delegation's role and the mem
 
 #### Formalities & access
 
-Everything that has to be settled before the conference, and during and after the conference participation and the access card at the top. How payments and postal registration work is explained under [Payments](./formalities#payments) and [Postal registration](./formalities#postal-registration).
+Everything that has to be settled before the conference, and during and after the conference participation and the access card at the top. How payments and the application documents work is explained under [Payments](./formalities#payments), [Application documents](./formalities#documents) and [Postal registration](./formalities#postal-registration).
 
 - **Payment**: the **Fee Payment** and each **Payment reference** of the person: whether it arrived, who paid for them, and **Open in Fee Payment**.
-- **Postal Registration**: **Binding Registration**, **Parental Agreement** (only for people under age on the first conference day, never for supervisors) and **Media Usage Agreement**, with the **Media Status** beside it (**Photos not set**, **No photos**, **Photos partially**, when the consent form has to be checked for details, **Photos allowed**). Below are the **Filing number** the originals are filed under. **Assign next filing number** gives the number after the highest one in the conference. **Download documents** creates the documents for the postal registration as a PDF. At the very bottom, always open, are the tabs **Scans**, **Attendance Log** (for people with a seat) and **Details of the agreements**.
-- Every status is **Pending**, **Problem** or **Done**. A click on the state opens the choice, and an open one has the **Done** button to settle it right away.
+- **Documents**: at the top, how many of the documents are complete and, beside it as a badge, the **Shipment** of the guardians' document; below that, before the documents, the **Filing number** the original is filed under. **Assign next filing number** gives the number after the highest one in the conference.
+- **Application documents**: each of the person's documents with its state, date and PDF. What participant care can do there is described under [Who is how far](./formalities#documents).
+- At the very bottom, always open, are the tabs **Scans** and **Attendance Log** (for people with a seat).
+- The fee payment is **Pending**, **Problem** or **Done**. A click on the state opens the choice, and an open one has the **Done** button to settle it right away.
 - **On site**: participation, the access card and **Download** for the **Certificate of participation** (only for people who participated).
 
 - **Participation**: the switch changes between **Participated** and **Did not participate**. After the conference only people who participated get a certificate, and only then does the certificate email become due.
@@ -119,7 +121,7 @@ Everything that has to be settled before the conference, and during and after th
 - **Attendance Log** (tab at the very bottom): every scan of the person with the check-in, the time and who scanned. **Delete attendance entry** removes a scan. See [Check-in](./formalities#check-in).
 
 :::warning Changing a status makes emails due
-Once the assignment is released and the person has a seat, a status makes emails due: **Done** for the payment the confirmation that it arrived, complete documents the confirmation of the postal registration, and **Problem** for payment, terms and conditions, media usage or guardian consent one email about that problem each. They go out with the next automatic run if that kind is set to **Send automatically**. Otherwise they wait on the [Emails](./communication#emails) page and in the card in the **History** tab.
+Once the assignment is released and the person has a seat, a status makes emails due: **Done** for the payment the confirmation that it arrived, complete application documents the confirmation **Documents received**, and **Problem** for the payment or the application documents one email about that problem each. They go out with the next automatic run if that kind is set to **Send automatically**. Otherwise they wait on the [Emails](./communication#emails) page and in the card in the **History** tab.
 :::
 
 #### Program & papers

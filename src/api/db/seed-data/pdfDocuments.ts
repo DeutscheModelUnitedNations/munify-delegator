@@ -1,6 +1,4 @@
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 /**
  * The PDFs a team would upload: the conference's templates (DMUN's own application documents, a
@@ -211,24 +209,9 @@ async function certificate(conference: string) {
 	return pdf.save();
 }
 
-/** The five templates of one conference, with its title printed in. */
-/**
- * The application documents' templates are DMUN's own (`templates/`, taken from a real print with
- * what the generator drew removed): the contract, the guardians' consent, the three pages of the
- * media consent and the terms, as of 2026. The layout's defaults put every field where these have it.
- */
-export const applicationTemplate = (
-	name: 'contract' | 'guardianConsent' | 'mediaConsent' | 'termsAndConditions'
-) => readFileSync(fileURLToPath(new URL(`./templates/${name}.pdf`, import.meta.url)));
-
+/** The templates of one conference, with its title printed in: its certificate. */
 export async function conferenceTemplatePdfs(conference: string) {
-	return {
-		contract: applicationTemplate('contract'),
-		guardianConsent: applicationTemplate('guardianConsent'),
-		mediaConsent: applicationTemplate('mediaConsent'),
-		termsAndConditions: applicationTemplate('termsAndConditions'),
-		certificate: await certificate(conference)
-	};
+	return { certificate: await certificate(conference) };
 }
 
 /** A venue's floor plan, landscape: rooms, the entrance and a legend. */

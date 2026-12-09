@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { modalFocus } from '#lib/helpers/modalFocus';
-	import { logger } from '#lib/logger';
+	import ActionModal from '#lib/components/ActionModal.svelte';
+	import { errorToastMessage } from '#lib/utils/toast';
+	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { untrack } from 'svelte';
@@ -44,26 +45,29 @@
 				id: true,
 				members: { id: true, isHeadDelegate: true }
 			});
+			close();
 		} catch (error) {
-			logger.error('Failed to update head delegate', error);
+			// the picker stays open, so the choice can be sent again
+			toast.error(errorToastMessage(error));
 		} finally {
 			isUpdating = false;
-			close();
 		}
 	}
 </script>
 
-<div class="modal" class:modal-open={open}>
-	<div
-		class="modal-box"
-		role="dialog"
-		aria-modal="true"
-		{@attach open ? modalFocus(close) : undefined}
+{#if open}
+	<ActionModal
+		title={m.headDelegate()}
+		confirmLabel={m.confirm()}
+		loading={isUpdating}
+		confirmDisabled={!selectedMember || selectedMember.isHeadDelegate}
+		bodyClass="mt-4 flex flex-col"
+		onConfirm={confirmHeadDelegate}
+		onClose={close}
 	>
-		<h3 class="text-lg font-bold">{m.headDelegate()}</h3>
 		<div class="max-h-60 overflow-y-auto">
 			{#each members as member (member.id)}
-				<label class="hover:bg-base-200 flex cursor-pointer items-center gap-2 rounded-field p-2">
+				<label class="hover:bg-base-200 rounded-field flex cursor-pointer items-center gap-2 p-2">
 					<input
 						type="radio"
 						name="head-delegate"
@@ -76,23 +80,11 @@
 					{#if member.isHeadDelegate}
 						<span class="badge badge-accent">
 							<i aria-hidden="true" class="ph-duotone ph-medal"></i>
+							<span class="sr-only">{m.headDelegate()}</span>
 						</span>
 					{/if}
 				</label>
 			{/each}
 		</div>
-		<div class="modal-action">
-			<button class="btn" onclick={close} disabled={isUpdating}>{m.close()}</button>
-			<button
-				class="btn btn-primary"
-				onclick={confirmHeadDelegate}
-				disabled={!selectedMember || selectedMember.isHeadDelegate || isUpdating}
-			>
-				{#if isUpdating}
-					<span class="loading loading-spinner"></span>
-				{/if}
-				{m.confirm()}
-			</button>
-		</div>
-	</div>
-</div>
+	</ActionModal>
+{/if}

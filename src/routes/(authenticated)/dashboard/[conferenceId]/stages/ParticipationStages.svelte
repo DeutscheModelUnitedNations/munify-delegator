@@ -2,7 +2,7 @@
 	import type { MyConferenceParticipation } from '#lib/api/myConferenceParticipation';
 	import type { CurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { watchSelectionInProgress } from './selectionInProgress.svelte';
-	import RegistrationLanding from '../../../registration/[conferenceId]/RegistrationLanding.svelte';
+	import RegistrationLanding from './Registration/RegistrationLanding.svelte';
 	import DelegationStages from './Delegation/DelegationStages.svelte';
 	import SingleParticipantStages from './SingleParticipant/SingleParticipantStages.svelte';
 	import Supervisor from './Supervisor/Supervisor.svelte';
@@ -18,7 +18,6 @@
 		isTeamMember: boolean;
 		user: CurrentUser;
 		status: MyConferenceParticipation['participantStatus'] | null;
-		ofAge: boolean;
 	}
 
 	let {
@@ -29,8 +28,7 @@
 		supervisorId,
 		isTeamMember,
 		user,
-		status,
-		ofAge
+		status
 	}: Props = $props();
 
 	// Ids as primitives: a section keyed by one only fetches again when it changes, not on every live
@@ -56,7 +54,6 @@
 			{singleParticipant}
 			{user}
 			{status}
-			{ofAge}
 			selectionInProgress={selection.current}
 		/>
 	{/key}
@@ -68,7 +65,6 @@
 			{delegationMember}
 			{user}
 			{status}
-			{ofAge}
 			selectionInProgress={selection.current}
 		/>
 	{/key}
@@ -82,7 +78,6 @@
 			{supervisorId}
 			{user}
 			{status}
-			{ofAge}
 		/>
 	{/key}
 {:else if isTeamMember || user.isAdmin}

@@ -187,8 +187,7 @@ describe('paperTimelineChart', () => {
 				committees: 'Committees',
 				weeks: 'Weeks',
 				papers: 'Papers'
-			},
-			colors: { ACCEPTED: 'g', REVISED: 'b', SUBMITTED: 'y', CHANGES_REQUESTED: 'r' }
+			}
 		});
 		expect(chart.xLabels).toEqual(['GA']);
 		expect(chart.yLabels).toEqual(['2026-03-16']);

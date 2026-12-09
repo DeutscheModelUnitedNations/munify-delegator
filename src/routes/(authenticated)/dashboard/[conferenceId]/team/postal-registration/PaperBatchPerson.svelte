@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import type { PersonResult } from './paperBatch';
-	import PaperReading from './PaperReading.svelte';
 
 	/** A person's line of a batch's report. */
 	interface Props {
@@ -39,5 +38,4 @@
 	{#if person.unreadable > 0}
 		<span class="text-warning text-sm">{m.paperBatchUnreadable({ count: person.unreadable })}</span>
 	{/if}
-	<PaperReading change={person.change} notes={person.notes} applied={!person.missing} />
 </li>

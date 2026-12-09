@@ -3,7 +3,7 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import Bar3DChart from '#lib/components/charts/echarts/Bar3DChart.svelte';
 	import RoleWishesTable from './RoleWishesTable.svelte';
-	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
+	import { roleDisplayName } from '#lib/helpers/conferenceRole';
 	import { statsQueryFilter } from '../stats.svelte';
 	import {
 		ROLE_WISH_CHART_LIMIT,
@@ -43,11 +43,7 @@
 			: (offeredKinds[0]?.kind ?? 'NATION')
 	);
 
-	function roleLabel(role: RoleWishes) {
-		return role.nationAlpha3Code
-			? getFullTranslatedCountryNameFromISO3Code(role.nationAlpha3Code)
-			: (role.name ?? '');
-	}
+	const roleLabel = (role: RoleWishes) => roleDisplayName(role) ?? '';
 
 	const chart = $derived(
 		roleWishChart({

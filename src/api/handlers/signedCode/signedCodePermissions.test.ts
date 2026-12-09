@@ -8,9 +8,6 @@ const { callerFacts, hasTeamPermission } = vi.hoisted(() => ({
 }));
 vi.mock('#api/services/authHelper/callerFacts', () => ({ callerFacts }));
 vi.mock('#api/services/authHelper/rules', () => ({ hasTeamPermission }));
-vi.mock('#api/handlers/conference/conferencePermissions', () => ({
-	assertCanSetDocumentLayout: vi.fn()
-}));
 
 const student = {
 	participantId: 'p1',
@@ -46,7 +43,7 @@ describe('assertCanIssueCodeFor', () => {
 		await expect(issue({ caller: 'ada', userId: 'ada' })).resolves.toBeUndefined();
 	});
 
-	test("hands a supervisor their students' codes (application documents, certificates)", async () => {
+	test("hands a supervisor their students' codes (certificates)", async () => {
 		callerFacts.mockResolvedValue({ supervised: [student] });
 		await expect(issue({ caller: 'teacher', userId: 'ada' })).resolves.toBeUndefined();
 	});

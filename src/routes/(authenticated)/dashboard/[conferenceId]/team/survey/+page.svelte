@@ -9,7 +9,12 @@
 	import { crossfade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { m } from '#lib/paraglide/messages';
-	import { surveyFields } from './surveyForm';
+	import { defaults } from 'sveltekit-superforms';
+	import { zod4Client } from 'sveltekit-superforms/adapters';
+	import Form from '#lib/components/form/Form.svelte';
+	import { mutationForm } from '#lib/components/form/mutationForm';
+	import { surveyFields, surveyFormSchema } from './surveyForm';
+	import SurveyFields from './SurveyFields.svelte';
 	import SurveyCard from './SurveyCard.svelte';
 	import type { PageProps } from './$types';
 
@@ -52,43 +57,29 @@
 	let showCreateModal = $state(false);
 	let showDeleteModal = $state(false);
 	let surveyToDelete = $state<{ id: string; title: string } | null>(null);
-	let isLoading = $state(false);
 	let hiddenSurveysExpanded = $state(false);
 
-	// Create form state
-	let createTitle = $state('');
-	let createDescription = $state('');
-	let createDeadline = $state('');
-
-	// Actions
-	const createSurvey = async () => {
-		const fields = surveyFields({
-			title: createTitle,
-			description: createDescription,
-			deadline: createDeadline,
-			timezone: conferenceTimezone
-		});
-		if (!fields) return;
-		isLoading = true;
-		try {
+	const emptySurvey = { title: '', description: '', deadline: '' };
+	const createForm = mutationForm({
+		initial: defaults(emptySurvey, zod4Client(surveyFormSchema)),
+		validators: zod4Client(surveyFormSchema),
+		save: async (values) => {
 			await client.mutate.createSurveyQuestion({
-				__args: { conferenceId, ...fields, draft: true },
+				__args: {
+					conferenceId,
+					...surveyFields({ values, timezone: conferenceTimezone }),
+					draft: true
+				},
 				id: true
 			});
 			showCreateModal = false;
-			createTitle = '';
-			createDescription = '';
-			createDeadline = '';
-		} catch (error) {
-			logger.error('Failed to create survey', error);
-		} finally {
-			isLoading = false;
+			createForm.reset({ newState: emptySurvey });
 		}
-	};
+	});
+	const { submitting: creating, allErrors: createErrors } = createForm;
 
 	const deleteSurvey = async () => {
 		if (!surveyToDelete) return;
-		isLoading = true;
 		try {
 			await client.mutate.deleteSurveyQuestion({ __args: { id: surveyToDelete.id } });
 			showDeleteModal = false;
@@ -97,8 +88,6 @@
 			// A refusal by what still hangs on it (options, answers, schedule entries) is toasted
 			// globally; anything else is logged as well.
 			if (!conflictMessageOf(error)) logger.error('Failed to delete survey', error);
-		} finally {
-			isLoading = false;
 		}
 	};
 
@@ -172,23 +161,14 @@
 	<ActionModal
 		title={m.createSurvey()}
 		confirmLabel={m.create()}
-		confirmDisabled={!createTitle || !createDescription || !createDeadline}
-		loading={isLoading}
-		onConfirm={createSurvey}
+		confirmDisabled={$createErrors.length > 0}
+		loading={$creating}
+		onConfirm={() => createForm.submit()}
 		onClose={() => (showCreateModal = false)}
 	>
-		<fieldset class="fieldset">
-			<legend class="fieldset-legend">{m.title()}</legend>
-			<input type="text" bind:value={createTitle} class="input w-full" required />
-		</fieldset>
-		<fieldset class="fieldset">
-			<legend class="fieldset-legend">{m.description()}</legend>
-			<textarea bind:value={createDescription} class="textarea w-full" required></textarea>
-		</fieldset>
-		<fieldset class="fieldset">
-			<legend class="fieldset-legend">{m.deadline()}</legend>
-			<input type="datetime-local" bind:value={createDeadline} class="input w-full" required />
-		</fieldset>
+		<Form form={createForm} class="gap-4" showSubmitButton={false}>
+			<SurveyFields form={createForm} />
+		</Form>
 	</ActionModal>
 {/if}
 

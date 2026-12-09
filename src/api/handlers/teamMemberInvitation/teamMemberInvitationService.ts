@@ -17,6 +17,7 @@ import { isParticipantOrTeamMember } from '#api/services/registration/participat
 import { apiError, isUniqueViolationOn } from '#api/services/errors';
 import { logger } from '#lib/logger';
 import { z } from 'zod';
+import { fullName } from '#lib/helpers/fullName';
 
 /** An invitation as the service needs it, already authorized by the resolver. */
 type Invitation = {
@@ -72,7 +73,7 @@ async function inviterDisplayName(callerId: string) {
 		where: { id: callerId },
 		columns: { givenName: true, familyName: true }
 	});
-	return inviter ? `${inviter.givenName} ${inviter.familyName}` : undefined;
+	return inviter ? fullName(inviter) : undefined;
 }
 
 /** What an invitation mail is sent in: the conference, who invites, and where the links point. */

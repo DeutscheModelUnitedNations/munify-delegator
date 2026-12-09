@@ -7,6 +7,7 @@ import { apiError } from '#api/services/errors';
 import { LAYOUT_DOCUMENTS, documentLayoutSchema } from '#lib/helpers/documentLayout';
 import type { AgeLimits } from '#lib/helpers/plausibilityRules';
 import { ageLimitSchema } from '#lib/schemata/ageLimit';
+import { MAX_AGE_OF_MAJORITY, MIN_AGE_OF_MAJORITY } from '#lib/helpers/ageChecker';
 import { bicSchema, ibanSchema } from '#lib/schemata/bankAccount';
 
 /** The checks of the conference settings, kept apart from the database so they are unit tested. */
@@ -33,6 +34,12 @@ export const conferenceSettingSchemas = {
 	participantMinAge: ageLimitSchema(),
 	participantMaxAge: ageLimitSchema(),
 	supervisorMinAge: ageLimitSchema(),
+	ageOfMajority: z
+		.number()
+		.int({ error: () => m.conferenceAgeOfMajorityRange() })
+		.min(MIN_AGE_OF_MAJORITY, { error: () => m.conferenceAgeOfMajorityRange() })
+		.max(MAX_AGE_OF_MAJORITY, { error: () => m.conferenceAgeOfMajorityRange() })
+		.nullish(),
 	language: z
 		.string()
 		.refine(isConferenceLanguage, { error: () => m.conferenceLanguageUnsupported() })

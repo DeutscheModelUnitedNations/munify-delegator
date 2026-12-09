@@ -36,7 +36,7 @@
 			client.query.getConferenceStatistics({
 				__args: { conferenceId },
 				refreshedAt: true,
-				postalPaymentProgress: { paymentPending: true, paymentProblem: true }
+				documentsPaymentProgress: { paymentPending: true, paymentProblem: true }
 			}),
 			fetchPaymentsInReview(conferenceId),
 			seesAnnouncements
@@ -57,7 +57,7 @@
 		emailStats.find((stat) => stat.kind === 'CERTIFICATE_AVAILABLE')?.sent ?? 0
 	);
 	const unpaid = $derived(
-		stats.postalPaymentProgress.paymentPending + stats.postalPaymentProgress.paymentProblem
+		stats.documentsPaymentProgress.paymentPending + stats.documentsPaymentProgress.paymentProblem
 	);
 	const cases = $derived(reviewCases(inReview).length);
 	const thanked = $derived(
@@ -85,13 +85,13 @@
 >
 	<div class="grid gap-4 {size === 'large' ? 'md:grid-cols-2' : ''}">
 		<div class="bg-base-200 rounded-box flex flex-col gap-2 p-4">
-			<span class="text-base-content/70 text-xs font-semibold uppercase tracking-wide"
-				>{m.teamWidgetWrapUpCertificates()}</span
-			>
+			<span class="text-base-content/70 text-xs font-semibold uppercase tracking-wide">
+				{m.teamWidgetWrapUpCertificates()}
+			</span>
 			<div class="flex items-baseline gap-2">
-				<span class="text-3xl font-extralight tabular-nums" data-testid="wrap-up-holders"
-					>{number(holders)}</span
-				>
+				<span class="text-3xl font-extralight tabular-nums" data-testid="wrap-up-holders">
+					{number(holders)}
+				</span>
 				<!-- holders include attending supervisors: no share of the seated is given -->
 				<span class="text-base-content/70 text-sm">{m.teamWidgetWrapUpHolders()}</span>
 			</div>
@@ -112,9 +112,9 @@
 			{/if}
 		</div>
 		<div class="bg-base-200 rounded-box flex flex-col gap-2 p-4">
-			<span class="text-base-content/70 text-xs font-semibold uppercase tracking-wide"
-				>{m.teamWidgetWrapUpMoney()}</span
-			>
+			<span class="text-base-content/70 text-xs font-semibold uppercase tracking-wide">
+				{m.teamWidgetWrapUpMoney()}
+			</span>
 			{#if unpaid === 0 && cases === 0}
 				<p class="text-base-content/70 flex items-center gap-2">
 					<i aria-hidden="true" class="ph-duotone ph-check-circle text-success text-xl"></i>
@@ -153,8 +153,10 @@
 					class="link link-hover"
 					href={resolve('/(authenticated)/dashboard/[conferenceId]/team/announcement', {
 						conferenceId
-					})}>{m.teamWidgetWrapUpThank()}</a
+					})}
 				>
+					{m.teamWidgetWrapUpThank()}
+				</a>
 			{/if}
 		</p>
 	{/if}

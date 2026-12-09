@@ -4,8 +4,7 @@ import {
 	type ResolutionHeaderData
 } from '@deutschemodelunitednations/munify-resolution-editor/schema';
 import { error, isHttpError } from '@sveltejs/kit';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { redisClient } from '#api/services/redisClient';
 import { createAttemptLimiter, createCounter } from '#api/services/failureLimit';
@@ -21,7 +20,7 @@ import {
 } from './pdfRequest';
 import type { RequestHandler } from './$types';
 import { logger } from '#lib/logger';
-import { compileTypst } from '#api/services/typst';
+import { compileTypst, withTempDir } from '#api/services/typst';
 import { typstBrandingOf } from '#api/services/typstBranding';
 import { paperToTypst } from '#lib/helpers/paperTypst';
 
@@ -109,16 +108,20 @@ async function renderPdf({
 	resolution: unknown;
 	header: ResolutionHeaderData;
 }): Promise<Response> {
-	const dir = await mkdtemp(join(tmpdir(), 'mun-'));
 	try {
-		const source = paper
-			? await paperSource({ paper, dir })
-			: await resolutionSource({ resolution, header, dir });
-		const pdf = await compileTypst({ dir, source });
-		return new Response(new Uint8Array(pdf), {
-			headers: {
-				'Content-Type': 'application/pdf',
-				'Content-Disposition': 'attachment; filename="resolution.pdf"'
+		return await withTempDir({
+			prefix: 'mun-',
+			run: async (dir) => {
+				const source = paper
+					? await paperSource({ paper, dir })
+					: await resolutionSource({ resolution, header, dir });
+				const pdf = await compileTypst({ dir, source });
+				return new Response(new Uint8Array(pdf), {
+					headers: {
+						'Content-Type': 'application/pdf',
+						'Content-Disposition': 'attachment; filename="resolution.pdf"'
+					}
+				});
 			}
 		});
 	} catch (e) {
@@ -129,7 +132,5 @@ async function renderPdf({
 		// (paths, source fragments) to the client.
 		logger.error('Typst compilation failed', { detail: compileErrorDetail(e) });
 		throw error(500, 'Typst compilation failed');
-	} finally {
-		await rm(dir, { recursive: true, force: true });
 	}
 }

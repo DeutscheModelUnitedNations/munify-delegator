@@ -6,7 +6,7 @@
 	import RolePopularityHeader from './RolePopularityHeader.svelte';
 	import RolePopularityRow from './RolePopularityRow.svelte';
 	import RolePopularitySeatFilter from './RolePopularitySeatFilter.svelte';
-	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
+	import { roleDisplayName } from '#lib/helpers/conferenceRole';
 	import { statsQueryFilter } from '../stats.svelte';
 	import { createSeatChoice } from './seatChoice.svelte';
 	import {
@@ -42,10 +42,7 @@
 
 	type Role = (typeof roles)[number];
 
-	const nameOf = (role: Role) =>
-		role.nationAlpha3Code
-			? getFullTranslatedCountryNameFromISO3Code(role.nationAlpha3Code)
-			: (role.name ?? '');
+	const nameOf = (role: Role) => roleDisplayName(role) ?? '';
 
 	/** Undefined is the default order: by seats, least popular first. */
 	let sort = $state<PopularitySort | undefined>(undefined);

@@ -6,14 +6,11 @@ interface StoredScan {
 	readings: StoredReadings;
 }
 
-const { state, writes, published, tx, verifyCode, forgetScannedDetails } = vi.hoisted(() => {
+const { state, writes, published, tx, verifyCode } = vi.hoisted(() => {
 	const state: {
 		/** The scan of the page kept already. */
 		known: StoredScan | undefined;
-		/** The scan to delete, until something deletes it. */
-		scan: { conferenceParticipantId: string } | undefined;
-		removed: { readings: StoredReadings }[];
-	} = { known: undefined, scan: undefined, removed: [] };
+	} = { known: undefined };
 	/** What the transaction wrote, in order. */
 	const writes: object[] = [];
 	const published: string[] = [];
@@ -21,28 +18,26 @@ const { state, writes, published, tx, verifyCode, forgetScannedDetails } = vi.ho
 	const tx = {
 		query: {
 			postalScan: {
-				findFirst: async ({ where }: { where: { pageKey?: string } }) =>
-					where.pageKey ? state.known : state.scan,
-				findMany: async () => []
-			},
-			agreementDetail: {
-				findMany: async () => [{ field: 'termsSignature', state: 'yes', source: 'SCAN' }]
+				findFirst: async () => state.known
 			}
 		},
 		select: () => ({ from: () => ({ where: () => locked }) }),
 		insert: () => ({ values: async (insert: object) => writes.push({ insert }) }),
 		update: () => ({ set: (set: object) => ({ where: async () => writes.push({ set }) }) }),
-		delete: () => ({ where: () => ({ returning: async () => state.removed }) })
+		delete: () => ({ where: async () => writes.push({ delete: true }) })
 	};
-	return { state, writes, published, tx, verifyCode: vi.fn(), forgetScannedDetails: vi.fn() };
+	return { state, writes, published, tx, verifyCode: vi.fn() };
 });
 
 vi.mock('#api/db/db', async () => ({
-	db: { transaction: (run: (t: typeof tx) => unknown) => run(tx), query: tx.query },
+	db: {
+		transaction: (run: (t: typeof tx) => unknown) => run(tx),
+		query: tx.query,
+		delete: tx.delete
+	},
 	schema: await import('#api/db/schema/index')
 }));
 vi.mock('#api/pubsub', () => ({
-	agreementDetailPubsub: { removed: () => published.push('details') },
 	postalScanPubsub: {
 		created: () => published.push('created'),
 		updated: (id: string) => published.push(`updated ${id}`),
@@ -51,13 +46,9 @@ vi.mock('#api/pubsub', () => ({
 	storedFilePubsub: { updated: (id: string) => published.push(id) },
 	conferenceParticipantPubsub: { updated: (id: string) => published.push(`participant ${id}`) }
 }));
-vi.mock('#api/handlers/agreementDetail/agreementDetailService', async () => ({
-	forgetScannedDetails,
-	paperReadingsSchema: (await import('zod')).z.unknown()
-}));
 vi.mock('#api/handlers/signedCode/signedCodeService', () => ({ verifyCode }));
 vi.mock('#lib/paperScan/readScan', () => ({
-	fieldsOfCode: (code: string) => (code === 'blank' ? [] : ['termsSignature'])
+	fieldsOfCode: (code: string) => (code === 'blank' ? [] : ['sheetGuardian1Signature'])
 }));
 
 const { deletePostalScan, importArgsSchema, keepPostalScan, printedPage } =
@@ -67,7 +58,7 @@ const refused = { extensions: { code: 'INVALID_INPUT' } };
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	Object.assign(state, { known: undefined, scan: undefined, removed: [] });
+	state.known = undefined;
 	writes.length = 0;
 	published.length = 0;
 });
@@ -100,7 +91,7 @@ describe('printedPage', () => {
 		verified({});
 		expect(await page('text')).toEqual({
 			pageKey: expect.stringMatching(/^code:[0-9a-f]{64}$/),
-			fields: ['termsSignature']
+			fields: ['sheetGuardian1Signature']
 		});
 	});
 
@@ -129,12 +120,12 @@ describe('keepPostalScan', () => {
 			conferenceParticipantId: 'participant',
 			fileId: 'file',
 			source: 'WEBDAV',
-			page: { pageKey: 'code:1', fields: ['termsSignature'] },
+			page: { pageKey: 'code:1', fields: ['sheetGuardian1Signature'] },
 			readings,
 			uploadedById: null
 		});
-	const signed: StoredReadings = [{ field: 'termsSignature', state: 'yes' }];
-	const unsigned: StoredReadings = [{ field: 'termsSignature', state: 'no' }];
+	const signed: StoredReadings = [{ field: 'sheetGuardian1Signature', state: 'yes' }];
+	const unsigned: StoredReadings = [{ field: 'sheetGuardian1Signature', state: 'no' }];
 	/** Every delivery locks the person first and takes the file from its uploader. */
 	const taken = [{ lock: true }, { set: { uploadedById: null } }];
 
@@ -148,7 +139,7 @@ describe('keepPostalScan', () => {
 					fileId: 'file',
 					source: 'WEBDAV',
 					pageKey: 'code:1',
-					fields: ['termsSignature'],
+					fields: ['sheetGuardian1Signature'],
 					readings: signed,
 					uploadedById: null
 				}
@@ -181,28 +172,9 @@ describe('keepPostalScan', () => {
 });
 
 describe('deletePostalScan', () => {
-	test('forgets the details only this scan told of', async () => {
-		state.scan = { conferenceParticipantId: 'participant' };
-		state.removed = [{ readings: [{ field: 'termsSignature', state: 'yes' }] }];
-		forgetScannedDetails.mockResolvedValue(true);
+	test('deletes the scan and tells the lists', async () => {
 		await deletePostalScan('scan');
-		expect(forgetScannedDetails).toHaveBeenCalledWith({
-			tx,
-			participantId: 'participant',
-			fields: ['termsSignature']
-		});
-		expect(published).toEqual(['removed', 'details']);
-	});
-
-	test('forgets nothing when there is no scan', async () => {
-		await deletePostalScan('scan');
-		expect(forgetScannedDetails).not.toHaveBeenCalled();
+		expect(writes).toEqual([{ delete: true }]);
 		expect(published).toEqual(['removed']);
-	});
-
-	test('forgets nothing when somebody else deleted it meanwhile', async () => {
-		state.scan = { conferenceParticipantId: 'participant' };
-		await deletePostalScan('scan');
-		expect(forgetScannedDetails).not.toHaveBeenCalled();
 	});
 });

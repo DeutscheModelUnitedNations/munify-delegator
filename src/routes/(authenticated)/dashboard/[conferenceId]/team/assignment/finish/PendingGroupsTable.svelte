@@ -84,23 +84,23 @@
 						{/if}
 						<span class="badge badge-xs whitespace-nowrap">{group.size}</span>
 						{#if group.part}
-							<span class="badge badge-xs whitespace-nowrap badge-info"
-								>{m.assignmentSplitPart()}</span
-							>
+							<span class="badge badge-xs whitespace-nowrap badge-info">
+								{m.assignmentSplitPart()}
+							</span>
 						{/if}
 						{#if group.singleParticipantId}
-							<span class="badge badge-xs whitespace-nowrap badge-info"
-								>{m.assignmentConvertedSingle()}</span
-							>
+							<span class="badge badge-xs whitespace-nowrap badge-info">
+								{m.assignmentConvertedSingle()}
+							</span>
 						{/if}
 					</td>
 					<td>{@render role(group.liveTarget)}</td>
 					<td>
 						{@render role(group.target)}
 						{#if merged.has(targetKey(group.target) ?? '')}
-							<span class="badge badge-xs whitespace-nowrap badge-warning"
-								>{m.assignmentMerged()}</span
-							>
+							<span class="badge badge-xs whitespace-nowrap badge-warning">
+								{m.assignmentMerged()}
+							</span>
 						{/if}
 					</td>
 					<td>{wishLabel(group)}</td>

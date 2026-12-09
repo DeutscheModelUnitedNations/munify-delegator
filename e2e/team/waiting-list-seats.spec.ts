@@ -8,6 +8,7 @@ import {
 	E2E_WAITING_SEATS_PRESS_ROLE_ID,
 	E2E_WAITING_SEATS_SCHOOL
 } from '../seed/waitingListSeats';
+import { graphql } from '../support/graphql';
 
 // Rejected applicants keep their registration and may join the waiting list; participant care
 // seats them from there into a custom role. The fixture (e2e/seed/waitingListSeats.ts) is reset
@@ -16,21 +17,11 @@ import {
 const conferenceId = E2E_WAITING_SEATS_CONFERENCE_ID;
 const { rejectedSingle, rejectedDelegate, roleHolder } = E2E_WAITING_SEATS_PEOPLE;
 
-interface GraphQLResponse<T> {
-	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-}
-
-async function graphql<T = unknown>(page: Page, query: string): Promise<GraphQLResponse<T>> {
-	const res = await page.request.post('/api/graphql', { data: { query } });
-	return await res.json();
-}
-
 function seat(page: Page, userId: string) {
-	return graphql<{ createAppliedSingleParticipant: { id: string } }>(
+	return graphql<{ createAppliedSingleParticipant: { id: string } }>({
 		page,
-		`mutation { createAppliedSingleParticipant(conferenceId: "${conferenceId}", userId: "${userId}", roleId: "${E2E_WAITING_SEATS_PRESS_ROLE_ID}") { id } }`
-	);
+		query: `mutation { createAppliedSingleParticipant(conferenceId: "${conferenceId}", userId: "${userId}", roleId: "${E2E_WAITING_SEATS_PRESS_ROLE_ID}") { id } }`
+	});
 }
 
 /** The person's waiting list entry, single registrations, delegation memberships and school */
@@ -40,15 +31,15 @@ async function partOf(page: Page, userId: string) {
 		singleParticipants: { assignedRole: { id: string } | null }[];
 		delegationMembers: { id: string }[];
 		conferenceParticipants: { school: { name: string } | null }[];
-	}>(
+	}>({
 		page,
-		`query {
+		query: `query {
 			waitingListEntries(where: { conferenceId: { eq: "${conferenceId}" }, userId: { eq: "${userId}" } }) { assignedAt }
 			singleParticipants(where: { conference: { id: { eq: "${conferenceId}" } }, user: { id: { eq: "${userId}" } } }) { assignedRole { id } }
 			delegationMembers(where: { conference: { id: { eq: "${conferenceId}" } }, user: { id: { eq: "${userId}" } } }) { id }
 			conferenceParticipants(where: { conferenceId: { eq: "${conferenceId}" }, userId: { eq: "${userId}" } }) { school { name } }
 		}`
-	);
+	});
 	return data;
 }
 

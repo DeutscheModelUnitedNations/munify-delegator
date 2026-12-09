@@ -2,9 +2,10 @@
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
-	import type { PaperstatusEnum, ReviewhelpstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { ReviewhelpstatusEnum } from '#lib/api/rumbleClient/client';
 	import PaperStatusBadges from './PaperStatusBadges.svelte';
-	import PaperStatusDistribution from './PaperStatusDistribution.svelte';
+	import PaperStatusBar from '#lib/components/paper/PaperStatusBar.svelte';
+	import { countPaperStatuses } from '#lib/helpers/paperLooks';
 	import PaperTable from './PaperTable.svelte';
 	import AgendaItemPaperGroup from './AgendaItemPaperGroup.svelte';
 	import PaperGroupsState from './PaperGroupsState.svelte';
@@ -153,32 +154,14 @@
 	// Store expanded state in URL params using sveltekit-search-params
 	const openGroup = createExpandedPaperGroup();
 
-	// Status counting helper
-	const countByStatus = (papers: { status: PaperstatusEnum }[]) => ({
-		total: papers.length,
-		SUBMITTED: papers.filter((p) => p.status === 'SUBMITTED').length,
-		REVISED: papers.filter((p) => p.status === 'REVISED').length,
-		CHANGES_REQUESTED: papers.filter((p) => p.status === 'CHANGES_REQUESTED').length,
-		ACCEPTED: papers.filter((p) => p.status === 'ACCEPTED').length
-	});
-
 	// All papers combined (for statistics)
 	let allPapers = $derived([
 		...committeeGroups.flatMap((c) => c.papers ?? []),
 		...introductionPapers
 	]);
 
-	// Overall status counts for the distribution chart
-	let overallStatusCounts = $derived.by(() => {
-		const counts = countByStatus(allPapers);
-		return {
-			submitted: counts.SUBMITTED,
-			revised: counts.REVISED,
-			changesRequested: counts.CHANGES_REQUESTED,
-			accepted: counts.ACCEPTED,
-			total: counts.total
-		};
-	});
+	// Overall status counts for the distribution bar
+	let overallStatusCounts = $derived(countPaperStatuses(allPapers));
 
 	// Committees with their papers (for detailed stats chart)
 	let statsCommittees = $derived.by(() => {
@@ -253,7 +236,7 @@
 
 {#snippet loadedStatusSummary(papers: Paper[], size: 'sm' | 'xs')}
 	<PaperStatusBadges
-		counts={countByStatus(papers)}
+		counts={countPaperStatuses(papers)}
 		size={size === 'xs' ? 'small' : 'default'}
 		blur={focusMode.current}
 	/>
@@ -330,7 +313,11 @@
 					<div class="skeleton mt-2 h-4 w-80 max-w-full rounded-full"></div>
 				</div>
 			{:else}
-				<PaperStatusDistribution counts={overallStatusCounts} blur={focusMode.current} />
+				<PaperStatusBar
+					counts={overallStatusCounts}
+					blur={focusMode.current}
+					tourAnchor="paperhub.team.status"
+				/>
 			{/if}
 
 			<MyReviewStats {conferenceId} />

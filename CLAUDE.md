@@ -122,7 +122,8 @@ bun run preview
 | `mcp-server.md`          | `/mcp` for AI assistants: auth, confinement, classification/redaction, tools                                                                             |
 | `possible-duplicates.md` | Duplicate account matching, decisions, transitive links, seed scenarios                                                                                  |
 | `conference-features.md` | Calendar tracks, survey-limited entries, scanner sessions, entrance check, age limits, waiting list, withdrawal, document layouts, certificates          |
-| `postal-scans.md`        | Reading scanned paper, taking in scans (browser and server), agreement details, scanners delivering by WebDAV/folder                                     |
+| `documents.md`           | Application documents: model, status (TS/SQL), signing, guardian sheet, the paper flow's record                                                          |
+| `postal-scans.md`        | Reading scanned guardian sheets, taking in scans (browser and server), scanners delivering by WebDAV/folder                                              |
 | `pdf-templates.md`       | Typst PDFs in the DMUN corporate design: shared template, brands, fonts, papers and committee texts                                                      |
 | `bank-payments.md`       | Bank payment sync from BuchhaltungsButler: matching references, `NEEDS_HUMAN_REVIEW`, `bank_transfer`                                                    |
 | `files.md`               | S3 bucket, `stored_file`, upload/download flow, cleanup, adding a file field                                                                             |
@@ -480,8 +481,11 @@ bun run preview
   reference is not flagged and still needs matching by hand (`docs/architecture/bank-payments.md`).
   Papers are versioned with reviews. **What is on its way** is the payer's and sender's word:
   `transferReportedAt` and `postalSentAt` (`reportPostalSent`, supervisors for their students);
-  `postalArrivedAt` is set by the first scan or postal status, never by them; shown live in the
+  `postalArrivedAt` is set by the first scan of the current guardian sheet, never by them; issuing
+  or superseding a sheet clears both (`forgetShipments`); shown live in the
   statistics (`postalShipments`, `paymentTransfers`), see "In the post" in `postal-scans.md`.
+  **Who is a minor** is the conference's `ageOfMajority` (default 18) on its first day, and nobody
+  without a birthday is of age: use `ofAgeAtConference` / `minorAtConferenceSql`, never a literal 18.
 - **Review drafts** (`#api/handlers/paperReviewDraft/`, `paper_review_draft`): an AI assistant
   prepares a review over MCP (`upsertPaperReviewDraft`, Markdown → TipTap in `reviewMarkdown.ts`,
   unmatched quotes from `quoteCheck.ts`), the reviewer sends it in the app. One draft per paper and

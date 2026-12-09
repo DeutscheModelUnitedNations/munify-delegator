@@ -140,9 +140,9 @@
 				<div class="grid grid-cols-5 gap-2">
 					{#each regionalGroups as group, index (group)}
 						<label class="flex flex-col gap-1 text-xs">
-							<span class="truncate" title={translateRegionalGroup({ group })}
-								>{translateRegionalGroup({ group, short: true })}</span
-							>
+							<span class="truncate" title={translateRegionalGroup({ group })}>
+								{translateRegionalGroup({ group, short: true })}
+							</span>
 							<input
 								type="number"
 								min="0"

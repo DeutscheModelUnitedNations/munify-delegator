@@ -8,7 +8,7 @@
 	import SupervisedParticipantEntry from './SupervisedParticipantEntry.svelte';
 	import ApplicationDetailsEntries from './ApplicationDetailsEntries.svelte';
 	import RoleApplicationsEntry from './RoleApplicationsEntry.svelte';
-	import { fetchPostalConference, supervisedUserSelection } from './supervisedParticipant';
+	import { supervisedUserSelection } from './supervisedParticipant';
 
 	interface Props {
 		conferenceId: string;
@@ -18,21 +18,18 @@
 
 	let { conferenceId, singleParticipantId, isStateParticipantRegistration }: Props = $props();
 
-	const [singleParticipant, conference] = $derived(
-		await Promise.all([
-			client.liveQuery.singleParticipant({
-				__args: { id: singleParticipantId },
-				id: true,
-				school: { name: true },
-				motivation: true,
-				experience: true,
-				applied: true,
-				appliedForRoles: { id: true, name: true, icon: true },
-				assignedRole: { id: true, name: true, icon: true },
-				user: supervisedUserSelection
-			}),
-			fetchPostalConference(conferenceId)
-		])
+	const singleParticipant = $derived(
+		await client.liveQuery.singleParticipant({
+			__args: { id: singleParticipantId },
+			id: true,
+			school: { name: true },
+			motivation: true,
+			experience: true,
+			applied: true,
+			appliedForRoles: { id: true, name: true, icon: true },
+			assignedRole: { id: true, name: true, icon: true },
+			user: supervisedUserSelection
+		})
 	);
 </script>
 
@@ -76,7 +73,7 @@
 
 		{#snippet memberSpace()}
 			<DelegationStatusTableWrapper
-				withPostalSatus={!isStateParticipantRegistration}
+				withDocumentsStatus={!isStateParticipantRegistration}
 				withPaymentStatus={!isStateParticipantRegistration}
 				withEmail
 				title={m.details()}
@@ -84,7 +81,6 @@
 				<SupervisedParticipantEntry
 					user={singleParticipant.user}
 					{conferenceId}
-					{conference}
 					{isStateParticipantRegistration}
 				/>
 			</DelegationStatusTableWrapper>

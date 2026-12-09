@@ -1,4 +1,4 @@
-import { client, type AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
+import type { AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
 
 /** What a supervisor sees of a participant they supervise: contact details and paperwork status. */
 export const supervisedUserSelection = {
@@ -9,9 +9,6 @@ export const supervisedUserSelection = {
 	email: true,
 	birthday: true,
 	conferenceParticipants: {
-		termsAndConditions: true,
-		guardianConsent: true,
-		mediaConsent: true,
 		paymentStatus: true,
 		conference: { id: true }
 	}
@@ -25,21 +22,8 @@ export interface SupervisedUser {
 	email: string;
 	birthday: Date | null;
 	conferenceParticipants: {
-		termsAndConditions: AdministrativestatusEnum;
-		guardianConsent: AdministrativestatusEnum;
-		mediaConsent: AdministrativestatusEnum;
+		id: string;
 		paymentStatus: AdministrativestatusEnum;
 		conference: { id: string };
 	}[];
 }
-
-/** Whether postal documents can be downloaded yet, and the start date that decides who is of age. */
-export function fetchPostalConference(conferenceId: string) {
-	return client.liveQuery.conference({
-		__args: { id: conferenceId },
-		startConference: true,
-		unlockPostals: true
-	});
-}
-
-export type PostalConference = Awaited<ReturnType<typeof fetchPostalConference>>;

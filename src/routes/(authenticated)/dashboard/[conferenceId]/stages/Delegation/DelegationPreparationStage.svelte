@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Flag from '#lib/components/Flag.svelte';
 	import codenamize from '#lib/helpers/codenamize';
-	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import CountryStats from '#lib/components/countryStats/CountryStats.svelte';
 	import CountryComparisonSection from '#lib/components/countryStats/CountryComparisonSection.svelte';
 	import { m } from '#lib/paraglide/messages';
@@ -10,7 +9,7 @@
 	import type { MyConferenceParticipation } from '#lib/api/myConferenceParticipation';
 	import SupervisorTable from '../Common/SupervisorTable.svelte';
 	import DelegationMembersStatusSection from './DelegationMembersStatusSection.svelte';
-	import { splitRole } from '#lib/helpers/conferenceRole';
+	import { roleDisplayName, splitRole } from '#lib/helpers/conferenceRole';
 
 	interface Props {
 		conferenceId: string;
@@ -45,12 +44,7 @@
 	);
 
 	const nonStateActor = $derived(assignedRole.nonStateActor);
-	const roleName = $derived(
-		nonStateActor?.name ??
-			(assignedNation
-				? getFullTranslatedCountryNameFromISO3Code(assignedNation.alpha3Code)
-				: undefined)
-	);
+	const roleName = $derived(roleDisplayName(delegationMember.delegation.assignedRole));
 	const committees = $derived(
 		assignedNation
 			? conference.committees.filter((c) => c.roles.some((role) => role.id === assignedRoleId))

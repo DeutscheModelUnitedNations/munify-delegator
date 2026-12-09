@@ -1,6 +1,5 @@
 import './certificate/certificate';
 import './auth/auth';
-import './agreementDetail/agreementDetail';
 import './announcement/announcement';
 import './assignment/assignment';
 import './attendanceEntry/attendanceEntry';
@@ -20,6 +19,9 @@ import './conference/conference';
 import './conferenceParticipant/conferenceParticipant';
 import './conferenceRole/conferenceRole';
 import './conferenceSeries/conferenceSeries';
+import './documentTemplate/documentTemplate';
+import './conferenceDocument/conferenceDocument';
+import './documentSignature/documentSignature';
 import './conferenceSupervisor/conferenceSupervisor';
 import './countryIndicator/countryIndicator';
 import './delegation/delegation';

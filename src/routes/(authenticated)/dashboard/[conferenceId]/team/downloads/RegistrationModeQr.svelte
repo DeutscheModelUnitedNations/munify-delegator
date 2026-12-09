@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { buildNametagQrPdf } from '#lib/api/nametagQrPdf';
-	import { downloadPdf } from '#lib/api/nametagSheetsPdf';
+	import { downloadPDF } from '#lib/utils/downloadHelpers';
 	import { m } from '#lib/paraglide/messages';
 	import { loadSheetAssets } from '#lib/api/nametagSheetImages';
 	import DownloadButton from './DownloadButton.svelte';
@@ -14,7 +14,7 @@
 	/** A sheet whose QR code opens the participant's registration mode screen. */
 	async function download() {
 		const assets = await loadSheetAssets(conferenceId);
-		downloadPdf({
+		downloadPDF({
 			bytes: await buildNametagQrPdf({
 				url: `${location.origin}/dashboard/${conferenceId}/registration-mode`,
 				prompt: m.registrationModeQrPrompt(),

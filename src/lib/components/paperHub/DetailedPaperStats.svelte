@@ -6,7 +6,13 @@
 	import MultiSeriesBarChart from '#lib/components/charts/echarts/MultiSeriesBarChart.svelte';
 	import GaugeChart from '#lib/components/charts/echarts/GaugeChart.svelte';
 	import EChartsBase from '#lib/components/charts/echarts/EChartsBase.svelte';
-	import { committeeTooltip, paperTypeChartColors, paperTypeLabel } from './paperStatsCharts';
+	import { committeeTooltip } from './paperStatsCharts';
+	import {
+		PAPER_TYPES,
+		SUBMITTED_PAPER_STATUSES,
+		paperStatusLook,
+		paperTypeLook
+	} from '#lib/helpers/paperLooks';
 
 	interface Paper {
 		type: PapertypeEnum;
@@ -26,14 +32,6 @@
 	}
 
 	let { allPapers, committeesWithPapers }: Props = $props();
-
-	// Color scheme constants
-	const PAPER_STATUS_COLORS = {
-		SUBMITTED: '#facc15', // warning/yellow
-		REVISED: '#38bdf8', // info/blue
-		CHANGES_REQUESTED: '#f87171', // error/red
-		ACCEPTED: '#4ade80' // success/green
-	} as const;
 
 	// Helper to check if a paper has any reviews
 	const paperHasReviews = (paper: Paper): boolean => {
@@ -67,42 +65,21 @@
 	});
 
 	// Papers by type chart data
-	let papersByTypeData = $derived.by(() => {
-		const positionPapers = allPapers.filter((p) => p.type === 'POSITION_PAPER').length;
-		const workingPapers = allPapers.filter((p) => p.type === 'WORKING_PAPER').length;
-		const introPapers = allPapers.filter((p) => p.type === 'INTRODUCTION_PAPER').length;
-
-		return {
-			labels: [
-				m.paperTypePositionPaper(),
-				m.paperTypeWorkingPaper(),
-				m.paperTypeIntroductionPaper()
-			],
-			values: [positionPapers, workingPapers, introPapers]
-		};
+	let papersByTypeData = $derived({
+		labels: PAPER_TYPES.map((type) => paperTypeLook(type).label),
+		values: PAPER_TYPES.map((type) => allPapers.filter((p) => p.type === type).length)
 	});
 
 	// Status by type (stacked bar) chart data
-	let statusByTypeData = $derived.by(() => {
-		const statuses: PaperstatusEnum[] = ['SUBMITTED', 'REVISED', 'CHANGES_REQUESTED', 'ACCEPTED'];
-		const types: PapertypeEnum[] = ['POSITION_PAPER', 'WORKING_PAPER', 'INTRODUCTION_PAPER'];
-
-		const labels = [
-			m.paperStatusSubmitted(),
-			m.paperStatusRevised(),
-			m.paperStatusChangesRequested(),
-			m.paperStatusAccepted()
-		];
-
-		const series = types.map((type) => ({
-			name: paperTypeLabel(type),
-			data: statuses.map(
+	let statusByTypeData = $derived({
+		labels: SUBMITTED_PAPER_STATUSES.map((status) => paperStatusLook(status).label),
+		series: PAPER_TYPES.map((type) => ({
+			name: paperTypeLook(type).label,
+			data: SUBMITTED_PAPER_STATUSES.map(
 				(status) => allPapers.filter((p) => p.type === type && p.status === status).length
 			),
-			color: paperTypeChartColors[type]
-		}));
-
-		return { labels, series };
+			color: paperTypeLook(type).chart
+		}))
 	});
 
 	// Committee breakdown with grouped stacked bar chart
@@ -122,21 +99,10 @@
 		);
 
 		const labels = filteredCommittees.map((c) => c.abbreviation);
-		const statuses: PaperstatusEnum[] = ['SUBMITTED', 'REVISED', 'CHANGES_REQUESTED', 'ACCEPTED'];
-		const types: Array<'POSITION_PAPER' | 'WORKING_PAPER'> = ['POSITION_PAPER', 'WORKING_PAPER'];
-
-		const statusLabels: Record<PaperstatusEnum, string> = {
-			DRAFT: m.paperStatusDraft(),
-			SUBMITTED: m.paperStatusSubmitted(),
-			REVISED: m.paperStatusRevised(),
-			CHANGES_REQUESTED: m.paperStatusChangesRequested(),
-			ACCEPTED: m.paperStatusAccepted()
-		};
-
-		const typeLabels: Record<string, string> = {
-			POSITION_PAPER: m.paperTypePositionPaper(),
-			WORKING_PAPER: m.paperTypeWorkingPaper()
-		};
+		const statuses = SUBMITTED_PAPER_STATUSES;
+		const types = ['POSITION_PAPER', 'WORKING_PAPER'] as const;
+		const statusLabel = (status: PaperstatusEnum) => paperStatusLook(status).label;
+		const typeLabel = (type: PapertypeEnum) => paperTypeLook(type).label;
 
 		// Opacity values to distinguish paper types visually
 		const typeOpacity: Record<string, number> = {
@@ -148,14 +114,14 @@
 		// This creates grouped stacked bars: each paper type stacked separately
 		const series = types.flatMap((type) =>
 			statuses.map((status) => ({
-				name: `${typeLabels[type]} - ${statusLabels[status]}`,
+				name: `${typeLabel(type)} - ${statusLabel(status)}`,
 				type: 'bar' as const,
 				stack: type, // Group by paper type
 				data: filteredCommittees.map(
 					(c) => c.papers.filter((p) => p.type === type && p.status === status).length
 				),
 				itemStyle: {
-					color: PAPER_STATUS_COLORS[status],
+					color: paperStatusLook(status).chart,
 					opacity: typeOpacity[type]
 				},
 				label: {
@@ -174,7 +140,7 @@
 					type: 'shadow'
 				},
 				formatter: (params: TooltipComponentFormatterCallbackParams) =>
-					committeeTooltip({ params, typeLabels: types.map((type) => typeLabels[type]) })
+					committeeTooltip({ params, typeLabels: types.map(typeLabel) })
 			},
 			legend: {
 				bottom: 0,
@@ -182,7 +148,7 @@
 				data: [
 					// Only show status legend items (not all combinations)
 					...statuses.map((status) => ({
-						name: `${typeLabels['POSITION_PAPER']} - ${statusLabels[status]}`,
+						name: `${typeLabel('POSITION_PAPER')} - ${statusLabel(status)}`,
 						icon: 'roundRect'
 					}))
 				],
@@ -331,42 +297,22 @@
 			</h5>
 			<!-- Legend explanation -->
 			<div class="flex flex-wrap gap-3 text-xs text-base-content/70 mb-3">
-				<span class="flex items-center gap-1">
-					<span
-						class="inline-block w-3 h-3 rounded-field"
-						style="background-color: {PAPER_STATUS_COLORS.SUBMITTED}"
-					></span>
-					{m.paperStatusSubmitted()}
-				</span>
-				<span class="flex items-center gap-1">
-					<span
-						class="inline-block w-3 h-3 rounded-field"
-						style="background-color: {PAPER_STATUS_COLORS.REVISED}"
-					></span>
-					{m.paperStatusRevised()}
-				</span>
-				<span class="flex items-center gap-1">
-					<span
-						class="inline-block w-3 h-3 rounded-field"
-						style="background-color: {PAPER_STATUS_COLORS.CHANGES_REQUESTED}"
-					></span>
-					{m.paperStatusChangesRequested()}
-				</span>
-				<span class="flex items-center gap-1">
-					<span
-						class="inline-block w-3 h-3 rounded-field"
-						style="background-color: {PAPER_STATUS_COLORS.ACCEPTED}"
-					></span>
-					{m.paperStatusAccepted()}
-				</span>
+				{#each SUBMITTED_PAPER_STATUSES as status (status)}
+					{@const look = paperStatusLook(status)}
+					<span class="flex items-center gap-1">
+						<span class="inline-block w-3 h-3 rounded-field" style="background-color: {look.chart}"
+						></span>
+						{look.label}
+					</span>
+				{/each}
 				<span class="text-base-content/50">|</span>
 				<span class="flex items-center gap-1">
 					<span class="inline-block w-3 h-3 rounded-field bg-base-content"></span>
-					{m.paperTypePositionPaper()}
+					{paperTypeLook('POSITION_PAPER').label}
 				</span>
 				<span class="flex items-center gap-1">
 					<span class="inline-block w-3 h-3 rounded-field bg-base-content/70"></span>
-					{m.paperTypeWorkingPaper()}
+					{paperTypeLook('WORKING_PAPER').label}
 				</span>
 			</div>
 			<EChartsBase options={committeeChartOptions} height={committeeChartHeight} notMerge={true} />

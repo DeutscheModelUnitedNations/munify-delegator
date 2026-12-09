@@ -26,6 +26,12 @@ const inConference = '{ conference: { id: { eq: $conferenceId } } }';
 const takesPart = `{ OR: [{ delegationMemberships: ${inConference} }, { singleParticipant: ${inConference} }, { conferenceSupervisor: ${inConference} }] }`;
 
 const idList = z.array(z.object({ id: z.string() }));
+const documentTodoSchema = z.object({
+	unclearGuardianSheets: z.number(),
+	failedDocumentPdfs: z.number()
+});
+const documentTodoFields =
+	'documentTodo(conferenceId: $conferenceId) { unclearGuardianSheets failedDocumentPdfs }';
 
 /** What the overview counts, as root fields of one query, and how to read each count back. */
 const SOURCES: {
@@ -51,6 +57,16 @@ const SOURCES: {
 		count: (data) =>
 			z.object({ postalShipments: z.object({ possiblyLost: z.number() }) }).parse(data.lostPost)
 				.postalShipments.possiblyLost
+	},
+	{
+		id: 'unclearGuardianSheets',
+		fields: documentTodoFields,
+		count: (data) => documentTodoSchema.parse(data.documentTodo).unclearGuardianSheets
+	},
+	{
+		id: 'failedDocumentPdfs',
+		fields: documentTodoFields,
+		count: (data) => documentTodoSchema.parse(data.documentTodo).failedDocumentPdfs
 	},
 	{
 		id: 'waitingList',

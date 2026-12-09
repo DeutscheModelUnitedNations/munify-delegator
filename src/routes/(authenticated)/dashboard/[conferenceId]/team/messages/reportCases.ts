@@ -33,19 +33,3 @@ export function reportCases<R extends CaseReport>(reports: readonly R[]): Report
 		return first ? [{ chatId, reports: own, since: new Date(first.createdAt) }] : [];
 	});
 }
-
-const STEPS: readonly { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
-	{ unit: 'day', seconds: 86_400 },
-	{ unit: 'hour', seconds: 3_600 },
-	{ unit: 'minute', seconds: 60 }
-];
-
-/** How long ago something came in, in the largest unit that fits ("2 hours ago"). */
-export function waitingSince({ since, now, locale }: { since: Date; now: Date; locale: string }) {
-	const seconds = Math.max(0, Math.round((now.getTime() - since.getTime()) / 1000));
-	const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
-	const step = STEPS.find((candidate) => seconds >= candidate.seconds);
-	return step
-		? format.format(-Math.floor(seconds / step.seconds), step.unit)
-		: format.format(0, 'minute');
-}

@@ -1,25 +1,37 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema, type Transaction } from '#api/db/db';
-import {
-	agreementDetailPubsub,
-	conferenceParticipantPubsub,
-	postalScanPubsub,
-	storedFilePubsub
-} from '#api/pubsub';
+import { conferenceParticipantPubsub, postalScanPubsub, storedFilePubsub } from '#api/pubsub';
 import { notePostalArrival } from '#api/handlers/conferenceParticipant/conferenceParticipantService';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
-import { detailsToForget } from '#lib/paperScan/agreementDetails';
-import type { PaperField } from '#lib/paperScan/fields';
+import { PAPER_FIELDS, type PaperField } from '#lib/paperScan/fields';
 import { judgeRescan, type KeptOutcome, type StoredReadings } from '#lib/paperScan/intake/rescan';
 import { pageKeyOf } from '#lib/paperScan/intake/scanFile';
 import { fieldsOfCode } from '#lib/paperScan/readScan';
-import {
-	forgetScannedDetails,
-	paperReadingsSchema
-} from '#api/handlers/agreementDetail/agreementDetailService';
+import type { FieldReading, FieldState } from '#lib/paperScan/readPaper';
 import { verifyCode } from '#api/handlers/signedCode/signedCodeService';
+
+/** More than every line of a sheet, each read on a few copies. */
+const MAX_READINGS = 500;
+
+/** The lines read off a page, as a client sends them. */
+const paperReadingsSchema = z
+	.array(
+		z.object({
+			field: z.enum(Object.keys(PAPER_FIELDS), { error: () => m.paperFieldUnknown() }),
+			state: z.enum(['yes', 'no', 'unclear'])
+		})
+	)
+	.max(MAX_READINGS);
+
+const isPaperField = (field: string): field is PaperField => Object.hasOwn(PAPER_FIELDS, field);
+
+/** The readings of fields this version knows, typed as such. */
+export const knownReadings = (
+	readings: readonly { field: string; state: FieldState }[]
+): FieldReading[] =>
+	readings.flatMap(({ field, state }) => (isPaperField(field) ? [{ field, state }] : []));
 
 /** Where a person in the app may say a scan came from; scanners deliver by themselves. */
 const APP_SOURCES: readonly string[] = ['UPLOAD', 'FOLDER', 'CAMERA'];
@@ -36,11 +48,13 @@ export const importArgsSchema = z.looseObject({
 
 type ScanSource = (typeof schema.postalScan.$inferInsert)['source'];
 
-/** A page as its printed code says it is. */
-export interface PrintedScanPage {
-	pageKey: string;
-	fields: PaperField[];
-}
+/**
+ * A page as its printed code says it is: of a guardian sheet, the sheet and the document signed on
+ * the page, which its code names.
+ */
+export type PrintedScanPage = { pageKey: string; fields: PaperField[] } & (
+	{ sheetId: string; documentId: string } | { sheetId?: undefined; documentId?: undefined }
+);
 
 /**
  * What page of whose documents a code is printed on, checked here, whatever the client made of it:
@@ -70,7 +84,9 @@ export async function printedPage({
 		throw apiError({ code: 'INVALID_INPUT', message: m.postalScanWrongCode() });
 	}
 	const fields = fieldsOfCode(checked.code);
-	return { pageKey: await pageKeyOf({ code: checked.code, fields, contentKey }), fields };
+	const pageKey = await pageKeyOf({ code: checked.code, fields, contentKey });
+	const { sheetId, documentId } = checked.claims;
+	return sheetId === undefined ? { pageKey, fields } : { pageKey, fields, sheetId, documentId };
 }
 
 /** The scan of a page a person has already, if any. */
@@ -97,17 +113,36 @@ async function disownFile({ tx, fileId }: { tx: Transaction; fileId: string }) {
 		.where(eq(schema.storedFile.id, fileId));
 }
 
+/** Whether a page is of the person's current guardian sheet; a page naming no sheet always is. */
+async function ofCurrentSheet({
+	tx,
+	participantId,
+	sheetId
+}: {
+	tx: Transaction;
+	participantId: string;
+	sheetId: string | undefined;
+}) {
+	if (!sheetId) return true;
+	const sheet = await tx.query.guardianSheet.findFirst({
+		where: { id: sheetId, participantId, supersededAt: { isNull: true } },
+		columns: { id: true }
+	});
+	return !!sheet;
+}
+
 /**
  * Keeps a stored file as the scan of a person's page, unless they have one that says as much
  * (`judgeRescan`); one that says less is replaced. Two deliveries of a page at once are told apart
- * under a lock on the person. A file that was not kept goes with the next `file-cleanup`, and nobody
- * reads it until then.
+ * under a lock on the person. A new page notes that the documents arrived, unless it is of a
+ * guardian sheet replaced since. A file that was not kept goes with the next `file-cleanup`, and
+ * nobody reads it until then.
  */
 export async function keepPostalScan({
 	conferenceParticipantId,
 	fileId,
 	source,
-	page: { pageKey, fields },
+	page: { pageKey, fields, sheetId },
 	readings,
 	uploadedById
 }: {
@@ -131,7 +166,9 @@ export async function keepPostalScan({
 		const scan = { fileId, source, readings, uploadedById };
 		if (outcome === 'stored') {
 			await tx.insert(table).values({ ...scan, conferenceParticipantId, pageKey, fields });
-			await notePostalArrival({ tx, participantId: conferenceParticipantId });
+			// a replaced guardian sheet's page arrived too late: the current one is still on its way
+			if (await ofCurrentSheet({ tx, participantId: conferenceParticipantId, sheetId }))
+				await notePostalArrival({ tx, participantId: conferenceParticipantId });
 		}
 		if (outcome === 'replaced' && known) {
 			await tx
@@ -151,43 +188,10 @@ export async function keepPostalScan({
 }
 
 /**
- * Deletes a scan, and the details only it told of; the statuses stay as they are. Its file follows with
- * the next `file-cleanup`.
+ * Deletes a scan; what was read off it for a guardian sheet stays. Its file follows with the next
+ * `file-cleanup`.
  */
 export async function deletePostalScan(id: string) {
-	const forgotten = await db.transaction(async (tx) => {
-		const scan = await tx.query.postalScan.findFirst({
-			where: { id },
-			columns: { conferenceParticipantId: true }
-		});
-		if (!scan) return false;
-		const participantId = scan.conferenceParticipantId;
-		// no delivery of the same person's pages in between
-		await tx
-			.select({ id: schema.conferenceParticipant.id })
-			.from(schema.conferenceParticipant)
-			.where(eq(schema.conferenceParticipant.id, participantId))
-			.for('update');
-		const [removed] = await tx
-			.delete(schema.postalScan)
-			.where(eq(schema.postalScan.id, id))
-			.returning({ readings: schema.postalScan.readings });
-		if (!removed) return false;
-		const remaining = await tx.query.postalScan.findMany({
-			where: { conferenceParticipantId: participantId },
-			columns: { readings: true }
-		});
-		const stored = await tx.query.agreementDetail.findMany({
-			where: { conferenceParticipantId: participantId },
-			columns: { field: true, state: true, source: true }
-		});
-		const fields = detailsToForget({
-			removed: removed.readings,
-			remaining: remaining.map(({ readings }) => readings),
-			stored
-		});
-		return forgetScannedDetails({ tx, participantId, fields });
-	});
+	await db.delete(schema.postalScan).where(eq(schema.postalScan.id, id));
 	postalScanPubsub.removed();
-	if (forgotten) agreementDetailPubsub.removed();
 }

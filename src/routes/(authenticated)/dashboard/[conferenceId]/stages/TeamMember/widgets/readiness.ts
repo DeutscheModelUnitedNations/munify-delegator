@@ -41,7 +41,8 @@ export interface ReadinessFacts {
 	applicationDeadline: Date | string;
 	feeAmount?: number | null;
 	iban?: string | null;
-	contractFileId?: string | null;
+	/** A document to sign is published. */
+	publishedDocument: boolean;
 	guidePublished: boolean;
 	startConference: Date | string;
 	endConference: Date | string;
@@ -123,7 +124,15 @@ export function readinessChecks({
 			},
 			{ id: 'fee', done: (facts.feeAmount ?? 0) > 0, target: SETTINGS('payments') },
 			{ id: 'bankDetails', done: !!facts.iban, target: SETTINGS('payments') },
-			{ id: 'documents', done: !!facts.contractFileId, target: SETTINGS('documents') }
+			{
+				id: 'documents',
+				done: facts.publishedDocument,
+				target: {
+					routeId: 'postalRegistration',
+					path: 'team/postal-registration',
+					query: 'tab=documents'
+				}
+			}
 		];
 	}
 	if (state !== 'PREPARATION') return [];

@@ -6,7 +6,7 @@
 		title?: string;
 		withEmail?: boolean;
 		withCommittee?: boolean;
-		withPostalSatus?: boolean;
+		withDocumentsStatus?: boolean;
 		withPaymentStatus?: boolean;
 		withPaperCount?: boolean;
 		children: Snippet;
@@ -16,7 +16,7 @@
 		title,
 		withEmail = false,
 		withCommittee = false,
-		withPostalSatus = false,
+		withDocumentsStatus = false,
 		withPaymentStatus = false,
 		withPaperCount = false,
 		children
@@ -38,7 +38,7 @@
 				{#if withEmail}
 					<th>{m.email()}</th>
 				{/if}
-				{#if withPostalSatus}
+				{#if withDocumentsStatus}
 					<th class="text-center">
 						<div class="tooltip" data-tip={m.postalRegistration()}>
 							<i aria-hidden="true" class="ph-duotone ph-envelope-simple"></i>

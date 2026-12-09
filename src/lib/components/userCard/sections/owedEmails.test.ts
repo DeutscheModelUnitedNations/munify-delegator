@@ -3,7 +3,7 @@ import { ensureSent, owedEmailState, owedEmailTitle, wasSent, type OwedEmail } f
 
 const email = (overrides: Partial<OwedEmail> = {}): OwedEmail => ({
 	kind: 'PAPERWORK_PROBLEM',
-	subjectKey: 'mediaConsent',
+	subjectKey: 'documents',
 	detail: null,
 	automatic: false,
 	lastStatus: null,

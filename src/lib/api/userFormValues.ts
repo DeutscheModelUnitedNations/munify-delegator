@@ -11,14 +11,10 @@ import type { adminUserFormSchema, userFormSchema } from '#lib/schemata/userForm
 import { alpha3ToAlpha2 } from '#lib/helpers/countryCodes';
 import { addressRules } from '#lib/helpers/addressRules';
 import { fromCalendarDay, toCalendarDay } from '#lib/helpers/calendarDay';
+import { youngestAllowedBirthday } from '#lib/helpers/ageChecker';
 
 type Gender = 'MALE' | 'FEMALE' | 'DIVERSE' | 'NO_STATEMENT';
 type FoodPreference = 'OMNIVORE' | 'VEGETARIAN' | 'VEGAN';
-
-/** The 13-year-old the schema's birthday check treats as the youngest allowed. */
-function youngestAllowedBirthday() {
-	return new Date(Date.now() - 13 * 365 * 24 * 60 * 60 * 1000);
-}
 
 function toGender(value: string | null | undefined): Gender {
 	if (value === 'MALE' || value === 'FEMALE' || value === 'DIVERSE' || value === 'NO_STATEMENT') {

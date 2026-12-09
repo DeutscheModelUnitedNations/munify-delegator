@@ -1,24 +1,18 @@
-import type {
-	AdministrativestatusEnum,
-	MediaconsentstatusEnum
-} from '#lib/api/rumbleClient/client';
+import type { AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
+import type { DocumentStatus } from '#lib/documents/status';
+import { documentsOpen } from '../participants/dataTransform';
 
 /** The status columns of the participant status export. */
 export interface StatusData {
-	termsAndConditions: AdministrativestatusEnum;
-	guardianConsent: AdministrativestatusEnum;
-	mediaConsent: AdministrativestatusEnum;
-	mediaConsentStatus: MediaconsentstatusEnum;
+	/** All of the person's application documents as one (`documentsStatusOf`). */
+	documentsStatus: DocumentStatus;
 	paymentStatus: AdministrativestatusEnum;
 	didAttend: boolean;
 }
 
 /** What a person without a status row counts as. */
 export const defaultStatus: StatusData = {
-	termsAndConditions: 'PENDING',
-	guardianConsent: 'PENDING',
-	mediaConsent: 'PENDING',
-	mediaConsentStatus: 'NOT_SET',
+	documentsStatus: 'NOT_REQUIRED',
 	paymentStatus: 'PENDING',
 	didAttend: false
 };
@@ -33,22 +27,12 @@ export function formatSupervisorNames(
 		.join(', ');
 }
 
-/**
- * Summarizes the postal documents (terms, guardian consent, media consent): PROBLEM if any is a
- * problem, else PENDING if any is pending, else DONE.
- */
-export function summarizePostalStatus(status: StatusData): AdministrativestatusEnum {
-	const postalFields = [status.termsAndConditions, status.guardianConsent, status.mediaConsent];
-	if (postalFields.some((s) => s === 'PROBLEM')) return 'PROBLEM';
-	if (postalFields.some((s) => s === 'PENDING')) return 'PENDING';
-	return 'DONE';
-}
-
-/** Which of postal paperwork and payment are still open, as one label. */
+/** Which of documents and payment are still open, as one label. */
 export function calculateCombinedStatus(status: StatusData): string {
-	const postalPending = summarizePostalStatus(status) !== 'DONE';
+	const documentsPending = documentsOpen(status.documentsStatus);
 	const paymentPending = status.paymentStatus !== 'DONE';
-	if (postalPending) return paymentPending ? 'Postal and Payment pending' : 'Only Postal pending';
+	if (documentsPending)
+		return paymentPending ? 'Documents and Payment pending' : 'Only Documents pending';
 	return paymentPending ? 'Only Payment pending' : 'Both not pending';
 }
 
@@ -67,7 +51,7 @@ export interface RoleColumns {
 	supervisors?: string;
 }
 
-/** One person's row: who they are, what they are, and where their paperwork stands. */
+/** One person's row: who they are, what they are, and where their documents and payment stand. */
 export function exportRow({
 	user,
 	role,
@@ -86,11 +70,7 @@ export function exportRow({
 		role.roleName,
 		role.committee ?? '',
 		role.supervisors ?? '',
-		status.termsAndConditions,
-		status.guardianConsent,
-		status.mediaConsent,
-		summarizePostalStatus(status),
-		status.mediaConsentStatus,
+		status.documentsStatus,
 		status.paymentStatus,
 		status.didAttend.toString(),
 		calculateCombinedStatus(status)

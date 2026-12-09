@@ -126,8 +126,16 @@ export function createGridState<Row>({
 	let applying: ReturnType<typeof setTimeout> | undefined;
 	let saved = $state<TableState>(initial.saved);
 	let viewId = $state<string | null>(initial.view?.id ?? null);
-	/** The chosen view; `null` for the base view, or once someone deleted the chosen one */
-	const view = $derived(viewId === null ? null : (views().find((v) => v.id === viewId) ?? null));
+	/**
+	 * The chosen view; `null` for the base view, or once someone deleted the chosen one. Reads the
+	 * views first, also on the base view: the live list is subscribed to only while something
+	 * reads it, and with the views menu closed this is the only reader, so a view saved from the
+	 * base view would otherwise never arrive.
+	 */
+	const view = $derived.by(() => {
+		const all = views();
+		return viewId === null ? null : (all.find((v) => v.id === viewId) ?? null);
+	});
 	let typedSearch = $state(initial.search);
 	let search = $state(initial.search.trim());
 	let pageIndex = $state(initial.page - 1);

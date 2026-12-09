@@ -2,10 +2,11 @@ import { createCanvas, ImageData, loadImage, type Canvas } from '@napi-rs/canvas
 import { degrees, PDFDocument } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, test } from 'vitest';
-import { defaultLayout } from '#lib/helpers/documentLayout';
+import { SHEET_PAGE } from '#lib/documents/guardianSheet';
+import { drawGuardianSheetLines } from '#lib/documents/guardianSheetDraw';
+import { POINTS_PER_MM } from '#lib/helpers/documentLayout';
 import { signClaims } from '#lib/signedCode/signedCode';
-import { drawPaperPage } from '../drawPaper';
-import { renderPdfPage, simulateScan } from '../scanSimulation';
+import { renderPdfPage, simulateScan, TEST_BLOCK_TOP } from '../scanSimulation';
 import { readScanPage, type ScanPlatform } from './pages';
 import type { ScanFileType } from './scanFile';
 
@@ -52,11 +53,11 @@ export const read = ({
 	text?: string;
 }) => readScanPage({ scan: { bytes, type }, platform: platform(text) });
 
-/** A page with its marks, laid in by so many quarter turns, as a scanner's file of it. */
+/** A guardian sheet's marks and lines, laid in by so many quarter turns, as a scanner's file of it. */
 export async function scanned({ quarters, type }: { quarters: number; type: ScanFileType }) {
 	const pdf = await PDFDocument.create();
-	const page = pdf.addPage([595.28, 841.89]);
-	drawPaperPage({ page, document: 'contract', layout: defaultLayout('contract'), pageIndex: 0 });
+	const page = pdf.addPage([SHEET_PAGE.width * POINTS_PER_MM, SHEET_PAGE.height * POINTS_PER_MM]);
+	drawGuardianSheetLines({ page, guardianCount: 2, top: TEST_BLOCK_TOP });
 	const picture = simulateScan({
 		picture: await renderPdfPage({ bytes: await pdf.save(), dpi: 100 }),
 		quarters,

@@ -1,14 +1,17 @@
 import { enum_, object, query, schemaBuilder } from '#api/rumble';
 import { keptOutcomeSchema } from '#lib/paperScan/intake/rescan';
-import { PaperReadingInput } from '#api/handlers/agreementDetail/agreementDetail';
-import { knownReadings } from '#api/handlers/agreementDetail/agreementDetailService';
 import { ensureUploadComplete } from '#api/handlers/storedFile/storedFileService';
 import {
 	assertCanDeletePostalScan,
 	assertCanImportPostalScan,
 	registerPostalScanAbilities
 } from './postalScanPermissions';
-import { deletePostalScan, importArgsSchema, printedPage } from './postalScanService';
+import {
+	deletePostalScan,
+	importArgsSchema,
+	knownReadings,
+	printedPage
+} from './postalScanService';
 import { takeInPage } from './takeInPage';
 
 registerPostalScanAbilities();
@@ -17,6 +20,18 @@ object({ table: 'postalScan' });
 query({ table: 'postalScan' });
 
 const postalScanSourceEnum = enum_({ tsName: 'postalScanSource' });
+/** A line read off a scan: written on, empty, or not read with certainty (`FieldState`). */
+const readingStateEnum = schemaBuilder.enumType('ReadingState', {
+	values: ['yes', 'no', 'unclear'] as const
+});
+
+/** A line read off a page; `field` is any the printed codes name. */
+const PaperReadingInput = schemaBuilder.inputType('PaperReadingInput', {
+	fields: (t) => ({
+		field: t.string({ required: true }),
+		state: t.field({ type: readingStateEnum, required: true })
+	})
+});
 
 /** What became of a page (`KeptOutcome`). */
 const PostalScanOutcome = schemaBuilder.enumType('PostalScanOutcome', {
@@ -28,7 +43,7 @@ const PostalScanOutcome = schemaBuilder.enumType('PostalScanOutcome', {
 schemaBuilder.mutationFields((t) => ({
 	importPostalScan: t.field({
 		description:
-			"Keeps an uploaded file (`postalScan`/`scan`) as the scan of one page of a person's application documents (participant care) and takes in what was read off it, unattended (`recordPaperReadings` without `confirm`). `code` is the code printed on the page, which says which page it is: the same paper scanned again is kept only if it says more. It has to be one of this person's documents in this conference (INVALID_INPUT otherwise); without one the page is named by its file (`contentKey`, the file's SHA-256 and the page's number). `readings` is null when the fields were not readable; `source` is UPLOAD, FOLDER or CAMERA. Asked without `fileId` first, so nothing is uploaded in vain: null then means that the file is needed, and nothing was changed. Somebody without a part in the conference answers NOT_FOUND.",
+			"Keeps an uploaded file (`postalScan`/`scan`) as the scan of one page of a person's guardian sheet (participant care) and takes in what was read off it, unattended. `code` is the code printed on the page, which says which page it is: the same paper scanned again is kept only if it says more. It has to be one of this person's codes in this conference (INVALID_INPUT otherwise); without one the page is named by its file (`contentKey`, the file's SHA-256 and the page's number). `readings` is null when the fields were not readable; `source` is UPLOAD, FOLDER or CAMERA. Asked without `fileId` first, so nothing is uploaded in vain: null then means that the file is needed, and nothing was changed. Somebody without a part in the conference answers NOT_FOUND.",
 		type: PostalScanOutcome,
 		nullable: true,
 		validate: importArgsSchema,

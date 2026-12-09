@@ -1,9 +1,9 @@
-import { chromium } from '@playwright/test';
+import { chromium, type Browser } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
-import { test, expect, type Page } from '../support/test';
+import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { pageOnDesk, writeY4m } from '../support/fakeCamera';
-import { addContract, paperOf } from '../support/paperScans';
+import { addSignedSheet, guardianSheetOf, paperOf } from '../support/paperScans';
 import {
 	E2E_PAPER_ADA_ID,
 	E2E_PAPER_CARE_ID,
@@ -11,16 +11,16 @@ import {
 } from '../seed/paperScanning';
 import { renderPdfPage } from '../../src/lib/paperScan/scanSimulation';
 
-// The camera as a scanner: a page slid under it is read without anybody touching anything, and
-// kept as the person's scan. Chromium films a video of the page lying on a desk.
+// The camera as a scanner: a guardian sheet slid under it is read without anybody touching
+// anything, and kept as the person's scan. Chromium films a video of the page lying on a desk.
 
 const conferenceId = E2E_PAPER_CONFERENCE_ID;
 const ada = { conferenceId, userId: E2E_PAPER_ADA_ID };
 
-/** A 4K picture of Ada's filled-in contract lying on a desk, as a camera above it films it. */
-async function filmedContract({ page, origin }: { page: Page; origin: string }) {
+/** A 4K picture of Ada's guardian sheet, signed, lying on a desk, as a camera above it films it. */
+async function filmedSheet(browser: Browser) {
 	const pdf = await PDFDocument.create();
-	await addContract({ page, origin, pdf, person: ada });
+	await addSignedSheet({ pdf, sheet: await guardianSheetOf({ browser, person: ada }) });
 	// the page 2000 pixels high, as a phone held over it sees it
 	const sheet = await renderPdfPage({ bytes: await pdf.save(), dpi: 171 });
 	return pageOnDesk({ page: sheet, width: 3840, height: 2160 });
@@ -28,15 +28,16 @@ async function filmedContract({ page, origin }: { page: Page; origin: string }) 
 
 test('a page lying under the camera is read and kept as her scan, hands-free', async ({
 	page,
+	browser: testBrowser,
 	baseURL
 }, testInfo) => {
 	test.setTimeout(120_000);
-	const origin = baseURL ?? 'https://localhost';
+	const filmed = await filmedSheet(testBrowser);
 	await loginAs(page, fixedTestUser(E2E_PAPER_CARE_ID), { startUrl: '/dashboard' });
-	expect((await paperOf({ page, ...ada })).termsAndConditions).toBe('PENDING');
+	expect((await paperOf({ page, ...ada })).sheetReadings).toEqual([]);
 
 	const video = testInfo.outputPath('camera.y4m');
-	writeY4m({ frames: [await filmedContract({ page, origin })], path: video });
+	writeY4m({ frames: [filmed], path: video });
 	const browser = await chromium.launch({
 		args: [
 			'--use-fake-device-for-media-stream',
@@ -66,20 +67,15 @@ test('a page lying under the camera is read and kept as her scan, hands-free', a
 			timeout: 60_000
 		});
 		await expect
-			.poll(async () => (await paperOf({ page, ...ada })).termsAndConditions)
-			.toBe('DONE');
+			.poll(async () => (await paperOf({ page, ...ada })).sheetReadings)
+			.toEqual([{ guardianIndex: 0, signed: 'YES', placeDate: 'YES', source: 'SCAN' }]);
 		const paper = await paperOf({ page, ...ada });
 		expect(paper.postalScans).toEqual([
 			expect.objectContaining({
 				source: 'CAMERA',
-				fields: ['termsAccepted', 'termsPlaceDate', 'termsSignature']
+				fields: ['sheetGuardian1PlaceDate', 'sheetGuardian1Signature']
 			})
 		]);
-		expect(paper.agreementDetails).toContainEqual({
-			field: 'termsSignature',
-			state: 'yes',
-			source: 'SCAN'
-		});
 
 		// the same page still lying there is not taken again
 		await expect(scanner.getByText(/nächste seite|next page/i).first()).toBeVisible();

@@ -11,7 +11,12 @@ import {
 } from '#api/pubsub';
 import { ensureConferenceParticipant } from '#api/handlers/conferenceParticipant/conferenceParticipantService';
 import { checkPassedForScan, findSession } from '#api/handlers/scanLookup/scanLookupService';
+import { documentsOpen } from '#api/handlers/scanLookup/scanCheck';
 import { birthdayBoundsForAge } from '#lib/helpers/ageChecker';
+import {
+	documentStatusesOf,
+	summaryByParticipant
+} from '#api/handlers/documentSignature/documentStatusService';
 
 /**
  * The entry that already logged the person in the session. Several devices may work in one
@@ -208,8 +213,9 @@ const seatedIn = (conferenceId: string): ParticipantWhere => ({
 /**
  * The entrance of a conference since `since` (the start of the caller's day), for the team's
  * overview: how many hold a seat, how many of them passed the entrance check of a checking
- * session since then, and how many of them are under age at the conference's start without their
- * guardians' consent done. People without a birthday are not counted as under age.
+ * session since then, and how many of them are under age at the conference's start with their
+ * application documents not complete (which for minors includes the guardians' signatures).
+ * People without a birthday are not counted as under age.
  */
 export async function entranceSummary({
 	conferenceId,
@@ -220,11 +226,11 @@ export async function entranceSummary({
 }) {
 	const conference = await db.query.conference.findFirst({
 		where: { id: conferenceId },
-		columns: { startConference: true }
+		columns: { startConference: true, ageOfMajority: true }
 	});
 	if (!conference) return { expected: 0, checkedIn: 0, minorsWithoutConsent: 0 };
 	const minorBirthdays = birthdayBoundsForAge({
-		range: { lte: 17 },
+		range: { lte: conference.ageOfMajority - 1 },
 		startConference: conference.startConference
 	});
 
@@ -252,18 +258,29 @@ export async function entranceSummary({
 			where: {
 				AND: [
 					seatedIn(conferenceId),
+					// without a birthday a minor too
 					{
-						guardianConsent: { ne: 'DONE' },
-						user: { birthday: { gt: minorBirthdays.gt ?? new Date(0) } }
+						user: {
+							OR: [
+								{ birthday: { gt: minorBirthdays.gt ?? new Date(0) } },
+								{ birthday: { isNull: true } }
+							]
+						}
 					}
 				]
 			},
 			columns: { id: true }
 		})
 	]);
+	const documents = summaryByParticipant(
+		minors.length === 0
+			? []
+			: await documentStatusesOf({ conferenceId, participantIds: minors.map(({ id }) => id) })
+	);
+	const withoutConsent = minors.filter(({ id }) => documentsOpen(documents.get(id)));
 	return {
 		expected: expected.length,
 		checkedIn: checkedIn.length,
-		minorsWithoutConsent: minors.length
+		minorsWithoutConsent: withoutConsent.length
 	};
 }

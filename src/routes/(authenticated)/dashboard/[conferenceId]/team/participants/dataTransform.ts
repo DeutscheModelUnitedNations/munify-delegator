@@ -1,6 +1,8 @@
 import { owesOwnFormalities } from '#lib/helpers/owesOwnFormalities';
-import type { AdministrativeStatus, ParticipantRow } from './types';
-import { getAgeAtConference, ofAgeAtConference } from '#lib/helpers/ageChecker';
+import type { ParticipantRow } from './types';
+import { getAgeAtConference } from '#lib/helpers/ageChecker';
+import { documentsStatusOf, type DocumentStatus } from '#lib/documents/status';
+import { asDocumentStatus } from '#lib/components/documents/labels';
 import type { ConferenceParticipants } from './conferenceParticipants';
 import { splitRole } from '#lib/helpers/conferenceRole';
 import { postalShipmentOf } from '#lib/helpers/postalShipment';
@@ -12,37 +14,25 @@ export type QueryData = {
 	[K in keyof Registrations]: ReadonlyArray<Registrations[K][number]>;
 };
 
-function computePostalRegistrationStatus({
-	status,
-	startConference,
-	birthday
-}: {
-	status: {
-		termsAndConditions: string;
-		mediaConsent: string;
-		guardianConsent: string;
-		paymentStatus: string;
-	};
-	startConference: Date | string | undefined;
-	birthday: Date | string | null;
-}): AdministrativeStatus {
-	if (
-		status.termsAndConditions === 'PROBLEM' ||
-		status.mediaConsent === 'PROBLEM' ||
-		status.guardianConsent === 'PROBLEM'
-	) {
-		return 'PROBLEM';
-	}
-	if (
-		status.termsAndConditions === 'DONE' &&
-		status.mediaConsent === 'DONE' &&
-		(status.guardianConsent === 'DONE' ||
-			ofAgeAtConference({ startConference, dateOfBirth: birthday }))
-	) {
-		return 'DONE';
-	}
-	return 'PENDING';
+/**
+ * Each participant row's documents as one status (`documentsStatusOf`), from the entries of
+ * `documentStatuses`. A row without entries has nothing to sign.
+ */
+export function documentSummaries(
+	entries: ReadonlyArray<{ participantId: string; status: string }>
+): Map<string, DocumentStatus> {
+	const byParticipant = Map.groupBy(entries, ({ participantId }) => participantId);
+	return new Map(
+		[...byParticipant].map(([participantId, own]) => [
+			participantId,
+			documentsStatusOf(own.map(({ status }) => asDocumentStatus(status)))
+		])
+	);
 }
+
+/** Whether documents still wait for someone: neither complete nor asked of the person. */
+export const documentsOpen = (status: DocumentStatus) =>
+	status !== 'COMPLETE' && status !== 'NOT_REQUIRED';
 
 function hasBirthdayDuring({
 	birthday,
@@ -129,28 +119,24 @@ function userFields({ user, birthday }: { user: ParticipantUser; birthday: Date 
 	} satisfies Partial<ParticipantRow>;
 }
 
-/** The administrative columns; a participant without a status row is pending everywhere. */
+/**
+ * The administrative columns; a participant without a status row has a pending payment and no
+ * documents to sign.
+ */
 function statusFields({
 	status,
-	startConference,
-	birthday,
+	documentsStatus,
 	postalLostAfterDays
 }: {
 	status: ParticipantStatus | undefined;
-	startConference: Date | string | undefined;
-	birthday: Date | null;
+	documentsStatus: DocumentStatus | undefined;
 	postalLostAfterDays: number;
 }) {
 	const postalSentAt = status?.postalSentAt ? new Date(status.postalSentAt) : null;
 	const postalArrivedAt = status?.postalArrivedAt ? new Date(status.postalArrivedAt) : null;
 	return {
 		paymentStatus: status?.paymentStatus ?? 'PENDING',
-		postalRegistrationStatus: status
-			? computePostalRegistrationStatus({ status, startConference, birthday })
-			: 'PENDING',
-		termsAndConditions: status?.termsAndConditions ?? 'PENDING',
-		guardianConsent: status?.guardianConsent ?? 'PENDING',
-		mediaConsent: status?.mediaConsent ?? 'PENDING',
+		documentsStatus: documentsStatus ?? 'NOT_REQUIRED',
 		postalShipment: postalShipmentOf({
 			sentAt: postalSentAt,
 			arrivedAt: postalArrivedAt,
@@ -165,7 +151,7 @@ function statusFields({
 }
 
 /**
- * An accepted participant (not a team member) whose payment or paperwork is not complete; a
+ * An accepted participant (not a team member) whose payment or documents are not complete; a
  * supervisor only while they attend in person (`owesOwnFormalities`).
  */
 function hasOpenIssue({
@@ -181,12 +167,13 @@ function hasOpenIssue({
 			? { plansOwnAttendenceAtConference: roleFields.plansOwnAttendance === true }
 			: null;
 	if (!owesOwnFormalities(supervisor)) return false;
-	return status.paymentStatus !== 'DONE' || status.postalRegistrationStatus !== 'DONE';
+	return status.paymentStatus !== 'DONE' || documentsOpen(status.documentsStatus);
 }
 
 function buildRow({
 	user,
 	status,
+	documentsStatus,
 	waiting,
 	roleFields,
 	startConference,
@@ -195,6 +182,7 @@ function buildRow({
 }: {
 	user: ParticipantUser;
 	status: ParticipantStatus | undefined;
+	documentsStatus: DocumentStatus | undefined;
 	waiting: WaitingListEntry | undefined;
 	roleFields: RoleFields;
 	startConference: Date | string | undefined;
@@ -202,7 +190,7 @@ function buildRow({
 	postalLostAfterDays: number;
 }): ParticipantRow {
 	const birthday = user.birthday ? new Date(user.birthday) : null;
-	const statuses = statusFields({ status, startConference, birthday, postalLostAfterDays });
+	const statuses = statusFields({ status, documentsStatus, postalLostAfterDays });
 	return {
 		...userFields({ user, birthday }),
 		...roleFields,
@@ -235,17 +223,21 @@ export function transformParticipants({
 	}
 
 	const waitingMap = new Map(queryData.waitingListEntries.map((entry) => [entry.user.id, entry]));
+	const documents = documentSummaries(queryData.documentStatuses);
 
-	const row = ({ user, roleFields }: { user: ParticipantUser; roleFields: RoleFields }) =>
-		buildRow({
+	const row = ({ user, roleFields }: { user: ParticipantUser; roleFields: RoleFields }) => {
+		const status = statusMap.get(user.id);
+		return buildRow({
 			user,
-			status: statusMap.get(user.id),
+			status,
+			documentsStatus: status && documents.get(status.id),
 			waiting: waitingMap.get(user.id),
 			roleFields,
 			startConference,
 			endConference,
 			postalLostAfterDays
 		});
+	};
 
 	const registered = [
 		...queryData.delegationMembers.map((entry) => {

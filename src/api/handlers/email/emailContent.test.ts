@@ -16,13 +16,14 @@ const conference: EmailSnapshot['conference'] = {
 	title: 'MUN-SH 2027',
 	state: 'PREPARATION',
 	assignmentReleased: true,
-	unlockPostals: true,
+	unlockDocuments: true,
 	unlockPayments: true,
 	applicationDeadline: new Date('2026-12-01T12:00:00Z'),
 	// late in the evening in Berlin: still the 14th there, the 15th in UTC
 	paymentDeadline: new Date('2027-02-14T22:30:00Z'),
 	postalDeadline: new Date('2027-02-20T10:00:00Z'),
 	startConference: new Date('2027-03-01T08:00:00Z'),
+	ageOfMajority: 18,
 	timezone: 'Europe/Berlin',
 	certificateAvailable: true,
 	chaseUrl: null
@@ -39,9 +40,6 @@ const person: SnapshotPerson = {
 		birthday: null
 	},
 	paymentStatus: 'PENDING',
-	termsAndConditions: 'PENDING',
-	guardianConsent: 'PENDING',
-	mediaConsent: 'PENDING',
 	didAttend: true,
 	delegation: {
 		id: 'd1',
@@ -88,7 +86,7 @@ function dueEmailOf(kind: AutomaticEmailKind): DueEmail {
 			mailRevision: 0,
 			attachmentNames: ['Lageplan.pdf']
 		},
-		field: 'mediaConsent',
+		field: 'documents',
 		review: {
 			id: 'review-1',
 			authorParticipantId: 'p1',
@@ -140,9 +138,7 @@ const kindChecks: Partial<
 	},
 	POSTAL_DEADLINE_REMINDER: ({ content }) => {
 		expect(bodyOf(content)).toMatch(/20\. Februar 2027|February 20, 2027/);
-		expect(content.button?.url).toBe(
-			'https://delegator.example.org/dashboard/c1/postal-registration'
-		);
+		expect(content.button?.url).toBe('https://delegator.example.org/dashboard/c1/documents');
 	},
 	TEAM_WELCOME: ({ content, locale }) => {
 		expect(bodyOf(content)).toContain('Robin Reviewer');

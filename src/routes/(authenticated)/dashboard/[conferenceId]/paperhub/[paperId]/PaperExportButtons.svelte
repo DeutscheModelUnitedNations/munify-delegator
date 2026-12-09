@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
+	import { copyText } from '#lib/utils/copyText';
 	import { editorContentStore, resolutionStore } from '#lib/components/paper/editor/editorStore';
 	import type { ResolutionHeaderData } from '#lib/components/paper/editor/resolution/index';
 	import {
@@ -11,7 +12,6 @@
 	} from './resolutionExport';
 	import { paperExportJob } from './paperExport';
 	import { paperCopyText } from './paperCopyText';
-	import { logger } from '#lib/logger';
 	import type { PaperDetail } from './paperDetail';
 
 	interface Props {
@@ -75,13 +75,7 @@
 			toast.error(m.copyFailed());
 			return;
 		}
-		try {
-			await navigator.clipboard.writeText(text);
-			toast.success(m.paperTextCopied());
-		} catch (error) {
-			logger.warn('Copying the paper text failed', error);
-			toast.error(m.copyFailed());
-		}
+		await copyText({ text, success: m.paperTextCopied() });
 	}
 
 	async function exportPdf() {

@@ -47,13 +47,18 @@ export interface ConferencePlan {
 	assigned: boolean;
 	/** Which optional parts of the conference are filled in. */
 	with: {
-		/** The contract, consent, terms and certificate PDFs. */
+		/** The certificate template PDF. */
 		templates: boolean;
 		calendar: boolean;
 		papers: boolean;
 		surveys: boolean;
 		attendance: boolean;
 		participantStatus: boolean;
+		/**
+		 * The conference ran the paper registration before the switch to signing in the app: it has
+		 * the paper-only record "Papieranmeldung (bisher)", complete for most, open for some.
+		 */
+		paperRecord?: boolean;
 		/**
 		 * Shape the waiting list to show this status light, with the persona on it; absent = no
 		 * hand-made list (`crowd.bulk.waitingList` can still fill one).
@@ -187,7 +192,7 @@ export const conferencePlans: ConferencePlan[] = [
 			seriesId: SEED_SERIES.sh,
 			guidePublished: true,
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			isOpenPaperSubmission: true,
 			// Non-state actors write all three types here (as before the switches); Seed 7 keeps the defaults
 			nsaIntroductionPapers: true,
@@ -262,7 +267,7 @@ export const conferencePlans: ConferencePlan[] = [
 			seriesId: SEED_SERIES.sh,
 			guidePublished: true,
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			isOpenPaperSubmission: true,
 			// Nations write position papers only; non-state actors keep the default (position papers)
 			nationWorkingPapers: false,
@@ -297,7 +302,7 @@ export const conferencePlans: ConferencePlan[] = [
 			// plain black QR codes, the certificates' too; every other conference has the corporate look
 			qrCorporateDesign: false,
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			isOpenPaperSubmission: false,
 			showCalendar: true
 		},
@@ -321,7 +326,7 @@ export const conferencePlans: ConferencePlan[] = [
 	{
 		key: 'second',
 		summary:
-			'PREPARATION: a second, smaller conference - dev-admin takes part in none, so its management dashboard shows without a role; no seat limit per school; the birthday switched off on the guardians’ consent; payment and postal deadlines passed',
+			'PREPARATION: a second, smaller conference - dev-admin takes part in none, so its management dashboard shows without a role; no seat limit per school; the sessions list switched off on the certificate; payment and postal deadlines passed; the old paper registration recorded (open for every fourth person)',
 		conference: {
 			title: 'Seed 9 · Second conference',
 			longTitle: 'Zweite Seed-Konferenz',
@@ -329,13 +334,13 @@ export const conferencePlans: ConferencePlan[] = [
 			seriesId: SEED_SERIES.bw,
 			guidePublished: true,
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			maxCollectiveGroupSize: null,
 			maxGuaranteedSeatsPerForeignSchool: null,
 			documentLayouts: {
-				guardianConsent: {
-					birthday: withHidden({
-						placement: defaultLayout('guardianConsent').birthday,
+				certificate: {
+					sessions: withHidden({
+						placement: defaultLayout('certificate').sessions,
 						hidden: true
 					})
 				}
@@ -350,7 +355,7 @@ export const conferencePlans: ConferencePlan[] = [
 			postalDeadline: -1
 		},
 		assigned: true,
-		with: { ...noExtras, templates: true },
+		with: { ...noExtras, templates: true, paperRecord: true },
 		crowd: {
 			committees: 3,
 			nationsPerCommittee: [6, 10],
@@ -372,7 +377,7 @@ export const conferencePlans: ConferencePlan[] = [
 			longTitle: 'Konferenz anderer Veranstalter',
 			state: 'POST',
 			unlockPayments: true,
-			unlockPostals: true,
+			unlockDocuments: true,
 			isOpenPaperSubmission: false
 		},
 		days: { applicationDeadline: -420, startConference: -380, endConference: -377 },

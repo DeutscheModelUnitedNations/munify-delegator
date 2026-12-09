@@ -192,7 +192,7 @@ export function dataExportReportTypst({
 
 	return `${typstPreamble({ brand: 'dmun', lang })}
 #set page(paper: "a4", margin: (x: 22mm, top: 22mm, bottom: 28mm),
-  footer: ${typstFooter(text(labels.footer))})
+  footer: ${typstFooter({ left: text(labels.footer) })})
 
 ${introduction(labels)}
 

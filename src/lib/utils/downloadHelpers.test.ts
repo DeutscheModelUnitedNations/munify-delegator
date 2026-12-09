@@ -25,6 +25,7 @@ describe('download helpers', () => {
 			return 'blob:test';
 		});
 		URL.revokeObjectURL = vi.fn();
+		vi.useFakeTimers();
 		vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
 			this: HTMLAnchorElement
 		) {
@@ -33,6 +34,7 @@ describe('download helpers', () => {
 	});
 
 	afterEach(() => {
+		vi.useRealTimers();
 		vi.restoreAllMocks();
 	});
 
@@ -54,6 +56,9 @@ describe('download helpers', () => {
 		expect(filename).toBe('out.csv');
 		expect(blob.type).toBe('text/csv;charset=utf-8');
 		expect(await blob.text()).toBe('Name;Land\nErika;Deutschland\n');
+		// revoked only once the click handed the file over
+		expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(1000);
 		expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test');
 	});
 

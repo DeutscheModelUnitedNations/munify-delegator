@@ -55,7 +55,7 @@ const preparationLog = (cs: ConferenceSeed): LogPlan[] => [
 	{
 		kind: 'PAPERWORK_PROBLEM',
 		userId: 'dev-delegate-minor',
-		subjectKey: 'guardianConsent',
+		subjectKey: 'documents',
 		status: 'FAILED',
 		daysAgo: 3
 	},

@@ -80,6 +80,20 @@ export type TableName = {
 const CONFERENCE_CONTENT = 'conference content and configuration, nothing about a person';
 const JOIN = 'links two pieces of conference content';
 
+/** The person's document signatures, as a subquery. */
+const signatureIdsOf = (subject: { participantIds: string[] }) =>
+	db
+		.select({ id: s.documentSignature.id })
+		.from(s.documentSignature)
+		.where(inArray(s.documentSignature.participantId, subject.participantIds));
+
+/** The person's guardian sheets, as a subquery. */
+const sheetIdsOf = (subject: { participantIds: string[] }) =>
+	db
+		.select({ id: s.guardianSheet.id })
+		.from(s.guardianSheet)
+		.where(inArray(s.guardianSheet.participantId, subject.participantIds));
+
 export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 	// --- Account ---------------------------------------------------------------------------------
 	user: exported(s.user, {
@@ -649,10 +663,6 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			conferenceId: KEEP,
 			paymentStatus: KEEP,
 			didAttend: KEEP,
-			guardianConsent: KEEP,
-			mediaConsent: KEEP,
-			termsAndConditions: KEEP,
-			mediaConsentStatus: KEEP,
 			assignedDocumentNumber: KEEP,
 			accessCardId: KEEP,
 			nsaCardNumber: KEEP,
@@ -943,14 +953,197 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.from(s.postalScan)
 				.where(inArray(s.postalScan.conferenceParticipantId, subject.participantIds))
 	}),
-	agreementDetail: exported(s.agreementDetail, {
-		title: m.dataExportTableAgreementDetail,
-		columns: { ...ROW, conferenceParticipantId: KEEP, field: KEEP, state: KEEP, source: KEEP },
+
+	// --- Application documents ---------------------------------------------------------------------
+	documentTemplate: exported(s.documentTemplate, {
+		title: m.dataExportTableDocumentTemplate,
+		columns: {
+			...ROW,
+			title: KEEP,
+			kind: KEEP,
+			sortOrder: KEEP,
+			guardiansSign: KEEP,
+			content: { omit: 'template content; that they edited it is what is about them' },
+			updatedById: KEEP
+		},
+		rows: (subject) =>
+			db.select().from(s.documentTemplate).where(eq(s.documentTemplate.updatedById, subject.userId))
+	}),
+	conferenceDocument: exported(s.conferenceDocument, {
+		title: m.dataExportTableConferenceDocument,
+		columns: {
+			...ROW,
+			conferenceId: KEEP,
+			templateId: KEEP,
+			title: KEEP,
+			kind: KEEP,
+			audience: KEEP,
+			conditionFacts: KEEP,
+			needsGuardianSignature: KEEP,
+			guardiansSign: KEEP,
+			sortOrder: KEEP,
+			step: KEEP,
+			paperOnly: KEEP,
+			draftContent: { omit: 'conference content; that they edited it is what is about them' },
+			draftUpdatedAt: KEEP,
+			draftUpdatedById: KEEP,
+			currentVersionId: KEEP
+		},
 		rows: (subject) =>
 			db
 				.select()
-				.from(s.agreementDetail)
-				.where(inArray(s.agreementDetail.conferenceParticipantId, subject.participantIds))
+				.from(s.conferenceDocument)
+				.where(eq(s.conferenceDocument.draftUpdatedById, subject.userId))
+	}),
+	conferenceDocumentVersion: exported(s.conferenceDocumentVersion, {
+		title: m.dataExportTableConferenceDocumentVersion,
+		columns: {
+			id: KEEP,
+			createdAt: KEEP,
+			documentId: KEEP,
+			number: KEEP,
+			title: KEEP,
+			content: { omit: 'conference content; that they published it is what is about them' },
+			hash: KEEP,
+			requiresResign: KEEP,
+			needsGuardianSignature: KEEP,
+			referencedVersionIds: KEEP,
+			publishedById: KEEP
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.conferenceDocumentVersion)
+				.where(eq(s.conferenceDocumentVersion.publishedById, subject.userId))
+	}),
+	documentProgress: exported(s.documentProgress, {
+		title: m.dataExportTableDocumentProgress,
+		columns: {
+			...ROW,
+			participantId: KEEP,
+			documentId: KEEP,
+			versionId: KEEP,
+			answers: KEEP
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.documentProgress)
+				.where(inArray(s.documentProgress.participantId, subject.participantIds))
+	}),
+	documentSignature: exported(s.documentSignature, {
+		title: m.dataExportTableDocumentSignature,
+		columns: {
+			...ROW,
+			participantId: KEEP,
+			documentId: KEEP,
+			versionId: KEEP,
+			via: KEEP,
+			answers: KEEP,
+			signerName: KEEP,
+			// the drawn signature and the PDF are in the archive's `files/`
+			signatureFileId: KEEP,
+			signedAt: KEEP,
+			ip: KEEP,
+			userAgent: KEEP,
+			detailsSnapshot: KEEP,
+			pdfFileId: KEEP,
+			recordedById: TEAM,
+			invalidatedAt: KEEP,
+			invalidatedReason: KEEP,
+			invalidatedById: TEAM
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.documentSignature)
+				.where(inArray(s.documentSignature.participantId, subject.participantIds))
+	}),
+	documentSignatureScan: exported(s.documentSignatureScan, {
+		title: m.dataExportTableDocumentSignatureScan,
+		columns: { id: KEEP, createdAt: KEEP, signatureId: KEEP, scanId: KEEP },
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.documentSignatureScan)
+				.where(inArray(s.documentSignatureScan.signatureId, signatureIdsOf(subject)))
+	}),
+	documentSignatureChange: exported(s.documentSignatureChange, {
+		title: m.dataExportTableDocumentSignatureChange,
+		columns: {
+			id: KEEP,
+			createdAt: KEEP,
+			signatureId: KEEP,
+			fieldId: KEEP,
+			before: KEEP,
+			after: KEEP,
+			reason: KEEP,
+			changedById: TEAM
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.documentSignatureChange)
+				.where(inArray(s.documentSignatureChange.signatureId, signatureIdsOf(subject)))
+	}),
+	guardianSheet: exported(s.guardianSheet, {
+		title: m.dataExportTableGuardianSheet,
+		columns: {
+			id: KEEP,
+			createdAt: KEEP,
+			participantId: KEEP,
+			guardianNames: KEEP,
+			supersededAt: KEEP,
+			downloadedAt: KEEP
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.guardianSheet)
+				.where(inArray(s.guardianSheet.participantId, subject.participantIds))
+	}),
+	guardianSheetSignature: exported(s.guardianSheetSignature, {
+		title: m.dataExportTableGuardianSheetSignature,
+		columns: { id: KEEP, createdAt: KEEP, sheetId: KEEP, signatureId: KEEP },
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.guardianSheetSignature)
+				.where(inArray(s.guardianSheetSignature.sheetId, sheetIdsOf(subject)))
+	}),
+	guardianSheetReading: exported(s.guardianSheetReading, {
+		title: m.dataExportTableGuardianSheetReading,
+		columns: {
+			...ROW,
+			sheetId: KEEP,
+			documentId: KEEP,
+			guardianIndex: KEEP,
+			signed: KEEP,
+			placeDate: KEEP,
+			source: KEEP,
+			scanId: KEEP,
+			readById: TEAM
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.guardianSheetReading)
+				.where(inArray(s.guardianSheetReading.sheetId, sheetIdsOf(subject)))
+	}),
+	participantDocumentReview: exported(s.participantDocumentReview, {
+		title: m.dataExportTableParticipantDocumentReview,
+		columns: {
+			...ROW,
+			participantId: KEEP,
+			documentId: KEEP,
+			review: KEEP,
+			reviewedById: TEAM
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.participantDocumentReview)
+				.where(inArray(s.participantDocumentReview.participantId, subject.participantIds))
 	}),
 
 	// --- Papers ----------------------------------------------------------------------------------

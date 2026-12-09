@@ -15,7 +15,7 @@
 </script>
 
 {#if surveys.questions.length === 0}
-	<Empty icon="chart-pie" text={m.userCardNoSurveys()} />
+	<Empty text={m.userCardNoSurveys()} />
 {:else}
 	{#each surveys.questions as survey (survey.id)}
 		<SurveyAnswerCard

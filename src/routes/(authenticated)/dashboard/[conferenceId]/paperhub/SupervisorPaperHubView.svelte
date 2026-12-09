@@ -194,13 +194,14 @@
 										>
 											<PaperTypeStatusColumns {paper} />
 											<td class="align-middle break-words">{@render topic(paper.agendaItem)}</td>
-											<td class="align-middle whitespace-nowrap"
-												>{paper.author.givenName} {paper.author.familyName}</td
-											>
+											<td class="align-middle whitespace-nowrap">
+												{paper.author.givenName}
+												{paper.author.familyName}
+											</td>
 
-											<td class="align-middle text-sm text-base-content/60 whitespace-nowrap"
-												>{formatDate(paper.firstSubmittedAt)}</td
-											>
+											<td class="align-middle text-sm text-base-content/60 whitespace-nowrap">
+												{formatDate(paper.firstSubmittedAt)}
+											</td>
 
 											<td class="align-middle">
 												<a

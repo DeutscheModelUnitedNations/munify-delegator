@@ -391,8 +391,9 @@ test('an announcement is duplicated as a draft, archived and deleted', async ({ 
 	await fromMenu(row(page, copy), 'archive');
 	await expect(row(page, copy).getByTestId('announcement-state')).toHaveText('Archiviert');
 
-	page.once('dialog', (dialog) => dialog.accept());
 	await fromMenu(row(page, copy), 'delete');
+	// deleting asks in the app's own confirm dialog
+	await page.getByRole('alertdialog').locator('button[type="submit"]').click();
 	await expect(rows(page)).toHaveCount(before);
 	await expect(row(page, copy)).toHaveCount(0);
 });

@@ -7,6 +7,7 @@ import {
 	E2E_ATTENDANCE_CONFERENCE_ID,
 	E2E_ATTENDANCE_ENDED_SESSION
 } from '../seed/attendance';
+import { graphql } from '../support/graphql';
 
 // The specs start, end and reopen sessions, so they run in order. The fixture
 // (e2e/seed/attendance.ts) is reset on every run to the ended session "Eröffnung" with Ada's scan.
@@ -25,20 +26,6 @@ const SCANNER = `/dashboard/${E2E_ATTENDANCE_CONFERENCE_ID}/team/attendance`;
 const ENDED = E2E_ATTENDANCE_ENDED_SESSION;
 const TRIAL_RUN = 'Probelauf';
 
-interface GraphQLResponse<T> {
-	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
-}
-
-async function graphql<T = unknown>(
-	page: Page,
-	query: string,
-	variables: Record<string, unknown> = {}
-): Promise<GraphQLResponse<T>> {
-	const res = await page.request.post('/api/graphql', { data: { query, variables } });
-	return await res.json();
-}
-
 interface StoredSession {
 	id: string;
 	occasion: string;
@@ -49,9 +36,9 @@ interface StoredSession {
 
 /** The conference's sessions as stored, by name */
 async function sessions(page: Page) {
-	const { data } = await graphql<{ attendanceSessions: StoredSession[] }>(
+	const { data } = await graphql<{ attendanceSessions: StoredSession[] }>({
 		page,
-		`
+		query: `
 			query ($c: ID!) {
 				attendanceSessions(where: { conferenceId: { eq: $c } }) {
 					id
@@ -62,8 +49,8 @@ async function sessions(page: Page) {
 				}
 			}
 		`,
-		{ c: E2E_ATTENDANCE_CONFERENCE_ID }
-	);
+		variables: { c: E2E_ATTENDANCE_CONFERENCE_ID }
+	});
 	return Object.fromEntries((data?.attendanceSessions ?? []).map((s) => [s.occasion, s]));
 }
 
@@ -143,15 +130,15 @@ test('refuses renaming a session to a name another session has', async ({ page }
 	const trialRun = (await sessions(page))[TRIAL_RUN];
 	expect(trialRun).toBeDefined();
 
-	const { errors } = await graphql(
+	const { errors } = await graphql({
 		page,
-		`
+		query: `
 			mutation ($id: ID!, $occasion: String!) {
 				renameAttendanceSession(id: $id, occasion: $occasion)
 			}
 		`,
-		{ id: trialRun.id, occasion: ENDED.occasion.toLowerCase() }
-	);
+		variables: { id: trialRun.id, occasion: ENDED.occasion.toLowerCase() }
+	});
 	expect(errors?.[0]?.extensions?.code).toBe('CONFLICT');
 	expect((await sessions(page))[TRIAL_RUN]?.occasion).toBe(TRIAL_RUN);
 });
@@ -172,21 +159,21 @@ test('reopens an ended session, which keeps its scans', async ({ page }) => {
 		.toEqual([null, 1]);
 
 	// the scan from before still counts: the person is not taken twice
-	const { errors } = await graphql(
+	const { errors } = await graphql({
 		page,
-		`
+		query: `
 			mutation ($userId: ID!, $conferenceId: ID!, $sessionId: ID!) {
 				createAttendanceEntry(userId: $userId, conferenceId: $conferenceId, sessionId: $sessionId) {
 					id
 				}
 			}
 		`,
-		{
+		variables: {
 			userId: E2E_ATTENDANCE_ADA_ID,
 			conferenceId: E2E_ATTENDANCE_CONFERENCE_ID,
 			sessionId: ENDED.id
 		}
-	);
+	});
 	expect(errors?.[0]?.extensions?.code).toBe('ALREADY_SCANNED');
 });
 
@@ -225,20 +212,20 @@ test('lists the people of a session, finds them by name and takes a scan back', 
 	await expect.poll(async () => (await sessions(page))[ENDED.occasion]?.entryCount).toBe(0);
 
 	// taken back, the person can be scanned in the session again
-	const { errors } = await graphql(
+	const { errors } = await graphql({
 		page,
-		`
+		query: `
 			mutation ($userId: ID!, $conferenceId: ID!, $sessionId: ID!) {
 				createAttendanceEntry(userId: $userId, conferenceId: $conferenceId, sessionId: $sessionId) {
 					id
 				}
 			}
 		`,
-		{
+		variables: {
 			userId: E2E_ATTENDANCE_ADA_ID,
 			conferenceId: E2E_ATTENDANCE_CONFERENCE_ID,
 			sessionId: ENDED.id
 		}
-	);
+	});
 	expect(errors).toBeUndefined();
 });

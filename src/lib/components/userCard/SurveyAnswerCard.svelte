@@ -2,7 +2,11 @@
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { toast } from 'svelte-sonner';
+	import { errorToastMessage } from '#lib/utils/toast';
 	import Row from './ui/Row.svelte';
+	import StateMenu from './ui/StateMenu.svelte';
+	import { surveyAnswerOptions, NO_ANSWER } from './surveyAnswerOptions';
 
 	interface Props {
 		survey: {
@@ -17,116 +21,79 @@
 
 	let { survey, surveyAnswer, conferenceId, userId }: Props = $props();
 
-	let optionsOpen = $state(false);
-	let loading = $state(false);
+	let pending = $state(false);
 
-	const changeAnswer = async (optionId: string) => {
-		loading = true;
+	const active = $derived(surveyAnswer?.option.id ?? NO_ANSWER);
+	const options = $derived(
+		surveyAnswerOptions({ options: survey.options, noAnswer: m.noAnswer() })
+	);
+
+	async function run(write: () => Promise<unknown>) {
+		pending = true;
 		try {
-			await client.mutate.upsertSurveyAnswer({
+			await write();
+		} catch (error) {
+			toast.error(errorToastMessage(error));
+		} finally {
+			pending = false;
+		}
+	}
+
+	const changeAnswer = (optionId: string) =>
+		run(() =>
+			client.mutate.upsertSurveyAnswer({
 				__args: { userId, optionId },
 				id: true,
 				option: { id: true, title: true }
-			});
-		} finally {
-			loading = false;
-		}
-	};
+			})
+		);
 
 	/** Takes the person's answer back, so the question counts as unanswered for them again. */
-	const clearAnswer = async () => {
-		loading = true;
-		try {
-			await client.mutate.deleteSurveyAnswer({ __args: { questionId: survey.id, userId } });
-		} finally {
-			loading = false;
-		}
-	};
-
-	type Option = Props['survey']['options'][number];
-
-	/** Red once an option is full, amber within five seats of it; unlimited options stay plain. */
-	const fillClass = (option: Option) => {
-		if (option.upperLimit === 0) return '';
-		if (option.countSurveyAnswers >= option.upperLimit) return 'badge-error';
-		return option.countSurveyAnswers >= option.upperLimit - 5 ? 'badge-warning' : '';
-	};
+	const clearAnswer = () =>
+		run(() => client.mutate.deleteSurveyAnswer({ __args: { questionId: survey.id, userId } }));
 </script>
 
-{#snippet optionRow(option: Option)}
-	<label
-		class="hover:bg-base-300 rounded-field flex cursor-pointer items-center gap-3 px-2 py-1.5 transition-colors"
-	>
-		<input
-			type="radio"
-			name={'surveyOption-' + survey.id}
-			class="radio radio-sm"
-			disabled={loading}
-			checked={surveyAnswer?.option.id === option.id}
-			onchange={() => changeAnswer(option.id)}
-		/>
-		<span class="grow">{option.title}</span>
-		<span class="badge badge-sm font-mono {fillClass(option)}">
-			<span class="font-bold">{option.countSurveyAnswers}</span>
-			{#if option.upperLimit > 0}
-				<span class="opacity-70">/ {option.upperLimit}</span>
-			{/if}
+<!-- The answer is the control, as a status is: it opens the options over the card, so nothing moves -->
+<Row
+	icon={surveyAnswer ? 'check-circle' : 'question'}
+	title={survey.title}
+	tone={surveyAnswer ? 'success' : 'warning'}
+>
+	{#snippet actions()}
+		<span
+			class="rounded-field border-base-content/15 inline-flex items-stretch overflow-hidden border"
+		>
+			<StateMenu
+				name={survey.title}
+				{active}
+				{options}
+				disabled={pending}
+				onSelect={(optionId) => {
+					if (optionId !== NO_ANSWER) changeAnswer(optionId);
+				}}
+				action={surveyAnswer
+					? {
+							label: m.withdrawSurveyAnswer(),
+							icon: 'eraser',
+							tone: 'error',
+							onSelect: clearAnswer
+						}
+					: undefined}
+			/>
 		</span>
-	</label>
-{/snippet}
-
-<div>
-	<Row
-		icon={surveyAnswer ? 'check-circle' : 'question'}
-		title={survey.title}
-		tone={surveyAnswer ? 'success' : 'warning'}
-	>
-		{#if surveyAnswer}
-			<span class="font-bold">{surveyAnswer.option.title}</span>
-		{:else}
-			<span class="text-base-content/60">{m.noAnswer()}</span>
+		{#if pending}
+			<i aria-hidden="true" class="ph-fill ph-spinner-gap text-base-content/60 animate-spin"></i>
 		{/if}
-		{#snippet actions()}
-			<div class="join">
-				<button
-					class="btn btn-sm join-item {optionsOpen ? 'btn-success' : 'btn-ghost text-primary'}"
-					onclick={() => (optionsOpen = !optionsOpen)}
-				>
-					{#if optionsOpen}
-						<i aria-hidden="true" class="ph-duotone ph-check"></i>{m.done()}
-					{:else}
-						<i aria-hidden="true" class="ph-duotone ph-pencil-simple"></i>{m.edit()}
-					{/if}
-				</button>
-				<a
-					class="btn btn-sm btn-ghost btn-square join-item"
-					href={resolve('/(authenticated)/dashboard/[conferenceId]/team/survey/[surveyId]', {
-						conferenceId,
-						surveyId: survey.id
-					})}
-					aria-label={m.a11yEditSurvey()}
-					title={m.a11yEditSurvey()}
-				>
-					<i aria-hidden="true" class="ph-duotone ph-arrow-square-out"></i>
-				</a>
-			</div>
-		{/snippet}
-	</Row>
-	{#if optionsOpen}
-		<div class="flex flex-col pb-3 pl-9">
-			{#each survey.options as option (option.id)}
-				{@render optionRow(option)}
-			{/each}
-			{#if surveyAnswer}
-				<button
-					class="btn btn-ghost btn-xs text-error mt-1 self-start"
-					disabled={loading}
-					onclick={clearAnswer}
-				>
-					<i aria-hidden="true" class="ph-duotone ph-eraser"></i>
-					{m.withdrawSurveyAnswer()}
-				</button>
-			{/if}
-		</div>
-	{/if}
-</div>
+		<a
+			class="btn btn-sm btn-ghost btn-square"
+			href={resolve('/(authenticated)/dashboard/[conferenceId]/team/survey/[surveyId]', {
+				conferenceId,
+				surveyId: survey.id
+			})}
+			aria-label={m.a11yEditSurvey()}
+			title={m.a11yEditSurvey()}
+		>
+			<i aria-hidden="true" class="ph-duotone ph-arrow-square-out"></i>
+		</a>
+	{/snippet}
+</Row>

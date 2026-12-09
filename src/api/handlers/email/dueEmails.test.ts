@@ -50,9 +50,6 @@ function person(overrides: Partial<SnapshotPerson> = {}): SnapshotPerson {
 			birthday: new Date('2000-01-01')
 		},
 		paymentStatus: 'PENDING',
-		termsAndConditions: 'PENDING',
-		guardianConsent: 'PENDING',
-		mediaConsent: 'PENDING',
 		didAttend: false,
 		delegation: null,
 		single: null,
@@ -78,12 +75,13 @@ function snapshot(
 			title: 'MUN',
 			state: 'PREPARATION',
 			assignmentReleased: true,
-			unlockPostals: false,
+			unlockDocuments: false,
 			unlockPayments: false,
 			applicationDeadline: new Date(now.getTime() - 30 * DAY),
 			paymentDeadline: null,
 			postalDeadline: null,
 			startConference: new Date(now.getTime() + 60 * DAY),
+			ageOfMajority: 18,
 			timezone: 'Europe/Berlin',
 			certificateAvailable: false,
 			chaseUrl: null,
@@ -173,15 +171,10 @@ describe('the assignment result', () => {
 
 describe('paperwork and payment', () => {
 	test('asks only the accepted with something open, once unlocked', () => {
-		const open = seated();
-		const done = person({
-			...seated(),
-			paymentStatus: 'DONE',
-			termsAndConditions: 'DONE',
-			mediaConsent: 'DONE'
-		});
+		const open = person({ ...seated(), documents: 'OPEN' });
+		const done = person({ ...seated(), paymentStatus: 'DONE', documents: 'COMPLETE' });
 		const kinds = kindsOf(
-			snapshot([open, done, rejected()], { unlockPostals: true, unlockPayments: true })
+			snapshot([open, done, rejected()], { unlockDocuments: true, unlockPayments: true })
 		);
 		expect(kinds).toContain(`POSTAL_UNLOCKED:${open.user.id}:postal`);
 		expect(kinds).toContain(`PAYMENT_UNLOCKED:${open.user.id}:payment`);
@@ -192,17 +185,30 @@ describe('paperwork and payment', () => {
 		expect(kinds).toContain(`PAYMENT_RECEIVED:${done.user.id}:payment`);
 	});
 
-	test('needs the guardians only for minors', () => {
-		const minor = person({
+	test('unlocks no documents for someone no document asks', () => {
+		const adult = person({ ...seated(), documents: 'NOT_REQUIRED' });
+		const kinds = kindsOf(snapshot([adult], { unlockDocuments: true, unlockPayments: true }));
+		expect(kinds.filter((kind) => kind.startsWith('POSTAL_'))).toEqual([]);
+		expect(kinds).toContain(`PAYMENT_UNLOCKED:${adult.user.id}:payment`);
+	});
+
+	test('tells of a problem with the documents or the payment', () => {
+		const problem = person({
 			...seated(),
-			user: { ...seated().user, id: 'minor', birthday: new Date('2012-01-01') },
-			termsAndConditions: 'DONE',
-			mediaConsent: 'DONE',
-			guardianConsent: 'PROBLEM'
+			user: { ...seated().user, id: 'problem' },
+			paymentStatus: 'PROBLEM',
+			documents: 'PROBLEM'
 		});
-		const kinds = kindsOf(snapshot([minor]));
-		expect(kinds).toContain('PAPERWORK_PROBLEM:minor:guardianConsent');
-		expect(kinds).not.toContain('POSTAL_RECEIVED:minor:postal');
+		const kinds = kindsOf(snapshot([problem]));
+		expect(kinds).toContain('PAPERWORK_PROBLEM:problem:documents');
+		expect(kinds).toContain('PAPERWORK_PROBLEM:problem:paymentStatus');
+		expect(kinds).not.toContain('POSTAL_RECEIVED:problem:postal');
+	});
+
+	test('asks for no documents while the conference published none', () => {
+		const open = seated();
+		const kinds = kindsOf(snapshot([open], { unlockDocuments: true }));
+		expect(kinds.filter((kind) => kind.startsWith('POSTAL'))).toEqual([]);
 	});
 
 	test('counts a supervisor who comes along with a seated student as accepted', () => {
@@ -267,19 +273,43 @@ describe('reminders', () => {
 		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 15 * DAY) })).toEqual([]);
 	});
 
-	test('reminds of the postal deadline whoever still owes documents, not while they are posted', () => {
-		const open = seated();
-		const posted = { ...seated(), postalSentAt: new Date(now.getTime() - DAY) };
-		const lost = { ...seated(), postalSentAt: new Date(now.getTime() - 20 * DAY) };
-		const done = {
+	test('reads the documents once the conference published some', () => {
+		const toSign = { ...seated(), documents: 'OPEN' as const };
+		const signed = { ...seated(), documents: 'COMPLETE' as const };
+		const sheetOwed = { ...seated(), documents: 'AWAITING_GUARDIAN' as const };
+		const sheetPosted = {
 			...seated(),
-			termsAndConditions: 'DONE' as const,
-			mediaConsent: 'DONE' as const,
-			guardianConsent: 'DONE' as const
+			documents: 'AWAITING_GUARDIAN' as const,
+			postalSentAt: new Date(now.getTime() - DAY)
 		};
 		const deadline = new Date(now.getTime() + 14 * DAY);
+		const snap = snapshot([toSign, signed, sheetOwed, sheetPosted], {
+			unlockDocuments: true,
+			postalLostAfterDays: 14,
+			postalDeadline: deadline
+		});
+		const key = deadline.toISOString().slice(0, 10);
+		expect(onlyKinds({ snap, kinds: ['POSTAL_DEADLINE_REMINDER'] })).toEqual(
+			[toSign, sheetOwed].map((p) => `POSTAL_DEADLINE_REMINDER:${p.user.id}:${key}`)
+		);
+		expect(onlyKinds({ snap, kinds: ['POSTAL_RECEIVED'] })).toEqual([
+			`POSTAL_RECEIVED:${signed.user.id}:postal`
+		]);
+	});
+
+	test('reminds of the postal deadline whoever still owes documents, not while they are posted', () => {
+		const sheet = 'AWAITING_GUARDIAN' as const;
+		const open = { ...seated(), documents: sheet };
+		const posted = { ...seated(), documents: sheet, postalSentAt: new Date(now.getTime() - DAY) };
+		const lost = {
+			...seated(),
+			documents: sheet,
+			postalSentAt: new Date(now.getTime() - 20 * DAY)
+		};
+		const done = { ...seated(), documents: 'COMPLETE' as const };
+		const deadline = new Date(now.getTime() + 14 * DAY);
 		const snap = snapshot([open, posted, lost, done], {
-			unlockPostals: true,
+			unlockDocuments: true,
 			postalLostAfterDays: 14,
 			postalDeadline: deadline
 		});
@@ -292,7 +322,7 @@ describe('reminders', () => {
 			`POSTAL_DEADLINE_REMINDER:${open.user.id}:${key}#1`
 		);
 		// not without a deadline, nor while postal registration is locked, nor after the deadline
-		expect(onlyKinds({ snap: snapshot([open], { unlockPostals: true }), kinds })).toEqual([]);
+		expect(onlyKinds({ snap: snapshot([open], { unlockDocuments: true }), kinds })).toEqual([]);
 		expect(onlyKinds({ snap: snapshot([open], { postalDeadline: deadline }), kinds })).toEqual([]);
 		expect(onlyKinds({ snap, kinds, at: new Date(now.getTime() + 15 * DAY) })).toEqual([]);
 	});
@@ -331,18 +361,18 @@ describe('reminders', () => {
 
 	test('ask for no documents that are on their way, nor ones that arrived, but again once lost', () => {
 		const start = new Date(now.getTime() + 10 * DAY);
-		const open = seated();
-		const onItsWay = seated();
+		const sheetOwed = () => ({ ...seated(), documents: 'AWAITING_GUARDIAN' as const });
+		const open = sheetOwed();
+		const onItsWay = sheetOwed();
 		onItsWay.postalSentAt = new Date(now.getTime() - 3 * DAY);
-		const lost = seated();
+		const lost = sheetOwed();
 		lost.postalSentAt = new Date(now.getTime() - 20 * DAY);
-		const arrived = seated();
+		const arrived = sheetOwed();
 		arrived.postalArrivedAt = new Date(now.getTime() - DAY);
-		const problem = seated();
+		const problem = { ...seated(), documents: 'PROBLEM' as const };
 		problem.postalArrivedAt = new Date(now.getTime() - DAY);
-		problem.mediaConsent = 'PROBLEM';
 		const snap = snapshot([open, onItsWay, lost, arrived, problem], {
-			unlockPostals: true,
+			unlockDocuments: true,
 			postalLostAfterDays: 14,
 			startConference: start
 		});

@@ -8,34 +8,25 @@ import {
 	E2E_PAYMENT_ADMIN_ID,
 	E2E_PREP_PARTICIPANT_USER_ID
 } from '../seed/seed';
+import { graphql, type GraphQLResult } from '../support/graphql';
 
 // Managing somebody's login at the identity provider: participant care, for the people it may
 // impersonate, in person only (never while impersonating). These pin down who is refused, before
 // anything reaches the provider; the provider side is unit tested (providerAccount.test.ts).
 
-type GraphQLResult = {
-	data?: Record<string, unknown> | null;
-	errors?: { extensions?: { code?: string } }[];
-};
-
-async function graphql(page: Page, query: string): Promise<GraphQLResult> {
-	const res = await page.request.post('/api/graphql', { data: { query } });
-	return res.json();
-}
-
 const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 const canManage = (page: Page, userId: string) =>
-	graphql(
+	graphql({
 		page,
-		`query { canManageAccount(conferenceId: "${E2E_CONFERENCE_ID}", userId: "${userId}") }`
-	).then((json) => json.data?.canManageAccount);
+		query: `query { canManageAccount(conferenceId: "${E2E_CONFERENCE_ID}", userId: "${userId}") }`
+	}).then((json) => json.data?.canManageAccount);
 
 const signOut = (page: Page, userId: string, reason = 'Asked for it on the phone') =>
-	graphql(
+	graphql({
 		page,
-		`mutation { signOutAccountEverywhere(conferenceId: "${E2E_CONFERENCE_ID}", userId: "${userId}", reason: ${JSON.stringify(reason)}) { mailSent } }`
-	);
+		query: `mutation { signOutAccountEverywhere(conferenceId: "${E2E_CONFERENCE_ID}", userId: "${userId}", reason: ${JSON.stringify(reason)}) { mailSent } }`
+	});
 
 test('participant care may manage the login of a participant of their conference', async ({
 	page
@@ -62,10 +53,10 @@ test('a participant may not manage anybody, nor read the log', async ({ page }) 
 	expect(await canManage(page, E2E_MGMT_ADMIN_ID)).toBe(false);
 	expect(codeOf(await signOut(page, E2E_MGMT_ADMIN_ID))).toBe('FORBIDDEN');
 
-	const log = await graphql(
+	const log = await graphql({
 		page,
-		`query { accountActions(where: { userId: { eq: "${E2E_MGMT_TARGET_USER_ID}" } }) { reason } }`
-	);
+		query: `query { accountActions(where: { userId: { eq: "${E2E_MGMT_TARGET_USER_ID}" } }) { reason } }`
+	});
 	expect(log.data?.accountActions).toEqual([]);
 });
 
@@ -79,17 +70,17 @@ test('nobody manages logins while acting as somebody else', async ({ page }) => 
 	await loginAs(page, makeTestUser('account-management-admin', { roles: ['admin'] }));
 	expect(await canManage(page, E2E_MGMT_TARGET_USER_ID)).toBe(true);
 
-	const started = await graphql(
+	const started = await graphql({
 		page,
-		`mutation { startImpersonation(targetUserId: "${E2E_MGMT_ADMIN_ID}") }`
-	);
+		query: `mutation { startImpersonation(targetUserId: "${E2E_MGMT_ADMIN_ID}") }`
+	});
 	expect(started.errors).toBeUndefined();
 	try {
 		// now participant care in the conference, and still refused
 		expect(await canManage(page, E2E_MGMT_TARGET_USER_ID)).toBe(false);
 		expect(codeOf(await signOut(page, E2E_MGMT_TARGET_USER_ID))).toBe('FORBIDDEN');
 	} finally {
-		await graphql(page, 'mutation { stopImpersonation }');
+		await graphql({ page, query: 'mutation { stopImpersonation }' });
 	}
 });
 

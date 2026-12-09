@@ -4,7 +4,7 @@
 	import CalendarTrackFilter from './CalendarTrackFilter.svelte';
 	import CalendarDayView from './CalendarDayView.svelte';
 	import CalendarEntryDrawer from './CalendarEntryDrawer.svelte';
-	import { entryTrackSummary, todayIndex } from './calendarDisplay';
+	import { entryTrackSummary, openingTrackOf, shownTrackOf, todayIndex } from './calendarDisplay';
 
 	interface Props {
 		days: Day[];
@@ -26,18 +26,19 @@
 		onEditPlace
 	}: Props = $props();
 
-	/** The track a day opens on: the person's own when the day has it, else all of them */
-	const openingTrackOf = (day: Day | undefined) =>
-		day?.tracks.find((track) => ownTrackIds.includes(track.id))?.id ?? null;
-
-	// Only the day shown first depends on these props, so reading them once is intended
+	// Only the day and track shown first depend on these props, so reading them once is intended.
+	// The day and the track are chosen independently: switching days keeps the chosen track.
 	// svelte-ignore state_referenced_locally
 	let selectedDayIndex = $state(todayIndex({ days, timezone }));
 	// svelte-ignore state_referenced_locally
-	let filterTrackId = $state<string | null>(openingTrackOf(days[selectedDayIndex]));
+	let chosenTrackId = $state<string | null>(openingTrackOf({ days, ownTrackIds }));
 
 	let selectedDay = $derived(days[selectedDayIndex]);
 	let selectedDayTracks = $derived(selectedDay?.tracks ?? []);
+	/** The chosen track where the day has it (`shownTrackOf`) */
+	const filterTrackId = $derived(
+		shownTrackOf({ day: selectedDay, chosen: chosenTrackId, ownTrackIds })
+	);
 
 	// Drawer state
 	let drawerOpen = $state(false);
@@ -54,10 +55,8 @@
 		drawerOpen = true;
 	}
 
-	// Tracks differ between days, so switching days starts over with the day's own track
 	function selectDay(index: number) {
 		selectedDayIndex = index;
-		filterTrackId = openingTrackOf(days[index]);
 	}
 </script>
 
@@ -81,13 +80,18 @@
 	onto further rows when there is no room. -->
 	<div class="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
 		{@render heading?.()}
-		<div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+		<!-- the days on the left, the tracks on the right -->
+		<div class="flex grow flex-wrap items-center justify-between gap-x-6 gap-y-2">
 			{#if days.length > 1}
 				{@render dayTabs()}
 			{/if}
 
 			{#if selectedDayTracks.length > 1}
-				<CalendarTrackFilter tracks={selectedDayTracks} bind:filterTrackId />
+				<CalendarTrackFilter
+					tracks={selectedDayTracks}
+					{filterTrackId}
+					onSelect={(trackId) => (chosenTrackId = trackId)}
+				/>
 			{/if}
 		</div>
 	</div>

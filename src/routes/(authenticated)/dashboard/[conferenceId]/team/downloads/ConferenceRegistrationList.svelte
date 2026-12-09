@@ -5,7 +5,7 @@
 	import { downloadCSV } from '#lib/utils/downloadHelpers';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import DownloadButton from './DownloadButton.svelte';
-	import { fetchConferenceStart, fetchParticipantStatusesByUser } from './participantStatuses';
+	import { fetchConferenceAge, fetchParticipantStatusesByUser } from './participantStatuses';
 	import {
 		compareByName,
 		nonStateActorName,
@@ -27,11 +27,11 @@
 		birthday: true
 	} as const;
 
-	/** The statuses to join against, and the conference start that decides who is of age. */
+	/** The statuses to join against, and the conference start and age that decide who is of age. */
 	async function fetchParticipantStatuses() {
-		const [statuses, startConference] = await Promise.all([
+		const [statuses, { startConference, ageOfMajority }] = await Promise.all([
 			fetchParticipantStatusesByUser(conferenceId),
-			fetchConferenceStart(conferenceId)
+			fetchConferenceAge(conferenceId)
 		]);
 		return {
 			get: (userId: string) => statuses.get(userId),
@@ -39,7 +39,8 @@
 			ofAge: (userId: string, birthday: Parameters<typeof ofAgeAtConference>[0]['dateOfBirth']) =>
 				ofAgeAtConference({
 					startConference: statuses.has(userId) ? startConference : undefined,
-					dateOfBirth: birthday
+					dateOfBirth: birthday,
+					ageOfMajority
 				})
 		};
 	}
@@ -101,7 +102,7 @@
 
 	type ParticipantStatusData = Awaited<ReturnType<typeof fetchParticipantStatuses>>;
 
-	/** The payment and paperwork columns, and whether the person is of age. */
+	/** The payment and documents columns, and whether the person is of age. */
 	function statusColumns({
 		participantStatusData,
 		user
@@ -120,9 +121,7 @@
 		m.familyName(),
 		m.givenName(),
 		m.payment(),
-		m.termsAndConditions(),
-		m.guardianAgreement(),
-		m.mediaAgreement(),
+		m.userCardSignedDocuments(),
 		m.ofAge()
 	];
 
@@ -229,8 +228,7 @@
 			m.familyName(),
 			m.givenName(),
 			m.payment(),
-			m.termsAndConditions(),
-			m.mediaAgreement(),
+			m.userCardSignedDocuments(),
 			m.supervisorPlansOwnAttendance()
 		];
 

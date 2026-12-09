@@ -9,9 +9,7 @@ import {
 } from 'libphonenumber-js';
 import { isPersonName } from '#lib/helpers/personName';
 import { addressIssues, type AddressIssue } from '#lib/helpers/addressRules';
-
-// must be at least 13 years old
-const birthdayMaxDate = new Date(Date.now() - 13 * 365 * 24 * 60 * 60 * 1000);
+import { youngestAllowedBirthday } from '#lib/helpers/ageChecker';
 
 /** The fields on their own; `userFormSchema` adds the checks that look at several at once. */
 const userFormFields = z.object({
@@ -23,10 +21,10 @@ const userFormFields = z.object({
 		.string()
 		.min(1, { message: m.atLeastXChars({ amount: 1 }) })
 		.refine(isPersonName, { message: m.invalidPersonName() }),
-	birthday: z.date().max(birthdayMaxDate, {
-		message: m.dateMustBeBefore({
-			date: birthdayMaxDate.toLocaleDateString(getLocale())
-		})
+	// at least `MIN_ACCOUNT_AGE` years old, as of the day the form is checked
+	birthday: z.date().refine((birthday) => birthday <= youngestAllowedBirthday(), {
+		error: () =>
+			m.dateMustBeBefore({ date: youngestAllowedBirthday().toLocaleDateString(getLocale()) })
 	}),
 	phone: z
 		.string()

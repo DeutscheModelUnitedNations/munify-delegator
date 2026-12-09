@@ -3,6 +3,7 @@ import { WAITING_LIST_COLUMNS } from '#lib/dataGrid/tables/waitingList';
 import { col, wordsIn, type DataTableSource, type SourceArgs } from '../source';
 import { participationCountJoin } from './participationCount';
 import { selectColumns } from './selectColumns';
+import { ageAtConferenceSql } from '#api/services/documentStatusSql';
 
 /**
  * The waiting list: one row per entry of the conference, seated ones included (`seated`), hidden
@@ -21,7 +22,7 @@ const VALUES: Record<string, SQL> = {
 	email: sql`u.email`,
 	phone: sql`u.phone`,
 	birthday: sql`u.birthday::date`,
-	conferenceAge: sql`date_part('year', age(c.start_conference, u.birthday))::int`,
+	conferenceAge: sql`${ageAtConferenceSql({ birthday: sql`u.birthday`, conference: sql`c` })}::int`,
 	participationCount: sql`coalesce(pc.n, 0)::int`,
 	city: sql`u.city`,
 	school: sql`sc.name`,

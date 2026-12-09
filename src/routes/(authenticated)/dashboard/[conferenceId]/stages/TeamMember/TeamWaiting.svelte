@@ -20,6 +20,7 @@
 	import { fetchCanOpenPaperHub } from '../../paperhub/myPaperHubRoles';
 	import { duplicatesOfConference } from '../../team/plausibility/possibleDuplicatesWhere';
 	import { mayAskFor, waitingItems, type WaitingCounts } from '#lib/data/teamWaiting';
+	import { canManageParticipants } from '#lib/helpers/teamAccess';
 
 	let {
 		conferenceId,
@@ -57,7 +58,8 @@
 		helpNeeded,
 		waiting,
 		failed,
-		lostPost
+		lostPost,
+		documentTodo
 	] = $derived(
 		await Promise.all([
 			fetchChats({ conferenceId }),
@@ -121,7 +123,15 @@
 							postalShipments: { possiblyLost: true }
 						})
 						.then((stats) => stats.postalShipments.possiblyLost)
-				: 0
+				: 0,
+			// the user card settles both; the query is participant care's
+			canManageParticipants(access) && mayAskFor({ id: 'unclearGuardianSheets', access })
+				? client.liveQuery.documentTodo({
+						__args: { conferenceId },
+						unclearGuardianSheets: true,
+						failedDocumentPdfs: true
+					})
+				: { unclearGuardianSheets: 0, failedDocumentPdfs: 0 }
 		])
 	);
 
@@ -141,7 +151,9 @@
 		reviewHelpNeeded: helpNeeded.length,
 		waitingList: waiting.length,
 		failedEmails: failed.length,
-		possiblyLostPost: lostPost
+		possiblyLostPost: lostPost,
+		unclearGuardianSheets: documentTodo.unclearGuardianSheets,
+		failedDocumentPdfs: documentTodo.failedDocumentPdfs
 	});
 	const items = $derived(
 		waitingItems({ counts, access }).filter((item) => !hide.includes(item.id))
@@ -165,7 +177,7 @@
 					`dashboard/${conferenceId}/${item.route.path}${item.query ? `?${item.query}` : ''}`
 				)}
 				icon={item.route.icon}
-				title={item.route.title()}
+				title={item.title}
 				description={item.label}
 				badge={item.count}
 				badgeType={item.id === 'failedEmails' ? 'error' : 'warning'}

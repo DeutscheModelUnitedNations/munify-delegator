@@ -12,10 +12,8 @@ import {
 	removeEntry,
 	updateEntry,
 	withoutPage,
-	missingPages,
 	moveItem,
 	newSectionId,
-	newSlot,
 	removeSection,
 	setTemplateEnabled,
 	setTopicOverviewEnabled,
@@ -82,10 +80,6 @@ test('the template is switched on with the committee slots, off without a trace'
 	expect(setTemplateEnabled({ outline, enabled: true })).toBe(outline);
 });
 
-test('missingPages lists pages that do not reach the conference', () => {
-	expect(missingPages({ outline, available: new Set(['p1', 'p3']) })).toEqual(['p2']);
-});
-
 test('toggleRole adds and removes roles but keeps one', () => {
 	const audience = { type: 'customRoles' as const, roleIds: ['press'] };
 	expect(toggleRole({ audience, roleId: 'judge', on: true })).toEqual({
@@ -95,13 +89,6 @@ test('toggleRole adds and removes roles but keeps one', () => {
 	expect(toggleRole({ audience, roleId: 'press', on: false })).toBe(audience);
 	expect(toggleRole({ audience: { type: 'everyone' }, roleId: 'x', on: true })).toEqual({
 		type: 'everyone'
-	});
-});
-
-test('newSlot starts page slots with a page', () => {
-	expect(newSlot({ type: 'page', firstPageId: 'p' })).toEqual({ type: 'page', pageId: 'p' });
-	expect(newSlot({ type: 'agendaItemPages', firstPageId: 'p' })).toEqual({
-		type: 'agendaItemPages'
 	});
 });
 

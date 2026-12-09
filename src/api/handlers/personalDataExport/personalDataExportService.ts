@@ -1,6 +1,3 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { and, desc, eq, inArray, lt, notInArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { PRIVACY_POLICY_URL } from '$app/env/private';
@@ -8,7 +5,7 @@ import { db, schema } from '#api/db/db';
 import { personalDataExportPubsub } from '#api/pubsub';
 import { apiError } from '#api/services/errors';
 import { runWithLocale } from '#api/services/requestLocale';
-import { compileTypst } from '#api/services/typst';
+import { compileTypst, withTempDir } from '#api/services/typst';
 import { buildArchive, archivePath, type ArchiveFile } from '#api/services/dataExport/archive';
 import { collectTables } from '#api/services/dataExport/collect';
 import { identityProviderData } from '#api/services/dataExport/identityProvider';
@@ -428,12 +425,12 @@ function reportLabels({
 }
 
 async function renderReport(args: Parameters<typeof dataExportReportTypst>[0]) {
-	const dir = await mkdtemp(join(tmpdir(), 'personal-data-export-'));
-	try {
-		return new Uint8Array(await compileTypst({ dir, source: dataExportReportTypst(args) }));
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
+	return withTempDir({
+		prefix: 'personal-data-export-',
+		run: async (dir) => {
+			return new Uint8Array(await compileTypst({ dir, source: dataExportReportTypst(args) }));
+		}
+	});
 }
 
 /**

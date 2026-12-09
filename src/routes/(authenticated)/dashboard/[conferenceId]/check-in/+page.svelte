@@ -66,8 +66,7 @@
 		teamMember: m.scanTeamMemberNotRecorded,
 		notInConference: m.notInConference,
 		paymentOpen: m.scanIssuePaymentOpen,
-		termsOpen: m.scanIssueTermsOpen,
-		guardianConsentOpen: m.scanIssueGuardianConsentOpen,
+		documentsOpen: m.scanIssueDocumentsOpen,
 		// Never raised here: only a scanner session expects survey options
 		surveyOptionMissing: () => m.scanIssueSurveyOptionMissing({ options: '' }),
 		alreadyScanned: m.duplicateScan
@@ -148,8 +147,10 @@
 				<span
 					class="text-5xl leading-tight font-black {scannedAt
 						? 'text-base-content/50'
-						: 'text-primary'}">{range}</span
+						: 'text-primary'}"
 				>
+					{range}
+				</span>
 			</div>
 		{:else}
 			<p class="text-base-content/70 text-sm">{m.checkInGuideOthersHint()}</p>
