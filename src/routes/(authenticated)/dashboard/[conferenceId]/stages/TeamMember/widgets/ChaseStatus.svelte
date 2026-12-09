@@ -57,13 +57,15 @@
 							href={resolve('/(authenticated)/dashboard/[conferenceId]/paperhub/view/[paperId]', {
 								conferenceId,
 								paperId: paper.id
-							})}>{paper.label || m.chaseStatusPaper()}</a
+							})}
 						>
-						<span class="text-base-content/60"
-							>: {paper.issue === 'noAgendaItem'
+							{paper.label || m.chaseStatusPaper()}
+						</a>
+						<span class="text-base-content/60">
+							: {paper.issue === 'noAgendaItem'
 								? m.chaseStatusNoAgendaItem()
-								: m.chaseStatusNoSeat()}</span
-						>
+								: m.chaseStatusNoSeat()}
+						</span>
 					</li>
 				{/each}
 			</ul>

@@ -110,9 +110,24 @@ const dashboardLinks: DashboardLink[] = [
 				conferenceId: ctx.conferenceId
 			}),
 		showFor: ['delegation', 'singleParticipant', 'supervisor'],
-		// signed in the app, a minor's guardian sheet by post; supervisors also send their students'
-		// sheets from there, whether or not they sign anything themselves
-		isVisible: (ctx) => ctx.userType === 'supervisor' || ctx.owesOwnFormalities !== false,
+		// signed in the app, a minor's guardian sheet by post; a supervisor who does not attend signs
+		// nothing and follows their students on their own page (`studentDocuments`)
+		isVisible: (ctx) => ctx.owesOwnFormalities !== false,
+		isDisabled: (ctx) => !ctx.unlockDocuments,
+		isImportant: () => true
+	},
+	{
+		id: 'studentDocuments',
+		icon: 'student',
+		getTitle: () => m.studentDocumentsTitle(),
+		getDescription: () => m.studentDocumentsLinkDescription(),
+		getHref: (ctx) =>
+			resolve('/(authenticated)/dashboard/[conferenceId]/student-documents', {
+				conferenceId: ctx.conferenceId
+			}),
+		showFor: ['supervisor'],
+		// the students' documents and their guardian sheets, which the supervisor prints and posts
+		isVisible: () => true,
 		isDisabled: (ctx) => !ctx.unlockDocuments,
 		isImportant: () => true
 	},

@@ -97,8 +97,10 @@
 				y={lineY - 8}
 				font-size="15"
 				class="fill-base-content select-none"
-				data-testid="signature-date">{date}</text
+				data-testid="signature-date"
 			>
+				{date}
+			</text>
 			<line
 				x1={dateLine.from}
 				x2={dateLine.to}
@@ -111,8 +113,10 @@
 				x={dateLine.from}
 				y={SIGNATURE_HEIGHT - 18}
 				font-size="16"
-				class="fill-base-content/70 select-none">{m.date()}</text
+				class="fill-base-content/70 select-none"
 			>
+				{m.date()}
+			</text>
 		{/if}
 		<line
 			x1={signatureLine.from}
@@ -128,8 +132,10 @@
 				y={SIGNATURE_HEIGHT - 18}
 				font-size="16"
 				class="fill-base-content/70 select-none"
-				data-testid="signature-name">{name}</text
+				data-testid="signature-name"
 			>
+				{name}
+			</text>
 		{/if}
 		{#each [...(strokes ?? []), ...(current ? [current] : [])] as stroke, index (index)}
 			<path

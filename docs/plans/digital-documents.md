@@ -481,7 +481,10 @@ Where phase 1 differs from the plan above:
     for a sweep. Only its last page, with the signature lines, is printed and sent: it alone gets
     marks and the code, the pages before carry a yellow banner not to print them.
 - Left for phase 6: per-document columns in the table (only the summary exists), the mail texts,
-  and the supervisors' download of their students' sheets.
+  and the supervisors' download of their students' sheets (done 2026-12-09: the supervisors' page
+  `student-documents/` with a matrix per student and document, printing the sheets one by one or
+  together, which fixes the student's answers like their own download, and reporting them posted;
+  `documents.md`, "Supervisors").
 
 **Phase 6 (conversion) is done for this release; the removal follows in the next** (2026-12-04):
 

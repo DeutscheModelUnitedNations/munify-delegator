@@ -84,6 +84,18 @@ describe('statusesOfPerson', () => {
 		).toBe('COMPLETE');
 	});
 
+	it('says which documents the guardians sign: a minor’s that ask them and apply', () => {
+		const guardiansSign = (minor: boolean) =>
+			Object.fromEntries(
+				statusesOfPerson({ documents, person: { ...person, minor } }).map((entry) => [
+					entry.documentId,
+					entry.guardiansSign
+				])
+			);
+		expect(guardiansSign(true)).toEqual({ contract: true, media: false, supervisors: false });
+		expect(guardiansSign(false)).toEqual({ contract: false, media: false, supervisors: false });
+	});
+
 	it('puts the team’s review first', () => {
 		expect(statuses({ reviews: [{ documentId: 'contract', review: 'PROBLEM' }] }).contract).toBe(
 			'PROBLEM'
@@ -94,9 +106,9 @@ describe('statusesOfPerson', () => {
 describe('summaryByParticipant', () => {
 	it('gives each person their weightiest status', () => {
 		const summary = summaryByParticipant([
-			{ participantId: 'a', documentId: 'x', status: 'COMPLETE' },
-			{ participantId: 'a', documentId: 'y', status: 'OPEN' },
-			{ participantId: 'b', documentId: 'x', status: 'COMPLETE' }
+			{ participantId: 'a', documentId: 'x', status: 'COMPLETE', guardiansSign: false },
+			{ participantId: 'a', documentId: 'y', status: 'OPEN', guardiansSign: false },
+			{ participantId: 'b', documentId: 'x', status: 'COMPLETE', guardiansSign: false }
 		]);
 		expect(summary.get('a')).toBe('OPEN');
 		expect(summary.get('b')).toBe('COMPLETE');

@@ -73,18 +73,18 @@
 	<ul class="grid gap-2 {size === 'large' ? 'md:grid-cols-2 md:gap-x-8' : ''}">
 		{#each committees as committee (committee.committeeId)}
 			<li class="grid grid-cols-[4.5rem_1fr_4.5rem] items-center gap-3">
-				<abbr class="truncate font-semibold no-underline" title={committee.name}
-					>{committee.abbreviation}</abbr
-				>
+				<abbr class="truncate font-semibold no-underline" title={committee.name}>
+					{committee.abbreviation}
+				</abbr>
 				<progress
 					class="progress progress-accent h-2.5 w-full"
 					value={committee.assignedSeats}
 					max={committee.totalSeats}
 					aria-label={committee.name}
 				></progress>
-				<span class="text-base-content/70 text-right text-sm tabular-nums"
-					>{number(committee.assignedSeats)}/{number(committee.totalSeats)}</span
-				>
+				<span class="text-base-content/70 text-right text-sm tabular-nums">
+					{number(committee.assignedSeats)}/{number(committee.totalSeats)}
+				</span>
 			</li>
 		{/each}
 	</ul>

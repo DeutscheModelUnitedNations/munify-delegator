@@ -1,18 +1,10 @@
 import { triggerDownload } from '#lib/utils/downloadHelpers';
+import { guardianSheetPath, guardianSheetsPath } from './guardianSheetPaths';
 
 /**
  * The guardian sheet's PDF is rendered on each download, by a route of its own (not a stored file):
  * fetched here, so a failed render can be told instead of the browser saving an error page.
  */
-
-/** Where a sheet's PDF is rendered. */
-export const guardianSheetPath = ({
-	conferenceId,
-	sheetId
-}: {
-	conferenceId: string;
-	sheetId: string;
-}) => `/dashboard/${conferenceId}/documents/guardian-sheet/${sheetId}`;
 
 /** The file name a `content-disposition` header names (`filename*=UTF-8''…`), if any. */
 export function fileNameOf(disposition: string | null): string | undefined {
@@ -33,7 +25,16 @@ export async function downloadGuardianSheet({
 	conferenceId: string;
 	sheetId: string;
 }) {
-	const response = await fetch(guardianSheetPath({ conferenceId, sheetId }));
+	await downloadRendered(guardianSheetPath({ conferenceId, sheetId }));
+}
+
+/** Renders several sheets as one PDF (`guardianSheetsPath`) and saves it; throws when it failed. */
+export async function downloadGuardianSheets(request: Parameters<typeof guardianSheetsPath>[0]) {
+	await downloadRendered(guardianSheetsPath(request));
+}
+
+async function downloadRendered(path: string) {
+	const response = await fetch(path);
 	if (!response.ok) throw new Error(`Rendering the guardian sheet answered ${response.status}`);
 	triggerDownload({
 		blob: await response.blob(),

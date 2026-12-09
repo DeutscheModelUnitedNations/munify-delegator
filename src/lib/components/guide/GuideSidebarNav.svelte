@@ -28,8 +28,10 @@
 								href={hrefOf({ pageId: entry.pageId, key: entry.key })}
 								class={activeKey === entry.key ? 'menu-active' : ''}
 								aria-current={activeKey === entry.key ? 'page' : undefined}
-								onclick={onNavigate}>{entry.title}</a
+								onclick={onNavigate}
 							>
+								{entry.title}
+							</a>
 						</li>
 					{/each}
 				</ul>

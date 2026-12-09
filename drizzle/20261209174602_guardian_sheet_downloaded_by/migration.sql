@@ -1,0 +1,2 @@
+ALTER TABLE "guardian_sheet" ADD COLUMN "downloaded_by_id" text;--> statement-breakpoint
+ALTER TABLE "guardian_sheet" ADD CONSTRAINT "guardian_sheet_downloaded_by_id_user_id_fkey" FOREIGN KEY ("downloaded_by_id") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;

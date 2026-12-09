@@ -173,9 +173,9 @@
 									data-tip={m.seatPlanningOverfilled({ members, seats: nsa.seatAmount })}
 								>
 									<i aria-hidden="true" class="ph-duotone ph-warning text-error"></i>
-									<span class="sr-only"
-										>{m.seatPlanningOverfilled({ members, seats: nsa.seatAmount })}</span
-									>
+									<span class="sr-only">
+										{m.seatPlanningOverfilled({ members, seats: nsa.seatAmount })}
+									</span>
 								</span>
 							{/if}
 						</div>

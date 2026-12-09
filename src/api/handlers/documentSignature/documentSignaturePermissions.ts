@@ -189,9 +189,10 @@ export async function assertCanSetGuardianReading({
 }
 
 /**
- * Who downloads a guardian sheet of `conferenceId`: the person it is for (`OWN`, which fixes their
- * answers; whoever impersonates them downloads as `TEAM`) and participant care of the conference
- * (`TEAM`); not their supervisor, nor an AI assistant (NOT_FOUND otherwise).
+ * Who downloads a guardian sheet of `conferenceId`: the person it is for (`OWN`) and their
+ * supervisors (`SUPERVISOR`, who print it for them), whose first download fixes the person's
+ * answers; participant care of the conference and whoever impersonates (`TEAM`, fixing nothing).
+ * Never an AI assistant (NOT_FOUND otherwise).
  */
 export async function assertCanDownloadGuardianSheet({
 	ctx,
@@ -201,18 +202,23 @@ export async function assertCanDownloadGuardianSheet({
 	ctx: ApiContext;
 	conferenceId: string;
 	sheetId: string;
-}): Promise<'OWN' | 'TEAM'> {
+}): Promise<'OWN' | 'SUPERVISOR' | 'TEAM'> {
 	const userId = ctx.mustBeLoggedIn().sub;
 	const sheet = await db.query.guardianSheet.findFirst({
 		where: { id: sheetId },
-		columns: { id: true },
+		columns: { participantId: true },
 		with: { participant: { columns: { conferenceId: true, userId: true } } }
 	});
 	if (!sheet || ctx.mcp || sheet.participant.conferenceId !== conferenceId)
 		throw apiError({ code: 'NOT_FOUND', message: m.updateNotFoundOrForbidden() });
-	if (sheet.participant.userId === userId) return callerAsThemselves(ctx) ? 'OWN' : 'TEAM';
-	await assertTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' });
-	return 'TEAM';
+	const themselves = !!callerAsThemselves(ctx);
+	if (sheet.participant.userId === userId) return themselves ? 'OWN' : 'TEAM';
+	if (await hasTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' }))
+		return 'TEAM';
+	const facts = await callerFacts(ctx);
+	if (facts.supervised.some((person) => person.participantId === sheet.participantId))
+		return themselves ? 'SUPERVISOR' : 'TEAM';
+	throw apiError({ code: 'NOT_FOUND', message: m.updateNotFoundOrForbidden() });
 }
 
 /**

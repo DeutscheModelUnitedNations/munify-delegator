@@ -80,9 +80,9 @@
 							<span class="text-base-content/60 block text-xs">{entry.email}</span>
 						</td>
 						<td>
-							<span class="badge badge-sm {badge[entry.status]}"
-								>{emailStatusLabel[entry.status]()}</span
-							>
+							<span class="badge badge-sm {badge[entry.status]}">
+								{emailStatusLabel[entry.status]()}
+							</span>
 							{#if entry.error}
 								<span class="text-error block text-xs">{entry.error}</span>
 							{/if}

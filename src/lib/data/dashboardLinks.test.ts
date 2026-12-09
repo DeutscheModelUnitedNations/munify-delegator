@@ -17,7 +17,7 @@ const formalities = ({
 		ctx: { conferenceId: 'c', userType, unlockDocuments: true, owesOwnFormalities }
 	})
 		.map((link) => link.id)
-		.filter((id) => id === 'documents' || id === 'postalRegistration');
+		.filter((id) => id === 'documents' || id === 'postalRegistration' || id === 'studentDocuments');
 
 describe('the documents link', () => {
 	it('is the one way to the application documents, no postal registration beside it', () => {
@@ -25,9 +25,10 @@ describe('the documents link', () => {
 		expect(formalities({ userType: 'singleParticipant' })).toEqual(['documents']);
 	});
 
-	it('stays for supervisors signing nothing themselves, who send their students’ sheets there', () => {
+	it('gives supervisors their students’ page, and their own documents only while they attend', () => {
 		expect(formalities({ userType: 'supervisor', owesOwnFormalities: false })).toEqual([
-			'documents'
+			'studentDocuments'
 		]);
+		expect(formalities({ userType: 'supervisor' })).toEqual(['documents', 'studentDocuments']);
 	});
 });

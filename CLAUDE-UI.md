@@ -199,8 +199,11 @@ the names, which issues it again), where it goes (`GuardianAddressStep`; the add
 step's note, `ShownFlowStep`'s `doneNote`, a snippet given the step; `DocumentStepNote`), the postal guide (`SheetGuide`) and posting it
 (`GuardianPostStep`: download, "posted" report), then
 `PostalArrival` in the last step until it arrived (a card with a status badge and `StageBar`, below
-the `SignedList` card with the one merged PDF); supervisors report their students' sheets on the
-same page (`StudentShipments`). A signed document's done step shows/hides the signed version with
+the `SignedList` card with the one merged PDF). Supervisors have their own page,
+`student-documents/` (`StudentDocuments`: `ProgressCounts`, the matrix of `StudentProgressRow`s with
+`SheetCell`/`ShipmentCell`, `StatusLegend`, `SelectionBar` for printing and reporting the ticked
+students' sheets); the documents page only points there. A download that fixes someone's answers
+asks first with `FreezeConfirmModal` (`#lib/components/documents/`). A signed document's done step shows/hides the signed version with
 its answers, read only, as its note (`DocumentStepNote` → `SignedDocumentView`). The steps' bodies are
 `GuardianFlowStep` and `DocumentFlowStep` (fill, then sign). Only touched fields show their issues
 (`createTouchedIssues`, shared with the team's `DocumentPreview`). Below the steps, `ResetDocuments` starts

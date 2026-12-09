@@ -275,10 +275,12 @@ export const guardianSheet = snakeCase.table(
 		/** A newer sheet replaced it: its codes complete nothing any more. */
 		supersededAt: timestamp({ precision: 3 }),
 		/**
-		 * When the person first downloaded it themselves: from then on their answers are fixed, and
-		 * resetting their documents is refused.
+		 * When the person or a supervisor of theirs first downloaded it: from then on their answers
+		 * are fixed, and resetting their documents is refused.
 		 */
-		downloadedAt: timestamp({ precision: 3 })
+		downloadedAt: timestamp({ precision: 3 }),
+		/** Who downloaded it first: the person, or a supervisor who prints it for them. */
+		downloadedById: userSetNull()
 	},
 	(table) => [
 		uniqueIndex('guardian_sheet_current_key')

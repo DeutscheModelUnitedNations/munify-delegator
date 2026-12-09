@@ -50,9 +50,9 @@
 					aria-label={m.email()}
 					bind:value={email}
 				/>
-				<button class="btn btn-error mt-5" disabled={!email} onclick={unsubscribe}
-					>{m.unsubscribeAllNewslettersButton()}</button
-				>
+				<button class="btn btn-error mt-5" disabled={!email} onclick={unsubscribe}>
+					{m.unsubscribeAllNewslettersButton()}
+				</button>
 				<h3 class="mt-6 text-lg">{m.unsubscribeSomeOnly()}</h3>
 
 				<a class="btn btn-primary" href={resolve('my-account')}>{m.goToProfile()}</a>

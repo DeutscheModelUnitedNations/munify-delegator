@@ -1,38 +1,28 @@
-import { error, isHttpError } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { guardianSheetDownloader } from '#api/handlers/documentSignature/guardianSheetDownload';
-import {
-	recordOwnSheetDownload,
-	renderGuardianSheetPdf
-} from '#api/handlers/documentSignature/guardianSheetService';
-import { logger } from '#lib/logger';
-import { pdfResponse } from '#api/services/fileResponse';
+import { downloadGuardianSheetPdf } from '#api/handlers/documentSignature/guardianSheetService';
 import { assertSignedIn } from '../../../../../../api/pdf/pdfRequest';
-import { createDownloadRenders } from '../../downloadRenders';
+import { createDownloadRenders, renderedPdfResponse } from '../../downloadRenders';
 
-const renders = createDownloadRenders('guardian-sheet-pdf');
+const renders = createDownloadRenders({ prefix: 'guardian-sheet-pdf' });
 
 /**
  * A guardian sheet's PDF, rendered for this download (`renderGuardianSheetPdf`): for the person it
- * is for and participant care (`guardianSheetDownloader`). The person's own first download is
- * recorded before, which fixes their answers (`recordOwnSheetDownload`).
+ * is for, their supervisors and participant care (`guardianSheetDownloader`). The first download
+ * by the person or a supervisor is recorded before, which fixes their answers
+ * (`downloadGuardianSheetPdf`).
  */
 export const GET: RequestHandler = async (event) => {
 	const userId = assertSignedIn(event.locals);
 	const { conferenceId, sheetId } = event.params;
 	const downloader = await guardianSheetDownloader({ event, conferenceId, sheetId });
 	if (!downloader) error(404, 'Not found');
-	const release = await renders.take(userId);
-	try {
-		if (downloader === 'OWN') await recordOwnSheetDownload(sheetId);
-		const pdf = await renderGuardianSheetPdf({ sheetId, origin: event.url.origin });
-		if (!pdf) error(404, 'Not found');
-		return pdfResponse(pdf);
-	} catch (failure) {
-		if (isHttpError(failure)) throw failure;
-		logger.error('Rendering a guardian sheet failed', { sheetId, error: String(failure) });
-		error(500, 'The PDF could not be made');
-	} finally {
-		release();
-	}
+	return renderedPdfResponse({
+		renders,
+		userId,
+		about: { sheetId },
+		render: () =>
+			downloadGuardianSheetPdf({ sheetId, userId, downloader, origin: event.url.origin })
+	});
 };

@@ -405,3 +405,45 @@ export async function publishGuardianContract({
 		.set({ currentVersionId: versionId })
 		.where(eq(schema.conferenceDocument.id, documentId));
 }
+
+/**
+ * The guardian contract signed on paper by a minor, with a current guardian sheet holding that
+ * signature (`downloaded` sets the sheet's freeze).
+ */
+export async function signGuardianContractOnPaper({
+	db,
+	participantId,
+	documentId,
+	versionId,
+	downloaded = false
+}: {
+	db: NodePgDatabase;
+	participantId: string;
+	documentId: string;
+	versionId: string;
+	downloaded?: boolean;
+}) {
+	const [signature] = await db
+		.insert(schema.documentSignature)
+		.values({
+			participantId,
+			documentId,
+			versionId,
+			via: 'PAPER',
+			answers: {},
+			signedAt: new Date(),
+			detailsSnapshot: { placeholders: {}, minor: true }
+		})
+		.returning({ id: schema.documentSignature.id });
+	const [sheet] = await db
+		.insert(schema.guardianSheet)
+		.values({
+			participantId,
+			guardianNames: ['Erika Muster'],
+			downloadedAt: downloaded ? new Date() : null
+		})
+		.returning({ id: schema.guardianSheet.id });
+	await db
+		.insert(schema.guardianSheetSignature)
+		.values({ sheetId: sheet.id, signatureId: signature.id });
+}

@@ -182,6 +182,10 @@ export const breadcrumbs: Record<string, LocalizedBreadcrumb> = {
 		icon: 'signature',
 		translation: () => m.documentsTitle()
 	},
+	'student-documents': {
+		icon: 'student',
+		translation: () => m.studentDocumentsTitle()
+	},
 	'conference-series': {
 		icon: 'stack',
 		translation: () => m.conferenceSeriesTitle()

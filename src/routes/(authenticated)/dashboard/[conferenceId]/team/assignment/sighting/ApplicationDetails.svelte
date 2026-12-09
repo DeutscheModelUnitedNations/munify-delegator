@@ -46,9 +46,9 @@
 				<tr>
 					<th>{m.members()} <span class="badge badge-xs">{application.people.length}</span></th>
 					<th class="text-right">{m.assignmentAge()}</th>
-					<th class="text-center"
-						><i aria-hidden="true" class="ph-duotone ph-gender-intersex"></i></th
-					>
+					<th class="text-center">
+						<i aria-hidden="true" class="ph-duotone ph-gender-intersex"></i>
+					</th>
 					<th class="text-right" title={m.assignmentPreviousParticipations()}>
 						<i aria-hidden="true" class="ph-duotone ph-arrow-counter-clockwise"></i>
 						<span class="sr-only">{m.assignmentPreviousParticipations()}</span>

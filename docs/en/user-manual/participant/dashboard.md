@@ -164,7 +164,7 @@ Say **I have posted the document** once it is on its way. The page then shows wh
 
 If the conference has a **deadline for the application documents**, it is shown at the top of the page and in your **Personal Status**: everything should be signed and the document should have arrived by then.
 
-Supervisors who do not attend in person sign nothing themselves. On the same page they find their students who have a document for their guardians and say which of them they sent together.
+Supervisors who do not attend in person sign nothing themselves. They follow their students and the documents for their guardians under [Your students' registration](#student-documents). If your supervisor already printed your document, the page tells you: have it signed and give it back to them. From the first download, by you or by them, you can no longer reset your documents.
 
 ## Committee assignment {#committee-assignment}
 
@@ -292,6 +292,14 @@ After the deadline you see which of your students take part in the selection pro
 After that the dashboard only lists the students with a seat, with their committee, payment and registration status and the number of their papers. If a delegation represents a country, **Country information** next to its role opens the same information on the country the delegation sees. The **Delegation Statistics** show how many have paid, completed their application documents and submitted papers. The **Personal Status** section shows your own steps if you come along, until everyone has paid.
 
 Once at least one student has a seat, you get the **Quick Links**. Through **Fee Payment** you can also pay for your students and for other supervisors of the same students, and you see the **Paper Hub** from the supervisor's side (see [Paper Hub](./paper-hub)). Messages and surveys are not for supervisors. If a committee assignment is still missing in one of your delegations, the dashboard points it out.
+
+### Your students' registration {#student-documents}
+
+Once the team unlocks the application documents, the card **Your students' registration** leads to a table with one row per student (with a seat) and one column per document. The icons show whether a document is open, started, to sign again, signed (and waiting for the guardians), marked as a problem or done; the legend below the table explains them. Above it the page counts who still has to sign, whose guardians are not named yet, which sheets are ready to print and which are not posted yet. **Only show who isn't done yet** hides everyone who is finished.
+
+Minors fill in and sign their documents themselves and name their guardians. Then their sheet is ready in the **Guardians** column. Pick the students and download all their sheets as one PDF with **Download sheets** (at most 40 at once), or one by one with **Download the document** in the row. The PDF holds only the pages to sign; with **All pages (not only those to sign)** it also holds the documents for reading. Print them on A4 without scaling, give them to your students for their guardians, collect them signed and post them together. If you are the first to download a sheet, that person's answers are fixed: they can no longer reset their documents. The page asks first.
+
+With **Report as posted** you say which sheets are in the post. The **Shipment** column then shows whether they arrived; **Not sent after all** takes the report back for one person.
 
 **Rejected Participants** lists who did not get a seat. If nobody was accepted, you see **Application Rejected**. After the conference you see how many of your students were accepted, and under **Your students' certificates** **Download** gives you the certificate of participation of each one who attended.
 

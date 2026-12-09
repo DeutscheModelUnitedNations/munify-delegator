@@ -2,10 +2,11 @@
  * Fixtures for guardian sheets in the post (e2e/dashboard/postal-shipments.spec.ts).
  *
  * A conference of its own with the documents unlocked and one published contract the guardians of
- * minors agree to: Pia, a minor single participant who signed it and printed her guardian sheet,
+ * minors agree to: Pia, a minor single participant who signed it and has her guardian sheet,
  * standing before sending it; Sam, a supervisor who does not come along, with two students who
- * printed theirs, Sven (nothing sent) and Sina (sent a month ago, never arrived: possibly lost); and
- * Cara of participant care. Every run resets what the spec changes.
+ * signed and have theirs, nobody printed them yet: Sven (nothing sent) and Sina (sent a month ago,
+ * never arrived: possibly lost); and Cara of participant care. Every run resets what the spec
+ * changes.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, inArray } from 'drizzle-orm';
@@ -15,7 +16,7 @@ import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singlePart
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { detailsFingerprint } from '../../src/routes/(authenticated)/dashboard/[conferenceId]/documents/postalDetails';
 import { upsertConference } from './conference';
-import { publishGuardianContract } from './documents';
+import { publishGuardianContract, signGuardianContractOnPaper } from './documents';
 import { upsertParticipant } from './participant';
 import { upsertTeamMember } from './teamMember';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
@@ -151,7 +152,7 @@ export async function seedPostalShipments(db: NodePgDatabase) {
 	await seedGuardianSheets(db, participants);
 }
 
-/** The contract, Pia's signature of it, and a current guardian sheet for Pia, Sven and Sina. */
+/** The contract, signed by Pia, Sven and Sina, and a current guardian sheet for each. */
 async function seedGuardianSheets(
 	db: NodePgDatabase,
 	participants: { pia: string; sven: string; sina: string }
@@ -165,25 +166,7 @@ async function seedGuardianSheets(
 
 	await publishGuardianContract({ db, conferenceId, documentId, versionId });
 
-	const [signature] = await db
-		.insert(schema.documentSignature)
-		.values({
-			participantId: participants.pia,
-			documentId,
-			versionId,
-			via: 'PAPER',
-			answers: {},
-			signedAt: new Date(),
-			detailsSnapshot: { placeholders: {}, minor: true }
-		})
-		.returning({ id: schema.documentSignature.id });
-	const sheets = await db
-		.insert(schema.guardianSheet)
-		.values(people.map((participantId) => ({ participantId, guardianNames: ['Erika Muster'] })))
-		.returning({ id: schema.guardianSheet.id, participantId: schema.guardianSheet.participantId });
-	const piaSheet = sheets.find((sheet) => sheet.participantId === participants.pia);
-	if (signature && piaSheet)
-		await db
-			.insert(schema.guardianSheetSignature)
-			.values({ sheetId: piaSheet.id, signatureId: signature.id });
+	for (const participantId of people) {
+		await signGuardianContractOnPaper({ db, participantId, documentId, versionId });
+	}
 }

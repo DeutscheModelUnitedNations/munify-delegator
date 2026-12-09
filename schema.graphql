@@ -3834,6 +3834,11 @@ Where a person stands with one published document: NOT_REQUIRED, OPEN, IN_PROGRE
 """
 type DocumentStatusEntry {
   documentId: ID!
+
+  """
+  The person's guardians sign this document too, on their guardian sheet: they are a minor and the document asks for guardians.
+  """
+  guardiansSign: Boolean!
   participantId: ID!
   status: String!
 }
@@ -4583,6 +4588,7 @@ enum GenderEnum {
 
 enum GuardianSheetDownloader {
   OWN
+  SUPERVISOR
   TEAM
 }
 
@@ -4600,6 +4606,10 @@ enum GuardianreadingvalueEnum {
 type Guardiansheet {
   createdAt: DateTime!
   downloadedAt: DateTime
+
+  """Get the users related to this guardianSheet"""
+  downloadedBy(orderBy: UserOrderInputArgument, where: UserWhereInputArgument): User
+  downloadedById: ID
   guardianNames: [String!]!
   id: ID!
 
@@ -4623,6 +4633,7 @@ type Guardiansheet {
 input GuardiansheetOrderInputArgument {
   createdAt: SortingParameter
   downloadedAt: SortingParameter
+  downloadedById: SortingParameter
   guardianNames: SortingParameter
   id: SortingParameter
   participantId: SortingParameter
@@ -4631,6 +4642,7 @@ input GuardiansheetOrderInputArgument {
 
 """A column of guardianSheet the search can look at"""
 enum GuardiansheetSearchFieldEnum {
+  downloadedById
   guardianNames
   id
   participantId
@@ -4653,6 +4665,8 @@ input GuardiansheetWhereInputArgument {
   OR: [GuardiansheetWhereInputArgument!]
   createdAt: DateTimeWhereInputArgument
   downloadedAt: DateTimeWhereInputArgument
+  downloadedBy: UserWhereInputArgument
+  downloadedById: IDWhereInputArgument
   guardianNames: StringArrayWhereInputArgument
   id: IDWhereInputArgument
   participant: ConferenceparticipantWhereInputArgument
@@ -9791,7 +9805,7 @@ type Query {
   ): StatisticsResult!
 
   """
-  Who downloads the guardian sheet, for its download route, which renders it then: the person it is for (OWN, whose first download fixes their answers: `resetMyDocuments` is refused from then on) or participant care and whoever impersonates the person (TEAM). NOT_FOUND otherwise, also for an AI assistant.
+  Who downloads the guardian sheet, for its download route, which renders it then: the person it is for (OWN) or a supervisor of theirs (SUPERVISOR), whose first download fixes their answers (`resetMyDocuments` is refused from then on), or participant care and whoever impersonates (TEAM). NOT_FOUND otherwise, also for an AI assistant.
   """
   guardianSheetDownloader(conferenceId: ID!, sheetId: ID!): GuardianSheetDownloader!
 

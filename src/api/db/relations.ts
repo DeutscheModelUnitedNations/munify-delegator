@@ -1399,6 +1399,7 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.conferenceParticipant.id,
 			optional: false
 		}),
+		downloadedBy: r.one.user({ from: r.guardianSheet.downloadedById, to: r.user.id }),
 		signatures: r.many.guardianSheetSignature({
 			from: r.guardianSheet.id,
 			to: r.guardianSheetSignature.sheetId

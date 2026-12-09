@@ -82,10 +82,11 @@ listens to list signals only, so every write that changes a status also announce
 - `signDocument` (the person themselves, never while impersonating), `recordPaperSignature`,
   `invalidateDocumentSignature` and `setDocumentReview` (participant care, never over MCP).
 - **Starting over**: the person resets their documents themselves (`resetMyDocuments`, never while
-  impersonating) as long as they never downloaded a guardian sheet of theirs: the download route
-  records their first download before rendering (`guardian_sheet.downloaded_at`,
-  `recordOwnSheetDownload`; participant care's and impersonated downloads don't count), which fixes
-  their answers, and the button asks before it. A reset takes back their signatures made in the app
+  impersonating) as long as nobody downloaded a guardian sheet of theirs who prints it to be
+  signed: the download routes record the first download by the person or a supervisor of theirs
+  before rendering (`guardian_sheet.downloaded_at` and `downloaded_by_id`, `downloadGuardianSheetPdf`;
+  participant care's and impersonated downloads don't count), which fixes their answers, and the
+  buttons ask before it. A reset takes back their signatures made in the app
   with reason `RESET` (kept as a record, but the statuses and the flow treat the document as open,
   not as to sign again); what the team recorded on paper stays. It deletes saved answers (not those
   of a paper-only document), supersedes the sheets standing for the reset signatures and clears the
@@ -113,8 +114,23 @@ The documents page is the only participant flow; the postal registration page is
 what follows (with the deadline, the conference's `postalDeadline`), the printed details, the age,
 each document, and for a minor the guardian sheet: issuing it, then posting it (`reportPostalSent`),
 then where it is (`PostalArrival`, from `postalSentAt`/`postalArrivedAt`; any scan notes the
-arrival). Supervisors report their students' sheets there too (`StudentShipments`), and the personal
-status lists one step per document (`documentChecklist`).
+arrival). The personal status lists one step per document (`documentChecklist`). When a supervisor
+printed the sheet (`downloaded_by_id` not the person), the post step says to hand it back to them.
+
+## Supervisors (`dashboard/[conferenceId]/student-documents/`)
+
+Supervisors follow their students on a page of their own (dashboard link `studentDocuments`; the
+documents page points there): a matrix with a row per student (those with a role once roles are
+released) and a column per document any of them signs, from `documentStatuses` (status only, and
+`guardiansSign`: the guardians sign that document for this person). `studentProgress.ts` decides
+each row: the summary, the guardian sheet (`SheetProgress`: not needed, still signing, names
+missing, ready, downloaded by whom, done) and the post (`postalShipmentOf`, who reported it). The
+student issues the sheet (names the guardians); the supervisor prints it, one by one
+(`GuardianSheetButton`) or ticked ones as one PDF (`GET /dashboard/<conferenceId>/documents/guardian-sheets?sheet=…`,
+`guardianSheetsPath`, at most `MAX_SHEETS_PER_DOWNLOAD`, five downloads per ten minutes): every sheet
+must be one the caller may download, each keeps its own page numbers, and only the pages with a
+signature block are kept unless `pages=all` (`signaturePagesOnly`). Ticked sheets are reported as
+posted in one go (`reportPostalSent` with `participantIds`), taken back one by one.
 
 ## Guardian sheet
 
@@ -136,10 +152,10 @@ document and carries the page's areas (at least 28 mm and as large as its module
 printed pages), so a scan sets the readings of that document only (a code naming a sheet always names its
 document too). A sheet is a print template,
 not evidence (the scan is), so it is never stored: it is rendered for each download by `GET
-/dashboard/<conferenceId>/documents/guardian-sheet/<sheetId>`, with fresh codes, for the person and
-participant care (`assertCanDownloadGuardianSheet`, asked in-process through
-`mayDownloadGuardianSheet`; supervisors don't download it), limited to 20 renders per account in ten
-minutes. A failed render answers 500 and the button (`GuardianSheetButton`) shows a toast to try
+/dashboard/<conferenceId>/documents/guardian-sheet/<sheetId>`, with fresh codes, for the person, their
+supervisors and participant care (`assertCanDownloadGuardianSheet`, asked in-process through
+`guardianSheetDownloader`: `OWN`, `SUPERVISOR` for a supervisor of the person, `TEAM`), limited to 20
+renders per account in ten minutes; supervisors also download several at once (see Supervisors). A failed render answers 500 and the button (`GuardianSheetButton`) shows a toast to try
 again. In the flow, sending an issued sheet is three steps: where it goes (`GuardianAddressStep`; once
 passed, the address stays as the step's note for good), the animated postal guide
 (`SheetGuide`, main's scenes, the print step keeping only the signature page; passed once watched
@@ -187,21 +203,21 @@ over the rest (`crowdPlan`). Seed 9 ran the paper registration before (`addPaper
 paper-only record is signed on paper for three of four accepted people and open (saved answers,
 every second a problem) for the rest. Where each state is:
 
-| State                                  | Seed 5 (deadline ahead)            | Seed 9 (deadline passed) | Seed 7 / 8 (running, after)  |
-| -------------------------------------- | ---------------------------------- | ------------------------ | ---------------------------- |
-| nothing started                        | `dev-mixed-team`                   | `dev-head-delegate`      |                              |
-| information read only                  | `dev-mixed-supervisor`             |                          |                              |
-| halfway, answers saved                 | `dev-head-delegate`                | `dev-single`             |                              |
-| to sign again (new version)            | `dev-single`                       |                          |                              |
-| team marks a problem                   | `dev-single`                       |                          |                              |
-| signed on paper                        | `dev-supervisor` (contract)        |                          |                              |
-| minor, nothing done yet                |                                    | `dev-delegate-minor`     |                              |
-| minor, sheet issued, not posted        | `dev-single-minor`                 |                          |                              |
-| minor, posted by the supervisor        | `dev-delegate-minor`               |                          |                              |
-| minor, posted long ago (possibly lost) |                                    | `dev-single-minor`       |                              |
-| minor, arrived, one guardian unclear   |                                    |                          | `dev-delegate-minor` (7)     |
-| minor, complete                        |                                    |                          | `dev-single-minor`, both (8) |
-| everything signed                      | `dev-delegate`, `dev-nsa-delegate` | `dev-delegate`, …        | everyone else                |
+| State                                   | Seed 5 (deadline ahead)            | Seed 9 (deadline passed) | Seed 7 / 8 (running, after)  |
+| --------------------------------------- | ---------------------------------- | ------------------------ | ---------------------------- |
+| nothing started                         | `dev-mixed-team`                   | `dev-head-delegate`      |                              |
+| information read only                   | `dev-mixed-supervisor`             |                          |                              |
+| halfway, answers saved                  | `dev-head-delegate`                | `dev-single`             |                              |
+| to sign again (new version)             | `dev-single`                       |                          |                              |
+| team marks a problem                    | `dev-single`                       |                          |                              |
+| signed on paper                         | `dev-supervisor` (contract)        |                          |                              |
+| minor, nothing done yet                 |                                    | `dev-delegate-minor`     |                              |
+| minor, sheet issued, not posted         | `dev-single-minor`                 |                          |                              |
+| minor, printed and posted by supervisor | `dev-delegate-minor`               |                          |                              |
+| minor, posted long ago (possibly lost)  |                                    | `dev-single-minor`       |                              |
+| minor, arrived, one guardian unclear    |                                    |                          | `dev-delegate-minor` (7)     |
+| minor, complete                         |                                    |                          | `dev-single-minor`, both (8) |
+| everything signed                       | `dev-delegate`, `dev-nsa-delegate` | `dev-delegate`, …        | everyone else                |
 
 The PDFs are missing after seeding: the dev server's signature sweep renders the signatures',
 guardian sheets get theirs by issuing them again.

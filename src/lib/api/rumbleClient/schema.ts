@@ -24921,6 +24921,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "guardiansSign",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "participantId",
             "type": {
               "kind": "NON_NULL",
@@ -29371,6 +29383,9 @@ export const schema = {
             "name": "OWN"
           },
           {
+            "name": "SUPERVISOR"
+          },
+          {
             "name": "TEAM"
           }
         ]
@@ -29423,6 +29438,41 @@ export const schema = {
             "type": {
               "kind": "SCALAR",
               "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "downloadedBy",
+            "type": {
+              "kind": "OBJECT",
+              "name": "User",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "UserWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "downloadedById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
               "ofType": null
             },
             "args": []
@@ -29658,6 +29708,14 @@ export const schema = {
             }
           },
           {
+            "name": "downloadedById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "guardianNames",
             "type": {
               "kind": "ENUM",
@@ -29695,6 +29753,9 @@ export const schema = {
         "kind": "ENUM",
         "name": "GuardiansheetSearchFieldEnum",
         "enumValues": [
+          {
+            "name": "downloadedById"
+          },
           {
             "name": "guardianNames"
           },
@@ -29790,6 +29851,22 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "downloadedBy",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "UserWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "downloadedById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
               "ofType": null
             }
           },

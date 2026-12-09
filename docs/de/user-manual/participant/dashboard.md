@@ -164,7 +164,7 @@ Sag mit **Ich habe das Dokument abgeschickt**, wenn es unterwegs ist. Danach zei
 
 Hat die Konferenz eine **Frist für die Anmeldeunterlagen**, steht sie oben auf der Seite und im **Persönlichen Status**: Bis dahin soll alles unterschrieben und das Dokument angekommen sein.
 
-Betreuende, die nicht vor Ort teilnehmen, unterschreiben nichts selbst. Sie finden auf derselben Seite ihre Schüler\*innen mit einem Dokument für ihre Erziehungsberechtigten und geben dort an, welche davon sie gesammelt abgeschickt haben.
+Betreuende, die nicht vor Ort teilnehmen, unterschreiben nichts selbst. Den Stand ihrer Schüler\*innen und deren Dokumente für die Erziehungsberechtigten finden sie unter [Anmeldung deiner Schüler\*innen](#student-documents). Hat deine Betreuungsperson dein Dokument schon ausgedruckt, sagt dir die Seite das: Lass es unterschreiben und gib es ihr zurück. Ab dem ersten Herunterladen, durch dich oder sie, kannst du deine Unterlagen nicht mehr zurücksetzen.
 
 ## Gremienzuteilung {#committee-assignment}
 
@@ -292,6 +292,14 @@ Nach dem Bewerbungsschluss siehst du, wer von deinen Schüler\*innen am Auswahlv
 Danach listet das Dashboard nur noch die Schüler\*innen mit Platz, mit Gremium, Zahlungs- und Anmeldestatus und der Zahl ihrer Papiere. Vertritt eine Delegation ein Land, öffnet **Länderinfos** neben der Rolle dieselben Informationen zum Land, die auch die Delegation sieht. Die **Delegationsstatistiken** zeigen, wie viele bezahlt, ihre Anmeldeunterlagen erledigt und Papiere eingereicht haben. Der Abschnitt **Persönlicher Status** zeigt deinen eigenen Stand, wenn du mitkommst, bis alle bezahlt haben.
 
 Hat mindestens eine Person einen Platz, bekommst du den **Schnellzugriff**. Über **Beitragszahlung** kannst du auch für deine Schüler\*innen und für andere Betreuende derselben Schüler\*innen zahlen, und den **Papier-Hub** siehst du aus Sicht der Betreuung (siehe [Papier-Hub](./paper-hub)). Nachrichten und Umfragen gibt es für Betreuende nicht. Fehlt in einer deiner Delegationen noch die Gremienzuteilung, weist dich das Dashboard darauf hin.
+
+### Anmeldung deiner Schüler\*innen {#student-documents}
+
+Sobald das Team die Anmeldeunterlagen freigibt, führt dich die Karte **Anmeldung deiner Schüler\*innen** zu einer Tabelle mit einer Zeile pro Schüler\*in (mit Platz) und einer Spalte pro Dokument. Die Symbole zeigen, ob ein Dokument noch offen, angefangen, neu zu unterschreiben, unterschrieben (und wartet auf die Erziehungsberechtigten), beanstandet oder erledigt ist; die Legende unter der Tabelle erklärt sie. Oben zählt die Seite, wer noch unterschreiben muss, wem die Namen der Erziehungsberechtigten fehlen, welche Bögen zu drucken und welche noch nicht abgeschickt sind. Mit **Nur zeigen, wer noch nicht fertig ist** siehst du nur die, denen noch etwas fehlt.
+
+Minderjährige füllen ihre Dokumente selbst aus, unterschreiben sie und geben die Namen ihrer Erziehungsberechtigten an. Danach steht ihr Bogen in der Spalte **Erziehungsberechtigte** bereit. Wähle die Schüler\*innen aus und lade mit **Bögen herunterladen** alle zusammen als ein PDF herunter (höchstens 40 auf einmal), oder einzeln mit **Dokument herunterladen** in der Zeile. Das PDF enthält nur die Seiten zum Unterschreiben, mit **Alle Seiten (nicht nur die zum Unterschreiben)** auch die Dokumente zum Lesen. Drucke sie auf A4 ohne Skalierung, gib sie deinen Schüler\*innen für ihre Erziehungsberechtigten mit, sammle sie unterschrieben wieder ein und schicke sie zusammen ab. Lädst du einen Bogen als Erste\*r herunter, stehen die Angaben der Person damit fest: Sie kann ihre Unterlagen danach nicht mehr zurücksetzen. Die Seite fragt vorher.
+
+Mit **Als abgeschickt angeben** sagst du, welche Bögen in der Post sind. Die Spalte **Postweg** zeigt danach, ob sie angekommen sind; mit **Doch nicht abgeschickt** nimmst du die Angabe für eine Person zurück.
 
 **Abgelehnte Teilnehmende** listet, wer keinen Platz bekommen hat. Wurde niemand angenommen, siehst du **Bewerbung nicht erfolgreich**. Nach der Konferenz siehst du, wie viele deiner Schüler\*innen angenommen wurden, und lädst unter **Zertifikate deiner Schüler\*innen** mit **Download** das Teilnahmezertifikat jeder Person herunter, die teilgenommen hat.
 
