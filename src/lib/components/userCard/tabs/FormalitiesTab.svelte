@@ -6,6 +6,9 @@
 	import CardsPanel from '../sections/CardsPanel.svelte';
 	import PaymentStatusRow from '../sections/PaymentStatusRow.svelte';
 	import SignedDocuments from '../sections/SignedDocuments.svelte';
+	import KioskHandover from '../sections/KioskHandover.svelte';
+	import { fetchTeamAccess } from '#lib/api/teamAccess';
+	import { canManageParticipants } from '#lib/helpers/teamAccess';
 	import PostalRecord from '../sections/PostalRecord.svelte';
 	import DocumentNumberRow from '../sections/DocumentNumberRow.svelte';
 	import PostalShipmentBadge from '#lib/components/postal/PostalShipmentBadge.svelte';
@@ -91,6 +94,11 @@
 		})
 	);
 
+	/** Participant care hands a device to finish the documents on, while some are left to do. */
+	const canHandOver = $derived(
+		canManageParticipants(await fetchTeamAccess(conferenceId)) && progress.done < progress.total
+	);
+
 	const change = (input: StatusChange) =>
 		changeParticipantStatus({ target: { id: statusId, conferenceId, userId }, input });
 </script>
@@ -171,6 +179,9 @@
 					filing={byPost ? filing : undefined}
 					{post}
 				/>
+				{#if canHandOver}
+					<KioskHandover {userId} {conferenceId} participantId={statusId} />
+				{/if}
 			</div>
 			{#if access}
 				<div class="min-w-0">

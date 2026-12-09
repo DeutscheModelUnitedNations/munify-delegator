@@ -2,7 +2,9 @@
 	@component
 	Draws a signature with mouse, pen or finger. Strokes are points in the pad's units
 	(`SIGNATURE_WIDTH` × `SIGNATURE_HEIGHT`, `#lib/documents/signature`), whatever size it shows at;
-	undo takes the last stroke back, clear all of them.
+	undo takes the last stroke back, clear all of them. One pointer draws at a time and a pen's
+	resting hand is ignored (`#lib/documents/signatureInput`); a pen's in-between points
+	(`getCoalescedEvents`) keep its lines smooth.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
@@ -13,6 +15,7 @@
 		type SignaturePoint,
 		type SignatureStrokes
 	} from '#lib/documents/signature';
+	import { createStrokeInput, minPointDistance } from '#lib/documents/signatureInput';
 
 	interface Props {
 		strokes: SignatureStrokes | undefined;
@@ -37,6 +40,8 @@
 
 	const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));
 
+	const input = createStrokeInput();
+
 	function pointOf(event: PointerEvent): SignaturePoint {
 		const box = svg?.getBoundingClientRect();
 		if (!box || box.width === 0 || box.height === 0) return [0, 0];
@@ -47,21 +52,27 @@
 	}
 
 	function start(event: PointerEvent) {
-		if (disabled || event.button > 0) return;
+		if (disabled || !input.start(event)) return;
 		svg?.setPointerCapture(event.pointerId);
 		current = [pointOf(event)];
 	}
 
 	function move(event: PointerEvent) {
-		if (!current) return;
-		const [x, y] = pointOf(event);
-		const last = current[current.length - 1];
-		// a point every few units is plenty and keeps the signature small
-		if (Math.hypot(x - last[0], y - last[1]) >= 2) current = [...current, [x, y]];
+		if (!input.moves(event) || !current) return;
+		const minDistance = minPointDistance(event.pointerType);
+		const points = [...current];
+		// the points the browser merged into this event, which a fast pen draws many of
+		for (const part of event.getCoalescedEvents?.() ?? [event]) {
+			const [x, y] = pointOf(part);
+			const last = points[points.length - 1];
+			// a point every few units is plenty and keeps the signature small
+			if (Math.hypot(x - last[0], y - last[1]) >= minDistance) points.push([x, y]);
+		}
+		if (points.length > current.length) current = points;
 	}
 
-	function end() {
-		if (!current) return;
+	function end(event: PointerEvent) {
+		if (!input.end(event) || !current) return;
 		const stroke = current;
 		current = undefined;
 		const [first, ...rest] = [...(strokes ?? []), stroke];
@@ -82,7 +93,7 @@
 		aria-label={label}
 		viewBox="0 0 {SIGNATURE_WIDTH} {SIGNATURE_HEIGHT}"
 		class={[
-			'border-base-300 bg-base-100 rounded-box aspect-3/1 w-full touch-none border-2 border-dashed',
+			'border-base-300 bg-base-100 rounded-box aspect-3/1 w-full touch-none border-2 border-dashed select-none [-webkit-touch-callout:none]',
 			disabled ? 'opacity-50' : 'cursor-crosshair'
 		]}
 		onpointerdown={start}
@@ -97,8 +108,10 @@
 				y={lineY - 8}
 				font-size="15"
 				class="fill-base-content select-none"
-				data-testid="signature-date">{date}</text
+				data-testid="signature-date"
 			>
+				{date}
+			</text>
 			<line
 				x1={dateLine.from}
 				x2={dateLine.to}
@@ -111,8 +124,10 @@
 				x={dateLine.from}
 				y={SIGNATURE_HEIGHT - 18}
 				font-size="16"
-				class="fill-base-content/70 select-none">{m.date()}</text
+				class="fill-base-content/70 select-none"
 			>
+				{m.date()}
+			</text>
 		{/if}
 		<line
 			x1={signatureLine.from}
@@ -128,8 +143,10 @@
 				y={SIGNATURE_HEIGHT - 18}
 				font-size="16"
 				class="fill-base-content/70 select-none"
-				data-testid="signature-name">{name}</text
+				data-testid="signature-name"
 			>
+				{name}
+			</text>
 		{/if}
 		{#each [...(strokes ?? []), ...(current ? [current] : [])] as stroke, index (index)}
 			<path

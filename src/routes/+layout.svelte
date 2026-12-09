@@ -83,7 +83,10 @@ navy) is base-100 of the DMUN themes, so the installed app's title bar takes the
 <div class="flex min-h-screen">
 	{@render children()}
 </div>
-<Footer />
+<!-- a device in kiosk mode shows the person's documents and nothing that leads elsewhere -->
+{#if !page.route.id?.startsWith('/kiosk')}
+	<Footer />
+{/if}
 
 {#if dev}
 	<Inspect.Panel />

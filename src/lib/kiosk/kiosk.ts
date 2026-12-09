@@ -6,9 +6,9 @@
 /** How long the link (or QR code) opening a session on a device works. */
 export const KIOSK_CLAIM_MINUTES = 10;
 /** After this long without any sign of life from the device the session ends. */
-const KIOSK_IDLE_MINUTES = 10;
+export const KIOSK_IDLE_MINUTES = 10;
 /** The device tells the server it is in use at most this often while someone touches it. */
-const KIOSK_HEARTBEAT_SECONDS = 60;
+export const KIOSK_HEARTBEAT_SECONDS = 60;
 /** Wrong PINs in a row before the session ends and only signing out leaves kiosk mode. */
 export const KIOSK_PIN_ATTEMPTS = 5;
 /** The cookie the device keeps its session in. */

@@ -49,6 +49,7 @@ export function documentSteps({
 	confirmedOfAge,
 	documents,
 	guardians,
+	postSteps = true,
 	list = []
 }: {
 	read: boolean;
@@ -70,6 +71,11 @@ export function documentSteps({
 	 * of sending it whether they went on from the address and passed the guide.
 	 */
 	guardians?: { issued: boolean; posted: boolean; addressSeen?: boolean; guideSeen?: boolean };
+	/**
+	 * Whether the steps sending the guardian sheet are shown: not on a device in kiosk mode, where
+	 * the team prints the sheet and the person posts it from their own account later.
+	 */
+	postSteps?: boolean;
 	/** The team's list (steps and documents) in its order; without it the usual order. */
 	list?: readonly OrderEntry[];
 }) {
@@ -97,7 +103,7 @@ export function documentSteps({
 		if (item.step === 'AGE' && ofAge === undefined) return [];
 		if ((item.step === 'GUARDIAN_SHEET' || item.step === 'GUARDIAN_POST') && !guardians) return [];
 		// sending the sheet: where it goes, the guide, then the sheet to print and saying it went
-		if (item.step === 'GUARDIAN_POST') return ['address', 'guide', 'post'];
+		if (item.step === 'GUARDIAN_POST') return postSteps ? ['address', 'guide', 'post'] : [];
 		return [STEP_KEYS[item.step]];
 	});
 	const done: Record<DocumentStep, boolean> = {
