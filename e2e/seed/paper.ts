@@ -1,5 +1,26 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { eq } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
+import { upsertConference } from './conference';
+
+/**
+ * A spec's own conference in preparation where delegates write papers: assignment released, paper
+ * submission open.
+ */
+export async function upsertPaperConference(
+	db: NodePgDatabase,
+	options: { id: string; title: string; nations: Record<string, string> }
+) {
+	await upsertConference(db, { ...options, state: 'PREPARATION' });
+	await db
+		.update(schema.conference)
+		.set({
+			isOpenPaperSubmission: true,
+			assignmentReleased: true,
+			assignmentReleasedAt: new Date()
+		})
+		.where(eq(schema.conference.id, options.id));
+}
 
 /**
  * A submitted position paper with one version (`<paperId>v1`), as a run should find it: the row

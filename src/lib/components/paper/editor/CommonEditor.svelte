@@ -139,13 +139,13 @@
 		</div>
 
 		{#if editable}
-			<BubbleMenu editor={$editor}>
+			<BubbleMenu editor={$editor} pluginKey="formatBubbleMenu">
 				{@render bubbleMenu?.($editor)}
 			</BubbleMenu>
 		{/if}
 
 		{#if !editable && onQuoteSelection}
-			<BubbleMenu editor={$editor} shouldShow={shouldShowQuoteBubble}>
+			<BubbleMenu editor={$editor} pluginKey="quoteBubbleMenu" shouldShow={shouldShowQuoteBubble}>
 				<button
 					class="btn btn-sm btn-primary shadow-lg"
 					onclick={handleQuoteClick}

@@ -502,4 +502,23 @@ describe('transformParticipants', () => {
 		expect(row.ageAtConference).toBeNull();
 		expect(row.hasBirthdayDuringConference).toBe(false);
 	});
+
+	test('a person in two registration lists at once (a part being swapped) is one row', () => {
+		const rows = transformParticipants({
+			queryData: {
+				...empty,
+				singleParticipants: [
+					{ id: 'single-1', applied: true, school: null, assignedRole: null, user: user('s') }
+				],
+				teamMembers: [{ id: 'member-1', role: 'MEMBER', user: user('s') }],
+				waitingListEntries: [
+					{ id: 'wait-1', createdAt: start, assignedAt: null, school: null, user: user('s') }
+				]
+			},
+			startConference: start,
+			endConference: end
+		});
+		expect(rows.map((row) => row.userId)).toEqual(['s']);
+		expect(rows[0].role).toBe('SINGLE_PARTICIPANT');
+	});
 });

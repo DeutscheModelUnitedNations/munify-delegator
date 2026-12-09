@@ -336,9 +336,9 @@ With **Impersonation** you see and use DELEGATOR as if you were another person.
 **How it works:**
 
 1. Open the person's user card. If you may act as them, **More actions** next to the name has **Impersonation** (the detective). System administrators also find it in the members table in [Team management](#team-management).
-2. A click reloads DELEGATOR and shows you the conference overview as the person sees it.
+2. A click reloads DELEGATOR. If you started inside a conference the person is registered for or waits for, you see its overview as the person sees it, otherwise their conference list.
 3. The header now shows a yellow button with the detective. Hover over it to read **Acting as: …** with the person's address and your own.
-4. Clicking that button ends the impersonation and takes you back to the conference overview as yourself.
+4. Clicking that button ends the impersonation and takes you back as yourself to the page you started it on, with the same filters and the same card open. This works from another tab too. If the impersonation ends otherwise, for example because you sign out or it is withdrawn, DELEGATOR forgets that page.
 
 :::warning Everything counts as the person's action
 While impersonating, you act as this person. Whatever you submit, change or delete is done in their name and has the same consequences as if they had done it themselves. Your own system rights do not apply meanwhile: as an administrator, you are no administrator while acting as a participant.

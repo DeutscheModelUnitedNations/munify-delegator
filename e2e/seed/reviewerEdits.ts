@@ -10,19 +10,14 @@
  * Every run puts the papers back as they are here: submitted, one version, no reviews.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { eq, inArray } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
 import { makeSeedDelegationMember } from '../../src/api/db/seed-data/delegationMember';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
-import {
-	upsertAgendaItems,
-	upsertCommittee,
-	upsertConference,
-	upsertSeatedDelegations
-} from './conference';
+import { upsertAgendaItems, upsertCommittee, upsertSeatedDelegations } from './conference';
 import { seatNations } from './conferenceRole';
 import { upsertParticipant } from './participant';
-import { upsertSubmittedPaper } from './paper';
+import { upsertPaperConference, upsertSubmittedPaper } from './paper';
 import { upsertTeamMember } from './teamMember';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
@@ -68,20 +63,11 @@ export async function seedReviewerEdits(db: NodePgDatabase) {
 		...Object.values(e.delegates).map((id) => ({ ...makeSeedUser(), ...COMPLETE_PROFILE, id }))
 	]);
 
-	await upsertConference(db, {
+	await upsertPaperConference(db, {
 		id: e.conference,
 		title: 'E2E Reviewer Edits',
-		state: 'PREPARATION',
 		nations: { DEU: 'DE', FRA: 'FR', ITA: 'IT' }
 	});
-	await db
-		.update(schema.conference)
-		.set({
-			isOpenPaperSubmission: true,
-			assignmentReleased: true,
-			assignmentReleasedAt: new Date()
-		})
-		.where(eq(schema.conference.id, e.conference));
 
 	const committee = await upsertCommittee(
 		db,

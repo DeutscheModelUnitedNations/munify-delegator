@@ -19,13 +19,11 @@ const FAILED_FETCH =
  * `CombinedError` urql answers with.
  */
 export function isFailedFetch(error: unknown) {
-	// a `DOMException`, which is not an `Error` everywhere, nor always from this realm
-	if (
-		typeof error === 'object' &&
-		error !== null &&
-		(error as { name?: unknown }).name === 'AbortError'
-	)
-		return true;
+	// a `DOMException`, which is not an `Error` everywhere, nor always from this realm; a
+	// `TimeoutError` is a request given up by `AbortSignal.timeout` (#729)
+	const name =
+		typeof error === 'object' && error !== null ? (error as { name?: unknown }).name : undefined;
+	if (name === 'AbortError' || name === 'TimeoutError') return true;
 	return error instanceof TypeError && FAILED_FETCH.test(error.message);
 }
 
@@ -33,14 +31,26 @@ export function isFailedFetch(error: unknown) {
 const GATEWAY_STATUSES = new Set([502, 503, 504]);
 
 /**
+ * What browsers say of a JSON body that ends early: Chrome "Unexpected end of JSON input", Safari
+ * "JSON Parse error: Unexpected EOF", Firefox "JSON.parse: unexpected end of data". The API never
+ * answers an empty or partial body; the connection broke off while it was on its way (#732).
+ */
+const CUT_OFF_BODY = /Unexpected end of JSON input|Unexpected EOF|unexpected end of data/;
+
+/**
  * Whether the request never reached a running app: a fetch the browser could not send, or urql's
- * answer to one or to the proxy's gateway error. Other error statuses and bodies that are not
- * JSON are the app's and still reported.
+ * answer to one, to the proxy's gateway error, or to a body cut off on the way. Other error
+ * statuses and bodies that are not JSON are the app's and still reported.
  */
 function isConnectionError(error: unknown) {
 	if (isFailedFetch(error)) return true;
 	if (!(error instanceof CombinedError) || !error.networkError) return false;
-	return isFailedFetch(error.networkError) || GATEWAY_STATUSES.has(error.response?.status);
+	const { networkError } = error;
+	return (
+		isFailedFetch(networkError) ||
+		GATEWAY_STATUSES.has(error.response?.status) ||
+		(networkError instanceof SyntaxError && CUT_OFF_BODY.test(networkError.message))
+	);
 }
 
 /**
@@ -145,8 +155,8 @@ export async function releaseState({
 }
 
 /**
- * How long to wait before asking for the release again when an import names no asset (Safari):
- * during a rolling update the first answer can come from an instance still on the old release.
+ * How long to wait before asking again when the first answers excuse nothing: during a rolling
+ * update they can come from an instance still on the old release, without the new build's assets.
  */
 const RECHECK_DELAY_MS = 1500;
 
@@ -155,7 +165,7 @@ type StaleBuildChecks = {
 	/** Which release the server runs (`releaseState`). */
 	release: () => Promise<ReleaseState>;
 	probe: (url: string) => Promise<AssetState>;
-	/** Waits before the second release check; a timer unless a test passes its own. */
+	/** Waits before the second check; a timer unless a test passes its own. */
 	wait?: (ms: number) => Promise<void>;
 	/** The built-ins this browser lacks (`missingBuiltIns`); a test passes its own. */
 	missing?: () => readonly string[];
@@ -176,14 +186,14 @@ function releaseExcuse(state: ReleaseState) {
  *   (`+layout.svelte`);
  * - the server cannot be reached (`version.json` fails or answers a gateway error, as during a
  *   rolling update): the connection failed;
- * - an import that names no asset (Safari) and a newer release or an unreachable server on a
- *   second check a moment later: the release was still rolling out at the first;
  * - the asset the import named cannot be reached: the connection failed;
  * - the asset is there now: the import failed on the way (a dropped connection, or a rolling
  *   update answering from an instance without it), and the page's retry loads it.
  *
- * An asset of the current build that the server does not have, or a failure that names none, is
- * still reported.
+ * When none of these holds, everything is asked once more a moment later (`RECHECK_DELAY_MS`):
+ * during a rolling update the first answers can come from an instance on the other release
+ * (#729). An asset of the current build that the server still does not have, or a failure that
+ * names none on the current build, is reported.
  */
 async function staleBuildExcuse({
 	error,
@@ -192,17 +202,19 @@ async function staleBuildExcuse({
 	wait = sleep
 }: StaleBuildChecks & { error: unknown }) {
 	if (!isStaleBuildError(error)) return undefined;
-	const excuse = releaseExcuse(await release());
-	if (excuse) return excuse;
 	const url = assetUrlOf(error);
-	if (!url) {
-		await wait(RECHECK_DELAY_MS);
-		return releaseExcuse(await release());
-	}
-	const state = await probe(url);
-	if (state === 'unreachable') return 'A request could not reach the server';
-	if (state === 'there') return 'An asset failed to load but is there now';
-	return undefined;
+	const excuseNow = async () => {
+		const excuse = releaseExcuse(await release());
+		if (excuse || !url) return excuse;
+		const state = await probe(url);
+		if (state === 'unreachable') return 'A request could not reach the server';
+		if (state === 'there') return 'An asset failed to load but is there now';
+		return undefined;
+	};
+	const excuse = await excuseNow();
+	if (excuse) return excuse;
+	await wait(RECHECK_DELAY_MS);
+	return excuseNow();
 }
 
 /** The part of a Sentry event that says where an error was thrown. */
@@ -228,6 +240,35 @@ export function isForeignCode(event: StackEvent) {
 	const frames = (event.exception?.values ?? []).flatMap((value) => value.stacktrace?.frames ?? []);
 	if (frames.length === 0) return false;
 	return !frames.some((frame) => frame.filename !== undefined && APP_SCRIPT.test(frame.filename));
+}
+
+/**
+ * Rejections of scripts that are not the app's that carry no stack, so `isForeignCode` cannot
+ * tell: Microsoft's link scanners (Outlook Safe Links, Defender) open links from mails and reject
+ * with this string (#733).
+ */
+const FOREIGN_REJECTION = /^Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+$/;
+
+/** Whether a rejection is one of `FOREIGN_REJECTION`. */
+function isForeignRejection(error: unknown) {
+	return typeof error === 'string' && FOREIGN_REJECTION.test(error);
+}
+
+/**
+ * Whether an error is the `IndexSizeError` ProseMirror's `coordsAtPos` throws when a TipTap bubble
+ * menu measures the selection while the editor's DOM lags behind its document (#753). It is
+ * thrown in the menu's positioning timer; the menu only skips that one move and the next update
+ * places it again, so nothing breaks for the user. Matched by name: the client sees the bundled
+ * stack before source maps, so the frames don't name ProseMirror reliably, and the app itself
+ * measures no ranges.
+ */
+function isEditorMeasuringError(error: unknown) {
+	return (
+		typeof error === 'object' &&
+		error !== null &&
+		'name' in error &&
+		error.name === 'IndexSizeError'
+	);
 }
 
 /** What `missingBuiltIns` looks at: the globals of the browser the page runs in. */
@@ -266,9 +307,10 @@ const UNSUPPORTED_BROWSER = 'The browser is too old to run the app';
  * preload) and `logger.error`. Drops requests that never reached a running app
  * (`isConnectionError`), answers carrying only resolver errors the API masked and reported itself
  * (`isMaskedApiError`), SvelteKit's error for a page `handleError` handled (`isHandledPageError`),
- * errors of scripts that are not the app's (`isForeignCode`), anything from a browser too old to
- * run the app (`missingBuiltIns`), and imports `staleBuildExcuse` explains, with a warning for the
- * last three.
+ * errors of scripts that are not the app's (`isForeignCode`, `isForeignRejection`), anything
+ * from a browser too old to run the app (`missingBuiltIns`), the editor's failed selection
+ * measuring (`isEditorMeasuringError`), and imports `staleBuildExcuse` explains, with a warning
+ * for the last four.
  */
 export function clientNoiseFilter({
 	warn,
@@ -283,8 +325,12 @@ export function clientNoiseFilter({
 			warn(UNSUPPORTED_BROWSER, error);
 			return null;
 		}
-		if (isForeignCode(event)) {
+		if (isForeignCode(event) || isForeignRejection(error)) {
 			warn('A script that is not the app’s failed', error);
+			return null;
+		}
+		if (isEditorMeasuringError(error)) {
+			warn('The editor could not measure its selection', error);
 			return null;
 		}
 		const excuse = await staleBuildExcuse({ error, ...checks });

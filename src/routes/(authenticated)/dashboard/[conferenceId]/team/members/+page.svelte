@@ -9,7 +9,7 @@
 	import { conflictMessageOf } from '#lib/api/errorCodes';
 	import { markErrorShown } from '#lib/utils/toast';
 	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
-	import { startImpersonation } from '#lib/api/startImpersonation';
+	import { startImpersonation } from '#lib/api/impersonation';
 	import TeamMemberActions from './TeamMemberActions.svelte';
 	import TeamFunctionsModal from './TeamFunctionsModal.svelte';
 	import TeamManagementPage from '../TeamManagementPage.svelte';

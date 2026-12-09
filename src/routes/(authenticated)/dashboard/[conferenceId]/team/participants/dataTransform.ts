@@ -298,8 +298,19 @@ export function transformParticipants({
 		)
 	];
 
+	// One row per person, keyed by user id in the grid (two rows with one key crash its keyed
+	// `#each`, #738). The database allows one part per person, but each registration type is its own
+	// live query: while a part is swapped (single participant → delegation member, team ↔
+	// participant), one list can already hold the new part while another still holds the old one.
+	// The first part is kept until the other list catches up.
+	const registeredUsers = new Set<string>();
+	const unique = registered.filter((entry) => {
+		if (registeredUsers.has(entry.userId)) return false;
+		registeredUsers.add(entry.userId);
+		return true;
+	});
+
 	// People still waiting who hold no registration here are rows of their own.
-	const registeredUsers = new Set(registered.map((entry) => entry.userId));
 	const waiting = queryData.waitingListEntries
 		.filter((entry) => !entry.assignedAt && !registeredUsers.has(entry.user.id))
 		.map((entry) =>
@@ -314,5 +325,5 @@ export function transformParticipants({
 			})
 		);
 
-	return [...registered, ...waiting];
+	return [...unique, ...waiting];
 }

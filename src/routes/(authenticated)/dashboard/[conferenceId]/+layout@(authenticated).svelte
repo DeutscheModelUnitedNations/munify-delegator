@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { dev } from '$app/env';
-	import { m } from '#lib/paraglide/messages';
+	import { page } from '$app/state';
+	import { conferencePageTitle, teamRelativePath } from '#lib/data/teamRoutes';
 	import type { LayoutProps } from './$types';
 	import ConferenceShell from './ConferenceShell.svelte';
 
@@ -9,10 +10,15 @@
 	// Every navigation hands the layout a fresh `params`, one that only changes the query included;
 	// a string that has not changed keeps the shell from asking for the membership again each time.
 	const conferenceId = $derived(params.conferenceId);
+
+	// Follows the path: a page without a `<title>` of its own showed the one of the page before it
+	const pageTitle = $derived(
+		conferencePageTitle(teamRelativePath({ pathname: page.url.pathname, conferenceId }))
+	);
 </script>
 
 <svelte:head>
-	<title>{dev ? '[dev] ' : ''}MUNify Delegator - {m.overview()}</title>
+	<title>{dev ? '[dev] ' : ''}MUNify Delegator{pageTitle ? ` - ${pageTitle}` : ''}</title>
 </svelte:head>
 
 <ConferenceShell {conferenceId}>

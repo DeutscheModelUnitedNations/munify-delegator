@@ -381,7 +381,13 @@ bun run preview
   `impersonatableBy` (`userPermissions.ts`) — admins anyone but themselves, participant care and
   project management their conferences' participants, never team members; re-checked per request by
   `impersonationHandle`. While impersonating `ctx.oidc.user` is the target, `ctx.oidc.impersonator`
-  the caller, system roles only those both hold. `e2e/authorization/impersonation.spec.ts`.
+  the caller, system roles only those both hold. Starting sends the page it starts from
+  (`returnTo`), kept in the httpOnly `impersonation_return` cookie tied to actor and target
+  (`impersonationReturn.ts`, checked with `sameSitePath`, dropped by `impersonationHandle` whenever
+  no impersonation runs); `stopImpersonation` answers it, and the client loads it as a new page
+  (`#lib/api/impersonation`). `startImpersonation` answers the conference of `returnTo` when the
+  target takes part in it (its overview opens), else null (their dashboard).
+  `e2e/authorization/impersonation.spec.ts`.
 - **Managing logins** (`#api/handlers/accountManagement/`, user card tab **Login**): participant care
   (`manageAccounts`) resets passwords to a temporary one that Logto expires (needs Logto's password
   expiration policy; otherwise it mails a link to `/auth/reset-password`, which starts sign-in on
@@ -557,9 +563,10 @@ bun run preview
   (`#api/services/requestFailure`). **Never report to Sentry by hand**: only the hooks and
   `sentryDataCollection.ts` import `@sentry/sveltekit` (ESLint enforces). Mask personal data in fields.
 - **GitHub issues tracking Bugsink issues name them** (`bugsink-issue: <uuid>` lines or
-  `…/issues/issue/<uuid>/` links): closing the GitHub issue resolves them, reopening reopens them
-  (`.github/workflows/bugsink-sync.yml`, `scripts/bugsinkSync.ts`; duplicates are left alone). Don't
-  resolve them by hand.
+  `…/issues/issue/<uuid>/` links): closing the GitHub issue as done resolves them by the next
+  release (the deploy job announces it, so events from the running release are no regression), as
+  not planned right away; reopening reopens them (`.github/workflows/bugsink-sync.yml`,
+  `scripts/bugsinkSync.ts`; duplicates are left alone). Don't resolve them by hand.
 - Tests spy on the logger (`vi.spyOn(logger, 'error')`). `console` only in `scripts/` and the seed
   overview.
 

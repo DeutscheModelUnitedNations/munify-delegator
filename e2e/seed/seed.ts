@@ -51,6 +51,7 @@ import { seedReviewDrafts } from './reviewDrafts';
 import { seedDiscussionPoints } from './discussionPoints';
 import { seedPaperHubOrder } from './paperHubOrder';
 import { seedReviewerEdits } from './reviewerEdits';
+import { seedCiteFind } from './citeFind';
 import { seedGuide } from './guide';
 import { seedDocuments } from './documents';
 import { seedMessages } from './messages';
@@ -1115,6 +1116,7 @@ export default async function seed() {
 	await seedDiscussionPoints(db);
 	await seedPaperHubOrder(db);
 	await seedReviewerEdits(db);
+	await seedCiteFind(db);
 	await seedGuide(db);
 	await seedDocuments(db);
 	await seedMessages(db);

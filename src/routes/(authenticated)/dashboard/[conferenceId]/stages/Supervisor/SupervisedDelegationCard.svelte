@@ -81,120 +81,126 @@
 	let countryInfoOpen = $state(false);
 </script>
 
-<SupervisorContentCard
-	title={codenamize(delegation.id)}
-	{isStateParticipantRegistration}
-	applied={delegation.applied}
->
-	{#snippet detailSpace()}
-		<InfoGrid.Grid>
-			{#if isStateParticipantRegistration}
-				<InfoGrid.Entry title={m.entryCode()} icon="ph-duotone ph-barcode">
-					<span class="font-mono tracking-[0.3rem]">{delegation.entryCode}</span>
-				</InfoGrid.Entry>
-				<RoleApplicationsEntry icon="ph-duotone ph-flag" applications={roleApplications}>
-					{#snippet role(roleApplication)}
-						<Flag
-							size="xs"
-							alpha2Code={roleApplication.role.nation?.alpha2Code}
-							nsa={roleApplication.role.kind === 'NON_STATE_ACTOR'}
-							icon={roleApplication.role.icon ?? 'hand-pointing'}
-						/>
-					{/snippet}
-				</RoleApplicationsEntry>
-			{:else}
-				<InfoGrid.Entry title={m.role()} icon="ph-duotone ph-flag">
-					<div class="flex items-center gap-2">
-						<Flag
-							size="xs"
-							alpha2Code={assignedRole.nation?.alpha2Code}
-							nsa={!!assignedRole.nonStateActor}
-							icon={assignedRole.nonStateActor?.icon ?? 'hand-pointing'}
-						/>
-						{#if assignedRole.nation}
-							{getFullTranslatedCountryNameFromISO3Code(assignedRole.nation.alpha3Code)}
-							<button
-								type="button"
-								class="btn btn-ghost btn-xs"
-								onclick={() => (countryInfoOpen = true)}
-							>
-								<i aria-hidden="true" class="ph-duotone ph-globe-hemisphere-west"></i>
-								{m.countryInfoButton()}
-							</button>
-						{:else if assignedRole.nonStateActor}
-							{assignedRole.nonStateActor.name}
-						{/if}
-					</div>
-				</InfoGrid.Entry>
-			{/if}
-			<InfoGrid.Entry
-				title={m.delegationMembers()}
-				icon="ph-duotone ph-users"
-				content={delegation.members.length}
-			/>
-			{#if isStateParticipantRegistration}
-				<ApplicationDetailsEntries
-					school={delegationSchoolsLabel(members)}
-					experience={delegation.experience}
-					motivation={delegation.motivation}
-				/>
-			{/if}
-		</InfoGrid.Grid>
-	{/snippet}
-
-	{#snippet memberSpace()}
-		<DelegationStatusTableWrapper
-			withDocumentsStatus={!isStateParticipantRegistration}
-			withPaymentStatus={!isStateParticipantRegistration}
-			withCommittee={!isStateParticipantRegistration}
-			withPaperCount={!isStateParticipantRegistration}
-			withEmail
-			title={m.members()}
-		>
-			{#each members as member (member.id)}
-				<SupervisedParticipantEntry
-					user={member.user}
-					{conferenceId}
-					{isStateParticipantRegistration}
-					headDelegate={member.isHeadDelegate}
-					committee={!isStateParticipantRegistration
-						? (member.assignedCommittee?.abbreviation ?? '')
-						: undefined}
-					withPaperCount={!isStateParticipantRegistration}
-					paperCount={paperCountOf({
-						papers: delegation.papers,
-						conferenceParticipantId: member.conferenceParticipantId
-					})}
-				/>
-			{/each}
-			{#each hiddenMembers as member (member.id)}
-				<tr>
-					<td colspan="5" class="text-gray-500 italic">
-						{m.hiddenMember()}
-						{#if member.isHeadDelegate}
-							<HeadDelegateMark />
-						{/if}
-					</td>
-				</tr>
-			{/each}
-		</DelegationStatusTableWrapper>
-	{/snippet}
-</SupervisorContentCard>
-
-{#if assignedAlpha3}
-	<Drawer
-		bind:open={countryInfoOpen}
-		category={m.countryInfoButton()}
-		title={m.countryInfoAbout({
-			country: getFullTranslatedCountryNameFromISO3Code(assignedAlpha3)
-		})}
-		loading={false}
-		width="min(56rem, 100vw)"
+<!-- The row can vanish while the dashboard is open (deleted, or no longer readable): the query then
+	answers nothing, and the card renders once more before the list drops it (#736). The guard nests
+	the template one level deeper, which tips its cognitive score over the limit. -->
+<!-- fallow-ignore-next-line complexity -->
+{#if delegation}
+	<SupervisorContentCard
+		title={codenamize(delegation.id)}
+		{isStateParticipantRegistration}
+		applied={delegation.applied}
 	>
-		<!-- The drawer renders its content only while open, so nothing loads before -->
-		<CountryStats
-			countryCode={assignedAlpha3}
-			comparison={{ conferenceId, roleId: delegation.assignedRole?.id }}
-		/>
-	</Drawer>
+		{#snippet detailSpace()}
+			<InfoGrid.Grid>
+				{#if isStateParticipantRegistration}
+					<InfoGrid.Entry title={m.entryCode()} icon="ph-duotone ph-barcode">
+						<span class="font-mono tracking-[0.3rem]">{delegation.entryCode}</span>
+					</InfoGrid.Entry>
+					<RoleApplicationsEntry icon="ph-duotone ph-flag" applications={roleApplications}>
+						{#snippet role(roleApplication)}
+							<Flag
+								size="xs"
+								alpha2Code={roleApplication.role.nation?.alpha2Code}
+								nsa={roleApplication.role.kind === 'NON_STATE_ACTOR'}
+								icon={roleApplication.role.icon ?? 'hand-pointing'}
+							/>
+						{/snippet}
+					</RoleApplicationsEntry>
+				{:else}
+					<InfoGrid.Entry title={m.role()} icon="ph-duotone ph-flag">
+						<div class="flex items-center gap-2">
+							<Flag
+								size="xs"
+								alpha2Code={assignedRole.nation?.alpha2Code}
+								nsa={!!assignedRole.nonStateActor}
+								icon={assignedRole.nonStateActor?.icon ?? 'hand-pointing'}
+							/>
+							{#if assignedRole.nation}
+								{getFullTranslatedCountryNameFromISO3Code(assignedRole.nation.alpha3Code)}
+								<button
+									type="button"
+									class="btn btn-ghost btn-xs"
+									onclick={() => (countryInfoOpen = true)}
+								>
+									<i aria-hidden="true" class="ph-duotone ph-globe-hemisphere-west"></i>
+									{m.countryInfoButton()}
+								</button>
+							{:else if assignedRole.nonStateActor}
+								{assignedRole.nonStateActor.name}
+							{/if}
+						</div>
+					</InfoGrid.Entry>
+				{/if}
+				<InfoGrid.Entry
+					title={m.delegationMembers()}
+					icon="ph-duotone ph-users"
+					content={delegation.members.length}
+				/>
+				{#if isStateParticipantRegistration}
+					<ApplicationDetailsEntries
+						school={delegationSchoolsLabel(members)}
+						experience={delegation.experience}
+						motivation={delegation.motivation}
+					/>
+				{/if}
+			</InfoGrid.Grid>
+		{/snippet}
+
+		{#snippet memberSpace()}
+			<DelegationStatusTableWrapper
+				withDocumentsStatus={!isStateParticipantRegistration}
+				withPaymentStatus={!isStateParticipantRegistration}
+				withCommittee={!isStateParticipantRegistration}
+				withPaperCount={!isStateParticipantRegistration}
+				withEmail
+				title={m.members()}
+			>
+				{#each members as member (member.id)}
+					<SupervisedParticipantEntry
+						user={member.user}
+						{conferenceId}
+						{isStateParticipantRegistration}
+						headDelegate={member.isHeadDelegate}
+						committee={!isStateParticipantRegistration
+							? (member.assignedCommittee?.abbreviation ?? '')
+							: undefined}
+						withPaperCount={!isStateParticipantRegistration}
+						paperCount={paperCountOf({
+							papers: delegation.papers,
+							conferenceParticipantId: member.conferenceParticipantId
+						})}
+					/>
+				{/each}
+				{#each hiddenMembers as member (member.id)}
+					<tr>
+						<td colspan="5" class="text-gray-500 italic">
+							{m.hiddenMember()}
+							{#if member.isHeadDelegate}
+								<HeadDelegateMark />
+							{/if}
+						</td>
+					</tr>
+				{/each}
+			</DelegationStatusTableWrapper>
+		{/snippet}
+	</SupervisorContentCard>
+
+	{#if assignedAlpha3}
+		<Drawer
+			bind:open={countryInfoOpen}
+			category={m.countryInfoButton()}
+			title={m.countryInfoAbout({
+				country: getFullTranslatedCountryNameFromISO3Code(assignedAlpha3)
+			})}
+			loading={false}
+			width="min(56rem, 100vw)"
+		>
+			<!-- The drawer renders its content only while open, so nothing loads before -->
+			<CountryStats
+				countryCode={assignedAlpha3}
+				comparison={{ conferenceId, roleId: delegation.assignedRole?.id }}
+			/>
+		</Drawer>
+	{/if}
 {/if}
