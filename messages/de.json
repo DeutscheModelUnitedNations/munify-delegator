@@ -2235,6 +2235,8 @@
 	"documentsInfoListLead": "Das kommt auf dich zu:",
 	"documentsInfoMinors": "Du bist zu Konferenzbeginn noch nicht volljährig. Deshalb unterschreiben deine Erziehungsberechtigten jedes Dokument zusätzlich auf Papier: Du lädst ein Dokument für sie herunter, sie unterschreiben die Seiten mit Unterschriftsfeldern, und du schickst uns diese per Post. Mit dem Herunterladen stehen deine Angaben fest. Plan etwas Zeit ein, damit alles vor der Frist bei uns ist.",
 	"documentsInfoMinorsLabel": "Deine Erziehungsberechtigten müssen mit unterschreiben",
+	"documentsInfoNewFlow": "Die Anmeldeunterlagen funktionieren jetzt anders als bisher. Keine Sorge, du hast nichts falsch gemacht: Folge einfach diesem geführten Ablauf Schritt für Schritt. Das ist der neue Weg, dich anzumelden.",
+	"documentsInfoNewFlowLabel": "Neu: So läuft die Anmeldung jetzt",
 	"documentsInfoRead": "Gelesen",
 	"documentsInfoReadUntil": "Gelesen · Unterlagen bis {date}",
 	"documentsInfoTitle": "Worum es geht",

@@ -1,6 +1,6 @@
 <!--
 	@component
-	The info step's own part: why there is something to sign, an overview of every step to come,
+	The info step's own part: a note that this flow replaced the paper forms, why there is something to sign, an overview of every step to come,
 	then the deadline and, for minors, the note on the guardian sheet.
 -->
 <script lang="ts">
@@ -22,6 +22,14 @@
 </script>
 
 <div class="flex flex-col gap-6">
+	<!-- People who knew the paper forms are told this flow replaced them -->
+	<div role="note" class="alert alert-info alert-soft items-start" data-testid="documents-new-flow">
+		<i aria-hidden="true" class="ph-duotone ph-sparkle text-2xl"></i>
+		<div class="flex flex-col gap-0.5">
+			<span class="font-semibold">{m.documentsInfoNewFlowLabel()}</span>
+			<span>{m.documentsInfoNewFlow()}</span>
+		</div>
+	</div>
 	<p class="leading-relaxed">{m.documentsInfoBody()}</p>
 	{#if minor}
 		<div
