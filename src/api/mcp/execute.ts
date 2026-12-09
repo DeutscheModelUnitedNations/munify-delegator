@@ -1,8 +1,8 @@
-import { GraphQLError, type DocumentNode, type OperationDefinitionNode } from 'graphql';
+import type { DocumentNode, OperationDefinitionNode } from 'graphql';
 import type { RequestEvent } from '@sveltejs/kit';
 import { yoga } from '#api/yoga';
 import { redactResult, type ResultValue } from './redact';
-import { dataOfResult, McpRefusal } from './toolResults';
+import { dataOfResult, McpRefusal, validationMessages } from './toolResults';
 
 /**
  * Runs GraphQL for an AI assistant, in-process like the SSR remote function
@@ -13,8 +13,8 @@ import { dataOfResult, McpRefusal } from './toolResults';
 
 /**
  * Validates a document against the schema, with graphql-armor's limits; the problems, or none.
- * Armor throws the limit it hit (`propagateOnRejection`) rather than returning it among the
- * validation errors; that is a problem with the query too, and the assistant has to hear it.
+ * A limit armor hit is a problem with the query too, and the assistant has to hear it
+ * (`validationMessages`).
  */
 export function validationProblems({
 	event,
@@ -24,12 +24,7 @@ export function validationProblems({
 	document: DocumentNode;
 }) {
 	const envelop = yoga.getEnveloped(event);
-	try {
-		return envelop.validate(envelop.schema, document).map((error) => error.message);
-	} catch (error) {
-		if (error instanceof GraphQLError) return [error.message];
-		throw error;
-	}
+	return validationMessages(() => envelop.validate(envelop.schema, document));
 }
 
 /** The executable schema, for building and checking documents. */
