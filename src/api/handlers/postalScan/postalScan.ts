@@ -15,7 +15,7 @@ import {
 	knownReadings,
 	printedPage
 } from './postalScanService';
-import { checkPageCodeHere } from './pageCode';
+import { sheetPageForCaller } from './pageCode';
 import { takeInPage } from './takeInPage';
 
 registerPostalScanAbilities();
@@ -68,10 +68,10 @@ schemaBuilder.queryFields((t) => ({
 		validate: z.looseObject({ code: z.string().max(4000) }),
 		resolve: async (_root, { code }, ctx) => {
 			ctx.mustBeLoggedIn();
-			const checked = await checkPageCodeHere(code);
-			const page = checked?.valid ? checked.page : null;
-			if (!page) return null;
-			return (await mayLookUpSheetPage({ ctx, conferenceId: page.conferenceId })) ? page : null;
+			return sheetPageForCaller({
+				code,
+				mayLookUp: (conferenceId) => mayLookUpSheetPage({ ctx, conferenceId })
+			});
 		}
 	})
 }));
