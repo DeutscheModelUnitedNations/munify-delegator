@@ -143,8 +143,10 @@ export async function startImpersonation({
 	}
 	if (!event.locals.oidc) throw apiError({ code: 'UNAUTHENTICATED', message: m.mustBeLoggedIn() });
 
-	await switchSession({ event, actorId, targetId });
+	// Looked up first: a failing lookup must leave the actor's own session as it is
 	const origin = event.url.origin;
+	const landing = await landingConference({ targetId, returnTo, origin });
+	await switchSession({ event, actorId, targetId });
 	rememberReturnPath({
 		cookies: event.cookies,
 		origin,
@@ -152,7 +154,7 @@ export async function startImpersonation({
 		subject: targetId,
 		path: returnTo
 	});
-	return landingConference({ targetId, returnTo, origin });
+	return landing;
 }
 
 /**

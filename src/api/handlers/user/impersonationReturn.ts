@@ -8,7 +8,7 @@ import { sessionCookieOptions } from '#api/services/oidc/OIDC';
  * The page an impersonation was started from, so that stopping it returns there rather than to
  * the dashboard. Kept in its own httpOnly cookie next to the session (any tab of the browser stops
  * the impersonation), tied to the actor and the subject, so that it is only ever used by the
- * impersonation it was stored for. Dropped whenever no impersonation is running
+ * impersonation it was stored for. Dropped whenever a request's session has no impersonation
  * (`forgetReturnPath`): the session ended, the impersonation was revoked or the person logged
  * out, and nobody lands on a page remembered from an earlier one.
  */
@@ -115,5 +115,11 @@ export function conferenceIdInPath({
 	const safe = sameSitePath({ path, origin, fallback: '' });
 	if (!safe) return null;
 	const match = CONFERENCE_PATH.exec(deLocalizeUrl(new URL(safe, origin)).pathname);
-	return match ? decodeURIComponent(match[1]) : null;
+	if (!match) return null;
+	try {
+		return decodeURIComponent(match[1]);
+	} catch {
+		// an incomplete escape or invalid UTF-8 names no conference
+		return null;
+	}
 }

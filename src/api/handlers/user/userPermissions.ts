@@ -485,13 +485,15 @@ async function checkImpersonation({
 
 /**
  * The hook that runs `checkImpersonation` for every request made while impersonating, and forgets
- * the page an impersonation was started from while none is running (`impersonationReturn.ts`).
+ * the page an impersonation was started from once a session runs none (`impersonationReturn.ts`).
  */
 export const impersonationHandle: Handle = async ({ event, resolve }) => {
 	const session = event.locals.oidc;
 	if (session?.impersonator)
 		await checkImpersonation({ event, session, impersonator: session.impersonator });
-	else forgetReturnPath(event.cookies);
+	// Only where a session was loaded without one: routes that skip loading it (`/mcp`) say
+	// nothing about the impersonation
+	else if (session) forgetReturnPath(event.cookies);
 	return resolve(event);
 };
 

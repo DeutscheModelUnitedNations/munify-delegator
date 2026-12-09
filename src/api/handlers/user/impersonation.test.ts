@@ -132,6 +132,16 @@ describe('startImpersonation', () => {
 	});
 });
 
+describe('startImpersonation when the lookup fails', () => {
+	it("leaves the actor's own session as it is", async () => {
+		participant.mockRejectedValueOnce(new Error('connection lost'));
+		const { event, values } = fakeEvent();
+		await expect(start(event, '/dashboard/conf-1')).rejects.toThrow('connection lost');
+		expect(oidc.startImpersonation).not.toHaveBeenCalled();
+		expect(values.size).toBe(0);
+	});
+});
+
 describe('stopImpersonation', () => {
 	it('answers nothing outside an impersonation', () => {
 		const { event } = fakeEvent();

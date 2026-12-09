@@ -121,6 +121,13 @@ describe('conferenceIdInPath', () => {
 		expect(conferenceIdInPath({ path: '/en/dashboard/conf-1/paperhub/p', origin })).toBe('conf-1');
 	});
 
+	it('finds none behind a broken escape, rather than throwing', () => {
+		for (const path of ['/dashboard/%', '/dashboard/%E0%A4%A', '/dashboard/%FF/team']) {
+			expect(conferenceIdInPath({ path, origin }), path).toBeNull();
+		}
+		expect(conferenceIdInPath({ path: '/dashboard/conf%2D1', origin })).toBe('conf-1');
+	});
+
 	it('finds none outside a conference', () => {
 		for (const path of [
 			'/dashboard',
