@@ -61,9 +61,9 @@
 	empty={summary.expected === 0 ? m.teamWidgetEntranceNobody() : undefined}
 >
 	<div class="flex items-baseline gap-2">
-		<span class="text-4xl font-extralight tabular-nums" data-testid="entrance-checked-in"
-			>{number(summary.checkedIn)}</span
-		>
+		<span class="text-4xl font-extralight tabular-nums" data-testid="entrance-checked-in">
+			{number(summary.checkedIn)}
+		</span>
 		<span class="text-base-content/70">
 			{m.teamWidgetEntranceOf({ count: number(summary.expected) })}
 		</span>
@@ -80,9 +80,9 @@
 		</li>
 		<li class="flex justify-between gap-3" data-testid="entrance-minors">
 			<span>{m.teamWidgetEntranceMinors()}</span>
-			<b class="tabular-nums {summary.minorsWithoutConsent > 0 ? 'text-error' : ''}"
-				>{number(summary.minorsWithoutConsent)}</b
-			>
+			<b class="tabular-nums {summary.minorsWithoutConsent > 0 ? 'text-error' : ''}">
+				{number(summary.minorsWithoutConsent)}
+			</b>
 		</li>
 	</ul>
 </DashboardWidget>

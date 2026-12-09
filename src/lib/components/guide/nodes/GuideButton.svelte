@@ -19,8 +19,9 @@
 			class="btn btn-primary"
 			target={external ? '_blank' : undefined}
 			rel={external ? 'noopener noreferrer' : undefined}
-			>{label || href}
-			<i class="ph-duotone ph-arrow-right" aria-hidden="true"></i></a
 		>
+			{label || href}
+			<i class="ph-duotone ph-arrow-right" aria-hidden="true"></i>
+		</a>
 	</p>
 {/if}

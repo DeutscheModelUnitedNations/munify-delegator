@@ -94,8 +94,10 @@
 					class="link link-hover font-semibold"
 					href={resolve('/(authenticated)/dashboard/[conferenceId]/team/announcement', {
 						conferenceId
-					})}>{latest.title}</a
+					})}
 				>
+					{latest.title}
+				</a>
 				<WidgetMeter
 					label={m.teamWidgetCommunicationRead()}
 					value={latest.readCount}
@@ -105,9 +107,9 @@
 		{/if}
 		{#if owed.length > 0}
 			<div class="flex flex-col gap-2">
-				<span class="text-base-content/70 text-xs font-semibold uppercase tracking-wide"
-					>{m.teamWidgetCommunicationOwed()}</span
-				>
+				<span class="text-base-content/70 text-xs font-semibold uppercase tracking-wide">
+					{m.teamWidgetCommunicationOwed()}
+				</span>
 				<ul class="flex flex-col gap-1.5">
 					{#each owed as mail (mail.kind)}
 						<li class="flex justify-between gap-3">

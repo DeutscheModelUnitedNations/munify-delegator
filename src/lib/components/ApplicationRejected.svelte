@@ -26,8 +26,9 @@
 						conferenceId: conferenceIdForWaitingListLink
 					})}
 					class="btn"
-					>{m.joinWaitingListBtn()}<i aria-hidden="true" class="ph-fill ph-arrow-right"></i></a
 				>
+					{m.joinWaitingListBtn()}<i aria-hidden="true" class="ph-fill ph-arrow-right"></i>
+				</a>
 			</div>
 		</div>
 	{/if}

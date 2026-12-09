@@ -211,9 +211,9 @@
 			</div>
 		</td>
 		<td class="whitespace-nowrap">
-			<span class="badge {getStatusBadge(emailStatus.status).class}"
-				>{getStatusBadge(emailStatus.status).text}</span
-			>
+			<span class="badge {getStatusBadge(emailStatus.status).class}">
+				{getStatusBadge(emailStatus.status).text}
+			</span>
 		</td>
 		<td>
 			{#if isInvitable(emailStatus)}

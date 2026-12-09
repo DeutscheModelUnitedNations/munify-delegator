@@ -147,8 +147,10 @@
 				<span
 					class="text-5xl leading-tight font-black {scannedAt
 						? 'text-base-content/50'
-						: 'text-primary'}">{range}</span
+						: 'text-primary'}"
 				>
+					{range}
+				</span>
 			</div>
 		{:else}
 			<p class="text-base-content/70 text-sm">{m.checkInGuideOthersHint()}</p>

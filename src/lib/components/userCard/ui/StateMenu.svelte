@@ -207,8 +207,10 @@
 						<span
 							class="badge badge-sm font-mono font-normal {detailBadge[
 								option.detail.tone ?? 'neutral'
-							]}">{option.detail.text}</span
+							]}"
 						>
+							{option.detail.text}
+						</span>
 					{/if}
 				</button>
 			</li>

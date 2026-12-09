@@ -12,6 +12,8 @@
 <p style={textStyle}>
 	{#each inlineParts(paragraph) as part, index (index)}{#if part.href}<a
 				href={part.href}
-				style={linkStyle}>{part.text}</a
-			>{:else}{part.text}{/if}{/each}
+				style={linkStyle}
+			>
+				{part.text}
+			</a>{:else}{part.text}{/if}{/each}
 </p>

@@ -138,8 +138,10 @@
 			user = undefined;
 			search = '';
 			if (assignUser.userId) assignUser.clear();
-		}}>{m.addUser()}</button
+		}}
 	>
+		{m.addUser()}
+	</button>
 {/snippet}
 
 <Modal bind:open {action} title={m.addParticipant()}>

@@ -96,8 +96,9 @@
 								<tr>
 									<td
 										style="background-color: {brand.primary}; height: 4px; line-height: 4px; font-size: 0;"
-										>&nbsp;</td
 									>
+										&nbsp;
+									</td>
 								</tr>
 								<tr>
 									<td style="background-color: {brand.surface}; padding: 32px;">

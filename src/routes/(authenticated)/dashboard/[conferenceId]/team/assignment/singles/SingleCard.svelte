@@ -82,9 +82,9 @@
 			</span>
 		{/if}
 		{#if single?.school?.name}
-			<span class="text-base-content/60 truncate" title={single.school.name}
-				>{single.school.name}</span
-			>
+			<span class="text-base-content/60 truncate" title={single.school.name}>
+				{single.school.name}
+			</span>
 		{/if}
 		<div class="flex items-center gap-1">
 			<StarRating rating={review?.evaluation ?? 0} size="xs" />

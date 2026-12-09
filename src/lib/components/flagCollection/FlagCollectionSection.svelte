@@ -113,8 +113,9 @@
 					class="tab"
 					class:tab-active={filterState === option.id}
 					onclick={() => (filterState = option.id)}
-					>{option.label()} ({data.flags.filter(option.keep).length})</button
 				>
+					{option.label()} ({data.flags.filter(option.keep).length})
+				</button>
 			{/each}
 		</div>
 	</div>

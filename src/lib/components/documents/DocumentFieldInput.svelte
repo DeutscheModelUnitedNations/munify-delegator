@@ -56,17 +56,17 @@
 					checked={value === true}
 					onchange={(event) => onChange(event.currentTarget.checked)}
 				/>
-				<span class="whitespace-pre-line"
-					><FieldLabel label={field.label} required={field.required} /></span
-				>
+				<span class="whitespace-pre-line">
+					<FieldLabel label={field.label} required={field.required} />
+				</span>
 			</label>
 		</div>
 	{:else if field.fieldType === 'choice'}
 		<ChoiceInput {field} name={id} {value} {disabled} {describedBy} {onChange} />
 	{:else}
-		<label class="fieldset-legend whitespace-pre-line" for={id}
-			><FieldLabel label={field.label} required={field.required} /></label
-		>
+		<label class="fieldset-legend whitespace-pre-line" for={id}>
+			<FieldLabel label={field.label} required={field.required} />
+		</label>
 		<div class={['flex gap-3', textField?.multiline ? 'items-start' : 'items-center']}>
 			{#if textField?.multiline}
 				<textarea

@@ -39,9 +39,9 @@
 						class="hover:bg-base-100 flex min-h-8 items-center gap-2 rounded-sm px-1 text-sm"
 					>
 						{#if page}<StateDot state={page.state} />{/if}
-						<span class="min-w-0 flex-1 truncate"
-							>{entry.label || page?.title || m.guidePageMissing()}</span
-						>
+						<span class="min-w-0 flex-1 truncate">
+							{entry.label || page?.title || m.guidePageMissing()}
+						</span>
 					</a>
 				</li>
 			{/each}

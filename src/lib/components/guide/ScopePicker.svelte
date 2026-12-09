@@ -50,9 +50,9 @@
 					/>
 					{scopeLabel({ kind: cell.kind, series, year })}
 				</span>
-				<span class="text-xs opacity-70"
-					>{needsSeries ? m.guideScopeNeedsSeriesHint() : cell.hint()}</span
-				>
+				<span class="text-xs opacity-70">
+					{needsSeries ? m.guideScopeNeedsSeriesHint() : cell.hint()}
+				</span>
 			</label>
 		{/each}
 	{/each}
