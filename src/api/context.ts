@@ -96,7 +96,21 @@ export function requestIdentity(locals: RequestEvent['locals']) {
 			session: undefined,
 			OIDCRoleNames,
 			user: roleLessUser(locals.calendarFeedUserId),
-			mcp: undefined
+			mcp: undefined,
+			kiosk: undefined
+		};
+	}
+	const kiosk = locals.kiosk;
+	if (kiosk) {
+		// A device in kiosk mode acts as the person it was handed to, and only while the session
+		// runs: never as the team member signed in on it, without any system role.
+		const OIDCRoleNames: OidcRole[] = [];
+		return {
+			session: undefined,
+			OIDCRoleNames,
+			user: kiosk.state === 'OPEN' ? roleLessUser(kiosk.userId) : undefined,
+			mcp: undefined,
+			kiosk
 		};
 	}
 	const mcp = locals.mcp;
@@ -106,7 +120,8 @@ export function requestIdentity(locals: RequestEvent['locals']) {
 			session: undefined,
 			OIDCRoleNames,
 			user: roleLessUser(mcp.userId),
-			mcp: { isAdmin: mcp.isAdmin, conferenceId: mcp.conferenceId }
+			mcp: { isAdmin: mcp.isAdmin, conferenceId: mcp.conferenceId },
+			kiosk: undefined
 		};
 	}
 	// the link role comes from the linked CHASE's token (`linkHandle`), never from a session
@@ -118,12 +133,13 @@ export function requestIdentity(locals: RequestEvent['locals']) {
 		session: locals.oidc,
 		OIDCRoleNames,
 		user: sessionUser({ locals, OIDCRoleNames }),
-		mcp: undefined
+		mcp: undefined,
+		kiosk: undefined
 	};
 }
 
 export function context(req: RequestEvent) {
-	const { session, OIDCRoleNames, user, mcp } = requestIdentity(req.locals);
+	const { session, OIDCRoleNames, user, mcp, kiosk } = requestIdentity(req.locals);
 	const claims = sessionClaims(session);
 
 	return {
@@ -140,6 +156,12 @@ export function context(req: RequestEvent) {
 		 * grants nothing beyond that conference there.
 		 */
 		mcp,
+		/**
+		 * Set for a device in kiosk mode (`docs/architecture/documents.md`, "Kiosk mode"): the request
+		 * acts as the person it was handed to (`oidc.user`, only while the session runs), limited to
+		 * the fields their documents need (`kioskFieldGuard`).
+		 */
+		kiosk,
 		/** What the rules know about the caller, loaded once per root field (`callerFacts`). */
 		callerFactsCache: createCallerFactsCache(),
 		/**

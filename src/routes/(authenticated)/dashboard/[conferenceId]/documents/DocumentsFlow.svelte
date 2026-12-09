@@ -49,6 +49,7 @@
 	import { isLockedStep } from '#lib/documents/steps';
 	import DocumentsInfo from './DocumentsInfo.svelte';
 	import { stepOverview } from './stepOverview';
+	import type { Snippet } from 'svelte';
 
 	interface Props {
 		userId: string;
@@ -57,14 +58,23 @@
 		canMessage: boolean;
 		/** The person reset their documents: the flow starts over. */
 		onReset: () => void;
+		/**
+		 * On a device of the team in kiosk mode (`docs/architecture/documents.md`, "Kiosk mode"):
+		 * nothing to download, no posting steps (the team prints a minor's guardian sheet), no reset,
+		 * no links into the account; the last step hands the device back.
+		 */
+		kiosk?: Snippet;
 	}
 
-	let { userId, conferenceId, canMessage, onReset }: Props = $props();
+	let { userId, conferenceId, canMessage, onReset, kiosk }: Props = $props();
 
 	const flow = trackFlowStart();
 
 	const keptProgress = fetchPostalProgress(untrack(() => ({ userId, conferenceId })));
-	const guideStatus = fetchPostalGuideStatus();
+	// a kiosk device shows no guide (it posts nothing) and reads nothing of the account it needs
+	const guideStatus = untrack(() => kiosk)
+		? Promise.resolve({ skippable: true, recorded: false })
+		: fetchPostalGuideStatus();
 
 	const [situation, documents, user, [participant]] = $derived(
 		await Promise.all([
@@ -248,6 +258,7 @@
 				signed: !!document.signed,
 				filled: filled.includes(document.versionId)
 			})),
+			postSteps: !kiosk,
 			guardians: needsGuardians
 				? {
 						issued: !!sheet && !editingGuardians,
@@ -381,7 +392,7 @@
 	const arrivalPending = $derived(needsGuardians && !!sheet && !sheet.received);
 
 	/** What the person does is kept and their answers are not fixed yet: they may still start over. */
-	const resettable = $derived(progress.recorded && !frozen);
+	const resettable = $derived(progress.recorded && !frozen && !kiosk);
 
 	let openReference: string | undefined = $state();
 	const reference = $derived(documents.find((document) => document.id === openReference));
@@ -423,7 +434,7 @@
 				{#if step === 'info'}
 					{@render info()}
 				{:else if step === 'details'}
-					<DetailsCheck details={user} onConfirm={progress.confirmDetails} />
+					<DetailsCheck details={user} onConfirm={progress.confirmDetails} kiosk={!!kiosk} />
 				{:else if step === 'age'}
 					<AgeQuestion {age} birthday={user.birthday} onConfirm={progress.confirmAge} />
 				{:else if isGuardianStep(step)}
@@ -511,6 +522,14 @@
 {/snippet}
 
 {#snippet done()}
+	{#if kiosk}
+		{@render kiosk()}
+	{:else}
+		{@render doneHere()}
+	{/if}
+{/snippet}
+
+{#snippet doneHere()}
 	<div class="flex flex-col gap-4" data-testid="documents-done">
 		<p>{m.documentsDoneBody()}</p>
 		<SignedList documents={toSign} {conferenceId} />

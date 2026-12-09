@@ -116,6 +116,38 @@ then where it is (`PostalArrival`, from `postalSentAt`/`postalArrivedAt`; any sc
 arrival). Supervisors report their students' sheets there too (`StudentShipments`), and the personal
 status lists one step per document (`documentChecklist`).
 
+## Kiosk mode (`#api/handlers/kioskSession/`, `src/routes/kiosk/`)
+
+On the registration day participant care hands a person a device of the team so they finish their
+documents there, where they left off. **Hand over device** in the user card (Formalities tab,
+`KioskHandover.svelte`, `manageParticipants`, only while documents are open) starts a
+`kiosk_session` (`startKioskSession`): either on this device with an exit PIN (4 to 6 digits,
+scrypt, `pinHash` masked from every reader), or as a QR code for another tablet. Either way a
+one-time claim link (`/kiosk/claim/<token>`, `KIOSK_CLAIM_MINUTES`) binds the session to the device
+that opens it: it sets the cookie `kiosk_session` (`<sessionId>.<MAC>`, `kioskToken.ts`). A device
+with a signed-in account may claim only a session with a PIN (`NEEDS_PIN`), so nobody's account is
+left behind unlocked. One open session per participant (`kiosk_session_open_key`); a new one ends
+the old (`REPLACED`).
+
+- **Identity**: `kioskHandle` (before the OIDC handle) reads the cookie into `locals.kiosk`; while
+  the session is open `requestIdentity` answers the participant as a user without roles, never the
+  account signed in on the device, and nobody once it ended. Signatures made there are the person's
+  own (`callerAsThemselves`) and record `kioskSessionId` (trigger
+  `document_signature_kiosk_session_same_conference`: the session is the signer's).
+- **Lockdown**: only `/kiosk*`, `/api/graphql` and `/_app/` are served (others redirect to `/kiosk`
+  or answer 403), and `kioskFieldGuard` (yoga plugin) refuses every root field outside its allowlist
+  (the documents flow's own fields). The page hides footer and account links; `DocumentsFlow` with
+  `kiosk` drops downloads, reset, the postal guide and the posting steps: a minor's guardian sheet is
+  issued there and the team prints it.
+- **Ending**: the person's "done" (`finishKioskSession`, `DONE`), the team (`endKioskSession`,
+  `STAFF`, also from the user card), idle for `KIOSK_IDLE_MINUTES` (`IDLE`; the page sends
+  `kioskHeartbeat` while touched, `kioskActivity.svelte.ts`) or the claim expiring unclaimed
+  (`EXPIRED`). The device leaves kiosk mode by `POST /kiosk/exit` with the PIN
+  (`KIOSK_PIN_ATTEMPTS` tries, then the session ends and only signing out is left) or by signing its
+  account out (`signOut`), which also works for a forgotten PIN.
+- The signature pad takes one pointer at a time and ignores a resting hand after a pen was used
+  (`#lib/documents/signatureInput`).
+
 ## Guardian sheet
 
 One sheet per minor covers every document guardians sign (`needs_guardian_signature`), and

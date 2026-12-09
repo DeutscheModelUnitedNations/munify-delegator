@@ -130,6 +130,15 @@ On a person's card, **Formalities** lists all their documents with state, date, 
 
 From the first publication on, reminder mails count what the person still has to sign, or whether their guardians' document has not been sent or may be lost.
 
+### Letting someone finish on a team device {#kiosk}
+
+If someone has not finished their documents by the registration day, hand them a device of the team, ideally a tablet with a pen. On their user card, participant care starts kiosk mode with **Hand over device** in the **Formalities** tab while documents are still open:
+
+- **This device**: you set a PIN of 4 to 6 digits and hand over your device. You only get back into your account with that PIN or, if you forgot it, by signing the device out.
+- **Another tablet**: scan the QR code with a tablet nobody is signed in on. The code works once, for ten minutes.
+
+On the device the person continues where they left off and signs with a pen or a finger. Nothing else is possible there: no other pages, no downloads, no starting over. If they are a minor, they issue their guardians' document and you print it for them. **Done, hand the device back** ends kiosk mode. It also ends after ten minutes without input or when you choose **End** on the user card. **For the team** at the top of the device leaves it with the PIN. Ideally also lock the tablet to the browser (iPad: Guided Access, Android: screen pinning).
+
 ## Document templates {#document-templates}
 
 System admins keep the templates under **Document templates** in the account menu, with the same editor but without versions. A changed template reaches new conferences right away. Existing conferences take it over with **Reset to template** or add it again with **From templates**.

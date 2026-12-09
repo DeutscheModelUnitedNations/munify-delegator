@@ -43,6 +43,8 @@ export {
 	conferenceDocumentVersion,
 	documentProgress,
 	documentSignature,
+	kioskEndReason,
+	kioskSession,
 	documentSignatureScan,
 	documentSignatureChange,
 	guardianSheet,

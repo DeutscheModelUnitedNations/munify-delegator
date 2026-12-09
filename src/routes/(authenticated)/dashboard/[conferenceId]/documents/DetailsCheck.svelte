@@ -8,9 +8,11 @@
 	interface Props {
 		details: PostalDetails;
 		onConfirm: () => void;
+		/** On a device in kiosk mode the profile is out of reach: the team corrects it. */
+		kiosk?: boolean;
 	}
 
-	let { details, onConfirm }: Props = $props();
+	let { details, onConfirm, kiosk = false }: Props = $props();
 
 	/** Whether nothing the documents need is missing. */
 	const complete = $derived(detailsFingerprint(details) !== undefined);
@@ -27,7 +29,11 @@
 {/if}
 
 <div class="mt-4 flex flex-wrap justify-end gap-2">
-	<ProfileLink class="btn {complete ? 'btn-ghost' : 'btn-primary'}" label={m.updateProfile()} />
+	{#if kiosk}
+		<p class="text-base-content/70 mr-auto self-center text-sm">{m.kioskDetailsWrong()}</p>
+	{:else}
+		<ProfileLink class="btn {complete ? 'btn-ghost' : 'btn-primary'}" label={m.updateProfile()} />
+	{/if}
 	{#if complete}
 		<button type="button" class="btn btn-primary" onclick={onConfirm}>
 			{m.postalRegistrationDetailsCorrect()}

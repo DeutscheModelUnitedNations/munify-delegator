@@ -123,6 +123,41 @@ describe('requestIdentity', () => {
 		expect(identity.mcp).toEqual({ isAdmin: true, conferenceId: 'c1' });
 	});
 
+	test('is the person a kiosk device was handed to, never the account signed in on it', () => {
+		const device = {
+			sessionId: 'k1',
+			state: 'OPEN' as const,
+			userId: 'participant',
+			conferenceId: 'c1',
+			participantId: 'p1',
+			hasPin: true,
+			lastSeenAt: null
+		};
+		const identity = requestIdentity({ oidc: session('team-member', ['admin']), kiosk: device });
+		expect(identity.session).toBeUndefined();
+		expect(identity.OIDCRoleNames).toEqual([]);
+		expect(identity.user?.sub).toBe('participant');
+		expect(identity.user?.hasRole('admin')).toBe(false);
+		expect(identity.kiosk).toBe(device);
+	});
+
+	test('is nobody once the kiosk session ended, still never the account on the device', () => {
+		const identity = requestIdentity({
+			oidc: session('team-member', ['admin']),
+			kiosk: {
+				sessionId: 'k1',
+				state: 'ENDED',
+				userId: 'participant',
+				conferenceId: 'c1',
+				participantId: 'p1',
+				hasPin: true,
+				lastSeenAt: null
+			}
+		});
+		expect(identity.user).toBeUndefined();
+		expect(identity.OIDCRoleNames).toEqual([]);
+	});
+
 	test("is a calendar link's owner, without any system role and before any session", () => {
 		const identity = requestIdentity({
 			oidc: session('someone-else', ['admin']),

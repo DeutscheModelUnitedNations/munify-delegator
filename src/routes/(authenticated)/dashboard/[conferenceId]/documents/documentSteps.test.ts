@@ -163,4 +163,26 @@ describe('documentSteps in the order of the team list', () => {
 			'address'
 		]);
 	});
+
+	it('leaves out sending the sheet in kiosk mode: once issued, everything is done there', () => {
+		const { shown, all } = documentSteps({
+			...base,
+			documents: base.documents.map((document) => ({ ...document, signed: true })),
+			guardians: { issued: true, posted: false },
+			postSteps: false,
+			list: [
+				entry('i', 'INFO'),
+				entry('d', 'DETAILS'),
+				entry('a', 'AGE'),
+				entry('contract', null, true),
+				entry('media'),
+				entry('s', 'GUARDIAN_SHEET'),
+				entry('p', 'GUARDIAN_POST'),
+				entry('x', 'DONE')
+			]
+		});
+		expect(all).not.toContain('post');
+		expect(all).not.toContain('address');
+		expect(shown.at(-1)?.step).toBe('done');
+	});
 });

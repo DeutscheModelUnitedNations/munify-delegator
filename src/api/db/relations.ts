@@ -337,6 +337,10 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.conferenceParticipant.id,
 			to: r.guardianSheet.participantId
 		}),
+		kioskSessions: r.many.kioskSession({
+			from: r.conferenceParticipant.id,
+			to: r.kioskSession.participantId
+		}),
 		documentReviews: r.many.participantDocumentReview({
 			from: r.conferenceParticipant.id,
 			to: r.participantDocumentReview.participantId
@@ -1371,6 +1375,31 @@ export const relations = defineRelations(schema, (r) => ({
 		changes: r.many.documentSignatureChange({
 			from: r.documentSignature.id,
 			to: r.documentSignatureChange.signatureId
+		}),
+		kioskSession: r.one.kioskSession({
+			from: r.documentSignature.kioskSessionId,
+			to: r.kioskSession.id
+		})
+	},
+	kioskSession: {
+		participant: r.one.conferenceParticipant({
+			from: r.kioskSession.participantId,
+			to: r.conferenceParticipant.id,
+			optional: false
+		}),
+		startedBy: r.one.user({
+			from: r.kioskSession.startedById,
+			to: r.user.id,
+			alias: 'kioskSessionStartedBy'
+		}),
+		endedBy: r.one.user({
+			from: r.kioskSession.endedById,
+			to: r.user.id,
+			alias: 'kioskSessionEndedBy'
+		}),
+		signatures: r.many.documentSignature({
+			from: r.kioskSession.id,
+			to: r.documentSignature.kioskSessionId
 		})
 	},
 	documentSignatureScan: {

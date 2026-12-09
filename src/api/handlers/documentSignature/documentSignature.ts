@@ -316,7 +316,7 @@ schemaBuilder.mutationFields((t) => ({
 
 	signDocument: t.drizzleField({
 		description:
-			"Signs the document's current version (`versionId`, CONFLICT when it is no longer current or already signed) with the answers, the full name as in the profile and the drawn strokes (null: typed name only, for anyone who cannot draw). INVALID_INPUT for missing or unfitting answers, another name or details the document prints that are missing. Only for the caller themselves, never while impersonating (FORBIDDEN), once the documents are unlocked and the document asks them. The PDF follows (`pdfFile`); once nothing is left to sign a confirmation mail goes out.",
+			"Signs the document's current version (`versionId`, CONFLICT when it is no longer current or already signed) with the answers, the full name as in the profile and the drawn strokes (null: typed name only, for anyone who cannot draw). On a device in kiosk mode the signature names its kiosk session. INVALID_INPUT for missing or unfitting answers, another name or details the document prints that are missing. Only for the caller themselves, never while impersonating (FORBIDDEN), once the documents are unlocked and the document asks them. The PDF follows (`pdfFile`); once nothing is left to sign a confirmation mail goes out.",
 		type: DocumentSignatureRef,
 		args: {
 			documentId: t.arg.id({ required: true }),
@@ -339,7 +339,8 @@ schemaBuilder.mutationFields((t) => ({
 				signerName: args.signerName,
 				strokes: signatureStrokesSchema.nullish().parse(args.strokes) ?? null,
 				...requestFacts(ctx),
-				origin: ctx.requestUrl().origin
+				origin: ctx.requestUrl().origin,
+				kioskSessionId: ctx.kiosk?.sessionId ?? null
 			});
 			return db.query.documentSignature
 				.findFirst(query(await readableSignature({ ctx, id })))

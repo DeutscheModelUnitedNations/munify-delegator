@@ -282,7 +282,8 @@ export async function signDocument({
 	strokes,
 	ip,
 	userAgent,
-	origin
+	origin,
+	kioskSessionId = null
 }: {
 	participantId: string;
 	documentId: string;
@@ -294,6 +295,8 @@ export async function signDocument({
 	ip: string | null;
 	userAgent: string | null;
 	origin: string | undefined;
+	/** The kiosk session it is signed in, on a device of the team (`kioskSession`). */
+	kioskSessionId?: string | null;
 }) {
 	const participant = await loadParticipant(participantId);
 	if (!participant) throw apiError({ code: 'NOT_FOUND', message: m.userNotInConference() });
@@ -329,7 +332,8 @@ export async function signDocument({
 		signedAt: new Date(),
 		ip,
 		userAgent: clipped(userAgent),
-		detailsSnapshot: situation.snapshot
+		detailsSnapshot: situation.snapshot,
+		kioskSessionId
 	});
 	await renderSignaturePdf(signatureId);
 	await sendConfirmationOnceDone({ participantId, origin });

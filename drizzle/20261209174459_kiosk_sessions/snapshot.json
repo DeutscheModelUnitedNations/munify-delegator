@@ -1,0 +1,545 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b9c38226-ff0e-42fd-bde4-b507ffa84067",
+  "prevIds": [
+    "65a6e319-7869-4d7d-908b-4ba988fb3c3f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "kiosk_end_reason"
+      ],
+      "writes": [
+        "s|enum|public.kiosk_end_reason",
+        "n|enum|public.kiosk_end_reason",
+        "e|enum|public.kiosk_end_reason",
+        "n|type|public.kiosk_end_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "kiosk_session"
+      ],
+      "writes": [
+        "s|tbl|public.kiosk_session",
+        "n|tbl|public.kiosk_session",
+        "e|tbl|public.kiosk_session",
+        "n|rel|public.kiosk_session",
+        "n|type|public.kiosk_session",
+        "n|rel|public.kiosk_session_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.kiosk_end_reason"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "document_signature",
+        "kiosk_session_id"
+      ],
+      "writes": [
+        "s|col|public.document_signature.kiosk_session_id",
+        "n|col|public.document_signature.kiosk_session_id",
+        "e|col|public.document_signature.kiosk_session_id"
+      ],
+      "reads": [
+        "n|tbl|public.document_signature",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "kiosk_session",
+        "kiosk_session_open_key"
+      ],
+      "writes": [
+        "s|idx|public.kiosk_session_open_key",
+        "n|idx|public.kiosk_session_open_key",
+        "e|idx|public.kiosk_session_open_key",
+        "n|rel|public.kiosk_session_open_key"
+      ],
+      "reads": [
+        "n|tbl|public.kiosk_session",
+        "n|sch|public",
+        "n|col|public.kiosk_session.participant_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "document_signature"
+      ],
+      "writes": [
+        "s|fk|public.document_signature.document_signature_kiosk_session_id_kiosk_session_id_fkey",
+        "n|fk|public.document_signature.document_signature_kiosk_session_id_kiosk_session_id_fkey",
+        "e|fk|public.document_signature.document_signature_kiosk_session_id_kiosk_session_id_fkey",
+        "n|con|public.document_signature.document_signature_kiosk_session_id_kiosk_session_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.document_signature",
+        "n|sch|public",
+        "n|tbl|public.kiosk_session",
+        "n|sch|public",
+        "n|col|public.document_signature.kiosk_session_id",
+        "n|col|public.kiosk_session.id",
+        "e|uniqueness|public.kiosk_session.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "kiosk_session"
+      ],
+      "writes": [
+        "s|fk|public.kiosk_session.kiosk_session_participant_id_conference_participant_id_fkey",
+        "n|fk|public.kiosk_session.kiosk_session_participant_id_conference_participant_id_fkey",
+        "e|fk|public.kiosk_session.kiosk_session_participant_id_conference_participant_id_fkey",
+        "n|con|public.kiosk_session.kiosk_session_participant_id_conference_participant_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.kiosk_session",
+        "n|sch|public",
+        "n|tbl|public.conference_participant",
+        "n|sch|public",
+        "n|col|public.kiosk_session.participant_id",
+        "n|col|public.conference_participant.id",
+        "e|uniqueness|public.conference_participant.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "kiosk_session"
+      ],
+      "writes": [
+        "s|fk|public.kiosk_session.kiosk_session_started_by_id_user_id_fkey",
+        "n|fk|public.kiosk_session.kiosk_session_started_by_id_user_id_fkey",
+        "e|fk|public.kiosk_session.kiosk_session_started_by_id_user_id_fkey",
+        "n|con|public.kiosk_session.kiosk_session_started_by_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.kiosk_session",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.kiosk_session.started_by_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "kiosk_session"
+      ],
+      "writes": [
+        "s|fk|public.kiosk_session.kiosk_session_ended_by_id_user_id_fkey",
+        "n|fk|public.kiosk_session.kiosk_session_ended_by_id_user_id_fkey",
+        "e|fk|public.kiosk_session.kiosk_session_ended_by_id_user_id_fkey",
+        "n|con|public.kiosk_session.kiosk_session_ended_by_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.kiosk_session",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.kiosk_session.ended_by_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "kiosk_session",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "kiosk_end_reason",
+        "values": [
+          "DONE",
+          "STAFF",
+          "IDLE",
+          "REPLACED",
+          "EXPIRED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "document_signature",
+        "name": "kiosk_session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "created_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "CURRENT_TIMESTAMP",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "updated_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "CURRENT_TIMESTAMP",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "participant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "started_by_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "pin_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "pin_attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "claim_expires_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "claimed_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "last_seen_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "ended_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "ended_reason",
+        "type": "kiosk_end_reason",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "ended_by_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "kiosk_session_open_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "participant_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"ended_at\" is null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "document_signature",
+        "name": "document_signature_kiosk_session_id_kiosk_session_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "kiosk_session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "kiosk_session",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "kiosk_session_participant_id_conference_participant_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "participant_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "conference_participant",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "kiosk_session_started_by_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "started_by_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "kiosk_session_ended_by_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ended_by_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "kiosk_session",
+        "name": "kiosk_session_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

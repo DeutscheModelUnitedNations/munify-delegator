@@ -49,7 +49,7 @@ const DASHBOARD_PAGE_PATH = /^\/dashboard\/([^/]+)(?:\/seats)?\/?$/;
  * prefix, so everything that decides by path has to look at this instead - otherwise an English
  * URL would never match a route guard written for the German one.
  */
-function routePath(url: URL): string {
+export function routePath(url: URL): string {
 	return deLocalizeUrl(url).pathname;
 }
 

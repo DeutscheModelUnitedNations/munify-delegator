@@ -38,6 +38,12 @@ declare global {
 			 * (`#api/context`).
 			 */
 			calendarFeedUserId?: string;
+			/**
+			 * Set by `kioskHandle` (`#api/handlers/kioskSession/kioskHandle`) for a device holding a
+			 * kiosk session's cookie: whose documents it is for and where the session stands. While it
+			 * is set, the request never acts as the device's signed-in account (`#api/context`).
+			 */
+			kiosk?: import('#api/handlers/kioskSession/kioskSessionService').KioskDevice;
 			mcp?: {
 				userId: string;
 				isAdmin: boolean;
