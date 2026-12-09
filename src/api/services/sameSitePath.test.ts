@@ -22,7 +22,12 @@ describe('sameSitePath', () => {
 			'/\\evil.example',
 			'/\\\\evil.example/x',
 			'\\\\evil.example',
-			'javascript:alert(1)'
+			'javascript:alert(1)',
+			// dot segments that normalise to a protocol-relative path
+			'/.//evil.example',
+			'/a/..//evil.example/x',
+			'/%2E//evil.example',
+			'/.\\/evil.example'
 		]) {
 			expect(sameSitePath({ path, origin: ORIGIN }), path).toBe('/');
 		}

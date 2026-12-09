@@ -11,8 +11,9 @@ import type { Context } from '#api/context';
 vi.mock('#api/db/db', () => ({ db: {} }));
 vi.mock('#api/rumble', () => ({ abilityBuilder: {} }));
 vi.mock('#api/services/oidc/OIDC', () => ({ OIDC: {} }));
-const { assertCanCompletePostalGuide, assertCanUpdateNewsletterPreferences } =
+const { assertCanCompletePostalGuide, assertCanUpdateNewsletterPreferences, impersonationHandle } =
 	await import('./userPermissions');
+const { IMPERSONATION_RETURN_COOKIE } = await import('./impersonationReturn');
 
 function signedInAs(email: string | undefined): Context {
 	const ctx = { oidc: { user: email === undefined ? undefined : { sub: 'u', email } } };
@@ -73,5 +74,35 @@ describe('assertCanCompletePostalGuide', () => {
 	test('neither who impersonates nor an AI assistant does', () => {
 		expect(() => assertCanCompletePostalGuide(caller({ impersonator: { sub: 'care' } }))).toThrow();
 		expect(() => assertCanCompletePostalGuide(caller({ mcp: {} }))).toThrow();
+	});
+});
+
+describe('impersonationHandle', () => {
+	/** Runs the hook for a request with `oidc` as its loaded session; answers whether the remembered page survived. */
+	async function keepsReturnPath(oidc: object | undefined) {
+		const values = new Map([[IMPERSONATION_RETURN_COOKIE, 'remembered']]);
+		const event = {
+			locals: { oidc },
+			cookies: {
+				get: (name: string) => values.get(name),
+				delete: (name: string) => void values.delete(name)
+			}
+		};
+		const resolve = vi.fn(async () => new Response());
+		// TYPE-SAFETY-EXCEPTION: the hook reads only the session and the cookies here, and building a
+		// real RequestEvent would test SvelteKit, not it.
+		await impersonationHandle({ event, resolve } as unknown as Parameters<
+			typeof impersonationHandle
+		>[0]);
+		expect(resolve).toHaveBeenCalled();
+		return values.has(IMPERSONATION_RETURN_COOKIE);
+	}
+
+	test('forgets the page once a session runs no impersonation', async () => {
+		expect(await keepsReturnPath({ user: { sub: 'actor' } })).toBe(false);
+	});
+
+	test('keeps it on routes that load no session at all (`/mcp`)', async () => {
+		expect(await keepsReturnPath(undefined)).toBe(true);
 	});
 });

@@ -11,6 +11,8 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
 import { logger } from '#lib/logger';
+import { db } from '#api/db/db';
+import { conferenceIdInPath, rememberReturnPath, takeReturnPath } from './impersonationReturn';
 
 // TODO: Logto-only. Make the subject token step an adapter per provider (Logto, Zitadel), picked
 // from the discovery document's endpoint paths, with an optional `OIDC_IMPERSONATION` override.
@@ -58,12 +60,43 @@ async function impersonationTokens({
 }
 
 /**
- * Starts acting as `targetId` in the session of `event`: tokens delegated to the actor, kept by the
- * OIDC library next to the actor's own session. Refuses (FORBIDDEN) when the deployment lacks the
- * Management API credentials, and (CONFLICT) when the provider does not issue the tokens. Checks no
- * permissions; `assertCanImpersonate` comes first.
+ * Whether `userId` has a part in `conferenceId`: a participant row (delegation member, single
+ * participant, supervisor, applicant) or a place on its waiting list.
  */
-export async function startImpersonation({
+async function takesPartIn({ userId, conferenceId }: { userId: string; conferenceId: string }) {
+	const [participant, waiting] = await Promise.all([
+		db.query.conferenceParticipant.findFirst({
+			where: { userId, conferenceId },
+			columns: { id: true }
+		}),
+		db.query.waitingListEntry.findFirst({
+			where: { userId, conferenceId },
+			columns: { id: true }
+		})
+	]);
+	return !!participant || !!waiting;
+}
+
+/**
+ * The conference whose overview to open as `targetId` after starting from `returnTo`: the one
+ * `returnTo` is inside of, if the target takes part in it; else null (their dashboard).
+ */
+async function landingConference({
+	targetId,
+	returnTo,
+	origin
+}: {
+	targetId: string;
+	returnTo: string | null | undefined;
+	origin: string;
+}): Promise<string | null> {
+	const conferenceId = conferenceIdInPath({ path: returnTo, origin });
+	if (!conferenceId) return null;
+	return (await takesPartIn({ userId: targetId, conferenceId })) ? conferenceId : null;
+}
+
+/** Hands the session of `event` the target's delegated tokens; CONFLICT when that fails. */
+async function switchSession({
 	event,
 	actorId,
 	targetId
@@ -72,11 +105,6 @@ export async function startImpersonation({
 	actorId: string;
 	targetId: string;
 }) {
-	if (!impersonationConfigured()) {
-		throw apiError({ code: 'FORBIDDEN', message: m.impersonationNotConfigured() });
-	}
-	if (!event.locals.oidc) throw apiError({ code: 'UNAUTHENTICATED', message: m.mustBeLoggedIn() });
-
 	try {
 		const tokens = await impersonationTokens({ event, userId: targetId });
 		await OIDC.startImpersonation(event, tokens);
@@ -91,7 +119,48 @@ export async function startImpersonation({
 	logger.info('Impersonation started', { actor: actorId, subject: targetId });
 }
 
-/** Puts the session of `event` back to the actor's own; nothing changes outside an impersonation. */
+/**
+ * Starts acting as `targetId` in the session of `event`: tokens delegated to the actor, kept by the
+ * OIDC library next to the actor's own session. Remembers `returnTo`, the page the actor started
+ * from, for `stopImpersonation` (`impersonationReturn.ts`), and answers `landingConference`.
+ * Refuses (FORBIDDEN) when the deployment lacks the Management API credentials, and (CONFLICT)
+ * when the provider does not issue the tokens. Checks no permissions; `assertCanImpersonate`
+ * comes first.
+ */
+export async function startImpersonation({
+	event,
+	actorId,
+	targetId,
+	returnTo
+}: {
+	event: RequestEvent;
+	actorId: string;
+	targetId: string;
+	returnTo?: string | null;
+}): Promise<string | null> {
+	if (!impersonationConfigured()) {
+		throw apiError({ code: 'FORBIDDEN', message: m.impersonationNotConfigured() });
+	}
+	if (!event.locals.oidc) throw apiError({ code: 'UNAUTHENTICATED', message: m.mustBeLoggedIn() });
+
+	// Looked up first: a failing lookup must leave the actor's own session as it is
+	const origin = event.url.origin;
+	const landing = await landingConference({ targetId, returnTo, origin });
+	await switchSession({ event, actorId, targetId });
+	rememberReturnPath({
+		cookies: event.cookies,
+		origin,
+		actor: actorId,
+		subject: targetId,
+		path: returnTo
+	});
+	return landing;
+}
+
+/**
+ * Puts the session of `event` back to the actor's own; nothing changes outside an impersonation.
+ * Answers the page the impersonation was started from, or null (the dashboard).
+ */
 export function stopImpersonation({
 	event,
 	actorId,
@@ -100,7 +169,13 @@ export function stopImpersonation({
 	event: RequestEvent;
 	actorId: string | undefined;
 	targetId: string | undefined;
-}) {
+}): string | null {
 	OIDC.stopImpersonation(event);
 	if (actorId) logger.info('Impersonation stopped', { actor: actorId, subject: targetId });
+	return takeReturnPath({
+		cookies: event.cookies,
+		origin: event.url.origin,
+		actor: actorId,
+		subject: targetId
+	});
 }

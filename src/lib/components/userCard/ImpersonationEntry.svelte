@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
-	import { startImpersonation as impersonate } from '#lib/api/startImpersonation';
+	import { startImpersonation as impersonate } from '#lib/api/impersonation';
 
 	/** The menu entry that signs the caller in as the person. */
 	interface Props {

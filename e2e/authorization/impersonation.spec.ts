@@ -2,6 +2,7 @@ import { test, expect, type Page } from '../support/test';
 import pg from 'pg';
 import { fixedTestUser, loginAs, makeTestUser, waitForHydration } from '../support/auth';
 import {
+	E2E_CONFERENCE_ID,
 	E2E_MGMT_ADMIN_ID,
 	E2E_MGMT_TARGET_USER_ID,
 	E2E_PAYMENT_ADMIN_ID,
@@ -14,8 +15,8 @@ import {
 // may impersonate whom, that the session is the target's afterwards, that it never lends a role,
 // and that the impersonation cannot be carried into somebody else's session.
 
-async function graphql(page: Page, query: string) {
-	const res = await page.request.post('/api/graphql', { data: { query } });
+async function graphql(page: Page, query: string, variables?: Record<string, unknown>) {
+	const res = await page.request.post('/api/graphql', { data: { query, variables } });
 	return res.json();
 }
 
@@ -27,6 +28,17 @@ const status = (page: Page) =>
 
 const start = (page: Page, targetUserId: string) =>
 	graphql(page, `mutation { startImpersonation(targetUserId: "${targetUserId}") }`);
+
+/** Starts from `returnTo`, answering the conference to open as the target (or null). */
+const startFrom = (page: Page, targetUserId: string, returnTo: string) =>
+	graphql(
+		page,
+		'mutation ($targetUserId: ID!, $returnTo: String) { startImpersonation(targetUserId: $targetUserId, returnTo: $returnTo) }',
+		{ targetUserId, returnTo }
+	);
+
+const stopAndReturn = (page: Page) =>
+	graphql(page, 'mutation { stopImpersonation }').then((json) => json.data.stopImpersonation);
 
 const canImpersonate = (page: Page, targetUserId: string) =>
 	graphql(page, `query { canImpersonateUser(targetUserId: "${targetUserId}") }`).then(
@@ -124,7 +136,8 @@ test('an impersonation cannot be carried into another session', async ({ page, b
 	const impersonationCookies = (await page.context().cookies()).filter((cookie) =>
 		cookie.name.includes('impersonation')
 	);
-	expect(impersonationCookies.length).toBeGreaterThan(0);
+	// the session's own, not just the page it was started from (`impersonation_return`)
+	expect(impersonationCookies.some((cookie) => cookie.name !== 'impersonation_return')).toBe(true);
 
 	// Someone else's browser, with the impersonation cookies copied over
 	const other = await browser.newContext();
@@ -150,4 +163,65 @@ test('an impersonation cannot be carried into another session', async ({ page, b
 	}
 
 	await graphql(page, 'mutation { stopImpersonation }');
+});
+
+test('stopping returns to the page the impersonation was started from', async ({ page }) => {
+	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
+	const startedOn = `/dashboard/${E2E_CONFERENCE_ID}/team/participants?search=e2e#list`;
+
+	// Started inside a conference the target takes part in: their overview of it opens
+	const started = await startFrom(page, E2E_MGMT_TARGET_USER_ID, startedOn);
+	expect(started.errors).toBeUndefined();
+	expect(started.data.startImpersonation).toBe(E2E_CONFERENCE_ID);
+
+	await page.goto(`/dashboard/${E2E_CONFERENCE_ID}`);
+	await waitForHydration(page);
+	const stop = page.getByRole('button', { name: /^(stellvertretung beenden|stop)$/i });
+	await expect(stop).toBeVisible({ timeout: 15_000 });
+	await stop.click();
+
+	await expect(page).toHaveURL((url) => url.pathname + url.search + url.hash === startedOn);
+	expect((await status(page)).isImpersonating).toBe(false);
+	// Answered once: a second stop has nothing to return to
+	expect(await stopAndReturn(page)).toBeNull();
+});
+
+test('starting outside the conferences the target takes part in opens their dashboard', async ({
+	page
+}) => {
+	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
+	for (const startedOn of [
+		`/dashboard/${E2E_PREP_CONFERENCE_ID}/team/participants`,
+		'/dashboard'
+	]) {
+		const started = await startFrom(page, E2E_MGMT_TARGET_USER_ID, startedOn);
+		expect(started.errors, startedOn).toBeUndefined();
+		expect(started.data.startImpersonation, startedOn).toBeNull();
+		expect(await stopAndReturn(page), startedOn).toBe(startedOn);
+	}
+});
+
+test('a page on another site is never returned to', async ({ page }) => {
+	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
+	const started = await startFrom(page, E2E_MGMT_TARGET_USER_ID, '//evil.example/dashboard');
+	expect(started.data.startImpersonation).toBeNull();
+	expect(await stopAndReturn(page)).toBeNull();
+});
+
+test('an impersonation that ended otherwise forgets where it was started', async ({ page }) => {
+	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
+	await startFrom(page, E2E_MGMT_TARGET_USER_ID, `/dashboard/${E2E_CONFERENCE_ID}/team`);
+	const cookies = await page.context().cookies();
+	expect(cookies.some((cookie) => cookie.name === 'impersonation_return')).toBe(true);
+
+	// The session's impersonation goes (as when it expires); the remembered page goes with it
+	for (const cookie of cookies.filter(
+		(c) => c.name.includes('impersonation') && c.name !== 'impersonation_return'
+	)) {
+		await page.context().clearCookies({ name: cookie.name });
+	}
+	expect((await status(page)).isImpersonating).toBe(false);
+	const left = await page.context().cookies();
+	expect(left.some((cookie) => cookie.name === 'impersonation_return')).toBe(false);
+	expect(await stopAndReturn(page)).toBeNull();
 });
