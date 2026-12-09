@@ -147,6 +147,26 @@ export async function openScannerCamera({
 	return stream;
 }
 
+/**
+ * Shows `stream` in `video` and answers the element, or stops the stream and answers `undefined`
+ * when `video` is gone. The camera opens only once the person allowed it, by when the scanner may
+ * have been closed and its `<video>` unmounted; its stream would otherwise keep the camera on unseen.
+ */
+export function showStream({
+	stream,
+	video
+}: {
+	stream: MediaStream;
+	video: HTMLVideoElement | null | undefined;
+}): HTMLVideoElement | undefined {
+	if (!video?.isConnected) {
+		stream.getTracks().forEach((track) => track.stop());
+		return undefined;
+	}
+	video.srcObject = stream;
+	return video;
+}
+
 /** Whether the browser takes photos of the camera's own (Image Capture: Chromium). */
 const takesStills = () => typeof ImageCapture !== 'undefined';
 

@@ -38,9 +38,9 @@
 	};
 </script>
 
-<Modal bind:open title={m.globalNotes()}>
+<Modal bind:open title={m.globalNotes()} wider>
 	<p class="text-base-content/60 mb-2 text-sm">{m.globalNotesHint()}</p>
-	<textarea class="textarea w-full" rows="8" bind:value></textarea>
+	<textarea class="textarea w-full" rows="16" bind:value></textarea>
 	<button class="btn btn-primary mt-2" onclick={saveGlobalNotes}>
 		<i aria-hidden="true" class="ph-fill ph-floppy-disk"></i>
 		{m.save()}

@@ -56,6 +56,22 @@ export function failureOf(error: unknown) {
 	return { outcome: 'ERROR' as const, message: 'Unexpected error.' };
 }
 
+/**
+ * The problems a validation found, as the assistant is told them. graphql-armor throws the limit
+ * it hit (`propagateOnRejection`) rather than returning it among the validation errors, as a
+ * `GraphQLError` of its own copy of graphql (16, the app runs 17), so it is recognised by name, not
+ * by `instanceof`: missed, the rejection escaped as an unexpected failure, was reported to Bugsink
+ * and told the assistant only "Unexpected error.".
+ */
+export function validationMessages(validate: () => readonly { message: string }[]): string[] {
+	try {
+		return validate().map((error) => error.message);
+	} catch (error) {
+		if (error instanceof Error && error.name === 'GraphQLError') return [error.message];
+		throw error;
+	}
+}
+
 /** yoga's rule: an error is expected when it was raised as a `GraphQLError` all the way down. */
 function isExpected(value: unknown): boolean {
 	if (!(value instanceof GraphQLError)) return false;

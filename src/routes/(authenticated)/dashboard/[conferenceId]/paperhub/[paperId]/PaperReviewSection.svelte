@@ -12,6 +12,7 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import { getEmptyTipTapDocument } from '#lib/components/paper/editor/contentValidation';
 	import { onDestroy, tick, untrack } from 'svelte';
+	import { on } from 'svelte/events';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { browser } from '$app/env';
 	import PaperHistory from './PaperHistory.svelte';
@@ -371,6 +372,9 @@
 		void saver.flush();
 		event.preventDefault();
 	}
+	// Attached here rather than by `<svelte:window>`, which attaches before the top-level awaits
+	// above finish: leaving the page while they still loaded found no saver yet (#754).
+	$effect(() => on(window, 'beforeunload', warnUnsaved));
 
 	/** What the editor holds right now, to tell whether it changed meanwhile. */
 	const editorSnapshot = () =>
@@ -556,8 +560,6 @@
 		}
 	};
 </script>
-
-<svelte:window onbeforeunload={warnUnsaved} />
 
 <ReviewDraftBanner
 	show={bannerShown}
