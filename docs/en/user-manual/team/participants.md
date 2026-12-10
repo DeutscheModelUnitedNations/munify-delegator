@@ -96,7 +96,7 @@ Which tabs a card has depends on how the person takes part. The card opens on **
 What the person submitted and what the team made of it:
 
 - For a delegation member, the delegation with its entry code, the **Members' schools**, the **Applied for Roles** list and **Motivation** and **Experience**. Its actions are described under [Delegations](#delegations).
-- For individual participants, the roles applied for and the texts and, during the registration phase, **Revoke Application**.
+- For individual participants, the roles applied for and the texts and, during the registration phase, **Revoke Application** or **Send application** (see [Delegations](#delegations)).
 - For supervisors, the **Connection Code** (see [Supervisors](#supervisors)).
 - The **Review**: stars, flags and note from the [sighting](./assignment#sighting), read only. The **Open** button opens the application there.
 - The **Waiting List** entry: since when, with which school, motivation, experience and **Requests**. While the person still waits, **Assign seat** leads to the **Seats** page (see [Giving a seat from the waiting list](#seating-from-the-waiting-list)).
@@ -183,6 +183,7 @@ In the **Registration & seat** tab:
 - **Entry Code** with a button to copy. **Rotate Code** hands out a new code after asking, and the old one stops working.
 - **Applied for Roles**: **Move up** changes the order of the wishes, **Delete** removes a wish.
 - **Revoke Application** (only in the **Registration Phase**) takes the completed application back. The delegation can then change it and complete it again.
+- **Send application** (while the conference takes applications) sends an application that is not completed yet for the delegation. The plausibility checks don't hold it back: if someone is younger than the age limit on the first conference day or their profile misses details, it goes out anyway. A confirmation warns you first. Role wishes, motivation and experience have to be complete. Afterwards the delegation can no longer change the application itself.
 - **Delete Delegation** deletes the delegation after asking, with its memberships, role wishes and papers. The members' participant statuses stay.
 
 :::warning Deleting a delegation
@@ -201,7 +202,7 @@ You change a delegation's role and committees on the [Seats](#seats) page or in 
 
 ### Individual participants {#single-participants}
 
-The **Registration & seat** tab shows the roles applied for and the texts, during the registration phase with **Revoke Application**, and the individual role or **No assignment yet**.
+The **Registration & seat** tab shows the roles applied for and the texts, during the registration phase with **Revoke Application** or **Send application** (as for [delegations](#delegations)), and the individual role or **No assignment yet**.
 
 ### Supervisors {#supervisors}
 

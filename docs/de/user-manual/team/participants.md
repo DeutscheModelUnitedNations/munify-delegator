@@ -96,7 +96,7 @@ Welche Reiter eine Karte hat, hängt davon ab, wie die Person dabei ist. Die Kar
 Was die Person eingereicht hat und was das Team daraus gemacht hat:
 
 - Bei einem Delegationsmitglied die Delegation mit Eintrittscode, den **Schulen der Mitglieder**, der Liste **Beworbene Rollen** sowie **Motivation** und **Erfahrung**. Die Aktionen dazu stehen unter [Delegationen](#delegations).
-- Bei Einzelteilnehmenden die beworbenen Rollen und Texte und, in der Bewerbungsphase, **Bewerbungsstatus zurücksetzen**.
+- Bei Einzelteilnehmenden die beworbenen Rollen und Texte und, in der Bewerbungsphase, **Bewerbungsstatus zurücksetzen** oder **Bewerbung abschicken** (siehe [Delegationen](#delegations)).
 - Bei Betreuenden der **Verbindungscode** (siehe [Betreuende](#supervisors)).
 - Die **Sichtung**: Sterne, Markierungen und Notiz aus der [Sichtung](./assignment#sighting), nur zum Ansehen. Der Knopf **Öffnen** öffnet die Bewerbung dort.
 - Der Eintrag auf der **Warteliste**: seit wann, mit welcher Schule, Motivation, Erfahrung und **Wünsche**. Wartet die Person noch, führt **Platz zuweisen** zur Seite **Plätze** (siehe [Einen Platz von der Warteliste vergeben](#seating-from-the-waiting-list)).
@@ -183,6 +183,7 @@ Im Reiter **Bewerbung & Platz**:
 - **Eintrittscode** mit Knopf zum Kopieren. **Code erneuern** vergibt nach einer Rückfrage einen neuen Code, der alte funktioniert dann nicht mehr.
 - **Beworbene Rollen**: Mit **Nach vorne** änderst du die Reihenfolge der Wünsche, mit **Löschen** entfernst du einen Wunsch.
 - **Bewerbungsstatus zurücksetzen** (nur in der **Bewerbungsphase**) nimmt die abgeschlossene Bewerbung zurück. Die Delegation kann sie dann wieder ändern und neu abschließen.
+- **Bewerbung abschicken** (solange Bewerbungen angenommen werden) schickt eine noch nicht abgeschlossene Bewerbung für die Delegation ab. Die Plausibilitätsprüfung hält sie dabei nicht auf: Ist jemand am ersten Konferenztag jünger als die Altersgrenze oder fehlen Angaben im Profil, geht die Bewerbung trotzdem raus. Eine Rückfrage weist vorher darauf hin. Rollenwünsche, Motivation und Erfahrung müssen vollständig sein. Danach kann die Delegation die Bewerbung nicht mehr selbst ändern.
 - **Delegation löschen** löscht die Delegation nach einer Rückfrage mitsamt Mitgliedschaften, Rollenwünschen und Papieren. Die Teilnahmestatus der Mitglieder bleiben.
 
 :::warning Delegation löschen
@@ -201,7 +202,7 @@ Rolle und Gremium einer Delegation wechselst du auf der Seite [Plätze](#seats) 
 
 ### Einzelteilnehmende {#single-participants}
 
-Im Reiter **Bewerbung & Platz** stehen die beworbenen Rollen und die Texte, in der Bewerbungsphase mit **Bewerbungsstatus zurücksetzen**, außerdem die Einzelrolle oder **Noch keine Zuteilung**.
+Im Reiter **Bewerbung & Platz** stehen die beworbenen Rollen und die Texte, in der Bewerbungsphase mit **Bewerbungsstatus zurücksetzen** bzw. **Bewerbung abschicken** (wie bei [Delegationen](#delegations)), außerdem die Einzelrolle oder **Noch keine Zuteilung**.
 
 ### Betreuende {#supervisors}
 
