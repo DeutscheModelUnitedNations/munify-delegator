@@ -21,6 +21,16 @@ describe('localeOfUser', () => {
 		expect(localeOfUser('EN')).toBe('en');
 	});
 
+	it('reads a tag with region or extensions by its language', () => {
+		expect(localeOfUser('en-GB')).toBe('en');
+		expect(localeOfUser('de-u-rg-dezzzz')).toBe('de');
+		expect(localeOfUser('en-u-rg-dezzzz')).toBe('en');
+	});
+
+	it('falls back to the current locale for a malformed tag', () => {
+		expect(localeOfUser('en_GB!')).toBe('de');
+	});
+
 	it('falls back to the current locale when the stored one is not spoken here', () => {
 		expect(localeOfUser('fr')).toBe('de');
 		expect(localeOfUser(null)).toBe('de');
