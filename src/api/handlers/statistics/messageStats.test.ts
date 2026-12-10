@@ -22,10 +22,11 @@ const team = (
 const shown = (count: number) => ({ count, fewerThanFive: false });
 const small = { count: null, fewerThanFive: true };
 const withheld = { count: null, fewerThanFive: false };
+const exactly = (count: number) => ({ lo: count, hi: count });
 
 describe('maskCounts', () => {
 	it('withholds one to four and keeps zeros', () => {
-		expect(maskCounts({ counts: [0, 3, 4, 5, 20], totalShown: true })).toEqual([
+		expect(maskCounts({ counts: [0, 3, 4, 5, 20], total: exactly(32) })).toEqual([
 			shown(0),
 			small,
 			small,
@@ -35,7 +36,7 @@ describe('maskCounts', () => {
 	});
 
 	it('withholds the smallest other count when the total would give a single small one away', () => {
-		expect(maskCounts({ counts: [30, 2, 0, 7], totalShown: true })).toEqual([
+		expect(maskCounts({ counts: [30, 2, 0, 7], total: exactly(39) })).toEqual([
 			shown(30),
 			small,
 			shown(0),
@@ -44,7 +45,7 @@ describe('maskCounts', () => {
 	});
 
 	it('withholds the smallest count when a withheld total would be their sum', () => {
-		expect(maskCounts({ counts: [6, 0, 9], totalShown: false })).toEqual([
+		expect(maskCounts({ counts: [6, 0, 9], total: { lo: 5, hi: Infinity } })).toEqual([
 			withheld,
 			shown(0),
 			shown(9)
@@ -52,7 +53,49 @@ describe('maskCounts', () => {
 	});
 
 	it('leaves everything shown when nothing is small and the total is shown', () => {
-		expect(maskCounts({ counts: [6, 9], totalShown: true })).toEqual([shown(6), shown(9)]);
+		expect(maskCounts({ counts: [6, 9], total: exactly(15) })).toEqual([shown(6), shown(9)]);
+	});
+
+	// Two small counts adding up to what the shown ones leave: both are one
+	it('withholds more while small counts add up to the only value they can take', () => {
+		expect(maskCounts({ counts: [40, 1, 0, 1, 0], total: exactly(42) })).toEqual([
+			withheld,
+			small,
+			shown(0),
+			small,
+			shown(0)
+		]);
+	});
+
+	// Withholding the five leaves six for it and the one, and five is its least
+	it('withholds more while a withheld count of at least five still pins a small one', () => {
+		expect(maskCounts({ counts: [40, 5, 0, 1, 0], total: exactly(46) })).toEqual([
+			withheld,
+			withheld,
+			shown(0),
+			small,
+			shown(0)
+		]);
+	});
+
+	it('stops once a small count can take several values', () => {
+		expect(maskCounts({ counts: [40, 8, 0, 2, 0], total: exactly(50) })).toEqual([
+			shown(40),
+			withheld,
+			shown(0),
+			small,
+			shown(0)
+		]);
+	});
+
+	it('keeps a small withheld total from following from the counts', () => {
+		// Two committees with one message each and an inbox of one to four
+		expect(maskCounts({ counts: [1, 0, 1], total: { lo: 1, hi: 4 } })).toEqual([
+			small,
+			shown(0),
+			small
+		]);
+		expect(maskCounts({ counts: [0, 0], total: { lo: 1, hi: 4 } })).toEqual([shown(0), shown(0)]);
 	});
 });
 
@@ -129,6 +172,21 @@ describe('messageCommitteeInboxesOf', () => {
 		);
 		// ...so their committees do not add up to it either
 		expect(rows.map((row) => row.chairs)).toEqual([shown(8), withheld]);
+	});
+
+	it('masks a committee deleted since the last refresh along, without listing it', () => {
+		const rows = messageCommitteeInboxesOf({
+			committees,
+			rows: [
+				team('PARTICIPANT_CARE', 20),
+				team('CHAIR', 3, 'deleted'),
+				team('CHAIR', 6, 'gv'),
+				team('CHAIR', 5, 'sr')
+			]
+		});
+		expect(rows.map((row) => row.committeeId)).toEqual(['gv', 'sr']);
+		// the chairs' 14 less the listed ones would give the deleted committee's 3 away
+		expect(rows.map((row) => row.chairs)).toEqual([shown(6), withheld]);
 	});
 });
 

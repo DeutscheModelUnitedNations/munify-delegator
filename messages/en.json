@@ -4729,7 +4729,7 @@
 	"statsMessagesHour": "Hour",
 	"statsMessagesHoursMinutes": "{hours} h {minutes} min",
 	"statsMessagesInChats": "in {count} chats",
-	"statsMessagesMaskingNote": "Counts of 1 to 4 read “<5” so they point at nobody. “hidden” marks a count withheld so a small one cannot be worked out.",
+	"statsMessagesMaskingNote": "Counts of 1 to 4 read “<5” so they point at nobody. “hidden” marks counts withheld so a small one cannot be worked out from the total.",
 	"statsMessagesMedianResponse": "Time to answer (median)",
 	"statsMessagesMinutes": "{minutes} min",
 	"statsMessagesNetwork": "Who writes to whom",

@@ -61,7 +61,7 @@ Below the Paper Overview, six cards count what participants wrote in [Messages](
 - **Who writes to whom**: a network of committees and custom roles. An arrow leads from those who write a direct message to those who read it. The thicker it is, the more messages. A loop stands for messages within the same committee. **Without committee** gathers delegates without a committee and people without a seat. **Show as table** lists the same figures.
 
 :::note Small numbers
-The whole team sees the statistics, so a small number could give away who wrote, for example when only one person wrote to the trusted persons. The split by inbox and by committee therefore shows counts of 1 to 4 only as **<5**. Where such a count could be worked out from the total, one more count reads **hidden**. The totals, the days, the heatmap and the network show exact figures.
+The whole team sees the statistics, so a small number could give away who wrote, for example when only one person wrote to the trusted persons. The split by inbox and by committee therefore shows counts of 1 to 4 only as **<5**. As long as such a count could be worked out from the total, further counts read **hidden**, the smallest first. The totals, the days, the heatmap and the network show exact figures. If everyone together wrote only 1 to 4 messages to the team, all to the same inbox, the total therefore shows how many went there.
 :::
 
 ### Historical comparison {#history}

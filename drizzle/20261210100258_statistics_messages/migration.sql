@@ -100,11 +100,12 @@ CREATE UNIQUE INDEX "statistics_message_reach_key" ON "statistics_message_reach"
 
 -- How the team inboxes answer, one row per conference with team chats. A question is a
 -- participant's message that opens the chat or follows a team message; it is answered by the
--- team's next message. `waiting` counts the chats whose last message is the participant's and
+-- team's next message (in the order of time, then id). `waiting` counts the chats whose last message is the participant's and
 -- that are not archived.
 CREATE MATERIALIZED VIEW "statistics_message_responses" AS
 WITH ordered AS (
 	SELECT
+		m.id,
 		m.chat_id,
 		c.conference_id,
 		m.created_at,
@@ -120,7 +121,9 @@ questions AS (
 		extract(epoch FROM (
 			SELECT min(r.created_at)
 			FROM chat_message r
-			WHERE r.chat_id = q.chat_id AND r.from_team AND r.created_at >= q.created_at
+			WHERE r.chat_id = q.chat_id AND r.from_team
+				-- after the question in the chat's order, ties on the time broken by id as above
+				AND (r.created_at, r.id) > (q.created_at, q.id)
 		) - q.created_at) AS seconds
 	FROM ordered q
 	WHERE NOT q.from_team AND (q.previous_from_team IS NULL OR q.previous_from_team)

@@ -127,6 +127,9 @@ Chats, inboxes, trusted persons, reports and hiding, write rules, messaging term
   `Message*` widgets on `team/stats`). Only what participants wrote (`NOT from_team`), hidden ones
   included; no view keeps a text, an author or a trusted person (their inbox is one, whoever a
   chat was written to). The page is open to the whole team, so the breakdowns by inbox and
-  committee withhold counts of one to four (`maskCounts`, with complementary suppression so the
-  totals do not give them away); totals, the timeline, the heatmap and the committee network stay
-  exact. A new figure about chats keeps to the same rules.
+  committee withhold counts of one to four (`maskCounts`). Further counts are withheld, smallest
+  first, while a reader could still pin a withheld one from the total and the bounds withholding
+  gives away (one to four, or at least five); committees deleted since the last refresh are masked
+  along. Totals, the timeline, the heatmap and the committee network stay exact, so a whole team
+  total of one to four still shows what the only inbox written to got. A new figure about chats
+  keeps to the same rules.

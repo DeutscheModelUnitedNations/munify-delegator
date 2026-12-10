@@ -61,7 +61,7 @@ Unter der Paper-Übersicht zählen sechs Karten, was Teilnehmende in den [Nachri
 - **Wer wem schreibt**: ein Netz aus Gremien und Einzelrollen. Ein Pfeil führt von denen, die eine Direktnachricht schreiben, zu denen, die sie lesen. Je dicker er ist, desto mehr Nachrichten. Eine Schleife steht für Nachrichten innerhalb desselben Gremiums. **Ohne Gremium** fasst Delegierte ohne Gremium und Personen ohne Platz zusammen. **Als Tabelle anzeigen** listet dieselben Zahlen.
 
 :::note Kleine Zahlen
-Die Statistiken sieht das ganze Team. Eine kleine Zahl könnte deshalb verraten, wer geschrieben hat, etwa wenn nur eine Person an die Vertrauenspersonen geschrieben hat. Die Aufteilung nach Postfach und nach Gremium zeigt Werte von 1 bis 4 deshalb nur als **<5**. Wo sich ein solcher Wert aus der Summe ausrechnen ließe, steht bei einem weiteren Wert **verborgen**. Die Summen, die Tage, die Wärmekarte und das Netz zeigen genaue Zahlen.
+Die Statistiken sieht das ganze Team. Eine kleine Zahl könnte deshalb verraten, wer geschrieben hat, etwa wenn nur eine Person an die Vertrauenspersonen geschrieben hat. Die Aufteilung nach Postfach und nach Gremium zeigt Werte von 1 bis 4 deshalb nur als **<5**. Solange sich ein solcher Wert aus der Summe ausrechnen ließe, stehen weitere Werte als **verborgen**, die kleinsten zuerst. Die Summen, die Tage, die Wärmekarte und das Netz zeigen genaue Zahlen. Haben alle zusammen nur 1 bis 4 Nachrichten an das Team geschrieben, und alle an dasselbe Postfach, verrät die Summe deshalb, wie viele es dort waren.
 :::
 
 ### Historienvergleich {#history}

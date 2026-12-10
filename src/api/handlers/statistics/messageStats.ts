@@ -30,35 +30,83 @@ export interface MaskedCount {
 	fewerThanFive: boolean;
 }
 
+/** The values a reader can still tell a count lies between, `hi` may be `Infinity`. */
+interface Range {
+	lo: number;
+	hi: number;
+}
+
+/** What a reader knows of a count: its value, or the bounds its withholding gives away. */
+function boundsOf(entry: MaskedCount): Range {
+	if (entry.count !== null) return { lo: entry.count, hi: entry.count };
+	return entry.fewerThanFive ? { lo: 1, hi: SMALL_COUNT - 1 } : { lo: SMALL_COUNT, hi: Infinity };
+}
+
 /**
- * Withholds the counts of one to four of a breakdown, and one more where the rest would give a
- * withheld one away: with the total shown, a single withheld count is the total minus the others,
- * so the smallest other one goes too; with the total withheld, counts all shown would add up to
- * it, so the smallest goes. Zeros stay: nobody wrote, nobody to point at.
+ * The ranges a reader can narrow each count of a breakdown to, knowing that they add up to a sum
+ * within `total`. Exact for integer intervals: every value in between is reachable.
  */
-export function maskCounts({
-	counts,
-	totalShown
-}: {
-	counts: number[];
-	totalShown: boolean;
-}): MaskedCount[] {
+function feasibleRanges({ masked, total }: { masked: MaskedCount[]; total: Range }): Range[] {
+	const bounds = masked.map(boundsOf);
+	return bounds.map((range, index) => {
+		const others = bounds.filter((_, other) => other !== index);
+		const othersLo = others.reduce((sum, other) => sum + other.lo, 0);
+		const othersHi = others.reduce((sum, other) => sum + other.hi, 0);
+		return {
+			lo: Math.max(range.lo, total.lo - othersHi),
+			hi: Math.min(range.hi, total.hi - othersLo)
+		};
+	});
+}
+
+/** Whether a reader could tell a withheld count, or a withheld total, exactly. */
+function givesAway({ masked, total }: { masked: MaskedCount[]; total: Range }) {
+	const ranges = feasibleRanges({ masked, total });
+	if (masked.some((entry, index) => entry.count === null && ranges[index].lo >= ranges[index].hi))
+		return true;
+	if (total.lo === total.hi) return false;
+	// A withheld total must not follow from the counts either
+	const bounds = masked.map(boundsOf);
+	const sumLo = Math.max(
+		total.lo,
+		bounds.reduce((sum, range) => sum + range.lo, 0)
+	);
+	const sumHi = Math.min(
+		total.hi,
+		bounds.reduce((sum, range) => sum + range.hi, 0)
+	);
+	return sumLo >= sumHi;
+}
+
+/**
+ * Withholds the counts of one to four of a breakdown, then, smallest first, further counts as
+ * long as a reader could still work a withheld one out: from `total` (what the reader knows of
+ * the breakdown's sum, a single value when it is shown) and the bounds each withheld count gives
+ * away (one to four, or at least five). A withheld total is kept from following from the counts
+ * the same way. Zeros stay: nobody wrote, nobody to point at.
+ */
+export function maskCounts({ counts, total }: { counts: number[]; total: Range }): MaskedCount[] {
 	const masked = counts.map((count): MaskedCount =>
 		count > 0 && count < SMALL_COUNT
 			? { count: null, fewerThanFive: true }
 			: { count, fewerThanFive: false }
 	);
-	const withheld = masked.filter((entry) => entry.count === null).length;
-	const needsAnother = totalShown ? withheld === 1 : withheld === 0;
-	if (!needsAnother) return masked;
-
-	let smallest = -1;
-	for (const [index, entry] of masked.entries()) {
-		if (entry.count === null || entry.count === 0) continue;
-		if (smallest === -1 || entry.count < counts[smallest]) smallest = index;
+	while (givesAway({ masked, total })) {
+		let smallest = -1;
+		for (const [index, entry] of masked.entries()) {
+			if (entry.count === null || entry.count === 0) continue;
+			if (smallest === -1 || entry.count < counts[smallest]) smallest = index;
+		}
+		// Nothing left to withhold: what remains is the zeros, which point at nobody
+		if (smallest === -1) break;
+		masked[smallest] = { count: null, fewerThanFive: false };
 	}
-	if (smallest !== -1) masked[smallest] = { count: null, fewerThanFive: false };
 	return masked;
+}
+
+/** A shown total, as `maskCounts` takes it. */
+function exactly(count: number): Range {
+	return { lo: count, hi: count };
 }
 
 const GROUP_KINDS = new Set<ChatKind>(['DELEGATION', 'COMMITTEE', 'ROLE']);
@@ -116,18 +164,25 @@ function inboxCount({ rows, inbox }: { rows: MessagesRow[]; inbox: Inbox }) {
  * small counts withheld. The total to the team is shown (`messageTotalsOf`).
  */
 export function messageInboxesOf(rows: MessagesRow[]) {
-	const masked = maskCounts({
-		counts: INBOXES.map((inbox) => inboxCount({ rows, inbox })),
-		totalShown: true
-	});
+	const { masked } = maskedInboxes(rows);
 	const [participantCare, chairs, consultants, trustedPersons, roleSupport] = masked;
 	return { participantCare, chairs, consultants, trustedPersons, roleSupport };
 }
 
+/** The inbox counts masked against the exact total to the team, and what a reader can tell of each. */
+function maskedInboxes(rows: MessagesRow[]) {
+	const counts = INBOXES.map((inbox) => inboxCount({ rows, inbox }));
+	const total = exactly(counts.reduce((sum, count) => sum + count, 0));
+	const masked = maskCounts({ counts, total });
+	return { masked, ranges: feasibleRanges({ masked, total }) };
+}
+
 /**
  * What participants wrote to the chairs and the consultants of each committee, every committee of
- * the conference by abbreviation. Each column is masked against its inbox's figure in
- * `messageInboxesOf`, so neither gives the other's withheld counts away.
+ * the conference by abbreviation. Each column is masked against what a reader can tell of its
+ * inbox's figure in `messageInboxesOf`, so neither gives the other's withheld counts away. Counts
+ * of committees deleted since the views were refreshed are masked along, though not listed, so
+ * the inbox's figure cannot give them away either.
  */
 export function messageCommitteeInboxesOf({
 	rows,
@@ -137,24 +192,33 @@ export function messageCommitteeInboxesOf({
 	committees: { id: string; name: string; abbreviation: string }[];
 }) {
 	const sorted = committees.toSorted((a, b) => a.abbreviation.localeCompare(b.abbreviation));
-	const inboxes = messageInboxesOf(rows);
-	const column = ({ inbox, totalShown }: { inbox: 'CHAIR' | 'CONSULTANT'; totalShown: boolean }) =>
+	const listed = new Set(sorted.map((committee) => committee.id));
+	const stale = [
+		...new Set(
+			rows.flatMap((row) =>
+				row.committeeId !== null && !listed.has(row.committeeId) ? [row.committeeId] : []
+			)
+		)
+	];
+	const ids = [...sorted.map((committee) => committee.id), ...stale];
+	const { ranges } = maskedInboxes(rows);
+	const column = ({ inbox, total }: { inbox: 'CHAIR' | 'CONSULTANT'; total: Range }) =>
 		maskCounts({
-			counts: sorted.map((committee) =>
+			counts: ids.map((id) =>
 				rows.reduce(
 					(sum, row) =>
-						row.kind === 'TEAM' && row.inbox === inbox && row.committeeId === committee.id
+						row.kind === 'TEAM' && row.inbox === inbox && row.committeeId === id
 							? sum + row.messages
 							: sum,
 					0
 				)
 			),
-			totalShown
+			total
 		});
-	const chairs = column({ inbox: 'CHAIR', totalShown: inboxes.chairs.count !== null });
+	const chairs = column({ inbox: 'CHAIR', total: ranges[INBOXES.indexOf('CHAIR')] });
 	const consultants = column({
 		inbox: 'CONSULTANT',
-		totalShown: inboxes.consultants.count !== null
+		total: ranges[INBOXES.indexOf('CONSULTANT')]
 	});
 	return sorted.map((committee, index) => ({
 		committeeId: committee.id,

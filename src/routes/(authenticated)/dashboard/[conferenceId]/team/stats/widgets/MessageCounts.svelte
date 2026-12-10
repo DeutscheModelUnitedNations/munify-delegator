@@ -168,7 +168,7 @@
 								<tr>
 									<th scope="row" class="font-normal">
 										<span class="badge badge-primary badge-sm" title={committee.name}>
-											{committee.abbreviation}
+											{committee.abbreviation || committee.name}
 										</span>
 									</th>
 									<td class="text-right tabular-nums">

@@ -4729,7 +4729,7 @@
 	"statsMessagesHour": "Uhrzeit",
 	"statsMessagesHoursMinutes": "{hours} Std. {minutes} Min.",
 	"statsMessagesInChats": "in {count} Chats",
-	"statsMessagesMaskingNote": "Werte von 1 bis 4 stehen als „<5“, damit sie niemanden verraten. „verborgen“ steht, wo sich sonst ein kleiner Wert ausrechnen ließe.",
+	"statsMessagesMaskingNote": "Werte von 1 bis 4 stehen als „<5“, damit sie niemanden verraten. „verborgen“ steht, wo sich sonst ein kleiner Wert aus der Summe ausrechnen ließe.",
 	"statsMessagesMedianResponse": "Antwortzeit (Median)",
 	"statsMessagesMinutes": "{minutes} Min.",
 	"statsMessagesNetwork": "Wer wem schreibt",

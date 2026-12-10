@@ -54,13 +54,16 @@ function createVolumeWriter({
 }) {
 	let chatNumber = 0;
 
-	/** Every message is read by whoever wrote in the chat, the team's by the inbox. */
+	/** Every message is read by every participant of the chat, the team's by the inbox. */
 	const addChat = ({
 		chat,
+		members,
 		messages,
 		archived = false
 	}: {
 		chat: Omit<Chat, 'conferenceId' | 'id'>;
+		/** The chat's participants, also those who never wrote in it */
+		members: Person[];
 		messages: Message[];
 		archived?: boolean;
 	}) => {
@@ -88,11 +91,7 @@ function createVolumeWriter({
 				...authorOf({ random, from: message.from })
 			}))
 		);
-		const readers = new Set(
-			fromParticipants.flatMap((message) =>
-				'participant' in message.from ? [message.from.participant.userId] : []
-			)
-		);
+		const readers = new Set(members.map((member) => member.userId));
 		for (const userId of readers) cs.batch.chatRead.push({ chatId, userId, readAt: new Date(now) });
 	};
 
@@ -144,6 +143,7 @@ function createVolumeWriter({
 		const waiting = 'participant' in messages[messages.length - 1].from;
 		addChat({
 			chat: { ...chat, kind: 'TEAM', participantId: person.participantId },
+			members: [person],
 			messages,
 			archived: !waiting && random.number.float() < 0.4
 		});
@@ -199,6 +199,7 @@ function addDirectChats({
 		pairs.add(key);
 		writer.addChat({
 			chat: { kind: 'DIRECT', participantId, otherParticipantId },
+			members: [a, b],
 			messages: writer.conversation({
 				writers: [{ participant: a }, { participant: b }],
 				turns: random.number.int({ min: 1, max: 12 })
@@ -223,6 +224,7 @@ function addDelegationGroups({
 	for (const [delegationId, members] of delegations.slice(0, 25)) {
 		writer.addChat({
 			chat: { kind: 'DELEGATION', delegationId },
+			members,
 			messages: writer.conversation({
 				writers: members.map((participant) => ({ participant })),
 				turns: random.number.int({ min: 2, max: 15 })

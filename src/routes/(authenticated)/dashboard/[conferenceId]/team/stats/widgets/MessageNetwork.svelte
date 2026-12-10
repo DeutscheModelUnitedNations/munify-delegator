@@ -34,7 +34,7 @@
 			label:
 				node.kind === 'OTHER'
 					? m.statsMessagesNetworkOther()
-					: (node.abbreviation ?? node.name ?? node.key),
+					: node.abbreviation || node.name || node.key,
 			sent: node.sent,
 			received: node.received
 		}))
