@@ -4729,7 +4729,7 @@
 	"statsMessagesHour": "Uhrzeit",
 	"statsMessagesHoursMinutes": "{hours} Std. {minutes} Min.",
 	"statsMessagesInChats": "in {count} Chats",
-	"statsMessagesMaskingNote": "Werte von 1 bis 4 stehen als „<5“, damit sie niemanden verraten. „verborgen“ steht, wo sich sonst ein kleiner Wert aus der Summe ausrechnen ließe.",
+	"statsMessagesMaskingNote": "Werte von 1 bis 4 stehen als „<5“, „verborgen“ steht, wo sich sonst ein kleiner Wert aus der Summe ausrechnen ließe. Die Summen bleiben genau: Gingen alle Nachrichten an das Team an ein einziges Postfach, zeigt die Summe auch dessen Wert.",
 	"statsMessagesMedianResponse": "Antwortzeit (Median)",
 	"statsMessagesMinutes": "{minutes} Min.",
 	"statsMessagesNetwork": "Wer wem schreibt",
