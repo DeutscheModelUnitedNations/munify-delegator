@@ -146,7 +146,15 @@ export const paperReviewDraft = snakeCase.table(
 		/** Who wrote the draft as it was created (or replaced by an assistant). */
 		origin: paperReviewDraftOrigin().notNull(),
 		/** Who changed it last: an assistant may not silently replace what the reviewer wrote. */
-		lastEditedVia: paperReviewDraftOrigin().notNull()
+		lastEditedVia: paperReviewDraftOrigin().notNull(),
+		/**
+		 * When the reviewer began working on the paper: set when the row is created, kept by every
+		 * later write. Unlike `createdAt`, an assistant writing the draft again leaves it, so what
+		 * other reviewers see (`reviewDraftsInProgress`) says nothing about who wrote the draft.
+		 */
+		startedAt: timestamp({ precision: 3 })
+			.default(sql`CURRENT_TIMESTAMP`)
+			.notNull()
 	},
 	(table) => [
 		uniqueIndex('paper_review_draft_paper_id_reviewer_id_key').using(

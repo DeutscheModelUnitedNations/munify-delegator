@@ -85,6 +85,13 @@ const data = paperQueueDataSchema.parse({
 	],
 	myPaperReviewDrafts: [
 		{ paperId: 'early', updatedAt: new Date('2026-11-06T10:00:00.000Z'), lastEditedVia: 'MCP' }
+	],
+	reviewDraftsInProgress: [
+		{
+			paperId: 'late',
+			startedAt: '2026-11-06T09:00:00.000Z',
+			lastChangedAt: '2026-11-06T11:00:00.000Z'
+		}
 	]
 });
 
@@ -98,7 +105,8 @@ describe('paperQueue', () => {
 			papers: 5,
 			byStatus: { SUBMITTED: 3, REVISED: 1, ACCEPTED: 1 },
 			waitingByCommittee: { SR: 3, 'introduction papers': 1 },
-			myDrafts: 1
+			myDrafts: 1,
+			inProgressByOthers: 1
 		});
 	});
 
@@ -114,7 +122,8 @@ describe('paperQueue', () => {
 			version: 1,
 			firstReview: true,
 			lastReview: null,
-			myDraft: { updatedAt: '2026-11-06T10:00:00.000Z', lastEditedVia: 'MCP' }
+			myDraft: { updatedAt: '2026-11-06T10:00:00.000Z', lastEditedVia: 'MCP' },
+			othersWorkingOnIt: []
 		});
 		expect(revised).toMatchObject({
 			version: 2,
@@ -138,6 +147,7 @@ describe('paperQueue', () => {
 		expect(queue({ status: ['ACCEPTED'] })).toEqual(['accepted']);
 		expect(queue({ role: 'fra' })).toEqual(['revised']);
 		expect(queue({ withoutMyDraft: true })).toEqual(['revised', 'intro', 'late']);
+		expect(queue({ withoutOthersDrafts: true })).toEqual(['early', 'revised', 'intro']);
 		expect(queue({ agendaItemId: 'other' })).toEqual([]);
 	});
 
@@ -156,10 +166,20 @@ describe('paperQueue', () => {
 					]
 				})
 			],
-			myPaperReviewDrafts: []
+			myPaperReviewDrafts: [],
+			reviewDraftsInProgress: []
 		});
 		const [old] = paperQueue({ data: withoutVerdict, filter: {}, offset: 0, limit: 1 }).papers;
 		expect(old.lastReview).toMatchObject({ version: 1, statusAfter: null });
+	});
+
+	it('tells who else is working on a paper only by when, naming nobody', () => {
+		const late = paperQueue({ data, filter: {}, offset: 0, limit: 10 }).papers.find(
+			(row) => row.paperId === 'late'
+		);
+		expect(late?.othersWorkingOnIt).toEqual([
+			{ startedAt: '2026-11-06T09:00:00.000Z', lastChangedAt: '2026-11-06T11:00:00.000Z' }
+		]);
 	});
 
 	it('pages the list', () => {

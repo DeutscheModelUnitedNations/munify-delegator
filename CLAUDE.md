@@ -493,6 +493,15 @@ bun run preview
   is refused with CONFLICT when the draft changed elsewhere, `changedSinceSeen`, until the reviewer
   loads the stored one or keeps theirs) and takes over the old browser-only `reviewDraft_<paperId>` entry;
   `createPaperReview` deletes the draft. No MCP tool sends a review or sets a status; keep it so.
+  **Reviews in progress**: every `reviewPapers` holder sees the other reviewers' drafts of a paper's
+  current version (`reviewDraftsInProgress`, `reviewDraftsInProgress.ts`): name, `startedAt` (kept
+  by every later write, unlike `createdAt`) and last change, both cut to the hour. Never the text,
+  verdict or origin: nobody may tell an assistant's draft from a human's; it does not hear draft
+  updates, so it leaks no save rhythm either. Shown in the paper tables, on the paper (the editor
+  asks first, the send confirmation names them, a review sent since one's own draft began is
+  noted) and in `paper_queue` (`othersWorkingOnIt`, names redacted); `upsertPaperReviewDraft`
+  refuses a first draft there without `alongsideOtherDrafts`.
+  `e2e/papers/reviews-in-progress.spec.ts`.
   `e2e/authorization/review-drafts.spec.ts`, `e2e/papers/review-draft.spec.ts`.
 - **Earlier reviews over MCP**: `paper_reviews` (a paper's versions with their reviews) and
   `Paperreview.maskedComments` give assistants review texts with the reviewer's own names masked

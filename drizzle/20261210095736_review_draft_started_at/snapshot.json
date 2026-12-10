@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ed6a3f3d-d5ff-4cc1-a2af-292db1f2168d",
+  "prevIds": [
+    "387d67d4-f9d3-42aa-b840-993288d697e0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "paper_review_draft",
+        "started_at"
+      ],
+      "writes": [
+        "s|col|public.paper_review_draft.started_at",
+        "n|col|public.paper_review_draft.started_at",
+        "e|col|public.paper_review_draft.started_at"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review_draft",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review_draft",
+        "name": "started_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "CURRENT_TIMESTAMP",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
