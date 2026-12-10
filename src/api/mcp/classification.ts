@@ -917,8 +917,15 @@ const FIELDS: Record<string, TypeClassification> = {
 			'paperId',
 			'paperVersionId',
 			'reviewerId',
+			'startedAt',
 			'statusAfter'
 		]
+	},
+	ReviewDraftInProgress: {
+		// Another reviewer's draft: which paper, whose (an id) and since when, to the hour. The
+		// reviewer's name is theirs.
+		visible: ['paperId', 'reviewerId', 'startedAt', 'lastChangedAt'],
+		redacted: ['reviewerGivenName', 'reviewerFamilyName']
 	},
 	PaperReviewDraftSave: {
 		visible: ['paperVersion', 'updatedAt']

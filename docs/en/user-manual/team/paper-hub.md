@@ -103,7 +103,7 @@ While you write, DELEGATOR saves your review of this paper as your draft wheneve
 
 ### Review drafts {#review-drafts}
 
-You have at most one draft per paper. Only you see it. Neither the delegation nor anyone else on the team, project management included, reads it. A draft sends no email, changes no status and counts nowhere as a review.
+You have at most one draft per paper. Only you read it. Neither the delegation nor anyone else on the team, project management included, reads it. A draft sends no email, changes no status and counts nowhere as a review. Others who review papers do see that you are working on a review, though (see [Who is reviewing](#reviews-in-progress)).
 
 An [AI assistant](./ai-access#review-drafts) can write a draft for you too. The editor then says **Draft (created by the AI assistant, …)** with the time. Read it, change it like your own review and send it with **Submit Review**. Only then do the authors learn of it. The submitted review looks like any other.
 
@@ -116,6 +116,15 @@ An [AI assistant](./ai-access#review-drafts) can write a draft for you too. The 
 When you open a paper that has a draft ready, the page stays at the top with the paper. As long as the form is not on screen, **A review draft is ready for this paper** shows at the bottom of the screen: who wrote the draft and when it was last saved, which status it suggests and, if it was written for an older version, which one. **Go to draft** takes you to the form with the cursor in the text. Once the form is on screen, the note goes away.
 
 In the paper lists, a pencil marks the papers you have a draft ready for.
+
+### Who is reviewing {#reviews-in-progress}
+
+So that no paper is reviewed twice, everyone on the team who reviews papers sees who is already working on a review of a paper's current version: the name, since when and when the draft was last changed. Times are rounded to the hour. What the draft says, which status it suggests and whether the person wrote it or an AI assistant did, nobody sees but them. The delegation sees none of this. A draft for an older version no longer counts.
+
+- In the paper lists, a people icon marks these papers. Hovering over it shows who is working on it and since when.
+- On the paper, **Someone is already reviewing this paper** shows above the form. If you have no draft yet, the editor only opens once you choose **Write a review anyway**. Best talk to each other first.
+- If you submit a review while someone else is still working on one, the confirmation before submitting names them again.
+- If someone else submitted a review since you began your draft, DELEGATOR tells you. Your draft stays. Read that review in the history before you submit yours.
 
 ## What the authors learn {#author-notification}
 

@@ -2,7 +2,8 @@ import { db } from '#api/db/db';
 import { editorDocumentSchema } from '#api/handlers/paper/paperService';
 import { enum_, object, schemaBuilder, type ApiContext } from '#api/rumble';
 import { mcpTool } from '#api/mcp/mcpTool';
-import { paperReviewDraftPubsub } from '#api/pubsub';
+import { paperReviewDraftPubsub, paperVersionPubsub } from '#api/pubsub';
+import { assertCanReviewPapers } from '../paper/paperPermissions';
 import { assertCanReviewPaper } from '../paperReview/paperReviewPermissions';
 import { reviewVerdictSchema } from '../paperReview/paperReviewService';
 import { registerPaperReviewDraftAbilities } from './paperReviewDraftPermissions';
@@ -13,6 +14,7 @@ import {
 	saveAssistantReviewDraft,
 	saveReviewDraft
 } from './paperReviewDraftService';
+import { reviewDraftsInProgress } from './reviewDraftsInProgress';
 
 registerPaperReviewDraftAbilities();
 
@@ -87,7 +89,12 @@ schemaBuilder.mutationFields((t) => ({
 					description: 'The verdict to propose: ACCEPTED or CHANGES_REQUESTED.'
 				})
 				.validate(reviewVerdictSchema),
-			overwriteAppEdits: t.arg.boolean({ required: false, description: OVERWRITE_DESCRIPTION })
+			overwriteAppEdits: t.arg.boolean({ required: false, description: OVERWRITE_DESCRIPTION }),
+			alongsideOtherDrafts: t.arg.boolean({
+				required: false,
+				description:
+					'When another reviewer is already working on a review of the paper (a draft of its current version) and the caller has no draft of it yet, the call answers CONFLICT and writes nothing, so that two people do not review the same paper. Tell the user and set this to true only once they want a draft all the same.'
+			})
 		},
 		extensions: mcpTool({ textArguments: ['content'], idempotent: true }),
 		resolve: async (_root, args, ctx) => {
@@ -97,7 +104,8 @@ schemaBuilder.mutationFields((t) => ({
 				reviewerId,
 				markdown: args.content,
 				statusAfter: args.statusAfter,
-				overwriteAppEdits: args.overwriteAppEdits ?? false
+				overwriteAppEdits: args.overwriteAppEdits ?? false,
+				alongsideOtherDrafts: args.alongsideOtherDrafts ?? false
 			});
 			return {
 				draftId: saved.id,
@@ -168,7 +176,52 @@ schemaBuilder.mutationFields((t) => ({
 	})
 }));
 
+/**
+ * Another reviewer's draft of a paper's current version, as every reviewer of the conference sees
+ * it: who and since when, to the full hour. Never its text, verdict or who wrote it (the reviewer
+ * or an assistant).
+ */
+const ReviewDraftInProgress = schemaBuilder.simpleObject('ReviewDraftInProgress', {
+	fields: (t) => ({
+		paperId: t.id(),
+		reviewerId: t.id(),
+		reviewerGivenName: t.string(),
+		reviewerFamilyName: t.string(),
+		startedAt: t.field({
+			type: 'DateTime',
+			description: 'When the reviewer began the draft, cut to the full hour.'
+		}),
+		lastChangedAt: t.field({
+			type: 'DateTime',
+			description: 'When the draft was last changed, cut to the full hour.'
+		})
+	})
+});
+
 schemaBuilder.queryFields((t) => ({
+	reviewDraftsInProgress: t.field({
+		description:
+			"Who else is working on a review: the other reviewers' drafts of the current version of a conference's papers (or of one paper), the earliest started first, so that two reviewers do not review the same paper. Times are cut to the full hour; the draft's text, verdict and whether an assistant wrote it are never told. Not live for every change of a draft: drafts coming and going and new paper versions refresh it. For whoever reviews the conference's papers (FORBIDDEN otherwise).",
+		type: [ReviewDraftInProgress],
+		smartSubscription: true,
+		subscribe: (instance) => {
+			listenToDrafts(instance);
+			paperVersionPubsub.registerOnInstance({ instance, action: 'created' });
+		},
+		args: {
+			conferenceId: t.arg.id({ required: true }),
+			paperId: t.arg.id({ required: false, description: 'Only the drafts of this paper.' })
+		},
+		resolve: async (_root, args, ctx) => {
+			await assertCanReviewPapers({ ctx, conferenceId: args.conferenceId });
+			return reviewDraftsInProgress({
+				conferenceId: args.conferenceId,
+				paperId: args.paperId ?? undefined,
+				callerId: ctx.mustBeLoggedIn().sub
+			});
+		}
+	}),
+
 	myPaperReviewDraft: t.drizzleField({
 		description:
 			"The caller's own review draft of a paper, null when there is none. Nobody reads another's draft.",

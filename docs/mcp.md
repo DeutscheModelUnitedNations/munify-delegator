@@ -74,7 +74,10 @@ reviewer. Sending the review is only possible in the app: no tool sends one or c
 status. Once the reviewer edited the draft in the app, both tools refuse (CONFLICT) unless called
 with `overwriteAppEdits: true`. The server does not check that the reviewer agreed, so the
 assistant sets it only after asking. A replacement makes the draft the assistant's again: later
-changes need no flag until the reviewer edits it in the app once more.
+changes need no flag until the reviewer edits it in the app once more. When another reviewer has a
+draft of the paper's current version and the caller has none yet, `upsertPaperReviewDraft` refuses
+(CONFLICT, naming nobody, times to the hour) until called with `alongsideOtherDrafts: true`, which
+the assistant sets only after asking.
 
 The preparation guide (`docs/plans/guide.md`) is written over MCP as well, so an assistant can
 move the old guide.dmun.de in. `graphql_query` reads pages (`guideLibrary`, `guidePage` with
@@ -135,7 +138,10 @@ with committee, agenda item, role, version, reviews so far, the caller's own rev
 link in the paper hub, plus the papers by status and the waiting ones by committee. It reads what
 the paper hub reads (`findPapersGroupedByCommittee`, `findIntroductionPapers`,
 `myPaperReviewDrafts`), so the read ability decides which papers it lists. Filters: committee,
-agenda item, type, status, role (alpha-3 code or name), without the caller's draft. Each paper
+agenda item, type, status, role (alpha-3 code or name), without the caller's draft, without other
+reviewers' drafts. `othersWorkingOnIt` lists the other reviewers' drafts of the current version
+(`reviewDraftsInProgress`): since when and last changed, to the hour; names are redacted and the
+origin is never answered. Each paper
 names its `lastReview` (version, date, status given; no text), so a resubmission is told apart. It
 is how the papierkorrektur skill finds "the next position paper in the SR".
 

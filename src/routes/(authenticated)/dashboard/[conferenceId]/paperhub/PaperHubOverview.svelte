@@ -6,6 +6,7 @@
 	import PaperStatusBadges from './PaperStatusBadges.svelte';
 	import PaperStatusDistribution from './PaperStatusDistribution.svelte';
 	import PaperTable from './PaperTable.svelte';
+	import { draftsByPaper } from './reviewsInProgress';
 	import AgendaItemPaperGroup from './AgendaItemPaperGroup.svelte';
 	import PaperGroupsState from './PaperGroupsState.svelte';
 	import CommitteePaperGroup from './CommitteePaperGroup.svelte';
@@ -69,6 +70,23 @@
 		await client.liveQuery.myPaperReviewDrafts({ __args: { conferenceId }, paperId: true })
 	);
 	const draftPaperIds = $derived(new Set(myDrafts.map((draft) => draft.paperId)));
+	// The papers other reviewers are working on: who and since when, never whether a person or an
+	// assistant wrote their draft.
+	const othersDrafts = $derived(
+		myRoles.isReviewer
+			? draftsByPaper(
+					await client.liveQuery.reviewDraftsInProgress({
+						__args: { conferenceId },
+						paperId: true,
+						reviewerId: true,
+						reviewerGivenName: true,
+						reviewerFamilyName: true,
+						startedAt: true,
+						lastChangedAt: true
+					})
+				)
+			: undefined
+	);
 
 	// Focus mode state - limits papers to 5 oldest without reviews (persisted to localStorage)
 	const focusMode = createPersistedState({ key: 'paperHubFocusMode', initial: false });
@@ -290,6 +308,7 @@
 			paperHref={(paperId) => resolve(`dashboard/${conferenceId}/paperhub/${paperId}`)}
 			rowAction={answersInbox ? writeToAuthor : undefined}
 			{draftPaperIds}
+			{othersDrafts}
 		/>
 	</div>
 {/snippet}

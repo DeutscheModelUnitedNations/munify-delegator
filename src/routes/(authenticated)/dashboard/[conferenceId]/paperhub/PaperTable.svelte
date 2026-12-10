@@ -14,6 +14,8 @@
 	import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
 	import type { PaperDelegationRole } from './paperDisplay';
 	import type { PaperSortKey, SortConfig } from './paperSorting';
+	import type { DraftInProgress } from './reviewsInProgress';
+	import ReviewInProgressMarker from './ReviewInProgressMarker.svelte';
 
 	interface Paper {
 		id: string;
@@ -39,6 +41,8 @@
 		rowAction?: Snippet<[Paper]>;
 		/** The papers the caller has a review draft for, marked in their row. */
 		draftPaperIds?: ReadonlySet<string>;
+		/** Other reviewers' drafts per paper: who is working on a review of it, marked in its row. */
+		othersDrafts?: ReadonlyMap<string, readonly DraftInProgress[]>;
 		/** The guided tour's anchor, for the one table it points at */
 		tourAnchor?: string;
 	}
@@ -53,6 +57,7 @@
 		paperHref,
 		rowAction,
 		draftPaperIds,
+		othersDrafts,
 		tourAnchor
 	}: Props = $props();
 
@@ -213,6 +218,7 @@
 							<a href={paperHref(paper.id)} class="link link-hover">
 								{@render delegationCell(paper.delegation)}
 							</a>
+							<ReviewInProgressMarker drafts={othersDrafts?.get(paper.id)} />
 							{#if draftPaperIds?.has(paper.id)}
 								<span
 									class="tooltip tooltip-right"

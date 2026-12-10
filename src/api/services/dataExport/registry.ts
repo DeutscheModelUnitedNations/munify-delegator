@@ -1012,7 +1012,8 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			comments: KEEP,
 			statusAfter: KEEP,
 			origin: KEEP,
-			lastEditedVia: KEEP
+			lastEditedVia: KEEP,
+			startedAt: KEEP
 		},
 		rows: (subject) =>
 			db

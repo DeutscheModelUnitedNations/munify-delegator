@@ -1,10 +1,11 @@
 /**
- * Fixtures for the review draft specs (e2e/authorization/review-drafts.spec.ts and
- * e2e/papers/review-draft.spec.ts).
+ * Fixtures for the review draft specs (e2e/authorization/review-drafts.spec.ts,
+ * e2e/papers/review-draft.spec.ts and e2e/papers/reviews-in-progress.spec.ts).
  *
  * A conference that switched AI assistants on, with a reviewer, a second reviewer and project
- * management on its team, and one delegation with three submitted position papers: one for the
- * API checks, one for the editor's lifecycle and one to discard a draft of. A second conference,
+ * management on its team, and one delegation with submitted position papers: one for the API
+ * checks, one for the editor's lifecycle, one to discard a draft of, a long one, and two that two
+ * reviewers work on at once (e2e/papers/reviews-in-progress.spec.ts). A second conference,
  * where assistants stay off, has a paper the same reviewer reviews too.
  *
  * Every run puts the papers back to one submitted version without reviews or drafts.
@@ -42,7 +43,11 @@ export const E2E_DRAFTS_PAPER_IDS = {
 	discard: 'e2e00000draftspaper000003',
 	off: 'e2e00000draftspaper000004',
 	/** Long enough that the review card starts below the screen: the draft banner and scrolling. */
-	scroll: 'e2e00000draftspaper000005'
+	scroll: 'e2e00000draftspaper000005',
+	/** Another reviewer's draft shows to the second reviewer (reviews-in-progress.spec.ts). */
+	inProgress: 'e2e00000draftspaper000006',
+	/** A review sent while another reviewer's draft waits. */
+	overtaken: 'e2e00000draftspaper000007'
 } as const;
 
 /** A sentence of every paper, word for word, that a quote of it can find. */
@@ -197,7 +202,14 @@ export async function seedReviewDrafts(db: NodePgDatabase) {
 		id: E2E_DRAFTS_CONFERENCE_ID,
 		title: 'E2E Review Drafts',
 		mcpEnabled: true,
-		paperIds: [papers.api, papers.lifecycle, papers.discard, papers.scroll]
+		paperIds: [
+			papers.api,
+			papers.lifecycle,
+			papers.discard,
+			papers.scroll,
+			papers.inProgress,
+			papers.overtaken
+		]
 	});
 	await seedConference(db, {
 		id: E2E_DRAFTS_OFF_CONFERENCE_ID,
