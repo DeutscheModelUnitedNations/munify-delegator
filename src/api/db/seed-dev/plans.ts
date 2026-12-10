@@ -64,6 +64,11 @@ export interface ConferencePlan {
 		assignmentDraft?: boolean;
 		/** The automatic mails' settings and a log for the personas (`seed-dev/emails.ts`). */
 		emails?: boolean;
+		/**
+		 * Weeks of anonymous chats around the personas' (`seed-dev/messageVolume.ts`), so the
+		 * statistics' messages section has numbers worth reading.
+		 */
+		messageVolume?: boolean;
 	};
 	/** How much anonymous crowd to add around the personas. */
 	crowd: {
@@ -277,7 +282,8 @@ export const conferencePlans: ConferencePlan[] = [
 			surveys: true,
 			attendance: true,
 			participantStatus: true,
-			invitations: false
+			invitations: false,
+			messageVolume: true
 		},
 		crowd: {
 			...fullCrowd,

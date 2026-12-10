@@ -19,7 +19,7 @@ type ChatKind = MessagesRow['kind'];
 type Inbox = NonNullable<MessagesRow['inbox']>;
 
 /** Below this a count in a breakdown is withheld. */
-export const SMALL_COUNT = 5;
+const SMALL_COUNT = 5;
 
 /**
  * A count of a breakdown: `count` is null when it is withheld, `fewerThanFive` says why: it is
@@ -249,7 +249,7 @@ export function messageResponsesOf(rows: ResponsesRow[]) {
 type NodeKind = NetworkRow['fromKind'];
 
 /** A node's key in the network: its kind and, for a committee or custom role, its id. */
-export function networkNodeKey({ kind, id }: { kind: NodeKind; id: string | null }) {
+function networkNodeKey({ kind, id }: { kind: NodeKind; id: string | null }) {
 	return kind === 'OTHER' || id === null ? 'OTHER' : `${kind}:${id}`;
 }
 

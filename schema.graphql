@@ -10409,6 +10409,220 @@ enum SortingParameter {
 }
 
 """
+A count of a breakdown the whole team reads, withheld where it could point at a person.
+"""
+type StatisticsMaskedCount {
+  """The count; null when it is withheld."""
+  count: Int
+
+  """
+  Withheld because it is one to four. False for a withheld count means it is withheld so a small one beside it cannot be worked out from the total.
+  """
+  fewerThanFive: Boolean!
+}
+
+"""What participants wrote to a committee's chairs and consultants."""
+type StatisticsMessageCommitteeInbox {
+  abbreviation: String!
+  chairs: StatisticsMaskedCount!
+  committeeId: String!
+  consultants: StatisticsMaskedCount!
+  name: String!
+}
+
+"""
+Participants' messages on one day of the conference's time zone. Days without messages are listed too.
+"""
+type StatisticsMessageDay {
+  """The day."""
+  date: Date!
+
+  """Between two participants."""
+  direct: Int!
+
+  """In groups of any kind."""
+  groups: Int!
+
+  """To the team."""
+  team: Int!
+}
+
+"""
+Direct messages from the people of one place to those of another (or the same: a loop).
+"""
+type StatisticsMessageEdge {
+  """The writers' node key."""
+  from: String!
+  messages: Int!
+
+  """The readers' node key."""
+  to: String!
+}
+
+"""
+Participants' messages in one hour of one weekday, in the conference's time zone.
+"""
+type StatisticsMessageHour {
+  """0 to 23."""
+  hour: Int!
+  messages: Int!
+
+  """1 Monday to 7 Sunday."""
+  weekday: Int!
+}
+
+"""
+What participants wrote to each kind of team inbox. Counts of one to four are withheld.
+"""
+type StatisticsMessageInboxes {
+  """Every committee together."""
+  chairs: StatisticsMaskedCount!
+
+  """Every committee together."""
+  consultants: StatisticsMaskedCount!
+  participantCare: StatisticsMaskedCount!
+
+  """Every custom role together."""
+  roleSupport: StatisticsMaskedCount!
+
+  """All of them together and each alone, never split by person."""
+  trustedPersons: StatisticsMaskedCount!
+}
+
+"""
+Direct messages between the places people are seated in, with exact counts.
+"""
+type StatisticsMessageNetwork {
+  """Most messages first."""
+  edges: [StatisticsMessageEdge!]!
+  nodes: [StatisticsMessageNode!]!
+}
+
+"""A place of the direct messages network."""
+type StatisticsMessageNode {
+  abbreviation: String
+
+  """A custom role's icon."""
+  icon: String
+
+  """COMMITTEE:<id>, ROLE:<id> or OTHER; edges name it."""
+  key: String!
+  kind: StatisticsMessageNodeKind!
+
+  """Null for OTHER."""
+  name: String
+
+  """Direct messages its people got."""
+  received: Int!
+
+  """Direct messages its people wrote."""
+  sent: Int!
+}
+
+enum StatisticsMessageNodeKind {
+  """The delegates seated in a committee."""
+  COMMITTEE
+
+  """
+  Delegates seated without a committee, and people without a seat any more.
+  """
+  OTHER
+
+  """The single participants holding a custom role."""
+  ROLE
+}
+
+"""
+The seated participants (a role, released) and how many of them wrote at least once.
+"""
+type StatisticsMessageReach {
+  """Every seated participant, the whole the others are part of."""
+  seated: Int!
+
+  """Wrote anywhere."""
+  wroteAny: Int!
+
+  """Wrote in a committee group."""
+  wroteCommitteeGroup: Int!
+
+  """Wrote in their delegation group."""
+  wroteDelegationGroup: Int!
+
+  """Wrote to another participant."""
+  wroteDirect: Int!
+
+  """Wrote in a custom role group."""
+  wroteRoleGroup: Int!
+
+  """Wrote to a team inbox."""
+  wroteTeam: Int!
+}
+
+"""
+How the team inboxes answer, all of them together. A question is a participant's message that opens a chat or follows a team message; the team's next message answers it.
+"""
+type StatisticsMessageResponses {
+  """Questions the team answered."""
+  answered: Int!
+
+  """Team chats an inbox put into its archive."""
+  archived: Int!
+
+  """Median minutes until the answer; null before the first answer."""
+  medianMinutes: Int
+
+  """Questions without an answer yet."""
+  unanswered: Int!
+
+  """
+  Team chats whose last message is the participant's and that are not archived.
+  """
+  waiting: Int!
+}
+
+"""Chats with at least one message by a participant, per kind of chat."""
+type StatisticsMessagesPerKindChats {
+  """In committee groups."""
+  committeeGroups: Int!
+
+  """In delegation groups."""
+  delegationGroups: Int!
+
+  """Between two participants."""
+  direct: Int!
+
+  """In custom role groups."""
+  roleGroups: Int!
+
+  """With a team inbox (every inbox, the trusted persons too)."""
+  team: Int!
+
+  """All of them."""
+  total: Int!
+}
+
+"""Messages participants wrote, per kind of chat."""
+type StatisticsMessagesPerKindMessages {
+  """In committee groups."""
+  committeeGroups: Int!
+
+  """In delegation groups."""
+  delegationGroups: Int!
+
+  """Between two participants."""
+  direct: Int!
+
+  """In custom role groups."""
+  roleGroups: Int!
+
+  """With a team inbox (every inbox, the trusted persons too)."""
+  team: Int!
+
+  """All of them."""
+  total: Int!
+}
+
+"""
 A conference's statistics dashboard. Each block reads only the views it needs, so a query selecting few blocks stays cheap.
 """
 type StatisticsResult {
@@ -10435,6 +10649,11 @@ type StatisticsResult {
 
   """Genders, of the registrations the filter selects and of the team."""
   gender: StatisticsResultRegisteredParticipantGender!
+
+  """
+  What participants wrote in the chats: per kind of chat and inbox, over time, who wrote at all, how the team answers, and between which committees. Ignores the filter.
+  """
+  messages: StatisticsResultMessages!
 
   """
   The countries the delegation members and single participants the filter selects live in; people without an address are left out.
@@ -10659,6 +10878,32 @@ type StatisticsResultCountdowns {
 
   """Days until the application deadline; negative once it has passed."""
   daysUntilEndRegistration: Int!
+}
+
+"""
+What participants wrote in the conference's chats, hidden messages included, never a text or a person. Ignores the filter.
+"""
+type StatisticsResultMessages {
+  """Chats with at least one message by a participant, per kind of chat."""
+  chats: StatisticsMessagesPerKindChats!
+
+  """
+  Every committee of the conference by abbreviation. Counts of one to four are withheld.
+  """
+  committeeInboxes: [StatisticsMessageCommitteeInbox!]!
+
+  """Only the weekday hours with messages."""
+  hours: [StatisticsMessageHour!]!
+  inboxes: StatisticsMessageInboxes!
+
+  """Messages per kind of chat, exact."""
+  messages: StatisticsMessagesPerKindMessages!
+  network: StatisticsMessageNetwork!
+  reach: StatisticsMessageReach!
+  responses: StatisticsMessageResponses!
+
+  """One entry per day from the first message to the last."""
+  timeline: [StatisticsMessageDay!]!
 }
 
 """Delegation members and single participants living in one country."""
