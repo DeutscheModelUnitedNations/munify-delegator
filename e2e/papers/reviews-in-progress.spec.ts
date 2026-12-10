@@ -47,7 +47,8 @@ async function reviewerName() {
 	return new RegExp(`${row?.given_name}\\s+${row?.family_name}`, 'i');
 }
 
-const ASSISTANT_WORDS = /KI|Assistent|assistant|\bAI\b|MCP|robot/i;
+// Whole words only: seeded reviewer names ("King", "Kirsten") must not match.
+const ASSISTANT_WORDS = /\b(KI|AI|MCP)\b|Assistent|assistant|robot/i;
 
 const writeDraft = ({
 	request,
