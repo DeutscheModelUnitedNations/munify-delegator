@@ -22,7 +22,7 @@ test('a seated delegate finds the quick links in the side navigation', async ({ 
 	await expect(nav.getByRole('link', { name: 'Übersicht', exact: true })).toBeVisible({
 		timeout: 20_000
 	});
-	await expect(nav.getByText('Zu erledigen')).toBeVisible();
+	await expect(nav.getByText('Zu erledigen', { exact: true })).toBeVisible();
 	await expect(nav.getByText('Konferenz', { exact: true })).toBeVisible();
 	await expect(nav.getByText('Beitragszahlung')).toBeVisible();
 	await expect(nav.getByRole('link', { name: 'Plätze der Konferenz' })).toBeVisible();
@@ -44,7 +44,7 @@ test('before the roles are released only what needs no role is offered', async (
 	await expect(nav.getByRole('link', { name: 'Übersicht', exact: true })).toBeVisible({
 		timeout: 20_000
 	});
-	await expect(nav.getByText('Zu erledigen')).toHaveCount(0);
+	await expect(nav.getByText('Zu erledigen', { exact: true })).toHaveCount(0);
 	await expect(nav.getByText('Beitragszahlung')).toHaveCount(0);
 	await expect(nav.getByText('Postalische Anmeldung')).toHaveCount(0);
 });
