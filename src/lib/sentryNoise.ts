@@ -343,6 +343,20 @@ export function missingBuiltIns(scope: BuiltInScope = globalThis) {
 const UNSUPPORTED_BROWSER = 'The browser is too old to run the app';
 
 /**
+ * Why an event the app cannot act on is harmless, or `undefined`: errors of scripts that are not
+ * the app's (`isForeignCode`, `isForeignRejection`, `isMinifiedForeignError`), rejections with an
+ * empty object (`isEmptyRejection`) and the editor's failed selection measuring
+ * (`isEditorMeasuringError`).
+ */
+function harmlessReason({ error, event }: { error: unknown; event: StackEvent }) {
+	if (isForeignCode(event) || isForeignRejection(error) || isMinifiedForeignError({ error, event }))
+		return 'A script that is not the app’s failed';
+	if (isEmptyRejection(error)) return 'A promise was rejected with an empty object';
+	if (isEditorMeasuringError(error)) return 'The editor could not measure its selection';
+	return undefined;
+}
+
+/**
  * Sentry's `beforeSend`, for what reaches Sentry outside `handleError`: unhandled rejections (a
  * lazily imported component or tour whose import nobody catches, urql's aborted streams, a failed
  * preload) and `logger.error`. Drops requests that never reached a running app
@@ -367,20 +381,9 @@ export function clientNoiseFilter({
 			warn(UNSUPPORTED_BROWSER, error);
 			return null;
 		}
-		if (
-			isForeignCode(event) ||
-			isForeignRejection(error) ||
-			isMinifiedForeignError({ error, event })
-		) {
-			warn('A script that is not the app’s failed', error);
-			return null;
-		}
-		if (isEmptyRejection(error)) {
-			warn('A promise was rejected with an empty object', error);
-			return null;
-		}
-		if (isEditorMeasuringError(error)) {
-			warn('The editor could not measure its selection', error);
+		const harmless = harmlessReason({ error, event });
+		if (harmless) {
+			warn(harmless, error);
 			return null;
 		}
 		const excuse = await staleBuildExcuse({ error, ...checks });
