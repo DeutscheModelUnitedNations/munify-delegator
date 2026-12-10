@@ -4,6 +4,7 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { formatMoney } from '#lib/helpers/paymentFormat';
+	import { transfersHintOf } from '#lib/helpers/onItsWayHints';
 
 	/**
 	 * The money said to be on its way, and how much of it is overdue, with the way to the statistics.
@@ -23,14 +24,14 @@
 			}
 		})
 	);
-	const transfers = $derived(stats.paymentTransfers);
+	const transfers = $derived(transfersHintOf(stats?.paymentTransfers));
 	const money = (amount: number) => formatMoney({ amount, currency, locale: getLocale() });
 </script>
 
-{#if transfers.inTransitCount > 0}
+{#if transfers}
 	<div
 		role="status"
-		class="alert {transfers.overdueCount > 0 ? 'alert-warning' : 'alert-info'} alert-soft"
+		class="alert {transfers.tone === 'warning' ? 'alert-warning' : 'alert-info'} alert-soft"
 		data-tour="team.payments.transfers"
 	>
 		<i aria-hidden="true" class="ph-duotone ph-hand-coins text-2xl"></i>
