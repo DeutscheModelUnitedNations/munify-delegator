@@ -28,7 +28,7 @@ test('the participant sees the postal deadline in the status and on the postal p
 	});
 
 	// Personal status: the deadline under each postal step, the payment deadline under the payment
-	const step = (task: string) => page.locator('li').filter({ hasText: task });
+	const step = (task: string) => page.locator('li:not(nav li)').filter({ hasText: task });
 	await expect(step('Verbindliche Anmeldung')).toContainText('bis 8. Feb.', { timeout: 30_000 });
 	await expect(step('Einwilligung Bildnutzung')).toContainText('bis 8. Feb.');
 	await expect(step('Beitragszahlung')).toContainText('bis 1. Feb.');
