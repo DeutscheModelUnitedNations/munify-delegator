@@ -17,5 +17,10 @@ export const STATISTICS_VIEWS = [
 	'statistics_committee_fill',
 	'statistics_waiting_list',
 	'statistics_papers',
+	'statistics_messages',
+	'statistics_message_times',
+	'statistics_message_reach',
+	'statistics_message_responses',
+	'statistics_message_network',
 	'statistics_refreshed_at'
 ];

@@ -24,6 +24,7 @@ import {
 import { rolePopularityOf } from './rolePopularity';
 import { statisticsRefreshedAt, statisticsRowsOf, type StatisticsRows } from './statisticsData';
 import { zipCoordinates } from './zipCoordinates';
+import { messageStatsType } from './messageTypes';
 import { paymentTransferStatsOf, postalShipmentStatsOf } from './shipmentStats';
 import { paymentTransferRowsOf, postalLostAfterDaysOf, postalShipmentRowsOf } from './shipmentData';
 import {
@@ -233,6 +234,12 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 			type: paperStatsType,
 			description: 'The papers, by type, status and committee. Ignores the filter.',
 			resolve: async ({ rows }) => paperStatsOf(await rows.papers())
+		}),
+		messages: t.field({
+			type: messageStatsType,
+			description:
+				'What participants wrote in the chats: per kind of chat and inbox, over time, who wrote at all, how the team answers, and between which committees. Ignores the filter.',
+			resolve: ({ rows }) => ({ rows })
 		})
 	})
 });
