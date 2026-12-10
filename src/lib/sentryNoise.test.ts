@@ -7,6 +7,7 @@ import {
 	isFailedFetch,
 	isEmptyRejection,
 	isForeignCode,
+	isCrawler,
 	isHandledPageError,
 	isStaleBuildError,
 	missingBuiltIns,
@@ -64,7 +65,7 @@ describe('clientNoiseFilter', () => {
 			probe,
 			wait,
 			warn,
-			drop: clientNoiseFilter({ release, probe, wait, warn })
+			drop: clientNoiseFilter({ release, probe, wait, warn, crawler: () => false })
 		};
 	};
 	const dropFailedFetches = setup().drop;
@@ -226,10 +227,26 @@ describe('clientNoiseFilter', () => {
 		expect(warn).toHaveBeenCalledWith('A tab runs the build from before the latest release', stale);
 	});
 
-	test('keeps an unhandled stale import on the latest build that names no asset', async () => {
+	test("drops, with a warning, Safari's import naming no module on the latest build (#794)", async () => {
+		const { drop, probe, wait, warn } = setup();
+		const event = { event_id: '1' };
+		expect(await drop(event, { originalException: stale })).toBe(null);
+		// nothing to probe, nothing a second ask could change
+		expect(probe).not.toHaveBeenCalled();
+		expect(wait).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith(
+			'An import broke off on the way and the browser named no module',
+			stale
+		);
+	});
+
+	test('keeps another failure naming no asset on the latest build, asked twice', async () => {
 		const { drop, probe, release, wait, warn } = setup();
 		const event = { event_id: '1' };
-		expect(await drop(event, { originalException: stale })).toBe(event);
+		const field = new CombinedError({
+			graphQLErrors: [{ message: 'Cannot query field "x" on type "Query".' }]
+		});
+		expect(await drop(event, { originalException: field })).toBe(event);
 		expect(probe).not.toHaveBeenCalled();
 		// asked twice, a moment apart: a rolling update may answer from an old instance first
 		expect(release).toHaveBeenCalledTimes(2);
@@ -245,12 +262,15 @@ describe('clientNoiseFilter', () => {
 		expect(warn).toHaveBeenCalledWith('A request could not reach the server', stale);
 	});
 
-	test('drops a stale import naming no asset when the second check finds a newer build', async () => {
+	test('drops a stale failure naming no asset when the second check finds a newer build', async () => {
 		const { drop, release, warn } = setup({ releases: ['current', 'newer'] });
 		const event = { event_id: '1' };
-		expect(await drop(event, { originalException: stale })).toBe(null);
+		const field = new CombinedError({
+			graphQLErrors: [{ message: 'Cannot query field "x" on type "Query".' }]
+		});
+		expect(await drop(event, { originalException: field })).toBe(null);
 		expect(release).toHaveBeenCalledTimes(2);
-		expect(warn).toHaveBeenCalledWith('A tab runs the build from before the latest release', stale);
+		expect(warn).toHaveBeenCalledWith('A tab runs the build from before the latest release', field);
 	});
 
 	test('drops an import of the latest build whose asset is there now or unreachable', async () => {
@@ -487,7 +507,7 @@ describe('clientErrorHandler', () => {
 			report,
 			release,
 			warn,
-			handle: clientErrorHandler({ report, release, probe, wait, warn })
+			handle: clientErrorHandler({ report, release, probe, wait, warn, crawler: () => false })
 		};
 	};
 	const stale = new TypeError('Failed to fetch dynamically imported module: x.js');
@@ -543,6 +563,17 @@ describe('clientErrorHandler', () => {
 		await handle({ error: named });
 		expect(report).not.toHaveBeenCalled();
 		expect(warn).toHaveBeenCalledWith('An asset failed to load but is there now', named);
+	});
+
+	test("only warns about Safari's import naming no module on the latest build (#794)", async () => {
+		const { handle, report, warn } = setup(false);
+		const nameless = new TypeError('Importing a module script failed.');
+		await handle({ error: nameless });
+		expect(report).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith(
+			'An import broke off on the way and the browser named no module',
+			nameless
+		);
 	});
 
 	test('only warns when the asset of the latest build cannot be reached', async () => {
@@ -616,5 +647,77 @@ describe('a browser too old to run the app', () => {
 		const report = vi.fn(() => 'reported');
 		const handle = clientErrorHandler({ ...checks, missing: () => [], warn: vi.fn(), report });
 		expect(await handle({ error })).toBe('reported');
+	});
+});
+
+describe('isCrawler', () => {
+	test('takes search engines and link previewers', () => {
+		// the user agent of #797
+		expect(
+			isCrawler(
+				'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/136.0.0.0 Safari/537.36'
+			)
+		).toBe(true);
+		expect(
+			isCrawler('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')
+		).toBe(true);
+		expect(isCrawler('Mozilla/5.0 (compatible; YandexBot/3.0)')).toBe(true);
+		expect(isCrawler('DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)')).toBe(true);
+		expect(isCrawler('Mozilla/5.0 (compatible; Baiduspider/2.0)')).toBe(true);
+		expect(isCrawler('Mozilla/5.0 (compatible; Yahoo! Slurp)')).toBe(true);
+	});
+
+	test('keeps browsers, headless ones and phones named after "bot"', () => {
+		expect(
+			isCrawler(
+				'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1'
+			)
+		).toBe(false);
+		expect(
+			isCrawler(
+				'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/140.0.0.0 Safari/537.36'
+			)
+		).toBe(false);
+		expect(
+			isCrawler(
+				'Mozilla/5.0 (Linux; Android 11; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36'
+			)
+		).toBe(false);
+	});
+});
+
+describe('a crawler running the page (#797)', () => {
+	const checks = {
+		release: async (): Promise<ReleaseState> => 'current',
+		probe: async (_url: string): Promise<AssetState> => 'missing',
+		wait: async (_ms: number) => {},
+		crawler: () => true
+	};
+	// what bingbot's GraphQL requests were answered with
+	const forbidden = new CombinedError({
+		networkError: new Error('Forbidden'),
+		response: { status: 403 }
+	});
+
+	test('has its events dropped with a warning', async () => {
+		const warn = vi.fn();
+		const drop = clientNoiseFilter({ ...checks, warn });
+		expect(await drop({ event_id: '1' }, { originalException: forbidden })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('A crawler ran the page', forbidden);
+	});
+
+	test('has its failed pages logged, not reported', async () => {
+		const warn = vi.fn();
+		const report = vi.fn();
+		const handle = clientErrorHandler({ ...checks, warn, report });
+		expect(await handle({ error: forbidden })).toBeUndefined();
+		expect(report).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith('A crawler ran the page', forbidden);
+	});
+
+	test('a visitor still reports the same answer', async () => {
+		const report = vi.fn(() => 'reported');
+		const handle = clientErrorHandler({ ...checks, crawler: () => false, warn: vi.fn(), report });
+		expect(await handle({ error: forbidden })).toBe('reported');
 	});
 });
