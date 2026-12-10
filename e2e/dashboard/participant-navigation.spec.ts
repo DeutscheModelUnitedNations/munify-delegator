@@ -35,6 +35,24 @@ test('a seated delegate finds the quick links in the side navigation', async ({ 
 	await expect(page.getByRole('link', { name: 'Zurück zur Übersicht' })).toBeHidden();
 });
 
+test('the menu keeps the messages entry when the chats cannot be loaded', async ({ page }) => {
+	// Only the browser asks for the chats over HTTP; the unread dot is all that is lost
+	await page.route('**/api/graphql**', (route) => {
+		const sent = `${route.request().url()} ${route.request().postData() ?? ''}`;
+		if (!sent.includes('lastMessageAt')) return route.fallback();
+		return route.fulfill({ status: 500, body: 'refused' });
+	});
+	await loginAs(page, fixedTestUser(E2E_PREP_PARTICIPANT_USER_ID), {
+		startUrl: `/dashboard/${E2E_PREP_CONFERENCE_ID}/seats`
+	});
+
+	await expect(page.getByRole('heading', { name: 'Plätze der Konferenz', level: 1 })).toBeVisible({
+		timeout: 20_000
+	});
+	await menu(page).getByRole('link', { name: 'Nachrichten' }).click();
+	await expect(page).toHaveURL(new RegExp(`/dashboard/${E2E_PREP_CONFERENCE_ID}/messages`));
+});
+
 test('before the roles are released only what needs no role is offered', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_UNRELEASED_PARTICIPANT_USER_ID), {
 		startUrl: `/dashboard/${E2E_UNRELEASED_CONFERENCE_ID}`
