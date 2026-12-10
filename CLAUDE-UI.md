@@ -908,6 +908,11 @@ and `NavMenuDetails` (`title`, `icon`; a labelled group with indented entries, d
   so the menu doesn't wait).
 - `includeSubpages`: stays active below its `href`, for lists whose detail pages aren't in the menu
   (surveys and `survey/[surveyId]`); such a detail page carries a back link to its list.
+- `disabled`: shown locked, not a link (a quick link the team has not unlocked yet).
+- `badge` (`{ value, type }`): a small DaisyUI badge at the end (the quick links' "!").
+
+`active` decides on the server too; without it the button marks itself only in the browser, so
+menus rendered on the server pass it.
 
 ### Breadcrumbs
 
@@ -929,8 +934,14 @@ A folder without its own page is a plain-text crumb; `team` is omitted (the side
 a conference. For the team it draws `ConferenceNavMenu.svelte`: **Übersicht**, then
 `#lib/data/teamRoutes.ts` filtered by what the caller may open, so a page is in the menu exactly
 when the guard (`team/+layout.ts`) lets them in; the command palette reads the same registry. A new
-team page is one registry entry; its `roles` say who may open it. Non-team users get no menu;
-participant pages bring `BackToDashboard`, which hides itself beside the menu by CSS
+team page is one registry entry; its `roles` say who may open it. Delegation members, single
+participants and supervisors (any status) get `ParticipantNavMenu.svelte`: **Übersicht**, then the
+dashboard's quick links (`#lib/data/dashboardLinks.ts`) grouped by `#lib/data/participantNav.ts`
+into "To do" and "Conference", then manual and tour. While the quick-link cards show (roles
+released, preparation/active, seated) it lists every visible link; before that only messages,
+seats, calendar and an external guide, after the conference messages, calendar and paper hub. A new
+quick link goes into the menu by adding its id to a group there. Visitors get no menu;
+participant pages bring `BackToDashboard`, which hides itself beside either menu by CSS
 (`group-has-[[data-conference-menu]]/conference:hidden`).
 
 ### Tabs
