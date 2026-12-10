@@ -120,7 +120,9 @@ not read the messages area.
 
 `conference_statistics` (`src/api/mcp/conferenceStatistics.ts`, any team role) answers the team's
 statistics dashboard (`getConferenceStatistics`) by blocks: overview, timeline, seats, people,
-dietAndGender, formalities, papers, with the dashboard's registration filter. Its query is built
+dietAndGender, formalities, papers, messages, with the dashboard's registration filter. Messages
+are counts from the message statistics (no text, author or chat; by inbox and committee 1–4 read
+null with `fewerThanFive`). Its query is built
 from the schema: every field of the chosen blocks the classification does not redact, walking
 nested objects as the redaction does, so a new figure reaches assistants without a change here. The
 answer goes through the redaction like any other, so counts by gender and diet read `<5` for small

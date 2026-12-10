@@ -3,6 +3,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import EChartsBase from '#lib/components/charts/echarts/EChartsBase.svelte';
+	import ChartDataTable from '#lib/components/charts/ChartDataTable.svelte';
 	import { messageHeatmapOptions, messageTimelineOptions } from './messageCharts';
 
 	let { conferenceId }: { conferenceId: string } = $props();
@@ -71,7 +72,31 @@
 		{#if timeline.length === 0}
 			<p class="text-sm text-base-content/60">{m.statsMessagesNone()}</p>
 		{:else}
-			<EChartsBase options={timelineOptions} height="300px" notMerge={true} />
+			<div aria-hidden="true">
+				<EChartsBase options={timelineOptions} height="300px" notMerge={true} />
+			</div>
+			<ChartDataTable>
+				<table class="table table-sm">
+					<thead>
+						<tr>
+							<th scope="col">{m.statsMessagesDay()}</th>
+							<th scope="col" class="text-right">{m.statsMessagesToTeam()}</th>
+							<th scope="col" class="text-right">{m.statsMessagesDirect()}</th>
+							<th scope="col" class="text-right">{m.statsMessagesGroups()}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each timeline as day (day.date.getTime())}
+							<tr>
+								<th scope="row" class="font-normal">{formatDate(day.date)}</th>
+								<td class="text-right tabular-nums">{day.team}</td>
+								<td class="text-right tabular-nums">{day.direct}</td>
+								<td class="text-right tabular-nums">{day.groups}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</ChartDataTable>
 		{/if}
 	</div>
 </section>
@@ -86,7 +111,29 @@
 		{#if hours.length === 0}
 			<p class="text-sm text-base-content/60">{m.statsMessagesNone()}</p>
 		{:else}
-			<EChartsBase options={heatmapOptions} height="300px" notMerge={true} />
+			<div aria-hidden="true">
+				<EChartsBase options={heatmapOptions} height="300px" notMerge={true} />
+			</div>
+			<ChartDataTable>
+				<table class="table table-sm">
+					<thead>
+						<tr>
+							<th scope="col">{m.statsMessagesWeekday()}</th>
+							<th scope="col">{m.statsMessagesHour()}</th>
+							<th scope="col" class="text-right">{m.statsMessages()}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each hours as slot (`${slot.weekday}-${slot.hour}`)}
+							<tr>
+								<td>{weekdays[slot.weekday - 1]}</td>
+								<td class="tabular-nums">{slot.hour}:00</td>
+								<td class="text-right tabular-nums">{slot.messages}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</ChartDataTable>
 		{/if}
 	</div>
 </section>

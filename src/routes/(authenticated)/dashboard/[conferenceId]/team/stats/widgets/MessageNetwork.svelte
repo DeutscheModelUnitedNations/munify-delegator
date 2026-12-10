@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import EChartsBase from '#lib/components/charts/echarts/EChartsBase.svelte';
+	import ChartDataTable from '#lib/components/charts/ChartDataTable.svelte';
 	import { messageNetworkOptions } from './messageCharts';
 
 	let { conferenceId }: { conferenceId: string } = $props();
@@ -45,8 +46,6 @@
 	const options = $derived(
 		messageNetworkOptions({ nodes, edges, seriesName: m.statsMessagesDirect() })
 	);
-
-	let tableOpen = $state(false);
 </script>
 
 <section class="card border border-base-300 bg-base-200 col-span-2 md:col-span-12">
@@ -63,20 +62,8 @@
 			<div aria-hidden="true">
 				<EChartsBase {options} height="480px" notMerge={true} />
 			</div>
-			<div
-				class="collapse collapse-arrow border border-base-300 mt-3 {tableOpen
-					? 'collapse-open'
-					: ''}"
-			>
-				<button
-					type="button"
-					class="collapse-title w-full cursor-pointer py-2 min-h-0 text-left text-sm font-medium"
-					aria-expanded={tableOpen}
-					onclick={() => (tableOpen = !tableOpen)}
-				>
-					{m.statsMessagesNetworkTable()}
-				</button>
-				<div class="collapse-content overflow-x-auto">
+			<div class="mt-3">
+				<ChartDataTable>
 					<table class="table table-sm">
 						<thead>
 							<tr>
@@ -95,7 +82,7 @@
 							{/each}
 						</tbody>
 					</table>
-				</div>
+				</ChartDataTable>
 			</div>
 		{/if}
 	</div>

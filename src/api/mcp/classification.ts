@@ -1133,6 +1133,35 @@ const FIELDS: Record<string, TypeClassification> = {
 	},
 
 	// --- Statistics -----------------------------------------------------------------------------
+	// Message counts: no text, author or chat; the API withholds 1–4 by inbox and committee
+	StatisticsMaskedCount: { visible: ['count', 'fewerThanFive'] },
+	StatisticsMessageCommitteeInbox: { visible: ['abbreviation', 'committeeId', 'name'] },
+	StatisticsMessageDay: { visible: ['date', 'direct', 'groups', 'team'] },
+	StatisticsMessageEdge: { visible: ['from', 'messages', 'to'] },
+	StatisticsMessageHour: { visible: ['hour', 'messages', 'weekday'] },
+	StatisticsMessageNode: {
+		visible: ['abbreviation', 'icon', 'key', 'kind', 'name', 'received', 'sent']
+	},
+	StatisticsMessageReach: {
+		visible: [
+			'seated',
+			'wroteAny',
+			'wroteCommitteeGroup',
+			'wroteDelegationGroup',
+			'wroteDirect',
+			'wroteRoleGroup',
+			'wroteTeam'
+		]
+	},
+	StatisticsMessageResponses: {
+		visible: ['answered', 'archived', 'medianMinutes', 'unanswered', 'waiting']
+	},
+	StatisticsMessagesPerKindChats: {
+		visible: ['committeeGroups', 'delegationGroups', 'direct', 'roleGroups', 'team', 'total']
+	},
+	StatisticsMessagesPerKindMessages: {
+		visible: ['committeeGroups', 'delegationGroups', 'direct', 'roleGroups', 'team', 'total']
+	},
 	StatisticsResult: { visible: ['refreshedAt'] },
 	StatisticsResultAddresses: {
 		visible: ['atCountryCentre', 'country', 'lat', 'lng', 'zipPrefix'],
