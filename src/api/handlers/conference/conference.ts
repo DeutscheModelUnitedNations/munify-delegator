@@ -193,7 +193,7 @@ schemaBuilder.mutationFields((t) => ({
 			participantMinAge: t.arg
 				.int({
 					description:
-						'How old participants are at least on the first conference day; `null` for no lower limit. Outside the range the entry flows warn, nothing is refused.'
+						'How old participants are at least on the first conference day; `null` for no lower limit. Outside the range the entry flows warn and participants cannot send their application; participant care may send it anyway.'
 				})
 				.validate(conferenceSettingSchemas.participantMinAge),
 			participantMaxAge: t.arg
