@@ -908,8 +908,10 @@ and `NavMenuDetails` (`title`, `icon`; a labelled group with indented entries, d
   so the menu doesn't wait).
 - `includeSubpages`: stays active below its `href`, for lists whose detail pages aren't in the menu
   (surveys and `survey/[surveyId]`); such a detail page carries a back link to its list.
-- `disabled`: shown locked, not a link (a quick link the team has not unlocked yet).
-- `badge` (`{ value, type }`): a small DaisyUI badge at the end (the quick links' "!").
+- `disabled`: a lock in place of the icon, not a link (a quick link the team has not unlocked yet).
+- `warning`: something left to do (the quick links' "!"): a softly pulsing `bg-warning` tint and
+  a pulsing `ph-warning` in place of the icon, `motion-safe` only; the open page keeps its usual
+  mark.
 
 `active` decides on the server too; without it the button marks itself only in the browser, so
 menus rendered on the server pass it.

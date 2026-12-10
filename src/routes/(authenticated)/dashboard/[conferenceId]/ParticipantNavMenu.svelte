@@ -147,7 +147,6 @@
 
 {#snippet entry(link: DashboardLink)}
 	{@const href = link.getHref(ctx)}
-	{@const badge = link.getBadge?.(ctx)}
 	{#if typeof href === 'object'}
 		<li class="w-full" title={link.getTitle()}>
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a page outside the app -->
@@ -177,7 +176,7 @@
 			icon="ph-{link.icon}"
 			title={link.getTitle()}
 			disabled={link.isDisabled(ctx)}
-			badge={badge ? { value: badge.value, type: badge.type } : undefined}
+			warning={link.getBadge?.(ctx) !== undefined}
 			active={isOpen({ link, href })}
 		/>
 	{/if}

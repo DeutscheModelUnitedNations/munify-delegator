@@ -3154,6 +3154,7 @@
 	"nationsPool": "Länderpool",
 	"nationsPoolDescription": "Hier sind die Länder aufgelistet, die dir zur Auswahl stehen. Jeder Haken bedeutet, dass das jeweilige Land in dem entsprechenden Gremium einen Sitz hat. Die Spalte am Ende zeigt an, wie viele Delegierte das Land insgesamt auf der Konferenz hat. Du kannst kein Land vertreten, das weniger Plätze hat, als du Mitglieder in der Delegation hast.",
 	"navEntryNotOpenYet": "Noch nicht freigeschaltet",
+	"navEntryToDo": "Noch zu erledigen",
 	"navInfo": "Kommunikation",
 	"navMaintenance": "Wartung",
 	"navWorkflows": "Arbeitsabläufe",

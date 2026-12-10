@@ -17,10 +17,14 @@
 		 */
 		attention?: boolean;
 		attentionLabel?: string;
-		/** Not open yet: shown, but not a link (as the dashboard's locked quick-link cards). */
+		/** Not open yet: shown with a lock in place of its icon, not a link (a locked quick link). */
 		disabled?: boolean;
-		/** A short mark at the end of the entry, such as the quick links' "!" */
-		badge?: { value: string | number; type: 'info' | 'warning' | 'success' | 'error' };
+		/**
+		 * Something here is left to do (a quick link's "!"): the entry pulses softly in the warning
+		 * colour, a pulsing warning sign in place of its icon. Not while it is the open page, which
+		 * keeps the usual mark so it stays readable.
+		 */
+		warning?: boolean;
 	}
 
 	let {
@@ -32,15 +36,8 @@
 		attention = false,
 		attentionLabel,
 		disabled = false,
-		badge
+		warning = false
 	}: Props = $props();
-
-	const badgeClass = {
-		info: 'badge-info',
-		warning: 'badge-warning',
-		success: 'badge-success',
-		error: 'badge-error'
-	} as const;
 	function isActivePath({
 		pathname,
 		target,
@@ -58,30 +55,37 @@
 			(browser &&
 				isActivePath({ pathname: page.url.pathname, target: href, withSubpages: includeSubpages }))
 	);
+	const showWarning = $derived(warning && !showAsActive);
+	const linkClass = $derived([
+		'relative isolate flex w-full items-center gap-2',
+		showAsActive && 'menu-active',
+		// the soft pulse behind the entry; still for who asked their system for less motion
+		showWarning &&
+			'before:bg-warning/25 before:rounded-field before:absolute before:inset-0 before:-z-10 motion-safe:before:animate-pulse'
+	]);
+	const iconClass = $derived([
+		'w-5 text-center',
+		showWarning
+			? 'ph-fill ph-warning text-warning motion-safe:animate-pulse'
+			: [showAsActive ? 'ph-fill' : 'ph-duotone', icon]
+	]);
 </script>
 
 <li class={['w-full', disabled && 'menu-disabled']} {title}>
 	{#if disabled}
 		<span class="flex w-full items-center gap-2" aria-disabled="true">
-			<i aria-hidden="true" class="ph-duotone {icon} w-5 text-center"></i>
+			<i aria-hidden="true" class="ph-duotone ph-lock-simple w-5 text-center"></i>
 			<span class="truncate">{title}</span>
-			<i aria-hidden="true" class="ph-duotone ph-lock-simple ml-auto text-xs"></i>
 			<span class="sr-only">{m.navEntryNotOpenYet()}</span>
 		</span>
 	{:else}
-		<a {href} class="flex w-full items-center gap-2 {showAsActive ? 'menu-active' : ''}">
-			<i aria-hidden="true" class="{showAsActive ? 'ph-fill' : 'ph-duotone'} {icon} w-5 text-center"
-			></i>
+		<a {href} class={linkClass}>
+			<i aria-hidden="true" class={iconClass}></i>
 
 			<span class="truncate">{title}</span>
-			{#if badge}
-				<span class="badge badge-xs {badgeClass[badge.type]} ml-auto shrink-0">{badge.value}</span>
-			{/if}
+			{#if warning}<span class="sr-only">{m.navEntryToDo()}</span>{/if}
 			{#if attention}
-				<span
-					class={['relative flex size-2.5 shrink-0', !badge && 'ml-auto']}
-					title={attentionLabel}
-				>
+				<span class="relative ml-auto flex size-2.5 shrink-0" title={attentionLabel}>
 					<span
 						class="bg-error absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"
 					></span>
