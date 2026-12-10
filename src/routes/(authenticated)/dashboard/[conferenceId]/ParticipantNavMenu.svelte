@@ -15,6 +15,7 @@
 	import NavMenuDetails from '#lib/components/navMenu/NavMenuDetails.svelte';
 	import type { DashboardLink, DashboardLinkContext, UserType } from '#lib/data/dashboardLinks';
 	import {
+		participantNavContext,
 		participantNavPhase,
 		participantNavSections,
 		type ParticipantNavGroup
@@ -92,7 +93,7 @@
 	);
 
 	const status = $derived(participation.participantStatus);
-	const ctx = $derived<DashboardLinkContext>({
+	const quickLinkContext = $derived<DashboardLinkContext>({
 		conferenceId,
 		userType,
 		conferenceState: conference.state,
@@ -118,6 +119,8 @@
 		owesOwnFormalities: supervisor ? owesOwnFormalities(supervisor) : undefined
 	});
 
+	// The entries' targets come from the same context they were chosen with
+	const ctx = $derived(participantNavContext({ phase, ctx: quickLinkContext }));
 	const sections = $derived(participantNavSections({ phase, ctx }));
 
 	const groupTitle: Record<ParticipantNavGroup, () => string> = {
@@ -155,17 +158,18 @@
 			</a>
 		</li>
 	{:else if link.id === 'messages'}
-		<!-- the unread count is fetched on its own, so the menu does not wait for it -->
-		<svelte:boundary>
+		<!-- The unread count is fetched on its own, so the menu does not wait for it, and a failed
+		fetch costs only the dot: an error leaving here would take the page with it. -->
+		{#snippet plain()}
+			<NavMenuButton
+				{href}
+				icon="ph-{link.icon}"
+				title={link.getTitle()}
+				active={isOpen({ link, href })}
+			/>
+		{/snippet}
+		<svelte:boundary pending={plain} failed={plain}>
 			<ParticipantMessagesNavButton {conferenceId} active={isOpen({ link, href })} />
-			{#snippet pending()}
-				<NavMenuButton
-					{href}
-					icon="ph-{link.icon}"
-					title={link.getTitle()}
-					active={isOpen({ link, href })}
-				/>
-			{/snippet}
 		</svelte:boundary>
 	{:else}
 		<NavMenuButton

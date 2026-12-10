@@ -57,6 +57,21 @@ export interface ParticipantNavSection {
 	links: DashboardLink[];
 }
 
+/**
+ * The quick links' context as the menu sees it in `phase`: the guide inside the app opens with the
+ * roles, so before them only the external one counts. Both choosing the links and building their
+ * targets go through it, so an entry never leads somewhere else than it was chosen for.
+ */
+export function participantNavContext({
+	phase,
+	ctx
+}: {
+	phase: ParticipantNavPhase;
+	ctx: DashboardLinkContext;
+}): DashboardLinkContext {
+	return phase === 'early' ? { ...ctx, guideOpen: false } : ctx;
+}
+
 function visibleLinks({
 	phase,
 	ctx
@@ -64,21 +79,20 @@ function visibleLinks({
 	phase: ParticipantNavPhase;
 	ctx: DashboardLinkContext;
 }): DashboardLink[] {
-	if (phase === 'prepared') return getLinksForUserType({ userType: ctx.userType, ctx });
-	if (phase === 'post') {
-		return getLinksForUserType({ userType: ctx.userType, ctx }).filter((link) =>
-			POST_LINKS.includes(link.id)
-		);
-	}
-	// The guide inside the app opens with the roles, so before them only the external one counts.
-	// Messages start with the registration, as on the dashboard.
-	return getLinksForUserType({ userType: ctx.userType, ctx: { ...ctx, guideOpen: false } }).filter(
+	const links = getLinksForUserType({ userType: ctx.userType, ctx });
+	if (phase === 'prepared') return links;
+	if (phase === 'post') return links.filter((link) => POST_LINKS.includes(link.id));
+	// Messages start with the registration, as on the dashboard
+	return links.filter(
 		(link) =>
 			EARLY_LINKS.includes(link.id) && !(link.id === 'messages' && ctx.conferenceState === 'PRE')
 	);
 }
 
-/** The menu's groups with the links the caller gets now; empty groups are left out. */
+/**
+ * The menu's groups with the links the caller gets now; empty groups are left out. Build the
+ * links' targets from `participantNavContext` too.
+ */
 export function participantNavSections({
 	phase,
 	ctx
@@ -86,7 +100,7 @@ export function participantNavSections({
 	phase: ParticipantNavPhase;
 	ctx: DashboardLinkContext;
 }): ParticipantNavSection[] {
-	const links = visibleLinks({ phase, ctx });
+	const links = visibleLinks({ phase, ctx: participantNavContext({ phase, ctx }) });
 	const groups: ParticipantNavGroup[] = ['todo', 'conference'];
 	return groups
 		.map((group) => ({

@@ -4,7 +4,8 @@ import type { DashboardLinkContext } from './dashboardLinks';
 // The messages link's card info reaches the API client, which needs the server's environment
 vi.mock('#lib/api/rumbleClient/client', () => ({ client: {} }));
 
-const { participantNavPhase, participantNavSections } = await import('./participantNav');
+const { participantNavContext, participantNavPhase, participantNavSections } =
+	await import('./participantNav');
 
 const everything: DashboardLinkContext = {
 	conferenceId: 'c1',
@@ -109,17 +110,25 @@ describe('participantNavSections', () => {
 	});
 
 	test('early: the guide is the external one, as the app guide opens with the roles', () => {
+		// Published and released, but the caller holds no role: the menu builds the target from the
+		// same context it chose the entry with, so the entry leads to the external guide
+		const ctx = participantNavContext({ phase: 'early', ctx: everything });
 		const sections = participantNavSections({ phase: 'early', ctx: everything });
 		const guide = sections.flatMap((s) => s.links).find((link) => link.id === 'preparation');
-		expect(guide?.getHref({ ...everything, guideOpen: false })).toEqual({
-			externalUrl: 'https://example.org/guide'
-		});
+		expect(guide?.getHref(ctx)).toEqual({ externalUrl: 'https://example.org/guide' });
 
 		const withoutExternal = layout({
 			phase: 'early',
 			ctx: { ...everything, linkToPreparationGuide: null }
 		});
 		expect(withoutExternal).toEqual([['conference', ['messages', 'calendar', 'seats']]]);
+	});
+
+	test('prepared: the guide inside the app once it is open', () => {
+		const ctx = participantNavContext({ phase: 'prepared', ctx: everything });
+		const sections = participantNavSections({ phase: 'prepared', ctx });
+		const guide = sections.flatMap((s) => s.links).find((link) => link.id === 'preparation');
+		expect(guide?.getHref(ctx)).toBe('/dashboard/c1/guide');
 	});
 
 	test('early: no messages or seats before the registration opens', () => {
