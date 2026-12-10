@@ -108,6 +108,16 @@
 	</div>
 </FormSection>
 
+<FormSection title={m.signingInTheApp()} icon="signature">
+	<FormTextInput
+		{form}
+		name="signButtonLabel"
+		label={m.signButtonLabel()}
+		placeholder={m.documentSignBinding()}
+		description={m.signButtonLabelDescription({ default: m.documentSignBinding() })}
+	/>
+</FormSection>
+
 <FormSection title={m.certificate()} icon="medal">
 	{#snippet titleAction()}
 		<PdfTemplateHelp />

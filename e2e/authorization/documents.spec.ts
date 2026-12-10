@@ -337,3 +337,58 @@ test.describe('signatures', () => {
 		).rejects.toMatchObject({ constraint: 'document_signature_same_conference' });
 	});
 });
+
+test.describe('sign button label', () => {
+	const SET_LABEL = `mutation ($id: ID!, $label: String) {
+		updateConference(id: $id, signButtonLabel: $label) { id signButtonLabel }
+	}`;
+	const LABEL = `query ($id: ID!) { conference(id: $id) { id signButtonLabel } }`;
+	type Label = { conference: { signButtonLabel: string | null } | null };
+
+	test('content roles set it, participants read it but cannot change it', async ({ browser }) => {
+		const delegate = await signedIn(browser, d.people.delegateB);
+		const refused = await graphql({
+			page: delegate,
+			query: SET_LABEL,
+			variables: { id: d.conferenceB, label: 'Mein Knopf' }
+		});
+		expect(codeOf(refused)).toBe('FORBIDDEN');
+
+		const contentLead = await signedIn(browser, d.people.contentLeadB);
+		const set = await graphql({
+			page: contentLead,
+			query: SET_LABEL,
+			variables: { id: d.conferenceB, label: '  Zahlungspflichtig anmelden ' }
+		});
+		expect(set.errors).toBeUndefined();
+
+		// stored trimmed, and read by the participants whose button it labels
+		const read = await graphql<Label>({
+			page: delegate,
+			query: LABEL,
+			variables: { id: d.conferenceB }
+		});
+		expect(read.data?.conference?.signButtonLabel).toBe('Zahlungspflichtig anmelden');
+
+		const tooLong = await graphql({
+			page: contentLead,
+			query: SET_LABEL,
+			variables: { id: d.conferenceB, label: 'x'.repeat(61) }
+		});
+		expect(codeOf(tooLong)).toBe('INVALID_INPUT');
+
+		// emptied, the default is back
+		const cleared = await graphql({
+			page: contentLead,
+			query: SET_LABEL,
+			variables: { id: d.conferenceB, label: '' }
+		});
+		expect(cleared.errors).toBeUndefined();
+		const after = await graphql<Label>({
+			page: delegate,
+			query: LABEL,
+			variables: { id: d.conferenceB }
+		});
+		expect(after.data?.conference?.signButtonLabel).toBeNull();
+	});
+});

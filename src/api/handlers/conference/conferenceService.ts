@@ -20,6 +20,7 @@ import {
 	type FeatureSwitches
 } from '#lib/helpers/conferenceFeatures';
 import { featureLabel, featureRequirementLabel } from '#lib/helpers/conferenceFeatureLabels';
+import { storedSignButtonLabel } from '#lib/documents/signButtonLabel';
 import {
 	committeePubsub,
 	conferenceDocumentPubsub,
@@ -208,6 +209,7 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 				),
 				unlockPayments: nullToUndefined(args.unlockPayments),
 				unlockDocuments: nullToUndefined(args.unlockDocuments),
+				signButtonLabel: storedSignButtonLabel(args.signButtonLabel),
 				postalLostAfterDays: nullToUndefined(args.postalLostAfterDays),
 				postalDeadline: args.postalDeadline,
 				feeAmount: args.feeAmount,

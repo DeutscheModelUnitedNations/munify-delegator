@@ -38,7 +38,7 @@ The **Settings** page splits the configuration into tabs: **General**, **Status 
 
 ![The conference settings with their tabs and the save button](shot:team/configuration)
 
-**Project Management**, **Participant Care** and **Content Lead** may open the page. Only Project Management may change everything. Participant Care and Content Lead change the status, the feature switches, the links, the postal address, the payment deadline, the postal registration deadline, the certificate template with its layout, and the resolutions. They see **General** and the rest of **Banking Information** locked, and a note at the top tells them what they can change.
+**Project Management**, **Participant Care** and **Content Lead** may open the page. Only Project Management may change everything. Participant Care and Content Lead change the status, the feature switches, the links, the postal address, the payment deadline, the postal registration deadline, the sign button label, the certificate template with its layout, and the resolutions. They see **General** and the rest of **Banking Information** locked, and a note at the top tells them what they can change.
 
 ### Saving with a preview {#saving}
 
@@ -170,6 +170,7 @@ The [assignment](./assignment#delegations) warns when a draft breaks a rule and 
 The **Documents & Templates** tab holds the postal address and the template for the certificates. Project Management, Participant Care and Content Lead may change it. What participants sign is set on its own page, [Application documents](./formalities#documents).
 
 - **Postal Registration**: the postal address minors send their [guardians' document](../participant/dashboard#guardian-sheet) to (**Name**, **Street**, **e.g. Apartment**, **ZIP**, **City**, **Country**). It is shown on the application documents page. Next to it the **Postal registration deadline**: by when everything should be signed and the document should have arrived. It is shown on the application documents page, in the participants' **Personal Status** and in the timeline of the team overview; empty means no deadline. Sending stays possible afterwards. **Possibly lost after (days)** sets when a document that was sent but has not arrived counts as possibly lost.
+- **Signing in the app**: the **Sign button label** on the button participants sign their [application documents](../participant/dashboard#documents) with, such as "Zahlungspflichtig anmelden". It applies to every document of the conference and shows as you write it, also to participants using DELEGATOR in English. Empty, the button reads "Sign bindingly" ("Verbindlich unterschreiben" in German). At most 60 characters.
 - **Certificate of participation**: the PDF the certificates are printed on. Without it no certificate can be downloaded.
 
 The template's card shows with the icon at the bottom right (its name appears when you point at it) whether it is **Stored**, **Missing**, **Uploaded on saving** or **Removed on save**. On the card:

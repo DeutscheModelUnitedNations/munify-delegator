@@ -20,6 +20,7 @@
 	import { PARTICIPATION_KINDS, type Answers } from '#lib/documents/conditions';
 	import { parseDocumentContent, type DocumentContent } from '#lib/documents/schema';
 	import { parsePlaceholderValues } from '#lib/documents/placeholders';
+	import { signButtonLabelOf } from '#lib/documents/signButtonLabel';
 	import AgeQuestion from './AgeQuestion.svelte';
 	import DetailsCheck from './DetailsCheck.svelte';
 	import { DETAILS_FIELDS, detailsSummary } from './postalDetails';
@@ -105,7 +106,8 @@
 					ageOfMajority: true,
 					postalLostAfterDays: true,
 					postalDeadline: true,
-					timezone: true
+					timezone: true,
+					signButtonLabel: true
 				},
 				postalSentAt: true,
 				postalSentById: true,
@@ -127,6 +129,8 @@
 		participation ? { minor: situation.minor ?? false, participation } : undefined
 	);
 	const placeholders = $derived(parsePlaceholderValues(situation.placeholders));
+	/** The conference's label on the sign button, or the default. */
+	const signLabel = $derived(signButtonLabelOf(participant?.conference.signButtonLabel));
 
 	/** The documents the person signs, in order, with their state. */
 	const toSign = $derived(
@@ -445,6 +449,7 @@
 						sign={toSign.find((candidate) => signStep(candidate.id) === step)}
 						{facts}
 						{placeholders}
+						{signLabel}
 						{answersOf}
 						onAnswers={({ document, answers }) =>
 							(answersByVersion = { ...answersByVersion, [document.versionId]: answers })}

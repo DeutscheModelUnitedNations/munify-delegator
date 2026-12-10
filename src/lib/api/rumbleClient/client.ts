@@ -1899,6 +1899,7 @@ export type Conference = {
   }) => Conferenceseries | null,
   seriesId: ID | null,
   showCalendar: Boolean,
+  signButtonLabel: String | null,
   singleParticipants: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -2013,6 +2014,7 @@ export type ConferenceOrderInputArgument = {
   registrationDeadlineGracePeriodMinutes?: SortingParameter | null | undefined,
   seriesId?: SortingParameter | null | undefined,
   showCalendar?: SortingParameter | null | undefined,
+  signButtonLabel?: SortingParameter | null | undefined,
   startConference?: SortingParameter | null | undefined,
   state?: SortingParameter | null | undefined,
   supervisorMinAge?: SortingParameter | null | undefined,
@@ -2033,7 +2035,7 @@ export type ConferenceSchools = {
   sumParticipants: Int    
 };
 		
-export type ConferenceSearchFieldEnum = "bankAccountHolder" | "bankName" | "bic" | "certificateFileId" | "currency" | "emblemFileId" | "iban" | "id" | "imageFileId" | "language" | "linkToPaperInbox" | "linkToPreparationGuide" | "linkToServicesPage" | "linkToTeamWiki" | "location" | "logoFileId" | "longTitle" | "postalApartment" | "postalCity" | "postalCountry" | "postalName" | "postalStreet" | "postalZip" | "seriesId" | "timezone" | "title" | "website";
+export type ConferenceSearchFieldEnum = "bankAccountHolder" | "bankName" | "bic" | "certificateFileId" | "currency" | "emblemFileId" | "iban" | "id" | "imageFileId" | "language" | "linkToPaperInbox" | "linkToPreparationGuide" | "linkToServicesPage" | "linkToTeamWiki" | "location" | "logoFileId" | "longTitle" | "postalApartment" | "postalCity" | "postalCountry" | "postalName" | "postalStreet" | "postalZip" | "seriesId" | "signButtonLabel" | "timezone" | "title" | "website";
 		
 export type ConferenceSearchInputArgument = {
   fields?: ConferenceSearchFieldEnum[] | undefined,
@@ -2119,6 +2121,7 @@ export type ConferenceWhereInputArgument = {
   series?: ConferenceseriesWhereInputArgument | null | undefined,
   seriesId?: IDWhereInputArgument | null | undefined,
   showCalendar?: BooleanWhereInputArgument | null | undefined,
+  signButtonLabel?: StringWhereInputArgument | null | undefined,
   singleParticipants?: SingleparticipantWhereInputArgument | null | undefined,
   startConference?: DateTimeWhereInputArgument | null | undefined,
   state?: ConferencestateEnum | null | undefined,
@@ -5717,6 +5720,7 @@ export type Mutation = {
     registrationDeadlineGracePeriodMinutes?: Int | null | undefined,
     seriesId?: ID | null | undefined,
     showCalendar?: Boolean | null | undefined,
+    signButtonLabel?: String | null | undefined,
     startConference?: DateTime | null | undefined,
     state?: ConferencestateEnum | null | undefined,
     supervisorMinAge?: Int | null | undefined,

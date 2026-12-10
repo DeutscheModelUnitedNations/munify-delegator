@@ -2358,6 +2358,7 @@ type Conference {
   series(orderBy: ConferenceseriesOrderInputArgument, where: ConferenceseriesWhereInputArgument): Conferenceseries
   seriesId: ID
   showCalendar: Boolean!
+  signButtonLabel: String
 
   """Get the singleParticipants related to this conference"""
   singleParticipants(limit: Int, offset: Int, orderBy: SingleparticipantOrderInputArgument, search: SingleparticipantSearchInputArgument, where: SingleparticipantWhereInputArgument): [Singleparticipant!]!
@@ -2491,6 +2492,7 @@ input ConferenceOrderInputArgument {
   registrationDeadlineGracePeriodMinutes: SortingParameter
   seriesId: SortingParameter
   showCalendar: SortingParameter
+  signButtonLabel: SortingParameter
   startConference: SortingParameter
   state: SortingParameter
   supervisorMinAge: SortingParameter
@@ -2539,6 +2541,7 @@ enum ConferenceSearchFieldEnum {
   postalStreet
   postalZip
   seriesId
+  signButtonLabel
   timezone
   title
   website
@@ -2634,6 +2637,7 @@ input ConferenceWhereInputArgument {
   series: ConferenceseriesWhereInputArgument
   seriesId: IDWhereInputArgument
   showCalendar: BooleanWhereInputArgument
+  signButtonLabel: StringWhereInputArgument
   singleParticipants: SingleparticipantWhereInputArgument
   startConference: DateTimeWhereInputArgument
   state: ConferencestateEnum
@@ -7752,6 +7756,11 @@ type Mutation {
     """
     seriesId: ID
     showCalendar: Boolean
+
+    """
+    The label of the button participants sign their application documents with in the app (at most 60 characters). Empty or `null` puts back the translated default ("Verbindlich unterschreiben").
+    """
+    signButtonLabel: String
     startConference: DateTime
     state: ConferencestateEnum
 

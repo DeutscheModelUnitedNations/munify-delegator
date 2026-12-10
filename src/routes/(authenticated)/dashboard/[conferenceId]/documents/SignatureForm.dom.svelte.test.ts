@@ -13,7 +13,7 @@ describe('SignatureForm', () => {
 	let app: ReturnType<typeof mount> | undefined;
 
 	/** Signs without drawing, so only the answers decide. */
-	function show(openAnswers: number) {
+	function show(openAnswers: number, signLabel = 'Verbindlich unterschreiben') {
 		target = document.body.appendChild(document.createElement('div'));
 		app = mount(SignatureForm, {
 			target,
@@ -25,6 +25,7 @@ describe('SignatureForm', () => {
 				printedName: 'Ada Lovelace',
 				openAnswers,
 				recorded: true,
+				signLabel,
 				back
 			}
 		});
@@ -52,5 +53,10 @@ describe('SignatureForm', () => {
 		const button = show(0);
 		expect(button?.disabled).toBe(false);
 		expect(button?.hasAttribute('aria-describedby')).toBe(false);
+	});
+
+	test("shows the conference's label on the button", () => {
+		const button = show(0, 'Zahlungspflichtig anmelden');
+		expect(button?.textContent?.trim()).toBe('Zahlungspflichtig anmelden');
 	});
 });

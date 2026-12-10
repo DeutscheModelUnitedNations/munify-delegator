@@ -326,7 +326,7 @@ export const conferencePlans: ConferencePlan[] = [
 	{
 		key: 'second',
 		summary:
-			'PREPARATION: a second, smaller conference - dev-admin takes part in none, so its management dashboard shows without a role; no seat limit per school; the sessions list switched off on the certificate; payment and postal deadlines passed; the old paper registration recorded (open for every fourth person)',
+			'PREPARATION: a second, smaller conference - dev-admin takes part in none, so its management dashboard shows without a role; no seat limit per school; the sessions list switched off on the certificate; payment and postal deadlines passed; the old paper registration recorded (open for every fourth person); its own label on the sign button',
 		conference: {
 			title: 'Seed 9 · Second conference',
 			longTitle: 'Zweite Seed-Konferenz',
@@ -335,6 +335,7 @@ export const conferencePlans: ConferencePlan[] = [
 			guidePublished: true,
 			unlockPayments: true,
 			unlockDocuments: true,
+			signButtonLabel: 'Zahlungspflichtig anmelden',
 			maxCollectiveGroupSize: null,
 			maxGuaranteedSeatsPerForeignSchool: null,
 			documentLayouts: {

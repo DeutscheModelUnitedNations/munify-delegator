@@ -101,6 +101,12 @@ export const conference = snakeCase.table('conference', {
 	 * for no deadline. Signing and sending stay possible after it.
 	 */
 	postalDeadline: timestamp({ precision: 3 }),
+	/**
+	 * The label of the button that signs an application document in the app ("Verbindlich
+	 * unterschreiben"), as the team wrote it; `null` for the translated default
+	 * (`signButtonLabelOf` in `#lib/documents/signButtonLabel`).
+	 */
+	signButtonLabel: text(),
 	linkToPaperInbox: text(),
 	certificateFileId: fileRef(),
 	/**

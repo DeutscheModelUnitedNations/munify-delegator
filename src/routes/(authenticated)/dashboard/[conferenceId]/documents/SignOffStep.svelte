@@ -16,6 +16,8 @@
 		document: DocumentToSign;
 		facts: DocumentFacts;
 		placeholders: DocumentPlaceholderValues;
+		/** The label of the sign button (`signButtonLabelOf`). */
+		signLabel: string;
 		answers: Answers;
 		/** Back to the text, to change answers. */
 		onEdit: () => void;
@@ -23,7 +25,7 @@
 		recorded: boolean;
 	}
 
-	let { document, facts, placeholders, answers, onEdit, recorded }: Props = $props();
+	let { document, facts, placeholders, signLabel, answers, onEdit, recorded }: Props = $props();
 
 	const visible = $derived(visibleDocument({ content: document.content, facts, answers }));
 	const openAnswers = $derived(answerIssues({ content: document.content, facts, answers }).length);
@@ -38,6 +40,7 @@
 		printedName={placeholders.Name}
 		{openAnswers}
 		{recorded}
+		{signLabel}
 	>
 		{#snippet back()}
 			<button type="button" class="btn btn-ghost" onclick={onEdit}>

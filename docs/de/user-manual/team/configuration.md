@@ -38,7 +38,7 @@ Die Seite **Einstellungen** bündelt die Konfiguration in Reitern: **Allgemeines
 
 ![Die Konferenzeinstellungen mit ihren Reitern und dem Speichern-Knopf](shot:team/configuration)
 
-Öffnen dürfen die Seite **Projektleitung**, **Teilnehmendenbetreuung** und **Leitung Inhalt**. Alles ändern darf nur die Projektleitung. Teilnehmendenbetreuung und Leitung Inhalt ändern den Status, die Funktionsschalter, die Links, die Postadresse, die Zahlungsfrist, die Frist für die postalische Anmeldung, die Zertifikatsvorlage samt Anordnung und die Resolutionen. **Allgemeines** und den Rest der **Überweisungsinformationen** sehen sie gesperrt, und oben steht ein Hinweis, was sie ändern können.
+Öffnen dürfen die Seite **Projektleitung**, **Teilnehmendenbetreuung** und **Leitung Inhalt**. Alles ändern darf nur die Projektleitung. Teilnehmendenbetreuung und Leitung Inhalt ändern den Status, die Funktionsschalter, die Links, die Postadresse, die Zahlungsfrist, die Frist für die postalische Anmeldung, die Beschriftung des Unterschreiben-Knopfs, die Zertifikatsvorlage samt Anordnung und die Resolutionen. **Allgemeines** und den Rest der **Überweisungsinformationen** sehen sie gesperrt, und oben steht ein Hinweis, was sie ändern können.
 
 ### Speichern mit Vorschau {#saving}
 
@@ -170,6 +170,7 @@ Die [Zuteilung](./assignment#delegations) warnt, wenn ein Entwurf eine Regel ver
 Der Reiter **Dokumente & Vorlagen** hält die Postadresse und die Vorlage für die Zertifikate. Ändern dürfen ihn Projektleitung, Teilnehmendenbetreuung und Leitung Inhalt. Was Teilnehmende unterschreiben, legst du auf der eigenen Seite [Anmeldeunterlagen](./formalities#documents) fest.
 
 - **Postalische Anmeldung**: die Postadresse, an die Minderjährige das [Dokument ihrer Erziehungsberechtigten](../participant/dashboard#guardian-sheet) schicken (**Name**, **Straße und Hausnummer**, **ggf. Adresszusatz**, **Postleitzahl**, **Stadt**, **Land**). Sie steht auf der Seite der Anmeldeunterlagen. Dazu die **Frist für die postalische Anmeldung**: bis wann alles unterschrieben und das Dokument angekommen sein soll. Sie steht auf der Seite der Anmeldeunterlagen, im **Persönlichen Status** der Teilnehmenden und im Fahrplan der Team-Übersicht; leer heißt keine Frist. Einsenden bleibt auch danach möglich. Unter **Möglicherweise verloren nach (Tagen)** legst du fest, ab wann ein abgeschicktes Dokument, das nicht angekommen ist, als möglicherweise verloren gilt.
+- **Unterschreiben in der App**: die **Beschriftung des Unterschreiben-Knopfs**, mit dem Teilnehmende ihre [Anmeldeunterlagen](../participant/dashboard#documents) unterschreiben, etwa „Zahlungspflichtig anmelden“. Sie gilt für alle Dokumente der Konferenz und steht so da, wie du sie schreibst, auch für Teilnehmende, die DELEGATOR auf Englisch nutzen. Leer steht dort „Verbindlich unterschreiben“ (auf Englisch „Sign bindingly“). Höchstens 60 Zeichen.
 - **Teilnahmezertifikat**: die PDF, auf die die Zertifikate gedruckt werden. Ohne sie lässt sich kein Zertifikat herunterladen.
 
 Die Karte der Vorlage zeigt mit dem Symbol unten rechts (der Name steht, wenn du darauf zeigst), ob sie **Hinterlegt** ist, **Fehlt noch**, **Wird beim Speichern hochgeladen** oder **Wird beim Speichern entfernt**. Auf der Karte:

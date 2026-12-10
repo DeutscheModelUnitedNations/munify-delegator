@@ -31,6 +31,8 @@ export const E2E_DOCUMENTS = {
 	conferenceB: 'e2e00000conference0000041',
 	/** Unlocked, for the signing spec (e2e/documents/signing.spec.ts), which signs in it. */
 	conferenceC: 'e2e00000conference0000042',
+	/** Conference C's label on the sign button (`conference.signButtonLabel`). */
+	signButtonLabelC: 'Zahlungspflichtig anmelden',
 	documents: {
 		contract: 'e2e00000document000000001',
 		terms: 'e2e00000document000000002',
@@ -125,8 +127,14 @@ export async function seedDocuments(db: NodePgDatabase) {
 	});
 	await db
 		.update(schema.conference)
-		.set({ unlockDocuments: true })
+		// its own sign button label, which the signing spec presses
+		.set({ unlockDocuments: true, signButtonLabel: d.signButtonLabelC })
 		.where(eq(schema.conference.id, d.conferenceC));
+	// the label spec sets B's label; a run starts with the default
+	await db
+		.update(schema.conference)
+		.set({ signButtonLabel: null })
+		.where(eq(schema.conference.id, d.conferenceB));
 	const conferences = [d.conferenceA, d.conferenceB, d.conferenceC];
 	const documentIds = (
 		await db

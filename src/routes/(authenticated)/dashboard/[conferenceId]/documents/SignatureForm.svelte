@@ -1,7 +1,8 @@
 <!--
 	@component
 	Signing a document: a drawn signature under the name from the profile (or none, for who
-	cannot draw), sent with the answers. The button stays off while answers are open.
+	cannot draw), sent with the answers. The button, labelled as the conference says, stays off while
+	answers are open.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -25,12 +26,23 @@
 		openAnswers: number;
 		/** False while impersonating: nothing is signed. */
 		recorded: boolean;
+		/** The sign button's label: the conference's own or the default (`signButtonLabelOf`). */
+		signLabel: string;
 		/** The button back to the text. */
 		back: Snippet;
 	}
 
-	let { documentId, versionId, title, answers, printedName, openAnswers, recorded, back }: Props =
-		$props();
+	let {
+		documentId,
+		versionId,
+		title,
+		answers,
+		printedName,
+		openAnswers,
+		recorded,
+		signLabel,
+		back
+	}: Props = $props();
 
 	const openId = $props.id();
 
@@ -114,7 +126,7 @@
 					aria-hidden="true"
 					class={signing ? 'loading loading-spinner loading-sm' : 'ph-duotone ph-signature'}
 				></i>
-				{m.documentSignBinding()}
+				{signLabel}
 			</button>
 		</div>
 	</div>

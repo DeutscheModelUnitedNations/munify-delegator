@@ -9,6 +9,7 @@ import type { AgeLimits } from '#lib/helpers/plausibilityRules';
 import { ageLimitSchema } from '#lib/schemata/ageLimit';
 import { MAX_AGE_OF_MAJORITY, MIN_AGE_OF_MAJORITY } from '#lib/helpers/ageChecker';
 import { bicSchema, ibanSchema } from '#lib/schemata/bankAccount';
+import { signButtonLabelSchema } from '#lib/documents/signButtonLabel';
 
 /** The checks of the conference settings, kept apart from the database so they are unit tested. */
 
@@ -68,7 +69,8 @@ export const conferenceSettingSchemas = {
 		.length(3, { error: () => m.currencyMustBe3Characters() })
 		.nullish(),
 	iban: ibanSchema().nullish(),
-	bic: bicSchema().nullish()
+	bic: bicSchema().nullish(),
+	signButtonLabel: signButtonLabelSchema.nullish()
 };
 
 /** Refuses (INVALID_INPUT) a range whose lower limit lies above its upper one. */

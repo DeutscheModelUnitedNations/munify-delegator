@@ -87,7 +87,7 @@ export function registerConferenceAbilities() {
  * The arguments of `updateConference` the content roles (`editConferenceContent`: project
  * management, participant care, content lead) may send: links, postal address, templates, the
  * participants' announcement, the conference status, the feature switches, the paper types
- * delegates may start and the payment deadline.
+ * delegates may start, the payment deadline and the sign button's label.
  */
 const CONFERENCE_CONTENT_ARGS: readonly string[] = [
 	'id',
@@ -105,6 +105,7 @@ const CONFERENCE_CONTENT_ARGS: readonly string[] = [
 	'unlockPayments',
 	'paymentDeadline',
 	'unlockDocuments',
+	'signButtonLabel',
 	'postalDeadline',
 	'postalLostAfterDays',
 	'isOpenPaperSubmission',
