@@ -184,7 +184,11 @@ test.describe('reviews in progress', () => {
 		await loginAs(page, fixedTestUser(E2E_DRAFTS_PEOPLE.otherReviewer), {
 			startUrl: `/dashboard/${C}/paperhub`
 		});
-		const marker = page.getByTestId('review-in-progress-marker');
+		// Other specs write drafts in this conference too: only this paper's row counts.
+		const row = page.locator('tr', {
+			has: page.locator(`a[href$="/paperhub/${paperId}"]`)
+		});
+		const marker = row.getByTestId('review-in-progress-marker');
 		await expect(marker.first()).toBeAttached({ timeout: 30_000 });
 		await expect(marker).toHaveCount(1);
 		await expect(marker).toContainText(await reviewerName());
