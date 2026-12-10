@@ -41,6 +41,26 @@
 	// someone is writing would discard their work.
 	const conferenceId = untrack(() => params.conferenceId);
 
+	const context = await fetchNewPaperContext({
+		conferenceId,
+		userId: currentUser.sub,
+		typeParam: untrack(() => page.url.searchParams.get('type'))
+	});
+	const delegationMember = $derived(context.delegationMember);
+	let delegation = $derived(delegationMember?.delegation);
+	let committee = $derived(delegationMember?.assignedCommittee);
+	const conferenceAgendaItems = $derived(context.conferenceAgendaItems);
+
+	let form = superForm(context.form, {
+		onSubmit: (input) => {
+			// We don't want to send a POST request to the server, instead we are handling the GraphQL mutation locally
+			input.cancel();
+		}
+	});
+	let { form: formData } = $derived(form);
+
+	// Created once the form exists: the recovery modal renders as soon as the draft does, and
+	// restoring writes into the form, which before the context had loaded was not there yet (#772).
 	const draft = createDraftAutosave<PaperDraft, unknown>({
 		storageKey: `paperDraft_${conferenceId}`,
 		options: {
@@ -66,24 +86,6 @@
 			}
 		}
 	});
-
-	const context = await fetchNewPaperContext({
-		conferenceId,
-		userId: currentUser.sub,
-		typeParam: untrack(() => page.url.searchParams.get('type'))
-	});
-	const delegationMember = $derived(context.delegationMember);
-	let delegation = $derived(delegationMember?.delegation);
-	let committee = $derived(delegationMember?.assignedCommittee);
-	const conferenceAgendaItems = $derived(context.conferenceAgendaItems);
-
-	let form = superForm(context.form, {
-		onSubmit: (input) => {
-			// We don't want to send a POST request to the server, instead we are handling the GraphQL mutation locally
-			input.cancel();
-		}
-	});
-	let { form: formData } = $derived(form);
 
 	let isNSA = $derived(delegation?.assignedRole?.kind === 'NON_STATE_ACTOR');
 
