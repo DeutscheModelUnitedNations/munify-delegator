@@ -2235,6 +2235,8 @@
 	"documentsInfoListLead": "Here is what's coming:",
 	"documentsInfoMinors": "You are not of age yet when the conference starts, so your guardians also sign every document on paper: you download a document for them, they sign the pages with signature fields, and you send those to us by post. Downloading it fixes your answers. Allow some time, so everything reaches us before the deadline.",
 	"documentsInfoMinorsLabel": "Your guardians have to sign too",
+	"documentsInfoNewFlow": "The registration documents work differently than before. Don't worry, you haven't done anything wrong: just follow this guided flow step by step. This is the new way to sign up.",
+	"documentsInfoNewFlowLabel": "New: how signing up works now",
 	"documentsInfoRead": "Read",
 	"documentsInfoReadUntil": "Read · documents due {date}",
 	"documentsInfoTitle": "What this is about",

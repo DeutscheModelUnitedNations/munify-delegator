@@ -150,7 +150,7 @@ Check every detail especially carefully and use the right currency. You bear the
 
 ## Application documents {#documents}
 
-The **Application documents** card lets you sign the contract and consents right in the app once the team unlocks them. First you check the details the documents print (name, birthday, address) and your age when the conference starts. Then you go through each document section by section and answer its questions. Your answers are saved as you go, so you can stop and continue later. Links in the text open the terms the document refers to.
+The **Application documents** card lets you sign the contract and consents right in the app once the team unlocks them. If you remember the paper forms, don't worry: the first step points out that this guided flow is the new way to sign up. First you check the details the documents print (name, birthday, address) and your age when the conference starts. Then you go through each document section by section and answer its questions. Your answers are saved as you go, so you can stop and continue later. Links in the text open the terms the document refers to.
 
 At the end you see all answers at a glance. To sign, you draw your signature with mouse, pen or finger; your name comes from your profile. If you cannot draw, choose **I cannot draw a signature** and sign with your name only. Once everything is signed, the last step gives you all documents together as one PDF, each with a proof of the signature, ending with the documents they refer to (such as the terms). The confirmation email carries the signed documents as well.
 
