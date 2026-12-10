@@ -1,6 +1,7 @@
 <script lang="ts" generics="Row">
 	import { orderGroups } from '#lib/dataGrid/grouping';
 	import type { GroupPath } from '#lib/dataGrid/stateSchema';
+	import { readGroups } from '../readPage';
 	import GroupLevel from './GroupLevel.svelte';
 	import GroupNode from './GroupNode.svelte';
 	import { groupLabel } from './groupLabel';
@@ -19,7 +20,7 @@
 	const search = $derived(props.grid.search);
 	const revision = $derived(props.grid.revision);
 	const read = $derived(await props.source.groups({ query, search, revision }));
-	const fetched = $derived(read());
+	const fetched = $derived(readGroups(read));
 	const desc = $derived(
 		props.grid.applied.sorting.find((entry) => entry.id === groupBy?.column)?.desc ?? false
 	);
