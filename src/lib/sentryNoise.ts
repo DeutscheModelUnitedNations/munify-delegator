@@ -238,8 +238,7 @@ const APP_SCRIPT = /^(?:[a-z]+:\/\/[^/]*)?\/(?:_app|src|node_modules|@fs|@id|\.s
  */
 export function isForeignCode(event: StackEvent) {
 	const frames = (event.exception?.values ?? []).flatMap((value) => value.stacktrace?.frames ?? []);
-	if (frames.length === 0) return false;
-	return !frames.some((frame) => frame.filename !== undefined && APP_SCRIPT.test(frame.filename));
+	return frames.length > 0 && !hasAppFrame(event);
 }
 
 /**
@@ -252,6 +251,48 @@ const FOREIGN_REJECTION = /^Object Not Found Matching Id:\d+, MethodName:\w+, Pa
 /** Whether a rejection is one of `FOREIGN_REJECTION`. */
 function isForeignRejection(error: unknown) {
 	return typeof error === 'string' && FOREIGN_REJECTION.test(error);
+}
+
+/** Whether any frame of an event's stack lies in the app's scripts (`APP_SCRIPT`). */
+function hasAppFrame(event: StackEvent) {
+	return (event.exception?.values ?? []).some((value) =>
+		(value.stacktrace?.frames ?? []).some(
+			(frame) => frame.filename !== undefined && APP_SCRIPT.test(frame.filename)
+		)
+	);
+}
+
+/**
+ * A message that is only a minified name of one or two characters (`Na`, `ra`, `Ma\`prod`): what
+ * injected scripts reject with when they make an error of a value whose name was minified away
+ * (#775). The app's own errors carry words, and come with frames in its scripts.
+ */
+const MINIFIED_NAME = /^[A-Za-z_$][\w$]?(?:`\w+)?$/;
+
+/**
+ * Whether an error is a plain `Error` whose message is only a minified name (`MINIFIED_NAME`) and
+ * whose event has no frame in the app's scripts: no stack at all, native code or the page's inline
+ * scripts. Nothing in it can be acted on.
+ */
+function isMinifiedForeignError({ error, event }: { error: unknown; event: StackEvent }) {
+	return (
+		error instanceof Error &&
+		error.name === 'Error' &&
+		MINIFIED_NAME.test(error.message) &&
+		!hasAppFrame(event)
+	);
+}
+
+/**
+ * Whether a rejection is an object without a single key (`{}`), no `Error`: it carries no message,
+ * no stack and nothing to find its source by (#781). The app rejects with errors only (urql's
+ * `CombinedError`, SvelteKit's `{ status, message }` is `isHandledPageError`).
+ */
+export function isEmptyRejection(error: unknown) {
+	if (typeof error !== 'object' || error === null) return false;
+	const prototype = Object.getPrototypeOf(error);
+	if (prototype !== Object.prototype && prototype !== null) return false;
+	return Reflect.ownKeys(error).length === 0;
 }
 
 /**
@@ -307,10 +348,11 @@ const UNSUPPORTED_BROWSER = 'The browser is too old to run the app';
  * preload) and `logger.error`. Drops requests that never reached a running app
  * (`isConnectionError`), answers carrying only resolver errors the API masked and reported itself
  * (`isMaskedApiError`), SvelteKit's error for a page `handleError` handled (`isHandledPageError`),
- * errors of scripts that are not the app's (`isForeignCode`, `isForeignRejection`), anything
+ * errors of scripts that are not the app's (`isForeignCode`, `isForeignRejection`,
+ * `isMinifiedForeignError`), rejections with an empty object (`isEmptyRejection`), anything
  * from a browser too old to run the app (`missingBuiltIns`), the editor's failed selection
  * measuring (`isEditorMeasuringError`), and imports `staleBuildExcuse` explains, with a warning
- * for the last four.
+ * for all but the first three.
  */
 export function clientNoiseFilter({
 	warn,
@@ -325,8 +367,16 @@ export function clientNoiseFilter({
 			warn(UNSUPPORTED_BROWSER, error);
 			return null;
 		}
-		if (isForeignCode(event) || isForeignRejection(error)) {
+		if (
+			isForeignCode(event) ||
+			isForeignRejection(error) ||
+			isMinifiedForeignError({ error, event })
+		) {
 			warn('A script that is not the app’s failed', error);
+			return null;
+		}
+		if (isEmptyRejection(error)) {
+			warn('A promise was rejected with an empty object', error);
 			return null;
 		}
 		if (isEditorMeasuringError(error)) {
