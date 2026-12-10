@@ -57,6 +57,22 @@
 
 	const resetResolution = () => resolutionStore.replaceResolution(createEmptyResolution(''));
 
+	const context = await fetchNewResolutionContext({ conferenceId, userId: currentUser.sub });
+	const delegationMember = $derived(context.delegationMember);
+	let delegation = $derived(delegationMember.delegation);
+	let conference = $derived(context.conference);
+	let isNSA = $derived(delegation.assignedRole?.kind === 'NON_STATE_ACTOR');
+
+	let form = superForm(context.form, {
+		onSubmit: (input) => {
+			// We don't want to send a POST request to the server, instead we are handling the GraphQL mutation locally
+			input.cancel();
+		}
+	});
+	let { form: formData } = $derived(form);
+
+	// Created once the form exists: the recovery modal renders as soon as the draft does, and
+	// restoring writes into the form, which before the context had loaded was not there yet (#772).
 	const draft = createDraftAutosave<ResolutionDraft, Resolution>({
 		storageKey: `resolutionDraft_${conferenceId}`,
 		options: {
@@ -77,20 +93,6 @@
 			resetEditor: resetResolution
 		}
 	});
-
-	const context = await fetchNewResolutionContext({ conferenceId, userId: currentUser.sub });
-	const delegationMember = $derived(context.delegationMember);
-	let delegation = $derived(delegationMember.delegation);
-	let conference = $derived(context.conference);
-	let isNSA = $derived(delegation.assignedRole?.kind === 'NON_STATE_ACTOR');
-
-	let form = superForm(context.form, {
-		onSubmit: (input) => {
-			// We don't want to send a POST request to the server, instead we are handling the GraphQL mutation locally
-			input.cancel();
-		}
-	});
-	let { form: formData } = $derived(form);
 
 	const agendaItems = $derived(
 		agendaItemOptions({

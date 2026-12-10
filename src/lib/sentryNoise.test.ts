@@ -5,6 +5,7 @@ import {
 	clientErrorHandler,
 	clientNoiseFilter,
 	isFailedFetch,
+	isEmptyRejection,
 	isForeignCode,
 	isHandledPageError,
 	isStaleBuildError,
@@ -143,6 +144,44 @@ describe('clientNoiseFilter', () => {
 		expect(warn).toHaveBeenCalledWith('A script that is not the app’s failed', error);
 		const ours = withFrames(['undefined', 'https://x/_app/immutable/chunks/a.js']);
 		expect(await drop(ours, { originalException: error })).toBe(ours);
+	});
+
+	test('drops, with a warning, stackless errors named only by a minified name (#775)', async () => {
+		const { drop, warn } = setup();
+		const stackless = { event_id: '1' };
+		for (const message of ['Na', 'ra', 'Ma`prod']) {
+			const error = new Error(message);
+			expect(await drop(stackless, { originalException: error })).toBe(null);
+			expect(warn).toHaveBeenCalledWith('A script that is not the app’s failed', error);
+		}
+		const native = withFrames(['[native code]', '[native code]']);
+		expect(await drop(native, { originalException: new Error('Ma`prod') })).toBe(null);
+	});
+
+	test('keeps short messages thrown in the app, and errors with words or another type', async () => {
+		const { drop, warn } = setup();
+		const ours = withFrames(['https://x/_app/immutable/chunks/a.js']);
+		expect(await drop(ours, { originalException: new Error('Na') })).toBe(ours);
+		const stackless = { event_id: '1' };
+		for (const error of [
+			new Error('Not found'),
+			new Error('Something broke'),
+			new Error('boom'),
+			new Error(''),
+			new TypeError('Na')
+		]) {
+			expect(await drop(stackless, { originalException: error })).toBe(stackless);
+		}
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	test('drops, with a warning, a rejection with an empty object (#781)', async () => {
+		const { drop, warn } = setup();
+		const event = { event_id: '1' };
+		const empty = {};
+		expect(await drop(event, { originalException: empty })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('A promise was rejected with an empty object', empty);
+		expect(await drop(event, { originalException: { reason: 'x' } })).toBe(event);
 	});
 
 	test('drops answers carrying only resolver errors the API masked and reported', async () => {
@@ -376,6 +415,24 @@ describe('isForeignCode', () => {
 		expect(isForeignCode({})).toBe(false);
 		expect(isForeignCode({ exception: { values: [{}] } })).toBe(false);
 		expect(isForeignCode(withFrames([]))).toBe(false);
+	});
+});
+
+describe('isEmptyRejection', () => {
+	test('takes objects without a key', () => {
+		expect(isEmptyRejection({})).toBe(true);
+		expect(isEmptyRejection(Object.create(null))).toBe(true);
+	});
+
+	test('keeps errors, objects with keys and other values', () => {
+		expect(isEmptyRejection(new Error())).toBe(false);
+		expect(isEmptyRejection({ status: 500 })).toBe(false);
+		expect(isEmptyRejection({ [Symbol('x')]: 1 })).toBe(false);
+		expect(isEmptyRejection([])).toBe(false);
+		expect(isEmptyRejection(new Map())).toBe(false);
+		expect(isEmptyRejection(null)).toBe(false);
+		expect(isEmptyRejection(undefined)).toBe(false);
+		expect(isEmptyRejection('')).toBe(false);
 	});
 });
 

@@ -37,6 +37,9 @@
 	import ReviewDraftFooter from './ReviewDraftFooter.svelte';
 	import ReviewDraftBanner from './ReviewDraftBanner.svelte';
 	import ReviewSentNotice from './ReviewSentNotice.svelte';
+	import ReviewsInProgressNotice from './ReviewsInProgressNotice.svelte';
+	import ReviewSubmitOthersWarning from './ReviewSubmitOthersWarning.svelte';
+	import { asksBeforeWriting, inProgressLines, overtakenByReview } from '../reviewsInProgress';
 	import NextPaperModal from './NextPaperModal.svelte';
 	import { createPersistedState } from '#lib/state/persistedState.svelte.js';
 	import ReviewAnonymityToggle from './ReviewAnonymityToggle.svelte';
@@ -90,6 +93,7 @@
 		lastEditedVia: true,
 		createdAt: true,
 		updatedAt: true,
+		startedAt: true,
 		paperVersion: { version: true }
 	} as const;
 	const storedDraft = $derived(
@@ -107,6 +111,34 @@
 	const draftLastEditedVia = $derived(storedDraft?.lastEditedVia);
 	const draftCreatedAt = $derived(storedDraft?.createdAt);
 	const draftUpdatedAt = $derived(storedDraft?.updatedAt);
+
+	// Who else is working on a review of this paper (never whether a person or an assistant wrote
+	// their draft), and when the paper's reviews were sent, to tell whether one overtook this draft.
+	const [othersDrafts, reviewedPaper] = $derived(
+		await Promise.all([
+			client.liveQuery.reviewDraftsInProgress({
+				__args: { conferenceId, paperId },
+				reviewerId: true,
+				reviewerGivenName: true,
+				reviewerFamilyName: true,
+				startedAt: true,
+				lastChangedAt: true
+			}),
+			client.liveQuery.paper({
+				__args: { id: paperId },
+				versions: { reviews: { createdAt: true } }
+			})
+		])
+	);
+	const othersLines = $derived(inProgressLines({ drafts: othersDrafts, now: new Date() }));
+	const reviewTimes = $derived(
+		reviewedPaper?.versions.flatMap((version) => version.reviews.map((r) => r.createdAt)) ?? []
+	);
+	const overtaken = $derived(
+		hasDraft && overtakenByReview({ draftStartedAt: storedDraft?.startedAt, reviewTimes })
+	);
+	// Chosen to write a review although somebody else is working on one.
+	let startedAnyway = $state(false);
 
 	// Seeded once from the draft: re-reading it while the reviewer types would discard their edits.
 	const initialDraft = await client.query.myPaperReviewDraft({
@@ -142,6 +174,19 @@
 			// nothing to forget where storage is blocked
 		}
 	}
+
+	const askingFirst = $derived(
+		asksBeforeWriting({
+			othersWorking: othersDrafts.length,
+			hasOwnDraft: hasDraft || legacyPending,
+			startedAnyway
+		})
+	);
+
+	// After the review went out, only the review sent shows.
+	const noticeLines = $derived(reviewed ? [] : othersLines);
+	const showOvertaken = $derived(overtaken && !reviewed);
+	const editorBlockClass = $derived(askingFirst ? 'hidden' : 'contents');
 
 	// Review form state
 	let reviewComments = writable<JSONContent>(
@@ -598,6 +643,13 @@
 		onKeepMine={keepMine}
 	/>
 
+	<ReviewsInProgressNotice
+		lines={noticeLines}
+		asking={askingFirst}
+		overtaken={showOvertaken}
+		onStartAnyway={() => (startedAnyway = true)}
+	/>
+
 	{#if reviewed}
 		<ReviewSentNotice
 			bind:this={sentNotice}
@@ -613,48 +665,51 @@
 			<span>{m.noStatusTransitionsAvailable()}</span>
 		</div>
 	{:else}
-		<!-- Comments Editor -->
-		<div data-tour="paperhub.review.comments" bind:this={commentsContainer}>
-			{#key editorKey}
-				<PaperEditor.ReviewFormat
-					contentStore={reviewComments}
-					{quoteToInsert}
-					{onQuoteInserted}
-					{paperContainer}
-					{snippets}
+		<!-- The editor shows once the reviewer chose to write a review anyway (above) -->
+		<div class={editorBlockClass}>
+			<!-- Comments Editor -->
+			<div data-tour="paperhub.review.comments" bind:this={commentsContainer}>
+				{#key editorKey}
+					<PaperEditor.ReviewFormat
+						contentStore={reviewComments}
+						{quoteToInsert}
+						{onQuoteInserted}
+						{paperContainer}
+						{snippets}
+					/>
+				{/key}
+			</div>
+
+			<!-- Status Selector -->
+			<ReviewStatusPicker transitions={availableTransitions} bind:selected={selectedStatus} />
+
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+				<ReviewAnonymityToggle
+					bind:choice={() => anonymity, (next) => (anonymityStore.current = next)}
 				/>
-			{/key}
-		</div>
 
-		<!-- Status Selector -->
-		<ReviewStatusPicker transitions={availableTransitions} bind:selected={selectedStatus} />
+				<button
+					class="btn btn-primary grow"
+					data-tour="paperhub.review.submit"
+					onclick={openConfirmModal}
+					disabled={isSubmitting || !anonymityComplete}
+				>
+					{#if isSubmitting}
+						<span class="loading loading-spinner loading-sm"></span>
+					{:else}
+						<i aria-hidden="true" class="ph-duotone ph-paper-plane-tilt"></i>
+					{/if}
+					{m.submitReview()}
+				</button>
+			</div>
 
-		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-			<ReviewAnonymityToggle
-				bind:choice={() => anonymity, (next) => (anonymityStore.current = next)}
+			<ReviewDraftFooter
+				saveState={saver.state}
+				hasDraft={hasDraft || legacyPending}
+				disabled={isSubmitting}
+				onDiscard={() => (showDiscardModal = true)}
 			/>
-
-			<button
-				class="btn btn-primary grow"
-				data-tour="paperhub.review.submit"
-				onclick={openConfirmModal}
-				disabled={isSubmitting || !anonymityComplete}
-			>
-				{#if isSubmitting}
-					<span class="loading loading-spinner loading-sm"></span>
-				{:else}
-					<i aria-hidden="true" class="ph-duotone ph-paper-plane-tilt"></i>
-				{/if}
-				{m.submitReview()}
-			</button>
 		</div>
-
-		<ReviewDraftFooter
-			saveState={saver.state}
-			hasDraft={hasDraft || legacyPending}
-			disabled={isSubmitting}
-			onDiscard={() => (showDiscardModal = true)}
-		/>
 	{/if}
 </div>
 
@@ -678,6 +733,7 @@
 			<i aria-hidden="true" class="ph-duotone ph-warning"></i>
 			<span>{m.reviewSubmissionWarning()}</span>
 		</div>
+		<ReviewSubmitOthersWarning lines={othersLines} />
 		<p class="text-sm text-base-content/70">{submissionNotice}</p>
 	</div>
 

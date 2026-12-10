@@ -103,7 +103,7 @@ Solange du schreibst, speichert DELEGATOR dein Feedback zu diesem Papier als dei
 
 ### Review-Entwürfe {#review-drafts}
 
-Pro Papier hast du höchstens einen Entwurf. Nur du siehst ihn. Weder die Delegation noch andere aus dem Team, auch nicht die Projektleitung, lesen ihn. Ein Entwurf schickt keine E-Mail, ändert keinen Status und zählt nirgends als Feedback.
+Pro Papier hast du höchstens einen Entwurf. Nur du liest ihn. Weder die Delegation noch andere aus dem Team, auch nicht die Projektleitung, lesen ihn. Ein Entwurf schickt keine E-Mail, ändert keinen Status und zählt nirgends als Feedback. Wer sonst Papiere begutachtet, sieht aber, dass du an einem Feedback arbeitest (siehe [Wer gerade begutachtet](#reviews-in-progress)).
 
 Einen Entwurf kann auch ein [KI-Assistent](./ai-access#review-drafts) für dich anlegen. Dann steht über dem Editor **Entwurf (vom KI-Assistenten angelegt, …)** mit der Zeit. Lies ihn, ändere ihn wie dein eigenes Feedback und gib ihn mit **Bewertung abgeben** ab. Erst dann erfahren die Verfasser\*innen davon. Das abgegebene Feedback sieht aus wie jedes andere.
 
@@ -116,6 +116,15 @@ Einen Entwurf kann auch ein [KI-Assistent](./ai-access#review-drafts) für dich 
 Öffnest du ein Papier, für das ein Entwurf bereitliegt, bleibt die Seite oben beim Papier. Solange das Formular noch nicht zu sehen ist, steht unten am Bildschirm **Für dieses Papier liegt ein Review-Entwurf bereit**: von wem der Entwurf ist und wann er zuletzt gespeichert wurde, welchen Status er vorschlägt und, falls er für eine ältere Version geschrieben wurde, für welche. **Zum Entwurf** bringt dich zum Formular, der Cursor steht dann im Text. Sobald das Formular auf dem Bildschirm ist, verschwindet der Hinweis.
 
 In den Papierlisten markiert ein Stift-Symbol die Papiere, für die ein Entwurf von dir bereitliegt.
+
+### Wer gerade begutachtet {#reviews-in-progress}
+
+Damit ein Papier nicht doppelt begutachtet wird, sehen alle, die im Team Papiere begutachten, wer schon an einem Feedback zur aktuellen Version eines Papiers arbeitet: den Namen, seit wann und wann der Entwurf zuletzt geändert wurde. Die Zeiten sind auf die Stunde gerundet. Was im Entwurf steht, welchen Status er vorschlägt und ob ihn die Person selbst oder ein KI-Assistent geschrieben hat, sieht niemand außer ihr. Die Delegation sieht davon nichts. Ein Entwurf zu einer älteren Version zählt nicht mehr.
+
+- In den Papierlisten markiert ein Personen-Symbol diese Papiere. Fährst du darüber, steht dort, wer daran arbeitet und seit wann.
+- Auf dem Papier steht über dem Formular **Jemand bewertet dieses Papier schon**. Hast du selbst noch keinen Entwurf, öffnet sich der Editor erst, wenn du **Trotzdem ein Review schreiben** wählst. Sprecht euch am besten vorher ab.
+- Gibst du ein Feedback ab, während noch jemand anderes an einem arbeitet, nennt die Rückfrage vor dem Abgeben diese Personen noch einmal.
+- Hat jemand anderes Feedback abgegeben, seit du deinen Entwurf begonnen hast, weist DELEGATOR dich darauf hin. Dein Entwurf bleibt. Schau dir das Feedback in der Historie an, bevor du deins abgibst.
 
 ## Was die Verfasser\*innen erfahren {#author-notification}
 

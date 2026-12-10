@@ -50,6 +50,7 @@ import {
 } from './seed-dev/duplicates';
 import { conferencePlans } from './seed-dev/plans';
 import { addMessages, addMessagingAccountSettings } from './seed-dev/messages';
+import { addMessageVolume } from './seed-dev/messageVolume';
 import { addAnnouncements } from './seed-dev/announcements';
 import { addNotifications, addSlackWorkspaces } from './seed-dev/notifications';
 import { addGuide, addGuideBasics } from './seed-dev/guide';
@@ -123,6 +124,7 @@ for (const plan of conferencePlans) {
 	addWaitingList({ cs, personaUserId: 'dev-waitlist' });
 	addPapers(cs);
 	addMessages(cs);
+	addMessageVolume(cs);
 	addNotifications(cs);
 	addSurveys(cs);
 	// after the surveys: an announcement is for one of their choices

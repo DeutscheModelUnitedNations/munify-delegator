@@ -5,7 +5,9 @@ import type { AppLinks } from './appLinks';
  * `paper_queue`: the papers waiting for a review, oldest first, for whoever reviews papers. It
  * reads what the paper hub reads (`findPapersGroupedByCommittee`, `findIntroductionPapers`), so
  * the read ability decides which papers come back, and the caller's own review drafts
- * (`myPaperReviewDrafts`), so an assistant sees what it or the reviewer already started.
+ * (`myPaperReviewDrafts`), so an assistant sees what it or the reviewer already started, and the
+ * other reviewers' (`reviewDraftsInProgress`), so it does not start on a paper somebody else is
+ * reviewing. Those name nobody.
  */
 
 const PAPER_FIELDS = `
@@ -24,6 +26,7 @@ query McpPaperQueue($conferenceId: ID!) {
 	}
 	findIntroductionPapers(conferenceId: $conferenceId) { ${PAPER_FIELDS} }
 	myPaperReviewDrafts(conferenceId: $conferenceId) { paperId updatedAt lastEditedVia }
+	reviewDraftsInProgress(conferenceId: $conferenceId) { paperId startedAt lastChangedAt }
 }`;
 
 const PAPER_STATUSES = ['SUBMITTED', 'CHANGES_REQUESTED', 'ACCEPTED', 'DRAFT', 'REVISED'] as const;
@@ -92,6 +95,9 @@ export const paperQueueDataSchema = z.object({
 	findIntroductionPapers: z.array(paperSchema),
 	myPaperReviewDrafts: z.array(
 		z.object({ paperId: z.string(), updatedAt: dateTime, lastEditedVia: z.string() })
+	),
+	reviewDraftsInProgress: z.array(
+		z.object({ paperId: z.string(), startedAt: dateTime, lastChangedAt: dateTime })
 	)
 });
 
@@ -115,7 +121,11 @@ export const paperQueueFilterSchema = z
 		withoutMyDraft: z
 			.boolean()
 			.optional()
-			.describe('Leave out papers you already have a review draft of.')
+			.describe('Leave out papers you already have a review draft of.'),
+		withoutOthersDrafts: z
+			.boolean()
+			.optional()
+			.describe('Leave out papers another reviewer is already working on (has a draft of).')
 	})
 	.describe('Narrows the list; every condition given must hold.');
 
@@ -156,11 +166,12 @@ export function roleLabel(paper: { delegation: z.infer<typeof paperDelegationSch
 function matchesFilter({
 	placed,
 	filter,
-	drafted
+	excluded
 }: {
 	placed: PlacedPaper;
 	filter: PaperQueueFilter;
-	drafted: ReadonlySet<string>;
+	/** Papers a draft filter leaves out (`excludedByDrafts`). */
+	excluded: ReadonlySet<string>;
 }) {
 	const { paper } = placed;
 	const statuses = filter.status ?? WAITING_STATUSES;
@@ -171,9 +182,24 @@ function matchesFilter({
 		!filter.agendaItemId || placed.agendaItem?.id === filter.agendaItemId,
 		!filter.type || paper.type === filter.type,
 		!filter.role || role?.toLowerCase() === filter.role.toLowerCase(),
-		!filter.withoutMyDraft || !drafted.has(paper.id)
+		!excluded.has(paper.id)
 	];
 	return conditions.every(Boolean);
+}
+
+/** The papers the draft filters leave out: with the caller's draft, with another reviewer's. */
+function excludedByDrafts({
+	filter,
+	drafted,
+	draftedByOthers
+}: {
+	filter: PaperQueueFilter;
+	drafted: ReadonlySet<string>;
+	draftedByOthers: ReadonlySet<string>;
+}) {
+	const mine = filter.withoutMyDraft ? [...drafted] : [];
+	const others = filter.withoutOthersDrafts ? [...draftedByOthers] : [];
+	return new Set([...mine, ...others]);
 }
 
 /**
@@ -209,7 +235,7 @@ function tally<T>({ items, of }: { items: readonly T[]; of: (item: T) => string 
 /**
  * The papers matching `filter` (by default those waiting for a review), the longest waiting first,
  * a page of them with their committee, agenda item, role, version, reviews so far, the caller's
- * draft and a link; and a summary of the conference's papers by status and of the waiting ones by
+ * draft, the other reviewers' drafts (since when, to the hour; nobody named) and a link; and a summary of the conference's papers by status and of the waiting ones by
  * committee.
  */
 export function paperQueue({
@@ -228,8 +254,11 @@ export function paperQueue({
 	const all = placedPapers(data);
 	const drafts = new Map(data.myPaperReviewDrafts.map((draft) => [draft.paperId, draft]));
 	const drafted = new Set(drafts.keys());
+	const othersDrafts = Map.groupBy(data.reviewDraftsInProgress, (draft) => draft.paperId);
+	const draftedByOthers = new Set(othersDrafts.keys());
+	const excluded = excludedByDrafts({ filter, drafted, draftedByOthers });
 	const selected = all
-		.filter((placed) => matchesFilter({ placed, filter, drafted }))
+		.filter((placed) => matchesFilter({ placed, filter, excluded }))
 		.sort((a, b) => (waitingSince(a.paper) ?? '').localeCompare(waitingSince(b.paper) ?? ''));
 	const waiting = all.filter((placed) => WAITING_STATUSES.includes(placed.paper.status));
 	return {
@@ -240,7 +269,8 @@ export function paperQueue({
 				items: waiting,
 				of: (placed) => placed.committee?.abbreviation ?? 'introduction papers'
 			}),
-			myDrafts: drafts.size
+			myDrafts: drafts.size,
+			inProgressByOthers: draftedByOthers.size
 		},
 		matching: selected.length,
 		offset,
@@ -262,7 +292,10 @@ export function paperQueue({
 				reviews,
 				firstReview: reviews === 0,
 				lastReview: lastReview(paper),
-				myDraft: draft ? { updatedAt: draft.updatedAt, lastEditedVia: draft.lastEditedVia } : null
+				myDraft: draft ? { updatedAt: draft.updatedAt, lastEditedVia: draft.lastEditedVia } : null,
+				othersWorkingOnIt: (othersDrafts.get(paper.id) ?? []).map(
+					({ startedAt, lastChangedAt }) => ({ startedAt, lastChangedAt })
+				)
 			};
 		})
 	};

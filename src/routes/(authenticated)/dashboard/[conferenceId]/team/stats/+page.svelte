@@ -21,6 +21,10 @@
 	import PostalShipments from './widgets/PostalShipments.svelte';
 	import PaymentTransfers from './widgets/PaymentTransfers.svelte';
 	import PaperStats from './widgets/PaperStats.svelte';
+	import MessageCounts from './widgets/MessageCounts.svelte';
+	import MessageTimeline from './widgets/MessageTimeline.svelte';
+	import MessageReach from './widgets/MessageReach.svelte';
+	import MessageNetwork from './widgets/MessageNetwork.svelte';
 	import Maps from './widgets/Maps.svelte';
 	import HistoryComparison from './widgets/HistoryComparison.svelte';
 	import type { PageProps } from './$types';
@@ -70,6 +74,11 @@
 	<CommitteeFillRates {conferenceId} />
 
 	<PaperStats {conferenceId} />
+
+	<MessageCounts {conferenceId} />
+	<MessageTimeline {conferenceId} />
+	<MessageReach {conferenceId} />
+	<MessageNetwork {conferenceId} />
 
 	<RegistrationTimeline {conferenceId} />
 

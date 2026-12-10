@@ -1,8 +1,17 @@
-import { snakeCase, text, timestamp, integer, date, boolean } from 'drizzle-orm/pg-core';
+import {
+	snakeCase,
+	text,
+	timestamp,
+	integer,
+	date,
+	boolean,
+	doublePrecision
+} from 'drizzle-orm/pg-core';
 import { foodPreference, gender } from './users';
 import { administrativeStatus } from './participants';
 import { paperStatus, paperType } from './papers';
 import { conferenceRoleKind } from './roles';
+import { chatInbox, chatKind } from './messages';
 
 /**
  * The statistics dashboard's materialized views, created by hand in the
@@ -159,6 +168,70 @@ export const statisticsPapers = snakeCase
 		committeeName: text(),
 		committeeAbbreviation: text(),
 		count: integer().notNull()
+	})
+	.existing();
+
+/**
+ * The messages section (`statistics_messages` migration): only what participants wrote, never a
+ * text or a person.
+ */
+export const statisticsMessages = snakeCase
+	.materializedView('statistics_messages', {
+		conferenceId: text().notNull(),
+		kind: chatKind().notNull(),
+		inbox: chatInbox(),
+		/** The committee of a chairs' or consultants' inbox. */
+		committeeId: text(),
+		chats: integer().notNull(),
+		messages: integer().notNull()
+	})
+	.existing();
+
+/** Participants' messages per kind of chat, local day and hour (the conference's time zone). */
+export const statisticsMessageTimes = snakeCase
+	.materializedView('statistics_message_times', {
+		conferenceId: text().notNull(),
+		kind: chatKind().notNull(),
+		day: date({ mode: 'string' }).notNull(),
+		hour: integer().notNull(),
+		messages: integer().notNull()
+	})
+	.existing();
+
+/** The seated participants by the kinds of chat they wrote in at least once. */
+export const statisticsMessageReach = snakeCase
+	.materializedView('statistics_message_reach', {
+		conferenceId: text().notNull(),
+		wroteTeam: boolean().notNull(),
+		wroteDirect: boolean().notNull(),
+		wroteDelegationGroup: boolean().notNull(),
+		wroteCommitteeGroup: boolean().notNull(),
+		wroteRoleGroup: boolean().notNull(),
+		participants: integer().notNull()
+	})
+	.existing();
+
+/** How the team inboxes answer: one row per conference with team chats. */
+export const statisticsMessageResponses = snakeCase
+	.materializedView('statistics_message_responses', {
+		conferenceId: text().notNull(),
+		answered: integer().notNull(),
+		unanswered: integer().notNull(),
+		medianSeconds: doublePrecision(),
+		waiting: integer().notNull(),
+		archived: integer().notNull()
+	})
+	.existing();
+
+/** Direct messages from the writer's seat (committee, custom role or OTHER) to the reader's. */
+export const statisticsMessageNetwork = snakeCase
+	.materializedView('statistics_message_network', {
+		conferenceId: text().notNull(),
+		fromKind: text({ enum: ['COMMITTEE', 'ROLE', 'OTHER'] }).notNull(),
+		fromId: text(),
+		toKind: text({ enum: ['COMMITTEE', 'ROLE', 'OTHER'] }).notNull(),
+		toId: text(),
+		messages: integer().notNull()
 	})
 	.existing();
 

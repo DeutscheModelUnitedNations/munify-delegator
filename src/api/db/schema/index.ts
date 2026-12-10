@@ -159,5 +159,10 @@ export {
 	statisticsCommitteeFill,
 	statisticsWaitingList,
 	statisticsPapers,
+	statisticsMessages,
+	statisticsMessageTimes,
+	statisticsMessageReach,
+	statisticsMessageResponses,
+	statisticsMessageNetwork,
 	statisticsRefreshedAt
 } from './statistics';
