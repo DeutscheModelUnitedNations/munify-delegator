@@ -10,11 +10,10 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, inArray } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
 import { makeSeedCustomConferenceRole } from '../../src/api/db/seed-data/conferenceRole';
-import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singleParticipant';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { detailsFingerprint } from '../../src/routes/(authenticated)/dashboard/[conferenceId]/postal-registration/postalDetails';
 import { upsertConference } from './conference';
-import { upsertParticipant } from './participant';
+import { upsertParticipant, upsertSeatedSingleParticipant } from './participant';
 import { upsertTeamMember } from './teamMember';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
@@ -86,15 +85,11 @@ export async function seedPostalShipments(db: NodePgDatabase) {
 		['sven', participants.sven],
 		['sina', participants.sina]
 	] as const) {
-		const single = {
-			...makeSeedSingleParticipant({ conferenceParticipantId: participantId, applied: true }),
+		await upsertSeatedSingleParticipant(db, {
 			id: `e2e00000pstsingle000${name}`,
-			assignedRoleId: roleId
-		};
-		await db
-			.insert(schema.singleParticipant)
-			.values(single)
-			.onConflictDoUpdate({ target: schema.singleParticipant.id, set: single });
+			participantId,
+			roleId
+		});
 	}
 
 	// Pia stands before sending; nothing of anybody's arrived

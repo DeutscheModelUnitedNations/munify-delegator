@@ -26,6 +26,11 @@ export function statisticsRowsOf(conferenceId: string) {
 			| typeof schema.statisticsCommitteeFill
 			| typeof schema.statisticsWaitingList
 			| typeof schema.statisticsPapers
+			| typeof schema.statisticsMessages
+			| typeof schema.statisticsMessageTimes
+			| typeof schema.statisticsMessageReach
+			| typeof schema.statisticsMessageResponses
+			| typeof schema.statisticsMessageNetwork
 	>(
 		view: V
 	) => once(async () => db.select().from(view).where(eq(view.conferenceId, conferenceId)));
@@ -43,6 +48,12 @@ export function statisticsRowsOf(conferenceId: string) {
 		committeeFill: rowsOf(schema.statisticsCommitteeFill),
 		waitingList: rowsOf(schema.statisticsWaitingList),
 		papers: rowsOf(schema.statisticsPapers),
+		messages: rowsOf(schema.statisticsMessages),
+		messageTimes: rowsOf(schema.statisticsMessageTimes),
+		messageReach: rowsOf(schema.statisticsMessageReach),
+		messageResponses: rowsOf(schema.statisticsMessageResponses),
+		messageNetwork: rowsOf(schema.statisticsMessageNetwork),
+		messagePlaces: once(() => messagePlacesOf(conferenceId)),
 		popularityRoles: once(() => popularityRolesOf(conferenceId))
 	};
 }
@@ -73,6 +84,24 @@ async function popularityRolesOf(conferenceId: string) {
 		})
 	]);
 	return { roles, committees };
+}
+
+/**
+ * The committees and custom roles of a conference, read live: the messages section names the
+ * places of its inboxes and network by their current names.
+ */
+async function messagePlacesOf(conferenceId: string) {
+	const [committees, customRoles] = await Promise.all([
+		db.query.committee.findMany({
+			where: { conferenceId },
+			columns: { id: true, name: true, abbreviation: true }
+		}),
+		db.query.conferenceRole.findMany({
+			where: { conferenceId, kind: 'CUSTOM' },
+			columns: { id: true, name: true, abbreviation: true, icon: true }
+		})
+	]);
+	return { committees, customRoles };
 }
 
 export type StatisticsRows = ReturnType<typeof statisticsRowsOf>;

@@ -7562,6 +7562,99 @@ export type SlackWorkspaceInfo = {
 		
 export type SortingParameter = "asc" | "desc";
 		
+export type StatisticsMaskedCount = {
+  count: Int | null,
+  fewerThanFive: Boolean    
+};
+		
+export type StatisticsMessageCommitteeInbox = {
+  abbreviation: String,
+  chairs: () => StatisticsMaskedCount,
+  committeeId: String,
+  consultants: () => StatisticsMaskedCount,
+  name: String    
+};
+		
+export type StatisticsMessageDay = {
+  date: Date,
+  direct: Int,
+  groups: Int,
+  team: Int    
+};
+		
+export type StatisticsMessageEdge = {
+  from: String,
+  messages: Int,
+  to: String    
+};
+		
+export type StatisticsMessageHour = {
+  hour: Int,
+  messages: Int,
+  weekday: Int    
+};
+		
+export type StatisticsMessageInboxes = {
+  chairs: () => StatisticsMaskedCount,
+  consultants: () => StatisticsMaskedCount,
+  participantCare: () => StatisticsMaskedCount,
+  roleSupport: () => StatisticsMaskedCount,
+  trustedPersons: () => StatisticsMaskedCount    
+};
+		
+export type StatisticsMessageNetwork = {
+  edges: () => StatisticsMessageEdge[],
+  nodes: () => StatisticsMessageNode[]    
+};
+		
+export type StatisticsMessageNode = {
+  abbreviation: String | null,
+  icon: String | null,
+  key: String,
+  kind: StatisticsMessageNodeKind,
+  name: String | null,
+  received: Int,
+  sent: Int    
+};
+		
+export type StatisticsMessageNodeKind = "COMMITTEE" | "OTHER" | "ROLE";
+		
+export type StatisticsMessageReach = {
+  seated: Int,
+  wroteAny: Int,
+  wroteCommitteeGroup: Int,
+  wroteDelegationGroup: Int,
+  wroteDirect: Int,
+  wroteRoleGroup: Int,
+  wroteTeam: Int    
+};
+		
+export type StatisticsMessageResponses = {
+  answered: Int,
+  archived: Int,
+  medianMinutes: Int | null,
+  unanswered: Int,
+  waiting: Int    
+};
+		
+export type StatisticsMessagesPerKindChats = {
+  committeeGroups: Int,
+  delegationGroups: Int,
+  direct: Int,
+  roleGroups: Int,
+  team: Int,
+  total: Int    
+};
+		
+export type StatisticsMessagesPerKindMessages = {
+  committeeGroups: Int,
+  delegationGroups: Int,
+  direct: Int,
+  roleGroups: Int,
+  team: Int,
+  total: Int    
+};
+		
 export type StatisticsResult = {
   addresses: () => StatisticsResultAddresses[],
   age: () => StatisticsResultAge,
@@ -7569,6 +7662,7 @@ export type StatisticsResult = {
   countdowns: () => StatisticsResultCountdowns,
   diet: () => StatisticsResultRegisteredParticipantDiet,
   gender: () => StatisticsResultRegisteredParticipantGender,
+  messages: () => StatisticsResultMessages,
   nationalityDistribution: () => StatisticsResultNationality[],
   paperStats: () => StatisticsResultPaperStats,
   paymentTransfers: () => StatisticsResultPaymentTransfers,
@@ -7648,6 +7742,18 @@ export type StatisticsResultCommitteeFillRate = {
 export type StatisticsResultCountdowns = {
   daysUntilConference: Int,
   daysUntilEndRegistration: Int    
+};
+		
+export type StatisticsResultMessages = {
+  chats: () => StatisticsMessagesPerKindChats,
+  committeeInboxes: () => StatisticsMessageCommitteeInbox[],
+  hours: () => StatisticsMessageHour[],
+  inboxes: () => StatisticsMessageInboxes,
+  messages: () => StatisticsMessagesPerKindMessages,
+  network: () => StatisticsMessageNetwork,
+  reach: () => StatisticsMessageReach,
+  responses: () => StatisticsMessageResponses,
+  timeline: () => StatisticsMessageDay[]    
 };
 		
 export type StatisticsResultNationality = {

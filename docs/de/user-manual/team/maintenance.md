@@ -26,7 +26,7 @@ Oben links wählst du unter **Filter**, welche Anmeldungen ein Großteil der Kar
 
 Betreuer\*innen zählen nach den Personen, die sie betreuen: als beworben, wenn eine davon sich beworben hat, und mit Rolle, wenn eine beworbene davon eine Rolle hat. Der Filter merkt sich deine Wahl in diesem Browser.
 
-Immer die ganze Konferenz zeigen, egal was der Filter sagt: **Betreuer\*innen-Übersicht**, **Warteliste**, **Post- & Zahlungsfortschritt**, **Gremien-Auslastung**, **Paper-Übersicht** und das Diagramm **Gremienzuweisung**.
+Immer die ganze Konferenz zeigen, egal was der Filter sagt: **Betreuer\*innen-Übersicht**, **Warteliste**, **Post- & Zahlungsfortschritt**, **Gremien-Auslastung**, **Paper-Übersicht**, alle Karten zu [Nachrichten](#messages) und das Diagramm **Gremienzuweisung**.
 
 ### Die Karten
 
@@ -48,6 +48,21 @@ Immer die ganze Konferenz zeigen, egal was der Filter sagt: **Betreuer\*innen-Ü
 - **Schulstatistik**: Delegationsmitglieder und Einzelteilnehmende nach ihrer eigenen Schule, als Balkendiagramm der 15 größten oder als Tabelle aller.
 - **Ernährungsweise** und **Geschlecht**: je für Delegationsmitglieder, Einzelteilnehmer\*innen, Betreuer\*innen, die selbst kommen, und alle Teammitglieder. Die Teammitglieder zählen unabhängig vom Filter.
 - **Geografische Verteilung**: eine Karte mit Markierungen je Postleitzahlbereich (die ersten drei Ziffern). Unter **3D-Säulen** kippt die Karte, und jeder Bereich wird zu einer Säule, deren Höhe und Farbe die Zahl der Personen zeigen. **Punkte** schaltet zurück. Die Schaltfläche mit den vier Ecken zeigt die Karte samt dieser Umschaltung im Vollbild (**Esc** beendet es).
+
+### Nachrichten {#messages}
+
+Unter der Paper-Übersicht zählen sechs Karten, was Teilnehmende in den [Nachrichten](./communication#messages) geschrieben haben. Gezählt wird nur, was Teilnehmende geschrieben haben, nie die Antworten des Teams. Von der Teilnehmendenbetreuung ausgeblendete Nachrichten zählen mit, sie wurden ja geschrieben. Keine Karte zeigt einen Text oder einen Namen, und der Filter gilt für keine davon.
+
+- **Nachrichten**: wie viele Nachrichten **An das Team**, **Zwischen Teilnehmenden** und in **Delegationsgruppen**, **Gremiengruppen** und **Rollengruppen** gingen, jeweils mit der Zahl der Chats. **An das Team, nach Postfach** teilt die Nachrichten ans Team auf Teilnehmendenbetreuung, Vorsitz, Gremienberatung, Vertrauenspersonen und Betreuung der Einzelrollen auf. **Vorsitz und Gremienberatung nach Gremium** zeigt dasselbe je Gremium. Die Vertrauenspersonen stehen immer nur zusammen da, nie einzeln.
+- **Nachrichten pro Tag**: je Tag die Nachrichten ans Team, zwischen Teilnehmenden und in Gruppen, gestapelt.
+- **Wann geschrieben wird**: eine Wärmekarte nach Wochentag und Uhrzeit. Je dunkler ein Feld, desto mehr Nachrichten fielen in diese Stunde.
+- **Wer schreibt**: wie viele der Teilnehmenden mit veröffentlichter Rolle mindestens einmal geschrieben haben, insgesamt und je Art von Chat, dazu die Nachrichten pro Chat.
+- **Antworten des Teams**: die mittlere Zeit (Median), bis das Team antwortet, über alle Postfächer. Eine Frage ist eine Nachricht, mit der ein Chat beginnt oder die auf eine Antwort des Teams folgt. Beantwortet ist sie mit der nächsten Nachricht des Teams. **Warten auf Antwort** zählt die Chats, in denen zuletzt die teilnehmende Person geschrieben hat und die nicht im Archiv liegen. **Archiviert** zählt die archivierten Chats.
+- **Wer wem schreibt**: ein Netz aus Gremien und Einzelrollen. Ein Pfeil führt von denen, die eine Direktnachricht schreiben, zu denen, die sie lesen. Je dicker er ist, desto mehr Nachrichten. Eine Schleife steht für Nachrichten innerhalb desselben Gremiums. **Ohne Gremium** fasst Delegierte ohne Gremium und Personen ohne Platz zusammen. **Als Tabelle anzeigen** listet dieselben Zahlen.
+
+:::note Kleine Zahlen
+Die Statistiken sieht das ganze Team. Eine kleine Zahl könnte deshalb verraten, wer geschrieben hat, etwa wenn nur eine Person an die Vertrauenspersonen geschrieben hat. Die Aufteilung nach Postfach und nach Gremium zeigt Werte von 1 bis 4 deshalb nur als **<5**. Solange sich ein solcher Wert aus der Summe ausrechnen ließe, stehen weitere Werte als **verborgen**, die kleinsten zuerst. Die Summen, die Tage, die Wärmekarte und das Netz zeigen genaue Zahlen. Haben alle zusammen nur 1 bis 4 Nachrichten an das Team geschrieben, und alle an dasselbe Postfach, verrät die Summe deshalb, wie viele es dort waren.
+:::
 
 ### Historienvergleich {#history}
 

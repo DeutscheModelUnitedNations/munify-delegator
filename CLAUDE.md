@@ -541,6 +541,10 @@ bun run preview
   `mcpEnabled`, switches off on 400/401/403/404/410 and mails its owner. Tokens are sealed with
   `createSecretBox` (`#api/services/secretBox`) and never answered. All of it is the caller's own,
   never an AI assistant's. `e2e/authorization/agenda-item-follows.spec.ts`.
+- **Message statistics** (`messages.md`, last bullet): the statistics page counts what
+  participants wrote, from materialized views that keep no text, author or trusted person; the
+  by-inbox and by-committee breakdowns withhold 1–4 (`maskCounts`). The active seed conference has
+  weeks of anonymous chats for it (`seed-dev/messageVolume.ts`, plan flag `with.messageVolume`).
 - **Paper types per role** (`#lib/helpers/paperTypes`): five conference switches
   (`nsaIntroductionPapers`, `nsaPositionPapers`, `nsaWorkingPapers`, `nationPositionPapers`,
   `nationWorkingPapers`) decide which papers delegates may start; the paperhub tiles, the new paper
