@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
-	import { confirmDialog } from '#lib/state/dialogs.svelte.js';
+	import { fetchTeamAccess } from '#lib/api/teamAccess';
+	import { acceptsApplications } from '#lib/helpers/applicationReadiness';
+	import { canManageParticipants } from '#lib/helpers/teamAccess';
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import { toast } from 'svelte-sonner';
 	import ApplicationReview from './ApplicationReview.svelte';
+	import ApplicationStatusActions from './ApplicationStatusActions.svelte';
 	import ApplicationTexts from './ApplicationTexts.svelte';
-	import AppliedBadge from './AppliedBadge.svelte';
 	import WishList from './WishList.svelte';
 	import Section from '../ui/Section.svelte';
 	import { delegationWishes, type Wish } from './wishes';
@@ -29,7 +31,7 @@
 		delegationId: string;
 		conferenceId: string;
 	}) {
-		const [delegation, conference] = await Promise.all([
+		const [delegation, conference, access] = await Promise.all([
 			client.liveQuery.delegation({
 				__args: { id: delegationId },
 				id: true,
@@ -45,14 +47,21 @@
 					}
 				}
 			}),
-			client.liveQuery.conference({ __args: { id: conferenceId }, id: true, state: true })
+			client.liveQuery.conference({
+				__args: { id: conferenceId },
+				id: true,
+				state: true,
+				applicationDeadline: true,
+				registrationDeadlineGracePeriodMinutes: true
+			}),
+			fetchTeamAccess(conferenceId)
 		]);
-		return { delegation, conference };
+		return { delegation, conference, canChange: canManageParticipants(access) };
 	}
 
 	const data = $derived(await fetchApplication({ delegationId, conferenceId }));
 	const delegation = $derived(data.delegation);
-	const conferenceState = $derived(data.conference.state);
+	const conference = $derived(data.conference);
 	const wishes = $derived(
 		delegationWishes({
 			applications: delegation.appliedForRoles,
@@ -60,16 +69,14 @@
 		})
 	);
 
-	async function revokeApplication() {
-		if (!(await confirmDialog({ text: m.confirmRevokeApplication(), danger: true }))) return;
-		const promise = client.mutate.updateDelegation({
-			__args: { id: delegationId, applied: false },
-			id: true,
-			applied: true
-		});
-		toast.promise(promise, genericPromiseToastMessages);
-		await promise;
-	}
+	const setApplied = (applied: boolean) =>
+		Promise.resolve(
+			client.mutate.updateDelegation({
+				__args: { id: delegationId, applied },
+				id: true,
+				applied: true
+			})
+		);
 
 	let changingWishes = $state(false);
 
@@ -104,17 +111,13 @@
 
 <Section icon="note-pencil" title={m.userCardTabRegistration()} columns>
 	{#snippet actions()}
-		<AppliedBadge applied={delegation.applied} />
-		{#if conferenceState === 'PARTICIPANT_REGISTRATION'}
-			<button
-				class="btn btn-ghost btn-sm text-error"
-				disabled={!delegation.applied}
-				onclick={revokeApplication}
-			>
-				<i aria-hidden="true" class="ph-duotone ph-file-x text-lg"></i>
-				{m.revokeApplication()}
-			</button>
-		{/if}
+		<ApplicationStatusActions
+			applied={delegation.applied}
+			canChange={data.canChange}
+			acceptsApplications={acceptsApplications({ conference })}
+			registrationStage={conference.state === 'PARTICIPANT_REGISTRATION'}
+			{setApplied}
+		/>
 	{/snippet}
 	<div class="min-w-0">
 		<WishList {wishes} onRemove={removeWish} onMoveUp={moveWishUp} busy={changingWishes} />
