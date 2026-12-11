@@ -19,10 +19,18 @@ export const PAGE_SIZE = 1000;
 
 // --- Participants -------------------------------------------------------------------------------
 
+/*
+ * Both participant queries select `user`, which is non-null. Participant care reads every
+ * participant row of its conference, but the person behind it only while they are registered or on
+ * the waiting list (`isCaredForUser`): a row kept after its registration ended (papers, payments)
+ * would answer `user: null` and fail the whole query. The `user` filter keeps only the rows whose
+ * person the caller may read (rumble restricts relation filters to readable rows).
+ */
+
 export const PARTICIPANTS_QUERY = `
 query McpParticipants($conferenceId: ID!, $limit: Int!, $offset: Int!) {
 	conferenceParticipants(
-		where: { conferenceId: { eq: $conferenceId } }
+		where: { conferenceId: { eq: $conferenceId }, user: { id: { isNotNull: true } } }
 		orderBy: { id: asc }
 		limit: $limit
 		offset: $offset
@@ -209,7 +217,7 @@ export function participantOverview({
 export const COUNT_QUERY = `
 query McpParticipantCounts($conferenceId: ID!, $limit: Int!, $offset: Int!) {
 	conferenceParticipants(
-		where: { conferenceId: { eq: $conferenceId } }
+		where: { conferenceId: { eq: $conferenceId }, user: { id: { isNotNull: true } } }
 		orderBy: { id: asc }
 		limit: $limit
 		offset: $offset
