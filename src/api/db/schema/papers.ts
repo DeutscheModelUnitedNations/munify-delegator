@@ -176,7 +176,12 @@ export const reviewerSnippet = snakeCase.table(
 		...defaultIdAndTimestamps,
 		name: text().notNull(),
 		content: jsonb().notNull(),
-		userId: userRef('cascade')
+		userId: userRef('cascade'),
+		/**
+		 * Whether the owner's AI assistant may read the snippet over MCP (and change it there): off
+		 * until the owner switches it on in the app. An assistant never switches it.
+		 */
+		aiReadable: boolean().notNull().default(false)
 	},
 	(table) => [
 		uniqueIndex('reviewer_snippet_user_id_name_key').using(

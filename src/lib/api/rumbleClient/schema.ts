@@ -33834,14 +33834,27 @@ export const schema = {
             },
             "args": [
               {
+                "name": "aiReadable",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Boolean",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "content",
                 "type": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "JSON",
-                    "kind": "SCALAR",
-                    "ofType": null
-                  }
+                  "kind": "SCALAR",
+                  "name": "JSON",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "markdown",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "String",
+                  "ofType": null
                 }
               },
               {
@@ -41747,6 +41760,14 @@ export const schema = {
             },
             "args": [
               {
+                "name": "aiReadable",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Boolean",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "content",
                 "type": {
                   "kind": "SCALAR",
@@ -41763,6 +41784,14 @@ export const schema = {
                     "kind": "SCALAR",
                     "ofType": null
                   }
+                }
+              },
+              {
+                "name": "markdown",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "String",
+                  "ofType": null
                 }
               },
               {
@@ -57089,6 +57118,18 @@ export const schema = {
         "name": "Reviewersnippet",
         "fields": [
           {
+            "name": "aiReadable",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "content",
             "type": {
               "kind": "NON_NULL",
@@ -57118,6 +57159,18 @@ export const schema = {
               "kind": "NON_NULL",
               "ofType": {
                 "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "markdown",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
                 "kind": "SCALAR",
                 "ofType": null
               }
@@ -57205,6 +57258,14 @@ export const schema = {
         "kind": "INPUT_OBJECT",
         "name": "ReviewersnippetOrderInputArgument",
         "inputFields": [
+          {
+            "name": "aiReadable",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
           {
             "name": "content",
             "type": {
@@ -57339,6 +57400,14 @@ export const schema = {
                   "ofType": null
                 }
               }
+            }
+          },
+          {
+            "name": "aiReadable",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
+              "ofType": null
             }
           },
           {

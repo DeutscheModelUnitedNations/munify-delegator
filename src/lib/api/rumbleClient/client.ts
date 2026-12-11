@@ -4229,7 +4229,9 @@ export type Mutation = {
     title?: String | null | undefined
   }) => Resolution,
   createReviewerSnippet: (p: {
-    content: JSON,
+    aiReadable?: Boolean | null | undefined,
+    content?: JSON | null | undefined,
+    markdown?: String | null | undefined,
     name: String
   }) => Reviewersnippet,
   createRoleApplication: (p: {
@@ -5146,8 +5148,10 @@ export type Mutation = {
     webhookId?: ID | null | undefined
   }) => Boolean,
   updateReviewerSnippet: (p: {
+    aiReadable?: Boolean | null | undefined,
     content?: JSON | null | undefined,
     id: ID,
+    markdown?: String | null | undefined,
     name?: String | null | undefined
   }) => Reviewersnippet,
   updateSchool: (p: {
@@ -7017,9 +7021,11 @@ export type ReviewerStat = {
 };
 		
 export type Reviewersnippet = {
+  aiReadable: Boolean,
   content: JSON,
   createdAt: DateTime,
   id: ID,
+  markdown: String,
   name: String,
   search_distance: Float | null,
   updatedAt: DateTime,
@@ -7031,6 +7037,7 @@ export type Reviewersnippet = {
 };
 		
 export type ReviewersnippetOrderInputArgument = {
+  aiReadable?: SortingParameter | null | undefined,
   content?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
@@ -7050,6 +7057,7 @@ export type ReviewersnippetWhereInputArgument = {
   AND?: ReviewersnippetWhereInputArgument[] | undefined,
   NOT?: ReviewersnippetWhereInputArgument | null | undefined,
   OR?: ReviewersnippetWhereInputArgument[] | undefined,
+  aiReadable?: BooleanWhereInputArgument | null | undefined,
   content?: JSONWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,

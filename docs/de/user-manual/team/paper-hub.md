@@ -168,6 +168,10 @@ Stellen, die du jedes Mal anders füllst, schreibst du in doppelte geschweifte K
 
 In der Liste bearbeitest oder löschst du einen Baustein über die Knöpfe in seiner Zeile.
 
+### Textbausteine für KI-Assistenten {#snippets-for-assistants}
+
+Ein [KI-Assistent](./ai-access#review-snippets) liest deine Textbausteine nur, wenn du es erlaubst, und zwar für jeden Baustein einzeln. Das geht über das Roboter-Symbol in der Spalte **KI** oder im Fenster des Bausteins mit **KI-Assistenten dürfen diesen Textbaustein lesen**. Neue Bausteine sind zunächst nicht freigegeben. So kann die Papierkorrektur deine Grußformel aus einem Baustein namens **Signatur** oder **Grußformel** übernehmen und deine Standardabsätze als Vorlage nehmen. Bausteine, die du nicht freigibst, sieht ein Assistent nicht, nicht einmal ihren Namen.
+
 ## Fortschritt und Statistik {#progress}
 
 - **Flaggensammlung:** Jede Nation und jeder nichtstaatliche Akteur, den eine Delegation vertritt, ist eine Flagge aus Puzzlestücken, sobald die Zuteilung veröffentlicht ist. Rollen, die niemand vertritt, haben keine Flagge. Eine Nation hat ein Stück pro Tagesordnungspunkt ihrer Gremien. Ein nichtstaatlicher Akteur hat drei: sein Vorstellungspapier und die ersten zwei anderen Papiere, die Feedback bekommen. Ein Stück wird freigeschaltet, wenn ein Papier dazu eingereicht ist, und gefunden, wenn es Feedback hat; Entwürfe zählen nicht. Deckt dein Feedback ein neues Stück auf, zeigt DELEGATOR das gefundene Stück an. Die vollständigsten Flaggen stehen oben. Filtern kannst du nach **Alle**, **Unvollständig**, **Freigeschaltet** und **Vollständig**.

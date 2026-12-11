@@ -298,7 +298,7 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 	}),
 	reviewerSnippet: exported(s.reviewerSnippet, {
 		title: m.dataExportTableReviewerSnippet,
-		columns: { ...ROW, name: KEEP, content: KEEP, userId: KEEP },
+		columns: { ...ROW, name: KEEP, content: KEEP, userId: KEEP, aiReadable: KEEP },
 		rows: (subject) =>
 			db.select().from(s.reviewerSnippet).where(eq(s.reviewerSnippet.userId, subject.userId))
 	}),

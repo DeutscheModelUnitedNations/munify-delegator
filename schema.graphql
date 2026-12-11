@@ -5527,9 +5527,21 @@ type Mutation {
   ): Resolution!
 
   """
-  Saves a text block the caller reuses in paper reviews: for whoever reviews papers in some conference (`reviewPapers`), FORBIDDEN for anybody else. A name the caller already uses is refused with CONFLICT.
+  Saves a text block the caller reuses in paper reviews, given as `content` or `markdown`: for whoever reviews papers in some conference (`reviewPapers`), FORBIDDEN for anybody else. A name the caller already uses is refused with CONFLICT. `aiReadable` lets AI assistants read it (off by default).
   """
-  createReviewerSnippet(content: JSON!, name: String!): Reviewersnippet!
+  createReviewerSnippet(
+    """
+    Whether AI assistants may read the snippet; off for a new one when left out.
+    """
+    aiReadable: Boolean
+    content: JSON
+
+    """
+    The text as Markdown (paragraphs, **bold**, *italic*, lists, `> quotes`; two spaces before a newline keep a line break, as in a closing). Instead of `content`.
+    """
+    markdown: String
+    name: String!
+  ): Reviewersnippet!
 
   """
   Adds a role at the end of the delegation's wishes: the head delegate until the delegation has applied, or participant care. A role the delegation already wishes for answers CONFLICT, one with fewer seats than the delegation has members INVALID_INPUT.
@@ -7215,9 +7227,22 @@ type Mutation {
   updateReviewedPaperSetting(digest: Boolean, email: Boolean, slack: Boolean, webhookId: ID): Boolean!
 
   """
-  Changes the given fields of one of the caller's snippets; the others stay as they are, and `null` leaves one alone too. A name the caller already uses is refused with CONFLICT, another's snippet with NOT_FOUND.
+  Changes the given fields of one of the caller's snippets; the others stay as they are, and `null` leaves one alone too. The text comes as `content` or `markdown`, not both. A name the caller already uses is refused with CONFLICT, another's snippet with NOT_FOUND.
   """
-  updateReviewerSnippet(content: JSON, id: ID!, name: String): Reviewersnippet!
+  updateReviewerSnippet(
+    """
+    Whether AI assistants may read the snippet; off for a new one when left out.
+    """
+    aiReadable: Boolean
+    content: JSON
+    id: ID!
+
+    """
+    The text as Markdown (paragraphs, **bold**, *italic*, lists, `> quotes`; two spaces before a newline keep a line break, as in a closing). Instead of `content`.
+    """
+    markdown: String
+    name: String
+  ): Reviewersnippet!
 
   """
   Changes the given fields of a school (participant care of a conference where someone names it as their own); the others stay as they are, `null` clears all but the name.
@@ -9097,7 +9122,9 @@ type Query {
   """
   myReviewedPaperSetting: ReviewedPaperSetting!
 
-  """The caller's own snippets, by name."""
+  """
+  The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.
+  """
   myReviewerSnippets: [Reviewersnippet!]!
 
   """
@@ -9615,9 +9642,15 @@ type ReviewerStat {
 }
 
 type Reviewersnippet {
+  aiReadable: Boolean!
   content: JSON!
   createdAt: DateTime!
   id: ID!
+
+  """
+  The text as Markdown: paragraphs, **bold**, *italic*, lists, `> quotes`, line breaks as two spaces before the newline. `{{placeholders}}` stay as written, to be filled in where the snippet is used.
+  """
+  markdown: String!
   name: String!
 
   """
@@ -9632,6 +9665,7 @@ type Reviewersnippet {
 }
 
 input ReviewersnippetOrderInputArgument {
+  aiReadable: SortingParameter
   content: SortingParameter
   createdAt: SortingParameter
   id: SortingParameter
@@ -9662,6 +9696,7 @@ input ReviewersnippetWhereInputArgument {
   AND: [ReviewersnippetWhereInputArgument!]
   NOT: ReviewersnippetWhereInputArgument
   OR: [ReviewersnippetWhereInputArgument!]
+  aiReadable: BooleanWhereInputArgument
   content: JSONWhereInputArgument
   createdAt: DateTimeWhereInputArgument
   id: IDWhereInputArgument

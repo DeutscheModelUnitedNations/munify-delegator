@@ -1,0 +1,1 @@
+ALTER TABLE "reviewer_snippet" ADD COLUMN "ai_readable" boolean DEFAULT false NOT NULL;
