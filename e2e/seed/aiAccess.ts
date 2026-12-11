@@ -36,11 +36,29 @@ export const aiAccessFixture = {
 	}
 } as const;
 
-export async function seedAiAccess(db: NodePgDatabase) {
-	const fixture = aiAccessFixture;
+type Person = { id: string; given: string; family: string };
+
+/**
+ * A conference of its own with assistants switched on, its people and team as given, and no
+ * logged calls yet.
+ */
+async function assistantConference(
+	db: NodePgDatabase,
+	{
+		id,
+		title,
+		people,
+		team
+	}: {
+		id: string;
+		title: string;
+		people: readonly Person[];
+		team: Parameters<typeof resetTeam>[1]['team'];
+	}
+) {
 	const { id: conferenceId } = await upsertConference(db, {
-		id: fixture.conferenceId,
-		title: fixture.title,
+		id,
+		title,
 		state: 'PREPARATION',
 		nations: {}
 	});
@@ -48,10 +66,9 @@ export async function seedAiAccess(db: NodePgDatabase) {
 		.update(schema.conference)
 		.set({ mcpEnabled: true })
 		.where(eq(schema.conference.id, conferenceId));
-
 	await upsertUsers(
 		db,
-		[...Object.values(fixture.team), fixture.outsider].map((person) => ({
+		people.map((person) => ({
 			...makeSeedUser(),
 			...COMPLETE_PROFILE,
 			id: person.id,
@@ -59,9 +76,19 @@ export async function seedAiAccess(db: NodePgDatabase) {
 			familyName: person.family
 		}))
 	);
-	await resetTeam(db, { conferenceId, team: Object.values(fixture.team) });
-
+	await resetTeam(db, { conferenceId, team });
 	await db.delete(schema.mcpAuditEntry).where(eq(schema.mcpAuditEntry.conferenceId, conferenceId));
+	return conferenceId;
+}
+
+export async function seedAiAccess(db: NodePgDatabase) {
+	const fixture = aiAccessFixture;
+	const conferenceId = await assistantConference(db, {
+		id: fixture.conferenceId,
+		title: fixture.title,
+		people: [...Object.values(fixture.team), fixture.outsider],
+		team: Object.values(fixture.team)
+	});
 	await db.insert(schema.mcpAuditEntry).values(
 		(['content', 'management'] as const).map((who) => ({
 			conferenceId,
@@ -71,6 +98,45 @@ export async function seedAiAccess(db: NodePgDatabase) {
 			arguments: {},
 			outcome: 'OK' as const,
 			durationMs: 1
+		}))
+	);
+
+	await seedAiLog(db);
+}
+
+/**
+ * Fixtures for the team's AI log (e2e/team/ai-log.spec.ts): a conference of its own, assistants on,
+ * one project management member and more calls than the log shows (200), so every new call also
+ * pushes the oldest one out. Every run starts with exactly these calls.
+ */
+export const aiLogFixture = {
+	conferenceId: 'e2e00000conference0000log',
+	title: 'E2E AI Log Conference',
+	management: { id: 'e2e-ailog-pm', given: 'Lena', family: 'Leitung', role: 'PROJECT_MANAGEMENT' },
+	calls: 205,
+	oldTool: 'e2e_old_tool'
+} as const;
+
+async function seedAiLog(db: NodePgDatabase) {
+	const fixture = aiLogFixture;
+	const conferenceId = await assistantConference(db, {
+		id: fixture.conferenceId,
+		title: fixture.title,
+		people: [fixture.management],
+		team: [fixture.management]
+	});
+	const now = Date.now();
+	await db.insert(schema.mcpAuditEntry).values(
+		Array.from({ length: fixture.calls }, (_, index) => ({
+			conferenceId,
+			userId: fixture.management.id,
+			clientId: 'e2e-client',
+			tool: fixture.oldTool,
+			arguments: {},
+			outcome: 'OK' as const,
+			durationMs: 1,
+			// an hour ago and older, a minute apart
+			createdAt: new Date(now - 3_600_000 - index * 60_000)
 		}))
 	);
 }
