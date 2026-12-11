@@ -2,12 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { m } from '#lib/paraglide/messages';
-	import {
-		chapterAnchor,
-		statsTopic,
-		type StatsChapterId,
-		type StatsTopicId
-	} from './statsTopics';
+	import { chapterAnchor, statsTopic, type StatsChapterId, type StatsTopicId } from './statsTopics';
 
 	/**
 	 * One topic of the statistics: its chapters in the order `statsTopics.ts` lists them, each a

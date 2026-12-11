@@ -15,5 +15,4 @@ describe('statsTopics', () => {
 		expect(chapterAnchor('waitingList')).toBe('waiting-list');
 		expect(chapterAnchor('timeline')).toBe('timeline');
 	});
-
 });

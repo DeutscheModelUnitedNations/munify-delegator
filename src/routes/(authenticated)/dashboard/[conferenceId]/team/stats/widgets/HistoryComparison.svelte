@@ -111,5 +111,7 @@
 			<option selected disabled>{m.noHistory()}</option>
 		{/if}
 	</select>
-	<p id="stats-compare-hint" class="text-base-content/60 max-w-56 text-xs">{m.statsCompareHint()}</p>
+	<p id="stats-compare-hint" class="text-base-content/60 max-w-56 text-xs">
+		{m.statsCompareHint()}
+	</p>
 </div>
