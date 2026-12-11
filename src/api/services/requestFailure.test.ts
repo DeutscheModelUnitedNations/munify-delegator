@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { logger } from '#lib/logger';
 import { CombinedError } from '@urql/core';
 import {
-	dropHandleCaptures,
+	createDatabaseOutageHandle,
 	createRequestFailureLog,
 	createResolverFailureLog,
 	isDatabaseUnreachable
@@ -153,20 +153,45 @@ describe('createResolverFailureLog', () => {
 	});
 });
 
-describe('dropHandleCaptures', () => {
-	// `sentryHandle` reported an error thrown in a handle on its own, so a Postgres restart under
-	// `impersonationHandle` became one issue per request although `handleError` reports it once.
-	it('drops what sentryHandle captured, handleError reports it (#671, #702)', () => {
-		const event = {
-			exception: { values: [{ mechanism: { type: 'auto.function.sveltekit.handle' } }] }
-		};
-		expect(dropHandleCaptures(event)).toBeNull();
+describe('createDatabaseOutageHandle', () => {
+	const event = { request: new Request('https://delegator.test/api/graphql'), route: { id: null } };
+	const startingUp = () =>
+		failedQuery(Object.assign(new Error('not yet accepting connections'), { code: '57P03' }));
+
+	// Thrown past `sentryHandle`, each of these was its own Sentry event, and Sentry then skipped
+	// `handleError`'s throttled report of the same error object (#671, #702).
+	it('answers a database outage with 503 and reports it through the throttled log', async () => {
+		const requestFailed = vi.fn();
+		const handle = createDatabaseOutageHandle(requestFailed);
+		const error = startingUp();
+
+		const response = await handle({
+			event,
+			resolve: async () => {
+				throw error;
+			}
+		});
+
+		expect(response.status).toBe(503);
+		expect(response.headers.get('retry-after')).toBe('30');
+		expect(requestFailed).toHaveBeenCalledWith({ error, method: 'GET', route: undefined });
 	});
 
-	it('keeps everything else', () => {
-		const logged = { exception: { values: [{ mechanism: { type: 'auto.log.pino' } }] } };
-		expect(dropHandleCaptures(logged)).toBe(logged);
-		const message = { message: 'no exception', exception: undefined };
-		expect(dropHandleCaptures(message)).toBe(message);
+	it('passes answers through and leaves every other error to sentryHandle and handleError', async () => {
+		const requestFailed = vi.fn();
+		const handle = createDatabaseOutageHandle(requestFailed);
+		const answer = new Response('ok');
+		expect(await handle({ event, resolve: () => answer })).toBe(answer);
+
+		const bug = new Error('boom');
+		await expect(
+			handle({
+				event,
+				resolve: () => {
+					throw bug;
+				}
+			})
+		).rejects.toBe(bug);
+		expect(requestFailed).not.toHaveBeenCalled();
 	});
 });
