@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import StatsTopicPage from '../StatsTopicPage.svelte';
 	import PaperStats from '../widgets/PaperStats.svelte';
+	import PaperCommitteeCounts from '../widgets/PaperCommitteeCounts.svelte';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -11,8 +12,8 @@
 <StatsTopicPage topic="papers" chapters={{ progress, committees }} />
 
 {#snippet progress()}
-	<PaperStats {conferenceId} part="summary" />
+	<PaperStats {conferenceId} />
 {/snippet}
 {#snippet committees()}
-	<PaperStats {conferenceId} part="committees" />
+	<PaperCommitteeCounts {conferenceId} />
 {/snippet}
