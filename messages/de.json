@@ -4734,7 +4734,7 @@
 	"statsFigureBothComplete": "mit Post und Zahlung, von {expected}",
 	"statsFigureMessages": "Nachrichten von Teilnehmenden",
 	"statsFigurePapers": "Papiere, {without} ohne Feedback",
-	"statsFigureSchools": "Schulen aus {countries} Ländern",
+	"statsFigureSchools": "Schulen, Teilnehmende aus {countries} Ländern",
 	"statsFigureWithRole": "mit Rolle, {without} ohne",
 	"statsFilter": "Filter",
 	"statsFilterAccepted": "Angenommen",

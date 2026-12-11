@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends StatsTopicId">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { m } from '#lib/paraglide/messages';
 	import { chapterAnchor, statsTopic, type StatsChapterId, type StatsTopicId } from './statsTopics';
@@ -34,6 +34,15 @@
 	// them all; `$effect.pending()` reports that refetch. They use `query`, not `liveQuery`: the
 	// statistics come from materialized views, which no mutation publishes to.
 	const isLoading = $derived($effect.pending() > 0);
+
+	// A link to a chapter (`roles#committees`) can arrive while the layout still shows the page's
+	// skeleton: the router finds no target then and stays at the top. Once the chapters are there,
+	// go to the one the address names.
+	onMount(() => {
+		const anchor = decodeURIComponent(window.location.hash.slice(1));
+		if (!sections.some((section) => section.anchor === anchor)) return;
+		document.getElementById(anchor)?.scrollIntoView();
+	});
 </script>
 
 <div class="relative flex w-full flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">

@@ -4734,7 +4734,7 @@
 	"statsFigureBothComplete": "with post and payment, of {expected}",
 	"statsFigureMessages": "messages by participants",
 	"statsFigurePapers": "papers, {without} without feedback",
-	"statsFigureSchools": "schools from {countries} countries",
+	"statsFigureSchools": "schools, participants from {countries} countries",
 	"statsFigureWithRole": "with a role, {without} without",
 	"statsFilter": "Filter",
 	"statsFilterAccepted": "Accepted",
