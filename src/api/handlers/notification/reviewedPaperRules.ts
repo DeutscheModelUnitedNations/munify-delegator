@@ -1,8 +1,14 @@
-import { isNewsworthyVersion } from '#lib/helpers/reviewedPapers';
+import formatNames from '#lib/helpers/formatNames';
+import {
+	hearsOfReviewedPapers,
+	isNewsworthyVersion,
+	reviewedPaperChoiceOf,
+	type ReviewedPaperChoice
+} from '#lib/helpers/reviewedPapers';
 import type { PaperChannel } from '#lib/helpers/agendaItemSubscriptions';
 import type { SubmittedPaper } from '#api/handlers/email/paperSubmittedEmail';
 import type { ReviewedPapersPayload } from '#api/handlers/notificationWebhook/webhookRules';
-import { pendingSince } from './paperNoticeRules';
+import { pendingSince, withoutDrafted } from './paperNoticeRules';
 
 /**
  * Changes on the papers a team member reviewed, the pure part of `reviewedPaperNotices.ts`: which
@@ -151,4 +157,259 @@ export function reviewedWebhookPayloadOf({
 			url: changeUrl({ origin, change })
 		}))
 	};
+}
+
+/** A row of the reviewers query: a team member, a paper they reviewed and their first review. */
+export interface ReviewerRow {
+	team_member_id: string;
+	user_id: string;
+	role: string;
+	paper_id: string;
+	/** Seconds since the epoch, as Postgres' `extract(epoch …)` answers it. */
+	first_review_at: string;
+}
+
+/** A team member who hears of reviewed papers, with when they first reviewed each paper. */
+export interface Reviewer {
+	id: string;
+	userId: string;
+	role: string;
+	firstReviewAt: Map<string, Date>;
+}
+
+/** The rows per team member, only those whose role hears of reviewed papers. */
+export function reviewersOf(rows: readonly ReviewerRow[]): Reviewer[] {
+	const byMember = new Map<string, Reviewer>();
+	for (const row of rows.filter((one) => hearsOfReviewedPapers(one.role))) {
+		const member = byMember.get(row.team_member_id) ?? {
+			id: row.team_member_id,
+			userId: row.user_id,
+			role: row.role,
+			firstReviewAt: new Map<string, Date>()
+		};
+		member.firstReviewAt.set(row.paper_id, new Date(Number(row.first_review_at) * 1000));
+		byMember.set(member.id, member);
+	}
+	return [...byMember.values()];
+}
+
+/** A stored reviewed paper setting, as far as the notices read it. */
+export interface StoredReviewedSetting extends ReviewedPaperChoice {
+	userId: string;
+	noticesSince: Date | null;
+}
+
+/**
+ * The reviewers with what decides what they hear: their user, schedule, choice and the agenda
+ * items they follow; none without a user or schedule.
+ */
+export function reviewerMembersOf<U extends { id: string }, Schedule>({
+	reviewers,
+	users,
+	settings,
+	schedules,
+	follows
+}: {
+	reviewers: readonly Reviewer[];
+	users: readonly U[];
+	settings: readonly StoredReviewedSetting[];
+	schedules: ReadonlyMap<string, Schedule>;
+	follows: readonly (FollowChannels & { teamMemberId: string; agendaItemId: string })[];
+}) {
+	return reviewers.flatMap((member) => {
+		const user = users.find((one) => one.id === member.userId);
+		const schedule = schedules.get(member.userId);
+		if (!user || schedule === undefined) return [];
+		const setting = settings.find((one) => one.userId === member.userId);
+		const ownFollows = new Map<string, FollowChannels>(
+			follows
+				.filter((follow) => follow.teamMemberId === member.id)
+				.map((follow) => [follow.agendaItemId, follow])
+		);
+		return [
+			{
+				...member,
+				user,
+				schedule,
+				choice: reviewedPaperChoiceOf(setting),
+				noticesSince: setting?.noticesSince ?? null,
+				follows: ownFollows
+			}
+		];
+	});
+}
+
+type PersonName = { givenName: string; familyName: string } | null;
+
+const nameOf = (person: PersonName) =>
+	person ? formatNames({ givenName: person.givenName, familyName: person.familyName }) : null;
+
+/** A paper as loaded for the notices: its agenda item, delegation and versions with reviews. */
+export interface LoadedPaper {
+	id: string;
+	type: SubmittedPaper['type'];
+	agendaItem: {
+		id: string;
+		title: string;
+		committee: { id: string; abbreviation: string } | null;
+	} | null;
+	delegation: { conferenceId: string; assignedRole?: SubmittedPaper['role'] };
+	versions: readonly {
+		id: string;
+		version: number;
+		status: PaperStatus;
+		createdAt: Date;
+		editedByTeam: boolean;
+		editedByUserId: string | null;
+		editedBy: PersonName;
+		reviews: readonly {
+			id: string;
+			createdAt: Date;
+			statusAfter: PaperStatus | null;
+			reviewerId: string;
+			reviewer: PersonName;
+		}[];
+	}[];
+}
+
+/** The paper as the changes of one version describe it; none for a paper on no agenda item. */
+function describedPaper({
+	paper,
+	version,
+	conferenceTitle
+}: {
+	paper: LoadedPaper;
+	version: { id: string; version: number; status: PaperStatus };
+	conferenceTitle: string;
+}) {
+	const agendaItem = paper.agendaItem;
+	const committee = agendaItem?.committee;
+	if (!agendaItem || !committee) return undefined;
+	return {
+		agendaItemId: agendaItem.id,
+		paper: {
+			paperId: paper.id,
+			versionId: version.id,
+			conferenceId: paper.delegation.conferenceId,
+			conferenceTitle,
+			committeeId: committee.id,
+			committeeAbbreviation: committee.abbreviation,
+			agendaItem: agendaItem.title,
+			type: paper.type,
+			status: version.status,
+			version: version.version,
+			role: paper.delegation.assignedRole ?? null
+		}
+	};
+}
+
+/** The versions saved after `after` and the reviews loaded, as changes. */
+export function paperChangesOf({
+	papers,
+	after,
+	conferenceTitle
+}: {
+	papers: readonly LoadedPaper[];
+	after: Date;
+	conferenceTitle: string;
+}): PaperChange[] {
+	return papers.flatMap((paper) =>
+		paper.versions.flatMap((version): PaperChange[] => {
+			const described = describedPaper({ paper, version, conferenceTitle });
+			if (!described) return [];
+			const reviews = version.reviews.map((review): PaperChange => ({
+				...described,
+				id: review.id,
+				kind: 'REVIEW',
+				at: review.createdAt,
+				status: review.statusAfter ?? version.status,
+				byTeam: false,
+				actorId: review.reviewerId,
+				actorName: nameOf(review.reviewer)
+			}));
+			if (version.createdAt <= after) return reviews;
+			const saved: PaperChange = {
+				...described,
+				id: version.id,
+				kind: 'VERSION',
+				at: version.createdAt,
+				status: version.status,
+				byTeam: version.editedByTeam,
+				actorId: version.editedByUserId,
+				actorName: nameOf(version.editedBy)
+			};
+			return [saved, ...reviews];
+		})
+	);
+}
+
+/** What is known of the papers: their changes, status now and which have a review draft. */
+export interface KnownChanges {
+	changes: readonly PaperChange[];
+	statusOf: ReadonlyMap<string, PaperStatus>;
+	drafted: ReadonlySet<string>;
+}
+
+/**
+ * The changes waiting for the member on the channel, oldest first: those that count for them
+ * (`changesFor`), not told by a follow, and for a webhook none on a paper with a review draft.
+ */
+export function waitingChanges({
+	member,
+	channel,
+	known,
+	after
+}: {
+	member: {
+		userId: string;
+		firstReviewAt: ReadonlyMap<string, Date>;
+		follows: ReadonlyMap<string, FollowChannels>;
+	};
+	channel: PaperChannel;
+	known: KnownChanges;
+	after: Date;
+}): PaperChange[] {
+	const counting = changesFor({
+		changes: known.changes,
+		firstReviewAt: member.firstReviewAt,
+		userId: member.userId,
+		after
+	}).filter(
+		(change) =>
+			!toldByFollow({
+				change,
+				paperStatus: known.statusOf.get(change.paper.paperId) ?? change.status,
+				follow: member.follows.get(change.agendaItemId),
+				channel
+			})
+	);
+	const pending =
+		channel === 'WEBHOOK'
+			? withoutDrafted({
+					pending: counting.map((change) => ({ ...change, paperId: change.paper.paperId })),
+					draftedPaperIds: known.drafted
+				})
+			: counting;
+	return pending.toSorted((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** The papers among the changes up to `until` that count for the member, once each. */
+export function changedPaperIds({
+	changes,
+	reviewer,
+	after,
+	until
+}: {
+	changes: readonly PaperChange[];
+	reviewer: { userId: string; firstReviewAt: ReadonlyMap<string, Date> };
+	after: Date;
+	until: Date;
+}): string[] {
+	const changed = changesFor({
+		changes: changes.filter((change) => change.at <= until),
+		firstReviewAt: reviewer.firstReviewAt,
+		userId: reviewer.userId,
+		after
+	});
+	return [...new Set(changed.map((change) => change.paper.paperId))];
 }

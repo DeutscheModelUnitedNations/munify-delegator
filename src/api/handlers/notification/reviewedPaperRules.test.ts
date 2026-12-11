@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { reviewedPaperChannels, REVIEWED_PAPER_DEFAULTS } from '#lib/helpers/reviewedPapers';
 import { routineText, webhookRequest } from '#api/handlers/notificationWebhook/webhookRules';
 import {
+	changedPaperIds,
 	changesFor,
 	changesSince,
+	paperChangesOf,
+	reviewerMembersOf,
+	reviewersOf,
+	waitingChanges,
+	type LoadedPaper,
 	reviewedNoticeOf,
 	reviewedWebhookPayloadOf,
 	toldByFollow,
@@ -203,5 +209,206 @@ describe('reviewedWebhookPayloadOf', () => {
 			]
 		});
 		expect(text).toContain('https://delegator.example/dashboard/c1/paperhub/p1');
+	});
+});
+
+describe('reviewersOf', () => {
+	it('groups the papers per member, leaving out roles that do not review', () => {
+		const reviewers = reviewersOf([
+			{
+				team_member_id: 't1',
+				user_id: 'u1',
+				role: 'REVIEWER',
+				paper_id: 'p1',
+				first_review_at: '100'
+			},
+			{
+				team_member_id: 't1',
+				user_id: 'u1',
+				role: 'REVIEWER',
+				paper_id: 'p2',
+				first_review_at: '200'
+			},
+			{
+				team_member_id: 't2',
+				user_id: 'u2',
+				role: 'MEMBER',
+				paper_id: 'p1',
+				first_review_at: '100'
+			}
+		]);
+		expect(reviewers).toHaveLength(1);
+		expect(reviewers[0]).toMatchObject({ id: 't1', userId: 'u1', role: 'REVIEWER' });
+		expect(reviewers[0]?.firstReviewAt.get('p2')).toEqual(new Date(200_000));
+	});
+});
+
+describe('reviewerMembersOf', () => {
+	const reviewer = { id: 't1', userId: 'u1', role: 'REVIEWER', firstReviewAt: new Map() };
+	const follow = {
+		teamMemberId: 't1',
+		agendaItemId: 'ai1',
+		email: true,
+		slack: false,
+		webhookId: null
+	};
+
+	it('joins user, schedule, choice and own follows; defaults without a setting', () => {
+		const [member] = reviewerMembersOf({
+			reviewers: [reviewer],
+			users: [{ id: 'u1' }],
+			settings: [],
+			schedules: new Map([['u1', { delayMinutes: 0 }]]),
+			follows: [follow, { ...follow, teamMemberId: 't9', agendaItemId: 'ai9' }]
+		});
+		expect(member?.choice).toEqual(REVIEWED_PAPER_DEFAULTS);
+		expect(member?.noticesSince).toBeNull();
+		expect([...(member?.follows.keys() ?? [])]).toEqual(['ai1']);
+	});
+
+	it('takes the stored choice and leaves out members without user or schedule', () => {
+		const since = at('2026-12-01T00:00:00Z');
+		const setting = {
+			userId: 'u1',
+			email: false,
+			slack: true,
+			digest: false,
+			webhookId: null,
+			noticesSince: since
+		};
+		const members = reviewerMembersOf({
+			reviewers: [reviewer, { ...reviewer, id: 't2', userId: 'u2' }],
+			users: [{ id: 'u1' }, { id: 'u2' }],
+			settings: [setting],
+			schedules: new Map([['u1', 1]]),
+			follows: []
+		});
+		expect(members.map((member) => member.id)).toEqual(['t1']);
+		expect(members[0]?.choice).toBe(setting);
+		expect(members[0]?.noticesSince).toBe(since);
+	});
+});
+
+const loaded = (over: Partial<LoadedPaper> = {}): LoadedPaper => ({
+	id: 'p1',
+	type: 'POSITION_PAPER',
+	agendaItem: { id: 'ai1', title: 'Klima', committee: { id: 'gv', abbreviation: 'GV' } },
+	delegation: { conferenceId: 'c1' },
+	versions: [
+		{
+			id: 'v1',
+			version: 1,
+			status: 'SUBMITTED',
+			createdAt: at('2026-12-01T12:00:00Z'),
+			editedByTeam: false,
+			editedByUserId: null,
+			editedBy: null,
+			reviews: [
+				{
+					id: 'r1',
+					createdAt: at('2026-12-05T12:00:00Z'),
+					statusAfter: 'CHANGES_REQUESTED',
+					reviewerId: 'u2',
+					reviewer: { givenName: 'rita', familyName: 'reviewer' }
+				}
+			]
+		},
+		{
+			id: 'v2',
+			version: 2,
+			status: 'REVISED',
+			createdAt: at('2026-12-06T12:00:00Z'),
+			editedByTeam: true,
+			editedByUserId: 'u3',
+			editedBy: null,
+			reviews: []
+		}
+	],
+	...over
+});
+
+describe('paperChangesOf', () => {
+	it('names versions after `after` and every loaded review', () => {
+		const changes = paperChangesOf({
+			papers: [loaded()],
+			after: at('2026-12-02T00:00:00Z'),
+			conferenceTitle: 'MUN-SH'
+		});
+		expect(changes.map((one) => [one.kind, one.id])).toEqual([
+			['REVIEW', 'r1'],
+			['VERSION', 'v2']
+		]);
+		const [review, version] = changes;
+		expect(review?.status).toBe('CHANGES_REQUESTED');
+		expect(review?.actorName).toMatch(/Rita/);
+		expect(review?.paper).toMatchObject({ committeeAbbreviation: 'GV', version: 1, role: null });
+		expect(version).toMatchObject({ byTeam: true, actorId: 'u3', actorName: null });
+	});
+
+	it('leaves out papers on no agenda item', () => {
+		expect(
+			paperChangesOf({
+				papers: [loaded({ agendaItem: null })],
+				after: at('2026-01-01T00:00:00Z'),
+				conferenceTitle: ''
+			})
+		).toEqual([]);
+	});
+});
+
+describe('waitingChanges', () => {
+	const member = {
+		userId: 'u1',
+		firstReviewAt: new Map([['p1', at('2026-12-01T00:00:00Z')]]),
+		follows: new Map([['ai1', { email: true, slack: false, webhookId: null }]])
+	};
+	const later = change({ id: 'r9', kind: 'REVIEW', at: at('2026-12-11T12:00:00Z') });
+	const known = {
+		changes: [later, change()],
+		statusOf: new Map([['p1', 'REVISED' as const]]),
+		drafted: new Set<string>()
+	};
+	const after = at('2026-12-02T00:00:00Z');
+
+	it('leaves a version to the follow on its channel, oldest first otherwise', () => {
+		expect(waitingChanges({ member, channel: 'EMAIL', known, after }).map((one) => one.id)).toEqual(
+			['r9']
+		);
+		expect(waitingChanges({ member, channel: 'SLACK', known, after }).map((one) => one.id)).toEqual(
+			['v2', 'r9']
+		);
+	});
+
+	it('gives a webhook nothing on a paper with a review draft', () => {
+		const drafted = { ...known, drafted: new Set(['p1']) };
+		expect(waitingChanges({ member, channel: 'WEBHOOK', known: drafted, after })).toEqual([]);
+		expect(waitingChanges({ member, channel: 'WEBHOOK', known, after })).toHaveLength(2);
+	});
+});
+
+describe('changedPaperIds', () => {
+	it('counts each paper once, up to `until`', () => {
+		const reviewer = { userId: 'u1', firstReviewAt: new Map([['p1', at('2026-12-01T00:00:00Z')]]) };
+		const changes = [
+			change(),
+			change({ id: 'r1', kind: 'REVIEW' }),
+			change({ id: 'r2', kind: 'REVIEW', at: at('2026-12-20T00:00:00Z') })
+		];
+		expect(
+			changedPaperIds({
+				changes,
+				reviewer,
+				after: at('2026-12-02T00:00:00Z'),
+				until: at('2026-12-11T00:00:00Z')
+			})
+		).toEqual(['p1']);
+		expect(
+			changedPaperIds({
+				changes,
+				reviewer,
+				after: at('2026-12-02T00:00:00Z'),
+				until: at('2026-12-03T00:00:00Z')
+			})
+		).toEqual([]);
 	});
 });

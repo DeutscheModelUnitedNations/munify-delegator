@@ -2,14 +2,9 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db, schema, type Transaction } from '#api/db/db';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
-import formatNames from '#lib/helpers/formatNames';
 import { translatePaperStatus } from '#lib/utils/enumTranslations';
 import { webhookUsable, type PaperChannel } from '#lib/helpers/agendaItemSubscriptions';
-import {
-	hearsOfReviewedPapers,
-	reviewedPaperChannels,
-	reviewedPaperChoiceOf
-} from '#lib/helpers/reviewedPapers';
+import { reviewedPaperChannels, reviewedPaperChoiceOf } from '#lib/helpers/reviewedPapers';
 import { MAIL_USER } from '#api/handlers/email/announcementEmails';
 import { renderFixedEmail, sendingError, errorText } from '#api/handlers/email/emailDelivery';
 import { mailTransport } from '#api/handlers/email/mailTransport';
@@ -32,18 +27,20 @@ import {
 	papersDue,
 	pendingSince,
 	toldSoFarOf,
-	withoutDrafted,
 	type TellingStatus
 } from './paperNoticeRules';
 import {
-	changesFor,
+	changedPaperIds,
 	changesSince,
 	changeUrl,
+	paperChangesOf,
 	reviewedNoticeOf,
 	reviewedWebhookPayloadOf,
-	toldByFollow,
-	type FollowChannels,
-	type PaperChange
+	reviewerMembersOf,
+	reviewersOf,
+	waitingChanges,
+	type PaperChange,
+	type ReviewerRow
 } from './reviewedPaperRules';
 
 /**
@@ -75,13 +72,7 @@ async function loadReviewers({
 	paperId?: string;
 	teamMemberId?: string;
 }) {
-	const rows = await db.execute<{
-		team_member_id: string;
-		user_id: string;
-		role: string;
-		paper_id: string;
-		first_review_at: string;
-	}>(
+	const rows = await db.execute<ReviewerRow>(
 		sql`select tm.id as team_member_id, tm.user_id, tm.role, p.id as paper_id,
 				extract(epoch from min(pr.created_at)) as first_review_at
 			from team_member tm
@@ -95,22 +86,7 @@ async function loadReviewers({
 			group by tm.id, tm.user_id, tm.role, p.id`,
 		'objects'
 	);
-	const byMember = new Map<
-		string,
-		{ id: string; userId: string; role: string; firstReviewAt: Map<string, Date> }
-	>();
-	for (const row of rows) {
-		if (!hearsOfReviewedPapers(row.role)) continue;
-		const member = byMember.get(row.team_member_id) ?? {
-			id: row.team_member_id,
-			userId: row.user_id,
-			role: row.role,
-			firstReviewAt: new Map<string, Date>()
-		};
-		member.firstReviewAt.set(row.paper_id, new Date(Number(row.first_review_at) * 1000));
-		byMember.set(member.id, member);
-	}
-	return [...byMember.values()];
+	return reviewersOf(rows);
 }
 
 /** Everything deciding what the reviewing members hear, and how. */
@@ -130,65 +106,11 @@ async function loadMembers({ conferenceId, paperId }: { conferenceId: string; pa
 	const webhooks = await webhooksByIds(
 		settings.flatMap((setting) => (setting.webhookId ? [setting.webhookId] : []))
 	);
-	const members = reviewers.flatMap((member) => {
-		const user = users.find((one) => one.id === member.userId);
-		const schedule = schedules.get(member.userId);
-		if (!user || !schedule) return [];
-		const setting = settings.find((one) => one.userId === member.userId);
-		const ownFollows = new Map<string, FollowChannels>(
-			follows
-				.filter((follow) => follow.teamMemberId === member.id)
-				.map((follow) => [follow.agendaItemId, follow])
-		);
-		return [
-			{
-				...member,
-				user,
-				schedule,
-				choice: reviewedPaperChoiceOf(setting),
-				noticesSince: setting?.noticesSince ?? null,
-				follows: ownFollows
-			}
-		];
-	});
+	const members = reviewerMembersOf({ reviewers, users, settings, schedules, follows });
 	return { members, webhooks };
 }
 
 type ReviewerMember = Awaited<ReturnType<typeof loadMembers>>['members'][number];
-
-const nameOf = (user: { givenName: string; familyName: string } | null) =>
-	user ? formatNames({ givenName: user.givenName, familyName: user.familyName }) : null;
-
-/** The paper as the changes describe it; none for a paper on no committee's agenda. */
-function describedPaper({
-	paper,
-	version,
-	conferenceTitle
-}: {
-	paper: Awaited<ReturnType<typeof loadPapers>>[number];
-	version: { id: string; version: number; status: PaperStatus };
-	conferenceTitle: string;
-}) {
-	const agendaItem = paper.agendaItem;
-	const committee = agendaItem?.committee;
-	if (!agendaItem || !committee) return undefined;
-	return {
-		agendaItemId: agendaItem.id,
-		paper: {
-			paperId: paper.id,
-			versionId: version.id,
-			conferenceId: paper.delegation.conferenceId,
-			conferenceTitle,
-			committeeId: committee.id,
-			committeeAbbreviation: committee.abbreviation,
-			agendaItem: agendaItem.title,
-			type: paper.type,
-			status: version.status,
-			version: version.version,
-			role: paper.delegation.assignedRole ?? null
-		}
-	};
-}
 
 /** The papers, with their versions and reviews since `after`. */
 function loadPapers({ paperIds, after }: { paperIds: readonly string[]; after: Date }) {
@@ -242,36 +164,7 @@ async function loadChanges({
 			columns: { paperId: true }
 		})
 	]);
-	const changes: PaperChange[] = papers.flatMap((paper) =>
-		paper.versions.flatMap((version): PaperChange[] => {
-			const described = describedPaper({ paper, version, conferenceTitle });
-			if (!described) return [];
-			const reviews = version.reviews.map((review): PaperChange => ({
-				...described,
-				id: review.id,
-				kind: 'REVIEW',
-				at: review.createdAt,
-				status: review.statusAfter ?? version.status,
-				byTeam: false,
-				actorId: review.reviewerId,
-				actorName: nameOf(review.reviewer)
-			}));
-			if (version.createdAt <= after) return reviews;
-			return [
-				{
-					...described,
-					id: version.id,
-					kind: 'VERSION',
-					at: version.createdAt,
-					status: version.status,
-					byTeam: version.editedByTeam,
-					actorId: version.editedByUserId,
-					actorName: nameOf(version.editedBy)
-				},
-				...reviews
-			];
-		})
-	);
+	const changes = paperChangesOf({ papers, after, conferenceTitle });
 	return {
 		changes,
 		statusOf: new Map(papers.map((paper) => [paper.id, paper.status])),
@@ -334,29 +227,7 @@ async function dueChanges({ tx, telling }: { tx: Tx; telling: Telling }) {
 	// the notification before is still on its way: wait for how it ends
 	if (inFlight) return undefined;
 	const after = changesSince({ toldUpTo, noticesSince: member.noticesSince, now });
-	const counting = changesFor({
-		changes: known.changes,
-		firstReviewAt: member.firstReviewAt,
-		userId: member.userId,
-		after
-	}).filter(
-		(change) =>
-			!toldByFollow({
-				change,
-				paperStatus: known.statusOf.get(change.paper.paperId) ?? change.status,
-				follow: member.follows.get(change.agendaItemId),
-				channel
-			})
-	);
-	// a webhook starts work on papers: none somebody already prepares a review for
-	const pending =
-		channel === 'WEBHOOK'
-			? withoutDrafted({
-					pending: counting.map((change) => ({ ...change, paperId: change.paper.paperId })),
-					draftedPaperIds: known.drafted
-				})
-			: counting;
-	const ordered = pending.toSorted((a, b) => a.at.getTime() - b.at.getTime());
+	const ordered = waitingChanges({ member, channel, known, after });
 	const timing = ordered.map((change) => ({ submittedAt: change.at }));
 	if (!papersDue({ pending: timing, lastToldAt, schedule: member.schedule, now })) return undefined;
 	return reviewedNoticeOf(ordered);
@@ -493,6 +364,15 @@ const reviewedSlackText = ({
 		`<${link}|${m.slackOpenPaperhub()}>`
 	].join('\n');
 
+const noticeLog = schema.reviewedPaperNotice;
+
+/** The member's Slack notices, for taking back the ones after a failed one. */
+const slackClaimsOf = ({ tx, teamMemberId }: { tx: Tx; teamMemberId: string }) =>
+	tx
+		.select({ id: noticeLog.id, createdAt: noticeLog.createdAt })
+		.from(noticeLog)
+		.where(and(eq(noticeLog.teamMemberId, teamMemberId), eq(noticeLog.channel, 'SLACK')));
+
 /**
  * The Slack message about what is due; its row is taken back when it did not reach the member,
  * together with the rows claimed after it (`takeBackFrom`).
@@ -522,16 +402,11 @@ async function slackChanges({
 		await settle({ logId, status: 'SENT' });
 		return;
 	}
-	const log = schema.reviewedPaperNotice;
 	await takeBackClaims({
 		failedId: logId,
 		lock: (tx) => lockNotices({ tx, telling }),
-		claimsOf: (tx) =>
-			tx
-				.select({ id: log.id, createdAt: log.createdAt })
-				.from(log)
-				.where(and(eq(log.teamMemberId, member.id), eq(log.channel, 'SLACK'))),
-		remove: (tx, ids) => tx.delete(log).where(inArray(log.id, ids))
+		claimsOf: (tx) => slackClaimsOf({ tx, teamMemberId: member.id }),
+		remove: (tx, ids) => tx.delete(noticeLog).where(inArray(noticeLog.id, ids))
 	});
 }
 
@@ -596,20 +471,52 @@ async function webhookNow(telling: Telling) {
 		: undefined;
 }
 
+/** Calls the member's webhook about what is due, while it may still be called. */
+async function tellByWebhook(telling: Telling) {
+	const webhook = await webhookNow(telling);
+	if (!webhook) return;
+	const current = { ...telling, webhook };
+	const claimed = await claimChanges(current);
+	if (claimed) await webhookChanges({ telling: current, claimed });
+}
+
 /** Tells one member on one channel what changed, if it is due. */
 async function tellChanges(telling: Telling) {
-	if (telling.channel === 'WEBHOOK') {
-		const webhook = await webhookNow(telling);
-		if (!webhook) return;
-		const current = { ...telling, webhook };
-		const claimed = await claimChanges(current);
-		if (claimed) await webhookChanges({ telling: current, claimed });
-		return;
-	}
+	if (telling.channel === 'WEBHOOK') return tellByWebhook(telling);
 	const claimed = await claimChanges(telling);
 	if (!claimed) return;
-	if (telling.channel === 'EMAIL') await mailChanges({ telling, claimed });
-	else await slackChanges({ telling, claimed });
+	const send = telling.channel === 'EMAIL' ? mailChanges : slackChanges;
+	await send({ telling, claimed });
+}
+
+/** Tells the member on each channel they hear on; one failing does not keep the others. */
+async function tellMember(
+	telling: Omit<Telling, 'channel' | 'webhook'> & {
+		webhooks: Map<string, StoredWebhook>;
+		aiAllowed: boolean;
+	}
+) {
+	const { member, webhooks, aiAllowed, ...rest } = telling;
+	const webhook = member.choice.webhookId ? webhooks.get(member.choice.webhookId) : undefined;
+	const channels = reviewedPaperChannels({
+		choice: member.choice,
+		role: member.role,
+		slackAvailable: !!rest.workspace,
+		webhook,
+		aiAllowed,
+		now: rest.now
+	});
+	for (const channel of channels) {
+		try {
+			await tellChanges({ ...rest, member, channel, webhook });
+		} catch (error) {
+			logger.error('Telling changes on reviewed papers failed', {
+				error,
+				teamMemberId: member.id,
+				channel
+			});
+		}
+	}
 }
 
 /**
@@ -643,36 +550,17 @@ export async function tellReviewedPaperChanges({
 		conferenceTitle: conference.title
 	});
 	for (const member of members) {
-		const webhook = member.choice.webhookId ? webhooks.get(member.choice.webhookId) : undefined;
-		const channels = reviewedPaperChannels({
-			choice: member.choice,
-			role: member.role,
-			slackAvailable: !!workspace,
-			webhook,
+		await tellMember({
+			member,
+			webhooks,
 			aiAllowed: conference.mcpEnabled,
-			now
+			conferenceId,
+			conferenceTitle: conference.title,
+			origin,
+			now,
+			known,
+			workspace
 		});
-		for (const channel of channels) {
-			try {
-				await tellChanges({
-					member,
-					channel,
-					webhook,
-					conferenceId,
-					conferenceTitle: conference.title,
-					origin,
-					now,
-					known,
-					workspace
-				});
-			} catch (error) {
-				logger.error('Telling changes on reviewed papers failed', {
-					error,
-					teamMemberId: member.id,
-					channel
-				});
-			}
-		}
 	}
 }
 
@@ -710,11 +598,5 @@ export async function changedReviewedPapersOf({
 		after,
 		conferenceTitle: ''
 	});
-	const changed = changesFor({
-		changes: known.changes.filter((change) => change.at <= until),
-		firstReviewAt: reviewer.firstReviewAt,
-		userId: member.userId,
-		after
-	});
-	return [...new Set(changed.map((change) => change.paper.paperId))];
+	return changedPaperIds({ changes: known.changes, reviewer, after, until });
 }
