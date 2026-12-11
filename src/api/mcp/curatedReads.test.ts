@@ -3,13 +3,16 @@ import {
 	agendaItemContext,
 	assignmentDataSchema,
 	assignmentOverview,
+	COUNT_QUERY,
 	countDataSchema,
 	countGroupingProblem,
 	discussionPointsFromMarkdown,
 	participantCounts,
 	participantOverview,
+	PARTICIPANTS_QUERY,
 	participantsDataSchema
 } from './curatedReads';
+import { Kind, parse, print, type ArgumentNode } from 'graphql';
 import { createAppLinks } from './appLinks';
 
 function participant(overrides: Record<string, unknown> = {}) {
@@ -309,5 +312,28 @@ describe('agenda item context', () => {
 		expect(context.discussionPointsSource).toBe('none');
 		expect(context.note).toContain('no published committee text');
 		expect(context.note).toContain('No points for discussion');
+	});
+});
+
+describe('participant queries', () => {
+	function whereOf(source: string) {
+		let where: ArgumentNode | undefined;
+		for (const definition of parse(source).definitions) {
+			if (definition.kind !== Kind.OPERATION_DEFINITION) continue;
+			for (const selection of definition.selectionSet.selections) {
+				if (selection.kind !== Kind.FIELD) continue;
+				where = selection.arguments?.find((argument) => argument.name.value === 'where');
+			}
+		}
+		return where ? print(where.value) : undefined;
+	}
+
+	// Participant care reads every participant row of its conference but not the person of a row
+	// kept after its registration ended; selecting the non-null `user` there failed the whole call.
+	test.each([
+		['participant_overview', PARTICIPANTS_QUERY],
+		['participant_counts', COUNT_QUERY]
+	])('%s reads only rows whose person the caller may read', (_tool, source) => {
+		expect(whereOf(source)).toContain('user: { id: { isNotNull: true } }');
 	});
 });
