@@ -14,7 +14,7 @@
 	import { get } from 'svelte/store';
 	import { createDraftAutosave } from '#lib/components/paper/draft/draftAutosave.svelte.js';
 	import DraftRecoveryModal from '#lib/components/paper/draft/DraftRecoveryModal.svelte';
-	import { createPaper } from '../paperSaving';
+	import { createPaper, type NewPaper } from '../paperSaving';
 	import NewPaperForm from '../NewPaperForm.svelte';
 	import ExistingPaperNotice from '../ExistingPaperNotice.svelte';
 	import DuplicatePaperModal from '../DuplicatePaperModal.svelte';
@@ -103,8 +103,14 @@
 		})
 	);
 
-	/** The paper of the same type and topic the author already wrote, while the warning is open. */
-	let duplicate = $state<{ existing: ExistingPaper; submit: boolean } | null>(null);
+	/**
+	 * The paper of the same type and topic the author already wrote, while the warning is open, with
+	 * the paper that was checked against it: confirming creates that one, whatever the form holds by
+	 * then.
+	 */
+	let duplicate = $state<{ existing: ExistingPaper; paper: NewPaper; submit: boolean } | null>(
+		null
+	);
 
 	const saveFile = async (submit: boolean) => {
 		// Use TipTap editor content store
@@ -120,15 +126,27 @@
 			return;
 		}
 
+		// What gets checked is what gets created: the form stays editable while the lookup runs
+		const paper: NewPaper = {
+			conferenceId: params.conferenceId,
+			delegationId: delegation?.id,
+			type: $formData.type,
+			content,
+			agendaItemId: newPaperAgendaItemId({
+				type: $formData.type,
+				agendaItemId: $formData.agendaItemId
+			})
+		};
+
 		// A second paper of the same type on the same topic is created only once confirmed
 		let existing: ExistingPaper | undefined;
 		try {
-			existing = delegation
+			existing = paper.delegationId
 				? await findExistingPaper({
 						userId: currentUser.sub,
-						delegationId: delegation.id,
-						type: $formData.type,
-						agendaItemId: $formData.agendaItemId
+						delegationId: paper.delegationId,
+						type: paper.type,
+						agendaItemId: paper.agendaItemId
 					})
 				: undefined;
 		} catch (lookupError) {
@@ -137,24 +155,23 @@
 			return;
 		}
 		if (existing) {
-			duplicate = { existing, submit };
+			duplicate = { existing, paper, submit };
 			return;
 		}
-		await create(submit);
+		await create({ paper, submit });
 	};
 
-	const create = async (submit: boolean) => {
+	/** Creates the second paper the author confirmed, closing the warning first. */
+	const confirmDuplicate = () => {
+		// Taken before closing: the warning's values are read from `duplicate`, gone once it is null
+		const pending = duplicate;
+		duplicate = null;
+		if (pending) void create({ paper: pending.paper, submit: pending.submit });
+	};
+
+	const create = async ({ paper, submit }: { paper: NewPaper; submit: boolean }) => {
 		await createPaper({
-			paper: {
-				conferenceId: params.conferenceId,
-				delegationId: delegation?.id,
-				type: $formData.type,
-				content: $editorContentStore,
-				agendaItemId: newPaperAgendaItemId({
-					type: $formData.type,
-					agendaItemId: $formData.agendaItemId
-				})
-			},
+			paper,
 			submit,
 			onCreated: () => {
 				// Clear store so next paper creation starts fresh
@@ -168,18 +185,15 @@
 
 <DraftRecoveryModal {draft} />
 {#if duplicate}
-	{@const { existing, submit } = duplicate}
+	{@const { existing, paper, submit } = duplicate}
 	<DuplicatePaperModal
 		{conferenceId}
 		{existing}
-		type={$formData.type}
+		type={paper.type}
 		{submit}
 		onLeave={() => draft.save()}
 		onCancel={() => (duplicate = null)}
-		onConfirm={() => {
-			duplicate = null;
-			void create(submit);
-		}}
+		onConfirm={confirmDuplicate}
 	/>
 {/if}
 

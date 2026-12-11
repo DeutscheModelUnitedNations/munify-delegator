@@ -95,7 +95,8 @@ submit (`findExistingPaper`, read on the click). The modal's primary action edit
 paper (same tab; `onLeave` stores the browser draft first), `AskTeamAboutPaper` opens a chat with
 the paper committee's chairs/consultants or participant care (`paperQuestionInboxes`), and
 "create anyway" stays disabled until the "I understand" box is ticked. Mounted inside `{#if}`, so
-each attempt starts unticked. Frontend only: `createPaper` itself does not refuse a second paper.
+each attempt starts unticked; the paper it checked is the one it creates. `newResolution` (working
+papers) shows only the notice. Frontend only: `createPaper` itself does not refuse a second paper.
 
 ## Team Management Components
 
