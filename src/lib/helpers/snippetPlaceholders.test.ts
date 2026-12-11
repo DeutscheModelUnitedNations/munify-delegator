@@ -2,6 +2,7 @@ import type { JSONContent } from '@tiptap/core';
 import { describe, expect, test } from 'vitest';
 import {
 	extractPlaceholders,
+	placeholdersInText,
 	replacePlaceholders,
 	validatePlaceholders
 } from './snippetPlaceholders';
@@ -113,5 +114,18 @@ describe('replacePlaceholders', () => {
 	test('passes empty content through', () => {
 		const empty: JSONContent = {};
 		expect(replacePlaceholders({ content: empty, values: { a: 'b' } })).toEqual({});
+	});
+});
+
+describe('placeholdersInText', () => {
+	test('finds each placeholder once, in order, trimmed', () => {
+		expect(placeholdersInText('Vorsitz {{ Gremium }}, {{Name}} und {{Gremium}}')).toEqual([
+			'Gremium',
+			'Name'
+		]);
+	});
+
+	test('finds none in a text without placeholders', () => {
+		expect(placeholdersInText('Mit freundlichen Grüßen')).toEqual([]);
 	});
 });

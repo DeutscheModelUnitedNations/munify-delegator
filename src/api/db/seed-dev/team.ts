@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { faker } from '@faker-js/faker';
 import { devEmail, type DevAccountSub } from '../seed-data/devAccounts';
 import { makeSeedTeamMember } from '../seed-data/teamMember';
-import { snippetDocument } from '../seed-data/content';
+import { snippetDocument, snippetLinesDocument } from '../seed-data/content';
 import type * as schema from '../schema';
 import type { SeedBatch } from './batch';
 import type { ConferenceSeed } from './context';
@@ -107,7 +107,11 @@ export function addTeam(cs: ConferenceSeed) {
 	});
 }
 
-/** Saved review snippets, one with placeholders the reviewer fills in on insertion. */
+/**
+ * Saved review snippets, one with placeholders the reviewer fills in on insertion. The reviewer's
+ * closing and one standard paragraph are readable by their AI assistant (`aiReadable`), the
+ * greeting is not.
+ */
 export function addReviewerSnippets(batch: SeedBatch) {
 	batch.reviewerSnippet.push(
 		{
@@ -120,7 +124,14 @@ export function addReviewerSnippets(batch: SeedBatch) {
 			name: 'Quellen fehlen',
 			content: snippetDocument(
 				'Bitte belege deine Aussagen mit Quellen, insbesondere zu {{Thema}}.'
-			)
+			),
+			aiReadable: true
+		},
+		{
+			userId: 'dev-team-reviewer',
+			name: 'Signatur',
+			content: snippetLinesDocument('Mit freundlichen Grüßen,', 'Dein Vorsitz {{Gremium}}'),
+			aiReadable: true
 		},
 		{
 			userId: 'dev-team-pm',

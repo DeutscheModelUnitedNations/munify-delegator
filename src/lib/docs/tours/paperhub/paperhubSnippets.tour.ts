@@ -28,6 +28,12 @@ export const paperhubSnippetsTour: Tour = {
 			title: () => m.tourPaperhubSnippetsListTitle(),
 			body: () => m.tourPaperhubSnippetsListBody(),
 			side: 'top'
+		},
+		{
+			anchor: 'paperhub.snippets.ai',
+			title: () => m.tourPaperhubSnippetsAiTitle(),
+			body: () => m.tourPaperhubSnippetsAiBody(),
+			side: 'bottom'
 		}
 	]
 };

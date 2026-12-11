@@ -53,16 +53,19 @@ export function extractPlaceholders(content: JSONContent): string[] {
 	forEachText({
 		node: content,
 		visit: (text) => {
-			for (const match of placeholderMatches(text)) {
-				const placeholder = match[1].trim();
-				if (placeholder.length > 0) {
-					placeholders.add(placeholder);
-				}
-			}
+			for (const placeholder of placeholdersInText(text)) placeholders.add(placeholder);
 		}
 	});
 
 	return Array.from(placeholders);
+}
+
+/** The distinct placeholder names in a plain text (a snippet as Markdown), in order. */
+export function placeholdersInText(text: string): string[] {
+	const names = placeholderMatches(text)
+		.map((match) => match[1].trim())
+		.filter((name) => name.length > 0);
+	return [...new Set(names)];
 }
 
 /** Shortens a malformed fragment for display. */

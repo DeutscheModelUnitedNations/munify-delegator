@@ -166,6 +166,10 @@ Write parts you fill in differently each time in double curly braces, such as `{
 
 In the list you edit or delete a snippet with the buttons in its row.
 
+### Snippets for AI assistants {#snippets-for-assistants}
+
+An [AI assistant](./ai-access#review-snippets) reads your snippets only if you allow it, one snippet at a time: with the robot icon in the **AI** column, or in the snippet's window with **AI assistants may read this snippet**. New snippets start out not allowed. This lets the paper correction skill take your closing from a snippet named **Signatur** or **Grußformel** and use your standard paragraphs as templates. An assistant does not see snippets you have not allowed, not even their names.
+
 ## Progress and statistics {#progress}
 
 - **Flag Collection:** every nation and every non-state actor a delegation holds is a flag made of puzzle pieces, once the assignment is released. Roles nobody holds have no flag. A nation has one piece per agenda item of its committees. A non-state actor has three: its introduction paper and the first two other papers to get a review. A piece is unlocked when a paper for it is submitted and found once it has a review; drafts do not count. If your review uncovers a new piece, DELEGATOR shows you the piece found. The most complete flags come first. You can filter by **All**, **Incomplete**, **Unlocked** and **Complete**.

@@ -24,6 +24,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { toast } from 'svelte-sonner';
+	import { genericPromiseToastMessages } from '#lib/utils/toast';
 	import Modal from '#lib/components/Modal.svelte';
 	import { EditorContent, type Editor } from 'svelte-tiptap';
 	import { createEditor } from '#lib/components/paper/editor/createEditor';
@@ -37,6 +38,7 @@
 	import type { Readable } from 'svelte/store';
 	import Menu from '#lib/components/paper/editor/menu/index';
 	import { checkSnippet } from './snippetValidation';
+	import SnippetAiToggle from './SnippetAiToggle.svelte';
 	import { PlaceholderHighlight } from '#lib/components/paper/editor/extensions/PlaceholderHighlight';
 	import {
 		isValidTipTapContent,
@@ -48,6 +50,7 @@
 			id: true,
 			name: true,
 			content: true,
+			aiReadable: true,
 			createdAt: true,
 			updatedAt: true
 		})
@@ -57,6 +60,7 @@
 	let isEditing = $state(false);
 	let editingId = $state<string | null>(null);
 	let editName = $state('');
+	let editAiReadable = $state(false);
 	let editContent = $state<JSONContent>({ type: 'doc', content: [] });
 	let editor = $state<Readable<Editor> | undefined>(undefined);
 
@@ -94,14 +98,21 @@
 	function openCreateModal() {
 		editingId = null;
 		editName = '';
+		editAiReadable = false;
 		editContent = { type: 'doc', content: [{ type: 'paragraph' }] };
 		initEditor(editContent);
 		isEditing = true;
 	}
 
-	function openEditModal(snippet: { id: string; name: string; content: unknown }) {
+	function openEditModal(snippet: {
+		id: string;
+		name: string;
+		content: unknown;
+		aiReadable: boolean;
+	}) {
 		editingId = snippet.id;
 		editName = snippet.name;
+		editAiReadable = snippet.aiReadable;
 		// Validate content before using it, fallback to empty document if invalid
 		editContent = isValidTipTapContent(snippet.content)
 			? (snippet.content as JSONContent)
@@ -121,16 +132,24 @@
 	}
 
 	/** Updates the snippet being edited, or creates it if it is new. */
-	function saveSnippet({ name, content }: { name: string; content: JSONContent }) {
+	function saveSnippet({
+		name,
+		content,
+		aiReadable
+	}: {
+		name: string;
+		content: JSONContent;
+		aiReadable: boolean;
+	}) {
 		return editingId
 			? client.mutate.updateReviewerSnippet({
-					__args: { id: editingId, name, content },
+					__args: { id: editingId, name, content, aiReadable },
 					id: true,
 					name: true,
 					content: true
 				})
 			: client.mutate.createReviewerSnippet({
-					__args: { name, content },
+					__args: { name, content, aiReadable },
 					id: true,
 					name: true,
 					content: true
@@ -149,9 +168,26 @@
 			toast.success(m.detectedPlaceholders());
 		}
 
-		await saveSnippet({ name: editName.trim(), content: editContent });
+		await saveSnippet({
+			name: editName.trim(),
+			content: editContent,
+			aiReadable: editAiReadable
+		});
 		toast.success(m.snippetSaved());
 		closeModal();
+	}
+
+	/** Lets AI assistants read the snippet, or stops them, right from the list. */
+	async function toggleAiReadable(snippet: { id: string; aiReadable: boolean }) {
+		const promise = client.mutate.updateReviewerSnippet({
+			__args: { id: snippet.id, aiReadable: !snippet.aiReadable },
+			aiReadable: true
+		});
+		toast.promise(promise, {
+			...genericPromiseToastMessages,
+			success: m.snippetAiReadableChanged()
+		});
+		await promise.catch(() => undefined);
 	}
 
 	function confirmDelete(snippet: { id: string; name: string }) {
@@ -211,6 +247,9 @@
 						></pre>
 				</div>
 
+				<h4>{m.snippetHelpAi()}</h4>
+				<p class="break-words">{m.snippetHelpAiDescription()}</p>
+
 				<h4>{m.snippetHelpUsing()}</h4>
 				<ul>
 					<li class="break-words">
@@ -242,6 +281,7 @@
 							<th>{m.snippetName()}</th>
 							<th class="hidden md:table-cell">{m.snippetPreview()}</th>
 							<th class="hidden sm:table-cell">{m.snippetUpdatedAt()}</th>
+							<th class="text-center" data-tour="paperhub.snippets.ai">{m.snippetAiColumn()}</th>
 							<th class="text-right">{m.actions()}</th>
 						</tr>
 					</thead>
@@ -262,6 +302,13 @@
 								</td>
 								<td class="hidden sm:table-cell text-base-content/60">
 									{new Date(snippet.updatedAt).toLocaleDateString(getLocale())}
+								</td>
+								<td class="text-center">
+									<SnippetAiToggle
+										name={snippet.name}
+										aiReadable={snippet.aiReadable}
+										onToggle={() => toggleAiReadable(snippet)}
+									/>
 								</td>
 								<td>
 									<div class="flex justify-end gap-2">
@@ -329,6 +376,17 @@
 				</div>
 			{/if}
 			<p class="text-xs text-base-content/60 mt-2 break-words">{m.snippetPlaceholderHelp()}</p>
+		</fieldset>
+
+		<fieldset class="fieldset bg-base-200 border-base-300 rounded-box w-full border p-4">
+			<label class="label cursor-pointer justify-start gap-3">
+				<input type="checkbox" class="toggle toggle-primary" bind:checked={editAiReadable} />
+				<span class="flex items-center gap-2">
+					<i aria-hidden="true" class="ph-duotone ph-robot"></i>
+					{m.snippetAiReadable()}
+				</span>
+			</label>
+			<p class="text-xs text-base-content/60 mt-2 break-words">{m.snippetAiReadableHint()}</p>
 		</fieldset>
 	</div>
 

@@ -23,6 +23,11 @@ const mcpToolSchema = z.object({
 	outward: z.boolean().default(false),
 	/** Like `outward`, but only when one of these arguments is given (the conference's stage). */
 	outwardArguments: z.array(z.string()).default([]),
+	/**
+	 * Arguments only a person sets in the app, never an assistant (whether a snippet may be read by
+	 * one): the tool leaves them out. They must be optional.
+	 */
+	appOnlyArguments: z.array(z.string()).default([]),
 	/** Calling it again with the same arguments changes nothing more (an upsert). */
 	idempotent: z.boolean().default(false)
 });

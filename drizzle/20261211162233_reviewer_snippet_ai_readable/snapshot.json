@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "39aea20d-c06a-4bef-845e-b1f26b54e65c",
+  "prevIds": [
+    "5599cb12-50aa-407c-accf-7d5da6093ce1",
+    "ed6a3f3d-d5ff-4cc1-a2af-292db1f2168d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "reviewer_snippet",
+        "ai_readable"
+      ],
+      "writes": [
+        "s|col|public.reviewer_snippet.ai_readable",
+        "n|col|public.reviewer_snippet.ai_readable",
+        "e|col|public.reviewer_snippet.ai_readable"
+      ],
+      "reads": [
+        "n|tbl|public.reviewer_snippet",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reviewer_snippet",
+        "name": "ai_readable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -76,6 +76,10 @@ An assistant filters, sorts and groups a view only by columns without personal d
 
 Whoever reviews papers can have the assistant prepare a review. For a revised paper it can read the earlier reviews, to check whether the new version answers what was asked for. The assistant writes a [review draft](./paper-hub#review-drafts) for that: the text with quotes from the paper and the proposed status. It answers with a link to the paper and names the quotes that do not stand word for word in the paper. The assistant can read your drafts, including what you changed in DELEGATOR. Only you can submit it, in the Paper Hub. The assistant cannot submit a review or change a status. Once you edited the draft in DELEGATOR, DELEGATOR refuses when the assistant wants to replace or delete it, until you tell it your changes may go. If someone else is already working on a review of the paper, the assistant learns since when (without a name) and only writes a draft once you agree. Others on the team only see [that you are working on a review](./paper-hub#reviews-in-progress), never whether an assistant wrote the draft.
 
+### Snippets {#review-snippets}
+
+An assistant reads your [snippets](./paper-hub#snippets-for-assistants), but only those you allowed for it, and only in conferences where you review papers. That way it can use your closing and your standard paragraphs in your own words when it prepares a review; it fills in placeholders for the paper or asks. When you ask, it saves new snippets or changes allowed ones. What it saves, it can read. It cannot delete a snippet, and only you decide in DELEGATOR whether a snippet is allowed.
+
 ### This manual {#manual}
 
 An assistant can search this manual and read its pages, in German or English. Ask it how something works in DELEGATOR, where a setting is or who may do what: it looks the answer up here and gives you links to the sections it read. For what it cannot do itself, it tells you which page of the team area to open, links it for the conference you are working in, and says whether your roles let you open it.

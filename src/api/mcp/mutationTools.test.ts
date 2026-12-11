@@ -66,6 +66,20 @@ describe('mutationToolsOf', () => {
 			extensions: mcpTool({ textArguments: ['givenName'] }),
 			args: { givenName: { type: PersonName } }
 		},
+		updateSnippet: {
+			type: GraphQLBoolean,
+			extensions: mcpTool({ textArguments: ['name'], appOnlyArguments: ['aiReadable'] }),
+			args: {
+				id: { type: new GraphQLNonNull(GraphQLID) },
+				name: { type: GraphQLString },
+				aiReadable: { type: GraphQLBoolean }
+			}
+		},
+		requiresAppOnly: {
+			type: GraphQLBoolean,
+			extensions: mcpTool({ appOnlyArguments: ['aiReadable'] }),
+			args: { aiReadable: { type: new GraphQLNonNull(GraphQLBoolean) } }
+		},
 		changeStage: {
 			type: GraphQLBoolean,
 			extensions: mcpTool({ outwardArguments: ['stage'] }),
@@ -83,15 +97,35 @@ describe('mutationToolsOf', () => {
 		expect(tools.map((candidate) => candidate.name).sort()).toEqual([
 			'changeStage',
 			'createCommittee',
-			'renamePerson'
+			'renamePerson',
+			'updateSnippet'
 		]);
 	});
 
 	it('reports opt-ins that cannot be a tool', () => {
 		expect(problems).toEqual([
 			'needsPersonalData needs givenName, which an assistant may not pass',
-			'declaresPersonalData.givenName holds personal data and cannot be passed'
+			'declaresPersonalData.givenName holds personal data and cannot be passed',
+			'requiresAppOnly.aiReadable is only set in the app and must be optional'
 		]);
+	});
+
+	it('leaves out what only a person sets in the app, and says so', () => {
+		const update = tool('updateSnippet');
+		expect(Object.keys(update?.inputSchema.properties ?? {}).sort()).toEqual([
+			'conferenceId',
+			'id',
+			'name'
+		]);
+		expect(update?.description).toContain('Only the person sets aiReadable, in the app.');
+		expect(update?.description).not.toContain('personal data');
+		if (!update) throw new Error('no tool');
+		const { variables } = mutationOperation({
+			tool: update,
+			args: { id: 's1', aiReadable: true },
+			conferenceId: 'c1'
+		});
+		expect(variables).toEqual({ id: 's1' });
 	});
 
 	it('passes declared text and plain values, never personal data, undeclared text or unknown scalars', () => {

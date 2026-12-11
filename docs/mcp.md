@@ -42,6 +42,7 @@ The rules live in `src/api/mcp/` (see CLAUDE.md, "MCP server"). How the team use
 | `assignment_overview`                               | Seats and holders per role, warnings, a page of the applications      |
 | `paper_queue`                                       | Papers waiting for a review, longest waiting first, with own drafts   |
 | `paper_reviews`                                     | A paper's versions with their reviews, texts with names masked        |
+| `review_snippets`                                   | The caller's review snippets they let AI assistants read, as Markdown |
 | `agenda_item_context`                               | An agenda item's points for discussion and published committee text   |
 | `agenda_item_papers`                                | An agenda item's readable papers, placed by region, texts on request  |
 | `graphql_query` / `graphql_schema`                  | Any read-only query, and the schema with redacted fields marked       |
@@ -146,6 +147,19 @@ reviewers' drafts. `othersWorkingOnIt` lists the other reviewers' drafts of the 
 origin is never answered. Each paper
 names its `lastReview` (version, date, status given; no text), so a resubmission is told apart. It
 is how the papierkorrektur skill finds "the next position paper in the SR".
+
+### Review snippets
+
+A reviewer's snippets (`reviewer_snippet`) reach their own assistant only where they switched
+`aiReadable` on, per snippet in the app (off by default), and only while the tool call's conference
+is one where they review papers (`assistantSnippets` in `reviewerSnippetPermissions.ts`); the
+others do not exist for it, names included. `review_snippets` (`src/api/mcp/reviewSnippets.ts`)
+answers them as Markdown (`Reviewersnippet.markdown`; the editor JSON stays redacted) with their
+`{{placeholders}}`. `createReviewerSnippet` and `updateReviewerSnippet` take `markdown` over MCP:
+what an assistant creates is `aiReadable`, it updates only readable ones, it never deletes one,
+and `aiReadable` is an app-only argument (`appOnlyArguments` in `mcpTool`, refused with FORBIDDEN
+should an assistant send it anyway). Which snippet is a closing or a standard paragraph is the
+snippet's name; the papierkorrektur skill reads one named "Signatur"/"Grußformel" as its closing.
 
 ### Paper reviews
 
