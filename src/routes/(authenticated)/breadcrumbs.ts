@@ -42,6 +42,19 @@ export const breadcrumbs: Record<string, LocalizedBreadcrumb> = {
 		translation: () => m.statistics(),
 		icon: 'chart-bar'
 	},
+	// statistics topics without a segment elsewhere (`stats/roles`, `stats/organisation`, `stats/papers`)
+	roles: {
+		translation: () => m.statsTopicRoles(),
+		icon: 'flag'
+	},
+	organisation: {
+		translation: () => m.statsTopicOrganisation(),
+		icon: 'clipboard-text'
+	},
+	papers: {
+		translation: () => m.statsTopicPapers(),
+		icon: 'file-text'
+	},
 	'create-delegation': {
 		translation: () => m.createDelegation(),
 		icon: 'plus'
