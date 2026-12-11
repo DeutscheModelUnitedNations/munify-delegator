@@ -288,6 +288,12 @@ Darf deine Teamrolle Papiere lesen, zeigt die Seite **Benachrichtigungen** unter
 
 Je Tagesordnungspunkt wählst du **E-Mail**, **Slack** und **Zusammenfassung** (eine neue Folge beginnt mit E-Mail und Zusammenfassung) und einen deiner **Webhooks**. Der Papierflieger neben E-Mail und Slack schickt dir eine Probe. Es gelten dieselbe Wartezeit und Pause wie für Nachrichten. Verliert deine Teamrolle das Recht, Papiere zu lesen, kommt nichts mehr.
 
+### Papiere, die du korrigiert hast {#reviewed-papers}
+
+Hast du ein Papier korrigiert, erfährst du, wenn sich daran etwas tut, ohne dass du etwas einstellen musst: wenn die Delegation eine neue Version einreicht oder das Team eine speichert, und wenn jemand anderes das Papier korrigiert, mit Name (sofern nicht anonym) und Bewertung, nie mit dem Text. Versionen, die die Delegation nur speichert, zählen nicht, ebenso wenig, was du selbst änderst, und was vor deiner ersten Korrektur des Papiers geschah. Das gilt für alle Papiere, die du korrigiert hast, auch nach dem Annehmen, bis die Konferenz vorbei ist.
+
+Unter **Papiere, die du korrigiert hast** auf der Seite **Benachrichtigungen** wählst du **E-Mail**, **Slack**, **Zusammenfassung** und einen deiner **Webhooks**, einmal für alle Konferenzen. Anfangs kommen E-Mail und Zusammenfassung. Es gelten dieselbe Wartezeit und Pause wie für Nachrichten; was bis dahin zusammenkommt, kommt je Konferenz als eine Benachrichtigung. Erfährst du von einer neuen Version schon, weil du ihrem Tagesordnungspunkt folgst, kommt sie auf demselben Weg nicht noch einmal. In der Zusammenfassung stehen diese Papiere in einer eigenen Zeile. **Alle Benachrichtigungen in allen Konferenzen einschalten** und **… ausschalten** schalten auch diese Wahl. Nach deiner ersten Korrektur weist dich ein Hinweis unter der Erfolgsmeldung einmal darauf hin.
+
 ### Webhooks {#webhooks}
 
 Ein Webhook ruft bei neuen Papieren eines Tagesordnungspunkts, dem du folgst, einen anderen Dienst auf, zum Beispiel eine **Claude-Code-Routine**, die die Papiere mit dem Skill Papierkorrektur liest und Korrekturentwürfe anlegt. Er bekommt nur Links zu den Papieren, nie ihren Text, einmal je Schwung. Papiere, zu denen schon jemand einen Korrekturentwurf hat, lässt er aus, damit nichts doppelt korrigiert wird. Webhooks werden nur in Konferenzen aufgerufen, deren Projektleitung KI-Assistenten erlaubt.
