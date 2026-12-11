@@ -6,7 +6,8 @@
  * member): one in preparation with a published survey nobody answered yet, one running with a
  * minor whose guardians' consent is missing and an adult who passed the entrance check today, and
  * one after the conference with one person whose attendance is recorded. Every run builds them
- * anew; only the entrance scan depends on the day the run happens.
+ * anew; only the entrance scan depends on the day the run happens, and is dated ahead so a run
+ * crossing midnight still finds it today.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, inArray } from 'drizzle-orm';
@@ -49,6 +50,9 @@ const SEATED = [
 ] as const;
 
 const CHECK_SESSION_ID = 'e2e00000ovwchecksession01';
+
+/** How far ahead of the seed the entrance scan is dated: longer than any run takes */
+const SCAN_AHEAD_MS = 12 * 60 * 60 * 1000;
 
 export async function seedTeamOverview(db: NodePgDatabase) {
 	const conferences = [
@@ -146,7 +150,11 @@ export async function seedTeamOverview(db: NodePgDatabase) {
 		sessionId: CHECK_SESSION_ID,
 		conferenceParticipantId: participantIds.get('e2e-ovw-adult') ?? '',
 		recordedById: TEAM_OVERVIEW.careId,
-		checkPassed: true
+		checkPassed: true,
+		// "Today" is the day the specs run, which can be the next one: a run that seeds before
+		// midnight and opens the overview after it no longer counted a scan written now. Hours
+		// ahead, it lies within the day of every spec of this run (`since` has no upper bound).
+		timestamp: new Date(Date.now() + SCAN_AHEAD_MS)
 	});
 
 	// After: one person's attendance is recorded
