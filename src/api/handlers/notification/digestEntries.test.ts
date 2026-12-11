@@ -180,6 +180,23 @@ describe('digestEntriesOf', () => {
 		});
 	});
 
+	it('lists the changed papers the member reviewed on their own line, not again in the committee', () => {
+		const entries = digestEntriesOf({
+			member: { ...member, role: 'PROJECT_MANAGEMENT', changedReviewedPapers: ['p1'] },
+			preferences: [],
+			inboxes: [],
+			groups: [],
+			papers,
+			openReports: 0,
+			since: at('2026-11-27T00:00:00Z'),
+			until: at('2026-12-01T00:00:00Z')
+		});
+		expect(entries).toContainEqual({ kind: 'reviewedPapers', changed: 1 });
+		expect(entries).toContainEqual(
+			expect.objectContaining({ kind: 'papers', committeeAbbreviation: 'GV', waiting: 1 })
+		);
+	});
+
 	it('lists the agenda items followed outside the own committees, each paper once', () => {
 		const entries = digestEntriesOf({
 			member: {
@@ -259,6 +276,7 @@ describe('digestLine', () => {
 				fresh: 1
 			})
 		).toMatch(/Frieden.*SR.*3.*1/);
+		expect(digestLine({ kind: 'reviewedPapers', changed: 2 })).toContain('2');
 		expect(digestLine({ kind: 'reports', open: 7 })).toContain('7');
 	});
 });

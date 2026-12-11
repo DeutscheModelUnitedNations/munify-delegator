@@ -110,6 +110,7 @@ export async function previewEmail({
 				mailByDefault: true,
 				schedule: DEFAULT_NOTIFICATION_SCHEDULE,
 				follows: 0,
+				reviewedPapers: { email: true, slack: false, digest: true, webhook: false },
 				slack: { state: 'CONNECTED', workspace: 'DMUN' },
 				functionId: 'sample-function',
 				origin

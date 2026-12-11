@@ -68,10 +68,12 @@ type PaperStatus = PaperChange['status'];
 /** The papers of the conference the reviewing team members reviewed, and when each first did. */
 async function loadReviewers({
 	conferenceId,
-	paperId
+	paperId,
+	teamMemberId
 }: {
 	conferenceId: string;
 	paperId?: string;
+	teamMemberId?: string;
 }) {
 	const rows = await db.execute<{
 		team_member_id: string;
@@ -89,6 +91,7 @@ async function loadReviewers({
 				join delegation d on d.id = p.delegation_id
 			where tm.conference_id = ${conferenceId} and d.conference_id = ${conferenceId}
 				${paperId ? sql`and p.id = ${paperId}` : sql``}
+				${teamMemberId ? sql`and tm.id = ${teamMemberId}` : sql``}
 			group by tm.id, tm.user_id, tm.role, p.id`,
 		'objects'
 	);
@@ -671,4 +674,47 @@ export async function tellReviewedPaperChanges({
 			}
 		}
 	}
+}
+
+/**
+ * For the summary: the papers the member reviewed that changed after `since` (the last summary; a
+ * week back at most, never before their `noticesSince`) up to `until`; none when they left reviewed
+ * papers out of the summary or their role does not hear of them.
+ */
+export async function changedReviewedPapersOf({
+	member,
+	since,
+	until
+}: {
+	member: { id: string; userId: string; conferenceId: string };
+	since: Date | null;
+	until: Date;
+}): Promise<string[]> {
+	const [reviewer] = await loadReviewers({
+		conferenceId: member.conferenceId,
+		teamMemberId: member.id
+	});
+	if (!reviewer) return [];
+	const setting = await db.query.reviewedPaperSetting.findFirst({
+		where: { userId: member.userId },
+		columns: { email: true, slack: true, digest: true, webhookId: true, noticesSince: true }
+	});
+	if (!reviewedPaperChoiceOf(setting).digest) return [];
+	const after = changesSince({
+		toldUpTo: since,
+		noticesSince: setting?.noticesSince ?? null,
+		now: until
+	});
+	const known = await loadChanges({
+		paperIds: [...reviewer.firstReviewAt.keys()],
+		after,
+		conferenceTitle: ''
+	});
+	const changed = changesFor({
+		changes: known.changes.filter((change) => change.at <= until),
+		firstReviewAt: reviewer.firstReviewAt,
+		userId: member.userId,
+		after
+	});
+	return [...new Set(changed.map((change) => change.paper.paperId))];
 }

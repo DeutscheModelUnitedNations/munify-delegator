@@ -5,6 +5,7 @@ vi.mock('#api/db/db', async () => ({
 	db: { query: { paperReview: { findMany } } },
 	schema: await import('#api/db/schema/index')
 }));
+vi.mock('#api/handlers/paper/paperSubmissionNotice', () => ({ announcePaperChange: vi.fn() }));
 vi.mock('#api/pubsub', () => ({}));
 
 const { maskedReviewComments, reviewAnonymityArgsSchema, reviewAnonymousNameSchema } =

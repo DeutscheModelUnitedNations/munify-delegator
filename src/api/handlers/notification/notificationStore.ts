@@ -93,3 +93,11 @@ interface StoredWorkspace {
 export async function workspaceOfConference(conferenceId: string) {
 	return (await workspacesOfConferences([conferenceId])).get(conferenceId);
 }
+
+/** How the user chose to hear of changes on the papers they reviewed; undefined for the defaults. */
+export async function storedReviewedPaperChoice(userId: string) {
+	return db.query.reviewedPaperSetting.findFirst({
+		where: { userId },
+		columns: { email: true, slack: true, digest: true, webhookId: true }
+	});
+}
