@@ -16,6 +16,16 @@ test('a delegate can submit a position paper and a reviewer can accept it', asyn
 	await delegatePage.locator('[contenteditable="true"]').first().fill('E2E test paper content.');
 
 	await delegatePage.locator('button:has(.ph-paper-plane-tilt)').click();
+	// The seed gives this delegate a draft position paper on the same agenda item, so a second one
+	// is only created once they confirm they mean it
+	const duplicate = delegatePage.getByRole('dialog');
+	await expect(duplicate.getByTestId('existing-paper-modal')).toBeVisible();
+	await duplicate.getByRole('checkbox').check();
+	await duplicate
+		.getByRole('button', {
+			name: /Trotzdem zweites Papier einreichen|Submit a second paper anyway/
+		})
+		.click();
 	await delegatePage.waitForURL(new RegExp(`/paperhub$`), { timeout: 15_000 });
 
 	await delegateContext.close();
