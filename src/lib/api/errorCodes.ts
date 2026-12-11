@@ -45,6 +45,20 @@ export function errorCodeOf(err: unknown): ErrorCode | undefined {
 	return undefined;
 }
 
+/**
+ * Whether a failed operation is only refusals the API worded for the person: it answered, and every
+ * error carries a code (`apiError`, a failed argument schema, a database rule). Those are expected
+ * outcomes (not found, a conflict, the session ended) that the person sees in a toast or the login
+ * redirect, not faults of the app; one uncoded error among them makes the whole failure unexpected.
+ */
+export function isCodedApiError(err: unknown) {
+	if (!(err instanceof CombinedError) || err.networkError) return false;
+	return (
+		err.graphQLErrors.length > 0 &&
+		err.graphQLErrors.every((graphQLError) => isErrorCode(graphQLError.extensions?.code))
+	);
+}
+
 export function hasErrorCode({ err, code }: { err: unknown; code: ErrorCode }) {
 	return errorCodeOf(err) === code;
 }

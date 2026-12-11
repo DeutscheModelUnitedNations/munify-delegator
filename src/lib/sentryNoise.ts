@@ -1,5 +1,9 @@
 import { CombinedError } from '@urql/core';
 import { isMaskedApiError } from '#lib/api/maskedApiError';
+import { isCodedApiError } from '#lib/api/errorCodes';
+
+/** Why a refusal the API worded for the person (`isCodedApiError`) is not reported. */
+const CODED_API_ERROR = 'The API refused an operation with a coded error';
 
 /**
  * What browsers throw at a fetch that was cancelled or never reached the server. Safari says
@@ -410,7 +414,9 @@ function harmlessReason({ error, event }: { error: unknown; event: StackEvent })
  * lazily imported component or tour whose import nobody catches, urql's aborted streams, a failed
  * preload) and `logger.error`. Drops requests that never reached a running app
  * (`isConnectionError`), answers carrying only resolver errors the API masked and reported itself
- * (`isMaskedApiError`), SvelteKit's error for a page `handleError` handled (`isHandledPageError`),
+ * (`isMaskedApiError`), refusals the API worded for the person (`isCodedApiError`: not found, a
+ * conflict, an ended session; an awaited toasted promise nobody caught, #734), SvelteKit's error
+ * for a page `handleError` handled (`isHandledPageError`),
  * errors of scripts that are not the app's (`isForeignCode`, `isForeignRejection`,
  * `isMinifiedForeignError`), rejections with an empty object (`isEmptyRejection`), anything
  * from a browser too old to run the app (`missingBuiltIns`) or a crawler (`isCrawler`, #797), the
@@ -436,6 +442,10 @@ export function clientNoiseFilter({
 			warn(UNSUPPORTED_BROWSER, error);
 			return null;
 		}
+		if (isCodedApiError(error)) {
+			warn(CODED_API_ERROR, error);
+			return null;
+		}
 		const harmless = harmlessReason({ error, event });
 		if (harmless) {
 			warn(harmless, error);
@@ -456,6 +466,8 @@ export function clientNoiseFilter({
  * - A crawler (`isCrawler`) is nobody's visit: a warning.
  * - An answer with only resolver errors the API masked: a warning, the API reported them with
  *   their cause (`isMaskedApiError`).
+ * - A refusal the API worded for the person (`isCodedApiError`): a warning, it is an expected
+ *   outcome (an expired session reaching a page's load, #734).
  * - A tab on an outdated build, or an import that failed on the way (`staleBuildExcuse`): a
  *   warning.
  * - Everything else goes to `report` (Sentry's handler).
@@ -487,6 +499,10 @@ export function clientErrorHandler<Input extends { error: unknown }, Result>({
 		}
 		if (isMaskedApiError(input.error)) {
 			warn('A resolver failed, the API reported it', input.error);
+			return undefined;
+		}
+		if (isCodedApiError(input.error)) {
+			warn(CODED_API_ERROR, input.error);
 			return undefined;
 		}
 		const excuse = await staleBuildExcuse({ error: input.error, ...checks });

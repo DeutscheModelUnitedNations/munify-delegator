@@ -1,7 +1,13 @@
 import { CombinedError } from '@urql/core';
 import { GraphQLError } from 'graphql';
 import { describe, expect, it } from 'vitest';
-import { apiErrorMessageOf, conflictMessageOf, errorCodeOf, hasErrorCode } from './errorCodes';
+import {
+	apiErrorMessageOf,
+	conflictMessageOf,
+	errorCodeOf,
+	hasErrorCode,
+	isCodedApiError
+} from './errorCodes';
 
 const failed = (extensions?: Record<string, unknown>) =>
 	new CombinedError({ graphQLErrors: [new GraphQLError('Text', { extensions })] });
@@ -70,5 +76,33 @@ describe('apiErrorMessageOf', () => {
 			apiErrorMessageOf(new CombinedError({ networkError: new TypeError('Failed to fetch') }))
 		).toBeUndefined();
 		expect(apiErrorMessageOf(new Error('Text'))).toBeUndefined();
+	});
+});
+
+describe('isCodedApiError', () => {
+	it('holds when every error of an answer carries a code', () => {
+		expect(isCodedApiError(failed({ code: 'NOT_FOUND' }))).toBe(true);
+		const both = new CombinedError({
+			graphQLErrors: [
+				new GraphQLError('a', { extensions: { code: 'CONFLICT' } }),
+				new GraphQLError('b', { extensions: { code: 'FORBIDDEN' } })
+			]
+		});
+		expect(isCodedApiError(both)).toBe(true);
+	});
+
+	it('fails for an uncoded error among them, a network error and anything else', () => {
+		const mixed = new CombinedError({
+			graphQLErrors: [
+				new GraphQLError('a', { extensions: { code: 'CONFLICT' } }),
+				new GraphQLError('b')
+			]
+		});
+		expect(isCodedApiError(mixed)).toBe(false);
+		expect(isCodedApiError(failed({ code: 'INTERNAL_SERVER_ERROR' }))).toBe(false);
+		expect(isCodedApiError(new CombinedError({ networkError: new TypeError('Load failed') }))).toBe(
+			false
+		);
+		expect(isCodedApiError(new Error('NOT_FOUND'))).toBe(false);
 	});
 });
