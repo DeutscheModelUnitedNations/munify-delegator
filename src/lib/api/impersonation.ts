@@ -4,6 +4,7 @@ import { m } from '#lib/paraglide/messages';
 import { genericPromiseToastMessages } from '#lib/utils/toast';
 import { toast } from 'svelte-sonner';
 import { logger } from '#lib/logger';
+import { isCodedApiError } from '#lib/api/errorCodes';
 
 type Navigation = Pick<Location, 'assign' | 'pathname' | 'search' | 'hash'>;
 
@@ -65,7 +66,9 @@ export async function startImpersonation(
 		const conferenceId = await promise;
 		loadAfresh({ path: impersonationLanding(stringOrNull(conferenceId)), location });
 	} catch (error) {
-		logger.error('Failed to start impersonation', error);
+		// a refusal (the person may not be impersonated) is expected; anything else is a fault
+		if (isCodedApiError(error)) logger.warn('Starting an impersonation was refused', error);
+		else logger.error('Failed to start impersonation', error);
 		toast.error(m.impersonationFailed());
 	}
 }

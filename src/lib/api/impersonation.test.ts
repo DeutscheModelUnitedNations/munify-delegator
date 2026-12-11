@@ -12,6 +12,8 @@ vi.mock('$app/paths', () => ({ resolve: (path: string) => `/${path}` }));
 vi.mock('#lib/api/rumbleClient/client', () => ({ client: { mutate } }));
 vi.mock('svelte-sonner', () => ({ toast: { promise: vi.fn(), error: vi.fn() } }));
 
+import { CombinedError } from '@urql/core';
+import { logger } from '#lib/logger';
 import {
 	impersonationLanding,
 	impersonationReturn,
@@ -80,6 +82,25 @@ describe('startImpersonation', () => {
 		const here = location();
 		await startImpersonation('target', here);
 		expect(here.assign).not.toHaveBeenCalled();
+	});
+
+	it('warns about a refusal with a code and reports anything else (#734)', async () => {
+		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
+		const refused = new CombinedError({
+			graphQLErrors: [{ message: 'Refused', extensions: { code: 'CONFLICT' } }]
+		});
+		mutate.startImpersonation.mockRejectedValueOnce(refused);
+		await startImpersonation('target', location());
+		expect(warn).toHaveBeenCalledWith('Starting an impersonation was refused', refused);
+		expect(error).not.toHaveBeenCalled();
+
+		const broken = new Error('boom');
+		mutate.startImpersonation.mockRejectedValueOnce(broken);
+		await startImpersonation('target', location());
+		expect(error).toHaveBeenCalledWith('Failed to start impersonation', broken);
+		warn.mockRestore();
+		error.mockRestore();
 	});
 });
 

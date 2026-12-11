@@ -195,6 +195,27 @@ describe('clientNoiseFilter', () => {
 		expect(await dropFailedFetches(event, { originalException: masked })).toBe(null);
 	});
 
+	test('drops refusals the API worded for the person, with a warning (#734)', async () => {
+		const { drop, warn } = setup();
+		const event = { event_id: '1' };
+		const conflict = new CombinedError({
+			graphQLErrors: [{ message: 'Already taken', extensions: { code: 'CONFLICT' } }]
+		});
+		expect(await drop(event, { originalException: conflict })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('The API refused an operation with a coded error', conflict);
+	});
+
+	test('keeps a failure with one uncoded error among coded ones', async () => {
+		const event = { event_id: '1' };
+		const mixed = new CombinedError({
+			graphQLErrors: [
+				{ message: 'Not found', extensions: { code: 'NOT_FOUND' } },
+				{ message: 'Cannot return null for non-nullable field User.email.' }
+			]
+		});
+		expect(await dropFailedFetches(event, { originalException: mixed })).toBe(event);
+	});
+
 	test('keeps error statuses and unreadable answers of the app itself', async () => {
 		const event = { event_id: '1' };
 		const failing = new CombinedError({
@@ -542,6 +563,16 @@ describe('clientErrorHandler', () => {
 		await handle({ error: masked });
 		expect(report).not.toHaveBeenCalled();
 		expect(warn).toHaveBeenCalledWith('A resolver failed, the API reported it', masked);
+	});
+
+	test('only warns about a refusal the API worded for the person (#734)', async () => {
+		const { handle, report, warn } = setup(false);
+		const signedOut = new CombinedError({
+			graphQLErrors: [{ message: 'Sign in', extensions: { code: 'UNAUTHENTICATED' } }]
+		});
+		await handle({ error: signedOut });
+		expect(report).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith('The API refused an operation with a coded error', signedOut);
 	});
 
 	test('only warns about a tab on an old build once a newer one is out', async () => {
