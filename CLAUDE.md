@@ -570,7 +570,8 @@ bun run preview
   are masked (`reportingMaskError`, with cause and field), and pages receiving the masked
   "Unexpected error." only warn (`isMaskedApiError`). While Postgres cannot be reached, `handleError` reports
   the first failing request and warns about the rest for five minutes
-  (`#api/services/requestFailure`). **Never report to Sentry by hand**: only the hooks and
+  (`#api/services/requestFailure`); what `sentryHandle` captures itself is dropped
+  (`dropHandleCaptures`), since every error a handle throws reaches `handleError`. **Never report to Sentry by hand**: only the hooks and
   `sentryDataCollection.ts` import `@sentry/sveltekit` (ESLint enforces). Mask personal data in fields.
 - **GitHub issues tracking Bugsink issues name them** (`bugsink-issue: <uuid>` lines or
   `…/issues/issue/<uuid>/` links): closing the GitHub issue as done resolves them by the next

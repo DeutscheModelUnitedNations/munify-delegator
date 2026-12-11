@@ -14,7 +14,7 @@ import { isIndexablePath } from '#api/services/seo/indexing';
 import { paraglideMiddleware } from '#lib/paraglide/server';
 import { impersonationHandle } from '#api/handlers/user/userPermissions';
 import { localeOfRequest, runWithLocale } from '#api/services/requestLocale';
-import { createRequestFailureLog } from '#api/services/requestFailure';
+import { createRequestFailureLog, dropHandleCaptures } from '#api/services/requestFailure';
 import { building } from '$app/env';
 import { startScanQueue } from '#api/handlers/postalScan/scanQueue';
 import { resumeLinkWorker } from '#api/handlers/chaseLink/linkWorker';
@@ -35,6 +35,8 @@ if (!building && SENTRY_DSN) {
 		// apart per request through AsyncLocalStorage all the same.
 		enableOpenTelemetrySetup: false,
 		dataCollection: sentryDataCollection(SENTRY_SEND_DEFAULT_PII ?? false),
+		// `handleError` reports every error a handle throws, a database outage once (`requestFailure`)
+		beforeSend: dropHandleCaptures,
 		// Every `logger.error` becomes an issue; Bugsink takes no logs, so nothing else is sent.
 		integrations: [Sentry.pinoIntegration({ error: { levels: ['error'] }, log: { levels: [] } })]
 	});

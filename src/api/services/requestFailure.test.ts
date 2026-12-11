@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { logger } from '#lib/logger';
 import { CombinedError } from '@urql/core';
 import {
+	dropHandleCaptures,
 	createRequestFailureLog,
 	createResolverFailureLog,
 	isDatabaseUnreachable
@@ -59,6 +60,23 @@ describe('createRequestFailureLog', () => {
 		failed({ error: new Error('two'), ...request });
 		expect(error).toHaveBeenCalledTimes(2);
 		expect(error).toHaveBeenCalledWith('Request failed', expect.objectContaining(request));
+	});
+
+	// what `impersonationHandle` threw while Postgres was starting up (#671, #702)
+	it('takes a database still starting up for one that cannot be reached', () => {
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+		vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+		const failed = createRequestFailureLog();
+		const startingUp = () =>
+			failedQuery(
+				Object.assign(new Error('the database system is not yet accepting connections'), {
+					code: '57P03'
+				})
+			);
+		for (let i = 0; i < 10; i++)
+			failed({ error: startingUp(), method: 'DELETE', route: undefined });
+		expect(error).toHaveBeenCalledOnce();
+		expect(error).toHaveBeenCalledWith('The database cannot be reached', expect.anything());
 	});
 
 	it('reports the database being gone once per quiet period, warns about the rest', () => {
@@ -132,5 +150,23 @@ describe('createResolverFailureLog', () => {
 			expect.objectContaining({ path: 'conference', quieted: 0 })
 		);
 		expect(warn).toHaveBeenCalledTimes(9);
+	});
+});
+
+describe('dropHandleCaptures', () => {
+	// `sentryHandle` reported an error thrown in a handle on its own, so a Postgres restart under
+	// `impersonationHandle` became one issue per request although `handleError` reports it once.
+	it('drops what sentryHandle captured, handleError reports it (#671, #702)', () => {
+		const event = {
+			exception: { values: [{ mechanism: { type: 'auto.function.sveltekit.handle' } }] }
+		};
+		expect(dropHandleCaptures(event)).toBeNull();
+	});
+
+	it('keeps everything else', () => {
+		const logged = { exception: { values: [{ mechanism: { type: 'auto.log.pino' } }] } };
+		expect(dropHandleCaptures(logged)).toBe(logged);
+		const message = { message: 'no exception', exception: undefined };
+		expect(dropHandleCaptures(message)).toBe(message);
 	});
 });
