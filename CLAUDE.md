@@ -131,6 +131,7 @@ bun run preview
 | `jobs.md`                | Job CLI, schedule and required variables per job                                                                                                         |
 | `country-information.md` | Country info for delegates/supervisors: globe, world-countries facts, World Bank figures cached by the server (plan: `docs/plans/country-comparison.md`) |
 | `data-export.md`         | GDPR Art. 15 exports: export registry (every table/column decided), pseudonyms, Logto data, report, expiry                                               |
+| `seo.md`                 | Search engines: indexable pages, `noindex` header, robots.txt, sitemap, `Seo` head, titles, JSON-LD                                                      |
 | `dependencies.md`        | **Read before upgrading anything**: pinned/patched packages and why                                                                                      |
 
 ## GraphQL API (rumble)

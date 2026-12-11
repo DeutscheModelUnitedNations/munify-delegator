@@ -1,6 +1,7 @@
 <script lang="ts">
 	import BackToDashboard from '#lib/components/BackToDashboard.svelte';
-	import { dev } from '$app/env';
+	import Seo from '#lib/components/Seo.svelte';
+	import { isIndexableConference } from '#lib/seo/conferenceSeo';
 	import { m } from '#lib/paraglide/messages';
 	import Tabs from '#lib/components/tabs/Tabs.svelte';
 	import Tab from '#lib/components/tabs/Tab.svelte';
@@ -25,9 +26,11 @@
 	);
 </script>
 
-<svelte:head>
-	<title>{dev ? '[dev] ' : ''}{conference.title} – {m.conferenceSeats()}</title>
-</svelte:head>
+<Seo
+	title="{conference.title} – {m.conferenceSeats()}"
+	description={m.seoSeatsDescription({ title: conference.longTitle || conference.title })}
+	noindex={!isIndexableConference(conference)}
+/>
 
 <div class="flex w-full flex-col gap-6 p-4 max-sm:px-0">
 	<BackToDashboard {conferenceId} />

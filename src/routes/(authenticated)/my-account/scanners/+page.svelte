@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { dev } from '$app/env';
+	import { pageTitle } from '#lib/seo/seo';
 	import { page } from '$app/state';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -53,7 +54,7 @@
 </script>
 
 <svelte:head>
-	<title>{dev ? '[dev] ' : ''}MUNify Delegator - {m.scannerSetupTitle()}</title>
+	<title>{pageTitle({ title: m.scannerSetupTitle(), dev })}</title>
 </svelte:head>
 
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 max-sm:px-0 md:p-10">
