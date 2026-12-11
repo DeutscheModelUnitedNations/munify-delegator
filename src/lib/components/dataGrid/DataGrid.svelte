@@ -57,6 +57,8 @@
 		actionsWidth?: number;
 		/** The page's own controls in the toolbar; they get the grid's state */
 		toolbar?: Snippet<[GridState<Row>]>;
+		/** What can be done with the selected rows, shown in the selection bar */
+		selectionActions?: Snippet<[GridState<Row>]>;
 		/** Before the URL parameters, for a page holding more than one grid */
 		urlPrefix?: string;
 		/**
@@ -81,6 +83,7 @@
 		actions,
 		actionsWidth = actions ? 96 : 0,
 		toolbar,
+		selectionActions,
 		urlPrefix,
 		openSoleMatch = false
 	}: Props = $props();
@@ -177,7 +180,11 @@
 
 	{#if grid.selectedCount > 0}
 		<SelectionBar count={grid.selectedCount} onclear={() => grid.clearSelection()}>
-			<span class="text-base-content/70">{m.dataGridSelectionExportHint()}</span>
+			{#if selectionActions}
+				{@render selectionActions(grid)}
+			{:else}
+				<span class="text-base-content/70">{m.dataGridSelectionExportHint()}</span>
+			{/if}
 		</SelectionBar>
 	{/if}
 

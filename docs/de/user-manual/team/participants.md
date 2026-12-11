@@ -281,7 +281,7 @@ Eine Schule gilt für alle Konferenzen. Jede Person nennt in jeder Konferenz ihr
 
 ### Die Schultabelle
 
-Die Seite **Schulen** listet jede Schule aller Konferenzen, anfangs nach Teilnehmenden in dieser Konferenz sortiert. Für diese Konferenz zählt sie **Delegationen**, **Teilnehmende** (Delegationsmitglieder und Einzelteilnehmende), **Beworben**, **Mit Platz**, **Betreuer\*innen** und **Warteliste**, über alle Konferenzen **Konferenzen** und **Teilnehmende gesamt**. **Auslandsschule** zeigt, ob die Schule eine Auslandsschule ist. Ein Klick auf eine Zeile öffnet die Seite der Schule.
+Die Seite **Schulen** listet jede Schule aller Konferenzen, anfangs nach Teilnehmenden in dieser Konferenz sortiert. Für diese Konferenz zählt sie **Delegationen**, **Teilnehmende** (Delegationsmitglieder und Einzelteilnehmende), **Beworben**, **Mit Platz**, **Betreuer\*innen** und **Warteliste**, über alle Konferenzen **Konferenzen** und **Teilnehmende gesamt**. **Auslandsschule** zeigt, ob die Schule eine Auslandsschule ist. Ein Klick auf eine Zeile öffnet die Seite der Schule, die Kästchen vor den Zeilen wählen Schulen zum [Zusammenführen](#merging-schools) aus.
 
 ### Die Seite einer Schule
 
@@ -304,9 +304,34 @@ Darfst du eine Schule nur ansehen, steht über dem Formular ein Hinweis, und die
 
 Personen einer Auslandsschule können vor der regulären Zuteilung einen garantierten Platz bekommen. Gezählt werden die Personen in Bewerbungen, die in der [Sichtung](./assignment#sighting) mit **Muss einen Platz bekommen** markiert sind. Die Konferenz begrenzt das pro Auslandsschule und für alle Auslandsschulen zusammen ([Grenzen der Schulregeln](./configuration#stages)). Die Zuteilung warnt, wenn ein Entwurf die Grenzen überschreitet, und blockiert nichts.
 
-### Doppelte Schulen zusammenführen und löschen
+### Doppelte Schulen zusammenführen {#merging-schools}
 
-Dieselbe Schule unter zwei Schreibweisen führst du auf der Seite [Aufräumen](./maintenance#cleanup) zusammen. Dabei bekommen alle Personen und Wartelisteneinträge **aller** Konferenzen, die eine der Schulen nennen, die zusammengeführte Schule. Leere Angaben wie Adresse oder Ansprechperson füllt DELEGATOR aus den anderen Schulen, die Notizen aller Schulen werden aneinandergehängt, und war eine davon Auslandsschule, ist es die zusammengeführte auch. Die anderen Schulen werden gelöscht. Du brauchst dafür das Recht, jede der Schulen zu ändern.
+Bewerber\*innen schreiben ihre Schule oft unterschiedlich. Erst wenn solche Schulen zusammengeführt sind, zeigen Statistiken, Schulregeln und die Schulseiten richtig, wie viele Personen von einer Schule kommen. Führe am besten nach dem Ende der Bewerbungsphase und vor der [Zuteilung](./assignment) zusammen, damit die Schulregeln dort stimmen.
+
+**Vorschläge.** Beim Öffnen der Seite sucht DELEGATOR unter den Personen dieser Konferenz nach sehr ähnlichen Schulnamen, etwa mit anderer Schreibweise, Umlauten, Wortreihenfolge oder kleinen Tippfehlern. Gefundene Gruppen stehen über der Tabelle unter **Vorschläge**, die ähnlichsten zuerst. Mit den Pfeilen (oder den Pfeiltasten) blätterst du durch sie. Solange Vorschläge offen sind, trägt der Eintrag **Schulen** in der Navigation einen Punkt.
+
+1. Wähle die Schule, die bleiben soll. Vorausgewählt ist die, die die meisten Teilnehmenden angegeben haben.
+2. Passe darunter den Namen an, wenn keine der Schreibweisen stimmt.
+3. **Zu „Name“ zusammenführen** (Alt+Enter) führt die Gruppe in diese Schule zusammen.
+
+**Ignorieren** blendet die Gruppe aus. Sie erscheint nicht wieder, solange sie aus denselben Schulen besteht. In der Oberfläche lässt sich das nicht zurücknehmen.
+
+**Von Hand.** Hake in der Tabelle die Schulen ab, die zusammengehören. Über der Tabelle gibst du den richtigen Namen ein (vorausgefüllt ist der Name der Schule mit den meisten Teilnehmenden) und wählst **Ausgewählte zusammenführen**. Ist nur eine Schule abgehakt, heißt der Knopf **Ausgewählte Schule umbenennen** und benennt sie um.
+
+**Was das Zusammenführen bewirkt.**
+
+- Führst du aus der Tabelle zusammen, bleibt die Schule, die über alle Konferenzen die meisten Personen angegeben haben, und bekommt den gewählten Namen. Bei einem Vorschlag bleibt die Schule, die du wählst. In beiden Fällen werden die anderen gelöscht.
+- Jede Person und jeder Wartelisteneintrag, die eine der gelöschten Schulen angegeben haben, nennen danach die bleibende, in **allen** Konferenzen.
+- Was der bleibenden Schule fehlt (Adresse, Website, Kontakt), übernimmt sie von den anderen. Die Notizen aller werden aneinandergehängt. Ist eine der Schulen als Auslandsschule markiert, ist es danach die zusammengeführte.
+- Umbenennen ändert den Namen ebenfalls für alle Konferenzen.
+
+Zusammenführen kannst du nur Schulen, die du ändern darfst (siehe [Wer was darf](#schools)). Sonst wird das Zusammenführen abgelehnt, und nichts ändert sich.
+
+:::warning Nicht rückgängig zu machen
+Ein Zusammenführen lässt sich nicht zurücknehmen: Die gelöschten Schulen sind weg, und welche Person welche davon angegeben hatte, weiß DELEGATOR danach nicht mehr. Prüfe die Auswahl vorher.
+:::
+
+### Eine Schule löschen
 
 **Schule löschen** auf der Seite einer Schule ist für einen Tippfehler, den niemand braucht. Alle, die die Schule angegeben haben, stehen danach ohne Schule da.
 

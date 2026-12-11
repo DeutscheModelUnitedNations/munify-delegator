@@ -131,7 +131,17 @@ export const teamRoutes: readonly TeamRoute[] = [
 		icon: 'ph-graduation-cap',
 		group: 'main',
 		category: 'tables',
-		keywords: ['schulen', 'schools', 'schule', 'school', 'institution'],
+		keywords: [
+			'schulen',
+			'schools',
+			'schule',
+			'school',
+			'institution',
+			'zusammenführen',
+			'merge',
+			'aufräumen',
+			'cleanup'
+		],
 		roles: PARTICIPANT_CARE_ROLES
 	},
 	{
@@ -382,17 +392,6 @@ export const teamRoutes: readonly TeamRoute[] = [
 		group: 'maintenance',
 		category: 'maintenance',
 		keywords: ['plausibilität', 'plausibility', 'prüfung', 'check', 'validierung'],
-		roles: PARTICIPANT_CARE_ROLES
-	},
-	{
-		id: 'cleanup',
-		skeleton: TEAM_SKELETONS.cleanup,
-		path: teamPath('cleanup'),
-		title: () => m.cleanup(),
-		icon: 'ph-broom',
-		group: 'maintenance',
-		category: 'maintenance',
-		keywords: ['aufräumen', 'cleanup', 'bereinigen', 'clean'],
 		roles: PARTICIPANT_CARE_ROLES
 	},
 	{

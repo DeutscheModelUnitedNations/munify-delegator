@@ -4,8 +4,8 @@
 	import { m } from '#lib/paraglide/messages';
 
 	/**
-	 * The cleanup entry of the management menu, pinging while suggested school merges wait for a
-	 * decision (merged or dismissed). Live: an analysis, a merge or a dismissal updates it. Readers
+	 * The schools entry of the menu, pinging while suggested school merges wait for a decision
+	 * (merged or dismissed). Live: an analysis, a merge or a dismissal updates it. Readers
 	 * who may not see the suggestions (everyone but the care team) get an empty list, so for them
 	 * it is a plain entry.
 	 */
@@ -26,10 +26,10 @@
 </script>
 
 <NavMenuButton
-	href="/dashboard/{conferenceId}/team/cleanup"
-	icon="ph-broom"
+	href="/dashboard/{conferenceId}/team/schools"
+	icon="ph-graduation-cap"
 	{active}
-	title={m.cleanup()}
+	title={m.schools()}
 	attention={count > 0}
 	attentionLabel={m.schoolSuggestionsOpen({ count })}
 />

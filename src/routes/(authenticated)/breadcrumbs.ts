@@ -126,10 +126,6 @@ export const breadcrumbs: Record<string, LocalizedBreadcrumb> = {
 		translation: () => m.payment(),
 		icon: 'money-wavy'
 	},
-	cleanup: {
-		icon: 'broom',
-		translation: () => m.cleanup()
-	},
 	downloads: {
 		icon: 'download-simple',
 		translation: () => m.downloads()

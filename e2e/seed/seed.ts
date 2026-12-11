@@ -68,6 +68,7 @@ import { seedLateSupervisor } from './lateSupervisor';
 import { seedMakeSupervisor } from './makeSupervisor';
 import { seedCountryInfo } from './countryInfo';
 import { seedSchools } from './schools';
+import { seedSchoolMerge } from './schoolMerge';
 import { seedConferencePapers } from './conferencePapers';
 import { seedSupervisedPapers } from './supervisedPapers';
 import { seedWorkingPapers } from './workingPapers';
@@ -1132,6 +1133,7 @@ export default async function seed() {
 	await seedConferencePapers(db);
 	await seedSupervisedPapers(db);
 	await seedSchools(db, { otherConferenceId: E2E_PREP_CONFERENCE_ID });
+	await seedSchoolMerge(db);
 
 	console.log(`[e2e seed] ready: conference=${conference.id} role=${role.id}`);
 }

@@ -702,7 +702,9 @@ conference or global) in the database.
 Props: `columns` (`GridColumn<Row>[]`, `dataGrid/gridColumn`), `source`, `rowId`, `base` (the
 built-in view: sorting, filter, grouping, page size), `label`, `exportName`, `onRowClick`, `views`,
 `urlPrefix` (several grids on a page), snippets `toolbar` (page controls, gets the grid state, e.g.
-the participants' quick filters) and `actions` (row buttons, a column pinned right).
+the participants' quick filters), `actions` (row buttons, a column pinned right) and, with
+`selectable`, `selectionActions` (what to do with the selected rows, shown in the selection bar
+instead of the export hint, gets the grid state, e.g. merging schools).
 
 **Columns.** `type` (`text`, `number`, `date`, `enum`, `multiEnum`, `boolean`) decides operators
 (`#lib/dataGrid/operators.ts`), sorting (enums in `options` order, empties last), grouping and

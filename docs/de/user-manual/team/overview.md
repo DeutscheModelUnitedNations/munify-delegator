@@ -44,7 +44,7 @@ Links listet die Navigation jede Seite, die du mit deiner Rolle öffnen darfst. 
 
 Darunter startet **Tour starten** eine geführte Tour durch die Seite, auf der du gerade bist. Sie zeigt dir der Reihe nach, wofür die Seite da ist und wie ihre Teile funktionieren. Fast jede Seite des Teams hat eine. Dieselbe Tour startest du auch über das Fragezeichen in der Kopfzeile.
 
-Drei Einträge machen mit einem Punkt auf sich aufmerksam: **Nachrichten**, wenn ein Postfach, das du betreust, ungelesene Nachrichten hat oder ein gemeldeter Chat auf die Teilnehmendenbetreuung wartet, **Plausibilität**, solange mögliche Doppelkonten auf eine Entscheidung warten, und **Aufräumen**, solange vorgeschlagene Schulzusammenführungen offen sind.
+Drei Einträge machen mit einem Punkt auf sich aufmerksam: **Nachrichten**, wenn ein Postfach, das du betreust, ungelesene Nachrichten hat oder ein gemeldeter Chat auf die Teilnehmendenbetreuung wartet, **Plausibilität**, solange mögliche Doppelkonten auf eine Entscheidung warten, und **Schulen**, solange vorgeschlagene Schulzusammenführungen offen sind.
 
 Was du siehst, hängt nur von deiner Rolle in **dieser** Konferenz ab. Eine Rolle in einer anderen Konferenz zählt hier nicht. Eine Seite, die du nicht öffnen darfst, fehlt in der Navigation und antwortet mit **Hier hast du keinen Zugriff**, auch wenn du ihre Adresse direkt aufrufst. Administrator\*innen des Systems dürfen jede Seite öffnen, auch ohne Platz im Team.
 
@@ -123,7 +123,6 @@ Die Seiten oben in der Navigation:
 | Seite                                           | Projektleitung | Teilnehmendenbetreuung | Leitung Inhalt | Teamkoordinator\*in | Bewerter\*in | Mitglied |
 | ----------------------------------------------- | :------------: | :--------------------: | :------------: | :-----------------: | :----------: | :------: |
 | [**Plausibilität**](./maintenance#plausibility) |       ✓        |           ✓            |                |                     |              |          |
-| [**Aufräumen**](./maintenance#cleanup)          |       ✓        |           ✓            |                |                     |              |          |
 | [**Helfer**](./maintenance#helper)              |       ✓        |           ✓            |                |                     |              |          |
 | [**Import**](./maintenance#import)              |       ✓        |           ✓            |                |                     |              |          |
 | [**Downloads**](./maintenance#downloads)        |       ✓        |           ✓            |                |                     |              |          |
