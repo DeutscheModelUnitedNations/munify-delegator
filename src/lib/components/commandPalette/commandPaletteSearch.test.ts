@@ -21,6 +21,8 @@ const conferenceId = 'conf-1';
 const inConference = { conferenceId: { eq: conferenceId } };
 /** Registrations reach their conference through the participant row. */
 const registeredIn = { conference: { id: { eq: conferenceId } } };
+/** Only people whose email the caller may read: a masked email fails the whole query. */
+const emailReadable = { email: { isNotNull: true } };
 const noRoles = {
 	teamMember: [],
 	conferenceSupervisor: [],
@@ -82,7 +84,8 @@ describe('searchConference', () => {
 		test('members are anyone with a part in the conference, waiting list included', async () => {
 			await searchConference({ conferenceId, searchTerm: 'anna' });
 
-			const { OR } = argsOf(mocks.users, 0).where;
+			const { OR, email } = argsOf(mocks.users, 0).where;
+			expect(email).toEqual(emailReadable.email);
 			expect(OR).toEqual([
 				{ delegationMemberships: registeredIn },
 				{ singleParticipant: registeredIn },
@@ -95,8 +98,8 @@ describe('searchConference', () => {
 		test('foreign users are the ones without any part', async () => {
 			await searchConference({ conferenceId, searchTerm: 'anna' });
 
-			const participates = argsOf(mocks.users, 0).where;
-			expect(argsOf(mocks.users, 1).where).toEqual({ NOT: participates });
+			const { OR } = argsOf(mocks.users, 0).where;
+			expect(argsOf(mocks.users, 1).where).toEqual({ NOT: { OR }, ...emailReadable });
 		});
 
 		test('the owner of an access card is found by the card id, once', async () => {
@@ -115,7 +118,8 @@ describe('searchConference', () => {
 
 			expect(argsOf(mocks.conferenceParticipants).where).toEqual({
 				...inConference,
-				accessCardId: { ilike: '%CARD-0007%' }
+				accessCardId: { ilike: '%CARD-0007%' },
+				user: emailReadable
 			});
 			expect(users.map((user) => [user.id, user.participationType])).toEqual([['u1', 'single']]);
 		});

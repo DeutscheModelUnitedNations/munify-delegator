@@ -1,4 +1,5 @@
 import { client } from '#lib/api/rumbleClient/client';
+import { EMAIL_READABLE } from '#lib/api/readableEmail';
 import { participation, registrationIn } from '#lib/components/commandPalette/commandPaletteSearch';
 import { takesPart, type UserSuggestion } from './suggestions';
 
@@ -29,7 +30,8 @@ async function searchNames({
 					{ conferenceSupervisor: registeredIn },
 					{ teamMember: inConference },
 					{ waitingListEntry: inConference }
-				]
+				],
+				...EMAIL_READABLE
 			},
 			limit: SUGGESTION_LIMIT
 		},
