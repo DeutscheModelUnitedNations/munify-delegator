@@ -140,3 +140,37 @@ export function createResolverFailureLog({
 		logger.error('The database cannot be reached', { err: error, path, quieted });
 	};
 }
+
+type RequestFailed = ReturnType<typeof createRequestFailureLog>;
+
+/** What `createDatabaseOutageHandle` reads of SvelteKit's `RequestEvent`. */
+type OutageEvent = { request: Request; route: { id: string | null } };
+
+/**
+ * A handle for right behind `sentryHandle`: answers a request that failed because Postgres cannot
+ * be reached with 503 and reports it through `requestFailed`, once per outage. Without it such an
+ * error (`impersonationHandle` loading the target while Postgres restarts, #671, #702) leaves the
+ * chain through `sentryHandle`, which reports every one: Sentry marks the error as captured, so
+ * `handleError`'s throttled report of the same object is skipped. Every other error goes on as
+ * before. The proxy and the browser (`isConnectionError`) take a 503 for a server not reachable.
+ */
+export function createDatabaseOutageHandle(requestFailed: RequestFailed) {
+	return async <Event extends OutageEvent>({
+		event,
+		resolve
+	}: {
+		event: Event;
+		resolve: (event: Event) => Response | Promise<Response>;
+	}) => {
+		try {
+			return await resolve(event);
+		} catch (error) {
+			if (!isDatabaseUnreachable(error)) throw error;
+			requestFailed({ error, method: event.request.method, route: event.route.id ?? undefined });
+			return new Response('Service Unavailable', {
+				status: 503,
+				headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '30' }
+			});
+		}
+	};
+}

@@ -14,7 +14,7 @@ import { isIndexablePath } from '#api/services/seo/indexing';
 import { paraglideMiddleware } from '#lib/paraglide/server';
 import { impersonationHandle } from '#api/handlers/user/userPermissions';
 import { localeOfRequest, runWithLocale } from '#api/services/requestLocale';
-import { createRequestFailureLog } from '#api/services/requestFailure';
+import { createDatabaseOutageHandle, createRequestFailureLog } from '#api/services/requestFailure';
 import { building } from '$app/env';
 import { startScanQueue } from '#api/handlers/postalScan/scanQueue';
 import { resumeLinkWorker } from '#api/handlers/chaseLink/linkWorker';
@@ -114,6 +114,8 @@ const robotsHandle: Handle = ({ event, resolve }) => {
 
 export const handle: Handle = sequence(
 	Sentry.sentryHandle(),
+	// a database outage is answered 503 and reported once, not once per request by `sentryHandle`
+	createDatabaseOutageHandle(requestFailed),
 	robotsHandle,
 	linkHandle,
 	// Protects the authenticated routes, serves both callback routes and puts the validated session

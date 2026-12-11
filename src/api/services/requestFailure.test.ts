@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { logger } from '#lib/logger';
 import { CombinedError } from '@urql/core';
 import {
+	createDatabaseOutageHandle,
 	createRequestFailureLog,
 	createResolverFailureLog,
 	isDatabaseUnreachable
@@ -59,6 +60,23 @@ describe('createRequestFailureLog', () => {
 		failed({ error: new Error('two'), ...request });
 		expect(error).toHaveBeenCalledTimes(2);
 		expect(error).toHaveBeenCalledWith('Request failed', expect.objectContaining(request));
+	});
+
+	// what `impersonationHandle` threw while Postgres was starting up (#671, #702)
+	it('takes a database still starting up for one that cannot be reached', () => {
+		const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+		vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+		const failed = createRequestFailureLog();
+		const startingUp = () =>
+			failedQuery(
+				Object.assign(new Error('the database system is not yet accepting connections'), {
+					code: '57P03'
+				})
+			);
+		for (let i = 0; i < 10; i++)
+			failed({ error: startingUp(), method: 'DELETE', route: undefined });
+		expect(error).toHaveBeenCalledOnce();
+		expect(error).toHaveBeenCalledWith('The database cannot be reached', expect.anything());
 	});
 
 	it('reports the database being gone once per quiet period, warns about the rest', () => {
@@ -132,5 +150,48 @@ describe('createResolverFailureLog', () => {
 			expect.objectContaining({ path: 'conference', quieted: 0 })
 		);
 		expect(warn).toHaveBeenCalledTimes(9);
+	});
+});
+
+describe('createDatabaseOutageHandle', () => {
+	const event = { request: new Request('https://delegator.test/api/graphql'), route: { id: null } };
+	const startingUp = () =>
+		failedQuery(Object.assign(new Error('not yet accepting connections'), { code: '57P03' }));
+
+	// Thrown past `sentryHandle`, each of these was its own Sentry event, and Sentry then skipped
+	// `handleError`'s throttled report of the same error object (#671, #702).
+	it('answers a database outage with 503 and reports it through the throttled log', async () => {
+		const requestFailed = vi.fn();
+		const handle = createDatabaseOutageHandle(requestFailed);
+		const error = startingUp();
+
+		const response = await handle({
+			event,
+			resolve: async () => {
+				throw error;
+			}
+		});
+
+		expect(response.status).toBe(503);
+		expect(response.headers.get('retry-after')).toBe('30');
+		expect(requestFailed).toHaveBeenCalledWith({ error, method: 'GET', route: undefined });
+	});
+
+	it('passes answers through and leaves every other error to sentryHandle and handleError', async () => {
+		const requestFailed = vi.fn();
+		const handle = createDatabaseOutageHandle(requestFailed);
+		const answer = new Response('ok');
+		expect(await handle({ event, resolve: () => answer })).toBe(answer);
+
+		const bug = new Error('boom');
+		await expect(
+			handle({
+				event,
+				resolve: () => {
+					throw bug;
+				}
+			})
+		).rejects.toBe(bug);
+		expect(requestFailed).not.toHaveBeenCalled();
 	});
 });
