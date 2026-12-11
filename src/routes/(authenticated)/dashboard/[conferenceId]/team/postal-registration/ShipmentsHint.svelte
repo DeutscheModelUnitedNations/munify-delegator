@@ -3,6 +3,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { POSTAL_LOST_VIEW_ID } from '#lib/dataGrid/tables/presetViews';
+	import { shipmentsHintOf } from '#lib/helpers/onItsWayHints';
 
 	/**
 	 * What the mailbox should bring: documents said to be in the post, and those that should have come
@@ -16,13 +17,13 @@
 			postalShipments: { inTransit: true, possiblyLost: true, lostAfterDays: true }
 		})
 	);
-	const shipments = $derived(stats.postalShipments);
+	const shipments = $derived(shipmentsHintOf(stats?.postalShipments));
 </script>
 
-{#if shipments.inTransit > 0 || shipments.possiblyLost > 0}
+{#if shipments}
 	<div
 		role="status"
-		class="alert {shipments.possiblyLost > 0 ? 'alert-warning' : 'alert-info'} alert-soft"
+		class="alert {shipments.tone === 'warning' ? 'alert-warning' : 'alert-info'} alert-soft"
 		data-tour="team.postal-registration.shipments"
 	>
 		<i aria-hidden="true" class="ph-duotone ph-truck text-2xl"></i>

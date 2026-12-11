@@ -122,3 +122,14 @@ Chats, inboxes, trusted persons, reports and hiding, write rules, messaging term
   inbox with a participant from wherever the team meets them (a paper, the paper tables) and
   attaches the paper to the first message. `e2e/authorization/messages.spec.ts` and `group-chats.spec.ts` pin the rules
   down, `e2e/messages/` the flows; the dev seed's `seed-dev/messages.ts` has every state.
+- **The statistics count messages, never read them** (`#api/handlers/statistics/messageStats.ts`,
+  the `statistics_message*` materialized views of the `statistics_messages` migration, shown by the
+  `Message*` widgets on `team/stats`). Only what participants wrote (`NOT from_team`), hidden ones
+  included; no view keeps a text, an author or a trusted person (their inbox is one, whoever a
+  chat was written to). The page is open to the whole team, so the breakdowns by inbox and
+  committee withhold counts of one to four (`maskCounts`). Further counts are withheld, smallest
+  first, while a reader could still pin a withheld one from the total and the bounds withholding
+  gives away (one to four, or at least five); committees deleted since the last refresh are masked
+  along. Totals, the timeline, the heatmap and the committee network stay exact, so a whole team
+  total of one to four still shows what the only inbox written to got. A new figure about chats
+  keeps to the same rules.

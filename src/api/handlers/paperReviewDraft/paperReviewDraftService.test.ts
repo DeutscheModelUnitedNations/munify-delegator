@@ -6,6 +6,7 @@ vi.mock('#api/pubsub', () => ({ paperReviewDraftPubsub: {} }));
 const {
 	changedSinceSeen,
 	conflictUpdate,
+	othersWarning,
 	writeRefusal,
 	replacesAppEdits,
 	reviewDraftLink,
@@ -159,5 +160,25 @@ describe('writeRefusal', () => {
 		expect(
 			writeRefusal({ draft: appDraft, by: 'UI', overwriteAppEdits: false, expected: undefined })
 		).toBeUndefined();
+	});
+});
+
+describe('othersWarning', () => {
+	const other = {
+		paperId: 'p1',
+		reviewerId: 'other',
+		reviewerGivenName: 'Anna',
+		reviewerFamilyName: 'Muster',
+		startedAt: new Date('2026-12-10T09:00:00.000Z'),
+		lastChangedAt: new Date('2026-12-10T10:00:00.000Z')
+	};
+
+	it('stops a first draft of a paper somebody else is working on', () => {
+		expect(othersWarning({ hasOwnDraft: false, others: [other] })).toEqual([other]);
+	});
+
+	it('lets a reviewer with a draft of their own go on, and anybody where nobody else works', () => {
+		expect(othersWarning({ hasOwnDraft: true, others: [other] })).toEqual([]);
+		expect(othersWarning({ hasOwnDraft: false, others: [] })).toEqual([]);
 	});
 });

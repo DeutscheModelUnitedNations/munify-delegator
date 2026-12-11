@@ -77,6 +77,12 @@ export function isHandledPageError(error: unknown) {
 const STALE_BUILD =
 	/Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Unable to preload CSS|Cannot query field/;
 
+/**
+ * Safari's failed import: "Importing a module script failed." names neither the module nor why. Its
+ * event carries no stack either (an unhandled rejection), so nothing in it can be acted on.
+ */
+const NAMELESS_IMPORT = /^Importing a module script failed\.?$/;
+
 /** Whether an error looks like a tab on an outdated build (`STALE_BUILD`). */
 export function isStaleBuildError(error: unknown) {
 	const message =
@@ -97,6 +103,13 @@ export function assetUrlOf(error: unknown) {
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Whether an error is Safari's failed import that names no module (`NAMELESS_IMPORT`). */
+function isNamelessImport(error: unknown) {
+	const message =
+		typeof error === 'object' && error !== null && 'message' in error ? error.message : undefined;
+	return typeof message === 'string' && NAMELESS_IMPORT.test(message);
+}
 
 /** What a request for the asset a failed import named answers now. */
 export type AssetState = 'there' | 'missing' | 'unreachable';
@@ -169,7 +182,12 @@ type StaleBuildChecks = {
 	wait?: (ms: number) => Promise<void>;
 	/** The built-ins this browser lacks (`missingBuiltIns`); a test passes its own. */
 	missing?: () => readonly string[];
+	/** Whether a crawler runs the page (`isCrawler`); a test passes its own. */
+	crawler?: () => boolean;
 };
+
+/** Why Safari's failed import naming no module, on the current build, is not reported. */
+const NAMELESS_IMPORT_EXCUSE = 'An import broke off on the way and the browser named no module';
 
 /** The excuse a release state gives, if any. */
 function releaseExcuse(state: ReleaseState) {
@@ -190,10 +208,16 @@ function releaseExcuse(state: ReleaseState) {
  * - the asset is there now: the import failed on the way (a dropped connection, or a rolling
  *   update answering from an instance without it), and the page's retry loads it.
  *
+ * - Safari's import failure naming no module (`NAMELESS_IMPORT`) on the current build that the
+ *   server answers: the import broke off on the way (a dropped mobile connection, a tab put to
+ *   sleep, #794). Its event names no module and has no stack; a module of the current build that
+ *   the server really lacks fails in every browser, and Chrome and Firefox name it, so their
+ *   events still reach Bugsink with the module to probe.
+ *
  * When none of these holds, everything is asked once more a moment later (`RECHECK_DELAY_MS`):
  * during a rolling update the first answers can come from an instance on the other release
- * (#729). An asset of the current build that the server still does not have, or a failure that
- * names none on the current build, is reported.
+ * (#729). An asset of the current build that the server still does not have, or another failure
+ * that names none on the current build (`Cannot query field`), is reported.
  */
 async function staleBuildExcuse({
 	error,
@@ -205,7 +229,8 @@ async function staleBuildExcuse({
 	const url = assetUrlOf(error);
 	const excuseNow = async () => {
 		const excuse = releaseExcuse(await release());
-		if (excuse || !url) return excuse;
+		if (excuse) return excuse;
+		if (!url) return isNamelessImport(error) ? NAMELESS_IMPORT_EXCUSE : undefined;
 		const state = await probe(url);
 		if (state === 'unreachable') return 'A request could not reach the server';
 		if (state === 'there') return 'An asset failed to load but is there now';
@@ -238,8 +263,7 @@ const APP_SCRIPT = /^(?:[a-z]+:\/\/[^/]*)?\/(?:_app|src|node_modules|@fs|@id|\.s
  */
 export function isForeignCode(event: StackEvent) {
 	const frames = (event.exception?.values ?? []).flatMap((value) => value.stacktrace?.frames ?? []);
-	if (frames.length === 0) return false;
-	return !frames.some((frame) => frame.filename !== undefined && APP_SCRIPT.test(frame.filename));
+	return frames.length > 0 && !hasAppFrame(event);
 }
 
 /**
@@ -252,6 +276,48 @@ const FOREIGN_REJECTION = /^Object Not Found Matching Id:\d+, MethodName:\w+, Pa
 /** Whether a rejection is one of `FOREIGN_REJECTION`. */
 function isForeignRejection(error: unknown) {
 	return typeof error === 'string' && FOREIGN_REJECTION.test(error);
+}
+
+/** Whether any frame of an event's stack lies in the app's scripts (`APP_SCRIPT`). */
+function hasAppFrame(event: StackEvent) {
+	return (event.exception?.values ?? []).some((value) =>
+		(value.stacktrace?.frames ?? []).some(
+			(frame) => frame.filename !== undefined && APP_SCRIPT.test(frame.filename)
+		)
+	);
+}
+
+/**
+ * A message that is only a minified name of one or two characters (`Na`, `ra`, `Ma\`prod`): what
+ * injected scripts reject with when they make an error of a value whose name was minified away
+ * (#775). The app's own errors carry words, and come with frames in its scripts.
+ */
+const MINIFIED_NAME = /^[A-Za-z_$][\w$]?(?:`\w+)?$/;
+
+/**
+ * Whether an error is a plain `Error` whose message is only a minified name (`MINIFIED_NAME`) and
+ * whose event has no frame in the app's scripts: no stack at all, native code or the page's inline
+ * scripts. Nothing in it can be acted on.
+ */
+function isMinifiedForeignError({ error, event }: { error: unknown; event: StackEvent }) {
+	return (
+		error instanceof Error &&
+		error.name === 'Error' &&
+		MINIFIED_NAME.test(error.message) &&
+		!hasAppFrame(event)
+	);
+}
+
+/**
+ * Whether a rejection is an object without a single key (`{}`), no `Error`: it carries no message,
+ * no stack and nothing to find its source by (#781). The app rejects with errors only (urql's
+ * `CombinedError`, SvelteKit's `{ status, message }` is `isHandledPageError`).
+ */
+export function isEmptyRejection(error: unknown) {
+	if (typeof error !== 'object' || error === null) return false;
+	const prototype = Object.getPrototypeOf(error);
+	if (prototype !== Object.prototype && prototype !== null) return false;
+	return Reflect.ownKeys(error).length === 0;
 }
 
 /**
@@ -302,35 +368,77 @@ export function missingBuiltIns(scope: BuiltInScope = globalThis) {
 const UNSUPPORTED_BROWSER = 'The browser is too old to run the app';
 
 /**
+ * What search engines and link previewers name themselves: `bingbot/2.0`, `Googlebot`,
+ * `YandexBot`, `DuckDuckBot`, `Applebot`, `Baiduspider`, Yahoo's `Slurp`. A lowercase letter
+ * before "bot" keeps phones named after it (`CUBOT …`) out.
+ */
+const CRAWLER = /[a-z](?:bot|Bot)\b|crawler|spider|Slurp/;
+
+/**
+ * Whether a user agent is a crawler's. Crawlers run the page's scripts in their own environment,
+ * often blocked or cut short in front of the app (bingbot's GraphQL requests answered 403, #797):
+ * nothing they run into is a visitor's problem or can be acted on.
+ */
+export function isCrawler(userAgent: string) {
+	return CRAWLER.test(userAgent);
+}
+
+/** Whether the browser running the page is a crawler (`isCrawler`). */
+function browserIsCrawler() {
+	return typeof navigator !== 'undefined' && isCrawler(navigator.userAgent);
+}
+
+/** Why nothing a crawler runs into is reported. */
+const CRAWLER_REASON = 'A crawler ran the page';
+
+/**
+ * Why an event the app cannot act on is harmless, or `undefined`: errors of scripts that are not
+ * the app's (`isForeignCode`, `isForeignRejection`, `isMinifiedForeignError`), rejections with an
+ * empty object (`isEmptyRejection`) and the editor's failed selection measuring
+ * (`isEditorMeasuringError`).
+ */
+function harmlessReason({ error, event }: { error: unknown; event: StackEvent }) {
+	if (isForeignCode(event) || isForeignRejection(error) || isMinifiedForeignError({ error, event }))
+		return 'A script that is not the app’s failed';
+	if (isEmptyRejection(error)) return 'A promise was rejected with an empty object';
+	if (isEditorMeasuringError(error)) return 'The editor could not measure its selection';
+	return undefined;
+}
+
+/**
  * Sentry's `beforeSend`, for what reaches Sentry outside `handleError`: unhandled rejections (a
  * lazily imported component or tour whose import nobody catches, urql's aborted streams, a failed
  * preload) and `logger.error`. Drops requests that never reached a running app
  * (`isConnectionError`), answers carrying only resolver errors the API masked and reported itself
  * (`isMaskedApiError`), SvelteKit's error for a page `handleError` handled (`isHandledPageError`),
- * errors of scripts that are not the app's (`isForeignCode`, `isForeignRejection`), anything
- * from a browser too old to run the app (`missingBuiltIns`), the editor's failed selection
+ * errors of scripts that are not the app's (`isForeignCode`, `isForeignRejection`,
+ * `isMinifiedForeignError`), rejections with an empty object (`isEmptyRejection`), anything
+ * from a browser too old to run the app (`missingBuiltIns`) or a crawler (`isCrawler`, #797), the
+ * editor's failed selection
  * measuring (`isEditorMeasuringError`), and imports `staleBuildExcuse` explains, with a warning
- * for the last four.
+ * for all but the first three.
  */
 export function clientNoiseFilter({
 	warn,
 	missing = missingBuiltIns,
+	crawler = browserIsCrawler,
 	...checks
 }: StaleBuildChecks & { warn: (message: string, error: unknown) => void }) {
 	return async <Event extends StackEvent>(event: Event, hint: { originalException?: unknown }) => {
 		const error = hint.originalException;
 		if (isConnectionError(error) || isMaskedApiError(error) || isHandledPageError(error))
 			return null;
+		if (crawler()) {
+			warn(CRAWLER_REASON, error);
+			return null;
+		}
 		if (missing().length > 0) {
 			warn(UNSUPPORTED_BROWSER, error);
 			return null;
 		}
-		if (isForeignCode(event) || isForeignRejection(error)) {
-			warn('A script that is not the app’s failed', error);
-			return null;
-		}
-		if (isEditorMeasuringError(error)) {
-			warn('The editor could not measure its selection', error);
+		const harmless = harmlessReason({ error, event });
+		if (harmless) {
+			warn(harmless, error);
 			return null;
 		}
 		const excuse = await staleBuildExcuse({ error, ...checks });
@@ -345,6 +453,7 @@ export function clientNoiseFilter({
  *
  * - A failed connection is the visitor's: a warning.
  * - A browser lacking a built-in the app needs (`missingBuiltIns`) cannot run it: a warning.
+ * - A crawler (`isCrawler`) is nobody's visit: a warning.
  * - An answer with only resolver errors the API masked: a warning, the API reported them with
  *   their cause (`isMaskedApiError`).
  * - A tab on an outdated build, or an import that failed on the way (`staleBuildExcuse`): a
@@ -362,10 +471,14 @@ export function clientErrorHandler<Input extends { error: unknown }, Result>({
 	report: (input: Input) => Result;
 	warn: (message: string, error: unknown) => void;
 }) {
-	const { missing = missingBuiltIns } = checks;
+	const { missing = missingBuiltIns, crawler = browserIsCrawler } = checks;
 	return async (input: Input): Promise<Awaited<Result> | undefined> => {
 		if (isConnectionError(input.error)) {
 			warn('A request could not reach the server', input.error);
+			return undefined;
+		}
+		if (crawler()) {
+			warn(CRAWLER_REASON, input.error);
 			return undefined;
 		}
 		if (missing().length > 0) {

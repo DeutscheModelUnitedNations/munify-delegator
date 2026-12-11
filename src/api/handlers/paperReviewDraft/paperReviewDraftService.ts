@@ -7,6 +7,7 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { assertReviewable } from '../paperReview/paperReviewService';
 import { unmatchedQuotes } from './quoteCheck';
+import { otherDraftsOfPaper, type ReviewDraftInProgress } from './reviewDraftsInProgress';
 import { markdownToReviewDocument } from './reviewMarkdown';
 
 /**
@@ -312,7 +313,14 @@ async function upsertDraft({
 	const now = new Date();
 	const [written] = await tx
 		.insert(schema.paperReviewDraft)
-		.values({ ...row, origin: by, lastEditedVia: by, createdAt: now, updatedAt: now })
+		.values({
+			...row,
+			origin: by,
+			lastEditedVia: by,
+			createdAt: now,
+			updatedAt: now,
+			startedAt: now
+		})
 		.onConflictDoUpdate({
 			target: [schema.paperReviewDraft.paperId, schema.paperReviewDraft.reviewerId],
 			set: {
@@ -348,6 +356,51 @@ async function versionNumber({ tx, paperVersionId }: { tx: Transaction; paperVer
 }
 
 /**
+ * Whether starting a draft should stop to ask first: the reviewer has none of the paper yet and
+ * another reviewer is working on its current version. Once the reviewer has a draft, they chose to.
+ */
+export function othersWarning({
+	hasOwnDraft,
+	others
+}: {
+	hasOwnDraft: boolean;
+	others: readonly ReviewDraftInProgress[];
+}) {
+	return hasOwnDraft ? [] : others;
+}
+
+/**
+ * Refuses (CONFLICT) an assistant's first draft of a paper another reviewer is working on, saying
+ * since when (to the hour), so it asks the user before writing one anyway. Names nobody.
+ */
+async function assertNobodyElseDrafting({
+	paperId,
+	reviewerId
+}: {
+	paperId: string;
+	reviewerId: string;
+}) {
+	const own = await db.query.paperReviewDraft.findFirst({
+		where: { paperId, reviewerId },
+		columns: { id: true }
+	});
+	const others = othersWarning({
+		hasOwnDraft: own !== undefined,
+		others: await otherDraftsOfPaper({ paperId, callerId: reviewerId })
+	});
+	const [first] = others;
+	if (!first) return;
+	throw apiError({
+		code: 'CONFLICT',
+		message: m.reviewDraftOthersWorkingMcp({
+			count: others.length,
+			startedAt: first.startedAt.toISOString(),
+			lastChangedAt: first.lastChangedAt.toISOString()
+		})
+	});
+}
+
+/**
  * Writes an assistant's draft from Markdown (`reviewMarkdown.ts`) and answers which of its quotes
  * the paper's latest version does not contain word for word (`quoteCheck.ts`).
  */
@@ -356,14 +409,18 @@ export async function saveAssistantReviewDraft({
 	reviewerId,
 	markdown,
 	statusAfter,
-	overwriteAppEdits
+	overwriteAppEdits,
+	alongsideOtherDrafts = false
 }: {
 	paperId: string;
 	reviewerId: string;
 	markdown: string;
 	statusAfter: Verdict;
 	overwriteAppEdits: boolean;
+	/** Starts a draft although another reviewer is working on the paper, as the user agreed. */
+	alongsideOtherDrafts?: boolean;
 }) {
+	if (!alongsideOtherDrafts) await assertNobodyElseDrafting({ paperId, reviewerId });
 	const comments = markdownToReviewDocument(markdown);
 	const saved = await saveReviewDraft({
 		paperId,

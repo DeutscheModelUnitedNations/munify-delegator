@@ -24,7 +24,8 @@ export const STATISTICS_BLOCKS = {
 	people: ['age', 'nationalityDistribution', 'schoolStats'],
 	dietAndGender: ['diet', 'gender'],
 	formalities: ['postalPaymentProgress', 'postalShipments', 'paymentTransfers'],
-	papers: ['paperStats']
+	papers: ['paperStats'],
+	messages: ['messages']
 } as const satisfies Record<string, readonly string[]>;
 
 export type StatisticsBlock = keyof typeof STATISTICS_BLOCKS;
@@ -48,13 +49,13 @@ export const statisticsInputSchema = z.object({
 		.min(1)
 		.default(['overview'])
 		.describe(
-			'Which parts of the dashboard: overview (countdowns, registrations, roles, supervisors, waiting list), timeline (registrations per day), seats (committee fill rates, role popularity and wishes), people (age, countries, schools), dietAndGender (counts, small groups masked), formalities (postal documents, payments, transfers on their way), papers.'
+			'Which parts of the dashboard: overview (countdowns, registrations, roles, supervisors, waiting list), timeline (registrations per day), seats (committee fill rates, role popularity and wishes), people (age, countries, schools), dietAndGender (counts, small groups masked), formalities (postal documents, payments, transfers on their way), papers, messages (what participants wrote: per kind and inbox, per committee with 1–4 withheld, per day and hour, reach, team answer times, who wrote to whom between committees; never texts or authors).'
 		),
 	filter: z
 		.enum(STATISTICS_FILTERS)
 		.default('ALL')
 		.describe(
-			'Which registrations the blocks that follow the filter count (applied, with a role, …); the formalities, papers, waiting list and fill rates ignore it.'
+			'Which registrations the blocks that follow the filter count (applied, with a role, …); the formalities, papers, messages, waiting list and fill rates ignore it.'
 		)
 });
 

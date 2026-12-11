@@ -8,6 +8,7 @@
 	import GridPagination from './table/GridPagination.svelte';
 	import PageRows from './table/PageRows.svelte';
 	import { pageRequest } from './pageRequest';
+	import { readPage } from './readPage';
 	import GridTable from './table/GridTable.svelte';
 
 	/** The table without grouping: one page of rows and the pager. */
@@ -29,7 +30,7 @@
 	const request = $derived(pageRequest({ grid, pageIndex, flat: true }));
 	const read = $derived(await source.page(request));
 	// read here, not in the fetch, so the rows follow the live queries behind them
-	const page = $derived(read());
+	const page = $derived(readPage(read));
 
 	// the rows are plain copies here, so an effect may read them
 	let soleMatchDone = false;

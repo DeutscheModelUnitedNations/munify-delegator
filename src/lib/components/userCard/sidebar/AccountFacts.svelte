@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
+	import { localeLanguageName } from '#lib/helpers/localeLanguageName';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import Fact from '../Fact.svelte';
 
@@ -27,9 +28,7 @@
 		})
 	);
 
-	const language = $derived(
-		new Intl.DisplayNames([getLocale()], { type: 'language' }).of(account.locale) ?? account.locale
-	);
+	const language = $derived(localeLanguageName({ locale: account.locale, inLocale: getLocale() }));
 </script>
 
 {#snippet optIn(label: string, value: boolean)}

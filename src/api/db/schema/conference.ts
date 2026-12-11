@@ -153,8 +153,10 @@ export const conference = snakeCase.table('conference', {
 	maxForeignGuaranteedSeatsPercent: integer().default(20),
 	/**
 	 * The age range on the first conference day (`#lib/helpers/plausibilityRules`): participants
-	 * from `participantMinAge` to `participantMaxAge`, supervisors from `supervisorMinAge`. Outside it the entry flows warn and the plausibility page lists people;
-	 * nothing is refused. Empty switches that limit off.
+	 * from `participantMinAge` to `participantMaxAge`, supervisors from `supervisorMinAge`. Outside it
+	 * the entry flows warn, the plausibility page lists people, and the API refuses to send their
+	 * application or to sign a supervisor up as attending in person (`applicationBlockers`).
+	 * Participant care may send an application anyway. Empty switches that limit off.
 	 */
 	participantMinAge: integer().default(15),
 	participantMaxAge: integer().default(21),

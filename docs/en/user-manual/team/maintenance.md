@@ -26,7 +26,7 @@ At the top left, **Filter** picks which registrations most cards count:
 
 Supervisors count by the people they supervise: as applied when one of them applied, and with a role when an applied one has a role. The filter remembers your choice in this browser.
 
-These always show the whole conference, whatever the filter says: **Supervisor Overview**, **Waiting List**, **Postal & Payment Progress**, **Committee Fill Rates**, **Paper Overview** and the **Committee Assignment** chart.
+These always show the whole conference, whatever the filter says: **Supervisor Overview**, **Waiting List**, **Postal & Payment Progress**, **Committee Fill Rates**, **Paper Overview**, every card about [messages](#messages) and the **Committee Assignment** chart.
 
 ### The cards
 
@@ -48,6 +48,21 @@ These always show the whole conference, whatever the filter says: **Supervisor O
 - **School Statistics**: delegation members and single participants by their own school, as a bar chart of the 15 largest or as a table of all.
 - **Diet** and **Gender**: each for delegation members, single participants, supervisors who attend themselves, and all team members. Team members count whatever the filter.
 - **Geographic Distribution**: a map with markers per postal code area (the first three digits). With **3D columns** the map tilts and every area becomes a column whose height and colour show how many people live there. **Points** switches back. The button with the four corners shows the map fullscreen, together with this switch (**Esc** leaves).
+
+### Messages {#messages}
+
+Below the Paper Overview, six cards count what participants wrote in [Messages](./communication#messages). Only what participants wrote counts, never the team's replies. Messages hidden by participant care count too: they were written. No card shows a text or a name, and the filter applies to none of them.
+
+- **Messages**: how many messages went **To the team**, **Between participants** and into **Delegation groups**, **Committee groups** and **Role groups**, each with the number of chats. **To the team, by inbox** splits the messages to the team into participant care, chairs, consultants, trusted persons and the support of custom roles. **Chairs and consultants by committee** shows the same per committee. The trusted persons only ever appear together, never one by one.
+- **Messages per day**: per day the messages to the team, between participants and in groups, stacked.
+- **When participants write**: a heatmap by weekday and hour. The darker a cell, the more messages fell into that hour.
+- **Who writes**: how many of the participants with a released role wrote at least once, overall and per kind of chat, plus the messages per chat.
+- **Team answers**: the median time until the team answers, across all inboxes. A question is a message that starts a chat or follows a team reply. The team's next message answers it. **Waiting for an answer** counts the chats where the participant wrote last and that are not archived. **Archived** counts the archived chats.
+- **Who writes to whom**: a network of committees and custom roles. An arrow leads from those who write a direct message to those who read it. The thicker it is, the more messages. A loop stands for messages within the same committee. **Without committee** gathers delegates without a committee and people without a seat. **Show as table** lists the same figures.
+
+:::note Small numbers
+The whole team sees the statistics, so a small number could give away who wrote, for example when only one person wrote to the trusted persons. The split by inbox and by committee therefore shows counts of 1 to 4 only as **<5**. As long as such a count could be worked out from the total, further counts read **hidden**, the smallest first. The totals, the days, the heatmap and the network show exact figures. If everyone together wrote only 1 to 4 messages to the team, all to the same inbox, the total therefore shows how many went there.
+:::
 
 ### Historical comparison {#history}
 

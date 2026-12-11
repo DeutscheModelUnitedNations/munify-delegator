@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { afterNavigate } from '$app/navigation';
-	import { setHeaderStatus } from '#lib/state/authenticatedHeaderStatus.svelte.js';
+	import {
+		releaseOpenNavCallback,
+		setHeaderStatus
+	} from '#lib/state/authenticatedHeaderStatus.svelte.js';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
@@ -13,15 +16,19 @@
 	/** Only the mobile drawer opens and closes; from `sm` up the menu is always shown. */
 	let mobileOpen = $state(false);
 
+	// One function for the drawer's whole life, so teardown can tell whether it still owns the
+	// header's menu button
+	const open = () => {
+		mobileOpen = true;
+	};
+
 	$effect(() => {
-		if (!mobileOpen) {
-			setHeaderStatus({
-				openNavCallback: () => {
-					mobileOpen = true;
-				}
-			});
-		}
+		if (!mobileOpen) setHeaderStatus({ openNavCallback: open });
 	});
+
+	// Leaving for a page without a side navigation (the conference list) takes the header's menu
+	// button along; otherwise it stayed, opened nothing and hid the logo on phones.
+	$effect(() => () => releaseOpenNavCallback(open));
 
 	// An entry that does something on the page rather than navigate (the tour) closes the drawer
 	// itself by carrying `data-close-drawer`, so the page is not covered while it runs.

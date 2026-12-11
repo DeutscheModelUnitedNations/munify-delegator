@@ -120,7 +120,7 @@
 							__args: { conferenceId },
 							postalShipments: { possiblyLost: true }
 						})
-						.then((stats) => stats.postalShipments.possiblyLost)
+						.then((stats) => stats?.postalShipments?.possiblyLost ?? 0)
 				: 0
 		])
 	);

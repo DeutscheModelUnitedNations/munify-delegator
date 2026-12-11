@@ -5278,6 +5278,7 @@ export type Mutation = {
     userId?: ID | null | undefined
   }) => Conferenceparticipant,
   upsertPaperReviewDraft: (p: {
+    alongsideOtherDrafts?: Boolean | null | undefined,
     content: String,
     overwriteAppEdits?: Boolean | null | undefined,
     paperId: ID,
@@ -5630,6 +5631,7 @@ export type Paperreviewdraft = {
   paperVersionId: ID,
   reviewerId: ID,
   search_distance: Float | null,
+  startedAt: DateTime,
   statusAfter: PaperstatusEnum,
   updatedAt: DateTime    
 };
@@ -6686,6 +6688,10 @@ export type Query = {
     search?: ResolutionSearchInputArgument | null | undefined,
     where?: ResolutionWhereInputArgument | null | undefined
   }) => Resolution[],
+  reviewDraftsInProgress: (p: {
+    conferenceId: ID,
+    paperId?: ID | null | undefined
+  }) => ReviewDraftInProgress[],
   reviewerLeaderboard: (p: {
     conferenceId: ID
   }) => ReviewerStat[],
@@ -6975,6 +6981,15 @@ export type ResolutionWhereInputArgument = {
   id?: IDWhereInputArgument | null | undefined,
   title?: StringWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined    
+};
+		
+export type ReviewDraftInProgress = {
+  lastChangedAt: DateTime,
+  paperId: ID,
+  reviewerFamilyName: String,
+  reviewerGivenName: String,
+  reviewerId: ID,
+  startedAt: DateTime    
 };
 		
 export type ReviewerStat = {
@@ -7547,6 +7562,99 @@ export type SlackWorkspaceInfo = {
 		
 export type SortingParameter = "asc" | "desc";
 		
+export type StatisticsMaskedCount = {
+  count: Int | null,
+  fewerThanFive: Boolean    
+};
+		
+export type StatisticsMessageCommitteeInbox = {
+  abbreviation: String,
+  chairs: () => StatisticsMaskedCount,
+  committeeId: String,
+  consultants: () => StatisticsMaskedCount,
+  name: String    
+};
+		
+export type StatisticsMessageDay = {
+  date: Date,
+  direct: Int,
+  groups: Int,
+  team: Int    
+};
+		
+export type StatisticsMessageEdge = {
+  from: String,
+  messages: Int,
+  to: String    
+};
+		
+export type StatisticsMessageHour = {
+  hour: Int,
+  messages: Int,
+  weekday: Int    
+};
+		
+export type StatisticsMessageInboxes = {
+  chairs: () => StatisticsMaskedCount,
+  consultants: () => StatisticsMaskedCount,
+  participantCare: () => StatisticsMaskedCount,
+  roleSupport: () => StatisticsMaskedCount,
+  trustedPersons: () => StatisticsMaskedCount    
+};
+		
+export type StatisticsMessageNetwork = {
+  edges: () => StatisticsMessageEdge[],
+  nodes: () => StatisticsMessageNode[]    
+};
+		
+export type StatisticsMessageNode = {
+  abbreviation: String | null,
+  icon: String | null,
+  key: String,
+  kind: StatisticsMessageNodeKind,
+  name: String | null,
+  received: Int,
+  sent: Int    
+};
+		
+export type StatisticsMessageNodeKind = "COMMITTEE" | "OTHER" | "ROLE";
+		
+export type StatisticsMessageReach = {
+  seated: Int,
+  wroteAny: Int,
+  wroteCommitteeGroup: Int,
+  wroteDelegationGroup: Int,
+  wroteDirect: Int,
+  wroteRoleGroup: Int,
+  wroteTeam: Int    
+};
+		
+export type StatisticsMessageResponses = {
+  answered: Int,
+  archived: Int,
+  medianMinutes: Int | null,
+  unanswered: Int,
+  waiting: Int    
+};
+		
+export type StatisticsMessagesPerKindChats = {
+  committeeGroups: Int,
+  delegationGroups: Int,
+  direct: Int,
+  roleGroups: Int,
+  team: Int,
+  total: Int    
+};
+		
+export type StatisticsMessagesPerKindMessages = {
+  committeeGroups: Int,
+  delegationGroups: Int,
+  direct: Int,
+  roleGroups: Int,
+  team: Int,
+  total: Int    
+};
+		
 export type StatisticsResult = {
   addresses: () => StatisticsResultAddresses[],
   age: () => StatisticsResultAge,
@@ -7554,6 +7662,7 @@ export type StatisticsResult = {
   countdowns: () => StatisticsResultCountdowns,
   diet: () => StatisticsResultRegisteredParticipantDiet,
   gender: () => StatisticsResultRegisteredParticipantGender,
+  messages: () => StatisticsResultMessages,
   nationalityDistribution: () => StatisticsResultNationality[],
   paperStats: () => StatisticsResultPaperStats,
   paymentTransfers: () => StatisticsResultPaymentTransfers,
@@ -7633,6 +7742,18 @@ export type StatisticsResultCommitteeFillRate = {
 export type StatisticsResultCountdowns = {
   daysUntilConference: Int,
   daysUntilEndRegistration: Int    
+};
+		
+export type StatisticsResultMessages = {
+  chats: () => StatisticsMessagesPerKindChats,
+  committeeInboxes: () => StatisticsMessageCommitteeInbox[],
+  hours: () => StatisticsMessageHour[],
+  inboxes: () => StatisticsMessageInboxes,
+  messages: () => StatisticsMessagesPerKindMessages,
+  network: () => StatisticsMessageNetwork,
+  reach: () => StatisticsMessageReach,
+  responses: () => StatisticsMessageResponses,
+  timeline: () => StatisticsMessageDay[]    
 };
 		
 export type StatisticsResultNationality = {
@@ -8505,6 +8626,10 @@ export type Subscription = {
     search?: ResolutionSearchInputArgument | null | undefined,
     where?: ResolutionWhereInputArgument | null | undefined
   }) => Resolution[],
+  reviewDraftsInProgress: (p: {
+    conferenceId: ID,
+    paperId?: ID | null | undefined
+  }) => ReviewDraftInProgress[],
   reviewerSnippet: (p: {
     id: ID
   }) => Reviewersnippet,
@@ -9598,7 +9723,7 @@ export const client = {
    */
   liveQuery: makeLiveQuery<Query, false, 'id'>({
 	  urqlClient,
-	  availableSubscriptions: new Set(["accountAction", "accountActions", "agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
+	  availableSubscriptions: new Set(["accountAction", "accountActions", "agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewDraftsInProgress", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
 		schema,
     autoIncludeIdField: 'id'
   }),
