@@ -413,3 +413,29 @@ export function changedPaperIds({
 	});
 	return [...new Set(changed.map((change) => change.paper.paperId))];
 }
+
+/** The webhook a notice row names: the one called, on the webhook channel only. */
+export const noticeWebhookId = ({
+	channel,
+	webhook
+}: {
+	channel: PaperChannel;
+	webhook: { id: string } | undefined;
+}) => (channel === 'WEBHOOK' ? (webhook?.id ?? null) : null);
+
+/**
+ * From when the summary counts changes for the member (`changesSince` from the last summary);
+ * undefined when they left reviewed papers out of it.
+ */
+export function summarySince({
+	setting,
+	since,
+	until
+}: {
+	setting: (ReviewedPaperChoice & { noticesSince: Date | null }) | undefined;
+	since: Date | null;
+	until: Date;
+}) {
+	if (!reviewedPaperChoiceOf(setting).digest) return undefined;
+	return changesSince({ toldUpTo: since, noticesSince: setting?.noticesSince ?? null, now: until });
+}

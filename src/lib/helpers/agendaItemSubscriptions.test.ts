@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	channelChange,
 	FOLLOW_DEFAULTS,
 	mayFollowAgendaItems,
 	subscriptionChannels,
@@ -85,5 +86,17 @@ describe('webhookStatusOf', () => {
 		expect(
 			webhookStatusOf({ webhook: { ...webhook, disabledAt: now, disabledReason: 'HTTP 401' }, now })
 		).toBe('REFUSED');
+	});
+});
+
+describe('channelChange', () => {
+	it('sets the switched channel and leaves the others out', () => {
+		expect(channelChange({ channel: 'slack', enabled: true })).toEqual({
+			email: undefined,
+			slack: true,
+			digest: undefined
+		});
+		expect(channelChange({ channel: 'email', enabled: false }).email).toBe(false);
+		expect(channelChange({ channel: 'digest', enabled: true }).digest).toBe(true);
 	});
 });

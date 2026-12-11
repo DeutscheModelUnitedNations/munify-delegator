@@ -8,7 +8,8 @@
 <script lang="ts">
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
-	import WebhookTestButton from './WebhookTestButton.svelte';
+	import WebhookPicker from './WebhookPicker.svelte';
+	import { channelChange, type ChannelSwitch } from '#lib/helpers/agendaItemSubscriptions';
 
 	const [setting, storedWebhooks] = $derived(
 		await Promise.all([
@@ -23,7 +24,13 @@
 		])
 	);
 
-	const webhook = $derived(storedWebhooks.find((candidate) => candidate.id === setting.webhookId));
+	const webhooks = $derived(
+		storedWebhooks.map((stored) => ({
+			id: stored.id,
+			name: stored.name,
+			disabled: !!stored.disabledAt
+		}))
+	);
 
 	/** Saves a switch; one that could not be saved goes back to where it was. */
 	async function saveToggle({
@@ -31,20 +38,16 @@
 		channel
 	}: {
 		input: HTMLInputElement;
-		channel: 'email' | 'slack' | 'digest';
+		channel: ChannelSwitch;
 	}) {
-		const checked = input.checked;
+		const enabled = input.checked;
 		try {
 			await client.mutate.updateReviewedPaperSetting({
-				__args: {
-					email: channel === 'email' ? checked : undefined,
-					slack: channel === 'slack' ? checked : undefined,
-					digest: channel === 'digest' ? checked : undefined
-				}
+				__args: channelChange({ channel, enabled })
 			});
 		} catch {
 			// the failure is toasted globally
-			input.checked = !checked;
+			input.checked = !enabled;
 		}
 	}
 
@@ -60,7 +63,7 @@
 	}
 </script>
 
-{#snippet channel(key: 'email' | 'slack' | 'digest', label: string, checked: boolean)}
+{#snippet channel(key: ChannelSwitch, label: string, checked: boolean)}
 	<label class="flex cursor-pointer items-center gap-2">
 		<input
 			type="checkbox"
@@ -90,27 +93,13 @@
 			{@render channel('email', m.notificationsChannelEmail(), setting.email)}
 			{@render channel('slack', m.notificationsChannelSlack(), setting.slack)}
 			{@render channel('digest', m.notificationsChannelDigest(), setting.digest)}
-			<span class="flex items-center gap-1">
-				<select
-					class="select select-sm w-48"
-					aria-label={m.reviewedPapersSettingWebhook()}
-					value={setting.webhookId ?? ''}
-					onchange={(event) => setWebhook(event.currentTarget)}
-					data-testid="reviewed-papers-webhook"
-				>
-					<option value="">{m.followAgendaItemNoWebhook()}</option>
-					{#each storedWebhooks as candidate (candidate.id)}
-						<option value={candidate.id}>
-							{candidate.disabledAt
-								? m.followAgendaItemWebhookOff({ name: candidate.name })
-								: candidate.name}
-						</option>
-					{/each}
-				</select>
-				{#if webhook}
-					<WebhookTestButton webhookId={webhook.id} name={webhook.name} />
-				{/if}
-			</span>
+			<WebhookPicker
+				label={m.reviewedPapersSettingWebhook()}
+				value={setting.webhookId}
+				{webhooks}
+				testId="reviewed-papers-webhook"
+				onpick={setWebhook}
+			/>
 		</div>
 		<p class="text-base-content/70 text-xs">{m.reviewedPapersSettingNote()}</p>
 	</section>

@@ -5,6 +5,8 @@ import {
 	changedPaperIds,
 	changesFor,
 	changesSince,
+	noticeWebhookId,
+	summarySince,
 	paperChangesOf,
 	reviewerMembersOf,
 	reviewersOf,
@@ -410,5 +412,29 @@ describe('changedPaperIds', () => {
 				until: at('2026-12-03T00:00:00Z')
 			})
 		).toEqual([]);
+	});
+});
+
+describe('noticeWebhookId', () => {
+	it('names the webhook on the webhook channel only', () => {
+		expect(noticeWebhookId({ channel: 'WEBHOOK', webhook: { id: 'w1' } })).toBe('w1');
+		expect(noticeWebhookId({ channel: 'WEBHOOK', webhook: undefined })).toBeNull();
+		expect(noticeWebhookId({ channel: 'EMAIL', webhook: { id: 'w1' } })).toBeNull();
+	});
+});
+
+describe('summarySince', () => {
+	const until = at('2026-12-11T08:00:00Z');
+	const since = at('2026-12-10T08:00:00Z');
+
+	it('counts from the last summary with the defaults', () => {
+		expect(summarySince({ setting: undefined, since, until })).toEqual(since);
+	});
+
+	it('never before noticesSince, and not at all with the summary off', () => {
+		const later = at('2026-12-10T20:00:00Z');
+		const setting = { ...REVIEWED_PAPER_DEFAULTS, noticesSince: later };
+		expect(summarySince({ setting, since, until })).toEqual(later);
+		expect(summarySince({ setting: { ...setting, digest: false }, since, until })).toBeUndefined();
 	});
 });

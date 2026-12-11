@@ -4,7 +4,7 @@ import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';
 import { translatePaperStatus } from '#lib/utils/enumTranslations';
 import { webhookUsable, type PaperChannel } from '#lib/helpers/agendaItemSubscriptions';
-import { reviewedPaperChannels, reviewedPaperChoiceOf } from '#lib/helpers/reviewedPapers';
+import { reviewedPaperChannels } from '#lib/helpers/reviewedPapers';
 import { MAIL_USER } from '#api/handlers/email/announcementEmails';
 import { renderFixedEmail, sendingError, errorText } from '#api/handlers/email/emailDelivery';
 import { mailTransport } from '#api/handlers/email/mailTransport';
@@ -33,6 +33,8 @@ import {
 	changedPaperIds,
 	changesSince,
 	changeUrl,
+	noticeWebhookId,
+	summarySince,
 	paperChangesOf,
 	reviewedNoticeOf,
 	reviewedWebhookPayloadOf,
@@ -249,7 +251,7 @@ async function claimChanges(telling: Telling): Promise<{ due: Due; logId: string
 				toldUpTo: due.toldUpTo,
 				paperIds: due.paperIds,
 				status: 'SENDING',
-				webhookId: telling.channel === 'WEBHOOK' ? (telling.webhook?.id ?? null) : null
+				webhookId: noticeWebhookId(telling)
 			})
 			.returning({ id: schema.reviewedPaperNotice.id });
 		return row ? { due, logId: row.id } : undefined;
@@ -587,12 +589,8 @@ export async function changedReviewedPapersOf({
 		where: { userId: member.userId },
 		columns: { email: true, slack: true, digest: true, webhookId: true, noticesSince: true }
 	});
-	if (!reviewedPaperChoiceOf(setting).digest) return [];
-	const after = changesSince({
-		toldUpTo: since,
-		noticesSince: setting?.noticesSince ?? null,
-		now: until
-	});
+	const after = summarySince({ setting, since, until });
+	if (!after) return [];
 	const known = await loadChanges({
 		paperIds: [...reviewer.firstReviewAt.keys()],
 		after,

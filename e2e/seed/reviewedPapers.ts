@@ -17,10 +17,10 @@ import { makeSeedDelegation } from '../../src/api/db/seed-data/delegation';
 import { makeSeedDelegationMember } from '../../src/api/db/seed-data/delegationMember';
 import { makeSeedTeamMember } from '../../src/api/db/seed-data/teamMember';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
-import { upsertCommittee, upsertConference } from './conference';
+import { upsertAgendaItems, upsertCommittee, upsertConference } from './conference';
 import { seatNations, upsertNationRole } from './conferenceRole';
 import { upsertParticipant } from './participant';
-import { upsertSubmittedPaper } from './paper';
+import { resetSubmittedPapers } from './paper';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
 export const reviewedPapersFixture = {
@@ -101,15 +101,10 @@ export async function seedReviewedPapers(db: NodePgDatabase) {
 		{ id: fixture.committeeId, name: 'E2E Reviewed Papers Committee', abbreviation: 'ERP' },
 		0
 	);
-	const agendaItem = {
-		id: fixture.agendaItemId,
-		title: 'E2E Reviewed Papers Agenda Item',
-		committeeId: committee.id
-	};
-	await db
-		.insert(schema.committeeAgendaItem)
-		.values(agendaItem)
-		.onConflictDoUpdate({ target: schema.committeeAgendaItem.id, set: agendaItem });
+	await upsertAgendaItems(db, {
+		committeeId: committee.id,
+		items: [[fixture.agendaItemId, 'E2E Reviewed Papers Agenda Item']]
+	});
 	await seatNations(db, committee, ['DEU']);
 	await db
 		.update(schema.delegation)
@@ -117,17 +112,13 @@ export async function seedReviewedPapers(db: NodePgDatabase) {
 		.where(eq(schema.delegation.id, delegation.id));
 
 	// the papers as a run should find them: submitted, one version, no review (reviews go with it)
-	const paperIds = Object.values(fixture.papers);
-	await db.delete(schema.paperVersion).where(inArray(schema.paperVersion.paperId, paperIds));
-	for (const paperId of paperIds) {
-		await upsertSubmittedPaper(db, {
-			id: paperId,
-			authorParticipantId,
-			delegationId: delegation.id,
-			agendaItemId: agendaItem.id,
-			content: paperContent()
-		});
-	}
+	await resetSubmittedPapers(db, {
+		paperIds: Object.values(fixture.papers),
+		authorParticipantId,
+		delegationId: delegation.id,
+		agendaItemId: fixture.agendaItemId,
+		content: paperContent
+	});
 
 	for (const [userId, role] of [
 		[people.apiReviewer, 'REVIEWER'],
