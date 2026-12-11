@@ -74,7 +74,8 @@
 			waitingListUnassigned: stats.waitingList.unassigned
 		}).map((item) => ({
 			...item,
-			href: `${topicHref(item.topic)}#${chapterAnchor(item.chapter)}`
+			href: topicHref(item.topic),
+			anchor: chapterAnchor(item.chapter)
 		}))
 	);
 
@@ -89,7 +90,8 @@
 				id: chapter.id,
 				number: index + 1,
 				title: chapter.title(),
-				href: `${topicHref(topic.id)}#${chapterAnchor(chapter.id)}`
+				href: topicHref(topic.id),
+				anchor: chapterAnchor(chapter.id)
 			}))
 		}))
 	);
@@ -120,8 +122,7 @@
 			{m.statsOpenNow()}
 		</h2>
 		{#each openItems as item (item.key)}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above, with the chapter's #anchor -->
-			<a href={item.href} class="link link-hover flex items-center gap-2 text-sm">
+			<a href="{item.href}#{item.anchor}" class="link link-hover flex items-center gap-2 text-sm">
 				<i aria-hidden="true" class="ph-duotone {item.icon} text-base-content/70"></i>
 				{item.label}
 			</a>
@@ -153,11 +154,10 @@
 						<span class="text-base-content/70 text-sm">{card.figure.caption}</span>
 					</p>
 					<ol class="border-base-300 flex flex-col border-t pt-2">
-						<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved above, with the chapter's #anchor -->
 						{#each card.chapters as chapter (chapter.id)}
 							<li>
 								<a
-									href={chapter.href}
+									href="{chapter.href}#{chapter.anchor}"
 									class="hover:bg-base-300/50 rounded-field flex gap-3 px-1 py-1 text-sm"
 								>
 									<span class="text-base-content/50 w-3 shrink-0 font-semibold tabular-nums">
@@ -167,7 +167,6 @@
 								</a>
 							</li>
 						{/each}
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</ol>
 				</div>
 			</section>
