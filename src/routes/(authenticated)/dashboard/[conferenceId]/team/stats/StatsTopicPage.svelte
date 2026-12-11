@@ -78,7 +78,9 @@
 					class="border-base-300 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-2"
 				>
 					<h2 id="{section.anchor}-title" class="text-xl font-semibold">
-						<span class="text-base-content/40 mr-2 tabular-nums">{section.number}</span>
+						<span aria-hidden="true" class="text-base-content/40 mr-2 tabular-nums"
+							>{section.number}</span
+						>
 						{section.title()}
 					</h2>
 					<p class="text-base-content/70 text-sm">{section.description()}</p>
