@@ -40,7 +40,6 @@ services:
   listmonk_app:
     image: listmonk/listmonk:latest
     container_name: listmonk_app
-    restart: unless-stopped
     ports:
       - '9000:9000' # To change the externally exposed port, change to: $custom_port:9000
     hostname: localhost:9000 # Recommend using FQDN for hostname
@@ -83,7 +82,6 @@ services:
   listmonk_db:
     image: postgres:17-alpine
     container_name: listmonk_db
-    restart: unless-stopped
     ports:
       - '5433:5432' # Only bind on the local interface. To connect to Postgres externally, change this to 0.0.0.0
     environment:
@@ -116,7 +114,6 @@ services:
   bugsink:
     image: bugsink/bugsink:latest
     container_name: bugsink-dev-delegator
-    restart: unless-stopped
     ports:
       - '8000:8000'
     environment:
@@ -131,7 +128,6 @@ services:
   redis:
     image: redis:8-alpine
     container_name: redis-dev-delegator
-    restart: unless-stopped
     ports:
       - '6379:6379'
     healthcheck:
@@ -146,7 +142,6 @@ services:
   s3:
     image: rustfs/rustfs:latest
     container_name: s3-dev-delegator
-    restart: unless-stopped
     ports:
       - '9100:9000'
       - '9101:9001'
