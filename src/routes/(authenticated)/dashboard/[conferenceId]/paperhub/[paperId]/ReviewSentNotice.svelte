@@ -1,18 +1,22 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
 
 	/**
 	 * Above the review form once a review was sent from this page: that it was saved, and the way
 	 * on to the next paper of the agenda item, or that none is left. `focus()` puts keyboard focus
 	 * on the way on, or on the message without one (`PaperReviewSection` after its scroll).
+	 * After the reviewer's first review (`showReviewedPapersHint`, once per person), it also says
+	 * that changes on the paper will reach them, and where to change that.
 	 */
 	interface Props {
+		showReviewedPapersHint: boolean;
 		hasAgendaItem: boolean;
 		hasNextPaper: boolean;
 		onNext: () => void;
 	}
 
-	let { hasAgendaItem, hasNextPaper, onNext }: Props = $props();
+	let { showReviewedPapersHint, hasAgendaItem, hasNextPaper, onNext }: Props = $props();
 
 	let notice = $state<HTMLElement | null>(null);
 	let nextButton = $state<HTMLButtonElement | null>(null);
@@ -26,6 +30,15 @@
 	<i aria-hidden="true" class="ph-duotone ph-check-circle"></i>
 	<span>{m.reviewAddedSuccessfully()}</span>
 </div>
+{#if showReviewedPapersHint}
+	<div class="alert alert-info" data-testid="reviewed-papers-hint">
+		<i aria-hidden="true" class="ph-duotone ph-bell-ringing"></i>
+		<span>
+			{m.reviewedPapersHint()}
+			<a class="link" href={resolve('my-account/notifications')}>{m.reviewedPapersHintLink()}</a>
+		</span>
+	</div>
+{/if}
 {#if hasAgendaItem && hasNextPaper}
 	<button
 		class="btn btn-outline"

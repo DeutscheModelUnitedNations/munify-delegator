@@ -40,6 +40,8 @@ import { notificationScheduleChangeSchema } from '#lib/helpers/notificationSched
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
 import { mayFollowAgendaItems } from '#lib/helpers/agendaItemSubscriptions';
+import { assertCanChangeReviewedPaperSetting } from '#api/handlers/reviewedPaperSetting/reviewedPaperSettingPermissions';
+import { updateReviewedPaperSetting } from '#api/handlers/reviewedPaperSetting/reviewedPaperSettingService';
 
 /**
  * How the team hears of what waits for it: each member's settings per topic and channel, and the
@@ -316,7 +318,7 @@ schemaBuilder.mutationFields((t) => ({
 
 	setAllNotificationPreferences: t.field({
 		description:
-			"Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The agenda items they follow are switched alike (mail, Slack, summary); they keep following them, and their webhooks stay. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.",
+			"Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The agenda items they follow are switched alike (mail, Slack, summary); they keep following them, and their webhooks stay. Without `conferenceId`, the changes on papers they reviewed (`myReviewedPaperSetting`) are switched alike too; that choice is the same in every conference, so one conference leaves it. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.",
 		type: 'Boolean',
 		args: {
 			conferenceId: t.arg.id(),
@@ -325,6 +327,14 @@ schemaBuilder.mutationFields((t) => ({
 		resolve: async (_root, args, ctx) => {
 			const members = await assertOwnTeamMembers({ ctx, conferenceId: args.conferenceId ?? null });
 			await setAllNotificationPreferences({ members, enabled: args.enabled });
+			if (!args.conferenceId) {
+				const userId = await assertCanChangeReviewedPaperSetting({ ctx });
+				const { enabled } = args;
+				await updateReviewedPaperSetting({
+					userId,
+					change: { email: enabled, slack: enabled, digest: enabled }
+				});
+			}
 			return true;
 		}
 	}),

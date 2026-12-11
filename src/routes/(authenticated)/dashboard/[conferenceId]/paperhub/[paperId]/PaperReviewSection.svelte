@@ -327,6 +327,8 @@
 	}
 
 	let sentNotice = $state<ReturnType<typeof ReviewSentNotice> | undefined>(undefined);
+	/** The server answers true once per person, after their first review. */
+	let showReviewedPapersHint = $state(false);
 
 	/**
 	 * After a review went out: up to the card's top, where the success message and the way to the
@@ -569,6 +571,7 @@
 					newStatus: selectedStatus,
 					...anonymityArgs(anonymity)
 				},
+				showReviewedPapersHint: true,
 				pieceUnlocked: true,
 				unlockedPieceData: {
 					flagId: true,
@@ -592,6 +595,7 @@
 			const result = await promise;
 			// The review is out; the server deleted the draft along with it.
 			afterDraftGone(before);
+			showReviewedPapersHint = result.showReviewedPapersHint;
 
 			// Looked up before the review shows as sent, so the scroll lands with the button in place
 			// and the popups open with the way on.
@@ -653,6 +657,7 @@
 	{#if reviewed}
 		<ReviewSentNotice
 			bind:this={sentNotice}
+			{showReviewedPapersHint}
 			hasAgendaItem={agendaItemId !== undefined}
 			hasNextPaper={nextPaperId !== null}
 			onNext={jumpToNextPaper}

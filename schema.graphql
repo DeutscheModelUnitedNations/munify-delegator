@@ -3421,6 +3421,11 @@ type CreateInvitationsResult {
 type CreatePaperReviewResult {
   pieceUnlocked: Boolean!
   reviewId: String!
+
+  """
+  True once per reviewer, with their first review on a team that hears of changes on the papers it reviewed: the app explains that then.
+  """
+  showReviewedPapersHint: Boolean!
   unlockedPieceData: UnlockedPieceData
 }
 
@@ -5450,7 +5455,7 @@ type Mutation {
   ): Paper!
 
   """
-  Records a reviewer's verdict on a paper's latest version. Besides writing the review it gives the paper and version that status, has the author told (the `PAPER_REVIEWED` mail, where the conference sends it) and reports the "piece" of the flag collection - the gamified progress display - that the review found, counted exactly as `flagCollection` counts it: a nation has one piece per agenda item of its committees, found once a non-draft paper on it is reviewed; a non-state actor has its introduction paper and the first two other papers to be reviewed. Reviews of the same flag are counted one after the other. NOT_FOUND for anyone but the conference's paper team, CONFLICT for a draft.
+  Records a reviewer's verdict on a paper's latest version. Besides writing the review it gives the paper and version that status, has the author told (the `PAPER_REVIEWED` mail, where the conference sends it) and the paper's earlier reviewers (their notices about reviewed papers) and reports the "piece" of the flag collection - the gamified progress display - that the review found, counted exactly as `flagCollection` counts it: a nation has one piece per agenda item of its committees, found once a non-draft paper on it is reviewed; a non-state actor has its introduction paper and the first two other papers to be reviewed. Reviews of the same flag are counted one after the other. NOT_FOUND for anyone but the conference's paper team, CONFLICT for a draft.
   """
   createPaperReview(
     """
@@ -6392,7 +6397,7 @@ type Mutation {
   setAgreementDetail(conferenceParticipantId: ID!, field: AgreementfieldEnum!, state: AgreementstateEnum): Boolean!
 
   """
-  Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The agenda items they follow are switched alike (mail, Slack, summary); they keep following them, and their webhooks stay. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.
+  Switches all of the caller's notifications on or off, by mail, Slack and in the summary: those of one conference, or without `conferenceId` those of every conference `myNotificationSettings` lists. The agenda items they follow are switched alike (mail, Slack, summary); they keep following them, and their webhooks stay. Without `conferenceId`, the changes on papers they reviewed (`myReviewedPaperSetting`) are switched alike too; that choice is the same in every conference, so one conference leaves it. The mails to the team (`TEAM_MAILS`) keep coming by mail. NOT_FOUND when they are not on that conference's team.
   """
   setAllNotificationPreferences(conferenceId: ID, enabled: Boolean!): Boolean!
 
@@ -7203,6 +7208,11 @@ type Mutation {
     """Left out or blank keeps the old title."""
     title: String
   ): Resolution!
+
+  """
+  How changes on the papers the caller reviewed reach them; what is left out stays, `webhookId: null` removes the webhook. FORBIDDEN for an AI assistant, NOT_FOUND for a webhook that is not the caller's.
+  """
+  updateReviewedPaperSetting(digest: Boolean, email: Boolean, slack: Boolean, webhookId: ID): Boolean!
 
   """
   Changes the given fields of one of the caller's snippets; the others stay as they are, and `null` leaves one alone too. A name the caller already uses is refused with CONFLICT, another's snippet with NOT_FOUND.
@@ -9082,6 +9092,11 @@ type Query {
   """
   myReviewStats(conferenceId: ID!): MyReviewStats
 
+  """
+  How changes on the papers the caller reviewed reach them (`ReviewedPaperSetting`). FORBIDDEN for an AI assistant.
+  """
+  myReviewedPaperSetting: ReviewedPaperSetting!
+
   """The caller's own snippets, by name."""
   myReviewerSnippets: [Reviewersnippet!]!
 
@@ -9573,6 +9588,23 @@ type ReviewDraftInProgress {
 
   """When the reviewer began the draft, cut to the full hour."""
   startedAt: DateTime!
+}
+
+"""
+How changes on the papers the caller reviewed reach them: right away by mail, on Slack and through a webhook, and in the summary. Without a choice of their own the defaults: mail and summary.
+"""
+type ReviewedPaperSetting {
+  """
+  The caller is on the team of a conference not over with a role reviewing papers, so the choice reaches them.
+  """
+  applies: Boolean!
+  digest: Boolean!
+  email: Boolean!
+  slack: Boolean!
+  userId: ID!
+
+  """The webhook of the caller it calls, if any (`myNotificationWebhooks`)."""
+  webhookId: ID
 }
 
 type ReviewerStat {
@@ -12011,6 +12043,11 @@ type Subscription {
 
   """The caller's own review drafts of a conference's papers, newest first."""
   myPaperReviewDrafts(conferenceId: ID!): [Paperreviewdraft!]!
+
+  """
+  How changes on the papers the caller reviewed reach them (`ReviewedPaperSetting`). FORBIDDEN for an AI assistant.
+  """
+  myReviewedPaperSetting: ReviewedPaperSetting!
 
   """
   The caller's scanner logins, which scanners deliver postal registration scans with over WebDAV, into every conference whose participants they manage.
