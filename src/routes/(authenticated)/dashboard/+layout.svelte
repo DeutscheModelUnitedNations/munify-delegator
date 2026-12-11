@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import type { Snippet } from 'svelte';
 	import { dev } from '$app/env';
+	import { pageTitle } from '#lib/seo/seo';
 	import { page } from '$app/state';
 	import PageBoundary from '#lib/components/navigation/PageBoundary.svelte';
 	import { PAGE_SKELETON } from '#lib/components/navigation/skeletonShapes';
@@ -19,7 +20,7 @@
 </script>
 
 <svelte:head>
-	<title>{dev ? '[dev] ' : ''}MUNify Delegator - {m.conferences()}</title>
+	<title>{pageTitle({ title: m.conferences(), dev })}</title>
 </svelte:head>
 
 <div class="flex w-full">

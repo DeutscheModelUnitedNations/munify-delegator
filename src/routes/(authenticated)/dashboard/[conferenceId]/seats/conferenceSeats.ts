@@ -6,6 +6,8 @@ export function fetchConferenceSeats(conferenceId: string) {
 		__args: { id: conferenceId },
 		id: true,
 		title: true,
+		longTitle: true,
+		state: true,
 		committees: {
 			id: true,
 			abbreviation: true,

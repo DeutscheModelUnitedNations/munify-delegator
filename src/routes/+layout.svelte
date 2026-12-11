@@ -29,6 +29,7 @@
 	import { onMount } from 'svelte';
 	import { BrandHead } from '@deutschemodelunitednations/munify-brand';
 	import { applyTheme } from '#lib/state/theme.svelte.js';
+	import { pageTitle } from '#lib/seo/seo';
 
 	let { children }: LayoutProps = $props();
 
@@ -58,7 +59,7 @@
 </script>
 
 <svelte:head>
-	<title>{dev ? '[dev] ' : ''}MUNify Delegator</title>
+	<title>{pageTitle({ dev })}</title>
 	<meta name="mobile-web-app-capable" content="yes" />
 	<meta name="apple-mobile-web-app-capable" content="yes" />
 	<meta name="apple-mobile-web-app-status-bar-style" content="default" />

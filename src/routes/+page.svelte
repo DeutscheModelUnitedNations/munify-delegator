@@ -14,6 +14,9 @@
 	import ConferenceStatusLight from './ConferenceStatusLight.svelte';
 	import HomeCard from './HomeCard.svelte';
 	import HomeNavbar from './HomeNavbar.svelte';
+	import Seo from '#lib/components/Seo.svelte';
+	import { page } from '$app/state';
+	import { ORGANIZATION, siteJsonLd } from '#lib/seo/seo';
 
 	const munSh = {
 		name: 'MUN-SH',
@@ -28,7 +31,7 @@
 
 	const munBw = {
 		name: 'MUNBW',
-		longName: 'Model United Nations Baden-Würtemberg',
+		longName: 'Model United Nations Baden-Württemberg',
 		location: 'Stuttgart',
 		date: 'Mai / Juni',
 		lang: 'Deutsch',
@@ -52,6 +55,24 @@
 		waitingListLength: true
 	});
 </script>
+
+<Seo
+	title={m.seoHomeTitle()}
+	description={m.seoHomeDescription()}
+	jsonLd={[
+		siteJsonLd({ origin: page.url.origin, description: m.seoHomeDescription() }),
+		{
+			'@context': 'https://schema.org',
+			...ORGANIZATION,
+			subOrganization: conferences.map((conference) => ({
+				'@type': 'Organization',
+				name: conference.longName,
+				alternateName: conference.name,
+				url: conference.website
+			}))
+		}
+	]}
+/>
 
 <div class="bg-base-100 w-full">
 	<HomeNavbar />

@@ -18,7 +18,7 @@
 			time: new Date().toLocaleTimeString(getLocale())
 		})}
 	</h2>
-	<h3 class="text-xs">{m.exportFrom({ appName: 'MUNify Delegator' })}</h3>
+	<h3 class="text-xs">{m.exportFrom({ appName: 'MUNify DELEGATOR' })}</h3>
 
 	{#if searchPattern}
 		<h4 class="text-xs">{m.search()}: {searchPattern}</h4>

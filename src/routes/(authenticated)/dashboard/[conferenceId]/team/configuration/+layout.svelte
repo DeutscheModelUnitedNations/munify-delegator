@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import type { Snippet } from 'svelte';
 	import { dev } from '$app/env';
+	import { pageTitle } from '#lib/seo/seo';
 
 	interface Props {
 		children: Snippet;
@@ -11,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>{dev ? '[dev] ' : ''}MUNify Delegator - {m.settings()}</title>
+	<title>{pageTitle({ title: m.settings(), dev })}</title>
 </svelte:head>
 
 {@render children()}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { dev } from '$app/env';
+	import { pageTitle as fullTitle } from '#lib/seo/seo';
 	import { page } from '$app/state';
 	import { conferencePageTitle, teamRelativePath } from '#lib/data/teamRoutes';
 	import type { LayoutProps } from './$types';
@@ -18,7 +19,7 @@
 </script>
 
 <svelte:head>
-	<title>{dev ? '[dev] ' : ''}MUNify Delegator{pageTitle ? ` - ${pageTitle}` : ''}</title>
+	<title>{fullTitle({ title: pageTitle, dev })}</title>
 </svelte:head>
 
 <ConferenceShell {conferenceId}>
