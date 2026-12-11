@@ -2,7 +2,8 @@
  * Fixtures for e2e/authorization/reviewer-snippets.spec.ts: a reviewer on the team of the review
  * drafts conference (AI assistants on) and of the one where they stay off, with a closing their
  * assistant may read and a snippet it may not; a second reviewer with a readable snippet of their
- * own. Every run puts the snippets back as they are here.
+ * own; a third reviewer without any (e2e/live/reviewer-snippets.spec.ts). Every run puts the
+ * snippets back as they are here.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { inArray } from 'drizzle-orm';
@@ -18,7 +19,9 @@ export const E2E_SNIPPETS_OFF_CONFERENCE_ID = E2E_DRAFTS_OFF_CONFERENCE_ID;
 
 export const E2E_SNIPPETS_PEOPLE = {
 	reviewer: 'e2e-snippets-reviewer',
-	otherReviewer: 'e2e-snippets-reviewer-2'
+	otherReviewer: 'e2e-snippets-reviewer-2',
+	/** Starts without snippets; e2e/live/reviewer-snippets.spec.ts adds and deletes them. */
+	liveReviewer: 'e2e-snippets-reviewer-live'
 } as const;
 
 export const E2E_SNIPPET_IDS = {
@@ -43,6 +46,7 @@ export async function seedReviewerSnippets(db: NodePgDatabase) {
 	for (const [conferenceId, userId] of [
 		[E2E_SNIPPETS_CONFERENCE_ID, people.reviewer],
 		[E2E_SNIPPETS_CONFERENCE_ID, people.otherReviewer],
+		[E2E_SNIPPETS_CONFERENCE_ID, people.liveReviewer],
 		[E2E_SNIPPETS_OFF_CONFERENCE_ID, people.reviewer]
 	] as const) {
 		const row = {
