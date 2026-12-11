@@ -1,6 +1,7 @@
 import { client } from '#lib/api/rumbleClient/client';
 import { logger } from '#lib/logger';
 import { containing } from '#lib/api/queryHelpers';
+import { EMAIL_READABLE } from '#lib/api/readableEmail';
 import {
 	getFullTranslatedCountryNameFromISO3Code,
 	translatedNationCodeAddressFormOptions
@@ -262,7 +263,11 @@ export async function searchConference({
 			orNone({
 				group: 'users',
 				results: client.query.users({
-					__args: { search: { term }, where: participatesIn(conferenceId), limit: RESULT_LIMIT },
+					__args: {
+						search: { term },
+						where: { ...participatesIn(conferenceId), ...EMAIL_READABLE },
+						limit: RESULT_LIMIT
+					},
 					id: true,
 					givenName: true,
 					familyName: true,
@@ -276,7 +281,11 @@ export async function searchConference({
 				group: 'cardHolders',
 				results: client.query.conferenceParticipants({
 					__args: {
-						where: { ...inConference, accessCardId: { ilike: `%${term}%` } },
+						where: {
+							...inConference,
+							accessCardId: { ilike: `%${term}%` },
+							user: EMAIL_READABLE
+						},
 						limit: RESULT_LIMIT
 					},
 					user: {
@@ -293,7 +302,7 @@ export async function searchConference({
 				results: client.query.users({
 					__args: {
 						search: { term },
-						where: { NOT: participatesIn(conferenceId) },
+						where: { NOT: participatesIn(conferenceId), ...EMAIL_READABLE },
 						limit: RESULT_LIMIT
 					},
 					id: true,

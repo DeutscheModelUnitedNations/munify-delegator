@@ -230,7 +230,8 @@ bun run preview
     is just rules (user table: reviewers names only, co-delegates names+email, care team care notes,
     …; conference payment/postal details; `entryCode`, `connectionCode`, invitation `token`).
     **A masked non-null column cannot be selected** — the query errors for a masked reader; only
-    select it where the reader may see it.
+    select it where the reader may see it. A column condition matches only rows exposing the
+    column, so user searches selecting `email` filter with `EMAIL_READABLE` (`#lib/api/readableEmail`).
 - Endpoint `src/routes/api/graphql/+server.ts`; `src/api/yoga.ts` is the one yoga instance (shared
   with SSR). New fields need a **dev server restart** (schema built at module init; the client is
   regenerated on start).

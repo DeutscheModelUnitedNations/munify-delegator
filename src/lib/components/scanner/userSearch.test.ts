@@ -39,6 +39,14 @@ describe('searchUsers', () => {
 		expect(mocks.users.mock.calls[0][0].__args.search).toEqual({ term: 'Max' });
 	});
 
+	// `email` is masked for some readers (a paper role reads authors by name only), and a masked
+	// non-null column fails the whole query: only people whose email the caller may read are asked.
+	test('only people whose email the caller may read are searched', async () => {
+		await searchUsers({ conferenceId: 'conf', term: 'Max' });
+
+		expect(mocks.users.mock.calls[0][0].__args.where.email).toEqual({ isNotNull: true });
+	});
+
 	test('a term that is too short asks nothing', async () => {
 		expect(await searchUsers({ conferenceId: 'conf', term: ' a ' })).toEqual([]);
 		expect(mocks.users).not.toHaveBeenCalled();

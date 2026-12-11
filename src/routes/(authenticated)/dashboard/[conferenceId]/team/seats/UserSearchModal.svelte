@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { logger } from '#lib/logger';
 	import { client } from '#lib/api/rumbleClient/client';
+	import { EMAIL_READABLE } from '#lib/api/readableEmail';
 	import type { UserPreview } from './userPreview';
 	import Modal from '#lib/components/Modal.svelte';
 	import { m } from '#lib/paraglide/messages';
@@ -68,7 +69,8 @@
 		const timeout = setTimeout(() => {
 			client.query
 				.users({
-					__args: { search: { term }, limit: 8 },
+					// people whose email is masked for the caller would fail the whole search
+					__args: { search: { term }, where: EMAIL_READABLE, limit: 8 },
 					id: true,
 					givenName: true,
 					familyName: true,
