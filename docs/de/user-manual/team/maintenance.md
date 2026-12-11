@@ -13,7 +13,7 @@ Die Seite **Statistiken** zeigt Zahlen und Diagramme über die ganze Konferenz. 
 
 Die Statistiken sind nach Themen geordnet. Oben wählst du die **Übersicht** oder eines der sechs Themen **Anmeldung**, **Rollen & Gremien**, **Wer kommt**, **Organisation**, **Papiere** und **Nachrichten**. Jedes Thema hat eine eigene Seite, geteilt in Kapitel, von denen jedes eine Frage beantwortet, etwa „Sind die Gremien voll?“. Links neben den Kapiteln stehen alle Fragen der Seite, ein Klick springt zum Kapitel. Den Link eines Kapitels kannst du weitergeben, er öffnet die Seite an dieser Stelle.
 
-Unter den Themen steht eine Leiste, die auf jeder Seite gilt: der [Filter](#statistics-filter), der [Vergleich mit einem früheren Tag](#history) und die **Tage bis zur Konferenz** und **Tage bis Bewerbungsschluss**, gezählt bis zum Konferenzbeginn und bis zum Ende der Bewerbungsphase, ohne Kulanzzeitraum.
+Unter den Themen steht eine Leiste, die auf jeder Seite gilt: der [Filter](#statistics-filter), der [Vergleich mit einem früheren Tag](#history) und, solange sie bevorstehen, die **Tage bis zur Konferenz** und **Tage bis Bewerbungsschluss**, gezählt bis zum Konferenzbeginn und bis zum Ende der Bewerbungsphase, ohne Kulanzzeitraum.
 
 ### Wie aktuell die Zahlen sind
 

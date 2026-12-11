@@ -120,6 +120,7 @@
 			{m.statsOpenNow()}
 		</h2>
 		{#each openItems as item (item.key)}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above, with the chapter's #anchor -->
 			<a href={item.href} class="link link-hover flex items-center gap-2 text-sm">
 				<i aria-hidden="true" class="ph-duotone {item.icon} text-base-content/70"></i>
 				{item.label}
@@ -152,6 +153,7 @@
 						<span class="text-base-content/70 text-sm">{card.figure.caption}</span>
 					</p>
 					<ol class="border-base-300 flex flex-col border-t pt-2">
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved above, with the chapter's #anchor -->
 						{#each card.chapters as chapter (chapter.id)}
 							<li>
 								<a
@@ -165,6 +167,7 @@
 								</a>
 							</li>
 						{/each}
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</ol>
 				</div>
 			</section>

@@ -13,7 +13,7 @@ The **Statistics** page shows figures and charts about the whole conference. No 
 
 The statistics are grouped by topic. At the top you pick the **Overview** or one of the six topics **Registration**, **Roles & committees**, **Who is coming**, **Organisation**, **Papers** and **Messages**. Each topic has a page of its own, split into chapters that each answer one question, such as “Are the committees full?”. Left of the chapters, the page lists all its questions; a click jumps to the chapter. You can pass on a chapter's link: it opens the page at that place.
 
-Below the topics, a bar applies on every page: the [filter](#statistics-filter), the [comparison with an earlier day](#history) and the **Days until the conference** and **Days until registration deadline**, counted to the start of the conference and to the end of the application phase, without the grace period.
+Below the topics, a bar applies on every page: the [filter](#statistics-filter), the [comparison with an earlier day](#history) and, while they lie ahead, the **Days until the conference** and **Days until registration deadline**, counted to the start of the conference and to the end of the application phase, without the grace period.
 
 ### How current the figures are
 
