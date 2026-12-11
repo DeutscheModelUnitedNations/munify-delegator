@@ -157,6 +157,13 @@ schemaBuilder.queryFields((t) => ({
 		description:
 			"The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.",
 		type: [ReviewerSnippetRef],
+		// live: a snippet saved, renamed (the order is by name) or deleted, here or in another tab
+		smartSubscription: true,
+		subscribe: (instance) => {
+			for (const action of ['created', 'removed', 'updated'] as const) {
+				reviewerSnippetPubsub.registerOnInstance({ instance, action });
+			}
+		},
 		resolve: async (query, _root, _args, ctx) => {
 			const userId = ctx.mustBeLoggedIn().sub;
 			// Only the caller's own: a system admin reads everybody's, which are not theirs to use.
