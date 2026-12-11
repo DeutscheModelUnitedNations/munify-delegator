@@ -12,8 +12,8 @@
 	/**
 	 * One topic of the statistics: its chapters in the order `statsTopics.ts` lists them, each a
 	 * question with the widgets the page hands in for it, and a list of the chapters beside them
-	 * that links into the page. A chapter's widgets sit in a 12-column grid; each widget brings its
-	 * own column span.
+	 * that links into the page. A chapter's widgets stack at full width: the column spans they bring
+	 * from the old one-page grid do not apply in a column.
 	 */
 	let {
 		topic,
@@ -88,7 +88,7 @@
 					</h2>
 					<p class="text-base-content/70 text-sm">{section.description()}</p>
 				</div>
-				<div class="grid grid-cols-2 gap-3 md:grid-cols-12">
+				<div class="flex flex-col gap-3">
 					{@render section.content?.()}
 				</div>
 			</section>
