@@ -1,4 +1,5 @@
 import type { Browser } from '@playwright/test';
+import pg from 'pg';
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { reviewedPapersFixture as fixture } from '../seed/reviewedPapers';
@@ -8,6 +9,34 @@ import { reviewedPapersFixture as fixture } from '../seed/reviewedPapers';
 // summary, switched by "all off" too; `createPaperReview` answers the hint once per person, and the
 // paper hub shows it after the first review only. Uses e2e/seed/reviewedPapers.ts.
 test.describe.configure({ mode: 'serial', timeout: 90_000 });
+
+async function sql(statement: string, values: unknown[] = []) {
+	const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+	await client.connect();
+	try {
+		await client.query(statement, values);
+	} finally {
+		await client.end();
+	}
+}
+
+// A retry starts where the seed left off: no setting (so no hint shown yet) and no reviews.
+test.beforeAll(async () => {
+	await sql('DELETE FROM reviewed_paper_setting WHERE user_id = ANY($1)', [
+		Object.values(fixture.people)
+	]);
+	await sql(
+		`DELETE FROM paper_review WHERE paper_version_id IN
+			(SELECT id FROM paper_version WHERE paper_id = ANY($1))`,
+		[Object.values(fixture.papers)]
+	);
+	await sql("UPDATE paper SET status = 'SUBMITTED' WHERE id = ANY($1)", [
+		Object.values(fixture.papers)
+	]);
+	await sql("UPDATE paper_version SET status = 'SUBMITTED' WHERE paper_id = ANY($1)", [
+		Object.values(fixture.papers)
+	]);
+});
 
 type GraphQLResult<T = Record<string, unknown>> = {
 	data?: T | null;
@@ -141,9 +170,11 @@ async function sendReviewInPaperHub(page: Page, paperId: string) {
 }
 
 test('the paper hub shows the hint once, linking the settings', async ({ page }) => {
+	// not straight to /my-account: the sign-in takes that for the profile it has to complete
 	await loginAs(page, fixedTestUser(fixture.people.uiReviewer), {
-		startUrl: '/my-account/notifications'
+		startUrl: `/dashboard/${fixture.conferenceId}/paperhub`
 	});
+	await page.goto('/my-account/notifications');
 	const section = page.getByTestId('reviewed-papers-section');
 	await expect(section).toBeVisible({ timeout: 30_000 });
 	await expect(section.locator('[data-channel="email"]')).toBeChecked();
