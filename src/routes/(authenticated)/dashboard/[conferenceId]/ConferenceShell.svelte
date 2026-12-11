@@ -34,8 +34,8 @@
 
 	// Every navigation gets a fresh boundary, so the next page's skeleton shows right away. The
 	// assignment keeps its tabs and draft status across its pages, the guide its tabs, tree and
-	// sidebar draft, the paper hub its back link, and they show the skeleton below that
-	// themselves, so their pages share one key here.
+	// sidebar draft, the statistics their topic tabs and filter, the paper hub its back link, and
+	// they show the skeleton below that themselves, so their pages share one key here.
 	//
 	// Declared before the first `await`, so the boundary and the page in it depend on none: the
 	// template waits only for what follows an `await`. While a full page load hydrates, a part that
@@ -44,7 +44,7 @@
 	// one and fail. Nothing the page renders may therefore come from below.
 	const pathname = $derived(page.url.pathname);
 	const pageKey = $derived(
-		boundaryKey({ pathname, frames: ['team/assignment', 'team/guide', 'paperhub'] })
+		boundaryKey({ pathname, frames: ['team/assignment', 'team/guide', 'team/stats', 'paperhub'] })
 	);
 	const relativePath = $derived(teamRelativePath({ pathname, conferenceId }));
 	const skeleton = $derived(

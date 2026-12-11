@@ -29,27 +29,23 @@
 	];
 </script>
 
-<section
-	class="card border border-base-300 bg-base-200 col-span-2 md:col-span-4 xl:col-span-4"
-	data-tour="team.stats.filter"
->
-	<div class="card-body p-4">
-		<h2 class="card-title text-base font-semibold">
-			<i aria-hidden="true" class="ph-duotone ph-funnel text-base-content/70"></i>
-			{m.statsFilter()}
-		</h2>
-		<select
-			class="select select-bordered w-full bg-base-100"
-			onchange={(e) => setFilter(e.currentTarget.value as StatsFilterOption)}
-		>
-			{#each filterOptions as option (option.value)}
-				<option value={option.value} selected={getFilter() === option.value}>
-					{option.label()}
-				</option>
-			{/each}
-		</select>
-		{#if refreshedAt}
-			<p class="text-xs text-base-content/60">{m.statsRefreshedAt({ time: refreshedAt })}</p>
-		{/if}
-	</div>
-</section>
+<div class="flex flex-col gap-1" data-tour="team.stats.filter">
+	<label for="stats-filter" class="flex items-center gap-1.5 text-xs font-semibold">
+		<i aria-hidden="true" class="ph-duotone ph-funnel text-base-content/70"></i>
+		{m.statsFilter()}
+	</label>
+	<select
+		id="stats-filter"
+		class="select select-bordered select-sm bg-base-100 w-56"
+		onchange={(e) => setFilter(e.currentTarget.value as StatsFilterOption)}
+	>
+		{#each filterOptions as option (option.value)}
+			<option value={option.value} selected={getFilter() === option.value}>
+				{option.label()}
+			</option>
+		{/each}
+	</select>
+	{#if refreshedAt}
+		<p class="text-base-content/60 text-xs">{m.statsRefreshedAt({ time: refreshedAt })}</p>
+	{/if}
+</div>

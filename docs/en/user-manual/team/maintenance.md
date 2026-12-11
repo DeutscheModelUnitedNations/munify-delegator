@@ -11,13 +11,17 @@ This page describes the tools the team uses to keep an eye on a conference and l
 
 The **Statistics** page shows figures and charts about the whole conference. No figure names a person.
 
+The statistics are grouped by topic. At the top you pick the **Overview** or one of the six topics **Registration**, **Roles & committees**, **Who is coming**, **Organisation**, **Papers** and **Messages**. Each topic has a page of its own, split into chapters that each answer one question, such as “Are the committees full?”. Left of the chapters, the page lists all its questions; a click jumps to the chapter. You can pass on a chapter's link: it opens the page at that place.
+
+Below the topics, a bar applies on every page: the [filter](#statistics-filter), the [comparison with an earlier day](#history) and the **Days until the conference** and **Days until registration deadline**, counted to the start of the conference and to the end of the application phase, without the grace period.
+
 ### How current the figures are
 
 The figures are not worked out on every visit. The server recomputes them regularly in the background, and below the filter the page says when (**As of …, refreshed every 5 minutes**). What you just changed only shows up after the next refresh. Reloading does not bring it sooner. If the time stops moving, the refresh on the server is not running. Contact the administrators then.
 
-### The filter
+### The filter {#statistics-filter}
 
-At the top left, **Filter** picks which registrations most cards count:
+In the bar below the topics, **Filter** picks which registrations most cards count:
 
 - **All**: every registration, applied or not.
 - **Applied** and **Not Applied**: only registrations that sent their application, or only the others.
@@ -26,32 +30,59 @@ At the top left, **Filter** picks which registrations most cards count:
 
 Supervisors count by the people they supervise: as applied when one of them applied, and with a role when an applied one has a role. The filter remembers your choice in this browser.
 
-These always show the whole conference, whatever the filter says: **Supervisor Overview**, **Waiting List**, **Postal & Payment Progress**, **Committee Fill Rates**, **Paper Overview**, every card about [messages](#messages) and the **Committee Assignment** chart.
+These always show the whole conference, whatever the filter says: **Supervisor Overview**, **Waiting List**, **Postal & Payment Progress**, **Committee Fill Rates**, **Paper Overview**, every card about [messages](#statistics-messages) and the **Committee Assignment** chart.
 
-### The cards
+### Comparing with an earlier day {#history}
 
-- **Days until the conference** and **Days until registration deadline**: counted to the start of the conference and to the end of the application phase, without the grace period.
+When you open the statistics, your browser stores a snapshot of the key figures once a day. It stays on your device and is not sent to the server. Under **Compare with** you pick an earlier day. Some cards then show the value from back then under each figure, and the change since. On another device or in another browser the history starts empty.
+
+### The overview {#statistics-overview}
+
+**Open right now** names what is waiting for someone on the team: papers without feedback, chats waiting for an answer from the team, participants who have done neither post nor payment, and waiting list entries without a seat. When none of that is due, it reads **Nothing is open right now.** A click leads to the chapter that explains the figure.
+
+Below, each topic has a card with its key figure: the applicants, the people with a role, the schools, who has done post and payment, the papers and the messages by participants. The card's title opens the topic; the questions below lead straight to its chapters.
+
+### Registration {#statistics-registration}
+
 - **Total Registrations**: every registration including supervisors, with **Applied**, **Accepted**, **Rejected** and **Not applied**.
-- **Role Overview**: how many people are **With Role** and **Without Role** and how many delegations have a role (**Delegations Assigned**), split into **Delegation Members** and **Single Participants**. **Committee Assignment** counts members of applied nation delegations **With Committee** and **Without Committee**. Non-state actors are left out there, since only nations hold seats in committees.
-- **Supervisor Overview**: a supervisor counts as **Accepted** once someone they supervise has a role. **Plans Attendance** means they want to come to the conference themselves. The **Detailed Breakdown** combines both.
+- **Registration Timeline**: the registrations added up day by day. The members of a delegation count on the day the delegation was created.
 - **Waiting List**: all entries, of which **Assigned** (with a seat) and **Unassigned**, plus **Visible** and **Hidden**.
-- **Participant Distribution**: delegation members, single participants and supervisors.
+
+### Roles & committees {#statistics-roles}
+
 - **Role wishes**: a rotatable 3D chart of how often delegations named a nation or non-state actor at which place of their wish list. Along the front are the 15 most wanted roles (most first wishes first), going back the wish places. Green is the share of delegations that got the role. Drag to turn and scroll to zoom; left alone, the chart turns slowly by itself (not when your system asks for less motion). **Show as table** lists all roles with the same figures.
 - **Single Participants**: for each individual role, how many applied for it. It counts the wishes, not the assigned roles.
 - **Role Popularity**: every nation and non-state actor with its **Seats** (for a nation the seats of every committee it sits in, for a non-state actor its delegation size), how many delegations wished for it (**Applications**), of those as **1st**, **2nd**, **3rd** and **Later** wish, and the **Weighted** popularity: a first wish counts 1, a second 0.5, a third ⅓ and so on. Roles nobody wished for are listed with 0. Unsorted, the roles are grouped by seats, least popular first in each group. Under **Seats** you pick one size; clicking a column sorts across all sizes. So before taking away a seat you see which role would be missed least. A delegation counts for the filter with its own application and role; the seats are always the current ones.
-- **Postal & Payment Progress**: how far [postal registration](./formalities#postal-registration) and the [payment](./formalities#payments) are, as **Done**, **Pending** and **Problem**. It counts everyone who is expected to complete both: delegation members and single participants with a role, and supervisors who attend themselves. Someone with no status at all counts as pending. The **Completion Overview** shows who completed **Neither**, **Postal Only**, **Payment Only** or **Both**.
+- **Role Overview**: how many people are **With Role** and **Without Role** and how many delegations have a role (**Delegations Assigned**), split into **Delegation Members** and **Single Participants**. **Committee Assignment** counts members of applied nation delegations **With Committee** and **Without Committee**. Non-state actors are left out there, since only nations hold seats in committees.
 - **Committee Fill Rates**: for each committee, its seats (nations times seats per delegation) and how many of them members of applied delegations hold.
-- **Paper Overview**: all papers by type, status and committee, and how many are **With Reviews** and **Without Reviews**. The card is missing while there are no papers.
-- **Registration Timeline**: the registrations added up day by day. The members of a delegation count on the day the delegation was created.
+
+### Who is coming {#statistics-participants}
+
+- **Participant Distribution**: delegation members, single participants and supervisors.
 - **Age Distribution** and **Committee Age Averages**: the age at the end of the conference. Anyone without a birthday is left out of the chart. A notice above it says how many that is.
+- **Gender**: each for delegation members, single participants, supervisors who attend themselves, and all team members. Team members count whatever the filter.
 - **Nationality Distribution**: the country of the address, not the citizenship. People without an address are left out. The pie chart shows the ten most common countries and groups the rest as **Other**, the bar chart the 15 most common.
-- **School Statistics**: delegation members and single participants by their own school, as a bar chart of the 15 largest or as a table of all.
-- **Diet** and **Gender**: each for delegation members, single participants, supervisors who attend themselves, and all team members. Team members count whatever the filter.
 - **Geographic Distribution**: a map with markers per postal code area (the first three digits). With **3D columns** the map tilts and every area becomes a column whose height and colour show how many people live there. **Points** switches back. The button with the four corners shows the map fullscreen, together with this switch (**Esc** leaves).
+- **School Statistics**: delegation members and single participants by their own school, as a bar chart of the 15 largest or as a table of all.
+- **Supervisor Overview**: a supervisor counts as **Accepted** once someone they supervise has a role. **Plans Attendance** means they want to come to the conference themselves. The **Detailed Breakdown** combines both.
 
-### Messages {#messages}
+### Organisation {#statistics-organisation}
 
-Below the Paper Overview, six cards count what participants wrote in [Messages](./communication#messages). Only what participants wrote counts, never the team's replies. Messages hidden by participant care count too: they were written. No card shows a text or a name, and the filter applies to none of them.
+- **Postal & Payment Progress**: how far [postal registration](./formalities#postal-registration) and the [payment](./formalities#payments) are, as **Done**, **Pending** and **Problem**. It counts everyone who is expected to complete both: delegation members and single participants with a role, and supervisors who attend themselves. Someone with no status at all counts as pending. The **Completion Overview** shows who completed **Neither**, **Postal Only**, **Payment Only** or **Both**.
+- **Money on its way**: transfers payers reported as made, and how much of it has arrived. See [payment](./formalities#payments).
+- **Post on its way**: documents reported as sent, how long the post takes and what may have got lost. See [postal registration](./formalities#postal-registration).
+- **Diet**: each for delegation members, single participants, supervisors who attend themselves, and all team members. Team members count whatever the filter.
+
+Money and post on their way are always current; they do not wait for the regular recomputation.
+
+### Papers {#statistics-papers}
+
+- **Paper Overview**: all papers by type, status and committee, and how many are **With Reviews** and **Without Reviews**. While there are no papers, it says there is no data.
+- **Papers by committee**: how many papers each committee has, most first.
+
+### Messages {#statistics-messages}
+
+The **Messages** page counts what participants wrote in [Messages](./communication#messages). Only what participants wrote counts, never the team's replies. Messages hidden by participant care count too: they were written. No card shows a text or a name, and the filter applies to none of them.
 
 - **Messages**: how many messages went **To the team**, **Between participants** and into **Delegation groups**, **Committee groups** and **Role groups**, each with the number of chats. **To the team, by inbox** splits the messages to the team into participant care, chairs, consultants, trusted persons and the support of custom roles. **Chairs and consultants by committee** shows the same per committee. The trusted persons only ever appear together, never one by one.
 - **Messages per day**: per day the messages to the team, between participants and in groups, stacked.
@@ -63,10 +94,6 @@ Below the Paper Overview, six cards count what participants wrote in [Messages](
 :::note Small numbers
 The whole team sees the statistics, so a small number could give away who wrote, for example when only one person wrote to the trusted persons. The split by inbox and by committee therefore shows counts of 1 to 4 only as **<5**. As long as such a count could be worked out from the total, further counts read **hidden**, the smallest first. The totals, the days, the heatmap and the network show exact figures. If everyone together wrote only 1 to 4 messages to the team, all to the same inbox, the total therefore shows how many went there.
 :::
-
-### Historical comparison {#history}
-
-When you open the page, your browser stores a snapshot of the key figures once a day. It stays on your device and is not sent to the server. Under **Historical Comparison** you pick an earlier day. Some cards then show the value from back then under each figure, and the change since. On another device or in another browser the history starts empty.
 
 ## Plausibility {#plausibility}
 
