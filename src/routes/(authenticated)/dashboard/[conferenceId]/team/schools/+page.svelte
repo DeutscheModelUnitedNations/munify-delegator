@@ -6,6 +6,8 @@
 	import { m } from '#lib/paraglide/messages';
 	import { schoolColumns } from './columns';
 	import { schoolsSource } from './schoolsSource';
+	import SchoolSuggestions from './SchoolSuggestions.svelte';
+	import MergeSelection from './MergeSelection.svelte';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -24,6 +26,12 @@
 		<p class="text-base-content/70 max-w-prose text-sm">{m.schoolsPageDescription()}</p>
 	</div>
 
+	<!-- the suggestions are fetched on their own, so the table does not wait for them -->
+	<svelte:boundary>
+		<SchoolSuggestions {conferenceId} />
+		{#snippet pending()}{/snippet}
+	</svelte:boundary>
+
 	<DataGrid
 		{columns}
 		{source}
@@ -34,5 +42,9 @@
 		exportName="schools"
 		selectable
 		onRowClick={(row) => goto(resolve(`dashboard/${conferenceId}/team/schools/${row.id}`))}
-	/>
+	>
+		{#snippet selectionActions(grid)}
+			<MergeSelection {grid} />
+		{/snippet}
+	</DataGrid>
 </div>

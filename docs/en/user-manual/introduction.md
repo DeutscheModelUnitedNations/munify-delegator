@@ -64,5 +64,5 @@ For the team:
 - [Formalities and the conference on site](./team/formalities): ticking off payments and postal registration, preparing the check-in, working with the scanner and issuing certificates.
 - [Communication](./team/communication): announcements, messages, emails, calendar and surveys.
 - [Reviewing papers](./team/paper-hub): finding submitted papers, reviewing them and following the progress.
-- [Statistics and maintenance](./team/maintenance): statistics, the plausibility check, possible duplicate accounts, cleanup, helper, import and downloads.
+- [Statistics and maintenance](./team/maintenance): statistics, the plausibility check, possible duplicate accounts, helper, import and downloads.
 - [AI access](./team/ai-access): how the team uses AI assistants without personal data reaching them.

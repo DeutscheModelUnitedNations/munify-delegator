@@ -276,10 +276,6 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 		docs: 'user-manual/team/maintenance#plausibility',
 		tour: async () => (await import('./tours/team/plausibility.tour')).plausibilityTour
 	},
-	'/(authenticated)/dashboard/[conferenceId]/team/cleanup': {
-		docs: 'user-manual/team/maintenance#cleanup',
-		tour: async () => (await import('./tours/team/cleanup.tour')).cleanupTour
-	},
 	'/(authenticated)/dashboard/[conferenceId]/team/helper': {
 		docs: 'user-manual/team/maintenance#helper'
 	},

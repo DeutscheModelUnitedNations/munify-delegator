@@ -44,7 +44,7 @@ On the left, the navigation lists every page your role lets you open. At the ver
 
 Below it, **Take the tour** starts a guided tour of the page you are on. It shows you, one step at a time, what the page is for and how its parts work. Almost every team page has one. The question mark in the header starts the same tour.
 
-Three entries draw attention with a dot: **Messages** when an inbox you answer has unread messages or a reported chat waits for Participant Care, **Plausibility** while possible duplicate accounts wait for a decision, and **Cleanup** while suggested school merges are open.
+Three entries draw attention with a dot: **Messages** when an inbox you answer has unread messages or a reported chat waits for Participant Care, **Plausibility** while possible duplicate accounts wait for a decision, and **Schools** while suggested school merges are open.
 
 What you see depends only on your role in **this** conference. A role in another conference counts for nothing here. A page you may not open is missing from the navigation and answers with **You don't have access to this page.**, even when you call its address directly. System administrators may open every page, even without a place on the team.
 
@@ -123,7 +123,6 @@ The pages at the top of the navigation:
 | Page                                           | Project Management | Participant Care | Content Lead | Team Coordinator | Reviewer | Member |
 | ---------------------------------------------- | :----------------: | :--------------: | :----------: | :--------------: | :------: | :----: |
 | [**Plausibility**](./maintenance#plausibility) |         ✓          |        ✓         |              |                  |          |        |
-| [**Cleanup**](./maintenance#cleanup)           |         ✓          |        ✓         |              |                  |          |        |
 | [**Helper**](./maintenance#helper)             |         ✓          |        ✓         |              |                  |          |        |
 | [**Import**](./maintenance#import)             |         ✓          |        ✓         |              |                  |          |        |
 | [**Downloads**](./maintenance#downloads)       |         ✓          |        ✓         |              |                  |          |        |

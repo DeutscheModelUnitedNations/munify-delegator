@@ -1,11 +1,11 @@
 ---
 title: Statistiken und Wartung
-description: Statistiken, Plausibilitätsprüfung, mögliche Doppelkonten, Aufräumen, Helfer, Import und Downloads im Team-Bereich
+description: Statistiken, Plausibilitätsprüfung, mögliche Doppelkonten, Helfer, Import und Downloads im Team-Bereich
 ---
 
 # Statistiken und Wartung
 
-Diese Seite beschreibt die Werkzeuge, mit denen das Team den Zustand einer Konferenz überblickt und ihre Daten pflegt. Die **Statistiken** stehen oben in der Navigation und sind für jedes Teammitglied offen. **Plausibilität**, **Aufräumen**, **Helfer**, **Import** und **Downloads** stehen unter **Wartung** und öffnen nur die **Projektleitung** und die **Teilnehmendenbetreuung** (und Administrator\*innen des Systems). Das **KI-Protokoll** steht ebenfalls unter **Wartung**. Wie ihr KI-Assistenten nutzt, beschreibt eine [eigene Seite](./ai-access).
+Diese Seite beschreibt die Werkzeuge, mit denen das Team den Zustand einer Konferenz überblickt und ihre Daten pflegt. Die **Statistiken** stehen oben in der Navigation und sind für jedes Teammitglied offen. **Plausibilität**, **Helfer**, **Import** und **Downloads** stehen unter **Wartung** und öffnen nur die **Projektleitung** und die **Teilnehmendenbetreuung** (und Administrator\*innen des Systems). Das **KI-Protokoll** steht ebenfalls unter **Wartung**. Wie ihr KI-Assistenten nutzt, beschreibt eine [eigene Seite](./ai-access).
 
 ## Statistiken {#statistics}
 
@@ -116,40 +116,6 @@ Wer eine Betreuungsnotiz trägt und sich mit einem neuen Konto wieder anmeldet, 
 
 :::warning Widersprüchliche Entscheidungen
 Würde eine Bestätigung zwei Konten zu einer Person machen, deren Paar schon als verschiedene Personen verworfen ist, lehnt DELEGATOR sie ab: „A und B sind als verschiedene Personen markiert, wären mit dieser Bestätigung aber dieselbe. Öffne das Paar der beiden zuerst wieder.“ Prüfe dann, welche der beiden Entscheidungen falsch ist.
-:::
-
-## Aufräumen {#cleanup}
-
-Auf der Seite **Aufräumen** vereinheitlichst du unter **Schulnamen vereinheitlichen** Schulen, die Bewerber\*innen unterschiedlich geschrieben haben. Erst danach zeigen Statistiken, Schulregeln und die Schulseiten richtig, wie viele Personen von einer Schule kommen. Räume am besten nach dem Ende der Bewerbungsphase und vor der [Zuteilung](./assignment) auf, damit die Schulregeln dort stimmen. Mehr über Schulen steht unter [Schulen](./participants#schools).
-
-Die Tabelle listet jede Schule, die eine Person einer abgeschickten Bewerbung dieser Konferenz als eigene angegeben hat, mit **Delegationen**, **Delegationsmitglieder**, **Einzelteilnehmer\*innen** und **Gesamt**. Betreuende und die Warteliste zählen hier nicht.
-
-### Vorschläge {#school-suggestions}
-
-Beim Öffnen der Seite sucht DELEGATOR nach sehr ähnlichen Schulnamen, etwa mit anderer Schreibweise, Umlauten, Wortreihenfolge oder kleinen Tippfehlern. Gefundene Gruppen stehen über der Tabelle unter **Vorschläge**, die ähnlichsten zuerst. Mit den Pfeilen (oder den Pfeiltasten) blätterst du durch sie.
-
-1. Wähle den Namen, der bleiben soll. Vorausgewählt ist der, den die meisten Teilnehmenden angegeben haben.
-2. **Zu „Name“ zusammenführen** (Alt+Enter) führt die Gruppe in diese Schule zusammen.
-
-**Ignorieren** blendet die Gruppe aus. Sie erscheint nicht wieder, solange sie aus denselben Schulen besteht. In der Oberfläche lässt sich das nicht zurücknehmen. **In Auswahl übernehmen** legt die Schulen der Gruppe in die Auswahl darunter, etwa um ihr einen neuen Namen zu geben.
-
-### Von Hand zusammenführen {#merging-by-hand}
-
-1. Klicke in der Tabelle die Schulen an, die zusammengehören. Sie erscheinen als Auswahl über der Tabelle. Ein Klick auf eine davon nimmt sie wieder heraus.
-2. Gib unter **Neuer Schulname** den richtigen Namen ein. Bei einer einzelnen Schule ist ihr bisheriger Name vorausgefüllt.
-3. **Ausgewählte Schulen vereinheitlichen** (Umschalt+Enter) führt sie zusammen. Bei nur einer Schule heißt der Knopf **Ausgewählte Schule umbenennen** und benennt sie um.
-
-### Was das Zusammenführen bewirkt {#merge-consequences}
-
-- Führst du aus der Tabelle zusammen, bleibt die Schule mit den meisten Teilnehmenden und bekommt den gewählten Namen. Bei einem Vorschlag bleibt die Schule, die du auswählst. In beiden Fällen werden die anderen gelöscht.
-- Schulen gehören allen Konferenzen. Jede Person und jeder Wartelisteneintrag, die eine der gelöschten Schulen angegeben haben, nennen danach die bleibende, in **allen** Konferenzen.
-- Was der bleibenden Schule fehlt (Adresse, Website, Kontakt), übernimmt sie von den anderen. Die Notizen aller werden aneinandergehängt. Ist eine der Schulen als Auslandsschule markiert, ist es danach die zusammengeführte.
-- Umbenennen ändert den Namen ebenfalls für alle Konferenzen.
-
-Zusammenführen kannst du nur Schulen, die du bearbeiten darfst, also Schulen der Personen deiner Konferenzen. Sonst meldet die Seite **Vereinheitlichen der Schulen fehlgeschlagen**.
-
-:::warning Nicht rückgängig zu machen
-Ein Zusammenführen lässt sich nicht zurücknehmen: Die gelöschten Schulen sind weg, und welche Person welche davon angegeben hatte, weiß DELEGATOR danach nicht mehr. Prüfe die Auswahl vorher.
 :::
 
 ## Helfer {#helper}

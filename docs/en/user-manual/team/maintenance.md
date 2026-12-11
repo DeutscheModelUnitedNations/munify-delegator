@@ -1,11 +1,11 @@
 ---
 title: Statistics and maintenance
-description: Statistics, the plausibility check, possible duplicate accounts, cleanup, helper, import and downloads in the team area
+description: Statistics, the plausibility check, possible duplicate accounts, helper, import and downloads in the team area
 ---
 
 # Statistics and maintenance
 
-This page describes the tools the team uses to keep an eye on a conference and look after its data. **Statistics** sits at the top of the navigation and is open to every team member. **Plausibility**, **Cleanup**, **Helper**, **Import** and **Downloads** sit under **Maintenance** and open only for **Project Management** and **Participant Care** (and system administrators). The **AI log** sits under **Maintenance** too. How you use AI assistants has [a page of its own](./ai-access).
+This page describes the tools the team uses to keep an eye on a conference and look after its data. **Statistics** sits at the top of the navigation and is open to every team member. **Plausibility**, **Helper**, **Import** and **Downloads** sit under **Maintenance** and open only for **Project Management** and **Participant Care** (and system administrators). The **AI log** sits under **Maintenance** too. How you use AI assistants has [a page of its own](./ai-access).
 
 ## Statistics {#statistics}
 
@@ -116,40 +116,6 @@ Someone with a care note who signs up again with a new account would otherwise l
 
 :::warning Contradicting decisions
 If a confirmation would make one person of two accounts whose pair is already dismissed as different people, DELEGATOR refuses it: "A and B are marked as different people, but this confirmation would make them the same. Reopen their pair first." Check then which of the two decisions is wrong.
-:::
-
-## Cleanup {#cleanup}
-
-On the **Cleanup** page, **Normalize Schools** unifies schools that applicants spelled in different ways. Only then do the statistics, the school rules and the school pages show correctly how many people come from one school. Best clean up after the application period has ended and before the [assignment](./assignment), so the school rules are right there. More about schools is under [Schools](./participants#schools).
-
-The table lists every school a person of a sent application in this conference named as their own, with **Delegations**, **Delegation Members**, **Single Participants** and **Total Participants**. Supervisors and the waiting list do not count here.
-
-### Suggestions {#school-suggestions}
-
-When the page opens, DELEGATOR looks for very similar school names, such as another spelling, umlauts, word order or small typos. The groups it finds sit above the table under **Suggestions**, the most similar first. The arrows (or the arrow keys) move through them.
-
-1. Pick the name that should stay. The one most participants named is preselected.
-2. **Merge into "Name"** (Alt+Enter) merges the group into that school.
-
-**Dismiss** hides the group. It does not come back as long as it consists of the same schools. The interface has no way to take that back. **Add to selection** puts the group's schools into the selection below, for example to give them a new name.
-
-### Merging by hand {#merging-by-hand}
-
-1. Click the schools in the table that belong together. They appear as a selection above the table. Clicking one of them takes it out again.
-2. Enter the correct name under **New School Name**. For a single school its current name is filled in.
-3. **Normalize Selected Schools** (Shift+Enter) merges them. With only one school the button reads **Rename Selected School** and renames it.
-
-### What merging does {#merge-consequences}
-
-- When you merge from the table, the school with the most participants stays and gets the chosen name. For a suggestion, the school you select stays. In both cases the others are deleted.
-- Schools belong to all conferences. Every person and every waiting list entry that named one of the deleted schools names the remaining one afterwards, in **every** conference.
-- What the remaining school lacks (address, website, contact) it takes from the others. The notes of all of them are joined. If one of the schools is marked as a school abroad, the merged one is too.
-- Renaming changes the name for all conferences as well.
-
-You can only merge schools you may edit, which are the schools of the people in your conferences. Otherwise the page reports **Failed to normalize schools**.
-
-:::warning Cannot be undone
-A merge cannot be taken back: the deleted schools are gone, and DELEGATOR no longer knows which person had named which of them. Check the selection first.
 :::
 
 ## Helper {#helper}

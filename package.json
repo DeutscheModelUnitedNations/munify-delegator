@@ -171,7 +171,7 @@
 		"prettier-plugin-tailwindcss": "^0.8.1",
 		"regenerator-runtime": "0.14.1",
 		"s3mini": "^1.0.3",
-		"svelte": "^5.59.2",
+		"svelte": "^5.60.2",
 		"svelte-check": "^4.7.8",
 		"svelte-inspect-value": "^0.11.3",
 		"svelte-maplibre": "^2.0.1",
@@ -219,7 +219,7 @@
 		"rollup": "4.68.2",
 		"shell-quote": "1.12.0",
 		"source-map-js": "1.2.2",
-		"svelte": "5.59.2",
+		"svelte": "5.60.2",
 		"undici": "7.30.2",
 		"vite": "8.3.8"
 	},
@@ -267,7 +267,7 @@
 		"test:e2e:coverage": "bun scripts/e2eCoverage.ts"
 	},
 	"type": "module",
-	"version": "2.15.6",
+	"version": "2.15.8",
 	"patchedDependencies": {
 		"@magidoc/plugin-svelte-marked@9.0.0": "patches/@magidoc%2Fplugin-svelte-marked@9.0.0.patch",
 		"sveltekit-breadcrumbs@0.0.9": "patches/sveltekit-breadcrumbs@0.0.9.patch",

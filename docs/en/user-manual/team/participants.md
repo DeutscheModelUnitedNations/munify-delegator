@@ -281,7 +281,7 @@ A school is shared by every conference. Every person names their own school in e
 
 ### The schools table
 
-The **Schools** page lists every school of every conference, first sorted by participants in this conference. For this conference it counts **Delegations**, **Participants** (delegation members and individual participants), **Applied**, **Seated**, **Supervisors** and **Waiting List**, across every conference **Conferences** and **Participants overall**. **School abroad** shows whether it is a school abroad. Clicking a row opens the school's page.
+The **Schools** page lists every school of every conference, first sorted by participants in this conference. For this conference it counts **Delegations**, **Participants** (delegation members and individual participants), **Applied**, **Seated**, **Supervisors** and **Waiting List**, across every conference **Conferences** and **Participants overall**. **School abroad** shows whether it is a school abroad. Clicking a row opens the school's page, the boxes in front of the rows select schools to [merge](#merging-schools).
 
 ### A school's page
 
@@ -304,9 +304,34 @@ If you may only view a school, a note above the form says so and the fields are 
 
 People of a school abroad can get a guaranteed seat ahead of the regular assignment. Counted are the people in applications marked **Must get a seat** in the [sighting](./assignment#sighting). The conference limits this per school abroad and for all schools abroad together ([limits of the school rules](./configuration#stages)). The assignment warns when a draft goes past the limits and blocks nothing.
 
-### Merging and deleting duplicate schools
+### Merging duplicate schools {#merging-schools}
 
-You merge one school written two ways on the [Cleanup](./maintenance#cleanup) page. All people and waiting list entries of **every** conference naming one of the schools then name the merged school. DELEGATOR fills empty details such as the address or contact person from the other schools, joins the notes of all of them, and if one of them was a school abroad, the merged one is too. The other schools are deleted. You need the right to change every one of the schools.
+Applicants often spell their school in different ways. Only once such schools are merged do the statistics, the school rules and the school pages show correctly how many people come from one school. Best merge after the application period has ended and before the [assignment](./assignment), so the school rules are right there.
+
+**Suggestions.** When the page opens, DELEGATOR looks for very similar school names among the people of this conference, such as another spelling, umlauts, word order or small typos. The groups it finds sit above the table under **Suggestions**, the most similar first. The arrows (or the arrow keys) move through them. The **Schools** entry in the navigation has a dot while suggestions are open.
+
+1. Pick the school that should stay. The one most participants named is preselected.
+2. Adjust the name below if none of the spellings is right.
+3. **Merge into "Name"** (Alt+Enter) merges the group into that school.
+
+**Dismiss** hides the group. It does not come back as long as it consists of the same schools. The interface has no way to take that back.
+
+**By hand.** Tick the schools in the table that belong together. Above the table, enter the correct name (the name of the school with the most participants is filled in) and choose **Merge selected**. With a single school ticked the button reads **Rename Selected School** and renames it.
+
+**What merging does.**
+
+- When you merge from the table, the school most people named across all conferences stays and gets the chosen name. For a suggestion, the school you pick stays. In both cases the others are deleted.
+- Every person and every waiting list entry that named one of the deleted schools names the remaining one afterwards, in **every** conference.
+- What the remaining school lacks (address, website, contact) it takes from the others. The notes of all of them are joined. If one of the schools is marked as a school abroad, the merged one is too.
+- Renaming changes the name for all conferences as well.
+
+You can only merge schools you may change (see [Who may do what](#schools)). Otherwise the merge is refused and nothing changes.
+
+:::warning Cannot be undone
+A merge cannot be taken back: the deleted schools are gone, and DELEGATOR no longer knows which person had named which of them. Check the selection first.
+:::
+
+### Deleting a school
 
 **Delete school** on a school's page is for a typo nobody needs. Everyone who named the school is left without one.
 

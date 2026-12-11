@@ -64,5 +64,5 @@ Für das Team:
 - [Formalitäten und Konferenz vor Ort](./team/formalities): Zahlungen und postalische Anmeldung abhaken, den Check-in vorbereiten, mit dem Scanner arbeiten und Zertifikate ausstellen.
 - [Kommunikation](./team/communication): Ankündigungen, Nachrichten, E-Mails, Kalender und Umfragen.
 - [Papiere begutachten](./team/paper-hub): eingereichte Papiere finden, begutachten und den Fortschritt verfolgen.
-- [Statistiken und Wartung](./team/maintenance): Statistiken, Plausibilitätsprüfung, mögliche Doppelkonten, Aufräumen, Helfer, Import und Downloads.
+- [Statistiken und Wartung](./team/maintenance): Statistiken, Plausibilitätsprüfung, mögliche Doppelkonten, Helfer, Import und Downloads.
 - [KI-Zugang](./team/ai-access): wie das Team KI-Assistenten nutzt, ohne dass personenbezogene Daten sie erreichen.

@@ -80,7 +80,7 @@ const ITEMS: {
 	},
 	{
 		id: 'schoolSuggestions',
-		routeId: 'cleanup',
+		routeId: 'schools',
 		label: (count) => m.schoolSuggestionsOpen({ count })
 	},
 	{

@@ -1261,65 +1261,6 @@ const maintenanceSection = (content: readonly SkeletonNode[]): SkeletonNode => (
 	children: [block('h-7 w-56 max-w-full'), paragraph({ lines: 1 }), ...content]
 });
 
-/** The school suggestions of the cleanup: the variants to merge, with their buttons */
-const schoolSuggestion: SkeletonNode = {
-	class: 'border-base-300 bg-base-200 rounded-box flex flex-col border',
-	children: [
-		{
-			class: 'border-base-300 flex items-center gap-3 border-b px-4 py-3',
-			children: [
-				{
-					class: 'flex grow flex-col gap-2',
-					children: [block('h-4 w-40'), block('h-3 w-64 max-w-full rounded-full')]
-				},
-				block('h-8 w-8 rounded-full'),
-				block('h-4 w-10 rounded-full'),
-				block('h-8 w-8 rounded-full')
-			]
-		},
-		{
-			class: 'flex flex-col gap-3 px-4 py-3',
-			children: Array.from({ length: 3 }, (_, index) => ({
-				class: 'flex items-center gap-3',
-				children: [
-					block('h-4 w-4 rounded-full'),
-					line({ index }),
-					block('ml-auto h-3 w-10 rounded-full')
-				]
-			}))
-		},
-		{
-			class: 'border-base-300 flex justify-end gap-2 border-t px-4 py-2',
-			children: times(3, smallButton('w-24'))
-		}
-	]
-};
-
-const cleanup = {
-	name: 'cleanup',
-	nodes: [
-		{
-			class: 'flex w-full min-w-0 flex-col gap-8 py-4 sm:gap-10 sm:p-10',
-			children: [
-				paragraph({ lines: 2 }),
-				maintenanceSection([
-					{
-						class: 'mt-4 flex flex-col gap-4',
-						children: [
-							schoolSuggestion,
-							{
-								class: 'flex flex-col gap-2 sm:flex-row',
-								children: [block('h-10 flex-1'), block('h-10 w-40')]
-							},
-							dataGrid({ views: false, columns: 4 })
-						]
-					}
-				])
-			]
-		}
-	]
-};
-
 const helper = maintenancePage({
 	name: 'helper',
 	sections: [
@@ -1499,7 +1440,6 @@ export const TEAM_SKELETONS = {
 	survey,
 	emails,
 	plausibility,
-	cleanup,
 	helper,
 	import: importPage,
 	downloads,

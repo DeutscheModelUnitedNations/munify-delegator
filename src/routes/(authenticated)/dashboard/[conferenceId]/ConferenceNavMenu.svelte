@@ -13,7 +13,7 @@
 		type TeamRoute
 	} from '#lib/data/teamRoutes';
 	import PlausibilityNavButton from './team/PlausibilityNavButton.svelte';
-	import CleanupNavButton from './team/CleanupNavButton.svelte';
+	import SchoolsNavButton from './team/SchoolsNavButton.svelte';
 	import MessagesNavButton from './team/MessagesNavButton.svelte';
 	import { helpForRoute, takeTour } from '#lib/docs/help';
 
@@ -54,7 +54,7 @@
 </script>
 
 {#snippet entry(route: TeamRoute)}
-	{#if route.id === 'plausibility' || route.id === 'cleanup' || route.id === 'messages'}
+	{#if route.id === 'plausibility' || route.id === 'schools' || route.id === 'messages'}
 		<!-- the count is fetched on its own, so the menu does not wait for it -->
 		<svelte:boundary>
 			{#if route.id === 'plausibility'}
@@ -62,7 +62,7 @@
 			{:else if route.id === 'messages'}
 				<MessagesNavButton {conferenceId} active={openRoute?.id === route.id} />
 			{:else}
-				<CleanupNavButton {conferenceId} active={openRoute?.id === route.id} />
+				<SchoolsNavButton {conferenceId} active={openRoute?.id === route.id} />
 			{/if}
 
 			{#snippet pending()}

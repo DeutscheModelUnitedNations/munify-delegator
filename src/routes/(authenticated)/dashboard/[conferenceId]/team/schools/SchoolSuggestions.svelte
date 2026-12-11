@@ -7,16 +7,14 @@
 	import hotkeys from 'hotkeys-js';
 	import { onDestroy, onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { mergeSchools } from './mergeSchools';
 
+	/** Groups of very similar school names to merge with one click, one group at a time. */
 	interface Props {
 		conferenceId: string;
-		merging: boolean;
-		/** Folds the other schools into `targetId`; resolves to whether it worked. */
-		onMerge: (targetId: string, sourceIds: string[]) => Promise<boolean>;
-		onSelect: (schools: { id: string; name: string }[]) => void;
 	}
 
-	let { conferenceId, merging, onMerge, onSelect }: Props = $props();
+	let { conferenceId }: Props = $props();
 
 	const rows = $derived(
 		await client.liveQuery.schoolSuggestions({
@@ -57,7 +55,10 @@
 	});
 
 	let chosen = $state<Record<string, string>>({});
+	/** Names typed for a suggestion, by suggestion and target, so picking another target starts over */
+	let typed = $state<Record<string, string>>({});
 	let index = $state(0);
+	let merging = $state(false);
 
 	function dismiss(id: string) {
 		const promise = Promise.resolve(client.mutate.dismissSchoolSuggestion({ __args: { id } }));
@@ -83,6 +84,8 @@
 	/** The school the others go into, by id; the most named one unless another was picked. */
 	const target = $derived(chosen[key] ?? current?.variants[0].id ?? '');
 	const targetName = $derived(picked.find((school) => school.id === target)?.name ?? '');
+	const nameKey = $derived(`${key}:${target}`);
+	const name = $derived(typed[nameKey] ?? targetName);
 
 	function cycle(step: number) {
 		if (open.length < 2) return;
@@ -90,9 +93,12 @@
 	}
 
 	async function merge() {
-		if (!current || merging) return;
+		if (!current || merging || !name.trim()) return;
 		const sources = picked.map((school) => school.id).filter((id) => id !== target);
-		if (!(await onMerge(target, sources))) return;
+		merging = true;
+		const merged = await mergeSchools({ targetId: target, sourceIds: sources, name: name.trim() });
+		merging = false;
+		if (!merged) return;
 		sources.forEach((id) => mergedAway.add(id));
 		// The target's counts changed, and it may now group differently
 		await analyze();
@@ -117,17 +123,17 @@
 {#if current}
 	<div
 		class="bg-base-200 border-base-300 rounded-box mb-6 border"
-		data-tour="team.cleanup.suggestions"
+		data-tour="team.schools.suggestions"
 	>
 		<div class="border-base-300 flex flex-wrap items-center gap-2 border-b px-4 py-2">
 			<div class="min-w-0 flex-1 max-sm:basis-full">
-				<span class="font-bold">{m.cleanupSuggestionsTitle()}</span>
-				<span class="text-sm opacity-60">{m.cleanupSuggestionsDescription()}</span>
+				<span class="font-bold">{m.schoolSuggestionsTitle()}</span>
+				<span class="text-sm opacity-60">{m.schoolSuggestionsDescription()}</span>
 			</div>
 			<button
 				type="button"
 				class="btn btn-ghost btn-sm btn-circle max-sm:ml-auto"
-				aria-label={m.cleanupSuggestionsPrevious()}
+				aria-label={m.schoolSuggestionsPrevious()}
 				disabled={open.length < 2}
 				onclick={() => cycle(-1)}
 			>
@@ -137,7 +143,7 @@
 			<button
 				type="button"
 				class="btn btn-ghost btn-sm btn-circle"
-				aria-label={m.cleanupSuggestionsNext()}
+				aria-label={m.schoolSuggestionsNext()}
 				disabled={open.length < 2}
 				onclick={() => cycle(1)}
 			>
@@ -159,25 +165,31 @@
 					/>
 					<span class="min-w-0 flex-1 break-words">{variant.name}</span>
 					<span class="text-sm whitespace-nowrap opacity-60">
-						{m.cleanupSuggestionsParticipants({ count: variant.sumParticipants })}
+						{m.schoolSuggestionsParticipants({ count: variant.sumParticipants })}
 					</span>
 				</label>
 			{/each}
 		</div>
 
+		<div class="px-4 pb-3">
+			<input
+				type="text"
+				class="input input-sm w-full"
+				bind:value={() => name, (value) => (typed[nameKey] = value)}
+				aria-label={m.schoolMergeNewName()}
+				placeholder={m.schoolMergeNewNamePlaceholder()}
+			/>
+		</div>
+
 		<div class="border-base-300 flex flex-wrap justify-end gap-2 border-t px-4 py-2">
 			<button type="button" class="btn btn-ghost btn-sm" onclick={() => dismiss(key)}>
 				<i aria-hidden="true" class="ph-duotone ph-eye-slash"></i>
-				{m.cleanupSuggestionsDismiss()}
-			</button>
-			<button type="button" class="btn btn-ghost btn-sm" onclick={() => onSelect(picked)}>
-				<i aria-hidden="true" class="ph-duotone ph-note-pencil"></i>
-				{m.cleanupSuggestionsSelect()}
+				{m.schoolSuggestionsDismiss()}
 			</button>
 			<button
 				type="button"
 				class="btn btn-primary btn-sm"
-				disabled={merging}
+				disabled={merging || !name.trim()}
 				onclick={() => void merge()}
 			>
 				{#if merging}
@@ -185,7 +197,7 @@
 				{:else}
 					<i aria-hidden="true" class="ph-duotone ph-git-merge"></i>
 				{/if}
-				{m.cleanupSuggestionsMerge({ name: targetName })}
+				{m.schoolSuggestionsMerge({ name: name.trim() })}
 				<Kbd hotkey="alt+enter" size="xs" />
 			</button>
 		</div>
