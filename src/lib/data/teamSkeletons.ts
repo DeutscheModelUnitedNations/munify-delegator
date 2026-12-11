@@ -50,52 +50,73 @@ const statRow = (count: number): SkeletonNode => ({
 	children: Array.from({ length: count }, (_, index) => stat(index))
 });
 
-const stats: SkeletonLayout = {
-	name: 'stats',
-	nodes: [
+/** The statistics' overview below the frame: what is open, then a card per topic */
+const statsOverviewBody: SkeletonNode = {
+	class: 'flex w-full flex-col gap-4',
+	children: [
+		block('h-14 w-full'),
 		{
-			class: 'grid w-full grid-cols-2 gap-3 md:grid-cols-12',
-			children: [
-				widget({
-					span: 'col-span-2 md:col-span-4',
-					content: [block('h-10 w-full'), line({ height: 'h-3' })]
-				}),
-				widget({ span: 'col-span-2 md:col-span-4', content: [statRow(2)] }),
-				widget({
-					span: 'col-span-2 md:col-span-12',
-					content: [
-						{ class: 'grid grid-cols-2 gap-4 sm:grid-cols-4', children: times(4, stat(2)) },
-						block('h-10 w-full')
-					]
-				}),
-				widget({
-					span: 'col-span-2 md:col-span-12',
-					content: [
-						statRow(3),
-						{ class: 'grid gap-4 md:grid-cols-3', children: times(3, block('h-[220px] w-full')) }
-					]
-				}),
-				widget({
-					span: 'col-span-2 md:col-span-12 xl:col-span-8 xl:row-span-3',
-					content: [
-						statRow(3),
-						block('h-[180px] w-full'),
-						block('h-10 w-full'),
-						...times(3, block('h-3 w-full rounded-full'))
-					]
-				}),
-				widget({
-					span: 'col-span-2 md:col-span-6 xl:col-span-4 xl:row-span-2',
-					content: [statRow(2), statRow(2)]
-				}),
-				widget({
-					span: 'col-span-2 md:col-span-6 xl:col-span-4 xl:row-span-2',
-					content: [statRow(3), block('h-[200px] w-full')]
-				})
-			]
+			class: 'grid gap-4 md:grid-cols-2 xl:grid-cols-3',
+			children: times(6, {
+				class: 'border-base-300 bg-base-200 rounded-box flex flex-col gap-3 border p-4',
+				children: [
+					block('h-5 w-40 rounded-full'),
+					block('h-9 w-28'),
+					...times(3, line({ height: 'h-3' }))
+				]
+			})
 		}
 	]
 };
+
+/** A statistics topic below the frame: the chapter list beside the first chapters */
+const statsTopicBody: SkeletonNode = {
+	class: 'flex w-full flex-col gap-6 lg:flex-row lg:gap-8',
+	children: [
+		{ class: 'flex flex-col gap-2 lg:w-60', children: times(4, block('h-4 w-full rounded-full')) },
+		{
+			class: 'flex min-w-0 flex-1 flex-col gap-10',
+			children: times(2, {
+				class: 'flex flex-col gap-3',
+				children: [
+					block('h-7 w-2/3 rounded-full'),
+					{
+						class: 'grid grid-cols-2 gap-3 md:grid-cols-12',
+						children: [
+							widget({
+								span: 'col-span-2 md:col-span-12',
+								content: [statRow(3), block('h-[200px] w-full')]
+							})
+						]
+					}
+				]
+			})
+		}
+	]
+};
+
+/** The bodies the statistics' layout shows below its tabs and toolbar while a page loads */
+export const STATS_PAGE_SKELETONS = {
+	overview: { name: 'statsOverview', nodes: [statsOverviewBody] },
+	topic: { name: 'statsTopic', nodes: [statsTopicBody] }
+} satisfies Record<string, SkeletonLayout>;
+
+/** The statistics' frame: the topic tabs, the filter bar, then the open page's body */
+const statsFrame = (body: SkeletonNode): SkeletonNode => ({
+	class: 'flex w-full flex-col gap-4 py-4',
+	children: [
+		tabs({ count: 7 }),
+		{
+			class:
+				'border-base-300 bg-base-200 rounded-box flex flex-wrap items-start gap-x-8 gap-y-3 border p-3',
+			children: [block('h-10 w-56'), block('h-10 w-44'), block('h-10 w-40')]
+		},
+		body
+	]
+});
+
+const stats: SkeletonLayout = { name: 'stats', nodes: [statsFrame(statsOverviewBody)] };
+const statsTopicPage: SkeletonLayout = { name: 'statsTopic', nodes: [statsFrame(statsTopicBody)] };
 
 /** The settings' imagery: one drop zone, then two side by side */
 const dropZones: SkeletonNode = {
@@ -1453,6 +1474,7 @@ export const TEAM_SKELETONS = {
  */
 const SUBPAGE_SKELETONS: readonly { prefix: string; skeleton: SkeletonLayout }[] = [
 	{ prefix: 'team/invitations', skeleton: invitations },
+	{ prefix: 'team/stats/', skeleton: statsTopicPage },
 	{ prefix: 'team/user/', skeleton: userPage },
 	{ prefix: 'team/schools/', skeleton: schoolPage },
 	{ prefix: 'team/survey/', skeleton: surveyDetail },

@@ -13,6 +13,8 @@ const registrationChoiceTour = async () =>
 const participantDashboardTour = async () =>
 	(await import('./tours/participantDashboard.tour')).participantDashboardTour;
 
+const statsTopicTours = () => import('./tours/team/statsTopic.tour');
+
 const onScreen = (anchor: string) => document.querySelector(tourAnchorSelector(anchor)) !== null;
 
 /** The conference dashboard shows the registration choice to anyone without a part in it. */
@@ -271,6 +273,30 @@ export const routeHelp: Partial<Record<RouteId, RouteHelp>> = {
 	'/(authenticated)/dashboard/[conferenceId]/team/stats': {
 		docs: 'user-manual/team/maintenance#statistics',
 		tour: async () => (await import('./tours/team/stats.tour')).statsTour
+	},
+	'/(authenticated)/dashboard/[conferenceId]/team/stats/registration': {
+		docs: 'user-manual/team/maintenance#statistics-registration',
+		tour: async () => (await statsTopicTours()).statsRegistrationTour
+	},
+	'/(authenticated)/dashboard/[conferenceId]/team/stats/roles': {
+		docs: 'user-manual/team/maintenance#statistics-roles',
+		tour: async () => (await statsTopicTours()).statsRolesTour
+	},
+	'/(authenticated)/dashboard/[conferenceId]/team/stats/participants': {
+		docs: 'user-manual/team/maintenance#statistics-participants',
+		tour: async () => (await statsTopicTours()).statsParticipantsTour
+	},
+	'/(authenticated)/dashboard/[conferenceId]/team/stats/organisation': {
+		docs: 'user-manual/team/maintenance#statistics-organisation',
+		tour: async () => (await statsTopicTours()).statsOrganisationTour
+	},
+	'/(authenticated)/dashboard/[conferenceId]/team/stats/papers': {
+		docs: 'user-manual/team/maintenance#statistics-papers',
+		tour: async () => (await statsTopicTours()).statsPapersTour
+	},
+	'/(authenticated)/dashboard/[conferenceId]/team/stats/messages': {
+		docs: 'user-manual/team/maintenance#statistics-messages',
+		tour: async () => (await statsTopicTours()).statsMessagesTour
 	},
 	'/(authenticated)/dashboard/[conferenceId]/team/plausibility': {
 		docs: 'user-manual/team/maintenance#plausibility',

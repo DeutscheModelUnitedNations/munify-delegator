@@ -828,6 +828,22 @@ in a `flex flex-col xl:flex-row` container.
   the same fields in a disabled `fieldset`, no buttons.
 - Deleting (committee, agenda item) still confirms in a `Modal`.
 
+## Statistics (`team/stats`)
+
+One frame (`+layout.svelte`, a `boundaryKey` frame): tabs (overview + one per topic), a toolbar
+every page shares (`widgets/Filter`, `HistoryComparison`, `DaysUntil`, which leaves out countdowns
+already passed) and its own `PageBoundary` (`STATS_PAGE_SKELETONS`). `statsTopics.ts` is the
+registry: topic → icon, title, chapters (id, question as title, description), `chapterAnchor`
+turns a chapter id into its `#anchor`. The overview (`+page.svelte`) runs one query for "what is
+open" (`statsOpenItems.ts`, links to the chapter explaining each count) and a card per topic (key
+figure, chapter links). A topic page is `<StatsTopicPage topic chapters={{ … }} />` with one
+top-level snippet per chapter id (typed: every chapter of the topic, nothing else) holding the
+widgets; `StatsTopicPage` draws the numbered chapter list (sticky on `lg`) and one
+`section`/`h2` per chapter, each a 12-column grid the widgets span (`col-span-2 md:col-span-12`
+full width). Widgets fetch their own data. A new widget goes in a chapter; a new chapter in
+`statsTopics.ts`, the topic page, the manual (`maintenance#statistics-<topic>`) and the topic's tour
+(`statsTopic.tour.ts`).
+
 ## Assignment Board
 
 `team/assignment/` is tabbed (Sichtung, Gewichtung, Einzelteilnehmende, Zuteilung, Abschluss), a
@@ -1040,7 +1056,8 @@ import, SvelteKit's `{ status, message }` from a failed preload) get the same fi
 `beforeSend` (`clientNoiseFilter`).
 
 Used in `ConferenceShell` (`DASHBOARD_SKELETON` for the overview, else `teamSkeletonForPath`), the
-assignment layout (below its tabs, `ASSIGNMENT_TAB_SKELETONS`), the paper hub layout (below its back
+assignment layout (below its tabs, `ASSIGNMENT_TAB_SKELETONS`), the statistics layout (below its
+tabs and toolbar, `STATS_PAGE_SKELETONS`), the paper hub layout (below its back
 link), `dashboard/+layout.svelte`. **A layout keeping state across its pages must not sit inside a
 pathname-keyed boundary**: make it a frame in `boundaryKey` with its own `PageBoundary`. **A layout's
 `PageBoundary` must not wait for its `await`s**: declare its `key`/`skeleton` before the first

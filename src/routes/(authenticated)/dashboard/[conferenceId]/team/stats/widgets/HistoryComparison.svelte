@@ -91,29 +91,27 @@
 	});
 </script>
 
-<section
-	class="card border border-base-300 bg-base-200 col-span-2 md:col-span-12"
-	data-tour="team.stats.history"
->
-	<div class="card-body p-4">
-		<h2 class="card-title text-base font-semibold">
-			<i aria-hidden="true" class="ph-duotone ph-clock-counter-clockwise text-base-content/70"></i>
-			{m.historyComparison()}
-		</h2>
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted: translation strings authored in messages/ -->
-		<p class="text-sm text-base-content/70">{@html m.historyComparisonDescription()}</p>
-		<select
-			class="select select-bordered w-full max-w-xs bg-base-100"
-			onchange={(e) => setSelectedHistory(e.currentTarget.value)}
-		>
-			{#each getHistory()?.map((x) => x.timestamp) ?? [] as timestamp (timestamp)}
-				<option selected={timestamp === getSelectedHistory()}>
-					{timestamp}
-				</option>
-			{/each}
-			{#if getHistory()?.length === 0 || getHistory() === undefined}
-				<option selected disabled>{m.noHistory()}</option>
-			{/if}
-		</select>
-	</div>
-</section>
+<div class="flex flex-col gap-1" data-tour="team.stats.history">
+	<label for="stats-compare" class="flex items-center gap-1.5 text-xs font-semibold">
+		<i aria-hidden="true" class="ph-duotone ph-clock-counter-clockwise text-base-content/70"></i>
+		{m.statsCompareWith()}
+	</label>
+	<select
+		id="stats-compare"
+		class="select select-bordered select-sm bg-base-100 w-44"
+		aria-describedby="stats-compare-hint"
+		onchange={(e) => setSelectedHistory(e.currentTarget.value)}
+	>
+		{#each getHistory()?.map((x) => x.timestamp) ?? [] as timestamp (timestamp)}
+			<option selected={timestamp === getSelectedHistory()}>
+				{timestamp}
+			</option>
+		{/each}
+		{#if getHistory()?.length === 0 || getHistory() === undefined}
+			<option selected disabled>{m.noHistory()}</option>
+		{/if}
+	</select>
+	<p id="stats-compare-hint" class="text-base-content/60 max-w-56 text-xs">
+		{m.statsCompareHint()}
+	</p>
+</div>

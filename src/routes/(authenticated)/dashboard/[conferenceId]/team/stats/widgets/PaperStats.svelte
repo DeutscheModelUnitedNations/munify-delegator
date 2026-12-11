@@ -15,8 +15,7 @@
 				byType: { positionPaper: true, workingPaper: true, introductionPaper: true },
 				byStatus: { draft: true, submitted: true, changesRequested: true, accepted: true },
 				withReviews: true,
-				withoutReviews: true,
-				byCommittee: { committeeId: true, abbreviation: true, count: true }
+				withoutReviews: true
 			}
 		})
 	);
@@ -62,19 +61,17 @@
 		}, // success
 		{ name: m.paperStatusDraft(), value: paperStats.byStatus.draft, color: '#9ca3af' } // gray
 	]);
-
-	let byCommitteeOpen = $state(false);
 </script>
 
-<!-- Hidden entirely while there is nothing to show. -->
-{#if paperStats.total > 0}
-	<section class="card border border-base-300 bg-base-200 col-span-2 md:col-span-12 xl:col-span-12">
-		<div class="card-body p-4">
-			<h2 class="card-title text-base font-semibold">
-				<i aria-hidden="true" class="ph-duotone ph-file-text text-base-content/70"></i>
-				{m.statsPaperOverview()}
-			</h2>
-
+<section class="card border border-base-300 bg-base-200 col-span-2 md:col-span-12">
+	<div class="card-body p-4">
+		<h2 class="card-title text-base font-semibold">
+			<i aria-hidden="true" class="ph-duotone ph-file-text text-base-content/70"></i>
+			{m.statsPaperOverview()}
+		</h2>
+		{#if paperStats.total === 0}
+			<p class="text-base-content/60 text-sm">{m.noDataAvailable()}</p>
+		{:else}
 			<!-- Stats row with historical comparison -->
 			<div class="stats stats-vertical sm:stats-horizontal w-full max-sm:grid-cols-2">
 				<div class="stat py-3 px-4">
@@ -113,70 +110,34 @@
 				<!-- Paper types pie chart -->
 				<div>
 					<h3 class="text-sm font-semibold mb-2">{m.statsPapersByType()}</h3>
-					{#if paperStats.total > 0}
-						<PieChart data={typeChartData} height="180px" donut={true} showLegend={true} />
-					{:else}
-						<p class="text-base-content/50 text-sm">{m.noDataAvailable()}</p>
-					{/if}
+					<PieChart data={typeChartData} height="180px" donut={true} showLegend={true} />
 				</div>
 
 				<!-- Status distribution bar -->
 				<div>
 					<h3 class="text-sm font-semibold mb-2">{m.statsPapersByStatus()}</h3>
-					{#if paperStats.total > 0}
-						<StackedBarChart data={statusChartData} height="40px" showPercentage={true} />
-						<!-- Legend -->
-						<div class="flex flex-wrap gap-3 text-xs text-base-content/70 mt-2">
-							<span class="flex items-center gap-1">
-								<span class="inline-block w-3 h-3 bg-warning rounded-field"></span>
-								{m.paperStatusSubmitted()} ({paperStats.byStatus.submitted})
-							</span>
-							<span class="flex items-center gap-1">
-								<span class="inline-block w-3 h-3 bg-error rounded-field"></span>
-								{m.paperStatusChangesRequested()} ({paperStats.byStatus.changesRequested})
-							</span>
-							<span class="flex items-center gap-1">
-								<span class="inline-block w-3 h-3 bg-success rounded-field"></span>
-								{m.paperStatusAccepted()} ({paperStats.byStatus.accepted})
-							</span>
-							<span class="flex items-center gap-1">
-								<span class="inline-block w-3 h-3 bg-base-300 rounded-field"></span>
-								{m.paperStatusDraft()} ({paperStats.byStatus.draft})
-							</span>
-						</div>
-					{:else}
-						<p class="text-base-content/50 text-sm">{m.noDataAvailable()}</p>
-					{/if}
-				</div>
-			</div>
-
-			<!-- Committee breakdown (collapsible) -->
-			{#if paperStats.byCommittee.length > 0}
-				<div
-					class="collapse collapse-arrow border border-base-300 mt-3 {byCommitteeOpen
-						? 'collapse-open'
-						: ''}"
-				>
-					<button
-						type="button"
-						class="collapse-title w-full cursor-pointer py-2 min-h-0 text-left text-sm font-medium"
-						aria-expanded={byCommitteeOpen}
-						onclick={() => (byCommitteeOpen = !byCommitteeOpen)}
-					>
-						{m.statsPapersByCommittee()}
-					</button>
-					<div class="collapse-content">
-						<div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-							{#each paperStats.byCommittee.toSorted((a, b) => b.count - a.count) as committee (committee.committeeId)}
-								<div class="flex items-center gap-2 p-2 bg-base-200 rounded-field">
-									<span class="badge badge-primary badge-sm">{committee.abbreviation}</span>
-									<span class="text-sm font-semibold">{committee.count}</span>
-								</div>
-							{/each}
-						</div>
+					<StackedBarChart data={statusChartData} height="40px" showPercentage={true} />
+					<!-- Legend -->
+					<div class="flex flex-wrap gap-3 text-xs text-base-content/70 mt-2">
+						<span class="flex items-center gap-1">
+							<span class="inline-block w-3 h-3 bg-warning rounded-field"></span>
+							{m.paperStatusSubmitted()} ({paperStats.byStatus.submitted})
+						</span>
+						<span class="flex items-center gap-1">
+							<span class="inline-block w-3 h-3 bg-error rounded-field"></span>
+							{m.paperStatusChangesRequested()} ({paperStats.byStatus.changesRequested})
+						</span>
+						<span class="flex items-center gap-1">
+							<span class="inline-block w-3 h-3 bg-success rounded-field"></span>
+							{m.paperStatusAccepted()} ({paperStats.byStatus.accepted})
+						</span>
+						<span class="flex items-center gap-1">
+							<span class="inline-block w-3 h-3 bg-base-300 rounded-field"></span>
+							{m.paperStatusDraft()} ({paperStats.byStatus.draft})
+						</span>
 					</div>
 				</div>
-			{/if}
-		</div>
-	</section>
-{/if}
+			</div>
+		{/if}
+	</div>
+</section>

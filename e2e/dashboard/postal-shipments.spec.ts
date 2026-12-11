@@ -58,9 +58,9 @@ test('participant care sees what is on its way and what may be lost', async ({ p
 	await expect(page).toHaveURL(/team\/participants\?view=preset-participants-postal-lost/);
 	await expect(page.getByText('Sina', { exact: false }).first()).toBeVisible();
 
-	await page.goto(`/dashboard/${conferenceId}/team/stats`);
-	await expect(page.getByRole('heading', { name: 'Post unterwegs' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Geld unterwegs' })).toBeVisible();
+	await page.goto(`/dashboard/${conferenceId}/team/stats/organisation`);
+	await expect(page.getByRole('heading', { name: 'Post unterwegs', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Geld unterwegs', exact: true })).toBeVisible();
 });
 
 test('nobody says the documents of somebody they do not supervise are sent', async ({ page }) => {

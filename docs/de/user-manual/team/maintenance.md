@@ -11,13 +11,17 @@ Diese Seite beschreibt die Werkzeuge, mit denen das Team den Zustand einer Konfe
 
 Die Seite **Statistiken** zeigt Zahlen und Diagramme über die ganze Konferenz. Keine Zahl nennt eine Person.
 
+Die Statistiken sind nach Themen geordnet. Oben wählst du die **Übersicht** oder eines der sechs Themen **Anmeldung**, **Rollen & Gremien**, **Wer kommt**, **Organisation**, **Papiere** und **Nachrichten**. Jedes Thema hat eine eigene Seite, geteilt in Kapitel, von denen jedes eine Frage beantwortet, etwa „Sind die Gremien voll?“. Links neben den Kapiteln stehen alle Fragen der Seite, ein Klick springt zum Kapitel. Den Link eines Kapitels kannst du weitergeben, er öffnet die Seite an dieser Stelle.
+
+Unter den Themen steht eine Leiste, die auf jeder Seite gilt: der [Filter](#statistics-filter), der [Vergleich mit einem früheren Tag](#history) und, solange sie bevorstehen, die **Tage bis zur Konferenz** und **Tage bis Bewerbungsschluss**, gezählt bis zum Konferenzbeginn und bis zum Ende der Bewerbungsphase, ohne Kulanzzeitraum.
+
 ### Wie aktuell die Zahlen sind
 
 Die Zahlen werden nicht bei jedem Aufruf neu berechnet. Der Server rechnet sie regelmäßig im Hintergrund neu, unter dem Filter steht, von wann sie sind (**Stand … Uhr, wird alle 5 Minuten aktualisiert**). Was du gerade geändert hast, erscheint also erst nach der nächsten Aktualisierung. Neu laden hilft nicht früher. Bleibt die Uhrzeit stehen, läuft die Aktualisierung auf dem Server nicht. Wende dich dann an die Administration.
 
-### Der Filter
+### Der Filter {#statistics-filter}
 
-Oben links wählst du unter **Filter**, welche Anmeldungen ein Großteil der Karten zählt:
+In der Leiste unter den Themen wählst du unter **Filter**, welche Anmeldungen ein Großteil der Karten zählt:
 
 - **Alle**: jede Anmeldung, beworben oder nicht.
 - **Beworben** und **Nicht beworben**: nur Anmeldungen, die ihre Bewerbung abgeschickt haben, oder nur die anderen.
@@ -26,32 +30,59 @@ Oben links wählst du unter **Filter**, welche Anmeldungen ein Großteil der Kar
 
 Betreuer\*innen zählen nach den Personen, die sie betreuen: als beworben, wenn eine davon sich beworben hat, und mit Rolle, wenn eine beworbene davon eine Rolle hat. Der Filter merkt sich deine Wahl in diesem Browser.
 
-Immer die ganze Konferenz zeigen, egal was der Filter sagt: **Betreuer\*innen-Übersicht**, **Warteliste**, **Post- & Zahlungsfortschritt**, **Gremien-Auslastung**, **Paper-Übersicht**, alle Karten zu [Nachrichten](#messages) und das Diagramm **Gremienzuweisung**.
+Immer die ganze Konferenz zeigen, egal was der Filter sagt: **Betreuer\*innen-Übersicht**, **Warteliste**, **Post- & Zahlungsfortschritt**, **Gremien-Auslastung**, **Paper-Übersicht**, alle Karten zu [Nachrichten](#statistics-messages) und das Diagramm **Gremienzuweisung**.
 
-### Die Karten
+### Vergleichen mit einem früheren Tag {#history}
 
-- **Tage bis zur Konferenz** und **Tage bis Bewerbungsschluss**: gezählt bis zum Konferenzbeginn und bis zum Ende der Bewerbungsphase, ohne Kulanzzeitraum.
+Beim Öffnen der Statistiken speichert dein Browser einmal am Tag einen Stand der wichtigsten Zahlen. Er bleibt auf deinem Gerät und geht nicht an den Server. Unter **Vergleichen mit** wählst du einen früheren Tag. Einige Karten zeigen dann unter jeder Zahl den Wert von damals und die Veränderung seitdem. Auf einem anderen Gerät oder in einem anderen Browser beginnt die Historie leer.
+
+### Die Übersicht {#statistics-overview}
+
+**Gerade offen** nennt, was gerade auf jemanden aus dem Team wartet: Papiere ohne Feedback, Chats, die auf eine Antwort des Teams warten, Teilnehmende, die weder Post noch Zahlung erledigt haben, und Einträge der Warteliste ohne Platz. Steht nichts davon an, steht dort **Gerade ist nichts offen.** Ein Klick führt zum Kapitel, das die Zahl erklärt.
+
+Darunter hat jedes Thema eine Karte mit seiner wichtigsten Zahl: die Beworbenen, die Personen mit Rolle, die Schulen, wer Post und Zahlung erledigt hat, die Papiere und die Nachrichten von Teilnehmenden. Der Titel der Karte öffnet das Thema, die Fragen darunter führen direkt zu seinen Kapiteln.
+
+### Anmeldung {#statistics-registration}
+
 - **Bewerbungen gesamt**: alle Anmeldungen samt Betreuer\*innen, dazu **Beworben**, **Angenommen**, **Abgelehnt** und **Nicht beworben**.
-- **Rollenübersicht**: wie viele Personen **Mit Rolle** und **Ohne Rolle** sind und wie viele Delegationen eine Rolle haben (**Delegationen zugewiesen**), getrennt nach **Delegationsmitglieder** und **Einzelteilnehmende**. **Gremienzuweisung** zählt Mitglieder beworbener Staatendelegationen **Mit Gremium** und **Ohne Gremium**. Nichtstaatliche Akteure fehlen dort, da nur Staaten Sitze in Gremien haben.
-- **Betreuer\*innen-Übersicht**: Eine Betreuungsperson gilt als **Angenommen**, sobald eine betreute Person eine Rolle hat. **Plant Anwesenheit** heißt, dass sie selbst zur Konferenz kommen will. Die **Detaillierte Aufschlüsselung** kombiniert beides.
+- **Bewerbungsverlauf**: die Anmeldungen aufsummiert Tag für Tag. Die Mitglieder einer Delegation zählen an dem Tag, an dem die Delegation angelegt wurde.
 - **Warteliste**: Einträge insgesamt, davon **Zugewiesen** (mit Platz) und **Nicht zugewiesen**, dazu **Sichtbar** und **Versteckt**.
-- **Teilnehmerverteilung**: Delegationsmitglieder, Einzelteilnehmende und Betreuer\*innen.
+
+### Rollen & Gremien {#statistics-roles}
+
 - **Rollenwünsche**: ein drehbares 3D-Diagramm, wie oft Delegationen eine Nation oder einen nichtstaatlichen Akteur an welcher Stelle ihrer Wunschliste genannt haben. Vorne stehen die 15 meistgewünschten Rollen (die mit den meisten Erstwünschen zuerst), nach hinten die Wunschplätze. Grün ist der Teil der Delegationen, der die Rolle bekommen hat. Mit der Maus drehst und zoomst du, ohne Bewegung dreht sich das Diagramm langsam von selbst (nicht, wenn dein System weniger Bewegung wünscht). **Als Tabelle anzeigen** listet alle Rollen mit denselben Zahlen.
 - **Einzelteilnehmer\*innen**: für jede Einzelrolle, wie viele sich auf sie beworben haben. Gezählt werden die Wünsche, nicht die zugeteilten Rollen.
 - **Beliebtheit der Rollen**: jeder Staat und jeder nichtstaatliche Akteur mit seinen **Plätzen** (bei einem Staat die Sitze aller Gremien, in denen er sitzt, bei einem nichtstaatlichen Akteur seine Delegationsgröße), wie viele Delegationen ihn sich gewünscht haben (**Bewerbungen**), davon als **1. Wunsch**, **2. Wunsch**, **3. Wunsch** und **Später**, und die **gewichtete** Beliebtheit: ein erster Wunsch zählt 1, ein zweiter 0,5, ein dritter ⅓ und so weiter. Rollen, die sich niemand gewünscht hat, stehen mit 0 da. Ohne Sortierung sind die Rollen nach Plätzen gruppiert, in jeder Gruppe die unbeliebteste zuerst. Unter **Plätze** wählst du eine Größe, ein Klick auf eine Spalte sortiert über alle Größen. So siehst du vor dem Streichen eines Platzes, welche Rolle am wenigsten fehlt. Eine Delegation zählt mit ihrer Bewerbung und ihrer Rolle für den Filter, die Plätze sind immer die aktuellen.
-- **Post- & Zahlungsfortschritt**: der Stand der [postalischen Anmeldung](./formalities#postal-registration) und der [Beitragszahlung](./formalities#payments) als **Erledigt**, **Ausstehend** und **Problem**. Gezählt werden alle, die beides erledigen sollen: Delegationsmitglieder und Einzelteilnehmende mit Rolle und Betreuer\*innen, die selbst kommen. Wer noch gar keinen Status hat, zählt als ausstehend. Die **Abschlussübersicht** zeigt, wer **Keines**, **Nur Post**, **Nur Zahlung** oder **Beides** erledigt hat.
+- **Rollenübersicht**: wie viele Personen **Mit Rolle** und **Ohne Rolle** sind und wie viele Delegationen eine Rolle haben (**Delegationen zugewiesen**), getrennt nach **Delegationsmitglieder** und **Einzelteilnehmende**. **Gremienzuweisung** zählt Mitglieder beworbener Staatendelegationen **Mit Gremium** und **Ohne Gremium**. Nichtstaatliche Akteure fehlen dort, da nur Staaten Sitze in Gremien haben.
 - **Gremien-Auslastung**: je Gremium die Sitze (Staaten mal Sitze pro Delegation) und wie viele davon Mitglieder beworbener Delegationen innehaben.
-- **Paper-Übersicht**: alle Papiere nach Typ, Status und Gremium, und wie viele **Mit Feedback** und **Ohne Feedback** sind. Die Karte fehlt, solange es keine Papiere gibt.
-- **Bewerbungsverlauf**: die Anmeldungen aufsummiert Tag für Tag. Die Mitglieder einer Delegation zählen an dem Tag, an dem die Delegation angelegt wurde.
+
+### Wer kommt {#statistics-participants}
+
+- **Teilnehmerverteilung**: Delegationsmitglieder, Einzelteilnehmende und Betreuer\*innen.
 - **Altersverteilung** und **Altersdurchschnitt nach Gremium**: das Alter am Ende der Konferenz. Wer kein Geburtsdatum hinterlegt hat, fehlt im Diagramm. Ein Hinweis darüber nennt, wie viele das sind.
+- **Geschlecht**: je für Delegationsmitglieder, Einzelteilnehmer\*innen, Betreuer\*innen, die selbst kommen, und alle Teammitglieder. Die Teammitglieder zählen unabhängig vom Filter.
 - **Herkunftsverteilung**: das Land der Anschrift, nicht die Staatsangehörigkeit. Personen ohne Anschrift fehlen. Das Kreisdiagramm zeigt die zehn häufigsten Länder und fasst den Rest als **Sonstige** zusammen, das Balkendiagramm die 15 häufigsten.
-- **Schulstatistik**: Delegationsmitglieder und Einzelteilnehmende nach ihrer eigenen Schule, als Balkendiagramm der 15 größten oder als Tabelle aller.
-- **Ernährungsweise** und **Geschlecht**: je für Delegationsmitglieder, Einzelteilnehmer\*innen, Betreuer\*innen, die selbst kommen, und alle Teammitglieder. Die Teammitglieder zählen unabhängig vom Filter.
 - **Geografische Verteilung**: eine Karte mit Markierungen je Postleitzahlbereich (die ersten drei Ziffern). Unter **3D-Säulen** kippt die Karte, und jeder Bereich wird zu einer Säule, deren Höhe und Farbe die Zahl der Personen zeigen. **Punkte** schaltet zurück. Die Schaltfläche mit den vier Ecken zeigt die Karte samt dieser Umschaltung im Vollbild (**Esc** beendet es).
+- **Schulstatistik**: Delegationsmitglieder und Einzelteilnehmende nach ihrer eigenen Schule, als Balkendiagramm der 15 größten oder als Tabelle aller.
+- **Betreuer\*innen-Übersicht**: Eine Betreuungsperson gilt als **Angenommen**, sobald eine betreute Person eine Rolle hat. **Plant Anwesenheit** heißt, dass sie selbst zur Konferenz kommen will. Die **Detaillierte Aufschlüsselung** kombiniert beides.
 
-### Nachrichten {#messages}
+### Organisation {#statistics-organisation}
 
-Unter der Paper-Übersicht zählen sechs Karten, was Teilnehmende in den [Nachrichten](./communication#messages) geschrieben haben. Gezählt wird nur, was Teilnehmende geschrieben haben, nie die Antworten des Teams. Von der Teilnehmendenbetreuung ausgeblendete Nachrichten zählen mit, sie wurden ja geschrieben. Keine Karte zeigt einen Text oder einen Namen, und der Filter gilt für keine davon.
+- **Post- & Zahlungsfortschritt**: der Stand der [postalischen Anmeldung](./formalities#postal-registration) und der [Beitragszahlung](./formalities#payments) als **Erledigt**, **Ausstehend** und **Problem**. Gezählt werden alle, die beides erledigen sollen: Delegationsmitglieder und Einzelteilnehmende mit Rolle und Betreuer\*innen, die selbst kommen. Wer noch gar keinen Status hat, zählt als ausstehend. Die **Abschlussübersicht** zeigt, wer **Keines**, **Nur Post**, **Nur Zahlung** oder **Beides** erledigt hat.
+- **Geld unterwegs**: Überweisungen, die Zahlende als erledigt gemeldet haben, und was davon schon eingegangen ist. Siehe [Beitragszahlung](./formalities#payments).
+- **Post unterwegs**: Unterlagen, die als verschickt gemeldet sind, wie lange die Post braucht und was womöglich verloren ging. Siehe [postalische Anmeldung](./formalities#postal-registration).
+- **Ernährungsweise**: je für Delegationsmitglieder, Einzelteilnehmer\*innen, Betreuer\*innen, die selbst kommen, und alle Teammitglieder. Die Teammitglieder zählen unabhängig vom Filter.
+
+Geld und Post unterwegs sind immer aktuell, sie warten nicht auf die regelmäßige Neuberechnung.
+
+### Papiere {#statistics-papers}
+
+- **Paper-Übersicht**: alle Papiere nach Typ, Status und Gremium, und wie viele **Mit Feedback** und **Ohne Feedback** sind. Solange es keine Papiere gibt, steht dort, dass keine Daten vorliegen.
+- **Papiere nach Gremium**: wie viele Papiere es je Gremium gibt, die meisten zuerst.
+
+### Nachrichten {#statistics-messages}
+
+Die Seite **Nachrichten** zählt, was Teilnehmende in den [Nachrichten](./communication#messages) geschrieben haben. Gezählt wird nur, was Teilnehmende geschrieben haben, nie die Antworten des Teams. Von der Teilnehmendenbetreuung ausgeblendete Nachrichten zählen mit, sie wurden ja geschrieben. Keine Karte zeigt einen Text oder einen Namen, und der Filter gilt für keine davon.
 
 - **Nachrichten**: wie viele Nachrichten **An das Team**, **Zwischen Teilnehmenden** und in **Delegationsgruppen**, **Gremiengruppen** und **Rollengruppen** gingen, jeweils mit der Zahl der Chats. **An das Team, nach Postfach** teilt die Nachrichten ans Team auf Teilnehmendenbetreuung, Vorsitz, Gremienberatung, Vertrauenspersonen und Betreuung der Einzelrollen auf. **Vorsitz und Gremienberatung nach Gremium** zeigt dasselbe je Gremium. Die Vertrauenspersonen stehen immer nur zusammen da, nie einzeln.
 - **Nachrichten pro Tag**: je Tag die Nachrichten ans Team, zwischen Teilnehmenden und in Gruppen, gestapelt.
@@ -63,10 +94,6 @@ Unter der Paper-Übersicht zählen sechs Karten, was Teilnehmende in den [Nachri
 :::note Kleine Zahlen
 Die Statistiken sieht das ganze Team. Eine kleine Zahl könnte deshalb verraten, wer geschrieben hat, etwa wenn nur eine Person an die Vertrauenspersonen geschrieben hat. Die Aufteilung nach Postfach und nach Gremium zeigt Werte von 1 bis 4 deshalb nur als **<5**. Solange sich ein solcher Wert aus der Summe ausrechnen ließe, stehen weitere Werte als **verborgen**, die kleinsten zuerst. Die Summen, die Tage, die Wärmekarte und das Netz zeigen genaue Zahlen. Haben alle zusammen nur 1 bis 4 Nachrichten an das Team geschrieben, und alle an dasselbe Postfach, verrät die Summe deshalb, wie viele es dort waren.
 :::
-
-### Historienvergleich {#history}
-
-Beim Öffnen der Seite speichert dein Browser einmal pro Tag einen Stand der wichtigsten Zahlen. Er bleibt auf deinem Gerät und geht nicht an den Server. Unter **Historienvergleich** wählst du einen früheren Tag. Einige Karten zeigen dann unter jeder Zahl den Wert von damals und die Veränderung seitdem. Auf einem anderen Gerät oder in einem anderen Browser beginnt die Historie leer.
 
 ## Plausibilität {#plausibility}
 

@@ -11,36 +11,29 @@
 			countdowns: { daysUntilConference: true, daysUntilEndRegistration: true }
 		})
 	);
+	// A countdown whose day has passed says nothing: it is left out
+	const ahead = (days: number | null | undefined) => days != null && days >= 0;
+	const untilConference = $derived(stats.countdowns.daysUntilConference);
+	const untilEndRegistration = $derived(stats.countdowns.daysUntilEndRegistration);
 </script>
 
-<section class="card border border-base-300 bg-base-200 col-span-2 md:col-span-4 xl:col-span-4">
-	<div class="card-body p-4">
-		<div class="stats w-full">
-			<div class="stat py-2 px-3">
-				<div class="stat-figure">
-					<i aria-hidden="true" class="ph-duotone ph-clock-countdown text-2xl text-base-content/70"
-					></i>
-				</div>
-				<div class="stat-title text-xs">{m.daysUntilConference()}</div>
-				<div class="stat-value text-xl">{stats.countdowns.daysUntilConference ?? '-'}</div>
-			</div>
+<dl class="flex gap-6">
+	{#if ahead(untilConference)}
+		<div class="flex flex-col gap-1">
+			<dt class="flex items-center gap-1.5 text-xs font-semibold">
+				<i aria-hidden="true" class="ph-duotone ph-clock-countdown text-base-content/70"></i>
+				{m.daysUntilConference()}
+			</dt>
+			<dd class="text-2xl font-semibold tabular-nums">{untilConference}</dd>
 		</div>
-	</div>
-</section>
-
-<section class="card border border-base-300 bg-base-200 col-span-2 md:col-span-4 xl:col-span-4">
-	<div class="card-body p-4">
-		<div class="stats w-full">
-			<div class="stat py-2 px-3">
-				<div class="stat-figure">
-					<i
-						aria-hidden="true"
-						class="ph-duotone ph-check-square-offset text-2xl text-base-content/70"
-					></i>
-				</div>
-				<div class="stat-title text-xs">{m.daysUntilEndRegistration()}</div>
-				<div class="stat-value text-xl">{stats.countdowns.daysUntilEndRegistration ?? '-'}</div>
-			</div>
+	{/if}
+	{#if ahead(untilEndRegistration)}
+		<div class="flex flex-col gap-1">
+			<dt class="flex items-center gap-1.5 text-xs font-semibold">
+				<i aria-hidden="true" class="ph-duotone ph-check-square-offset text-base-content/70"></i>
+				{m.daysUntilEndRegistration()}
+			</dt>
+			<dd class="text-2xl font-semibold tabular-nums">{untilEndRegistration}</dd>
 		</div>
-	</div>
-</section>
+	{/if}
+</dl>

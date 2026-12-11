@@ -1,7 +1,7 @@
 import type { Tour } from '@deutschemodelunitednations/docs-kit';
 import { m } from '#lib/paraglide/messages';
 
-/** The statistics page. The widgets carry the anchors (`team.stats.*`). */
+/** The statistics' overview. The topic tabs and the filter bar belong to every statistics page. */
 export const statsTour: Tour = {
 	id: 'team.stats',
 	steps: [
@@ -10,33 +10,33 @@ export const statsTour: Tour = {
 			body: () => m.tourTeamStatsIntroBody()
 		},
 		{
-			anchor: 'team.stats.filter',
-			title: () => m.tourTeamStatsFilterTitle(),
-			body: () => m.tourTeamStatsFilterBody(),
-			side: 'right'
-		},
-		{
-			anchor: 'team.stats.totals',
-			title: () => m.tourTeamStatsTotalsTitle(),
-			body: () => m.tourTeamStatsTotalsBody(),
+			anchor: 'team.stats.topics',
+			title: () => m.tourTeamStatsTopicsTitle(),
+			body: () => m.tourTeamStatsTopicsBody(),
 			side: 'bottom'
 		},
 		{
-			anchor: 'team.stats.rolePopularity',
-			title: () => m.tourTeamStatsRolePopularityTitle(),
-			body: () => m.tourTeamStatsRolePopularityBody(),
-			side: 'top'
-		},
-		{
-			anchor: 'team.stats.postal-shipments',
-			title: () => m.tourTeamStatsShipmentsTitle(),
-			body: () => m.tourTeamStatsShipmentsBody(),
-			side: 'top'
+			anchor: 'team.stats.filter',
+			title: () => m.tourTeamStatsFilterTitle(),
+			body: () => m.tourTeamStatsFilterBody(),
+			side: 'bottom'
 		},
 		{
 			anchor: 'team.stats.history',
 			title: () => m.tourTeamStatsHistoryTitle(),
 			body: () => m.tourTeamStatsHistoryBody(),
+			side: 'bottom'
+		},
+		{
+			anchor: 'team.stats.open',
+			title: () => m.tourTeamStatsOpenTitle(),
+			body: () => m.tourTeamStatsOpenBody(),
+			side: 'bottom'
+		},
+		{
+			anchor: 'team.stats.cards',
+			title: () => m.tourTeamStatsCardsTitle(),
+			body: () => m.tourTeamStatsCardsBody(),
 			side: 'top'
 		}
 	]
