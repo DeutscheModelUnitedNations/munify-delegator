@@ -32,14 +32,14 @@ Planned. Settled with the product owner:
 `paper_no_review_reason` enum. Each reason has a standard text (participant-facing, `m.…()`) shown
 on the paper, in the timeline and in the mail, above the reviewer's comment.
 
-| Reason                  | Standard text (draft)                                                                                              | Extra                                 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| `DUPLICATE`             | You handed this paper in more than once. We only review [the other paper]; this copy gets no feedback.             | `duplicateOfPaperId` required         |
-| `WRONG_AGENDA_ITEM`     | This paper was handed in for the wrong topic or committee. Please start a new paper under the right one.           |                                       |
-| `WRONG_PAPER_TYPE`      | This paper was handed in as the wrong kind of paper. Please start a new paper of the right type.                   |                                       |
-| `NOT_REVIEWABLE`        | The paper is empty, unfinished or a placeholder. Hand it in again once it is ready.                                |                                       |
-| `DIPLOMATIC_CODE`       | The paper contains content that violates the diplomatic code of conduct. Please revise it respectfully and hand it in again. |                                |
-| `OTHER`                 | (none: only the comment)                                                                                           | discouraged in the picker (warning)   |
+| Reason              | Standard text (draft)                                                                                                        | Extra                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `DUPLICATE`         | You handed this paper in more than once. We only review [the other paper]; this copy gets no feedback.                       | `duplicateOfPaperId` required       |
+| `WRONG_AGENDA_ITEM` | This paper was handed in for the wrong topic or committee. Please start a new paper under the right one.                     |                                     |
+| `WRONG_PAPER_TYPE`  | This paper was handed in as the wrong kind of paper. Please start a new paper of the right type.                             |                                     |
+| `NOT_REVIEWABLE`    | The paper is empty, unfinished or a placeholder. Hand it in again once it is ready.                                          |                                     |
+| `DIPLOMATIC_CODE`   | The paper contains content that violates the diplomatic code of conduct. Please revise it respectfully and hand it in again. |                                     |
+| `OTHER`             | (none: only the comment)                                                                                                     | discouraged in the picker (warning) |
 
 The comment is **required for every reason** (for `DIPLOMATIC_CODE` and `OTHER` it is the only
 place saying what was wrong; for the others it keeps the tone personal). Snippets work as usual.
@@ -64,7 +64,7 @@ place saying what was wrong; for the others it keeps the tone personal). Snippet
 ## 2. API
 
 - `reviewVerdictSchema` (`paperReviewService.ts`) → `['CHANGES_REQUESTED', 'ACCEPTED',
-  'NOT_REVIEWED']`, with a refinement: reason required exactly for `NOT_REVIEWED`, duplicate paper
+'NOT_REVIEWED']`, with a refinement: reason required exactly for `NOT_REVIEWED`, duplicate paper
   exactly for `DUPLICATE`, comment non-empty for `NOT_REVIEWED`. Schema kept in the service, unit
   tested. `createPaperReview` and `upsertPaperReviewDraft` take `noReviewReason` and
   `duplicateOfPaperId`.
