@@ -4,12 +4,12 @@ import { E2E_CONFERENCE_ID } from '../seed/seed';
 // What search engines see (`docs/architecture/seo.md`): the public pages carry their texts,
 // canonical and language links, the private ones are answered `noindex`. Reads only.
 
-test('robots.txt keeps crawlers off token links and names the sitemap', async ({ request }) => {
+test('robots.txt blocks nothing and names the sitemap', async ({ request }) => {
 	const res = await request.get('/robots.txt');
 	expect(res.status()).toBe(200);
 	const body = await res.text();
-	expect(body).toContain('Disallow: /vc/');
-	expect(body).toContain('Disallow: /validateCertificate/');
+	// Blocked URLs never show crawlers their noindex header (docs/architecture/seo.md)
+	expect(body).not.toMatch(/^Disallow: \S/m);
 	expect(body).toMatch(/^Sitemap: https?:\/\/.+\/sitemap\.xml$/m);
 });
 

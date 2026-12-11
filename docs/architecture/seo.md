@@ -10,7 +10,7 @@ carries a token in its path or is an API, and is kept out of the index.
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `src/api/services/seo/indexing.ts`                    | `isIndexablePath` (which route paths may be indexed), `robotsTxt`                                      |
 | `robotsHandle` in `src/hooks.server.ts`               | `X-Robots-Tag: noindex, nofollow` on every response for a path that is not indexable                   |
-| `src/routes/robots.txt/+server.ts`                    | `/robots.txt`: keeps crawlers away from APIs, sign-in and token links, names the sitemap               |
+| `src/routes/robots.txt/+server.ts`                    | `/robots.txt`: allows everything (see Rules), names the sitemap                                        |
 | `src/routes/sitemap.xml/+server.ts`, `.../sitemap.ts` | `/sitemap.xml`: the indexable pages per locale with `hreflang` alternates                              |
 | `#lib/components/Seo.svelte`                          | Head of an indexable page: title, description, canonical, `hreflang`, Open Graph/Twitter, JSON-LD      |
 | `#lib/seo/seo.ts`                                     | `pageTitle`, `localeLinks`, `jsonLdScript`, schema.org builders (`WebSite`, `Organization`, `Event`)   |
@@ -30,10 +30,11 @@ carries a token in its path or is an API, and is kept out of the index.
   `hreflang` alternates and German as `x-default`. A manual page missing in English is served in
   German there; it names the German page as canonical and offers no alternates (a copy), and the
   sitemap lists it only in German.
-- **robots.txt does not keep pages out of the index** (a blocked URL linked elsewhere can still be
-  listed), the `noindex` header does. robots.txt only saves crawling where the path alone shows the
-  page is private; conference subpages cannot be told from a conference id by prefix and rely on
-  the header.
+- **robots.txt disallows nothing; the `noindex` header keeps pages out.** A crawler never fetches
+  a disallowed URL, so it would never see that URL's `noindex`, and a URL linked from elsewhere can
+  still be listed by its address alone. For token links (`/vc/…`, `/validateCertificate/…`, `/id/…`
+  in any casing, calendar feeds) the address is exactly what must stay out, so every path stays
+  crawlable and `robotsHandle` answers it `noindex`. Don't add `Disallow` lines to save crawling.
 - **The share image** is the brand's social card from `BrandHead` (root layout); `Seo` adds only
   texts, so pages never send two `og:image`.
 - **Structured data** goes through `jsonLdScript`, which escapes `<` so no stored text (a

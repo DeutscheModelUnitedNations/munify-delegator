@@ -42,25 +42,8 @@ describe('robotsTxt', () => {
 		expect(txt).toContain('Sitemap: https://delegator.example/sitemap.xml');
 	});
 
-	test('keeps crawlers away from token links in every locale and casing', () => {
-		for (const path of ['/vc/', '/validateCertificate/', '/id/', '/ID/', '/calendar/', '/auth/']) {
-			expect(txt).toContain(`Disallow: ${path}`);
-			expect(txt).toContain(`Disallow: /en${path}`);
-		}
-	});
-
-	test('leaves the public pages open', () => {
-		const disallowed = txt
-			.split('\n')
-			.filter((line) => line.startsWith('Disallow:'))
-			.map((line) => line.slice('Disallow: '.length));
-		for (const path of [
-			'/',
-			'/docs/user-manual/introduction',
-			'/dashboard',
-			'/dashboard/x/seats'
-		]) {
-			expect(disallowed.some((prefix) => path.startsWith(prefix))).toBe(false);
-		}
+	test('disallows nothing, so crawlers see the noindex header of private pages', () => {
+		expect(txt).not.toMatch(/^Disallow: \S/m);
+		expect(txt).toContain('Allow: /');
 	});
 });

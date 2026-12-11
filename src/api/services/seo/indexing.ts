@@ -1,5 +1,4 @@
 import { isPublicRoute } from '#api/services/oidc/routeAccess';
-import { baseLocale, locales } from '#lib/paraglide/runtime';
 
 /**
  * What search engines may index (`docs/architecture/seo.md`): the home page, the manual, the
@@ -22,38 +21,12 @@ export function isIndexablePath(path: string): boolean {
 }
 
 /**
- * Paths crawlers should not even fetch: APIs, sign-in and account pages, and every page whose path
- * carries a token or code. Conference pages below `/dashboard/<id>/` need a session and are kept
- * out by the `noindex` header instead (robots.txt cannot tell a conference id from a page name).
+ * `/robots.txt`: lets crawlers fetch everything and names the sitemap. Nothing is disallowed on
+ * purpose: a crawler never fetches a disallowed URL, so it would never see that URL's `noindex`
+ * header, and a URL linked from elsewhere could still be listed by its address alone - for token
+ * links (`/vc/…`, `/id/…`, calendar feeds) the address is what must stay out. `robotsHandle`
+ * answers every non-indexable path `noindex` instead.
  */
-const DISALLOWED_PREFIXES = [
-	'/api/',
-	'/mcp',
-	'/auth/',
-	'/login',
-	'/registration',
-	'/my-account',
-	'/team-tender',
-	'/tt',
-	'/vc/',
-	'/validateCertificate/',
-	'/id/',
-	'/ID/',
-	'/calendar/',
-	'/unsubscribe',
-	'/schemata/'
-];
-
-/** Locale prefixes of the `url` strategy: none for the base locale, `/en` for English. */
-const LOCALE_PREFIXES = [
-	'',
-	...locales.filter((locale) => locale !== baseLocale).map((l) => `/${l}`)
-];
-
-/** `/robots.txt`, pointing at the sitemap on the app's own origin. */
 export function robotsTxt({ origin }: { origin: string }): string {
-	const disallowed = LOCALE_PREFIXES.flatMap((prefix) =>
-		DISALLOWED_PREFIXES.map((path) => `Disallow: ${prefix}${path}`)
-	);
-	return ['User-agent: *', ...disallowed, '', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
+	return ['User-agent: *', 'Allow: /', '', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
 }
