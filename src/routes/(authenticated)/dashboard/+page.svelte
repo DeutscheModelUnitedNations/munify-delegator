@@ -10,6 +10,7 @@
 	import { fetchSelectableConferences } from './conferenceSelector';
 	import { fetchMyParticipations } from '#lib/components/dashboard/myParticipations';
 	import { groupConferencesByState } from './conferenceGroups';
+	import Seo from '#lib/components/Seo.svelte';
 
 	// Only what decides the grouping; each card fetches what it shows.
 	const conferences = $derived(await fetchSelectableConferences());
@@ -29,6 +30,8 @@
 	);
 	const others = $derived(groupConferencesByState(conferences.filter((c) => !isMine(c))));
 </script>
+
+<Seo title={m.seoConferencesTitle()} description={m.seoConferencesDescription()} />
 
 {#if conferences.length === 0}
 	<div class="flex w-full flex-col items-center gap-4">

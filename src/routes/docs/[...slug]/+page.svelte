@@ -4,7 +4,8 @@
 	import { DOCS_ICON_PREFIX } from '#lib/docs/render';
 	import { nav } from '#lib/docs/nav';
 	import { m } from '#lib/paraglide/messages';
-	import { localizeHref } from '#lib/paraglide/runtime';
+	import { isLocale, localizeHref } from '#lib/paraglide/runtime';
+	import Seo from '#lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -12,14 +13,16 @@
 	const title = $derived(
 		data.doc?.frontmatter.title ?? nav.findCategory(data.slug)?.label() ?? data.slug
 	);
+	const description = $derived(
+		data.doc?.frontmatter.description ?? nav.findCategory(data.slug)?.description()
+	);
+	// A page missing in this locale shows the German one: that one is the page to index
+	const contentLocale = $derived(
+		data.doc && isLocale(data.doc.locale) ? data.doc.locale : undefined
+	);
 </script>
 
-<svelte:head>
-	<title>{title} - MUNify DELEGATOR</title>
-	{#if data.doc?.frontmatter.description}
-		<meta name="description" content={data.doc.frontmatter.description} />
-	{/if}
-</svelte:head>
+<Seo {title} {description} {contentLocale} type="article" />
 
 <DocsArticle
 	{nav}

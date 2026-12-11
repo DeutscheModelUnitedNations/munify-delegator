@@ -13,6 +13,7 @@
 	import DaysUntil from './widgets/DaysUntil.svelte';
 	import { STATS_TOPICS } from './statsTopics';
 	import type { LayoutProps } from './$types';
+	import { pageTitle } from '#lib/seo/seo';
 
 	let { children, params }: LayoutProps = $props();
 
@@ -49,7 +50,7 @@
 </script>
 
 <svelte:head>
-	<title>{dev ? '[dev] ' : ''}MUNify Delegator - {m.statistics()}</title>
+	<title>{pageTitle({ title: m.statistics(), dev })}</title>
 </svelte:head>
 
 <div class="flex w-full flex-col gap-4 py-4">

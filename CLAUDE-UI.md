@@ -1016,6 +1016,14 @@ Everything with the MUNify / DELEGATOR mark comes from `@deutschemodelunitednati
   serves them at `/favicon.ico`, `/apple-touch-icon.png` and `/brand/*`, `<BrandHead>` in the
   root layout links them.
 
+## Page Head (titles, SEO)
+
+`<title>` is always `pageTitle({ title, dev })` (`#lib/seo/seo`): `<page> – MUNify DELEGATOR`.
+Pages search engines may index (home, conference selector, manual, public conference and seats)
+use `<Seo title description jsonLd? contentLocale? noindex? />` (`#lib/components/Seo.svelte`)
+instead, which adds description, canonical, `hreflang`, Open Graph/Twitter and JSON-LD. Never
+put `<svelte:head>` inside an `{#if}`: put the `{#if}` inside it. See `docs/architecture/seo.md`.
+
 ## Layout Patterns
 
 - Centred page: `flex w-full flex-col items-center` > `w-full max-w-4xl`

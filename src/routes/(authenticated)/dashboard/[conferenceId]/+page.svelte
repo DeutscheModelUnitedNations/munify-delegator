@@ -15,6 +15,7 @@
 	import AgeNotice from '#lib/components/registration/AgeNotice.svelte';
 	import type { AgeRole } from '#lib/helpers/plausibilityRules';
 	import { translateTeamRole } from '#lib/utils/enumTranslations';
+	import ConferenceSeo from './ConferenceSeo.svelte';
 
 	let { params }: PageProps = $props();
 
@@ -70,6 +71,8 @@
 		!!singleParticipant?.assignedRole || !!delegationMember?.delegation.assignedRole
 	);
 </script>
+
+<ConferenceSeo {conferenceId} />
 
 <div class="flex w-full flex-col items-center">
 	{#if existing.length === 0}

@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import type { Snippet } from 'svelte';
 	import { dev } from '$app/env';
+	import { pageTitle } from '#lib/seo/seo';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -51,7 +52,7 @@
 </script>
 
 <svelte:head>
-	<title>{dev ? '[dev] ' : ''}MUNify Delegator - {m.myAccount()}</title>
+	<title>{pageTitle({ title: m.myAccount(), dev })}</title>
 </svelte:head>
 
 <div class="flex w-full flex-col items-center">

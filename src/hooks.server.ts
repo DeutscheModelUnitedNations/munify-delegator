@@ -9,6 +9,8 @@ import {
 } from '@sveltejs/kit/hooks';
 
 import { oidcHandle, userInfoHandle } from '#api/services/oidc/OIDC';
+import { routePath } from '#api/services/oidc/routeAccess';
+import { isIndexablePath } from '#api/services/seo/indexing';
 import { paraglideMiddleware } from '#lib/paraglide/server';
 import { impersonationHandle } from '#api/handlers/user/userPermissions';
 import { localeOfRequest, runWithLocale } from '#api/services/requestLocale';
@@ -98,8 +100,21 @@ const linkHandle: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
+/**
+ * Keeps search engines to the public pages (`docs/architecture/seo.md`): everything else - pages
+ * behind a login, token links, APIs - is answered `noindex`, which, unlike robots.txt, also keeps
+ * out a URL that is linked from elsewhere.
+ */
+const robotsHandle: Handle = ({ event, resolve }) => {
+	if (!isIndexablePath(routePath(event.url))) {
+		event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' });
+	}
+	return resolve(event);
+};
+
 export const handle: Handle = sequence(
 	Sentry.sentryHandle(),
+	robotsHandle,
 	linkHandle,
 	// Protects the authenticated routes, serves both callback routes and puts the validated session
 	// on `event.locals.oidc`. Everything auth-related used to be spread across route loads.
