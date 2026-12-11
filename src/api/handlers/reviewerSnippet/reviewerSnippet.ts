@@ -9,7 +9,7 @@ import {
 } from './reviewerSnippetPermissions';
 import {
 	createSnippet,
-	snippetContentFromMarkdown,
+	snippetContentOf,
 	snippetMarkdown,
 	snippetMarkdownSchema,
 	snippetNameSchema,
@@ -35,17 +35,6 @@ const ReviewerSnippetRef = object({
 	})
 });
 query({ table: 'reviewerSnippet' });
-
-/**
- * The text to store: `content` (the editor's document) from the app, `markdown` from an AI
- * assistant; exactly one of them on create, at most one on update.
- */
-function snippetContent({ content, markdown }: { content?: unknown; markdown?: string | null }) {
-	if (content != null && markdown != null) {
-		throw apiError({ code: 'INVALID_INPUT', message: m.snippetContentOrMarkdown() });
-	}
-	return markdown != null ? snippetContentFromMarkdown(markdown) : (content ?? undefined);
-}
 
 const MARKDOWN_DESCRIPTION =
 	'The text as Markdown (paragraphs, **bold**, *italic*, lists, `> quotes`; two spaces before a newline keep a line break, as in a closing). Instead of `content`.';
@@ -91,7 +80,7 @@ schemaBuilder.mutationFields((t) => {
 			resolve: async (query, _root, args, ctx) => {
 				refuseAssistantSwitch({ ctx, aiReadable: args.aiReadable });
 				const { callerId } = await assertCanCreateReviewerSnippet(ctx);
-				const content = snippetContent(args);
+				const content = snippetContentOf(args);
 				if (content === undefined) {
 					throw apiError({ code: 'INVALID_INPUT', message: m.snippetContentRequired() });
 				}
@@ -133,7 +122,7 @@ schemaBuilder.mutationFields((t) => {
 					id: args.id,
 					changes: {
 						name: args.name ?? undefined,
-						content: snippetContent(args),
+						content: snippetContentOf(args),
 						aiReadable: args.aiReadable ?? undefined
 					}
 				});

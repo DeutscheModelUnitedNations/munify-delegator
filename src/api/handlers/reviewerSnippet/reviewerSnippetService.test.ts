@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('#api/db/db', () => ({ db: {}, schema: {} }));
 vi.mock('#api/pubsub', () => ({ reviewerSnippetPubsub: {} }));
 
-const { snippetContentFromMarkdown, snippetMarkdown, snippetMarkdownSchema } =
+const { snippetContentFromMarkdown, snippetContentOf, snippetMarkdown, snippetMarkdownSchema } =
 	await import('./reviewerSnippetService');
 
 describe('snippets as Markdown', () => {
@@ -49,5 +49,27 @@ describe('snippets as Markdown', () => {
 	it('refuses an empty text', () => {
 		expect(snippetMarkdownSchema.safeParse('   ').success).toBe(false);
 		expect(snippetMarkdownSchema.safeParse('Text').success).toBe(true);
+	});
+});
+
+describe('the text to store', () => {
+	const document = { type: 'doc', content: [{ type: 'paragraph' }] };
+
+	it('takes the editor document from the app', () => {
+		expect(snippetContentOf({ content: document })).toBe(document);
+	});
+
+	it("turns an assistant's Markdown into a document", () => {
+		expect(snippetContentOf({ markdown: 'Gut **gemacht**' })).toEqual(
+			snippetContentFromMarkdown('Gut **gemacht**')
+		);
+	});
+
+	it('answers nothing when neither is given', () => {
+		expect(snippetContentOf({ content: null, markdown: null })).toBeUndefined();
+	});
+
+	it('refuses both at once', () => {
+		expect(() => snippetContentOf({ content: document, markdown: 'Text' })).toThrow();
 	});
 });

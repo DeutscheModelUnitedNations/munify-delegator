@@ -98,3 +98,20 @@ export async function updateSnippet({
 	);
 	reviewerSnippetPubsub.updated(id);
 }
+
+/**
+ * The text to store: `content` (the editor's document) from the app, `markdown` from an AI
+ * assistant; at most one of them. `undefined` when neither is given.
+ */
+export function snippetContentOf({
+	content,
+	markdown
+}: {
+	content?: unknown;
+	markdown?: string | null;
+}) {
+	if (content != null && markdown != null) {
+		throw apiError({ code: 'INVALID_INPUT', message: m.snippetContentOrMarkdown() });
+	}
+	return markdown != null ? snippetContentFromMarkdown(markdown) : (content ?? undefined);
+}
