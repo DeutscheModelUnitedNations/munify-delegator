@@ -81,14 +81,17 @@
 	</div>
 
 	{#snippet action()}
-		<button type="button" class="btn" onclick={onCancel}>{m.cancel()}</button>
-		<button
-			type="button"
-			class="btn btn-warning btn-outline"
-			disabled={!understood}
-			onclick={onConfirm}
-		>
-			{submit ? m.existingPaperModalSubmitAnyway() : m.existingPaperModalCreateAnyway()}
-		</button>
+		<!-- The confirm label is long: on a phone the buttons stack instead of overflowing -->
+		<div class="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:justify-end">
+			<button type="button" class="btn" onclick={onCancel}>{m.cancel()}</button>
+			<button
+				type="button"
+				class="btn btn-warning btn-outline"
+				disabled={!understood}
+				onclick={onConfirm}
+			>
+				{submit ? m.existingPaperModalSubmitAnyway() : m.existingPaperModalCreateAnyway()}
+			</button>
+		</div>
 	{/snippet}
 </Modal>
