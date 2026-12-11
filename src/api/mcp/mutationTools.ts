@@ -111,8 +111,12 @@ function argumentSchema(arg: GraphQLArgument): JsonSchemaType {
 	return isNonNullType(arg.type) ? described : { anyOf: [described, { type: 'null' }] };
 }
 
-/** Whether an assistant may pass an argument: never personal data, free text only if declared. */
+/**
+ * Whether an assistant may pass an argument: never personal data, free text only if declared, and
+ * never one only a person sets in the app.
+ */
 function mayPass({ arg, annotation }: { arg: GraphQLArgument; annotation: McpToolAnnotation }) {
+	if (annotation.appOnlyArguments.includes(arg.name)) return false;
 	const kinds = inputKinds(arg.type);
 	if (kinds.has('personal')) return false;
 	return !kinds.has('text') || annotation.textArguments.includes(arg.name);
@@ -129,6 +133,13 @@ function exposedArguments({
 	field: GraphQLField<unknown, unknown>;
 	annotation: McpToolAnnotation;
 }): { exposed: GraphQLArgument[] } | { problem: string } {
+	for (const name of annotation.appOnlyArguments) {
+		const arg = field.args.find((candidate) => candidate.name === name);
+		if (!arg) return { problem: `${field.name} has no argument ${name}` };
+		if (isNonNullType(arg.type)) {
+			return { problem: `${field.name}.${name} is only set in the app and must be optional` };
+		}
+	}
 	for (const name of [...annotation.textArguments, ...annotation.outwardArguments]) {
 		const arg = field.args.find((candidate) => candidate.name === name);
 		if (!arg) return { problem: `${field.name} has no argument ${name}` };
@@ -189,13 +200,17 @@ function toolDescription({
 	annotation: McpToolAnnotation;
 	exposed: GraphQLArgument[];
 }) {
-	const hidden = field.args.filter((arg) => !exposed.includes(arg)).map((arg) => arg.name);
+	const appOnly = annotation.appOnlyArguments;
+	const hidden = field.args
+		.filter((arg) => !exposed.includes(arg) && !appOnly.includes(arg.name))
+		.map((arg) => arg.name);
 	const outward = annotation.outwardArguments;
 	return [
 		annotation.description ?? field.description ?? field.name,
 		hidden.length > 0
 			? `Not available to assistants, because it could carry personal data: ${hidden.join(', ')}.`
 			: '',
+		appOnly.length > 0 ? `Only the person sets ${appOnly.join(', ')}, in the app.` : '',
 		outward.length > 0
 			? `Changing ${outward.join(', ')} reaches people outside the team and needs confirm.`
 			: ''

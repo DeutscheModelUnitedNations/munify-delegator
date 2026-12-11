@@ -39,6 +39,11 @@ export function createAppLinks({ origin, conferenceId }: { origin: string; confe
 					paperId
 				})
 			),
+		/** The caller's review snippets, where they decide which AI assistants may read. */
+		snippets: () =>
+			absolute(
+				resolve('/(authenticated)/dashboard/[conferenceId]/paperhub/snippets', { conferenceId })
+			),
 		/** A school's page with its people. */
 		school: (schoolId: string) =>
 			absolute(

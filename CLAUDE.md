@@ -512,6 +512,12 @@ bun run preview
   `textWithheld: true`. Masks link targets and other attributes too. `comments`/`anonymousName`
   stay redacted. `agenda_item_papers` lists an agenda item's papers delegates can read, placed by
   region (texts on request), for pointing authors at comparable positions. `docs/mcp.md`.
+- **Review snippets for assistants** (`#api/handlers/reviewerSnippet/`, `docs/mcp.md`): a
+  reviewer switches `aiReadable` on per snippet in the app (off by default); their assistant then
+  reads it (`review_snippets`, Markdown with placeholders) and may create or update readable ones
+  over MCP, never delete one or set `aiReadable` (`appOnlyArguments` in `mcpTool`). The
+  papierkorrektur skill takes a snippet named "Signatur"/"Grußformel" as the closing.
+  `e2e/authorization/reviewer-snippets.spec.ts`.
 - **Preparation guide** (`docs/plans/guide.md`; `#api/handlers/guidePage/`, `guideOutline/`,
   `conferenceSeries/`, pure logic in `#lib/guide/`): pages (`guide_page`, draft + published
   versions) shared by scope — everywhere, year, series (`conference_series`, system admins) or one

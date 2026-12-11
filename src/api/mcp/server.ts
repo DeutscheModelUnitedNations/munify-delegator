@@ -59,6 +59,7 @@ import {
 	paperQueueFilterSchema
 } from './paperQueue';
 import { PAPER_REVIEWS_QUERY, paperReviews, paperReviewsDataSchema } from './paperReviews';
+import { REVIEW_SNIPPETS_QUERY, reviewSnippets, reviewSnippetsDataSchema } from './reviewSnippets';
 import {
 	AGENDA_ITEM_PAPERS_QUERY,
 	agendaItemPapers,
@@ -91,7 +92,7 @@ Personal data never reaches you. Names, contact details, address lines, birthday
 
 How DELEGATOR works, what a page or button does and where something is done is in the user manual: search it with search_manual and read a page or section with read_manual before answering such questions, and give the user the links they answer with. Things you cannot do through these tools are done in the app: find_page names the team page, whether the user may open it, and its manual section.
 
-For reading, prefer the task tools (team_todo, participant_overview, participant_counts, conference_statistics, assignment_overview, paper_queue, paper_reviews, agenda_item_context, agenda_item_papers). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
+For reading, prefer the task tools (team_todo, participant_overview, participant_counts, conference_statistics, assignment_overview, paper_queue, paper_reviews, review_snippets, agenda_item_context, agenda_item_papers). graphql_query runs any read-only query; graphql_schema describes the types and marks what is redacted.
 
 Changes go through the dedicated tools, one per action. Tools whose change reaches people outside the team (participants, the public) answer with a preview first: show it to the user and call again with confirm: true only once they agreed.`;
 
@@ -662,6 +663,40 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 						throw new McpRefusal('No such paper in this conference, or you may not read it.');
 					}
 					return answer;
+				}
+			})
+	);
+
+	server.registerTool(
+		'review_snippets',
+		{
+			description:
+				'The user\'s own text blocks for paper reviews that they let AI assistants read, by name: each as Markdown with its {{placeholders}}. Others they keep to themselves never show. Use them in reviews you prepare for the user: a snippet named like a closing ("Signatur", "Grußformel") ends their reviews, the others are their standard paragraphs, to keep in their wording. Empty when they let AI assistants read none. Needs paper review (`reviewPapers`) in the conference.',
+			inputSchema: z.object({ conferenceId: conferenceIdSchema }),
+			annotations: READ_ONLY
+		},
+		async ({ conferenceId }) =>
+			aboutConference({
+				call,
+				tool: 'review_snippets',
+				args: {},
+				conferenceId,
+				fn: async () => {
+					const access = await teamAccessIn({ principal: call.principal, conferenceId });
+					if (!hasAnyRole({ access, roles: PAPER_ROLES })) {
+						throw new McpRefusal(
+							'Review snippets need paper review (reviewPapers) in this conference.'
+						);
+					}
+					const data = await runFixedQuery({
+						event: call.event,
+						source: REVIEW_SNIPPETS_QUERY,
+						variables: {}
+					});
+					return reviewSnippets({
+						data: reviewSnippetsDataSchema.parse(data),
+						links: createAppLinks({ origin: call.origin, conferenceId })
+					});
 				}
 			})
 	);

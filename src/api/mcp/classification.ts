@@ -935,7 +935,10 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: ['draftId', 'link', 'paperVersion', 'unmatchedQuotes']
 	},
 	Reviewersnippet: {
-		visible: [...ROW, 'name', 'userId'],
+		// The caller's own text blocks; an assistant reaches only those they let AI assistants read
+		// (`aiReadable`, `registerReviewerSnippetAbilities`), so their text is theirs to give it,
+		// as Markdown. The editor's JSON stays out: the Markdown says the same.
+		visible: [...ROW, 'name', 'userId', 'aiReadable', 'markdown'],
 		redacted: ['content']
 	},
 	ReviewerStat: {

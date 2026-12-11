@@ -131,3 +131,11 @@ export function reviewComments(verdict: 'CHANGES_REQUESTED' | 'ACCEPTED') {
 export function snippetDocument(body: string) {
 	return { type: 'doc', content: [paragraph(text({ value: body }))] };
 }
+
+/** A reviewer snippet of several lines in one paragraph (a closing), split by line breaks. */
+export function snippetLinesDocument(...lines: string[]) {
+	const content = lines.flatMap((line, index): TipTapNode[] =>
+		index === 0 ? [text({ value: line })] : [{ type: 'hardBreak' }, text({ value: line })]
+	);
+	return { type: 'doc', content: [paragraph(...content)] };
+}
