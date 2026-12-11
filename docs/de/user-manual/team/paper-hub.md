@@ -33,7 +33,7 @@ Ist DELEGATOR mit einer CHASE-Instanz verbunden, erscheinen akzeptierte Arbeitsp
 
 Papiere lesen und begutachten alle Team-Rollen außer **Mitglied**: **Bewerter\*in**, **Projektleitung**, **Teilnehmendenbetreuung**, **Teamkoordinator\*in** und **Leitung Inhalt**. Administrator\*innen des Systems dürfen es auch. Wer welche Rolle hat, steht in [Wer was darf](./overview#team-roles).
 
-Mit diesen Rollen liest du alle Papiere der Konferenz mit allen Versionen und allem Feedback. Löschen darf nur die Projektleitung (siehe [Papiere bearbeiten und löschen](#editing-and-deleting)).
+Mit diesen Rollen liest du alle Papiere der Konferenz mit allen Versionen und allem Feedback und darfst jedes Papier löschen (siehe [Papiere bearbeiten und löschen](#editing-and-deleting)).
 
 ## Wer von neuen Papieren erfährt {#committee-notification}
 
@@ -142,7 +142,7 @@ Mit dem Knopf **Delegierte\*n anschreiben** schreibst du der Person direkt, aus 
 
 Mit **Bearbeiten** schaltest du auf einem Papier in den Bearbeitungsmodus und korrigierst den Text selbst. **Änderungen speichern** speichert deine Fassung als neue Version und bringt dich zurück zum Papier und zur Bewertung. Der Status bleibt dabei, wie er ist, und es wird keine E-Mail fällig. In der Historie steht die Version als **bearbeitet von** dir, mit dem Abzeichen **Bearbeitet** statt eines Status. Die Person, die das Papier geschrieben hat, liest dort nur, dass ein Teammitglied sie bearbeitet hat, nicht wer. **Viewer** schaltet ohne Speichern zurück. Zitieren geht nur außerhalb des Bearbeitungsmodus.
 
-Die Projektleitung kann jedes Papier löschen, auch eingereichte:
+Wer Papiere begutachtet, kann jedes Papier löschen, auch eingereichte:
 
 1. Klappe unten auf der Seite des Papiers die **Danger Zone** auf.
 2. Tippe den angezeigten Titel ab.

@@ -4,7 +4,7 @@ import { m } from '#lib/paraglide/messages';
 /**
  * A paper seen by a reviewer (`[paperId]/+page.svelte` with `PaperReviewSection.svelte`). The
  * next-paper link appears only after a review, the draft banner only while a draft waits and the
- * review card is off screen, the danger zone only for project management.
+ * review card is off screen, the danger zone for everyone who reviews papers.
  */
 export const paperhubReviewTour: Tour = {
 	id: 'paperhub.paperhubReview',

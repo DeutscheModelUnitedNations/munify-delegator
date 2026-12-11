@@ -13,7 +13,6 @@ import {
 	supervisedDelegationIds,
 	linkedChase,
 	PAPER_ROLES,
-	PROJECT_MANAGEMENT_ROLES,
 	RELEASED_MIRRORED_CONFERENCE,
 	seatedConferenceIds,
 	systemAdmin,
@@ -62,15 +61,10 @@ export function registerPaperAbilities() {
 	// The paper team (`reviewPapers`: reviewer, project management, participant care, team
 	// coordinator, content lead) reads and updates the conference's papers, drafts included - the
 	// reviewer edit mode. Only the text: the status is the author's (`assertCanUpdatePaper`), the
-	// verdicts go through reviews.
+	// verdicts go through reviews. It also deletes any paper of its conference, drafts or not.
 	abilityBuilder.paper
-		.allow(['read', 'update'])
+		.allow(['read', 'update', 'delete'])
 		.when(liveWhere((args) => paperOfTeamConference({ ...args, roles: PAPER_ROLES })));
-
-	// Project management deletes any paper of its conference, drafts or not.
-	abilityBuilder.paper
-		.allow('delete')
-		.when(liveWhere((args) => paperOfTeamConference({ ...args, roles: PROJECT_MANAGEMENT_ROLES })));
 
 	// Supervisors read the submitted (non-draft) papers of the delegations they supervise.
 	abilityBuilder.paper.allow('read').when(liveWhere(submittedPaperOfSupervisedDelegation));
