@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { client, type PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import { existingPaperWhere } from './existingPaper';
 	import { m } from '#lib/paraglide/messages';
 	import { translatePaperType } from '#lib/utils/enumTranslations';
 
 	/**
 	 * Points an author starting a paper at one they already wrote for their delegation, of the same
 	 * type on the same agenda item (introduction papers: none), so they keep working on that instead
-	 * of writing a second. Only their own papers: delegates do not write a paper together. Only a
-	 * hint: a second paper can still be created.
+	 * of writing a second (`existingPaperWhere`). The early hint: saving a second paper anyway
+	 * still asks for confirmation (`DuplicatePaperModal`).
 	 */
 	interface Props {
 		conferenceId: string;
@@ -22,23 +23,13 @@
 
 	let { conferenceId, userId, delegationId, type, agendaItemId }: Props = $props();
 
-	const withoutAgendaItem = $derived(type === 'INTRODUCTION_PAPER');
-	const agendaItemKey = $derived(withoutAgendaItem ? null : agendaItemId || undefined);
+	const where = $derived(existingPaperWhere({ userId, delegationId, type, agendaItemId }));
 
 	const papers = $derived(
-		agendaItemKey === undefined
+		where === undefined
 			? []
 			: await client.liveQuery.papers({
-					__args: {
-						where: {
-							delegationId: { eq: delegationId },
-							author: { id: { eq: userId } },
-							type,
-							agendaItemId: agendaItemKey === null ? { isNull: true } : { eq: agendaItemKey }
-						},
-						orderBy: { updatedAt: 'desc' },
-						limit: 1
-					},
+					__args: { where, orderBy: { updatedAt: 'desc' }, limit: 1 },
 					agendaItem: { title: true, committee: { abbreviation: true } }
 				})
 	);

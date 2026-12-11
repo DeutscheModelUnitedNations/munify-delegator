@@ -50,6 +50,9 @@ The team decides by when papers should be submitted and tells you. DELEGATOR its
 
 1. Open **My Papers** and, under **Submit paper**, click **Create** for the paper type you want.
 2. Under **Paper details** you see your **Delegation** and your **Committee**. Choose the **Agenda item**. An introduction paper has none. If the topic has **points for discussion**, they show below it: your paper should answer them. You also find them above your paper and on the topic's page in the preparation guide. If you already have a paper of this type on this topic, DELEGATOR says so and links it, so you can keep working on it instead of starting a new one.
+
+   For a position or introduction paper, DELEGATOR then asks first when you save or submit (working papers keep just the note): **Edit my existing paper** takes you there (your text here stays kept as a browser draft), and the buttons below it open a chat with your committee's chairs and consultants or with participant care if you are unsure. A second paper is only created once you tick that you understand and click **Save a second paper anyway** or **Submit a second paper anyway**. It starts from scratch, without the versions and reviews of your first one.
+
 3. Write the text in the editor. Below the editor, DELEGATOR counts words, characters and paragraphs and estimates the reading time.
 4. Click **Save draft** to continue later, or **Submit paper** to hand it to the team. You then return to the overview.
 

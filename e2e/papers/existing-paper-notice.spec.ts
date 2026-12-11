@@ -28,3 +28,53 @@ test('a new paper on an agenda item the author already wrote on links their pape
 	await agendaItem.selectOption({ label: E2E_POINTS_TITLES.withoutPoints });
 	await expect(notice).toHaveCount(0);
 });
+
+test('saving a second paper on the same agenda item asks first and offers the existing one', async ({
+	page
+}) => {
+	await loginAs(page, fixedTestUser(E2E_POINTS.people.delegate), {
+		startUrl: `/dashboard/${C}/paperhub/newPaper?type=POSITION_PAPER`
+	});
+	await waitForHydration(page);
+	await page.locator('select[name="agendaItemId"]').selectOption({
+		label: E2E_POINTS_TITLES.withPoints
+	});
+	await page.locator('[contenteditable="true"]').first().fill('A second paper on the same topic.');
+
+	// either save opens the warning; nothing is created yet (the test cancels, so it changes no data)
+	await page.getByRole('button', { name: /^(Entwurf speichern|Save draft)$/ }).click();
+	const modal = page.getByTestId('existing-paper-modal');
+	await expect(modal).toBeVisible();
+	await expect(modal).toContainText(`EPC: ${E2E_POINTS_TITLES.withPoints}`);
+	await expect(
+		modal.getByRole('link', {
+			name: /Mein vorhandenes Papier bearbeiten|Edit my existing paper/
+		})
+	).toHaveAttribute('href', new RegExp(`/dashboard/${C}/paperhub/${E2E_POINTS.paper}$`));
+	await expect(modal.getByTestId('existing-paper-ask-team')).toContainText(
+		/Teilnehmendenbetreuung|Participant care/
+	);
+
+	// a second paper needs the "I understand" box ticked
+	const anyway = page.getByRole('button', {
+		name: /Trotzdem zweites Papier speichern|Save a second paper anyway/
+	});
+	await expect(anyway).toBeDisabled();
+	await modal.getByRole('checkbox').check();
+	await expect(anyway).toBeEnabled();
+
+	// cancelling closes it; the next attempt starts unticked again
+	await page
+		.getByRole('dialog')
+		.getByRole('button', { name: /^(Abbruch|Cancel)$/ })
+		.click();
+	await expect(modal).toHaveCount(0);
+	await page.getByRole('button', { name: /^(Papier einreichen|Submit paper)$/ }).click();
+	await expect(modal).toBeVisible();
+	await expect(modal.getByRole('checkbox')).not.toBeChecked();
+	await expect(
+		page.getByRole('button', {
+			name: /Trotzdem zweites Papier einreichen|Submit a second paper anyway/
+		})
+	).toBeDisabled();
+});
