@@ -86,6 +86,17 @@ lookup, shows `ReviewSentNotice.svelte` (its `focus()` picks the button or the m
 button, or the message without one; the piece-found modal keeps focus when it opens. Scrolling glides
 unless `prefersReducedMotion` (then `instant`).
 
+## A Second Paper on the Same Topic
+
+`paperhub/newPaper` warns twice when the author already wrote a paper of that type on that agenda
+item (any status, only their own, `existingPaperWhere` in `paperhub/existingPaper.ts`):
+`ExistingPaperNotice` (live, inline) while picking, and `DuplicatePaperModal` on every save or
+submit (`findExistingPaper`, read on the click). The modal's primary action edits the existing
+paper (same tab; `onLeave` stores the browser draft first), `AskTeamAboutPaper` opens a chat with
+the paper committee's chairs/consultants or participant care (`paperQuestionInboxes`), and
+"create anyway" stays disabled until the "I understand" box is ticked. Mounted inside `{#if}`, so
+each attempt starts unticked. Frontend only: `createPaper` itself does not refuse a second paper.
+
 ## Team Management Components
 
 `src/lib/components/teamManagement/`:

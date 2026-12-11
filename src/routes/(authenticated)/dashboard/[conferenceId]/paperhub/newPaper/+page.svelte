@@ -8,6 +8,7 @@
 	import FormSelect from '#lib/components/form/FormSelect.svelte';
 	import FormTextInput from '#lib/components/form/FormTextInput.svelte';
 	import { toast } from 'svelte-sonner';
+	import { logger } from '#lib/logger';
 	import { editorContentStore } from '#lib/components/paper/editor/editorStore';
 	import { untrack } from 'svelte';
 	import { get } from 'svelte/store';
@@ -16,6 +17,8 @@
 	import { createPaper } from '../paperSaving';
 	import NewPaperForm from '../NewPaperForm.svelte';
 	import ExistingPaperNotice from '../ExistingPaperNotice.svelte';
+	import DuplicatePaperModal from '../DuplicatePaperModal.svelte';
+	import { findExistingPaper, type ExistingPaper } from '../existingPaper';
 	import AgendaItemDiscussionPoints from '#lib/components/discussionPoints/AgendaItemDiscussionPoints.svelte';
 	import {
 		agendaItemOptions,
@@ -100,6 +103,9 @@
 		})
 	);
 
+	/** The paper of the same type and topic the author already wrote, while the warning is open. */
+	let duplicate = $state<{ existing: ExistingPaper; submit: boolean } | null>(null);
+
 	const saveFile = async (submit: boolean) => {
 		// Use TipTap editor content store
 		const content = $editorContentStore;
@@ -114,12 +120,36 @@
 			return;
 		}
 
+		// A second paper of the same type on the same topic is created only once confirmed
+		let existing: ExistingPaper | undefined;
+		try {
+			existing = delegation
+				? await findExistingPaper({
+						userId: currentUser.sub,
+						delegationId: delegation.id,
+						type: $formData.type,
+						agendaItemId: $formData.agendaItemId
+					})
+				: undefined;
+		} catch (lookupError) {
+			logger.warn('Looking for an existing paper before saving failed', lookupError);
+			toast.error(submit ? m.paperSubmitError() : m.paperSaveDraftError());
+			return;
+		}
+		if (existing) {
+			duplicate = { existing, submit };
+			return;
+		}
+		await create(submit);
+	};
+
+	const create = async (submit: boolean) => {
 		await createPaper({
 			paper: {
 				conferenceId: params.conferenceId,
 				delegationId: delegation?.id,
 				type: $formData.type,
-				content,
+				content: $editorContentStore,
 				agendaItemId: newPaperAgendaItemId({
 					type: $formData.type,
 					agendaItemId: $formData.agendaItemId
@@ -137,6 +167,21 @@
 </script>
 
 <DraftRecoveryModal {draft} />
+{#if duplicate}
+	{@const { existing, submit } = duplicate}
+	<DuplicatePaperModal
+		{conferenceId}
+		{existing}
+		type={$formData.type}
+		{submit}
+		onLeave={() => draft.save()}
+		onCancel={() => (duplicate = null)}
+		onConfirm={() => {
+			duplicate = null;
+			void create(submit);
+		}}
+	/>
+{/if}
 
 <NewPaperForm title={m.newPaper()} {form} onSave={saveFile} offered={context.types.length > 0}>
 	{#snippet details()}
