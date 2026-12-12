@@ -5,6 +5,7 @@
 	tour. The entries follow the quick links' rules live: a locked one shows locked, a "!" stays.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
@@ -28,15 +29,20 @@
 	import { helpForRoute, takeTour } from '#lib/docs/help';
 	import ParticipantMessagesNavButton from './ParticipantMessagesNavButton.svelte';
 
-	let {
-		conferenceId,
-		participation,
-		userType
-	}: {
+	let props: {
 		conferenceId: string;
 		participation: MyConferenceParticipation;
 		userType: UserType;
 	} = $props();
+
+	// Read once: the conference shell mounts a new menu for every conference (`{#key conferenceId}`).
+	// Read live, switching to a conference one is on the team of handed this menu the shell's next
+	// `participation` (undefined) before it was torn down: its deriveds re-ran against it, threw
+	// inside Svelte's flush and left the page dead. `participation` stays a live result, so its
+	// fields still follow changes.
+	const conferenceId = untrack(() => props.conferenceId);
+	const participation = untrack(() => props.participation);
+	const userType = untrack(() => props.userType);
 
 	// Ids first, so the queries below are keyed by primitives
 	const delegationId = $derived(participation.delegationMember?.delegation.id);
