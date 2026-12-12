@@ -103,6 +103,20 @@ function addReviewDraft({
  * history reads in order and `firstSubmittedAt` is the first save that was not a draft. Answers
  * the paper's id.
  */
+/** A crowd delegation's first member and their committee (the first one if they sit in none). */
+function crowdAuthor({
+	cs,
+	delegation
+}: {
+	cs: ConferenceSeed;
+	delegation: ConferenceSeed['nationDelegations'][number];
+}) {
+	const author = delegation.members[0];
+	const committee =
+		cs.committees.find((candidate) => candidate.id === author.committeeId) ?? cs.committees[0];
+	return { author, committee };
+}
+
 function addPaper({ cs, plan }: { cs: ConferenceSeed; plan: PaperPlan }) {
 	const paperId = faker.database.mongodbObjectId();
 	const start = Date.now() - plan.history.length * DAY_MS;
@@ -346,9 +360,7 @@ export function addPapers(cs: ConferenceSeed) {
 	// A queue for the reviewers: submitted papers from the crowd, and one broken working paper.
 	const crowdDelegations = cs.nationDelegations.filter((delegation) => delegation !== germany);
 	crowdDelegations.slice(0, 6).forEach((delegation, index) => {
-		const author = delegation.members[0];
-		const committee =
-			cs.committees.find((candidate) => candidate.id === author.committeeId) ?? cs.committees[0];
+		const { author, committee } = crowdAuthor({ cs, delegation });
 		addPaper({
 			cs,
 			plan: {
@@ -368,9 +380,7 @@ export function addPapers(cs: ConferenceSeed) {
 	// The remaining reasons, from the crowd
 	const reasons: NoReviewReason[] = ['WRONG_PAPER_TYPE', 'DIPLOMATIC_CODE', 'OTHER'];
 	crowdDelegations.slice(1, 1 + reasons.length).forEach((delegation, index) => {
-		const author = delegation.members[0];
-		const committee =
-			cs.committees.find((candidate) => candidate.id === author.committeeId) ?? cs.committees[0];
+		const { author, committee } = crowdAuthor({ cs, delegation });
 		addPaper({
 			cs,
 			plan: {

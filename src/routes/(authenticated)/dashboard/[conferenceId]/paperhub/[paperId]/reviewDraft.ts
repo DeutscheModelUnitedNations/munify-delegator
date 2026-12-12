@@ -91,7 +91,7 @@ export type DraftSaveState = 'idle' | 'saving' | 'saved' | 'failed' | 'conflict'
 const VERDICTS = ['CHANGES_REQUESTED', 'ACCEPTED', 'NOT_REVIEWED'] as const;
 
 /** Whether a status is one a review can give, the only ones a draft proposes. */
-export function isVerdict(status: string): status is (typeof VERDICTS)[number] {
+function isVerdict(status: string): status is (typeof VERDICTS)[number] {
 	return VERDICTS.some((verdict) => verdict === status);
 }
 

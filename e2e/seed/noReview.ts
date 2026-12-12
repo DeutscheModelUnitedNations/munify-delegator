@@ -18,7 +18,7 @@ import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { upsertCommittee } from './conference';
 import { seatNations, upsertNationRole } from './conferenceRole';
 import { resetSubmittedPapers, upsertPaperConference } from './paper';
-import { upsertParticipant } from './participant';
+import { upsertParticipant, upsertSupervisorOf } from './participant';
 import { upsertTeamMember } from './teamMember';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
@@ -38,7 +38,7 @@ export const E2E_NO_REVIEW_PAPER_IDS = {
 	duplicate: 'e2e00000noreviewpaper00002'
 } as const;
 
-export const E2E_NO_REVIEW_AGENDA_ITEM_TITLE = 'E2E No Review Topic';
+const E2E_NO_REVIEW_AGENDA_ITEM_TITLE = 'E2E No Review Topic';
 
 const NATIONS = { DEU: 'DE', FRA: 'FR' };
 
@@ -122,20 +122,13 @@ export async function seedNoReview(db: NodePgDatabase) {
 		userId: people.other
 	});
 
-	const supervisor = {
+	await upsertSupervisorOf(db, {
 		id: 'e2e00000noreviewsupervisor',
-		conferenceParticipantId: await upsertParticipant(db, id, people.supervisor),
-		plansOwnAttendenceAtConference: true,
-		connectionCode: 'NOREVIEWSAM'
-	};
-	await db
-		.insert(schema.conferenceSupervisor)
-		.values(supervisor)
-		.onConflictDoUpdate({ target: schema.conferenceSupervisor.id, set: supervisor });
-	await db
-		.insert(schema.supervision)
-		.values({ a: supervisor.id, b: authorParticipantId })
-		.onConflictDoNothing();
+		conferenceId: id,
+		userId: people.supervisor,
+		connectionCode: 'NOREVIEWSAM',
+		supervisedParticipantId: authorParticipantId
+	});
 
 	await upsertTeamMember(db, id, people.reviewer, 'REVIEWER');
 

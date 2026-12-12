@@ -39,3 +39,33 @@ export async function upsertSeatedSingleParticipant(
 		.values(single)
 		.onConflictDoUpdate({ target: schema.singleParticipant.id, set: single });
 }
+
+/**
+ * A supervisor registration of `userId` (updated in place on reruns) supervising the participant
+ * row `supervisedParticipantId`.
+ */
+export async function upsertSupervisorOf(
+	db: NodePgDatabase,
+	options: {
+		id: string;
+		conferenceId: string;
+		userId: string;
+		connectionCode: string;
+		supervisedParticipantId: string;
+	}
+) {
+	const supervisor = {
+		id: options.id,
+		conferenceParticipantId: await upsertParticipant(db, options.conferenceId, options.userId),
+		plansOwnAttendenceAtConference: true,
+		connectionCode: options.connectionCode
+	};
+	await db
+		.insert(schema.conferenceSupervisor)
+		.values(supervisor)
+		.onConflictDoUpdate({ target: schema.conferenceSupervisor.id, set: supervisor });
+	await db
+		.insert(schema.supervision)
+		.values({ a: supervisor.id, b: options.supervisedParticipantId })
+		.onConflictDoNothing();
+}
