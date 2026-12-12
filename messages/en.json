@@ -5438,7 +5438,7 @@
 	"tourPaperhubReviewCommentsTitle": "Your review",
 	"tourPaperhubReviewContentBody": "Select a passage and Quote inserts it into your review as a quote. Next to the quote, Find in paper later jumps back to the passage. Quoting works only outside edit mode.",
 	"tourPaperhubReviewContentTitle": "Reading and quoting",
-	"tourPaperhubReviewDangerZoneBody": "Project management can delete any paper here, with all its versions and reviews. This cannot be undone.",
+	"tourPaperhubReviewDangerZoneBody": "Here you can delete any paper, with all its versions and reviews. This cannot be undone.",
 	"tourPaperhubReviewDangerZoneTitle": "Deleting the paper",
 	"tourPaperhubReviewDiscussionPointsBody": "What papers on this topic should answer. Check whether the paper takes them up; the delegation sees the same points.",
 	"tourPaperhubReviewDraftBannerBody": "When a draft of your review is waiting, from the AI assistant or from you, this note shows while you read who wrote it, which status it suggests and whether it was written for an older version. \"Go to draft\" takes you straight to the review editor.",
