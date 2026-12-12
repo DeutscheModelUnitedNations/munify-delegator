@@ -11,12 +11,16 @@ import { isAuthenticatedPath, isPublicRoute, routePath } from './routeAccess';
 import { logger } from '#lib/logger';
 import { retryAtStartup } from './retryAtStartup';
 import { isMcpEndpoint } from '#api/mcp/auth';
+import { handleLoginCallback } from './loginCallback';
 
 /**
  * How long the session cookies live, the library's default made explicit so
  * `sessionCookieOptions` can match it.
  */
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
+
+/** Where the provider sends the person back after signing in. */
+const LOGIN_CALLBACK_ROUTE = '/auth/login-callback';
 
 /**
  * A provider on this machine (oidc-mock under `vite dev` or `vite preview`). Only it is trusted
@@ -88,7 +92,7 @@ export async function redirectToPasswordReset({
 	email: string | undefined;
 }): Promise<never> {
 	const { authorizationUrl, codeVerifier, state } = await OIDC.core.startSignin({
-		redirectUri: `${event.url.origin}/auth/login-callback`,
+		redirectUri: `${event.url.origin}${LOGIN_CALLBACK_ROUTE}`,
 		returnTo: '/dashboard',
 		scope: OIDC_SCOPES
 	});
@@ -112,7 +116,7 @@ function oidcOptions(): Parameters<typeof makeOIDC>[0] {
 		prompt: 'consent',
 		resource: OIDC_RESOURCE,
 		sessionMaxAge: SESSION_MAX_AGE,
-		loginCallbackRoute: '/auth/login-callback',
+		loginCallbackRoute: LOGIN_CALLBACK_ROUTE,
 		logoutCallbackRoute: '/auth/logout-callback',
 		// A function rather than the list: the library would match the list against the
 		// localized `url.pathname`, which the guard has to see without its locale prefix.
@@ -130,11 +134,15 @@ function oidcOptions(): Parameters<typeof makeOIDC>[0] {
  * The OIDC handle, except that a public page (see `isPublicRoute`) is served without a session
  * instead of redirecting to the provider. A visitor who is signed in still gets their session on
  * `event.locals.oidc`. The MCP endpoint is passed by: it reads no session and checks its bearer
- * tokens itself (`isMcpEndpoint`).
+ * tokens itself (`isMcpEndpoint`). The login callback lands on the dashboard or the auth error
+ * page where the library would answer a bare 400 (`handleLoginCallback`).
  */
 export const oidcHandle: Handle = async (input) => {
 	const path = routePath(input.event.url);
 	if (isMcpEndpoint(path)) return input.resolve(input.event);
+	if (input.event.url.pathname.startsWith(LOGIN_CALLBACK_ROUTE)) {
+		return handleLoginCallback({ input, cookieNames: OIDC.cookieNames, handle: OIDC.handle });
+	}
 	if (!isPublicRoute(path)) {
 		return OIDC.handle(input);
 	}

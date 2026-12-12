@@ -354,7 +354,9 @@ bun run preview
 
 - **OIDC** via `@m1212e/sveltekit-oidc` (as chase). `src/api/services/oidc/OIDC.ts` builds it; its
   `handle` (in `hooks.server.ts`) protects `AUTHENTICATED_ROUTES`, serves `/auth/login-callback` and
-  `/auth/logout-callback` (no `+page` files), refreshes tokens, sets `event.locals.oidc`. No auth
+  `/auth/logout-callback` (no `+page` files), refreshes tokens, sets `event.locals.oidc`. A
+  callback it cannot redeem (stale, reloaded, provider error) goes to `/login` or `/auth/error`
+  instead of its bare 400 (`loginCallback.ts`; restarts only without `state`, so no loop). No auth
   code in loads. Path guards use `routePath(event.url)` (Paraglide's `/en/` prefix). Redirect
   targets from requests go through `sameSitePath` (`startsWith('/')` lets `/\evil.example` through).
 - **Locally the provider is oidc-mock**, started by the `oidcMock()` Vite plugin (no container);
