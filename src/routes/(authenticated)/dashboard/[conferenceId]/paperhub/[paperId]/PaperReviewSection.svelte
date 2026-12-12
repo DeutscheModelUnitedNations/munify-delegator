@@ -37,7 +37,7 @@
 		type EditorNoReview
 	} from './reviewDraft';
 	import { duplicateCandidates } from './noReviewCandidates';
-	import { noReviewReasonLabel } from '#lib/helpers/noReviewReasons';
+	import NoReviewConfirmLine from './NoReviewConfirmLine.svelte';
 	import { createDraftSaver } from './reviewDraftSaver.svelte.js';
 	import { hasErrorCode } from '#lib/api/errorCodes';
 	import ReviewDraftNotices from './ReviewDraftNotices.svelte';
@@ -792,11 +792,7 @@
 			<span>{m.reviewSubmissionWarning()}</span>
 		</div>
 		<ReviewSubmitOthersWarning lines={othersLines} />
-		{#if selectedStatus === 'NOT_REVIEWED' && noReview.reason}
-			<p class="text-sm font-semibold" data-testid="no-review-confirm">
-				{m.noReviewConfirmReason({ reason: noReviewReasonLabel(noReview.reason) })}
-			</p>
-		{/if}
+		<NoReviewConfirmLine status={selectedStatus} {noReview} />
 		<p class="text-sm text-base-content/70">{submissionNotice}</p>
 	</div>
 

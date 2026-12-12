@@ -5,6 +5,7 @@ import {
 	createPaperReview,
 	maskedReviewComments,
 	noReviewArgsSchema,
+	noReviewOfArgs,
 	noReviewReasonSchema,
 	reviewAnonymityArgsSchema,
 	reviewAnonymousNameSchema,
@@ -121,9 +122,7 @@ schemaBuilder.mutationFields((t) => ({
 				reviewerId,
 				anonymousAs: args.anonymousAs ?? null,
 				anonymousName: args.anonymousName ?? null,
-				noReview: args.noReviewReason
-					? { reason: args.noReviewReason, duplicateOfPaperId: args.duplicateOfPaperId ?? null }
-					: null,
+				noReview: noReviewOfArgs(args),
 				origin: ctx.requestUrl().origin
 			});
 		}

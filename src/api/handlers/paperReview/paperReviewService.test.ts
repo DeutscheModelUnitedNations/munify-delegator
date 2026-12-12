@@ -11,6 +11,8 @@ vi.mock('#api/pubsub', () => ({}));
 const {
 	maskedReviewComments,
 	noReviewArgsSchema,
+	noReviewColumns,
+	noReviewOfArgs,
 	reviewAnonymityArgsSchema,
 	reviewAnonymousNameSchema
 } = await import('./paperReviewService');
@@ -149,5 +151,36 @@ describe('noReviewArgsSchema', () => {
 		expect(
 			sending.safeParse({ newStatus: 'NOT_REVIEWED', noReviewReason: 'NOT_REVIEWABLE' }).success
 		).toBe(true);
+	});
+});
+
+describe('noReviewOfArgs', () => {
+	test('a reason with its duplicate', () => {
+		expect(noReviewOfArgs({ noReviewReason: 'DUPLICATE', duplicateOfPaperId: 'p1' })).toEqual({
+			reason: 'DUPLICATE',
+			duplicateOfPaperId: 'p1'
+		});
+	});
+	test('a reason without a duplicate', () => {
+		expect(noReviewOfArgs({ noReviewReason: 'OTHER' })).toEqual({
+			reason: 'OTHER',
+			duplicateOfPaperId: null
+		});
+	});
+	test('no reason, none: a stray duplicate is dropped', () => {
+		expect(noReviewOfArgs({ noReviewReason: null, duplicateOfPaperId: 'p1' })).toBeNull();
+		expect(noReviewOfArgs({})).toBeNull();
+	});
+});
+
+describe('noReviewColumns', () => {
+	test('a reason fills both columns', () => {
+		expect(noReviewColumns({ reason: 'DUPLICATE', duplicateOfPaperId: 'p1' })).toEqual({
+			noReviewReason: 'DUPLICATE',
+			duplicateOfPaperId: 'p1'
+		});
+	});
+	test('none leaves both null', () => {
+		expect(noReviewColumns(null)).toEqual({ noReviewReason: null, duplicateOfPaperId: null });
 	});
 });

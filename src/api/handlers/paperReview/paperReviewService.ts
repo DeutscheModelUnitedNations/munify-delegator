@@ -128,6 +128,24 @@ export function noReviewArgsSchema({
 /** The reason of a review without feedback, as stored: none for the other verdicts. */
 export type NoReview = { reason: NoReviewReason; duplicateOfPaperId: string | null } | null;
 
+/** The reason the checked arguments (`noReviewArgsSchema`) give: none without `noReviewReason`. */
+export function noReviewOfArgs(args: {
+	noReviewReason?: NoReviewReason | null;
+	duplicateOfPaperId?: string | null;
+}): NoReview {
+	return args.noReviewReason
+		? { reason: args.noReviewReason, duplicateOfPaperId: args.duplicateOfPaperId ?? null }
+		: null;
+}
+
+/** The review's columns for its reason: both null for a review with feedback. */
+export function noReviewColumns(noReview: NoReview) {
+	return {
+		noReviewReason: noReview?.reason ?? null,
+		duplicateOfPaperId: noReview?.duplicateOfPaperId ?? null
+	};
+}
+
 /**
  * The name a reviewer types to publish a review under (`anonymousAs: CUSTOM`). The argument's
  * validator runs when the argument is left out too, so it lets an absent name through;
@@ -266,8 +284,7 @@ export async function createPaperReview({
 				statusAfter: verdict,
 				anonymousAs,
 				anonymousName,
-				noReviewReason: noReview?.reason ?? null,
-				duplicateOfPaperId: noReview?.duplicateOfPaperId ?? null
+				...noReviewColumns(noReview)
 			})
 			.returning({ id: schema.paperReview.id })
 			.then(assertFirstEntryExists);

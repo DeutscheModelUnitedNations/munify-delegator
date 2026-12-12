@@ -8,6 +8,7 @@
 	} from '#lib/helpers/noReviewReasons';
 	import type { EditorNoReview } from './reviewDraft';
 	import type { DuplicateCandidate } from './noReviewCandidates';
+	import NoReviewDuplicatePicker from './NoReviewDuplicatePicker.svelte';
 
 	/**
 	 * Why the review sends the paper back without feedback: the reason (`OTHER` last and
@@ -26,10 +27,6 @@
 
 	function pickReason(value: string) {
 		noReview = { ...noReview, reason: isReason(value) ? value : null };
-	}
-
-	function pickDuplicate(value: string) {
-		noReview = { ...noReview, duplicateOfPaperId: value === '' ? null : value };
 	}
 
 	const standardText = $derived(
@@ -65,27 +62,11 @@
 	{/if}
 
 	{#if noReview.reason === 'DUPLICATE'}
-		{#if candidates.length === 0}
-			<div class="alert alert-info alert-soft" role="status">
-				<i aria-hidden="true" class="ph-duotone ph-info"></i>
-				<span>{m.noReviewDuplicateNone()}</span>
-			</div>
-		{:else}
-			<label class="flex flex-col gap-1">
-				<span class="label">{m.noReviewDuplicateLabel()}</span>
-				<select
-					class="select w-full"
-					data-testid="no-review-duplicate"
-					value={noReview.duplicateOfPaperId ?? ''}
-					onchange={(event) => pickDuplicate(event.currentTarget.value)}
-				>
-					<option value="" disabled>{m.noReviewDuplicatePlaceholder()}</option>
-					{#each candidates as candidate (candidate.id)}
-						<option value={candidate.id}>{candidate.label}</option>
-					{/each}
-				</select>
-			</label>
-		{/if}
+		<NoReviewDuplicatePicker
+			duplicateOfPaperId={noReview.duplicateOfPaperId}
+			{candidates}
+			onPick={(paperId) => (noReview = { ...noReview, duplicateOfPaperId: paperId })}
+		/>
 	{/if}
 
 	{#if noReview.reason}
