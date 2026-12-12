@@ -16,6 +16,7 @@ import { flagOfRole } from '#api/handlers/flagCollection/flagCollectionService';
 import { flagBeforeReview, unlockedPieceOf } from './flagPieces';
 import { createNameMatcher, maskReviewDocument } from './reviewNameMask';
 import { hearsOfReviewedPapers } from '#lib/helpers/reviewedPapers';
+import { hasTextContent } from '#lib/helpers/tiptapText';
 import { announcePaperChange } from '#api/handlers/paper/paperSubmissionNotice';
 
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
@@ -58,29 +59,36 @@ export const noReviewReasonSchema = z.enum(
 );
 
 type NoReviewIssue =
-	'REASON_REQUIRED' | 'REASON_WITHOUT_NO_REVIEW' | 'DUPLICATE_REQUIRED' | 'DUPLICATE_NOT_DUPLICATE';
+	| 'REASON_REQUIRED'
+	| 'REASON_WITHOUT_NO_REVIEW'
+	| 'DUPLICATE_REQUIRED'
+	| 'DUPLICATE_NOT_DUPLICATE'
+	| 'COMMENT_REQUIRED';
 
 /**
  * What is wrong with the reason a verdict comes with, if anything: a review without feedback
- * names its reason (`complete`; a draft may still lack one) and, for a duplicate, the paper that
- * counts instead; other verdicts name neither.
+ * names its reason and a comment (`complete`; a draft may still lack them) and, for a duplicate,
+ * the paper that counts instead; other verdicts name neither, and only a duplicate names a paper.
  */
 function noReviewIssue({
 	verdict,
 	reason,
 	duplicateOfPaperId,
+	hasComment,
 	complete
 }: {
 	verdict: string;
 	reason: NoReviewReason | null | undefined;
 	duplicateOfPaperId: string | null | undefined;
+	hasComment: boolean;
 	complete: boolean;
 }): NoReviewIssue | undefined {
+	if (duplicateOfPaperId != null && reason !== 'DUPLICATE') return 'DUPLICATE_NOT_DUPLICATE';
 	if (verdict !== 'NOT_REVIEWED') return reason == null ? undefined : 'REASON_WITHOUT_NO_REVIEW';
-	if (reason == null) return complete ? 'REASON_REQUIRED' : undefined;
-	if (reason !== 'DUPLICATE')
-		return duplicateOfPaperId == null ? undefined : 'DUPLICATE_NOT_DUPLICATE';
-	return complete && duplicateOfPaperId == null ? 'DUPLICATE_REQUIRED' : undefined;
+	if (!complete) return undefined;
+	if (reason == null) return 'REASON_REQUIRED';
+	if (reason === 'DUPLICATE' && duplicateOfPaperId == null) return 'DUPLICATE_REQUIRED';
+	return hasComment ? undefined : 'COMMENT_REQUIRED';
 }
 
 const NO_REVIEW_ISSUES: Record<NoReviewIssue, { path: string; message: () => string }> = {
@@ -93,18 +101,22 @@ const NO_REVIEW_ISSUES: Record<NoReviewIssue, { path: string; message: () => str
 	DUPLICATE_NOT_DUPLICATE: {
 		path: 'duplicateOfPaperId',
 		message: () => m.noReviewDuplicateOnlyForDuplicate()
-	}
+	},
+	COMMENT_REQUIRED: { path: 'comments', message: () => m.noReviewCommentRequired() }
 };
 
 /**
  * The field-level check of a verdict's reason (`noReviewIssue`), for arguments naming the verdict
- * `verdictKey`. Loose: the other arguments pass through.
+ * `verdictKey` and the review's text `commentKey` (a TipTap document, or Markdown over MCP).
+ * Loose: the other arguments pass through.
  */
 export function noReviewArgsSchema({
 	verdictKey,
+	commentKey,
 	complete
 }: {
 	verdictKey: 'newStatus' | 'statusAfter';
+	commentKey: 'comments' | 'content';
 	complete: boolean;
 }) {
 	return z.looseObject({}).superRefine((args, ctx) => {
@@ -117,13 +129,23 @@ export function noReviewArgsSchema({
 			verdict: read(verdictKey) ?? '',
 			reason: reason.success ? reason.data : null,
 			duplicateOfPaperId: read('duplicateOfPaperId'),
+			hasComment: hasText(args[commentKey]),
 			complete
 		});
 		if (!issue) return;
 		const { path, message } = NO_REVIEW_ISSUES[issue];
-		ctx.addIssue({ code: 'custom', path: [path], message: message() });
+		// the text's own argument: `comments`, or `content` over MCP
+		ctx.addIssue({
+			code: 'custom',
+			path: [path === 'comments' ? commentKey : path],
+			message: message()
+		});
 	});
 }
+
+/** Whether a review's text, a TipTap document or Markdown, says anything. */
+const hasText = (value: unknown) =>
+	typeof value === 'string' ? value.trim() !== '' : hasTextContent(value);
 
 /** The reason of a review without feedback, as stored: none for the other verdicts. */
 export type NoReview = { reason: NoReviewReason; duplicateOfPaperId: string | null } | null;

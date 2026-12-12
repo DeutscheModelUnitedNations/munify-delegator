@@ -1,7 +1,7 @@
 import { m } from '#lib/paraglide/messages';
 import { getLocale } from '#lib/paraglide/runtime';
 import type { JSONContent } from '@tiptap/core';
-import { hasTextContent } from '../tiptapText';
+import { hasTextContent } from '#lib/helpers/tiptapText';
 import type { NoReviewReason } from '#lib/helpers/noReviewReasons';
 
 /**

@@ -22,6 +22,7 @@
 	import {
 		createPaperSortState,
 		paperHasReviews,
+		reviewProgress,
 		sortPapers,
 		sortPapersForReview
 	} from './paperSorting';
@@ -249,13 +250,6 @@
 
 		return result;
 	};
-
-	// Calculate review progress percentage (papers that have received at least one review)
-	const getReviewProgress = (papers: Paper[]) => {
-		if (papers.length === 0) return 0;
-		const reviewed = papers.filter((p) => paperHasReviews(p)).length;
-		return Math.round((reviewed / papers.length) * 100);
-	};
 </script>
 
 <!-- Status counts and review progress of a group; `xs` for the smaller agenda item rows. While the
@@ -282,7 +276,7 @@
 			class="{size === 'sm' ? 'text-sm' : 'text-xs'} text-base-content/60 ml-2"
 			class:blur-sm={focusMode.current}
 		>
-			{getReviewProgress(papers)}%
+			{reviewProgress(papers)}%
 		</span>
 	</div>
 {/snippet}

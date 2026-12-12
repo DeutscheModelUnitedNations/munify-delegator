@@ -8,9 +8,9 @@ ALTER TABLE "paper_review_draft" ADD COLUMN "duplicate_of_paper_id" text;--> sta
 ALTER TABLE "paper_review" ADD CONSTRAINT "paper_review_duplicate_of_paper_id_paper_id_fkey" FOREIGN KEY ("duplicate_of_paper_id") REFERENCES "paper"("id") ON DELETE SET NULL ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "paper_review_draft" ADD CONSTRAINT "paper_review_draft_duplicate_of_paper_id_paper_id_fkey" FOREIGN KEY ("duplicate_of_paper_id") REFERENCES "paper"("id") ON DELETE SET NULL ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "paper_review" ADD CONSTRAINT "paper_review_no_review_reason_iff_not_reviewed" CHECK (("status_after"::text is not distinct from 'NOT_REVIEWED') = ("no_review_reason" is not null));--> statement-breakpoint
-ALTER TABLE "paper_review" ADD CONSTRAINT "paper_review_duplicate_only_for_duplicate" CHECK ("duplicate_of_paper_id" is null or "no_review_reason"::text = 'DUPLICATE');--> statement-breakpoint
+ALTER TABLE "paper_review" ADD CONSTRAINT "paper_review_duplicate_only_for_duplicate" CHECK ("duplicate_of_paper_id" is null or "no_review_reason"::text is not distinct from 'DUPLICATE');--> statement-breakpoint
 ALTER TABLE "paper_review_draft" ADD CONSTRAINT "paper_review_draft_no_review_reason_only_not_reviewed" CHECK ("no_review_reason" is null or "status_after"::text = 'NOT_REVIEWED');--> statement-breakpoint
-ALTER TABLE "paper_review_draft" ADD CONSTRAINT "paper_review_draft_duplicate_only_for_duplicate" CHECK ("duplicate_of_paper_id" is null or "no_review_reason"::text = 'DUPLICATE');--> statement-breakpoint
+ALTER TABLE "paper_review_draft" ADD CONSTRAINT "paper_review_draft_duplicate_only_for_duplicate" CHECK ("duplicate_of_paper_id" is null or "no_review_reason"::text is not distinct from 'DUPLICATE');--> statement-breakpoint
 ALTER TABLE "paper_review_draft" DROP CONSTRAINT "paper_review_draft_status_after_verdict", ADD CONSTRAINT "paper_review_draft_status_after_verdict" CHECK ("status_after"::text in ('CHANGES_REQUESTED', 'ACCEPTED', 'NOT_REVIEWED'));--> statement-breakpoint
 -- A review (or review draft) giving no feedback because the paper is a duplicate names the paper
 -- that counts instead: another handed-in paper of the same delegation, so the authors can open
@@ -46,3 +46,32 @@ CREATE CONSTRAINT TRIGGER "paper_review_duplicate_same_delegation" AFTER INSERT 
 	DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "paper_review_duplicate_same_delegation"();--> statement-breakpoint
 CREATE CONSTRAINT TRIGGER "paper_review_draft_duplicate_same_delegation" AFTER INSERT OR UPDATE ON "paper_review_draft"
 	DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "paper_review_duplicate_same_delegation"();
+--> statement-breakpoint
+-- A review without feedback is no review for the statistics: a paper handed in again after one
+-- counts as waiting, not as reviewed (`has_review`). `::text`: the new enum value cannot be used
+-- in the transaction that adds it.
+DROP MATERIALIZED VIEW "statistics_papers";--> statement-breakpoint
+CREATE MATERIALIZED VIEW "statistics_papers" AS
+SELECT
+	d.conference_id,
+	p.type,
+	p.status,
+	EXISTS (
+		SELECT 1
+		FROM paper_version v
+		JOIN paper_review r ON r.paper_version_id = v.id
+		WHERE v.paper_id = p.id AND r.status_after::text <> 'NOT_REVIEWED'
+	) AS has_review,
+	co.id AS committee_id,
+	co.name AS committee_name,
+	co.abbreviation AS committee_abbreviation,
+	count(*)::int AS count
+FROM paper p
+JOIN delegation d ON d.id = p.delegation_id
+LEFT JOIN committee_agenda_item ai ON ai.id = p.agenda_item_id
+LEFT JOIN committee co ON co.id = ai.committee_id
+GROUP BY 1, 2, 3, 4, 5, 6, 7
+WITH DATA;--> statement-breakpoint
+CREATE UNIQUE INDEX "statistics_papers_key" ON "statistics_papers" (
+	"conference_id", "type", "status", "has_review", "committee_id"
+) NULLS NOT DISTINCT;

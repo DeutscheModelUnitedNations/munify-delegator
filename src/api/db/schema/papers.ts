@@ -148,7 +148,7 @@ export const paperReview = snakeCase.table(
 		),
 		check(
 			'paper_review_duplicate_only_for_duplicate',
-			sql`${table.duplicateOfPaperId} is null or ${table.noReviewReason}::text = 'DUPLICATE'`
+			sql`${table.duplicateOfPaperId} is null or ${table.noReviewReason}::text is not distinct from 'DUPLICATE'`
 		)
 	]
 );
@@ -213,7 +213,7 @@ export const paperReviewDraft = snakeCase.table(
 		),
 		check(
 			'paper_review_draft_duplicate_only_for_duplicate',
-			sql`${table.duplicateOfPaperId} is null or ${table.noReviewReason}::text = 'DUPLICATE'`
+			sql`${table.duplicateOfPaperId} is null or ${table.noReviewReason}::text is not distinct from 'DUPLICATE'`
 		)
 	]
 );

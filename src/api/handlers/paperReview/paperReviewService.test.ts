@@ -100,8 +100,26 @@ describe('maskedReviewComments', () => {
 });
 
 describe('noReviewArgsSchema', () => {
-	const sending = noReviewArgsSchema({ verdictKey: 'newStatus', complete: true });
-	const drafting = noReviewArgsSchema({ verdictKey: 'statusAfter', complete: false });
+	const sending = noReviewArgsSchema({
+		verdictKey: 'newStatus',
+		commentKey: 'comments',
+		complete: true
+	});
+	const drafting = noReviewArgsSchema({
+		verdictKey: 'statusAfter',
+		commentKey: 'comments',
+		complete: false
+	});
+	const assistant = noReviewArgsSchema({
+		verdictKey: 'statusAfter',
+		commentKey: 'content',
+		complete: true
+	});
+	const comments = {
+		type: 'doc',
+		content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Bitte reicht es neu ein.' }] }]
+	};
+	const emptyComments = { type: 'doc', content: [{ type: 'paragraph' }] };
 	const issuesOf = (result: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
 		result.error?.issues.map((issue) => issue.path.join('.')) ?? [];
 
@@ -118,13 +136,17 @@ describe('noReviewArgsSchema', () => {
 	});
 
 	test('needs a reason to send a review without feedback, but not to save a draft of one', () => {
-		expect(issuesOf(sending.safeParse({ newStatus: 'NOT_REVIEWED' }))).toEqual(['noReviewReason']);
+		expect(issuesOf(sending.safeParse({ newStatus: 'NOT_REVIEWED', comments }))).toEqual([
+			'noReviewReason'
+		]);
 		expect(drafting.safeParse({ statusAfter: 'NOT_REVIEWED' }).success).toBe(true);
 	});
 
 	test('needs the paper that counts to send a duplicate, not to save a draft of one', () => {
 		expect(
-			issuesOf(sending.safeParse({ newStatus: 'NOT_REVIEWED', noReviewReason: 'DUPLICATE' }))
+			issuesOf(
+				sending.safeParse({ newStatus: 'NOT_REVIEWED', noReviewReason: 'DUPLICATE', comments })
+			)
 		).toEqual(['duplicateOfPaperId']);
 		expect(
 			drafting.safeParse({ statusAfter: 'NOT_REVIEWED', noReviewReason: 'DUPLICATE' }).success
@@ -133,23 +155,73 @@ describe('noReviewArgsSchema', () => {
 			sending.safeParse({
 				newStatus: 'NOT_REVIEWED',
 				noReviewReason: 'DUPLICATE',
-				duplicateOfPaperId: 'p2'
+				duplicateOfPaperId: 'p2',
+				comments
 			}).success
 		).toBe(true);
 	});
 
-	test('refuses a duplicate for another reason', () => {
+	test('refuses a duplicate for another reason, for no reason and for an ordinary verdict', () => {
 		expect(
 			issuesOf(
 				sending.safeParse({
 					newStatus: 'NOT_REVIEWED',
 					noReviewReason: 'WRONG_PAPER_TYPE',
-					duplicateOfPaperId: 'p2'
+					duplicateOfPaperId: 'p2',
+					comments
 				})
 			)
 		).toEqual(['duplicateOfPaperId']);
 		expect(
-			sending.safeParse({ newStatus: 'NOT_REVIEWED', noReviewReason: 'NOT_REVIEWABLE' }).success
+			issuesOf(drafting.safeParse({ statusAfter: 'NOT_REVIEWED', duplicateOfPaperId: 'p2' }))
+		).toEqual(['duplicateOfPaperId']);
+		expect(
+			issuesOf(drafting.safeParse({ statusAfter: 'ACCEPTED', duplicateOfPaperId: 'p2' }))
+		).toEqual(['duplicateOfPaperId']);
+		expect(
+			sending.safeParse({ newStatus: 'NOT_REVIEWED', noReviewReason: 'NOT_REVIEWABLE', comments })
+				.success
+		).toBe(true);
+	});
+
+	test('needs a comment to send a review without feedback, not to save a draft of one', () => {
+		expect(
+			issuesOf(
+				sending.safeParse({
+					newStatus: 'NOT_REVIEWED',
+					noReviewReason: 'OTHER',
+					comments: emptyComments
+				})
+			)
+		).toEqual(['comments']);
+		expect(
+			drafting.safeParse({
+				statusAfter: 'NOT_REVIEWED',
+				noReviewReason: 'OTHER',
+				comments: emptyComments
+			}).success
+		).toBe(true);
+		expect(sending.safeParse({ newStatus: 'ACCEPTED', comments: emptyComments }).success).toBe(
+			true
+		);
+	});
+
+	test("reads an assistant draft's Markdown as its comment", () => {
+		expect(
+			issuesOf(
+				assistant.safeParse({
+					statusAfter: 'NOT_REVIEWED',
+					noReviewReason: 'OTHER',
+					content: '   '
+				})
+			)
+		).toEqual(['content']);
+		expect(
+			assistant.safeParse({
+				statusAfter: 'NOT_REVIEWED',
+				noReviewReason: 'OTHER',
+				content: 'Bitte reicht es neu ein.'
+			}).success
 		).toBe(true);
 	});
 });

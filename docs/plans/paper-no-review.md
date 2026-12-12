@@ -19,8 +19,8 @@ Built (PR #812). Settled with the product owner:
   item and type are fixed at creation). The "you already have a paper on this" warning ignores
   papers with No review.
 - Duplicates point to the paper that counts, always one of the **same delegation**.
-- Visible to the team, the authors and their supervisors (with the reason); hidden from everyone
-  else, i.e. the other delegates' "conference papers" and `agenda_item_papers`.
+- Visible to the team, the delegation and its supervisors (with the reason); hidden from everyone
+  else, i.e. the other delegations' "conference papers" and `agenda_item_papers`.
 - The No review entry stays in the paper's timeline, for the author too.
 - Participants get a mail with its own wording, naming the reason.
 - Left out of the statistics' totals; counted again once resubmitted.
@@ -77,8 +77,9 @@ place saying what was wrong; for the others it keeps the tone personal). Snippet
 - **Visibility** (`paperPermissions.ts`): `submittedPaperOfSeatConference` excludes
   `NOT_REVIEWED` besides `DRAFT`; the own-delegation, supervisor and team rules stay. Same for the
   CHASE rule (a paper with an earlier accepted version that now has No review is not taken over).
-  Supervisors read no reviews otherwise; `paperReviewPermissions.ts` lets them read the
-  `NOT_REVIEWED` reviews of their delegations' papers (reason, duplicate, comment), reviewer masked.
+  Delegation members besides the author and supervisors read no reviews otherwise;
+  `paperReviewPermissions.ts` lets them read the `NOT_REVIEWED` reviews of the delegation's papers
+  (reason, duplicate, comment) as the author does: the reviewer's name only without `anonymousAs`.
   `agenda_item_papers` follows (it reads through the delegates' view; check and test it).
 - Paper versions: the version a No review was given to gets status `NOT_REVIEWED`, as with the
   other verdicts.
@@ -88,10 +89,11 @@ place saying what was wrong; for the others it keeps the tone personal). Snippet
 
 ## 3. Mail
 
-`PAPER_REVIEWED` stays the kind (one mail per review, same paging and log); `emailContent.ts`
-picks a separate subject/body when `statusAfter = NOT_REVIEWED`: "Your paper was not reviewed",
-the reason's standard text, the comment, the button to the paper (for `DUPLICATE` also to the
-other paper). Preview in `emailPreview.ts`.
+Built as its own kind, `PAPER_NOT_REVIEWED` (own switch and texts, same paging and log as
+`PAPER_REVIEWED`, which `NOT_REVIEWED` reviews no longer send): "Your paper was not reviewed", the
+reason's standard text (`{reason}`) and the button to the paper. Like `PAPER_REVIEWED` it carries
+no review text: the comment and, for `DUPLICATE`, the link to the paper that counts are on the
+paper's page. Preview in `emailPreview.ts`.
 
 ## 4. Statistics
 
@@ -114,8 +116,10 @@ them.
   duplicate.
 - Status badge, icon, translations (`enumTranslations`, `enumIcons`, `Status.svelte`,
   `PaperStatusBadges`), sorting (`paperSorting.ts`: with the done ones, after accepted).
-- **Timeline** (`paperTimeline.ts`, `PaperReviewTimeline.svelte`): No review entry with the
-  reason and, for duplicates, a link — for authors, supervisors and team.
+- **Paper history** (`PaperHistory.svelte`): the No review entry with the reason and, for
+  duplicates, a link, for everyone who reads the review. The statistics timeline
+  (`paperTimeline.ts`, `PaperReviewTimeline.svelte`) only counts reviews per week and leaves
+  `NOT_REVIEWED` out.
 - **Paper page for authors**: a box above the paper with the reason, its standard text and the
   comment; for wrong topic/type a button "Start a new paper" (prefilled delegation).
 - **Existing-paper warning** (`paperhub/existingPaper.ts`): `existingPaperWhere` excludes

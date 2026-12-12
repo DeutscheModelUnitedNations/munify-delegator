@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { duplicateCandidates } from './noReviewCandidates';
+import { duplicateCandidates, keptDuplicate } from './noReviewCandidates';
 
 const paper = (
 	id: string,
@@ -25,5 +25,20 @@ describe('duplicateCandidates', () => {
 		const [candidate] = duplicateCandidates({ paperId: 'a', papers: [paper('b')] });
 		expect(candidate?.label).toContain('Klimaschutz');
 		expect(candidate?.label).toContain('3');
+	});
+});
+
+describe('keptDuplicate', () => {
+	const candidates = [{ id: 'p2', label: 'Positionspapier' }];
+	test('keeps a duplicate that still qualifies, and none', () => {
+		const still = { reason: 'DUPLICATE' as const, duplicateOfPaperId: 'p2' };
+		expect(keptDuplicate({ noReview: still, candidates })).toBe(still);
+		const none = { reason: 'DUPLICATE' as const, duplicateOfPaperId: null };
+		expect(keptDuplicate({ noReview: none, candidates: [] })).toBe(none);
+	});
+	test('clears only the duplicate once it no longer qualifies', () => {
+		expect(
+			keptDuplicate({ noReview: { reason: 'DUPLICATE', duplicateOfPaperId: 'p3' }, candidates })
+		).toEqual({ reason: 'DUPLICATE', duplicateOfPaperId: null });
 	});
 });

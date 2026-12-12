@@ -130,7 +130,11 @@ schemaBuilder.mutationFields((t) => ({
 					'When another reviewer is already working on a review of the paper (a draft of its current version) and the caller has no draft of it yet, the call answers CONFLICT and writes nothing, so that two people do not review the same paper. Tell the user and set this to true only once they want a draft all the same.'
 			})
 		},
-		validate: noReviewArgsSchema({ verdictKey: 'statusAfter', complete: true }),
+		validate: noReviewArgsSchema({
+			verdictKey: 'statusAfter',
+			commentKey: 'content',
+			complete: true
+		}),
 		extensions: mcpTool({ textArguments: ['content'], idempotent: true }),
 		resolve: async (_root, args, ctx) => {
 			const { reviewerId } = await assertCanReviewPaper({ ctx, paperId: args.paperId });
@@ -178,7 +182,11 @@ schemaBuilder.mutationFields((t) => ({
 			})
 		},
 		// the editor saves a reason still being picked
-		validate: noReviewArgsSchema({ verdictKey: 'statusAfter', complete: false }),
+		validate: noReviewArgsSchema({
+			verdictKey: 'statusAfter',
+			commentKey: 'comments',
+			complete: false
+		}),
 		resolve: async (_root, args, ctx) => {
 			const { reviewerId } = await assertCanReviewPaper({ ctx, paperId: args.paperId });
 			const saved = await saveReviewDraft({

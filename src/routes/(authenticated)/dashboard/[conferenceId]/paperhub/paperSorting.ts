@@ -1,6 +1,7 @@
 import { SvelteMap } from 'svelte/reactivity';
 import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
 import { splitRole, type ConferenceRoleKind } from '#lib/helpers/conferenceRole';
+import { countsInPaperStatistics } from '#lib/helpers/paperStatistics';
 
 export type PaperSortKey =
 	'country' | 'type' | 'status' | 'createdAt' | 'updatedAt' | 'firstSubmittedAt';
@@ -105,6 +106,18 @@ export function sortPapersForReview<P extends ReviewOrderPaper>(papers: P[]): P[
 /** Whether any version of the paper has been reviewed. */
 export const paperHasReviews = (paper: { versions: { reviews: { id: string }[] }[] }) =>
 	paper.versions.some((version) => version.reviews.length > 0);
+
+/**
+ * The share of papers that have received at least one review, in percent, of the papers the
+ * statistics count: one sent back without a review (`NOT_REVIEWED`) counts in neither.
+ */
+export function reviewProgress(
+	papers: { status: string; versions: { reviews: { id: string }[] }[] }[]
+) {
+	const counted = papers.filter((paper) => countsInPaperStatistics(paper.status));
+	if (counted.length === 0) return 0;
+	return Math.round((counted.filter(paperHasReviews).length / counted.length) * 100);
+}
 
 /**
  * The sort column of each paper table, keyed by the group (agenda item) it belongs to. Clicking a

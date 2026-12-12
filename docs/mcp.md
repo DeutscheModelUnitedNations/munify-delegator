@@ -82,7 +82,8 @@ the assistant sets only after asking.
 
 A draft may propose **No review** (`statusAfter: NOT_REVIEWED`) with `noReviewReason` (and
 `duplicateOfPaperId` for `DUPLICATE`, a paper of the same delegation); the reviewer still sends it
-in the app. `paper_queue` and `paper_reviews` show the reason of earlier reviews.
+in the app. `paper_queue` shows the reason of a paper's latest review only (null once an ordinary
+review followed); `paper_reviews` shows every review with its reason.
 
 The preparation guide (`docs/plans/guide.md`) is written over MCP as well, so an assistant can
 move the old guide.dmun.de in. `graphql_query` reads pages (`guideLibrary`, `guidePage` with

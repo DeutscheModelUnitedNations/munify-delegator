@@ -11,6 +11,7 @@ import { callerUserId } from '#api/services/authHelper/utils';
 import { liveRule, liveWhere, type CallerFacts } from '#api/services/authHelper/callerFacts';
 import {
 	paperOfTeamConference,
+	submittedPaperOfOwnDelegation,
 	submittedPaperOfSupervisedDelegation
 } from '../paper/paperPermissions';
 import { m } from '#lib/paraglide/messages';
@@ -47,19 +48,31 @@ export function registerPaperReviewAbilities() {
 		)
 	);
 
-	// Supervisors read why a paper of the delegations they supervise came back without a review
-	// (`NOT_REVIEWED`: reason, duplicate, comment), never who gave it. Other reviews stay between
-	// authors and the team.
-	abilityBuilder.paperReview.allow('read').when(
-		liveRule((args) => {
-			const paper = submittedPaperOfSupervisedDelegation(args);
-			const where = hop(paper, (paper) => ({
-				statusAfter: 'NOT_REVIEWED' as const,
-				paperVersion: { paper }
-			}));
-			return where && { where, columns: { reviewerId: false } };
-		})
-	);
+	// Why a paper came back without a review (`NOT_REVIEWED`: reason, duplicate, comment) reaches
+	// the whole delegation and its supervisors, as it reaches the author: the reviewer's name only
+	// when the review was not published under a team name. Other reviews stay between the authors
+	// and the team.
+	for (const paperRule of [submittedPaperOfOwnDelegation, submittedPaperOfSupervisedDelegation]) {
+		abilityBuilder.paperReview.allow('read').when(
+			liveWhere((args) =>
+				hop(paperRule(args), (paper) => ({
+					statusAfter: 'NOT_REVIEWED' as const,
+					anonymousAs: { isNull: true } as const,
+					paperVersion: { paper }
+				}))
+			)
+		);
+		abilityBuilder.paperReview.allow('read').when(
+			liveRule((args) => {
+				const where = hop(paperRule(args), (paper) => ({
+					statusAfter: 'NOT_REVIEWED' as const,
+					anonymousAs: { isNotNull: true } as const,
+					paperVersion: { paper }
+				}));
+				return where && { where, columns: { reviewerId: false } };
+			})
+		);
+	}
 
 	// The paper team (`reviewPapers`: reviewer, project management, participant care, team
 	// coordinator, content lead) reads the reviews of the conference's papers.

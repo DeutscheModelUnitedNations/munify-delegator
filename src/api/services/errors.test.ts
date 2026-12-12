@@ -1,3 +1,4 @@
+import { m } from '#lib/paraglide/messages';
 import { describe, expect, it, test } from 'vitest';
 import { GraphQLError } from 'graphql';
 import { RumbleErrorSafe, assertFindFirstExists } from '@m1212e/rumble';
@@ -99,12 +100,25 @@ describe('databaseRuleError', () => {
 		['calendar_entry_track_runs_on_day', 'INVALID_INPUT'],
 		['one_part_per_conference', 'CONFLICT'],
 		['chat_message_hidden_is_final', 'CONFLICT'],
-		['chat_message_hidden_not_in_team_chat', 'FORBIDDEN']
+		['chat_message_hidden_not_in_team_chat', 'FORBIDDEN'],
+		['paper_review_duplicate_same_delegation', 'INVALID_INPUT'],
+		['paper_review_draft_duplicate_same_delegation', 'INVALID_INPUT']
 	])('answers %s as %s, at the same place', (constraint, code) => {
 		const error = databaseRuleError(failed({ code: '23514', constraint }));
 		expect(error?.extensions.code).toBe(code);
 		expect(error?.path).toEqual(['createCalendarEntry']);
 		expect(error?.originalError).toBeUndefined();
+	});
+
+	test('names the duplicate rule in its own words', () => {
+		for (const constraint of [
+			'paper_review_duplicate_same_delegation',
+			'paper_review_draft_duplicate_same_delegation'
+		]) {
+			expect(databaseRuleError(failed({ code: '23514', constraint }))?.message).toBe(
+				m.noReviewDuplicateOtherDelegation()
+			);
+		}
 	});
 
 	test('leaves other errors to the masking', () => {

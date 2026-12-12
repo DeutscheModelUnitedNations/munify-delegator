@@ -408,7 +408,7 @@
         "schema": "public",
         "table": "paper_review",
         "name": "paper_review_duplicate_only_for_duplicate",
-        "value": "\"duplicate_of_paper_id\" is null or \"no_review_reason\"::text = 'DUPLICATE'",
+        "value": "\"duplicate_of_paper_id\" is null or \"no_review_reason\"::text is not distinct from 'DUPLICATE'",
         "entityType": "checks"
       }
     },
@@ -428,7 +428,7 @@
         "schema": "public",
         "table": "paper_review_draft",
         "name": "paper_review_draft_duplicate_only_for_duplicate",
-        "value": "\"duplicate_of_paper_id\" is null or \"no_review_reason\"::text = 'DUPLICATE'",
+        "value": "\"duplicate_of_paper_id\" is null or \"no_review_reason\"::text is not distinct from 'DUPLICATE'",
         "entityType": "checks"
       }
     },

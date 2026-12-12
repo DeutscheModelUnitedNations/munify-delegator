@@ -3189,6 +3189,7 @@
 	"noResults": "No results",
 	"noReviewBack": "Give a verdict after all",
 	"noReviewButton": "No review: send back without feedback",
+	"noReviewCommentRequired": "Add a comment saying why the paper gets no review.",
 	"noReviewConfirmReason": "The paper goes back without a review. Reason: {reason}",
 	"noReviewDuplicateLabel": "Paper that counts instead",
 	"noReviewDuplicateLink": "Go to the paper that counts",

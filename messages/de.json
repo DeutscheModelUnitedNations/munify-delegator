@@ -3189,6 +3189,7 @@
 	"noResults": "Keine Ergebnisse",
 	"noReviewBack": "Doch bewerten",
 	"noReviewButton": "Kein Review: ohne Feedback zurückgeben",
+	"noReviewCommentRequired": "Schreib dazu, warum das Papier kein Review bekommt.",
 	"noReviewConfirmReason": "Das Papier geht ohne Review zurück. Grund: {reason}",
 	"noReviewDuplicateLabel": "Papier, das stattdessen zählt",
 	"noReviewDuplicateLink": "Zum Papier, das zählt",

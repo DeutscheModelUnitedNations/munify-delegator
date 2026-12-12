@@ -126,9 +126,9 @@ Zwei Versionen vergleichst du so: Klicke bei einer Version auf **Mit einer ander
 ## Wer was sieht {#who-sees-what}
 
 - **Du** siehst alle deine Papiere mit allen Versionen und allem Feedback, Entwürfe eingeschlossen.
-- **Deine Delegation** liest deine eingereichten Papiere unter **Konferenz-Papiere**, im Lesemodus und nur in der neuesten Version. Entwürfe und Feedback sehen die anderen Mitglieder nicht.
-- **Deine Betreuenden** lesen die eingereichten Papiere deiner Delegation (siehe unten).
-- **Alle mit einem Platz auf der Konferenz** lesen dein eingereichtes Papier unter **Konferenz-Papiere**, im Lesemodus und nur in der zuletzt eingereichten Version. Das sind die Mitglieder aller Delegationen, Einzelteilnehmende mit einer Rolle und ihre Betreuenden. Sie sehen, welche Delegation das Papier geschrieben hat. Entwürfe, Papiere mit **Kein Review**, frühere Versionen, den Status und das Feedback sehen sie nicht, auch nicht, wer aus deiner Delegation es geschrieben hat.
+- **Deine Delegation** liest deine eingereichten Papiere unter **Konferenz-Papiere**, im Lesemodus und nur in der neuesten Version. Entwürfe und Feedback sehen die anderen Mitglieder nicht; nur bei **Kein Review** lesen sie den Grund.
+- **Deine Betreuenden** lesen die eingereichten Papiere deiner Delegation (siehe unten), bei **Kein Review** mit dem Grund.
+- **Alle mit einem Platz auf der Konferenz** lesen dein eingereichtes Papier unter **Konferenz-Papiere**, im Lesemodus und nur in der zuletzt eingereichten Version. Das sind die Mitglieder aller anderen Delegationen, Einzelteilnehmende mit einer Rolle und ihre Betreuenden. Sie sehen, welche Delegation das Papier geschrieben hat. Entwürfe, Papiere mit **Kein Review**, frühere Versionen, den Status und das Feedback sehen sie nicht, auch nicht, wer aus deiner Delegation es geschrieben hat.
 - **Das Team** liest alle Papiere der Konferenz und begutachtet die eingereichten.
 
 Die Papiere der anderen erscheinen erst, wenn das Team die Rollen veröffentlicht hat. Wer keinen Platz hat oder nicht an der Konferenz teilnimmt, sieht keine fremden Papiere.

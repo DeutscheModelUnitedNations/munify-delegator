@@ -17,7 +17,7 @@
 	import { browser } from '$app/env';
 	import PaperHistory from './PaperHistory.svelte';
 	import ReviewStatusPicker from './ReviewStatusPicker.svelte';
-	import { hasTextContent } from '../tiptapText';
+	import { hasTextContent } from '#lib/helpers/tiptapText';
 	import { unlockedPiece, type UnlockedPiece } from './unlockedPiece';
 	import { reviewSentPopup } from './reviewSentPopup';
 	import {
@@ -36,7 +36,7 @@
 		NO_NO_REVIEW,
 		type EditorNoReview
 	} from './reviewDraft';
-	import { duplicateCandidates } from './noReviewCandidates';
+	import { duplicateCandidates, keptDuplicate } from './noReviewCandidates';
 	import NoReviewConfirmLine from './NoReviewConfirmLine.svelte';
 	import { createDraftSaver } from './reviewDraftSaver.svelte.js';
 	import { hasErrorCode } from '#lib/api/errorCodes';
@@ -222,6 +222,13 @@
 			? { reason: initialDraft.noReviewReason, duplicateOfPaperId: initialDraft.duplicateOfPaperId }
 			: NO_NO_REVIEW
 	);
+	// A duplicate that stopped qualifying (handed back as a draft, sent back without a review by
+	// someone else) is cleared, so saves keep working; sending then asks for another one.
+	$effect(() => {
+		if (!reviewedPaper) return;
+		const kept = keptDuplicate({ noReview, candidates });
+		if (kept !== noReview) noReview = kept;
+	});
 	let isSubmitting = $state(false);
 	let showConfirmModal = $state(false);
 	let showDiscardModal = $state(false);

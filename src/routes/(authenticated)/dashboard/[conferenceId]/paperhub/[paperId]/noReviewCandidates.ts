@@ -41,3 +41,20 @@ export function duplicateCandidates({
 			})
 		}));
 }
+
+/**
+ * The editor's reason with its duplicate cleared when that paper no longer qualifies (handed back
+ * as a draft, sent back without a review): the same object while it still does, so nothing is
+ * saved needlessly. The reason and the text stay; sending needs a new duplicate.
+ */
+export function keptDuplicate<N extends { duplicateOfPaperId: string | null }>({
+	noReview,
+	candidates
+}: {
+	noReview: N;
+	candidates: DuplicateCandidate[];
+}): N {
+	const id = noReview.duplicateOfPaperId;
+	if (id === null || candidates.some((candidate) => candidate.id === id)) return noReview;
+	return { ...noReview, duplicateOfPaperId: null };
+}
