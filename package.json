@@ -275,7 +275,8 @@
 		"@sveltejs/kit@3.2.0": "patches/@sveltejs%2Fkit@3.2.0.patch",
 		"js-aruco2@2.0.0": "patches/js-aruco2@2.0.0.patch",
 		"@pdf-lib/fontkit@1.1.1": "patches/@pdf-lib%2Ffontkit@1.1.1.patch",
-		"svelte-maplibre@2.0.1": "patches/svelte-maplibre@2.0.1.patch"
+		"svelte-maplibre@2.0.1": "patches/svelte-maplibre@2.0.1.patch",
+		"@m1212e/rumble@0.35.0": "patches/@m1212e%2Frumble@0.35.0.patch"
 	},
 	"imports": {
 		"#lib": "./src/lib/index.js",

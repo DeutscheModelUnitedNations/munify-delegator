@@ -206,6 +206,7 @@
   },
   "patchedDependencies": {
     "svelte-maplibre@2.0.1": "patches/svelte-maplibre@2.0.1.patch",
+    "@m1212e/rumble@0.35.0": "patches/@m1212e%2Frumble@0.35.0.patch",
     "@sveltejs/kit@3.2.0": "patches/@sveltejs%2Fkit@3.2.0.patch",
     "js-aruco2@2.0.0": "patches/js-aruco2@2.0.0.patch",
     "sveltekit-breadcrumbs@0.0.9": "patches/sveltekit-breadcrumbs@0.0.9.patch",
