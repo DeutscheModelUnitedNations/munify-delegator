@@ -93,7 +93,7 @@ unless `prefersReducedMotion` (then `instant`).
 big buttons side by side, and a small square ban button (`ph-prohibit`, tooltip, `aria-label`) to
 their right for **No review** (`NOT_REVIEWED`). Picking it widens it into its title, shrinks the
 verdicts (`btn-sm`) and shows `NoReviewPanel.svelte`: reason select (`OTHER` last, with a warning),
-the duplicate paper of the same delegation (`noReviewCandidates.ts`) for `DUPLICATE`, and the
+the duplicate paper of the same delegation (`NoReviewDuplicatePicker.svelte`, `noReviewCandidates.ts`) for `DUPLICATE`, and the
 participants' standard text (`#lib/helpers/noReviewReasons`). The reason is saved with the draft
 (`noReviewOf`, `verdictComplete` in `reviewDraft.ts`). Authors and supervisors see
 `NoReviewNotice.svelte` on the paper (reason, duplicate link, "start a new paper" for a wrong agenda
