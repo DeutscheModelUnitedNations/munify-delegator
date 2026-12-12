@@ -10,7 +10,11 @@
 	interface Props {
 		conferenceId: string;
 		conference: NonNullable<MyConferenceParticipation['conference']>;
-		delegationMember: NonNullable<MyConferenceParticipation['delegationMember']>;
+		/**
+		 * Never null while the dashboard shows this, but a live update that ends the membership (left,
+		 * delegation deleted) reaches the deriveds here once more before the dashboard moves on (#817).
+		 */
+		delegationMember: MyConferenceParticipation['delegationMember'];
 		user: CurrentUser;
 		status: MyConferenceParticipation['participantStatus'] | null;
 		ofAge: boolean;
@@ -28,34 +32,37 @@
 		selectionInProgress
 	}: Props = $props();
 
-	const delegationMemberId = $derived(delegationMember.id);
-	const delegationRole = $derived(splitRole(delegationMember.delegation.assignedRole));
+	const delegationMemberId = $derived(delegationMember?.id);
+	const delegation = $derived(delegationMember?.delegation);
+	const delegationRole = $derived(splitRole(delegation?.assignedRole));
 </script>
 
-<ParticipantStages
-	{conferenceId}
-	conferenceState={conference.state}
-	userId={user.sub}
-	assignmentReleased={conference.assignmentReleased}
-	{selectionInProgress}
-	application={{
-		participantType: 'delegation',
-		applied: delegationMember.delegation.applied,
-		supportId: delegationMember.delegation.id
-	}}
-	accepted={!!delegationMember.delegation.assignedRole}
-	{status}
-	{ofAge}
-	certificateRole={{
-		country: delegationRole.nation,
-		nonStateActor: delegationRole.nonStateActor,
-		assignedCommittee: delegationMember.assignedCommittee
-	}}
->
-	{#snippet registration()}
-		<DelegationRegistrationStage {conferenceId} {delegationMemberId} />
-	{/snippet}
-	{#snippet preparation()}
-		<DelegationPreparationStage {conferenceId} {delegationMember} />
-	{/snippet}
-</ParticipantStages>
+{#if delegationMember && delegationMemberId && delegation}
+	<ParticipantStages
+		{conferenceId}
+		conferenceState={conference.state}
+		userId={user.sub}
+		assignmentReleased={conference.assignmentReleased}
+		{selectionInProgress}
+		application={{
+			participantType: 'delegation',
+			applied: delegation.applied,
+			supportId: delegation.id
+		}}
+		accepted={!!delegation.assignedRole}
+		{status}
+		{ofAge}
+		certificateRole={{
+			country: delegationRole.nation,
+			nonStateActor: delegationRole.nonStateActor,
+			assignedCommittee: delegationMember.assignedCommittee
+		}}
+	>
+		{#snippet registration()}
+			<DelegationRegistrationStage {conferenceId} {delegationMemberId} />
+		{/snippet}
+		{#snippet preparation()}
+			<DelegationPreparationStage {conferenceId} {delegationMember} />
+		{/snippet}
+	</ParticipantStages>
+{/if}

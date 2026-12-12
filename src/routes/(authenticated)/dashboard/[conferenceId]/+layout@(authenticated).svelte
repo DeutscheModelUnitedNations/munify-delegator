@@ -22,6 +22,10 @@
 	<title>{fullTitle({ title: pageTitle, dev })}</title>
 </svelte:head>
 
-<ConferenceShell {conferenceId}>
-	{@render children()}
-</ConferenceShell>
+<!-- Leaving the conference, `params` can already be the next route's (no `conferenceId`) while
+this layout is still on screen; its menus would build links without the id (#816). -->
+{#if conferenceId}
+	<ConferenceShell {conferenceId}>
+		{@render children()}
+	</ConferenceShell>
+{/if}
