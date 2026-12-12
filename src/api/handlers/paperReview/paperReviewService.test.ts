@@ -8,8 +8,12 @@ vi.mock('#api/db/db', async () => ({
 vi.mock('#api/handlers/paper/paperSubmissionNotice', () => ({ announcePaperChange: vi.fn() }));
 vi.mock('#api/pubsub', () => ({}));
 
-const { maskedReviewComments, reviewAnonymityArgsSchema, reviewAnonymousNameSchema } =
-	await import('./paperReviewService');
+const {
+	maskedReviewComments,
+	noReviewArgsSchema,
+	reviewAnonymityArgsSchema,
+	reviewAnonymousNameSchema
+} = await import('./paperReviewService');
 
 describe('reviewAnonymousNameSchema', () => {
 	test('trims the name', () => {
@@ -90,5 +94,60 @@ describe('maskedReviewComments', () => {
 		expect(masked.get('gone')).toBeUndefined();
 		expect(masked.get('nameless')).toBeUndefined();
 		expect(masked.get('broken')).toBeUndefined();
+	});
+});
+
+describe('noReviewArgsSchema', () => {
+	const sending = noReviewArgsSchema({ verdictKey: 'newStatus', complete: true });
+	const drafting = noReviewArgsSchema({ verdictKey: 'statusAfter', complete: false });
+	const issuesOf = (result: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
+		result.error?.issues.map((issue) => issue.path.join('.')) ?? [];
+
+	test('passes the ordinary verdicts without a reason, and the other arguments through', () => {
+		const result = sending.safeParse({ newStatus: 'ACCEPTED', paperId: 'p1' });
+		expect(result.success).toBe(true);
+		expect(result.data).toEqual({ newStatus: 'ACCEPTED', paperId: 'p1' });
+	});
+
+	test('refuses a reason with an ordinary verdict', () => {
+		expect(issuesOf(sending.safeParse({ newStatus: 'ACCEPTED', noReviewReason: 'OTHER' }))).toEqual(
+			['noReviewReason']
+		);
+	});
+
+	test('needs a reason to send a review without feedback, but not to save a draft of one', () => {
+		expect(issuesOf(sending.safeParse({ newStatus: 'NOT_REVIEWED' }))).toEqual(['noReviewReason']);
+		expect(drafting.safeParse({ statusAfter: 'NOT_REVIEWED' }).success).toBe(true);
+	});
+
+	test('needs the paper that counts to send a duplicate, not to save a draft of one', () => {
+		expect(
+			issuesOf(sending.safeParse({ newStatus: 'NOT_REVIEWED', noReviewReason: 'DUPLICATE' }))
+		).toEqual(['duplicateOfPaperId']);
+		expect(
+			drafting.safeParse({ statusAfter: 'NOT_REVIEWED', noReviewReason: 'DUPLICATE' }).success
+		).toBe(true);
+		expect(
+			sending.safeParse({
+				newStatus: 'NOT_REVIEWED',
+				noReviewReason: 'DUPLICATE',
+				duplicateOfPaperId: 'p2'
+			}).success
+		).toBe(true);
+	});
+
+	test('refuses a duplicate for another reason', () => {
+		expect(
+			issuesOf(
+				sending.safeParse({
+					newStatus: 'NOT_REVIEWED',
+					noReviewReason: 'WRONG_PAPER_TYPE',
+					duplicateOfPaperId: 'p2'
+				})
+			)
+		).toEqual(['duplicateOfPaperId']);
+		expect(
+			sending.safeParse({ newStatus: 'NOT_REVIEWED', noReviewReason: 'NOT_REVIEWABLE' }).success
+		).toBe(true);
 	});
 });

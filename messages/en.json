@@ -3195,7 +3195,7 @@
 	"noReviewDuplicateNone": "The delegation has no other paper.",
 	"noReviewDuplicateOnlyForDuplicate": "Name another paper only for a duplicate.",
 	"noReviewDuplicateOption": "{type} · {item} · {status} · version {version}",
-	"noReviewDuplicateOtherDelegation": "The paper that counts instead has to be another paper of the same delegation.",
+	"noReviewDuplicateOtherDelegation": "The paper that counts instead has to be another handed-in paper of the same delegation.",
 	"noReviewDuplicatePlaceholder": "Pick a paper",
 	"noReviewDuplicateRequired": "Pick the paper that counts instead.",
 	"noReviewHiddenFromOthers": "Other delegations do not see this paper.",

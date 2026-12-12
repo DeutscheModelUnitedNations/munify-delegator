@@ -13,12 +13,12 @@ const paper = (
 });
 
 describe('duplicateCandidates', () => {
-	test('offers the delegation’s other papers handed in, not the paper itself', () => {
+	test('offers the delegation’s other papers handed in, not the paper itself nor ones sent back', () => {
 		const candidates = duplicateCandidates({
 			paperId: 'a',
 			papers: [paper('a'), paper('b', 'ACCEPTED'), paper('c', 'DRAFT'), paper('d', 'NOT_REVIEWED')]
 		});
-		expect(candidates.map((candidate) => candidate.id)).toEqual(['b', 'd']);
+		expect(candidates.map((candidate) => candidate.id)).toEqual(['b']);
 	});
 
 	test('names type, agenda item, status and latest version', () => {

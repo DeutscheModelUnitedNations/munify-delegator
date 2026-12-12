@@ -18,7 +18,7 @@ interface DelegationPaper {
 
 /**
  * The delegation's other papers a duplicate can point to, newest version count first: not the
- * paper itself, nor its drafts, which nobody but the author reads as handed in.
+ * paper itself, nor drafts or papers sent back themselves, which the authors may not be able to open.
  */
 export function duplicateCandidates({
 	paperId,
@@ -28,7 +28,9 @@ export function duplicateCandidates({
 	papers: readonly DelegationPaper[];
 }): DuplicateCandidate[] {
 	return papers
-		.filter((paper) => paper.id !== paperId && paper.status !== 'DRAFT')
+		.filter(
+			(paper) => paper.id !== paperId && paper.status !== 'DRAFT' && paper.status !== 'NOT_REVIEWED'
+		)
 		.map((paper) => ({
 			id: paper.id,
 			label: m.noReviewDuplicateOption({

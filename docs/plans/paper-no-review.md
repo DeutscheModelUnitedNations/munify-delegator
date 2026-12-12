@@ -51,13 +51,16 @@ place saying what was wrong; for the others it keeps the tone personal). Snippet
   migration adds the value first, the checks after.
 - `paper_review` and `paper_review_draft` get `noReviewReason` (nullable enum) and
   `duplicateOfPaperId` (nullable, `paper.id`, `on delete set null`).
-  - Check: `noReviewReason is not null` ⇔ `statusAfter = 'NOT_REVIEWED'`;
-    `duplicateOfPaperId is not null` ⇔ reason `DUPLICATE` (on the review, the link may later be
-    null when the other paper was deleted: the check there is only "set ⇒ DUPLICATE").
+  - Check on the review: `noReviewReason is not null` ⇔ `statusAfter = 'NOT_REVIEWED'`. On the
+    draft only "reason ⇒ `NOT_REVIEWED`": a draft may lack its reason while the reviewer writes,
+    sending needs it (argument validation, `complete`).
+  - Check on both: `duplicateOfPaperId is not null` ⇒ reason `DUPLICATE`, so deleting the other
+    paper (`on delete set null`) never fails; sending a duplicate needs the link (validation).
   - `paper_review_draft_status_after_verdict` admits `NOT_REVIEWED`.
   - Trigger `paper_review_duplicate_same_delegation` (deferred, raises `check_violation`): the
-    duplicate is another paper of the same delegation; mapped in `databaseRuleError` to a code +
-    message. Also refuses pointing a paper at itself.
+    duplicate is another handed-in paper of the same delegation (not a draft, not sent back
+    itself), so the authors can open it; mapped in `databaseRuleError` to a code + message. Also
+    refuses pointing a paper at itself.
 - Data export registry (`dataExport/registry.ts`): the two new columns.
 - No backfill: existing reviews keep null.
 
@@ -68,8 +71,9 @@ place saying what was wrong; for the others it keeps the tone personal). Snippet
   exactly for `DUPLICATE`, comment non-empty for `NOT_REVIEWED`. Schema kept in the service, unit
   tested. `createPaperReview` and `upsertPaperReviewDraft` take `noReviewReason` and
   `duplicateOfPaperId`.
-- **Resubmitting** (`paperSubmissionChanges`, `paperService.ts`): a save that leaves the paper
-  `NOT_REVIEWED` for submitted becomes `SUBMITTED` (not `REVISED`); `firstSubmittedAt` stays.
+- **Resubmitting** (`paperSubmissionChanges`, `paperService.ts`): handing in a paper whose newest
+  review is `NOT_REVIEWED` makes it `SUBMITTED` (not `REVISED`), also after a draft save in
+  between (the newest review decides, not the paper's status); `firstSubmittedAt` stays.
 - **Visibility** (`paperPermissions.ts`): `submittedPaperOfSeatConference` excludes
   `NOT_REVIEWED` besides `DRAFT`; the own-delegation, supervisor and team rules stay. Same for the
   CHASE rule (a paper with an earlier accepted version that now has No review is not taken over).
@@ -100,7 +104,8 @@ them.
   button with `ph-prohibit`, tooltip "No review…". Clicking it expands the No review panel and
   collapses the two verdicts to small buttons (clicking one of them goes back):
   - reason select; `OTHER` shown last with a warning ("Use a specific reason if one fits");
-  - for `DUPLICATE` a select of the delegation's other papers (type, agenda item, status, date);
+  - for `DUPLICATE` a select of the delegation's other handed-in papers (type, agenda item,
+    status, version), the ones its authors can open;
   - the standard text of the chosen reason as a preview of what participants read.
   - The send confirmation names the reason.
 - Review draft saving (`reviewDraft.ts`, `PaperReviewSection.svelte`) carries reason and

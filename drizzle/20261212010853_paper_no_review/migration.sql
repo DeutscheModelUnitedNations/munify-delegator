@@ -13,7 +13,8 @@ ALTER TABLE "paper_review_draft" ADD CONSTRAINT "paper_review_draft_no_review_re
 ALTER TABLE "paper_review_draft" ADD CONSTRAINT "paper_review_draft_duplicate_only_for_duplicate" CHECK ("duplicate_of_paper_id" is null or "no_review_reason"::text = 'DUPLICATE');--> statement-breakpoint
 ALTER TABLE "paper_review_draft" DROP CONSTRAINT "paper_review_draft_status_after_verdict", ADD CONSTRAINT "paper_review_draft_status_after_verdict" CHECK ("status_after"::text in ('CHANGES_REQUESTED', 'ACCEPTED', 'NOT_REVIEWED'));--> statement-breakpoint
 -- A review (or review draft) giving no feedback because the paper is a duplicate names the paper
--- that counts instead: another paper of the same delegation (`docs/plans/paper-no-review.md`).
+-- that counts instead: another handed-in paper of the same delegation, so the authors can open
+-- it (`docs/plans/paper-no-review.md`).
 CREATE FUNCTION "paper_review_duplicate_same_delegation"() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
 	reviewed_paper_id text;
@@ -33,8 +34,10 @@ BEGIN
 		SELECT 1 FROM paper duplicate JOIN paper reviewed ON reviewed.id = reviewed_paper_id
 		WHERE duplicate.id = NEW.duplicate_of_paper_id
 			AND duplicate.delegation_id = reviewed.delegation_id
+			-- one its readers can open: handed in, and not sent back itself
+			AND duplicate.status::text NOT IN ('DRAFT', 'NOT_REVIEWED')
 	) THEN
-		RAISE EXCEPTION 'a % row names a duplicate that is no other paper of the same delegation', TG_TABLE_NAME
+		RAISE EXCEPTION 'a % row names a duplicate that is no other handed-in paper of the same delegation', TG_TABLE_NAME
 			USING ERRCODE = 'check_violation', CONSTRAINT = TG_TABLE_NAME || '_duplicate_same_delegation';
 	END IF;
 	RETURN NULL;

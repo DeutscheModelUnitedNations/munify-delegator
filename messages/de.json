@@ -3195,7 +3195,7 @@
 	"noReviewDuplicateNone": "Die Delegation hat kein anderes Papier.",
 	"noReviewDuplicateOnlyForDuplicate": "Ein anderes Papier gibst du nur bei doppelt eingereichten Papieren an.",
 	"noReviewDuplicateOption": "{type} · {item} · {status} · Version {version}",
-	"noReviewDuplicateOtherDelegation": "Das Papier, das stattdessen zählt, muss ein anderes Papier derselben Delegation sein.",
+	"noReviewDuplicateOtherDelegation": "Das Papier, das stattdessen zählt, muss ein anderes eingereichtes Papier derselben Delegation sein.",
 	"noReviewDuplicatePlaceholder": "Papier wählen",
 	"noReviewDuplicateRequired": "Wähle das Papier, das stattdessen zählt.",
 	"noReviewHiddenFromOthers": "Andere Delegationen sehen dieses Papier nicht.",

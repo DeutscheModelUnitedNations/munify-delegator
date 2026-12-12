@@ -65,7 +65,7 @@ type NoReviewIssue =
  * names its reason (`complete`; a draft may still lack one) and, for a duplicate, the paper that
  * counts instead; other verdicts name neither.
  */
-export function noReviewIssue({
+function noReviewIssue({
 	verdict,
 	reason,
 	duplicateOfPaperId,
