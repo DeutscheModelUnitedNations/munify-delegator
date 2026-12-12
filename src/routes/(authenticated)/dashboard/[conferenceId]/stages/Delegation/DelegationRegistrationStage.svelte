@@ -7,11 +7,6 @@
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
-	import {
-		applicationTextsComplete,
-		MIN_DELEGATION_MEMBERS,
-		MIN_ROLE_APPLICATIONS
-	} from '#lib/helpers/applicationReadiness';
 	import DashboardSection from '#lib/components/dashboard/DashboardSection.svelte';
 	import type { ApplicationTexts } from '../../applicationForm';
 	import ApplicationQuestionnaire from '../Common/ApplicationQuestionnaire.svelte';
@@ -21,6 +16,7 @@
 	import SupervisorTable from '../Common/SupervisorTable.svelte';
 	import DelegationPreferencesSection from './DelegationPreferencesSection.svelte';
 	import DelegationRegistrationMembers from './DelegationRegistrationMembers.svelte';
+	import { delegationRegistrationProgress } from './delegationRegistrationProgress';
 
 	interface Props {
 		conferenceId: string;
@@ -51,44 +47,48 @@
 		})
 	);
 
-	let userIsHeadDelegate = $derived(delegationMember.isHeadDelegate);
+	// The membership answers null for a moment when the member leaves or the delegation is deleted,
+	// while this stage is still on screen until the dashboard moves on (#817, #818).
+	const delegation = $derived(delegationMember?.delegation);
+	let userIsHeadDelegate = $derived(delegationMember?.isHeadDelegate ?? false);
 	// A primitive, so the child components' queries keyed by it only run again when it changes,
 	// not on every live update of the membership.
-	const delegationId = $derived(delegationMember.delegation.id);
-	const applied = $derived(delegationMember.delegation.applied);
-	const blockers = $derived(delegationMember.delegation.applicationBlockers);
+	const delegationId = $derived(delegation?.id);
+	const applied = $derived(delegation?.applied ?? false);
+	const blockers = $derived(delegation?.applicationBlockers ?? []);
+	const progress = $derived(delegationRegistrationProgress(delegation));
 
 	// Creating the delegation is done by being here; the button completing the application is the
 	// last step, so neither is listed.
 	let steps = $derived([
 		{
 			task: m.todoInvitePeople(),
-			done: delegationMember.delegation.members.length >= MIN_DELEGATION_MEMBERS,
+			done: progress.membersComplete,
 			hint: m.todoInvitePeopleHelp(),
 			href: '#application-members'
 		},
 		{
 			task: m.todoEnterDelegationPreferences(),
-			done: delegationMember.delegation.appliedForRoles.length >= MIN_ROLE_APPLICATIONS.delegation,
+			done: progress.preferencesComplete,
 			hint: m.todoEnterDelegationPreferencesHelp(),
 			href: '#application-preferences'
 		},
 		{
 			task: m.todoAnswerQuestionnaire(),
-			done: applicationTextsComplete(delegationMember.delegation),
+			done: progress.textsComplete,
 			hint: m.todoAnswerQuestionnaireHelp(),
 			href: '#application-texts'
 		},
 		{
 			task: m.todoResolveApplicationBlockers(),
-			done: blockers.length === 0,
+			done: progress.blockersResolved,
 			hint: m.todoResolveApplicationBlockersHelp(),
 			href: '#application-blockers'
 		}
 	]);
 
 	const leaveDelegation = async () => {
-		if (!delegationMember.delegation) {
+		if (!delegationMember?.delegation) {
 			logger.error('Error: Delegation Data not found');
 			return;
 		}
@@ -105,7 +105,7 @@
 	};
 
 	const deleteDelegation = async () => {
-		if (!delegationMember.delegation) {
+		if (!delegationId) {
 			logger.error('Error: Delegation Data not found');
 			return;
 		}
@@ -121,11 +121,13 @@
 		goto(resolve('dashboard'));
 	};
 
-	const saveApplication = (answers: ApplicationTexts) =>
-		client.mutate.updateDelegation({ __args: { id: delegationId, ...answers }, id: true });
+	const saveApplication = async (answers: ApplicationTexts) => {
+		if (!delegationId) return;
+		await client.mutate.updateDelegation({ __args: { id: delegationId, ...answers }, id: true });
+	};
 
 	const completeRegistration = async () => {
-		if (!delegationMember.delegation) {
+		if (!delegationId) {
 			logger.error('Error: Delegation Data not found');
 			return;
 		}
@@ -142,70 +144,72 @@
 	};
 </script>
 
-<ApplicationProgress
-	{conferenceId}
-	{applied}
-	pendingText={m.completeSignupWarningText()}
-	{steps}
-	{blockers}
-	onComplete={userIsHeadDelegate ? completeRegistration : undefined}
-/>
-
-<DelegationRegistrationMembers
-	{conferenceId}
-	{delegationId}
-	{userIsHeadDelegate}
-	id="application-members"
-/>
-
-<DelegationPreferencesSection
-	{conferenceId}
-	{delegationId}
-	{userIsHeadDelegate}
-	{applied}
-	empty={delegationMember.delegation.appliedForRoles.length === 0}
-/>
-
-<DashboardSection
-	id="application-texts"
-	icon="file-text"
-	title={m.informationAndMotivation()}
-	description={userIsHeadDelegate
-		? m.informationAndMotivationDescriptionHeadDelegate()
-		: m.informationAndMotivationDescriptionMember()}
->
-	<!-- Seeded once from the row as it was on mount. The dashboard keys this component by
-	registration, so a different one gets a fresh form. -->
-	<div class="bg-base-200 rounded-box mb-4">
-		<MySchool {conferenceId} hint={m.ownSchoolDescription()} />
-	</div>
-	<ApplicationQuestionnaire
-		initial={delegationMember.delegation}
-		save={saveApplication}
-		disabled={applied || !userIsHeadDelegate}
-		showSubmitButton={!applied && userIsHeadDelegate}
-		motivationLabel={m.whyDoYouWantToJoinTheConference()}
-		motivationHint={m.applicationMotivationHintDelegation()}
-		experienceLabel={m.howMuchExperienceDoesYourDelegationHave()}
+{#if delegationMember && delegation && delegationId}
+	<ApplicationProgress
+		{conferenceId}
+		{applied}
+		pendingText={m.completeSignupWarningText()}
+		{steps}
+		{blockers}
+		onComplete={userIsHeadDelegate ? completeRegistration : undefined}
 	/>
-</DashboardSection>
 
-<SupervisorTable delegationMemberId={delegationMember.id} {conferenceId} />
+	<DelegationRegistrationMembers
+		{conferenceId}
+		{delegationId}
+		{userIsHeadDelegate}
+		id="application-members"
+	/>
 
-<RegistrationDangerZone
-	{applied}
-	appliedText={m.noDangerZoneOptions()}
-	supportIdHtml={m.delegationIdForSupport()}
-	id={delegationId}
->
-	{#if delegationMember.delegation.members.length > 1}
-		<button class="btn btn-outline btn-error" onclick={leaveDelegation}>
-			{m.leaveDelegation()}
-		</button>
-	{/if}
-	{#if userIsHeadDelegate}
-		<button class="btn btn-outline btn-error" onclick={deleteDelegation}>
-			{m.deleteDelegation()}
-		</button>
-	{/if}
-</RegistrationDangerZone>
+	<DelegationPreferencesSection
+		{conferenceId}
+		{delegationId}
+		{userIsHeadDelegate}
+		{applied}
+		empty={progress.roles === 0}
+	/>
+
+	<DashboardSection
+		id="application-texts"
+		icon="file-text"
+		title={m.informationAndMotivation()}
+		description={userIsHeadDelegate
+			? m.informationAndMotivationDescriptionHeadDelegate()
+			: m.informationAndMotivationDescriptionMember()}
+	>
+		<!-- Seeded once from the row as it was on mount. The dashboard keys this component by
+		registration, so a different one gets a fresh form. -->
+		<div class="bg-base-200 rounded-box mb-4">
+			<MySchool {conferenceId} hint={m.ownSchoolDescription()} />
+		</div>
+		<ApplicationQuestionnaire
+			initial={delegation}
+			save={saveApplication}
+			disabled={applied || !userIsHeadDelegate}
+			showSubmitButton={!applied && userIsHeadDelegate}
+			motivationLabel={m.whyDoYouWantToJoinTheConference()}
+			motivationHint={m.applicationMotivationHintDelegation()}
+			experienceLabel={m.howMuchExperienceDoesYourDelegationHave()}
+		/>
+	</DashboardSection>
+
+	<SupervisorTable delegationMemberId={delegationMember.id} {conferenceId} />
+
+	<RegistrationDangerZone
+		{applied}
+		appliedText={m.noDangerZoneOptions()}
+		supportIdHtml={m.delegationIdForSupport()}
+		id={delegationId}
+	>
+		{#if progress.members > 1}
+			<button class="btn btn-outline btn-error" onclick={leaveDelegation}>
+				{m.leaveDelegation()}
+			</button>
+		{/if}
+		{#if userIsHeadDelegate}
+			<button class="btn btn-outline btn-error" onclick={deleteDelegation}>
+				{m.deleteDelegation()}
+			</button>
+		{/if}
+	</RegistrationDangerZone>
+{/if}

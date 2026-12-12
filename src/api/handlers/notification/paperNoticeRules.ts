@@ -7,6 +7,20 @@ import {
 import type { SubmittedPaper } from '#api/handlers/email/paperSubmittedEmail';
 import type { WebhookPayload } from '#api/handlers/notificationWebhook/webhookRules';
 
+/** What the notices load of a paper to describe it: its agenda item, committee and role. */
+export const DESCRIBED_PAPER = {
+	agendaItem: {
+		columns: { id: true, title: true },
+		with: { committee: { columns: { id: true, abbreviation: true } } }
+	},
+	delegation: {
+		columns: { conferenceId: true },
+		with: {
+			assignedRole: { columns: { id: true, kind: true, name: true, nationAlpha3Code: true } }
+		}
+	}
+} as const;
+
 /** A version waiting to be told, as the notifications describe it. */
 export interface PendingVersion extends SubmittedPaper {
 	agendaItemId: string;

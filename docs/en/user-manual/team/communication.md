@@ -288,6 +288,12 @@ If your team role may read papers, the **Notifications** page shows under **Foll
 
 For each agenda item you choose **Email**, **Slack** and **Summary** (a new follow starts with email and summary) and one of your **webhooks**. The paper plane next to email and Slack sends you a test. The same delay and pause apply as for messages. Should your team role lose the right to read papers, nothing comes any more.
 
+### Papers you reviewed {#reviewed-papers}
+
+Once you reviewed a paper, you hear when something happens to it, without setting anything up: when the delegation hands in a new version or the team saves one, and when somebody else reviews the paper, with their name (unless anonymous) and verdict, never the text. Versions the delegation only saves do not count, nor anything you change yourself, nor what happened before your first review of the paper. This holds for every paper you reviewed, also after it was accepted, until the conference is over.
+
+Under **Papers you reviewed** on the **Notifications** page you choose **Email**, **Slack**, **Summary** and one of your **webhooks**, once for all conferences. At first email and summary are on. The same delay and pause apply as for messages; what gathers by then comes as one notification per conference. If you already hear of a new version because you follow its agenda item, it does not come again the same way. In the summary these papers have a line of their own. **Turn on all notifications in every conference** and **Turn off all notifications in every conference** switch this choice too. After your first review, a hint below the success message points this out once.
+
 ### Webhooks {#webhooks}
 
 A webhook calls another service about new papers on an agenda item you follow, for example a **Claude Code routine** that reads the papers with the paper review skill and prepares review drafts. It only gets links to the papers, never their text, once per batch. It leaves out papers somebody already has a review draft for, so nothing is reviewed twice. Webhooks are only called in conferences whose project management allows AI assistants.

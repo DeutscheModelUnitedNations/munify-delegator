@@ -185,7 +185,7 @@ schemaBuilder.mutationFields((t) => ({
 
 	deletePaper: t.field({
 		description:
-			'Deletes a paper with all its versions and reviews: its author while it is a draft, project management any time.',
+			'Deletes a paper with all its versions and reviews: its author while it is a draft, the paper team (`reviewPapers`) any time.',
 		type: 'Boolean',
 		args: { id: t.arg.id({ required: true }) },
 		resolve: async (_root, args, ctx) => {

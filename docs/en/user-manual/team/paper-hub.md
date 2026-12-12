@@ -33,11 +33,11 @@ If DELEGATOR is linked to a CHASE instance, accepted working papers appear there
 
 Every team role except **Member** reads and reviews papers: **Reviewer**, **Project Management**, **Participant Care**, **Team Coordinator** and **Content Lead**. System administrators may as well. Who holds which role is described in [Who may do what](./overview#team-roles).
 
-With these roles you read every paper of the conference with every version and all feedback. Only project management may delete (see [Editing and deleting papers](#editing-and-deleting)).
+With these roles you read every paper of the conference with every version and all feedback, and may delete any paper (see [Editing and deleting papers](#editing-and-deleting)).
 
 ## Who hears of new papers {#committee-notification}
 
-When a delegation submits a paper on an agenda item, or submits a revised version again, it is in the next [summary](./communication#notifications) of the committee's chairs and consultants, as long as it is still waiting for a review then. Whoever **follows** the agenda item hears of it right away, by email, on Slack or through a webhook (see [Following agenda items](./communication#follow-agenda-items)): after their chosen delay and as one notification for every paper that arrived by then. Anybody on the team whose team role may read papers can follow, in committees where they hold no function too. With the role **Member** you get no notification. Slack messages only come when the conference has a Slack workspace (see [Setting up Slack](./communication#notifications)). Introduction papers without an agenda item tell nobody.
+When a delegation submits a paper on an agenda item, or submits a revised version again, it is in the next [summary](./communication#notifications) of the committee's chairs and consultants, as long as it is still waiting for a review then. Whoever **follows** the agenda item hears of it right away, by email, on Slack or through a webhook (see [Following agenda items](./communication#follow-agenda-items)): after their chosen delay and as one notification for every paper that arrived by then. Anybody on the team whose team role may read papers can follow, in committees where they hold no function too. With the role **Member** you get no notification. Slack messages only come when the conference has a Slack workspace (see [Setting up Slack](./communication#notifications)). Introduction papers without an agenda item tell nobody. Whoever already reviewed a paper hears of its new versions and further reviews anyway (see [Papers you reviewed](./communication#reviewed-papers)).
 
 The notification names the committee, the agenda item, the type of paper, the version, its status and the delegation's role. The status is **Submitted** as long as the paper has had no feedback, **Revised** after that. A link leads to the paper. Who wrote it and its text are never in it. Every submitted version tells again, a draft does not. Several papers at once come as a list in one notification.
 
@@ -86,6 +86,8 @@ In front of every agenda item is a button the team uses to agree where reviewers
 6. Click **Submit Review** and confirm in the **Confirm Review Submission** window.
 
 The page then scrolls up to the top of the form and says **Your review was saved successfully** there. If another paper of the same agenda item is waiting for a review, **Continue reviewing and jump to next paper** takes you there. Papers an AI assistant drafted your review for come first, then papers without any review, then revised ones; within each group the one left untouched the longest. Otherwise it says **You have reviewed all open papers in this topic.** If there is a button to the next paper, it already has the focus, so Enter takes you straight on. Otherwise the focus is on the message.
+
+After your very first review, a hint below that message says that you will hear when the paper changes, and links to your notification settings (see [Papers you reviewed](./communication#reviewed-papers)). It shows only once.
 
 If you found a puzzle piece or another paper is waiting, a window opens as well. The puzzle piece window has the button **Next paper**; if nothing is left, it says instead **You have reviewed all open papers in this topic.** Without a puzzle piece, the window **Review sent** asks whether you want to go on: **Next paper** or **Stay here**. The window's button to the next paper has the focus, so Enter takes you straight on. If you close the window, the focus is back on the button below the form.
 
@@ -142,7 +144,7 @@ With the **Write to delegate** button you write to the person directly, from the
 
 With **Edit** you switch a paper into edit mode and correct the text yourself. **Save changes** saves your version as a new version and takes you back to the paper and the review. The status stays as it is, and no email becomes due. The history lists the version as **edited by** you, with the badge **Edited** instead of a status. The person who wrote the paper reads there only that a team member edited it, not who. **Viewer** switches back without saving. Quoting only works outside edit mode.
 
-Project management can delete any paper, submitted ones too:
+Everyone who reviews papers can delete any paper, submitted ones too:
 
 1. At the bottom of the paper's page, expand the **Danger Zone**.
 2. Type the title shown.

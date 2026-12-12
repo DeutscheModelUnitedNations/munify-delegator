@@ -276,8 +276,8 @@
 		<div class="mt-6 w-full h-12 skeleton"></div>
 	{/if}
 
-	<!-- Hidden Danger Zone: project management, or the author while it is still a draft -->
-	{#if paperData && (myRoles.mayDeleteAnyPaper || (isAuthor && paperData.status === 'DRAFT'))}
+	<!-- Hidden Danger Zone: the paper team, or the author while it is still a draft -->
+	{#if paperData && (isReviewer || (isAuthor && paperData.status === 'DRAFT'))}
 		<PaperDangerZone
 			paperId={paperData.id}
 			{conferenceId}

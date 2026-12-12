@@ -144,7 +144,10 @@ export {
 	notificationWebhook,
 	agendaItemSubscription,
 	webhookFireStatus,
-	webhookFire
+	webhookFire,
+	reviewedPaperSetting,
+	reviewedPaperChannel,
+	reviewedPaperNotice
 } from './notifications';
 export {
 	statisticsPeople,

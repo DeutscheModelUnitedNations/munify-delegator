@@ -43,10 +43,6 @@ export async function fetchMyPaperHubRoles(conferenceId: string) {
 		get isReviewer() {
 			return user.isAdmin || teamMembers.length > 0;
 		},
-		/** Project management (or an admin) may delete any paper, not just a draft of their own. */
-		get mayDeleteAnyPaper() {
-			return user.isAdmin || teamMembers.some((member) => member.role === 'PROJECT_MANAGEMENT');
-		},
 		/** Participant care (or an admin), who answer the care inbox of the chats. */
 		get caresForParticipants() {
 			return user.isAdmin || teamMembers.some((member) => CARE_ROLES.includes(member.role));

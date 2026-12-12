@@ -248,6 +248,20 @@ export const notificationWebhook = snakeCase.table(
 );
 
 /**
+ * How papers reach somebody: right away by mail and on Slack, in the summary, and through one of
+ * their own webhooks (checked where it is set), or none. Fresh builders for each table using them.
+ */
+const paperChannelColumns = () => ({
+	email: boolean().default(true).notNull(),
+	slack: boolean().default(false).notNull(),
+	digest: boolean().default(true).notNull(),
+	webhookId: text().references(() => notificationWebhook.id, {
+		onDelete: 'set null',
+		onUpdate: 'cascade'
+	})
+});
+
+/**
  * An agenda item a team member follows: the papers handed in for it reach them by mail, on Slack,
  * in the summary and through one of their webhooks, as they chose. Anybody who may review papers
  * there may follow any agenda item of the conference, in their committee or another
@@ -263,14 +277,7 @@ export const agendaItemSubscription = snakeCase.table(
 		agendaItemId: text()
 			.notNull()
 			.references(() => committeeAgendaItem.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
-		email: boolean().default(true).notNull(),
-		slack: boolean().default(false).notNull(),
-		digest: boolean().default(true).notNull(),
-		/** One of the member's own webhooks (checked where it is set), or none. */
-		webhookId: text().references(() => notificationWebhook.id, {
-			onDelete: 'set null',
-			onUpdate: 'cascade'
-		})
+		...paperChannelColumns()
 	},
 	(table) => [
 		uniqueIndex('agenda_item_subscription_team_member_id_agenda_item_id_key').on(
@@ -319,5 +326,61 @@ export const webhookFire = snakeCase.table(
 			table.createdAt
 		),
 		index('webhook_fire_webhook_id_idx').on(table.webhookId)
+	]
+);
+
+/**
+ * How somebody hears of changes on the papers they reviewed (`#lib/helpers/reviewedPapers`): a new
+ * version handed in or saved by the team, another reviewer's review. One switch per person, the same
+ * in every conference: by mail, on Slack, in the summary and through one of their webhooks. Without a
+ * row the defaults hold (the column defaults). `noticesSince`: nothing before it is told (set by the
+ * migration for everybody who had reviewed before, so nobody heard of old changes at once).
+ * `hintShownAt`: when the note after their first review explained it, which shows once.
+ */
+export const reviewedPaperSetting = snakeCase.table('reviewed_paper_setting', {
+	userId: userRef('cascade').primaryKey(),
+	...paperChannelColumns(),
+	noticesSince: timestamp({ precision: 3 }),
+	hintShownAt: timestamp({ precision: 3 }),
+	...defaultTimestamps
+});
+
+/** How the changes on reviewed papers reach somebody right away. */
+export const reviewedPaperChannel = pgEnum('reviewed_paper_channel', ['EMAIL', 'SLACK', 'WEBHOOK']);
+
+/**
+ * One notification about changes on the papers a team member reviewed, on one channel: up to which
+ * change it told (`toldUpTo`, the newest change's time, the watermark like the paper notices' logs)
+ * and how it went. Written before it is sent (`SENDING`) under a lock, so two runs tell once; a
+ * failed one is tried again in a later run, three times at most.
+ */
+export const reviewedPaperNotice = snakeCase.table(
+	'reviewed_paper_notice',
+	{
+		...defaultIdAndTimestamps,
+		teamMemberId: text()
+			.notNull()
+			.references(() => teamMember.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		channel: reviewedPaperChannel().notNull(),
+		toldUpTo: timestamp({ precision: 3 }).notNull(),
+		/** The papers it named. */
+		paperIds: text().array().notNull(),
+		status: webhookFireStatus().notNull(),
+		/** `WEBHOOK`: the webhook called; null once it was deleted. */
+		webhookId: text().references(() => notificationWebhook.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		}),
+		httpStatus: integer(),
+		/** For a Claude Code routine: the session it started. */
+		sessionUrl: text()
+	},
+	(table) => [
+		index('reviewed_paper_notice_team_member_id_channel_idx').on(
+			table.teamMemberId,
+			table.channel,
+			table.createdAt
+		),
+		index('reviewed_paper_notice_webhook_id_idx').on(table.webhookId)
 	]
 );

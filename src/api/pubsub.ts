@@ -52,6 +52,7 @@ export const placePubsub = pubsub({ table: 'place' });
 export const possibleDuplicatePubsub = pubsub({ table: 'possibleDuplicate' });
 export const postalScanPubsub = pubsub({ table: 'postalScan' });
 export const resolutionPubsub = pubsub({ table: 'resolution' });
+export const reviewedPaperSettingPubsub = pubsub({ table: 'reviewedPaperSetting' });
 export const reviewerSnippetPubsub = pubsub({ table: 'reviewerSnippet' });
 export const roleApplicationPubsub = pubsub({ table: 'roleApplication' });
 export const scannerAccessPubsub = pubsub({ table: 'scannerAccess' });

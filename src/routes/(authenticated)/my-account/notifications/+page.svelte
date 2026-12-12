@@ -8,6 +8,7 @@
 	import NotificationScheduleSection from './NotificationScheduleSection.svelte';
 	import AgendaItemFollows from './AgendaItemFollows.svelte';
 	import WebhooksSection from './WebhooksSection.svelte';
+	import ReviewedPapersSection from './ReviewedPapersSection.svelte';
 
 	/**
 	 * The caller's notification settings: when they are told and their summary
@@ -16,6 +17,7 @@
 	 * with a test, and what is in the summary. A switch saves right away, as do the buttons switching a whole conference or
 	 * everything; the list is live, so a function handed out or a workspace picked meanwhile shows up.
 	 * Who reviews papers somewhere then picks agenda items to follow there (`AgendaItemFollows`),
+	 * hears of changes on the papers they reviewed (`ReviewedPapersSection`, one choice everywhere)
 	 * and keeps the webhooks those may call (`WebhooksSection`).
 	 */
 
@@ -136,6 +138,15 @@
 				</svelte:boundary>
 			{/each}
 		</section>
+	{/if}
+
+	{#if following.length > 0}
+		<svelte:boundary>
+			<ReviewedPapersSection />
+			{#snippet pending()}
+				<div class="skeleton h-24 w-full"></div>
+			{/snippet}
+		</svelte:boundary>
 	{/if}
 
 	<!-- also for owners who may no longer follow anything: they still change or remove their webhooks -->

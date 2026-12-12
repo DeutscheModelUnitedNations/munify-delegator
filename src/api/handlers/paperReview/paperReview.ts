@@ -56,14 +56,18 @@ const CreatePaperReviewResult = schemaBuilder.simpleObject('CreatePaperReviewRes
 	fields: (t) => ({
 		reviewId: t.string(),
 		pieceUnlocked: t.boolean(),
-		unlockedPieceData: t.field({ type: UnlockedPieceData, nullable: true })
+		unlockedPieceData: t.field({ type: UnlockedPieceData, nullable: true }),
+		showReviewedPapersHint: t.boolean({
+			description:
+				'True once per reviewer, with their first review on a team that hears of changes on the papers it reviewed: the app explains that then.'
+		})
 	})
 });
 
 schemaBuilder.mutationFields((t) => ({
 	createPaperReview: t.field({
 		description:
-			"Records a reviewer's verdict on a paper's latest version. Besides writing the review it gives the paper and version that status, has the author told (the `PAPER_REVIEWED` mail, where the conference sends it) and reports the \"piece\" of the flag collection - the gamified progress display - that the review found, counted exactly as `flagCollection` counts it: a nation has one piece per agenda item of its committees, found once a non-draft paper on it is reviewed; a non-state actor has its introduction paper and the first two other papers to be reviewed. Reviews of the same flag are counted one after the other. NOT_FOUND for anyone but the conference's paper team, CONFLICT for a draft.",
+			"Records a reviewer's verdict on a paper's latest version. Besides writing the review it gives the paper and version that status, has the author told (the `PAPER_REVIEWED` mail, where the conference sends it) and the paper's earlier reviewers (their notices about reviewed papers) and reports the \"piece\" of the flag collection - the gamified progress display - that the review found, counted exactly as `flagCollection` counts it: a nation has one piece per agenda item of its committees, found once a non-draft paper on it is reviewed; a non-state actor has its introduction paper and the first two other papers to be reviewed. Reviews of the same flag are counted one after the other. NOT_FOUND for anyone but the conference's paper team, CONFLICT for a draft.",
 		type: CreatePaperReviewResult,
 		args: {
 			paperId: t.arg.id({ required: true }),
@@ -97,7 +101,8 @@ schemaBuilder.mutationFields((t) => ({
 				verdict: args.newStatus,
 				reviewerId,
 				anonymousAs: args.anonymousAs ?? null,
-				anonymousName: args.anonymousName ?? null
+				anonymousName: args.anonymousName ?? null,
+				origin: ctx.requestUrl().origin
 			});
 		}
 	})

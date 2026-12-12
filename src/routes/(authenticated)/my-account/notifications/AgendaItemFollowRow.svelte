@@ -10,7 +10,8 @@
 	import { m } from '#lib/paraglide/messages';
 	import { markErrorShown } from '#lib/utils/toast';
 	import { notificationTestToast } from './notificationTestToast';
-	import WebhookTestButton from './WebhookTestButton.svelte';
+	import WebhookPicker from './WebhookPicker.svelte';
+	import { channelChange, type ChannelSwitch } from '#lib/helpers/agendaItemSubscriptions';
 
 	interface Props {
 		item: {
@@ -30,8 +31,6 @@
 
 	let { item, webhooks, slackTestUnavailable }: Props = $props();
 	let testing = $state<'EMAIL' | 'SLACK' | undefined>();
-
-	const webhook = $derived(webhooks.find((candidate) => candidate.id === item.webhookId));
 
 	/** Saves a switch; one that could not be saved goes back to where it was. */
 	async function saveToggle({
@@ -55,14 +54,9 @@
 			? client.mutate.followAgendaItem({ __args: { agendaItemId: item.id } })
 			: client.mutate.unfollowAgendaItem({ __args: { agendaItemId: item.id } });
 
-	const setChannel = (channel: 'email' | 'slack' | 'digest') => (enabled: boolean) =>
+	const setChannel = (channel: ChannelSwitch) => (enabled: boolean) =>
 		client.mutate.updateAgendaItemSubscription({
-			__args: {
-				agendaItemId: item.id,
-				email: channel === 'email' ? enabled : undefined,
-				slack: channel === 'slack' ? enabled : undefined,
-				digest: channel === 'digest' ? enabled : undefined
-			}
+			__args: { agendaItemId: item.id, ...channelChange({ channel, enabled }) }
 		});
 
 	async function setWebhook(select: HTMLSelectElement) {
@@ -171,27 +165,13 @@
 				/>
 				{m.notificationsChannelDigest()}
 			</label>
-			<span class="flex items-center gap-1">
-				<select
-					class="select select-sm w-48"
-					aria-label={m.followAgendaItemWebhook({ agendaItem: item.title })}
-					value={item.webhookId ?? ''}
-					onchange={(event) => setWebhook(event.currentTarget)}
-					data-testid="agenda-item-webhook"
-				>
-					<option value="">{m.followAgendaItemNoWebhook()}</option>
-					{#each webhooks as candidate (candidate.id)}
-						<option value={candidate.id}>
-							{candidate.disabled
-								? m.followAgendaItemWebhookOff({ name: candidate.name })
-								: candidate.name}
-						</option>
-					{/each}
-				</select>
-				{#if webhook}
-					<WebhookTestButton webhookId={webhook.id} name={webhook.name} />
-				{/if}
-			</span>
+			<WebhookPicker
+				label={m.followAgendaItemWebhook({ agendaItem: item.title })}
+				value={item.webhookId}
+				{webhooks}
+				testId="agenda-item-webhook"
+				onpick={setWebhook}
+			/>
 		</div>
 		{#if item.ownCommittee}
 			<p class="text-base-content/70 pl-12 text-xs">{m.followAgendaItemOwnCommittee()}</p>

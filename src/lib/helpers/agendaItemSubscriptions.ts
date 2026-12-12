@@ -81,3 +81,15 @@ export function webhookStatusOf({
 	if (webhook.disabledAt) return webhook.disabledReason ? 'REFUSED' : 'OFF';
 	return webhook.retryAfter && webhook.retryAfter > now ? 'WAITING' : 'ACTIVE';
 }
+
+/** A channel switch of the settings page (mail, Slack, summary). */
+export type ChannelSwitch = 'email' | 'slack' | 'digest';
+
+/** The granular change one switch makes: that channel set, the others left out. */
+export function channelChange({ channel, enabled }: { channel: ChannelSwitch; enabled: boolean }) {
+	return {
+		email: channel === 'email' ? enabled : undefined,
+		slack: channel === 'slack' ? enabled : undefined,
+		digest: channel === 'digest' ? enabled : undefined
+	};
+}
