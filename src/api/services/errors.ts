@@ -77,8 +77,8 @@ type ApiErrorArgs = Parameters<typeof apiError>[0];
 
 /**
  * The rules the database's triggers keep (see the `conference_anchor`, `conference_reach_unchanged`,
- * `one_part_per_conference`, `conference_calendar_tracks`, `conference_role_kind` and
- * `chat_message_hidden` migrations),
+ * `one_part_per_conference`, `conference_calendar_tracks`, `conference_role_kind`,
+ * `chat_message_hidden` and `paper_no_review` migrations),
  * by the constraint name they raise with. They are the only check of these rules: resolvers do not
  * look the rows up first.
  */
@@ -102,6 +102,10 @@ const DATABASE_RULES: { matches: (constraint: string) => boolean; error: () => A
 	{
 		matches: (constraint) => constraint === 'one_part_per_conference',
 		error: () => ({ code: 'CONFLICT', message: m.alreadyTakesPartInConference() })
+	},
+	{
+		matches: (constraint) => constraint.endsWith('_duplicate_same_delegation'),
+		error: () => ({ code: 'INVALID_INPUT', message: m.noReviewDuplicateOtherDelegation() })
 	},
 	{
 		matches: (constraint) => constraint === 'chat_message_hidden_is_final',

@@ -66,6 +66,15 @@ const person: SnapshotPerson = {
 
 /** A due mail of `kind` with everything any kind may need filled in. */
 function dueEmailOf(kind: AutomaticEmailKind): DueEmail {
+	const email = baseEmailOf(kind);
+	// a review sending the paper back without feedback, with its reason
+	if (kind === 'PAPER_NOT_REVIEWED' && email.review) {
+		email.review = { ...email.review, statusAfter: 'NOT_REVIEWED', noReviewReason: 'DUPLICATE' };
+	}
+	return email;
+}
+
+function baseEmailOf(kind: AutomaticEmailKind): DueEmail {
 	return {
 		kind,
 		subjectKey: 'test',
@@ -98,7 +107,9 @@ function dueEmailOf(kind: AutomaticEmailKind): DueEmail {
 			reviewer: { name: 'Robin Reviewer', email: 'robin@example.org' },
 			anonymousAs: null,
 			anonymousName: null,
-			statusAfter: 'ACCEPTED'
+			statusAfter: 'ACCEPTED',
+			noReviewReason: null,
+			duplicateOfPaperId: null
 		},
 		survey: {
 			id: 'survey-1',
@@ -156,6 +167,17 @@ const kindChecks: Partial<
 		expect(bodyOf(content)).toContain('Robin Reviewer (robin@example.org)');
 		expect(bodyOf(content)).toContain(locale === 'de' ? 'Akzeptiert' : 'Accepted');
 		expect(content.button?.url).toBe('https://delegator.example.org/dashboard/c1/paperhub/paper-1');
+	},
+	PAPER_NOT_REVIEWED: ({ content, locale }) => {
+		expect(content.subject).toContain('GV: Klimaschutz');
+		expect(bodyOf(content)).toContain('Robin Reviewer (robin@example.org)');
+		// the reason, with its standard text
+		expect(bodyOf(content)).toContain(
+			locale === 'de'
+				? 'Doppelt eingereicht: Dieses Papier wurde mehr als einmal'
+				: 'Duplicate: This paper'
+		);
+		expect(content.button?.url).toBe('https://delegator.example.org/dashboard/c1/paperhub/paper-1');
 	}
 };
 
@@ -185,7 +207,8 @@ describe.each(['de', 'en'] as const)('the automatic mails in %s', (locale) => {
 		expect(text).toContain('Ada Lovelace');
 		kindChecks[kind]?.({ content, text, locale });
 		// Only a review's mail goes back to someone: the reviewer.
-		expect(content.replyTo).toBe(kind === 'PAPER_REVIEWED' ? 'robin@example.org' : undefined);
+		const aboutReview = kind === 'PAPER_REVIEWED' || kind === 'PAPER_NOT_REVIEWED';
+		expect(content.replyTo).toBe(aboutReview ? 'robin@example.org' : undefined);
 	});
 });
 

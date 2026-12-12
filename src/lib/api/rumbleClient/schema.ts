@@ -24188,6 +24188,9 @@ export const schema = {
             "name": "PAPERWORK_PROBLEM"
           },
           {
+            "name": "PAPER_NOT_REVIEWED"
+          },
+          {
             "name": "PAPER_REVIEWED"
           },
           {
@@ -33605,6 +33608,14 @@ export const schema = {
                 }
               },
               {
+                "name": "duplicateOfPaperId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "newStatus",
                 "type": {
                   "kind": "NON_NULL",
@@ -33613,6 +33624,14 @@ export const schema = {
                     "kind": "ENUM",
                     "ofType": null
                   }
+                }
+              },
+              {
+                "name": "noReviewReason",
+                "type": {
+                  "kind": "ENUM",
+                  "name": "PapernoreviewreasonEnum",
+                  "ofType": null
                 }
               },
               {
@@ -37549,10 +37568,26 @@ export const schema = {
                 }
               },
               {
+                "name": "duplicateOfPaperId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "expectedUpdatedAt",
                 "type": {
                   "kind": "SCALAR",
                   "name": "DateTime",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "noReviewReason",
+                "type": {
+                  "kind": "ENUM",
+                  "name": "PapernoreviewreasonEnum",
                   "ofType": null
                 }
               },
@@ -42928,6 +42963,22 @@ export const schema = {
                 }
               },
               {
+                "name": "duplicateOfPaperId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "noReviewReason",
+                "type": {
+                  "kind": "ENUM",
+                  "name": "PapernoreviewreasonEnum",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "overwriteAppEdits",
                 "type": {
                   "kind": "SCALAR",
@@ -45020,6 +45071,30 @@ export const schema = {
         ]
       },
       {
+        "kind": "ENUM",
+        "name": "PapernoreviewreasonEnum",
+        "enumValues": [
+          {
+            "name": "DIPLOMATIC_CODE"
+          },
+          {
+            "name": "DUPLICATE"
+          },
+          {
+            "name": "NOT_REVIEWABLE"
+          },
+          {
+            "name": "OTHER"
+          },
+          {
+            "name": "WRONG_AGENDA_ITEM"
+          },
+          {
+            "name": "WRONG_PAPER_TYPE"
+          }
+        ]
+      },
+      {
         "kind": "OBJECT",
         "name": "Paperreview",
         "fields": [
@@ -45066,6 +45141,41 @@ export const schema = {
             "args": []
           },
           {
+            "name": "duplicateOf",
+            "type": {
+              "kind": "OBJECT",
+              "name": "Paper",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PaperOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PaperWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "duplicateOfPaperId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "id",
             "type": {
               "kind": "NON_NULL",
@@ -45086,6 +45196,15 @@ export const schema = {
                 "kind": "SCALAR",
                 "ofType": null
               }
+            },
+            "args": []
+          },
+          {
+            "name": "noReviewReason",
+            "type": {
+              "kind": "ENUM",
+              "name": "PapernoreviewreasonEnum",
+              "ofType": null
             },
             "args": []
           },
@@ -45235,7 +45354,23 @@ export const schema = {
             }
           },
           {
+            "name": "duplicateOfPaperId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "noReviewReason",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -45282,6 +45417,9 @@ export const schema = {
         "enumValues": [
           {
             "name": "anonymousName"
+          },
+          {
+            "name": "duplicateOfPaperId"
           },
           {
             "name": "id"
@@ -45398,10 +45536,34 @@ export const schema = {
             }
           },
           {
+            "name": "duplicateOf",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "PaperWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "duplicateOfPaperId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
             "name": "id",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "noReviewReason",
+            "type": {
+              "kind": "ENUM",
+              "name": "PapernoreviewreasonEnum",
               "ofType": null
             }
           },
@@ -45499,6 +45661,41 @@ export const schema = {
             "args": []
           },
           {
+            "name": "duplicateOf",
+            "type": {
+              "kind": "OBJECT",
+              "name": "Paper",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PaperOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PaperWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "duplicateOfPaperId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "id",
             "type": {
               "kind": "NON_NULL",
@@ -45519,6 +45716,15 @@ export const schema = {
                 "kind": "ENUM",
                 "ofType": null
               }
+            },
+            "args": []
+          },
+          {
+            "name": "noReviewReason",
+            "type": {
+              "kind": "ENUM",
+              "name": "PapernoreviewreasonEnum",
+              "ofType": null
             },
             "args": []
           },
@@ -45700,6 +45906,9 @@ export const schema = {
           },
           {
             "name": "DRAFT"
+          },
+          {
+            "name": "NOT_REVIEWED"
           },
           {
             "name": "REVISED"
@@ -70010,6 +70219,24 @@ export const schema = {
                 "name": "ReviewedPaperSetting",
                 "kind": "OBJECT",
                 "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "myReviewerSnippets",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Reviewersnippet",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
               }
             },
             "args": []

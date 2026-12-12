@@ -43,7 +43,9 @@ export function registerPaperAbilities() {
 			where: {
 				type: 'WORKING_PAPER' as const,
 				delegation: { conference: RELEASED_MIRRORED_CONFERENCE },
-				versions: { status: 'ACCEPTED' as const }
+				versions: { status: 'ACCEPTED' as const },
+				// sent back without a review since: not taken over
+				status: { ne: 'NOT_REVIEWED' as const }
 			},
 			columns: { id: true, delegationId: true, agendaItemId: true, type: true, status: true }
 		})
@@ -120,12 +122,15 @@ export function submittedPaperOfOwnDelegation(args: RuleArgs) {
 
 /**
  * Matches the submitted (non-draft) papers of the conferences in which the caller has a seat
- * (`seatedConferenceIds`). A paper has no conference of its own: its delegation's.
+ * (`seatedConferenceIds`), but none sent back without a review (`NOT_REVIEWED`). A paper has no
+ * conference of its own: its delegation's.
  */
 export function submittedPaperOfSeatConference(args: RuleArgs) {
 	const ids = seatedConferenceIds(args);
 	return hop(ids && { conferenceId: idIn(ids) }, (delegation) => ({
-		status: { ne: 'DRAFT' as const },
+		// a paper sent back without a review is its delegation's and the team's alone, until it is
+		// handed in again
+		status: { notIn: ['DRAFT' as const, 'NOT_REVIEWED' as const] },
 		delegation
 	}));
 }

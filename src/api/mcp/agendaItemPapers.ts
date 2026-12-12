@@ -5,7 +5,8 @@ import type { AppLinks } from './appLinks';
 import { paperDelegationSchema, roleLabel } from './paperQueue';
 
 /**
- * `agenda_item_papers`: the papers delegates can read on one agenda item (every submitted one,
+ * `agenda_item_papers`: the papers delegates can read on one agenda item (every submitted one
+ * not sent back without a review,
  * the paper hub's "conference papers"), each with where its role sits in the world - UN regional
  * group, region, subregion - and, relative to one paper, whether the role is a neighbour, in the
  * same subregion or in the same regional group. An assistant reviewing a paper uses it to find
@@ -153,7 +154,10 @@ export function agendaItemPapers({
 }) {
 	const agendaItem = data.committeeAgendaItem;
 	if (!agendaItem) return undefined;
-	const readable = agendaItem.papers.filter((paper) => paper.status !== 'DRAFT');
+	// what delegates read: no drafts, none sent back without a review
+	const readable = agendaItem.papers.filter(
+		(paper) => paper.status !== 'DRAFT' && paper.status !== 'NOT_REVIEWED'
+	);
 	const subject = input.relatedTo
 		? agendaItem.papers.find((paper) => paper.id === input.relatedTo)
 		: undefined;

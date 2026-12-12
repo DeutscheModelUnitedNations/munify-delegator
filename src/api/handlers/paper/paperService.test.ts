@@ -98,6 +98,20 @@ describe('paperSubmissionChanges', () => {
 		).toBe('REVISED');
 	});
 
+	test('counts handing a paper in again after a review without feedback as a new submission', () => {
+		const sentBack = { ...reviewed, status: 'NOT_REVIEWED' as const };
+		expect(
+			paperSubmissionChanges({ paper: sentBack, requestedStatus: 'SUBMITTED', now }).status
+		).toBe('SUBMITTED');
+		expect(
+			paperSubmissionChanges({ paper: sentBack, requestedStatus: 'REVISED', now }).status
+		).toBe('SUBMITTED');
+		// saving the text keeps it sent back
+		expect(
+			paperSubmissionChanges({ paper: sentBack, requestedStatus: undefined, now }).status
+		).toBe('NOT_REVIEWED');
+	});
+
 	test('never lets a client claim a revision of an unreviewed paper', () => {
 		expect(
 			paperSubmissionChanges({ paper: unreviewed, requestedStatus: 'REVISED', now }).status

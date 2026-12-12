@@ -86,6 +86,8 @@ describe('conflictUpdate', () => {
 		).toEqual({
 			comments,
 			statusAfter: 'ACCEPTED',
+			noReviewReason: null,
+			duplicateOfPaperId: null,
 			lastEditedVia: 'MCP',
 			updatedAt: now,
 			paperVersionId: 'v2',
@@ -104,7 +106,32 @@ describe('conflictUpdate', () => {
 				by: 'UI',
 				now
 			})
-		).toEqual({ comments, statusAfter: 'CHANGES_REQUESTED', lastEditedVia: 'UI', updatedAt: now });
+		).toEqual({
+			comments,
+			statusAfter: 'CHANGES_REQUESTED',
+			noReviewReason: null,
+			duplicateOfPaperId: null,
+			lastEditedVia: 'UI',
+			updatedAt: now
+		});
+	});
+
+	it('writes the reason of a draft sending the paper back without feedback', () => {
+		expect(
+			conflictUpdate({
+				startsOver: false,
+				paperVersionId: 'v2',
+				comments,
+				statusAfter: 'NOT_REVIEWED',
+				noReview: { noReviewReason: 'DUPLICATE', duplicateOfPaperId: 'p2' },
+				by: 'UI',
+				now
+			})
+		).toMatchObject({
+			statusAfter: 'NOT_REVIEWED',
+			noReviewReason: 'DUPLICATE',
+			duplicateOfPaperId: 'p2'
+		});
 	});
 
 	it('stores the version the editor names, its text kept over a newer rewrite', () => {
@@ -121,6 +148,8 @@ describe('conflictUpdate', () => {
 		).toEqual({
 			comments,
 			statusAfter: 'CHANGES_REQUESTED',
+			noReviewReason: null,
+			duplicateOfPaperId: null,
 			lastEditedVia: 'UI',
 			updatedAt: now,
 			paperVersionId: 'v1'

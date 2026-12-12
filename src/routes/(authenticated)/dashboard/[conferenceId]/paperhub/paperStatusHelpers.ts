@@ -5,7 +5,8 @@ const statusBadgeClasses: Record<PaperstatusEnum, string> = {
 	REVISED: 'badge-info',
 	CHANGES_REQUESTED: 'badge-error',
 	ACCEPTED: 'badge-success',
-	DRAFT: 'badge-ghost'
+	DRAFT: 'badge-ghost',
+	NOT_REVIEWED: 'badge-neutral'
 };
 
 /**

@@ -44,7 +44,9 @@ export const newPaperStatusSchema = z.enum(['DRAFT', 'SUBMITTED'], {
  * A status left out keeps the paper's (a reviewer's edit of the text always does). A resubmission
  * of an already-reviewed paper counts as REVISED, not SUBMITTED - and a client asking for REVISED
  * directly is normalised to SUBMITTED first, so this rule is the only thing that can produce
- * REVISED. The first save that leaves the paper anything but a draft marks it as submitted.
+ * REVISED. A paper sent back without a review (`NOT_REVIEWED`) gets no REVISED: handing it in
+ * again is a new submission. The first save that leaves the paper anything but a draft marks it as
+ * submitted.
  */
 export function paperSubmissionChanges({
 	paper,
@@ -56,9 +58,10 @@ export function paperSubmissionChanges({
 	now: Date;
 }): { status: PaperStatus; firstSubmittedAt: Date | undefined } {
 	const hasAnyReviews = paper.versions.some((version) => version.reviews.length > 0);
+	const answersReview = hasAnyReviews && paper.status !== 'NOT_REVIEWED';
 	const normalised = requestedStatus === 'REVISED' ? 'SUBMITTED' : requestedStatus;
 	const status =
-		normalised === 'SUBMITTED' && hasAnyReviews ? 'REVISED' : (normalised ?? paper.status);
+		normalised === 'SUBMITTED' && answersReview ? 'REVISED' : (normalised ?? paper.status);
 	const isFirstSubmission = paper.firstSubmittedAt === null && status !== 'DRAFT';
 
 	return { status, firstSubmittedAt: isFirstSubmission ? now : undefined };

@@ -437,7 +437,15 @@ const PARTICIPANT_PREDICATES: Record<
 		join paper_version pv on pv.paper_id = pa.id
 		join paper_review r on r.paper_version_id = pv.id
 		where pa.author_participant_id = ${ctx.id}
-			and ${ctx.open({ kind: 'PAPER_REVIEWED', key: sql`r.id` })})`
+			and r.status_after::text is distinct from 'NOT_REVIEWED'
+			and ${ctx.open({ kind: 'PAPER_REVIEWED', key: sql`r.id` })})`,
+	PAPER_NOT_REVIEWED: (ctx) => sql`exists (
+		select 1 from paper pa
+		join paper_version pv on pv.paper_id = pa.id
+		join paper_review r on r.paper_version_id = pv.id
+		where pa.author_participant_id = ${ctx.id}
+			and r.status_after::text = 'NOT_REVIEWED'
+			and ${ctx.open({ kind: 'PAPER_NOT_REVIEWED', key: sql`r.id` })})`
 };
 
 /**

@@ -121,7 +121,8 @@ describe('the submitted papers of a conference', () => {
 		expect(
 			submittedPaperOfSeatConference({ ctx: seated, facts: seated.callerFactsCache.current! })
 		).toEqual({
-			status: { ne: 'DRAFT' },
+			// neither drafts nor papers sent back without a review
+			status: { notIn: ['DRAFT', 'NOT_REVIEWED'] },
 			delegation: { conferenceId: { in: ['released'] } }
 		});
 	});
@@ -142,8 +143,8 @@ describe('the submitted papers of a conference', () => {
 		expect(others).toEqual([]);
 		expect(grant?.columns).toEqual({ status: false, authorParticipantId: false });
 		const rendered = sqlOf({ table: schema.paper, name: 'paper', where: grant?.where ?? {} });
-		expect(rendered.sql).toMatch(/"status" <> \$1/);
-		expect(rendered.params).toEqual(['DRAFT', 'released']);
+		expect(rendered.sql).toMatch(/"status" not in \(\$1, \$2\)/);
+		expect(rendered.params).toEqual(['DRAFT', 'NOT_REVIEWED', 'released']);
 	});
 
 	test('show the delegation only as the holder of its role', async () => {
@@ -165,7 +166,10 @@ describe('the versions of a conference paper', () => {
 		expect(grant?.columns).toEqual({ status: false, editedByUserId: false });
 		expect(grant?.where).toEqual({
 			status: { ne: 'DRAFT' },
-			paper: { status: { ne: 'DRAFT' }, delegation: { conferenceId: { in: ['released'] } } },
+			paper: {
+				status: { notIn: ['DRAFT', 'NOT_REVIEWED'] },
+				delegation: { conferenceId: { in: ['released'] } }
+			},
 			RAW: isLatestSubmittedVersion
 		});
 		const { sql, params } = sqlOf({
@@ -179,7 +183,7 @@ describe('the versions of a conference paper', () => {
 				` and "later_version"."status" <> 'DRAFT'` +
 				' and "later_version"."version" > "paper_version"."version")'
 		);
-		expect(params).toEqual(['DRAFT', 'DRAFT', 'released']);
+		expect(params).toEqual(['DRAFT', 'DRAFT', 'NOT_REVIEWED', 'released']);
 	});
 
 	test('and no review comes with them', async () => {

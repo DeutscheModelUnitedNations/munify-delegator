@@ -65,7 +65,9 @@ const REVIEW_ORDER: Record<PaperstatusEnum, number> = {
 	REVISED: 1,
 	CHANGES_REQUESTED: 2,
 	ACCEPTED: 3,
-	DRAFT: 4
+	// sent back without a review: nothing to do until it is handed in again
+	NOT_REVIEWED: 4,
+	DRAFT: 5
 };
 
 /** The fields of a paper the reviewers' default order reads. */

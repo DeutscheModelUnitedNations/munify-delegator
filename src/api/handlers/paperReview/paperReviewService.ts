@@ -19,19 +19,114 @@ import { hearsOfReviewedPapers } from '#lib/helpers/reviewedPapers';
 import { announcePaperChange } from '#api/handlers/paper/paperSubmissionNotice';
 
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
+export type NoReviewReason = NonNullable<
+	(typeof schema.paperReview.$inferSelect)['noReviewReason']
+>;
 
-/** A paper can be reviewed once it is out: drafts are the author's alone. */
+/**
+ * A paper can be reviewed once it is out: drafts are the author's alone. One sent back without a
+ * review can be reviewed again, which replaces that verdict.
+ */
 const REVIEWABLE_STATUSES: readonly PaperStatus[] = [
 	'SUBMITTED',
 	'REVISED',
 	'CHANGES_REQUESTED',
-	'ACCEPTED'
+	'ACCEPTED',
+	'NOT_REVIEWED'
 ];
 
-/** The verdicts a review may give. */
-export const reviewVerdictSchema = z.enum(['CHANGES_REQUESTED', 'ACCEPTED'], {
+/**
+ * The verdicts a review may give. `NOT_REVIEWED` sends the paper back without feedback, for a
+ * reason (`noReviewReasonSchema`, `docs/plans/paper-no-review.md`).
+ */
+export const reviewVerdictSchema = z.enum(['CHANGES_REQUESTED', 'ACCEPTED', 'NOT_REVIEWED'], {
 	error: (issue) => m.reviewInvalidStatus({ status: String(issue.input) })
 });
+export type ReviewVerdict = z.output<typeof reviewVerdictSchema>;
+
+/** Why a review gives no feedback. */
+export const noReviewReasonSchema = z.enum(
+	[
+		'DUPLICATE',
+		'WRONG_AGENDA_ITEM',
+		'WRONG_PAPER_TYPE',
+		'NOT_REVIEWABLE',
+		'DIPLOMATIC_CODE',
+		'OTHER'
+	] satisfies NoReviewReason[],
+	{ error: () => m.noReviewReasonInvalid() }
+);
+
+type NoReviewIssue =
+	'REASON_REQUIRED' | 'REASON_WITHOUT_NO_REVIEW' | 'DUPLICATE_REQUIRED' | 'DUPLICATE_NOT_DUPLICATE';
+
+/**
+ * What is wrong with the reason a verdict comes with, if anything: a review without feedback
+ * names its reason (`complete`; a draft may still lack one) and, for a duplicate, the paper that
+ * counts instead; other verdicts name neither.
+ */
+export function noReviewIssue({
+	verdict,
+	reason,
+	duplicateOfPaperId,
+	complete
+}: {
+	verdict: string;
+	reason: NoReviewReason | null | undefined;
+	duplicateOfPaperId: string | null | undefined;
+	complete: boolean;
+}): NoReviewIssue | undefined {
+	if (verdict !== 'NOT_REVIEWED') return reason == null ? undefined : 'REASON_WITHOUT_NO_REVIEW';
+	if (reason == null) return complete ? 'REASON_REQUIRED' : undefined;
+	if (reason !== 'DUPLICATE')
+		return duplicateOfPaperId == null ? undefined : 'DUPLICATE_NOT_DUPLICATE';
+	return complete && duplicateOfPaperId == null ? 'DUPLICATE_REQUIRED' : undefined;
+}
+
+const NO_REVIEW_ISSUES: Record<NoReviewIssue, { path: string; message: () => string }> = {
+	REASON_REQUIRED: { path: 'noReviewReason', message: () => m.noReviewReasonRequired() },
+	REASON_WITHOUT_NO_REVIEW: {
+		path: 'noReviewReason',
+		message: () => m.noReviewReasonOnlyWithoutReview()
+	},
+	DUPLICATE_REQUIRED: { path: 'duplicateOfPaperId', message: () => m.noReviewDuplicateRequired() },
+	DUPLICATE_NOT_DUPLICATE: {
+		path: 'duplicateOfPaperId',
+		message: () => m.noReviewDuplicateOnlyForDuplicate()
+	}
+};
+
+/**
+ * The field-level check of a verdict's reason (`noReviewIssue`), for arguments naming the verdict
+ * `verdictKey`. Loose: the other arguments pass through.
+ */
+export function noReviewArgsSchema({
+	verdictKey,
+	complete
+}: {
+	verdictKey: 'newStatus' | 'statusAfter';
+	complete: boolean;
+}) {
+	return z.looseObject({}).superRefine((args, ctx) => {
+		const read = (key: string) => {
+			const value = args[key];
+			return typeof value === 'string' ? value : null;
+		};
+		const reason = noReviewReasonSchema.safeParse(read('noReviewReason'));
+		const issue = noReviewIssue({
+			verdict: read(verdictKey) ?? '',
+			reason: reason.success ? reason.data : null,
+			duplicateOfPaperId: read('duplicateOfPaperId'),
+			complete
+		});
+		if (!issue) return;
+		const { path, message } = NO_REVIEW_ISSUES[issue];
+		ctx.addIssue({ code: 'custom', path: [path], message: message() });
+	});
+}
+
+/** The reason of a review without feedback, as stored: none for the other verdicts. */
+export type NoReview = { reason: NoReviewReason; duplicateOfPaperId: string | null } | null;
 
 /**
  * The name a reviewer types to publish a review under (`anonymousAs: CUSTOM`). The argument's
@@ -125,7 +220,7 @@ async function claimReviewedPapersHint({
 
 /**
  * Records a reviewer's verdict on a paper's latest version and gives the paper and the version
- * that status; with `anonymousAs` the author reads that name (`anonymousName` for `CUSTOM`) instead of the reviewer's. The reviewer's review draft of the paper, if any, is deleted with it. Refuses (CONFLICT) a paper that is still a draft. Returns the review's id and the
+ * that status (`NOT_REVIEWED` with its reason, `noReview`); with `anonymousAs` the author reads that name (`anonymousName` for `CUSTOM`) instead of the reviewer's. The reviewer's review draft of the paper, if any, is deleted with it. Refuses (CONFLICT) a paper that is still a draft. Returns the review's id and the
  * flag piece the review uncovered (`flagPieces.ts`): the piece of the delegation's flag that is
  * found after the review and was not before, counted exactly as the flag collection counts it.
  * Whoever reviewed the paper before hears of the review (`announcePaperChange`, links to `origin`);
@@ -139,11 +234,14 @@ export async function createPaperReview({
 	reviewerId,
 	anonymousAs,
 	anonymousName,
+	noReview,
 	origin
 }: {
 	paperId: string;
 	comments: (typeof schema.paperReview.$inferInsert)['comments'];
-	verdict: z.output<typeof reviewVerdictSchema>;
+	verdict: ReviewVerdict;
+	/** The reason, exactly for `NOT_REVIEWED` (the arguments' check, `noReviewArgsSchema`). */
+	noReview: NoReview;
 	reviewerId: string;
 	anonymousAs: (typeof schema.paperReview.$inferInsert)['anonymousAs'];
 	anonymousName: (typeof schema.paperReview.$inferInsert)['anonymousName'];
@@ -167,7 +265,9 @@ export async function createPaperReview({
 				statusBefore: paper.status,
 				statusAfter: verdict,
 				anonymousAs,
-				anonymousName
+				anonymousName,
+				noReviewReason: noReview?.reason ?? null,
+				duplicateOfPaperId: noReview?.duplicateOfPaperId ?? null
 			})
 			.returning({ id: schema.paperReview.id })
 			.then(assertFirstEntryExists);

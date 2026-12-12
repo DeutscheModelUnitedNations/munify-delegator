@@ -3777,6 +3777,7 @@ enum EmailkindEnum {
   DELEGATION_MEMBER_JOINED
   OPEN_ISSUES_REMINDER
   PAPERWORK_PROBLEM
+  PAPER_NOT_REVIEWED
   PAPER_REVIEWED
   PAPER_SUBMITTED
   PAYMENT_DEADLINE_REMINDER
@@ -5455,7 +5456,7 @@ type Mutation {
   ): Paper!
 
   """
-  Records a reviewer's verdict on a paper's latest version. Besides writing the review it gives the paper and version that status, has the author told (the `PAPER_REVIEWED` mail, where the conference sends it) and the paper's earlier reviewers (their notices about reviewed papers) and reports the "piece" of the flag collection - the gamified progress display - that the review found, counted exactly as `flagCollection` counts it: a nation has one piece per agenda item of its committees, found once a non-draft paper on it is reviewed; a non-state actor has its introduction paper and the first two other papers to be reviewed. Reviews of the same flag are counted one after the other. NOT_FOUND for anyone but the conference's paper team, CONFLICT for a draft.
+  Records a reviewer's verdict on a paper's latest version: ACCEPTED, CHANGES_REQUESTED, or NOT_REVIEWED (sent back without feedback, with a reason; the paper is then hidden from other delegates until handed in again). Besides writing the review it gives the paper and version that status, has the author told (the `PAPER_REVIEWED` mail, where the conference sends it) and the paper's earlier reviewers (their notices about reviewed papers) and reports the "piece" of the flag collection - the gamified progress display - that the review found, counted exactly as `flagCollection` counts it: a nation has one piece per agenda item of its committees, found once a non-draft paper on it is reviewed; a non-state actor has its introduction paper and the first two other papers to be reviewed. Reviews of the same flag are counted one after the other. NOT_FOUND for anyone but the conference's paper team, CONFLICT for a draft.
   """
   createPaperReview(
     """
@@ -5469,8 +5470,20 @@ type Mutation {
     anonymousName: String
     comments: JSON!
 
-    """The verdict: ACCEPTED or CHANGES_REQUESTED."""
+    """
+    For `noReviewReason: DUPLICATE` (and only then): the paper of the same delegation that counts instead.
+    """
+    duplicateOfPaperId: ID
+
+    """
+    The verdict: ACCEPTED, CHANGES_REQUESTED, or NOT_REVIEWED to send the paper back without feedback (with `noReviewReason`).
+    """
     newStatus: PaperstatusEnum!
+
+    """
+    Why the paper gets no feedback, with `newStatus: NOT_REVIEWED` and only with it. The authors read a standard text for it above the comments.
+    """
+    noReviewReason: PapernoreviewreasonEnum
     paperId: ID!
   ): CreatePaperReviewResult!
 
@@ -5727,7 +5740,7 @@ type Mutation {
   deleteNotificationWebhook(id: ID!): Boolean!
 
   """
-  Deletes a paper with all its versions and reviews: its author while it is a draft, project management any time.
+  Deletes a paper with all its versions and reviews: its author while it is a draft, the paper team (`reviewPapers`) any time.
   """
   deletePaper(id: ID!): Boolean!
 
@@ -6305,9 +6318,19 @@ type Mutation {
     comments: JSON!
 
     """
+    With `noReviewReason: DUPLICATE` only: the paper of the same delegation that counts instead.
+    """
+    duplicateOfPaperId: ID
+
+    """
     The `updatedAt` of the draft as the editor last loaded or saved it; null when it saw none.
     """
     expectedUpdatedAt: DateTime
+
+    """
+    With `statusAfter: NOT_REVIEWED` only: why the paper should get no feedback. DUPLICATE (handed in twice; name the copy that counts in `duplicateOfPaperId`), WRONG_AGENDA_ITEM, WRONG_PAPER_TYPE, NOT_REVIEWABLE (empty, unfinished, a placeholder), DIPLOMATIC_CODE (breaks the diplomatic code of conduct); OTHER only when none fits. The comment says what exactly was wrong.
+    """
+    noReviewReason: PapernoreviewreasonEnum
     paperId: ID!
 
     """
@@ -7413,12 +7436,24 @@ type Mutation {
     content: String!
 
     """
+    With `noReviewReason: DUPLICATE` only: the paper of the same delegation that counts instead.
+    """
+    duplicateOfPaperId: ID
+
+    """
+    With `statusAfter: NOT_REVIEWED` only: why the paper should get no feedback. DUPLICATE (handed in twice; name the copy that counts in `duplicateOfPaperId`), WRONG_AGENDA_ITEM, WRONG_PAPER_TYPE, NOT_REVIEWABLE (empty, unfinished, a placeholder), DIPLOMATIC_CODE (breaks the diplomatic code of conduct); OTHER only when none fits. The comment says what exactly was wrong.
+    """
+    noReviewReason: PapernoreviewreasonEnum
+
+    """
     For an assistant only: once the reviewer edited the draft in the app, replacing or deleting it answers CONFLICT unless this is true. The server does not ask the reviewer, so set it only after they agreed. After a replacement the draft is the assistant's again, and later changes need no flag until the reviewer edits it in the app.
     """
     overwriteAppEdits: Boolean
     paperId: ID!
 
-    """The verdict to propose: ACCEPTED or CHANGES_REQUESTED."""
+    """
+    The verdict to propose: ACCEPTED, CHANGES_REQUESTED, or NOT_REVIEWED to send the paper back without feedback (with `noReviewReason`; only for a paper that cannot be reviewed as it is, never for a weak one).
+    """
     statusAfter: PaperstatusEnum!
   ): SavedPaperReviewDraft!
 
@@ -7811,17 +7846,31 @@ input PaperWhereInputArgument {
   versions: PaperversionWhereInputArgument
 }
 
+enum PapernoreviewreasonEnum {
+  DIPLOMATIC_CODE
+  DUPLICATE
+  NOT_REVIEWABLE
+  OTHER
+  WRONG_AGENDA_ITEM
+  WRONG_PAPER_TYPE
+}
+
 type Paperreview {
   anonymousAs: PaperreviewanonymousasEnum
   anonymousName: String
   comments: JSON!
   createdAt: DateTime!
+
+  """Get the papers related to this paperReview"""
+  duplicateOf(orderBy: PaperOrderInputArgument, where: PaperWhereInputArgument): Paper
+  duplicateOfPaperId: ID
   id: ID!
 
   """
   The review's text (`comments`, a TipTap document) with the names its reviewer greets or signs with replaced by "[redacted]": their profile name (also typos, umlaut spellings, initials and middle names next to it) and the name the review was published under. Best effort: other names in the text (the delegates', colleagues') stay. "[redacted]" as a whole when the text cannot be masked with confidence. For AI assistants, which read `comments` redacted.
   """
   maskedComments: JSON!
+  noReviewReason: PapernoreviewreasonEnum
 
   """Get the paperVersions related to this paperReview"""
   paperVersion(orderBy: PaperversionOrderInputArgument, where: PaperversionWhereInputArgument): Paperversion!
@@ -7844,7 +7893,9 @@ input PaperreviewOrderInputArgument {
   anonymousName: SortingParameter
   comments: SortingParameter
   createdAt: SortingParameter
+  duplicateOfPaperId: SortingParameter
   id: SortingParameter
+  noReviewReason: SortingParameter
   paperVersionId: SortingParameter
   reviewerId: SortingParameter
   statusAfter: SortingParameter
@@ -7854,6 +7905,7 @@ input PaperreviewOrderInputArgument {
 """A column of paperReview the search can look at"""
 enum PaperreviewSearchFieldEnum {
   anonymousName
+  duplicateOfPaperId
   id
   paperVersionId
   reviewerId
@@ -7878,7 +7930,10 @@ input PaperreviewWhereInputArgument {
   anonymousName: StringWhereInputArgument
   comments: JSONWhereInputArgument
   createdAt: DateTimeWhereInputArgument
+  duplicateOf: PaperWhereInputArgument
+  duplicateOfPaperId: IDWhereInputArgument
   id: IDWhereInputArgument
+  noReviewReason: PapernoreviewreasonEnum
   paperVersion: PaperversionWhereInputArgument
   paperVersionId: IDWhereInputArgument
   reviewer: UserWhereInputArgument
@@ -7896,8 +7951,13 @@ enum PaperreviewanonymousasEnum {
 type Paperreviewdraft {
   comments: JSON!
   createdAt: DateTime!
+
+  """Get the papers related to this paperReviewDraft"""
+  duplicateOf(orderBy: PaperOrderInputArgument, where: PaperWhereInputArgument): Paper
+  duplicateOfPaperId: ID
   id: ID!
   lastEditedVia: PaperreviewdraftoriginEnum!
+  noReviewReason: PapernoreviewreasonEnum
   origin: PaperreviewdraftoriginEnum!
 
   """Get the papers related to this paperReviewDraft"""
@@ -7927,6 +7987,7 @@ enum PaperstatusEnum {
   ACCEPTED
   CHANGES_REQUESTED
   DRAFT
+  NOT_REVIEWED
   REVISED
   SUBMITTED
 }
@@ -12083,6 +12144,11 @@ type Subscription {
   How changes on the papers the caller reviewed reach them (`ReviewedPaperSetting`). FORBIDDEN for an AI assistant.
   """
   myReviewedPaperSetting: ReviewedPaperSetting!
+
+  """
+  The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.
+  """
+  myReviewerSnippets: [Reviewersnippet!]!
 
   """
   The caller's scanner logins, which scanners deliver postal registration scans with over WebDAV, into every conference whose participants they manage.

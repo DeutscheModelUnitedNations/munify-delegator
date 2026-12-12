@@ -20,6 +20,18 @@ import { markdownToReviewDocument } from './reviewMarkdown';
 type Origin = (typeof schema.paperReviewDraft.$inferSelect)['origin'];
 type Verdict = (typeof schema.paperReviewDraft.$inferSelect)['statusAfter'];
 type Comments = (typeof schema.paperReviewDraft.$inferInsert)['comments'];
+type Reason = (typeof schema.paperReviewDraft.$inferSelect)['noReviewReason'];
+
+/**
+ * The reason a `NOT_REVIEWED` draft proposes so far, and the paper that counts instead of a
+ * duplicate; both null for the other verdicts (`noReviewIssue` checks the arguments).
+ */
+export interface DraftNoReview {
+	noReviewReason: Reason;
+	duplicateOfPaperId: string | null;
+}
+
+const NO_REASON: DraftNoReview = { noReviewReason: null, duplicateOfPaperId: null };
 
 /** The longest Markdown text an assistant may send as a draft. */
 const MAX_DRAFT_MARKDOWN_LENGTH = 50_000;
@@ -177,6 +189,7 @@ export function conflictUpdate({
 	paperVersionId,
 	comments,
 	statusAfter,
+	noReview = NO_REASON,
 	by,
 	now
 }: {
@@ -185,10 +198,11 @@ export function conflictUpdate({
 	paperVersionId: string;
 	comments: Comments;
 	statusAfter: Verdict;
+	noReview?: DraftNoReview;
 	by: Origin;
 	now: Date;
 }) {
-	const edit = { comments, statusAfter, lastEditedVia: by, updatedAt: now };
+	const edit = { comments, statusAfter, ...noReview, lastEditedVia: by, updatedAt: now };
 	if (startsOver) return { ...edit, paperVersionId, origin: by, createdAt: now };
 	return pinsVersion ? { ...edit, paperVersionId } : edit;
 }
@@ -242,6 +256,7 @@ export async function saveReviewDraft({
 	reviewerId,
 	comments,
 	statusAfter,
+	noReview = NO_REASON,
 	by,
 	overwriteAppEdits = false,
 	expected,
@@ -251,6 +266,7 @@ export async function saveReviewDraft({
 	reviewerId: string;
 	comments: Comments;
 	statusAfter: Verdict;
+	noReview?: DraftNoReview;
 	by: Origin;
 	overwriteAppEdits?: boolean;
 	/** The draft as the saving editor last saw it: its `updatedAt`, null for none. */
@@ -267,7 +283,7 @@ export async function saveReviewDraft({
 		const written = await upsertDraft({
 			tx,
 			draft,
-			row: { paperId, reviewerId, paperVersionId, comments, statusAfter },
+			row: { paperId, reviewerId, paperVersionId, comments, statusAfter, ...noReview },
 			pinsVersion: writtenFor !== undefined,
 			by,
 			guard: expected ? keepUnseenDraft(draft) : keepAppEdits({ by, overwriteAppEdits })
@@ -306,7 +322,7 @@ async function upsertDraft({
 		paperVersionId: string;
 		comments: Comments;
 		statusAfter: Verdict;
-	};
+	} & DraftNoReview;
 	by: Origin;
 	guard: ReturnType<typeof keepAppEdits>;
 }) {
@@ -330,6 +346,10 @@ async function upsertDraft({
 					paperVersionId: row.paperVersionId,
 					comments: row.comments,
 					statusAfter: row.statusAfter,
+					noReview: {
+						noReviewReason: row.noReviewReason,
+						duplicateOfPaperId: row.duplicateOfPaperId
+					},
 					by,
 					now
 				}),
@@ -409,6 +429,7 @@ export async function saveAssistantReviewDraft({
 	reviewerId,
 	markdown,
 	statusAfter,
+	noReview = NO_REASON,
 	overwriteAppEdits,
 	alongsideOtherDrafts = false
 }: {
@@ -416,6 +437,7 @@ export async function saveAssistantReviewDraft({
 	reviewerId: string;
 	markdown: string;
 	statusAfter: Verdict;
+	noReview?: DraftNoReview;
 	overwriteAppEdits: boolean;
 	/** Starts a draft although another reviewer is working on the paper, as the user agreed. */
 	alongsideOtherDrafts?: boolean;
@@ -427,6 +449,7 @@ export async function saveAssistantReviewDraft({
 		reviewerId,
 		comments,
 		statusAfter,
+		noReview,
 		by: 'MCP',
 		overwriteAppEdits
 	});

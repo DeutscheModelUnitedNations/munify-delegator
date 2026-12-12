@@ -4,6 +4,8 @@ import { editorDocumentSchema } from '#api/handlers/paper/paperService';
 import {
 	createPaperReview,
 	maskedReviewComments,
+	noReviewArgsSchema,
+	noReviewReasonSchema,
 	reviewAnonymityArgsSchema,
 	reviewAnonymousNameSchema,
 	reviewVerdictSchema
@@ -31,6 +33,7 @@ object({
 });
 const paperStatusEnum = enum_({ tsName: 'paperStatus' });
 const anonymousAsEnum = enum_({ tsName: 'paperReviewAnonymousAs' });
+const noReviewReasonEnum = enum_({ tsName: 'paperNoReviewReason' });
 
 /** Which kind of flag a newly found piece belongs to. */
 const FlagTypeForUnlock = schemaBuilder.enumType('FlagTypeForUnlock', {
@@ -67,7 +70,7 @@ const CreatePaperReviewResult = schemaBuilder.simpleObject('CreatePaperReviewRes
 schemaBuilder.mutationFields((t) => ({
 	createPaperReview: t.field({
 		description:
-			"Records a reviewer's verdict on a paper's latest version. Besides writing the review it gives the paper and version that status, has the author told (the `PAPER_REVIEWED` mail, where the conference sends it) and the paper's earlier reviewers (their notices about reviewed papers) and reports the \"piece\" of the flag collection - the gamified progress display - that the review found, counted exactly as `flagCollection` counts it: a nation has one piece per agenda item of its committees, found once a non-draft paper on it is reviewed; a non-state actor has its introduction paper and the first two other papers to be reviewed. Reviews of the same flag are counted one after the other. NOT_FOUND for anyone but the conference's paper team, CONFLICT for a draft.",
+			"Records a reviewer's verdict on a paper's latest version: ACCEPTED, CHANGES_REQUESTED, or NOT_REVIEWED (sent back without feedback, with a reason; the paper is then hidden from other delegates until handed in again). Besides writing the review it gives the paper and version that status, has the author told (the `PAPER_REVIEWED` mail, where the conference sends it) and the paper's earlier reviewers (their notices about reviewed papers) and reports the \"piece\" of the flag collection - the gamified progress display - that the review found, counted exactly as `flagCollection` counts it: a nation has one piece per agenda item of its committees, found once a non-draft paper on it is reviewed; a non-state actor has its introduction paper and the first two other papers to be reviewed. Reviews of the same flag are counted one after the other. NOT_FOUND for anyone but the conference's paper team, CONFLICT for a draft.",
 		type: CreatePaperReviewResult,
 		args: {
 			paperId: t.arg.id({ required: true }),
@@ -76,9 +79,23 @@ schemaBuilder.mutationFields((t) => ({
 				.arg({
 					type: paperStatusEnum,
 					required: true,
-					description: 'The verdict: ACCEPTED or CHANGES_REQUESTED.'
+					description:
+						'The verdict: ACCEPTED, CHANGES_REQUESTED, or NOT_REVIEWED to send the paper back without feedback (with `noReviewReason`).'
 				})
 				.validate(reviewVerdictSchema),
+			noReviewReason: t
+				.arg({
+					type: noReviewReasonEnum,
+					required: false,
+					description:
+						'Why the paper gets no feedback, with `newStatus: NOT_REVIEWED` and only with it. The authors read a standard text for it above the comments.'
+				})
+				.validate(noReviewReasonSchema.nullish()),
+			duplicateOfPaperId: t.arg.id({
+				required: false,
+				description:
+					'For `noReviewReason: DUPLICATE` (and only then): the paper of the same delegation that counts instead.'
+			}),
 			anonymousAs: t.arg({
 				type: anonymousAsEnum,
 				required: false,
@@ -92,7 +109,9 @@ schemaBuilder.mutationFields((t) => ({
 				})
 				.validate(reviewAnonymousNameSchema)
 		},
-		validate: reviewAnonymityArgsSchema,
+		validate: reviewAnonymityArgsSchema.pipe(
+			noReviewArgsSchema({ verdictKey: 'newStatus', complete: true })
+		),
 		resolve: async (_root, args, ctx) => {
 			const { reviewerId } = await assertCanReviewPaper({ ctx, paperId: args.paperId });
 			return createPaperReview({
@@ -102,6 +121,9 @@ schemaBuilder.mutationFields((t) => ({
 				reviewerId,
 				anonymousAs: args.anonymousAs ?? null,
 				anonymousName: args.anonymousName ?? null,
+				noReview: args.noReviewReason
+					? { reason: args.noReviewReason, duplicateOfPaperId: args.duplicateOfPaperId ?? null }
+					: null,
 				origin: ctx.requestUrl().origin
 			});
 		}

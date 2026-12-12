@@ -18,7 +18,10 @@ query McpPaperReviews($paperId: ID!) {
 		delegation { id assignedRole { kind name nation { alpha3Code } } }
 		versions {
 			version status createdAt
-			reviews { id createdAt reviewerId statusBefore statusAfter anonymousAs maskedComments }
+			reviews {
+				id createdAt reviewerId statusBefore statusAfter noReviewReason duplicateOfPaperId anonymousAs
+				maskedComments
+			}
 		}
 	}
 }`;
@@ -34,6 +37,8 @@ const reviewSchema = z.object({
 	reviewerId: z.string().nullable(),
 	statusBefore: z.string().nullable(),
 	statusAfter: z.string().nullable(),
+	noReviewReason: z.string().nullish(),
+	duplicateOfPaperId: z.string().nullish(),
 	anonymousAs: z.string().nullable(),
 	maskedComments: z.unknown()
 });
@@ -100,6 +105,9 @@ export function paperReviews({
 					reviewedAt: review.createdAt,
 					statusBefore: review.statusBefore,
 					statusAfter: review.statusAfter,
+					// why a review gave no feedback (`NOT_REVIEWED`), and the copy that counts instead
+					noReviewReason: review.noReviewReason ?? null,
+					duplicateOfPaperId: review.duplicateOfPaperId ?? null,
 					byYou: review.reviewerId === userId,
 					publishedAs: review.anonymousAs,
 					...reviewText(review.maskedComments)

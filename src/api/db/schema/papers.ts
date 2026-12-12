@@ -26,7 +26,22 @@ export const paperStatus = pgEnum('paper_status', [
 	'CHANGES_REQUESTED',
 	'ACCEPTED',
 	'DRAFT',
-	'REVISED'
+	'REVISED',
+	/** Sent back without feedback, for a reason (`paperNoReviewReason`); see `docs/plans/paper-no-review.md`. */
+	'NOT_REVIEWED'
+]);
+
+/**
+ * Why a review gave no feedback (`statusAfter: NOT_REVIEWED`). Each has a standard text the
+ * participants read (`#lib/helpers/noReviewReasons`).
+ */
+export const paperNoReviewReason = pgEnum('paper_no_review_reason', [
+	'DUPLICATE',
+	'WRONG_AGENDA_ITEM',
+	'WRONG_PAPER_TYPE',
+	'NOT_REVIEWABLE',
+	'DIPLOMATIC_CODE',
+	'OTHER'
 ]);
 
 export const paperType = pgEnum('paper_type', [
@@ -109,13 +124,31 @@ export const paperReview = snakeCase.table(
 		/** Set, the author reads this name instead of the reviewer's (`reviewerId` is masked). */
 		anonymousAs: paperReviewAnonymousAs(),
 		/** The name the reviewer typed, exactly when `anonymousAs` is `CUSTOM`. */
-		anonymousName: text()
+		anonymousName: text(),
+		/** Why the review gave no feedback, exactly when `statusAfter` is `NOT_REVIEWED`. */
+		noReviewReason: paperNoReviewReason(),
+		/**
+		 * The paper that counts instead, for `noReviewReason: DUPLICATE`: another paper of the same
+		 * delegation (trigger `paper_review_duplicate_same_delegation`). Null again once it is deleted.
+		 */
+		duplicateOfPaperId: text().references(() => paper.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		})
 	},
 	(table) => [
 		// compared as text: a value added to the enum cannot be used in the migration adding it
 		check(
 			'paper_review_anonymous_name_iff_custom',
 			sql`(${table.anonymousAs}::text is not distinct from 'CUSTOM') = (${table.anonymousName} is not null)`
+		),
+		check(
+			'paper_review_no_review_reason_iff_not_reviewed',
+			sql`(${table.statusAfter}::text is not distinct from 'NOT_REVIEWED') = (${table.noReviewReason} is not null)`
+		),
+		check(
+			'paper_review_duplicate_only_for_duplicate',
+			sql`${table.duplicateOfPaperId} is null or ${table.noReviewReason}::text = 'DUPLICATE'`
 		)
 	]
 );
@@ -143,6 +176,13 @@ export const paperReviewDraft = snakeCase.table(
 		/** The review editor's document, as a review's `comments`. */
 		comments: jsonb().notNull(),
 		statusAfter: paperStatus().notNull(),
+		/** The reason picked so far for a `NOT_REVIEWED` draft; may still be missing in a draft. */
+		noReviewReason: paperNoReviewReason(),
+		/** The paper that counts instead, for a `DUPLICATE` draft (see `paperReview`). */
+		duplicateOfPaperId: text().references(() => paper.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		}),
 		/** Who wrote the draft as it was created (or replaced by an assistant). */
 		origin: paperReviewDraftOrigin().notNull(),
 		/** Who changed it last: an assistant may not silently replace what the reviewer wrote. */
@@ -165,7 +205,15 @@ export const paperReviewDraft = snakeCase.table(
 		index('paper_review_draft_reviewer_id_idx').using('btree', table.reviewerId.asc().nullsLast()),
 		check(
 			'paper_review_draft_status_after_verdict',
-			sql`${table.statusAfter}::text in ('CHANGES_REQUESTED', 'ACCEPTED')`
+			sql`${table.statusAfter}::text in ('CHANGES_REQUESTED', 'ACCEPTED', 'NOT_REVIEWED')`
+		),
+		check(
+			'paper_review_draft_no_review_reason_only_not_reviewed',
+			sql`${table.noReviewReason} is null or ${table.statusAfter}::text = 'NOT_REVIEWED'`
+		),
+		check(
+			'paper_review_draft_duplicate_only_for_duplicate',
+			sql`${table.duplicateOfPaperId} is null or ${table.noReviewReason}::text = 'DUPLICATE'`
 		)
 	]
 );
