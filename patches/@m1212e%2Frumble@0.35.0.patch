@@ -1,0 +1,48 @@
+diff --git a/out/index.cjs b/out/index.cjs
+index d01d24c0858eafa69f4f402086875f882f7587d0..d73f9ea4a30133c176264be2d8a385331e3bb568 100644
+--- a/out/index.cjs
++++ b/out/index.cjs
+@@ -2190,6 +2190,9 @@ const createCountQueryImplementer = ({ db, schemaBuilder, whereArgImplementer, m
+ 				}) },
+ 				resolve: async (_root, args, ctx, _info) => {
+ 					if (isAllowed && !await isAllowed(ctx)) throw new RumbleErrorSafe("Not allowed to perform this action");
++					// patched: the smart subscription re-runs this resolver with the args of its first run, so
++					// guard a copy, or every re-run would guard the guarded where again and double it
++					args = { ...args };
+ 					deepSetProto(args);
+ 					const guarded = await guardFilterInput(ctx.abilities, String(table), listAction, { where: args.where });
+ 					if (args.where) args.where = guarded.where;
+@@ -2919,6 +2922,9 @@ const createQueryImplementer = ({ db, schemaBuilder, search, otel, logger: logge
+ 					},
+ 					args: manyArgs,
+ 					resolve: async (query, _root, args, ctx, _info) => {
++						// patched: the smart subscription re-runs this resolver with the args of its first run, so
++						// guard a copy, or every re-run would guard the guarded where again and double it
++						args = { ...args };
+ 						deepSetProto(args);
+ 						const guarded = await guardFilterInput(ctx.abilities, String(table), listAction, {
+ 							where: args.where,
+diff --git a/out/index.mjs b/out/index.mjs
+index 78a5d34324305b85cb0fe091d6d9aab9f40e2b60..bbb72bbf2af22d23db2e336337b6bb1a487ad187 100644
+--- a/out/index.mjs
++++ b/out/index.mjs
+@@ -2161,6 +2161,9 @@ const createCountQueryImplementer = ({ db, schemaBuilder, whereArgImplementer, m
+ 				}) },
+ 				resolve: async (_root, args, ctx, _info) => {
+ 					if (isAllowed && !await isAllowed(ctx)) throw new RumbleErrorSafe("Not allowed to perform this action");
++					// patched: the smart subscription re-runs this resolver with the args of its first run, so
++					// guard a copy, or every re-run would guard the guarded where again and double it
++					args = { ...args };
+ 					deepSetProto(args);
+ 					const guarded = await guardFilterInput(ctx.abilities, String(table), listAction, { where: args.where });
+ 					if (args.where) args.where = guarded.where;
+@@ -2890,6 +2893,9 @@ const createQueryImplementer = ({ db, schemaBuilder, search, otel, logger: logge
+ 					},
+ 					args: manyArgs,
+ 					resolve: async (query, _root, args, ctx, _info) => {
++						// patched: the smart subscription re-runs this resolver with the args of its first run, so
++						// guard a copy, or every re-run would guard the guarded where again and double it
++						args = { ...args };
+ 						deepSetProto(args);
+ 						const guarded = await guardFilterInput(ctx.abilities, String(table), listAction, {
+ 							where: args.where,
