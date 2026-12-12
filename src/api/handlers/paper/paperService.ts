@@ -6,7 +6,12 @@ import { assertFindFirstExists, assertFirstEntryExists } from '@m1212e/rumble';
 import { sql, type InferSelectModel } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import { apiError } from '#api/services/errors';
-import { paperPubsub, paperVersionPubsub } from '#api/pubsub';
+import {
+	paperPubsub,
+	paperReviewDraftPubsub,
+	paperReviewPubsub,
+	paperVersionPubsub
+} from '#api/pubsub';
 import { jsonDocument } from '#api/services/argSchemas';
 import { announcePaperChange, announcePaperSubmission } from './paperSubmissionNotice';
 
@@ -216,6 +221,17 @@ export async function updatePaper({
 	paperVersionPubsub.created();
 	if (handsVersionIn(requestedStatus)) announcePaperSubmission({ versionId, origin });
 	else if (editedByUserId !== undefined) announcePaperChange({ conferenceId, paperId, origin });
+}
+
+/**
+ * Announces a deleted paper. Its versions, their reviews and the review drafts on it went with it
+ * (cascade), so every one of those tables is announced, or a reviewer's open draft stays on screen.
+ */
+export function announcePaperRemoved() {
+	paperPubsub.removed();
+	paperVersionPubsub.removed();
+	paperReviewPubsub.removed();
+	paperReviewDraftPubsub.removed();
 }
 
 type CommitteeRow = InferSelectModel<typeof schema.committee>;
