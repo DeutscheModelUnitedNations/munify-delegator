@@ -2,6 +2,7 @@ import { db } from '#api/db/db';
 import { countQuery, enum_, object, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import { callerUserId, deleteIfAllowed } from '#api/services/authHelper/utils';
 import {
+	announcePaperRemoved,
 	authorConferenceNumbers,
 	authorStatusSchema,
 	createPaper,
@@ -28,7 +29,6 @@ import {
 import { CommitteeRef } from '../committee/committee';
 import { CommitteeAgendaItemRef } from '../committeeAgendaItem/committeeAgendaItem';
 import { assertFindFirstExists } from '@m1212e/rumble';
-import { paperPubsub, paperReviewPubsub, paperVersionPubsub } from '#api/pubsub';
 import { requestBatch } from '#api/services/requestBatch';
 
 registerPaperAbilities();
@@ -190,10 +190,7 @@ schemaBuilder.mutationFields((t) => ({
 		args: { id: t.arg.id({ required: true }) },
 		resolve: async (_root, args, ctx) => {
 			await deleteIfAllowed({ ctx, table: 'paper', id: args.id });
-			// Its versions and their reviews went with it
-			paperPubsub.removed();
-			paperVersionPubsub.removed();
-			paperReviewPubsub.removed();
+			announcePaperRemoved();
 
 			return true;
 		}

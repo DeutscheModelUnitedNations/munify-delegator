@@ -1,18 +1,21 @@
 import { describe, expect, test, vi } from 'vitest';
 
 vi.mock('#api/db/db', () => ({ db: {}, schema: {} }));
-vi.mock('#api/pubsub', () => ({
-	paperPubsub: { created: () => undefined, updated: () => undefined, removed: () => undefined },
-	paperVersionPubsub: {
-		created: () => undefined,
-		updated: () => undefined,
-		removed: () => undefined
-	}
-}));
+const pubsub = vi.hoisted(() => {
+	const channel = () => ({ created: vi.fn(), updated: vi.fn(), removed: vi.fn() });
+	return {
+		paperPubsub: channel(),
+		paperVersionPubsub: channel(),
+		paperReviewPubsub: channel(),
+		paperReviewDraftPubsub: channel()
+	};
+});
+vi.mock('#api/pubsub', () => pubsub);
 // Telling the committee is paperSubmissionNotice's, which reaches the mail and Slack
 vi.mock('./paperSubmissionNotice', () => ({ announcePaperSubmission: () => undefined }));
 import type * as schema from '#api/db/schema/index';
 import {
+	announcePaperRemoved,
 	authorStatusSchema,
 	editorDocumentSchema,
 	groupPapersByCommittee,
@@ -334,5 +337,16 @@ describe('pickNextPaper', () => {
 			pickNextPaper({ papers: [papers[0], papers[2]], assistantDraftPaperIds: new Set() })
 		).toBe('revised-old');
 		expect(pickNextPaper({ papers: [], assistantDraftPaperIds: new Set() })).toBeUndefined();
+	});
+});
+
+describe('announcePaperRemoved', () => {
+	test('announces the paper and everything that went with it, review drafts included', () => {
+		announcePaperRemoved();
+		expect(pubsub.paperPubsub.removed).toHaveBeenCalled();
+		expect(pubsub.paperVersionPubsub.removed).toHaveBeenCalled();
+		expect(pubsub.paperReviewPubsub.removed).toHaveBeenCalled();
+		// The drafts cascade with the paper; without this a reviewer's open draft stays on screen
+		expect(pubsub.paperReviewDraftPubsub.removed).toHaveBeenCalled();
 	});
 });
