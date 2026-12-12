@@ -80,6 +80,10 @@ draft of the paper's current version and the caller has none yet, `upsertPaperRe
 (CONFLICT, naming nobody, times to the hour) until called with `alongsideOtherDrafts: true`, which
 the assistant sets only after asking.
 
+A draft may propose **No review** (`statusAfter: NOT_REVIEWED`) with `noReviewReason` (and
+`duplicateOfPaperId` for `DUPLICATE`, a paper of the same delegation); the reviewer still sends it
+in the app. `paper_queue` and `paper_reviews` show the reason of earlier reviews.
+
 The preparation guide (`docs/plans/guide.md`) is written over MCP as well, so an assistant can
 move the old guide.dmun.de in. `graphql_query` reads pages (`guideLibrary`, `guidePage` with
 `draftMarkdown` and `versions { markdown }`) and sidebars (`guideOutlineOf`); `createGuidePage` and

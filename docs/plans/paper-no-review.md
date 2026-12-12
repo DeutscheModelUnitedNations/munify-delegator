@@ -7,7 +7,7 @@ that it is not meant as one.
 
 ## Status
 
-Planned. Settled with the product owner:
+Built (PR #812). Settled with the product owner:
 
 - A third verdict. Any `reviewPapers` holder gives it; an AI assistant may propose it in a review
   draft (the reviewer sends it in the app, as with every draft). A later ordinary review replaces

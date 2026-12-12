@@ -5500,6 +5500,8 @@
 	"tourPaperhubReviewIntroTitle": "Ein Papier begutachten",
 	"tourPaperhubReviewNextBody": "Wartet zum selben Tagesordnungspunkt noch ein Papier auf Feedback, bringt dich dieser Knopf direkt dorthin. Papiere ohne jedes Feedback kommen zuerst.",
 	"tourPaperhubReviewNextTitle": "Zum nächsten Papier",
+	"tourPaperhubReviewNoReviewBody": "Das Verbotszeichen gibt ein Papier ohne Feedback zurück, etwa wenn es doppelt eingereicht wurde oder beim falschen Thema steht. Du wählst einen Grund und schreibst einen Kommentar. Andere Delegationen sehen das Papier dann nicht mehr.",
+	"tourPaperhubReviewNoReviewTitle": "Kein Review",
 	"tourPaperhubReviewStatusBody": "Überarbeitungen angefordert gibt das Papier an die Delegation zurück. Reicht sie eine Aktualisierung ein, steht es auf Überarbeitet und wartet wieder auf euch. Akzeptiert nimmt das Papier an.",
 	"tourPaperhubReviewStatusTitle": "Der neue Status",
 	"tourPaperhubReviewSubmitBody": "Nach der Bestätigung gilt der neue Status sofort. Die Person, die das Papier geschrieben hat, sieht dein Feedback unter Historie, und die E-Mail Feedback zu einem Papier wird fällig. Abgegebenes Feedback kannst du weder ändern noch löschen.",

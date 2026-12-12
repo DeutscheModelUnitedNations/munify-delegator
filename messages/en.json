@@ -5500,6 +5500,8 @@
 	"tourPaperhubReviewIntroTitle": "Reviewing a paper",
 	"tourPaperhubReviewNextBody": "If another paper of the same agenda item is waiting for a review, this button takes you straight there. Papers without any review come first.",
 	"tourPaperhubReviewNextTitle": "On to the next paper",
+	"tourPaperhubReviewNoReviewBody": "The ban sign returns a paper without feedback, for example when it was handed in twice or is filed under the wrong topic. You pick a reason and write a comment. Other delegations then no longer see the paper.",
+	"tourPaperhubReviewNoReviewTitle": "No review",
 	"tourPaperhubReviewStatusBody": "Revisions requested hands the paper back to the delegation. Once they resubmit, it is Revised and waits for you again. Accepted takes the paper as it is.",
 	"tourPaperhubReviewStatusTitle": "The new status",
 	"tourPaperhubReviewSubmitBody": "Once you confirm, the new status applies at once. The person who wrote the paper sees your review under History, and the email Feedback on a paper becomes due. A submitted review can be neither changed nor deleted.",

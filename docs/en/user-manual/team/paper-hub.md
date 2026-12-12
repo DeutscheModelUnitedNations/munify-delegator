@@ -81,7 +81,7 @@ In front of every agenda item is a button the team uses to agree where reviewers
 1. Open the paper from the list. At the top are the delegation, status, type, version and the dates it was created and submitted. Next to them you see which of the author's conferences this is (**First conference**, **Conference no. 3**). Earlier conferences count where they held a seat. It helps you pitch your review.
 2. Read the text. If the topic has **points for discussion**, they stand above the paper: what papers on this topic should answer; the delegation sees the same points. When you select a passage, **Quote** inserts it into your review as a quote. Next to every quote, **Find in paper** jumps back to the passage in the paper.
 3. Write your comments under **Add Review**. Nothing can be submitted without comments (**Review comments are required**). Insert [snippets](#snippets) through the bookmark in the toolbar or by typing `/` and the name. In long comments the toolbar stays at the top while you scroll.
-4. Under **New Status**, choose either **Revisions requested** or **Accepted**.
+4. Under **New Status**, choose either **Revisions requested** or **Accepted**. If the paper should not be reviewed at all, take the ban sign to their right (see [No review](#no-review)).
 5. If your name should not appear on the review, switch on **Publish anonymously** and pick **Secretariat**, **Research Service** or **Custom name**. With **Custom name** you enter the name the review appears under. Your browser remembers the choice.
 6. Click **Submit Review** and confirm in the **Confirm Review Submission** window.
 
@@ -102,6 +102,18 @@ You can review any submitted paper, an accepted one again too. DELEGATOR refuses
 :::tip Your review is kept
 While you write, DELEGATOR saves your review of this paper as your draft whenever you pause. Below the form it then says **Draft saved**. When you come back, on another device too, your draft is back in the editor with the status you chose. A review your browser still kept the old way becomes your draft the first time you open the paper, unless it already has one.
 :::
+
+### No review {#no-review}
+
+Some papers are better not reviewed at all: a delegation handed in the same paper twice, it is filed under the wrong topic or is the wrong paper type. For those, the ban sign **No review: send back without feedback** sits next to the two verdicts. One click expands it into **No review**, and the two verdicts shrink.
+
+1. Pick a **Reason**: **Duplicate**, **Wrong agenda item or committee**, **Wrong paper type**, **Not reviewable**, **Violation of the diplomatic code** or **Other reason**. For every reason but the last, the participants read a fixed text, which you see below the choice. **Other reason** is the exception: then only your comment explains what is wrong.
+2. For **Duplicate**, choose the other paper of the same delegation under **Paper that counts instead**.
+3. Write a comment as always. It is required here too.
+
+The paper is then **No review**. Other delegations no longer see it, only the delegation itself and its supervisors, with the reason. It does not count in the statistics or the totals. The delegation can hand the paper in again; it is then **Submitted** again, as a new submission. For a wrong topic or paper type it is better to start a new paper in the right place. A later ordinary review replaces **No review**.
+
+An AI assistant may propose **No review** in a [review draft](#review-drafts); only you can send it.
 
 ### Review drafts {#review-drafts}
 
