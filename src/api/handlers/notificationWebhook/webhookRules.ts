@@ -28,11 +28,58 @@ export interface WebhookPayload {
 	test?: boolean;
 }
 
+/** A change on a paper the webhook's owner reviewed: a new version, or another reviewer's review. */
+export interface WebhookPaperChange {
+	paperId: string;
+	kind: 'VERSION' | 'REVIEW';
+	/** The version handed in or saved, or the one reviewed. */
+	versionId: string;
+	version: number;
+	/** `VERSION`: saved by the team rather than handed in by the authors. */
+	byTeam: boolean;
+	/** `REVIEW`: the status the review gave. Never who reviewed. */
+	statusAfter: string | null;
+	url: string;
+}
+
+/**
+ * What a webhook is told about the papers its owner reviewed: what changed and the links. Never
+ * personal data: no author, no reviewer's or editor's name.
+ */
+export interface ReviewedPapersPayload {
+	event: 'reviewedPapersChanged';
+	conferenceId: string;
+	conferenceTitle: string;
+	changes: readonly WebhookPaperChange[];
+}
+
+/** Whatever a webhook can be called about. */
+export type AnyWebhookPayload = WebhookPayload | ReviewedPapersPayload;
+
+/** One line of a routine's text naming a change on a reviewed paper. */
+const changeLine = (change: WebhookPaperChange) =>
+	change.kind === 'REVIEW'
+		? `- ${change.url} (paperId: ${change.paperId}): another reviewer reviewed version ${change.version} (versionId: ${change.versionId}), status now ${change.statusAfter ?? 'unchanged'}`
+		: `- ${change.url} (paperId: ${change.paperId}): version ${change.version} ${change.byTeam ? 'saved by the team' : 'handed in by the authors'} (versionId: ${change.versionId})`;
+
+/** The routine's text about changes on reviewed papers. */
+function reviewedRoutineLines(payload: ReviewedPapersPayload) {
+	return [
+		`MUNify DELEGATOR: ${payload.changes.length} change(s) on papers you reviewed in "${payload.conferenceTitle}".`,
+		`conferenceId: ${payload.conferenceId}`,
+		...payload.changes.map(changeLine)
+	];
+}
+
 /**
  * The `text` a Claude Code routine gets: what waits and the links, one per line. The routine's own
  * prompt decides what to do with it (it arrives as `<routine-fire-payload>`).
  */
-export function routineText(payload: WebhookPayload) {
+export function routineText(payload: AnyWebhookPayload) {
+	if ('event' in payload) {
+		const text = reviewedRoutineLines(payload).join('\n');
+		return text.length > ROUTINE_TEXT_LIMIT ? text.slice(0, ROUTINE_TEXT_LIMIT) : text;
+	}
 	const lines = payload.test
 		? [
 				'MUNify DELEGATOR: test of this webhook, no papers. Do nothing but answer that the test arrived.'
@@ -58,7 +105,7 @@ export function webhookRequest({
 }: {
 	kind: WebhookKind;
 	token: string;
-	payload: WebhookPayload;
+	payload: AnyWebhookPayload;
 }): { headers: Record<string, string>; body: string } {
 	const headers: Record<string, string> = {
 		authorization: `Bearer ${token}`,
@@ -72,6 +119,18 @@ export function webhookRequest({
 				'anthropic-beta': 'experimental-cc-routine-2026-04-01'
 			},
 			body: JSON.stringify({ text: routineText(payload) })
+		};
+	}
+	if ('event' in payload) {
+		return {
+			headers,
+			body: JSON.stringify({
+				source: 'munify-delegator',
+				test: false,
+				event: payload.event,
+				conferenceId: payload.conferenceId,
+				changes: payload.changes
+			})
 		};
 	}
 	return {

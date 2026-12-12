@@ -549,6 +549,12 @@ bun run preview
   `mcpEnabled`, switches off on 400/401/403/404/410 and mails its owner. Tokens are sealed with
   `createSecretBox` (`#api/services/secretBox`) and never answered. All of it is the caller's own,
   never an AI assistant's. `e2e/authorization/agenda-item-follows.spec.ts`.
+- **Changes on reviewed papers** (`team-notifications.md`; `reviewedPaperNotices.ts`,
+  `#api/handlers/reviewedPaperSetting/`): whoever reviewed a paper hears of its new versions (handed
+  in or saved by the team) and other reviewers' reviews (who, verdict, never the text), one choice
+  per user (`reviewed_paper_setting`) for mail, Slack, summary and a webhook; nothing of their own,
+  nothing before their first review or before `notices_since`, nothing a follow already told on that
+  channel. `createPaperReview.showReviewedPapersHint` is true once per person.
 - **Message statistics** (`messages.md`, last bullet): the statistics page counts what
   participants wrote, from materialized views that keep no text, author or trusted person; the
   by-inbox and by-committee breakdowns withhold 1–4 (`maskCounts`). The active seed conference has

@@ -1,5 +1,5 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
 import { upsertConference } from './conference';
 
@@ -58,4 +58,28 @@ export async function upsertSubmittedPaper(
 	await db
 		.insert(schema.paperVersion)
 		.values({ id: `${id}v1`, version: 1, content, paperId: id, status: 'SUBMITTED' });
+}
+
+/**
+ * Puts the papers back to one submitted version each (`upsertSubmittedPaper`); their reviews go
+ * with the versions.
+ */
+export async function resetSubmittedPapers(
+	db: NodePgDatabase,
+	{
+		paperIds,
+		content,
+		...paper
+	}: {
+		paperIds: readonly string[];
+		authorParticipantId: string;
+		delegationId: string;
+		agendaItemId: string;
+		content: (paperId: string) => unknown;
+	}
+) {
+	await db.delete(schema.paperVersion).where(inArray(schema.paperVersion.paperId, [...paperIds]));
+	for (const id of paperIds) {
+		await upsertSubmittedPaper(db, { ...paper, id, content: content(id) });
+	}
 }

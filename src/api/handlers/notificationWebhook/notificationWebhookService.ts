@@ -14,7 +14,7 @@ import {
 	switchedOf,
 	testResultOf,
 	type WebhookOutcome,
-	type WebhookPayload,
+	type AnyWebhookPayload,
 	type WebhookTestResult
 } from './webhookRules';
 import { webhookChangeIssue, type WebhookKind } from '#lib/schemata/notificationWebhook';
@@ -250,7 +250,7 @@ export async function fireWebhook({
 	payload
 }: {
 	webhook: StoredWebhook;
-	payload: WebhookPayload;
+	payload: AnyWebhookPayload;
 }): Promise<WebhookAnswer> {
 	let token: string;
 	try {

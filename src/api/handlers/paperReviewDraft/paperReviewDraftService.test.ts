@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('#api/db/db', () => ({ db: {}, schema: {} }));
+vi.mock('#api/handlers/paper/paperSubmissionNotice', () => ({ announcePaperChange: vi.fn() }));
 vi.mock('#api/pubsub', () => ({ paperReviewDraftPubsub: {} }));
 
 const {

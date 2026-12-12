@@ -8,7 +8,7 @@ import { whereRows } from '#api/db/whereRows';
 import { apiError } from '#api/services/errors';
 import { paperPubsub, paperVersionPubsub } from '#api/pubsub';
 import { jsonDocument } from '#api/services/argSchemas';
-import { announcePaperSubmission } from './paperSubmissionNotice';
+import { announcePaperChange, announcePaperSubmission } from './paperSubmissionNotice';
 
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
 type PaperContent = (typeof schema.paperVersion.$inferInsert)['content'];
@@ -173,7 +173,7 @@ export async function updatePaper({
 	editedByUserId?: string;
 	origin: string;
 }) {
-	const { versionId } = await db.transaction(async (tx) => {
+	const { versionId, conferenceId } = await db.transaction(async (tx) => {
 		const paper = await tx.query.paper
 			.findFirst({
 				where: { id: paperId },
@@ -210,11 +210,12 @@ export async function updatePaper({
 			})
 			.returning({ id: schema.paperVersion.id })
 			.then(assertFirstEntryExists);
-		return { versionId: version.id };
+		return { versionId: version.id, conferenceId: paper.delegation.conferenceId };
 	});
 	paperPubsub.updated(paperId);
 	paperVersionPubsub.created();
 	if (handsVersionIn(requestedStatus)) announcePaperSubmission({ versionId, origin });
+	else if (editedByUserId !== undefined) announcePaperChange({ conferenceId, paperId, origin });
 }
 
 type CommitteeRow = InferSelectModel<typeof schema.committee>;

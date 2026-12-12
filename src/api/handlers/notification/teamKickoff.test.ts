@@ -11,6 +11,7 @@ const slackUserOf = vi.fn();
 const deliverSlackMessage = vi.fn();
 const sendByHand = vi.fn();
 const loadWording = vi.fn();
+const storedReviewedPaperChoice = vi.fn();
 
 vi.mock('$app/env/private', () => ({ SLACK_API_URL: 'https://slack.test/api' }));
 vi.mock('#api/db/db', async () => ({
@@ -20,7 +21,8 @@ vi.mock('#api/db/db', async () => ({
 vi.mock('./notificationStore', () => ({
 	preferencesOfMembers,
 	scheduleOfUser,
-	workspaceOfConference
+	workspaceOfConference,
+	storedReviewedPaperChoice
 }));
 vi.mock('./slackUsers', () => ({ slackUserOf }));
 vi.mock('#api/pubsub', () => ({ emailLogPubsub: {} }));

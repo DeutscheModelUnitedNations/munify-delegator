@@ -1,7 +1,7 @@
 import { lookup as dnsLookup } from 'node:dns';
 import { request } from 'node:https';
 import type { LookupFunction } from 'node:net';
-import { webhookRequest, type WebhookPayload } from './webhookRules';
+import { webhookRequest, type AnyWebhookPayload } from './webhookRules';
 import {
 	isPrivateAddress,
 	isPrivateHost,
@@ -126,7 +126,7 @@ export async function callWebhook({
 	kind: WebhookKind;
 	url: string;
 	token: string;
-	payload: WebhookPayload;
+	payload: AnyWebhookPayload;
 }): Promise<WebhookAnswer> {
 	const { headers, body } = webhookRequest({ kind, token, payload });
 	if (kind === 'CLAUDE_ROUTINE') return postRoutine({ url, headers, body });

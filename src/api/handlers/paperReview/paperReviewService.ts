@@ -5,6 +5,7 @@ import { m } from '#lib/paraglide/messages';
 import { translatePaperStatus } from '#lib/utils/enumTranslations';
 import { apiError } from '#api/services/errors';
 import { z } from 'zod';
+import { isNull } from 'drizzle-orm';
 import {
 	paperPubsub,
 	paperReviewDraftPubsub,
@@ -14,6 +15,8 @@ import {
 import { flagOfRole } from '#api/handlers/flagCollection/flagCollectionService';
 import { flagBeforeReview, unlockedPieceOf } from './flagPieces';
 import { createNameMatcher, maskReviewDocument } from './reviewNameMask';
+import { hearsOfReviewedPapers } from '#lib/helpers/reviewedPapers';
+import { announcePaperChange } from '#api/handlers/paper/paperSubmissionNotice';
 
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
 
@@ -89,10 +92,45 @@ export function assertReviewable<V>({
 }
 
 /**
+ * Whether the note explaining notices about reviewed papers is to show now: once per reviewer, the
+ * first time they review on a team whose role hears of them (`hearsOfReviewedPapers`). Writes down
+ * that it showed (`reviewedPaperSetting.hintShownAt`) in the review's transaction.
+ */
+async function claimReviewedPapersHint({
+	tx,
+	reviewerId,
+	conferenceId
+}: {
+	tx: Transaction;
+	reviewerId: string;
+	conferenceId: string;
+}) {
+	const member = await tx.query.teamMember.findFirst({
+		where: { userId: reviewerId, conferenceId },
+		columns: { role: true }
+	});
+	if (!member || !hearsOfReviewedPapers(member.role)) return false;
+	const now = new Date();
+	const claimed = await tx
+		.insert(schema.reviewedPaperSetting)
+		.values({ userId: reviewerId, hintShownAt: now })
+		.onConflictDoUpdate({
+			target: schema.reviewedPaperSetting.userId,
+			set: { hintShownAt: now, updatedAt: now },
+			setWhere: isNull(schema.reviewedPaperSetting.hintShownAt)
+		})
+		.returning({ userId: schema.reviewedPaperSetting.userId });
+	return claimed.length > 0;
+}
+
+/**
  * Records a reviewer's verdict on a paper's latest version and gives the paper and the version
  * that status; with `anonymousAs` the author reads that name (`anonymousName` for `CUSTOM`) instead of the reviewer's. The reviewer's review draft of the paper, if any, is deleted with it. Refuses (CONFLICT) a paper that is still a draft. Returns the review's id and the
  * flag piece the review uncovered (`flagPieces.ts`): the piece of the delegation's flag that is
  * found after the review and was not before, counted exactly as the flag collection counts it.
+ * Whoever reviewed the paper before hears of the review (`announcePaperChange`, links to `origin`);
+ * `showReviewedPapersHint` is true once per reviewer, with their first review on a team that hears
+ * of changes on reviewed papers, for the note explaining that.
  */
 export async function createPaperReview({
 	paperId,
@@ -100,7 +138,8 @@ export async function createPaperReview({
 	verdict,
 	reviewerId,
 	anonymousAs,
-	anonymousName
+	anonymousName,
+	origin
 }: {
 	paperId: string;
 	comments: (typeof schema.paperReview.$inferInsert)['comments'];
@@ -108,8 +147,9 @@ export async function createPaperReview({
 	reviewerId: string;
 	anonymousAs: (typeof schema.paperReview.$inferInsert)['anonymousAs'];
 	anonymousName: (typeof schema.paperReview.$inferInsert)['anonymousName'];
+	origin: string;
 }) {
-	const { versionId, draftDeleted, result } = await db.transaction(async (tx) => {
+	const { versionId, draftDeleted, conferenceId, result } = await db.transaction(async (tx) => {
 		const paper = await fetchPaperForReview({ tx, paperId });
 		const latestVersion = assertReviewable({ paper });
 		const flagRole = paper.delegation.assignedRole;
@@ -149,17 +189,21 @@ export async function createPaperReview({
 
 		const flagAfter = flagRole ? await flagOfRole({ tx, conferenceId, role: flagRole }) : null;
 		const unlockedPieceData = unlockedPieceOf({ before: flagBefore, after: flagAfter });
+		const showReviewedPapersHint = await claimReviewedPapersHint({ tx, reviewerId, conferenceId });
 
 		return {
 			versionId: latestVersion.id,
 			draftDeleted: deletedDrafts.length > 0,
+			conferenceId,
 			result: {
 				reviewId: review.id,
 				pieceUnlocked: unlockedPieceData !== null,
-				unlockedPieceData
+				unlockedPieceData,
+				showReviewedPapersHint
 			}
 		};
 	});
+	announcePaperChange({ conferenceId, paperId, origin });
 	paperReviewPubsub.created();
 	if (draftDeleted) paperReviewDraftPubsub.removed();
 	paperPubsub.updated(paperId);

@@ -42,6 +42,7 @@ const facts = (over: Partial<KickoffFacts> = {}): KickoffFacts => ({
 	mailByDefault: true,
 	schedule: DEFAULT_NOTIFICATION_SCHEDULE,
 	follows: 0,
+	reviewedPapers: null,
 	slack: { state: 'CONNECTED', workspace: 'DMUN' },
 	functionId: 'f-sr',
 	origin: 'https://app.test',
@@ -128,6 +129,17 @@ describe('kickoffValues', () => {
 			})
 		);
 		expect(timing).toContain('alle 3 Tage um 8:00 Uhr (deutsche Zeit) per E-Mail und Slack');
+	});
+
+	it('tells how changes on reviewed papers reach whoever hears of them', () => {
+		const on = { email: true, slack: false, digest: true, webhook: true };
+		expect(kickoffValues(facts({ follows: null, reviewedPapers: on })).follows).toContain(
+			'E-Mail, Zusammenfassung und Webhook'
+		);
+		const off = { email: false, slack: false, digest: false, webhook: false };
+		expect(kickoffValues(facts({ follows: null, reviewedPapers: off })).follows).toContain(
+			'ausgeschaltet'
+		);
 	});
 
 	it('tells the follows only to who may follow agenda items', () => {

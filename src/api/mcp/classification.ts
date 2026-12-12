@@ -314,6 +314,11 @@ const FIELDS: Record<string, TypeClassification> = {
 			'webhookId'
 		]
 	},
+	// How changes on papers somebody reviewed reach them: their own, refused to an assistant too
+	// (`assertOwnNotifications`).
+	ReviewedPaperSetting: {
+		visible: ['userId', 'email', 'slack', 'digest', 'webhookId', 'applies']
+	},
 	NotificationWebhook: {
 		visible: ['id', 'kind', 'disabledAt', 'retryAfter', 'lastFiredAt', 'lastStatus'],
 		redacted: ['name', 'url', 'disabledReason']
@@ -946,7 +951,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: ['anonymizedName', 'firstReviews', 'isCurrentUser', 'totalReviews']
 	},
 	MyReviewStats: { visible: ['firstReviews', 'followUpReviews', 'totalReviews'] },
-	CreatePaperReviewResult: { visible: ['pieceUnlocked', 'reviewId'] },
+	CreatePaperReviewResult: { visible: ['pieceUnlocked', 'reviewId', 'showReviewedPapersHint'] },
 	FlagCollectionStats: {
 		visible: ['completedFlags', 'foundPieces', 'totalFlags', 'totalPieces', 'unlockedPieces']
 	},

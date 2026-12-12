@@ -28,6 +28,11 @@ export interface KickoffFacts {
 	schedule: NotificationScheduleSettings;
 	/** How many agenda items they follow; null when their role may not follow any. */
 	follows: number | null;
+	/**
+	 * How changes on the papers they reviewed reach them (`reviewedPaperSetting`, a webhook only
+	 * counted when chosen); null when their role does not hear of them.
+	 */
+	reviewedPapers: { email: boolean; slack: boolean; digest: boolean; webhook: boolean } | null;
 	slack: KickoffSlack;
 	/** The function the kickoff is about (it was just given); without one, all of theirs. */
 	functionId: string | null;
@@ -153,6 +158,18 @@ function followsValue(follows: number | null) {
 	return follows === 0 ? m.teamKickoffFollowsNone() : m.teamKickoffFollowsSome({ count: follows });
 }
 
+/** How changes on the papers they reviewed reach them; nothing for whoever does not hear of them. */
+function reviewedPapersValue(reviewed: KickoffFacts['reviewedPapers']) {
+	if (!reviewed) return '';
+	const channels = [
+		...channelNames(reviewed),
+		...(reviewed.webhook ? [m.notificationsChannelWebhook()] : [])
+	];
+	return channels.length === 0
+		? m.teamKickoffReviewedPapersOff()
+		: m.teamKickoffReviewedPapers({ channels: listOf(channels) });
+}
+
 /** Whether Slack reaches them, and what to do when it does not. */
 function slackValue(slack: KickoffSlack) {
 	switch (slack.state) {
@@ -171,7 +188,10 @@ function slackValue(slack: KickoffSlack) {
 export function kickoffValues(facts: KickoffFacts): EmailPlaceholderValues {
 	return {
 		function: functionValue(facts),
-		follows: followsValue(facts.follows),
+		// the conference's own text has no placeholder of its own for it: it goes with the follows
+		follows: [followsValue(facts.follows), reviewedPapersValue(facts.reviewedPapers)]
+			.filter(Boolean)
+			.join(' '),
 		timing: timingValue(facts.schedule),
 		slack: slackValue(facts.slack),
 		settingsLink: settingsUrl(facts.origin)

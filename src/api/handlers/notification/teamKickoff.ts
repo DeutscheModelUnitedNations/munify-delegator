@@ -7,6 +7,11 @@ import { m } from '#lib/paraglide/messages';
 import { nanoid } from '#lib/helpers/nanoid';
 import { mayFollowAgendaItems } from '#lib/helpers/agendaItemSubscriptions';
 import {
+	hearsOfReviewedPapers,
+	reviewedPaperChoiceOf,
+	type ReviewedPaperChoice
+} from '#lib/helpers/reviewedPapers';
+import {
 	fillNoticeText,
 	loadWording,
 	renderNoticeEmail,
@@ -15,7 +20,12 @@ import {
 } from '#api/handlers/email/emailDelivery';
 import { recipientName } from '#api/handlers/email/emailContent';
 import type { SnapshotUser } from '#api/handlers/email/dueEmails';
-import { preferencesOfMembers, scheduleOfUser, workspaceOfConference } from './notificationStore';
+import {
+	preferencesOfMembers,
+	scheduleOfUser,
+	workspaceOfConference,
+	storedReviewedPaperChoice
+} from './notificationStore';
 import { slackUserOf } from './slackUsers';
 import { deliverSlackMessage } from './slackNotifications';
 import {
@@ -138,6 +148,24 @@ function kickoffSlackMessage({
  * `functionId` names the function just given (the kickoff is about it, once); without one it is
  * sent by hand (`sentById`) and names all their functions. `undefined` for a member that is gone.
  */
+/** How changes on reviewed papers reach the member, for the kickoff; null when they hear of none. */
+function reviewedPapersOf({
+	role,
+	stored
+}: {
+	role: string;
+	stored: ReviewedPaperChoice | undefined;
+}): KickoffFacts['reviewedPapers'] {
+	if (!hearsOfReviewedPapers(role)) return null;
+	const choice = reviewedPaperChoiceOf(stored);
+	return {
+		email: choice.email,
+		slack: choice.slack,
+		digest: choice.digest,
+		webhook: !!choice.webhookId
+	};
+}
+
 export async function sendTeamKickoff({
 	teamMemberId,
 	functionId = null,
@@ -152,24 +180,27 @@ export async function sendTeamKickoff({
 	const member = await db.query.teamMember.findFirst({ where: { id: teamMemberId }, ...MEMBER });
 	if (!member) return undefined;
 	const { user, conference, conferenceId } = member;
-	const [preferences, schedule, follows, { slack, workspace }, wording] = await Promise.all([
-		preferencesOfMembers({ teamMemberIds: [member.id] }),
-		scheduleOfUser(user.id),
-		mayFollowAgendaItems(member.role)
-			? db.$count(
-					schema.agendaItemSubscription,
-					eq(schema.agendaItemSubscription.teamMemberId, member.id)
-				)
-			: Promise.resolve(null),
-		slackOf({ conferenceId, user }),
-		loadWording(conferenceId)
-	]);
+	const [preferences, schedule, follows, reviewedSetting, { slack, workspace }, wording] =
+		await Promise.all([
+			preferencesOfMembers({ teamMemberIds: [member.id] }),
+			scheduleOfUser(user.id),
+			mayFollowAgendaItems(member.role)
+				? db.$count(
+						schema.agendaItemSubscription,
+						eq(schema.agendaItemSubscription.teamMemberId, member.id)
+					)
+				: Promise.resolve(null),
+			storedReviewedPaperChoice(user.id),
+			slackOf({ conferenceId, user }),
+			loadWording(conferenceId)
+		]);
 	const facts: KickoffFacts = {
 		member,
 		preferences: preferences.get(member.id) ?? [],
 		mailByDefault: user.messageNotificationEmails,
 		schedule,
 		follows,
+		reviewedPapers: reviewedPapersOf({ role: member.role, stored: reviewedSetting }),
 		slack,
 		functionId,
 		origin

@@ -6,6 +6,7 @@ import { m } from '#lib/paraglide/messages';
 import { webhookUsable, type PaperChannel } from '#lib/helpers/agendaItemSubscriptions';
 import {
 	channelsToTell,
+	DESCRIBED_PAPER,
 	loadedOnce,
 	noticeOf,
 	withoutDrafted,
@@ -186,23 +187,7 @@ async function pendingVersions({
 		},
 		columns: { id: true, version: true, status: true, createdAt: true },
 		with: {
-			paper: {
-				columns: { id: true, type: true },
-				with: {
-					agendaItem: {
-						columns: { id: true, title: true },
-						with: { committee: { columns: { id: true, abbreviation: true } } }
-					},
-					delegation: {
-						columns: { conferenceId: true },
-						with: {
-							assignedRole: {
-								columns: { id: true, kind: true, name: true, nationAlpha3Code: true }
-							}
-						}
-					}
-				}
-			}
+			paper: { columns: { id: true, type: true }, with: DESCRIBED_PAPER }
 		},
 		orderBy: { createdAt: 'asc' }
 	});
@@ -446,6 +431,27 @@ async function mailPapers({ telling, claimed }: { telling: Telling; claimed: Cla
 }
 
 /**
+ * Takes back the Slack claim `failedId` that did not reach the member, and the claims after it
+ * (`takeBackFrom`), under the claims' own lock: no new claim slips in between reading and taking back.
+ */
+export async function takeBackClaims({
+	failedId,
+	lock,
+	claimsOf,
+	remove
+}: {
+	failedId: string;
+	lock: (tx: Tx) => Promise<void>;
+	claimsOf: (tx: Tx) => Promise<{ id: string; createdAt: Date }[]>;
+	remove: (tx: Tx, ids: string[]) => Promise<unknown>;
+}) {
+	await db.transaction(async (tx) => {
+		await lock(tx);
+		await remove(tx, takeBackFrom({ failedId, claims: await claimsOf(tx) }));
+	});
+}
+
+/**
  * The Slack message about what is due; its row is taken back when it did not reach the member,
  * together with the rows claimed after it (`takeBackFrom`).
  */
@@ -464,20 +470,21 @@ async function slackPapers({ telling, claimed }: { telling: Telling; claimed: Cl
 					: papersSlackText({ papers: due.papers, origin })
 		}));
 	if (!delivered) {
-		// under the claims' own lock: no new claim slips in between reading and taking back
 		const log = schema.slackNotification;
-		await db.transaction(async (tx) => {
-			await lockPapers({ tx, telling });
-			const claims = await tx
-				.select({ id: log.id, createdAt: log.createdAt })
-				.from(log)
-				.where(
-					and(
-						eq(log.teamMemberId, member.id),
-						eq(log.inboxKey, `${SLACK_KEY_PREFIX}${telling.agendaItemId}`)
-					)
-				);
-			await tx.delete(log).where(inArray(log.id, takeBackFrom({ failedId: logId, claims })));
+		await takeBackClaims({
+			failedId: logId,
+			lock: (tx) => lockPapers({ tx, telling }),
+			claimsOf: (tx) =>
+				tx
+					.select({ id: log.id, createdAt: log.createdAt })
+					.from(log)
+					.where(
+						and(
+							eq(log.teamMemberId, member.id),
+							eq(log.inboxKey, `${SLACK_KEY_PREFIX}${telling.agendaItemId}`)
+						)
+					),
+			remove: (tx, ids) => tx.delete(log).where(inArray(log.id, ids))
 		});
 	}
 }

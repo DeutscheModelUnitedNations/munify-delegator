@@ -111,6 +111,41 @@ per followed agenda item:
   is not told the same papers again. Personal data exports give the webhook's origin only, without
   `disabledReason` (either may carry a secret).
 
+## Changes on reviewed papers (`reviewed_paper_setting`, `reviewed_paper_notice`)
+
+Whoever sent a review of a paper hears of what happens to it afterwards, without following anything:
+
+- **Setting**: one row per user (`reviewed_paper_setting`), the same in every conference:
+  `email` / `slack` / `digest` and one `webhookId` (`REVIEWED_PAPER_DEFAULTS`: mail and summary;
+  `#lib/helpers/reviewedPapers.ts`). No row means the defaults. API in
+  `#api/handlers/reviewedPaperSetting/` (`myReviewedPaperSetting`, `updateReviewedPaperSetting`),
+  only for the caller. "All on/off" without a conference switches it too.
+- **Who**: a team member whose role may review papers (`hearsOfReviewedPapers`), for every paper of
+  the conference with at least one review of theirs, also after it was accepted, until `POST`.
+- **What** (`reviewedPaperRules.ts`, pure): a new version the authors hand in (`SUBMITTED` /
+  `REVISED`) or the team saves (`editedById`), and another reviewer's review (who, unless anonymous,
+  and the verdict; never the text). Drafts the authors only save don't count, nor anything the member
+  did themselves, nor anything before their own first review on the paper.
+- **Rollout**: `notices_since` (set by the migration for everybody who had reviewed) cuts off what
+  came before release, so the first sweep sends no burst; with `pendingSince` it never looks more
+  than a week back.
+- **Overlap**: a new handed-in version already told to the member through a follow of its agenda
+  item on the same channel (`toldByFollow`) is not told again.
+- **Telling** (`reviewedPaperNotices.ts`, `tellReviewedPaperChanges`): per member and channel
+  (`EMAIL`, `SLACK`, `WEBHOOK`), one notice per conference for everything due, after the delay and
+  outside the pause. `reviewed_paper_notice` is the log and the watermark (`told_up_to`, the papers,
+  for a webhook its status, HTTP status, session URL), claimed under an advisory lock
+  (`reviewed:<member>:<channel>`) before anything goes out; a failed send deletes the claim.
+  The webhook follows the follow rules (`mcpEnabled`, `withoutDrafted`, links only, no names:
+  `reviewedPapersChanged` payload in `webhookRules.ts`). Runs after a new version or review
+  (`announcePaperChange`) and in the sweep.
+- **Summary**: its own line ("Papers you reviewed: n with news"), and those papers are not counted
+  again under committee or agenda item (`changedReviewedPapersOf`).
+- **Hint**: `createPaperReview` answers `showReviewedPapersHint` true once per person, after their
+  first review (`hint_shown_at`, written in the review's transaction); the paper page then points to
+  the settings.
+- Known gap: introduction papers without an agenda item tell nobody.
+
 ## Summary (`teamDigest.ts`, entries in `digestEntries.ts`)
 
 Every `digestIntervalDays` (1-3, null for none, default 1) calendar days at `digestHour` (German
@@ -121,7 +156,8 @@ other counts as sent. Papers count as new when handed in after the last summary 
 one's time. One
 summary covers all conferences the user is on the team of and that are not over: unread messages
 per inbox and group, papers per committee waiting for a review (new since `lastDigestAt`), papers
-per followed agenda item (`digest` on) outside those committees, open reports, only for topics
+per followed agenda item (`digest` on) outside those committees, changed papers the member reviewed
+(see above, not counted again in the other two), open reports, only for topics
 with `DIGEST` on. Nothing waiting: nothing is sent (the period still
 counts). Mail goes straight through `mailTransport` (no conference, so no `email_log` row and no
 conference text); Slack is one message per workspace, and what Slack cannot carry comes by mail.
@@ -141,8 +177,8 @@ as well when mail is chosen too or Slack could not reach them, else its log rows
 
 `TEAM_KICKOFF` tells a team member what they are notified about and how, from their own settings:
 their function, one line per topic of `settingLines` with the channels it reaches them on right now
-(`teamMailChannels` for `TEAM_MAILS`), the agenda items they follow (`mayFollowAgendaItems` roles
-only), delay, pause and summary from their schedule, whether the conference's workspace finds
+(`teamMailChannels` for `TEAM_MAILS`), the agenda items they follow and how changes on papers they
+reviewed reach them (both in `follows`, `mayFollowAgendaItems` roles only), delay, pause and summary from their schedule, whether the conference's workspace finds
 them (`slackUserOf`), how the Slack app works, and the settings link. A template like every mail
 (`emailTemplates.ts`, placeholders `function`, `list`, `follows`, `timing`, `slack`,
 `settingsLink`), so the conference can rewrite it; an always-sent kind without a switch

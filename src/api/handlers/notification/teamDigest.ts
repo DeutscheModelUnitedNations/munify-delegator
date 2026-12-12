@@ -14,6 +14,7 @@ import {
 	type StoredSchedule
 } from './notificationStore';
 import { deliverSlackMessage } from './slackNotifications';
+import { changedReviewedPapersOf } from './reviewedPaperNotices';
 import {
 	digestEntriesOf,
 	digestLine,
@@ -36,7 +37,7 @@ import {
  * and/or on Slack (`notificationSchedule`): per conference they are on the team of and that is not
  * over, the unread messages of their inboxes and groups, the papers of their committees and of the
  * agenda items they follow waiting for a review (and how many of them came since the last
- * summary), the open reports. Only the
+ * summary), the papers they reviewed that changed since, the open reports. Only the
  * topics they left in the summary; nothing at all when nothing waits. Like every notification it
  * names inboxes, committees and counts, never a person or a word of a message.
  *
@@ -258,8 +259,13 @@ async function sectionsOf({
 	for (const member of memberships.toSorted(
 		(a, b) => a.conference.startConference.getTime() - b.conference.startConference.getTime()
 	)) {
+		const changedReviewedPapers = await changedReviewedPapersOf({ member, since, until });
 		const entries = digestEntriesOf({
-			member: { ...member, followedAgendaItems: followed.get(member.id) ?? [] },
+			member: {
+				...member,
+				followedAgendaItems: followed.get(member.id) ?? [],
+				changedReviewedPapers
+			},
 			preferences: preferences.get(member.id) ?? [],
 			...(await waitingOf(member.conferenceId)),
 			since,

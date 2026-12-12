@@ -485,6 +485,44 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.from(s.webhookFire)
 				.where(inArray(s.webhookFire.teamMemberId, subject.teamMemberIds))
 	}),
+	reviewedPaperSetting: exported(s.reviewedPaperSetting, {
+		title: m.dataExportTableReviewedPaperSetting,
+		columns: {
+			userId: KEEP,
+			createdAt: KEEP,
+			updatedAt: KEEP,
+			email: KEEP,
+			slack: KEEP,
+			digest: KEEP,
+			webhookId: KEEP,
+			noticesSince: KEEP,
+			hintShownAt: KEEP
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.reviewedPaperSetting)
+				.where(eq(s.reviewedPaperSetting.userId, subject.userId))
+	}),
+	reviewedPaperNotice: exported(s.reviewedPaperNotice, {
+		title: m.dataExportTableReviewedPaperNotice,
+		columns: {
+			...ROW,
+			teamMemberId: KEEP,
+			channel: KEEP,
+			toldUpTo: KEEP,
+			paperIds: KEEP,
+			status: KEEP,
+			webhookId: KEEP,
+			httpStatus: KEEP,
+			sessionUrl: KEEP
+		},
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.reviewedPaperNotice)
+				.where(inArray(s.reviewedPaperNotice.teamMemberId, subject.teamMemberIds))
+	}),
 	slackUserLookup: exported(s.slackUserLookup, {
 		title: m.dataExportTableSlackUserLookup,
 		columns: {

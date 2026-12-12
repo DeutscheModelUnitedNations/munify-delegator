@@ -64,6 +64,7 @@ import { seedCalendarFeed } from './calendarFeed';
 import { seedDataExport } from './dataExport';
 import { seedNotifications } from './notifications';
 import { seedPaperNotifications } from './paperNotifications';
+import { seedReviewedPapers } from './reviewedPapers';
 import { seedAnnouncements } from './announcements';
 import { seedLateSupervisor } from './lateSupervisor';
 import { seedMakeSupervisor } from './makeSupervisor';
@@ -1131,6 +1132,7 @@ export default async function seed() {
 	await seedDataExport(db, { conferenceId: conference.id, decidedById: E2E_MGMT_ADMIN_ID });
 	await seedNotifications(db);
 	await seedPaperNotifications(db);
+	await seedReviewedPapers(db);
 	await seedAnnouncements(db);
 	await seedConferencePapers(db);
 	await seedSupervisedPapers(db);

@@ -20,7 +20,7 @@ import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { upsertCommittee, upsertConference } from './conference';
 import { seatNations, upsertNationRole } from './conferenceRole';
 import { upsertParticipant } from './participant';
-import { upsertSubmittedPaper } from './paper';
+import { resetSubmittedPapers } from './paper';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
 export const E2E_DRAFTS_CONFERENCE_ID = 'e2e00000conference0000015';
@@ -178,17 +178,13 @@ async function seedConference(
 	await db
 		.delete(schema.paperReviewDraft)
 		.where(inArray(schema.paperReviewDraft.paperId, paperIds));
-	await db.delete(schema.paperVersion).where(inArray(schema.paperVersion.paperId, paperIds));
-	for (const paperId of paperIds) {
-		// its version is `firstVersionId(paperId)`
-		await upsertSubmittedPaper(db, {
-			id: paperId,
-			authorParticipantId,
-			delegationId: delegation.id,
-			agendaItemId: agendaItem.id,
-			content: paperContent({ long: paperId === E2E_DRAFTS_PAPER_IDS.scroll })
-		});
-	}
+	await resetSubmittedPapers(db, {
+		paperIds,
+		authorParticipantId,
+		delegationId: delegation.id,
+		agendaItemId: agendaItem.id,
+		content: (paperId) => paperContent({ long: paperId === E2E_DRAFTS_PAPER_IDS.scroll })
+	});
 }
 
 export async function seedReviewDrafts(db: NodePgDatabase) {

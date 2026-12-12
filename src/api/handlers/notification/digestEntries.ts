@@ -94,6 +94,11 @@ export interface DigestMember extends NotifiedMember {
 	functions: readonly DigestFunction[];
 	/** The agenda items they follow in the summary; none when left out. */
 	followedAgendaItems?: readonly DigestAgendaItem[];
+	/**
+	 * The papers they reviewed that changed since the last summary (`reviewedPaperNotices.ts`), when
+	 * they want them in it; listed on their own line and left out of the committee and agenda item lines.
+	 */
+	changedReviewedPapers?: readonly string[];
 }
 
 /** What a line is about, named as the settings page names its topic. */
@@ -115,6 +120,7 @@ export type DigestEntry =
 			waiting: number;
 			fresh: number;
 	  }
+	| { kind: 'reviewedPapers'; changed: number }
 	| { kind: 'reports'; open: number };
 
 const labelOf = ({ key, member }: { key: TopicKey; member: DigestMember }): DigestLabel => {
@@ -214,9 +220,12 @@ function paperEntries({
 	wants: Wants;
 }): DigestEntry[] {
 	const committees = paperCommittees({ member, wants });
+	// a paper they reviewed that changed has its own line (`reviewedPapers`)
+	const changed = new Set(member.changedReviewedPapers ?? []);
+	const listed = papers.filter((paper) => !changed.has(paper.paperId));
 	const ofCommittees = [...committees].flatMap(
 		([committeeId, committeeAbbreviation]): DigestEntry[] => {
-			const waiting = papers.filter((paper) => paper.committeeId === committeeId);
+			const waiting = listed.filter((paper) => paper.committeeId === committeeId);
 			if (waiting.length === 0) return [];
 			return [{ kind: 'papers', committeeAbbreviation, ...counted({ waiting, since, until }) }];
 		}
@@ -224,7 +233,7 @@ function paperEntries({
 	const ofAgendaItems = (member.followedAgendaItems ?? [])
 		.filter((item) => !committees.has(item.committeeId))
 		.flatMap((item): DigestEntry[] => {
-			const waiting = papers.filter((paper) => paper.agendaItemId === item.agendaItemId);
+			const waiting = listed.filter((paper) => paper.agendaItemId === item.agendaItemId);
 			if (waiting.length === 0) return [];
 			return [
 				{
@@ -241,7 +250,7 @@ function paperEntries({
 /**
  * The lines of a member's summary in one conference, in the order the settings list the topics:
  * inboxes, groups, papers (waiting for a review, and how many of them were handed in since the
- * last summary), open reports.
+ * last summary), the papers they reviewed that changed since, open reports.
  */
 export function digestEntriesOf({
 	member,
@@ -269,10 +278,12 @@ export function digestEntriesOf({
 		openReports > 0 &&
 		hearsOfReports(member) &&
 		wants({ topic: 'CHAT_REPORT', teamFunctionId: null });
+	const changed = member.changedReviewedPapers?.length ?? 0;
 	return [
 		...inboxEntries({ member, inboxes, wants }),
 		...groupEntries({ member, groups, wants }),
 		...paperEntries({ member, papers, since, until, wants }),
+		...(changed > 0 ? [{ kind: 'reviewedPapers' as const, changed }] : []),
 		...(reports ? [{ kind: 'reports' as const, open: openReports }] : [])
 	];
 }
@@ -311,6 +322,8 @@ export function digestLine(entry: DigestEntry): string {
 				waiting: entry.waiting,
 				fresh: entry.fresh
 			});
+		case 'reviewedPapers':
+			return m.digestLineReviewedPapers({ changed: entry.changed });
 		case 'reports':
 			return m.digestLineReports({ open: entry.open });
 	}
