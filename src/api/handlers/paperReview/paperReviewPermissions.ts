@@ -9,7 +9,10 @@ import {
 } from '#api/services/authHelper/rules';
 import { callerUserId } from '#api/services/authHelper/utils';
 import { liveRule, liveWhere, type CallerFacts } from '#api/services/authHelper/callerFacts';
-import { paperOfTeamConference } from '../paper/paperPermissions';
+import {
+	paperOfTeamConference,
+	submittedPaperOfSupervisedDelegation
+} from '../paper/paperPermissions';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 
@@ -42,6 +45,20 @@ export function registerPaperReviewAbilities() {
 					}
 				: undefined
 		)
+	);
+
+	// Supervisors read why a paper of the delegations they supervise came back without a review
+	// (`NOT_REVIEWED`: reason, duplicate, comment), never who gave it. Other reviews stay between
+	// authors and the team.
+	abilityBuilder.paperReview.allow('read').when(
+		liveRule((args) => {
+			const paper = submittedPaperOfSupervisedDelegation(args);
+			const where = hop(paper, (paper) => ({
+				statusAfter: 'NOT_REVIEWED' as const,
+				paperVersion: { paper }
+			}));
+			return where && { where, columns: { reviewerId: false } };
+		})
 	);
 
 	// The paper team (`reviewPapers`: reviewer, project management, participant care, team

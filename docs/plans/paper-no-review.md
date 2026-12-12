@@ -77,6 +77,8 @@ place saying what was wrong; for the others it keeps the tone personal). Snippet
 - **Visibility** (`paperPermissions.ts`): `submittedPaperOfSeatConference` excludes
   `NOT_REVIEWED` besides `DRAFT`; the own-delegation, supervisor and team rules stay. Same for the
   CHASE rule (a paper with an earlier accepted version that now has No review is not taken over).
+  Supervisors read no reviews otherwise; `paperReviewPermissions.ts` lets them read the
+  `NOT_REVIEWED` reviews of their delegations' papers (reason, duplicate, comment), reviewer masked.
   `agenda_item_papers` follows (it reads through the delegates' view; check and test it).
 - Paper versions: the version a No review was given to gets status `NOT_REVIEWED`, as with the
   other verdicts.

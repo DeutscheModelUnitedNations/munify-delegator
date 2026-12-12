@@ -564,7 +564,8 @@ bun run preview
   labels and participant texts in `#lib/helpers/noReviewReasons`) and a comment; `DUPLICATE` names
   the paper that counts (`duplicateOfPaperId`, same delegation: deferred
   `…_duplicate_same_delegation` triggers). Such papers are hidden from everyone outside the team but
-  their authors and supervisors (`submittedPaperOfSeatConference`, CHASE), left out of statistics
+  their authors and supervisors (`submittedPaperOfSeatConference`, CHASE; supervisors read only
+  the `NOT_REVIEWED` review itself, without its reviewer, no other reviews), left out of statistics
   (`countsInPaperStatistics`), flags and the second-paper warning; handing one in again makes it
   `SUBMITTED`, not `REVISED`. Own mail kind `PAPER_NOT_REVIEWED` with `{reason}`. Drafts (also over
   MCP) carry the reason too. `e2e/papers/no-review.spec.ts`.
