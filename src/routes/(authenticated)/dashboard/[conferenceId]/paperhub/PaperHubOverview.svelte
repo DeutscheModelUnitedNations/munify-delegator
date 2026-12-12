@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { countsInPaperStatistics } from '#lib/helpers/paperStatistics';
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -173,7 +174,8 @@
 
 	// Status counting helper
 	const countByStatus = (papers: { status: PaperstatusEnum }[]) => ({
-		total: papers.length,
+		// papers sent back without a review are left out of the totals
+		total: papers.filter((p) => countsInPaperStatistics(p.status)).length,
 		SUBMITTED: papers.filter((p) => p.status === 'SUBMITTED').length,
 		REVISED: papers.filter((p) => p.status === 'REVISED').length,
 		CHANGES_REQUESTED: papers.filter((p) => p.status === 'CHANGES_REQUESTED').length,

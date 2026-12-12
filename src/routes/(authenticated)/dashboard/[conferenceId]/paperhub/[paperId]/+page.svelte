@@ -29,6 +29,7 @@
 	import PaperHistory from './PaperHistory.svelte';
 	import DiscussionPointsBox from '#lib/components/discussionPoints/DiscussionPointsBox.svelte';
 	import PaperDangerZone from './PaperDangerZone.svelte';
+	import NoReviewNotice from './NoReviewNotice.svelte';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -222,6 +223,10 @@
 {#snippet paperBody(paper: PaperDetail)}
 	<!-- Paper, review and history share one centred reading column; the header above stays wide -->
 	<div class="w-full max-w-3xl mx-auto flex flex-col gap-4">
+		<!-- Sent back without a review: why, and what to do now (authors and supervisors) -->
+		{#if baseViewMode !== 'reviewer' && paper.status === 'NOT_REVIEWED'}
+			<NoReviewNotice paperId={paper.id} {conferenceId} type={paper.type} />
+		{/if}
 		<!-- What papers on the agenda item should answer: for writing and for reviewing -->
 		{#if paper.agendaItem && paper.agendaItem.discussionPoints.length > 0}
 			<div data-tour="paperhub.paper.discussion-points">
@@ -257,7 +262,7 @@
 			{/key}
 		{:else}
 			<!-- History for authors and supervisors (versions + reviews) -->
-			<PaperHistory paperId={paper.id} paperContainer={paperEditorContainer} />
+			<PaperHistory paperId={paper.id} {conferenceId} paperContainer={paperEditorContainer} />
 		{/if}
 	</div>
 {/snippet}

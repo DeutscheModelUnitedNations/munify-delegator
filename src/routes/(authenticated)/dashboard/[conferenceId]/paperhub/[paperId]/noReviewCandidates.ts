@@ -1,0 +1,41 @@
+import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
+import { m } from '#lib/paraglide/messages';
+import { translatePaperStatus, translatePaperType } from '#lib/utils/enumTranslations';
+
+/** A paper a duplicate can name as the one that counts instead. */
+export interface DuplicateCandidate {
+	id: string;
+	label: string;
+}
+
+interface DelegationPaper {
+	id: string;
+	type: PapertypeEnum;
+	status: PaperstatusEnum;
+	agendaItem: { title: string } | null;
+	versions: { version: number }[];
+}
+
+/**
+ * The delegation's other papers a duplicate can point to, newest version count first: not the
+ * paper itself, nor its drafts, which nobody but the author reads as handed in.
+ */
+export function duplicateCandidates({
+	paperId,
+	papers
+}: {
+	paperId: string;
+	papers: readonly DelegationPaper[];
+}): DuplicateCandidate[] {
+	return papers
+		.filter((paper) => paper.id !== paperId && paper.status !== 'DRAFT')
+		.map((paper) => ({
+			id: paper.id,
+			label: m.noReviewDuplicateOption({
+				type: translatePaperType(paper.type),
+				item: paper.agendaItem?.title ?? '–',
+				status: translatePaperStatus(paper.status),
+				version: Math.max(0, ...paper.versions.map((version) => version.version))
+			})
+		}));
+}

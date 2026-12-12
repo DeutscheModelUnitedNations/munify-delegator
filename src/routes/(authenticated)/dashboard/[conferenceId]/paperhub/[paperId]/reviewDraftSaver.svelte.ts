@@ -1,10 +1,16 @@
 import type { JSONContent } from '@tiptap/core';
-import { draftSnapshotToSave, type DraftSaveState } from './reviewDraft';
+import {
+	draftSnapshotToSave,
+	editorSnapshot,
+	type DraftSaveState,
+	type EditorNoReview
+} from './reviewDraft';
 
-/** What the review editor holds: its document and the verdict picked. */
+/** What the review editor holds: its document, the verdict picked and its reason, if any. */
 export interface EditorState {
 	comments: JSONContent;
 	status: string;
+	noReview?: EditorNoReview;
 }
 
 /** A timestamp as the API answers it, in milliseconds. */
@@ -38,6 +44,8 @@ export function createDraftSaver({
 	save: (draft: {
 		comments: JSONContent;
 		status: Verdict;
+		/** The reason of a `NOT_REVIEWED` draft so far; none for the other verdicts. */
+		noReview: EditorNoReview;
 		/** The stored draft's `updatedAt` as the editor last saw it, undefined for none. */
 		expectedUpdatedAt: number | undefined;
 	}) => Promise<SavedDraft>;
@@ -72,6 +80,7 @@ export function createDraftSaver({
 				const saved = await save({
 					comments: next.comments,
 					status: next.status,
+					noReview: next.noReview,
 					expectedUpdatedAt: knownUpdatedAt
 				});
 				if (sentFor !== generation) continue;
@@ -150,7 +159,7 @@ export function createDraftSaver({
 		loaded({ editor, updatedAt }: { editor: EditorState; updatedAt: Date | string }) {
 			clearTimeout(timer);
 			latest = editor;
-			savedSnapshot = JSON.stringify(editor);
+			savedSnapshot = editorSnapshot(editor);
 			knownUpdatedAt = timeOf(updatedAt);
 			generation++;
 			if (state === 'conflict') state = 'idle';
