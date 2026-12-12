@@ -1,0 +1,502 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "15ff7b0b-9c9f-4d56-89b0-f8b28ff3f549",
+  "prevIds": [
+    "6e5ec0b8-65df-4f9d-aabe-085d947b9534"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "paper_no_review_reason"
+      ],
+      "writes": [
+        "s|enum|public.paper_no_review_reason",
+        "n|enum|public.paper_no_review_reason",
+        "e|enum|public.paper_no_review_reason",
+        "n|type|public.paper_no_review_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "paper_status"
+      ],
+      "writes": [
+        "s|enum|public.paper_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "email_kind"
+      ],
+      "writes": [
+        "s|enum|public.email_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "paper_review",
+        "no_review_reason"
+      ],
+      "writes": [
+        "s|col|public.paper_review.no_review_reason",
+        "n|col|public.paper_review.no_review_reason",
+        "e|col|public.paper_review.no_review_reason"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review",
+        "n|sch|public",
+        "n|enum|public.paper_no_review_reason"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "paper_review",
+        "duplicate_of_paper_id"
+      ],
+      "writes": [
+        "s|col|public.paper_review.duplicate_of_paper_id",
+        "n|col|public.paper_review.duplicate_of_paper_id",
+        "e|col|public.paper_review.duplicate_of_paper_id"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "paper_review_draft",
+        "no_review_reason"
+      ],
+      "writes": [
+        "s|col|public.paper_review_draft.no_review_reason",
+        "n|col|public.paper_review_draft.no_review_reason",
+        "e|col|public.paper_review_draft.no_review_reason"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review_draft",
+        "n|sch|public",
+        "n|enum|public.paper_no_review_reason"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "paper_review_draft",
+        "duplicate_of_paper_id"
+      ],
+      "writes": [
+        "s|col|public.paper_review_draft.duplicate_of_paper_id",
+        "n|col|public.paper_review_draft.duplicate_of_paper_id",
+        "e|col|public.paper_review_draft.duplicate_of_paper_id"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review_draft",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "paper_review"
+      ],
+      "writes": [
+        "s|fk|public.paper_review.paper_review_duplicate_of_paper_id_paper_id_fkey",
+        "n|fk|public.paper_review.paper_review_duplicate_of_paper_id_paper_id_fkey",
+        "e|fk|public.paper_review.paper_review_duplicate_of_paper_id_paper_id_fkey",
+        "n|con|public.paper_review.paper_review_duplicate_of_paper_id_paper_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review",
+        "n|sch|public",
+        "n|tbl|public.paper",
+        "n|sch|public",
+        "n|col|public.paper_review.duplicate_of_paper_id",
+        "n|col|public.paper.id",
+        "e|uniqueness|public.paper.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "paper_review_draft"
+      ],
+      "writes": [
+        "s|fk|public.paper_review_draft.paper_review_draft_duplicate_of_paper_id_paper_id_fkey",
+        "n|fk|public.paper_review_draft.paper_review_draft_duplicate_of_paper_id_paper_id_fkey",
+        "e|fk|public.paper_review_draft.paper_review_draft_duplicate_of_paper_id_paper_id_fkey",
+        "n|con|public.paper_review_draft.paper_review_draft_duplicate_of_paper_id_paper_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review_draft",
+        "n|sch|public",
+        "n|tbl|public.paper",
+        "n|sch|public",
+        "n|col|public.paper_review_draft.duplicate_of_paper_id",
+        "n|col|public.paper.id",
+        "e|uniqueness|public.paper.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "paper_review"
+      ],
+      "writes": [
+        "s|ck|public.paper_review.paper_review_no_review_reason_iff_not_reviewed",
+        "n|ck|public.paper_review.paper_review_no_review_reason_iff_not_reviewed",
+        "e|ck|public.paper_review.paper_review_no_review_reason_iff_not_reviewed",
+        "n|con|public.paper_review.paper_review_no_review_reason_iff_not_reviewed"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review",
+        "n|sch|public",
+        "n|col|public.paper_review.status_after",
+        "n|col|public.paper_review.no_review_reason"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "paper_review"
+      ],
+      "writes": [
+        "s|ck|public.paper_review.paper_review_duplicate_only_for_duplicate",
+        "n|ck|public.paper_review.paper_review_duplicate_only_for_duplicate",
+        "e|ck|public.paper_review.paper_review_duplicate_only_for_duplicate",
+        "n|con|public.paper_review.paper_review_duplicate_only_for_duplicate"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review",
+        "n|sch|public",
+        "n|col|public.paper_review.duplicate_of_paper_id",
+        "n|col|public.paper_review.no_review_reason"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "paper_review_draft"
+      ],
+      "writes": [
+        "s|ck|public.paper_review_draft.paper_review_draft_no_review_reason_only_not_reviewed",
+        "n|ck|public.paper_review_draft.paper_review_draft_no_review_reason_only_not_reviewed",
+        "e|ck|public.paper_review_draft.paper_review_draft_no_review_reason_only_not_reviewed",
+        "n|con|public.paper_review_draft.paper_review_draft_no_review_reason_only_not_reviewed"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review_draft",
+        "n|sch|public",
+        "n|col|public.paper_review_draft.no_review_reason",
+        "n|col|public.paper_review_draft.status_after"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "paper_review_draft"
+      ],
+      "writes": [
+        "s|ck|public.paper_review_draft.paper_review_draft_duplicate_only_for_duplicate",
+        "n|ck|public.paper_review_draft.paper_review_draft_duplicate_only_for_duplicate",
+        "e|ck|public.paper_review_draft.paper_review_draft_duplicate_only_for_duplicate",
+        "n|con|public.paper_review_draft.paper_review_draft_duplicate_only_for_duplicate"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review_draft",
+        "n|sch|public",
+        "n|col|public.paper_review_draft.duplicate_of_paper_id",
+        "n|col|public.paper_review_draft.no_review_reason"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "paper_review_draft"
+      ],
+      "writes": [
+        "s|ck|public.paper_review_draft.paper_review_draft_status_after_verdict"
+      ],
+      "reads": [
+        "n|tbl|public.paper_review_draft",
+        "n|sch|public",
+        "n|col|public.paper_review_draft.status_after",
+        "e|col|public.paper_review_draft.status_after"
+      ],
+      "sqlHash": "65c6f98b7102fd93"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "paper_no_review_reason",
+        "values": [
+          "DUPLICATE",
+          "WRONG_AGENDA_ITEM",
+          "WRONG_PAPER_TYPE",
+          "NOT_REVIEWABLE",
+          "DIPLOMATIC_CODE",
+          "OTHER"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review",
+        "name": "no_review_reason",
+        "type": "paper_no_review_reason",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review",
+        "name": "duplicate_of_paper_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review_draft",
+        "name": "no_review_reason",
+        "type": "paper_no_review_reason",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review_draft",
+        "name": "duplicate_of_paper_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review",
+        "name": "paper_review_duplicate_of_paper_id_paper_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "duplicate_of_paper_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "paper",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review_draft",
+        "name": "paper_review_draft_duplicate_of_paper_id_paper_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "duplicate_of_paper_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "paper",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review",
+        "name": "paper_review_no_review_reason_iff_not_reviewed",
+        "value": "(\"status_after\"::text is not distinct from 'NOT_REVIEWED') = (\"no_review_reason\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review",
+        "name": "paper_review_duplicate_only_for_duplicate",
+        "value": "\"duplicate_of_paper_id\" is null or \"no_review_reason\"::text is not distinct from 'DUPLICATE'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review_draft",
+        "name": "paper_review_draft_no_review_reason_only_not_reviewed",
+        "value": "\"no_review_reason\" is null or \"status_after\"::text = 'NOT_REVIEWED'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paper_review_draft",
+        "name": "paper_review_draft_duplicate_only_for_duplicate",
+        "value": "\"duplicate_of_paper_id\" is null or \"no_review_reason\"::text is not distinct from 'DUPLICATE'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"paper_status\"]",
+      "set": {
+        "values": [
+          "SUBMITTED",
+          "CHANGES_REQUESTED",
+          "ACCEPTED",
+          "DRAFT",
+          "REVISED",
+          "NOT_REVIEWED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"email_kind\"]",
+      "set": {
+        "values": [
+          "DELEGATION_CREATED",
+          "DELEGATION_JOINED",
+          "DELEGATION_MEMBER_JOINED",
+          "APPLICATION_SENT",
+          "WAITING_LIST_REGISTERED",
+          "SUPERVISOR_CONNECTED",
+          "SURVEY_PUBLISHED",
+          "ASSIGNMENT_ACCEPTED",
+          "ASSIGNMENT_REJECTED",
+          "SUPERVISOR_ASSIGNMENT_SUMMARY",
+          "WAITING_LIST_SEATED",
+          "POSTAL_UNLOCKED",
+          "PAYMENT_UNLOCKED",
+          "POSTAL_RECEIVED",
+          "PAYMENT_RECEIVED",
+          "PAPERWORK_PROBLEM",
+          "APPLICATION_DEADLINE_REMINDER",
+          "OPEN_ISSUES_REMINDER",
+          "PHONE_READY_REMINDER",
+          "SURVEY_REMINDER",
+          "PAYMENT_DEADLINE_REMINDER",
+          "POSTAL_DEADLINE_REMINDER",
+          "CHASE_INTRO_REMINDER",
+          "CERTIFICATE_AVAILABLE",
+          "SUPERVISOR_STUDENT_LINKED",
+          "PAPER_REVIEWED",
+          "TEAM_INVITATION",
+          "TEAM_WELCOME",
+          "BADGE_FOUND",
+          "UNREAD_MESSAGES",
+          "ANNOUNCEMENT",
+          "CHAT_REPORTED",
+          "PAPER_SUBMITTED",
+          "SCAN_PROBLEM",
+          "ACCOUNT_CHANGED",
+          "TEAM_KICKOFF",
+          "PAPER_NOT_REVIEWED"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"paper_review_draft\",\"paper_review_draft_status_after_verdict\"]",
+      "set": {
+        "value": "\"status_after\"::text in ('CHANGES_REQUESTED', 'ACCEPTED', 'NOT_REVIEWED')"
+      }
+    }
+  ]
+}

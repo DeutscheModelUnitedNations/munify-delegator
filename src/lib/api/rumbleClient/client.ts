@@ -3052,7 +3052,7 @@ export type EmailStatusResult = {
   status: TeamInvitationEmailStatus    
 };
 		
-export type EmailkindEnum = "ACCOUNT_CHANGED" | "ANNOUNCEMENT" | "APPLICATION_DEADLINE_REMINDER" | "APPLICATION_SENT" | "ASSIGNMENT_ACCEPTED" | "ASSIGNMENT_REJECTED" | "BADGE_FOUND" | "CERTIFICATE_AVAILABLE" | "CHASE_INTRO_REMINDER" | "CHAT_REPORTED" | "DELEGATION_CREATED" | "DELEGATION_JOINED" | "DELEGATION_MEMBER_JOINED" | "OPEN_ISSUES_REMINDER" | "PAPERWORK_PROBLEM" | "PAPER_REVIEWED" | "PAPER_SUBMITTED" | "PAYMENT_DEADLINE_REMINDER" | "PAYMENT_RECEIVED" | "PAYMENT_UNLOCKED" | "PHONE_READY_REMINDER" | "POSTAL_DEADLINE_REMINDER" | "POSTAL_RECEIVED" | "POSTAL_UNLOCKED" | "SCAN_PROBLEM" | "SUPERVISOR_ASSIGNMENT_SUMMARY" | "SUPERVISOR_CONNECTED" | "SUPERVISOR_STUDENT_LINKED" | "SURVEY_PUBLISHED" | "SURVEY_REMINDER" | "TEAM_INVITATION" | "TEAM_KICKOFF" | "TEAM_WELCOME" | "UNREAD_MESSAGES" | "WAITING_LIST_REGISTERED" | "WAITING_LIST_SEATED";
+export type EmailkindEnum = "ACCOUNT_CHANGED" | "ANNOUNCEMENT" | "APPLICATION_DEADLINE_REMINDER" | "APPLICATION_SENT" | "ASSIGNMENT_ACCEPTED" | "ASSIGNMENT_REJECTED" | "BADGE_FOUND" | "CERTIFICATE_AVAILABLE" | "CHASE_INTRO_REMINDER" | "CHAT_REPORTED" | "DELEGATION_CREATED" | "DELEGATION_JOINED" | "DELEGATION_MEMBER_JOINED" | "OPEN_ISSUES_REMINDER" | "PAPERWORK_PROBLEM" | "PAPER_NOT_REVIEWED" | "PAPER_REVIEWED" | "PAPER_SUBMITTED" | "PAYMENT_DEADLINE_REMINDER" | "PAYMENT_RECEIVED" | "PAYMENT_UNLOCKED" | "PHONE_READY_REMINDER" | "POSTAL_DEADLINE_REMINDER" | "POSTAL_RECEIVED" | "POSTAL_UNLOCKED" | "SCAN_PROBLEM" | "SUPERVISOR_ASSIGNMENT_SUMMARY" | "SUPERVISOR_CONNECTED" | "SUPERVISOR_STUDENT_LINKED" | "SURVEY_PUBLISHED" | "SURVEY_REMINDER" | "TEAM_INVITATION" | "TEAM_KICKOFF" | "TEAM_WELCOME" | "UNREAD_MESSAGES" | "WAITING_LIST_REGISTERED" | "WAITING_LIST_SEATED";
 		
 export type Emaillog = {
   attempts: Int,
@@ -4203,7 +4203,9 @@ export type Mutation = {
     anonymousAs?: PaperreviewanonymousasEnum | null | undefined,
     anonymousName?: String | null | undefined,
     comments: JSON,
+    duplicateOfPaperId?: ID | null | undefined,
     newStatus: PaperstatusEnum,
+    noReviewReason?: PapernoreviewreasonEnum | null | undefined,
     paperId: ID
   }) => CreatePaperReviewResult,
   createPaymentTransaction: (p: {
@@ -4659,7 +4661,9 @@ export type Mutation = {
   }) => Conferencesupervisor,
   savePaperReviewDraft: (p: {
     comments: JSON,
+    duplicateOfPaperId?: ID | null | undefined,
     expectedUpdatedAt?: DateTime | null | undefined,
+    noReviewReason?: PapernoreviewreasonEnum | null | undefined,
     paperId: ID,
     paperVersion?: Int | null | undefined,
     statusAfter: PaperstatusEnum
@@ -5291,6 +5295,8 @@ export type Mutation = {
   upsertPaperReviewDraft: (p: {
     alongsideOtherDrafts?: Boolean | null | undefined,
     content: String,
+    duplicateOfPaperId?: ID | null | undefined,
+    noReviewReason?: PapernoreviewreasonEnum | null | undefined,
     overwriteAppEdits?: Boolean | null | undefined,
     paperId: ID,
     statusAfter: PaperstatusEnum
@@ -5564,13 +5570,21 @@ export type PaperWhereInputArgument = {
   versions?: PaperversionWhereInputArgument | null | undefined    
 };
 		
+export type PapernoreviewreasonEnum = "DIPLOMATIC_CODE" | "DUPLICATE" | "NOT_REVIEWABLE" | "OTHER" | "WRONG_AGENDA_ITEM" | "WRONG_PAPER_TYPE";
+		
 export type Paperreview = {
   anonymousAs: PaperreviewanonymousasEnum | null,
   anonymousName: String | null,
   comments: JSON,
   createdAt: DateTime,
+  duplicateOf: (p?: {
+    orderBy?: PaperOrderInputArgument | null | undefined,
+    where?: PaperWhereInputArgument | null | undefined
+  }) => Paper | null,
+  duplicateOfPaperId: ID | null,
   id: ID,
   maskedComments: JSON,
+  noReviewReason: PapernoreviewreasonEnum | null,
   paperVersion: (p?: {
     orderBy?: PaperversionOrderInputArgument | null | undefined,
     where?: PaperversionWhereInputArgument | null | undefined
@@ -5591,14 +5605,16 @@ export type PaperreviewOrderInputArgument = {
   anonymousName?: SortingParameter | null | undefined,
   comments?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
+  duplicateOfPaperId?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
+  noReviewReason?: SortingParameter | null | undefined,
   paperVersionId?: SortingParameter | null | undefined,
   reviewerId?: SortingParameter | null | undefined,
   statusAfter?: SortingParameter | null | undefined,
   statusBefore?: SortingParameter | null | undefined    
 };
 		
-export type PaperreviewSearchFieldEnum = "anonymousName" | "id" | "paperVersionId" | "reviewerId";
+export type PaperreviewSearchFieldEnum = "anonymousName" | "duplicateOfPaperId" | "id" | "paperVersionId" | "reviewerId";
 		
 export type PaperreviewSearchInputArgument = {
   fields?: PaperreviewSearchFieldEnum[] | undefined,
@@ -5613,7 +5629,10 @@ export type PaperreviewWhereInputArgument = {
   anonymousName?: StringWhereInputArgument | null | undefined,
   comments?: JSONWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
+  duplicateOf?: PaperWhereInputArgument | null | undefined,
+  duplicateOfPaperId?: IDWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
+  noReviewReason?: PapernoreviewreasonEnum | null | undefined,
   paperVersion?: PaperversionWhereInputArgument | null | undefined,
   paperVersionId?: IDWhereInputArgument | null | undefined,
   reviewer?: UserWhereInputArgument | null | undefined,
@@ -5627,8 +5646,14 @@ export type PaperreviewanonymousasEnum = "CUSTOM" | "RESEARCH_SERVICE" | "SECRET
 export type Paperreviewdraft = {
   comments: JSON,
   createdAt: DateTime,
+  duplicateOf: (p?: {
+    orderBy?: PaperOrderInputArgument | null | undefined,
+    where?: PaperWhereInputArgument | null | undefined
+  }) => Paper | null,
+  duplicateOfPaperId: ID | null,
   id: ID,
   lastEditedVia: PaperreviewdraftoriginEnum,
+  noReviewReason: PapernoreviewreasonEnum | null,
   origin: PaperreviewdraftoriginEnum,
   paper: (p?: {
     orderBy?: PaperOrderInputArgument | null | undefined,
@@ -5649,7 +5674,7 @@ export type Paperreviewdraft = {
 		
 export type PaperreviewdraftoriginEnum = "MCP" | "UI";
 		
-export type PaperstatusEnum = "ACCEPTED" | "CHANGES_REQUESTED" | "DRAFT" | "REVISED" | "SUBMITTED";
+export type PaperstatusEnum = "ACCEPTED" | "CHANGES_REQUESTED" | "DRAFT" | "NOT_REVIEWED" | "REVISED" | "SUBMITTED";
 		
 export type PapertypeEnum = "INTRODUCTION_PAPER" | "POSITION_PAPER" | "WORKING_PAPER";
 		
@@ -8575,6 +8600,7 @@ export type Subscription = {
     conferenceId: ID
   }) => Paperreviewdraft[],
   myReviewedPaperSetting: () => ReviewedPaperSetting,
+  myReviewerSnippets: () => Reviewersnippet[],
   myScanners: () => MyScanners,
   nation: (p: {
     id: ID
@@ -9749,7 +9775,7 @@ export const client = {
    */
   liveQuery: makeLiveQuery<Query, false, 'id'>({
 	  urqlClient,
-	  availableSubscriptions: new Set(["accountAction", "accountActions", "agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myReviewedPaperSetting", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewDraftsInProgress", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
+	  availableSubscriptions: new Set(["accountAction", "accountActions", "agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myReviewedPaperSetting", "myReviewerSnippets", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewDraftsInProgress", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
 		schema,
     autoIncludeIdField: 'id'
   }),

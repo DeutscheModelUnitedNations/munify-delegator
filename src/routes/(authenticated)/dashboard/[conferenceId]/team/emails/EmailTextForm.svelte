@@ -134,7 +134,8 @@
 		follows: m.emailPlaceholderFollows,
 		timing: m.emailPlaceholderTiming,
 		slack: m.emailPlaceholderSlack,
-		settingsLink: m.emailPlaceholderSettingsLink
+		settingsLink: m.emailPlaceholderSettingsLink,
+		reason: m.emailPlaceholderReason
 	});
 </script>
 

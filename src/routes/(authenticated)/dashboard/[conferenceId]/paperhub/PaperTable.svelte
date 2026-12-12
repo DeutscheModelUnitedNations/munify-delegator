@@ -79,7 +79,8 @@
 		SUBMITTED: 'text-warning',
 		REVISED: 'text-info',
 		CHANGES_REQUESTED: 'text-error',
-		ACCEPTED: 'text-success'
+		ACCEPTED: 'text-success',
+		NOT_REVIEWED: 'text-base-content/60'
 	};
 	const getStatusColor = (status: PaperstatusEnum) => STATUS_COLORS[status];
 

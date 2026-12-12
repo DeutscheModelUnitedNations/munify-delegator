@@ -85,7 +85,15 @@ async function fetchFlagSources({
 				versions: {
 					columns: { id: true },
 					with: {
-						reviews: { columns: { createdAt: true }, orderBy: { createdAt: 'asc' }, limit: 1 }
+						// a review without feedback finds no piece (`flagModel.ts`)
+						reviews: {
+							columns: { createdAt: true },
+							where: {
+								OR: [{ statusAfter: { isNull: true } }, { statusAfter: { ne: 'NOT_REVIEWED' } }]
+							},
+							orderBy: { createdAt: 'asc' },
+							limit: 1
+						}
 					}
 				}
 			}
@@ -96,7 +104,7 @@ async function fetchFlagSources({
 
 type FlagSources = Awaited<ReturnType<typeof fetchFlagSources>>;
 
-/** When the paper's first review was written, over all its versions. */
+/** When the paper's first review giving feedback was written, over all its versions. */
 function firstReviewedAt(paper: FlagSources['papers'][number]) {
 	const times = paper.versions.flatMap((version) =>
 		version.reviews.map((review) => review.createdAt.getTime())

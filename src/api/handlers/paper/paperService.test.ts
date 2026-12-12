@@ -38,7 +38,19 @@ const unreviewed = {
 const reviewed = {
 	status: 'CHANGES_REQUESTED' as const,
 	firstSubmittedAt: earlier,
-	versions: [{ reviews: [] }, { reviews: [{}] }]
+	versions: [
+		{ reviews: [] },
+		{ reviews: [{ createdAt: earlier, statusAfter: 'CHANGES_REQUESTED' as const }] }
+	]
+};
+/** Its last review sent it back without feedback. */
+const sentBack = {
+	...reviewed,
+	status: 'NOT_REVIEWED' as const,
+	versions: [
+		...reviewed.versions,
+		{ reviews: [{ createdAt: now, statusAfter: 'NOT_REVIEWED' as const }] }
+	]
 };
 
 describe('paperSubmissionChanges', () => {
@@ -98,6 +110,49 @@ describe('paperSubmissionChanges', () => {
 		).toBe('REVISED');
 		expect(
 			paperSubmissionChanges({ paper: reviewed, requestedStatus: 'REVISED', now }).status
+		).toBe('REVISED');
+	});
+
+	test('counts handing a paper in again after a review without feedback as a new submission', () => {
+		expect(
+			paperSubmissionChanges({ paper: sentBack, requestedStatus: 'SUBMITTED', now }).status
+		).toBe('SUBMITTED');
+		expect(
+			paperSubmissionChanges({ paper: sentBack, requestedStatus: 'REVISED', now }).status
+		).toBe('SUBMITTED');
+		// saving the text keeps it sent back
+		expect(
+			paperSubmissionChanges({ paper: sentBack, requestedStatus: undefined, now }).status
+		).toBe('NOT_REVIEWED');
+	});
+
+	test('stays a new submission after a draft save in between', () => {
+		expect(
+			paperSubmissionChanges({
+				paper: { ...sentBack, status: 'DRAFT' },
+				requestedStatus: 'SUBMITTED',
+				now
+			}).status
+		).toBe('SUBMITTED');
+	});
+
+	test('counts a revision again once an ordinary review followed the one without feedback', () => {
+		const reviewedAgain = {
+			...sentBack,
+			versions: [
+				...sentBack.versions,
+				{
+					reviews: [
+						{
+							createdAt: new Date('2026-03-01T12:00:00Z'),
+							statusAfter: 'CHANGES_REQUESTED' as const
+						}
+					]
+				}
+			]
+		};
+		expect(
+			paperSubmissionChanges({ paper: reviewedAgain, requestedStatus: 'SUBMITTED', now }).status
 		).toBe('REVISED');
 	});
 

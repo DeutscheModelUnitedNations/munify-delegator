@@ -97,8 +97,13 @@ Your paper always has a status:
 | **Revisions requested** | The team asks you to change something.                          |
 | **Revised**             | You resubmitted it after feedback. It waits for the team again. |
 | **Accepted**            | The team has accepted the paper.                                |
+| **No review**           | The team returned the paper without feedback, with a reason.    |
 
-Only the team sets **Accepted** and **Revisions requested**, with a review. Every review sets one of these two.
+Only the team sets **Accepted** and **Revisions requested**, with a review. Every review sets one of these two, unless it returns the paper without feedback.
+
+### No review {#no-review}
+
+Sometimes the team does not review a paper, for example because your delegation handed it in twice or it is filed under the wrong topic. The paper is then **No review**, and the top of its page gives the reason with an explanation; the team's comment is under **History**. For a duplicate, **Go to the paper that counts** leads to the paper the team reviews instead. If it is filed under the wrong topic or is the wrong paper type, **Start a new paper** starts a new one. Other delegations do not see a paper with **No review**. If you hand it in again, it is **Submitted** again. For **No review** the conference can send the email **No review for “…”** with the reason.
 
 This is how you revise a paper after feedback:
 
@@ -121,9 +126,9 @@ To compare two versions, click **Compare with another version** on one version, 
 ## Who sees what {#who-sees-what}
 
 - **You** see all your papers with every version and all feedback, drafts included.
-- **Your delegation** reads your submitted papers under **Conference Papers**, in read-only mode and only in their latest version. The other members see neither drafts nor feedback.
-- **Your supervisors** read your delegation's submitted papers (see below).
-- **Everyone with a seat at the conference** reads your submitted paper under **Conference Papers**, in read-only mode and only in its latest submitted version. That is the members of every delegation, single participants with a role and their supervisors. They see which delegation wrote the paper. They see neither drafts, earlier versions, the status nor the feedback, nor who in your delegation wrote it.
+- **Your delegation** reads your submitted papers under **Conference Papers**, in read-only mode and only in their latest version. The other members see neither drafts nor feedback; only for **No review** do they read the reason.
+- **Your supervisors** read your delegation's submitted papers (see below), for **No review** with the reason.
+- **Everyone with a seat at the conference** reads your submitted paper under **Conference Papers**, in read-only mode and only in its latest submitted version. That is the members of every other delegation, single participants with a role and their supervisors. They see which delegation wrote the paper. They see neither drafts, papers with **No review**, earlier versions, the status nor the feedback, nor who in your delegation wrote it.
 - **The team** reads every paper of the conference and reviews the submitted ones.
 
 Other people's papers appear once the team has published the roles. Without a seat, or without a part in the conference, you see nobody else's papers.

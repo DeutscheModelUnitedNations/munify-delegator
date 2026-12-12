@@ -52,9 +52,10 @@ set a pattern are documented below too (Seat Planning, Assignment Board, Calenda
 
 ## DetailedPaperStats Component
 
-`#lib/components/paperHub/DetailedPaperStats.svelte`: Paper Hub statistics. Props `allPapers`
-(flat: `type`, `status`, `versions { reviews { id } }`) and `committeesWithPapers` (`name`,
-`abbreviation`, `papers`). Shows totals, review-progress and acceptance-rate (accepted / non-draft)
+`#lib/components/paperHub/DetailedPaperStats.svelte`: Paper Hub statistics. Props `givenPapers`
+(flat: `type`, `status`, `versions { reviews { id } }`) and `givenCommittees` (`name`,
+`abbreviation`, `papers`); papers sent back without a review are left out
+(`countsInPaperStatistics`, `#lib/helpers/paperStatistics`), as in every paper statistic. Shows totals, review-progress and acceptance-rate (accepted / non-draft)
 gauges, papers by type, status by type (stacked), committee breakdown. Charts from
 `#lib/components/charts/echarts/index`: `BarChart`, `MultiSeriesBarChart`, `GaugeChart`, `EChartsBase`.
 Below it `PaperReviewTimeline.svelte` (prop `conferenceId`, fetches its own history fields) shows
@@ -86,10 +87,22 @@ lookup, shows `ReviewSentNotice.svelte` (its `focus()` picks the button or the m
 button, or the message without one; the piece-found modal keeps focus when it opens. Scrolling glides
 unless `prefersReducedMotion` (then `instant`).
 
+## Review Verdict Picker
+
+`paperhub/[paperId]/ReviewStatusPicker.svelte`: the two verdicts (Changes requested, Accepted) as
+big buttons side by side, and a small square ban button (`ph-prohibit`, tooltip, `aria-label`) to
+their right for **No review** (`NOT_REVIEWED`). Picking it widens it into its title, shrinks the
+verdicts (`btn-sm`) and shows `NoReviewPanel.svelte`: reason select (`OTHER` last, with a warning),
+the duplicate paper of the same delegation (`NoReviewDuplicatePicker.svelte`, `noReviewCandidates.ts`) for `DUPLICATE`, and the
+participants' standard text (`#lib/helpers/noReviewReasons`). The reason is saved with the draft
+(`noReviewOf`, `verdictComplete` in `reviewDraft.ts`). Authors and supervisors see
+`NoReviewNotice.svelte` on the paper (reason, duplicate link, "start a new paper" for a wrong agenda
+item or type, `noReviewNotice.ts`); `PaperHistory` shows the reason on the review.
+
 ## A Second Paper on the Same Topic
 
 `paperhub/newPaper` warns twice when the author already wrote a paper of that type on that agenda
-item (any status, only their own, `existingPaperWhere` in `paperhub/existingPaper.ts`):
+item (any status but `NOT_REVIEWED`, only their own, `existingPaperWhere` in `paperhub/existingPaper.ts`):
 `ExistingPaperNotice` (live, inline) while picking, and `DuplicatePaperModal` on every save or
 submit (`findExistingPaper`, read on the click). The modal's primary action edits the existing
 paper (same tab; `onLeave` stores the browser draft first), `AskTeamAboutPaper` opens a chat with

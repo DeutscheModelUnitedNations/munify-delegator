@@ -1,7 +1,8 @@
 import { m } from '#lib/paraglide/messages';
 import { getLocale } from '#lib/paraglide/runtime';
 import type { JSONContent } from '@tiptap/core';
-import { hasTextContent } from '../tiptapText';
+import { hasTextContent } from '#lib/helpers/tiptapText';
+import type { NoReviewReason } from '#lib/helpers/noReviewReasons';
 
 /**
  * What the review editor says about the reviewer's draft (`paperReviewDraft`): who wrote it and
@@ -87,11 +88,54 @@ export function changedElsewhere({
 /** Where saving the draft stands, shown below the editor. */
 export type DraftSaveState = 'idle' | 'saving' | 'saved' | 'failed' | 'conflict';
 
-const VERDICTS = ['CHANGES_REQUESTED', 'ACCEPTED'] as const;
+const VERDICTS = ['CHANGES_REQUESTED', 'ACCEPTED', 'NOT_REVIEWED'] as const;
 
 /** Whether a status is one a review can give, the only ones a draft proposes. */
 function isVerdict(status: string): status is (typeof VERDICTS)[number] {
 	return VERDICTS.some((verdict) => verdict === status);
+}
+
+/**
+ * Why a review sends the paper back without feedback, as the editor holds it: both may still be
+ * missing while the reviewer picks them.
+ */
+export interface EditorNoReview {
+	reason: NoReviewReason | null;
+	duplicateOfPaperId: string | null;
+}
+
+export const NO_NO_REVIEW: EditorNoReview = { reason: null, duplicateOfPaperId: null };
+
+/**
+ * The reason that goes with a verdict: the one picked for `NOT_REVIEWED`, none for the others
+ * (picking another verdict keeps the editor's reason, but it is not stored with that one), and the
+ * duplicate only for `DUPLICATE`.
+ */
+export function noReviewOf({
+	status,
+	noReview
+}: {
+	status: string;
+	noReview: EditorNoReview | undefined;
+}): EditorNoReview {
+	if (status !== 'NOT_REVIEWED' || !noReview) return NO_NO_REVIEW;
+	return {
+		reason: noReview.reason,
+		duplicateOfPaperId: noReview.reason === 'DUPLICATE' ? noReview.duplicateOfPaperId : null
+	};
+}
+
+/** What the editor holds, to compare with what was stored. */
+export function editorSnapshot({
+	comments,
+	status,
+	noReview
+}: {
+	comments: JSONContent;
+	status: string;
+	noReview?: EditorNoReview;
+}) {
+	return JSON.stringify({ comments, status, noReview: noReviewOf({ status, noReview }) });
 }
 
 /**
@@ -101,15 +145,36 @@ function isVerdict(status: string): status is (typeof VERDICTS)[number] {
 export function draftSnapshotToSave({
 	comments,
 	status,
+	noReview,
 	savedSnapshot
 }: {
 	comments: JSONContent;
 	status: string;
+	noReview?: EditorNoReview;
 	savedSnapshot: string | undefined;
 }) {
 	if (!hasTextContent(comments) || !isVerdict(status)) return undefined;
-	const snapshot = JSON.stringify({ comments, status });
-	return snapshot === savedSnapshot ? undefined : { snapshot, status };
+	const snapshot = editorSnapshot({ comments, status, noReview });
+	return snapshot === savedSnapshot
+		? undefined
+		: { snapshot, status, noReview: noReviewOf({ status, noReview }) };
+}
+
+/**
+ * Whether the review can be sent as the editor holds it: one without feedback needs its reason
+ * and, for a duplicate, the paper that counts instead.
+ */
+export function verdictComplete({
+	status,
+	noReview
+}: {
+	status: string;
+	noReview: EditorNoReview | undefined;
+}) {
+	if (status !== 'NOT_REVIEWED') return true;
+	const { reason, duplicateOfPaperId } = noReviewOf({ status, noReview });
+	if (!reason) return false;
+	return reason !== 'DUPLICATE' || duplicateOfPaperId !== null;
 }
 
 /** Where the editor kept unsent reviews in the browser before drafts were stored on the server. */
@@ -153,7 +218,8 @@ export function startingVerdict<V extends string>({
 
 const VERDICT_LABELS: Record<(typeof VERDICTS)[number], () => string> = {
 	CHANGES_REQUESTED: () => m.paperStatusChangesRequested(),
-	ACCEPTED: () => m.paperStatusAccepted()
+	ACCEPTED: () => m.paperStatusAccepted(),
+	NOT_REVIEWED: () => m.paperStatusNotReviewed()
 };
 
 /**

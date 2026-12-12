@@ -17,14 +17,17 @@
 	import { getStatusBadgeClass } from '../paperStatusHelpers';
 	import { versionHeading } from '../paperDisplay';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { resolve } from '$app/paths';
+	import { noReviewReasonLabel } from '#lib/helpers/noReviewReasons';
 
 	interface Props {
 		paperId: string;
+		conferenceId: string;
 		/** The rendered paper, so review comments citing it can scroll to the quoted passage. */
 		paperContainer?: HTMLElement | null;
 	}
 
-	let { paperId, paperContainer = null }: Props = $props();
+	let { paperId, conferenceId, paperContainer = null }: Props = $props();
 
 	const history = $derived(
 		await client.liveQuery.paper({
@@ -45,6 +48,8 @@
 					createdAt: true,
 					statusBefore: true,
 					statusAfter: true,
+					noReviewReason: true,
+					duplicateOfPaperId: true,
 					anonymousAs: true,
 					anonymousName: true,
 					// none for the author of an anonymous review
@@ -210,6 +215,21 @@
 			</div>
 		{/if}
 	</div>
+	{#if review.noReviewReason}
+		<!-- Sent back without a review: the reason stays in the timeline -->
+		<div class="flex flex-wrap items-center gap-2 text-sm" data-testid="history-no-review-reason">
+			<i aria-hidden="true" class="ph-duotone ph-prohibit"></i>
+			{m.noReviewNoticeReason({ reason: noReviewReasonLabel(review.noReviewReason) })}
+			{#if review.duplicateOfPaperId}
+				<a
+					class="link"
+					href={resolve(`dashboard/${conferenceId}/paperhub/${review.duplicateOfPaperId}`)}
+				>
+					{m.noReviewDuplicateLink()}
+				</a>
+			{/if}
+		</div>
+	{/if}
 	<div class="rounded-field bg-base-100 border border-base-300 p-2">
 		<PaperEditor.ReadOnlyContent content={review.comments} {paperContainer} />
 	</div>

@@ -58,7 +58,8 @@ export const partsFor = (kinds: ReadonlySet<EmailKind>) =>
 	new Set([...kinds].flatMap((kind) => PARTS_OF_KIND[kind] ?? PEOPLE_ONLY));
 /** Whether the page has to read who has not read their chats. */
 const needsUnread = (kinds: ReadonlySet<EmailKind>) => kinds.has('UNREAD_MESSAGES');
-const needsReviews = (kinds: ReadonlySet<EmailKind>) => kinds.has('PAPER_REVIEWED');
+const needsReviews = (kinds: ReadonlySet<EmailKind>) =>
+	kinds.has('PAPER_REVIEWED') || kinds.has('PAPER_NOT_REVIEWED');
 const needsSurveys = (kinds: ReadonlySet<EmailKind>) =>
 	kinds.has('SURVEY_PUBLISHED') || kinds.has('SURVEY_REMINDER');
 
@@ -353,7 +354,14 @@ async function toPeople({
 async function loadReviews(participantIds: string[]) {
 	const reviews = await db.query.paperReview.findMany({
 		where: { paperVersion: { paper: { authorParticipantId: { in: participantIds } } } },
-		columns: { id: true, statusAfter: true, anonymousAs: true, anonymousName: true },
+		columns: {
+			id: true,
+			statusAfter: true,
+			noReviewReason: true,
+			duplicateOfPaperId: true,
+			anonymousAs: true,
+			anonymousName: true
+		},
 		with: {
 			reviewer: { columns: { givenName: true, familyName: true, email: true } },
 			paperVersion: {
@@ -800,6 +808,8 @@ export async function loadUserSnapshot({
 export function reviewPart(review: {
 	id: string;
 	statusAfter: SnapshotReview['statusAfter'];
+	noReviewReason: SnapshotReview['noReviewReason'];
+	duplicateOfPaperId: SnapshotReview['duplicateOfPaperId'];
 	anonymousAs: SnapshotReview['anonymousAs'];
 	anonymousName: SnapshotReview['anonymousName'];
 	reviewer: { givenName: string; familyName: string; email: string } | null;
@@ -835,7 +845,9 @@ export function reviewPart(review: {
 					: null,
 			anonymousAs: review.anonymousAs,
 			anonymousName: review.anonymousName,
-			statusAfter: review.statusAfter
+			statusAfter: review.statusAfter,
+			noReviewReason: review.noReviewReason,
+			duplicateOfPaperId: review.duplicateOfPaperId
 		}
 	];
 }

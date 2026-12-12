@@ -106,7 +106,21 @@ export function resolutionDocument(committeeName: string) {
 export const invalidResolutionDocument = { committeeName: 'Kaputt', preamble: 'kein Array' };
 
 /** Review comments in the review editor's format, which adds headings and quotes. */
-export function reviewComments(verdict: 'CHANGES_REQUESTED' | 'ACCEPTED') {
+export function reviewComments(verdict: 'CHANGES_REQUESTED' | 'ACCEPTED' | 'NOT_REVIEWED') {
+	if (verdict === 'NOT_REVIEWED') {
+		// a review without feedback: only why the paper comes back
+		return {
+			type: 'doc',
+			content: [
+				paragraph(
+					text({
+						value:
+							'Wir haben dieses Papier nicht korrigiert. Schaut bitte in den Grund oben und meldet euch bei Fragen.'
+					})
+				)
+			]
+		};
+	}
 	return {
 		type: 'doc',
 		content: [

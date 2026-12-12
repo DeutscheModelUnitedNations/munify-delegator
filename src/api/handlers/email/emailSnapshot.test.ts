@@ -63,6 +63,8 @@ describe('reviewPart', () => {
 			reviewPart({
 				id: 'r1',
 				statusAfter: 'ACCEPTED',
+				noReviewReason: null,
+				duplicateOfPaperId: null,
 				anonymousAs: null,
 				anonymousName: null,
 				reviewer,
@@ -78,7 +80,9 @@ describe('reviewPart', () => {
 				reviewer: { name: 'Robin Reviewer', email: 'robin@example.org' },
 				anonymousAs: null,
 				anonymousName: null,
-				statusAfter: 'ACCEPTED'
+				statusAfter: 'ACCEPTED',
+				noReviewReason: null,
+				duplicateOfPaperId: null
 			}
 		]);
 	});
@@ -87,6 +91,8 @@ describe('reviewPart', () => {
 		const [review] = reviewPart({
 			id: 'r1',
 			statusAfter: null,
+			noReviewReason: null,
+			duplicateOfPaperId: null,
 			anonymousAs: null,
 			anonymousName: null,
 			reviewer: null,
@@ -100,6 +106,8 @@ describe('reviewPart', () => {
 		const [review] = reviewPart({
 			id: 'r1',
 			statusAfter: 'ACCEPTED',
+			noReviewReason: null,
+			duplicateOfPaperId: null,
 			anonymousAs: 'SECRETARIAT',
 			anonymousName: null,
 			reviewer,
@@ -114,6 +122,8 @@ describe('reviewPart', () => {
 			reviewPart({
 				id: 'r1',
 				statusAfter: 'ACCEPTED',
+				noReviewReason: null,
+				duplicateOfPaperId: null,
 				anonymousAs: null,
 				anonymousName: null,
 				reviewer,
@@ -124,6 +134,8 @@ describe('reviewPart', () => {
 			reviewPart({
 				id: 'r1',
 				statusAfter: 'ACCEPTED',
+				noReviewReason: null,
+				duplicateOfPaperId: null,
 				anonymousAs: null,
 				anonymousName: null,
 				reviewer,

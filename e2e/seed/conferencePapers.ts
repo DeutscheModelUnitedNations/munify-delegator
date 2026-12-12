@@ -23,7 +23,7 @@ import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singlePart
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { upsertCommittee, upsertConference } from './conference';
 import { seatNations, upsertNationRole } from './conferenceRole';
-import { upsertParticipant } from './participant';
+import { upsertParticipant, upsertSupervisorOf } from './participant';
 import { upsertTeamMember } from './teamMember';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
@@ -250,20 +250,13 @@ export async function seedConferencePapers(db: NodePgDatabase) {
 	);
 
 	// Tom Teacher supervises Dana Delegate
-	const supervisor = {
+	await upsertSupervisorOf(db, {
 		id: 'e2e00000paperssupervisor01',
-		conferenceParticipantId: await upsertParticipant(db, conferenceId, people.supervisor),
-		plansOwnAttendenceAtConference: true,
-		connectionCode: 'PAPERSTOM'
-	};
-	await db
-		.insert(schema.conferenceSupervisor)
-		.values(supervisor)
-		.onConflictDoUpdate({ target: schema.conferenceSupervisor.id, set: supervisor });
-	await db
-		.insert(schema.supervision)
-		.values({ a: supervisor.id, b: delegateParticipantId })
-		.onConflictDoNothing();
+		conferenceId: conferenceId,
+		userId: people.supervisor,
+		connectionCode: 'PAPERSTOM',
+		supervisedParticipantId: delegateParticipantId
+	});
 
 	// Sina Single holds a custom role, Uwe Unseated applied and holds none
 	const role = {

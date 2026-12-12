@@ -192,7 +192,9 @@ export async function previewEmail({
 			reviewer: { name: 'Robin Beispiel', email: 'reviewer@example.org' },
 			anonymousAs: null,
 			anonymousName: null,
-			statusAfter: 'CHANGES_REQUESTED'
+			...(kind === 'PAPER_NOT_REVIEWED'
+				? { statusAfter: 'NOT_REVIEWED', noReviewReason: 'DUPLICATE', duplicateOfPaperId: null }
+				: { statusAfter: 'CHANGES_REQUESTED', noReviewReason: null, duplicateOfPaperId: null })
 		},
 		survey: {
 			id: 'preview',

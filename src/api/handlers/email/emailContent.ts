@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages';
+import { noReviewReasonLine } from '#lib/helpers/noReviewReasons';
 import { getLocale, toLocale } from '#lib/paraglide/runtime';
 import formatNames from '#lib/helpers/formatNames';
 import {
@@ -334,6 +335,22 @@ const CONTENT: Record<DueEmail['kind'], ContentBuilder> = {
 					values: reviewValues(email.review),
 					button: {
 						label: m.emailAutoPaperReviewedButton(),
+						url: `${origin}/dashboard/${conference.id}/paperhub/${email.review.paperId}`
+					},
+					replyTo: email.review.reviewer?.email
+				}
+			: { button: dashboard },
+	PAPER_NOT_REVIEWED: ({ email, conference, origin, dashboard }) =>
+		email.review
+			? {
+					values: {
+						...reviewValues(email.review),
+						reason: email.review.noReviewReason
+							? noReviewReasonLine(email.review.noReviewReason)
+							: ''
+					},
+					button: {
+						label: m.emailAutoPaperNotReviewedButton(),
 						url: `${origin}/dashboard/${conference.id}/paperhub/${email.review.paperId}`
 					},
 					replyTo: email.review.reviewer?.email

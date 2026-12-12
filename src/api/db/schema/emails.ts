@@ -52,7 +52,9 @@ export const emailKind = pgEnum('email_kind', [
 	'PAPER_SUBMITTED',
 	'SCAN_PROBLEM',
 	'ACCOUNT_CHANGED',
-	'TEAM_KICKOFF'
+	'TEAM_KICKOFF',
+	/** A review sent the author's paper back without feedback (`NOT_REVIEWED`). */
+	'PAPER_NOT_REVIEWED'
 ]);
 
 /**

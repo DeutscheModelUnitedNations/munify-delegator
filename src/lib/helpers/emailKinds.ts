@@ -174,7 +174,7 @@ export const EMAIL_GROUPS = [
 	},
 	{ id: 'surveys', kinds: ['SURVEY_PUBLISHED'] },
 	{ id: 'reminders', kinds: REMINDER_KINDS },
-	{ id: 'papers', kinds: ['PAPER_REVIEWED', 'PAPER_SUBMITTED'] },
+	{ id: 'papers', kinds: ['PAPER_REVIEWED', 'PAPER_NOT_REVIEWED', 'PAPER_SUBMITTED'] },
 	{ id: 'messages', kinds: ['UNREAD_MESSAGES', 'CHAT_REPORTED'] },
 	{ id: 'announcements', kinds: ['ANNOUNCEMENT'] },
 	{ id: 'onSite', kinds: ['BADGE_FOUND'] },

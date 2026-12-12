@@ -52,6 +52,7 @@ const data = agendaItemPapersDataSchema.parse({
 			nationPaper({ id: 'gha', code: 'gha' }),
 			nationPaper({ id: 'eth', code: 'eth', status: 'ACCEPTED' }),
 			nationPaper({ id: 'tza', code: 'tza', status: 'DRAFT' }),
+			nationPaper({ id: 'uga', code: 'uga', status: 'NOT_REVIEWED' }),
 			{
 				id: 'nsa',
 				type: 'POSITION_PAPER',
@@ -113,6 +114,11 @@ describe('agendaItemPapers', () => {
 	it('leaves out drafts, which delegates cannot read', () => {
 		const answer = agendaItemPapers({ data, input: {}, links });
 		expect(answer?.papers.map((paper) => paper.paperId)).not.toContain('tza');
+	});
+
+	it('leaves out papers sent back without a review, which delegates cannot read either', () => {
+		const answer = agendaItemPapers({ data, input: {}, links });
+		expect(answer?.papers.map((paper) => paper.paperId)).not.toContain('uga');
 		expect(answer?.papers).toHaveLength(5);
 	});
 

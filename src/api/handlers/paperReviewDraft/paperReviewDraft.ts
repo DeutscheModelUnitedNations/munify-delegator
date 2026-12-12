@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { db } from '#api/db/db';
 import { editorDocumentSchema } from '#api/handlers/paper/paperService';
 import { enum_, object, schemaBuilder, type ApiContext } from '#api/rumble';
@@ -5,7 +6,11 @@ import { mcpTool } from '#api/mcp/mcpTool';
 import { paperReviewDraftPubsub, paperVersionPubsub } from '#api/pubsub';
 import { assertCanReviewPapers } from '../paper/paperPermissions';
 import { assertCanReviewPaper } from '../paperReview/paperReviewPermissions';
-import { reviewVerdictSchema } from '../paperReview/paperReviewService';
+import {
+	noReviewArgsSchema,
+	noReviewReasonSchema,
+	reviewVerdictSchema
+} from '../paperReview/paperReviewService';
 import { registerPaperReviewDraftAbilities } from './paperReviewDraftPermissions';
 import {
 	deleteReviewDraft,
@@ -31,6 +36,33 @@ function listenToDrafts(
 
 const PaperReviewDraftRef = object({ table: 'paperReviewDraft' });
 const paperStatusEnum = enum_({ tsName: 'paperStatus' });
+const noReviewReasonEnum = enum_({ tsName: 'paperNoReviewReason' });
+
+/** The reason arguments of a draft proposing to send the paper back without feedback. */
+const noReviewArgs = (t: Parameters<Parameters<typeof schemaBuilder.mutationFields>[0]>[0]) => ({
+	noReviewReason: t
+		.arg({
+			type: noReviewReasonEnum,
+			required: false,
+			description:
+				'With `statusAfter: NOT_REVIEWED` only: why the paper should get no feedback. DUPLICATE (handed in twice; name the copy that counts in `duplicateOfPaperId`), WRONG_AGENDA_ITEM, WRONG_PAPER_TYPE, NOT_REVIEWABLE (empty, unfinished, a placeholder), DIPLOMATIC_CODE (breaks the diplomatic code of conduct); OTHER only when none fits. The comment says what exactly was wrong.'
+		})
+		.validate(noReviewReasonSchema.nullish()),
+	duplicateOfPaperId: t.arg.id({
+		required: false,
+		description:
+			'With `noReviewReason: DUPLICATE` only: the paper of the same delegation that counts instead.'
+	})
+});
+
+/** The reason the arguments name, in the draft's columns. */
+const draftNoReview = (args: {
+	noReviewReason?: z.output<typeof noReviewReasonSchema> | null;
+	duplicateOfPaperId?: string | null;
+}) => ({
+	noReviewReason: args.noReviewReason ?? null,
+	duplicateOfPaperId: args.duplicateOfPaperId ?? null
+});
 
 /** Who writes: an AI assistant over MCP, or the reviewer in the app. */
 const writtenBy = (ctx: ApiContext): 'MCP' | 'UI' => (ctx.mcp ? 'MCP' : 'UI');
@@ -86,9 +118,11 @@ schemaBuilder.mutationFields((t) => ({
 				.arg({
 					type: paperStatusEnum,
 					required: true,
-					description: 'The verdict to propose: ACCEPTED or CHANGES_REQUESTED.'
+					description:
+						'The verdict to propose: ACCEPTED, CHANGES_REQUESTED, or NOT_REVIEWED to send the paper back without feedback (with `noReviewReason`; only for a paper that cannot be reviewed as it is, never for a weak one).'
 				})
 				.validate(reviewVerdictSchema),
+			...noReviewArgs(t),
 			overwriteAppEdits: t.arg.boolean({ required: false, description: OVERWRITE_DESCRIPTION }),
 			alongsideOtherDrafts: t.arg.boolean({
 				required: false,
@@ -96,6 +130,11 @@ schemaBuilder.mutationFields((t) => ({
 					'When another reviewer is already working on a review of the paper (a draft of its current version) and the caller has no draft of it yet, the call answers CONFLICT and writes nothing, so that two people do not review the same paper. Tell the user and set this to true only once they want a draft all the same.'
 			})
 		},
+		validate: noReviewArgsSchema({
+			verdictKey: 'statusAfter',
+			commentKey: 'content',
+			complete: true
+		}),
 		extensions: mcpTool({ textArguments: ['content'], idempotent: true }),
 		resolve: async (_root, args, ctx) => {
 			const { reviewerId } = await assertCanReviewPaper({ ctx, paperId: args.paperId });
@@ -104,6 +143,7 @@ schemaBuilder.mutationFields((t) => ({
 				reviewerId,
 				markdown: args.content,
 				statusAfter: args.statusAfter,
+				noReview: draftNoReview(args),
 				overwriteAppEdits: args.overwriteAppEdits ?? false,
 				alongsideOtherDrafts: args.alongsideOtherDrafts ?? false
 			});
@@ -128,6 +168,7 @@ schemaBuilder.mutationFields((t) => ({
 			paperId: t.arg.id({ required: true }),
 			comments: t.arg({ type: 'JSON', required: true }).validate(editorDocumentSchema),
 			statusAfter: t.arg({ type: paperStatusEnum, required: true }).validate(reviewVerdictSchema),
+			...noReviewArgs(t),
 			expectedUpdatedAt: t.arg({
 				type: 'DateTime',
 				required: false,
@@ -140,6 +181,12 @@ schemaBuilder.mutationFields((t) => ({
 					"The paper version the editor's text was written for; the draft is stored for it. The latest when null."
 			})
 		},
+		// the editor saves a reason still being picked
+		validate: noReviewArgsSchema({
+			verdictKey: 'statusAfter',
+			commentKey: 'comments',
+			complete: false
+		}),
 		resolve: async (_root, args, ctx) => {
 			const { reviewerId } = await assertCanReviewPaper({ ctx, paperId: args.paperId });
 			const saved = await saveReviewDraft({
@@ -147,6 +194,7 @@ schemaBuilder.mutationFields((t) => ({
 				reviewerId,
 				comments: args.comments,
 				statusAfter: args.statusAfter,
+				noReview: draftNoReview(args),
 				by: writtenBy(ctx),
 				expected: { updatedAt: args.expectedUpdatedAt ?? null },
 				writtenFor: args.paperVersion ?? undefined

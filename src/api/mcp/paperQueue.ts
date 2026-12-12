@@ -13,7 +13,7 @@ import type { AppLinks } from './appLinks';
 const PAPER_FIELDS = `
 	id type status firstSubmittedAt
 	delegation { id assignedRole { kind name nation { alpha3Code } } }
-	versions { version createdAt reviews { id createdAt statusAfter } }`;
+	versions { version createdAt reviews { id createdAt statusAfter noReviewReason } }`;
 
 export const PAPER_QUEUE_QUERY = `
 query McpPaperQueue($conferenceId: ID!) {
@@ -29,7 +29,14 @@ query McpPaperQueue($conferenceId: ID!) {
 	reviewDraftsInProgress(conferenceId: $conferenceId) { paperId startedAt lastChangedAt }
 }`;
 
-const PAPER_STATUSES = ['SUBMITTED', 'CHANGES_REQUESTED', 'ACCEPTED', 'DRAFT', 'REVISED'] as const;
+const PAPER_STATUSES = [
+	'SUBMITTED',
+	'CHANGES_REQUESTED',
+	'ACCEPTED',
+	'DRAFT',
+	'REVISED',
+	'NOT_REVIEWED'
+] as const;
 const PAPER_TYPES = ['POSITION_PAPER', 'WORKING_PAPER', 'INTRODUCTION_PAPER'] as const;
 
 /** The statuses that wait for a review: a first submission and a resubmission after one. */
@@ -69,7 +76,9 @@ const paperSchema = z.object({
 					id: z.string(),
 					createdAt: dateTime,
 					// nullable in the schema: a review without one must not break the queue
-					statusAfter: z.enum(PAPER_STATUSES).nullable()
+					statusAfter: z.enum(PAPER_STATUSES).nullable(),
+					/** Why a review sent the paper back without feedback (`NOT_REVIEWED`). */
+					noReviewReason: z.string().nullish()
 				})
 			)
 		})
@@ -203,15 +212,17 @@ function excludedByDrafts({
 }
 
 /**
- * The paper's latest review: the version it answered, when, and the status it gave. A paper
- * waiting with one is a resubmission; read what the reviews said with `paper_reviews`.
+ * The paper's latest review: the version it answered, when, and the status it gave (with the
+ * reason for `NOT_REVIEWED`). A paper waiting with one is a resubmission, unless that review gave
+ * no feedback: then it is handed in anew; read what the reviews said with `paper_reviews`.
  */
 function lastReview(paper: Paper) {
 	const reviews = paper.versions.flatMap((version) =>
 		version.reviews.map((review) => ({
 			version: version.version,
 			reviewedAt: review.createdAt,
-			statusAfter: review.statusAfter
+			statusAfter: review.statusAfter,
+			noReviewReason: review.noReviewReason ?? null
 		}))
 	);
 	return reviews.reduce<(typeof reviews)[number] | null>(

@@ -81,7 +81,7 @@ Vor jedem Tagesordnungspunkt steht ein Knopf, mit dem das Team sich abstimmt, wo
 1. Öffne das Papier aus der Liste. Oben stehen Delegation, Status, Typ, Version und die Daten der Erstellung und Einreichung. Daneben steht, die wievielte Konferenz es für die Autor\*in ist (**Erste Konferenz**, **3. Konferenz**). Frühere Konferenzen zählen, wenn sie dort einen Platz hatte. Das hilft dir, den Ton des Feedbacks zu treffen.
 2. Lies den Text. Hat das Thema **Punkte zur Diskussion**, stehen sie über dem Papier: Darauf sollen Papiere zu diesem Thema eingehen, die Delegation sieht dieselben Punkte. Markierst du eine Stelle, fügt **Zitieren** sie als Zitat in dein Feedback ein. Neben jedem Zitat springt **Im Papier finden** zurück zur Stelle im Papier.
 3. Schreibe deine Kommentare unter **Bewerten**. Ohne Kommentar lässt sich nichts abgeben (**Kommentare sind erforderlich**). [Textbausteine](#snippets) fügst du über das Lesezeichen in der Werkzeugleiste ein oder indem du `/` und den Namen tippst. Bei langen Kommentaren bleibt die Werkzeugleiste oben stehen, während du scrollst.
-4. Wähle unter **Neuer Status** entweder **Überarbeitungen angefordert** oder **Akzeptiert**.
+4. Wähle unter **Neuer Status** entweder **Überarbeitungen angefordert** oder **Akzeptiert**. Soll das Papier gar nicht korrigiert werden, nimm das Verbotszeichen rechts daneben (siehe [Kein Review](#no-review)).
 5. Soll dein Name nicht beim Feedback stehen, schalte **Anonym veröffentlichen** ein und wähle **Sekretariat**, **Wissenschaftlicher Dienst** oder **Eigener Name**. Bei **Eigener Name** gibst du den Namen ein, unter dem das Feedback erscheinen soll. Dein Browser merkt sich die Wahl.
 6. Klicke auf **Bewertung abgeben** und bestätige im Fenster **Bewertung bestätigen**.
 
@@ -102,6 +102,18 @@ Begutachten kannst du jedes eingereichte Papier, auch ein schon akzeptiertes noc
 :::tip Dein Feedback ist gesichert
 Solange du schreibst, speichert DELEGATOR dein Feedback zu diesem Papier als deinen Entwurf, sobald du kurz innehältst. Unter dem Formular steht dann **Entwurf gespeichert**. Kommst du zurück, auch an einem anderen Gerät, steht dein Entwurf mit dem gewählten Status wieder im Editor. Ein Feedback, das sich dein Browser noch auf die alte Art gemerkt hat, übernimmt DELEGATOR beim ersten Öffnen des Papiers als Entwurf, sofern es dort noch keinen gibt.
 :::
+
+### Kein Review {#no-review}
+
+Manche Papiere korrigierst du besser gar nicht: eine Delegation hat dasselbe Papier zweimal eingereicht, es steht beim falschen Thema oder ist die falsche Papierart. Dafür gibt es neben den beiden Bewertungen das Verbotszeichen **Kein Review: ohne Feedback zurückgeben**. Ein Klick klappt es zu **Kein Review** auf, die beiden Bewertungen werden schmal.
+
+1. Wähle einen **Grund**: **Doppelt eingereicht**, **Falscher Tagesordnungspunkt oder falsches Gremium**, **Falsche Papierart**, **Nicht korrigierbar**, **Verstoß gegen den diplomatischen Umgang** oder **Anderer Grund**. Zu jedem Grund außer dem letzten lesen die Teilnehmenden einen festen Text, den du unter der Auswahl siehst. **Anderer Grund** ist die Ausnahme: dann erklärt nur dein Kommentar, was los ist.
+2. Bei **Doppelt eingereicht** wählst du unter **Papier, das stattdessen zählt** das andere Papier derselben Delegation.
+3. Schreibe wie immer einen Kommentar. Er ist auch hier Pflicht.
+
+Das Papier steht danach auf **Kein Review**. Andere Delegationen sehen es nicht mehr, nur die Delegation selbst und ihre Betreuenden, mit dem Grund. In der Statistik und in den Summen zählt es nicht mit. Die Delegation kann das Papier erneut einreichen; es steht dann wieder auf **Eingereicht**, als neue Einreichung. Bei falschem Thema oder falscher Papierart legt sie besser ein neues Papier am richtigen Ort an. Ein späteres normales Feedback ersetzt **Kein Review**.
+
+Ein KI-Assistent darf **Kein Review** in einem [Review-Entwurf](#review-drafts) vorschlagen; abschicken kannst nur du.
 
 ### Review-Entwürfe {#review-drafts}
 

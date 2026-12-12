@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { countsInPaperStatistics } from '#lib/helpers/paperStatistics';
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -21,6 +22,7 @@
 	import {
 		createPaperSortState,
 		paperHasReviews,
+		reviewProgress,
 		sortPapers,
 		sortPapersForReview
 	} from './paperSorting';
@@ -173,7 +175,8 @@
 
 	// Status counting helper
 	const countByStatus = (papers: { status: PaperstatusEnum }[]) => ({
-		total: papers.length,
+		// papers sent back without a review are left out of the totals
+		total: papers.filter((p) => countsInPaperStatistics(p.status)).length,
 		SUBMITTED: papers.filter((p) => p.status === 'SUBMITTED').length,
 		REVISED: papers.filter((p) => p.status === 'REVISED').length,
 		CHANGES_REQUESTED: papers.filter((p) => p.status === 'CHANGES_REQUESTED').length,
@@ -247,13 +250,6 @@
 
 		return result;
 	};
-
-	// Calculate review progress percentage (papers that have received at least one review)
-	const getReviewProgress = (papers: Paper[]) => {
-		if (papers.length === 0) return 0;
-		const reviewed = papers.filter((p) => paperHasReviews(p)).length;
-		return Math.round((reviewed / papers.length) * 100);
-	};
 </script>
 
 <!-- Status counts and review progress of a group; `xs` for the smaller agenda item rows. While the
@@ -280,7 +276,7 @@
 			class="{size === 'sm' ? 'text-sm' : 'text-xs'} text-base-content/60 ml-2"
 			class:blur-sm={focusMode.current}
 		>
-			{getReviewProgress(papers)}%
+			{reviewProgress(papers)}%
 		</span>
 	</div>
 {/snippet}
