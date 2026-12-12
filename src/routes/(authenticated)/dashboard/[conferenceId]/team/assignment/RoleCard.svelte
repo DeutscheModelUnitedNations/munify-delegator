@@ -16,6 +16,8 @@
 		icon?: string;
 		seats: number;
 		taken: number;
+		/** Needs no more groups although seats are free: a whole delegation holds it. */
+		done?: boolean;
 		/** Highlights the role while something that fits is being dragged. */
 		highlight?: boolean;
 		/**
@@ -35,6 +37,7 @@
 		icon,
 		seats,
 		taken,
+		done = false,
 		highlight = false,
 		listHeight = '20rem',
 		onDrop,
@@ -53,7 +56,7 @@
 	class="flex w-full flex-col gap-2 rounded-box border p-2 transition-colors
 		{free < 0
 		? 'border-error bg-error/10'
-		: free === 0
+		: free === 0 || done
 			? 'border-success bg-success/5'
 			: highlight
 				? 'border-primary bg-primary/10'

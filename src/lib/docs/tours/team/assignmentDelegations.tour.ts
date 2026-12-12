@@ -22,6 +22,12 @@ export const assignmentDelegationsTour: Tour = {
 			side: 'bottom'
 		},
 		{
+			anchor: 'team.assignmentDelegations.seats',
+			title: () => m.tourTeamAssignmentDelegationsSeatsTitle(),
+			body: () => m.tourTeamAssignmentDelegationsSeatsBody(),
+			side: 'bottom'
+		},
+		{
 			anchor: 'team.assignment.pool',
 			title: () => m.tourTeamAssignmentDelegationsPoolTitle(),
 			body: () => m.tourTeamAssignmentDelegationsPoolBody(),

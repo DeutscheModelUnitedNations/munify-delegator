@@ -5134,9 +5134,9 @@ type Mutation {
   assignSingleParticipantRole(roleId: ID, singleParticipantId: ID!): Boolean!
 
   """
-  Plans roles for the unassigned delegations of `size` members, using only roles with exactly that many free seats. Returns how many got one.
+  Plans roles for the unassigned delegations of `size` members, using only roles with exactly that many free seats. With `seats` larger than `size`, it uses only empty roles of exactly `seats` seats instead, one delegation each, leaving the other seats free (a delegation of three in a nation of four). Returns how many got one.
   """
-  autoAssignDelegations(conferenceId: ID!, size: Int!): Int!
+  autoAssignDelegations(conferenceId: ID!, seats: Int, size: Int!): Int!
 
   """
   Plans a custom role for each single participant without one, among the roles they applied for; roles planned by hand stay. Returns how many got one.
@@ -5727,7 +5727,7 @@ type Mutation {
   deleteNotificationWebhook(id: ID!): Boolean!
 
   """
-  Deletes a paper with all its versions and reviews: its author while it is a draft, project management any time.
+  Deletes a paper with all its versions and reviews: its author while it is a draft, the paper team (`reviewPapers`) any time.
   """
   deletePaper(id: ID!): Boolean!
 
@@ -12083,6 +12083,11 @@ type Subscription {
   How changes on the papers the caller reviewed reach them (`ReviewedPaperSetting`). FORBIDDEN for an AI assistant.
   """
   myReviewedPaperSetting: ReviewedPaperSetting!
+
+  """
+  The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.
+  """
+  myReviewerSnippets: [Reviewersnippet!]!
 
   """
   The caller's scanner logins, which scanners deliver postal registration scans with over WebDAV, into every conference whose participants they manage.

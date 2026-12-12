@@ -10,11 +10,13 @@
 		freeSeats,
 		hasRole,
 		inPageOrder,
+		pickSeats,
 		pickSize,
 		poolCountsBesidesDraft,
 		poolGroups,
 		roleContainer,
 		rolesWithSeats,
+		seatOptions,
 		sizeOptions,
 		wishStatus
 	} from '../boardState';
@@ -52,7 +54,7 @@
 
 	let { params: routeParams }: PageProps = $props();
 
-	// The size and the filter are kept here and mirrored into the URL without a navigation. A
+	// The size, the seat count and the filter are kept here and mirrored into the URL without a navigation. A
 	// navigation (what `sveltekit-search-params` does) lands in a batch of its own while the pool
 	// of the new size is still loading, and Svelte trips its "Batch has scheduled effects"
 	// invariant on the overlap, leaving the board half updated. The URL is written on the next
@@ -60,7 +62,7 @@
 	// is still committing the change it follows.
 	const params = $state(boardParams(page.url.searchParams));
 	$effect(() => {
-		const next = { size: params.size, disqualified: params.disqualified };
+		const next = { size: params.size, seats: params.seats, disqualified: params.disqualified };
 		const timer = setTimeout(() => {
 			// The browser's own URL: `page.url` does not follow shallow navigations.
 			const url = withBoardParams({ url: new URL(location.href), params: next });
@@ -129,8 +131,10 @@
 	);
 	const options = $derived(sizeOptions({ view: seatedView, poolCounts: poolSizes }));
 	const size = $derived(pickSize({ options, asked: params.size ?? 0 }));
-	// Roles are shown by the same seat count as the group size.
-	const seats = $derived(size);
+	// Roles are shown by the same seat count as the group size, unless a larger one is picked: a
+	// group of three can go to a nation of four, leaving a seat free.
+	const seatChoices = $derived(seatOptions({ view: seatedView, size }));
+	const seats = $derived(pickSeats({ options: seatChoices, size, asked: params.seats }));
 
 	// The pool: filtered to this size and ordered (best rated first) by the backend, a page at a
 	// time as it scrolls. Pages are plain data, read once; what the draft or applying changes about
@@ -276,7 +280,11 @@
 			kind: 'autoAssign',
 			action: async () => {
 				const assigned = await client.mutate.autoAssignDelegations({
-					__args: { conferenceId: routeParams.conferenceId, size }
+					__args: {
+						conferenceId: routeParams.conferenceId,
+						size,
+						seats: seats === size ? undefined : seats
+					}
 				});
 				toast.success(m.assignmentAutoAssigned({ count: assigned }));
 			}
@@ -332,12 +340,17 @@
 	<BoardToolbar
 		{options}
 		{size}
+		seatOptions={seatChoices}
 		{seats}
 		showDisqualified={!!params.disqualified}
 		{busy}
 		{running}
 		canAutoAssign={openGroupCount > 0}
-		onSize={(next) => (params.size = next)}
+		onSize={(next) => {
+			params.size = next;
+			params.seats = 0;
+		}}
+		onSeats={(next) => (params.seats = next === size ? 0 : next)}
 		onShowDisqualified={(show) => (params.disqualified = show)}
 		onAutoAssign={autoAssign}
 		onReset={resetSeats}
@@ -382,6 +395,12 @@
 			aria-label={m.assignmentRoles()}
 			data-tour="team.assignmentDelegations.roles"
 		>
+			{#if seats > size}
+				<div class="alert alert-info alert-soft col-span-full text-sm">
+					<i aria-hidden="true" class="ph-duotone ph-info text-xl"></i>
+					{m.assignmentLargerRolesHint({ size, seats, free: seats - size })}
+				</div>
+			{/if}
 			{#each shownRoles as role (role.key)}
 				<RoleCard
 					container={roleContainer(role.key)}
@@ -391,6 +410,7 @@
 					icon={role.icon}
 					seats={role.seats}
 					taken={role.taken}
+					done={role.done}
 					highlight={freeSeats({ view, role }) >= (dragging?.size ?? Infinity)}
 					{onDrop}
 				>

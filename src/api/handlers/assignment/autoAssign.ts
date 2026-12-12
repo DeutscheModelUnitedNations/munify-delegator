@@ -51,6 +51,12 @@ function hash01(text: string) {
 export interface AutoAssignInput {
 	/** Groups of exactly the size being assigned. */
 	size: number;
+	/**
+	 * Seats of the roles to use, when larger than `size`: then only empty roles of exactly that many
+	 * seats, one group each, leaving the rest of their seats free. Without it (or equal to `size`),
+	 * roles with exactly `size` free seats.
+	 */
+	seats?: number;
 	groups: readonly AssignmentGroup[];
 	roles: readonly SeatedRole[];
 	weights: AssignmentWeights;
@@ -81,7 +87,8 @@ export function experienceShare({
  * Matches the unassigned groups of one size to the roles with exactly that many free seats in one
  * pass, at the lowest total cost (the Hungarian method). Filling a role exactly is the point: a
  * role a group only partly fills would need a second delegation merged in, which is better decided
- * by hand.
+ * by hand. The exception is asked for with `seats`: groups go into larger empty roles, one each,
+ * and the seats they leave stay free.
  *
  * A role a group did not wish for is allowed, but costs more than any combination of wished roles
  * could save, so wishes always win: the matching seats as many groups as possible on a wish, then
@@ -96,9 +103,11 @@ export function autoAssign(input: AutoAssignInput) {
 		(group) =>
 			group.size === input.size && !targetKey(group.target) && !input.reviewOf(group)?.disqualified
 	);
-	const roles = input.roles.filter(
-		(role) => role.seats - (taken.get(role.key) ?? 0) === input.size
-	);
+	const larger = input.seats !== undefined && input.seats > input.size;
+	const roles = input.roles.filter((role) => {
+		const free = role.seats - (taken.get(role.key) ?? 0);
+		return larger ? role.seats === input.seats && free === role.seats : free === input.size;
+	});
 	if (candidates.length === 0 || roles.length === 0) return [];
 	const seed = input.seed ?? '';
 

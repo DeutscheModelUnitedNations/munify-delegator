@@ -138,6 +138,8 @@ Im Reiter **Zuteilung** verteilst du Nationen und Nichtstaatliche Akteure an Del
 
 Oben wählst du die **Gruppengröße**. Das Board zeigt dann links unter **Ohne Rolle** die Gruppen mit so vielen Personen, die noch keine Rolle haben, und rechts die Rollen mit genau so vielen Plätzen, alphabetisch. Eine Gruppe ist eine ganze Delegation, ein Teil einer aufgeteilten Delegation oder eine Einzelperson, die zur Delegation gemacht wird. Ein Punkt an einer Größe zeigt, dass dort noch Rollen frei sind, grün ist eine Größe, deren Rollen alle vergeben sind. Beim Öffnen wählt das Board die kleinste Größe mit offenen Gruppen.
 
+Daneben legst du mit **Plätze pro Rolle** fest, welche Rollen rechts stehen. Voreingestellt ist die Gruppengröße (mit einem Kettensymbol markiert), zur Wahl stehen außerdem alle größeren Platzzahlen der Konferenz. Wähle eine größere, um kleinere Delegationen in größere Rollen zu setzen, etwa eine Dreier-Delegation in eine Nation mit vier Plätzen. Das Board weist dann darauf hin, wie viele Plätze pro Rolle frei bleiben. Eine Rolle mit einer ganzen Delegation gilt auch mit freien Plätzen als vergeben: Ihr Punkt verschwindet und ihre Karte wird grün. Teile aufgeteilter Delegationen und Einzelpersonen als Delegation zählen dafür nicht. Wählst du eine andere Gruppengröße, gilt wieder dieselbe Platzzahl.
+
 Der Pool steht in der Reihenfolge: zuerst Bewerbungen mit **Muss einen Platz bekommen**, dann die bewerteten von der besten abwärts, dann der Rest. Gruppen, denen du eine schon übernommene Rolle abnimmst, stehen oben. Die Suche im Pool findet Namen, Schulen, Codenamen, Texte und Notizen und weist auf Treffer in anderen Gruppengrößen hin (**Weitere Treffer bei Gruppengröße 3, 2**). Ausgeschlossene Bewerbungen zeigt der Schalter **Ausgeschlossene zeigen**.
 
 ### Die Karten
@@ -163,6 +165,7 @@ Tritt nach dem Aufteilen jemand der Delegation bei, warnt das Board oben, dass M
 **Automatisch zuteilen (3)** verteilt alle offenen Gruppen der gewählten Größe in einem Durchgang nach der [Gewichtung](#weighting) und meldet, wie viele eine Rolle bekommen haben. Dabei gilt:
 
 - Sie vergibt nur Rollen mit **genau** so vielen freien Plätzen, wie die Gruppe Mitglieder hat. Eine Rolle, die eine Gruppe nur teilweise füllen würde, wird bei dieser Gruppengröße nicht angeboten, die Gruppe bleibt also im Pool.
+- Bei größeren **Plätzen pro Rolle** vergibt sie stattdessen nur leere Rollen mit genau so vielen Plätzen, eine Gruppe pro Rolle. Die übrigen Plätze bleiben frei.
 - Wünsche gehen vor: Die Verteilung setzt so viele Gruppen wie möglich auf einen ihrer Wünsche. Nur was übrig bleibt, geht an Gruppen ohne freien Wunsch.
 - Bewerbungen mit **Muss einen Platz bekommen** bekommen vor allen anderen einen Platz, sobald eine Rolle passt. Welche, folgt weiter ihren Wünschen.
 - Ausgeschlossene Bewerbungen und Gruppen, die schon eine Rolle haben oder geplant bekommen, bleiben, wie sie sind.
@@ -172,7 +175,7 @@ Das Ergebnis landet im Entwurf wie eine Zuteilung von Hand, du kannst es also pr
 
 ### Rollen einer Platzzahl zurücksetzen
 
-**Rollen mit 3 Plätzen zurücksetzen** nimmt im Entwurf allen Gruppen ihre Rolle ab, die auf einer Rolle dieser Platzzahl liegen, ohne Rückfrage. Das betrifft auch Delegationen, die ihre Rolle schon aus einer früheren Übernahme haben: Übernimmst du danach, verlieren sie sie. **Entwurf verwerfen** im Abschluss stellt den Stand vor dem Zurücksetzen wieder her, verwirft aber auch alles andere.
+**Rollen mit 3 Plätzen zurücksetzen** folgt den **Plätzen pro Rolle** und nimmt im Entwurf allen Gruppen ihre Rolle ab, die auf einer Rolle dieser Platzzahl liegen, ohne Rückfrage. Das betrifft auch Delegationen, die ihre Rolle schon aus einer früheren Übernahme haben: Übernimmst du danach, verlieren sie sie. **Entwurf verwerfen** im Abschluss stellt den Stand vor dem Zurücksetzen wieder her, verwirft aber auch alles andere.
 
 ### Schulregeln {#school-rules}
 

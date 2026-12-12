@@ -13,6 +13,7 @@ import {
 	registerAssignmentAbilities
 } from './assignmentPermissions';
 import {
+	autoAssignArgsSchema,
 	autoAssignDelegations,
 	autoAssignSingleParticipants,
 	convertSingleParticipant,
@@ -250,14 +251,20 @@ schemaBuilder.mutationFields((t) => ({
 	autoAssignDelegations: t.field({
 		extensions: mcpTool(),
 		description:
-			'Plans roles for the unassigned delegations of `size` members, using only roles with exactly that many free seats. Returns how many got one.',
+			'Plans roles for the unassigned delegations of `size` members, using only roles with exactly that many free seats. With `seats` larger than `size`, it uses only empty roles of exactly `seats` seats instead, one delegation each, leaving the other seats free (a delegation of three in a nation of four). Returns how many got one.',
 		type: 'Int',
-		args: { conferenceId: t.arg.id({ required: true }), size: t.arg.int({ required: true }) },
+		args: {
+			conferenceId: t.arg.id({ required: true }),
+			size: t.arg.int({ required: true }),
+			seats: t.arg.int({ required: false })
+		},
+		validate: autoAssignArgsSchema,
 		resolve: async (_root, args, ctx) => {
 			await assertCanPlanAssignment({ ctx, conferenceId: args.conferenceId });
 			const assignedCount = await autoAssignDelegations({
 				conferenceId: args.conferenceId,
-				size: args.size
+				size: args.size,
+				seats: args.seats ?? undefined
 			});
 			return assignedCount;
 		}

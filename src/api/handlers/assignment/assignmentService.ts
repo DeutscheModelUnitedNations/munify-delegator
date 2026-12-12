@@ -423,16 +423,30 @@ async function loadScoringInput(conferenceId: string) {
 	};
 }
 
+/** The arguments of the automatic distribution: a role must have room for the group. */
+export const autoAssignArgsSchema = z
+	.looseObject({
+		size: z.int(),
+		seats: z.int().nullish()
+	})
+	.refine((args) => args.seats == null || args.seats >= args.size, {
+		error: () => m.assignmentSeatsBelowSize(),
+		path: ['seats']
+	});
+
 /**
  * Plans roles for the unassigned groups of `size` people, using only roles with exactly that many
- * free seats. Returns how many groups got one.
+ * free seats, or with `seats` larger than `size` only empty roles of that many seats, one group
+ * each. Returns how many groups got one.
  */
 export async function autoAssignDelegations({
 	conferenceId,
-	size
+	size,
+	seats
 }: {
 	conferenceId: string;
 	size: number;
+	seats?: number;
 }) {
 	const [{ roles, groups, weights, reviewOf, experiencedIds }, wishes] = await Promise.all([
 		loadScoringInput(conferenceId),
@@ -449,6 +463,7 @@ export async function autoAssignDelegations({
 
 	const matches = autoAssign({
 		size,
+		seats,
 		groups,
 		roles,
 		weights,

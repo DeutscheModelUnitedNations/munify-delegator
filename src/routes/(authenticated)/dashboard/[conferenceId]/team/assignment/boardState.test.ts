@@ -12,13 +12,16 @@ import {
 	mergedRoles,
 	dropAction,
 	pendingCount,
+	pickSeats,
 	pickSize,
 	poolCountsBesidesDraft,
 	releaseNotice,
 	poolGroups,
 	roleArgs,
 	roleContainer,
+	roleDone,
 	rolesWithSeats,
+	seatOptions,
 	singleDropAction,
 	sizeOptions,
 	wishList,
@@ -94,16 +97,63 @@ describe('boardState', () => {
 		expect(view.reviewOf({ delegationId: null, singleParticipantId: 's' })).toBeUndefined();
 	});
 
-	it('counts open groups and roles not yet full per size', () => {
+	it('counts open groups and roles not yet done per size', () => {
 		// The single participant is no group: only converted ones are.
 		expect(sizeOptions({ view })).toEqual([
 			{ size: 2, openGroups: 1, unfilledRoles: 2 },
 			{ size: 3, openGroups: 0, unfilledRoles: 0 }
 		]);
+		// A whole delegation on a role settles it, seats left or not.
 		const halfFull = boardState(rows({ delegations: [delegation('d', 1, 'nation-deu')] }), seated);
 		expect(sizeOptions({ view: halfFull }).find((option) => option.size === 2)?.unfilledRoles).toBe(
-			2
+			1
 		);
+	});
+
+	it('settles a role once it is full or holds a whole delegation, not a part', () => {
+		const deu = { key: 'nation-deu', seats: 2 };
+		const part = boardState(
+			rows({
+				delegations: [delegation('d', 2)],
+				units: [
+					{
+						id: 'u1',
+						sourceDelegationId: 'd',
+						roleId: 'nation-deu',
+						members: [{ delegationMemberId: 'd-0' }]
+					},
+					{
+						id: 'u2',
+						sourceDelegationId: 'd',
+						roleId: null,
+						members: [{ delegationMemberId: 'd-1' }]
+					}
+				]
+			}),
+			seated
+		);
+		expect(roleDone({ view: part, role: deu })).toBe(false);
+		const whole = boardState(rows({ delegations: [delegation('d', 1, 'nation-deu')] }), seated);
+		expect(roleDone({ view: whole, role: deu })).toBe(true);
+		expect(roleDone({ view, role: deu })).toBe(false);
+		expect(roleDone({ view, role: { key: 'nation-fra', seats: 3 } })).toBe(true);
+	});
+
+	it('offers the group size and every larger seat count as seats per role', () => {
+		expect(seatOptions({ view, size: 1 })).toEqual([
+			{ seats: 1, unfilledRoles: 0 },
+			{ seats: 2, unfilledRoles: 2 },
+			{ seats: 3, unfilledRoles: 0 }
+		]);
+		expect(seatOptions({ view, size: 3 })).toEqual([{ seats: 3, unfilledRoles: 0 }]);
+	});
+
+	it('keeps an asked seat count only if it is larger than the group and offered', () => {
+		const options = seatOptions({ view, size: 1 });
+		expect(pickSeats({ options, size: 1, asked: 2 })).toBe(2);
+		expect(pickSeats({ options, size: 1, asked: 0 })).toBe(1);
+		expect(pickSeats({ options, size: 1, asked: 5 })).toBe(1);
+		expect(pickSeats({ options, size: 2, asked: 1 })).toBe(2);
 	});
 
 	it('picks the asked size, else the first with open groups', () => {
@@ -146,7 +196,7 @@ describe('boardState', () => {
 
 	it('lists the roles of a seat count with what is planned onto them', () => {
 		expect(rolesWithSeats({ view, seats: 3 })).toMatchObject([
-			{ key: 'nation-fra', taken: 3, groups: [{ key: 'b' }] }
+			{ key: 'nation-fra', taken: 3, done: true, groups: [{ key: 'b' }] }
 		]);
 	});
 

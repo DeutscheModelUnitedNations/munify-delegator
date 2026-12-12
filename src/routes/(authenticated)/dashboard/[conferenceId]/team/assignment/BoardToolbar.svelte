@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
+	import SeatCountTabs from './SeatCountTabs.svelte';
 
 	/** Which group size and role seat count the board shows, and the bulk actions for them. */
 	interface Props {
 		options: { size: number; openGroups: number; unfilledRoles: number }[];
 		size: number;
+		/** The seat counts a group of `size` fits into; the first is `size` itself. */
+		seatOptions: { seats: number; unfilledRoles: number }[];
 		seats: number;
 		showDisqualified: boolean;
 		busy: boolean;
@@ -12,6 +15,7 @@
 		running?: 'autoAssign' | 'reset';
 		canAutoAssign: boolean;
 		onSize: (size: number) => void;
+		onSeats: (seats: number) => void;
 		onShowDisqualified: (show: boolean) => void;
 		onAutoAssign: () => void;
 		onReset: () => void;
@@ -20,12 +24,14 @@
 	let {
 		options,
 		size,
+		seatOptions,
 		seats,
 		showDisqualified,
 		busy,
 		running,
 		canAutoAssign,
 		onSize,
+		onSeats,
 		onShowDisqualified,
 		onAutoAssign,
 		onReset
@@ -78,6 +84,7 @@
 				{/each}
 			</div>
 		</fieldset>
+		<SeatCountTabs options={seatOptions} {size} {seats} {onSeats} />
 	</div>
 	<div
 		class="border-base-300 flex flex-wrap items-center gap-x-6 gap-y-3 border-t pt-4"

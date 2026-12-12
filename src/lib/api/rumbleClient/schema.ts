@@ -32159,6 +32159,14 @@ export const schema = {
                 }
               },
               {
+                "name": "seats",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "size",
                 "type": {
                   "kind": "NON_NULL",
@@ -70010,6 +70018,24 @@ export const schema = {
                 "name": "ReviewedPaperSetting",
                 "kind": "OBJECT",
                 "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "myReviewerSnippets",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Reviewersnippet",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
               }
             },
             "args": []

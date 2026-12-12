@@ -138,6 +138,8 @@ In the **Assignment** tab you hand out nations and non-state actors to delegatio
 
 On top you pick the **Group size**. The board then shows, under **Without a role** on the left, the groups of that many people that have no role yet, and on the right the roles with exactly that many seats, in alphabetical order. A group is a whole delegation, one part of a split delegation, or a single participant turned into a delegation. A dot on a size means roles are still free there, a green size has all its roles taken. When you open it, the board picks the smallest size with open groups.
 
+Next to it, **Seats per role** decides which roles show on the right. It starts at the group size (marked with a chain link) and offers every larger seat count the conference has. Pick a larger one to put smaller delegations into larger roles, such as a delegation of three into a nation with four seats. The board then reminds you how many seats stay free in each role. A role that holds a whole delegation counts as taken even with seats left, so its dot goes away and its card turns green. Parts of a split delegation and single participants turned into delegations do not settle a role this way. Picking another group size sets the seats back to the group size.
+
 The pool is ordered like this: first the applications marked **Must get a seat**, then the rated ones from the best down, then the rest. Groups whose applied role you take away are listed on top. The pool search finds names, schools, codenames, texts and notes, and points out matches at other group sizes (**More matches at group size 3, 2**). The **Show disqualified** toggle shows disqualified applications.
 
 ### The cards
@@ -163,6 +165,7 @@ If someone joins the delegation after it was split, the board warns on top that 
 **Assign automatically (3)** distributes every open group of the chosen size in one pass, following the [weighting](#weighting), and says how many got a role. It works like this:
 
 - It only uses roles with **exactly** as many free seats as the group has members. A role a group would only partly fill is not offered at that group size, so the group stays in the pool.
+- With a larger **Seats per role**, it uses only empty roles with exactly that many seats instead, one group per role. The seats a group leaves stay free.
 - Wishes come first: the distribution seats as many groups as possible on one of their wishes. Only what is left over goes to groups without a free wish.
 - Applications marked **Must get a seat** are seated before all others whenever a role fits. Which role still follows their wishes.
 - Disqualified applications, and groups that already hold or are planned for a role, stay as they are.
@@ -172,7 +175,7 @@ The result lands in the draft just like an assignment by hand, so you can check 
 
 ### Resetting the roles of one seat count
 
-**Reset roles with 3 seats** takes the role off every group in the draft that sits on a role with that many seats, without asking. This includes delegations holding their role from an earlier apply: if you apply afterwards, they lose it. **Discard draft** on the finish tab restores the state from before the reset, but discards everything else too.
+**Reset roles with 3 seats** follows **Seats per role** and takes the role off every group in the draft that sits on a role with that many seats, without asking. This includes delegations holding their role from an earlier apply: if you apply afterwards, they lose it. **Discard draft** on the finish tab restores the state from before the reset, but discards everything else too.
 
 ### School rules {#school-rules}
 
