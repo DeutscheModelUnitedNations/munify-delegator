@@ -1,0 +1,190 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "eceb8e73-f5fb-446b-ae3b-16250e7c0b18",
+  "prevIds": [
+    "6e5ec0b8-65df-4f9d-aabe-085d947b9534"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "chat_team_status"
+      ],
+      "writes": [
+        "s|enum|public.chat_team_status",
+        "n|enum|public.chat_team_status",
+        "e|enum|public.chat_team_status",
+        "n|type|public.chat_team_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "chat",
+        "team_status"
+      ],
+      "writes": [
+        "s|col|public.chat.team_status",
+        "n|col|public.chat.team_status",
+        "e|col|public.chat.team_status"
+      ],
+      "reads": [
+        "n|tbl|public.chat",
+        "n|sch|public",
+        "n|enum|public.chat_team_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "chat",
+        "team_status_at"
+      ],
+      "writes": [
+        "s|col|public.chat.team_status_at",
+        "n|col|public.chat.team_status_at",
+        "e|col|public.chat.team_status_at"
+      ],
+      "reads": [
+        "n|tbl|public.chat",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "chat",
+        "team_status_by_id"
+      ],
+      "writes": [
+        "s|col|public.chat.team_status_by_id",
+        "n|col|public.chat.team_status_by_id",
+        "e|col|public.chat.team_status_by_id"
+      ],
+      "reads": [
+        "n|tbl|public.chat",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "chat"
+      ],
+      "writes": [
+        "s|fk|public.chat.chat_team_status_by_id_user_id_fkey",
+        "n|fk|public.chat.chat_team_status_by_id_user_id_fkey",
+        "e|fk|public.chat.chat_team_status_by_id_user_id_fkey",
+        "n|con|public.chat.chat_team_status_by_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.chat",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.chat.team_status_by_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "chat_team_status",
+        "values": [
+          "SEEN",
+          "IN_PROGRESS",
+          "DONE",
+          "ANSWERED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat",
+        "name": "team_status",
+        "type": "chat_team_status",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat",
+        "name": "team_status_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat",
+        "name": "team_status_by_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat",
+        "name": "chat_team_status_by_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "team_status_by_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

@@ -110,6 +110,9 @@ const baseChat = {
 	lastMessageAt: null,
 	lastParticipantMessageAt: null,
 	teamReadAt: null,
+	teamStatus: null,
+	teamStatusAt: null,
+	teamStatusById: null,
 	teamArchivedAt: null,
 	underReview: false,
 	createdAt: new Date(0),
@@ -531,5 +534,131 @@ describe('the arguments of a team chat and its author', () => {
 			side: 'TEAM',
 			userId: 'u'
 		});
+	});
+});
+
+describe('reading on purpose', () => {
+	const now = new Date('2027-01-15T10:00:00Z');
+	const careChat = { ...baseChat, kind: 'TEAM' as const, inbox: 'PARTICIPANT_CARE' as const };
+
+	test('an answer from the inbox reads the chat and settles it as answered, by who answered', () => {
+		expect(
+			service.chatAfterMessage({ kind: 'TEAM', fromTeam: true, authorUserId: 'u-care', now })
+		).toEqual({
+			lastMessageAt: now,
+			teamArchivedAt: null,
+			teamReadAt: now,
+			teamStatus: 'ANSWERED',
+			teamStatusAt: now,
+			teamStatusById: 'u-care'
+		});
+	});
+
+	test("a participant's message leaves the inbox's reading and status alone", () => {
+		expect(
+			service.chatAfterMessage({ kind: 'TEAM', fromTeam: false, authorUserId: 'u-p', now })
+		).toEqual({ lastMessageAt: now, teamArchivedAt: null, lastParticipantMessageAt: now });
+	});
+
+	test('the team writing in a group sets no inbox status: each reads a group for themselves', () => {
+		expect(
+			service.chatAfterMessage({ kind: 'COMMITTEE', fromTeam: true, authorUserId: 'u-c', now })
+		).toEqual({ lastMessageAt: now, teamArchivedAt: null });
+	});
+
+	test('archiving reads the chat and finishes it, unless it was answered or finished', () => {
+		expect(
+			service.archivedValues({ chat: { teamStatus: 'IN_PROGRESS' }, userId: 'u', now })
+		).toEqual({
+			teamArchivedAt: now,
+			teamReadAt: now,
+			teamStatus: 'DONE',
+			teamStatusAt: now,
+			teamStatusById: 'u'
+		});
+		expect(service.archivedValues({ chat: { teamStatus: 'ANSWERED' }, userId: 'u', now })).toEqual({
+			teamArchivedAt: now,
+			teamReadAt: now
+		});
+		expect(service.archivedValues({ chat: { teamStatus: 'DONE' }, userId: 'u', now })).toEqual({
+			teamArchivedAt: now,
+			teamReadAt: now
+		});
+	});
+
+	test('marking unread reads up to just before the message', () => {
+		expect(service.unreadFrom(now).getTime()).toBe(now.getTime() - 1);
+	});
+
+	test('a team inbox is never marked read by markChatRead, opening the chat or not', async () => {
+		expect(await service.markChatRead({ chat: careChat, side: 'TEAM', userId: 'u-care' })).toBe(
+			false
+		);
+		expect(chatPubsub.updated).not.toHaveBeenCalled();
+	});
+
+	test('a person and the team in a group mark their own reading', async () => {
+		expect(await service.markChatRead({ chat: gaGroup, side: 'TEAM', userId: 'u-chair' })).toBe(
+			true
+		);
+		expect(await service.markChatRead({ chat: careChat, side: 'PARTICIPANT', userId: 'u-p' })).toBe(
+			true
+		);
+		expect(chatPubsub.updated).toHaveBeenCalledWith('chat');
+	});
+
+	test('only a team chat takes a status', async () => {
+		await expect(
+			service.setChatTeamStatus({ chat: gaGroup, status: 'SEEN', userId: 'u-chair' })
+		).rejects.toMatchObject({ extensions: { code: 'INVALID_INPUT' } });
+		await service.setChatTeamStatus({ chat: careChat, status: 'IN_PROGRESS', userId: 'u-care' });
+		expect(chatPubsub.updated).toHaveBeenCalledWith('chat');
+	});
+
+	test('marking unread answers false where nothing is there to be unread', async () => {
+		selects = [[]];
+		expect(
+			await service.markChatUnread({
+				chat: careChat,
+				side: 'TEAM',
+				userId: 'u-care',
+				participantId: null,
+				messageId: null
+			})
+		).toBe(false);
+		expect(chatPubsub.updated).not.toHaveBeenCalled();
+	});
+
+	test('marking unread from a message of another chat is NOT_FOUND', async () => {
+		selects = [[]];
+		await expect(
+			service.markChatUnread({
+				chat: careChat,
+				side: 'PARTICIPANT',
+				userId: 'u-p',
+				participantId: 'p',
+				messageId: 'elsewhere'
+			})
+		).rejects.toMatchObject({ extensions: { code: 'NOT_FOUND' } });
+	});
+
+	test('marking unread from the latest message moves the reading back and tells the chat', async () => {
+		selects = [[{ createdAt: now }]];
+		expect(
+			await service.markChatUnread({
+				chat: careChat,
+				side: 'TEAM',
+				userId: 'u-care',
+				participantId: null,
+				messageId: null
+			})
+		).toBe(true);
+		expect(chatPubsub.updated).toHaveBeenCalledWith('chat');
+	});
+
+	test('marking groups read writes nothing for none and announces every one', async () => {
+		expect(await service.markChatsRead({ chatIds: [], userId: 'u' })).toBe(0);
+		expect(await service.markChatsRead({ chatIds: ['a', 'b'], userId: 'u' })).toBe(2);
+		expect(chatPubsub.updated).toHaveBeenCalledWith(['a', 'b']);
 	});
 });

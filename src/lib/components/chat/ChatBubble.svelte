@@ -5,7 +5,8 @@
 	the time of the last message closes it, and each message shows its full time on hover. A message
 	participant care hid reads as a placeholder for the chat's people; participant care reviewing the
 	chat sees its text, marked as hidden, with who hid it and why. While reviewing, `onHide` offers to
-	hide each message not hidden yet.
+	hide each message not hidden yet; on the other side's messages `onMarkUnread` offers "unread from
+	here".
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -34,9 +35,11 @@
 		conferenceId: string;
 		/** Participant care reviewing the chat: hides one of these messages */
 		onHide?: (messageId: string) => void;
+		/** Marks the chat unread from one of these messages on */
+		onMarkUnread?: (messageId: string) => void;
 	}
 
-	let { messages, own, author, continues, conferenceId, onHide }: Props = $props();
+	let { messages, own, author, continues, conferenceId, onHide, onMarkUnread }: Props = $props();
 
 	const last = $derived(messages.at(-1));
 	const lastWritten = $derived(last ? new Date(last.createdAt) : null);
@@ -93,7 +96,11 @@
 						{m.chatAboutPaper()}
 					</a>
 				{/if}
-				<ChatMessageText {message} onHide={onHide ? () => onHide(message.id) : undefined} />
+				<ChatMessageText
+					{message}
+					onHide={onHide ? () => onHide(message.id) : undefined}
+					onMarkUnread={onMarkUnread ? () => onMarkUnread(message.id) : undefined}
+				/>
 			</div>
 		{/each}
 		{#if lastWritten}

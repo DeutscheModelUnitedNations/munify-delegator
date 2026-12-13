@@ -437,6 +437,28 @@ export async function readableChat({ ctx, id }: { ctx: ApiContext; id: string })
 	};
 }
 
+/**
+ * The groups of a conference the caller is in and reads for themselves: their delegation's, the
+ * committee's or custom role's they are seated in, and for the team the groups it holds a function
+ * in. Not those participant care only reviews.
+ */
+export async function groupChatsReadBy({
+	ctx,
+	conferenceId
+}: {
+	ctx: ApiContext;
+	conferenceId: string;
+}) {
+	ctx.mustBeLoggedIn();
+	const chats = await db.query.chat.findMany(
+		(await ctx.abilities.chat.filter('read')).merge({
+			where: { conferenceId, kind: { in: ['DELEGATION', 'COMMITTEE', 'ROLE'] } }
+		}).query.many
+	);
+	const facts = await callerFacts(ctx);
+	return chats.filter((chat) => chatSide({ ctx, facts, chat }) !== 'REVIEW').map((chat) => chat.id);
+}
+
 /** `readableChat` for somebody who takes part in it: a party or the inbox. FORBIDDEN while only reviewing. */
 export async function assertTakesPartInChat({ ctx, id }: { ctx: ApiContext; id: string }) {
 	const found = await readableChat({ ctx, id });

@@ -2,7 +2,8 @@
 	@component
 	What one message of a bubble says. A message participant care hid reads as a placeholder for the
 	chat's people; participant care sees its text, marked as hidden, with the reason, who hid it and
-	when. While reviewing, `onHide` offers to hide a message not hidden yet.
+	when. While reviewing, `onHide` offers to hide a message not hidden yet. `onMarkUnread` offers to
+	mark the chat unread from the message on, as messengers do.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
@@ -17,9 +18,11 @@
 			hiddenReason?: string | null;
 		};
 		onHide?: () => void;
+		/** Marks the chat unread from this message on; shown on hover and focus */
+		onMarkUnread?: () => void;
 	}
 
-	let { message, onHide }: Props = $props();
+	let { message, onHide, onMarkUnread }: Props = $props();
 
 	const shown = $derived(hiddenState(message));
 	const hiddenAt = $derived(
@@ -56,8 +59,21 @@
 		</p>
 	</div>
 {:else}
-	<div class="flex items-start gap-1">
+	<div class="group/message flex items-start gap-1">
 		<p class="min-w-0 flex-1 break-words whitespace-pre-wrap">{message.body}</p>
+		{#if onMarkUnread}
+			<!-- out of the way until the message is pointed at or the button reached by keyboard -->
+			<button
+				type="button"
+				class="btn btn-ghost btn-xs btn-square pointer-events-none -my-0.5 shrink-0 opacity-0 group-hover/message:pointer-events-auto group-hover/message:opacity-70 hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
+				aria-label={m.chatMarkUnreadFromHere()}
+				title={m.chatMarkUnreadFromHere()}
+				onclick={onMarkUnread}
+				data-testid="chat-message-mark-unread"
+			>
+				<i aria-hidden="true" class="ph-duotone ph-envelope-simple"></i>
+			</button>
+		{/if}
 		{#if onHide}
 			<button
 				type="button"

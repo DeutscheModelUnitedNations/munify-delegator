@@ -11,6 +11,8 @@
 	import BackToDashboard from '#lib/components/BackToDashboard.svelte';
 	import ChatListHeader from '#lib/components/chat/ChatListHeader.svelte';
 	import ChatWorkspace from '#lib/components/chat/ChatWorkspace.svelte';
+	import MarkGroupsReadButton from '#lib/components/chat/MarkGroupsReadButton.svelte';
+	import { unreadInGroups } from '#lib/components/chat/readState';
 	import NewChatDialog from '#lib/components/chat/NewChatDialog.svelte';
 	import ChatSettingsMenu from './ChatSettingsMenu.svelte';
 	import ChatStartPane from './ChatStartPane.svelte';
@@ -107,6 +109,7 @@
 			{#snippet listHeader()}
 				<ChatListHeader title={m.chatChats()} {onNew}>
 					{#snippet actions()}
+						<MarkGroupsReadButton {conferenceId} unread={unreadInGroups(chats)} />
 						<ChatSettingsMenu {userId} />
 					{/snippet}
 				</ChatListHeader>

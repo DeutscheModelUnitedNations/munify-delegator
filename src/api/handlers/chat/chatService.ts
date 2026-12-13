@@ -24,6 +24,7 @@ import {
 	writeRefusal,
 	type ChatInbox,
 	type ChatSide,
+	type HandSetTeamStatus,
 	type WriteRefusal
 } from '#lib/helpers/chat';
 import { refusalText } from '#lib/helpers/chatRefusalText';
@@ -513,7 +514,7 @@ export async function sendMessage({
 			.returning({ id: schema.chatMessage.id });
 		await tx
 			.update(schema.chat)
-			.set(chatAfterMessage({ kind: chat.kind, fromTeam, now }))
+			.set(chatAfterMessage({ kind: chat.kind, fromTeam, authorUserId: author.userId, now }))
 			.where(eq(schema.chat.id, chat.id));
 		// whoever writes has read the chat; the inbox's reading is `teamReadAt`
 		if (!fromTeam || group) {
@@ -535,22 +536,32 @@ export async function sendMessage({
 }
 
 /** What a new message changes of its chat. */
-function chatAfterMessage({
+export function chatAfterMessage({
 	kind,
 	fromTeam,
+	authorUserId,
 	now
 }: {
 	kind: ChatRow['kind'];
 	fromTeam: boolean;
+	/** Who wrote it: from the inbox, who answered */
+	authorUserId: string;
 	now: Date;
 }): Partial<ChatValues> {
 	return {
 		lastMessageAt: now,
 		// a new message brings an archived chat back into its inbox
 		teamArchivedAt: null,
-		// an answer from the inbox means the inbox has read what came before (a group is read by
-		// each of its people)
-		...(fromTeam && !isGroupChat(kind) ? { teamReadAt: now } : {}),
+		// an answer from the inbox reads what came before and settles the chat as answered (a group
+		// is read by each of its people)
+		...(fromTeam && !isGroupChat(kind)
+			? {
+					teamReadAt: now,
+					teamStatus: 'ANSWERED' as const,
+					teamStatusAt: now,
+					teamStatusById: authorUserId
+				}
+			: {}),
 		...(kind === 'TEAM' && !fromTeam ? { lastParticipantMessageAt: now } : {})
 	};
 }
@@ -577,7 +588,11 @@ function writeRead({
 		});
 }
 
-/** Marks the chat as read up to now: by the person, or by the inbox for everybody holding it. */
+/**
+ * Marks the chat as read up to now for the person: their own chats and groups, the team's groups
+ * included. Not a team inbox's chat, which is read only by a status or an answer
+ * (`setChatTeamStatus`): answers false there and changes nothing.
+ */
 export async function markChatRead({
 	chat,
 	side,
@@ -587,30 +602,176 @@ export async function markChatRead({
 	side: 'PARTICIPANT' | 'TEAM';
 	userId: string;
 }) {
-	const now = new Date();
-	// a group is read by each of its people, the team's included
-	if (side === 'TEAM' && !isGroupChat(chat.kind)) {
-		await db.update(schema.chat).set({ teamReadAt: now }).where(eq(schema.chat.id, chat.id));
-	} else {
-		await writeRead({ tx: db, chatId: chat.id, userId, readAt: now });
-	}
+	if (isInboxSide({ chat, side })) return false;
+	await writeRead({ tx: db, chatId: chat.id, userId, readAt: new Date() });
 	chatPubsub.updated(chat.id);
+	return true;
+}
+
+/** Whether the caller reads the chat as its inbox: the team side of a team chat. */
+function isInboxSide({ chat, side }: { chat: Pick<ChatRow, 'kind'>; side: ChatSide }) {
+	return side === 'TEAM' && chat.kind === 'TEAM';
 }
 
 /**
- * Puts a team chat away into its inbox's archive, for everybody holding the inbox, or takes it
- * out again. Putting it away reads it. The next message brings it back (`sendMessage`).
+ * Says where a team chat stands for its inbox (`SEEN`, `IN_PROGRESS`, `DONE`), for everybody
+ * holding it: reads the chat up to now and notes who said it when.
  */
-export async function setChatArchived({ chat, archived }: { chat: ChatRow; archived: boolean }) {
+export async function setChatTeamStatus({
+	chat,
+	status,
+	userId
+}: {
+	chat: ChatRow;
+	status: HandSetTeamStatus;
+	userId: string;
+}) {
 	if (chat.kind !== 'TEAM') {
-		throw apiError({ code: 'INVALID_INPUT', message: m.chatOnlyTeamCanBeArchived() });
+		throw apiError({ code: 'INVALID_INPUT', message: m.chatOnlyTeamHasStatus() });
 	}
 	const now = new Date();
 	await db
 		.update(schema.chat)
-		.set(archived ? { teamArchivedAt: now, teamReadAt: now } : { teamArchivedAt: null })
+		.set({ teamReadAt: now, teamStatus: status, teamStatusAt: now, teamStatusById: userId })
 		.where(eq(schema.chat.id, chat.id));
 	chatPubsub.updated(chat.id);
+}
+
+/** Just before a message: reading up to then leaves it and everything after it unread. */
+export function unreadFrom(createdAt: Date) {
+	return new Date(createdAt.getTime() - 1);
+}
+
+/**
+ * The message a chat is marked unread from: the one asked for, which has to be of the chat, or else
+ * the latest one the reader did not write (for an inbox: the latest the participant wrote).
+ * Undefined when there is none.
+ */
+async function unreadAnchor({
+	chat,
+	side,
+	userId,
+	participantId,
+	messageId
+}: {
+	chat: ChatRow;
+	side: 'PARTICIPANT' | 'TEAM';
+	userId: string;
+	participantId: string | null;
+	messageId: string | null;
+}) {
+	const { chatMessage } = schema;
+	if (messageId) {
+		const [message] = await db
+			.select({ createdAt: chatMessage.createdAt })
+			.from(chatMessage)
+			.where(and(eq(chatMessage.id, messageId), eq(chatMessage.chatId, chat.id)));
+		if (!message) throw apiError({ code: 'NOT_FOUND', message: m.chatMessageNotFound() });
+		return message;
+	}
+	const notMine = isInboxSide({ chat, side })
+		? eq(chatMessage.fromTeam, false)
+		: participantId
+			? or(
+					isNull(chatMessage.authorParticipantId),
+					sql`${chatMessage.authorParticipantId} <> ${participantId}`
+				)
+			: or(isNull(chatMessage.teamAuthorUserId), sql`${chatMessage.teamAuthorUserId} <> ${userId}`);
+	const [message] = await db
+		.select({ createdAt: chatMessage.createdAt })
+		.from(chatMessage)
+		.where(and(eq(chatMessage.chatId, chat.id), notMine))
+		.orderBy(sql`${chatMessage.createdAt} desc`)
+		.limit(1);
+	return message;
+}
+
+/**
+ * Marks the chat unread again: from a message on (`messageId`), or from the latest message the
+ * reader did not write. For a team inbox's chat that is the inbox's, for everybody holding it, and
+ * clears its status. Answers false when there is nothing to mark.
+ */
+export async function markChatUnread({
+	chat,
+	side,
+	userId,
+	participantId,
+	messageId
+}: {
+	chat: ChatRow;
+	side: 'PARTICIPANT' | 'TEAM';
+	userId: string;
+	/** The caller's participant row, when they are a party */
+	participantId: string | null;
+	messageId: string | null;
+}) {
+	const anchor = await unreadAnchor({ chat, side, userId, participantId, messageId });
+	if (!anchor) return false;
+	const readAt = unreadFrom(anchor.createdAt);
+	if (isInboxSide({ chat, side })) {
+		await db
+			.update(schema.chat)
+			.set({ teamReadAt: readAt, teamStatus: null, teamStatusAt: null, teamStatusById: null })
+			.where(eq(schema.chat.id, chat.id));
+	} else {
+		await writeRead({ tx: db, chatId: chat.id, userId, readAt });
+	}
+	chatPubsub.updated(chat.id);
+	return true;
+}
+
+/** Marks the given chats read up to now for the person (their groups, as the resolver found them). */
+export async function markChatsRead({ chatIds, userId }: { chatIds: string[]; userId: string }) {
+	if (chatIds.length === 0) return 0;
+	const now = new Date();
+	await db.transaction(async (tx) => {
+		for (const chatId of chatIds) await writeRead({ tx, chatId, userId, readAt: now });
+	});
+	chatPubsub.updated(chatIds);
+	return chatIds.length;
+}
+
+/**
+ * Puts a team chat away into its inbox's archive, for everybody holding the inbox, or takes it
+ * out again. Putting it away reads it and finishes it (`DONE`) unless it was answered. The next
+ * message brings it back (`sendMessage`).
+ */
+export async function setChatArchived({
+	chat,
+	archived,
+	userId
+}: {
+	chat: ChatRow;
+	archived: boolean;
+	userId: string;
+}) {
+	if (chat.kind !== 'TEAM') {
+		throw apiError({ code: 'INVALID_INPUT', message: m.chatOnlyTeamCanBeArchived() });
+	}
+	await db
+		.update(schema.chat)
+		.set(archived ? archivedValues({ chat, userId, now: new Date() }) : { teamArchivedAt: null })
+		.where(eq(schema.chat.id, chat.id));
+	chatPubsub.updated(chat.id);
+}
+
+/** What putting a chat into the archive writes: read, and finished unless it was answered. */
+export function archivedValues({
+	chat,
+	userId,
+	now
+}: {
+	chat: Pick<ChatRow, 'teamStatus'>;
+	userId: string;
+	now: Date;
+}): Partial<ChatValues> {
+	return {
+		teamArchivedAt: now,
+		teamReadAt: now,
+		...(chat.teamStatus === 'ANSWERED' || chat.teamStatus === 'DONE'
+			? {}
+			: { teamStatus: 'DONE' as const, teamStatusAt: now, teamStatusById: userId })
+	};
 }
 
 /** Blocks or unblocks the other party of a direct chat for `blockerParticipantId`. */

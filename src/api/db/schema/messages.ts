@@ -98,6 +98,19 @@ export const chatInbox = pgEnum('chat_inbox', [
 	'ROLE_SUPPORT'
 ]);
 
+/**
+ * Where a team chat stands for its inbox, set on purpose by whoever answers it (opening a chat
+ * reads nothing): `SEEN` (read, an answer is still to come), `IN_PROGRESS` (being worked on, may
+ * take a while), `DONE` (finished, no answer needed). `ANSWERED` is set by an answer from the
+ * inbox. The participant learns of `SEEN` and `IN_PROGRESS`, never who set them.
+ */
+export const chatTeamStatus = pgEnum('chat_team_status', [
+	'SEEN',
+	'IN_PROGRESS',
+	'DONE',
+	'ANSWERED'
+]);
+
 function participantOfChat() {
 	return text().references(() => conferenceParticipant.id, {
 		onDelete: 'cascade',
@@ -140,8 +153,24 @@ export const chat = snakeCase.table(
 		lastMessageAt: timestamp({ precision: 3 }),
 		/** `TEAM`: when the participant last wrote, which the inbox's unread state follows. */
 		lastParticipantMessageAt: timestamp({ precision: 3 }),
-		/** `TEAM`: when somebody holding the inbox last read the chat; the inbox shares it. */
+		/**
+		 * `TEAM`: up to when the inbox has read the chat; the inbox shares it. Moved on only by a
+		 * status (`teamStatus`), an answer or the archive, never by opening the chat; moved back by
+		 * marking it unread.
+		 */
 		teamReadAt: timestamp({ precision: 3 }),
+		/** `TEAM`: where the chat stands for its inbox; empty until somebody set one, or marked it unread. */
+		teamStatus: chatTeamStatus(),
+		/** `TEAM`: when `teamStatus` was set. */
+		teamStatusAt: timestamp({ precision: 3 }),
+		/**
+		 * `TEAM`: who of the inbox set `teamStatus`, for the inbox only. Deliberately no relation:
+		 * a chat never leads to a user row.
+		 */
+		teamStatusById: text().references(() => user.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		}),
 		/**
 		 * `TEAM`: when somebody holding the inbox put the chat away into the archive, for everybody
 		 * holding it; emptied by the next message, which brings the chat back.

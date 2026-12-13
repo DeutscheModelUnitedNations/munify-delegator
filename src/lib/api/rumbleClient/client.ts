@@ -1330,8 +1330,13 @@ export type Chat = {
   roleId: ID | null,
   search_distance: Float | null,
   side: String,
+  teamAcknowledgement: ChatteamstatusEnum | null,
   teamArchivedAt: DateTime | null,
   teamReadAt: DateTime | null,
+  teamStatus: ChatteamstatusEnum | null,
+  teamStatusAt: DateTime | null,
+  teamStatusById: ID | null,
+  teamStatusByName: String | null,
   trustedPersonName: String | null,
   trustedUserId: ID | null,
   underReview: Boolean,
@@ -1369,6 +1374,8 @@ export type ChatGroupOption = {
   roleName: String | null    
 };
 		
+export type ChatHandSetTeamStatus = "DONE" | "IN_PROGRESS" | "SEEN";
+		
 export type ChatInboxOption = {
   chatId: ID | null,
   committeeAbbreviation: String | null,
@@ -1397,6 +1404,9 @@ export type ChatOrderInputArgument = {
   roleId?: SortingParameter | null | undefined,
   teamArchivedAt?: SortingParameter | null | undefined,
   teamReadAt?: SortingParameter | null | undefined,
+  teamStatus?: SortingParameter | null | undefined,
+  teamStatusAt?: SortingParameter | null | undefined,
+  teamStatusById?: SortingParameter | null | undefined,
   trustedUserId?: SortingParameter | null | undefined,
   underReview?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined    
@@ -1409,7 +1419,7 @@ export type ChatPerson = {
   userId: ID    
 };
 		
-export type ChatSearchFieldEnum = "committeeId" | "conferenceId" | "delegationId" | "id" | "otherParticipantId" | "participantId" | "roleId" | "trustedUserId";
+export type ChatSearchFieldEnum = "committeeId" | "conferenceId" | "delegationId" | "id" | "otherParticipantId" | "participantId" | "roleId" | "teamStatusById" | "trustedUserId";
 		
 export type ChatSearchInputArgument = {
   fields?: ChatSearchFieldEnum[] | undefined,
@@ -1442,6 +1452,9 @@ export type ChatWhereInputArgument = {
   roleId?: IDWhereInputArgument | null | undefined,
   teamArchivedAt?: DateTimeWhereInputArgument | null | undefined,
   teamReadAt?: DateTimeWhereInputArgument | null | undefined,
+  teamStatus?: ChatteamstatusEnum | null | undefined,
+  teamStatusAt?: DateTimeWhereInputArgument | null | undefined,
+  teamStatusById?: IDWhereInputArgument | null | undefined,
   trustedUserId?: IDWhereInputArgument | null | undefined,
   underReview?: BooleanWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined    
@@ -1588,6 +1601,8 @@ export type ChatreportWhereInputArgument = {
 };
 		
 export type ChatreportstatusEnum = "OPEN" | "RESOLVED";
+		
+export type ChatteamstatusEnum = "ANSWERED" | "DONE" | "IN_PROGRESS" | "SEEN";
 		
 export type ClearSpanInput = {
   bottom: Float,
@@ -4469,6 +4484,13 @@ export type Mutation = {
   markChatRead: (p: {
     chatId: ID
   }) => Boolean,
+  markChatUnread: (p: {
+    chatId: ID,
+    messageId?: ID | null | undefined
+  }) => Boolean,
+  markGroupChatsRead: (p: {
+    conferenceId: ID
+  }) => Int,
   mergeSchools: (p: {
     name?: String | null | undefined,
     sourceIds: ID[],
@@ -4754,6 +4776,10 @@ export type Mutation = {
   setChatMuted: (p: {
     chatId: ID,
     muted: Boolean
+  }) => Boolean,
+  setChatTeamStatus: (p: {
+    chatId: ID,
+    status: ChatHandSetTeamStatus
   }) => Boolean,
   setCommitteeNationSeat: (p: {
     committeeId: ID,
