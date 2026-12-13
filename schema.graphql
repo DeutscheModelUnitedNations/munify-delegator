@@ -9123,6 +9123,11 @@ type Query {
   myReviewedPaperSetting: ReviewedPaperSetting!
 
   """
+  The papers of a conference the caller sent a review on: first those waiting for a follow-up review (the authors handed in a version after the caller's last review and nobody has reviewed it yet), the longest waiting first, then the others, the most recently reviewed first. For the paper team only (FORBIDDEN otherwise).
+  """
+  myReviewedPapers(conferenceId: ID!): [ReviewedPaper!]!
+
+  """
   The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.
   """
   myReviewerSnippets: [Reviewersnippet!]!
@@ -9615,6 +9620,19 @@ type ReviewDraftInProgress {
 
   """When the reviewer began the draft, cut to the full hour."""
   startedAt: DateTime!
+}
+
+type ReviewedPaper {
+  myLastReviewedAt: DateTime!
+
+  """The status the caller's own last review of the paper gave."""
+  myLastVerdict: PaperstatusEnum
+  paperId: ID!
+
+  """
+  When the authors handed in the newest version nobody has reviewed yet, after the caller's last review; null when the paper does not wait for a follow-up review.
+  """
+  waitingSince: DateTime
 }
 
 """
@@ -12083,6 +12101,11 @@ type Subscription {
   How changes on the papers the caller reviewed reach them (`ReviewedPaperSetting`). FORBIDDEN for an AI assistant.
   """
   myReviewedPaperSetting: ReviewedPaperSetting!
+
+  """
+  The papers of a conference the caller sent a review on: first those waiting for a follow-up review (the authors handed in a version after the caller's last review and nobody has reviewed it yet), the longest waiting first, then the others, the most recently reviewed first. For the paper team only (FORBIDDEN otherwise).
+  """
+  myReviewedPapers(conferenceId: ID!): [ReviewedPaper!]!
 
   """
   The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.

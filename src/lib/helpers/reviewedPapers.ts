@@ -74,3 +74,10 @@ const HANDED_IN: readonly string[] = ['SUBMITTED', 'REVISED'];
  */
 export const isNewsworthyVersion = (version: { status: string; editedByTeam: boolean }) =>
 	version.editedByTeam || HANDED_IN.includes(version.status);
+
+/** The anchor of "Papers you reviewed" in the paper hub's team view. */
+export const REVIEWED_BY_ME_ANCHOR = 'reviewed-by-me';
+
+/** Where "Papers you reviewed" opens: the paper hub's team view, scrolled to the section. */
+export const reviewedPapersPath = (conferenceId: string) =>
+	`/dashboard/${conferenceId}/paperhub?view=team#${REVIEWED_BY_ME_ANCHOR}`;

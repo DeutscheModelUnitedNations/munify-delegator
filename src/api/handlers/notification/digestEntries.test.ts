@@ -5,6 +5,7 @@ vi.mock('$app/env/private', () => ({ SLACK_API_URL: 'https://slack.test/api' }))
 import {
 	digestEntriesOf,
 	digestLine,
+	digestItems,
 	digestSlackText,
 	dueDigests,
 	followedItemsByMember,
@@ -181,8 +182,9 @@ describe('digestEntriesOf', () => {
 	});
 
 	it('lists the changed papers the member reviewed on their own line, not again in the committee', () => {
+		const changed = { paperId: 'p1', describe: () => 'Position paper' };
 		const entries = digestEntriesOf({
-			member: { ...member, role: 'PROJECT_MANAGEMENT', changedReviewedPapers: ['p1'] },
+			member: { ...member, role: 'PROJECT_MANAGEMENT', changedReviewedPapers: [changed] },
 			preferences: [],
 			inboxes: [],
 			groups: [],
@@ -191,7 +193,7 @@ describe('digestEntriesOf', () => {
 			since: at('2026-11-27T00:00:00Z'),
 			until: at('2026-12-01T00:00:00Z')
 		});
-		expect(entries).toContainEqual({ kind: 'reviewedPapers', changed: 1 });
+		expect(entries).toContainEqual({ kind: 'reviewedPapers', papers: [changed] });
 		expect(entries).toContainEqual(
 			expect.objectContaining({ kind: 'papers', committeeAbbreviation: 'GV', waiting: 1 })
 		);
@@ -276,7 +278,8 @@ describe('digestLine', () => {
 				fresh: 1
 			})
 		).toMatch(/Frieden.*SR.*3.*1/);
-		expect(digestLine({ kind: 'reviewedPapers', changed: 2 })).toContain('2');
+		const papers = ['p1', 'p2'].map((paperId) => ({ paperId, describe: () => paperId }));
+		expect(digestLine({ kind: 'reviewedPapers', papers })).toContain('2');
 		expect(digestLine({ kind: 'reports', open: 7 })).toContain('7');
 	});
 });
@@ -393,5 +396,53 @@ describe('digestSlackText', () => {
 		expect(lines.at(-1)).toContain('<https://app.test/my-account/notifications|');
 		expect(text).toContain('<https://app.test/dashboard/c1|');
 		expect(text).toContain('*MUN &lt;SH&gt;*');
+	});
+});
+
+describe('the papers the member reviewed', () => {
+	const entry = {
+		kind: 'reviewedPapers' as const,
+		papers: [
+			{
+				paperId: 'p1',
+				describe: (escape = (text: string) => text) => escape('GA <Klima>')
+			}
+		]
+	};
+
+	it('link to the section and to each paper in the mail', () => {
+		const items = digestItems({
+			entry,
+			origin: 'https://app.test',
+			conferenceId: 'c1',
+			prefix: 'MUN: '
+		});
+		expect(items).toEqual([
+			{
+				text: expect.stringMatching(/^MUN: /),
+				url: 'https://app.test/dashboard/c1/paperhub?view=team#reviewed-by-me'
+			},
+			{ text: '– GA <Klima>', url: 'https://app.test/dashboard/c1/paperhub/p1' }
+		]);
+	});
+
+	it('keep other entries a plain line', () => {
+		expect(
+			digestItems({
+				entry: { kind: 'reports', open: 2 },
+				origin: 'https://app.test',
+				conferenceId: 'c1'
+			})
+		).toEqual([expect.any(String)]);
+	});
+
+	it('link to the section and to each paper on Slack, escaped', () => {
+		const text = digestSlackText({
+			sections: [{ conferenceId: 'c1', conferenceTitle: 'MUN', entries: [entry] }],
+			origin: 'https://app.test',
+			test: false
+		});
+		expect(text).toContain('• <https://app.test/dashboard/c1/paperhub?view=team#reviewed-by-me|');
+		expect(text).toContain('◦ <https://app.test/dashboard/c1/paperhub/p1|GA &lt;Klima&gt;>');
 	});
 });

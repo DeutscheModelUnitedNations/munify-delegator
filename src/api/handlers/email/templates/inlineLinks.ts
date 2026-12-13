@@ -21,3 +21,6 @@ export function inlineParts(paragraph: string): InlinePart[] {
 	if (last < paragraph.length) parts.push({ text: paragraph.slice(last) });
 	return parts;
 }
+
+/** A line of a mail's list: plain text, or text that links somewhere as a whole. */
+export type MailItem = string | { text: string; url: string };

@@ -1,19 +1,22 @@
 <script lang="ts">
+	import { Link } from '@better-svelte-email/components';
 	import { m } from '#lib/paraglide/messages';
 	import EmailLayout from './EmailLayout.svelte';
 	import EmailButton from './EmailButton.svelte';
 	import EmailParagraphs from './EmailParagraphs.svelte';
 	import EmailText from './EmailText.svelte';
 	import EmailBlocks from './EmailBlocks.svelte';
-	import { smallStyle, textStyle } from './brand';
+	import { brand, smallStyle, textStyle } from './brand';
 	import type { MailBlock } from '../announcementBlocks';
+	import type { MailItem } from './inlineLinks';
 
 	/** One automatic mail to a participant or supervisor (`#api/handlers/email/emailContent`). */
 	interface Props {
 		heading: string;
 		recipientName: string;
 		paragraphs: string[];
-		items?: string[];
+		/** The list; an item with a `url` links as a whole. */
+		items?: MailItem[];
 		/** Paragraphs after the list. */
 		closing?: string[];
 		/** An announcement's own text: headings, paragraphs and lists. */
@@ -35,6 +38,8 @@
 		conferenceTitle,
 		conferenceFooter
 	}: Props = $props();
+
+	const linkStyle = `color: ${brand.primary}; text-decoration: underline;`;
 </script>
 
 <EmailLayout {heading} {conferenceTitle} preview={paragraphs[0]} {conferenceFooter}>
@@ -43,7 +48,11 @@
 	{#if items.length > 0}
 		<ul style="{textStyle} padding-left: 20px;">
 			{#each items as item, index (index)}
-				<li style="margin-bottom: 6px;">{item}</li>
+				<li style="margin-bottom: 6px;">
+					{#if typeof item === 'string'}{item}{:else}<a href={item.url} style={linkStyle}
+							>{item.text}</a
+						>{/if}
+				</li>
 			{/each}
 		</ul>
 	{/if}

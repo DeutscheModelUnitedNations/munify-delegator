@@ -8,7 +8,10 @@ import { reviewedPaperChannels } from '#lib/helpers/reviewedPapers';
 import { MAIL_USER } from '#api/handlers/email/announcementEmails';
 import { renderFixedEmail, sendingError, errorText } from '#api/handlers/email/emailDelivery';
 import { mailTransport } from '#api/handlers/email/mailTransport';
-import { paperSubmissionValues } from '#api/handlers/email/paperSubmittedEmail';
+import {
+	paperSubmissionValues,
+	type SubmittedPaper
+} from '#api/handlers/email/paperSubmittedEmail';
 import {
 	fireWebhook,
 	recordWebhookAnswer,
@@ -30,7 +33,7 @@ import {
 	type TellingStatus
 } from './paperNoticeRules';
 import {
-	changedPaperIds,
+	changedPapers,
 	changesSince,
 	changeUrl,
 	noticeWebhookId,
@@ -40,6 +43,7 @@ import {
 	reviewedWebhookPayloadOf,
 	reviewerMembersOf,
 	reviewersOf,
+	reviewedPapersUrl,
 	waitingChanges,
 	type PaperChange,
 	type ReviewerRow
@@ -298,17 +302,9 @@ function changeLine({
 		: m.reviewedPaperChangeVersion(values);
 }
 
-/** Where the conference's papers open. */
-const paperhubUrl = ({ origin, conferenceId }: { origin: string; conferenceId: string }) =>
-	`${origin}/dashboard/${conferenceId}/paperhub`;
-
-/** The button of a notice: the paper when it names one, else the paper hub. */
-function noticeLink({ telling, due }: { telling: Telling; due: Due }) {
-	const [first] = due.changes;
-	return due.paperIds.length === 1
-		? changeUrl({ origin: telling.origin, change: first })
-		: paperhubUrl({ origin: telling.origin, conferenceId: telling.conferenceId });
-}
+/** The button of a notice: "Papers you reviewed" in the paper hub. */
+const noticeLink = (telling: Telling) =>
+	reviewedPapersUrl({ origin: telling.origin, conferenceId: telling.conferenceId });
 
 async function mailChanges({
 	telling,
@@ -327,9 +323,12 @@ async function mailChanges({
 				subject: m.reviewedPaperNoticeSubject(),
 				heading: m.reviewedPaperNoticeHeading(),
 				paragraphs: [m.reviewedPaperNoticeIntro({ conference: conferenceTitle })],
-				items: due.changes.map((change) => changeLine({ change })),
+				items: due.changes.map((change) => ({
+					text: changeLine({ change }),
+					url: changeUrl({ origin, change })
+				})),
 				closing: [m.reviewedPaperNoticeSettings({ url: notificationSettingsPage(origin) })],
-				button: { label: m.reviewedPaperNoticeButton(), url: noticeLink({ telling, due }) }
+				button: { label: m.reviewedPaperNoticeButton(), url: noticeLink(telling) }
 			})
 		});
 		const error = sendingError(
@@ -354,16 +353,21 @@ async function mailChanges({
 const reviewedSlackText = ({
 	changes,
 	conferenceTitle,
+	origin,
 	link
 }: {
 	changes: readonly PaperChange[];
 	conferenceTitle: string;
+	origin: string;
 	link: string;
 }) =>
 	[
 		m.slackReviewedPapersChanged({ conference: slackEscape(conferenceTitle) }),
-		...changes.map((change) => `• ${changeLine({ change, escape: slackEscape })}`),
-		`<${link}|${m.slackOpenPaperhub()}>`
+		...changes.map(
+			(change) =>
+				`• <${changeUrl({ origin, change })}|${changeLine({ change, escape: slackEscape })}>`
+		),
+		`<${link}|${m.slackOpenReviewedPapers()}>`
 	].join('\n');
 
 const noticeLog = schema.reviewedPaperNotice;
@@ -397,7 +401,8 @@ async function slackChanges({
 				reviewedSlackText({
 					changes: due.changes,
 					conferenceTitle,
-					link: noticeLink({ telling, due })
+					origin: telling.origin,
+					link: noticeLink(telling)
 				})
 		}));
 	if (delivered) {
@@ -579,7 +584,7 @@ export async function changedReviewedPapersOf({
 	member: { id: string; userId: string; conferenceId: string };
 	since: Date | null;
 	until: Date;
-}): Promise<string[]> {
+}): Promise<SubmittedPaper[]> {
 	const [reviewer] = await loadReviewers({
 		conferenceId: member.conferenceId,
 		teamMemberId: member.id
@@ -596,5 +601,5 @@ export async function changedReviewedPapersOf({
 		after,
 		conferenceTitle: ''
 	});
-	return changedPaperIds({ changes: known.changes, reviewer, after, until });
+	return changedPapers({ changes: known.changes, reviewer, after, until });
 }

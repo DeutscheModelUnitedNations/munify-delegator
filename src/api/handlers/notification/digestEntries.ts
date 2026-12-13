@@ -13,6 +13,8 @@ import {
 	type StoredPreference,
 	type TopicKey
 } from '#lib/helpers/teamNotifications';
+import { reviewedPapersPath } from '#lib/helpers/reviewedPapers';
+import type { MailItem } from '#api/handlers/email/templates/inlineLinks';
 import { slackEscape } from './slackApi';
 
 /**
@@ -98,7 +100,16 @@ export interface DigestMember extends NotifiedMember {
 	 * The papers they reviewed that changed since the last summary (`reviewedPaperNotices.ts`), when
 	 * they want them in it; listed on their own line and left out of the committee and agenda item lines.
 	 */
-	changedReviewedPapers?: readonly string[];
+	changedReviewedPapers?: readonly ChangedReviewedPaper[];
+}
+
+/**
+ * A changed paper the member reviewed, as the summary lists it: `describe` names it in the locale
+ * the summary is rendered in, what the team wrote passed through `escape`.
+ */
+export interface ChangedReviewedPaper {
+	paperId: string;
+	describe: (escape?: (text: string) => string) => string;
 }
 
 /** What a line is about, named as the settings page names its topic. */
@@ -120,7 +131,7 @@ export type DigestEntry =
 			waiting: number;
 			fresh: number;
 	  }
-	| { kind: 'reviewedPapers'; changed: number }
+	| { kind: 'reviewedPapers'; papers: readonly ChangedReviewedPaper[] }
 	| { kind: 'reports'; open: number };
 
 const labelOf = ({ key, member }: { key: TopicKey; member: DigestMember }): DigestLabel => {
@@ -221,7 +232,7 @@ function paperEntries({
 }): DigestEntry[] {
 	const committees = paperCommittees({ member, wants });
 	// a paper they reviewed that changed has its own line (`reviewedPapers`)
-	const changed = new Set(member.changedReviewedPapers ?? []);
+	const changed = new Set((member.changedReviewedPapers ?? []).map((paper) => paper.paperId));
 	const listed = papers.filter((paper) => !changed.has(paper.paperId));
 	const ofCommittees = [...committees].flatMap(
 		([committeeId, committeeAbbreviation]): DigestEntry[] => {
@@ -278,12 +289,12 @@ export function digestEntriesOf({
 		openReports > 0 &&
 		hearsOfReports(member) &&
 		wants({ topic: 'CHAT_REPORT', teamFunctionId: null });
-	const changed = member.changedReviewedPapers?.length ?? 0;
+	const changed = member.changedReviewedPapers ?? [];
 	return [
 		...inboxEntries({ member, inboxes, wants }),
 		...groupEntries({ member, groups, wants }),
 		...paperEntries({ member, papers, since, until, wants }),
-		...(changed > 0 ? [{ kind: 'reviewedPapers' as const, changed }] : []),
+		...(changed.length > 0 ? [{ kind: 'reviewedPapers' as const, papers: changed }] : []),
 		...(reports ? [{ kind: 'reports' as const, open: openReports }] : [])
 	];
 }
@@ -323,7 +334,7 @@ export function digestLine(entry: DigestEntry): string {
 				fresh: entry.fresh
 			});
 		case 'reviewedPapers':
-			return m.digestLineReviewedPapers({ changed: entry.changed });
+			return m.digestLineReviewedPapers({ changed: entry.papers.length });
 		case 'reports':
 			return m.digestLineReports({ open: entry.open });
 	}
@@ -399,6 +410,65 @@ export const teamPage = ({ origin, conferenceId }: { origin: string; conferenceI
 /** Where a team member chooses what the summary holds, when it comes and how. */
 export const notificationSettingsPage = (origin: string) => `${origin}/my-account/notifications`;
 
+/** Where a paper opens. */
+const paperUrl = ({
+	origin,
+	conferenceId,
+	paperId
+}: {
+	origin: string;
+	conferenceId: string;
+	paperId: string;
+}) => `${origin}/dashboard/${conferenceId}/paperhub/${paperId}`;
+
+/**
+ * The mail's list items of an entry: its line, and for the papers the member reviewed a linked
+ * line leading to "Papers you reviewed" and one per paper, linking to it. `prefix` leads the first
+ * item (the conference, when the summary covers several).
+ */
+export function digestItems({
+	entry,
+	origin,
+	conferenceId,
+	prefix = ''
+}: {
+	entry: DigestEntry;
+	origin: string;
+	conferenceId: string;
+	prefix?: string;
+}): MailItem[] {
+	const line = `${prefix}${digestLine(entry)}`;
+	if (entry.kind !== 'reviewedPapers') return [line];
+	return [
+		{ text: line, url: `${origin}${reviewedPapersPath(conferenceId)}` },
+		...entry.papers.map((paper) => ({
+			text: `– ${paper.describe()}`,
+			url: paperUrl({ origin, conferenceId, paperId: paper.paperId })
+		}))
+	];
+}
+
+/** An entry's lines in the Slack message; the papers the member reviewed each link to theirs. */
+const slackEntryLines = ({
+	entry,
+	origin,
+	conferenceId
+}: {
+	entry: DigestEntry;
+	origin: string;
+	conferenceId: string;
+}) => {
+	const line = slackEscape(digestLine(entry));
+	if (entry.kind !== 'reviewedPapers') return [`• ${line}`];
+	return [
+		`• <${origin}${reviewedPapersPath(conferenceId)}|${line}>`,
+		...entry.papers.map(
+			(paper) =>
+				`    ◦ <${paperUrl({ origin, conferenceId, paperId: paper.paperId })}|${paper.describe(slackEscape)}>`
+		)
+	];
+};
+
 /** The summary of some conferences as one Slack message. */
 export const digestSlackText = ({
 	sections,
@@ -415,7 +485,9 @@ export const digestSlackText = ({
 		...sections.flatMap((section) => [
 			'',
 			`*${slackEscape(section.conferenceTitle)}*`,
-			...section.entries.map((entry) => `• ${slackEscape(digestLine(entry))}`),
+			...section.entries.flatMap((entry) =>
+				slackEntryLines({ entry, origin, conferenceId: section.conferenceId })
+			),
 			`<${teamPage({ origin, conferenceId: section.conferenceId })}|${m.slackOpenConference()}>`
 		]),
 		'',

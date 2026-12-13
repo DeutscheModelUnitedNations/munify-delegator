@@ -281,10 +281,15 @@ export function addPapers(cs: ConferenceSeed) {
 
 	// A queue for the reviewers: submitted papers from the crowd, and one broken working paper.
 	const crowdDelegations = cs.nationDelegations.filter((delegation) => delegation !== germany);
-	crowdDelegations.slice(0, 6).forEach((delegation, index) => {
+	// a crowd delegation's first member and their committee
+	const authorOf = (delegation: (typeof crowdDelegations)[number]) => {
 		const author = delegation.members[0];
 		const committee =
 			cs.committees.find((candidate) => candidate.id === author.committeeId) ?? cs.committees[0];
+		return { author, committee };
+	};
+	crowdDelegations.slice(0, 6).forEach((delegation, index) => {
+		const { author, committee } = authorOf(delegation);
 		addPaper({
 			cs,
 			plan: {
@@ -297,6 +302,29 @@ export function addPapers(cs: ConferenceSeed) {
 				content: index === 5 ? invalidResolutionDocument : undefined,
 				// an assistant's fresh draft waits for the reviewer on the first one
 				reviewDraft: index === 0 ? { by: 'dev-team-reviewer' } : undefined
+			}
+		});
+	});
+
+	// "Papers you reviewed" for the reviewer: a revision waiting for their follow-up review, which
+	// project management has started reviewing, and one whose revision someone else reviewed already.
+	crowdDelegations.slice(6, 8).forEach((delegation, index) => {
+		const { author, committee } = authorOf(delegation);
+		addPaper({
+			cs,
+			plan: {
+				authorId: author.userId,
+				delegationId: delegation.delegationId,
+				type: 'POSITION_PAPER',
+				agendaItemId: committee.agendaItemIds[0],
+				title: `Positionspapier ${delegation.nation.toUpperCase()} (überarbeitet)`,
+				history: [
+					{ save: 'SUBMITTED' },
+					{ review: 'CHANGES_REQUESTED', by: 'dev-team-reviewer' },
+					{ save: 'REVISED' },
+					...(index === 1 ? [{ review: 'ACCEPTED' as const, by: 'dev-team-pm' as const }] : [])
+				],
+				reviewDraft: index === 0 ? { by: 'dev-team-pm' } : undefined
 			}
 		});
 	});
