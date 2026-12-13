@@ -80,10 +80,10 @@
 		widgetOnly
 			? {
 					bubble: 'w-full sm:w-96',
-					author: 'text-base-content/70',
+					author: 'text-base-content/70 mb-2',
 					time: 'text-base-content/60 mt-0'
 				}
-			: { bubble: `px-3.5 py-2 ${look.bubble}`, author: look.author, time: look.time }
+			: { bubble: `px-3.5 py-2 ${look.bubble}`, author: `mb-0.5 ${look.author}`, time: look.time }
 	);
 	const enter = $derived({
 		y: 10,
@@ -101,7 +101,7 @@
 		{#each messages as message, index (message.id)}
 			<div in:fly={enter} title={fullTime(message.createdAt)} data-testid="chat-message">
 				{#if index === 0 && author}
-					<span class={['mb-0.5 block text-xs font-semibold', frame.author]}>
+					<span class={['block text-xs font-semibold', frame.author]}>
 						{author}
 					</span>
 				{/if}
