@@ -28,4 +28,36 @@ describe('isMaskedApiError', () => {
 		expect(isMaskedApiError(new Error('Unexpected error.'))).toBe(false);
 		expect(isMaskedApiError(null)).toBe(false);
 	});
+
+	// #837: urql wraps what its fetch source throws as the network error
+	it('takes a masked answer urql wrapped as the network error', () => {
+		const wrapped = new CombinedError({
+			networkError: new CombinedError({ graphQLErrors: [masked] })
+		});
+		expect(wrapped.message).toBe('[Network] [GraphQL] Unexpected error.');
+		expect(isMaskedApiError(wrapped)).toBe(true);
+	});
+
+	it('keeps a wrapped answer that is not only masked errors, and unwraps once only', () => {
+		const notFound = { message: 'Nicht gefunden', extensions: { code: 'NOT_FOUND' } };
+		expect(
+			isMaskedApiError(
+				new CombinedError({
+					networkError: new CombinedError({ graphQLErrors: [masked, notFound] })
+				})
+			)
+		).toBe(false);
+		// only the message, not the answer: nothing says the API reported it
+		expect(
+			isMaskedApiError(
+				new CombinedError({ networkError: new Error('[GraphQL] Unexpected error.') })
+			)
+		).toBe(false);
+		const twice = new CombinedError({
+			networkError: new CombinedError({
+				networkError: new CombinedError({ graphQLErrors: [masked] })
+			})
+		});
+		expect(isMaskedApiError(twice)).toBe(false);
+	});
 });
