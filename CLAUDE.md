@@ -740,8 +740,9 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
 - **munify.cloud follows releases**: after the release, `release-summary` (ci.yml) has Claude write a
   German and English summary for organisers into the release body (`scripts/release-summary/`,
   `ANTHROPIC_API_KEY`) and sends munify-docs an `app-released` dispatch (`WEBSITE_DISPATCH_TOKEN`);
-  `website-screenshots.yml` captures the site's shots (`bun run docs:screenshots marketing/`,
-  `scripts/docs-screenshots/marketing.ts`) and opens a PR there (`WEBSITE_SCREENSHOTS_TOKEN`).
+  `website-screenshots.yml` captures the site's shots and records its clips (`bun run
+docs:screenshots marketing/`, `scripts/docs-screenshots/marketing.ts`, `clips.ts`, ffmpeg) and
+  opens a PR there (`WEBSITE_SCREENSHOTS_TOKEN`).
   Without a secret its step warns and is skipped.
 
 ## Dev tooling
