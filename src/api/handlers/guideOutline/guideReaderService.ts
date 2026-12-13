@@ -272,3 +272,18 @@ export async function readerPage({
 		updatedAt: page.at
 	};
 }
+
+/**
+ * Whether the page is in the conference's published guide for somebody: in its sidebar and
+ * reaching it. Whether a given reader gets it is decided when they read it (`readerPage`).
+ */
+export async function guidePageInGuideOf({
+	conferenceId,
+	pageId
+}: {
+	conferenceId: string;
+	pageId: string;
+}) {
+	const guide = await guideFor({ conferenceId, reader: { kind: 'everything' }, draft: false });
+	return guide.sections.some((section) => section.entries.some((entry) => entry.pageId === pageId));
+}

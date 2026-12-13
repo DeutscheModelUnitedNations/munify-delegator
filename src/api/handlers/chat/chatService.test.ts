@@ -19,6 +19,8 @@ vi.mock('#api/handlers/notification/slackNotifications', () => ({
 	tellGroupOnSlack,
 	tellReportOnSlack: vi.fn()
 }));
+const guidePageInGuideOf = vi.fn();
+vi.mock('#api/handlers/guideOutline/guideReaderService', () => ({ guidePageInGuideOf }));
 const contacts = new Map<string, Contact>();
 vi.mock('./chatContacts', () => ({
 	conferenceContacts: async () => contacts,
@@ -401,6 +403,101 @@ describe('sendMessage', () => {
 		await expect(send(gaGroup, { side: 'TEAM', userId: 'chair' })).rejects.toThrow(
 			'returned no row'
 		);
+	});
+});
+
+describe('sendWidgetMessage', () => {
+	const teamChat = {
+		...baseChat,
+		kind: 'TEAM' as const,
+		inbox: 'PARTICIPANT_CARE' as const,
+		participantId: 'p'
+	};
+	const conference = {
+		...flags,
+		state: 'PREPARATION' as const,
+		unlockPayments: true,
+		unlockDocuments: false
+	};
+	const send = ({
+		chat = teamChat,
+		widget,
+		params = {}
+	}: {
+		chat?: ChatRow;
+		widget: Parameters<typeof service.sendWidgetMessage>[0]['widget'];
+		params?: Parameters<typeof service.sendWidgetMessage>[0]['params'];
+	}) => service.sendWidgetMessage({ chat, userId: 'care', widget, params, origin: 'https://app' });
+
+	beforeEach(() => query.conference.findFirst.mockResolvedValue(conference));
+
+	test('stores the widget without text, from the team', async () => {
+		const values: unknown[] = [];
+		const insert = vi.spyOn(fakeDb, 'insert').mockImplementation(() => {
+			const builder = chain(() => [{ id: 'w1' }]);
+			return new Proxy(builder, {
+				get: (target, prop) =>
+					prop === 'values'
+						? (row: unknown) => {
+								values.push(row);
+								return builder;
+							}
+						: Reflect.get(target, prop)
+			});
+		});
+		expect(await send({ widget: 'PAYMENT' })).toBe('w1');
+		expect(values[0]).toMatchObject({
+			body: '',
+			widget: 'PAYMENT',
+			fromTeam: true,
+			teamAuthorUserId: 'care',
+			widgetInbox: null
+		});
+		expect(chatMessagePubsub.created).toHaveBeenCalledOnce();
+		insert.mockRestore();
+	});
+
+	test('only into a team chat', async () => {
+		await expect(send({ chat: gaGroup, widget: 'VENUE' })).rejects.toMatchObject({
+			extensions: { code: 'INVALID_INPUT' }
+		});
+	});
+
+	test('nothing personal to the trusted persons', async () => {
+		await expect(
+			send({ chat: { ...teamChat, inbox: 'TRUSTED_PERSON' }, widget: 'STATUS' })
+		).rejects.toMatchObject({ extensions: { code: 'INVALID_INPUT' } });
+	});
+
+	test('refused (CONFLICT) where the conference is not there yet', async () => {
+		await expect(send({ widget: 'DOCUMENTS' })).rejects.toMatchObject({
+			extensions: { code: 'CONFLICT' }
+		});
+	});
+
+	test('a referral needs its inbox', async () => {
+		await expect(send({ widget: 'INBOX_REFERRAL' })).rejects.toMatchObject({
+			extensions: { code: 'INVALID_INPUT' }
+		});
+		inserts = [[{ id: 'w2' }]];
+		expect(await send({ widget: 'INBOX_REFERRAL', params: { inbox: 'CHAIR' } })).toBe('w2');
+	});
+
+	test('a guide page has to be in the conference guide', async () => {
+		guidePageInGuideOf.mockResolvedValue(false);
+		await expect(
+			send({ widget: 'GUIDE_PAGE', params: { guidePageId: 'elsewhere' } })
+		).rejects.toMatchObject({ extensions: { code: 'INVALID_INPUT' } });
+		guidePageInGuideOf.mockResolvedValue(true);
+		inserts = [[{ id: 'w3' }]];
+		expect(await send({ widget: 'GUIDE_PAGE', params: { guidePageId: 'page' } })).toBe('w3');
+	});
+
+	test("a paper has to be the participant's", async () => {
+		query.paper.findFirst.mockResolvedValue(undefined);
+		await expect(send({ widget: 'PAPERHUB', params: { paperId: 'other' } })).rejects.toMatchObject({
+			extensions: { code: 'INVALID_INPUT' }
+		});
 	});
 });
 

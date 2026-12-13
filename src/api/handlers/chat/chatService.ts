@@ -34,6 +34,8 @@ import {
 	tellReportOnSlack
 } from '#api/handlers/notification/slackNotifications';
 import { fullName } from '#lib/helpers/fullName';
+import { widgetRefusal, type ChatWidget, type WidgetParams } from '#lib/chatWidgets/catalog';
+import { guidePageInGuideOf } from '#api/handlers/guideOutline/guideReaderService';
 
 export type ChatRow = typeof schema.chat.$inferSelect;
 
@@ -479,22 +481,109 @@ export async function sendMessage({
 	/** The app's address, which the Slack message about it links to. */
 	origin: string;
 }) {
+	await assertCanWriteNow({ chat, author });
+	if (paperId) await assertPaperOfParticipant({ chat, paperId });
+	return writeMessage({ chat, author, values: { body, paperId }, origin });
+}
+
+/** Refuses (CONFLICT) while the author cannot write into the chat (`chatWriteRefusal`). */
+async function assertCanWriteNow({ chat, author }: { chat: ChatRow; author: MessageAuthor }) {
 	const refusal = await chatWriteRefusal({
 		chat,
 		side: author.side,
 		writerParticipantId: author.side === 'PARTICIPANT' ? author.participantId : null
 	});
 	if (refusal) throw refused(refusal);
-	if (paperId) {
-		const paper = await db.query.paper.findFirst({
-			where: { id: paperId, authorParticipantId: chat.participantId ?? '' },
-			columns: { id: true }
-		});
-		if (chat.kind !== 'TEAM' || !paper) {
-			throw apiError({ code: 'INVALID_INPUT', message: m.chatPaperNotOfParticipant() });
-		}
-	}
+}
 
+/** Refuses (INVALID_INPUT) a paper that is not of the participant of a team chat. */
+async function assertPaperOfParticipant({ chat, paperId }: { chat: ChatRow; paperId: string }) {
+	const paper = await db.query.paper.findFirst({
+		where: { id: paperId, authorParticipantId: chat.participantId ?? '' },
+		columns: { id: true }
+	});
+	if (chat.kind !== 'TEAM' || !paper) {
+		throw apiError({ code: 'INVALID_INPUT', message: m.chatPaperNotOfParticipant() });
+	}
+}
+
+/** What a message holds besides its chat and author. */
+type MessageContent = Pick<
+	ChatMessageValues,
+	'body' | 'paperId' | 'widget' | 'widgetCalendarEntryId' | 'widgetGuidePageId' | 'widgetInbox'
+>;
+type ChatMessageValues = typeof schema.chatMessage.$inferInsert;
+
+/**
+ * Sends a widget from the inbox of a team chat (`#lib/chatWidgets/catalog`): only its name and
+ * what it is about, never a copy of what it shows. Refused (INVALID_INPUT) outside a team chat,
+ * for a widget the inbox does not offer (personal ones to the trusted persons), for params that do
+ * not fit it, a paper not of the participant or a guide page not in the conference's guide;
+ * CONFLICT for one that makes no sense in the conference now and while the chat cannot be written.
+ */
+export async function sendWidgetMessage({
+	chat,
+	userId,
+	widget,
+	params,
+	origin
+}: {
+	chat: ChatRow;
+	/** The team member sending it from the inbox. */
+	userId: string;
+	widget: ChatWidget;
+	params: WidgetParams;
+	origin: string;
+}) {
+	if (chat.kind !== 'TEAM' || !chat.inbox) {
+		throw apiError({ code: 'INVALID_INPUT', message: m.chatWidgetOnlyTeamChats() });
+	}
+	const conference = await db.query.conference.findFirst({
+		where: { id: chat.conferenceId },
+		columns: { state: true, assignmentReleased: true, unlockPayments: true, unlockDocuments: true }
+	});
+	if (!conference) throw apiError({ code: 'NOT_FOUND', message: m.conferenceNotFound() });
+	const refusal = widgetRefusal({ widget, inbox: chat.inbox, conference, params });
+	if (refusal === 'NOT_AVAILABLE') {
+		throw apiError({ code: 'CONFLICT', message: m.chatWidgetNotAvailable() });
+	}
+	if (refusal) throw apiError({ code: 'INVALID_INPUT', message: m.chatWidgetNotOffered() });
+	const author: MessageAuthor = { side: 'TEAM', userId };
+	await assertCanWriteNow({ chat, author });
+	if (params.paperId) await assertPaperOfParticipant({ chat, paperId: params.paperId });
+	if (
+		params.guidePageId &&
+		!(await guidePageInGuideOf({ conferenceId: chat.conferenceId, pageId: params.guidePageId }))
+	) {
+		throw apiError({ code: 'INVALID_INPUT', message: m.chatWidgetGuidePageNotInGuide() });
+	}
+	return writeMessage({
+		chat,
+		author,
+		values: {
+			body: '',
+			widget,
+			paperId: params.paperId ?? null,
+			widgetCalendarEntryId: params.calendarEntryId ?? null,
+			widgetGuidePageId: params.guidePageId ?? null,
+			widgetInbox: params.inbox ?? null
+		},
+		origin
+	});
+}
+
+/** Writes an allowed message, marks what it changes of its chat and tells who needs to know. */
+async function writeMessage({
+	chat,
+	author,
+	values,
+	origin
+}: {
+	chat: ChatRow;
+	author: MessageAuthor;
+	values: MessageContent;
+	origin: string;
+}) {
 	const now = new Date();
 	const fromTeam = author.side === 'TEAM';
 	// in a group everybody reads for themselves, the team included
@@ -503,10 +592,9 @@ export async function sendMessage({
 		const [message] = await tx
 			.insert(schema.chatMessage)
 			.values({
+				...values,
 				chatId: chat.id,
 				createdAt: now,
-				body,
-				paperId,
 				fromTeam,
 				authorParticipantId: author.side === 'PARTICIPANT' ? author.participantId : null,
 				teamAuthorUserId: fromTeam ? author.userId : null
@@ -520,7 +608,7 @@ export async function sendMessage({
 		if (!fromTeam || group) {
 			await writeRead({ tx, chatId: chat.id, userId: author.userId, readAt: now });
 		}
-		if (!message) throw new Error('sendMessage: the insert returned no row');
+		if (!message) throw new Error('writeMessage: the insert returned no row');
 		return message.id;
 	});
 	chatMessagePubsub.created();
@@ -987,6 +1075,7 @@ const lastMessageBatcher = createBatcher(async (chatIds: string[]) => {
 			chatId: chatMessage.chatId,
 			body: chatMessage.body,
 			hiddenAt: chatMessage.hiddenAt,
+			widget: chatMessage.widget,
 			fromTeam: chatMessage.fromTeam,
 			authorParticipantId: chatMessage.authorParticipantId
 		})

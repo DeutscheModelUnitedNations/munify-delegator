@@ -1874,6 +1874,10 @@ type Chatmessage {
 
   """The team member who wrote from the inbox: for the team only."""
   teamAuthorUserId: ID
+  widget: ChatwidgetEnum
+  widgetCalendarEntryId: ID
+  widgetGuidePageId: ID
+  widgetInbox: ChatinboxEnum
 }
 
 input ChatmessageOrderInputArgument {
@@ -1889,6 +1893,10 @@ input ChatmessageOrderInputArgument {
   id: SortingParameter
   paperId: SortingParameter
   teamAuthorUserId: SortingParameter
+  widget: SortingParameter
+  widgetCalendarEntryId: SortingParameter
+  widgetGuidePageId: SortingParameter
+  widgetInbox: SortingParameter
 }
 
 """A column of chatMessage the search can look at"""
@@ -1902,6 +1910,8 @@ enum ChatmessageSearchFieldEnum {
   id
   paperId
   teamAuthorUserId
+  widgetCalendarEntryId
+  widgetGuidePageId
 }
 
 """
@@ -1933,6 +1943,10 @@ input ChatmessageWhereInputArgument {
   paper: PaperWhereInputArgument
   paperId: IDWhereInputArgument
   teamAuthorUserId: IDWhereInputArgument
+  widget: ChatwidgetEnum
+  widgetCalendarEntryId: IDWhereInputArgument
+  widgetGuidePageId: IDWhereInputArgument
+  widgetInbox: ChatinboxEnum
 }
 
 type Chatreport {
@@ -2033,6 +2047,20 @@ input ChatreportWhereInputArgument {
 enum ChatreportstatusEnum {
   OPEN
   RESOLVED
+}
+
+enum ChatwidgetEnum {
+  CERTIFICATE
+  CHECK_IN
+  DOCUMENTS
+  GUIDE_PAGE
+  INBOX_REFERRAL
+  PAPERHUB
+  PAYMENT
+  ROLE
+  STATUS
+  UPCOMING_EVENTS
+  VENUE
 }
 
 """
@@ -7130,6 +7158,11 @@ type Mutation {
   Writes a message into a chat the caller takes part in: as a party, or from the inbox of a team chat they answer. NOT_FOUND for a chat they cannot read, FORBIDDEN for participant care reading a reported chat, TERMS_NOT_ACCEPTED for a participant who has not accepted the terms (`acceptMessagingTerms`), CONFLICT while they cannot write there (`chat.writeRefusal`). `paperId` attaches a paper of the participant of a team chat.
   """
   sendChatMessage(body: String!, chatId: ID!, paperId: ID): Chatmessage!
+
+  """
+  Sends a widget from the inbox of a team chat the caller answers (`#lib/chatWidgets/catalog`): a card every reader builds live with their own rights, so it gives nobody a new one. `calendarEntryId` (UPCOMING_EVENTS, one entry instead of the next ones), `guidePageId` (GUIDE_PAGE, required), `paperId` (PAPERHUB, one paper of the participant) and `inbox` (INBOX_REFERRAL, required) name what it is about. FORBIDDEN unless the caller answers the chat's inbox, INVALID_INPUT outside a team chat, for a widget the inbox does not offer (personal ones never to the trusted persons) or params that do not fit, CONFLICT for one that makes no sense in the conference now.
+  """
+  sendChatWidget(calendarEntryId: ID, chatId: ID!, guidePageId: ID, inbox: ChatinboxEnum, paperId: ID, widget: ChatwidgetEnum!): Chatmessage!
 
   """
   Sends the caller their summary right now, marked as a test, on the channels they chose, whatever the schedule says; the next one still comes on time. FORBIDDEN for an AI assistant.

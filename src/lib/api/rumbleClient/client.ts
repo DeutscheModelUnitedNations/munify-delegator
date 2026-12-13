@@ -1423,7 +1423,11 @@ export type Chatmessage = {
   }) => Paper | null,
   paperId: ID | null,
   search_distance: Float | null,
-  teamAuthorUserId: ID | null    
+  teamAuthorUserId: ID | null,
+  widget: ChatwidgetEnum | null,
+  widgetCalendarEntryId: ID | null,
+  widgetGuidePageId: ID | null,
+  widgetInbox: ChatinboxEnum | null    
 };
 		
 export type ChatmessageOrderInputArgument = {
@@ -1438,10 +1442,14 @@ export type ChatmessageOrderInputArgument = {
   hiddenReportId?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   paperId?: SortingParameter | null | undefined,
-  teamAuthorUserId?: SortingParameter | null | undefined    
+  teamAuthorUserId?: SortingParameter | null | undefined,
+  widget?: SortingParameter | null | undefined,
+  widgetCalendarEntryId?: SortingParameter | null | undefined,
+  widgetGuidePageId?: SortingParameter | null | undefined,
+  widgetInbox?: SortingParameter | null | undefined    
 };
 		
-export type ChatmessageSearchFieldEnum = "authorParticipantId" | "body" | "chatId" | "hiddenById" | "hiddenReason" | "hiddenReportId" | "id" | "paperId" | "teamAuthorUserId";
+export type ChatmessageSearchFieldEnum = "authorParticipantId" | "body" | "chatId" | "hiddenById" | "hiddenReason" | "hiddenReportId" | "id" | "paperId" | "teamAuthorUserId" | "widgetCalendarEntryId" | "widgetGuidePageId";
 		
 export type ChatmessageSearchInputArgument = {
   fields?: ChatmessageSearchFieldEnum[] | undefined,
@@ -1465,7 +1473,11 @@ export type ChatmessageWhereInputArgument = {
   id?: IDWhereInputArgument | null | undefined,
   paper?: PaperWhereInputArgument | null | undefined,
   paperId?: IDWhereInputArgument | null | undefined,
-  teamAuthorUserId?: IDWhereInputArgument | null | undefined    
+  teamAuthorUserId?: IDWhereInputArgument | null | undefined,
+  widget?: ChatwidgetEnum | null | undefined,
+  widgetCalendarEntryId?: IDWhereInputArgument | null | undefined,
+  widgetGuidePageId?: IDWhereInputArgument | null | undefined,
+  widgetInbox?: ChatinboxEnum | null | undefined    
 };
 		
 export type Chatreport = {
@@ -1536,6 +1548,8 @@ export type ChatreportWhereInputArgument = {
 };
 		
 export type ChatreportstatusEnum = "OPEN" | "RESOLVED";
+		
+export type ChatwidgetEnum = "CERTIFICATE" | "CHECK_IN" | "DOCUMENTS" | "GUIDE_PAGE" | "INBOX_REFERRAL" | "PAPERHUB" | "PAYMENT" | "ROLE" | "STATUS" | "UPCOMING_EVENTS" | "VENUE";
 		
 export type CollectiveGroup = {
   key: String,
@@ -5370,6 +5384,14 @@ export type Mutation = {
     body: String,
     chatId: ID,
     paperId?: ID | null | undefined
+  }) => Chatmessage,
+  sendChatWidget: (p: {
+    calendarEntryId?: ID | null | undefined,
+    chatId: ID,
+    guidePageId?: ID | null | undefined,
+    inbox?: ChatinboxEnum | null | undefined,
+    paperId?: ID | null | undefined,
+    widget: ChatwidgetEnum
   }) => Chatmessage,
   sendDigestPreview: DigestPreviewResult,
   sendNotificationTest: (p: {
