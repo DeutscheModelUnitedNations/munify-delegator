@@ -3,12 +3,15 @@ import { fileURLToPath } from 'node:url';
 import { SCREENSHOT_THEMES } from '@deutschemodelunitednations/docs-kit';
 import { captureShots } from '@deutschemodelunitednations/docs-kit/capture';
 import { seedConferenceId } from '../../src/api/db/seed-dev/plans';
-import { SHOTS } from './shots';
+import { captureSet } from './marketing';
 import type { MessageKey, Persona, StageIds } from './types';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 // DOCS_LOCALES / DOCS_THEMES (comma separated) narrow a run while working on a shot
 const LOCALES = process.env.DOCS_LOCALES?.split(',') ?? ['de', 'en'];
+// Shots for munify.cloud, gitignored: the Website screenshots workflow copies them over
+const MARKETING_DIR = join(ROOT, 'marketing-screenshots');
+const MANUAL_DIR = join(ROOT, 'static/docs-assets/screenshots');
 const THEMES = process.env.DOCS_THEMES?.split(',') ?? SCREENSHOT_THEMES;
 
 /** The seed is loaded once by `run.ts`, and its conference ids are fixed */
@@ -16,18 +19,19 @@ const ids: StageIds = { conferenceId: seedConferenceId };
 
 /**
  * Captures every shot in every locale and theme. `filter` limits the run to ids starting with
- * it, e.g. `team/`.
+ * it, e.g. `team/`; `marketing/` captures munify.cloud's shots instead (`marketing.ts`).
  */
-export function capture({ baseUrl, filter }: { baseUrl: string; filter?: string }) {
-	const roles = [...new Set(SHOTS.map((shot) => shot.role))];
+export function capture({ baseUrl, filter: given }: { baseUrl: string; filter?: string }) {
+	const { marketing, shots, filter } = captureSet(given);
+	const roles = [...new Set(shots.map((shot) => shot.role))];
 	return captureShots<StageIds, Persona, MessageKey>({
 		baseUrl,
-		shots: SHOTS,
+		shots,
 		roles,
 		filter,
 		locales: LOCALES,
 		themes: THEMES,
-		outDir: join(ROOT, 'static/docs-assets/screenshots'),
+		outDir: marketing ? MARKETING_DIR : MANUAL_DIR,
 		messagesDir: join(ROOT, 'messages'),
 		stage: async () => ids,
 		launch: {
