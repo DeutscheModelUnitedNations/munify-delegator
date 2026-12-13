@@ -1,6 +1,6 @@
 /**
  * Shots for munify.cloud: manual shots captured again at 1600 px, under the name the site files
- * them by (src/lib/assets/screenshots/delegator/<locale>/<theme>/<name>.jpg in munify-docs).
+ * them by (src/lib/assets/screenshots/delegator/<locale>/<theme>/<name>.jpg in munify-website).
  * `bun run docs:screenshots marketing/` writes them to the gitignored `marketing-screenshots/`,
  * and records the clips (`MARKETING_CLIPS`) into `marketing-clips/<locale>/<theme>/<name>.*`;
  * the Website screenshots workflow does on every release and opens a PR there.
@@ -48,7 +48,7 @@ export type Clip = { name: string; shot: Shot; record: (page: Page) => Promise<v
 
 const pause = (page: Page, ms: number) => page.waitForTimeout(ms);
 
-/** The clips munify.cloud shows of DELEGATOR (src/lib/assets/clips/delegator/ in munify-docs) */
+/** The clips munify.cloud shows of DELEGATOR (src/lib/assets/clips/delegator/ in munify-website) */
 const MARKETING_CLIPS: Clip[] = [
 	{
 		// The team turns through the applications with the arrow keys; it rates none, since
