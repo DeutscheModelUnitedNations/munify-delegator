@@ -195,7 +195,7 @@
 					onclick={() => (pickerOpen = !pickerOpen)}
 					data-testid="chat-widget-open"
 				>
-					<i aria-hidden="true" class="ph-bold ph-plus"></i>
+					<i aria-hidden="true" class="ph-duotone ph-plus-circle text-xl"></i>
 				</button>
 			{/if}
 			<textarea

@@ -54,6 +54,8 @@
 	}: Props = $props();
 
 	const last = $derived(messages.at(-1));
+	// a widget is a bubble of its own (`runsOf`): its card stands without the bubble's colour
+	const widgetOnly = $derived(messages.every((message) => message.widget));
 	const lastWritten = $derived(last ? new Date(last.createdAt) : null);
 	// the look of each side: where the bubble sits, its colours, the paper link's, the name's and the time's
 	const look = $derived(
@@ -73,6 +75,16 @@
 					time: 'text-base-content/60'
 				}
 	);
+	// a widget's card stands on its own, with the reader's colours around it
+	const frame = $derived(
+		widgetOnly
+			? {
+					bubble: 'w-full sm:w-96',
+					author: 'text-base-content/70',
+					time: 'text-base-content/60 mt-0'
+				}
+			: { bubble: `px-3.5 py-2 ${look.bubble}`, author: look.author, time: look.time }
+	);
 	const enter = $derived({
 		y: 10,
 		duration: prefersReducedMotion.current ? 0 : 220,
@@ -85,16 +97,13 @@
 
 <!-- a new bubble flies in as a whole, a message joining one flies in on its own -->
 <div class={['flex max-w-full flex-col', look.row, continues ? 'mt-1' : 'mt-3']} in:fly={enter}>
-	<div
-		class={[
-			'flex max-w-5/6 flex-col gap-1.5 rounded-box px-3.5 py-2 text-sm sm:max-w-3/4',
-			look.bubble
-		]}
-	>
+	<div class={['flex max-w-5/6 flex-col gap-1.5 rounded-box text-sm sm:max-w-3/4', frame.bubble]}>
 		{#each messages as message, index (message.id)}
 			<div in:fly={enter} title={fullTime(message.createdAt)} data-testid="chat-message">
 				{#if index === 0 && author}
-					<span class={['mb-0.5 block text-xs font-semibold', look.author]}>{author}</span>
+					<span class={['mb-0.5 block text-xs font-semibold', frame.author]}>
+						{author}
+					</span>
 				{/if}
 				{#if message.widget}
 					<ChatWidgetCard
@@ -126,7 +135,7 @@
 		{/each}
 		{#if lastWritten}
 			<time
-				class={['-mt-1 block text-right text-xs', look.time]}
+				class={['-mt-1 block text-right text-xs', frame.time]}
 				datetime={lastWritten.toISOString()}
 			>
 				{lastWritten.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })}
