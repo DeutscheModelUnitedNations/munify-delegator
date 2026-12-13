@@ -49,8 +49,8 @@
 		<ul style="{textStyle} padding-left: 20px;">
 			{#each items as item, index (index)}
 				<li style="margin-bottom: 6px;">
-					{#if typeof item === 'string'}{item}{:else}<a href={item.url} style={linkStyle}
-							>{item.text}</a
+					{#if typeof item === 'string'}{item}{:else}<Link href={item.url} style={linkStyle}
+							>{item.text}</Link
 						>{/if}
 				</li>
 			{/each}
