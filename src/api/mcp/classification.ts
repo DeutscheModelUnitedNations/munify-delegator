@@ -372,7 +372,12 @@ const FIELDS: Record<string, TypeClassification> = {
 			'teamAuthorUserId',
 			'hiddenAt',
 			'hiddenById',
-			'hiddenReportId'
+			'hiddenReportId',
+			// which prepared card the team sent, and its parameter: no words of anybody
+			'widget',
+			'widgetCalendarEntryId',
+			'widgetGuidePageId',
+			'widgetInbox'
 		],
 		redacted: ['body', 'authorName', 'hiddenReason', 'hiddenByName']
 	},
