@@ -61,6 +61,8 @@ test.beforeAll(async () => {
 		[ids]
 	);
 	await sql('DELETE FROM paper_version WHERE paper_id = ANY($1) AND version > 1', [ids]);
+	// the first versions come before every review below (the seed writes them at its own time)
+	await sql('UPDATE paper_version SET created_at = $2 WHERE paper_id = ANY($1)', [ids, daysAgo(5)]);
 
 	for (const paperId of [papers.revised, papers.reviewedAgain]) {
 		await review({
