@@ -46,7 +46,6 @@
 				},
 				id: true,
 				assignedRoleId: true,
-				entryCode: true,
 				members: {
 					id: true,
 					isHeadDelegate: true,
