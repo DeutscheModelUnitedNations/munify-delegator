@@ -31,18 +31,16 @@ export function unreadInGroups(
 		.reduce((sum, chat) => sum + chat.unreadCount, 0);
 }
 
+const TEAM_STATUS_LABEL: Record<ChatTeamStatus, () => string> = {
+	SEEN: m.chatTeamStatusSeen,
+	IN_PROGRESS: m.chatTeamStatusInProgress,
+	DONE: m.chatTeamStatusDone,
+	ANSWERED: m.chatTeamStatusAnswered
+};
+
 /** What a team chat's status reads as. */
 export function teamStatusLabel(status: ChatTeamStatus) {
-	switch (status) {
-		case 'SEEN':
-			return m.chatTeamStatusSeen();
-		case 'IN_PROGRESS':
-			return m.chatTeamStatusInProgress();
-		case 'DONE':
-			return m.chatTeamStatusDone();
-		case 'ANSWERED':
-			return m.chatTeamStatusAnswered();
-	}
+	return TEAM_STATUS_LABEL[status]();
 }
 
 /** The icon of a team chat's status. */

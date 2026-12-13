@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'vitest';
+import { m } from '#lib/paraglide/messages';
 import {
 	keptByStatus,
 	latestFromOthers,
 	listStatus,
 	marksReadInList,
 	readsAsInbox,
+	TEAM_STATUS_ICON,
+	teamStatusLabel,
 	unreadInGroups
 } from './readState';
 
@@ -84,5 +87,13 @@ describe('readState', () => {
 		expect(
 			latestFromOthers({ messages: messages.slice(2), standsOnOwn: (message) => message.own })
 		).toBeUndefined();
+	});
+
+	test('each team status has its own label and icon', () => {
+		expect(teamStatusLabel('SEEN')).toBe(m.chatTeamStatusSeen());
+		expect(teamStatusLabel('IN_PROGRESS')).toBe(m.chatTeamStatusInProgress());
+		expect(teamStatusLabel('DONE')).toBe(m.chatTeamStatusDone());
+		expect(teamStatusLabel('ANSWERED')).toBe(m.chatTeamStatusAnswered());
+		expect(new Set(Object.values(TEAM_STATUS_ICON)).size).toBe(4);
 	});
 });
