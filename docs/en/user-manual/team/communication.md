@@ -183,7 +183,7 @@ Every committee and every custom role has a group. A committee's group holds eve
 
 You open the groups to participants in the settings, tab **Status & features**, with **Committee and role groups**. Participants see their group once the assignment is released as well. The team writes in its groups at any time, before that too, so you can prepare a welcome. While the groups are closed, the **Messages** page says so.
 
-In a group you write as yourself, not from an inbox: participants see your name, and each other by role only. Everybody reads for themselves, the team too. **Groups** above the list narrows it to your groups. A group without a message yet you open with **Write in the group**. In a group's menu you mute it for yourself: it then counts nothing unread and sends you no email. Participants report a group like a direct chat. Participant care reads a group only while a report is open.
+In a group you write as yourself, not from an inbox: participants see your name, and each other by role only. Everybody reads for themselves, the team too. Here, too, opening is not reading: at the end of the group you mark it with **Mark as read**, all your groups at once with the double check above the list. **Groups** above the list narrows it to your groups. A group without a message yet you open with **Write in the group**. In a group's menu you mute it for yourself: it then counts nothing unread and sends you no email. Participants report a group like a direct chat. Participant care reads a group only while a report is open.
 
 ### Who can write to whom
 
@@ -205,9 +205,19 @@ Before their first message, participants agree to the **Terms of the message ser
 
 **Messages** in the navigation carries a red dot while something is unread. The page shows the chats of all your inboxes in one list, each chat with its inbox. If you answer several, a button per inbox above the list, with its number of unread messages, narrows the list to it, a second click lifts that again.
 
-The chats are on the left and the open chat on the right. The bell above the list leads to your notifications. Once somebody from the inbox reads a chat, it counts as read for everyone in the inbox.
+The chats are on the left and the open chat on the right. The bell above the list leads to your notifications.
 
-You put a settled chat away with **Archive** at the top of the chat. It leaves the list for everybody who answers the inbox. The next message brings it back by itself. The button **Archive** above the list shows the archived chats. There you take a chat out again by hand with **Take out of the archive**. Participants are not told that their chat is archived.
+**Read is what you mark as read.** Opening a chat changes nothing: it stays unread for the inbox until somebody says at the end of the chat where it stands. That holds for system administrators too, who can look into every inbox. So no message gets lost because somebody only had a quick look. At the end of every chat you choose:
+
+- **Seen**: you have read the message, an answer is still to come.
+- **We're on it**: you are working on it, this may take a while.
+- **Done**: nothing is left to do, no answer is needed.
+
+An answer from the inbox counts as **Answered**. What you choose holds for everybody in the inbox. Below the buttons it says who set the status and when. If a new message comes after that, the chat is unread again and it says **Something new has come since.** Participants see below their message that the team has seen it or is on it, but not who. Once a chat is done or answered, its end suggests putting it into the archive.
+
+In the list, chats that are **Seen** or **In progress** carry that label until somebody finishes them. Above the list, **All**, **Open** or **In progress** narrows it by status: **Open** are chats with something unread and all that nobody has finished or answered yet. With the envelope at the top of a chat you mark it unread again, with **Unread from here** on a message from that message on. That also takes its status back.
+
+You put a settled chat away with **Archive** at the top of the chat. That also marks it as done. It leaves the list for everybody who answers the inbox. The next message brings it back by itself. The button **Archive** above the list shows the archived chats. There you take a chat out again by hand with **Take out of the archive**. Participants are not told that their chat is archived.
 
 You see participants in the list by their role. Participant care also sees the name in the chat and opens the [user card](./participants#user-card) from there. Whoever answers a committee inbox only sees the role.
 

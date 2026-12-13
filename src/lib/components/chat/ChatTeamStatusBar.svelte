@@ -86,7 +86,6 @@
 	]}
 	data-testid="chat-team-status"
 	data-status={status ?? 'NONE'}
-	data-tour="chat.status"
 >
 	<p class="text-base-content/70 flex flex-wrap items-center justify-center gap-x-2 text-center">
 		{#if status && statusLine}

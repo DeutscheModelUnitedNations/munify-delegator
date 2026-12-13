@@ -78,6 +78,41 @@ function readMarkers({
 	];
 }
 
+/** How an inbox read a team chat: up to now, with its status and who said it; nothing when unread. */
+function inboxReading({
+	read,
+	teamStatus,
+	messages,
+	now
+}: {
+	read: boolean;
+	teamStatus?: 'SEEN' | 'IN_PROGRESS';
+	messages: SeedMessage[];
+	now: number;
+}) {
+	if (!read) return { teamReadAt: null };
+	return {
+		teamReadAt: new Date(now),
+		teamStatus: teamStatus ?? settledStatus(messages),
+		teamStatusAt: new Date(now),
+		teamStatusById: teamStatusBy(messages)
+	};
+}
+
+/** What an inbox said of a chat it read and settled: answered when the team wrote last, else done. */
+function settledStatus(messages: SeedMessage[]) {
+	const last = messages.toSorted((a, b) => a.minutesAgo - b.minutesAgo)[0];
+	return last && 'team' in last.from ? ('ANSWERED' as const) : ('DONE' as const);
+}
+
+/** Who of the inbox said so: whoever of the team wrote last, else participant care's persona. */
+function teamStatusBy(messages: SeedMessage[]): DevAccountSub {
+	const fromTeam = messages
+		.toSorted((a, b) => a.minutesAgo - b.minutesAgo)
+		.find((message) => 'team' in message.from);
+	return fromTeam && 'team' in fromTeam.from ? fromTeam.from.team : 'dev-team-care';
+}
+
 /**
  * The team personas' functions (see `addMessages`). Returns the custom role the single
  * participant persona holds (the press), which `dev-team-content-lead` looks after.
@@ -161,6 +196,7 @@ export function addMessages(cs: ConferenceSeed) {
 		messages,
 		readBy = [],
 		teamRead = true,
+		teamStatus,
 		archived = false
 	}: {
 		id: string;
@@ -169,6 +205,11 @@ export function addMessages(cs: ConferenceSeed) {
 		/** Who has read everything; the others have not opened the chat since the first message. */
 		readBy?: string[];
 		teamRead?: boolean;
+		/**
+		 * What the inbox said of a chat it read; answered when the team wrote last, else done
+		 * (`settledStatus`).
+		 */
+		teamStatus?: 'SEEN' | 'IN_PROGRESS';
 		/** Put away by its inbox */
 		archived?: boolean;
 	}) => {
@@ -184,7 +225,7 @@ export function addMessages(cs: ConferenceSeed) {
 				chat.kind === 'TEAM' && fromParticipant.length > 0
 					? at(Math.min(...fromParticipant.map((message) => message.minutesAgo)))
 					: null,
-			teamReadAt: chat.kind === 'TEAM' && teamRead ? new Date(now) : null,
+			...inboxReading({ read: chat.kind === 'TEAM' && teamRead, teamStatus, messages, now }),
 			teamArchivedAt: archived ? new Date(now) : null
 		});
 		for (const [index, message] of messages.entries()) {
@@ -276,7 +317,8 @@ export function addMessages(cs: ConferenceSeed) {
 			}
 		],
 		readBy: ['dev-delegate-minor'],
-		teamRead: false
+		// seen by the trusted persons, the answer still to come: the participant is told so
+		teamStatus: 'SEEN'
 	});
 	addChat({
 		id: 'trusted-personal',
@@ -472,6 +514,21 @@ export function addMessages(cs: ConferenceSeed) {
 		],
 		readBy: ['dev-delegate'],
 		teamRead: false
+	});
+
+	// participant care is on it: the list keeps the label, the participant is told it may take a while
+	addChat({
+		id: 'care-in-progress',
+		chat: teamChat('dev-head-delegate', 'PARTICIPANT_CARE'),
+		messages: [
+			{
+				from: { participant: 'dev-head-delegate' },
+				minutesAgo: 2 * 60,
+				body: 'Hallo, könnt ihr uns eine Teilnahmebescheinigung für die Schule ausstellen?'
+			}
+		],
+		readBy: ['dev-head-delegate'],
+		teamStatus: 'IN_PROGRESS'
 	});
 
 	// settled and put away: in the archive of participant care's inbox until the next message

@@ -48,7 +48,13 @@ import type { ChatRow, InboxOption, TeamChatTarget } from './chatService';
  */
 export function registerChatAbilities() {
 	abilityBuilder.chat.allow('read').when(adminChats);
-	abilityBuilder.chat.allow('read').when(liveWhere(partyOfChat));
+	// the parties never learn who of an inbox said where their chat stands, not even by filtering
+	abilityBuilder.chat.allow('read').when(
+		liveRule((args) => {
+			const where = partyOfChat(args);
+			return where && { where, columns: HIDDEN_FROM_CHAT_PARTIES };
+		})
+	);
 	abilityBuilder.chat.allow('read').when(liveWhere(teamGroupOfChat));
 	abilityBuilder.chat.allow('read').when(liveWhere(inboxOfChat));
 	abilityBuilder.chat.allow('read').when(liveWhere(trustedChats));
@@ -92,6 +98,9 @@ export function registerChatAbilities() {
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))
 		);
 }
+
+/** What the parties of a chat do not read of it: who of the inbox set its status. */
+const HIDDEN_FROM_CHAT_PARTIES = { teamStatusById: false } as const;
 
 /** What the parties of a chat do not read of a message participant care hid. */
 const HIDDEN_FROM_PARTIES = {
