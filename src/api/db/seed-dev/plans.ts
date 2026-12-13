@@ -292,10 +292,12 @@ export const conferencePlans: ConferencePlan[] = [
 	{
 		key: 'post',
 		summary:
-			'POST: ended a month ago; certificates (attended vs. not, a scanner test run left off, plain QR codes), papers read-only, email log',
+			'POST: ended a month ago; certificates (attended vs. not, a scanner test run left off, plain QR codes), papers read-only, chats with the certificate widget, email log',
 		conference: {
 			title: 'Seed 8 · Post',
 			longTitle: 'Seed-Konferenz, die vorbei ist',
+			// the chats stay, with the certificate widget the team sends after the conference
+			messagingEnabled: true,
 			state: 'POST',
 			seriesId: SEED_SERIES.sh,
 			guidePublished: true,

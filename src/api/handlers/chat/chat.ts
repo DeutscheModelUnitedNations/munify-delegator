@@ -773,12 +773,8 @@ schemaBuilder.mutationFields((t) => {
 					chat,
 					userId,
 					widget: args.widget,
-					params: {
-						calendarEntryId: args.calendarEntryId ?? null,
-						guidePageId: args.guidePageId ?? null,
-						paperId: args.paperId ?? null,
-						inbox: args.inbox ?? null
-					},
+					// the parameter fields of the arguments (`WidgetParams`)
+					params: args,
 					origin: ctx.requestUrl().origin
 				});
 				return db.query.chatMessage

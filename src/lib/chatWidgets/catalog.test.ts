@@ -6,6 +6,7 @@ import {
 	matchesSearch,
 	paramsFit,
 	referralTargets,
+	widgetParamArgs,
 	widgetRefusal,
 	widgetsFor,
 	type WidgetConference
@@ -121,5 +122,29 @@ describe('referralTargets', () => {
 			'ROLE_SUPPORT',
 			'TRUSTED_PERSON'
 		]);
+	});
+});
+
+describe('widgetParamArgs', () => {
+	it('leaves out what is not given and keeps what is', () => {
+		expect(widgetParamArgs({})).toEqual({
+			calendarEntryId: undefined,
+			guidePageId: undefined,
+			paperId: undefined,
+			inbox: undefined
+		});
+		expect(
+			widgetParamArgs({
+				calendarEntryId: null,
+				guidePageId: 'page',
+				paperId: 'paper',
+				inbox: 'CHAIR'
+			})
+		).toEqual({
+			calendarEntryId: undefined,
+			guidePageId: 'page',
+			paperId: 'paper',
+			inbox: 'CHAIR'
+		});
 	});
 });
