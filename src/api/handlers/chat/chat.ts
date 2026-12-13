@@ -8,6 +8,7 @@ import { callerUserId } from '#api/services/authHelper/utils';
 import { chatPubsub, conferencePubsub, teamFunctionPubsub } from '#api/pubsub';
 import { isGroupChat, messagePreview } from '#lib/helpers/chat';
 import { CHAT_WIDGET_SPECS } from '#lib/chatWidgets/catalog';
+import { WIDGET_REACH_ISSUES } from '#lib/chatWidgets/reach';
 import { m } from '#lib/paraglide/messages';
 import { conferenceContacts, type Contact } from './chatContacts';
 import { hideChatMessages, hideReasonSchema, type HideTarget } from './chatModeration';
@@ -50,6 +51,7 @@ import {
 	seatedInGroup,
 	sendMessage,
 	sendWidgetMessage,
+	widgetReachOf,
 	setChatArchived,
 	setChatBlocked,
 	setChatMuted,
@@ -70,6 +72,13 @@ registerChatAbilities();
 
 const chatInboxEnum = enum_({ tsName: 'chatInbox' });
 const chatWidgetEnum = enum_({ tsName: 'chatWidget' });
+const widgetReachIssueEnum = schemaBuilder.enumType('ChatWidgetReachIssue', {
+	values: WIDGET_REACH_ISSUES
+});
+const ChatWidgetReach = schemaBuilder.simpleObject('ChatWidgetReach', {
+	description: 'What the participant would not see of a widget (`chatWidgetReach`).',
+	fields: (t) => ({ issues: t.field({ type: [widgetReachIssueEnum] }) })
+});
 
 /** A contact as a reader gets it: the role, and for participant care the account behind it. */
 type ContactShape = Contact & { exposeAccount: boolean };
@@ -322,7 +331,7 @@ const ChatRef = object({
 				if (last.hiddenAt) return m.chatMessageHiddenPreview();
 				// a widget has no text: the list names it
 				if (last.widget)
-					return m.chatWidgetPreview({ title: CHAT_WIDGET_SPECS[last.widget].title() });
+					return m.chatWidgetPreview({ title: CHAT_WIDGET_SPECS[last.widget].cardTitle() });
 				return messagePreview(last.body);
 			}
 		}),
@@ -539,6 +548,24 @@ schemaBuilder.queryFields((t) => ({
 			return [...contacts.values()]
 				.filter((contact) => contact.participantId !== participantId)
 				.map((contact) => ({ ...contact, exposeAccount }));
+		}
+	}),
+
+	chatWidgetReach: t.field({
+		description:
+			"What the participant of a team chat would not see of a widget, before it is sent: CALENDAR_HIDDEN (the schedule is not shown to participants), GUIDE_HIDDEN (guide not published or roles not released), GUIDE_PAGE_NOT_FOR_PERSON, INBOX_UNREACHABLE. Warnings only: `sendChatWidget` still sends it. FORBIDDEN unless the caller answers the chat's inbox.",
+		type: ChatWidgetReach,
+		args: {
+			chatId: t.arg.id({ required: true }),
+			widget: t.arg({ type: chatWidgetEnum, required: true }),
+			calendarEntryId: t.arg.id(),
+			guidePageId: t.arg.id(),
+			paperId: t.arg.id(),
+			inbox: t.arg({ type: chatInboxEnum })
+		},
+		resolve: async (_root, args, ctx) => {
+			const { chat } = await assertAnswersInboxOfChat({ ctx, id: args.chatId });
+			return { issues: await widgetReachOf({ chat, widget: args.widget, params: args }) };
 		}
 	}),
 

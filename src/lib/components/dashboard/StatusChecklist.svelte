@@ -71,7 +71,8 @@
 	);
 </script>
 
-<div class="flex flex-col gap-4">
+<!-- two columns where the checklist itself has room: the dashboard, a wide chat widget -->
+<div class="@container flex flex-col gap-4">
 	<div class="flex items-center gap-4">
 		<progress class="progress progress-success flex-1" value={done} max={steps.length}></progress>
 		<span class="text-sm font-medium whitespace-nowrap">
@@ -79,7 +80,7 @@
 		</span>
 	</div>
 
-	<ul class="grid gap-x-8 md:grid-cols-2">
+	<ul class="grid gap-x-8 @xl:grid-cols-2">
 		{#each steps as step (step.task)}
 			{@const look = looks[step.status]}
 			<li class="border-base-300 flex items-center gap-3 border-b py-3">

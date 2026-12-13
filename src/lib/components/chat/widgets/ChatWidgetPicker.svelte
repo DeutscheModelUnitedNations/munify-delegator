@@ -24,6 +24,7 @@
 	import { errorToastMessage } from '#lib/utils/toast';
 	import ChatWidgetCard from './ChatWidgetCard.svelte';
 	import WidgetParamPicker from './WidgetParamPicker.svelte';
+	import WidgetReachWarning from './WidgetReachWarning.svelte';
 
 	interface Props {
 		chatId: string;
@@ -99,14 +100,14 @@
 </script>
 
 <div
-	class="bg-base-100 border-base-300 rounded-box absolute inset-x-0 bottom-full z-20 mb-2 flex max-h-[min(70vh,36rem)] flex-col overflow-hidden border shadow-xl"
+	class="bg-base-100 ring-base-content/10 rounded-box absolute inset-x-0 bottom-full z-20 mb-2 flex max-h-[min(75vh,40rem)] flex-col overflow-hidden shadow-2xl ring-1"
 	role="dialog"
 	aria-modal="true"
 	aria-label={m.chatWidgetPickerTitle()}
 	data-testid="chat-widget-picker"
 	{@attach modalFocus(onClose)}
 >
-	<header class="border-base-300 flex items-center gap-2 border-b px-3 py-2">
+	<header class="flex items-center gap-2 px-4 pt-3 pb-1">
 		{#if picked}
 			<button
 				type="button"
@@ -131,7 +132,7 @@
 	</header>
 
 	{#if !picked}
-		<div class="px-3 pt-3">
+		<div class="px-4 pt-2">
 			<label class="input input-sm w-full">
 				<i aria-hidden="true" class="ph-duotone ph-magnifying-glass"></i>
 				<!-- svelte-ignore a11y_autofocus -->
@@ -146,7 +147,10 @@
 				/>
 			</label>
 		</div>
-		<ul class="flex flex-col gap-1 overflow-y-auto p-2" aria-label={m.chatWidgetPickerTitle()}>
+		<ul
+			class="flex flex-col gap-1 overflow-y-auto px-2 py-3"
+			aria-label={m.chatWidgetPickerTitle()}
+		>
 			{#each shown as spec (spec.widget)}
 				<li>
 					<button
@@ -174,14 +178,10 @@
 			{/each}
 		</ul>
 	{:else}
-		<div class="flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
-			<p class="text-base-content/70 text-sm">{CHAT_WIDGET_SPECS[picked].description()}</p>
+		<div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pt-2 pb-4">
 			<WidgetParamPicker widget={picked} {conferenceId} {inbox} {participantId} bind:params />
-			<p class="text-base-content/60 flex items-center gap-1.5 text-xs">
-				<i aria-hidden="true" class="ph-duotone ph-eye"></i>
-				{m.chatWidgetPickerPreviewHint()}
-			</p>
 			{#key `${picked}:${params.calendarEntryId}:${params.guidePageId}:${params.paperId}:${params.inbox}`}
+				<WidgetReachWarning {chatId} widget={picked} {params} />
 				<ChatWidgetCard
 					widget={picked}
 					{conferenceId}
@@ -194,10 +194,11 @@
 				/>
 			{/key}
 		</div>
-		<footer class="border-base-300 flex justify-end gap-2 border-t px-3 py-2">
-			<button type="button" class="btn btn-sm" onclick={() => (picked = null)}>
-				{m.chatWidgetPickerBack()}
-			</button>
+		<footer class="bg-base-200/60 flex items-center gap-3 px-4 py-3">
+			<p class="text-base-content/60 flex flex-1 items-center gap-1.5 text-xs">
+				<i aria-hidden="true" class="ph-duotone ph-eye"></i>
+				{m.chatWidgetPickerPreviewHint()}
+			</p>
 			<button
 				type="button"
 				class="btn btn-primary btn-sm"

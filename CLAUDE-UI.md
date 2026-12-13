@@ -756,12 +756,11 @@ An agenda item's points for discussion, one look everywhere:
   `widget` (frame, own boundary, one component per kind: `StatusWidget`, `PaymentWidget`, …;
   `ChatMessages` passes `widgetReader`: the participant row of a team chat and whether the reader
   is that participant, `live`). Parts: `WidgetAction` (link/button, an inert span when not live),
-  `WidgetPrivate` (greyed field for readers without the right), `WidgetFindIt` ("So findest du das
-  selbst"). `PersonalStatusSteps` (`#lib/components/dashboard/`) is the status checklist shared
+  `WidgetPrivate` (greyed field for readers without the right). The card has no frame: a `bg-primary/10` head with the icon on `bg-primary`, the body on `bg-base-200` (inner rows `bg-base-100`), `shadow-sm`. `PersonalStatusSteps` (`#lib/components/dashboard/`) is the status checklist shared
   with the dashboard's `ConferenceStatusWidget`. `ChatComposer` takes `widgets` (`ChatThread`
   passes it for the team in a team chat): a plus opens `ChatWidgetPicker` above the field, a
   `modalFocus` dialog with search (`matchesSearch`), the offered widgets, `WidgetParamPicker` for
-  the one parameter, the preview card as the sender may see it, and "Senden".
+  the one parameter, `WidgetReachWarning` (what the participant would not see, `chatWidgetReach`), the preview card as the sender may see it, and "Senden". The card has its own heading for the participant (`cardTitle`); the picker shows `title`.
 - **Motion**: switching chats is a view transition (`chatViewTransition`, `data-chat-transition`,
   names `chat-list`/`chat-pane`, CSS in `app.css`): the pane cross-fades, on a phone list and
   thread slide. `ChatWorkspace` swaps `shownId` (bindable, for the page around) inside it. Bubbles

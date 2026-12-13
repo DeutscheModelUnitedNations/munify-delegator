@@ -20,7 +20,8 @@ vi.mock('#api/handlers/notification/slackNotifications', () => ({
 	tellReportOnSlack: vi.fn()
 }));
 const guidePageInGuideOf = vi.fn();
-vi.mock('#api/handlers/guideOutline/guideReaderService', () => ({ guidePageInGuideOf }));
+const guideFor = vi.fn();
+vi.mock('#api/handlers/guideOutline/guideReaderService', () => ({ guidePageInGuideOf, guideFor }));
 const contacts = new Map<string, Contact>();
 vi.mock('./chatContacts', () => ({
 	conferenceContacts: async () => contacts,
@@ -57,7 +58,8 @@ const query = {
 	chat: { findFirst: vi.fn(), findMany: vi.fn() },
 	teamFunction: { findMany: vi.fn(), findFirst: vi.fn() },
 	chatMute: { findMany: vi.fn() },
-	paper: { findFirst: vi.fn() }
+	paper: { findFirst: vi.fn() },
+	conferenceParticipant: { findFirst: vi.fn() }
 };
 const fakeDb = {
 	query,
@@ -628,5 +630,70 @@ describe('the arguments of a team chat and its author', () => {
 			side: 'TEAM',
 			userId: 'u'
 		});
+	});
+});
+
+describe('widgetReachOf', () => {
+	const teamChat = {
+		...baseChat,
+		kind: 'TEAM' as const,
+		inbox: 'PARTICIPANT_CARE' as const,
+		participantId: 'p'
+	};
+	const open = { showCalendar: true, guidePublished: true, assignmentReleased: true };
+	const reach = (
+		widget: Parameters<typeof service.widgetReachOf>[0]['widget'],
+		params: Parameters<typeof service.widgetReachOf>[0]['params'] = {}
+	) => service.widgetReachOf({ chat: teamChat, widget, params });
+	const delegate = {
+		id: 'p',
+		conferenceSupervisor: null,
+		delegationMember: {
+			assignedCommitteeId: 'ga',
+			delegation: { assignedRole: { kind: 'NATION' } }
+		},
+		singleParticipant: null
+	};
+	const guideWith = (pageId: string) => ({ sections: [{ entries: [{ pageId }] }] });
+
+	beforeEach(() => {
+		query.conference.findFirst.mockResolvedValue(open);
+		query.conferenceParticipant.findFirst.mockResolvedValue(delegate);
+	});
+
+	test('warns about the schedule participants do not see', async () => {
+		expect(await reach('UPCOMING_EVENTS')).toEqual([]);
+		query.conference.findFirst.mockResolvedValue({ ...open, showCalendar: false });
+		expect(await reach('UPCOMING_EVENTS')).toEqual(['CALENDAR_HIDDEN']);
+	});
+
+	test("reads the guide page against the participant's own guide", async () => {
+		guideFor.mockResolvedValue(guideWith('page'));
+		expect(await reach('GUIDE_PAGE', { guidePageId: 'page' })).toEqual([]);
+		expect(guideFor).toHaveBeenLastCalledWith({
+			conferenceId: 'c1',
+			reader: { kind: 'delegate', committeeId: 'ga', nonStateActor: false },
+			draft: false
+		});
+		guideFor.mockResolvedValue(guideWith('other'));
+		expect(await reach('GUIDE_PAGE', { guidePageId: 'page' })).toEqual([
+			'GUIDE_PAGE_NOT_FOR_PERSON'
+		]);
+		query.conferenceParticipant.findFirst.mockResolvedValue(undefined);
+		expect(await reach('GUIDE_PAGE', { guidePageId: 'page' })).toEqual([
+			'GUIDE_PAGE_NOT_FOR_PERSON'
+		]);
+	});
+
+	test('has nothing to say without a participant or a conference', async () => {
+		expect(
+			await service.widgetReachOf({
+				chat: { ...teamChat, participantId: null },
+				widget: 'UPCOMING_EVENTS',
+				params: {}
+			})
+		).toEqual([]);
+		query.conference.findFirst.mockResolvedValue(undefined);
+		expect(await reach('UPCOMING_EVENTS')).toEqual([]);
 	});
 });

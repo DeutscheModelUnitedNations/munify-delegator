@@ -1395,6 +1395,12 @@ export type ChatWhereInputArgument = {
   updatedAt?: DateTimeWhereInputArgument | null | undefined    
 };
 		
+export type ChatWidgetReach = {
+  issues: ChatWidgetReachIssue[]    
+};
+		
+export type ChatWidgetReachIssue = "CALENDAR_HIDDEN" | "GUIDE_HIDDEN" | "GUIDE_PAGE_NOT_FOR_PERSON" | "INBOX_UNREACHABLE";
+		
 export type ChatinboxEnum = "CHAIR" | "CONSULTANT" | "PARTICIPANT_CARE" | "ROLE_SUPPORT" | "TRUSTED_PERSON";
 		
 export type ChatkindEnum = "COMMITTEE" | "DELEGATION" | "DIRECT" | "ROLE" | "TEAM";
@@ -7020,6 +7026,14 @@ export type Query = {
     search?: ChatreportSearchInputArgument | null | undefined,
     where?: ChatreportWhereInputArgument | null | undefined
   }) => Chatreport[],
+  chatWidgetReach: (p: {
+    calendarEntryId?: ID | null | undefined,
+    chatId: ID,
+    guidePageId?: ID | null | undefined,
+    inbox?: ChatinboxEnum | null | undefined,
+    paperId?: ID | null | undefined,
+    widget: ChatwidgetEnum
+  }) => ChatWidgetReach,
   chats: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,

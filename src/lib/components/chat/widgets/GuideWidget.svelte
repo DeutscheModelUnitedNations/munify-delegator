@@ -26,7 +26,7 @@
 </script>
 
 {#if page}
-	<div class="bg-base-200 rounded-box flex items-start gap-2 px-3 py-2">
+	<div class="bg-base-100 rounded-box flex items-start gap-2 px-3 py-2">
 		<i aria-hidden="true" class="ph-duotone ph-book-open-text text-primary mt-0.5 text-lg"></i>
 		<span class="min-w-0">
 			<span class="text-base-content/70 block text-xs">{page.sectionTitle}</span>

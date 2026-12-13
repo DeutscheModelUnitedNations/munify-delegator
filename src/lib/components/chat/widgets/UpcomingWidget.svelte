@@ -16,7 +16,6 @@
 	import { formatClock } from '#lib/helpers/formatClock';
 	import { m } from '#lib/paraglide/messages';
 	import WidgetAction from './WidgetAction.svelte';
-	import WidgetFindIt from './WidgetFindIt.svelte';
 	import type { WidgetContext } from './widgetContext';
 
 	let {
@@ -45,7 +44,7 @@
 {#if calendarEntryId}
 	{#if picked}
 		<div
-			class="bg-base-200 rounded-box flex flex-col gap-0.5 px-3 py-2"
+			class="bg-base-100 rounded-box flex flex-col gap-0.5 px-3 py-2"
 			data-testid="chat-widget-entry"
 		>
 			<span class="flex items-center gap-2 font-semibold">
@@ -79,7 +78,6 @@
 		{/snippet}
 	</UpcomingEntries>
 {/if}
-<WidgetFindIt path={m.chatWidgetPathCalendar()} />
 <div class="flex flex-wrap gap-2">
 	<WidgetAction
 		{live}

@@ -35,7 +35,9 @@ import {
 } from '#api/handlers/notification/slackNotifications';
 import { fullName } from '#lib/helpers/fullName';
 import { widgetRefusal, type ChatWidget, type WidgetParams } from '#lib/chatWidgets/catalog';
-import { guidePageInGuideOf } from '#api/handlers/guideOutline/guideReaderService';
+import { guideFor, guidePageInGuideOf } from '#api/handlers/guideOutline/guideReaderService';
+import { widgetReachIssues } from '#lib/chatWidgets/reach';
+import { readerOfPart } from '#lib/guide/reader';
 
 export type ChatRow = typeof schema.chat.$inferSelect;
 
@@ -1120,4 +1122,70 @@ const participantPersonBatcher = createBatcher(async (participantIds: string[]) 
 /** The account and full name behind a participant row. */
 export function personOfParticipant(participantId: string) {
 	return participantPersonBatcher(participantId);
+}
+
+/** Whether the participant's own guide holds the page: their part read as `myGuide` does. */
+async function guidePageForParticipant({
+	conferenceId,
+	participantId,
+	pageId
+}: {
+	conferenceId: string;
+	participantId: string;
+	pageId: string;
+}) {
+	const part = await db.query.conferenceParticipant.findFirst({
+		where: { id: participantId },
+		columns: { id: true },
+		with: {
+			conferenceSupervisor: { columns: { id: true } },
+			delegationMember: {
+				columns: { assignedCommitteeId: true },
+				with: {
+					delegation: { columns: { id: true }, with: { assignedRole: { columns: { kind: true } } } }
+				}
+			},
+			singleParticipant: { columns: { assignedRoleId: true } }
+		}
+	});
+	const reader = part && readerOfPart(part);
+	if (!reader) return false;
+	const guide = await guideFor({ conferenceId, reader, draft: false });
+	return guide.sections.some((section) => section.entries.some((entry) => entry.pageId === pageId));
+}
+
+/**
+ * What the participant of a team chat will not see of a widget (`widgetReachIssues`): the
+ * conference's switches, a guide page outside their guide, an inbox they cannot write to. Warnings
+ * for the sender before sending; sending stays allowed.
+ */
+export async function widgetReachOf({
+	chat,
+	widget,
+	params
+}: {
+	chat: ChatRow;
+	widget: ChatWidget;
+	params: WidgetParams;
+}) {
+	const conference = await db.query.conference.findFirst({
+		where: { id: chat.conferenceId },
+		columns: { showCalendar: true, guidePublished: true, assignmentReleased: true }
+	});
+	if (!conference || !chat.participantId) return [];
+	const { participantId, conferenceId } = chat;
+	const [guidePageForPerson, inboxReachable] = await Promise.all([
+		widget === 'GUIDE_PAGE' && params.guidePageId
+			? guidePageForParticipant({ conferenceId, participantId, pageId: params.guidePageId })
+			: null,
+		widget === 'INBOX_REFERRAL' && params.inbox
+			? inboxesReaching({ conferenceId, participantId }).then((options) =>
+					options.some((option) => option.inbox === params.inbox)
+				)
+			: null
+	]);
+	return widgetReachIssues({
+		widget,
+		facts: { ...conference, guidePageForPerson, inboxReachable }
+	});
 }

@@ -8,7 +8,7 @@
 </script>
 
 <div
-	class="bg-base-200 text-base-content/60 rounded-box flex flex-col gap-2 p-3"
+	class="bg-base-100 text-base-content/60 rounded-box flex flex-col gap-2 p-3"
 	data-testid="chat-widget-private"
 >
 	<div class="flex flex-col gap-1.5" aria-hidden="true">

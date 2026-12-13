@@ -10,7 +10,6 @@
 	import PersonalStatusSteps from '#lib/components/dashboard/PersonalStatusSteps.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import WidgetAction from './WidgetAction.svelte';
-	import WidgetFindIt from './WidgetFindIt.svelte';
 	import WidgetPrivate from './WidgetPrivate.svelte';
 	import type { WidgetContext } from './widgetContext';
 
@@ -41,7 +40,6 @@
 {:else}
 	<WidgetPrivate />
 {/if}
-<WidgetFindIt path={m.chatWidgetPathDashboard()} />
 <div class="flex flex-wrap gap-2">
 	<WidgetAction
 		{live}

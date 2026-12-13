@@ -217,7 +217,7 @@ You start a new chat with **New message** once the assignment is released. You s
 
 The **plus** in the message field of an inbox's chat sends a widget: a ready-made card that answers a common question. You find the widget in the list, see a preview before sending and send it with **Send**. There are the state of the formalities, the certificate, payment and documents (only their state and a link to the start of their page, so nobody skips the instructions there), role and committee, the check-in, the next events or a single one, the venue, a guide page, the person's papers and the referral to another inbox. Only what is unlocked in the conference's current phase is offered.
 
-The card always shows the current state, and everybody sees it with their own rights. The person sees their own data. You see only what you may see anyway; the rest is greyed out and marked "Only the person themselves sees this.". Every card also explains where the person finds it themselves. The trusted persons only get widgets without personal data, so the person stays anonymous to them.
+The card always shows the current state, and everybody sees it with their own rights. The person sees their own data. You see only what you may see anyway; the rest is greyed out and marked "Only the person themselves sees this.". The trusted persons only get widgets without personal data, so the person stays anonymous to them.
 
 Participant care also writes to a person straight from the [user card](./participants#user-card): the **Chat** tab shows their chat with participant care, with the plus for widgets. If there is none yet, you start it there with **Start chat**.
 

@@ -7,7 +7,6 @@
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
 	import WidgetAction from './WidgetAction.svelte';
-	import WidgetFindIt from './WidgetFindIt.svelte';
 	import type { WidgetContext } from './widgetContext';
 
 	let { conferenceId, live }: WidgetContext = $props();
@@ -18,7 +17,6 @@
 	<li>{m.chatWidgetCheckInStepShow()}</li>
 	<li>{m.chatWidgetCheckInStepOffline()}</li>
 </ol>
-<WidgetFindIt path={m.chatWidgetPathCheckIn()} />
 <div class="flex flex-wrap gap-2">
 	<WidgetAction
 		{live}

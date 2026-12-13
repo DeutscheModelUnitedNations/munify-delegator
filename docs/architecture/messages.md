@@ -126,15 +126,14 @@ Chats, inboxes, trusted persons, reports and hiding, write rules, messaging term
   only on the inbox (the trusted persons get nothing `personal`, so the person stays anonymous to
   them) and the conference (phase, release, `unlockPayments`, `unlockDocuments`), never on the
   person's own data; `widgetRefusal` is the same rule on the server (CONFLICT once a widget is no
-  longer available, INVALID_INPUT otherwise). **Cards render live, each reader with their own
+  longer available, INVALID_INPUT otherwise). Before sending, `chatWidgetReach` warns what the participant would not see of it (`#lib/chatWidgets/reach.ts`: the schedule not shown, guide unpublished or roles unreleased, a guide page outside their guide, an inbox they cannot write to); the picker shows it above the preview and sending stays allowed. **Cards render live, each reader with their own
   rights** (`#lib/components/chat/widgets/`, `ChatWidgetCard`): the participant sees their status,
   role, papers…; the team sees the same card where its permissions reach (`documentStatuses`,
   participant rows for participant care, papers with `reviewPapers`) and otherwise greyed fields
   ("nur für die Person sichtbar", `WidgetPrivate`), never an impersonation. Buttons are inert for
   the team. **Widgets never shortcut a guided flow**: payment and documents show only their state
   and link to the start of their page (no bank details, no files, no deep link into a step), the
-  check-in links to its page and never shows the code, the certificate offers its download and the
-  way to find it (no word on changing one's name). Every card has "So findest du das selbst". A
+  check-in links to its page and never shows the code, the certificate offers its download (no word on changing one's name). A
   widget is a message like any other for unread counts and mails; the list shows its title. No MCP
   tool sends one. The composer's plus (`ChatWidgetPopover` → `ChatWidgetPicker`) offers them; the user card's **Chat**
   tab (`ChatTab`, for those answering participant care) opens the participant care chat with a

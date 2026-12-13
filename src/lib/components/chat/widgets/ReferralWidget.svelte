@@ -35,7 +35,7 @@
 
 {#if labels}
 	<p class="text-sm">
-		<span class="block font-semibold">{labels.who}</span>
+		<span class="font-semibold">{labels.who}</span>
 		{labels.what}
 	</p>
 	{#if live && !option}

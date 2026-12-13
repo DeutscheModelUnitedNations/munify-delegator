@@ -1816,6 +1816,18 @@ input ChatWhereInputArgument {
   updatedAt: DateTimeWhereInputArgument
 }
 
+"""What the participant would not see of a widget (`chatWidgetReach`)."""
+type ChatWidgetReach {
+  issues: [ChatWidgetReachIssue!]!
+}
+
+enum ChatWidgetReachIssue {
+  CALENDAR_HIDDEN
+  GUIDE_HIDDEN
+  GUIDE_PAGE_NOT_FOR_PERSON
+  INBOX_UNREACHABLE
+}
+
 enum ChatinboxEnum {
   CHAIR
   CONSULTANT
@@ -9535,6 +9547,11 @@ type Query {
 
   """List all chatReports"""
   chatReports(limit: Int, offset: Int, orderBy: ChatreportOrderInputArgument, search: ChatreportSearchInputArgument, where: ChatreportWhereInputArgument): [Chatreport!]!
+
+  """
+  What the participant of a team chat would not see of a widget, before it is sent: CALENDAR_HIDDEN (the schedule is not shown to participants), GUIDE_HIDDEN (guide not published or roles not released), GUIDE_PAGE_NOT_FOR_PERSON, INBOX_UNREACHABLE. Warnings only: `sendChatWidget` still sends it. FORBIDDEN unless the caller answers the chat's inbox.
+  """
+  chatWidgetReach(calendarEntryId: ID, chatId: ID!, guidePageId: ID, inbox: ChatinboxEnum, paperId: ID, widget: ChatwidgetEnum!): ChatWidgetReach!
 
   """List all chats"""
   chats(limit: Int, offset: Int, orderBy: ChatOrderInputArgument, search: ChatSearchInputArgument, where: ChatWhereInputArgument): [Chat!]!

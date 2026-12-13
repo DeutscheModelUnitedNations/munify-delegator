@@ -11,7 +11,6 @@
 	import { documentChecklist } from '#lib/components/dashboard/documentChecklist';
 	import { m } from '#lib/paraglide/messages';
 	import WidgetAction from './WidgetAction.svelte';
-	import WidgetFindIt from './WidgetFindIt.svelte';
 	import WidgetPrivate from './WidgetPrivate.svelte';
 	import type { WidgetContext } from './widgetContext';
 
@@ -45,7 +44,6 @@
 {:else}
 	<WidgetPrivate />
 {/if}
-<WidgetFindIt path={m.chatWidgetPathDocuments()} />
 <div class="flex flex-wrap gap-2">
 	<WidgetAction
 		{live}

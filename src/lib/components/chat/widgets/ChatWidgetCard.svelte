@@ -46,51 +46,56 @@
 	const context = $derived({ conferenceId, participantId, live });
 </script>
 
+<!-- a tinted head and a soft surface instead of a frame; the body is a shade off the chat -->
 <article
-	class="bg-base-100 text-base-content border-base-300 rounded-box flex w-full min-w-0 flex-col gap-3 border p-3 sm:min-w-72"
-	aria-label={spec.title()}
+	class="bg-base-200 text-base-content rounded-box flex w-full min-w-0 flex-col overflow-hidden shadow-sm sm:min-w-72"
+	aria-label={spec.cardTitle()}
 	data-testid="chat-widget"
 	data-widget={widget}
 >
-	<header class="flex items-center gap-2">
-		<span class="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full">
-			<i aria-hidden="true" class="ph-duotone ph-{spec.icon} text-lg"></i>
+	<header class="bg-primary/10 flex items-center gap-3 px-5 py-3">
+		<span
+			class="bg-primary text-primary-content grid size-9 shrink-0 place-items-center rounded-full"
+		>
+			<i aria-hidden="true" class="ph-duotone ph-{spec.icon} text-xl"></i>
 		</span>
-		<h3 class="font-semibold">{spec.title()}</h3>
+		<h3 class="text-base font-semibold">{spec.cardTitle()}</h3>
 	</header>
-	<svelte:boundary>
-		{#snippet pending()}
-			<div class="skeleton bg-base-200 h-16 w-full"></div>
-		{/snippet}
-		{#snippet failed(_error, reset)}
-			<p class="text-error flex flex-wrap items-center gap-2 text-sm" role="alert">
-				<i aria-hidden="true" class="ph-duotone ph-warning"></i>
-				{m.chatWidgetFailed()}
-				<button type="button" class="btn btn-ghost btn-xs" onclick={reset}>{m.retry()}</button>
-			</p>
-		{/snippet}
-		{#if widget === 'STATUS'}
-			<StatusWidget {...context} />
-		{:else if widget === 'CERTIFICATE'}
-			<CertificateWidget {...context} />
-		{:else if widget === 'PAYMENT'}
-			<PaymentWidget {...context} />
-		{:else if widget === 'DOCUMENTS'}
-			<DocumentsWidget {...context} />
-		{:else if widget === 'ROLE'}
-			<RoleWidget {...context} />
-		{:else if widget === 'CHECK_IN'}
-			<CheckInWidget {...context} />
-		{:else if widget === 'UPCOMING_EVENTS'}
-			<UpcomingWidget {...context} {calendarEntryId} />
-		{:else if widget === 'VENUE'}
-			<VenueWidget {...context} />
-		{:else if widget === 'GUIDE_PAGE'}
-			<GuideWidget {...context} {guidePageId} />
-		{:else if widget === 'PAPERHUB'}
-			<PaperhubWidget {...context} {paperId} />
-		{:else}
-			<ReferralWidget {...context} {inbox} />
-		{/if}
-	</svelte:boundary>
+	<div class="flex flex-col gap-4 px-5 py-4">
+		<svelte:boundary>
+			{#snippet pending()}
+				<div class="skeleton bg-base-100 h-16 w-full"></div>
+			{/snippet}
+			{#snippet failed(_error, reset)}
+				<p class="text-error flex flex-wrap items-center gap-2 text-sm" role="alert">
+					<i aria-hidden="true" class="ph-duotone ph-warning"></i>
+					{m.chatWidgetFailed()}
+					<button type="button" class="btn btn-ghost btn-xs" onclick={reset}>{m.retry()}</button>
+				</p>
+			{/snippet}
+			{#if widget === 'STATUS'}
+				<StatusWidget {...context} />
+			{:else if widget === 'CERTIFICATE'}
+				<CertificateWidget {...context} />
+			{:else if widget === 'PAYMENT'}
+				<PaymentWidget {...context} />
+			{:else if widget === 'DOCUMENTS'}
+				<DocumentsWidget {...context} />
+			{:else if widget === 'ROLE'}
+				<RoleWidget {...context} />
+			{:else if widget === 'CHECK_IN'}
+				<CheckInWidget {...context} />
+			{:else if widget === 'UPCOMING_EVENTS'}
+				<UpcomingWidget {...context} {calendarEntryId} />
+			{:else if widget === 'VENUE'}
+				<VenueWidget {...context} />
+			{:else if widget === 'GUIDE_PAGE'}
+				<GuideWidget {...context} {guidePageId} />
+			{:else if widget === 'PAPERHUB'}
+				<PaperhubWidget {...context} {paperId} />
+			{:else}
+				<ReferralWidget {...context} {inbox} />
+			{/if}
+		</svelte:boundary>
+	</div>
 </article>

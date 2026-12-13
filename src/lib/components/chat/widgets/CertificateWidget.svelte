@@ -10,7 +10,6 @@
 	import { downloadOwnCertificate, fetchOwnCertificate } from '#lib/certificates/ownCertificate';
 	import { m } from '#lib/paraglide/messages';
 	import WidgetAction from './WidgetAction.svelte';
-	import WidgetFindIt from './WidgetFindIt.svelte';
 	import WidgetPrivate from './WidgetPrivate.svelte';
 	import type { WidgetContext } from './widgetContext';
 
@@ -61,7 +60,6 @@
 			: m.certificateDescriptionNotAttended()}
 	</p>
 {/if}
-<WidgetFindIt path={m.chatWidgetPathCertificate()} />
 <div class="flex flex-wrap gap-2">
 	{#if !row || state === 'READY'}
 		<WidgetAction

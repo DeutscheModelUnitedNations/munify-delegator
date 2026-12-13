@@ -79,7 +79,7 @@
 	const frame = $derived(
 		widgetOnly
 			? {
-					bubble: 'w-full sm:w-96',
+					bubble: 'w-full lg:max-w-2xl',
 					author: 'text-base-content/70 mb-2',
 					time: 'text-base-content/60 mt-0'
 				}
@@ -97,7 +97,7 @@
 
 <!-- a new bubble flies in as a whole, a message joining one flies in on its own -->
 <div class={['flex max-w-full flex-col', look.row, continues ? 'mt-1' : 'mt-3']} in:fly={enter}>
-	<div class={['flex max-w-5/6 flex-col gap-1.5 rounded-box text-sm sm:max-w-3/4', frame.bubble]}>
+	<div class={['flex max-w-11/12 flex-col gap-1.5 rounded-box text-sm sm:max-w-4/5', frame.bubble]}>
 		{#each messages as message, index (message.id)}
 			<div in:fly={enter} title={fullTime(message.createdAt)} data-testid="chat-message">
 				{#if index === 0 && author}

@@ -12,7 +12,6 @@
 	import { paperStatusLook, paperTypeLook } from '#lib/helpers/paperLooks';
 	import { m } from '#lib/paraglide/messages';
 	import WidgetAction from './WidgetAction.svelte';
-	import WidgetFindIt from './WidgetFindIt.svelte';
 	import WidgetPrivate from './WidgetPrivate.svelte';
 	import type { WidgetContext } from './widgetContext';
 
@@ -49,10 +48,18 @@
 		{paperId ? m.chatWidgetPaperGone() : m.chatWidgetNoPapers()}
 	</p>
 {:else}
+	<p class="text-base-content/70 text-sm font-medium">
+		{paperId ? m.chatWidgetPaperhubOne() : m.chatWidgetPaperhubAll()}
+	</p>
 	<ul class="flex flex-col gap-1.5">
 		{#each papers as paper (paper.id)}
 			{@const status = paperStatusLook(paper.status)}
-			<li class="bg-base-200 rounded-box flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+			<li
+				class={[
+					'bg-base-100 rounded-box flex flex-wrap items-center gap-2 px-3 py-2 text-sm',
+					paperId && 'ring-primary/40 ring-2'
+				]}
+			>
 				<i aria-hidden="true" class="ph-duotone {paperTypeLook(paper.type).icon}"></i>
 				<span class="min-w-0 flex-1">
 					<span class="font-semibold">{paperTypeLook(paper.type).label}</span>
@@ -61,19 +68,16 @@
 					{/if}
 				</span>
 				<span class="badge badge-sm {status.badge}">{status.label}</span>
-				{#if paperId}
-					<WidgetAction
-						{live}
-						icon="arrow-square-out"
-						label={m.chatWidgetOpenPaper()}
-						href={resolve(`dashboard/${conferenceId}/paperhub/${paper.id}`)}
-					/>
-				{/if}
+				<WidgetAction
+					{live}
+					icon="arrow-square-out"
+					label={m.chatWidgetOpenPaper()}
+					href={resolve(`dashboard/${conferenceId}/paperhub/${paper.id}`)}
+				/>
 			</li>
 		{/each}
 	</ul>
 {/if}
-<WidgetFindIt path={m.chatWidgetPathPaperhub()} />
 <div class="flex flex-wrap gap-2">
 	<WidgetAction
 		{live}

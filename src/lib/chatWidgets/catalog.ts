@@ -48,7 +48,10 @@ export interface ChatWidgetSpec {
 	widget: ChatWidget;
 	/** Phosphor icon name, without `ph-` */
 	icon: string;
+	/** What the team picks, in the picker */
 	title: () => string;
+	/** The card's heading, to the participant */
+	cardTitle: () => string;
 	/** One sentence for the picker: what the participant gets */
 	description: () => string;
 	/**
@@ -72,6 +75,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'STATUS',
 		icon: 'clipboard-text',
 		title: () => m.chatWidgetStatusTitle(),
+		cardTitle: () => m.chatWidgetStatusCard(),
 		description: () => m.chatWidgetStatusDescription(),
 		keywords: () => m.chatWidgetStatusKeywords(),
 		personal: true,
@@ -81,6 +85,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'CERTIFICATE',
 		icon: 'certificate',
 		title: () => m.chatWidgetCertificateTitle(),
+		cardTitle: () => m.chatWidgetCertificateCard(),
 		description: () => m.chatWidgetCertificateDescription(),
 		keywords: () => m.chatWidgetCertificateKeywords(),
 		personal: true,
@@ -90,6 +95,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'PAYMENT',
 		icon: 'hand-coins',
 		title: () => m.chatWidgetPaymentTitle(),
+		cardTitle: () => m.chatWidgetPaymentCard(),
 		description: () => m.chatWidgetPaymentDescription(),
 		keywords: () => m.chatWidgetPaymentKeywords(),
 		personal: true,
@@ -99,6 +105,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'DOCUMENTS',
 		icon: 'signature',
 		title: () => m.chatWidgetDocumentsTitle(),
+		cardTitle: () => m.chatWidgetDocumentsCard(),
 		description: () => m.chatWidgetDocumentsDescription(),
 		keywords: () => m.chatWidgetDocumentsKeywords(),
 		personal: true,
@@ -108,6 +115,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'ROLE',
 		icon: 'flag',
 		title: () => m.chatWidgetRoleTitle(),
+		cardTitle: () => m.chatWidgetRoleCard(),
 		description: () => m.chatWidgetRoleDescription(),
 		keywords: () => m.chatWidgetRoleKeywords(),
 		personal: true,
@@ -117,6 +125,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'CHECK_IN',
 		icon: 'qr-code',
 		title: () => m.chatWidgetCheckInTitle(),
+		cardTitle: () => m.chatWidgetCheckInCard(),
 		description: () => m.chatWidgetCheckInDescription(),
 		keywords: () => m.chatWidgetCheckInKeywords(),
 		personal: false,
@@ -126,6 +135,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'UPCOMING_EVENTS',
 		icon: 'calendar-dots',
 		title: () => m.chatWidgetUpcomingTitle(),
+		cardTitle: () => m.chatWidgetUpcomingCard(),
 		description: () => m.chatWidgetUpcomingDescription(),
 		keywords: () => m.chatWidgetUpcomingKeywords(),
 		personal: false,
@@ -136,6 +146,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'VENUE',
 		icon: 'map-pin',
 		title: () => m.chatWidgetVenueTitle(),
+		cardTitle: () => m.chatWidgetVenueCard(),
 		description: () => m.chatWidgetVenueDescription(),
 		keywords: () => m.chatWidgetVenueKeywords(),
 		personal: false,
@@ -145,6 +156,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'GUIDE_PAGE',
 		icon: 'book-bookmark',
 		title: () => m.chatWidgetGuideTitle(),
+		cardTitle: () => m.chatWidgetGuideCard(),
 		description: () => m.chatWidgetGuideDescription(),
 		keywords: () => m.chatWidgetGuideKeywords(),
 		personal: false,
@@ -155,6 +167,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'PAPERHUB',
 		icon: 'files',
 		title: () => m.chatWidgetPaperhubTitle(),
+		cardTitle: () => m.chatWidgetPaperhubCard(),
 		description: () => m.chatWidgetPaperhubDescription(),
 		keywords: () => m.chatWidgetPaperhubKeywords(),
 		personal: true,
@@ -166,6 +179,7 @@ export const CHAT_WIDGET_SPECS: Record<ChatWidget, ChatWidgetSpec> = {
 		widget: 'INBOX_REFERRAL',
 		icon: 'arrow-bend-up-right',
 		title: () => m.chatWidgetReferralTitle(),
+		cardTitle: () => m.chatWidgetReferralCard(),
 		description: () => m.chatWidgetReferralDescription(),
 		keywords: () => m.chatWidgetReferralKeywords(),
 		personal: false,

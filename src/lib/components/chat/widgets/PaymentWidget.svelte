@@ -10,7 +10,6 @@
 	import { participantFacingStatus } from '#lib/helpers/administrativeStatus';
 	import { m } from '#lib/paraglide/messages';
 	import WidgetAction from './WidgetAction.svelte';
-	import WidgetFindIt from './WidgetFindIt.svelte';
 	import WidgetPrivate from './WidgetPrivate.svelte';
 	import { deadlineHint } from './widgetDates';
 	import type { WidgetContext } from './widgetContext';
@@ -59,7 +58,6 @@
 {:else}
 	<WidgetPrivate />
 {/if}
-<WidgetFindIt path={m.chatWidgetPathPayment()} />
 <div class="flex flex-wrap gap-2">
 	<WidgetAction
 		{live}
