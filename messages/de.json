@@ -1975,6 +1975,7 @@
 	"digestLineReports": "Gemeldete Chats: {open} offen",
 	"digestLineReviewedPaper": "{paperType} „{paper}“ ({committee}), {delegation}",
 	"digestLineReviewedPapers": "Papiere, die du korrigiert hast: {changed} mit Neuem seit der letzten Zusammenfassung",
+	"digestMoreReviewedPapers": "und {count} weitere",
 	"digestSettingsHint": "Was in die Zusammenfassung kommt, wie oft und wohin sie kommt, stellst du in deinen [Benachrichtigungseinstellungen]({url}) ein.",
 	"digestSubject": "Deine Zusammenfassung: was auf dich wartet",
 	"discardChanges": "Verwerfen",

@@ -61,8 +61,13 @@ function reviewedPaperOf({
 				version.createdAt > mine.createdAt
 		)
 	);
+	// a review answers the version it was written on: one of an older version, even if sent later,
+	// does not answer the handed-in one (a team version saved since and reviewed does)
 	const reviewedSince =
-		handedIn !== undefined && reviews.some((review) => review.createdAt > handedIn.createdAt);
+		handedIn !== undefined &&
+		paper.versions.some(
+			(version) => version.createdAt >= handedIn.createdAt && version.reviews.length > 0
+		);
 	return {
 		paperId: paper.id,
 		myLastVerdict: mine.statusAfter,

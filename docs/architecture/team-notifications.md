@@ -144,7 +144,9 @@ Whoever sent a review of a paper hears of what happens to it afterwards, without
   (`reviewedPapersPath`, `?view=team#reviewed-by-me`). Mail list items take `{ text, url }`
   (`MailItem`).
 - **Summary**: its own line ("Papers you reviewed: n with news", linking to the section) with one
-  linked line per paper below (`changedPapers` → `ChangedReviewedPaper`, `digestItems`), and those
+  linked line per paper below, the first `DIGEST_REVIEWED_PAPERS_LISTED` (20) and "and n more" to the
+  section, so a Slack message stays far below its 40,000 characters (`changedPapers` →
+  `ChangedReviewedPaper`, `digestItems`), and those
   papers are not counted again under committee or agenda item (`changedReviewedPapersOf`).
 - **In the app**: "Papers you reviewed" on top of the paper hub's team view
   (`ReviewedByMeSection.svelte`, `myReviewedPapers`, rule in `#api/handlers/paper/reviewedByMe.ts`):

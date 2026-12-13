@@ -1975,6 +1975,7 @@
 	"digestLineReports": "Reported chats: {open} open",
 	"digestLineReviewedPaper": "{paperType} “{paper}” ({committee}), {delegation}",
 	"digestLineReviewedPapers": "Papers you reviewed: {changed} with news since the last summary",
+	"digestMoreReviewedPapers": "and {count} more",
 	"digestSettingsHint": "What the summary holds, how often it comes and where, you choose in your [notification settings]({url}).",
 	"digestSubject": "Your summary: what is waiting for you",
 	"discardChanges": "Discard",

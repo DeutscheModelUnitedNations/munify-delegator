@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('$app/env/private', () => ({ SLACK_API_URL: 'https://slack.test/api' }));
 
 import {
+	DIGEST_REVIEWED_PAPERS_LISTED,
 	digestEntriesOf,
 	digestLine,
 	digestItems,
@@ -444,5 +445,30 @@ describe('the papers the member reviewed', () => {
 		});
 		expect(text).toContain('• <https://app.test/dashboard/c1/paperhub?view=team#reviewed-by-me|');
 		expect(text).toContain('◦ <https://app.test/dashboard/c1/paperhub/p1|GA &lt;Klima&gt;>');
+	});
+
+	it('list only the first papers and lead to the section for the rest', () => {
+		const many = {
+			kind: 'reviewedPapers' as const,
+			papers: Array.from({ length: DIGEST_REVIEWED_PAPERS_LISTED + 3 }, (_, i) => ({
+				paperId: `p${i}`,
+				describe: () => `Paper ${i}`
+			}))
+		};
+		const items = digestItems({ entry: many, origin: 'https://app.test', conferenceId: 'c1' });
+		expect(items).toHaveLength(DIGEST_REVIEWED_PAPERS_LISTED + 2);
+		expect(items.at(-1)).toEqual({
+			text: expect.stringContaining('3'),
+			url: 'https://app.test/dashboard/c1/paperhub?view=team#reviewed-by-me'
+		});
+		const text = digestSlackText({
+			sections: [{ conferenceId: 'c1', conferenceTitle: 'MUN', entries: [many] }],
+			origin: 'https://app.test',
+			test: false
+		});
+		expect(text).not.toContain(`Paper ${DIGEST_REVIEWED_PAPERS_LISTED}`);
+		expect(text.split('\n').filter((line) => line.includes('◦'))).toHaveLength(
+			DIGEST_REVIEWED_PAPERS_LISTED + 1
+		);
 	});
 });

@@ -421,6 +421,15 @@ const paperUrl = ({
 	paperId: string;
 }) => `${origin}/dashboard/${conferenceId}/paperhub/${paperId}`;
 
+/** How many of the papers the member reviewed a summary lists; the section has the rest. */
+export const DIGEST_REVIEWED_PAPERS_LISTED = 20;
+
+/** The listed papers of an entry and how many more the section holds. */
+const listedPapers = (papers: readonly ChangedReviewedPaper[]) => ({
+	listed: papers.slice(0, DIGEST_REVIEWED_PAPERS_LISTED),
+	more: Math.max(0, papers.length - DIGEST_REVIEWED_PAPERS_LISTED)
+});
+
 /**
  * The mail's list items of an entry: its line, and for the papers the member reviewed a linked
  * line leading to "Papers you reviewed" and one per paper, linking to it. `prefix` leads the first
@@ -439,12 +448,17 @@ export function digestItems({
 }): MailItem[] {
 	const line = `${prefix}${digestLine(entry)}`;
 	if (entry.kind !== 'reviewedPapers') return [line];
+	const section = `${origin}${reviewedPapersPath(conferenceId)}`;
+	const { listed, more } = listedPapers(entry.papers);
 	return [
-		{ text: line, url: `${origin}${reviewedPapersPath(conferenceId)}` },
-		...entry.papers.map((paper) => ({
+		{ text: line, url: section },
+		...listed.map((paper) => ({
 			text: `– ${paper.describe()}`,
 			url: paperUrl({ origin, conferenceId, paperId: paper.paperId })
-		}))
+		})),
+		...(more > 0
+			? [{ text: `– ${m.digestMoreReviewedPapers({ count: more })}`, url: section }]
+			: [])
 	];
 }
 
@@ -460,12 +474,17 @@ const slackEntryLines = ({
 }) => {
 	const line = slackEscape(digestLine(entry));
 	if (entry.kind !== 'reviewedPapers') return [`• ${line}`];
+	const section = `${origin}${reviewedPapersPath(conferenceId)}`;
+	const { listed, more } = listedPapers(entry.papers);
 	return [
-		`• <${origin}${reviewedPapersPath(conferenceId)}|${line}>`,
-		...entry.papers.map(
+		`• <${section}|${line}>`,
+		...listed.map(
 			(paper) =>
 				`    ◦ <${paperUrl({ origin, conferenceId, paperId: paper.paperId })}|${paper.describe(slackEscape)}>`
-		)
+		),
+		...(more > 0
+			? [`    ◦ <${section}|${slackEscape(m.digestMoreReviewedPapers({ count: more }))}>`]
+			: [])
 	];
 };
 

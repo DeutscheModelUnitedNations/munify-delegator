@@ -126,7 +126,9 @@
 									{:else if nonStateActor}
 										<Flag size="xs" nsa={true} icon={nonStateActor.icon} />
 									{/if}
-									<span class="truncate max-w-40">{paperEntityName(row.paper.delegation)}</span>
+									<span class="truncate max-w-40"
+										>{paperEntityName(row.paper.delegation) ?? m.paper()}</span
+									>
 								</a>
 								<ReviewInProgressMarker drafts={othersDrafts.get(row.paperId)} />
 							</span>
