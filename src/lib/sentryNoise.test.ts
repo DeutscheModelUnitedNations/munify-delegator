@@ -193,6 +193,9 @@ describe('clientNoiseFilter', () => {
 			]
 		});
 		expect(await dropFailedFetches(event, { originalException: masked })).toBe(null);
+		// urql's `[Network] [GraphQL] Unexpected error.`: the same answer as the network error (#837)
+		const wrapped = new CombinedError({ networkError: masked });
+		expect(await dropFailedFetches(event, { originalException: wrapped })).toBe(null);
 	});
 
 	test('drops refusals the API worded for the person, with a warning (#734)', async () => {
@@ -561,8 +564,11 @@ describe('clientErrorHandler', () => {
 			]
 		});
 		await handle({ error: masked });
+		const wrapped = new CombinedError({ networkError: masked });
+		await handle({ error: wrapped });
 		expect(report).not.toHaveBeenCalled();
 		expect(warn).toHaveBeenCalledWith('A resolver failed, the API reported it', masked);
+		expect(warn).toHaveBeenCalledWith('A resolver failed, the API reported it', wrapped);
 	});
 
 	test('only warns about a refusal the API worded for the person (#734)', async () => {
