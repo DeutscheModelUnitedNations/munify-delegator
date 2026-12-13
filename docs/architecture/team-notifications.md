@@ -139,8 +139,18 @@ Whoever sent a review of a paper hears of what happens to it afterwards, without
   The webhook follows the follow rules (`mcpEnabled`, `withoutDrafted`, links only, no names:
   `reviewedPapersChanged` payload in `webhookRules.ts`). Runs after a new version or review
   (`announcePaperChange`) and in the sweep.
-- **Summary**: its own line ("Papers you reviewed: n with news"), and those papers are not counted
-  again under committee or agenda item (`changedReviewedPapersOf`).
+- **Links**: each line of a mail or Slack notice names type, agenda item, committee and delegation
+  and links to its paper; the button opens "Papers you reviewed" in the paper hub
+  (`reviewedPapersPath`, `?view=team#reviewed-by-me`). Mail list items take `{ text, url }`
+  (`MailItem`).
+- **Summary**: its own line ("Papers you reviewed: n with news", linking to the section) with one
+  linked line per paper below (`changedPapers` → `ChangedReviewedPaper`, `digestItems`), and those
+  papers are not counted again under committee or agenda item (`changedReviewedPapersOf`).
+- **In the app**: "Papers you reviewed" on top of the paper hub's team view
+  (`ReviewedByMeSection.svelte`, `myReviewedPapers`, rule in `#api/handlers/paper/reviewedByMe.ts`):
+  papers whose authors handed in a version after the caller's last review that nobody has reviewed
+  since (team-saved versions don't count) wait for a follow-up review, the rest are collapsed below.
+  Independent of the notification settings.
 - **Hint**: `createPaperReview` answers `showReviewedPapersHint` true once per person, after their
   first review (`hint_shown_at`, written in the review's transaction); the paper page then points to
   the settings.

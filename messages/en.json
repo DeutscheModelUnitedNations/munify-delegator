@@ -5497,6 +5497,8 @@
 	"tourPaperhubTeamMyStatsTitle": "Your review stats",
 	"tourPaperhubTeamPapersBody": "Every committee is a row you can expand, the introduction papers have one of their own. On the right you see the papers per status and the share that already has a review, and the hand counts topics that need help. Expand a committee and an agenda item and start the tour again to have the table explained too.",
 	"tourPaperhubTeamPapersTitle": "Committees and agenda items",
+	"tourPaperhubTeamReviewedByMeBody": "These are the papers you reviewed. On top are those whose delegation has since handed in a new version nobody has reviewed yet; they leave once somebody reviews them. Expand the rest below. The notifications about papers you reviewed lead here.",
+	"tourPaperhubTeamReviewedByMeTitle": "Papers you reviewed",
 	"tourPaperhubTeamSectionsBody": "Papers holds the lists to review from. Flag Collection, Reviewer Leaderboard and Detailed Paper Statistics show how far the team has got.",
 	"tourPaperhubTeamSectionsTitle": "Papers and progress",
 	"tourPaperhubTeamStatusBody": "Submitted waits for its first review. Revised means the delegation resubmitted after a review and the paper waits for you again. With Revisions requested it is the delegation's turn, Accepted is done.",

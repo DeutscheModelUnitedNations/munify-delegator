@@ -5497,6 +5497,8 @@
 	"tourPaperhubTeamMyStatsTitle": "Deine Bewertungsstatistik",
 	"tourPaperhubTeamPapersBody": "Jedes Gremium ist eine aufklappbare Zeile, die Vorstellungspapiere stehen in einer eigenen. Rechts siehst du die Papiere je Status und in Prozent, wie viele schon Feedback haben, die Hand zählt Themen, die Hilfe brauchen. Klappe ein Gremium und einen Tagesordnungspunkt auf und starte die Tour erneut, dann erklärt sie dir auch die Tabelle.",
 	"tourPaperhubTeamPapersTitle": "Gremien und Tagesordnungspunkte",
+	"tourPaperhubTeamReviewedByMeBody": "Hier stehen die Papiere, die du korrigiert hast. Oben die, zu denen die Delegation danach eine neue Version eingereicht hat, die noch niemand korrigiert hat; sie verschwinden, sobald jemand sie korrigiert. Die übrigen klappst du darunter auf. Die Benachrichtigungen zu deinen korrigierten Papieren führen hierher.",
+	"tourPaperhubTeamReviewedByMeTitle": "Papiere, die du korrigiert hast",
 	"tourPaperhubTeamSectionsBody": "Unter Papiere stehen die Listen zum Begutachten. Flaggensammlung, Rangliste der Bewertenden und Detaillierte Paper-Statistiken zeigen, wie weit das Team ist.",
 	"tourPaperhubTeamSectionsTitle": "Papiere und Fortschritt",
 	"tourPaperhubTeamStatusBody": "Eingereicht wartet auf das erste Feedback. Überarbeitet heißt, die Delegation hat nach einem Feedback eine Aktualisierung eingereicht, und das Papier wartet wieder auf euch. Bei Überarbeitungen angefordert ist die Delegation am Zug, Akzeptiert ist fertig.",

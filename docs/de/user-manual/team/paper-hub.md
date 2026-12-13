@@ -54,9 +54,18 @@ Eine Frist für Papiere kennt DELEGATOR nicht. Teile sie den Teilnehmenden selbs
 
 ## Die Teamansicht {#team-view}
 
-Oben steht die **Papier-Status Übersicht**: wie viele Papiere eingereicht, überarbeitet, zur Überarbeitung zurückgegeben und akzeptiert sind, und unter **Deine Bewertungsstatistik** deine eigenen **Erstbewertungen** und **Folgebewertungen**. Daneben liegen der **Fokus-Modus** und **Textbausteine verwalten**.
+Hast du in dieser Konferenz schon Papiere korrigiert, steht ganz oben **Papiere, die du korrigiert hast** (siehe [Papiere, die du korrigiert hast](#reviewed-by-me)). Darunter steht die **Papier-Status Übersicht**: wie viele Papiere eingereicht, überarbeitet, zur Überarbeitung zurückgegeben und akzeptiert sind, und unter **Deine Bewertungsstatistik** deine eigenen **Erstbewertungen** und **Folgebewertungen**. Daneben liegen der **Fokus-Modus** und **Textbausteine verwalten**.
 
 Darunter wählst du zwischen **Papiere**, **Flaggensammlung**, **Rangliste der Bewertenden** und **Detaillierte Paper-Statistiken**.
+
+### Papiere, die du korrigiert hast {#reviewed-by-me}
+
+Hier stehen alle Papiere, die du in dieser Konferenz korrigiert hast, mit **Land**, **Gremium**, **Tagesordnungspunkt**, **Typ** und **Deine letzte Bewertung**. Ein Klick auf das Land öffnet das Papier.
+
+- **Oben** stehen die Papiere, die auf eine Nachkorrektur warten: Die Delegation hat nach deiner letzten Korrektur eine neue Version eingereicht, und noch niemand hat sie korrigiert. **Neue Version seit** nennt, wann sie kam; die, die am längsten wartet, steht oben. Versionen, die das Team speichert, zählen nicht. Sobald irgendjemand die neue Version korrigiert, verschwindet das Papier von hier, auch wenn nicht du es warst.
+- **Weitere Papiere, die du korrigiert hast** klappt die übrigen auf, mit ihrem aktuellen **Status**, die zuletzt korrigierten zuerst.
+
+Arbeitet schon jemand anderes an einer Korrektur der neuen Version, zeigt das Symbol neben dem Land wer (siehe [Wer gerade begutachtet](#reviews-in-progress)). Die Benachrichtigungen zu deinen korrigierten Papieren führen mit ihrem Knopf hierher, jede Zeile darin zu ihrem Papier (siehe [Papiere, die du korrigiert hast](./communication#reviewed-papers)).
 
 ### Die Papierlisten {#paper-lists}
 

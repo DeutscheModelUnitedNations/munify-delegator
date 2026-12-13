@@ -54,9 +54,18 @@ DELEGATOR knows no deadline for papers. Tell participants yourself and close sub
 
 ## The team view {#team-view}
 
-At the top is the **Paper Status Overview**: how many papers are submitted, revised, sent back for revisions and accepted, and under **Your Review Stats** your own **First Reviews** and **Follow-up Reviews**. Next to it are **Focus Mode** and **Manage Snippets**.
+If you already reviewed papers in this conference, **Papers you reviewed** comes first (see [Papers you reviewed](#reviewed-by-me)). Below it is the **Paper Status Overview**: how many papers are submitted, revised, sent back for revisions and accepted, and under **Your Review Stats** your own **First Reviews** and **Follow-up Reviews**. Next to it are **Focus Mode** and **Manage Snippets**.
 
 Below, you choose between **Papers**, **Flag Collection**, **Reviewer Leaderboard** and **Detailed Paper Statistics**.
+
+### Papers you reviewed {#reviewed-by-me}
+
+This lists every paper you reviewed in this conference, with **Country**, **Committee**, **Agenda item**, **Type** and **Your last verdict**. Clicking the country opens the paper.
+
+- **On top** are the papers waiting for a follow-up review: the delegation handed in a new version after your last review, and nobody has reviewed it yet. **New version since** says when it came; the one waiting longest is first. Versions the team saves do not count. As soon as anybody reviews the new version, the paper leaves this list, even if it was not you.
+- **Other papers you reviewed** expands the rest, with their current **Status**, the most recently reviewed first.
+
+If somebody else is already working on a review of the new version, the icon next to the country tells who (see [Who is reviewing](#reviews-in-progress)). The notifications about papers you reviewed lead here with their button, and each line in them to its paper (see [Papers you reviewed](./communication#reviewed-papers)).
 
 ### The paper lists {#paper-lists}
 

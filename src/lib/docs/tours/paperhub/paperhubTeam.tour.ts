@@ -20,6 +20,12 @@ export const paperhubTeamTour: Tour = {
 			side: 'bottom'
 		},
 		{
+			anchor: 'paperhub.team.reviewed-by-me',
+			title: () => m.tourPaperhubTeamReviewedByMeTitle(),
+			body: () => m.tourPaperhubTeamReviewedByMeBody(),
+			side: 'bottom'
+		},
+		{
 			anchor: 'paperhub.team.status',
 			title: () => m.tourPaperhubTeamStatusTitle(),
 			body: () => m.tourPaperhubTeamStatusBody(),

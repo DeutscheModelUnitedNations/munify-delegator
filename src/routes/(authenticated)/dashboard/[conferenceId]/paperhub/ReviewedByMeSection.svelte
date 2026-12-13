@@ -25,10 +25,17 @@
 
 	let { conferenceId }: Props = $props();
 
-	// Other reviewers' drafts per paper, the same query as the paper tables below ask (cached).
-	const othersDrafts = $derived(
-		draftsByPaper(
-			await client.liveQuery.reviewDraftsInProgress({
+	// Other reviewers' drafts per paper: the same query the paper tables below ask (cached).
+	const [reviewed, drafts] = $derived(
+		await Promise.all([
+			client.liveQuery.myReviewedPapers({
+				__args: { conferenceId },
+				paperId: true,
+				myLastVerdict: true,
+				myLastReviewedAt: true,
+				waitingSince: true
+			}),
+			client.liveQuery.reviewDraftsInProgress({
 				__args: { conferenceId },
 				paperId: true,
 				reviewerId: true,
@@ -37,18 +44,9 @@
 				startedAt: true,
 				lastChangedAt: true
 			})
-		)
+		])
 	);
-
-	const reviewed = $derived(
-		await client.liveQuery.myReviewedPapers({
-			__args: { conferenceId },
-			paperId: true,
-			myLastVerdict: true,
-			myLastReviewedAt: true,
-			waitingSince: true
-		})
-	);
+	const othersDrafts = $derived(draftsByPaper(drafts));
 	const paperIds = $derived(reviewed.map((entry) => entry.paperId));
 
 	// An empty id list matches no paper.
@@ -98,7 +96,10 @@
 {/snippet}
 
 {#snippet table(list: Row[], waiting: boolean)}
-	<div class="overflow-x-auto">
+	<div
+		class="overflow-x-auto"
+		data-testid={waiting ? 'reviewed-by-me-waiting' : 'reviewed-by-me-others'}
+	>
 		<table class="table table-sm">
 			<thead>
 				<tr class="text-xs text-base-content/60">
