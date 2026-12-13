@@ -951,6 +951,11 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: ['anonymizedName', 'firstReviews', 'isCurrentUser', 'totalReviews']
 	},
 	MyReviewStats: { visible: ['firstReviews', 'followUpReviews', 'totalReviews'] },
+	ReviewedPaper: {
+		// A paper the caller reviewed: its id, their own last verdict and when, and since when a new
+		// version waits; nothing about the people.
+		visible: ['paperId', 'myLastVerdict', 'myLastReviewedAt', 'waitingSince']
+	},
 	CreatePaperReviewResult: { visible: ['pieceUnlocked', 'reviewId', 'showReviewedPapersHint'] },
 	FlagCollectionStats: {
 		visible: ['completedFlags', 'foundPieces', 'totalFlags', 'totalPieces', 'unlockedPieces']
