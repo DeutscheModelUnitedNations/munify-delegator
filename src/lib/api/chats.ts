@@ -117,6 +117,11 @@ export function fetchChatMessages({ chatId, limit }: { chatId: string; limit: nu
 		authorName: true,
 		authorParticipantId: true,
 		paperId: true,
+		// a card the team sent instead of text (`ChatWidgetCard`)
+		widget: true,
+		widgetCalendarEntryId: true,
+		widgetGuidePageId: true,
+		widgetInbox: true,
 		// participant care's record of a message it hid; the parties read only that it was
 		hiddenAt: true,
 		hiddenByName: true,

@@ -5,6 +5,7 @@ import { PERSONA_NATION } from './conference';
 import type { SeedBatch } from './batch';
 import type { ConferenceSeed } from './context';
 import { teamMemberId } from './team';
+import type { ChatWidget } from '#lib/chatWidgets/catalog';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -45,6 +46,13 @@ interface SeedMessage {
 	paperId?: string;
 	/** Hidden by participant care under a report, that many minutes ago */
 	hidden?: { by: DevAccountSub; reportId: string; reason: string; minutesAgo: number };
+	/** A widget the team sent (`body` then stays empty), with the inbox a referral points to */
+	widget?: { kind: ChatWidget; inbox?: Inbox };
+}
+
+/** The widget columns of a seeded message; a referral names its inbox. */
+function widgetColumns(widget: SeedMessage['widget']) {
+	return widget ? { widget: widget.kind, widgetInbox: widget.inbox } : {};
 }
 
 /**
@@ -198,6 +206,7 @@ export function addMessages(cs: ConferenceSeed) {
 				authorParticipantId:
 					'participant' in message.from ? participantId(message.from.participant) : null,
 				teamAuthorUserId: 'team' in message.from ? message.from.team : null,
+				...widgetColumns(message.widget),
 				...(message.hidden
 					? {
 							hiddenAt: at(message.hidden.minutesAgo),
@@ -464,6 +473,23 @@ export function addMessages(cs: ConferenceSeed) {
 		id: 'care-waiting',
 		chat: teamChat('dev-delegate', 'PARTICIPANT_CARE'),
 		messages: [
+			// earlier answers of the team as widgets: the payment's status and where committee questions go
+			...(cs.conference.unlockPayments
+				? [
+						{
+							from: { team: 'dev-team-care' as const },
+							minutesAgo: 3 * 60,
+							body: '',
+							widget: { kind: 'PAYMENT' as const }
+						}
+					]
+				: []),
+			{
+				from: { team: 'dev-team-care' },
+				minutesAgo: 3 * 60 - 1,
+				body: '',
+				widget: { kind: 'INBOX_REFERRAL', inbox: 'CHAIR' }
+			},
 			{
 				from: { participant: 'dev-delegate' },
 				minutesAgo: 50,

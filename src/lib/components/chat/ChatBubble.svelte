@@ -8,6 +8,7 @@
 	hide each message not hidden yet.
 -->
 <script lang="ts">
+	import type { WidgetMessageFields } from './widgets/widgetContext';
 	import { resolve } from '$app/paths';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
@@ -15,9 +16,10 @@
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import ChatMessageText from './ChatMessageText.svelte';
+	import ChatWidgetCard from './widgets/ChatWidgetCard.svelte';
 
 	interface Props {
-		messages: readonly {
+		messages: readonly (WidgetMessageFields & {
 			id: string;
 			body: string | null;
 			createdAt: Date | string;
@@ -25,18 +27,31 @@
 			hiddenAt?: Date | string | null;
 			hiddenByName?: string | null;
 			hiddenReason?: string | null;
-		}[];
+		})[];
 		own: boolean;
 		/** The name heading the bubble, where one is shown */
 		author?: string;
 		/** Follows a bubble of the same author, so it sits closer */
 		continues: boolean;
 		conferenceId: string;
+		/**
+		 * The participant of a team chat, whose state a widget shows, and whether the reader is
+		 * that participant (their widgets' buttons work)
+		 */
+		widgetReader?: { participantId: string | null; live: boolean };
 		/** Participant care reviewing the chat: hides one of these messages */
 		onHide?: (messageId: string) => void;
 	}
 
-	let { messages, own, author, continues, conferenceId, onHide }: Props = $props();
+	let {
+		messages,
+		own,
+		author,
+		continues,
+		conferenceId,
+		widgetReader = { participantId: null, live: false },
+		onHide
+	}: Props = $props();
 
 	const last = $derived(messages.at(-1));
 	const lastWritten = $derived(last ? new Date(last.createdAt) : null);
@@ -81,19 +96,32 @@
 				{#if index === 0 && author}
 					<span class={['mb-0.5 block text-xs font-semibold', look.author]}>{author}</span>
 				{/if}
-				{#if message.paperId}
-					<a
-						href={resolve(`dashboard/${conferenceId}/paperhub/${message.paperId}`)}
-						class={[
-							'mb-1.5 flex items-center gap-1.5 rounded-box px-2 py-1 text-xs font-medium',
-							look.paper
-						]}
-					>
-						<i aria-hidden="true" class="ph-duotone ph-file-text"></i>
-						{m.chatAboutPaper()}
-					</a>
+				{#if message.widget}
+					<ChatWidgetCard
+						widget={message.widget}
+						{conferenceId}
+						participantId={widgetReader.participantId}
+						live={widgetReader.live}
+						calendarEntryId={message.widgetCalendarEntryId}
+						guidePageId={message.widgetGuidePageId}
+						paperId={message.paperId}
+						inbox={message.widgetInbox}
+					/>
+				{:else}
+					{#if message.paperId}
+						<a
+							href={resolve(`dashboard/${conferenceId}/paperhub/${message.paperId}`)}
+							class={[
+								'mb-1.5 flex items-center gap-1.5 rounded-box px-2 py-1 text-xs font-medium',
+								look.paper
+							]}
+						>
+							<i aria-hidden="true" class="ph-duotone ph-file-text"></i>
+							{m.chatAboutPaper()}
+						</a>
+					{/if}
+					<ChatMessageText {message} onHide={onHide ? () => onHide(message.id) : undefined} />
 				{/if}
-				<ChatMessageText {message} onHide={onHide ? () => onHide(message.id) : undefined} />
 			</div>
 		{/each}
 		{#if lastWritten}

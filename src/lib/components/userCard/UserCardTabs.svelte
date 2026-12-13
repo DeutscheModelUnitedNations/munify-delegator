@@ -18,6 +18,7 @@
 		registration: { icon: 'ph-chair', label: () => m.userCardTabRegistrationSeat() },
 		formalities: { icon: 'ph-clipboard-text', label: () => m.userCardTabFormalitiesAccess() },
 		program: { icon: 'ph-calendar-dots', label: () => m.userCardTabProgramPapers() },
+		chat: { icon: 'ph-chats-circle', label: () => m.userCardTabChat() },
 		history: { icon: 'ph-clock-counter-clockwise', label: () => m.userCardTabHistory() },
 		account: { icon: 'ph-key', label: () => m.userCardTabAccount() }
 	};

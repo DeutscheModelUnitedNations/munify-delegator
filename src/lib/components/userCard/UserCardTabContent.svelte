@@ -6,6 +6,7 @@
 	import ProgramTab from './tabs/ProgramTab.svelte';
 	import HistoryTab from './tabs/HistoryTab.svelte';
 	import AccountTab from './tabs/AccountTab.svelte';
+	import ChatTab from './tabs/ChatTab.svelte';
 
 	/** What one tab of the card shows, for the person's part in the conference. */
 	interface Props {
@@ -33,6 +34,8 @@
 		applying: boolean;
 		/** The caller may read the log of changes to logins in this conference */
 		accountLog: boolean;
+		/** The person's participant row, which their chats are with */
+		participantId: string | undefined;
 	}
 
 	let {
@@ -50,7 +53,8 @@
 		papers,
 		waiting,
 		applying,
-		accountLog
+		accountLog,
+		participantId
 	}: Props = $props();
 </script>
 
@@ -70,6 +74,8 @@
 	<ProgramTab {userId} {conferenceId} {seat} {schedule} {papers} />
 {:else if tab === 'history'}
 	<HistoryTab {userId} {conferenceId} emails={inConference} {accountLog} />
+{:else if tab === 'chat' && participantId}
+	<ChatTab {conferenceId} {participantId} />
 {:else if tab === 'account'}
 	<AccountTab {userId} {conferenceId} />
 {/if}

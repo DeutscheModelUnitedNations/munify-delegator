@@ -71,6 +71,16 @@
 	const newestId = $derived(newest?.id ?? '');
 
 	const side = $derived(chat ? sideOf(chat) : 'REVIEW');
+
+	/** The team answering a team inbox sends widgets from it (`ChatComposer`) */
+	function widgetsOf(open: OpenChat) {
+		if (side !== 'TEAM' || open.kind !== 'TEAM' || !open.inbox) return undefined;
+		return {
+			conferenceId: open.conferenceId,
+			inbox: open.inbox,
+			participantId: open.participantId
+		};
+	}
 	let scroller = $state<HTMLDivElement>();
 	/** Close enough to the end to follow new messages; scrolled further up, the reader stays put */
 	let nearEnd = true;
@@ -208,6 +218,12 @@
 			{/if}
 		</div>
 
-		<ChatComposer chatId={chat.id} refusal={chat.writeRefusal ?? null} {paperId} {onPaperSent} />
+		<ChatComposer
+			chatId={chat.id}
+			refusal={chat.writeRefusal ?? null}
+			{paperId}
+			{onPaperSent}
+			widgets={widgetsOf(chat)}
+		/>
 	</section>
 {/if}

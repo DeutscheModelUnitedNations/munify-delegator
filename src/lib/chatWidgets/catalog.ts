@@ -41,7 +41,8 @@ export interface WidgetConference {
  * (`calendarEntry`, optional), its page (`guidePage`, required), one paper of the participant or
  * the paperhub (`paper`, optional), the inbox it sends the participant to (`inbox`, required).
  */
-export type WidgetParam = 'calendarEntry' | 'guidePage' | 'paper' | 'inbox';
+const WIDGET_PARAMS = ['calendarEntry', 'guidePage', 'paper', 'inbox'] as const;
+export type WidgetParam = (typeof WIDGET_PARAMS)[number];
 
 export interface ChatWidgetSpec {
 	widget: ChatWidget;
@@ -190,6 +191,16 @@ export interface WidgetParams {
 	inbox?: ChatInbox | null;
 }
 
+/** The arguments of `sendChatWidget` for `params`, leaving out what is not given. */
+export function widgetParamArgs(params: WidgetParams) {
+	return {
+		calendarEntryId: params.calendarEntryId ?? undefined,
+		guidePageId: params.guidePageId ?? undefined,
+		paperId: params.paperId ?? undefined,
+		inbox: params.inbox ?? undefined
+	};
+}
+
 /** Why a widget cannot go into a chat right now; null when it can. */
 export type WidgetRefusal = 'NOT_IN_INBOX' | 'NOT_AVAILABLE' | 'PARAMS';
 
@@ -220,7 +231,7 @@ export function paramsFit({ widget, params }: { widget: ChatWidget; params: Widg
 		paper: Boolean(params.paperId),
 		inbox: Boolean(params.inbox)
 	};
-	const extra = (Object.keys(given) as WidgetParam[]).some((key) => given[key] && key !== param);
+	const extra = WIDGET_PARAMS.some((key) => given[key] && key !== param);
 	if (extra) return false;
 	if (param === 'guidePage' && !given.guidePage) return false;
 	if (param === 'inbox') {
@@ -253,4 +264,9 @@ export function matchesSearch({ spec, search }: { spec: ChatWidgetSpec; search: 
 	if (words.length === 0) return true;
 	const haystack = `${spec.title()} ${spec.description()} ${spec.keywords()}`.toLocaleLowerCase();
 	return words.every((word) => haystack.includes(word));
+}
+
+/** The inboxes a referral sent from `from` may point to: every other one. */
+export function referralTargets(from: ChatInbox): ChatInbox[] {
+	return REFERRAL_INBOXES.filter((inbox) => inbox !== from);
 }

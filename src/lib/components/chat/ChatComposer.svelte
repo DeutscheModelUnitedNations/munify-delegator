@@ -31,7 +31,9 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { hasErrorCode } from '#lib/api/errorCodes';
 	import { markErrorShown } from '#lib/utils/toast';
+	import type { ChatInbox } from '#lib/helpers/chat';
 	import MessagingTermsModal from './MessagingTermsModal.svelte';
+	import ChatWidgetPopover from './widgets/ChatWidgetPopover.svelte';
 	import { chatSendError } from './inboxChoice';
 
 	interface Props {
@@ -39,9 +41,15 @@
 		refusal: string | null;
 		paperId?: string | null;
 		onPaperSent?: () => void;
+		/**
+		 * The team answering a team chat: the plus opens the widget picker (`ChatWidgetPicker`) for
+		 * this inbox and participant. Participants never get it.
+		 */
+		widgets?: { conferenceId: string; inbox: ChatInbox; participantId: string | null };
 	}
 
-	let { chatId, refusal, paperId = null, onPaperSent = () => {} }: Props = $props();
+	let { chatId, refusal, paperId = null, onPaperSent = () => {}, widgets }: Props = $props();
+	let pickerOpen = $state(false);
 
 	let draft = $state(untrack(() => drafts.get(chatId) ?? ''));
 	$effect(() => {
@@ -125,7 +133,7 @@
 </script>
 
 <!-- on a wide screen the field keeps to the column the messages stay in -->
-<footer class="px-3 pt-1 pb-3 *:mx-auto *:max-w-4xl sm:px-5">
+<footer class="relative px-3 pt-1 pb-3 *:mx-auto *:max-w-4xl sm:px-5">
 	{#if refusal}
 		<p
 			class="bg-base-200 text-base-content/70 flex items-start gap-2 rounded-box px-3 py-2.5 text-sm"
@@ -168,6 +176,7 @@
 				</div>
 			</div>
 		{/if}
+		<ChatWidgetPopover {chatId} {widgets} bind:open={pickerOpen} onSent={() => field?.focus()} />
 		<!-- field and button share one surface; the ring shows where typing goes -->
 		<form
 			class="bg-base-200 focus-within:ring-primary flex items-end gap-2 rounded-box py-1.5 pr-1.5 pl-3 ring-1 ring-transparent transition-shadow"
@@ -176,6 +185,19 @@
 				void send();
 			}}
 		>
+			{#if widgets}
+				<button
+					type="button"
+					class="btn btn-ghost btn-sm btn-square text-primary mb-0.5 -ml-1.5"
+					aria-label={m.chatWidgetPickerOpen()}
+					aria-haspopup="dialog"
+					aria-expanded={pickerOpen}
+					onclick={() => (pickerOpen = !pickerOpen)}
+					data-testid="chat-widget-open"
+				>
+					<i aria-hidden="true" class="ph-bold ph-plus"></i>
+				</button>
+			{/if}
 			<textarea
 				bind:this={field}
 				bind:value={draft}

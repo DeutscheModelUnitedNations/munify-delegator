@@ -213,6 +213,14 @@ You see participants in the list by their role. Participant care also sees the n
 
 You start a new chat with **New message** once the assignment is released. You search for the person by country, committee or role. If several of your inboxes reach them, the app asks which one you write from.
 
+### Widgets {#widgets}
+
+The **plus** in the message field of an inbox's chat sends a widget: a ready-made card that answers a common question. You find the widget in the list, see a preview before sending and send it with **Send**. There are the state of the formalities, the certificate, payment and documents (only their state and a link to the start of their page, so nobody skips the instructions there), role and committee, the check-in, the next events or a single one, the venue, a guide page, the person's papers and the referral to another inbox. Only what is unlocked in the conference's current phase is offered.
+
+The card always shows the current state, and everybody sees it with their own rights. The person sees their own data. You see only what you may see anyway; the rest is greyed out and marked "Only the person themselves sees this.". Every card also explains where the person finds it themselves. The trusted persons only get widgets without personal data, so the person stays anonymous to them.
+
+Participant care also writes to a person straight from the [user card](./participants#user-card): the **Chat** tab shows their chat with participant care, with the plus for widgets. If there is none yet, you start it there with **Start chat**.
+
 ### From the paper hub
 
 In the [paper hub](./paper-hub) you write to the author of a paper directly. The button **Write to delegate** is on the paper and in the paper lists. It opens the person's chat with an inbox you answer that reaches them. If there are several, you pick one. Your next message links to the paper.

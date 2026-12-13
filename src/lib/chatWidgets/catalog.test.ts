@@ -5,6 +5,7 @@ import {
 	CHAT_WIDGET_SPECS,
 	matchesSearch,
 	paramsFit,
+	referralTargets,
 	widgetRefusal,
 	widgetsFor,
 	type WidgetConference
@@ -109,5 +110,16 @@ describe('matchesSearch', () => {
 		expect(matchesSearch({ spec, search: 'Zertifikat' })).toBe(true);
 		expect(matchesSearch({ spec, search: 'zert download' })).toBe(true);
 		expect(matchesSearch({ spec, search: 'kalender' })).toBe(false);
+	});
+});
+
+describe('referralTargets', () => {
+	it('points to every other inbox', () => {
+		expect(referralTargets('CHAIR')).toEqual([
+			'PARTICIPANT_CARE',
+			'CONSULTANT',
+			'ROLE_SUPPORT',
+			'TRUSTED_PERSON'
+		]);
 	});
 });

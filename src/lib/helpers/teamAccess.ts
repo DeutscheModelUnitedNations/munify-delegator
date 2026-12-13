@@ -1,6 +1,7 @@
 import type { TeamroleEnum } from '#lib/api/rumbleClient/client';
 import {
 	CONFERENCE_CONTENT_ROLES,
+	PAPER_ROLES,
 	PARTICIPANT_CARE_ROLES,
 	PROJECT_MANAGEMENT_ROLES,
 	SEAT_PLANNING_ROLES
@@ -62,6 +63,10 @@ export const canReadAccountLog = (access: TeamAccess) =>
 export const canManageTableViews = (access: TeamAccess) =>
 	hasAnyRole({ access, roles: PARTICIPANT_CARE_ROLES });
 
+/** Answering the participant care inbox of the conference's chat (`assertHoldsInbox`) */
+export const canAnswerCareInbox = (access: TeamAccess) =>
+	hasAnyRole({ access, roles: PARTICIPANT_CARE_ROLES });
+
 /** Changing who takes part in what way (`manageParticipants`) */
 export const canManageParticipants = (access: TeamAccess) =>
 	hasAnyRole({ access, roles: PARTICIPANT_CARE_ROLES });
@@ -73,3 +78,6 @@ export const canManageEmails = (access: TeamAccess) =>
 /** Storing an access card on a person's status, which the scanner's badge option does */
 export const canWriteAccessCards = (access: TeamAccess) =>
 	hasAnyRole({ access, roles: PARTICIPANT_CARE_ROLES });
+
+/** Reading and reviewing the conference's papers (`reviewPapers`) */
+export const canReviewPapers = (access: TeamAccess) => hasAnyRole({ access, roles: PAPER_ROLES });
