@@ -329,6 +329,21 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 		rows: (subject) =>
 			db.select().from(s.scanDelivery).where(eq(s.scanDelivery.userId, subject.userId))
 	}),
+	unassignedScan: exported(s.unassignedScan, {
+		title: m.dataExportTableUnassignedScan,
+		columns: {
+			...ROW,
+			userId: KEEP,
+			accessName: KEEP,
+			fileName: KEEP,
+			page: KEEP,
+			fileId: { omit: 'the page their scanner delivered, which may be another person’s document' },
+			reason: KEEP,
+			conferenceId: KEEP
+		},
+		rows: (subject) =>
+			db.select().from(s.unassignedScan).where(eq(s.unassignedScan.userId, subject.userId))
+	}),
 	scanTask: excluded(
 		'the processing steps of files their scanner delivered; the pages are other people’s documents'
 	),

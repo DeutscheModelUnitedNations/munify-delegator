@@ -326,25 +326,23 @@ export async function scannedPage({
 		: { bytes: await scannerPdf({ jpeg, size: sheet.getSize() }), mimeType: 'application/pdf' };
 }
 
-/** A photo nothing can be read off. */
-function blurredPhoto() {
+/** A photo nothing can be read off, with a line saying what it is meant to show. */
+export function blurredPhoto(text = 'Seed: unscharfes Foto') {
 	const canvas = createCanvas(620, 877);
 	const context = canvas.getContext('2d');
 	context.fillStyle = '#b8b4aa';
 	context.fillRect(0, 0, canvas.width, canvas.height);
 	context.fillStyle = '#8f8b82';
 	context.font = '28px sans-serif';
-	context.fillText('Seed: unscharfes Foto', 60, 120);
+	context.fillText(text, 60, 120);
 	return canvas.toBuffer('image/png');
 }
 
-/** A page without a code, which says nothing of what it is. */
-async function extraPage() {
+/** A page without a code, with a line saying what it is meant to show. */
+export async function extraPage(text = 'Seed: Anschreiben ohne Code') {
 	const pdf = await PDFDocument.create();
 	const font = await pdf.embedFont(StandardFonts.Helvetica);
-	pdf
-		.addPage([595, 842])
-		.drawText('Seed: Anschreiben ohne Code', { x: 60, y: 760, size: 18, font });
+	pdf.addPage([595, 842]).drawText(text, { x: 60, y: 760, size: 18, font });
 	return pdf.save();
 }
 

@@ -5892,9 +5892,19 @@ type Mutation {
   ): Boolean!
 
   """
+  Empties the caller's queue of pages that came to nobody; answers how many went.
+  """
+  dismissAllUnassignedScans: Int!
+
+  """
   Marks a suggested group of similar school names as no duplicates (participant care), so it is not suggested again.
   """
   dismissSchoolSuggestion(id: ID!): Boolean!
+
+  """
+  Removes a page from the caller's queue of pages that came to nobody. NOT_FOUND unless it is in it.
+  """
+  dismissUnassignedScan(id: ID!): Boolean!
 
   """
   Answers the question for everybody holding a seat who has not answered it yet, with an option that still has room, so the options fill up evenly. Returns how many answers it gave; whoever found no room is left out. Participant care only (NOT_FOUND otherwise).
@@ -7546,6 +7556,15 @@ type MyScanners {
   Whether they manage the participants of some conference (project management and participant care), so a scanner of theirs could deliver.
   """
   allowed: Boolean!
+}
+
+"""The pages the caller's scanners delivered that came to nobody."""
+type MyUnassignedScans {
+  """The latest first."""
+  scans: [UnassignedScan!]!
+
+  """How many wait, also beyond those listed."""
+  total: Int!
 }
 
 """
@@ -9266,6 +9285,11 @@ type Query {
   What would keep the caller from signing up to the conference as a supervisor attending in person (`createConferenceSupervisor`): their profile and `supervisorMinAge`. Empty when nothing does; signing up as not attending is open either way.
   """
   mySupervisorSignupBlockers(conferenceId: ID!): [ApplicationBlocker!]!
+
+  """
+  The pages the caller's scanners delivered that could not be kept as anybody's scan (no code read, a code of another conference, a person not taking part, unreadable), so they see what went wrong. Each is removed after 30 days, or once dismissed.
+  """
+  myUnassignedScans: MyUnassignedScans!
 
   """
   The nations (named in the conference's language), non-state actors and roles sent to one bin, read when the team opens it. Participant care only (FORBIDDEN otherwise).
@@ -12270,6 +12294,11 @@ type Subscription {
   """
   myScanners: MyScanners!
 
+  """
+  The pages the caller's scanners delivered that could not be kept as anybody's scan (no code read, a code of another conference, a person not taking part, unreadable), so they see what went wrong. Each is removed after 30 days, or once dismissed.
+  """
+  myUnassignedScans: MyUnassignedScans!
+
   """Get a single nation by ID"""
   nation(id: ID!): Nation!
 
@@ -13065,6 +13094,48 @@ enum TeamroleEnum {
   PROJECT_MANAGEMENT
   REVIEWER
   TEAM_COORDINATOR
+}
+
+"""
+A page one of the caller's scanners delivered that could not be kept as anybody's scan.
+"""
+type UnassignedScan {
+  """
+  The conference its code names, where it names one the caller delivers into.
+  """
+  conferenceTitle: String
+
+  """When it was taken in."""
+  createdAt: DateTime!
+
+  """When it is removed."""
+  expiresAt: DateTime!
+
+  """The delivered file it is a page of."""
+  fileName: String!
+  id: ID!
+  mimeType: String!
+
+  """Which page of the file, from 1."""
+  page: Int!
+  reason: UnassignedscanreasonEnum!
+
+  """What the scanner was called that delivered it."""
+  scanner: String!
+
+  """In bytes."""
+  size: Int!
+
+  """The page straight from the bucket."""
+  url: String!
+}
+
+enum UnassignedscanreasonEnum {
+  failed
+  noCode
+  notRegistered
+  otherCode
+  pageUnreadable
 }
 
 type UnlockedPieceData {

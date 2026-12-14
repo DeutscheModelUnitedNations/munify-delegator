@@ -50,7 +50,9 @@ export {
 	scannerAccess,
 	scanDelivery,
 	scanTaskKind,
-	scanTask
+	scanTask,
+	unassignedScanReason,
+	unassignedScan
 } from './postal';
 export {
 	delegation,

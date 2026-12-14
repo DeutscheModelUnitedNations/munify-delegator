@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, rgb } from 'pdf-lib';
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import {
@@ -147,7 +147,8 @@ test('a batch of scans marks a signed contract in, unattended, and ignores pages
 
 test('a scanner delivers over WebDAV with a login of its owner, for all their conferences', async ({
 	page,
-	baseURL
+	baseURL,
+	browser
 }) => {
 	test.setTimeout(120_000);
 	await loginAs(page, fixedTestUser(E2E_PAPER_CARE_ID), {
@@ -211,6 +212,33 @@ test('a scanner delivers over WebDAV with a login of its owner, for all their co
 			file: { fileName: 'stapel_1.pdf' }
 		}
 	]);
+
+	// a page without a code waits in its owner's queue, with why, until they dismiss it
+	const letter = await PDFDocument.create();
+	letter
+		.addPage([595, 842])
+		.drawRectangle({ x: 60, y: 480, width: 320, height: 240, color: rgb(0.1, 0.1, 0.1) });
+	expect((await deliver(password, Buffer.from(await letter.save()))).status()).toBe(201);
+	const queue = setup.getByTestId('unassigned-scans');
+	const queued = queue.getByRole('listitem').filter({ hasText: /stapel\.pdf, (seite|page) 1/i });
+	await expect(queued).toBeVisible({ timeout: 60_000 });
+	await expect(queued).toContainText(/kein code erkannt|no code recognised/i);
+	await expect(queued).toContainText('E2E Kopierer');
+	// nobody else reads or dismisses it
+	const { scans } = (await gql(page, '{ myUnassignedScans { scans { id } } }')).data
+		.myUnassignedScans;
+	const other = await browser.newContext({ ignoreHTTPSErrors: true });
+	const grace = await other.newPage();
+	await loginAs(grace, fixedTestUser(E2E_PAPER_GRACE_ID), { startUrl: '/dashboard' });
+	const dismissed = await gql(grace, `mutation { dismissUnassignedScan(id: "${scans[0].id}") }`);
+	expect(dismissed.errors?.[0]?.extensions?.code).toBe('NOT_FOUND');
+	const theirs = await gql(grace, '{ myUnassignedScans { total } }');
+	expect(theirs.data.myUnassignedScans.total).toBe(0);
+	await other.close();
+	await queued
+		.getByRole('button', { name: /stapel\.pdf, seite 1 entfernen|dismiss stapel\.pdf, page 1/i })
+		.click();
+	await expect(queued).toHaveCount(0);
 
 	// a device of its own has a login of its own, and revoking one leaves the other
 	await setup.getByLabel(/name des geräts|name of the device/i).fill('E2E Zweitgerät');

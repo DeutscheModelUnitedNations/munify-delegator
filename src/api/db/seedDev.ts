@@ -41,6 +41,7 @@ import { addBulk, bulkScale } from './seed-dev/bulk';
 import { addCalendar } from './seed-dev/calendar';
 import { addPostalScans } from './seed-dev/postalScans';
 import { addScannerAccesses } from './seed-dev/scannerAccesses';
+import { addUnassignedScans } from './seed-dev/unassignedScans';
 import { addResolutions } from './seed-dev/resolutions';
 import { printOverview } from './seed-dev/overview';
 import {
@@ -101,6 +102,7 @@ addReviewerSnippets(batch);
 addMessagingAccountSettings(batch);
 addSlackWorkspaces(batch);
 addScannerAccesses(batch);
+await addUnassignedScans(batch);
 addDuplicateScenarioAccounts(batch);
 addGuideBasics(batch);
 

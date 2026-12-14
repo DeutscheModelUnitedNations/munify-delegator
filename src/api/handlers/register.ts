@@ -57,6 +57,7 @@ import './mcpAuditEntry/mcpAuditEntry';
 import './messagingTerms/messagingTerms';
 import './scanLookup/scanLookup';
 import './scannerAccess/scannerAccess';
+import './unassignedScan/unassignedScan';
 import './signedCode/signedCode';
 import './nsaCard/nsaCard';
 import './seatPlanning/seatPlanning';

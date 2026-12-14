@@ -4416,7 +4416,11 @@ export type Mutation = {
     supervisorId: ID,
     userId: ID
   }) => Boolean,
+  dismissAllUnassignedScans: Int,
   dismissSchoolSuggestion: (p: {
+    id: ID
+  }) => Boolean,
+  dismissUnassignedScan: (p: {
     id: ID
   }) => Boolean,
   distributeUnansweredSurvey: (p: {
@@ -5347,6 +5351,11 @@ export type MyReviewStats = {
 export type MyScanners = {
   accesses: () => ScannerAccess[],
   allowed: Boolean    
+};
+		
+export type MyUnassignedScans = {
+  scans: () => UnassignedScan[],
+  total: Int    
 };
 		
 export type NametagBin = {
@@ -6648,6 +6657,7 @@ export type Query = {
   mySupervisorSignupBlockers: (p: {
     conferenceId: ID
   }) => ApplicationBlocker[],
+  myUnassignedScans: () => MyUnassignedScans,
   nametagBinGroups: (p: {
     binCount: Int,
     conferenceId: ID,
@@ -8655,6 +8665,7 @@ export type Subscription = {
   }) => ReviewedPaper[],
   myReviewerSnippets: () => Reviewersnippet[],
   myScanners: () => MyScanners,
+  myUnassignedScans: () => MyUnassignedScans,
   nation: (p: {
     id: ID
   }) => Nation,
@@ -9417,6 +9428,22 @@ export type TeammemberinvitationWhereInputArgument = {
 		
 export type TeamroleEnum = "CONTENT_LEAD" | "MEMBER" | "PARTICIPANT_CARE" | "PROJECT_MANAGEMENT" | "REVIEWER" | "TEAM_COORDINATOR";
 		
+export type UnassignedScan = {
+  conferenceTitle: String | null,
+  createdAt: DateTime,
+  expiresAt: DateTime,
+  fileName: String,
+  id: ID,
+  mimeType: String,
+  page: Int,
+  reason: UnassignedscanreasonEnum,
+  scanner: String,
+  size: Int,
+  url: String    
+};
+		
+export type UnassignedscanreasonEnum = "failed" | "noCode" | "notRegistered" | "otherCode" | "pageUnreadable";
+		
 export type UnlockedPieceData = {
   flagAlpha2Code: String | null,
   flagAlpha3Code: String | null,
@@ -9828,7 +9855,7 @@ export const client = {
    */
   liveQuery: makeLiveQuery<Query, false, 'id'>({
 	  urqlClient,
-	  availableSubscriptions: new Set(["accountAction", "accountActions", "agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myReviewedPaperSetting", "myReviewedPapers", "myReviewerSnippets", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewDraftsInProgress", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
+	  availableSubscriptions: new Set(["accountAction", "accountActions", "agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myReviewedPaperSetting", "myReviewedPapers", "myReviewerSnippets", "myScanners", "myUnassignedScans", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewDraftsInProgress", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
 		schema,
     autoIncludeIdField: 'id'
   }),

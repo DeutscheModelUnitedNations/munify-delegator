@@ -3,6 +3,7 @@ import { m } from '#lib/paraglide/messages';
 /** Why a page, or the whole file, came to nothing, or not to all it could. */
 export type ScanProblemReason =
 	| 'noCode'
+	| 'pageNoCode'
 	| 'otherCode'
 	| 'otherPerson'
 	| 'notRegistered'
@@ -57,8 +58,41 @@ export function problemsOfPages({
 	return [...problems.values()];
 }
 
+/** Why a delivered page went to its owner's queue (`unassignedScan`). */
+export type UnassignedReason =
+	'noCode' | 'otherCode' | 'notRegistered' | 'pageUnreadable' | 'failed';
+
+const UNASSIGNED: ReadonlySet<ScanProblemReason> = new Set([
+	'otherCode',
+	'notRegistered',
+	'pageUnreadable',
+	'failed'
+] satisfies UnassignedReason[]);
+
+const isUnassigned = (reason: ScanProblemReason): reason is UnassignedReason =>
+	UNASSIGNED.has(reason);
+
+/**
+ * Whether a delivered page goes to its owner's queue, and why: it came to nobody, though it is no empty
+ * page. A page kept for somebody (also one whose fields were not readable) does not.
+ */
+export function unassignedReasonOf({
+	problem,
+	ignored
+}: Omit<PageResult, 'page'>):
+	(Pick<ScanProblem, 'conferenceId'> & { reason: UnassignedReason }) | undefined {
+	if (ignored === 'noCode') return { reason: 'noCode' };
+	if (!problem || !isUnassigned(problem.reason)) return undefined;
+	return { reason: problem.reason, conferenceId: problem.conferenceId };
+}
+
+/** Whether pages a problem names are in the scanner owner's queue (as far as they could be stored). */
+export const isQueuedProblem = ({ reason, pages }: Pick<ScanProblem, 'reason' | 'pages'>) =>
+	pages.length > 0 && (reason === 'pageNoCode' || isUnassigned(reason));
+
 const REASONS: Record<ScanProblemReason, () => string> = {
 	noCode: () => m.scanProblemNoCode(),
+	pageNoCode: () => m.scanProblemPageNoCode(),
 	otherCode: () => m.scanProblemOtherCode(),
 	otherPerson: () => m.scanProblemOtherPerson(),
 	notRegistered: () => m.scanProblemNotRegistered(),

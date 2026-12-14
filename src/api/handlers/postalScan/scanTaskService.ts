@@ -2,7 +2,8 @@ import { and, asc, eq, inArray, isNull, lte, max, min, sql, sum } from 'drizzle-
 import { db, schema, type Transaction } from '#api/db/db';
 import type { Deliverer } from '#api/handlers/scannerAccess/scannerAccessService';
 import { nanoid } from '#lib/helpers/nanoid';
-import type { PageResult } from '#lib/paperScan/intake/problems';
+import { unassignedReasonOf, type PageResult } from '#lib/paperScan/intake/problems';
+import { queueUnassignedPage } from '#api/handlers/unassignedScan/unassignedScanService';
 import { inTurn } from './deliveryTurns';
 
 /**
@@ -185,9 +186,21 @@ export async function hasPagesLeft(deliveryId: string, tx: Transaction | typeof 
 	return left !== undefined;
 }
 
-/** Marks a page done. Once it was the last, what finishes the file is due. */
+/**
+ * Marks a page done. One that came to nobody goes to its owner's queue with its file (`unassignedScan`), in
+ * the same go, so a page is queued once. Once it was the last, what finishes the file is due.
+ */
 export async function finishPage({ of, result }: { of: ScanTask; result: TaskResult }) {
-	const done = await db.transaction((tx) => markDone({ tx, of, result }));
+	const unassigned = unassignedReasonOf(result);
+	const done = await db.transaction(async (tx) => {
+		if (!(await markDone({ tx, of, result }))) return false;
+		if (unassigned && of.fileId) {
+			const { userId, accessName, fileName, page, fileId } = of;
+			const queued = { userId, accessName, fileName, page, fileId, ...unassigned };
+			await queueUnassignedPage({ tx, page: queued });
+		}
+		return true;
+	});
 	if (!done || (await hasPagesLeft(of.deliveryId))) return;
 	await db
 		.update(task)

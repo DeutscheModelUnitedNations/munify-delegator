@@ -17,6 +17,8 @@ vi.mock('$app/env/private', () => ({
 	NODE_ENV: 'test'
 }));
 vi.mock('$app/env', () => ({ building: false, dev: false }));
+// queued pages are announced to their owner's page, over Redis
+vi.mock('#api/pubsub', () => ({ unassignedScanPubsub: { created: vi.fn() } }));
 
 const PEOPLE = ['queue-test-a', 'queue-test-b'];
 const [a, b] = PEOPLE;
@@ -79,6 +81,12 @@ describe.skipIf(!url)('the tasks of delivered scans', () => {
 		return split;
 	}
 
+	const queuedOf = ({ userId, accessName, fileName }: ScanTask) => ({
+		userId,
+		accessName,
+		fileName
+	});
+
 	test('counts a person’s own files, gigabytes too', async () => {
 		const { countDeliveries } = await load();
 		await deliver({ userId: a, size: 5_000_000_000 });
@@ -139,6 +147,36 @@ describe.skipIf(!url)('the tasks of delivered scans', () => {
 			.from(schema.scanTask)
 			.where(eq(schema.scanTask.id, page.id));
 		expect(row).toEqual({ fileId: null });
+	});
+
+	test('puts a page that came to nobody into its owner’s queue, with its file, once', async () => {
+		const { db, schema, finishPage } = await load();
+		const split = await splitInto(3);
+		const nobodys = await claimed('PAGE');
+		await finishPage({ of: nobodys, result: { problem: { reason: 'otherCode' } } });
+		// done again by a process that lost it changes nothing
+		await finishPage({ of: nobodys, result: { problem: { reason: 'otherCode' } } });
+		await finishPage({ of: await claimed('PAGE'), result: { ignored: 'noCode' } });
+		// kept for somebody, though unreadable: not in the queue
+		const problem = { reason: 'unreadable' as const, conferenceId: 'c' };
+		await finishPage({ of: await claimed('PAGE'), result: { problem } });
+
+		const queued = await db
+			.select({
+				userId: schema.unassignedScan.userId,
+				accessName: schema.unassignedScan.accessName,
+				fileName: schema.unassignedScan.fileName,
+				page: schema.unassignedScan.page,
+				reason: schema.unassignedScan.reason,
+				fileId: schema.unassignedScan.fileId
+			})
+			.from(schema.unassignedScan)
+			.where(eq(schema.unassignedScan.userId, a))
+			.orderBy(schema.unassignedScan.page);
+		expect(queued).toEqual([
+			{ ...queuedOf(split), page: 1, reason: 'otherCode', fileId: nobodys.fileId },
+			{ ...queuedOf(split), page: 2, reason: 'noCode', fileId: expect.any(String) }
+		]);
 	});
 
 	test('keeps a page once, and what came of one that could not be cut', async () => {

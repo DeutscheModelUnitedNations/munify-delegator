@@ -367,6 +367,13 @@ const FIELDS: Record<string, TypeClassification> = {
 	MyScanners: { visible: ['allowed'] },
 	AiAssistantConference: { visible: ['canSwitch', 'conferenceId', 'teamRoles'] },
 	NewScannerAccess: { visible: ['id'], redacted: ['name', 'username', 'password'] },
+	// Pages a scanner delivered that came to nobody: their owner's, and no assistant gets any
+	// (`unassignedScanPermissions`). The pages are other people's documents.
+	MyUnassignedScans: { visible: ['total'] },
+	UnassignedScan: {
+		visible: ['id', 'createdAt', 'expiresAt', 'page', 'reason', 'mimeType', 'size'],
+		redacted: ['scanner', 'fileName', 'conferenceTitle', 'url']
+	},
 	// GDPR data exports are for system admins only, never an assistant (FORBIDDEN over MCP); should
 	// that change, who asked stays a person's name.
 	PersonalDataExport: {

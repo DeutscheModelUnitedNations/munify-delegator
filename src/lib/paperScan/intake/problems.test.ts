@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { describeScanProblem, pageRuns, problemsOfPages } from './problems';
+import {
+	describeScanProblem,
+	isQueuedProblem,
+	pageRuns,
+	problemsOfPages,
+	unassignedReasonOf
+} from './problems';
 
 const file = 'stack.pdf';
 
@@ -57,4 +63,33 @@ test('describeScanProblem names the file and its pages', () => {
 	expect(describeScanProblem({ file: 'a.tif', pages: [], reason: 'fileTypeUnknown' })).toMatch(
 		/^a\.tif: /
 	);
+});
+
+describe('unassignedReasonOf', () => {
+	test('queues a page that came to nobody, with the conference its code names', () => {
+		expect(unassignedReasonOf({ ignored: 'noCode' })).toEqual({ reason: 'noCode' });
+		const notRegistered = { reason: 'notRegistered' as const, conferenceId: 'c' };
+		expect(unassignedReasonOf({ problem: notRegistered })).toEqual(notRegistered);
+		for (const reason of ['otherCode', 'pageUnreadable', 'failed'] as const) {
+			expect(unassignedReasonOf({ problem: { reason } })).toEqual({ reason });
+		}
+	});
+
+	test('queues no empty page, and none kept for somebody', () => {
+		expect(unassignedReasonOf({ ignored: 'blank' })).toBeUndefined();
+		expect(unassignedReasonOf({})).toBeUndefined();
+		for (const reason of ['unreadable', 'differs'] as const) {
+			expect(unassignedReasonOf({ problem: { reason, conferenceId: 'c' } })).toBeUndefined();
+		}
+	});
+});
+
+describe('isQueuedProblem', () => {
+	test('is a problem of pages that came to nobody', () => {
+		expect(isQueuedProblem({ reason: 'pageNoCode', pages: [2] })).toBe(true);
+		expect(isQueuedProblem({ reason: 'otherCode', pages: [1, 3] })).toBe(true);
+		expect(isQueuedProblem({ reason: 'unreadable', pages: [1] })).toBe(false);
+		// of the whole file: there is no page to queue
+		expect(isQueuedProblem({ reason: 'failed', pages: [] })).toBe(false);
+	});
 });
