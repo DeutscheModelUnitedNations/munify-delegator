@@ -146,10 +146,17 @@ export function noReviewArgsSchema({
 
 /**
  * Whether a review's text, a TipTap document or Markdown, says anything the review shows: Markdown
- * as the draft stores it (a lone rule or empty markup converts to nothing).
+ * as the draft stores it (a lone rule or empty markup converts to nothing), a document only with
+ * its `doc` root.
  */
 const hasText = (value: unknown) =>
-	hasTextContent(typeof value === 'string' ? markdownToReviewDocument(value) : value);
+	typeof value === 'string'
+		? hasTextContent(markdownToReviewDocument(value))
+		: isDocument(value) && hasTextContent(value);
+
+/** Whether a value is a TipTap document the review display renders: anything else it drops. */
+const isDocument = (value: unknown) =>
+	typeof value === 'object' && value !== null && 'type' in value && value.type === 'doc';
 
 /** The reason of a review without feedback, as stored: none for the other verdicts. */
 export type NoReview = { reason: NoReviewReason; duplicateOfPaperId: string | null } | null;

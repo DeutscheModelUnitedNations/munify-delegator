@@ -216,6 +216,16 @@ describe('noReviewArgsSchema', () => {
 				})
 			)
 		).toEqual(['content']);
+		// a document without its root, which the review display drops, is no comment either
+		expect(
+			issuesOf(
+				sending.safeParse({
+					newStatus: 'NOT_REVIEWED',
+					noReviewReason: 'OTHER',
+					comments: { content: [{ type: 'text', text: 'Grund' }] }
+				})
+			)
+		).toEqual(['comments']);
 		// Markdown that converts to nothing the review shows is no comment either
 		expect(
 			issuesOf(
