@@ -6,7 +6,8 @@ import {
 	PAPER_ROLES,
 	systemAdmin,
 	teamConference,
-	hop
+	hop,
+	type RuleArgs
 } from '#api/services/authHelper/rules';
 import { callerUserId } from '#api/services/authHelper/utils';
 import {
@@ -53,18 +54,22 @@ export async function reviewIdsWithReadableText({
 	reviewIds: readonly string[];
 }) {
 	if (isSystemAdmin(ctx)) return new Set(reviewIds);
-	const facts = await callerFacts(ctx);
-	const team = hop(paperOfTeamConference({ ctx, facts, roles: PAPER_ROLES }), (paper) => ({
-		paperVersion: { paper }
-	}));
-	const own = callerUserId(ctx) ? { paperVersionId: ownPaperVersions(facts) } : undefined;
-	const readable = [own, team].filter((where) => where !== undefined);
+	const readable = textReadableReviews({ ctx, facts: await callerFacts(ctx) });
 	if (readable.length === 0 || reviewIds.length === 0) return new Set<string>();
 	const rows = await db.query.paperReview.findMany({
 		where: { id: { in: [...reviewIds] }, OR: readable },
 		columns: { id: true }
 	});
 	return new Set(rows.map((row) => row.id));
+}
+
+/** The reviews whose text the caller reads: of their own papers, and the paper team's. */
+function textReadableReviews(args: RuleArgs) {
+	const team = hop(paperOfTeamConference({ ...args, roles: PAPER_ROLES }), (paper) => ({
+		paperVersion: { paper }
+	}));
+	const own = callerUserId(args.ctx) ? { paperVersionId: ownPaperVersions(args.facts) } : undefined;
+	return [own, team].filter((where) => where !== undefined);
 }
 
 /** The abilities of paper reviews: written through `createPaperReview`, never updated. */
