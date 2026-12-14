@@ -9,8 +9,8 @@ const paper = (
 	type: 'POSITION_PAPER' as const,
 	status,
 	agendaItem: { title: 'Klimaschutz' },
-	firstSubmittedAt:
-		id === 'b' ? new Date('2026-03-04T12:00:00Z') : new Date('2026-05-06T12:00:00Z'),
+	// the same day, an hour apart
+	firstSubmittedAt: new Date(id === 'b' ? '2026-03-04T10:00:00Z' : '2026-03-04T11:00:00Z'),
 	versions: [{ version: 1 }, { version: 3 }]
 });
 
@@ -29,7 +29,7 @@ describe('duplicateCandidates', () => {
 		expect(candidate?.label).toContain('3');
 	});
 
-	test('tells papers apart that read alike by when they were handed in, ', () => {
+	test('tells papers apart that read alike by when they were handed in, to the minute', () => {
 		const candidates = duplicateCandidates({
 			paperId: 'a',
 			papers: [paper('b'), paper('e')]

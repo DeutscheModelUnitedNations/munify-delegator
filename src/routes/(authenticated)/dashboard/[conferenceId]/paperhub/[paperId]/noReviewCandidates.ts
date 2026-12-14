@@ -41,8 +41,9 @@ export function duplicateCandidates({
 				status: translatePaperStatus(paper.status),
 				version: Math.max(0, ...paper.versions.map((version) => version.version)),
 				submitted: paper.firstSubmittedAt
-					? new Date(paper.firstSubmittedAt).toLocaleDateString(getLocale(), {
-							dateStyle: 'medium'
+					? new Date(paper.firstSubmittedAt).toLocaleString(getLocale(), {
+							dateStyle: 'medium',
+							timeStyle: 'short'
 						})
 					: '–'
 			})
