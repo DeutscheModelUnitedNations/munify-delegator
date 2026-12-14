@@ -1,4 +1,4 @@
-import { canReadAccountLog, type TeamAccess } from '#lib/helpers/teamAccess';
+import { canAnswerCareInbox, canReadAccountLog, type TeamAccess } from '#lib/helpers/teamAccess';
 
 /**
  * What the user card shows beside its side column, named after what participant care does there
@@ -9,6 +9,7 @@ const USER_CARD_TABS = [
 	'registration',
 	'formalities',
 	'program',
+	'chat',
 	'history',
 	'account'
 ] as const;
@@ -32,6 +33,11 @@ export interface UserCardTabFlags {
 	narrow: boolean;
 	/** The caller may manage the person's login at the identity provider (`canManageAccount`) */
 	account: boolean;
+	/**
+	 * The caller answers the participant care inbox and the person may write to it (a delegation
+	 * member or single participant with a participant row)
+	 */
+	chat: boolean;
 }
 
 /** The tabs a person's card offers, in their order. */
@@ -41,6 +47,7 @@ export function visibleUserCardTabs(flags: UserCardTabFlags): UserCardTab[] {
 		registration: flags.registered || flags.waiting,
 		formalities: flags.participant,
 		program: (flags.access && !flags.team) || flags.papers,
+		chat: flags.chat,
 		history: true,
 		account: flags.account
 	};
@@ -80,8 +87,12 @@ export function shownUserCardTab({
  * The next tab to load in the background while `shown` is open: of those not `loaded` yet, the
  * nearest to it, the one after it first, since that is where people click next. One at a time, so
  * a card opening does not hit the API with every tab's queries at once. Never the account, which
- * asks the identity provider.
+ * asks the identity provider, nor the chat, which marks what it shows as read.
  */
+// the login is read from the identity provider, only when somebody opens it; the chat marks its
+// messages read as soon as it renders
+const NOT_PREFETCHED: ReadonlySet<UserCardTab> = new Set(['account', 'chat']);
+
 export function nextUserCardTabToPrefetch({
 	visible,
 	shown,
@@ -94,8 +105,7 @@ export function nextUserCardTabToPrefetch({
 	const from = Math.max(visible.indexOf(shown), 0);
 	const byDistance = visible
 		.map((tab, index) => ({ tab, distance: index - from }))
-		// the login is read from the identity provider, only when somebody opens it
-		.filter(({ tab }) => tab !== shown && !loaded.has(tab) && tab !== 'account')
+		.filter(({ tab }) => tab !== shown && !loaded.has(tab) && !NOT_PREFETCHED.has(tab))
 		.toSorted((a, b) => Math.abs(a.distance) - Math.abs(b.distance) || b.distance - a.distance);
 	return byDistance.at(0)?.tab;
 }
@@ -114,4 +124,20 @@ export function accountParts({
 	access: TeamAccess;
 }) {
 	return { loginTab: canManageAccount, historyLog: canReadAccountLog(access) };
+}
+
+/**
+ * Whether the card offers the chat with participant care: to those who answer that inbox, for
+ * people who write to it (delegation members and single participants with a participant row).
+ */
+export function careChatTab({
+	access,
+	student,
+	participant
+}: {
+	access: TeamAccess;
+	student: boolean;
+	participant: boolean;
+}) {
+	return student && participant && canAnswerCareInbox(access);
 }

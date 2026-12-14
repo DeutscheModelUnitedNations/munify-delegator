@@ -347,7 +347,7 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
 - **Tabs** (`userCardTabs.ts`, tested): registration & seat (one section each, the application on top while people
   apply, `isApplicationTime`, and the seat afterwards), formalities & access (payment, documents,
   on site; on site first from ACTIVE on), program & papers (the next entries, papers, surveys and the
-  calendar), history, and login (`account`, last: `AccountTab` for whoever may manage the login,
+  calendar), chat (`ChatTab`, for those answering participant care, `careChatTab`: the person's participant care chat with the widget picker, opened by the first message; never prefetched, it marks read), history, and login (`account`, last: `AccountTab` for whoever may manage the login,
   `fetchCanManageAccount`; never prefetched, it asks the identity provider; its log is
   `sections/AccountActionLog` in the history, for everyone holding `manageAccounts`, `canReadAccountLog`). There is no overview: the side column is it. The card opens on the tab with what is to do
   with the person (`openingUserCardTab`).
@@ -752,6 +752,15 @@ An agenda item's points for discussion, one look everywhere:
   placeholder for the parties and, with text, reason and who hid it, in a dashed error frame for
   participant care. Reviewing a chat between participants (`canHideIn`), each participant's message
   carries an eye that opens `HideMessagesModal`.
+- **Widgets** (`chat/widgets/`): `ChatBubble` renders `ChatWidgetCard` for a message with
+  `widget` (frame, own boundary, one component per kind: `StatusWidget`, `PaymentWidget`, …;
+  `ChatMessages` passes `widgetReader`: the participant row of a team chat and whether the reader
+  is that participant, `live`). Parts: `WidgetAction` (link/button, an inert span when not live),
+  `WidgetPrivate` (greyed field for readers without the right). The card has no frame: a `bg-primary/10` head with the icon on `bg-primary`, the body on `bg-base-200` (inner rows `bg-base-100`), `shadow-sm`. `PersonalStatusSteps` (`#lib/components/dashboard/`) is the status checklist shared
+  with the dashboard's `ConferenceStatusWidget`. `ChatComposer` takes `widgets` (`ChatThread`
+  passes it for the team in a team chat): a plus opens `ChatWidgetPicker` above the field, a
+  `modalFocus` dialog with search (`matchesSearch`), the offered widgets, `WidgetParamPicker` for
+  the one parameter, `WidgetReachWarning` (what the participant would not see, `chatWidgetReach`), the preview card as the sender may see it, and "Senden". The card has its own heading for the participant (`cardTitle`); the picker shows `title`.
 - **Motion**: switching chats is a view transition (`chatViewTransition`, `data-chat-transition`,
   names `chat-list`/`chat-pane`, CSS in `app.css`): the pane cross-fades, on a phone list and
   thread slide. `ChatWorkspace` swaps `shownId` (bindable, for the page around) inside it. Bubbles

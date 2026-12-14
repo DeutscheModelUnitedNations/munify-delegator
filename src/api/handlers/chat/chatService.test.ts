@@ -19,6 +19,9 @@ vi.mock('#api/handlers/notification/slackNotifications', () => ({
 	tellGroupOnSlack,
 	tellReportOnSlack: vi.fn()
 }));
+const guidePageInGuideOf = vi.fn();
+const guideFor = vi.fn();
+vi.mock('#api/handlers/guideOutline/guideReaderService', () => ({ guidePageInGuideOf, guideFor }));
 const contacts = new Map<string, Contact>();
 vi.mock('./chatContacts', () => ({
 	conferenceContacts: async () => contacts,
@@ -55,7 +58,8 @@ const query = {
 	chat: { findFirst: vi.fn(), findMany: vi.fn() },
 	teamFunction: { findMany: vi.fn(), findFirst: vi.fn() },
 	chatMute: { findMany: vi.fn() },
-	paper: { findFirst: vi.fn() }
+	paper: { findFirst: vi.fn() },
+	conferenceParticipant: { findFirst: vi.fn() }
 };
 const fakeDb = {
 	query,
@@ -404,6 +408,101 @@ describe('sendMessage', () => {
 	});
 });
 
+describe('sendWidgetMessage', () => {
+	const teamChat = {
+		...baseChat,
+		kind: 'TEAM' as const,
+		inbox: 'PARTICIPANT_CARE' as const,
+		participantId: 'p'
+	};
+	const conference = {
+		...flags,
+		state: 'PREPARATION' as const,
+		unlockPayments: true,
+		unlockDocuments: false
+	};
+	const send = ({
+		chat = teamChat,
+		widget,
+		params = {}
+	}: {
+		chat?: ChatRow;
+		widget: Parameters<typeof service.sendWidgetMessage>[0]['widget'];
+		params?: Parameters<typeof service.sendWidgetMessage>[0]['params'];
+	}) => service.sendWidgetMessage({ chat, userId: 'care', widget, params, origin: 'https://app' });
+
+	beforeEach(() => query.conference.findFirst.mockResolvedValue(conference));
+
+	test('stores the widget without text, from the team', async () => {
+		const values: unknown[] = [];
+		const insert = vi.spyOn(fakeDb, 'insert').mockImplementation(() => {
+			const builder = chain(() => [{ id: 'w1' }]);
+			return new Proxy(builder, {
+				get: (target, prop) =>
+					prop === 'values'
+						? (row: unknown) => {
+								values.push(row);
+								return builder;
+							}
+						: Reflect.get(target, prop)
+			});
+		});
+		expect(await send({ widget: 'PAYMENT' })).toBe('w1');
+		expect(values[0]).toMatchObject({
+			body: '',
+			widget: 'PAYMENT',
+			fromTeam: true,
+			teamAuthorUserId: 'care',
+			widgetInbox: null
+		});
+		expect(chatMessagePubsub.created).toHaveBeenCalledOnce();
+		insert.mockRestore();
+	});
+
+	test('only into a team chat', async () => {
+		await expect(send({ chat: gaGroup, widget: 'VENUE' })).rejects.toMatchObject({
+			extensions: { code: 'INVALID_INPUT' }
+		});
+	});
+
+	test('nothing personal to the trusted persons', async () => {
+		await expect(
+			send({ chat: { ...teamChat, inbox: 'TRUSTED_PERSON' }, widget: 'STATUS' })
+		).rejects.toMatchObject({ extensions: { code: 'INVALID_INPUT' } });
+	});
+
+	test('refused (CONFLICT) where the conference is not there yet', async () => {
+		await expect(send({ widget: 'DOCUMENTS' })).rejects.toMatchObject({
+			extensions: { code: 'CONFLICT' }
+		});
+	});
+
+	test('a referral needs its inbox', async () => {
+		await expect(send({ widget: 'INBOX_REFERRAL' })).rejects.toMatchObject({
+			extensions: { code: 'INVALID_INPUT' }
+		});
+		inserts = [[{ id: 'w2' }]];
+		expect(await send({ widget: 'INBOX_REFERRAL', params: { inbox: 'CHAIR' } })).toBe('w2');
+	});
+
+	test('a guide page has to be in the conference guide', async () => {
+		guidePageInGuideOf.mockResolvedValue(false);
+		await expect(
+			send({ widget: 'GUIDE_PAGE', params: { guidePageId: 'elsewhere' } })
+		).rejects.toMatchObject({ extensions: { code: 'INVALID_INPUT' } });
+		guidePageInGuideOf.mockResolvedValue(true);
+		inserts = [[{ id: 'w3' }]];
+		expect(await send({ widget: 'GUIDE_PAGE', params: { guidePageId: 'page' } })).toBe('w3');
+	});
+
+	test("a paper has to be the participant's", async () => {
+		query.paper.findFirst.mockResolvedValue(undefined);
+		await expect(send({ widget: 'PAPERHUB', params: { paperId: 'other' } })).rejects.toMatchObject({
+			extensions: { code: 'INVALID_INPUT' }
+		});
+	});
+});
+
 describe('earlierReportCount and setMessagingSuspended', () => {
 	test('counts the settled reports of the chats a person takes part in', async () => {
 		selects = [[{ reports: 3 }]];
@@ -531,5 +630,70 @@ describe('the arguments of a team chat and its author', () => {
 			side: 'TEAM',
 			userId: 'u'
 		});
+	});
+});
+
+describe('widgetReachOf', () => {
+	const teamChat = {
+		...baseChat,
+		kind: 'TEAM' as const,
+		inbox: 'PARTICIPANT_CARE' as const,
+		participantId: 'p'
+	};
+	const open = { showCalendar: true, guidePublished: true, assignmentReleased: true };
+	const reach = (
+		widget: Parameters<typeof service.widgetReachOf>[0]['widget'],
+		params: Parameters<typeof service.widgetReachOf>[0]['params'] = {}
+	) => service.widgetReachOf({ chat: teamChat, widget, params });
+	const delegate = {
+		id: 'p',
+		conferenceSupervisor: null,
+		delegationMember: {
+			assignedCommitteeId: 'ga',
+			delegation: { assignedRole: { kind: 'NATION' } }
+		},
+		singleParticipant: null
+	};
+	const guideWith = (pageId: string) => ({ sections: [{ entries: [{ pageId }] }] });
+
+	beforeEach(() => {
+		query.conference.findFirst.mockResolvedValue(open);
+		query.conferenceParticipant.findFirst.mockResolvedValue(delegate);
+	});
+
+	test('warns about the schedule participants do not see', async () => {
+		expect(await reach('UPCOMING_EVENTS')).toEqual([]);
+		query.conference.findFirst.mockResolvedValue({ ...open, showCalendar: false });
+		expect(await reach('UPCOMING_EVENTS')).toEqual(['CALENDAR_HIDDEN']);
+	});
+
+	test("reads the guide page against the participant's own guide", async () => {
+		guideFor.mockResolvedValue(guideWith('page'));
+		expect(await reach('GUIDE_PAGE', { guidePageId: 'page' })).toEqual([]);
+		expect(guideFor).toHaveBeenLastCalledWith({
+			conferenceId: 'c1',
+			reader: { kind: 'delegate', committeeId: 'ga', nonStateActor: false },
+			draft: false
+		});
+		guideFor.mockResolvedValue(guideWith('other'));
+		expect(await reach('GUIDE_PAGE', { guidePageId: 'page' })).toEqual([
+			'GUIDE_PAGE_NOT_FOR_PERSON'
+		]);
+		query.conferenceParticipant.findFirst.mockResolvedValue(undefined);
+		expect(await reach('GUIDE_PAGE', { guidePageId: 'page' })).toEqual([
+			'GUIDE_PAGE_NOT_FOR_PERSON'
+		]);
+	});
+
+	test('has nothing to say without a participant or a conference', async () => {
+		expect(
+			await service.widgetReachOf({
+				chat: { ...teamChat, participantId: null },
+				widget: 'UPCOMING_EVENTS',
+				params: {}
+			})
+		).toEqual([]);
+		query.conference.findFirst.mockResolvedValue(undefined);
+		expect(await reach('UPCOMING_EVENTS')).toEqual([]);
 	});
 });

@@ -1,0 +1,396 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "bc32c5ce-3d0a-40d0-94e7-86b04cb1be74",
+  "prevIds": [
+    "65a6e319-7869-4d7d-908b-4ba988fb3c3f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "chat_widget"
+      ],
+      "writes": [
+        "s|enum|public.chat_widget",
+        "n|enum|public.chat_widget",
+        "e|enum|public.chat_widget",
+        "n|type|public.chat_widget"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "chat_message",
+        "widget"
+      ],
+      "writes": [
+        "s|col|public.chat_message.widget",
+        "n|col|public.chat_message.widget",
+        "e|col|public.chat_message.widget"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message",
+        "n|sch|public",
+        "n|enum|public.chat_widget"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "chat_message",
+        "widget_calendar_entry_id"
+      ],
+      "writes": [
+        "s|col|public.chat_message.widget_calendar_entry_id",
+        "n|col|public.chat_message.widget_calendar_entry_id",
+        "e|col|public.chat_message.widget_calendar_entry_id"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "chat_message",
+        "widget_guide_page_id"
+      ],
+      "writes": [
+        "s|col|public.chat_message.widget_guide_page_id",
+        "n|col|public.chat_message.widget_guide_page_id",
+        "e|col|public.chat_message.widget_guide_page_id"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "chat_message",
+        "widget_inbox"
+      ],
+      "writes": [
+        "s|col|public.chat_message.widget_inbox",
+        "n|col|public.chat_message.widget_inbox",
+        "e|col|public.chat_message.widget_inbox"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message",
+        "n|sch|public",
+        "n|enum|public.chat_inbox"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "chat_message"
+      ],
+      "writes": [
+        "s|fk|public.chat_message.chat_message_widget_calendar_entry_id_calendar_entry_id_fkey",
+        "n|fk|public.chat_message.chat_message_widget_calendar_entry_id_calendar_entry_id_fkey",
+        "e|fk|public.chat_message.chat_message_widget_calendar_entry_id_calendar_entry_id_fkey",
+        "n|con|public.chat_message.chat_message_widget_calendar_entry_id_calendar_entry_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message",
+        "n|sch|public",
+        "n|tbl|public.calendar_entry",
+        "n|sch|public",
+        "n|col|public.chat_message.widget_calendar_entry_id",
+        "n|col|public.calendar_entry.id",
+        "e|uniqueness|public.calendar_entry.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "chat_message"
+      ],
+      "writes": [
+        "s|fk|public.chat_message.chat_message_widget_guide_page_id_guide_page_id_fkey",
+        "n|fk|public.chat_message.chat_message_widget_guide_page_id_guide_page_id_fkey",
+        "e|fk|public.chat_message.chat_message_widget_guide_page_id_guide_page_id_fkey",
+        "n|con|public.chat_message.chat_message_widget_guide_page_id_guide_page_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message",
+        "n|sch|public",
+        "n|tbl|public.guide_page",
+        "n|sch|public",
+        "n|col|public.chat_message.widget_guide_page_id",
+        "n|col|public.guide_page.id",
+        "e|uniqueness|public.guide_page.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "chat_message"
+      ],
+      "writes": [
+        "s|ck|public.chat_message.chat_message_widget",
+        "n|ck|public.chat_message.chat_message_widget",
+        "e|ck|public.chat_message.chat_message_widget",
+        "n|con|public.chat_message.chat_message_widget"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message",
+        "n|sch|public",
+        "n|col|public.chat_message.widget",
+        "n|col|public.chat_message.body",
+        "n|col|public.chat_message.from_team"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "chat_message"
+      ],
+      "writes": [
+        "s|ck|public.chat_message.chat_message_widget_inbox",
+        "n|ck|public.chat_message.chat_message_widget_inbox",
+        "e|ck|public.chat_message.chat_message_widget_inbox",
+        "n|con|public.chat_message.chat_message_widget_inbox"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message",
+        "n|sch|public",
+        "n|col|public.chat_message.widget_inbox",
+        "n|col|public.chat_message.widget"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "chat_message"
+      ],
+      "writes": [
+        "s|ck|public.chat_message.chat_message_widget_calendar_entry",
+        "n|ck|public.chat_message.chat_message_widget_calendar_entry",
+        "e|ck|public.chat_message.chat_message_widget_calendar_entry",
+        "n|con|public.chat_message.chat_message_widget_calendar_entry"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message",
+        "n|sch|public",
+        "n|col|public.chat_message.widget_calendar_entry_id",
+        "n|col|public.chat_message.widget"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "chat_message"
+      ],
+      "writes": [
+        "s|ck|public.chat_message.chat_message_widget_guide_page",
+        "n|ck|public.chat_message.chat_message_widget_guide_page",
+        "e|ck|public.chat_message.chat_message_widget_guide_page",
+        "n|con|public.chat_message.chat_message_widget_guide_page"
+      ],
+      "reads": [
+        "n|tbl|public.chat_message",
+        "n|sch|public",
+        "n|col|public.chat_message.widget_guide_page_id",
+        "n|col|public.chat_message.widget"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "chat_widget",
+        "values": [
+          "STATUS",
+          "CERTIFICATE",
+          "PAYMENT",
+          "DOCUMENTS",
+          "ROLE",
+          "CHECK_IN",
+          "UPCOMING_EVENTS",
+          "VENUE",
+          "GUIDE_PAGE",
+          "PAPERHUB",
+          "INBOX_REFERRAL"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message",
+        "name": "widget",
+        "type": "chat_widget",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message",
+        "name": "widget_calendar_entry_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message",
+        "name": "widget_guide_page_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message",
+        "name": "widget_inbox",
+        "type": "chat_inbox",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message",
+        "name": "chat_message_widget_calendar_entry_id_calendar_entry_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "widget_calendar_entry_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "calendar_entry",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message",
+        "name": "chat_message_widget_guide_page_id_guide_page_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "widget_guide_page_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "guide_page",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message",
+        "name": "chat_message_widget",
+        "value": "\"widget\" is null or (\"body\" = '' and \"from_team\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message",
+        "name": "chat_message_widget_inbox",
+        "value": "(\"widget_inbox\" is not null) = (\"widget\" is not distinct from 'INBOX_REFERRAL')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message",
+        "name": "chat_message_widget_calendar_entry",
+        "value": "\"widget_calendar_entry_id\" is null or \"widget\" = 'UPCOMING_EVENTS'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chat_message",
+        "name": "chat_message_widget_guide_page",
+        "value": "\"widget_guide_page_id\" is null or \"widget\" = 'GUIDE_PAGE'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

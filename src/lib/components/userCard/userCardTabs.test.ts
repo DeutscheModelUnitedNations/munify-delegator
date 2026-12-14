@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	accountParts,
+	careChatTab,
 	nextUserCardTabToPrefetch,
 	openingUserCardTab,
 	shownUserCardTab,
@@ -16,7 +17,8 @@ const none: UserCardTabFlags = {
 	team: false,
 	papers: false,
 	narrow: false,
-	account: false
+	account: false,
+	chat: false
 };
 
 describe('visibleUserCardTabs', () => {
@@ -211,5 +213,44 @@ describe('accountParts', () => {
 		expect(
 			accountParts({ canManageAccount: false, access: { isAdmin: false, roles: ['MEMBER'] } })
 		).toEqual({ loginTab: false, historyLog: false });
+	});
+});
+
+describe('the chat tab', () => {
+	const care = { isAdmin: false, roles: ['PARTICIPANT_CARE' as const] };
+
+	it('sits before the history', () => {
+		expect(visibleUserCardTabs({ ...none, registered: true, chat: true })).toEqual([
+			'registration',
+			'chat',
+			'history'
+		]);
+	});
+
+	it('is offered to those answering the care inbox, for people who write to it', () => {
+		expect(careChatTab({ access: care, student: true, participant: true })).toBe(true);
+		expect(
+			careChatTab({ access: { isAdmin: true, roles: [] }, student: true, participant: true })
+		).toBe(true);
+		expect(
+			careChatTab({
+				access: { isAdmin: false, roles: ['MEMBER'] },
+				student: true,
+				participant: true
+			})
+		).toBe(false);
+		// supervisors and team members have no care chat; without a participant row there is no one
+		expect(careChatTab({ access: care, student: false, participant: true })).toBe(false);
+		expect(careChatTab({ access: care, student: true, participant: false })).toBe(false);
+	});
+
+	it('is never loaded in the background, which would mark its messages read', () => {
+		expect(
+			nextUserCardTabToPrefetch({
+				visible: ['registration', 'chat'],
+				shown: 'registration',
+				loaded: new Set()
+			})
+		).toBeUndefined();
 	});
 });

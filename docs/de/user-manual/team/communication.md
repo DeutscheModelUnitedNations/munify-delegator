@@ -213,6 +213,14 @@ Teilnehmende siehst du in der Liste mit ihrer Rolle. Die Teilnehmendenbetreuung 
 
 Einen neuen Chat beginnst du mit **Neue Nachricht**, sobald die Zuteilung freigegeben ist. Du suchst die Person nach Land, Gremium oder Rolle. Erreichen sie mehrere deiner Postfächer, fragt die App, aus welchem du schreibst.
 
+### Widgets {#widgets}
+
+Mit dem **Plus** im Eingabefeld schickst du in einem Chat eines Postfachs ein Widget: eine fertige Karte, die eine häufige Frage beantwortet. Du suchst das Widget in der Liste, siehst vor dem Senden eine Vorschau und schickst es mit **Senden**. Es gibt den Stand der Formalitäten, das Zertifikat, Zahlung und Dokumente (nur der Stand und ein Link zum Anfang der Seite, damit niemand die Anleitung dort überspringt), Rolle und Gremium, den Check-in, die nächsten Termine oder einen einzelnen, den Veranstaltungsort, eine Seite des Guides, die Papiere der Person und den Verweis an ein anderes Postfach. Angeboten wird nur, was in der aktuellen Phase der Konferenz freigeschaltet ist.
+
+Die Karte zeigt immer den aktuellen Stand, und alle sehen sie mit ihren eigenen Rechten. Die Person sieht ihre eigenen Daten. Du siehst nur, was du ohnehin sehen darfst; der Rest ist ausgegraut und als „Nur für die Person selbst sichtbar.“ markiert. Die Vertrauenspersonen bekommen nur Widgets ohne persönliche Daten, damit die Person ihnen gegenüber anonym bleibt.
+
+Die Teilnehmendenbetreuung schreibt einer Person auch direkt aus der [Teilnehmendenkarte](./participants#user-card): Der Reiter **Chat** zeigt ihren Chat mit der Teilnehmendenbetreuung, mit dem Plus für Widgets. Gibt es noch keinen, beginnst du ihn dort mit **Chat beginnen**.
+
 ### Aus dem Papier-Hub
 
 Im [Papier-Hub](./paper-hub) schreibst du die Verfasser\*innen eines Papiers direkt an. Der Knopf **Delegierte\*n anschreiben** steht am Papier und in den Papierlisten. Er öffnet den Chat der Person mit einem Postfach, das du betreust und das sie erreicht. Bei mehreren wählst du eins. Deine nächste Nachricht verweist auf das Papier.

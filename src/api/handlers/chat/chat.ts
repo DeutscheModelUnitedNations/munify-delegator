@@ -7,6 +7,8 @@ import { isSystemAdmin } from '#api/services/authHelper/rules';
 import { callerUserId } from '#api/services/authHelper/utils';
 import { chatPubsub, conferencePubsub, teamFunctionPubsub } from '#api/pubsub';
 import { isGroupChat, messagePreview } from '#lib/helpers/chat';
+import { CHAT_WIDGET_SPECS } from '#lib/chatWidgets/catalog';
+import { WIDGET_REACH_ISSUES } from '#lib/chatWidgets/reach';
 import { m } from '#lib/paraglide/messages';
 import { conferenceContacts, type Contact } from './chatContacts';
 import { hideChatMessages, hideReasonSchema, type HideTarget } from './chatModeration';
@@ -48,6 +50,8 @@ import {
 	sameInbox,
 	seatedInGroup,
 	sendMessage,
+	sendWidgetMessage,
+	widgetReachOf,
 	setChatArchived,
 	setChatBlocked,
 	setChatMuted,
@@ -67,6 +71,14 @@ import {
 registerChatAbilities();
 
 const chatInboxEnum = enum_({ tsName: 'chatInbox' });
+const chatWidgetEnum = enum_({ tsName: 'chatWidget' });
+const widgetReachIssueEnum = schemaBuilder.enumType('ChatWidgetReachIssue', {
+	values: WIDGET_REACH_ISSUES
+});
+const ChatWidgetReach = schemaBuilder.simpleObject('ChatWidgetReach', {
+	description: 'What the participant would not see of a widget (`chatWidgetReach`).',
+	fields: (t) => ({ issues: t.field({ type: [widgetReachIssueEnum] }) })
+});
 
 /** A contact as a reader gets it: the role, and for participant care the account behind it. */
 type ContactShape = Contact & { exposeAccount: boolean };
@@ -316,7 +328,11 @@ const ChatRef = object({
 			resolve: async (chat) => {
 				const last = await lastMessageOf(chat.id);
 				if (!last) return null;
-				return last.hiddenAt ? m.chatMessageHiddenPreview() : messagePreview(last.body);
+				if (last.hiddenAt) return m.chatMessageHiddenPreview();
+				// a widget has no text: the list names it
+				if (last.widget)
+					return m.chatWidgetPreview({ title: CHAT_WIDGET_SPECS[last.widget].cardTitle() });
+				return messagePreview(last.body);
 			}
 		}),
 		blockedByMe: t.boolean({
@@ -373,6 +389,11 @@ async function authorNameOf({
 	if (!message.authorParticipantId) return null;
 	if (!(await knowsParticipantNames({ ctx, chatId: message.chatId }))) return null;
 	return (await personOfParticipant(message.authorParticipantId))?.name ?? null;
+}
+
+/** A message written just now, read back through the caller's ability. */
+async function readableMessage({ ctx, id }: { ctx: ApiContext; id: string }) {
+	return (await ctx.abilities.chatMessage.filter('read')).merge({ where: { id } }).query.single;
 }
 
 const ChatMessageRef = object({
@@ -527,6 +548,24 @@ schemaBuilder.queryFields((t) => ({
 			return [...contacts.values()]
 				.filter((contact) => contact.participantId !== participantId)
 				.map((contact) => ({ ...contact, exposeAccount }));
+		}
+	}),
+
+	chatWidgetReach: t.field({
+		description:
+			"What the participant of a team chat would not see of a widget, before it is sent: CALENDAR_HIDDEN (the schedule is not shown to participants), GUIDE_HIDDEN (guide not published or roles not released), GUIDE_PAGE_NOT_FOR_PERSON, INBOX_UNREACHABLE. Warnings only: `sendChatWidget` still sends it. FORBIDDEN unless the caller answers the chat's inbox.",
+		type: ChatWidgetReach,
+		args: {
+			chatId: t.arg.id({ required: true }),
+			widget: t.arg({ type: chatWidgetEnum, required: true }),
+			calendarEntryId: t.arg.id(),
+			guidePageId: t.arg.id(),
+			paperId: t.arg.id(),
+			inbox: t.arg({ type: chatInboxEnum })
+		},
+		resolve: async (_root, args, ctx) => {
+			const { chat } = await assertAnswersInboxOfChat({ ctx, id: args.chatId });
+			return { issues: await widgetReachOf({ chat, widget: args.widget, params: args }) };
 		}
 	}),
 
@@ -738,11 +777,35 @@ schemaBuilder.mutationFields((t) => {
 					origin: ctx.requestUrl().origin
 				});
 				return db.query.chatMessage
-					.findFirst(
-						select(
-							(await ctx.abilities.chatMessage.filter('read')).merge({ where: { id } }).query.single
-						)
-					)
+					.findFirst(select(await readableMessage({ ctx, id })))
+					.then(assertFindFirstExists);
+			}
+		}),
+
+		sendChatWidget: t.drizzleField({
+			description:
+				"Sends a widget from the inbox of a team chat the caller answers (`#lib/chatWidgets/catalog`): a card every reader builds live with their own rights, so it gives nobody a new one. `calendarEntryId` (UPCOMING_EVENTS, one entry instead of the next ones), `guidePageId` (GUIDE_PAGE, required), `paperId` (PAPERHUB, one paper of the participant) and `inbox` (INBOX_REFERRAL, required) name what it is about. FORBIDDEN unless the caller answers the chat's inbox, INVALID_INPUT outside a team chat, for a widget the inbox does not offer (personal ones never to the trusted persons) or params that do not fit, CONFLICT for one that makes no sense in the conference now.",
+			type: ChatMessageRef,
+			args: {
+				chatId: t.arg.id({ required: true }),
+				widget: t.arg({ type: chatWidgetEnum, required: true }),
+				calendarEntryId: t.arg.id(),
+				guidePageId: t.arg.id(),
+				paperId: t.arg.id(),
+				inbox: t.arg({ type: chatInboxEnum })
+			},
+			resolve: async (select, _root, args, ctx) => {
+				const { chat, userId } = await assertAnswersInboxOfChat({ ctx, id: args.chatId });
+				const id = await sendWidgetMessage({
+					chat,
+					userId,
+					widget: args.widget,
+					// the parameter fields of the arguments (`WidgetParams`)
+					params: args,
+					origin: ctx.requestUrl().origin
+				});
+				return db.query.chatMessage
+					.findFirst(select(await readableMessage({ ctx, id })))
 					.then(assertFindFirstExists);
 			}
 		}),

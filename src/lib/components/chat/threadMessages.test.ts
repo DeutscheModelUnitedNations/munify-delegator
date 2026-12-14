@@ -144,6 +144,20 @@ describe('runsOf', () => {
 		expect(runs([timed('a', 0), timed('b', 1)], ['b'])).toEqual([['a'], ['b']]);
 	});
 
+	test('gives a widget a bubble of its own', () => {
+		const widget = (id: string, minute: number) => ({ ...timed(id, minute), widget: 'VENUE' });
+		expect(
+			runsOf({
+				bubbles: bubblesOf({
+					messages: [timed('a', 0), widget('w', 1), widget('v', 2), timed('b', 3)],
+					side: 'PARTICIPANT',
+					chat: direct
+				}),
+				breaksBefore: []
+			}).map((run) => run.messages.map((message) => message.id))
+		).toEqual([['a'], ['w'], ['v'], ['b']]);
+	});
+
 	test('a bubble after a pause still sits close to the one before', () => {
 		const [, later] = runsOf({
 			bubbles: bubblesOf({

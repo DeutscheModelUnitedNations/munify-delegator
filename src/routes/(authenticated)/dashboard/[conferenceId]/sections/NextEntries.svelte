@@ -13,7 +13,7 @@
 	import { entriesForSeat, seatOf } from '#lib/components/calendar/calendarNow';
 	import DashboardSection from '#lib/components/dashboard/DashboardSection.svelte';
 	import { m } from '#lib/paraglide/messages';
-	import UpcomingEntries from './UpcomingEntries.svelte';
+	import UpcomingEntries from '#lib/components/calendar/UpcomingEntries.svelte';
 
 	let { conferenceId }: { conferenceId: string } = $props();
 

@@ -372,11 +372,18 @@ const FIELDS: Record<string, TypeClassification> = {
 			'teamAuthorUserId',
 			'hiddenAt',
 			'hiddenById',
-			'hiddenReportId'
+			'hiddenReportId',
+			// which prepared card the team sent, and its parameter: no words of anybody
+			'widget',
+			'widgetCalendarEntryId',
+			'widgetGuidePageId',
+			'widgetInbox'
 		],
 		redacted: ['body', 'authorName', 'hiddenReason', 'hiddenByName']
 	},
 	// What participant care hid of a reported chat: the record of its case, never a word of it.
+	// what the participant would not see of a widget: switches and reachability, no personal data
+	ChatWidgetReach: { visible: ['issues'] },
 	HiddenChatMessage: {
 		visible: ['id', 'createdAt', 'authorParticipantId', 'hiddenAt'],
 		redacted: ['body', 'authorName', 'hiddenReason', 'hiddenByName']

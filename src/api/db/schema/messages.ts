@@ -20,6 +20,8 @@ import { committee } from './committees';
 import { teamMember } from './team';
 import { paper } from './papers';
 import { conferenceRole } from './roles';
+import { calendarEntry } from './calendar';
+import { guidePage } from './guide';
 
 /** The messages people of a conference write each other inside the app. */
 
@@ -83,6 +85,26 @@ export const teamFunction = snakeCase.table(
  * everybody seated in a committee with its chairs and consultants. `ROLE`: the group of everybody
  * holding a custom role with the team members looking after it (`ROLE_SUPPORT`).
  */
+/**
+ * A prepared card the team sends into a team chat instead of text (`#lib/chatWidgets/catalog`):
+ * it names what to show, never a copy of it. Whoever reads the message builds the card live with
+ * their own rights, so the participant sees their own state and the team only what it may read
+ * anyway. A new widget is a new value here, its entry in the catalog and its card.
+ */
+export const chatWidget = pgEnum('chat_widget', [
+	'STATUS',
+	'CERTIFICATE',
+	'PAYMENT',
+	'DOCUMENTS',
+	'ROLE',
+	'CHECK_IN',
+	'UPCOMING_EVENTS',
+	'VENUE',
+	'GUIDE_PAGE',
+	'PAPERHUB',
+	'INBOX_REFERRAL'
+]);
+
 export const chatKind = pgEnum('chat_kind', ['DIRECT', 'DELEGATION', 'TEAM', 'COMMITTEE', 'ROLE']);
 
 /**
@@ -217,6 +239,24 @@ export const chatMessage = snakeCase.table(
 		/** The paper the message is about, when it was written from one. */
 		paperId: text().references(() => paper.id, { onDelete: 'set null', onUpdate: 'cascade' }),
 		/**
+		 * A card the team sent instead of text (`body` is empty then): only what it shows, read live
+		 * by every reader with their own rights. `PAPERHUB` may name one paper of the participant
+		 * (`paperId`), `UPCOMING_EVENTS` one entry, `GUIDE_PAGE` its page, `INBOX_REFERRAL` the inbox.
+		 */
+		widget: chatWidget(),
+		/** `UPCOMING_EVENTS`: the one entry the card shows, instead of the next ones. */
+		widgetCalendarEntryId: text().references(() => calendarEntry.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		}),
+		/** `GUIDE_PAGE`: the page the card shows. Gone with the page, the card says so. */
+		widgetGuidePageId: text().references(() => guidePage.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		}),
+		/** `INBOX_REFERRAL`: the inbox the participant is sent to. */
+		widgetInbox: chatInbox(),
+		/**
 		 * When participant care hid the message for everybody of the chat, while reviewing a report.
 		 * Final: the text stays for the record (participant care and system admins read it), the
 		 * parties see a placeholder. Neither the text nor the hiding changes afterwards
@@ -239,6 +279,23 @@ export const chatMessage = snakeCase.table(
 		check(
 			'chat_message_hidden_reason',
 			sql`(${table.hiddenAt} is null) = (${table.hiddenReason} is null)`
+		),
+		// a card has no text, and only the team sends one
+		check(
+			'chat_message_widget',
+			sql`${table.widget} is null or (${table.body} = '' and ${table.fromTeam})`
+		),
+		check(
+			'chat_message_widget_inbox',
+			sql`(${table.widgetInbox} is not null) = (${table.widget} is not distinct from 'INBOX_REFERRAL')`
+		),
+		check(
+			'chat_message_widget_calendar_entry',
+			sql`${table.widgetCalendarEntryId} is null or ${table.widget} = 'UPCOMING_EVENTS'`
+		),
+		check(
+			'chat_message_widget_guide_page',
+			sql`${table.widgetGuidePageId} is null or ${table.widget} = 'GUIDE_PAGE'`
 		)
 	]
 );

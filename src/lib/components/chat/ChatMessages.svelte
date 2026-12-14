@@ -7,6 +7,7 @@
 	reviewing a chat between participants may hide what participants wrote (`HideMessagesModal`).
 -->
 <script lang="ts">
+	import type { WidgetMessageFields } from './widgets/widgetContext';
 	import type { ChatSide } from '#lib/helpers/chat';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
@@ -23,14 +24,15 @@
 		type ThreadMessage
 	} from './threadMessages';
 
-	type Message = ThreadMessage & {
-		body: string | null;
-		createdAt: Date | string;
-		paperId?: string | null;
-		hiddenAt?: Date | string | null;
-		hiddenByName?: string | null;
-		hiddenReason?: string | null;
-	};
+	type Message = ThreadMessage &
+		WidgetMessageFields & {
+			body: string | null;
+			createdAt: Date | string;
+			paperId?: string | null;
+			hiddenAt?: Date | string | null;
+			hiddenByName?: string | null;
+			hiddenReason?: string | null;
+		};
 
 	interface Props {
 		messages: readonly Message[];
@@ -67,6 +69,11 @@
 	}
 
 	const placed = $derived(placeReports({ messages, reports }));
+	// widgets go into team chats only, about their participant
+	const widgetReader = $derived({
+		participantId: chat.kind === 'TEAM' ? (chat.participantId ?? null) : null,
+		live: side === 'PARTICIPANT'
+	});
 	const now = new Date();
 	const days = $derived(
 		groupByDay(messages).map((day) => ({
@@ -126,6 +133,7 @@
 			author={run.author}
 			continues={run.continues}
 			{conferenceId}
+			{widgetReader}
 			onHide={hideOf(run)}
 		/>
 	{/each}

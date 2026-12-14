@@ -53,6 +53,7 @@ import { addMessages, addMessagingAccountSettings } from './seed-dev/messages';
 import { addAnnouncements } from './seed-dev/announcements';
 import { addNotifications, addSlackWorkspaces } from './seed-dev/notifications';
 import { addGuide, addGuideBasics } from './seed-dev/guide';
+import { addChatWidgets } from './seed-dev/chatWidgets';
 import {
 	addConferenceDocuments,
 	addDocumentStates,
@@ -147,6 +148,7 @@ for (const plan of conferencePlans) {
 	await addResolutions(cs);
 	await addPostalScans(cs);
 	addGuide(cs);
+	addChatWidgets(cs);
 	addBulk({ cs, scale });
 	addDuplicateScenarioParticipants(cs);
 }

@@ -146,9 +146,12 @@ export interface BubbleRun<M extends ThreadMessage> {
 /**
  * Bubbles merged the way messengers do: what one author writes in a row within a few minutes
  * shares one bubble. A message a line stands above (`breaksBefore`: unread, reported) starts a
- * run of its own, so the line can stand between them.
+ * run of its own, so the line can stand between them. A widget is a bubble of its own: its card
+ * stands without the bubble around it.
  */
-export function runsOf<M extends ThreadMessage & { createdAt: Date | string }>({
+export function runsOf<
+	M extends ThreadMessage & { createdAt: Date | string; widget?: string | null }
+>({
 	bubbles,
 	breaksBefore
 }: {
@@ -163,6 +166,8 @@ export function runsOf<M extends ThreadMessage & { createdAt: Date | string }>({
 			run &&
 			previous &&
 			continues &&
+			!message.widget &&
+			!previous.widget &&
 			!breaksBefore.includes(message.id) &&
 			new Date(message.createdAt).getTime() - new Date(previous.createdAt).getTime() <= RUN_GAP_MS;
 		if (joins) run.messages.push(message);

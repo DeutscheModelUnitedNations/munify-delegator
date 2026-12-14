@@ -15,7 +15,7 @@
 	import { entriesForSeat } from '#lib/components/calendar/calendarNow';
 	import DashboardWidget from '#lib/components/dashboard/DashboardWidget.svelte';
 	import { m } from '#lib/paraglide/messages';
-	import UpcomingEntries from '../../../sections/UpcomingEntries.svelte';
+	import UpcomingEntries from '#lib/components/calendar/UpcomingEntries.svelte';
 	import { mayOpen, type WidgetSize } from '../teamWidgets';
 	import type { WaitingAccess } from '#lib/data/teamWaiting';
 

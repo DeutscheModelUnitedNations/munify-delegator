@@ -19,6 +19,7 @@
 	import UserCardTabs from './UserCardTabs.svelte';
 	import {
 		accountParts,
+		careChatTab,
 		nextUserCardTabToPrefetch,
 		openingUserCardTab,
 		shownUserCardTab,
@@ -108,7 +109,8 @@
 		team: !!teamMember,
 		papers,
 		narrow,
-		account: login.loginTab
+		account: login.loginTab,
+		chat: careChatTab({ access: teamAccess, student, participant: !!participant })
 	});
 	const tabs = $derived(visibleUserCardTabs(tabFlags));
 	const shownTab = $derived(
@@ -201,6 +203,7 @@
 			waiting={stage === 'waitingList'}
 			applying={isApplicationTime(conferenceState)}
 			accountLog={login.historyLog}
+			participantId={participant?.id}
 		/>
 	{/if}
 {/snippet}

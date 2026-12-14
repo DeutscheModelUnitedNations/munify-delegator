@@ -10788,6 +10788,49 @@ export const schema = {
         ]
       },
       {
+        "kind": "OBJECT",
+        "name": "ChatWidgetReach",
+        "fields": [
+          {
+            "name": "issues",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ChatWidgetReachIssue",
+                    "kind": "ENUM",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "ENUM",
+        "name": "ChatWidgetReachIssue",
+        "enumValues": [
+          {
+            "name": "CALENDAR_HIDDEN"
+          },
+          {
+            "name": "GUIDE_HIDDEN"
+          },
+          {
+            "name": "GUIDE_PAGE_NOT_FOR_PERSON"
+          },
+          {
+            "name": "INBOX_UNREACHABLE"
+          }
+        ]
+      },
+      {
         "kind": "ENUM",
         "name": "ChatinboxEnum",
         "enumValues": [
@@ -11046,6 +11089,42 @@ export const schema = {
               "ofType": null
             },
             "args": []
+          },
+          {
+            "name": "widget",
+            "type": {
+              "kind": "ENUM",
+              "name": "ChatwidgetEnum",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "widgetCalendarEntryId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "widgetGuidePageId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "widgetInbox",
+            "type": {
+              "kind": "ENUM",
+              "name": "ChatinboxEnum",
+              "ofType": null
+            },
+            "args": []
           }
         ],
         "interfaces": []
@@ -11149,6 +11228,38 @@ export const schema = {
               "name": "SortingParameter",
               "ofType": null
             }
+          },
+          {
+            "name": "widget",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "widgetCalendarEntryId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "widgetGuidePageId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "widgetInbox",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
           }
         ]
       },
@@ -11182,6 +11293,12 @@ export const schema = {
           },
           {
             "name": "teamAuthorUserId"
+          },
+          {
+            "name": "widgetCalendarEntryId"
+          },
+          {
+            "name": "widgetGuidePageId"
           }
         ]
       },
@@ -11365,6 +11482,38 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "widget",
+            "type": {
+              "kind": "ENUM",
+              "name": "ChatwidgetEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "widgetCalendarEntryId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "widgetGuidePageId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "widgetInbox",
+            "type": {
+              "kind": "ENUM",
+              "name": "ChatinboxEnum",
               "ofType": null
             }
           }
@@ -11919,6 +12068,45 @@ export const schema = {
           },
           {
             "name": "RESOLVED"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "ChatwidgetEnum",
+        "enumValues": [
+          {
+            "name": "CERTIFICATE"
+          },
+          {
+            "name": "CHECK_IN"
+          },
+          {
+            "name": "DOCUMENTS"
+          },
+          {
+            "name": "GUIDE_PAGE"
+          },
+          {
+            "name": "INBOX_REFERRAL"
+          },
+          {
+            "name": "PAPERHUB"
+          },
+          {
+            "name": "PAYMENT"
+          },
+          {
+            "name": "ROLE"
+          },
+          {
+            "name": "STATUS"
+          },
+          {
+            "name": "UPCOMING_EVENTS"
+          },
+          {
+            "name": "VENUE"
           }
         ]
       },
@@ -43095,6 +43283,73 @@ export const schema = {
             ]
           },
           {
+            "name": "sendChatWidget",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Chatmessage",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "calendarEntryId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "chatId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "guidePageId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "inbox",
+                "type": {
+                  "kind": "ENUM",
+                  "name": "ChatinboxEnum",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "paperId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "widget",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ChatwidgetEnum",
+                    "kind": "ENUM",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "sendDigestPreview",
             "type": {
               "kind": "NON_NULL",
@@ -56349,6 +56604,73 @@ export const schema = {
                   "kind": "INPUT_OBJECT",
                   "name": "ChatreportWhereInputArgument",
                   "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "chatWidgetReach",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ChatWidgetReach",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "calendarEntryId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "chatId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "guidePageId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "inbox",
+                "type": {
+                  "kind": "ENUM",
+                  "name": "ChatinboxEnum",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "paperId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "widget",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ChatwidgetEnum",
+                    "kind": "ENUM",
+                    "ofType": null
+                  }
                 }
               }
             ]
