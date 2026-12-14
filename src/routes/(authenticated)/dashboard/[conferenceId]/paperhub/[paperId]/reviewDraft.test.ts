@@ -147,6 +147,26 @@ describe('draftSnapshotToSave', () => {
 			draftSnapshotToSave({ comments: text, status: 'SUBMITTED', savedSnapshot: undefined })
 		).toBeUndefined();
 	});
+
+	it('keeps a reason picked for a review without feedback before its comment is written', () => {
+		const empty = { type: 'doc', content: [{ type: 'paragraph' }] };
+		const picked = draftSnapshotToSave({
+			comments: empty,
+			status: 'NOT_REVIEWED',
+			noReview: { reason: 'WRONG_AGENDA_ITEM', duplicateOfPaperId: null },
+			savedSnapshot: undefined
+		});
+		expect(picked?.noReview).toEqual({ reason: 'WRONG_AGENDA_ITEM', duplicateOfPaperId: null });
+		// the verdict alone, without a reason, is still nothing to keep
+		expect(
+			draftSnapshotToSave({
+				comments: empty,
+				status: 'NOT_REVIEWED',
+				noReview: { reason: null, duplicateOfPaperId: null },
+				savedSnapshot: undefined
+			})
+		).toBeUndefined();
+	});
 });
 
 describe('legacyBrowserDraft', () => {

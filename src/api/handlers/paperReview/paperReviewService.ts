@@ -17,6 +17,7 @@ import { flagBeforeReview, unlockedPieceOf } from './flagPieces';
 import { createNameMatcher, maskReviewDocument } from './reviewNameMask';
 import { hearsOfReviewedPapers } from '#lib/helpers/reviewedPapers';
 import { hasTextContent } from '#lib/helpers/tiptapText';
+import { markdownToReviewDocument } from '#api/handlers/paperReviewDraft/reviewMarkdown';
 import { announcePaperChange } from '#api/handlers/paper/paperSubmissionNotice';
 
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
@@ -143,9 +144,12 @@ export function noReviewArgsSchema({
 	});
 }
 
-/** Whether a review's text, a TipTap document or Markdown, says anything. */
+/**
+ * Whether a review's text, a TipTap document or Markdown, says anything the review shows: Markdown
+ * as the draft stores it (a lone rule or empty markup converts to nothing).
+ */
 const hasText = (value: unknown) =>
-	typeof value === 'string' ? value.trim() !== '' : hasTextContent(value);
+	hasTextContent(typeof value === 'string' ? markdownToReviewDocument(value) : value);
 
 /** The reason of a review without feedback, as stored: none for the other verdicts. */
 export type NoReview = { reason: NoReviewReason; duplicateOfPaperId: string | null } | null;

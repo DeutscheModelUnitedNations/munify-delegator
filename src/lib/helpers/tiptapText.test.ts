@@ -33,4 +33,13 @@ describe('hasTextContent', () => {
 			})
 		).toBe(true);
 	});
+
+	test('counts only text the editor shows, in text nodes', () => {
+		expect(hasTextContent({ type: 'doc', text: 'Grund', content: [{ type: 'paragraph' }] })).toBe(
+			false
+		);
+		expect(hasTextContent({ type: 'doc', content: [{ type: 'paragraph', text: 'Grund' }] })).toBe(
+			false
+		);
+	});
 });

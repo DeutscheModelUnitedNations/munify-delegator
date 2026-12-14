@@ -17,13 +17,15 @@
 		noReview: EditorNoReview;
 		/** The delegation's other papers, one of which a duplicate names. */
 		duplicateCandidates: DuplicateCandidate[];
+		conferenceId: string;
 	}
 
 	let {
 		transitions,
 		selected = $bindable(),
 		noReview = $bindable(),
-		duplicateCandidates
+		duplicateCandidates,
+		conferenceId
 	}: Props = $props();
 
 	const noReviewOpen = $derived(selected === 'NOT_REVIEWED');
@@ -86,6 +88,6 @@
 	</div>
 
 	{#if noReviewOpen}
-		<NoReviewPanel bind:noReview candidates={duplicateCandidates} />
+		<NoReviewPanel bind:noReview candidates={duplicateCandidates} {conferenceId} />
 	{/if}
 </div>

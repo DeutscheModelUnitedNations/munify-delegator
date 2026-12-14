@@ -216,6 +216,16 @@ describe('noReviewArgsSchema', () => {
 				})
 			)
 		).toEqual(['content']);
+		// Markdown that converts to nothing the review shows is no comment either
+		expect(
+			issuesOf(
+				assistant.safeParse({
+					statusAfter: 'NOT_REVIEWED',
+					noReviewReason: 'OTHER',
+					content: '---'
+				})
+			)
+		).toEqual(['content']);
 		expect(
 			assistant.safeParse({
 				statusAfter: 'NOT_REVIEWED',

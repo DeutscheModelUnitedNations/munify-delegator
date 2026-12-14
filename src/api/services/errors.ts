@@ -78,7 +78,7 @@ type ApiErrorArgs = Parameters<typeof apiError>[0];
 /**
  * The rules the database's triggers keep (see the `conference_anchor`, `conference_reach_unchanged`,
  * `one_part_per_conference`, `conference_calendar_tracks`, `conference_role_kind`,
- * `chat_message_hidden` and `paper_no_review` migrations),
+ * `chat_message_hidden` and `paper_no_review_rules` migrations),
  * by the constraint name they raise with. They are the only check of these rules: resolvers do not
  * look the rows up first.
  */

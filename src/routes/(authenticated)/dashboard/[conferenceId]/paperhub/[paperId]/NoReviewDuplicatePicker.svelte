@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
 	import type { DuplicateCandidate } from './noReviewCandidates';
 
@@ -10,9 +11,11 @@
 		duplicateOfPaperId: string | null;
 		candidates: DuplicateCandidate[];
 		onPick: (paperId: string | null) => void;
+		conferenceId: string;
 	}
 
-	let { duplicateOfPaperId, candidates, onPick }: Props = $props();
+	let { duplicateOfPaperId, candidates, onPick, conferenceId }: Props = $props();
+	const picked = $derived(candidates.find((candidate) => candidate.id === duplicateOfPaperId));
 </script>
 
 {#if candidates.length === 0}
@@ -35,4 +38,16 @@
 			{/each}
 		</select>
 	</label>
+	{#if picked}
+		<a
+			class="link link-primary w-fit text-sm"
+			href={resolve(`dashboard/${conferenceId}/paperhub/${picked.id}`)}
+			target="_blank"
+			rel="noopener"
+			data-testid="no-review-duplicate-open"
+		>
+			<i aria-hidden="true" class="ph-duotone ph-arrow-square-out"></i>
+			{m.noReviewDuplicateOpen()}
+		</a>
+	{/if}
 {/if}

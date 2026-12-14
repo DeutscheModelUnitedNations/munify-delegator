@@ -18,9 +18,10 @@
 	interface Props {
 		noReview: EditorNoReview;
 		candidates: DuplicateCandidate[];
+		conferenceId: string;
 	}
 
-	let { noReview = $bindable(), candidates }: Props = $props();
+	let { noReview = $bindable(), candidates, conferenceId }: Props = $props();
 
 	const isReason = (value: string): value is NoReviewReason =>
 		NO_REVIEW_REASONS.some((reason) => reason === value);
@@ -65,6 +66,7 @@
 		<NoReviewDuplicatePicker
 			duplicateOfPaperId={noReview.duplicateOfPaperId}
 			{candidates}
+			{conferenceId}
 			onPick={(paperId) => (noReview = { ...noReview, duplicateOfPaperId: paperId })}
 		/>
 	{/if}

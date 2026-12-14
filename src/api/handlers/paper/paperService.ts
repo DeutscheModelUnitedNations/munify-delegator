@@ -189,7 +189,7 @@ export async function updatePaper({
 	editedByUserId?: string;
 	origin: string;
 }) {
-	const { versionId, conferenceId } = await db.transaction(async (tx) => {
+	const { versionId, conferenceId, wasSentBack } = await db.transaction(async (tx) => {
 		const paper = await tx.query.paper
 			.findFirst({
 				where: { id: paperId },
@@ -229,9 +229,16 @@ export async function updatePaper({
 			})
 			.returning({ id: schema.paperVersion.id })
 			.then(assertFirstEntryExists);
-		return { versionId: version.id, conferenceId: paper.delegation.conferenceId };
+		return {
+			versionId: version.id,
+			conferenceId: paper.delegation.conferenceId,
+			wasSentBack: paper.status === 'NOT_REVIEWED' && status !== 'NOT_REVIEWED'
+		};
 	});
 	paperPubsub.updated(paperId);
+	// A paper sent back without a review is out of other readers' lists; handed in again, it comes
+	// back into them, which lists hear of as a row coming, not as an update.
+	if (wasSentBack) paperPubsub.created();
 	paperVersionPubsub.created();
 	if (handsVersionIn(requestedStatus)) announcePaperSubmission({ versionId, origin });
 	else if (editedByUserId !== undefined) announcePaperChange({ conferenceId, paperId, origin });

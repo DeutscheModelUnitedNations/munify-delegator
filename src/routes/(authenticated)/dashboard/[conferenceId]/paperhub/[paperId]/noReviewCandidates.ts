@@ -1,5 +1,6 @@
 import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
+import { getLocale } from '#lib/paraglide/runtime';
 import { translatePaperStatus, translatePaperType } from '#lib/utils/enumTranslations';
 
 /** A paper a duplicate can name as the one that counts instead. */
@@ -13,6 +14,7 @@ interface DelegationPaper {
 	type: PapertypeEnum;
 	status: PaperstatusEnum;
 	agendaItem: { title: string } | null;
+	firstSubmittedAt: Date | string | null;
 	versions: { version: number }[];
 }
 
@@ -37,7 +39,12 @@ export function duplicateCandidates({
 				type: translatePaperType(paper.type),
 				item: paper.agendaItem?.title ?? '–',
 				status: translatePaperStatus(paper.status),
-				version: Math.max(0, ...paper.versions.map((version) => version.version))
+				version: Math.max(0, ...paper.versions.map((version) => version.version)),
+				submitted: paper.firstSubmittedAt
+					? new Date(paper.firstSubmittedAt).toLocaleDateString(getLocale(), {
+							dateStyle: 'medium'
+						})
+					: '–'
 			})
 		}));
 }

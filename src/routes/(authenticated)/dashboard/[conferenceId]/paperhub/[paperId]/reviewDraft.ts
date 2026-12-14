@@ -139,8 +139,9 @@ export function editorSnapshot({
 }
 
 /**
- * What autosave should store, or undefined when there is nothing to: an empty editor, a status
- * that is no verdict, or exactly what was stored last (`savedSnapshot`).
+ * What autosave should store, or undefined when there is nothing to: an empty editor (a reason
+ * picked for a review without feedback counts, before its comment is written), a status that is
+ * no verdict, or exactly what was stored last (`savedSnapshot`).
  */
 export function draftSnapshotToSave({
 	comments,
@@ -153,11 +154,11 @@ export function draftSnapshotToSave({
 	noReview?: EditorNoReview;
 	savedSnapshot: string | undefined;
 }) {
-	if (!hasTextContent(comments) || !isVerdict(status)) return undefined;
+	if (!isVerdict(status)) return undefined;
+	const kept = noReviewOf({ status, noReview });
+	if (!hasTextContent(comments) && kept.reason === null) return undefined;
 	const snapshot = editorSnapshot({ comments, status, noReview });
-	return snapshot === savedSnapshot
-		? undefined
-		: { snapshot, status, noReview: noReviewOf({ status, noReview }) };
+	return snapshot === savedSnapshot ? undefined : { snapshot, status, noReview: kept };
 }
 
 /**
