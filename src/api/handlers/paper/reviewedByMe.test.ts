@@ -8,7 +8,9 @@ const at = (day: number) => new Date(Date.UTC(2026, 10, day));
 type Version = PaperWithReviews['versions'][number];
 type Review = Version['reviews'][number];
 
+/** Numbered by its day unless given: in most cases a later version is a newer one. */
 const version = (createdAt: Date, extra: Partial<Version> = {}): Version => ({
+	version: createdAt.getUTCDate(),
 	createdAt,
 	status: 'SUBMITTED',
 	editedByTeam: false,
@@ -101,6 +103,19 @@ describe('reviewedPapersOf', () => {
 			myLastReviewedAt: at(5),
 			waitingSince: at(4)
 		});
+	});
+
+	it('orders versions by number, not by the time their transaction began', () => {
+		const papers = [
+			{
+				id: 'p',
+				versions: [
+					version(at(3), { version: 1, reviews: [review(me, at(4))] }),
+					version(at(2), { version: 2, status: 'REVISED' })
+				]
+			}
+		];
+		expect(reviewedPapersOf({ papers, reviewerId: me })[0]?.waitingSince).toEqual(at(2));
 	});
 
 	it('stops waiting once anybody reviewed the new version', () => {

@@ -19,6 +19,7 @@ const HANDED_IN: readonly PaperStatus[] = ['SUBMITTED', 'REVISED'];
 export interface PaperWithReviews {
 	id: string;
 	versions: readonly {
+		version: number;
 		createdAt: Date;
 		status: PaperStatus;
 		editedByTeam: boolean;
@@ -54,25 +55,31 @@ function reviewedPaperOf({
 		paper.versions.flatMap((version) =>
 			version.reviews
 				.filter((review) => review.reviewerId === reviewerId)
-				.map((review) => ({ ...review, versionCreatedAt: version.createdAt }))
+				.map((review) => ({ ...review, reviewedVersion: version.version }))
 		)
 	);
 	if (!mine) return undefined;
-	// newer than the version the own last review was written on, even if that review was sent later
-	const handedIn = latest(
-		paper.versions.filter(
+	// Versions are compared by number, never by time: a version's and a review's times are when
+	// their transactions began, so a later version can carry an earlier time.
+	// The newest handed in after the version the own last review was written on, even if that
+	// review was sent later:
+	const handedIn = paper.versions
+		.filter(
 			(version) =>
 				!version.editedByTeam &&
 				HANDED_IN.includes(version.status) &&
-				version.createdAt > mine.versionCreatedAt
+				version.version > mine.reviewedVersion
 		)
-	);
+		.reduce<PaperWithReviews['versions'][number] | undefined>(
+			(newest, version) => (!newest || version.version > newest.version ? version : newest),
+			undefined
+		);
 	// a review answers the version it was written on: one of an older version, even if sent later,
 	// does not answer the handed-in one (a team version saved since and reviewed does)
 	const reviewedSince =
 		handedIn !== undefined &&
 		paper.versions.some(
-			(version) => version.createdAt >= handedIn.createdAt && version.reviews.length > 0
+			(version) => version.version >= handedIn.version && version.reviews.length > 0
 		);
 	return {
 		paperId: paper.id,
@@ -120,7 +127,7 @@ export async function myReviewedPapers({
 		columns: { id: true },
 		with: {
 			versions: {
-				columns: { createdAt: true, status: true, editedByTeam: true },
+				columns: { version: true, createdAt: true, status: true, editedByTeam: true },
 				with: { reviews: { columns: { reviewerId: true, createdAt: true, statusAfter: true } } }
 			}
 		}
