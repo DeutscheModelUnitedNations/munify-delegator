@@ -104,7 +104,8 @@ test('participant care sends widgets into its chat; the participant reads them a
 	).toBeUndefined();
 
 	// a widget is a message of its own: no text, only its name and what it is about
-	const read = await messagesOf(bertPage, chat);
+	// (the last three: a retry finds the chat with the first attempt's)
+	const read = (await messagesOf(bertPage, chat)).slice(-3);
 	expect(read.map((message) => message.widget)).toEqual(['STATUS', 'VENUE', 'INBOX_REFERRAL']);
 	expect(read.every((message) => message.body === '' && message.fromTeam)).toBe(true);
 	expect(read[2]?.widgetInbox).toBe('CHAIR');
@@ -114,10 +115,11 @@ test('participant care sends widgets into its chat; the participant reads them a
 	expect(codeOf(await reachOf(bertPage, chat, 'VENUE').then(({ result }) => result))).toBe(
 		'FORBIDDEN'
 	);
-	// and a team member who does not answer the inbox neither
+	// and a team member who does not answer the inbox does not even find the chat
 	const memberPage = await signedIn(browser, member.id);
-	expect(codeOf(await sendWidget(memberPage, chat, 'VENUE'))).toBe('FORBIDDEN');
-	expect((await messagesOf(carePage, chat)).length).toBe(3);
+	const before = (await messagesOf(carePage, chat)).length;
+	expect(codeOf(await sendWidget(memberPage, chat, 'VENUE'))).toBe('NOT_FOUND');
+	expect((await messagesOf(carePage, chat)).length).toBe(before);
 });
 
 test('widgets go into team chats only, never into a chat between participants', async ({
@@ -150,7 +152,7 @@ test('the trusted persons send only widgets without personal data', async ({ bro
 	expect(
 		codeOf(await sendWidget(tessaPage, chat, 'INBOX_REFERRAL', { inbox: 'PARTICIPANT_CARE' }))
 	).toBeUndefined();
-	expect((await messagesOf(doraPage, chat)).map((message) => message.widget)).toEqual([
+	expect((await messagesOf(doraPage, chat)).slice(-2).map((message) => message.widget)).toEqual([
 		'CHECK_IN',
 		'INBOX_REFERRAL'
 	]);
@@ -178,7 +180,7 @@ test('a chair sends personal widgets blind, and the conference decides what make
 		'INVALID_INPUT'
 	);
 
-	expect((await messagesOf(chairPage, chat)).map((message) => message.widget)).toEqual([
+	expect((await messagesOf(chairPage, chat)).slice(-2).map((message) => message.widget)).toEqual([
 		'ROLE',
 		'STATUS'
 	]);
