@@ -6483,7 +6483,7 @@ type Mutation {
   setCalendarTrackOnDay(calendarDayId: ID!, id: ID!, runs: Boolean!): Boolean!
 
   """
-  Puts a team chat away into the archive of its inbox, or takes it out again, for everybody holding the inbox. Archiving reads the chat; the next message brings it back. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read).
+  Puts a team chat away into the archive of its inbox, or takes it out again, for everybody holding the inbox. Archiving reads the chat and finishes it (`teamStatus` `DONE`, unless answered); the next message brings it back. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read).
   """
   setChatArchived(archived: Boolean!, chatId: ID!): Boolean!
 
