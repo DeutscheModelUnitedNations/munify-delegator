@@ -3,6 +3,7 @@ import {
 	hearsOfReviewedPapers,
 	isNewsworthyVersion,
 	reviewedPaperChoiceOf,
+	reviewedPapersPath,
 	type ReviewedPaperChoice
 } from '#lib/helpers/reviewedPapers';
 import type { PaperChannel } from '#lib/helpers/agendaItemSubscriptions';
@@ -126,6 +127,15 @@ export function reviewedNoticeOf(
 		paperIds: [...new Set(sorted.map((change) => change.paper.paperId))]
 	};
 }
+
+/** Where "Papers you reviewed" opens in the paper hub. */
+export const reviewedPapersUrl = ({
+	origin,
+	conferenceId
+}: {
+	origin: string;
+	conferenceId: string;
+}) => `${origin}${reviewedPapersPath(conferenceId)}`;
 
 /** Where a change's paper opens. */
 export const changeUrl = ({ origin, change }: { origin: string; change: PaperChange }) =>
@@ -393,8 +403,11 @@ export function waitingChanges({
 	return pending.toSorted((a, b) => a.at.getTime() - b.at.getTime());
 }
 
-/** The papers among the changes up to `until` that count for the member, once each. */
-export function changedPaperIds({
+/**
+ * The papers among the changes up to `until` that count for the member, once each, as their newest
+ * change describes them, in the order they first changed.
+ */
+export function changedPapers({
 	changes,
 	reviewer,
 	after,
@@ -404,14 +417,16 @@ export function changedPaperIds({
 	reviewer: { userId: string; firstReviewAt: ReadonlyMap<string, Date> };
 	after: Date;
 	until: Date;
-}): string[] {
+}): SubmittedPaper[] {
 	const changed = changesFor({
 		changes: changes.filter((change) => change.at <= until),
 		firstReviewAt: reviewer.firstReviewAt,
 		userId: reviewer.userId,
 		after
-	});
-	return [...new Set(changed.map((change) => change.paper.paperId))];
+	}).toSorted((a, b) => a.at.getTime() - b.at.getTime());
+	const papers = new Map<string, SubmittedPaper>();
+	for (const change of changed) papers.set(change.paper.paperId, change.paper);
+	return [...papers.values()];
 }
 
 /** The webhook a notice row names: the one called, on the webhook channel only. */

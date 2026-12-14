@@ -86,6 +86,17 @@ lookup, shows `ReviewSentNotice.svelte` (its `focus()` picks the button or the m
 button, or the message without one; the piece-found modal keeps focus when it opens. Scrolling glides
 unless `prefersReducedMotion` (then `instant`).
 
+## Papers You Reviewed
+
+`paperhub/ReviewedByMeSection.svelte` (prop `conferenceId`) follows the status overview
+in the paper hub's team view (`PaperHubOverview`, the status overview stays the topmost box) for anyone who reviewed a paper of the conference:
+`myReviewedPapers` (ids, own last verdict, `waitingSince`) joined with the papers by id
+(`reviewedByMeRows` in `reviewedByMe.ts`). Waiting papers in a table on top (empty state when none),
+the rest in a closed `details.collapse`; rows carry `ReviewInProgressMarker` (it asks
+`reviewDraftsInProgress` itself, the cached query of the tables below). Anchor `#reviewed-by-me`
+(`REVIEWED_BY_ME_ANCHOR`, `reviewedPapersPath` in `#lib/helpers/reviewedPapers`), which the
+reviewed-paper notices link to; tour anchor `paperhub.team.reviewed-by-me`.
+
 ## A Second Paper on the Same Topic
 
 `paperhub/newPaper` warns twice when the author already wrote a paper of that type on that agenda
