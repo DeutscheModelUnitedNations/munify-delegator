@@ -148,7 +148,7 @@ Whoever sent a review of a paper hears of what happens to it afterwards, without
   section, so a Slack message stays far below its 40,000 characters (`changedPapers` →
   `ChangedReviewedPaper`, `digestItems`), and those
   papers are not counted again under committee or agenda item (`changedReviewedPapersOf`).
-- **In the app**: "Papers you reviewed" on top of the paper hub's team view
+- **In the app**: "Papers you reviewed" in the paper hub's team view, right below the status overview
   (`ReviewedByMeSection.svelte`, `myReviewedPapers`, rule in `#api/handlers/paper/reviewedByMe.ts`):
   papers whose authors handed in a version after the caller's last review that nobody has reviewed
   since (team-saved versions don't count) wait for a follow-up review, the rest are collapsed below.

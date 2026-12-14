@@ -20,12 +20,6 @@ export const paperhubTeamTour: Tour = {
 			side: 'bottom'
 		},
 		{
-			anchor: 'paperhub.team.reviewed-by-me',
-			title: () => m.tourPaperhubTeamReviewedByMeTitle(),
-			body: () => m.tourPaperhubTeamReviewedByMeBody(),
-			side: 'bottom'
-		},
-		{
 			anchor: 'paperhub.team.status',
 			title: () => m.tourPaperhubTeamStatusTitle(),
 			body: () => m.tourPaperhubTeamStatusBody(),
@@ -41,6 +35,12 @@ export const paperhubTeamTour: Tour = {
 			anchor: 'paperhub.team.controls',
 			title: () => m.tourPaperhubTeamControlsTitle(),
 			body: () => m.tourPaperhubTeamControlsBody(),
+			side: 'bottom'
+		},
+		{
+			anchor: 'paperhub.team.reviewed-by-me',
+			title: () => m.tourPaperhubTeamReviewedByMeTitle(),
+			body: () => m.tourPaperhubTeamReviewedByMeBody(),
 			side: 'bottom'
 		},
 		{

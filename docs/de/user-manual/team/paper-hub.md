@@ -54,7 +54,7 @@ Eine Frist für Papiere kennt DELEGATOR nicht. Teile sie den Teilnehmenden selbs
 
 ## Die Teamansicht {#team-view}
 
-Hast du in dieser Konferenz schon Papiere korrigiert, steht ganz oben **Papiere, die du korrigiert hast** (siehe [Papiere, die du korrigiert hast](#reviewed-by-me)). Darunter steht die **Papier-Status Übersicht**: wie viele Papiere eingereicht, überarbeitet, zur Überarbeitung zurückgegeben und akzeptiert sind, und unter **Deine Bewertungsstatistik** deine eigenen **Erstbewertungen** und **Folgebewertungen**. Daneben liegen der **Fokus-Modus** und **Textbausteine verwalten**.
+Ganz oben steht die **Papier-Status Übersicht**: wie viele Papiere eingereicht, überarbeitet, zur Überarbeitung zurückgegeben und akzeptiert sind, und unter **Deine Bewertungsstatistik** deine eigenen **Erstbewertungen** und **Folgebewertungen**. Daneben liegen der **Fokus-Modus** und **Textbausteine verwalten**. Hast du in dieser Konferenz schon Papiere korrigiert, folgt **Papiere, die du korrigiert hast** (siehe [Papiere, die du korrigiert hast](#reviewed-by-me)).
 
 Darunter wählst du zwischen **Papiere**, **Flaggensammlung**, **Rangliste der Bewertenden** und **Detaillierte Paper-Statistiken**.
 

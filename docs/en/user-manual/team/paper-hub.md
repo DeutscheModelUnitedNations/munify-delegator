@@ -54,7 +54,7 @@ DELEGATOR knows no deadline for papers. Tell participants yourself and close sub
 
 ## The team view {#team-view}
 
-If you already reviewed papers in this conference, **Papers you reviewed** comes first (see [Papers you reviewed](#reviewed-by-me)). Below it is the **Paper Status Overview**: how many papers are submitted, revised, sent back for revisions and accepted, and under **Your Review Stats** your own **First Reviews** and **Follow-up Reviews**. Next to it are **Focus Mode** and **Manage Snippets**.
+At the top is the **Paper Status Overview**: how many papers are submitted, revised, sent back for revisions and accepted, and under **Your Review Stats** your own **First Reviews** and **Follow-up Reviews**. Next to it are **Focus Mode** and **Manage Snippets**. If you already reviewed papers in this conference, **Papers you reviewed** follows (see [Papers you reviewed](#reviewed-by-me)).
 
 Below, you choose between **Papers**, **Flag Collection**, **Reviewer Leaderboard** and **Detailed Paper Statistics**.
 

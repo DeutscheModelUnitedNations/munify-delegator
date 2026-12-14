@@ -421,9 +421,9 @@ describe('the papers the member reviewed', () => {
 		expect(items).toEqual([
 			{
 				text: expect.stringMatching(/^MUN: /),
-				url: 'https://app.test/dashboard/c1/paperhub?view=team#reviewed-by-me'
-			},
-			{ text: '– GA <Klima>', url: 'https://app.test/dashboard/c1/paperhub/p1' }
+				url: 'https://app.test/dashboard/c1/paperhub?view=team#reviewed-by-me',
+				items: [{ text: 'GA <Klima>', url: 'https://app.test/dashboard/c1/paperhub/p1' }]
+			}
 		]);
 	});
 
@@ -456,8 +456,10 @@ describe('the papers the member reviewed', () => {
 			}))
 		};
 		const items = digestItems({ entry: many, origin: 'https://app.test', conferenceId: 'c1' });
-		expect(items).toHaveLength(DIGEST_REVIEWED_PAPERS_LISTED + 2);
-		expect(items.at(-1)).toEqual({
+		const [section] = items;
+		const papers = typeof section === 'string' ? [] : (section?.items ?? []);
+		expect(papers).toHaveLength(DIGEST_REVIEWED_PAPERS_LISTED + 1);
+		expect(papers.at(-1)).toEqual({
 			text: expect.stringContaining('3'),
 			url: 'https://app.test/dashboard/c1/paperhub?view=team#reviewed-by-me'
 		});

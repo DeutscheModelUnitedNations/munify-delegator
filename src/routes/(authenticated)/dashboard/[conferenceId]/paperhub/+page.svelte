@@ -3,7 +3,6 @@
 	import { fetchMyPaperHubRoles } from './myPaperHubRoles';
 	import { fetchMyParticipation } from '#lib/api/myConferenceParticipation';
 	import PaperHubOverview from './PaperHubOverview.svelte';
-	import ReviewedByMeSection from './ReviewedByMeSection.svelte';
 	import SupervisorPaperHubView from './SupervisorPaperHubView.svelte';
 	import GlobalPapersView from './GlobalPapersView.svelte';
 	import ParticipantPaperView from './ParticipantPaperView.svelte';
@@ -88,7 +87,6 @@
 	</div>
 
 	{#if currentView === 'team' && isTeamMember}
-		<ReviewedByMeSection conferenceId={routeParams.conferenceId} />
 		<PaperHubOverview conferenceId={routeParams.conferenceId} />
 	{:else if currentView === 'supervisor' && isSupervisor}
 		<SupervisorPaperHubView conferenceId={routeParams.conferenceId} />

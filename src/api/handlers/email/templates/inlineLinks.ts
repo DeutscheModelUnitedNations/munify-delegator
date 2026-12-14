@@ -22,5 +22,11 @@ export function inlineParts(paragraph: string): InlinePart[] {
 	return parts;
 }
 
-/** A line of a mail's list: plain text, or text that links somewhere as a whole. */
-export type MailItem = string | { text: string; url: string };
+/** A line that links somewhere as a whole. */
+export type MailLink = { text: string; url: string };
+
+/**
+ * A line of a mail's list: plain text, or text that links somewhere as a whole, with the linked
+ * lines below it as a nested list.
+ */
+export type MailItem = string | (MailLink & { items?: readonly MailLink[] });

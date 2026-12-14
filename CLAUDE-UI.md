@@ -88,8 +88,8 @@ unless `prefersReducedMotion` (then `instant`).
 
 ## Papers You Reviewed
 
-`paperhub/ReviewedByMeSection.svelte` (prop `conferenceId`) heads the paper hub's team view
-(`+page.svelte`, above `PaperHubOverview`) for anyone who reviewed a paper of the conference:
+`paperhub/ReviewedByMeSection.svelte` (prop `conferenceId`) follows the status overview
+in the paper hub's team view (`PaperHubOverview`, the status overview stays the topmost box) for anyone who reviewed a paper of the conference:
 `myReviewedPapers` (ids, own last verdict, `waitingSince`) joined with the papers by id
 (`reviewedByMeRows` in `reviewedByMe.ts`). Waiting papers in a table on top (empty state when none),
 the rest in a closed `details.collapse`; rows carry `ReviewInProgressMarker` (it asks

@@ -432,7 +432,7 @@ const listedPapers = (papers: readonly ChangedReviewedPaper[]) => ({
 
 /**
  * The mail's list items of an entry: its line, and for the papers the member reviewed a linked
- * line leading to "Papers you reviewed" and one per paper, linking to it. `prefix` leads the first
+ * line leading to "Papers you reviewed" with a nested list of the papers, each linking to it. `prefix` leads the first
  * item (the conference, when the summary covers several).
  */
 export function digestItems({
@@ -451,14 +451,17 @@ export function digestItems({
 	const section = `${origin}${reviewedPapersPath(conferenceId)}`;
 	const { listed, more } = listedPapers(entry.papers);
 	return [
-		{ text: line, url: section },
-		...listed.map((paper) => ({
-			text: `– ${paper.describe()}`,
-			url: paperUrl({ origin, conferenceId, paperId: paper.paperId })
-		})),
-		...(more > 0
-			? [{ text: `– ${m.digestMoreReviewedPapers({ count: more })}`, url: section }]
-			: [])
+		{
+			text: line,
+			url: section,
+			items: [
+				...listed.map((paper) => ({
+					text: paper.describe(),
+					url: paperUrl({ origin, conferenceId, paperId: paper.paperId })
+				})),
+				...(more > 0 ? [{ text: m.digestMoreReviewedPapers({ count: more }), url: section }] : [])
+			]
+		}
 	];
 }
 
