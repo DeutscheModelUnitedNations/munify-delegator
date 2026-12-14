@@ -1,6 +1,7 @@
 name: Website screenshots
 
-# Captures the screenshots and records the clips munify.cloud shows of DELEGATOR (scripts/docs-screenshots/marketing.ts)
+# Captures the screenshots and records the video munify.cloud shows of DELEGATOR
+# (scripts/docs-screenshots/marketing.ts, marketingVideo.ts)
 # on every release and opens (or updates) a PR in munify-website when they changed.
 #
 # Needs a WEBSITE_SCREENSHOTS_TOKEN secret: a PAT or app token with contents and
@@ -46,7 +47,7 @@ jobs:
       - run: bunx svelte-kit sync
       - run: bunx @inlang/paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy url baseLocale
       - run: bunx playwright install --with-deps chromium
-      # The clips are encoded with the system's ffmpeg (preinstalled on GitHub's runners)
+      # The video is encoded with the system's ffmpeg (preinstalled on GitHub's runners)
       - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: bun run docs:screenshots marketing/
 
@@ -70,9 +71,10 @@ jobs:
 
       - if: steps.token.outputs.present == 'true'
         run: |
-          mkdir -p website/src/lib/assets/screenshots/delegator website/src/lib/assets/clips/delegator
+          rm -rf website/src/lib/assets/videos/delegator
+          mkdir -p website/src/lib/assets/screenshots/delegator website/src/lib/assets/videos/delegator
           cp -r marketing-screenshots/. website/src/lib/assets/screenshots/delegator/
-          cp -r marketing-clips/. website/src/lib/assets/clips/delegator/
+          cp -r marketing-video/en marketing-video/de website/src/lib/assets/videos/delegator/
 
       - if: steps.token.outputs.present == 'true'
         uses: peter-evans/create-pull-request@v8
@@ -82,9 +84,9 @@ jobs:
           branch: screenshots/delegator
           add-paths: |
             src/lib/assets/screenshots/delegator
-            src/lib/assets/clips/delegator
+            src/lib/assets/videos/delegator
           commit-message: 'docs (screenshots): DELEGATOR ${{ github.ref_name }}'
           title: 'docs (screenshots): DELEGATOR ${{ github.ref_name }}'
-          body: Screenshots and clips of DELEGATOR captured by its `Website screenshots` workflow at ${{ github.ref_name }}.
+          body: Screenshots and the video of DELEGATOR captured by its `Website screenshots` workflow at ${{ github.ref_name }}.
           labels: documentation
           delete-branch: true

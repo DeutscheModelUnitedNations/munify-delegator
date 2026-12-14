@@ -10,11 +10,13 @@ export type MessageKey = Exclude<keyof typeof de, '$schema'>;
  */
 export type Persona =
 	| 'dev-participant'
+	| 'dev-reg-head-ready'
 	| 'dev-head-delegate'
 	| 'dev-delegate'
 	| 'dev-team-pm'
 	| 'dev-team-care'
-	| 'dev-team-content-lead';
+	| 'dev-team-content-lead'
+	| 'dev-team-reviewer';
 
 /** The seed conferences by stage. Their ids are fixed (`seedConferenceId`). */
 export type StageIds = { conferenceId: typeof seedConferenceId };

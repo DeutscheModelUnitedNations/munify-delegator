@@ -2,10 +2,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCREENSHOT_THEMES } from '@deutschemodelunitednations/docs-kit';
 import { captureShots } from '@deutschemodelunitednations/docs-kit/capture';
-import type { Page } from 'playwright';
+import { chromium, type Page } from 'playwright';
 import { seedConferenceId } from '../../src/api/db/seed-dev/plans';
-import { recordClips } from './clips';
-import { captureSet, clipsToRecord } from './marketing';
+import { captureSet, wantsVideo } from './marketing';
+import { recordVideos } from './marketingVideo';
 import type { MessageKey, Persona, StageIds } from './types';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -14,7 +14,6 @@ const LOCALES = process.env.DOCS_LOCALES?.split(',') ?? ['de', 'en'];
 // Shots for munify.cloud, gitignored: the Website screenshots workflow copies them over
 const MARKETING_DIR = join(ROOT, 'marketing-screenshots');
 const MANUAL_DIR = join(ROOT, 'static/docs-assets/screenshots');
-const CLIPS_DIR = join(ROOT, 'marketing-clips');
 const THEMES = process.env.DOCS_THEMES?.split(',') ?? SCREENSHOT_THEMES;
 
 /** The seed is loaded once by `run.ts`, and its conference ids are fixed */
@@ -22,7 +21,8 @@ const ids: StageIds = { conferenceId: seedConferenceId };
 
 /**
  * Captures every shot in every locale and theme. `filter` limits the run to ids starting with
- * it, e.g. `team/`; `marketing/` captures munify.cloud's shots and clips instead (`marketing.ts`).
+ * it, e.g. `team/`; `marketing/` captures munify.cloud's shots and records its video instead
+ * (`marketing.ts`, `marketingVideo.ts`).
  */
 const LAUNCH = {
 	// DOCS_CHROMIUM: a Chromium installed elsewhere, when Playwright's own download is missing
@@ -45,6 +45,7 @@ async function login({ page, baseUrl, role }: { page: Page; baseUrl: string; rol
 	});
 }
 
+// fallow-ignore-next-line complexity -- drives a running app in a browser; only a recording run (docs:screenshots marketing/) exercises it
 export async function capture({ baseUrl, filter: given }: { baseUrl: string; filter?: string }) {
 	const { marketing, shots, filter } = captureSet(given);
 	const roles = [...new Set(shots.map((shot) => shot.role))];
@@ -66,17 +67,11 @@ export async function capture({ baseUrl, filter: given }: { baseUrl: string; fil
 		css: CSS,
 		login
 	});
-	const clipFailures = await recordClips({
-		baseUrl,
-		clips: clipsToRecord(given),
-		ids,
-		locales: LOCALES,
-		themes: THEMES,
-		outDir: CLIPS_DIR,
-		launch: LAUNCH,
-		localizePath,
-		login,
-		css: CSS
-	});
-	return [...failures, ...clipFailures];
+	if (!wantsVideo(given)) return failures;
+	const browser = await chromium.launch(LAUNCH);
+	try {
+		return [...failures, ...(await recordVideos({ browser, baseUrl, login }))];
+	} finally {
+		await browser.close();
+	}
 }

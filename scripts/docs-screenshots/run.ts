@@ -24,6 +24,8 @@ const filter = process.argv[2];
 // in production and the e2e suite.
 const env = { ...process.env, DATABASE_URL };
 delete env.DEV_HTTP;
+// The video's scenes look rows up in the docs database too (`marketingVideo.ts`)
+process.env.DATABASE_URL = DATABASE_URL;
 // The dev certificate is self-signed. This process only talks to the dev server it starts (the
 // kit's `waitForServer`, the warm-up below), and the server's own `env` above stays verifying.
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
