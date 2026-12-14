@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
+import { gql } from '../support/paperScans';
 import {
 	E2E_NO_REVIEW_CONFERENCE_ID,
 	E2E_NO_REVIEW_PAPER_IDS,
@@ -8,13 +9,15 @@ import {
 } from '../seed/noReview';
 
 // "No review": the reviewer returns a duplicate without feedback, naming the paper that counts.
-// The author and their supervisor read why, other delegations no longer see the paper, and
+// The author and their supervisor read why (only the author reads the reviewer's comment and who
+// wrote it), other delegations no longer see the paper, and
 // handing it in again makes it a new submission. One flow, in order: each step needs the last.
 
 const C = E2E_NO_REVIEW_CONFERENCE_ID;
 const papers = E2E_NO_REVIEW_PAPER_IDS;
 const people = E2E_NO_REVIEW_PEOPLE;
 const duplicateUrl = `/dashboard/${C}/paperhub/${papers.duplicate}`;
+const COMMENT = 'Das ist dasselbe Papier noch einmal.';
 
 async function sql<Row extends Record<string, unknown>>(statement: string, values: unknown[] = []) {
 	const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
@@ -39,7 +42,7 @@ test.describe('no review', () => {
 
 		const comments = page.locator('[contenteditable="true"]').first();
 		await expect(comments).toBeVisible({ timeout: 30_000 });
-		await comments.fill('Das ist dasselbe Papier noch einmal.');
+		await comments.fill(COMMENT);
 
 		await page.getByRole('radio', { name: /kein review|no review/i }).check({ force: true });
 		const panel = page.getByTestId('no-review-panel');
@@ -72,12 +75,35 @@ test.describe('no review', () => {
 		expect(review).toEqual({ reason: 'DUPLICATE', duplicate: papers.original });
 	});
 
-	test('the supervisor reads the reason', async ({ page }) => {
+	test('the supervisor reads the reason, not the comment or who wrote it', async ({ page }) => {
 		await loginAs(page, fixedTestUser(people.supervisor), { startUrl: duplicateUrl });
 		await expect(page.getByTestId('no-review-notice')).toBeVisible({ timeout: 30_000 });
 		await expect(page.getByTestId('no-review-notice-reason')).toContainText(
 			/doppelt eingereicht|duplicate/i
 		);
+		await expect(page.getByTestId('history-no-review-reason')).toBeVisible();
+		await expect(page.getByTestId('history-review-text')).toHaveCount(0);
+		await expect(page.getByText(COMMENT)).toHaveCount(0);
+
+		// Nor through the API: the reason, but no comment, reviewer or masked text
+		const reviews = `query { paper(id: "${papers.duplicate}") { versions { reviews {
+			noReviewReason reviewer { id } anonymousName maskedComments } } } }`;
+		const read = await gql(page, reviews);
+		const [review] = read.data.paper.versions.flatMap(
+			(version: { reviews: unknown[] }) => version.reviews
+		);
+		expect(review).toEqual({
+			noReviewReason: 'DUPLICATE',
+			reviewer: null,
+			anonymousName: null,
+			maskedComments: '[redacted]'
+		});
+		const text = await gql(
+			page,
+			`query { paper(id: "${papers.duplicate}") { versions { reviews { comments } } } }`
+		);
+		expect(text.errors?.length ?? 0).toBeGreaterThan(0);
+		expect(JSON.stringify(text)).not.toContain(COMMENT);
 	});
 
 	test('another delegation no longer reads the paper', async ({ page }) => {
@@ -98,6 +124,7 @@ test.describe('no review', () => {
 			/doppelt eingereicht|duplicate/i
 		);
 		await expect(page.getByTestId('history-no-review-reason')).toBeVisible();
+		await expect(page.getByTestId('history-review-text')).toContainText(COMMENT);
 		await expect(page.getByTestId('no-review-duplicate-link')).toHaveAttribute(
 			'href',
 			new RegExp(`${papers.original}$`)

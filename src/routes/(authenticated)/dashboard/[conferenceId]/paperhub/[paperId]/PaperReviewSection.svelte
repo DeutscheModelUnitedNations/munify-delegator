@@ -815,7 +815,7 @@
 	{/snippet}
 </Modal>
 
-<PaperHistory {paperId} {conferenceId} {paperContainer} />
+<PaperHistory {paperId} {conferenceId} {paperContainer} showReviewText />
 
 <!-- Piece Found Modal -->
 {#if pieceFoundData}

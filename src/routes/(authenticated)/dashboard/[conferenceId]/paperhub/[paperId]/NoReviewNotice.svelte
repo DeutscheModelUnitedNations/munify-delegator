@@ -9,9 +9,11 @@
 		paperId: string;
 		conferenceId: string;
 		type: PapertypeEnum;
+		/** The authors read the reviewer's comment in the history; the others only the reason. */
+		forAuthor: boolean;
 	}
 
-	let { paperId, conferenceId, type }: Props = $props();
+	let { paperId, conferenceId, type, forAuthor }: Props = $props();
 
 	// The same records the history below reads, so the cache answers both
 	const paper = $derived(
@@ -47,7 +49,9 @@
 				<p>{standardText}</p>
 			{/if}
 		{/if}
-		<p>{m.noReviewNoticeComment()}</p>
+		{#if forAuthor}
+			<p>{m.noReviewNoticeComment()}</p>
+		{/if}
 		<p class="text-sm">{m.noReviewHiddenFromOthers()}</p>
 		{#if !newPaper}
 			<p class="text-sm">{m.noReviewNoticeResubmit()}</p>

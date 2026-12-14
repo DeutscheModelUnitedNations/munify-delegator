@@ -225,7 +225,7 @@
 	<div class="w-full max-w-3xl mx-auto flex flex-col gap-4">
 		<!-- Sent back without a review: why, and what to do now (authors and supervisors) -->
 		{#if baseViewMode !== 'reviewer' && paper.status === 'NOT_REVIEWED'}
-			<NoReviewNotice paperId={paper.id} {conferenceId} type={paper.type} />
+			<NoReviewNotice paperId={paper.id} {conferenceId} type={paper.type} forAuthor={isAuthor} />
 		{/if}
 		<!-- What papers on the agenda item should answer: for writing and for reviewing -->
 		{#if paper.agendaItem && paper.agendaItem.discussionPoints.length > 0}
@@ -262,7 +262,12 @@
 			{/key}
 		{:else}
 			<!-- History for authors and supervisors (versions + reviews) -->
-			<PaperHistory paperId={paper.id} {conferenceId} paperContainer={paperEditorContainer} />
+			<PaperHistory
+				paperId={paper.id}
+				{conferenceId}
+				paperContainer={paperEditorContainer}
+				showReviewText={isAuthor}
+			/>
 		{/if}
 	</div>
 {/snippet}

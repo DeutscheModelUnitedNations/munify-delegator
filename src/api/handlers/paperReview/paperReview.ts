@@ -11,14 +11,24 @@ import {
 	reviewAnonymousNameSchema,
 	reviewVerdictSchema
 } from './paperReviewService';
-import { assertCanReviewPaper, registerPaperReviewAbilities } from './paperReviewPermissions';
+import {
+	assertCanReviewPaper,
+	registerPaperReviewAbilities,
+	reviewIdsWithReadableText
+} from './paperReviewPermissions';
 import { MASK, type ReviewDocument } from './reviewNameMask';
 
 registerPaperReviewAbilities();
 
-/** The masked texts of every review a request asks for, in one query. */
-const maskedCommentsOf = requestBatch<ApiContext, ReviewDocument | undefined>(({ keys }) =>
-	maskedReviewComments(keys)
+/**
+ * The masked texts of every review a request asks for, in one query: of those whose text the
+ * caller may read (`reviewIdsWithReadableText`); the others answer nothing.
+ */
+const maskedCommentsOf = requestBatch<ApiContext, ReviewDocument | undefined>(
+	async ({ ctx, keys }) => {
+		const readable = await reviewIdsWithReadableText({ ctx, reviewIds: keys });
+		return maskedReviewComments(keys.filter((id) => readable.has(id)));
+	}
 );
 
 object({

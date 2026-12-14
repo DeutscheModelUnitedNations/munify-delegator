@@ -78,8 +78,9 @@ place saying what was wrong; for the others it keeps the tone personal). Snippet
   `NOT_REVIEWED` besides `DRAFT`; the own-delegation, supervisor and team rules stay. Same for the
   CHASE rule (a paper with an earlier accepted version that now has No review is not taken over).
   Delegation members besides the author and supervisors read no reviews otherwise;
-  `paperReviewPermissions.ts` lets them read the `NOT_REVIEWED` reviews of the delegation's papers
-  (reason, duplicate, comment) as the author does: the reviewer's name only without `anonymousAs`.
+  `paperReviewPermissions.ts` lets them read the `NOT_REVIEWED` reviews of the delegation's papers,
+  but only that and why (reason, duplicate): reviewer, signature and comment are masked columns, and
+  `maskedComments` answers `[redacted]` for them. The history asks for the text only for authors.
   `agenda_item_papers` follows (it reads through the delegates' view; check and test it).
 - Paper versions: the version a No review was given to gets status `NOT_REVIEWED`, as with the
   other verdicts.

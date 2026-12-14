@@ -2,13 +2,19 @@ import { db } from '#api/db/db';
 import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	idIn,
+	isSystemAdmin,
 	PAPER_ROLES,
 	systemAdmin,
 	teamConference,
 	hop
 } from '#api/services/authHelper/rules';
 import { callerUserId } from '#api/services/authHelper/utils';
-import { liveRule, liveWhere, type CallerFacts } from '#api/services/authHelper/callerFacts';
+import {
+	callerFacts,
+	liveRule,
+	liveWhere,
+	type CallerFacts
+} from '#api/services/authHelper/callerFacts';
 import {
 	paperOfTeamConference,
 	submittedPaperOfOwnDelegation,
@@ -17,14 +23,56 @@ import {
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 
+/**
+ * What the delegation and its supervisors do not read of a `NOT_REVIEWED` review: the reviewer,
+ * the name it was published under and the comment. `comments` is non-null: only its authors and
+ * the team may select it.
+ */
+const NO_REVIEW_HIDDEN_COLUMNS = {
+	reviewerId: false,
+	anonymousAs: false,
+	anonymousName: false,
+	comments: false
+} as const;
+
+/** The versions of the papers the caller wrote. */
+const ownPaperVersions = (facts: CallerFacts) =>
+	idIn(facts.authoredPapers.flatMap((paper) => paper.versionIds));
+
+/**
+ * The reviews among `reviewIds` whose text the caller may read: those of their own papers and,
+ * for the paper team, those of the conference's papers. The delegation and supervisors of a paper
+ * sent back without a review read only that and why (`NO_REVIEW_HIDDEN_COLUMNS`), so derived
+ * texts (`maskedComments`) must not reach them either.
+ */
+export async function reviewIdsWithReadableText({
+	ctx,
+	reviewIds
+}: {
+	ctx: ApiContext;
+	reviewIds: readonly string[];
+}) {
+	if (isSystemAdmin(ctx)) return new Set(reviewIds);
+	const facts = await callerFacts(ctx);
+	const team = hop(paperOfTeamConference({ ctx, facts, roles: PAPER_ROLES }), (paper) => ({
+		paperVersion: { paper }
+	}));
+	const own = callerUserId(ctx) ? { paperVersionId: ownPaperVersions(facts) } : undefined;
+	const readable = [own, team].filter((where) => where !== undefined);
+	if (readable.length === 0 || reviewIds.length === 0) return new Set<string>();
+	const rows = await db.query.paperReview.findMany({
+		where: { id: { in: [...reviewIds] }, OR: readable },
+		columns: { id: true }
+	});
+	return new Set(rows.map((row) => row.id));
+}
+
 /** The abilities of paper reviews: written through `createPaperReview`, never updated. */
 export function registerPaperReviewAbilities() {
 	abilityBuilder.paperReview.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Authors read the reviews of their own papers, but not who wrote one published under a team
 	// name (`anonymousAs`): the `reviewer` relation then resolves to nothing.
-	const ownPaperVersions = (facts: CallerFacts) =>
-		idIn(facts.authoredPapers.flatMap((paper) => paper.versionIds));
 	abilityBuilder.paperReview
 		.allow('read')
 		.when(
@@ -48,28 +96,17 @@ export function registerPaperReviewAbilities() {
 		)
 	);
 
-	// Why a paper came back without a review (`NOT_REVIEWED`: reason, duplicate, comment) reaches
-	// the whole delegation and its supervisors, as it reaches the author: the reviewer's name only
-	// when the review was not published under a team name. Other reviews stay between the authors
-	// and the team.
+	// That a paper came back without a review (`NOT_REVIEWED`) and why (reason, duplicate) reaches
+	// the whole delegation and its supervisors; who reviewed it and the comment stay between the
+	// authors and the team, as with every other review.
 	for (const paperRule of [submittedPaperOfOwnDelegation, submittedPaperOfSupervisedDelegation]) {
-		abilityBuilder.paperReview.allow('read').when(
-			liveWhere((args) =>
-				hop(paperRule(args), (paper) => ({
-					statusAfter: 'NOT_REVIEWED' as const,
-					anonymousAs: { isNull: true } as const,
-					paperVersion: { paper }
-				}))
-			)
-		);
 		abilityBuilder.paperReview.allow('read').when(
 			liveRule((args) => {
 				const where = hop(paperRule(args), (paper) => ({
 					statusAfter: 'NOT_REVIEWED' as const,
-					anonymousAs: { isNotNull: true } as const,
 					paperVersion: { paper }
 				}));
-				return where && { where, columns: { reviewerId: false } };
+				return where && { where, columns: NO_REVIEW_HIDDEN_COLUMNS };
 			})
 		);
 	}
