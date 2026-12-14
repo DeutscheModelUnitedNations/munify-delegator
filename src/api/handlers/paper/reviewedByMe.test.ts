@@ -87,6 +87,22 @@ describe('reviewedPapersOf', () => {
 		expect(reviewedPapersOf({ papers, reviewerId: me })[0]?.waitingSince).toEqual(at(4));
 	});
 
+	it('keeps waiting when the own review sent later was written on the older version', () => {
+		const papers = [
+			{
+				id: 'p',
+				versions: [
+					version(at(1), { reviews: [review(me, at(2)), review(me, at(5))] }),
+					version(at(4), { status: 'REVISED' })
+				]
+			}
+		];
+		expect(reviewedPapersOf({ papers, reviewerId: me })[0]).toMatchObject({
+			myLastReviewedAt: at(5),
+			waitingSince: at(4)
+		});
+	});
+
 	it('stops waiting once anybody reviewed the new version', () => {
 		const papers = [
 			{

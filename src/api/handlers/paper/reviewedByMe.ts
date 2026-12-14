@@ -50,15 +50,21 @@ function reviewedPaperOf({
 	paper: PaperWithReviews;
 	reviewerId: string;
 }): ReviewedPaper | undefined {
-	const reviews = paper.versions.flatMap((version) => version.reviews);
-	const mine = latest(reviews.filter((review) => review.reviewerId === reviewerId));
+	const mine = latest(
+		paper.versions.flatMap((version) =>
+			version.reviews
+				.filter((review) => review.reviewerId === reviewerId)
+				.map((review) => ({ ...review, versionCreatedAt: version.createdAt }))
+		)
+	);
 	if (!mine) return undefined;
+	// newer than the version the own last review was written on, even if that review was sent later
 	const handedIn = latest(
 		paper.versions.filter(
 			(version) =>
 				!version.editedByTeam &&
 				HANDED_IN.includes(version.status) &&
-				version.createdAt > mine.createdAt
+				version.createdAt > mine.versionCreatedAt
 		)
 	);
 	// a review answers the version it was written on: one of an older version, even if sent later,
