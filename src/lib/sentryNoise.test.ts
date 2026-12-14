@@ -121,6 +121,24 @@ describe('clientNoiseFilter', () => {
 		expect(await drop(event, { originalException: 'Object Not Found' })).toBe(event);
 	});
 
+	test('drops, with a warning, stackless failures of a browser extension (#848)', async () => {
+		const { drop, warn } = setup();
+		const stackless = { event_id: '1' };
+		for (const message of [
+			'Invalid call to runtime.sendMessage(). Tab not found.',
+			'Extension context invalidated.'
+		]) {
+			const error = new Error(message);
+			expect(await drop(stackless, { originalException: error })).toBe(null);
+			expect(warn).toHaveBeenCalledWith('A script that is not the app’s failed', error);
+		}
+		const ours = withFrames(['https://x/_app/immutable/chunks/a.js']);
+		const thrownByUs = new Error('Invalid call to runtime.sendMessage(). Tab not found.');
+		expect(await drop(ours, { originalException: thrownByUs })).toBe(ours);
+		const other = new Error('Invalid call to the server');
+		expect(await drop(stackless, { originalException: other })).toBe(stackless);
+	});
+
 	test('drops, with a warning, the editor failing to measure its selection (#753)', async () => {
 		const { drop, warn } = setup();
 		const event = { event_id: '1' };
