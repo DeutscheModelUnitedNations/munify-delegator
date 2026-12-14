@@ -54,7 +54,9 @@ Eine Frist für Papiere kennt DELEGATOR nicht. Teile sie den Teilnehmenden selbs
 
 ## Die Teamansicht {#team-view}
 
-Ganz oben steht die **Papier-Status Übersicht**: wie viele Papiere eingereicht, überarbeitet, zur Überarbeitung zurückgegeben und akzeptiert sind, und unter **Deine Bewertungsstatistik** deine eigenen **Erstbewertungen** und **Folgebewertungen**. Daneben liegen der **Fokus-Modus** und **Textbausteine verwalten**. Hast du in dieser Konferenz schon Papiere korrigiert, folgt **Papiere, die du korrigiert hast** (siehe [Papiere, die du korrigiert hast](#reviewed-by-me)).
+Beim ersten Besuch steht über allem der Hinweis **Neu im Papier-Hub?**: **Tour starten** führt dich durch die Teamansicht, **Benachrichtigungen einstellen** öffnet deine [Benachrichtigungen](./communication#notifications), in denen du [Tagesordnungspunkten folgst](./communication#follow-agenda-items). Mit dem Kreuz blendest du ihn aus; dein Browser merkt sich das für alle Konferenzen. Die Tour endet mit demselben Hinweis auf die Benachrichtigungen.
+
+Darunter steht die **Papier-Status Übersicht**: wie viele Papiere eingereicht, überarbeitet, zur Überarbeitung zurückgegeben und akzeptiert sind, und unter **Deine Bewertungsstatistik** deine eigenen **Erstbewertungen** und **Folgebewertungen**. Daneben liegen der **Fokus-Modus** und **Textbausteine verwalten**. Hast du in dieser Konferenz schon Papiere korrigiert, folgt **Papiere, die du korrigiert hast** (siehe [Papiere, die du korrigiert hast](#reviewed-by-me)).
 
 Darunter wählst du zwischen **Papiere**, **Flaggensammlung**, **Rangliste der Bewertenden** und **Detaillierte Paper-Statistiken**.
 
