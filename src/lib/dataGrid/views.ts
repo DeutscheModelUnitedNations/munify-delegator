@@ -1,3 +1,4 @@
+import { getLocale } from '#lib/paraglide/runtime';
 import type { TableState } from './stateSchema';
 
 /**
@@ -106,6 +107,6 @@ export function sortViews(views: readonly SavedView[]): SavedView[] {
 		(a, b) =>
 			Number(b.shared) - Number(a.shared) ||
 			Number(a.global) - Number(b.global) ||
-			a.name.localeCompare(b.name)
+			a.name.localeCompare(b.name, getLocale())
 	);
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CASES_TODAY, CONDITION_CASES } from './conditionCases';
 import {
 	createComparator,
@@ -98,6 +98,40 @@ describe('search', () => {
 });
 
 describe('sorting', () => {
+	const nations = ['Tuvalu', 'Türkiye', 'Turkmenistan'];
+	const byName = (locale?: string) =>
+		createComparator<string>({
+			sorting: [{ id: 'name', desc: false }],
+			columns: [{ id: 'name', type: 'text', value: (name) => name }],
+			locale
+		});
+
+	it('sorts text in the locale it is given', () => {
+		expect([...nations].sort(byName('en'))).toEqual(['Türkiye', 'Turkmenistan', 'Tuvalu']);
+		expect([...nations].sort(byName('tr'))).toEqual(['Turkmenistan', 'Tuvalu', 'Türkiye']);
+	});
+
+	it("sorts in the page's locale, not the runtime's, so server and browser agree (#855)", async () => {
+		const Native = Intl.Collator;
+		// a browser set to Turkish: the runtime's default locale is `tr`
+		const turkish = vi.spyOn(Intl, 'Collator').mockImplementation(function (locales, options) {
+			return new Native(locales ?? 'tr', options);
+		});
+		try {
+			vi.resetModules();
+			const engine = await import('./localEngine');
+			const sorted = [...nations].sort(
+				engine.createComparator<string>({
+					sorting: [{ id: 'name', desc: false }],
+					columns: [{ id: 'name', type: 'text', value: (name) => name }]
+				})
+			);
+			expect(sorted).toEqual(['Türkiye', 'Turkmenistan', 'Tuvalu']);
+		} finally {
+			turkish.mockRestore();
+		}
+	});
+
 	it('puts empty values last in either direction', () => {
 		const asc = [...people].sort(
 			createComparator({ sorting: [{ id: 'age', desc: false }], columns })
