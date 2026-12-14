@@ -1,5 +1,11 @@
 import { m } from '#lib/paraglide/messages';
-import { isGroupChat, type ChatInbox, type ChatKind, type ChatSide } from '#lib/helpers/chat';
+import {
+	isGroupChat,
+	readsOnOpening,
+	type ChatInbox,
+	type ChatKind,
+	type ChatSide
+} from '#lib/helpers/chat';
 import { contactLabel, inboxName, type ContactLabelSource } from './chatLabels';
 import { sameDay } from './chatTime';
 
@@ -173,18 +179,24 @@ export function runsOf<M extends ThreadMessage & { createdAt: Date | string }>({
 
 /**
  * What there is to mark as read in an open chat, as a key that changes with each new message, or
- * nothing: no chat, a chat only reviewed (which never counts as read), or nothing unread.
+ * nothing: no chat, a chat the caller does not read by opening it (the team's, which reads on
+ * purpose, or one only reviewed), nothing unread, or a chat the reader just marked unread and no
+ * new message came since.
  */
 export function unreadStateOf({
 	chat,
 	side,
-	newestId
+	newestId,
+	heldUnreadAt = null
 }: {
 	chat: { id: string; unreadCount: number } | null;
 	side: ChatSide;
 	newestId: string;
+	/** The reader marked the chat unread while its newest message was this one: leave it so */
+	heldUnreadAt?: string | null;
 }) {
-	if (!chat || side === 'REVIEW' || chat.unreadCount === 0) return null;
+	if (!chat || !readsOnOpening(side) || chat.unreadCount === 0) return null;
+	if (heldUnreadAt === newestId) return null;
 	return `${chat.id}:${newestId}`;
 }
 

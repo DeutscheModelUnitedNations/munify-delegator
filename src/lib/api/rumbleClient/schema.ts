@@ -10322,6 +10322,15 @@ export const schema = {
             "args": []
           },
           {
+            "name": "teamAcknowledgement",
+            "type": {
+              "kind": "ENUM",
+              "name": "ChatteamstatusEnum",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "teamArchivedAt",
             "type": {
               "kind": "SCALAR",
@@ -10335,6 +10344,42 @@ export const schema = {
             "type": {
               "kind": "SCALAR",
               "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "teamStatus",
+            "type": {
+              "kind": "ENUM",
+              "name": "ChatteamstatusEnum",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "teamStatusAt",
+            "type": {
+              "kind": "SCALAR",
+              "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "teamStatusById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "teamStatusByName",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
               "ofType": null
             },
             "args": []
@@ -10642,6 +10687,21 @@ export const schema = {
         "interfaces": []
       },
       {
+        "kind": "ENUM",
+        "name": "ChatHandSetTeamStatus",
+        "enumValues": [
+          {
+            "name": "DONE"
+          },
+          {
+            "name": "IN_PROGRESS"
+          },
+          {
+            "name": "SEEN"
+          }
+        ]
+      },
+      {
         "kind": "OBJECT",
         "name": "ChatInboxOption",
         "fields": [
@@ -10858,6 +10918,30 @@ export const schema = {
             }
           },
           {
+            "name": "teamStatus",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "teamStatusAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "teamStatusById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "trustedUserId",
             "type": {
               "kind": "ENUM",
@@ -10962,6 +11046,9 @@ export const schema = {
           },
           {
             "name": "roleId"
+          },
+          {
+            "name": "teamStatusById"
           },
           {
             "name": "trustedUserId"
@@ -11212,6 +11299,30 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "teamStatus",
+            "type": {
+              "kind": "ENUM",
+              "name": "ChatteamstatusEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "teamStatusAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "teamStatusById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
               "ofType": null
             }
           },
@@ -12373,6 +12484,24 @@ export const schema = {
           },
           {
             "name": "RESOLVED"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "ChatteamstatusEnum",
+        "enumValues": [
+          {
+            "name": "ANSWERED"
+          },
+          {
+            "name": "DONE"
+          },
+          {
+            "name": "IN_PROGRESS"
+          },
+          {
+            "name": "SEEN"
           }
         ]
       },
@@ -35877,6 +36006,62 @@ export const schema = {
             ]
           },
           {
+            "name": "markChatUnread",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "chatId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "messageId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "markGroupChatsRead",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "mergeSchools",
             "type": {
               "kind": "NON_NULL",
@@ -38398,6 +38583,41 @@ export const schema = {
                   "ofType": {
                     "name": "Boolean",
                     "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "setChatTeamStatus",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "chatId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "status",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ChatHandSetTeamStatus",
+                    "kind": "ENUM",
                     "ofType": null
                   }
                 }

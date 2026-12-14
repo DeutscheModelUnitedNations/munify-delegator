@@ -236,7 +236,9 @@ Vor deiner ersten Nachricht zeigt dir die App die **Nutzungsbedingungen der Nach
 
 Steht in deiner Nachricht anscheinend eine Telefonnummer, eine E-Mail-Adresse oder ein Messenger-Link, weist dich die App darauf hin, bevor sie sie sendet. Du kannst den Text ändern oder sie mit **Trotzdem senden** abschicken.
 
-Öffnest du einen Chat mit ungelesenen Nachrichten, zeigt die Linie **Neue Nachrichten**, wo du aufgehört hast.
+Öffnest du einen Chat mit ungelesenen Nachrichten, zeigt die Linie **Neue Nachrichten**, wo du aufgehört hast. Willst du später darauf zurückkommen, markierst du ihn über die drei Punkte oben mit **Als ungelesen markieren** wieder als ungelesen, oder mit **Ab hier ungelesen** an einer Nachricht ab dieser. In der Liste markierst du einen Chat mit dem kleinen Knopf in seiner Ecke als gelesen oder ungelesen, ohne ihn zu öffnen, und mit dem Doppelhaken über der Liste alle deine Gruppen auf einmal als gelesen.
+
+Hast du dem Team geschrieben, steht unter deiner Nachricht, sobald jemand sie gesehen hat (**Das Team hat deine Nachricht gesehen und meldet sich.**) oder sich darum kümmert (**Das Team kümmert sich darum – das kann etwas dauern.**).
 
 Über die drei Punkte oben in einem Einzelchat kannst du mit **Person blockieren** dafür sorgen, dass ihr euch nicht mehr schreiben könnt. Mit **Chat melden** meldest du dort, und genauso in einer Gruppe, den Chat. Nach einer Meldung liest die Teilnehmendenbetreuung den Chat, bis sie die Meldung erledigt hat. Wer gemeldet hat, erfährt die andere Person nicht. Anstößige Nachrichten kann die Teilnehmendenbetreuung für alle ausblenden. Statt der Nachricht steht dann ein Hinweis im Chat. Wer gegen die Regeln verstößt, kann von den Chats mit anderen Teilnehmenden gesperrt werden. Das Team erreicht man dann weiterhin. In einem Notfall wähle den Notruf 112 und wende dich vor Ort direkt an das Team, denn die Nachrichten werden nicht rund um die Uhr gelesen.
 :::

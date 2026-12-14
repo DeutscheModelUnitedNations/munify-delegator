@@ -224,6 +224,10 @@ const FIELDS: Record<string, TypeClassification> = {
 			'lastMessageAt',
 			'lastParticipantMessageAt',
 			'teamReadAt',
+			'teamStatus',
+			'teamStatusAt',
+			'teamStatusById',
+			'teamAcknowledgement',
 			'teamArchivedAt',
 			'archived',
 			'underReview',
@@ -234,7 +238,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'writeRefusal',
 			'trustedUserId'
 		],
-		redacted: ['lastMessagePreview', 'trustedPersonName']
+		redacted: ['lastMessagePreview', 'trustedPersonName', 'teamStatusByName']
 	},
 	ChatContact: {
 		visible: [

@@ -21,10 +21,11 @@ Chats, inboxes, trusted persons, reports and hiding, write rules, messaging term
   that **committee function** (`teamFunction`, `#api/handlers/teamFunction/`, handed out by
   `manageTeam` on the team members page; in the caller's facts as `teamFunctions`); and
   `TRUSTED_PERSON`, answered by the conference's trusted persons (see below). An inbox reads
-  as one (`chat.teamReadAt`); a person's reading is `chatRead`. An inbox files a settled chat in
-  its **archive** (`chat.teamArchivedAt`, `setChatArchived`, for whoever answers the inbox): that
-  reads it, the list hides it until asked, and the next message from either side empties the
-  column (`sendMessage`), so the chat is back. The participant is not told (`chat.archived` and
+  as one (`chat.teamReadAt`); a person's reading is `chatRead` (see "Reading" below). An inbox
+  files a settled chat in its **archive** (`chat.teamArchivedAt`, `setChatArchived`, for whoever
+  answers the inbox): that reads it and finishes it (`teamStatus` `DONE` unless answered), the list
+  hides it until asked, and the next message from either side empties the column (`sendMessage`),
+  so the chat is back. The participant is not told (`chat.archived` and
   `teamArchivedAt` answer the team side only). `inboxReaches`
   (`#lib/helpers/chat.ts`) says which inbox and person write each other: participant care anybody
   with a registration, a committee's inboxes the people seated there and those seated without a
@@ -107,6 +108,27 @@ Chats, inboxes, trusted persons, reports and hiding, write rules, messaging term
   writes without. **Raise `version` (in a new file, keeping the old one) when the terms change in
   meaning**, and everybody is asked again; raise `revision` for wording only. `terms/revisions.json`
   pins each revision's hash, so `terms.test.ts` fails on a text changed without either.
+- **Reading is a mark on the chat, never on a message**: up to when somebody read it
+  (`chatRead.readAt` per person and chat, `chat.teamReadAt` for an inbox); what came later from the
+  other side is unread (`unreadCount`). **The team reads on purpose, never by opening a chat**
+  (`readsOnOpening`: only a participant's thread marks itself read), so nothing counts as read
+  because somebody only looked, a system admin reading every inbox included. An inbox's chat ends
+  with its status (`ChatTeamStatusBar`, `setChatTeamStatus`, for everybody holding the inbox):
+  `SEEN` (an answer is still to come), `IN_PROGRESS` (being worked on), `DONE` (finished, no answer
+  needed); each reads the chat up to then and notes who said it when (`teamStatusAt`,
+  `teamStatusById`, the inbox's only: `teamStatusByName`). An answer settles it as `ANSWERED`
+  (`chatAfterMessage`); `DONE` and `ANSWERED` suggest the archive (`suggestsArchive`). A new
+  participant message makes the chat unread again and keeps the status, so "in progress" stays in
+  the list (`listStatus`) and its filter (`keptByStatus`: all, open, in progress). The participant
+  learns only `teamAcknowledgement` (`SEEN`/`IN_PROGRESS` set after their latest message), never
+  who. `markChatRead` answers false for an inbox's chat. The team reads a group for itself with a
+  plain read check at its end (`ChatThreadEnd`). **Marking unread** (`markChatUnread`) moves the
+  mark to just before a message (`unreadFrom`): one given ("unread from here" on a message) or the
+  latest the reader did not write (thread header, chat list); for an inbox it clears the status
+  too. An open thread then stays unread until its next message (`heldUnreadAt`).
+  `markGroupChatsRead` reads every group the caller is in at once (delegation, committee and role
+  groups, the team's too, `groupChatsReadBy`). The unread mails and Slack follow the same mark, so
+  an inbox is reminded until somebody sets a status or answers. `e2e/messages/read-state.spec.ts`.
 - **Mails notify, they do not relay.** Groups are in the unread mail too: participants turn
   groups off on their own (`user.groupMessageNotificationEmails`), the team per function
   (`CHAT_GROUP`, and `ROLE_INBOX` for a role's inbox; `groupTopicsOf`, told once whichever

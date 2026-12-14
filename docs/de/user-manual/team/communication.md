@@ -183,7 +183,7 @@ Jedes Gremium und jede eigene Rolle hat eine Gruppe. In der Gruppe eines Gremium
 
 Für Teilnehmende öffnest du die Gruppen in den Einstellungen im Reiter **Status & Funktionen** mit **Gremien- und Rollengruppen**. Teilnehmende sehen ihre Gruppe, sobald außerdem die Zuteilung freigegeben ist. Das Team schreibt in seine Gruppen immer, auch vorher. So kannst du eine Begrüßung vorbereiten. Solange die Gruppen zu sind, weist die Seite **Nachrichten** darauf hin.
 
-In den Gruppen schreibst du als Person, nicht aus einem Postfach: Teilnehmende sehen deinen Namen, sich gegenseitig nur mit ihrer Rolle. Jede Person liest für sich, auch im Team. Über **Gruppen** über der Liste grenzt du die Liste auf deine Gruppen ein. Hat eine Gruppe noch keine Nachricht, öffnest du sie mit **In der Gruppe schreiben**. Im Menü einer Gruppe schaltest du sie für dich stumm: Sie zählt dann nichts Ungelesenes und schickt dir keine E-Mail. Gruppen lassen sich wie Einzelchats von Teilnehmenden melden. Die Teilnehmendenbetreuung liest eine Gruppe nur, solange eine Meldung offen ist.
+In den Gruppen schreibst du als Person, nicht aus einem Postfach: Teilnehmende sehen deinen Namen, sich gegenseitig nur mit ihrer Rolle. Jede Person liest für sich, auch im Team. Auch hier zählt Öffnen nicht als Lesen: Am Ende der Gruppe markierst du sie mit **Als gelesen markieren**, alle deine Gruppen auf einmal mit dem Doppelhaken über der Liste. Über **Gruppen** über der Liste grenzt du die Liste auf deine Gruppen ein. Hat eine Gruppe noch keine Nachricht, öffnest du sie mit **In der Gruppe schreiben**. Im Menü einer Gruppe schaltest du sie für dich stumm: Sie zählt dann nichts Ungelesenes und schickt dir keine E-Mail. Gruppen lassen sich wie Einzelchats von Teilnehmenden melden. Die Teilnehmendenbetreuung liest eine Gruppe nur, solange eine Meldung offen ist.
 
 ### Wer wem schreiben kann
 
@@ -205,9 +205,19 @@ Vor ihrer ersten Nachricht stimmen Teilnehmende den **Nutzungsbedingungen der Na
 
 **Nachrichten** in der Navigation trägt einen roten Punkt, solange etwas ungelesen ist. Die Seite zeigt die Chats aller deiner Postfächer in einer Liste, jeder Chat mit seinem Postfach. Betreust du mehrere, grenzt über der Liste je Postfach ein Knopf mit der Zahl ungelesener Nachrichten die Liste darauf ein, ein zweiter Klick hebt das wieder auf.
 
-Links stehen die Chats, rechts der geöffnete Chat. Die Glocke über der Liste führt zu deinen Benachrichtigungen. Liest jemand aus dem Postfach einen Chat, gilt er für alle im Postfach als gelesen.
+Links stehen die Chats, rechts der geöffnete Chat. Die Glocke über der Liste führt zu deinen Benachrichtigungen.
 
-Einen erledigten Chat legst du mit **Archivieren** oben im Chat ab. Er verschwindet für alle, die das Postfach betreuen, aus der Liste. Mit der nächsten Nachricht kommt er von selbst zurück. Der Knopf **Archiv** über der Liste blendet die archivierten Chats ein. Dort holst du einen Chat mit **Aus dem Archiv holen** auch von Hand zurück. Teilnehmende erfahren nicht, dass ihr Chat archiviert ist.
+**Gelesen ist, was ihr als gelesen markiert.** Einen Chat zu öffnen ändert nichts: Er bleibt für das Postfach ungelesen, bis jemand am Ende des Chats sagt, wie es steht. Das gilt auch für Systemadministrator\*innen, die in alle Postfächer schauen können. So geht keine Nachricht unter, weil jemand nur kurz hineingesehen hat. Am Ende jedes Chats wählst du:
+
+- **Gesehen**: Du hast die Nachricht gelesen, eine Antwort kommt noch.
+- **Wir kümmern uns**: Ihr arbeitet daran, das kann etwas dauern.
+- **Erledigt**: Es ist nichts mehr zu tun, eine Antwort braucht es nicht.
+
+Eine Antwort aus dem Postfach zählt als **Beantwortet**. Was du wählst, gilt für alle im Postfach. Unter den Knöpfen steht, wer den Stand wann gesetzt hat. Kommt danach eine neue Nachricht, ist der Chat wieder ungelesen und dort steht **Seitdem ist Neues gekommen.** Die Teilnehmenden sehen unter ihrer Nachricht, dass das Team sie gesehen hat oder sich darum kümmert, aber nicht, wer. Ist ein Chat erledigt oder beantwortet, schlägt sein Ende vor, ihn ins Archiv zu legen.
+
+In der Liste tragen Chats mit **Gesehen** oder **In Arbeit** dieses Schild, bis jemand sie erledigt. Über der Liste grenzt **Alle**, **Offen** oder **In Arbeit** sie danach ein: **Offen** sind Chats mit Ungelesenem und alle, die noch niemand erledigt oder beantwortet hat. Mit dem Briefumschlag oben im Chat markierst du ihn wieder als ungelesen, mit **Ab hier ungelesen** an einer Nachricht ab dieser. Das nimmt auch seinen Stand zurück.
+
+Einen erledigten Chat legst du mit **Archivieren** oben im Chat ab. Das markiert ihn auch als erledigt. Er verschwindet für alle, die das Postfach betreuen, aus der Liste. Mit der nächsten Nachricht kommt er von selbst zurück. Der Knopf **Archiv** über der Liste blendet die archivierten Chats ein. Dort holst du einen Chat mit **Aus dem Archiv holen** auch von Hand zurück. Teilnehmende erfahren nicht, dass ihr Chat archiviert ist.
 
 Teilnehmende siehst du in der Liste mit ihrer Rolle. Die Teilnehmendenbetreuung sieht im Chat auch den Namen und öffnet von dort die [Teilnehmendenkarte](./participants#user-card). Wer ein Gremienpostfach betreut, sieht nur die Rolle.
 

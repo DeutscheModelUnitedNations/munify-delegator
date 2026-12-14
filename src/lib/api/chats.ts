@@ -34,6 +34,9 @@ const CHAT_SUMMARY = {
 	unreadCount: true,
 	underReview: true,
 	archived: true,
+	// the inbox's status, for whoever answers it; what the participant is told of it
+	teamStatus: true,
+	teamAcknowledgement: true,
 	muted: true,
 	trustedPersonName: true,
 	committee: { abbreviation: true, name: true },
@@ -99,7 +102,9 @@ export function fetchChat(id: string) {
 		conferenceId: true,
 		participantId: true,
 		blockedByMe: true,
-		writeRefusal: true
+		writeRefusal: true,
+		teamStatusAt: true,
+		teamStatusByName: true
 	});
 }
 

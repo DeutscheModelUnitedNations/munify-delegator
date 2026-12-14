@@ -2,7 +2,7 @@
 	@component
 	The head of an open chat: who it is with, and what the caller can do about it. A participant
 	blocks or reports a chat with other participants; whoever answers its inbox opens the user cards
-	of the people in it and files it in the archive.
+	of the people in it and files it in the archive. Everybody taking part marks it unread again.
 -->
 <script lang="ts">
 	import type { OpenChat } from '#lib/api/chats';
@@ -20,9 +20,11 @@
 		side: ChatSide;
 		/** On a phone the thread fills the page; this leads back to the list */
 		onBack?: () => void;
+		/** Marks the chat unread from the latest message of the other side on */
+		onMarkUnread: () => void;
 	}
 
-	let { chat, side, onBack }: Props = $props();
+	let { chat, side, onBack, onMarkUnread }: Props = $props();
 
 	const asParticipant = $derived(side === 'PARTICIPANT');
 </script>
@@ -52,19 +54,32 @@
 			blockedByMe={false}
 			muted={chat.muted}
 			canReport={asParticipant}
+			{onMarkUnread}
 		/>
 	{:else if side === 'TEAM'}
 		<div class="flex shrink-0 gap-1">
 			{#each chat.people as person (person.participantId)}
 				<UserCardButton userId={person.userId} name={person.name} />
 			{/each}
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm btn-square"
+				aria-label={m.chatMarkUnread()}
+				title={m.chatMarkUnread()}
+				onclick={onMarkUnread}
+				data-testid="chat-mark-unread"
+			>
+				<i aria-hidden="true" class="ph-duotone ph-envelope-simple"></i>
+			</button>
 			<ChatArchiveButton chatId={chat.id} archived={chat.archived} onArchived={onBack} />
 		</div>
-	{:else if asParticipant && chat.kind !== 'TEAM'}
+	{:else if asParticipant}
 		<ChatThreadMenu
 			chatId={chat.id}
 			direct={chat.kind === 'DIRECT'}
 			blockedByMe={chat.blockedByMe}
+			canReport={chat.kind !== 'TEAM'}
+			{onMarkUnread}
 		/>
 	{/if}
 </header>

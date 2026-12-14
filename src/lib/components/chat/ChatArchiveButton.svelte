@@ -14,9 +14,11 @@
 		archived: boolean;
 		/** Called once the chat is put away: it leaves the list, so whoever shows it closes it */
 		onArchived?: () => void;
+		/** Shows its label beside the icon (where the end of a chat suggests it) */
+		withLabel?: boolean;
 	}
 
-	let { chatId, archived, onArchived }: Props = $props();
+	let { chatId, archived, onArchived, withLabel = false }: Props = $props();
 
 	const label = $derived(archived ? m.chatUnarchive() : m.chatArchive());
 
@@ -37,12 +39,13 @@
 
 <button
 	type="button"
-	class="btn btn-ghost btn-sm btn-square"
-	aria-label={label}
+	class={['btn btn-sm', withLabel ? 'btn-outline gap-1.5' : 'btn-ghost btn-square']}
+	aria-label={withLabel ? undefined : label}
 	title={label}
-	aria-pressed={archived}
+	aria-pressed={withLabel ? undefined : archived}
 	onclick={toggle}
-	data-testid="chat-archive"
+	data-testid={withLabel ? 'chat-archive-suggested' : 'chat-archive'}
 >
 	<i aria-hidden="true" class={archived ? 'ph-fill ph-archive' : 'ph-duotone ph-archive'}></i>
+	{#if withLabel}{label}{/if}
 </button>
