@@ -19,15 +19,17 @@ test('the hint starts the tour, which ends with the notification settings', asyn
 	await expect(popover).toContainText('Papiere begutachten');
 
 	// Step through to the last step, whichever anchored steps the collapsed page skips
-	const next = popover.getByRole('button', { name: /Weiter|Fertig/ });
-	for (
-		let step = 0;
-		step < 15 && !(await popover.textContent())?.includes('Nichts verpassen');
-		step++
-	) {
+	// Each click waits for the next step's title: while driver.js animates, the popover still
+	// shows the previous step, and reading that would click once more, on "Fertig".
+	const title = popover.locator('.driver-popover-title');
+	const next = popover.getByRole('button', { name: 'Weiter' });
+	for (let step = 0; step < 15; step++) {
+		const current = (await title.textContent()) ?? '';
+		if (current.includes('Nichts verpassen')) break;
 		await next.click();
+		await expect(title).not.toHaveText(current);
 	}
-	await expect(popover).toContainText('Nichts verpassen');
+	await expect(title).toHaveText('Nichts verpassen');
 	await expect(popover).toContainText('Benachrichtigungen');
 });
 
