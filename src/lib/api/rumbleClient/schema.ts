@@ -63107,6 +63107,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "seats",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultSeats",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "supervisorStats",
             "type": {
               "kind": "NON_NULL",
@@ -65637,6 +65649,92 @@ export const schema = {
               "kind": "NON_NULL",
               "ofType": {
                 "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "StatisticsResultSeats",
+        "fields": [
+          {
+            "name": "customRoles",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultSeatsOfKind",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "nations",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultSeatsOfKind",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "nonStateActors",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultSeatsOfKind",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "total",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "StatisticsResultSeatsOfKind",
+        "fields": [
+          {
+            "name": "roles",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "seats",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
                 "kind": "SCALAR",
                 "ofType": null
               }

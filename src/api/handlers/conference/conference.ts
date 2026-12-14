@@ -48,7 +48,7 @@ export const ConferenceRef = object({
 
 		totalSeats: t.field({
 			description:
-				'Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every non-state actor its `seatAmount`.',
+				'Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every non-state actor and custom role its `seatAmount`.',
 			type: 'Int',
 			resolve: (conference) => countOfferedSeats(conference.id)
 		}),

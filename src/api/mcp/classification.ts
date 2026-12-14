@@ -1302,6 +1302,8 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	StatisticsResultSchool: { visible: ['people', 'school'] },
+	StatisticsResultSeats: { visible: ['total'] },
+	StatisticsResultSeatsOfKind: { visible: ['roles', 'seats'] },
 	StatisticsResultSupervisorStats: {
 		visible: [
 			'accepted',

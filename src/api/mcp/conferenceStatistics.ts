@@ -20,7 +20,7 @@ export const STATISTICS_BLOCKS = {
 		'waitingList'
 	],
 	timeline: ['registrationTimeline'],
-	seats: ['committeeFillRates', 'rolePopularity', 'roleWishes'],
+	seats: ['seats', 'committeeFillRates', 'rolePopularity', 'roleWishes'],
 	people: ['age', 'nationalityDistribution', 'schoolStats'],
 	dietAndGender: ['diet', 'gender'],
 	formalities: ['postalPaymentProgress', 'postalShipments', 'paymentTransfers'],
@@ -49,7 +49,7 @@ export const statisticsInputSchema = z.object({
 		.min(1)
 		.default(['overview'])
 		.describe(
-			'Which parts of the dashboard: overview (countdowns, registrations, roles, supervisors, waiting list), timeline (registrations per day), seats (committee fill rates, role popularity and wishes), people (age, countries, schools), dietAndGender (counts, small groups masked), formalities (postal documents, payments, transfers on their way), papers, messages (what participants wrote: per kind and inbox, per committee with 1–4 withheld, per day and hour, reach, team answer times, who wrote to whom between committees; never texts or authors).'
+			'Which parts of the dashboard: overview (countdowns, registrations, roles, supervisors, waiting list), timeline (registrations per day), seats (seats on offer by kind of role, committee fill rates, role popularity and wishes), people (age, countries, schools), dietAndGender (counts, small groups masked), formalities (postal documents, payments, transfers on their way), papers, messages (what participants wrote: per kind and inbox, per committee with 1–4 withheld, per day and hour, reach, team answer times, who wrote to whom between committees; never texts or authors).'
 		),
 	filter: z
 		.enum(STATISTICS_FILTERS)

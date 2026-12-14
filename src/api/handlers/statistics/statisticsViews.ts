@@ -234,10 +234,12 @@ export function roleBasedOf({
 	const showWithRole = filter !== 'NOT_APPLIED' && filter !== 'APPLIED_WITHOUT_ROLE';
 	const showWithoutRole = filter !== 'NOT_APPLIED' && filter !== 'APPLIED_WITH_ROLE';
 
+	// Only applications get a role, so both sides count applied registrations only. Counting
+	// the unapplied as "without a role" put them in both "rejected" and "not applied".
 	const side = (withRole: boolean) => {
 		const shown = withRole ? showWithRole : showWithoutRole;
 		const selected = (row: { applied: boolean; hasRole: boolean }) =>
-			shown && row.hasRole === withRole && matchesStatsFilter({ filter, row });
+			shown && row.applied && row.hasRole === withRole && matchesStatsFilter({ filter, row });
 		return {
 			members: sumWhere({
 				rows: people,

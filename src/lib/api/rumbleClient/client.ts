@@ -7762,6 +7762,7 @@ export type StatisticsResult = {
   rolePopularity: () => StatisticsResultRolePopularity[],
   roleWishes: () => StatisticsResultRoleWishes[],
   schoolStats: () => StatisticsResultSchool[],
+  seats: () => StatisticsResultSeats,
   supervisorStats: () => StatisticsResultSupervisorStats,
   waitingList: () => StatisticsResultWaitingList    
 };
@@ -8056,6 +8057,18 @@ export type StatisticsResultRoleWishes = {
 export type StatisticsResultSchool = {
   people: Int,
   school: String    
+};
+		
+export type StatisticsResultSeats = {
+  customRoles: () => StatisticsResultSeatsOfKind,
+  nations: () => StatisticsResultSeatsOfKind,
+  nonStateActors: () => StatisticsResultSeatsOfKind,
+  total: Int    
+};
+		
+export type StatisticsResultSeatsOfKind = {
+  roles: Int,
+  seats: Int    
 };
 		
 export type StatisticsResultSupervisorStats = {

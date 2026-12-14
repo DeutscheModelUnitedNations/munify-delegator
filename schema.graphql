@@ -2544,7 +2544,7 @@ type Conference {
   totalParticipants: Int!
 
   """
-  Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every non-state actor its `seatAmount`.
+  Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every non-state actor and custom role its `seatAmount`.
   """
   totalSeats: Int!
   unlockPayments: Boolean!
@@ -10924,7 +10924,7 @@ type StatisticsResult {
   """
   registrationTimeline: [StatisticsResultRegistrationTimeline!]!
 
-  """Who got a role, among the registrations the filter selects."""
+  """Who got a role, among the applied registrations the filter selects."""
   roleBased: StatisticsResultRoleBased!
 
   """
@@ -10941,6 +10941,11 @@ type StatisticsResult {
   The schools of the delegation members and single participants the filter selects, most people first.
   """
   schoolStats: [StatisticsResultSchool!]!
+
+  """
+  The seats the conference offers, by kind of role. Live, not from the views; ignores the filter.
+  """
+  seats: StatisticsResultSeats!
 
   """
   The supervisors, accepted or not and attending or not. Ignores the filter.
@@ -11564,7 +11569,7 @@ type StatisticsResultRegistrationTimeline {
 }
 
 """
-Who got a role, among the registrations the filter selects. A side the filter excludes (with or without a role) is 0.
+Who got a role, among the applied registrations the filter selects. A side the filter excludes (with or without a role) is 0.
 """
 type StatisticsResultRoleBased {
   """
@@ -11572,7 +11577,7 @@ type StatisticsResultRoleBased {
   """
   delegationMembersWithCommittee: Int!
 
-  """Members of delegations with a nation or a non-state actor."""
+  """Members of applied delegations with a nation or a non-state actor."""
   delegationMembersWithRole: Int!
 
   """
@@ -11580,19 +11585,19 @@ type StatisticsResultRoleBased {
   """
   delegationMembersWithoutCommittee: Int!
 
-  """Members of delegations without a nation or non-state actor."""
+  """Members of applied delegations without a nation or non-state actor."""
   delegationMembersWithoutRole: Int!
 
-  """Delegations with a nation or a non-state actor."""
+  """Applied delegations with a nation or a non-state actor."""
   delegationsWithAssignment: Int!
 
-  """Delegations without a nation or non-state actor."""
+  """Applied delegations without a nation or non-state actor."""
   delegationsWithoutAssignment: Int!
 
-  """Single participants with a custom role."""
+  """Applied single participants with a custom role."""
   singleParticipantsWithRole: Int!
 
-  """Single participants without a custom role."""
+  """Applied single participants without a custom role."""
   singleParticipantsWithoutRole: Int!
 }
 
@@ -11696,6 +11701,34 @@ type StatisticsResultSchool {
 
   """The school's name; `Unknown` for people without one."""
   school: String!
+}
+
+"""
+The seats the conference offers, by kind of role. Live, and the same whatever the filter. Supervisors hold no seat.
+"""
+type StatisticsResultSeats {
+  """Custom roles for single participants; each seats its `seatAmount`."""
+  customRoles: StatisticsResultSeatsOfKind!
+
+  """
+  Nations seated in at least one committee; a nation seats `numOfSeatsPerDelegation` per committee.
+  """
+  nations: StatisticsResultSeatsOfKind!
+
+  """Non-state actors; each seats its `seatAmount`."""
+  nonStateActors: StatisticsResultSeatsOfKind!
+
+  """Every seat, of all kinds."""
+  total: Int!
+}
+
+"""The roles of one kind and how many people they seat."""
+type StatisticsResultSeatsOfKind {
+  """How many roles of this kind there are."""
+  roles: Int!
+
+  """How many people they seat together."""
+  seats: Int!
 }
 
 """

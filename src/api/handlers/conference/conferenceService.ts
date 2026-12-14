@@ -75,31 +75,75 @@ export function countWaitingList(conferenceId: string) {
 	);
 }
 
+/** How many roles of one kind a conference offers and how many people they seat. */
+export type OfferedSeatsOfKind = { roles: number; seats: number };
+
 /**
- * Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every
- * non-state actor its `seatAmount`.
+ * The seats on offer by kind of role, and their total. Counts like `roleSeats`
+ * (`#lib/helpers/conferenceRole`), the same seats the participants get: a nation sits in its
+ * committees, one seat per `numOfSeatsPerDelegation`, and only nations seated in a committee count;
+ * a non-state actor or custom role seats its `seatAmount`.
  */
-export async function countOfferedSeats(conferenceId: string) {
+export function offeredSeatsFrom({
+	nations,
+	roles
+}: {
+	nations: OfferedSeatsOfKind;
+	roles: readonly ({ kind: 'NATION' | 'NON_STATE_ACTOR' | 'CUSTOM' } & OfferedSeatsOfKind)[];
+}) {
+	const ofKind = (kind: 'NON_STATE_ACTOR' | 'CUSTOM') =>
+		roles
+			.filter((row) => row.kind === kind)
+			.reduce((sum, row) => ({ roles: sum.roles + row.roles, seats: sum.seats + row.seats }), {
+				roles: 0,
+				seats: 0
+			});
+	const nonStateActors = ofKind('NON_STATE_ACTOR');
+	const customRoles = ofKind('CUSTOM');
+	return {
+		total: nations.seats + nonStateActors.seats + customRoles.seats,
+		nations,
+		nonStateActors,
+		customRoles
+	};
+}
+
+/** The seats a conference offers, by kind of role (see `offeredSeatsFrom`). */
+export async function offeredSeatsOf(conferenceId: string) {
+	const count = sql<number>`count(*)`.mapWith(Number);
 	const seatSum = (column: AnyPgColumn) => sql<number>`coalesce(sum(${column}), 0)`.mapWith(Number);
 
-	const [[committeeSeats], [nsaSeats]] = await Promise.all([
+	const [[nations], roles] = await Promise.all([
 		db
-			.select({ seats: seatSum(schema.committee.numOfSeatsPerDelegation) })
+			.select({
+				roles: sql<number>`count(distinct ${schema.committeeToRole.b})`.mapWith(Number),
+				seats: seatSum(schema.committee.numOfSeatsPerDelegation)
+			})
 			.from(schema.committeeToRole)
 			.innerJoin(schema.committee, eq(schema.committeeToRole.a, schema.committee.id))
 			.where(whereRows({ table: schema.committee, filter: { conferenceId } })),
 		db
-			.select({ seats: seatSum(schema.conferenceRole.seatAmount) })
+			.select({
+				kind: schema.conferenceRole.kind,
+				roles: count,
+				seats: seatSum(schema.conferenceRole.seatAmount)
+			})
 			.from(schema.conferenceRole)
 			.where(
 				whereRows({
 					table: schema.conferenceRole,
-					filter: { conferenceId, kind: 'NON_STATE_ACTOR' }
+					filter: { conferenceId, kind: { in: ['NON_STATE_ACTOR', 'CUSTOM'] } }
 				})
 			)
+			.groupBy(schema.conferenceRole.kind)
 	]);
 
-	return committeeSeats.seats + nsaSeats.seats;
+	return offeredSeatsFrom({ nations, roles });
+}
+
+/** Every seat on offer, of nations, non-state actors and custom roles alike. */
+export async function countOfferedSeats(conferenceId: string) {
+	return (await offeredSeatsOf(conferenceId)).total;
 }
 
 type ConferenceInsert = typeof schema.conference.$inferInsert;

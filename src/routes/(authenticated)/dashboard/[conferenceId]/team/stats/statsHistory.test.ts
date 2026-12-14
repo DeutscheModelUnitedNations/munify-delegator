@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	MAX_ENTRIES_PER_CONFERENCE,
+	comparableRoleBased,
 	compactStatsHistory,
 	loadStatsHistory,
 	saveStatsHistory
@@ -82,6 +83,28 @@ describe('statsHistory', () => {
 				}
 			}
 		]);
+	});
+
+	it('keeps role counts only from snapshots that counted applied registrations only', () => {
+		const roleBased = {
+			delegationMembersWithRole: 1,
+			delegationMembersWithoutRole: 2,
+			singleParticipantsWithRole: 3,
+			singleParticipantsWithoutRole: 4
+		};
+		const older = { ...entry, stats: { ...entry.stats, roleBased } };
+		const newer = {
+			...entry,
+			timestamp: '2026-11-02',
+			stats: { ...entry.stats, roleBased, roleBasedAppliedOnly: true }
+		};
+		saveStatsHistory([newer, older]);
+		const [newerStored, olderStored] = loadStatsHistory();
+		expect(newerStored.stats.roleBased).toEqual(roleBased);
+		expect(olderStored.stats.roleBased).toBeUndefined();
+		expect(comparableRoleBased(newer.stats)).toEqual(roleBased);
+		expect(comparableRoleBased(older.stats)).toBeUndefined();
+		expect(comparableRoleBased(undefined)).toBeUndefined();
 	});
 
 	it('keeps the newest snapshots of each conference and drops unusable entries', () => {
