@@ -196,6 +196,12 @@ const TEXTS: Record<EmailkindEnum, () => EmailKindTexts> = {
 		recipients: m.emailKindPaperReviewedRecipients(),
 		content: m.emailKindPaperReviewedContent()
 	}),
+	PAPER_NOT_REVIEWED: () => ({
+		title: m.emailKindPaperNotReviewedTitle(),
+		trigger: m.emailKindPaperNotReviewedTrigger(),
+		recipients: m.emailKindPaperReviewedRecipients(),
+		content: m.emailKindPaperNotReviewedContent()
+	}),
 	TEAM_INVITATION: () => ({
 		title: m.emailKindTeamInvitationTitle(),
 		trigger: m.emailKindTeamInvitationTrigger(),

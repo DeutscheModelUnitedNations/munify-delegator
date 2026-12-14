@@ -12,8 +12,15 @@ describe('existingPaperWhere', () => {
 			delegationId: { eq: 'd1' },
 			author: { id: { eq: 'u1' } },
 			type: 'POSITION_PAPER',
+			NOT: { status: 'NOT_REVIEWED' },
 			agendaItemId: { eq: 'a1' }
 		});
+	});
+
+	it('leaves out papers sent back without a review', () => {
+		expect(
+			existingPaperWhere({ ...own, type: 'INTRODUCTION_PAPER', agendaItemId: null })
+		).toMatchObject({ NOT: { status: 'NOT_REVIEWED' } });
 	});
 
 	it('has nothing to compare while no agenda item is picked', () => {

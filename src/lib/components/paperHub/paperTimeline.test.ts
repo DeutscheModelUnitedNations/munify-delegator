@@ -159,6 +159,31 @@ describe('paperStatusWeeks', () => {
 		expect(cells.map((cell) => cell.status)).toEqual(['SUBMITTED', 'SUBMITTED']);
 	});
 
+	test('leaves a paper out while it stands without a review', () => {
+		const committees: TimelineCommittee[] = [
+			{
+				abbreviation: 'GA',
+				papers: [
+					paper([
+						{
+							createdAt: at(week1, 1),
+							status: 'NOT_REVIEWED',
+							reviews: [
+								{
+									createdAt: at(week2, 1),
+									statusBefore: 'SUBMITTED',
+									statusAfter: 'NOT_REVIEWED'
+								}
+							]
+						}
+					])
+				]
+			}
+		];
+		const { cells } = paperStatusWeeks({ committees, now });
+		expect(cells).toEqual([{ committee: 0, week: 0, status: 'SUBMITTED', count: 1 }]);
+	});
+
 	test('has no weeks while nothing was handed in', () => {
 		const committees: TimelineCommittee[] = [
 			{

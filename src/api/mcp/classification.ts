@@ -907,7 +907,10 @@ const FIELDS: Record<string, TypeClassification> = {
 			'paperVersionId',
 			'reviewerId',
 			'statusAfter',
-			'statusBefore'
+			'statusBefore',
+			// why a review gave no feedback (an enum) and the paper that counts instead (an id)
+			'noReviewReason',
+			'duplicateOfPaperId'
 		],
 		// What a reviewer wrote to a participant unmasked, and the name they signed with (may be a
 		// person's).
@@ -927,7 +930,9 @@ const FIELDS: Record<string, TypeClassification> = {
 			'paperVersionId',
 			'reviewerId',
 			'startedAt',
-			'statusAfter'
+			'statusAfter',
+			'noReviewReason',
+			'duplicateOfPaperId'
 		]
 	},
 	ReviewDraftInProgress: {

@@ -5,10 +5,13 @@ import {
 	draftNotice,
 	draftSnapshotToSave,
 	draftStillStored,
+	editorSnapshot,
 	legacyBrowserDraft,
+	noReviewOf,
 	showDraftBanner,
 	startingVerdict,
-	staleDraftWarning
+	staleDraftWarning,
+	verdictComplete
 } from './reviewDraft';
 
 const created = '2026-11-18T09:00:00.000Z';
@@ -144,6 +147,26 @@ describe('draftSnapshotToSave', () => {
 			draftSnapshotToSave({ comments: text, status: 'SUBMITTED', savedSnapshot: undefined })
 		).toBeUndefined();
 	});
+
+	it('keeps a reason picked for a review without feedback before its comment is written', () => {
+		const empty = { type: 'doc', content: [{ type: 'paragraph' }] };
+		const picked = draftSnapshotToSave({
+			comments: empty,
+			status: 'NOT_REVIEWED',
+			noReview: { reason: 'WRONG_AGENDA_ITEM', duplicateOfPaperId: null },
+			savedSnapshot: undefined
+		});
+		expect(picked?.noReview).toEqual({ reason: 'WRONG_AGENDA_ITEM', duplicateOfPaperId: null });
+		// the verdict alone, without a reason, is still nothing to keep
+		expect(
+			draftSnapshotToSave({
+				comments: empty,
+				status: 'NOT_REVIEWED',
+				noReview: { reason: null, duplicateOfPaperId: null },
+				savedSnapshot: undefined
+			})
+		).toBeUndefined();
+	});
 });
 
 describe('legacyBrowserDraft', () => {
@@ -258,5 +281,76 @@ describe('showDraftBanner', () => {
 		expect(showDraftBanner({ hasDraft: true, reviewed: true, reviewCardVisible: false })).toBe(
 			false
 		);
+	});
+});
+
+describe('noReviewOf', () => {
+	it('keeps the reason only for a review without feedback', () => {
+		const noReview = { reason: 'NOT_REVIEWABLE' as const, duplicateOfPaperId: null };
+		expect(noReviewOf({ status: 'NOT_REVIEWED', noReview })).toEqual(noReview);
+		expect(noReviewOf({ status: 'ACCEPTED', noReview })).toEqual({
+			reason: null,
+			duplicateOfPaperId: null
+		});
+	});
+
+	it('keeps the duplicate only for the duplicate reason', () => {
+		expect(
+			noReviewOf({
+				status: 'NOT_REVIEWED',
+				noReview: { reason: 'WRONG_AGENDA_ITEM', duplicateOfPaperId: 'p2' }
+			})
+		).toEqual({ reason: 'WRONG_AGENDA_ITEM', duplicateOfPaperId: null });
+		expect(
+			noReviewOf({
+				status: 'NOT_REVIEWED',
+				noReview: { reason: 'DUPLICATE', duplicateOfPaperId: 'p2' }
+			})
+		).toEqual({ reason: 'DUPLICATE', duplicateOfPaperId: 'p2' });
+	});
+});
+
+describe('verdictComplete', () => {
+	it('needs nothing more for the ordinary verdicts', () => {
+		expect(verdictComplete({ status: 'ACCEPTED', noReview: undefined })).toBe(true);
+	});
+
+	it('needs a reason, and for a duplicate the paper that counts', () => {
+		expect(verdictComplete({ status: 'NOT_REVIEWED', noReview: undefined })).toBe(false);
+		expect(
+			verdictComplete({
+				status: 'NOT_REVIEWED',
+				noReview: { reason: 'DUPLICATE', duplicateOfPaperId: null }
+			})
+		).toBe(false);
+		expect(
+			verdictComplete({
+				status: 'NOT_REVIEWED',
+				noReview: { reason: 'DUPLICATE', duplicateOfPaperId: 'p2' }
+			})
+		).toBe(true);
+		expect(
+			verdictComplete({
+				status: 'NOT_REVIEWED',
+				noReview: { reason: 'OTHER', duplicateOfPaperId: null }
+			})
+		).toBe(true);
+	});
+});
+
+describe('editorSnapshot', () => {
+	it('changes when the reason changes, so autosave stores it', () => {
+		const comments = { type: 'doc', content: [] };
+		const before = editorSnapshot({
+			comments,
+			status: 'NOT_REVIEWED',
+			noReview: { reason: 'DUPLICATE', duplicateOfPaperId: null }
+		});
+		const after = editorSnapshot({
+			comments,
+			status: 'NOT_REVIEWED',
+			noReview: { reason: 'OTHER', duplicateOfPaperId: null }
+		});
+		expect(before).not.toBe(after);
 	});
 });

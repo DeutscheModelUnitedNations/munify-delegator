@@ -505,7 +505,7 @@ describe('roleWishesOf', () => {
 
 describe('paperStatsOf', () => {
 	const row = (
-		status: 'SUBMITTED' | 'REVISED' | 'ACCEPTED' | 'CHANGES_REQUESTED',
+		status: 'SUBMITTED' | 'REVISED' | 'ACCEPTED' | 'CHANGES_REQUESTED' | 'NOT_REVIEWED',
 		count: number
 	) => ({
 		conferenceId: 'c',
@@ -533,5 +533,13 @@ describe('paperStatsOf', () => {
 			accepted: 4
 		});
 		expect(stats.total).toBe(10);
+	});
+
+	test('leaves papers sent back without a review out of every number', () => {
+		const stats = paperStatsOf([row('ACCEPTED', 4), row('NOT_REVIEWED', 2)]);
+		expect(stats.total).toBe(4);
+		expect(stats.withReviews).toBe(4);
+		expect(stats.withoutReviews).toBe(0);
+		expect(stats.byType.positionPaper).toBe(4);
 	});
 });

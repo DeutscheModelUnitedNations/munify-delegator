@@ -561,6 +561,17 @@ bun run preview
   participants wrote, from materialized views that keep no text, author or trusted person; the
   by-inbox and by-committee breakdowns withhold 1–4 (`maskCounts`). The active seed conference has
   weeks of anonymous chats for it (`seed-dev/messageVolume.ts`, plan flag `with.messageVolume`).
+- **No review** (`NOT_REVIEWED`, `docs/plans/paper-no-review.md`): a third review outcome that
+  sends a paper back without feedback, always with a `noReviewReason` (`paper_no_review_reason`,
+  labels and participant texts in `#lib/helpers/noReviewReasons`) and a comment; `DUPLICATE` names
+  the paper that counts (`duplicateOfPaperId`, same delegation: deferred
+  `…_duplicate_same_delegation` triggers). Such papers are hidden from everyone outside the team but
+  their delegation and its supervisors (`submittedPaperOfSeatConference`, CHASE); those read of the
+  `NOT_REVIEWED` review only the outcome, reason and duplicate, never the reviewer or comment
+  (masked columns; `maskedComments` checks `reviewIdsWithReadableText`), and no other reviews. Left out of statistics
+  (`countsInPaperStatistics`), flags and the second-paper warning; handing one in again makes it
+  `SUBMITTED`, not `REVISED`. Own mail kind `PAPER_NOT_REVIEWED` with `{reason}`. Drafts (also over
+  MCP) carry the reason too. `e2e/papers/no-review.spec.ts`.
 - **Paper types per role** (`#lib/helpers/paperTypes`): five conference switches
   (`nsaIntroductionPapers`, `nsaPositionPapers`, `nsaWorkingPapers`, `nationPositionPapers`,
   `nationWorkingPapers`) decide which papers delegates may start; the paperhub tiles, the new paper

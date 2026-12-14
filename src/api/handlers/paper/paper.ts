@@ -161,7 +161,7 @@ schemaBuilder.mutationFields((t) => ({
 				.arg({
 					type: paperStatusEnum,
 					description:
-						"The author's DRAFT or SUBMITTED (a resubmission after a review becomes REVISED); left out keeps the paper's. Only the author sets it (FORBIDDEN for the paper team, whose verdicts go through reviews)."
+						"The author's DRAFT or SUBMITTED (a resubmission answering a review becomes REVISED; one after a NOT_REVIEWED verdict, the newest review even with drafts saved since, stays SUBMITTED); left out keeps the paper's. Only the author sets it (FORBIDDEN for the paper team, whose verdicts go through reviews)."
 				})
 				.validate(authorStatusSchema.nullish())
 		},

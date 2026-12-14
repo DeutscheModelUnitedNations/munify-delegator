@@ -47,7 +47,8 @@ export type EmailPlaceholder =
 	| 'follows'
 	| 'timing'
 	| 'slack'
-	| 'settingsLink';
+	| 'settingsLink'
+	| 'reason';
 
 interface KindTemplate {
 	/** What this kind's text can use, besides `name` and `conference`, which every kind has. */
@@ -86,7 +87,8 @@ const P = {
 	follows: '{follows}',
 	timing: '{timing}',
 	slack: '{slack}',
-	settingsLink: '{settingsLink}'
+	settingsLink: '{settingsLink}',
+	reason: '{reason}'
 } as const;
 
 const paragraphs = (...blocks: string[]) => blocks.join('\n\n');
@@ -367,6 +369,21 @@ const TEMPLATES: Record<EmailkindEnum, KindTemplate> = {
 					{ locale }
 				),
 				m.emailAutoPaperReviewedStatus({ status: P.status }, { locale })
+			)
+		})
+	},
+	PAPER_NOT_REVIEWED: {
+		placeholders: ['paper', 'reviewer', 'reason'],
+		text: (locale) => ({
+			subject: m.emailAutoPaperNotReviewedSubject({ paper: P.paper }, { locale }),
+			heading: m.emailAutoPaperNotReviewedHeading({}, { locale }),
+			body: paragraphs(
+				m.emailAutoPaperNotReviewedBody(
+					{ paper: P.paper, conference: P.conference, reviewer: P.reviewer },
+					{ locale }
+				),
+				P.reason,
+				m.emailAutoPaperNotReviewedClosing({}, { locale })
 			)
 		})
 	},

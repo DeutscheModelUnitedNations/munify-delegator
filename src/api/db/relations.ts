@@ -583,6 +583,11 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.user.id,
 			// masked for the author of an anonymous review (`anonymousAs`)
 			optional: true
+		}),
+		/** The paper that counts instead of a duplicate (`noReviewReason: DUPLICATE`). */
+		duplicateOf: r.one.paper({
+			from: r.paperReview.duplicateOfPaperId,
+			to: r.paper.id
 		})
 	},
 	paperReviewDraft: {
@@ -590,6 +595,10 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.paperReviewDraft.paperId,
 			to: r.paper.id,
 			optional: false
+		}),
+		duplicateOf: r.one.paper({
+			from: r.paperReviewDraft.duplicateOfPaperId,
+			to: r.paper.id
 		}),
 		paperVersion: r.one.paperVersion({
 			from: r.paperReviewDraft.paperVersionId,

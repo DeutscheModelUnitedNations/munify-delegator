@@ -77,7 +77,8 @@
 		SUBMITTED: 'text-warning',
 		REVISED: 'text-info',
 		CHANGES_REQUESTED: 'text-error',
-		ACCEPTED: 'text-success'
+		ACCEPTED: 'text-success',
+		NOT_REVIEWED: 'text-base-content/60'
 	};
 
 	const formatDate = (date: Date | string | null) =>

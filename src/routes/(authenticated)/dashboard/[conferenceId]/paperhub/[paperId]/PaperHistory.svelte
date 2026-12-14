@@ -17,17 +17,30 @@
 	import { getStatusBadgeClass } from '../paperStatusHelpers';
 	import { versionHeading } from '../paperDisplay';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { resolve } from '$app/paths';
+	import { noReviewReasonLabel } from '#lib/helpers/noReviewReasons';
 
 	interface Props {
 		paperId: string;
+		conferenceId: string;
 		/** The rendered paper, so review comments citing it can scroll to the quoted passage. */
 		paperContainer?: HTMLElement | null;
+		/**
+		 * Whether the reader sees who reviewed and what they wrote: the authors. The delegation's
+		 * other members and its supervisors read only the reviews they may (papers sent back without
+		 * a review) and of those only the outcome and why: asking for the text would fail for them.
+		 */
+		showReviewText: boolean;
 	}
 
-	let { paperId, paperContainer = null }: Props = $props();
+	let { paperId, conferenceId, paperContainer = null, showReviewText }: Props = $props();
 
-	const history = $derived(
-		await client.liveQuery.paper({
+	const [history, reviewTexts] = $derived(
+		await Promise.all([fetchHistory(paperId), showReviewText ? fetchReviewTexts(paperId) : null])
+	);
+
+	function fetchHistory(paperId: string) {
+		return client.liveQuery.paper({
 			__args: { id: paperId },
 			id: true,
 			versions: {
@@ -41,18 +54,40 @@
 				editedBy: { givenName: true, familyName: true },
 				reviews: {
 					id: true,
-					comments: true,
 					createdAt: true,
 					statusBefore: true,
 					statusAfter: true,
+					noReviewReason: true,
+					duplicateOfPaperId: true
+				}
+			}
+		});
+	}
+
+	/** Who wrote each review and what: for the authors only (`showReviewText`). */
+	function fetchReviewTexts(paperId: string) {
+		return client.liveQuery.paper({
+			__args: { id: paperId },
+			versions: {
+				reviews: {
+					comments: true,
 					anonymousAs: true,
 					anonymousName: true,
 					// none for the author of an anonymous review
-					reviewer: { id: true, givenName: true, familyName: true }
+					reviewer: { givenName: true, familyName: true }
 				}
 			}
-		})
+		});
+	}
+
+	const textOfReview = $derived(
+		new Map(
+			(reviewTexts?.versions ?? []).flatMap((version) =>
+				version.reviews.map((review) => [review.id, review] as const)
+			)
+		)
 	);
+	type ReviewText = NonNullable<ReturnType<typeof textOfReview.get>>;
 
 	let versions = $derived(history?.versions ?? []);
 	type Version = (typeof versions)[number];
@@ -173,33 +208,40 @@
 	</div>
 {/snippet}
 
+{#snippet reviewSignatureLine(text: ReviewText)}
+	{#if text.reviewer}
+		<span class="font-semibold">
+			{text.reviewer.givenName}
+			{text.reviewer.familyName}
+		</span>
+		{#if text.anonymousAs}
+			<span class="badge badge-ghost badge-sm">
+				<i aria-hidden="true" class="ph-duotone ph-mask-happy"></i>
+				{m.reviewPublishedAs({
+					name: reviewSignature({
+						anonymousAs: text.anonymousAs,
+						anonymousName: text.anonymousName
+					})
+				})}
+			</span>
+		{/if}
+	{:else if text.anonymousAs}
+		<span class="font-semibold"
+			>{reviewSignature({
+				anonymousAs: text.anonymousAs,
+				anonymousName: text.anonymousName
+			})}</span
+		>
+	{/if}
+{/snippet}
+
 {#snippet reviewEvent(review: Review)}
+	{@const text = textOfReview.get(review.id)}
 	<div class="flex flex-wrap justify-between items-start gap-2 mb-3">
 		<div class="flex items-center gap-2">
 			<i aria-hidden="true" class="ph-duotone ph-pencil-simple-line text-base-content/50"></i>
-			{#if review.reviewer}
-				<span class="font-semibold">
-					{review.reviewer.givenName}
-					{review.reviewer.familyName}
-				</span>
-				{#if review.anonymousAs}
-					<span class="badge badge-ghost badge-sm">
-						<i aria-hidden="true" class="ph-duotone ph-mask-happy"></i>
-						{m.reviewPublishedAs({
-							name: reviewSignature({
-								anonymousAs: review.anonymousAs,
-								anonymousName: review.anonymousName
-							})
-						})}
-					</span>
-				{/if}
-			{:else if review.anonymousAs}
-				<span class="font-semibold"
-					>{reviewSignature({
-						anonymousAs: review.anonymousAs,
-						anonymousName: review.anonymousName
-					})}</span
-				>
+			{#if text}
+				{@render reviewSignatureLine(text)}
 			{/if}
 		</div>
 		{#if review.statusBefore && review.statusAfter}
@@ -210,9 +252,29 @@
 			</div>
 		{/if}
 	</div>
-	<div class="rounded-field bg-base-100 border border-base-300 p-2">
-		<PaperEditor.ReadOnlyContent content={review.comments} {paperContainer} />
-	</div>
+	{#if review.noReviewReason}
+		<!-- Sent back without a review: the reason stays in the timeline -->
+		<div class="flex flex-wrap items-center gap-2 text-sm" data-testid="history-no-review-reason">
+			<i aria-hidden="true" class="ph-duotone ph-prohibit"></i>
+			{m.noReviewNoticeReason({ reason: noReviewReasonLabel(review.noReviewReason) })}
+			{#if review.duplicateOfPaperId}
+				<a
+					class="link"
+					href={resolve(`dashboard/${conferenceId}/paperhub/${review.duplicateOfPaperId}`)}
+				>
+					{m.noReviewDuplicateLink()}
+				</a>
+			{/if}
+		</div>
+	{/if}
+	{#if text}
+		<div
+			class="rounded-field bg-base-100 border border-base-300 p-2"
+			data-testid="history-review-text"
+		>
+			<PaperEditor.ReadOnlyContent content={text.comments} {paperContainer} />
+		</div>
+	{/if}
 {/snippet}
 
 {#snippet timelineItem(event: TimelineEvent, index: number)}

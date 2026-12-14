@@ -43,8 +43,9 @@ export function weekStart(date: Date) {
 	return new Date(day.getTime() - sinceMonday * 24 * 60 * 60 * 1000);
 }
 
+/** Drafts are not handed in yet; papers sent back without a review are left out of statistics. */
 function isTimelineStatus(status: PaperstatusEnum): status is TimelineStatus {
-	return status !== 'DRAFT';
+	return TIMELINE_STATUSES.some((shown) => shown === status);
 }
 
 /**

@@ -1032,7 +1032,9 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			statusBefore: KEEP,
 			anonymousAs: KEEP,
 			// the name the review was shown to them under
-			anonymousName: KEEP
+			anonymousName: KEEP,
+			noReviewReason: KEEP,
+			duplicateOfPaperId: KEEP
 		},
 		rows: (subject) =>
 			db
@@ -1049,6 +1051,8 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			paperVersionId: KEEP,
 			comments: KEEP,
 			statusAfter: KEEP,
+			noReviewReason: KEEP,
+			duplicateOfPaperId: KEEP,
 			origin: KEEP,
 			lastEditedVia: KEEP,
 			startedAt: KEEP

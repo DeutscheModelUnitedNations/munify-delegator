@@ -56,6 +56,12 @@ export const paperhubReviewTour: Tour = {
 			side: 'top'
 		},
 		{
+			anchor: 'paperhub.review.noReview',
+			title: () => m.tourPaperhubReviewNoReviewTitle(),
+			body: () => m.tourPaperhubReviewNoReviewBody(),
+			side: 'top'
+		},
+		{
 			anchor: 'paperhub.review.anonymity',
 			title: () => m.tourPaperhubReviewAnonymityTitle(),
 			body: () => m.tourPaperhubReviewAnonymityBody(),

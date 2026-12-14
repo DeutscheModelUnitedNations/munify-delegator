@@ -33,6 +33,8 @@ export function registerPaperVersionAbilities() {
 				status: 'ACCEPTED' as const,
 				paper: {
 					type: 'WORKING_PAPER' as const,
+					// sent back without a review since: not taken over
+					status: { ne: 'NOT_REVIEWED' as const },
 					delegation: { conference: RELEASED_MIRRORED_CONFERENCE }
 				}
 			},

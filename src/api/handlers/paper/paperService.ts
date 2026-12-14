@@ -49,21 +49,32 @@ export const newPaperStatusSchema = z.enum(['DRAFT', 'SUBMITTED'], {
  * A status left out keeps the paper's (a reviewer's edit of the text always does). A resubmission
  * of an already-reviewed paper counts as REVISED, not SUBMITTED - and a client asking for REVISED
  * directly is normalised to SUBMITTED first, so this rule is the only thing that can produce
- * REVISED. The first save that leaves the paper anything but a draft marks it as submitted.
+ * REVISED. A paper whose last review sent it back without feedback (`NOT_REVIEWED`) gets no
+ * REVISED, also after a draft save in between: handing it in again is a new submission. The first save that leaves the paper anything but a draft marks it as
+ * submitted.
  */
 export function paperSubmissionChanges({
 	paper,
 	requestedStatus,
 	now
 }: {
-	paper: { status: PaperStatus; firstSubmittedAt: Date | null; versions: { reviews: unknown[] }[] };
+	paper: {
+		status: PaperStatus;
+		firstSubmittedAt: Date | null;
+		versions: { reviews: { createdAt: Date; statusAfter: PaperStatus | null }[] }[];
+	};
 	requestedStatus: AuthorStatus | null | undefined;
 	now: Date;
 }): { status: PaperStatus; firstSubmittedAt: Date | undefined } {
-	const hasAnyReviews = paper.versions.some((version) => version.reviews.length > 0);
+	// The newest review decides, not the paper's status: saving a draft in between hides it
+	const lastReview = paper.versions
+		.flatMap((version) => version.reviews)
+		.toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+		.at(0);
+	const answersReview = lastReview !== undefined && lastReview.statusAfter !== 'NOT_REVIEWED';
 	const normalised = requestedStatus === 'REVISED' ? 'SUBMITTED' : requestedStatus;
 	const status =
-		normalised === 'SUBMITTED' && hasAnyReviews ? 'REVISED' : (normalised ?? paper.status);
+		normalised === 'SUBMITTED' && answersReview ? 'REVISED' : (normalised ?? paper.status);
 	const isFirstSubmission = paper.firstSubmittedAt === null && status !== 'DRAFT';
 
 	return { status, firstSubmittedAt: isFirstSubmission ? now : undefined };
@@ -178,13 +189,16 @@ export async function updatePaper({
 	editedByUserId?: string;
 	origin: string;
 }) {
-	const { versionId, conferenceId } = await db.transaction(async (tx) => {
+	const { versionId, conferenceId, wasSentBack } = await db.transaction(async (tx) => {
 		const paper = await tx.query.paper
 			.findFirst({
 				where: { id: paperId },
 				columns: { status: true, firstSubmittedAt: true },
 				with: {
-					versions: { columns: { id: true }, with: { reviews: { columns: { id: true } } } },
+					versions: {
+						columns: { id: true },
+						with: { reviews: { columns: { createdAt: true, statusAfter: true } } }
+					},
 					delegation: { columns: { conferenceId: true } }
 				}
 			})
@@ -215,9 +229,16 @@ export async function updatePaper({
 			})
 			.returning({ id: schema.paperVersion.id })
 			.then(assertFirstEntryExists);
-		return { versionId: version.id, conferenceId: paper.delegation.conferenceId };
+		return {
+			versionId: version.id,
+			conferenceId: paper.delegation.conferenceId,
+			wasSentBack: paper.status === 'NOT_REVIEWED' && status !== 'NOT_REVIEWED'
+		};
 	});
 	paperPubsub.updated(paperId);
+	// A paper sent back without a review is out of other readers' lists; handed in again, it comes
+	// back into them, which lists hear of as a row coming, not as an update.
+	if (wasSentBack) paperPubsub.created();
 	paperVersionPubsub.created();
 	if (handsVersionIn(requestedStatus)) announcePaperSubmission({ versionId, origin });
 	else if (editedByUserId !== undefined) announcePaperChange({ conferenceId, paperId, origin });

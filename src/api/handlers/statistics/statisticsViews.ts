@@ -1,3 +1,4 @@
+import { countsInPaperStatistics } from '#lib/helpers/paperStatistics';
 import type * as schema from '#api/db/schema/index';
 import { type StatsFilterType, matchesStatsFilter } from './statisticsFilters';
 import { normalizeCountry } from './zipTable';
@@ -584,7 +585,9 @@ export function waitingListOf(entries: WaitingListRow[]) {
 
 // ── Papers (unfiltered) ─────────────────────────────────────────────────────
 
-export function paperStatsOf(papers: PapersRow[]) {
+/** The paper statistics; papers sent back without a review are left out (`countsInPaperStatistics`). */
+export function paperStatsOf(allPapers: PapersRow[]) {
+	const papers = allPapers.filter((row) => countsInPaperStatistics(row.status));
 	const count = (predicate: (row: PapersRow) => boolean) => sumWhere({ rows: papers, predicate });
 	const total = count(() => true);
 	const withReviews = count((row) => row.hasReview);
