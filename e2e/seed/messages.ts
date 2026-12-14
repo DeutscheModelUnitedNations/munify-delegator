@@ -12,9 +12,9 @@
  *   (CONSULTANT), project management, a plain member without any function, and two trusted
  *   persons (Tessa Trost and Theo Treu, team role MEMBER)
  *
- * Every run starts without chats, blocks, reports and suspensions. There are two such conferences
- * with people of their own (`messagesFixture`): the flows and the authorization rules run side by
- * side, and each counts the chats it finds.
+ * Every run starts without chats, blocks, reports and suspensions. There are three such conferences
+ * with people of their own (`messagesFixture`): the flows, the authorization rules and the chat
+ * widgets run side by side, and each counts the chats it finds.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, inArray } from 'drizzle-orm';
@@ -30,9 +30,24 @@ import { upsertConference, upsertGvAndSr, upsertSeatedDelegations } from './conf
 
 const NATIONS = { deu: 'de', fra: 'fr' };
 
-/** One of the two conferences: `ui` for e2e/messages/, `auth` for e2e/authorization/messages.spec.ts. */
-export function messagesFixture(tag: 'ui' | 'auth') {
-	const key = tag === 'ui' ? 'msg' : 'msa';
+const KEYS = { ui: 'msg', auth: 'msa', widgets: 'mwg' } as const;
+const TITLES = {
+	ui: 'E2E Messages Conference',
+	auth: 'E2E Messages Rules Conference',
+	widgets: 'E2E Chat Widgets Conference'
+} as const;
+const ABBREVIATIONS = {
+	ui: { gv: 'MSGV', sr: 'MSSR' },
+	auth: { gv: 'MAGV', sr: 'MASR' },
+	widgets: { gv: 'MWGV', sr: 'MWSR' }
+} as const;
+
+/**
+ * One of the conferences: `ui` for e2e/messages/messages.spec.ts, `auth` for
+ * e2e/authorization/messages.spec.ts, `widgets` for the chat widgets (e2e/messages/chat-widgets.spec.ts).
+ */
+export function messagesFixture(tag: keyof typeof KEYS) {
+	const key = KEYS[tag];
 	const user = (name: string) => `e2e-${key}-${name}`;
 	const team = {
 		care: { id: user('care'), given: 'Cora', family: 'Care', role: 'PARTICIPANT_CARE' },
@@ -80,12 +95,12 @@ export function messagesFixture(tag: 'ui' | 'auth') {
 	return {
 		key,
 		conferenceId: `e2e00000conference0000${key}`,
-		title: tag === 'ui' ? 'E2E Messages Conference' : 'E2E Messages Rules Conference',
+		title: TITLES[tag],
 		gvId: `e2e00000${key}committee00001`,
 		srId: `e2e00000${key}committee00002`,
 		/** The committees' abbreviations, as the chats show them */
-		gv: tag === 'ui' ? 'MSGV' : 'MAGV',
-		sr: tag === 'ui' ? 'MSSR' : 'MASR',
+		gv: ABBREVIATIONS[tag].gv,
+		sr: ABBREVIATIONS[tag].sr,
 		paperId: `e2e00000${key}paper000000001`,
 		agendaItemId: `e2e00000${key}agendaitem0001`,
 		germanyDelegationId: `e2e00000${key}delegation0001`,
@@ -113,6 +128,7 @@ type Fixture = ReturnType<typeof messagesFixture>;
 export async function seedMessages(db: NodePgDatabase) {
 	await seedMessagesConference(db, messagesFixture('ui'));
 	await seedMessagesConference(db, messagesFixture('auth'));
+	await seedMessagesConference(db, messagesFixture('widgets'));
 }
 
 async function seedMessagesConference(db: NodePgDatabase, fixture: Fixture) {
