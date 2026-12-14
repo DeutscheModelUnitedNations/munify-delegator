@@ -30,7 +30,9 @@
 	let { chat, selected, onSelect, showInbox, now }: Props = $props();
 
 	const subtitle = $derived(chatSubtitle(chat));
-	const toggles = $derived(marksReadInList({ side: sideOf(chat), kind: chat.kind }));
+	const toggles = $derived(
+		marksReadInList({ side: sideOf(chat), kind: chat.kind, open: selected })
+	);
 	const unread = $derived(chat.unreadCount > 0);
 	const time = $derived(
 		chat.lastMessageAt

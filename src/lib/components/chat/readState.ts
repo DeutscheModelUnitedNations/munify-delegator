@@ -16,8 +16,16 @@ export const readsAsInbox = ({ side, kind }: { side: ChatSide; kind: ChatKind })
  * chats and for every group they are in, the team's too. An inbox's chat gets its status in the
  * thread.
  */
-export const marksReadInList = ({ side, kind }: { side: ChatSide; kind: ChatKind }) =>
-	side === 'PARTICIPANT' || (side === 'TEAM' && isGroupChat(kind));
+export const marksReadInList = ({
+	side,
+	kind,
+	open = false
+}: {
+	side: ChatSide;
+	kind: ChatKind;
+	/** The chat is open beside the list: its thread holds the read state, the list leaves it be. */
+	open?: boolean;
+}) => !open && (side === 'PARTICIPANT' || (side === 'TEAM' && isGroupChat(kind)));
 
 /** The groups among the chats: a delegation's, a committee's or a custom role's. */
 const isGroupLike = (kind: ChatKind) => kind === 'DELEGATION' || isGroupChat(kind);

@@ -3,7 +3,7 @@
  * reporting. Who may do any of it is `chatPermissions.ts`'s: everything here takes the caller's
  * side, participant row or user id as the permissions file settled them.
  */
-import { and, count, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '#api/db/db';
 import {
@@ -748,31 +748,48 @@ export async function setChatArchived({
 	if (chat.kind !== 'TEAM') {
 		throw apiError({ code: 'INVALID_INPUT', message: m.chatOnlyTeamCanBeArchived() });
 	}
-	await db
-		.update(schema.chat)
-		.set(archived ? archivedValues({ chat, userId, now: new Date() }) : { teamArchivedAt: null })
-		.where(eq(schema.chat.id, chat.id));
+	if (!archived) {
+		await db.update(schema.chat).set({ teamArchivedAt: null }).where(eq(schema.chat.id, chat.id));
+		chatPubsub.updated(chat.id);
+		return;
+	}
+	const now = new Date();
+	await db.transaction(async (tx) => {
+		await tx.update(schema.chat).set(archivedValues(now)).where(eq(schema.chat.id, chat.id));
+		// decided on the row as it is now (locked by the update above), not as it was loaded: an
+		// answer written meanwhile keeps its `ANSWERED` and who gave it
+		await tx
+			.update(schema.chat)
+			.set(finishedValues({ userId, now }))
+			.where(and(eq(schema.chat.id, chat.id), stillUnfinished()));
+	});
 	chatPubsub.updated(chat.id);
 }
 
-/** What putting a chat into the archive writes: read, and finished unless it was answered. */
-export function archivedValues({
-	chat,
+/** What putting a chat into the archive writes: away, and read. */
+export function archivedValues(now: Date): Partial<ChatValues> {
+	return { teamArchivedAt: now, teamReadAt: now };
+}
+
+/** What archiving a chat not yet answered or finished adds: finished by whoever archived it. */
+export function finishedValues({
 	userId,
 	now
 }: {
-	chat: Pick<ChatRow, 'teamStatus'>;
 	userId: string;
 	now: Date;
 }): Partial<ChatValues> {
-	return {
-		teamArchivedAt: now,
-		teamReadAt: now,
-		...(chat.teamStatus === 'ANSWERED' || chat.teamStatus === 'DONE'
-			? {}
-			: { teamStatus: 'DONE' as const, teamStatusAt: now, teamStatusById: userId })
-	};
+	return { teamStatus: 'DONE', teamStatusAt: now, teamStatusById: userId };
 }
+
+/** The statuses archiving keeps; any other (or none) becomes `DONE`. */
+const SETTLED_TEAM_STATUSES = ['ANSWERED', 'DONE'] as const;
+
+const stillUnfinished = () =>
+	or(
+		isNull(schema.chat.teamStatus),
+		notInArray(schema.chat.teamStatus, [...SETTLED_TEAM_STATUSES])
+	);
 
 /** Blocks or unblocks the other party of a direct chat for `blockerParticipantId`. */
 export async function setChatBlocked({

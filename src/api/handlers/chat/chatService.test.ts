@@ -566,23 +566,12 @@ describe('reading on purpose', () => {
 		).toEqual({ lastMessageAt: now, teamArchivedAt: null });
 	});
 
-	test('archiving reads the chat and finishes it, unless it was answered or finished', () => {
-		expect(
-			service.archivedValues({ chat: { teamStatus: 'IN_PROGRESS' }, userId: 'u', now })
-		).toEqual({
-			teamArchivedAt: now,
-			teamReadAt: now,
+	test('archiving reads the chat; one not answered or finished it also finishes', () => {
+		expect(service.archivedValues(now)).toEqual({ teamArchivedAt: now, teamReadAt: now });
+		expect(service.finishedValues({ userId: 'u', now })).toEqual({
 			teamStatus: 'DONE',
 			teamStatusAt: now,
 			teamStatusById: 'u'
-		});
-		expect(service.archivedValues({ chat: { teamStatus: 'ANSWERED' }, userId: 'u', now })).toEqual({
-			teamArchivedAt: now,
-			teamReadAt: now
-		});
-		expect(service.archivedValues({ chat: { teamStatus: 'DONE' }, userId: 'u', now })).toEqual({
-			teamArchivedAt: now,
-			teamReadAt: now
 		});
 	});
 

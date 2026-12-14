@@ -24,6 +24,8 @@ describe('readState', () => {
 		expect(marksReadInList({ side: 'TEAM', kind: 'ROLE' })).toBe(true);
 		expect(marksReadInList({ side: 'TEAM', kind: 'TEAM' })).toBe(false);
 		expect(marksReadInList({ side: 'REVIEW', kind: 'DIRECT' })).toBe(false);
+		// the open chat is marked in its thread, which keeps it unread
+		expect(marksReadInList({ side: 'PARTICIPANT', kind: 'DIRECT', open: true })).toBe(false);
 	});
 
 	test('counts what is unread in the groups the caller is in', () => {
