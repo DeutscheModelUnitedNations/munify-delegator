@@ -98,11 +98,6 @@ function addReviewDraft({
 	});
 }
 
-/**
- * Writes the paper with its versions and reviews, spaced a day apart and ending today, so the
- * history reads in order and `firstSubmittedAt` is the first save that was not a draft. Answers
- * the paper's id.
- */
 /** A crowd delegation's first member and their committee (the first one if they sit in none). */
 function crowdAuthor({
 	cs,
@@ -117,6 +112,38 @@ function crowdAuthor({
 	return { author, committee };
 }
 
+/** A position paper by a crowd delegation's first member, on their committee's first agenda item. */
+function addCrowdPositionPaper({
+	cs,
+	delegation,
+	titleNote,
+	history,
+	reviewDraft
+}: {
+	cs: ConferenceSeed;
+	delegation: ConferenceSeed['nationDelegations'][number];
+	titleNote: string;
+} & Pick<PaperPlan, 'history' | 'reviewDraft'>) {
+	const { author, committee } = crowdAuthor({ cs, delegation });
+	return addPaper({
+		cs,
+		plan: {
+			authorId: author.userId,
+			delegationId: delegation.delegationId,
+			type: 'POSITION_PAPER',
+			agendaItemId: committee.agendaItemIds[0],
+			title: `Positionspapier ${delegation.nation.toUpperCase()} (${titleNote})`,
+			history,
+			reviewDraft
+		}
+	});
+}
+
+/**
+ * Writes the paper with its versions and reviews, spaced a day apart and ending today, so the
+ * history reads in order and `firstSubmittedAt` is the first save that was not a draft. Answers
+ * the paper's id.
+ */
 function addPaper({ cs, plan }: { cs: ConferenceSeed; plan: PaperPlan }) {
 	const paperId = faker.database.mongodbObjectId();
 	const start = Date.now() - plan.history.length * DAY_MS;
@@ -379,44 +406,32 @@ export function addPapers(cs: ConferenceSeed) {
 
 	// The remaining reasons, from the crowd
 	const reasons: NoReviewReason[] = ['WRONG_PAPER_TYPE', 'DIPLOMATIC_CODE', 'OTHER'];
-	crowdDelegations.slice(1, 1 + reasons.length).forEach((delegation, index) => {
-		const { author, committee } = crowdAuthor({ cs, delegation });
-		addPaper({
+	crowdDelegations.slice(1, 1 + reasons.length).forEach((delegation, index) =>
+		addCrowdPositionPaper({
 			cs,
-			plan: {
-				authorId: author.userId,
-				delegationId: delegation.delegationId,
-				type: 'POSITION_PAPER',
-				agendaItemId: committee.agendaItemIds[0],
-				title: `Positionspapier ${delegation.nation.toUpperCase()} (kein Review)`,
-				history: [
-					{ save: 'SUBMITTED' },
-					{ review: 'NOT_REVIEWED', by: 'dev-team-reviewer', reason: reasons[index] }
-				]
-			}
-		});
-	});
+			delegation,
+			titleNote: 'kein Review',
+			history: [
+				{ save: 'SUBMITTED' },
+				{ review: 'NOT_REVIEWED', by: 'dev-team-reviewer', reason: reasons[index] }
+			]
+		})
+	);
 
 	// "Papers you reviewed" for the reviewer: a revision waiting for their follow-up review, which
 	// project management has started reviewing, and one whose revision someone else reviewed already.
-	crowdDelegations.slice(6, 8).forEach((delegation, index) => {
-		const { author, committee } = crowdAuthor({ cs, delegation });
-		addPaper({
+	crowdDelegations.slice(6, 8).forEach((delegation, index) =>
+		addCrowdPositionPaper({
 			cs,
-			plan: {
-				authorId: author.userId,
-				delegationId: delegation.delegationId,
-				type: 'POSITION_PAPER',
-				agendaItemId: committee.agendaItemIds[0],
-				title: `Positionspapier ${delegation.nation.toUpperCase()} (überarbeitet)`,
-				history: [
-					{ save: 'SUBMITTED' },
-					{ review: 'CHANGES_REQUESTED', by: 'dev-team-reviewer' },
-					{ save: 'REVISED' },
-					...(index === 1 ? [{ review: 'ACCEPTED' as const, by: 'dev-team-pm' as const }] : [])
-				],
-				reviewDraft: index === 0 ? { by: 'dev-team-pm' } : undefined
-			}
-		});
-	});
+			delegation,
+			titleNote: 'überarbeitet',
+			history: [
+				{ save: 'SUBMITTED' },
+				{ review: 'CHANGES_REQUESTED', by: 'dev-team-reviewer' },
+				{ save: 'REVISED' },
+				...(index === 1 ? [{ review: 'ACCEPTED' as const, by: 'dev-team-pm' as const }] : [])
+			],
+			reviewDraft: index === 0 ? { by: 'dev-team-pm' } : undefined
+		})
+	);
 }
