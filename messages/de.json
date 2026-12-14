@@ -3228,7 +3228,7 @@
 	"noReviewConfirmReason": "Das Papier geht ohne Review zurück. Grund: {reason}",
 	"noReviewDuplicateLabel": "Papier, das stattdessen zählt",
 	"noReviewDuplicateLink": "Zum Papier, das zählt",
-	"noReviewDuplicateNone": "Die Delegation hat kein anderes Papier.",
+	"noReviewDuplicateNone": "Die Delegation hat kein anderes eingereichtes Papier, auf das du verweisen kannst.",
 	"noReviewDuplicateOnlyForDuplicate": "Ein anderes Papier gibst du nur bei doppelt eingereichten Papieren an.",
 	"noReviewDuplicateOpen": "Dieses Papier in einem neuen Tab öffnen",
 	"noReviewDuplicateOption": "{type} · {item} · {status} · Version {version} · eingereicht {submitted}",
