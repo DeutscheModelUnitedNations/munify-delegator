@@ -14,6 +14,57 @@ export const isGroupChat = (kind: ChatKind): kind is 'COMMITTEE' | 'ROLE' =>
 /** How the caller relates to a chat: a party, somebody answering its inbox, or participant care reviewing a report. */
 export type ChatSide = 'PARTICIPANT' | 'TEAM' | 'REVIEW';
 
+/**
+ * Where a team chat stands for its inbox (`chat.teamStatus`): set on purpose by whoever answers it,
+ * `ANSWERED` by an answer. Opening a chat sets nothing.
+ */
+export type ChatTeamStatus = 'SEEN' | 'IN_PROGRESS' | 'DONE' | 'ANSWERED';
+/** The statuses the inbox sets by hand, in the order the button offers them. */
+export const HAND_SET_TEAM_STATUSES = ['SEEN', 'IN_PROGRESS', 'DONE'] as const;
+export type HandSetTeamStatus = (typeof HAND_SET_TEAM_STATUSES)[number];
+
+/**
+ * Whether opening a chat marks it read. Only for a participant: the team, in an inbox and in a
+ * group alike, says it has read a chat on purpose (a status, the read check, an answer), so that
+ * nothing is taken as read because somebody only looked, a system admin included.
+ */
+export const readsOnOpening = (side: ChatSide) => side === 'PARTICIPANT';
+
+/**
+ * What the participant of a team chat is told about their latest message: that the inbox saw it
+ * (`SEEN`) or is working on it (`IN_PROGRESS`), once that was said after the message came; null
+ * otherwise. Never who said it.
+ */
+export function teamAcknowledgement({
+	teamStatus,
+	teamStatusAt,
+	lastParticipantMessageAt
+}: {
+	teamStatus: ChatTeamStatus | null;
+	teamStatusAt: Date | null;
+	lastParticipantMessageAt: Date | null;
+}): 'SEEN' | 'IN_PROGRESS' | null {
+	if (teamStatus !== 'SEEN' && teamStatus !== 'IN_PROGRESS') return null;
+	if (!teamStatusAt || !lastParticipantMessageAt) return null;
+	return teamStatusAt >= lastParticipantMessageAt ? teamStatus : null;
+}
+
+/**
+ * Whether the end of a team chat suggests putting it into the archive: it is finished (`DONE`) or
+ * answered, nothing new came since, and it is not archived yet.
+ */
+export function suggestsArchive({
+	teamStatus,
+	unreadCount,
+	archived
+}: {
+	teamStatus: ChatTeamStatus | null;
+	unreadCount: number;
+	archived: boolean;
+}) {
+	return (teamStatus === 'DONE' || teamStatus === 'ANSWERED') && unreadCount === 0 && !archived;
+}
+
 export const CHAT_MESSAGE_MAX_LENGTH = 4000;
 /** How long the note participant care leaves when settling a report may be. */
 export const CHAT_REPORT_NOTE_MAX_LENGTH = 2000;

@@ -6,7 +6,12 @@ import { callerFacts, refreshCallerAbilities } from '#api/services/authHelper/ca
 import { isSystemAdmin } from '#api/services/authHelper/rules';
 import { callerUserId } from '#api/services/authHelper/utils';
 import { chatPubsub, conferencePubsub, teamFunctionPubsub } from '#api/pubsub';
-import { isGroupChat, messagePreview } from '#lib/helpers/chat';
+import {
+	HAND_SET_TEAM_STATUSES,
+	isGroupChat,
+	messagePreview,
+	teamAcknowledgement
+} from '#lib/helpers/chat';
 import { m } from '#lib/paraglide/messages';
 import { conferenceContacts, type Contact } from './chatContacts';
 import { hideChatMessages, hideReasonSchema, type HideTarget } from './chatModeration';
@@ -27,6 +32,7 @@ import {
 	assertWritingParticipant,
 	chatSide,
 	groupIdsIn,
+	groupChatsReadBy,
 	knowsPeopleOf,
 	readableChat,
 	registerChatAbilities,
@@ -39,6 +45,9 @@ import {
 	isChatMuted,
 	lastMessageOf,
 	markChatRead,
+	markChatUnread,
+	markChatsRead,
+	setChatTeamStatus,
 	groupArgsSchema,
 	messageBodySchema,
 	openDelegationChat,
@@ -67,6 +76,12 @@ import {
 registerChatAbilities();
 
 const chatInboxEnum = enum_({ tsName: 'chatInbox' });
+const chatTeamStatusEnum = enum_({ tsName: 'chatTeamStatus' });
+const handSetTeamStatusEnum = schemaBuilder.enumType('ChatHandSetTeamStatus', {
+	description:
+		'What whoever answers an inbox says of a team chat: seen (an answer is still to come), being worked on, or finished without an answer.',
+	values: HAND_SET_TEAM_STATUSES
+});
 
 /** A contact as a reader gets it: the role, and for participant care the account behind it. */
 type ContactShape = Contact & { exposeAccount: boolean };
@@ -292,6 +307,48 @@ const ChatRef = object({
 				'Whether the chat is in the archive of its inbox, for whoever answers the inbox (false for everybody else): put away until the next message.',
 			resolve: async (chat, _args, ctx) =>
 				chat.teamArchivedAt !== null && (await sideOf({ ctx, chat })) === 'TEAM'
+		}),
+		// where a chat stands for its inbox, and who said it, is the inbox's: the participant learns
+		// only `teamAcknowledgement`
+		teamStatus: t.field({
+			type: chatTeamStatusEnum,
+			nullable: true,
+			description:
+				'A team chat: where it stands for its inbox (`SEEN`, `IN_PROGRESS`, `DONE`, `ANSWERED`), for whoever answers the inbox (null for everybody else, and until somebody set one). Opening a chat sets nothing.',
+			resolve: async (chat, _args, ctx) =>
+				(await sideOf({ ctx, chat })) === 'TEAM' ? chat.teamStatus : null
+		}),
+		teamStatusAt: t.field({
+			type: 'DateTime',
+			nullable: true,
+			description: 'When `teamStatus` was set, for whoever answers the inbox.',
+			resolve: async (chat, _args, ctx) =>
+				(await sideOf({ ctx, chat })) === 'TEAM' ? chat.teamStatusAt : null
+		}),
+		teamStatusById: t.id({
+			nullable: true,
+			description: 'Who of the inbox set `teamStatus`, for whoever answers the inbox.',
+			resolve: async (chat, _args, ctx) =>
+				(await sideOf({ ctx, chat })) === 'TEAM' ? chat.teamStatusById : null
+		}),
+		teamStatusByName: t.string({
+			nullable: true,
+			description:
+				'The name of who of the inbox set `teamStatus`, for whoever answers the inbox; null once the account is gone.',
+			resolve: async (chat, _args, ctx) =>
+				chat.teamStatusById && (await sideOf({ ctx, chat })) === 'TEAM'
+					? ((await userNameOf(chat.teamStatusById)) ?? null)
+					: null
+		}),
+		teamAcknowledgement: t.field({
+			type: chatTeamStatusEnum,
+			nullable: true,
+			description:
+				'A team chat, for its participant: `SEEN` once the inbox saw their latest message, `IN_PROGRESS` once it is working on it; null otherwise and for everybody else. Never who.',
+			resolve: async (chat, _args, ctx) =>
+				chat.kind === 'TEAM' && (await sideOf({ ctx, chat })) === 'PARTICIPANT'
+					? teamAcknowledgement(chat)
+					: null
 		}),
 		unreadCount: t.int({
 			description:
@@ -749,28 +806,73 @@ schemaBuilder.mutationFields((t) => {
 
 		markChatRead: t.field({
 			description:
-				'Marks a chat as read up to now: for the caller, or, answering a team inbox, for everybody holding it.',
+				'Marks a chat as read up to now for the caller: their own chats and groups, the team in its groups too. A team inbox reads a chat only on purpose (`setChatTeamStatus`, an answer): there it answers false and changes nothing, as it does for participant care reading a reported chat.',
 			type: 'Boolean',
 			args: { chatId: t.arg.id({ required: true }) },
 			resolve: async (_root, args, ctx) => {
 				const { chat, side, userId } = await readableChat({ ctx, id: args.chatId });
 				if (side === 'REVIEW') return false;
-				await markChatRead({ chat, side, userId });
+				return markChatRead({ chat, side, userId });
+			}
+		}),
+
+		markChatUnread: t.field({
+			description:
+				"Marks a chat unread again for the caller, from `messageId` on or from the latest message they did not write. For a team inbox that is the inbox's, for everybody holding it, and clears its status. False when there is nothing to mark. NOT_FOUND for a chat they cannot read or a message not of the chat, FORBIDDEN for participant care reading a reported chat.",
+			type: 'Boolean',
+			args: { chatId: t.arg.id({ required: true }), messageId: t.arg.id() },
+			resolve: async (_root, args, ctx) => {
+				const { chat, side, userId, participantId } = await assertTakesPartInChat({
+					ctx,
+					id: args.chatId
+				});
+				return markChatUnread({
+					chat,
+					side,
+					userId,
+					participantId,
+					messageId: args.messageId ?? null
+				});
+			}
+		}),
+
+		markGroupChatsRead: t.int({
+			description:
+				"Marks every group the caller is in (their delegation's, a committee's or custom role's, the team's groups too) as read up to now, in one conference. Answers how many.",
+			args: { conferenceId: t.arg.id({ required: true }) },
+			resolve: async (_root, args, ctx) => {
+				const userId = ctx.mustBeLoggedIn().sub;
+				const chatIds = await groupChatsReadBy({ ctx, conferenceId: args.conferenceId });
+				return markChatsRead({ chatIds, userId });
+			}
+		}),
+
+		setChatTeamStatus: t.field({
+			description:
+				'Says where a team chat stands for its inbox, for everybody holding it: `SEEN` (an answer is still to come), `IN_PROGRESS` (being worked on), `DONE` (finished, no answer needed). Reads the chat up to now. The participant learns of `SEEN` and `IN_PROGRESS`, never who. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read, INVALID_INPUT for a chat that is not a team chat).',
+			type: 'Boolean',
+			args: {
+				chatId: t.arg.id({ required: true }),
+				status: t.arg({ type: handSetTeamStatusEnum, required: true })
+			},
+			resolve: async (_root, args, ctx) => {
+				const { chat, userId } = await assertAnswersInboxOfChat({ ctx, id: args.chatId });
+				await setChatTeamStatus({ chat, status: args.status, userId });
 				return true;
 			}
 		}),
 
 		setChatArchived: t.field({
 			description:
-				'Puts a team chat away into the archive of its inbox, or takes it out again, for everybody holding the inbox. Archiving reads the chat; the next message brings it back. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read).',
+				'Puts a team chat away into the archive of its inbox, or takes it out again, for everybody holding the inbox. Archiving reads the chat and finishes it (`teamStatus` `DONE`, unless answered); the next message brings it back. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read).',
 			type: 'Boolean',
 			args: {
 				chatId: t.arg.id({ required: true }),
 				archived: t.arg.boolean({ required: true })
 			},
 			resolve: async (_root, args, ctx) => {
-				const { chat } = await assertAnswersInboxOfChat({ ctx, id: args.chatId });
-				await setChatArchived({ chat, archived: args.archived });
+				const { chat, userId } = await assertAnswersInboxOfChat({ ctx, id: args.chatId });
+				await setChatArchived({ chat, archived: args.archived, userId });
 				return true;
 			}
 		}),

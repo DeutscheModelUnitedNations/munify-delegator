@@ -14,6 +14,7 @@
 	import PaperListState from './PaperListState.svelte';
 	import ReviewHelpStatusToggle from './ReviewHelpStatusToggle.svelte';
 	import MyReviewStats from './MyReviewStats.svelte';
+	import ReviewedByMeSection from './ReviewedByMeSection.svelte';
 	import { FlagCollectionSection } from '#lib/components/flagCollection/index';
 	import ReviewerLeaderboard from '#lib/components/paperHub/ReviewerLeaderboard.svelte';
 	import { createPersistedState } from '#lib/state/persistedState.svelte.js';
@@ -351,6 +352,8 @@
 			<MyReviewStats {conferenceId} />
 		</div>
 	{/if}
+
+	<ReviewedByMeSection {conferenceId} />
 
 	<div
 		role="tablist"

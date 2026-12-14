@@ -1081,6 +1081,9 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			lastMessageAt: KEEP,
 			lastParticipantMessageAt: KEEP,
 			teamReadAt: KEEP,
+			teamStatus: KEEP,
+			teamStatusAt: KEEP,
+			teamStatusById: TEAM,
 			teamArchivedAt: KEEP,
 			underReview: KEEP
 		},

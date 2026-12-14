@@ -48,7 +48,13 @@ import type { ChatRow, InboxOption, TeamChatTarget } from './chatService';
  */
 export function registerChatAbilities() {
 	abilityBuilder.chat.allow('read').when(adminChats);
-	abilityBuilder.chat.allow('read').when(liveWhere(partyOfChat));
+	// the parties never learn who of an inbox said where their chat stands, not even by filtering
+	abilityBuilder.chat.allow('read').when(
+		liveRule((args) => {
+			const where = partyOfChat(args);
+			return where && { where, columns: HIDDEN_FROM_CHAT_PARTIES };
+		})
+	);
 	abilityBuilder.chat.allow('read').when(liveWhere(teamGroupOfChat));
 	abilityBuilder.chat.allow('read').when(liveWhere(inboxOfChat));
 	abilityBuilder.chat.allow('read').when(liveWhere(trustedChats));
@@ -92,6 +98,9 @@ export function registerChatAbilities() {
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))
 		);
 }
+
+/** What the parties of a chat do not read of it: who of the inbox set its status. */
+const HIDDEN_FROM_CHAT_PARTIES = { teamStatusById: false } as const;
 
 /** What the parties of a chat do not read of a message participant care hid. */
 const HIDDEN_FROM_PARTIES = {
@@ -435,6 +444,28 @@ export async function readableChat({ ctx, id }: { ctx: ApiContext; id: string })
 		participantId:
 			side === 'PARTICIPANT' ? participantIdIn({ facts, conferenceId: chat.conferenceId }) : null
 	};
+}
+
+/**
+ * The groups of a conference the caller is in and reads for themselves: their delegation's, the
+ * committee's or custom role's they are seated in, and for the team the groups it holds a function
+ * in. Not those participant care only reviews.
+ */
+export async function groupChatsReadBy({
+	ctx,
+	conferenceId
+}: {
+	ctx: ApiContext;
+	conferenceId: string;
+}) {
+	ctx.mustBeLoggedIn();
+	const chats = await db.query.chat.findMany(
+		(await ctx.abilities.chat.filter('read')).merge({
+			where: { conferenceId, kind: { in: ['DELEGATION', 'COMMITTEE', 'ROLE'] } }
+		}).query.many
+	);
+	const facts = await callerFacts(ctx);
+	return chats.filter((chat) => chatSide({ ctx, facts, chat }) !== 'REVIEW').map((chat) => chat.id);
 }
 
 /** `readableChat` for somebody who takes part in it: a party or the inbox. FORBIDDEN while only reviewing. */

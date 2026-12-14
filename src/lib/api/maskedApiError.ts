@@ -11,11 +11,22 @@ const MASKED_CODE = 'INTERNAL_SERVER_ERROR';
  * the page that received the masked answer need not report it again: the server's render
  * (`createRequestFailureLog`) and the browser (`clientErrorHandler`) only warn.
  *
+ * A network error is a failed request, not an answer, unless it is itself such an answer: urql
+ * wraps whatever its fetch source throws as the network error, so a masked answer thrown back into
+ * the stream reaches the page as `[Network] [GraphQL] Unexpected error.` (#837). It is unwrapped
+ * once; any other network error is not a masked answer.
+ *
  * Read by shape rather than `instanceof`, as the server's bundle may hold its own copy of urql.
  */
-export function isMaskedApiError(error: unknown) {
+export function isMaskedApiError(error: unknown): boolean {
+	return isMaskedAnswer({ error, unwrap: true });
+}
+
+function isMaskedAnswer({ error, unwrap }: { error: unknown; unwrap: boolean }): boolean {
 	if (typeof error !== 'object' || error === null) return false;
-	if ('networkError' in error && error.networkError) return false;
+	if ('networkError' in error && error.networkError) {
+		return unwrap && isMaskedAnswer({ error: error.networkError, unwrap: false });
+	}
 	const graphQLErrors = 'graphQLErrors' in error ? error.graphQLErrors : undefined;
 	return (
 		Array.isArray(graphQLErrors) &&

@@ -2,7 +2,8 @@
 	@component
 	The chats of the inboxes the caller answers, as a messenger: all of them at once, narrowed to
 	one kind of inbox or one inbox by the filter, the open ones in the list and the archived ones (put away until their
-	next message) only once the archive is shown. Reported chats waiting for participant care show
+	next message) only once the archive is shown. A second filter keeps what is still open or being
+	worked on (`keptByStatus`). Reported chats waiting for participant care show
 	as a banner above the list.
 -->
 <script lang="ts">
@@ -10,6 +11,9 @@
 	import type { ChatSummary } from '#lib/api/chats';
 	import ChatListHeader from '#lib/components/chat/ChatListHeader.svelte';
 	import ChatWorkspace from '#lib/components/chat/ChatWorkspace.svelte';
+	import MarkGroupsReadButton from '#lib/components/chat/MarkGroupsReadButton.svelte';
+	import { keptByStatus, unreadInGroups, type StatusFilter } from '#lib/components/chat/readState';
+	import StatusFilterChips from './StatusFilterChips.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { createChatOpener } from '#lib/components/chat/chatOpener.svelte.js';
 	import ArchiveToggle from './ArchiveToggle.svelte';
@@ -69,7 +73,11 @@
 	const shownChats = $derived(
 		filter ? chats.filter((chat) => filter.keys.has(inboxKey(chat))) : chats
 	);
-	const listed = $derived(listedChats({ chats: shownChats, showArchive }));
+	let statusFilter = $state<StatusFilter>('ALL');
+	const statusChats = $derived(
+		shownChats.filter((chat) => keptByStatus({ chat, filter: statusFilter }))
+	);
+	const listed = $derived(listedChats({ chats: statusChats, showArchive }));
 	// the groups in view, which the team writes into without waiting for a participant
 	const shownGroups = $derived(
 		(filter ? (filter.inbox ? [filter.inbox] : filter.group.inboxes) : inboxes).filter(
@@ -119,6 +127,7 @@
 	{#snippet listHeader()}
 		<ChatListHeader title={m.chatChats()} {onNew}>
 			{#snippet actions()}
+				<MarkGroupsReadButton {conferenceId} unread={unreadInGroups(chats)} />
 				<a
 					href={resolve('my-account/notifications')}
 					class="btn btn-ghost btn-sm btn-square"
@@ -145,6 +154,7 @@
 			{#if inboxes.length > 1}
 				<InboxFilter {groups} selected={selectedInbox} onSelect={onInbox} {unreadOf} />
 			{/if}
+			<StatusFilterChips selected={statusFilter} onSelect={(filter) => (statusFilter = filter)} />
 			{#if listed.archived > 0 || showArchive}
 				<ArchiveToggle shown={showArchive} count={listed.archived} onToggle={onArchive} />
 			{/if}
@@ -153,7 +163,13 @@
 	{#snippet emptyList()}
 		<div class="text-base-content/60 flex flex-col items-center gap-3 px-4 py-10 text-center">
 			<i aria-hidden="true" class="ph-duotone ph-tray text-4xl"></i>
-			<p>{listed.archived > 0 ? m.chatInboxAllArchived() : m.chatInboxEmpty()}</p>
+			<p>
+				{statusFilter !== 'ALL'
+					? m.chatStatusFilterEmpty()
+					: listed.archived > 0
+						? m.chatInboxAllArchived()
+						: m.chatInboxEmpty()}
+			</p>
 			{@render groupButtons()}
 		</div>
 	{/snippet}

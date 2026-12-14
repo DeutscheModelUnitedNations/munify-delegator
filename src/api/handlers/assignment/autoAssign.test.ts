@@ -608,6 +608,57 @@ describe('autoAssign matching quality', () => {
 		expect(result.map(({ group }) => group.key)).toEqual(['a']);
 	});
 
+	it('puts groups into larger empty roles of the asked seat count, one each', () => {
+		const { groups } = assignmentGroups({
+			delegations: [
+				delegation('a', 3),
+				delegation('b', 3),
+				delegation('c', 3),
+				delegation('held', 2, 'nation-gbr')
+			],
+			singleParticipants: [],
+			units: []
+		});
+		const result = autoAssign({
+			size: 3,
+			seats: 4,
+			groups,
+			// GBR has 4 seats but is partly taken, ESP has exactly 3, ITA has 5: none of them.
+			roles: [
+				role('nation-fra', 4),
+				role('nation-gbr', 4),
+				role('nation-esp', 3),
+				role('nation-ita', 5),
+				role('nation-deu', 4)
+			],
+			weights: DEFAULT_WEIGHTS,
+			reviewOf: () => undefined,
+			wishRankOf: () => 1
+		});
+		expect(result.map(({ target }) => target.roleId).sort()).toEqual(['nation-deu', 'nation-fra']);
+		expect(new Set(result.map(({ group }) => group.key)).size).toBe(2);
+	});
+
+	it('fills exactly as before when the seats are the group size', () => {
+		const { groups } = assignmentGroups({
+			delegations: [delegation('a', 3)],
+			singleParticipants: [],
+			units: []
+		});
+		const run = (seats?: number) =>
+			autoAssign({
+				size: 3,
+				seats,
+				groups,
+				roles: [role('nation-fra', 4), role('nation-esp', 3)],
+				weights: DEFAULT_WEIGHTS,
+				reviewOf: () => undefined,
+				wishRankOf: () => 1
+			}).map(({ target }) => target.roleId);
+		expect(run()).toEqual(['nation-esp']);
+		expect(run(3)).toEqual(['nation-esp']);
+	});
+
 	it('only considers groups of the requested size', () => {
 		const { groups } = assignmentGroups({
 			delegations: [delegation('two', 2), delegation('four', 4)],

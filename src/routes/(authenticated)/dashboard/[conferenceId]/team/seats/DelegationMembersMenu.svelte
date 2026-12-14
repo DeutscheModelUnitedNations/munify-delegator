@@ -3,6 +3,7 @@
 	import formatNames from '#lib/helpers/formatNames';
 	import { delegationSchoolsLabel } from '#lib/helpers/delegationSchools';
 	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
+	import DelegationEntryCode from './DelegationEntryCode.svelte';
 
 	interface Member {
 		id: string;
@@ -13,7 +14,7 @@
 	}
 
 	interface Props {
-		delegation: { entryCode: string; members: Member[] } | undefined;
+		delegation: { id: string; members: Member[] } | undefined;
 		/** Non-state actors sit without a committee, so there is nothing to show */
 		showCommittee?: boolean;
 	}
@@ -24,6 +25,8 @@
 	let popover = $state<HTMLDivElement>();
 	/** The edge it hangs from: below the button, or above it where the viewport ends too soon */
 	let position = $state('top: 0px; left: 0px;');
+	/** Whether the menu was opened: only then is the join code fetched */
+	let opened = $state(false);
 
 	/** Room the menu wants below the button before it opens above instead */
 	const MENU_ROOM = 360;
@@ -34,6 +37,7 @@
 	// the table; the button opens and closes it through popovertarget, which also handles light dismiss
 	const place = (event: ToggleEvent) => {
 		if (event.newState !== 'open' || !anchor) return;
+		opened = true;
 		const rect = anchor.getBoundingClientRect();
 		const left = Math.max(8, rect.right - 288);
 		// never over the button, which closes it again
@@ -82,7 +86,14 @@
 			</div>
 			<div class="flex items-center gap-2">
 				<i aria-hidden="true" class="ph-duotone ph-key w-4"></i>
-				<span class="font-mono">{delegation.entryCode}</span>
+				{#if opened}
+					<!-- a caller who may not see the code (it is masked) gets a dash, the rest still shows -->
+					<svelte:boundary>
+						<DelegationEntryCode delegationId={delegation.id} />
+						{#snippet pending()}<span class="loading loading-dots loading-xs"></span>{/snippet}
+						{#snippet failed()}<span>–</span>{/snippet}
+					</svelte:boundary>
+				{/if}
 			</div>
 		</div>
 		<ul class="menu w-full">

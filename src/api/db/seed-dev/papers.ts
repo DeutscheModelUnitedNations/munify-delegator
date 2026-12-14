@@ -396,4 +396,27 @@ export function addPapers(cs: ConferenceSeed) {
 			}
 		});
 	});
+
+	// "Papers you reviewed" for the reviewer: a revision waiting for their follow-up review, which
+	// project management has started reviewing, and one whose revision someone else reviewed already.
+	crowdDelegations.slice(6, 8).forEach((delegation, index) => {
+		const { author, committee } = crowdAuthor({ cs, delegation });
+		addPaper({
+			cs,
+			plan: {
+				authorId: author.userId,
+				delegationId: delegation.delegationId,
+				type: 'POSITION_PAPER',
+				agendaItemId: committee.agendaItemIds[0],
+				title: `Positionspapier ${delegation.nation.toUpperCase()} (überarbeitet)`,
+				history: [
+					{ save: 'SUBMITTED' },
+					{ review: 'CHANGES_REQUESTED', by: 'dev-team-reviewer' },
+					{ save: 'REVISED' },
+					...(index === 1 ? [{ review: 'ACCEPTED' as const, by: 'dev-team-pm' as const }] : [])
+				],
+				reviewDraft: index === 0 ? { by: 'dev-team-pm' } : undefined
+			}
+		});
+	});
 }

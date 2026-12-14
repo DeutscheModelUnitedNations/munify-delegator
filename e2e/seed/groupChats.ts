@@ -17,6 +17,7 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
+import { claimsOf, upsertChatParticipant } from './chatPeople';
 import { makeSeedDelegationMember } from '../../src/api/db/seed-data/delegationMember';
 import { makeSeedSingleParticipant } from '../../src/api/db/seed-data/singleParticipant';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
@@ -67,11 +68,8 @@ export function groupChatsFixture(tag: 'ui' | 'auth') {
 		singles,
 		/** The `conferenceParticipant` id of a person of the fixture, as the chats name them. */
 		participantId: (userId: string) => `e2e-${key}-participant-${userId}`,
-		/** The name a person signs in with (the login refreshes it from the claims). */
-		claims: (userId: string) => {
-			const person = people.find((candidate) => candidate.id === userId);
-			return person ? { given_name: person.given, family_name: person.family } : {};
-		}
+		/** The name a person signs in with (`claimsOf`). */
+		claims: claimsOf(people)
 	};
 }
 
@@ -132,16 +130,6 @@ async function seedGroupChatsConference(db: NodePgDatabase, fixture: Fixture) {
 	await seedSeats(db, fixture);
 }
 
-async function participantOf(db: NodePgDatabase, fixture: Fixture, userId: string) {
-	const id = fixture.participantId(userId);
-	const row = { id, conferenceId: fixture.conferenceId, userId, messagingSuspended: false };
-	await db
-		.insert(schema.conferenceParticipant)
-		.values(row)
-		.onConflictDoUpdate({ target: schema.conferenceParticipant.id, set: row });
-	return id;
-}
-
 async function seedSeats(db: NodePgDatabase, fixture: Fixture) {
 	const { conferenceId } = fixture;
 	await upsertSeatedDelegations(db, {
@@ -160,7 +148,7 @@ async function seedSeats(db: NodePgDatabase, fixture: Fixture) {
 		const member = {
 			...makeSeedDelegationMember({
 				delegationId,
-				conferenceParticipantId: await participantOf(db, fixture, delegate.id),
+				conferenceParticipantId: await upsertChatParticipant({ db, fixture, userId: delegate.id }),
 				assignedCommitteeId,
 				isHeadDelegate
 			}),
@@ -177,7 +165,7 @@ async function seedSeats(db: NodePgDatabase, fixture: Fixture) {
 	] as const) {
 		const single = {
 			...makeSeedSingleParticipant({
-				conferenceParticipantId: await participantOf(db, fixture, person.id),
+				conferenceParticipantId: await upsertChatParticipant({ db, fixture, userId: person.id }),
 				applied: true,
 				assignedRoleId
 			}),

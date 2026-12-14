@@ -277,9 +277,21 @@ export function isForeignCode(event: StackEvent) {
  */
 const FOREIGN_REJECTION = /^Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+$/;
 
-/** Whether a rejection is one of `FOREIGN_REJECTION`. */
-function isForeignRejection(error: unknown) {
-	return typeof error === 'string' && FOREIGN_REJECTION.test(error);
+/**
+ * Failures of the WebExtension API (`runtime.sendMessage`, `tabs.query`, …) that browser extensions
+ * running in the page reject with: a call for a tab that is gone ("Invalid call to
+ * runtime.sendMessage(). Tab not found.", #848) or an extension reloaded under the page
+ * ("Extension context invalidated."). The app calls no extension API.
+ */
+const EXTENSION_API_FAILURE = /^(?:Invalid call to \w+\.\w+\(\)\.|Extension context invalidated\.)/;
+
+/**
+ * Whether a rejection is one of `FOREIGN_REJECTION`, or an error with an `EXTENSION_API_FAILURE`
+ * message whose event has no frame in the app's scripts.
+ */
+function isForeignRejection({ error, event }: { error: unknown; event: StackEvent }) {
+	if (typeof error === 'string') return FOREIGN_REJECTION.test(error);
+	return error instanceof Error && EXTENSION_API_FAILURE.test(error.message) && !hasAppFrame(event);
 }
 
 /** Whether any frame of an event's stack lies in the app's scripts (`APP_SCRIPT`). */
@@ -402,7 +414,11 @@ const CRAWLER_REASON = 'A crawler ran the page';
  * (`isEditorMeasuringError`).
  */
 function harmlessReason({ error, event }: { error: unknown; event: StackEvent }) {
-	if (isForeignCode(event) || isForeignRejection(error) || isMinifiedForeignError({ error, event }))
+	if (
+		isForeignCode(event) ||
+		isForeignRejection({ error, event }) ||
+		isMinifiedForeignError({ error, event })
+	)
 		return 'A script that is not the app’s failed';
 	if (isEmptyRejection(error)) return 'A promise was rejected with an empty object';
 	if (isEditorMeasuringError(error)) return 'The editor could not measure its selection';

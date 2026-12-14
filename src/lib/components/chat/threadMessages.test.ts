@@ -162,15 +162,27 @@ describe('unreadStateOf', () => {
 
 	test('names the chat and its newest message while something is unread', () => {
 		expect(unreadStateOf({ chat, side: 'PARTICIPANT', newestId: 'm7' })).toBe('chat:m7');
-		expect(unreadStateOf({ chat, side: 'TEAM', newestId: 'm8' })).toBe('chat:m8');
 	});
 
 	test('has nothing to mark without a chat, when all is read, or while only reviewing', () => {
 		expect(unreadStateOf({ chat: null, side: 'PARTICIPANT', newestId: 'm7' })).toBeNull();
 		expect(
-			unreadStateOf({ chat: { id: 'chat', unreadCount: 0 }, side: 'TEAM', newestId: 'm7' })
+			unreadStateOf({ chat: { id: 'chat', unreadCount: 0 }, side: 'PARTICIPANT', newestId: 'm7' })
 		).toBeNull();
 		expect(unreadStateOf({ chat, side: 'REVIEW', newestId: 'm7' })).toBeNull();
+	});
+
+	test('never reads for the team, which says it read a chat on purpose', () => {
+		expect(unreadStateOf({ chat, side: 'TEAM', newestId: 'm8' })).toBeNull();
+	});
+
+	test('leaves a chat the reader marked unread until a new message comes', () => {
+		expect(
+			unreadStateOf({ chat, side: 'PARTICIPANT', newestId: 'm7', heldUnreadAt: 'm7' })
+		).toBeNull();
+		expect(unreadStateOf({ chat, side: 'PARTICIPANT', newestId: 'm8', heldUnreadAt: 'm7' })).toBe(
+			'chat:m8'
+		);
 	});
 });
 

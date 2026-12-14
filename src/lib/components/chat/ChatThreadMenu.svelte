@@ -1,8 +1,8 @@
 <!--
 	@component
-	What a party of a chat between participants can do about it: block the other party of a direct
-	chat, mute a group for themselves (the team in a group too), and report the chat to participant
-	care.
+	What a party of a chat can do about it: mark it unread again, block the other party of a direct
+	chat, mute a group for themselves (the team in a group too), and report a chat between
+	participants to participant care.
 -->
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
@@ -20,9 +20,11 @@
 		muted?: boolean;
 		/** Whether the caller can report the chat: its participants */
 		canReport?: boolean;
+		/** Marks the chat unread from the latest message of the other side on */
+		onMarkUnread: () => void;
 	}
 
-	let { chatId, direct, blockedByMe, muted, canReport = true }: Props = $props();
+	let { chatId, direct, blockedByMe, muted, canReport = true, onMarkUnread }: Props = $props();
 
 	async function setMuted(mute: boolean) {
 		const promise = Promise.resolve(
@@ -61,6 +63,12 @@
 	<ul
 		class="menu dropdown-content bg-base-100 rounded-box border-base-300 z-10 w-64 border p-2 shadow-lg"
 	>
+		<li>
+			<button type="button" onclick={onMarkUnread} data-testid="chat-mark-unread">
+				<i aria-hidden="true" class="ph-duotone ph-envelope-simple"></i>
+				{m.chatMarkUnread()}
+			</button>
+		</li>
 		{#if direct}
 			<li>
 				<button type="button" onclick={() => setBlocked(!blockedByMe)} data-testid="chat-block">

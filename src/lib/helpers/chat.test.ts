@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { functionFits, inboxReaches, messagePreview, writeRefusal } from './chat';
+import {
+	functionFits,
+	inboxReaches,
+	messagePreview,
+	readsOnOpening,
+	suggestsArchive,
+	teamAcknowledgement,
+	writeRefusal
+} from './chat';
 
 describe('inboxReaches', () => {
 	test('participant care reaches everybody, seated or not', () => {
@@ -163,5 +171,69 @@ describe('writeRefusal in a group', () => {
 		expect(
 			writeRefusal({ ...group, side: 'TEAM', groupChatsEnabled: false, assignmentReleased: false })
 		).toBeNull();
+	});
+});
+
+describe('reading on purpose', () => {
+	const earlier = new Date('2027-01-15T09:00:00Z');
+	const later = new Date('2027-01-15T10:00:00Z');
+
+	test('only a participant reads a chat by opening it', () => {
+		expect(readsOnOpening('PARTICIPANT')).toBe(true);
+		expect(readsOnOpening('TEAM')).toBe(false);
+		expect(readsOnOpening('REVIEW')).toBe(false);
+	});
+
+	test('the participant learns that the inbox saw or works on their latest message', () => {
+		expect(
+			teamAcknowledgement({
+				teamStatus: 'SEEN',
+				teamStatusAt: later,
+				lastParticipantMessageAt: earlier
+			})
+		).toBe('SEEN');
+		expect(
+			teamAcknowledgement({
+				teamStatus: 'IN_PROGRESS',
+				teamStatusAt: later,
+				lastParticipantMessageAt: later
+			})
+		).toBe('IN_PROGRESS');
+	});
+
+	test('nothing once they wrote again, nor for a finished or answered chat', () => {
+		expect(
+			teamAcknowledgement({
+				teamStatus: 'IN_PROGRESS',
+				teamStatusAt: earlier,
+				lastParticipantMessageAt: later
+			})
+		).toBeNull();
+		for (const teamStatus of ['DONE', 'ANSWERED', null] as const) {
+			expect(
+				teamAcknowledgement({ teamStatus, teamStatusAt: later, lastParticipantMessageAt: earlier })
+			).toBeNull();
+		}
+		expect(
+			teamAcknowledgement({
+				teamStatus: 'SEEN',
+				teamStatusAt: later,
+				lastParticipantMessageAt: null
+			})
+		).toBeNull();
+	});
+
+	test('the archive is suggested for a finished or answered chat with nothing new', () => {
+		expect(suggestsArchive({ teamStatus: 'DONE', unreadCount: 0, archived: false })).toBe(true);
+		expect(suggestsArchive({ teamStatus: 'ANSWERED', unreadCount: 0, archived: false })).toBe(true);
+		expect(suggestsArchive({ teamStatus: 'ANSWERED', unreadCount: 1, archived: false })).toBe(
+			false
+		);
+		expect(suggestsArchive({ teamStatus: 'DONE', unreadCount: 0, archived: true })).toBe(false);
+		expect(suggestsArchive({ teamStatus: 'SEEN', unreadCount: 0, archived: false })).toBe(false);
+		expect(suggestsArchive({ teamStatus: 'IN_PROGRESS', unreadCount: 0, archived: false })).toBe(
+			false
+		);
+		expect(suggestsArchive({ teamStatus: null, unreadCount: 0, archived: false })).toBe(false);
 	});
 });

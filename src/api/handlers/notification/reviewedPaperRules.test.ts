@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { reviewedPaperChannels, REVIEWED_PAPER_DEFAULTS } from '#lib/helpers/reviewedPapers';
 import { routineText, webhookRequest } from '#api/handlers/notificationWebhook/webhookRules';
 import {
-	changedPaperIds,
+	changedPapers,
+	reviewedPapersUrl,
 	changesFor,
 	changesSince,
 	noticeWebhookId,
@@ -388,30 +389,47 @@ describe('waitingChanges', () => {
 	});
 });
 
-describe('changedPaperIds', () => {
-	it('counts each paper once, up to `until`', () => {
+describe('changedPapers', () => {
+	it('names each paper once, as its newest change describes it, up to `until`', () => {
 		const reviewer = { userId: 'u1', firstReviewAt: new Map([['p1', at('2026-12-01T00:00:00Z')]]) };
 		const changes = [
 			change(),
 			change({ id: 'r1', kind: 'REVIEW' }),
 			change({ id: 'r2', kind: 'REVIEW', at: at('2026-12-20T00:00:00Z') })
 		];
+		const papers = changedPapers({
+			changes,
+			reviewer,
+			after: at('2026-12-02T00:00:00Z'),
+			until: at('2026-12-11T00:00:00Z')
+		});
+		expect(papers.map((paper) => paper.paperId)).toEqual(['p1']);
+		const newer = changedPapers({
+			changes: [
+				...changes,
+				change({ id: 'v3', at: at('2026-12-10T13:00:00Z'), paper: { ...paper, version: 3 } })
+			],
+			reviewer,
+			after: at('2026-12-02T00:00:00Z'),
+			until: at('2026-12-11T00:00:00Z')
+		});
+		expect(newer.map((one) => one.version)).toEqual([3]);
 		expect(
-			changedPaperIds({
-				changes,
-				reviewer,
-				after: at('2026-12-02T00:00:00Z'),
-				until: at('2026-12-11T00:00:00Z')
-			})
-		).toEqual(['p1']);
-		expect(
-			changedPaperIds({
+			changedPapers({
 				changes,
 				reviewer,
 				after: at('2026-12-02T00:00:00Z'),
 				until: at('2026-12-03T00:00:00Z')
 			})
 		).toEqual([]);
+	});
+});
+
+describe('reviewedPapersUrl', () => {
+	it('opens the team view of the paper hub at the section', () => {
+		expect(reviewedPapersUrl({ origin: 'https://app.test', conferenceId: 'c1' })).toBe(
+			'https://app.test/dashboard/c1/paperhub?view=team#reviewed-by-me'
+		);
 	});
 });
 

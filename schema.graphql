@@ -1732,10 +1732,31 @@ type Chat {
   side: String!
 
   """
+  A team chat, for its participant: `SEEN` once the inbox saw their latest message, `IN_PROGRESS` once it is working on it; null otherwise and for everybody else. Never who.
+  """
+  teamAcknowledgement: ChatteamstatusEnum
+
+  """
   A team chat: when its inbox put it away into the archive, for whoever answers the inbox (null for everybody else). The next message empties it.
   """
   teamArchivedAt: DateTime
   teamReadAt: DateTime
+
+  """
+  A team chat: where it stands for its inbox (`SEEN`, `IN_PROGRESS`, `DONE`, `ANSWERED`), for whoever answers the inbox (null for everybody else, and until somebody set one). Opening a chat sets nothing.
+  """
+  teamStatus: ChatteamstatusEnum
+
+  """When `teamStatus` was set, for whoever answers the inbox."""
+  teamStatusAt: DateTime
+
+  """Who of the inbox set `teamStatus`, for whoever answers the inbox."""
+  teamStatusById: ID
+
+  """
+  The name of who of the inbox set `teamStatus`, for whoever answers the inbox; null once the account is gone.
+  """
+  teamStatusByName: String
 
   """
   The full name of the one trusted person the chat is with; null for a chat with all of them and for every other chat.
@@ -1810,6 +1831,15 @@ type ChatGroupOption {
   roleName: String
 }
 
+"""
+What whoever answers an inbox says of a team chat: seen (an answer is still to come), being worked on, or finished without an answer.
+"""
+enum ChatHandSetTeamStatus {
+  DONE
+  IN_PROGRESS
+  SEEN
+}
+
 """A team inbox a chat can be opened with."""
 type ChatInboxOption {
   """The chat with this inbox, once one was opened."""
@@ -1848,6 +1878,9 @@ input ChatOrderInputArgument {
   roleId: SortingParameter
   teamArchivedAt: SortingParameter
   teamReadAt: SortingParameter
+  teamStatus: SortingParameter
+  teamStatusAt: SortingParameter
+  teamStatusById: SortingParameter
   trustedUserId: SortingParameter
   underReview: SortingParameter
   updatedAt: SortingParameter
@@ -1873,6 +1906,7 @@ enum ChatSearchFieldEnum {
   otherParticipantId
   participantId
   roleId
+  teamStatusById
   trustedUserId
 }
 
@@ -1911,6 +1945,9 @@ input ChatWhereInputArgument {
   roleId: IDWhereInputArgument
   teamArchivedAt: DateTimeWhereInputArgument
   teamReadAt: DateTimeWhereInputArgument
+  teamStatus: ChatteamstatusEnum
+  teamStatusAt: DateTimeWhereInputArgument
+  teamStatusById: IDWhereInputArgument
   trustedUserId: IDWhereInputArgument
   underReview: BooleanWhereInputArgument
   updatedAt: DateTimeWhereInputArgument
@@ -2133,6 +2170,13 @@ input ChatreportWhereInputArgument {
 enum ChatreportstatusEnum {
   OPEN
   RESOLVED
+}
+
+enum ChatteamstatusEnum {
+  ANSWERED
+  DONE
+  IN_PROGRESS
+  SEEN
 }
 
 """A part of a field, in millimetres from its top."""
@@ -5135,9 +5179,9 @@ type Mutation {
   assignSingleParticipantRole(roleId: ID, singleParticipantId: ID!): Boolean!
 
   """
-  Plans roles for the unassigned delegations of `size` members, using only roles with exactly that many free seats. Returns how many got one.
+  Plans roles for the unassigned delegations of `size` members, using only roles with exactly that many free seats. With `seats` larger than `size`, it uses only empty roles of exactly `seats` seats instead, one delegation each, leaving the other seats free (a delegation of three in a nation of four). Returns how many got one.
   """
-  autoAssignDelegations(conferenceId: ID!, size: Int!): Int!
+  autoAssignDelegations(conferenceId: ID!, seats: Int, size: Int!): Int!
 
   """
   Plans a custom role for each single participant without one, among the roles they applied for; roles planned by hand stay. Returns how many got one.
@@ -5944,9 +5988,19 @@ type Mutation {
   markAnnouncementsRead(conferenceId: ID!, ids: [ID!]): [AnnouncementFeedItem!]!
 
   """
-  Marks a chat as read up to now: for the caller, or, answering a team inbox, for everybody holding it.
+  Marks a chat as read up to now for the caller: their own chats and groups, the team in its groups too. A team inbox reads a chat only on purpose (`setChatTeamStatus`, an answer): there it answers false and changes nothing, as it does for participant care reading a reported chat.
   """
   markChatRead(chatId: ID!): Boolean!
+
+  """
+  Marks a chat unread again for the caller, from `messageId` on or from the latest message they did not write. For a team inbox that is the inbox's, for everybody holding it, and clears its status. False when there is nothing to mark. NOT_FOUND for a chat they cannot read or a message not of the chat, FORBIDDEN for participant care reading a reported chat.
+  """
+  markChatUnread(chatId: ID!, messageId: ID): Boolean!
+
+  """
+  Marks every group the caller is in (their delegation's, a committee's or custom role's, the team's groups too) as read up to now, in one conference. Answers how many.
+  """
+  markGroupChatsRead(conferenceId: ID!): Int!
 
   """
   Folds duplicates into one school: everything naming one of `sourceIds` names `targetId` afterwards, across every conference, and the sources are deleted. NOT_FOUND unless the caller may update every one of them.
@@ -6452,7 +6506,7 @@ type Mutation {
   setCalendarTrackOnDay(calendarDayId: ID!, id: ID!, runs: Boolean!): Boolean!
 
   """
-  Puts a team chat away into the archive of its inbox, or takes it out again, for everybody holding the inbox. Archiving reads the chat; the next message brings it back. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read).
+  Puts a team chat away into the archive of its inbox, or takes it out again, for everybody holding the inbox. Archiving reads the chat and finishes it (`teamStatus` `DONE`, unless answered); the next message brings it back. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read).
   """
   setChatArchived(archived: Boolean!, chatId: ID!): Boolean!
 
@@ -6465,6 +6519,11 @@ type Mutation {
   Mutes a group for the caller, or unmutes it: muted, it counts nothing unread and sends them no mail; they stay in it. For somebody in the group (FORBIDDEN otherwise, and for every other chat).
   """
   setChatMuted(chatId: ID!, muted: Boolean!): Boolean!
+
+  """
+  Says where a team chat stands for its inbox, for everybody holding it: `SEEN` (an answer is still to come), `IN_PROGRESS` (being worked on), `DONE` (finished, no answer needed). Reads the chat up to now. The participant learns of `SEEN` and `IN_PROGRESS`, never who. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read, INVALID_INPUT for a chat that is not a team chat).
+  """
+  setChatTeamStatus(chatId: ID!, status: ChatHandSetTeamStatus!): Boolean!
 
   """
   Sets (rather than toggles) whether a nation holds a seat in a committee, so that concurrent clicks of several people converge on the same state. The first seat makes the nation one of the conference's roles, the last one ends that unless a delegation holds it. Taking a seat away is refused with CONFLICT while members of the delegation holding the nation sit in the committee; an unknown nation is NOT_FOUND.
@@ -9184,6 +9243,11 @@ type Query {
   myReviewedPaperSetting: ReviewedPaperSetting!
 
   """
+  The papers of a conference the caller sent a review on: first those waiting for a follow-up review (the authors handed in a version after the caller's last review and nobody has reviewed it yet), the longest waiting first, then the others, the most recently reviewed first. For the paper team only (FORBIDDEN otherwise).
+  """
+  myReviewedPapers(conferenceId: ID!): [ReviewedPaper!]!
+
+  """
   The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.
   """
   myReviewerSnippets: [Reviewersnippet!]!
@@ -9676,6 +9740,19 @@ type ReviewDraftInProgress {
 
   """When the reviewer began the draft, cut to the full hour."""
   startedAt: DateTime!
+}
+
+type ReviewedPaper {
+  myLastReviewedAt: DateTime!
+
+  """The status the caller's own last review of the paper gave."""
+  myLastVerdict: PaperstatusEnum
+  paperId: ID!
+
+  """
+  When the authors handed in the newest version nobody has reviewed yet, after the caller's last review; null when the paper does not wait for a follow-up review.
+  """
+  waitingSince: DateTime
 }
 
 """
@@ -12144,6 +12221,11 @@ type Subscription {
   How changes on the papers the caller reviewed reach them (`ReviewedPaperSetting`). FORBIDDEN for an AI assistant.
   """
   myReviewedPaperSetting: ReviewedPaperSetting!
+
+  """
+  The papers of a conference the caller sent a review on: first those waiting for a follow-up review (the authors handed in a version after the caller's last review and nobody has reviewed it yet), the longest waiting first, then the others, the most recently reviewed first. For the paper team only (FORBIDDEN otherwise).
+  """
+  myReviewedPapers(conferenceId: ID!): [ReviewedPaper!]!
 
   """
   The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.

@@ -1330,8 +1330,13 @@ export type Chat = {
   roleId: ID | null,
   search_distance: Float | null,
   side: String,
+  teamAcknowledgement: ChatteamstatusEnum | null,
   teamArchivedAt: DateTime | null,
   teamReadAt: DateTime | null,
+  teamStatus: ChatteamstatusEnum | null,
+  teamStatusAt: DateTime | null,
+  teamStatusById: ID | null,
+  teamStatusByName: String | null,
   trustedPersonName: String | null,
   trustedUserId: ID | null,
   underReview: Boolean,
@@ -1369,6 +1374,8 @@ export type ChatGroupOption = {
   roleName: String | null    
 };
 		
+export type ChatHandSetTeamStatus = "DONE" | "IN_PROGRESS" | "SEEN";
+		
 export type ChatInboxOption = {
   chatId: ID | null,
   committeeAbbreviation: String | null,
@@ -1397,6 +1404,9 @@ export type ChatOrderInputArgument = {
   roleId?: SortingParameter | null | undefined,
   teamArchivedAt?: SortingParameter | null | undefined,
   teamReadAt?: SortingParameter | null | undefined,
+  teamStatus?: SortingParameter | null | undefined,
+  teamStatusAt?: SortingParameter | null | undefined,
+  teamStatusById?: SortingParameter | null | undefined,
   trustedUserId?: SortingParameter | null | undefined,
   underReview?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined    
@@ -1409,7 +1419,7 @@ export type ChatPerson = {
   userId: ID    
 };
 		
-export type ChatSearchFieldEnum = "committeeId" | "conferenceId" | "delegationId" | "id" | "otherParticipantId" | "participantId" | "roleId" | "trustedUserId";
+export type ChatSearchFieldEnum = "committeeId" | "conferenceId" | "delegationId" | "id" | "otherParticipantId" | "participantId" | "roleId" | "teamStatusById" | "trustedUserId";
 		
 export type ChatSearchInputArgument = {
   fields?: ChatSearchFieldEnum[] | undefined,
@@ -1442,6 +1452,9 @@ export type ChatWhereInputArgument = {
   roleId?: IDWhereInputArgument | null | undefined,
   teamArchivedAt?: DateTimeWhereInputArgument | null | undefined,
   teamReadAt?: DateTimeWhereInputArgument | null | undefined,
+  teamStatus?: ChatteamstatusEnum | null | undefined,
+  teamStatusAt?: DateTimeWhereInputArgument | null | undefined,
+  teamStatusById?: IDWhereInputArgument | null | undefined,
   trustedUserId?: IDWhereInputArgument | null | undefined,
   underReview?: BooleanWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined    
@@ -1588,6 +1601,8 @@ export type ChatreportWhereInputArgument = {
 };
 		
 export type ChatreportstatusEnum = "OPEN" | "RESOLVED";
+		
+export type ChatteamstatusEnum = "ANSWERED" | "DONE" | "IN_PROGRESS" | "SEEN";
 		
 export type ClearSpanInput = {
   bottom: Float,
@@ -4045,6 +4060,7 @@ export type Mutation = {
   }) => Boolean,
   autoAssignDelegations: (p: {
     conferenceId: ID,
+    seats?: Int | null | undefined,
     size: Int
   }) => Int,
   autoAssignSingleParticipants: (p: {
@@ -4470,6 +4486,13 @@ export type Mutation = {
   markChatRead: (p: {
     chatId: ID
   }) => Boolean,
+  markChatUnread: (p: {
+    chatId: ID,
+    messageId?: ID | null | undefined
+  }) => Boolean,
+  markGroupChatsRead: (p: {
+    conferenceId: ID
+  }) => Int,
   mergeSchools: (p: {
     name?: String | null | undefined,
     sourceIds: ID[],
@@ -4757,6 +4780,10 @@ export type Mutation = {
   setChatMuted: (p: {
     chatId: ID,
     muted: Boolean
+  }) => Boolean,
+  setChatTeamStatus: (p: {
+    chatId: ID,
+    status: ChatHandSetTeamStatus
   }) => Boolean,
   setCommitteeNationSeat: (p: {
     committeeId: ID,
@@ -6610,6 +6637,9 @@ export type Query = {
     conferenceId: ID
   }) => MyReviewStats | null,
   myReviewedPaperSetting: () => ReviewedPaperSetting,
+  myReviewedPapers: (p: {
+    conferenceId: ID
+  }) => ReviewedPaper[],
   myReviewerSnippets: () => Reviewersnippet[],
   myScanners: () => MyScanners,
   mySlackConnection: (p: {
@@ -7027,6 +7057,13 @@ export type ReviewDraftInProgress = {
   reviewerGivenName: String,
   reviewerId: ID,
   startedAt: DateTime    
+};
+		
+export type ReviewedPaper = {
+  myLastReviewedAt: DateTime,
+  myLastVerdict: PaperstatusEnum | null,
+  paperId: ID,
+  waitingSince: DateTime | null    
 };
 		
 export type ReviewedPaperSetting = {
@@ -8600,6 +8637,9 @@ export type Subscription = {
     conferenceId: ID
   }) => Paperreviewdraft[],
   myReviewedPaperSetting: () => ReviewedPaperSetting,
+  myReviewedPapers: (p: {
+    conferenceId: ID
+  }) => ReviewedPaper[],
   myReviewerSnippets: () => Reviewersnippet[],
   myScanners: () => MyScanners,
   nation: (p: {
@@ -9775,7 +9815,7 @@ export const client = {
    */
   liveQuery: makeLiveQuery<Query, false, 'id'>({
 	  urqlClient,
-	  availableSubscriptions: new Set(["accountAction", "accountActions", "agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myReviewedPaperSetting", "myReviewerSnippets", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewDraftsInProgress", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
+	  availableSubscriptions: new Set(["accountAction", "accountActions", "agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myReviewedPaperSetting", "myReviewedPapers", "myReviewerSnippets", "myScanners", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewDraftsInProgress", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
 		schema,
     autoIncludeIdField: 'id'
   }),

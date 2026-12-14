@@ -1,8 +1,9 @@
 <!--
 	@component
 	One open chat: who it is with, its messages by day, and the field to write in. Fetches the chat
-	and its messages itself and marks them read while it is on screen. A line shows where the
-	reader left off, and the chat opens there. Participants see each other
+	and its messages itself; a participant's chat is marked read while it is on screen, the team's
+	only on purpose (`ChatThreadEnd`: an inbox's status, a group's read check). A chat or a message
+	on can be marked unread again. A line shows where the reader left off, and the chat opens there. Participants see each other
 	by role; a message from a team inbox carries the name of who wrote it.
 -->
 <script lang="ts">
@@ -14,16 +15,20 @@
 	import { liveSnapshot } from '#lib/api/liveSnapshot';
 	import { m } from '#lib/paraglide/messages';
 	import { markErrorShown } from '#lib/utils/toast';
+	import { markChatUnread } from './markUnread';
 	import ChatComposer from './ChatComposer.svelte';
 	import ChatGroupClosedBanner from './ChatGroupClosedBanner.svelte';
 	import ChatMessages from './ChatMessages.svelte';
 	import ChatReviewBanner from './ChatReviewBanner.svelte';
+	import ChatThreadEnd from './ChatThreadEnd.svelte';
 	import ChatThreadHeader from './ChatThreadHeader.svelte';
 	import { chatTitle, sideOf } from './chatLabels';
+	import { latestFromOthers } from './readState';
 	import {
 		firstUnreadId,
 		followStep,
 		scrollBehaviorFor,
+		standsOnOwnSide,
 		unreadStateOf,
 		type ThreadReport
 	} from './threadMessages';
@@ -86,8 +91,10 @@
 
 	// Where the reader left off, taken once as the chat opens (a thread is created per chat): the
 	// line stays while the chat is open, although opening it marks everything read.
-	const unreadFromId = untrack(() =>
-		chat ? firstUnreadId({ messages, side, chat, unreadCount: chat.unreadCount }) : undefined
+	let unreadFromId = $state(
+		untrack(() =>
+			chat ? firstUnreadId({ messages, side, chat, unreadCount: chat.unreadCount }) : undefined
+		)
 	);
 
 	// Opens at the first unread message, or at the end; then follows the conversation down to each
@@ -127,10 +134,12 @@
 		missed = false;
 	}
 
-	// Reading is marked once per unread state, while the page is in front.
+	// Reading is marked once per unread state, while the page is in front: for a participant only,
+	// and not while the chat stays as the reader just marked it unread.
 	let markedFor = '';
+	let heldUnreadAt = $state<string | null>(null);
 	$effect(() => {
-		const state = unreadStateOf({ chat, side, newestId });
+		const state = unreadStateOf({ chat, side, newestId, heldUnreadAt });
 		if (!state || state === markedFor || document.visibilityState !== 'visible') return;
 		markedFor = state;
 		// a failed read mark is tried again quietly, not shown
@@ -139,6 +148,22 @@
 			markedFor = '';
 		});
 	});
+
+	/** Marks the chat unread again: from a message on, or from the latest one of the other side. */
+	async function markUnread(messageId?: string) {
+		const current = chat;
+		if (!current || !(await markChatUnread({ chatId, messageId }))) return;
+		heldUnreadAt = newestId;
+		markedFor = '';
+		unreadFromId =
+			messageId ??
+			latestFromOthers({
+				messages,
+				standsOnOwn: (message) => standsOnOwnSide({ message, side, chat: current })
+			});
+	}
+	// reviewing participant care reads a chat it takes no part in
+	const onMarkUnread = $derived(side === 'REVIEW' ? undefined : markUnread);
 </script>
 
 {#if !chat}
@@ -152,7 +177,7 @@
 		aria-label={chatTitle(chat)}
 		data-testid="chat-thread"
 	>
-		<ChatThreadHeader {chat} {side} {onBack} />
+		<ChatThreadHeader {chat} {side} {onBack} onMarkUnread={() => onMarkUnread?.()} />
 
 		{#if side === 'REVIEW'}
 			<ChatReviewBanner />
@@ -192,7 +217,9 @@
 					{reports}
 					conferenceId={chat.conferenceId}
 					canHide={canHideIn({ side, kind: chat.kind })}
+					{onMarkUnread}
 				/>
+				<ChatThreadEnd {chat} {side} empty={messages.length === 0} onArchived={onBack} />
 			</div>
 			{#if missed}
 				<button

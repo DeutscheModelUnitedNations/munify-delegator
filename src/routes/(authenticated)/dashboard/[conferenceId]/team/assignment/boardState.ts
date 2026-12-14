@@ -104,6 +104,16 @@ function liveState(rows: Omit<BoardRows, 'reviews'>) {
 	};
 }
 
+/** The roles a whole delegation is planned onto: those count as done even with seats left. */
+function rolesHoldingWholeDelegation(groups: readonly AssignmentGroup[]) {
+	return new Set(
+		groups.flatMap((group) => {
+			const key = targetKey(group.target);
+			return key && group.whole && !group.part && !group.singleParticipantId ? [key] : [];
+		})
+	);
+}
+
 /** Delegation or single participant: the application a review or a group belongs to. */
 const applicationKey = (row: {
 	delegationId?: Nullable<string>;
@@ -138,6 +148,7 @@ export function boardState<R extends BoardRows>(rows: R, seated: readonly Seated
 		incompleteSplits,
 		seated,
 		taken: occupancy(groups),
+		holdsWhole: rolesHoldingWholeDelegation(groups),
 		singles: singleRoles({
 			singleParticipants: live.singleParticipants,
 			draft: live.draftSingleRoles,
@@ -175,6 +186,18 @@ export const freeSeats = ({
 	role: { key: string; seats: number };
 }) => role.seats - (view.taken.get(role.key) ?? 0);
 
+/**
+ * Whether a role needs no more groups: it is full, or a whole delegation holds it. A 4-seat nation
+ * given a 3-person delegation keeps a seat free on purpose, and is not flagged as open forever.
+ */
+export const roleDone = ({
+	view,
+	role
+}: {
+	view: BoardState;
+	role: { key: string; seats: number };
+}) => freeSeats({ view, role }) <= 0 || view.holdsWhole.has(role.key);
+
 /** Whether a group (if any) is planned to hold a role. */
 export const hasRole = (group: AssignmentGroup | undefined) => !!group && !!targetKey(group.target);
 
@@ -183,7 +206,7 @@ const isOpen = ({ view, group }: { view: BoardState; group: AssignmentGroup }) =
 	!targetKey(group.target) && !view.reviewOf(group)?.disqualified;
 
 /**
- * Every size a group or a role comes in, with how many groups are open and roles not yet full.
+ * Every size a group or a role comes in, with how many groups are open and roles not yet done.
  * `poolCounts` adds the open groups the board has not loaded, as the backend counted them per size.
  */
 export function sizeOptions({
@@ -205,7 +228,7 @@ export function sizeOptions({
 	}
 	for (const role of view.seated) {
 		const entry = option(role.seats);
-		if (freeSeats({ view, role }) > 0) entry.unfilledRoles++;
+		if (!roleDone({ view, role })) entry.unfilledRoles++;
 	}
 	for (const [size, count] of poolCounts) {
 		if (count > 0) option(size).openGroups += count;
@@ -256,6 +279,35 @@ export function pickSize({
 }
 
 /**
+ * The seat counts a group of `size` fits into: `size` itself (the roles it fills exactly) and every
+ * larger seat count a role has, with how many of those roles are not yet done. Smaller seat counts
+ * are left out, they could not take the group.
+ */
+export function seatOptions({ view, size }: { view: BoardState; size: number }) {
+	const options = new Map([[size, { seats: size, unfilledRoles: 0 }]]);
+	for (const role of view.seated) {
+		if (role.seats < size) continue;
+		let entry = options.get(role.seats);
+		if (!entry) options.set(role.seats, (entry = { seats: role.seats, unfilledRoles: 0 }));
+		if (!roleDone({ view, role })) entry.unfilledRoles++;
+	}
+	return [...options.values()].sort((a, b) => a.seats - b.seats);
+}
+
+/** The seat count asked for if a group of `size` fits it and roles come in it, else `size`. */
+export function pickSeats({
+	options,
+	size,
+	asked
+}: {
+	options: readonly { seats: number }[];
+	size: number;
+	asked: number;
+}) {
+	return asked > size && options.some((option) => option.seats === asked) ? asked : size;
+}
+
+/**
  * The groups of one size without a role, in the order they are given: the backend delivers the
  * pool ordered (best rated first), so nothing is sorted here.
  */
@@ -303,6 +355,7 @@ export function rolesWithSeats({ view, seats }: { view: BoardState; seats: numbe
 		.map((role) => ({
 			...role,
 			taken: view.taken.get(role.key) ?? 0,
+			done: roleDone({ view, role }),
 			groups: view.groups.filter((group) => targetKey(group.target) === role.key)
 		}));
 }

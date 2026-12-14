@@ -114,6 +114,7 @@ export {
 	teamFunction,
 	chatKind,
 	chatInbox,
+	chatTeamStatus,
 	chat,
 	chatMessage,
 	chatRead,

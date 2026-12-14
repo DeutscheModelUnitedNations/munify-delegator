@@ -354,7 +354,9 @@ bun run preview
 
 - **OIDC** via `@m1212e/sveltekit-oidc` (as chase). `src/api/services/oidc/OIDC.ts` builds it; its
   `handle` (in `hooks.server.ts`) protects `AUTHENTICATED_ROUTES`, serves `/auth/login-callback` and
-  `/auth/logout-callback` (no `+page` files), refreshes tokens, sets `event.locals.oidc`. No auth
+  `/auth/logout-callback` (no `+page` files), refreshes tokens, sets `event.locals.oidc`. A
+  callback it cannot redeem (stale, reloaded, provider error) goes to `/login` or `/auth/error`
+  instead of its bare 400 (`loginCallback.ts`; restarts only without `state`, so no loop). No auth
   code in loads. Path guards use `routePath(event.url)` (Paraglide's `/en/` prefix). Redirect
   targets from requests go through `sameSitePath` (`startsWith('/')` lets `/\evil.example` through).
 - **Locally the provider is oidc-mock**, started by the `oidcMock()` Vite plugin (no container);
@@ -746,6 +748,13 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
   works only on empty tables (NOT NULL without default, unique index, trigger) stops the release,
   and the newest tag of each of the four migration states before it, which only warn. Backfill or
   default new required columns in the migration itself.
+- **munify.cloud follows releases**: after the release, `release-summary` (ci.yml) has Claude write a
+  German and English summary for organisers into the release body (`scripts/release-summary/`,
+  `ANTHROPIC_API_KEY`) and sends munify-website an `app-released` dispatch (`WEBSITE_DISPATCH_TOKEN`);
+  `website-screenshots.yml` captures the site's shots and records its clips
+  (`bun run docs:screenshots marketing/`, `scripts/docs-screenshots/marketing.ts`, `clips.ts`,
+  ffmpeg) and opens a PR there (`WEBSITE_SCREENSHOTS_TOKEN`).
+  Without a secret its step warns and is skipped.
 
 ## Dev tooling
 

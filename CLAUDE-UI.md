@@ -99,6 +99,17 @@ participants' standard text (`#lib/helpers/noReviewReasons`). The reason is save
 `NoReviewNotice.svelte` on the paper (reason, duplicate link, "start a new paper" for a wrong agenda
 item or type, `noReviewNotice.ts`); `PaperHistory` shows the reason on the review.
 
+## Papers You Reviewed
+
+`paperhub/ReviewedByMeSection.svelte` (prop `conferenceId`) follows the status overview
+in the paper hub's team view (`PaperHubOverview`, the status overview stays the topmost box) for anyone who reviewed a paper of the conference:
+`myReviewedPapers` (ids, own last verdict, `waitingSince`) joined with the papers by id
+(`reviewedByMeRows` in `reviewedByMe.ts`). Waiting papers in a table on top (empty state when none),
+the rest in a closed `details.collapse`; rows carry `ReviewInProgressMarker` (it asks
+`reviewDraftsInProgress` itself, the cached query of the tables below). Anchor `#reviewed-by-me`
+(`REVIEWED_BY_ME_ANCHOR`, `reviewedPapersPath` in `#lib/helpers/reviewedPapers`), which the
+reviewed-paper notices link to; tour anchor `paperhub.team.reviewed-by-me`.
+
 ## A Second Paper on the Same Topic
 
 `paperhub/newPaper` warns twice when the author already wrote a paper of that type on that agenda
@@ -611,7 +622,8 @@ An agenda item's points for discussion, one look everywhere:
   the role-not-name note) through
   `createChatOpener` (`chatOpener.svelte.ts`, shared with the picker). `ChatSettingsMenu` (gear in
   `ChatListHeader`'s `actions`) holds the unread-mail switch and the terms.
-- **`ChatThread`**: fetches itself by `chatId`, marks read while on screen, messages by day,
+- **`ChatThread`**: fetches itself by `chatId`, marks a participant's chat read while on screen
+  (never the team's: `readsOnOpening`), messages by day,
   composer (Enter sends, Shift+Enter breaks) or why the caller can't write (`chat.writeRefusal`).
   Menu (`ChatThreadMenu`) blocks, reports and, in a group (`COMMITTEE`/`ROLE`), mutes for the
   caller (`muted`; the team in a group gets the mute only). In a group everybody's own messages stand
@@ -625,6 +637,18 @@ An agenda item's points for discussion, one look everywhere:
   thread follows new messages only near the end or for the caller's own; otherwise
   "jump to new messages" appears. The composer keeps a draft per chat (module map) and takes focus
   on fine pointers.
+  **Reading** (`readState.ts`, "Reading" in messages.md): the thread ends with `ChatThreadEnd`:
+  an inbox's `ChatTeamStatusBar` (status line, `SEEN`/`IN_PROGRESS`/`DONE` buttons with
+  `aria-pressed`, archive suggestion via `ChatArchiveButton withLabel`), the team's read check in a
+  group, the participant's acknowledgement (`teamAcknowledgement`). "Mark as unread" sits in
+  `ChatThreadMenu` (participants, groups) or as an envelope button in an inbox's header; each
+  message of the other side has "unread from here" on hover/focus (`ChatMessageText`
+  `onMarkUnread`); `markChatUnread` (`markUnread.ts`) toasts it, the thread then keeps the chat
+  unread until its next message (`heldUnreadAt`) and moves the line (`latestFromOthers`).
+  `ChatListReadToggle` marks a list row read/unread on hover/focus (`marksReadInList`; never an
+  inbox's chat), `MarkGroupsReadButton` in the list header's `actions` reads all groups.
+  `ChatListBadges` shows an inbox's unfinished status (`listStatus`); the team list filters by
+  status (`StatusFilterChips`, `keptByStatus`).
   A message participant care hid (`hiddenMessages.ts`, `hiddenState`) reads as a dashed
   placeholder for the parties and, with text, reason and who hid it, in a dashed error frame for
   participant care. Reviewing a chat between participants (`canHideIn`), each participant's message

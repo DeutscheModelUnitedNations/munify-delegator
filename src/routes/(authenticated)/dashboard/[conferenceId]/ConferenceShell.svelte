@@ -93,11 +93,14 @@ overview (`BackToDashboard`) hide it beside the menu, by CSS, since they must no
 			</SideNavigationDrawer>
 		</div>
 	{:else if participation && participantType}
-		<div class="contents" data-conference-menu>
-			<SideNavigationDrawer>
-				<ParticipantNavMenu {conferenceId} {participation} userType={participantType} />
-			</SideNavigationDrawer>
-		</div>
+		<!-- One menu per conference: it reads its props once (see `ParticipantNavMenu`) -->
+		{#key conferenceId}
+			<div class="contents" data-conference-menu>
+				<SideNavigationDrawer>
+					<ParticipantNavMenu {conferenceId} {participation} userType={participantType} />
+				</SideNavigationDrawer>
+			</div>
+		{/key}
 	{/if}
 
 	<div class={['flex h-full min-w-0 grow flex-col', withMenu && 'sm:px-3']}>
