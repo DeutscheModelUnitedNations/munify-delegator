@@ -34,6 +34,7 @@ import { addAssignmentDraft } from './seed-dev/assignmentDraft';
 import { addAssignedPersonas, addRegistrationPersonas } from './seed-dev/personas';
 import { addReviewerSnippets, addTeam } from './seed-dev/team';
 import { addPapers } from './seed-dev/papers';
+import { addReviewFeedback } from './seed-dev/reviewFeedback';
 import { addSurveys } from './seed-dev/surveys';
 import { addEmails } from './seed-dev/emails';
 import { addMergedMembers } from './seed-dev/schools';
@@ -124,7 +125,9 @@ for (const plan of conferencePlans) {
 	addCrowd(cs);
 	if (plan.with.assignmentDraft) addAssignmentDraft(cs);
 	addWaitingList({ cs, personaUserId: 'dev-waitlist' });
+	const firstReview = batch.paperReview.length;
 	addPapers(cs);
+	addReviewFeedback({ cs, reviews: batch.paperReview.slice(firstReview) });
 	addMessages(cs);
 	addMessageVolume(cs);
 	addNotifications(cs);

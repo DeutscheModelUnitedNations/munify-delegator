@@ -199,6 +199,16 @@ Ein [KI-Assistent](./ai-access#review-snippets) liest deine Textbausteine nur, w
 - **Rangliste der Bewertenden:** die zehn Personen, die am häufigsten als Erste ein Papier begutachtet haben, unter erfundenen Namen. Deine eigene Zeile ist mit **Du** markiert.
 - **Detaillierte Paper-Statistiken:** die Papiere nach Status, Typ und Gremium, der Feedback-Fortschritt und die Annahmequote. Darunter zeigt **Paper-Verlauf nach Gremium** in 3D, wo die Papiere jedes Gremiums Woche für Woche standen: vorne die Gremien, nach hinten die Wochen, gestapelt nach Status. Gelb ist, was noch auf Feedback wartet. **Als Tabelle anzeigen** nennt die Zahlen aller Gremien je Woche.
 
+### Wie hilfreich ist das Feedback? {#review-feedback}
+
+Unter jedem Feedback fragt DELEGATOR die Autor\*in mit einem Klick, wie hilfreich es war (1 bis 5, danach auf Wunsch Gründe). Das Ergebnis steht für das ganze Team unter **Statistik → Papiere → Wie hilfreich ist das Feedback?**:
+
+- **Überblick**: Durchschnitt, Median, Standardabweichung (wie weit die Bewertungen streuen) und die mittleren 50 % der Bewertungen, dazu wie viele Reviews bewertet wurden. Darunter die Verteilung der Bewertungen und die genannten Gründe.
+- **Unterschiede zwischen Reviewer\*innen**: ob das Feedback ähnlich hilfreich ist, egal wer es schreibt. Gezählt werden Reviewer\*innen mit mindestens drei Bewertungen, sichtbar ab drei von ihnen: Streuung und Spannweite ihrer Durchschnitte, eine Verteilung der Durchschnitte und der **Einfluss der Reviewer\*in**, also der Anteil der Unterschiede in den Bewertungen, der darauf zurückgeht, wer das Feedback geschrieben hat. Niemand wird genannt.
+- **Aufteilung** nach Ergebnis des Reviews, Papierart und Woche.
+
+Die Bewertungen sind anonym: Gespeichert werden sie ohne Review, Papier und Autor\*in. Gruppen mit weniger als drei Bewertungen zeigen nur ihre Größe, und eine Aufteilung zeigt keinen Durchschnitt, wo sich daraus eine ausgeblendete Gruppe errechnen ließe. Der Schalter **Feedback bewerten** unter **Einstellungen → Status & Funktionen** schaltet die Frage ab.
+
 ## Exportieren {#export}
 
 Auf der Seite eines Papiers lädst du es mit **Als PDF exportieren** oder **Typst exportieren** herunter. Ein Arbeitspapier wird als Resolution mit ihrem Kopf gesetzt, alle anderen Papiere als Textdokument im Design der Konferenz (Logo, Akzentfarbe der Konferenzreihe). Der Export nimmt den Text, der gerade im Editor steht, auch ungespeicherte Änderungen im Bearbeitungsmodus. **Text kopieren** legt den Text in die Zwischenablage, etwa um ihn beim Begutachten in ein anderes Programm einzufügen; eine Resolution mit Nummern und Gliederung wie im PDF.

@@ -12,6 +12,7 @@ import { apiError } from '#api/services/errors';
 import { isPhosphorIcon } from '#api/services/iconName';
 import { documentLayoutSchema, type LayoutDocument } from '#lib/helpers/documentLayout';
 import { jsonDocument } from '#api/services/argSchemas';
+import { announceReviewsOfConference } from '#api/handlers/reviewFeedback/reviewFeedbackService';
 import { z } from 'zod';
 import {
 	newlyUnmetFeatures,
@@ -224,6 +225,7 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 				nsaWorkingPapers: nullToUndefined(args.nsaWorkingPapers),
 				nationPositionPapers: nullToUndefined(args.nationPositionPapers),
 				nationWorkingPapers: nullToUndefined(args.nationWorkingPapers),
+				reviewFeedbackSurvey: nullToUndefined(args.reviewFeedbackSurvey),
 				showCalendar: nullToUndefined(args.showCalendar),
 				messagingEnabled: nullToUndefined(args.messagingEnabled),
 				groupChatsEnabled: nullToUndefined(args.groupChatsEnabled),
@@ -298,6 +300,8 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 	});
 	conferencePubsub.updated(args.id);
 	if (args.assignmentReleased !== undefined) await announceReleaseVisibility(args.id);
+	// whether authors are asked below each review (`Paperreview.helpfulnessFeedback`)
+	if (typeof args.reviewFeedbackSurvey === 'boolean') await announceReviewsOfConference(args.id);
 }
 
 /** The conference columns the feature switches and their requirements are decided on. */
@@ -309,6 +313,7 @@ const featureColumns = {
 	messagingEnabled: schema.conference.messagingEnabled,
 	groupChatsEnabled: schema.conference.groupChatsEnabled,
 	guidePublished: schema.conference.guidePublished,
+	reviewFeedbackSurvey: schema.conference.reviewFeedbackSurvey,
 	feeAmount: schema.conference.feeAmount,
 	currency: schema.conference.currency,
 	bankAccountHolder: schema.conference.bankAccountHolder,
@@ -365,7 +370,8 @@ function featureState({ row, content }: { row: FeatureRow; content: ConferenceFe
 		showCalendar: row.showCalendar,
 		messagingEnabled: row.messagingEnabled,
 		groupChatsEnabled: row.groupChatsEnabled,
-		guidePublished: row.guidePublished
+		guidePublished: row.guidePublished,
+		reviewFeedbackSurvey: row.reviewFeedbackSurvey
 	};
 	const facts: ConferenceFeatureFacts = {
 		...content,

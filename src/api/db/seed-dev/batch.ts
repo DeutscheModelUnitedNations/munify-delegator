@@ -67,6 +67,8 @@ export interface SeedBatch {
 	paperVersion: (typeof schema.paperVersion.$inferInsert)[];
 	paperReview: (typeof schema.paperReview.$inferInsert)[];
 	paperReviewDraft: (typeof schema.paperReviewDraft.$inferInsert)[];
+	reviewFeedback: (typeof schema.reviewFeedback.$inferInsert)[];
+	reviewFeedbackReceipt: (typeof schema.reviewFeedbackReceipt.$inferInsert)[];
 	surveyQuestion: (typeof schema.surveyQuestion.$inferInsert)[];
 	surveyOption: (typeof schema.surveyOption.$inferInsert)[];
 	surveyAnswer: (typeof schema.surveyAnswer.$inferInsert)[];
@@ -152,6 +154,8 @@ export function emptyBatch(): SeedBatch {
 		paperVersion: [],
 		paperReview: [],
 		paperReviewDraft: [],
+		reviewFeedback: [],
+		reviewFeedbackReceipt: [],
 		surveyQuestion: [],
 		surveyOption: [],
 		surveyAnswer: [],
@@ -373,6 +377,14 @@ export async function insertBatch({ db, batch }: { db: NodePgDatabase; batch: Se
 	await insertChunked({
 		rows: batch.paperReviewDraft,
 		insert: (rows) => db.insert(s.paperReviewDraft).values(rows)
+	});
+	await insertChunked({
+		rows: batch.reviewFeedback,
+		insert: (rows) => db.insert(s.reviewFeedback).values(rows)
+	});
+	await insertChunked({
+		rows: batch.reviewFeedbackReceipt,
+		insert: (rows) => db.insert(s.reviewFeedbackReceipt).values(rows)
 	});
 	await insertChunked({
 		rows: batch.surveyQuestion,

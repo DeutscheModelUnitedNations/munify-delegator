@@ -17,6 +17,12 @@ import {
 	reviewIdsWithReadableText
 } from './paperReviewPermissions';
 import { MASK, type ReviewDocument } from './reviewNameMask';
+import { HelpfulnessFeedbackStateEnum } from '../reviewFeedback/reviewFeedback';
+import {
+	helpfulnessFeedbackOf,
+	type HelpfulnessFeedbackState
+} from '../reviewFeedback/reviewFeedbackService';
+import { inPersonRater, ownReviewIds } from '../reviewFeedback/reviewFeedbackPermissions';
 
 registerPaperReviewAbilities();
 
@@ -31,6 +37,17 @@ const maskedCommentsOf = requestBatch<ApiContext, ReviewDocument | undefined>(
 	}
 );
 
+/**
+ * The survey state of every review a request asks for whose author the caller is, rating in
+ * person; the others answer nothing.
+ */
+const helpfulnessFeedbackBatch = requestBatch<ApiContext, HelpfulnessFeedbackState>(
+	async ({ ctx, keys }) => {
+		if (!inPersonRater(ctx)) return new Map();
+		return helpfulnessFeedbackOf([...(await ownReviewIds({ ctx, reviewIds: keys }))]);
+	}
+);
+
 object({
 	table: 'paperReview',
 	adjust: (t) => ({
@@ -39,6 +56,14 @@ object({
 			type: 'JSON',
 			resolve: async (review, _args, ctx) =>
 				(await maskedCommentsOf({ ctx, key: review.id })) ?? MASK
+		}),
+		helpfulnessFeedback: t.field({
+			description:
+				"For the paper's author, in person: whether they are asked how helpful the review was (`rateReview`) or rated it already. Null for everybody else. Never the rating: that is stored without the review.",
+			type: HelpfulnessFeedbackStateEnum,
+			nullable: true,
+			resolve: async (review, _args, ctx) =>
+				(await helpfulnessFeedbackBatch({ ctx, key: review.id })) ?? null
 		})
 	})
 });

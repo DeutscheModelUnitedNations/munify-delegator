@@ -19,6 +19,7 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import { noReviewReasonLabel } from '#lib/helpers/noReviewReasons';
+	import ReviewHelpfulnessSurvey from './ReviewHelpfulnessSurvey.svelte';
 
 	interface Props {
 		paperId: string;
@@ -73,6 +74,8 @@
 					comments: true,
 					anonymousAs: true,
 					anonymousName: true,
+					// whether the author is asked how helpful it was (null for everybody else)
+					helpfulnessFeedback: true,
 					// none for the author of an anonymous review
 					reviewer: { givenName: true, familyName: true }
 				}
@@ -274,6 +277,9 @@
 		>
 			<PaperEditor.ReadOnlyContent content={text.comments} {paperContainer} />
 		</div>
+		{#if text.helpfulnessFeedback && text.helpfulnessFeedback !== 'NOT_ASKED'}
+			<ReviewHelpfulnessSurvey reviewId={review.id} surveyState={text.helpfulnessFeedback} />
+		{/if}
 	{/if}
 {/snippet}
 

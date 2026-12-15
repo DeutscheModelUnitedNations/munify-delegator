@@ -199,6 +199,16 @@ An [AI assistant](./ai-access#review-snippets) reads your snippets only if you a
 - **Reviewer Leaderboard:** the ten people who most often reviewed a paper first, under made-up names. Your own row is marked **You**.
 - **Detailed Paper Statistics:** the papers by status, type and committee, the review progress and the acceptance rate. Below, **Papers over time by committee** shows in 3D where each committee's papers stood week by week: committees along the front, weeks going back, stacked by status. Yellow is what still waits for feedback. **Show as table** gives the figures of all committees per week.
 
+### How helpful is the feedback? {#review-feedback}
+
+Below every review, its author is asked in one click how helpful it was (1 to 5, then optionally reasons). The results are under **Statistics → Papers → How helpful is the feedback?** for the whole team:
+
+- **Overview**: average, median, standard deviation (how widely the ratings vary) and the middle 50 % of the ratings, plus how many reviews were rated. Below it the distribution of the ratings and the reasons given.
+- **Differences between reviewers**: whether the feedback is about equally helpful whoever writes it. It counts reviewers with at least three ratings and appears once there are three of them: the spread and range of their averages, a histogram of the averages and the **reviewer effect**, the share of the differences between ratings that comes from who wrote the review. No reviewer is named.
+- **Breakdowns** by the review's outcome, paper type and week.
+
+The ratings are anonymous: they are stored without the review, the paper or the author. Groups with fewer than three ratings show only their size, and a breakdown shows no average where it would let a hidden group be worked out. The switch **Rate feedback** under **Settings → Status & features** turns the question off.
+
 ## Exporting {#export}
 
 On a paper's page, **Export PDF** or **Export Typst** downloads it. A working paper is set as a resolution with its header, every other paper as a text document in the conference's design (logo, accent colour of the conference series). The export takes the text currently in the editor, including unsaved changes in edit mode. **Copy text** puts the text on the clipboard, for example to paste it into another program while reviewing; a resolution with its numbering and structure as in the PDF.

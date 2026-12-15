@@ -588,6 +588,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'postalZip',
 			'qrCorporateDesign',
 			'registrationDeadlineGracePeriodMinutes',
+			'reviewFeedbackSurvey',
 			'seriesId',
 			'showCalendar',
 			'startConference',
@@ -917,7 +918,9 @@ const FIELDS: Record<string, TypeClassification> = {
 			'statusBefore',
 			// why a review gave no feedback (an enum) and the paper that counts instead (an id)
 			'noReviewReason',
-			'duplicateOfPaperId'
+			'duplicateOfPaperId',
+			// null over MCP: only an author in person is asked (`inPersonRater`)
+			'helpfulnessFeedback'
 		],
 		// What a reviewer wrote to a participant unmasked, and the name they signed with (may be a
 		// person's).
@@ -941,6 +944,42 @@ const FIELDS: Record<string, TypeClassification> = {
 			'noReviewReason',
 			'duplicateOfPaperId'
 		]
+	},
+	// Anonymous helpfulness ratings (`docs/architecture/review-feedback.md`): figures of groups
+	// of at least three ratings; the spread between reviewers names nobody.
+	ReviewFeedbackStatistics: {
+		visible: [
+			'average',
+			'count',
+			'distribution',
+			'lowerQuartile',
+			'median',
+			'minCount',
+			'rateableReviews',
+			'ratedReviews',
+			'shown',
+			'standardDeviation',
+			'upperQuartile'
+		]
+	},
+	ReviewFeedbackGroup: {
+		visible: ['average', 'count', 'distribution', 'label', 'shown']
+	},
+	ReviewFeedbackReviewerSpread: {
+		visible: [
+			'averageHistogram',
+			'averageSpread',
+			'highestAverage',
+			'lowestAverage',
+			'minRatings',
+			'minReviewers',
+			'reviewerEffect',
+			'reviewers',
+			'shown'
+		]
+	},
+	ReviewFeedbackTagCount: {
+		visible: ['count', 'tag']
 	},
 	ReviewDraftInProgress: {
 		// Another reviewer's draft: which paper, whose (an id) and since when, to the hour. The

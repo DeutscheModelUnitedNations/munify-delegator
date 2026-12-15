@@ -50,6 +50,7 @@ import { seedMcp } from './mcp';
 import { seedAiAccess } from './aiAccess';
 import { seedReviewDrafts } from './reviewDrafts';
 import { seedNoReview } from './noReview';
+import { seedReviewFeedback } from './reviewFeedback';
 import { seedReviewerSnippets } from './reviewerSnippets';
 import { seedDiscussionPoints } from './discussionPoints';
 import { seedPaperHubOrder } from './paperHubOrder';
@@ -1120,6 +1121,7 @@ export default async function seed() {
 	await seedAiAccess(db);
 	await seedReviewDrafts(db);
 	await seedNoReview(db);
+	await seedReviewFeedback(db);
 	await seedReviewerSnippets(db);
 	await seedDiscussionPoints(db);
 	await seedPaperHubOrder(db);

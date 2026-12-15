@@ -110,6 +110,19 @@ the rest in a closed `details.collapse`; rows carry `ReviewInProgressMarker` (it
 (`REVIEWED_BY_ME_ANCHOR`, `reviewedPapersPath` in `#lib/helpers/reviewedPapers`), which the
 reviewed-paper notices link to; tour anchor `paperhub.team.reviewed-by-me`.
 
+## Review Helpfulness Survey
+
+`paperhub/[paperId]/ReviewHelpfulnessSurvey.svelte` (props `reviewId`, `surveyState`) sits under
+each review with feedback in `PaperHistory` for the paper's authors (`Paperreview.helpfulnessFeedback`,
+`OPEN`/`RATED`; `NOT_ASKED` renders nothing). One click on five labelled buttons (1–5, `aria-label`
+"n von 5: label") rates it; then optional tag chips (`aria-pressed`) with Skip/Send; `RATED` shows
+only a thank-you, never the value. Its statistics: `team/stats/widgets/ReviewFeedbackStats.svelte`
+(chapter `reviewFeedback` of the papers topic, everyone on the statistics page): key figures,
+distribution, tags (withheld below the threshold), `ReviewerSpreadCard.svelte` (spread between
+reviewers, histogram of their averages, reviewer effect; a pending note until enough reviewers),
+group tables, weekly table (chart above it from two shown weeks). Never a reviewer. See
+`docs/architecture/review-feedback.md`.
+
 ## A Second Paper on the Same Topic
 
 `paperhub/newPaper` warns twice when the author already wrote a paper of that type on that agenda

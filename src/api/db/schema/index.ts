@@ -96,6 +96,9 @@ export {
 	paperReview,
 	paperReviewDraftOrigin,
 	paperReviewDraft,
+	reviewFeedbackTag,
+	reviewFeedback,
+	reviewFeedbackReceipt,
 	reviewerSnippet,
 	resolution
 } from './papers';
