@@ -25,6 +25,15 @@ async function sql<Row extends Record<string, unknown>>(statement: string, value
 test.describe.configure({ mode: 'serial' });
 
 test.describe('review helpfulness survey', () => {
+	// a retry runs the whole flow again: start it from no ratings every time
+	test.beforeAll(async () => {
+		await sql('DELETE FROM review_feedback WHERE conference_id = $1', [C]);
+		await sql('DELETE FROM review_feedback_receipt WHERE paper_review_id = ANY($1)', [
+			[fixture.reviewId, fixture.unratedReviewId]
+		]);
+		await sql('UPDATE conference SET review_feedback_survey = true WHERE id = $1', [C]);
+	});
+
 	test('before any rating the statistics say so', async ({ page }) => {
 		await loginAs(page, fixedTestUser(fixture.people.manager), { startUrl: statsUrl });
 		const stats = page.getByTestId('review-feedback-stats');
@@ -75,7 +84,7 @@ test.describe('review helpfulness survey', () => {
 		await expect
 			.poll(async () =>
 				sql<{ rating: number; tags: string[]; reviewer: string }>(
-					`SELECT rating, tags, reviewer_id AS reviewer FROM review_feedback
+					`SELECT rating, tags::text[] AS tags, reviewer_id AS reviewer FROM review_feedback
 					 WHERE conference_id = $1`,
 					[C]
 				)
