@@ -45,8 +45,10 @@
 	import ReviewDraftBanner from './ReviewDraftBanner.svelte';
 	import ReviewSentNotice from './ReviewSentNotice.svelte';
 	import ReviewsInProgressNotice from './ReviewsInProgressNotice.svelte';
+	import ReviewAcceptedNotice from './ReviewAcceptedNotice.svelte';
 	import ReviewSubmitOthersWarning from './ReviewSubmitOthersWarning.svelte';
 	import { asksBeforeWriting, inProgressLines, overtakenByReview } from '../reviewsInProgress';
+	import { reviewFormCollapsed } from './reviewFormCollapsed';
 	import NextPaperModal from './NextPaperModal.svelte';
 	import { createPersistedState } from '#lib/state/persistedState.svelte.js';
 	import ReviewAnonymityToggle from './ReviewAnonymityToggle.svelte';
@@ -205,10 +207,40 @@
 		})
 	);
 
+	// On an accepted paper the form waits behind a button, so no review goes out by mistake.
+	let openedOnAccepted = $state(false);
+	const collapsedOnAccepted = $derived(
+		reviewFormCollapsed({
+			currentStatus,
+			hasOwnDraft: hasDraft || legacyPending,
+			opened: openedOnAccepted
+		})
+	);
+
+	/** Opens the folded form and puts the cursor into the editor. */
+	async function openReviewForm() {
+		openedOnAccepted = true;
+		await tick();
+		commentsContainer?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+	}
+
+	// A quote picked in the paper is meant for a review: the form opens to take it.
+	$effect(() => {
+		if (quoteToInsert) untrack(() => (openedOnAccepted = true));
+	});
+
+	/** Writes a review although somebody else is working on one, on an accepted paper too. */
+	function startAnyway() {
+		startedAnyway = true;
+		openedOnAccepted = true;
+	}
+
 	// After the review went out, only the review sent shows.
 	const noticeLines = $derived(reviewed ? [] : othersLines);
 	const showOvertaken = $derived(overtaken && !reviewed);
-	const editorBlockClass = $derived(askingFirst ? 'hidden' : 'contents');
+	const editorBlockClass = $derived(askingFirst || collapsedOnAccepted ? 'hidden' : 'contents');
+	// The way to open the folded form, once no other question (somebody else's draft) comes first.
+	const showAcceptedNotice = $derived(collapsedOnAccepted && !askingFirst && !reviewed);
 
 	// Review form state
 	let reviewComments = writable<JSONContent>(
@@ -707,7 +739,7 @@
 		lines={noticeLines}
 		asking={askingFirst}
 		overtaken={showOvertaken}
-		onStartAnyway={() => (startedAnyway = true)}
+		onStartAnyway={startAnyway}
 	/>
 
 	{#if reviewed}
@@ -726,7 +758,9 @@
 			<span>{m.noStatusTransitionsAvailable()}</span>
 		</div>
 	{:else}
-		<!-- The editor shows once the reviewer chose to write a review anyway (above) -->
+		<ReviewAcceptedNotice show={showAcceptedNotice} onOpen={openReviewForm} />
+		<!-- The editor shows once the reviewer chose to write a review anyway (above), and on an
+		     accepted paper once they opened it -->
 		<div class={editorBlockClass}>
 			<!-- Comments Editor -->
 			<div data-tour="paperhub.review.comments" bind:this={commentsContainer}>

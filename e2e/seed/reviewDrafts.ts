@@ -47,7 +47,9 @@ export const E2E_DRAFTS_PAPER_IDS = {
 	/** Another reviewer's draft shows to the second reviewer (reviews-in-progress.spec.ts). */
 	inProgress: 'e2e00000draftspaper000006',
 	/** A review sent while another reviewer's draft waits. */
-	overtaken: 'e2e00000draftspaper000007'
+	overtaken: 'e2e00000draftspaper000007',
+	/** An accepted paper: the review form waits behind "write a new review". */
+	accepted: 'e2e00000draftspaper000008'
 } as const;
 
 /** A sentence of every paper, word for word, that a quote of it can find. */
@@ -204,7 +206,8 @@ export async function seedReviewDrafts(db: NodePgDatabase) {
 			papers.discard,
 			papers.scroll,
 			papers.inProgress,
-			papers.overtaken
+			papers.overtaken,
+			papers.accepted
 		]
 	});
 	await seedConference(db, {
