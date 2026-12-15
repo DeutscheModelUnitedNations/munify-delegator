@@ -1,6 +1,6 @@
 import pg from 'pg';
 import { test, expect } from '../support/test';
-import { fixedTestUser, loginAs } from '../support/auth';
+import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { reviewFeedbackFixture as fixture } from '../seed/reviewFeedback';
 
 // The author rates the review of their paper in one click, adds a reason, and the rating is final;
@@ -111,17 +111,44 @@ test.describe('review helpfulness survey', () => {
 		await expect(page.getByTestId('review-helpfulness-survey')).toBeHidden();
 	});
 
-	test('with the survey switched off, a review is not asked about', async ({ page }) => {
-		await sql('UPDATE conference SET review_feedback_survey = false WHERE id = $1', [C]);
+	test('switched off in the settings, a review is not asked about', async ({ page, browser }) => {
 		try {
-			await loginAs(page, fixedTestUser(fixture.people.author), {
-				startUrl: `/dashboard/${C}/paperhub/${fixture.unratedPaperId}`
+			await loginAs(page, fixedTestUser(fixture.people.manager), {
+				startUrl: `/dashboard/${C}/team/configuration?tab=status`
 			});
-			await expect(page.getByText('Klar begründet, gut gemacht.')).toBeVisible({
-				timeout: 30_000
-			});
-			await expect(page.getByTestId('review-helpfulness-survey')).toBeHidden();
-			await expect(page.getByTestId('review-helpfulness-rated')).toBeHidden();
+			await waitForHydration(page);
+			const toggle = page.locator('input[name="reviewFeedbackSurvey"]');
+			await expect(toggle).toBeChecked({ timeout: 15_000 });
+			await toggle.uncheck({ force: true });
+			await page
+				.getByRole('button', { name: /einstellungen speichern|save settings/i })
+				.last()
+				.click();
+			const confirmModal = page.locator('.modal-open, dialog[open]').first();
+			await confirmModal.getByRole('button', { name: /^(speichern|save)$/i }).click();
+			await expect
+				.poll(async () => {
+					const [row] = await sql<{ on: boolean }>(
+						'SELECT review_feedback_survey AS on FROM conference WHERE id = $1',
+						[C]
+					);
+					return row?.on;
+				})
+				.toBe(false);
+
+			const author = await browser.newPage();
+			try {
+				await loginAs(author, fixedTestUser(fixture.people.author), {
+					startUrl: `/dashboard/${C}/paperhub/${fixture.unratedPaperId}`
+				});
+				await expect(author.getByText('Klar begründet, gut gemacht.')).toBeVisible({
+					timeout: 30_000
+				});
+				await expect(author.getByTestId('review-helpfulness-survey')).toBeHidden();
+				await expect(author.getByTestId('review-helpfulness-rated')).toBeHidden();
+			} finally {
+				await author.close();
+			}
 		} finally {
 			await sql('UPDATE conference SET review_feedback_survey = true WHERE id = $1', [C]);
 		}
