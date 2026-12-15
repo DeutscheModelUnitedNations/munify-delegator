@@ -25,6 +25,35 @@ async function sql<Row extends Record<string, unknown>>(statement: string, value
 test.describe.configure({ mode: 'serial' });
 
 test.describe('review helpfulness survey', () => {
+	test('before any rating the statistics say so', async ({ page }) => {
+		await loginAs(page, fixedTestUser(fixture.people.manager), { startUrl: statsUrl });
+		const stats = page.getByTestId('review-feedback-stats');
+		await expect(stats).toBeVisible({ timeout: 30_000 });
+		await expect(stats.getByText(/noch keine bewertungen|no ratings yet/i)).toBeVisible();
+	});
+
+	test('a rating refused by the server keeps the question open', async ({ page }) => {
+		await loginAs(page, fixedTestUser(fixture.people.author), {
+			startUrl: `/dashboard/${C}/paperhub/${fixture.unratedPaperId}`
+		});
+		const survey = page.getByTestId('review-helpfulness-survey');
+		await expect(survey).toBeVisible({ timeout: 30_000 });
+		// switched off behind the open page: the click is refused with the reason
+		await sql('UPDATE conference SET review_feedback_survey = false WHERE id = $1', [C]);
+		try {
+			await survey.getByRole('button', { name: /^3 (von|of) 5/ }).click();
+			await expect(
+				page.getByText(/fragt nicht nach bewertungen|does not ask for ratings/i)
+			).toBeVisible();
+			await expect(survey).toBeVisible();
+			await expect(page.getByTestId('review-helpfulness-tags')).toBeHidden();
+			const rows = await sql('SELECT 1 FROM review_feedback WHERE conference_id = $1', [C]);
+			expect(rows).toHaveLength(0);
+		} finally {
+			await sql('UPDATE conference SET review_feedback_survey = true WHERE id = $1', [C]);
+		}
+	});
+
 	test('the author rates the review and names a reason', async ({ page }) => {
 		await loginAs(page, fixedTestUser(fixture.people.author), { startUrl: paperUrl });
 
