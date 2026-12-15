@@ -493,6 +493,13 @@ a `<details>`, `FolderWatch` only where folders can be watched). Typical binding
 - **Registration flow** (`routes/(authenticated)/registration/[conferenceId]/`): every page is in
   `RegistrationStepPage`: a way back, a stepper for the page's path (`registrationSteps.ts`;
   choosing the path on the dashboard is step 0), content in a `DashboardSection`.
+- **Public seat overview** (`routes/(authenticated)/dashboard/[conferenceId]/seats/`): a dark hero
+  with the key figures, then three sections with an `AccentStripe` heading (`SectionHeading`):
+  `CommitteeCards` (one `CommitteeCard` each: agenda items, teaser in a `Drawer`, flags of the
+  seated nations), `NationSeats` (`NationFilters` above one `RegionTable` per regional group) and
+  `NsaCards`. The filters are pure functions in `seatFilters.ts` (search, delegation size, hidden
+  regional groups, committees, a nation must sit in every chosen one); the toggle rows
+  (`SeatFilterToggles`, `aria-pressed`) look like `FilterChips`.
 
 ## Country Information Components
 
