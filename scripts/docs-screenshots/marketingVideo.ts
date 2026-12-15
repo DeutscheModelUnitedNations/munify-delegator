@@ -98,7 +98,7 @@ type SceneContext = {
 	locale: VideoLocale;
 	/** Waits until that many seconds into the scene */
 	at: (seconds: number) => Promise<void>;
-	/** Milliseconds left until that many seconds into the scene (at least 1) */
+	/** Milliseconds left until that many seconds into the scene; throws once that has passed */
 	left: (seconds: number) => number;
 };
 
@@ -533,6 +533,8 @@ const SCENES: Scene[] = [
 			const record = result.locator('footer').locator('button.btn-primary, button.btn-success');
 			await record.first().waitFor({ state: 'visible', timeout: left(bars(6) - 2) });
 			await clickOn({ page, target: record.first() });
+			// The click and a moment of its outcome are inside the scene
+			left(bars(6) - 0.5);
 		}
 	}
 ];
@@ -645,7 +647,11 @@ async function recordScene({
 				: undefined;
 			startedAt = now();
 			const { at } = sceneClock({ page, startedAt });
-			const left = (seconds: number) => Math.max(1, (startedAt + seconds - now()) * 1000);
+			const left = (seconds: number) => {
+				const ms = (startedAt + seconds - now()) * 1000;
+				if (ms <= 0) throw new Error(`${scene.name} missed its mark at ${seconds} s`);
+				return ms;
+			};
 			await scene.record({ page, phone, t, locale: options.locale, at, left });
 			await at(scene.duration + 0.3);
 		} catch (error) {
