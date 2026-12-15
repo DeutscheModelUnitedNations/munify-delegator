@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captureSet, marketingShot, selectByName, wantsVideo } from './marketing';
+import { captureSet, marketingShot, onlyVideo, selectByName, wantsVideo } from './marketing';
 import { SHOTS } from './shots';
 
 describe('marketingShot', () => {
@@ -45,6 +45,19 @@ describe('wantsVideo', () => {
 		expect(wantsVideo()).toBe(false);
 		expect(wantsVideo('team/')).toBe(false);
 		expect(wantsVideo('marketing/seat')).toBe(false);
+	});
+
+	it('takes only the exact name', () => {
+		expect(wantsVideo('marketing/videography')).toBe(false);
+	});
+});
+
+describe('onlyVideo', () => {
+	it('is the video alone, without the shots', () => {
+		expect(onlyVideo('marketing/video')).toBe(true);
+		expect(onlyVideo('marketing/')).toBe(false);
+		expect(onlyVideo('marketing/videography')).toBe(false);
+		expect(onlyVideo()).toBe(false);
 	});
 });
 

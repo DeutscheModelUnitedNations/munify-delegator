@@ -4,7 +4,7 @@ import { SCREENSHOT_THEMES } from '@deutschemodelunitednations/docs-kit';
 import { captureShots } from '@deutschemodelunitednations/docs-kit/capture';
 import { chromium, type Page } from 'playwright';
 import { seedConferenceId } from '../../src/api/db/seed-dev/plans';
-import { captureSet, wantsVideo } from './marketing';
+import { captureSet, onlyVideo, wantsVideo } from './marketing';
 import { recordVideos } from './marketingVideo';
 import type { MessageKey, Persona, StageIds } from './types';
 
@@ -49,24 +49,27 @@ async function login({ page, baseUrl, role }: { page: Page; baseUrl: string; rol
 export async function capture({ baseUrl, filter: given }: { baseUrl: string; filter?: string }) {
 	const { marketing, shots, filter } = captureSet(given);
 	const roles = [...new Set(shots.map((shot) => shot.role))];
-	const failures = await captureShots<StageIds, Persona, MessageKey>({
-		baseUrl,
-		shots,
-		roles,
-		filter,
-		locales: LOCALES,
-		themes: THEMES,
-		outDir: marketing ? MARKETING_DIR : MANUAL_DIR,
-		messagesDir: join(ROOT, 'messages'),
-		stage: async () => ids,
-		launch: LAUNCH,
-		localeCookie: false,
-		localizePath,
-		// Dark mode follows the system colour scheme, which the capture emulates
-		themeStorage: () => ({}),
-		css: CSS,
-		login
-	});
+	// `marketing/video` captures no shot: its personas sign in for the video alone
+	const failures = onlyVideo(given)
+		? []
+		: await captureShots<StageIds, Persona, MessageKey>({
+				baseUrl,
+				shots,
+				roles,
+				filter,
+				locales: LOCALES,
+				themes: THEMES,
+				outDir: marketing ? MARKETING_DIR : MANUAL_DIR,
+				messagesDir: join(ROOT, 'messages'),
+				stage: async () => ids,
+				launch: LAUNCH,
+				localeCookie: false,
+				localizePath,
+				// Dark mode follows the system colour scheme, which the capture emulates
+				themeStorage: () => ({}),
+				css: CSS,
+				login
+			});
 	if (!wantsVideo(given)) return failures;
 	const browser = await chromium.launch(LAUNCH);
 	try {

@@ -27,6 +27,7 @@ import {
 	sceneClock,
 	showPointer,
 	startRecording,
+	stopRecordings,
 	typeSlowly
 } from './video/recorder';
 import {
@@ -85,8 +86,10 @@ function translator(locale: VideoLocale): Translate {
 	};
 }
 
-const dashboard = (key: ConferenceKey, page = '') => `/dashboard/${seedConferenceId(key)}${page}`;
-const team = (key: ConferenceKey, page: string) => dashboard(key, `/team/${page}`);
+const dashboard = ({ key, page = '' }: { key: ConferenceKey; page?: string }) =>
+	`/dashboard/${seedConferenceId(key)}${page}`;
+const team = ({ key, page }: { key: ConferenceKey; page: string }) =>
+	dashboard({ key, page: `/team/${page}` });
 
 type SceneContext = {
 	page: Page;
@@ -122,17 +125,25 @@ async function loaded(page: Page) {
 }
 
 /** Scrolls smoothly so that `y` px of the page are above the window */
-async function scrollTo(page: Page, y: number) {
+async function scrollTo({ page, y }: { page: Page; y: number }) {
 	await page.evaluate((top) => window.scrollTo({ top, behavior: 'smooth' }), y);
 }
 
 /** Scrolls smoothly until `selector`'s element sits near the top */
-async function scrollToElement(page: Page, selector: string, offset = 120) {
+async function scrollToElement({
+	page,
+	selector,
+	offset = 120
+}: {
+	page: Page;
+	selector: string;
+	offset?: number;
+}) {
 	const top = await page
 		.locator(selector)
 		.first()
 		.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
-	await scrollTo(page, Math.max(0, top - offset));
+	await scrollTo({ page, y: Math.max(0, top - offset) });
 }
 
 const EDITOR = '[data-tour="paperhub.review.comments"] [contenteditable="true"]';
@@ -177,7 +188,7 @@ async function forgetEntranceSession() {
 }
 
 /** The delegate's chat with participant care, in the chat list */
-const careChat = (phone: Page, t: Translate) =>
+const careChat = ({ phone, t }: { phone: Page; t: Translate }) =>
 	phone
 		.locator('a, button')
 		.filter({ hasText: t('chatInboxParticipantCare') })
@@ -206,15 +217,22 @@ const SCENES: Scene[] = [
 		},
 		record: async ({ page, t, at }) => {
 			await at(0.6);
-			await scrollToElement(page, `button:has-text("${t('completeSignupButton')}")`, 420);
+			await scrollToElement({
+				page,
+				selector: `button:has-text("${t('completeSignupButton')}")`,
+				offset: 420
+			});
 			await at(2.8);
-			await clickOn(page, page.getByRole('button', { name: t('completeSignupButton') }));
+			await clickOn({
+				page,
+				target: page.getByRole('button', { name: t('completeSignupButton') })
+			});
 			// A confirmation, where the app asks for one
 			await at(5.2);
 			const confirm = page.locator('dialog[open] .btn-primary, .modal-open .btn-primary').last();
-			if (await confirm.isVisible().catch(() => false)) await clickOn(page, confirm);
+			if (await confirm.isVisible().catch(() => false)) await clickOn({ page, target: confirm });
 			await at(7.4);
-			await scrollTo(page, 0);
+			await scrollTo({ page, y: 0 });
 		}
 	},
 	{
@@ -232,22 +250,22 @@ const SCENES: Scene[] = [
 			}
 		},
 		role: 'dev-team-care',
-		path: team('closed', 'assignment/sighting'),
+		path: team({ key: 'closed', page: 'assignment/sighting' }),
 		prepare: async ({ page }) => loaded(page),
 		record: async ({ page, at }) => {
 			const stars = page.locator(
 				'[data-tour="team.assignmentSighting.review"] [role="group"] button'
 			);
 			await at(0.8);
-			await clickOn(page, stars.nth(3));
+			await clickOn({ page, target: stars.nth(3) });
 			await at(2.6);
 			await page.keyboard.press('ArrowRight');
 			await at(4.6);
-			await clickOn(page, stars.nth(4));
+			await clickOn({ page, target: stars.nth(4) });
 			await at(6.4);
 			await page.keyboard.press('ArrowRight');
 			await at(8.4);
-			await pointAt(page, stars.nth(2));
+			await pointAt({ page, target: stars.nth(2) });
 		}
 	},
 	{
@@ -265,18 +283,18 @@ const SCENES: Scene[] = [
 			}
 		},
 		role: 'dev-team-content-lead',
-		path: team('preparation', 'seat-planning'),
+		path: team({ key: 'preparation', page: 'seat-planning' }),
 		prepare: async ({ page }) => loaded(page),
 		record: async ({ page, at }) => {
 			const rows = [0, 2, 4];
-			const box = (row: number, column: number) =>
+			const box = ({ row, column }: { row: number; column: number }) =>
 				page.locator('table tbody tr').nth(row).locator('td.text-center button').nth(column);
 			await at(0.8);
-			await clickOn(page, box(rows[0], 0));
+			await clickOn({ page, target: box({ row: rows[0], column: 0 }) });
 			await at(2.6);
-			await clickOn(page, box(rows[1], 1));
+			await clickOn({ page, target: box({ row: rows[1], column: 1 }) });
 			await at(4.4);
-			await clickOn(page, box(rows[2], 0));
+			await clickOn({ page, target: box({ row: rows[2], column: 0 }) });
 		}
 	},
 	{
@@ -294,8 +312,11 @@ const SCENES: Scene[] = [
 			}
 		},
 		role: 'dev-team-care',
-		path: team('preparation', 'participants'),
-		phone: { role: 'dev-head-delegate', path: dashboard('preparation', '/committee-assignment') },
+		path: team({ key: 'preparation', page: 'participants' }),
+		phone: {
+			role: 'dev-head-delegate',
+			path: dashboard({ key: 'preparation', page: '/committee-assignment' })
+		},
 		prepare: async ({ page, phone }) => {
 			await loaded(page);
 			if (phone) await loaded(phone);
@@ -304,9 +325,12 @@ const SCENES: Scene[] = [
 			if (!phone) return;
 			const free = phone.locator('button:not([disabled])', { hasText: /^\s*MRR\s*$/ }).last();
 			await at(1.0);
-			await clickOn(phone, free);
+			await clickOn({ page: phone, target: free });
 			await at(3.4);
-			await clickOn(phone, phone.getByRole('button', { name: t('save'), exact: true }).last());
+			await clickOn({
+				page: phone,
+				target: phone.getByRole('button', { name: t('save'), exact: true }).last()
+			});
 		}
 	},
 	{
@@ -324,35 +348,37 @@ const SCENES: Scene[] = [
 			}
 		},
 		role: 'dev-team-reviewer',
-		path: async () => dashboard('preparation', `/paperhub/${await submittedPaper()}`),
+		path: async () =>
+			dashboard({ key: 'preparation', page: `/paperhub/${await submittedPaper()}` }),
 		prepare: async ({ page }) => {
 			await loaded(page);
 			await page.locator(EDITOR).waitFor({ timeout: 60_000 });
 		},
 		record: async ({ page, t, locale, at }) => {
 			await at(0.8);
-			await scrollTo(page, 260);
+			await scrollTo({ page, y: 260 });
 			await at(3.4);
-			await scrollToElement(page, EDITOR, 360);
+			await scrollToElement({ page, selector: EDITOR, offset: 360 });
 			await at(5.0);
 			const editor = page.locator(EDITOR);
-			await clickOn(page, editor);
-			await typeSlowly(
+			await clickOn({ page, target: editor });
+			await typeSlowly({
 				page,
-				locale === 'en'
-					? 'A clear position, well argued. Next time, name your sources.'
-					: 'Eine klare Position, gut begründet. Nennt beim nächsten Mal eure Quellen.'
-			);
+				text:
+					locale === 'en'
+						? 'A clear position, well argued. Next time, name your sources.'
+						: 'Eine klare Position, gut begründet. Nennt beim nächsten Mal eure Quellen.'
+			});
 			await at(10.4);
-			await clickOn(
+			await clickOn({
 				page,
-				page
+				target: page
 					.locator('[data-tour="paperhub.review"]')
 					.getByText(t('paperStatusAccepted'), { exact: true })
 					.first()
-			);
+			});
 			await at(12.0);
-			await clickOn(page, page.getByRole('button', { name: t('submitReview') }));
+			await clickOn({ page, target: page.getByRole('button', { name: t('submitReview') }) });
 		}
 	},
 	{
@@ -370,18 +396,21 @@ const SCENES: Scene[] = [
 			}
 		},
 		role: 'dev-team-care',
-		path: team('preparation', 'payments'),
+		path: team({ key: 'preparation', page: 'payments' }),
 		prepare: async ({ page }) => loaded(page),
 		record: async ({ page, at }) => {
 			const card = page.locator('[data-tour="team.payments.case"], article, .card').filter({
 				has: page.locator('input[type="checkbox"]')
 			});
 			await at(0.6);
-			await scrollToElement(page, 'h2, h3', 60);
+			await scrollToElement({ page, selector: 'h2, h3', offset: 60 });
 			await at(2.6);
-			await clickOn(page, card.first().locator('input[type="checkbox"]').first());
+			await clickOn({ page, target: card.first().locator('input[type="checkbox"]').first() });
 			await at(5.0);
-			await clickOn(page, card.first().locator('button.btn-primary, button.btn-success').first());
+			await clickOn({
+				page,
+				target: card.first().locator('button.btn-primary, button.btn-success').first()
+			});
 		}
 	},
 	{
@@ -391,45 +420,48 @@ const SCENES: Scene[] = [
 		caption: {
 			en: {
 				title: 'Messages',
-				text: 'Participants write to the team from their phone, the team answers from its inbox.'
+				text: 'Participants write to the team from their phone, the team reads it in its inbox.'
 			},
 			de: {
 				title: 'Nachrichten',
-				text: 'Teilnehmende schreiben dem Team vom Handy, das Team antwortet aus seinem Postfach.'
+				text: 'Teilnehmende schreiben dem Team vom Handy, das Team liest es in seinem Postfach.'
 			}
 		},
 		role: 'dev-team-care',
-		path: team('preparation', 'messages'),
-		phone: { role: 'dev-delegate', path: dashboard('preparation', '/messages') },
+		path: team({ key: 'preparation', page: 'messages' }),
+		phone: { role: 'dev-delegate', path: dashboard({ key: 'preparation', page: '/messages' }) },
 		prepare: async ({ page, phone, t }) => {
 			await loaded(page);
 			if (!phone) return;
 			await loaded(phone);
 			// The list answers clicks once it is hydrated, which takes a moment on a cold page
-			await careChat(phone, t).click({ trial: true, timeout: 60_000 });
+			await careChat({ phone, t }).click({ trial: true, timeout: 60_000 });
 			await phone.waitForTimeout(3000);
 		},
 		record: async ({ page, phone, t, locale, at }) => {
 			if (!phone) return;
 			await at(0.6);
-			await clickOn(phone, careChat(phone, t));
+			await clickOn({ page: phone, target: careChat({ phone, t }) });
 			await at(2.0);
 			const input = phone.getByPlaceholder(t('chatWritePlaceholder'));
-			await clickOn(phone, input);
-			await typeSlowly(
-				phone,
-				locale === 'en' ? 'Can we bring our own flag?' : 'Dürfen wir eine eigene Flagge mitbringen?'
-			);
+			await clickOn({ page: phone, target: input });
+			await typeSlowly({
+				page: phone,
+				text:
+					locale === 'en'
+						? 'Can we bring our own flag?'
+						: 'Dürfen wir eine eigene Flagge mitbringen?'
+			});
 			await at(6.6);
-			await clickOn(phone, phone.getByRole('button', { name: t('chatSend') }));
+			await clickOn({ page: phone, target: phone.getByRole('button', { name: t('chatSend') }) });
 			await at(8.4);
-			await clickOn(
+			await clickOn({
 				page,
-				page
+				target: page
 					.locator('a, button')
 					.filter({ hasText: /Delegierter|Delegate/ })
 					.first()
-			);
+			});
 		}
 	},
 	{
@@ -447,8 +479,8 @@ const SCENES: Scene[] = [
 			}
 		},
 		role: 'dev-team-care',
-		path: team('active', 'attendance'),
-		phone: { role: 'dev-delegate', path: dashboard('active', '/check-in') },
+		path: team({ key: 'active', page: 'attendance' }),
+		phone: { role: 'dev-delegate', path: dashboard({ key: 'active', page: '/check-in' }) },
 		// fallow-ignore-next-line complexity -- drives a running app in a browser; only a recording run (docs:screenshots marketing/) exercises it
 		prepare: async ({ page, phone, locale }) => {
 			await forgetEntranceSession();
@@ -481,24 +513,23 @@ const SCENES: Scene[] = [
 		},
 		record: async ({ page, t, at }) => {
 			await at(0.6);
-			await clickOn(page, page.getByRole('button', { name: /^(Join|Beitreten)$/ }).first());
+			await clickOn({
+				page,
+				target: page.getByRole('button', { name: /^(Join|Beitreten)$/ }).first()
+			});
 			await at(2.6);
 			const input = page.getByPlaceholder(t('enterPostalRegistrationCode'));
-			await clickOn(page, input);
-			await typeSlowly(page, 'David Delegierter');
+			await clickOn({ page, target: input });
+			await typeSlowly({ page, text: 'David Delegierter' });
 			await at(5.4);
 			await page.keyboard.press('Enter');
 			await at(8.0);
-			const record = page
-				.locator('button.btn-success, button.btn-primary')
-				.filter({ visible: true });
-			if (
-				await record
-					.first()
-					.isVisible()
-					.catch(() => false)
-			)
-				await clickOn(page, record.first());
+			// The check's result, named after the person's identity check: its main action records
+			// them; a take without it fails rather than end on the empty scanner
+			const result = page.getByRole('region', { name: t('identityCheck') });
+			const record = result.locator('footer').locator('button.btn-primary, button.btn-success');
+			await record.first().waitFor({ state: 'visible', timeout: 3000 });
+			await clickOn({ page, target: record.first() });
 		}
 	}
 ];
@@ -529,10 +560,10 @@ type RecordOptions = {
 	login: (input: { page: Page; baseUrl: string; role: Persona }) => Promise<void>;
 };
 
-/** Signs every persona of the video in once */
-async function signIn(options: RecordOptions) {
+/** Signs every persona `scenes` use in once */
+async function signIn({ options, scenes }: { options: RecordOptions; scenes: Scene[] }) {
 	const states = new Map<Persona, Awaited<ReturnType<BrowserContext['storageState']>>>();
-	const roles = new Set(SCENES.flatMap((scene) => [scene.role, scene.phone?.role ?? scene.role]));
+	const roles = new Set(scenes.flatMap((scene) => [scene.role, scene.phone?.role ?? scene.role]));
 	for (const role of roles) {
 		const context = await options.browser.newContext({ ignoreHTTPSErrors: true });
 		const page = await context.newPage();
@@ -603,26 +634,44 @@ async function recordScene({
 		const dir = join(FRAMES_DIR, options.locale, scene.name);
 		await rm(dir, { recursive: true, force: true });
 		const window = await startRecording({ page, dir: join(dir, 'window') });
-		const phoneRecorder = phone
-			? await startRecording({ page: phone, dir: join(dir, 'phone') })
-			: undefined;
-		const startedAt = now();
-		const { at } = sceneClock(page, startedAt);
-		await scene.record({ page, phone, t, locale: options.locale, at });
-		await at(scene.duration + 0.3);
-		return {
-			window: await window.stop({ from: startedAt }),
-			phone: await phoneRecorder?.stop({ from: startedAt })
-		};
+		let phoneRecorder: Awaited<ReturnType<typeof startRecording>> | undefined;
+		let startedAt = now();
+		try {
+			phoneRecorder = phone
+				? await startRecording({ page: phone, dir: join(dir, 'phone') })
+				: undefined;
+			startedAt = now();
+			const { at } = sceneClock({ page, startedAt });
+			await scene.record({ page, phone, t, locale: options.locale, at });
+			await at(scene.duration + 0.3);
+		} catch (error) {
+			// Every recorder stops, its writes done, before the error reaches whoever retries
+			await stopRecordings({ window, phone: phoneRecorder, from: startedAt }).catch(
+				() => undefined
+			);
+			throw error;
+		}
+		return await stopRecordings({ window, phone: phoneRecorder, from: startedAt });
 	} finally {
 		for (const context of contexts) await context.close();
 	}
 }
 
-/** Records every scene in `locale` and composes the video */
-export async function recordVideo(options: RecordOptions) {
-	const scenes = selectByName({ items: SCENES, names: SCENE_FILTER });
-	const states = await signIn(options);
+/** Records `scenes` in `locale` and composes the video; the raw frames go either way */
+async function recordVideo({ options, scenes }: { options: RecordOptions; scenes: Scene[] }) {
+	try {
+		await recordAndCompose({ options, scenes });
+	} finally {
+		// A failing cleanup must not hide the recording's own error
+		await rm(join(FRAMES_DIR, options.locale), { recursive: true, force: true }).catch(
+			() => undefined
+		);
+	}
+	console.info(`composed the video (${options.locale})`);
+}
+
+async function recordAndCompose({ options, scenes }: { options: RecordOptions; scenes: Scene[] }) {
+	const states = await signIn({ options, scenes });
 	const recordings = [];
 	for (const scene of scenes) {
 		recordings.push(await recordScene({ scene, options, states }));
@@ -651,8 +700,6 @@ export async function recordVideo(options: RecordOptions) {
 			locale: options.locale
 		})
 	});
-	await rm(join(FRAMES_DIR, options.locale), { recursive: true, force: true });
-	console.info(`composed the video (${options.locale})`);
 }
 
 /** A fresh small seed, as `run.ts` loads it, for the next language's take */
@@ -667,11 +714,13 @@ function reseed() {
 
 /** Records the video in every language, each on its own seed, answering what failed */
 export async function recordVideos(options: Omit<RecordOptions, 'locale'>) {
+	// Checked once, before any take: an unknown scene name must not cost a second seed
+	const scenes = selectByName({ items: SCENES, names: SCENE_FILTER });
 	const failures: string[] = [];
 	for (const [index, locale] of VIDEO_LOCALES.entries()) {
 		try {
 			if (index > 0) reseed();
-			await recordVideo({ ...options, locale });
+			await recordVideo({ options: { ...options, locale }, scenes });
 		} catch (error) {
 			failures.push(`video (${locale}): ${String(error)}`);
 		}

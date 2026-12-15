@@ -46,8 +46,11 @@ const VIDEO = `${PREFIX}video`;
 
 /** Whether a run records the video: for all of munify.cloud's media, or `marketing/video` alone */
 export function wantsVideo(filter?: string) {
-	return filter === PREFIX || (filter?.startsWith(VIDEO) ?? false);
+	return filter === PREFIX || filter === VIDEO;
 }
+
+/** Whether a run records the video and nothing else, so it captures no screenshot */
+export const onlyVideo = (filter?: string) => filter === VIDEO;
 
 /** The items `names` picks (all without names), in their order; an unknown name is an error */
 export function selectByName<T extends { name: string }>({
