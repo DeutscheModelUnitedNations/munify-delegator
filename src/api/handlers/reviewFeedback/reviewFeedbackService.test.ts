@@ -4,8 +4,14 @@ vi.mock('$app/env/private', () => ({ CERTIFICATE_SECRET: 'test-secret' }));
 vi.mock('#api/db/db', () => ({ db: {} }));
 vi.mock('#api/pubsub', () => ({ paperReviewPubsub: {} }));
 
-const { ratingGroupOf, reviewFeedbackStatisticsOf, reviewFeedbackTagsSchema, reviewRatingSchema } =
-	await import('./reviewFeedbackService');
+const {
+	rateDecisionOf,
+	ratingGroupOf,
+	reviewFeedbackStatisticsOf,
+	reviewFeedbackTagsSchema,
+	reviewRatingSchema,
+	surveyStateOf
+} = await import('./reviewFeedbackService');
 const { reviewerCodeOf, reviewerKeyOf, weekOf } = await import('./reviewerKey');
 
 type Row = Parameters<typeof ratingGroupOf>[0]['rows'][number];
@@ -153,5 +159,48 @@ describe('reviewFeedbackStatisticsOf', () => {
 		expect(few.overall).toMatchObject({ count: 2, shown: false, average: null });
 		expect(few.tags).toEqual([]);
 		expect(few.reviewers[0]).toMatchObject({ count: 2, shown: false, topTags: [] });
+	});
+});
+
+describe('rateDecisionOf', () => {
+	it('answers the outcome of a review with feedback', () => {
+		expect(rateDecisionOf({ surveyOn: true, outcome: 'ACCEPTED' })).toEqual({
+			refusal: null,
+			outcome: 'ACCEPTED'
+		});
+		expect(rateDecisionOf({ surveyOn: true, outcome: 'CHANGES_REQUESTED' }).refusal).toBeNull();
+	});
+
+	it('refuses while the conference switched the survey off', () => {
+		expect(rateDecisionOf({ surveyOn: false, outcome: 'ACCEPTED' })).toEqual({
+			refusal: 'SURVEY_OFF'
+		});
+	});
+
+	it('refuses reviews without feedback', () => {
+		expect(rateDecisionOf({ surveyOn: true, outcome: 'NOT_REVIEWED' })).toEqual({
+			refusal: 'NOT_RATEABLE'
+		});
+		expect(rateDecisionOf({ surveyOn: true, outcome: null })).toEqual({
+			refusal: 'NOT_RATEABLE'
+		});
+	});
+});
+
+describe('surveyStateOf', () => {
+	it('asks about a review with feedback that was not rated', () => {
+		expect(surveyStateOf({ surveyOn: true, outcome: 'ACCEPTED', rated: false })).toBe('OPEN');
+	});
+
+	it('says RATED once rated, also after the survey was switched off', () => {
+		expect(surveyStateOf({ surveyOn: true, outcome: 'ACCEPTED', rated: true })).toBe('RATED');
+		expect(surveyStateOf({ surveyOn: false, outcome: 'ACCEPTED', rated: true })).toBe('RATED');
+	});
+
+	it('does not ask while switched off or without feedback', () => {
+		expect(surveyStateOf({ surveyOn: false, outcome: 'ACCEPTED', rated: false })).toBe('NOT_ASKED');
+		expect(surveyStateOf({ surveyOn: true, outcome: 'NOT_REVIEWED', rated: false })).toBe(
+			'NOT_ASKED'
+		);
 	});
 });

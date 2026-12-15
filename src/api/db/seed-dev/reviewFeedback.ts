@@ -35,6 +35,20 @@ function tagsFor(rating: number): ReviewFeedbackTag[] {
 	return faker.helpers.arrayElements(pool, { min: 1, max: 2 });
 }
 
+/** Whether the seed rates a review: the persona's one chosen review, ~85% of the crowd's. */
+function isRated({
+	review,
+	persona,
+	ratedPersonaReview
+}: {
+	review: Review;
+	persona: boolean;
+	ratedPersonaReview: Review | undefined;
+}) {
+	if (!isRateableOutcome(review.statusAfter ?? '')) return false;
+	return persona ? review === ratedPersonaReview : faker.number.float() <= 0.85;
+}
+
 /**
  * The authors' ratings of the reviews `addPapers` wrote for the conference: most of the crowd's,
  * and of the persona `dev-delegate`'s accepted paper only the first review, so the second still
@@ -72,11 +86,9 @@ export async function addReviewFeedback({
 
 	for (const review of reviews) {
 		const paper = paperById.get(paperOfVersion.get(review.paperVersionId) ?? '');
-		if (!paper || !review.id || !review.statusAfter || !isRateableOutcome(review.statusAfter)) {
-			continue;
-		}
+		if (!paper || !review.id || !review.statusAfter) continue;
 		const persona = personaParticipantIds.has(paper.authorParticipantId);
-		if (persona ? review !== ratedPersonaReview : faker.number.float() > 0.85) continue;
+		if (!isRated({ review, persona, ratedPersonaReview })) continue;
 
 		const rating = persona ? 4 : ratingFor(review.reviewerId);
 		const reviewedAt = review.createdAt instanceof Date ? review.createdAt : new Date();

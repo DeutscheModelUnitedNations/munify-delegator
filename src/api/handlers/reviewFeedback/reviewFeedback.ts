@@ -16,7 +16,7 @@ import { REVIEW_FEEDBACK_TAGS } from '#lib/helpers/reviewFeedback';
 
 registerReviewFeedbackAbilities();
 
-export const ReviewFeedbackTagEnum = schemaBuilder.enumType('ReviewFeedbackTag', {
+const ReviewFeedbackTagEnum = schemaBuilder.enumType('ReviewFeedbackTag', {
 	description: 'Why a review helped or not, as its author tagged it after rating it.',
 	values: REVIEW_FEEDBACK_TAGS
 });
@@ -33,20 +33,38 @@ export const HelpfulnessFeedbackStateEnum = schemaBuilder.enumType('HelpfulnessF
 	} as const
 });
 
-const RatingGroupFields = {
-	count: 'Ratings in the group.',
-	shown:
-		'Whether average and distribution are given: only from `minCount` ratings on (and, for breakdowns, of two reviewers or more).'
-} as const;
+type RatingGroup = {
+	count: number;
+	shown: boolean;
+	average: number | null;
+	distribution: number[] | null;
+};
+
+type RatingFieldBuilder<Shape extends RatingGroup> = PothosSchemaTypes.ObjectFieldBuilder<
+	(typeof schemaBuilder)['$inferSchemaTypes'],
+	Shape
+>;
+
+/** The fields every group of ratings has: its size, and average and distribution once shown. */
+function ratingGroupFields<Shape extends RatingGroup>(t: RatingFieldBuilder<Shape>) {
+	return {
+		count: t.int({ description: 'Ratings in the group.', resolve: (row) => row.count }),
+		shown: t.boolean({
+			description:
+				'Whether average and distribution are given: only from `minCount` ratings on (and, for breakdowns, of two reviewers or more).',
+			resolve: (row) => row.shown
+		}),
+		average: t.float({ nullable: true, resolve: (row) => row.average }),
+		distribution: t.intList({
+			nullable: true,
+			description: 'How many rated 1, 2, 3, 4 and 5.',
+			resolve: (row) => row.distribution
+		})
+	};
+}
 
 const ReviewFeedbackGroup = schemaBuilder
-	.objectRef<{
-		label: string;
-		count: number;
-		shown: boolean;
-		average: number | null;
-		distribution: number[] | null;
-	}>('ReviewFeedbackGroup')
+	.objectRef<RatingGroup & { label: string }>('ReviewFeedbackGroup')
 	.implement({
 		description: 'Ratings grouped by one attribute: an outcome, a paper type or a week.',
 		fields: (t) => ({
@@ -54,34 +72,20 @@ const ReviewFeedbackGroup = schemaBuilder
 				description:
 					'The outcome (paper status), the paper type, or the week (ISO date of its Monday).'
 			}),
-			count: t.exposeInt('count', { description: RatingGroupFields.count }),
-			shown: t.exposeBoolean('shown', { description: RatingGroupFields.shown }),
-			average: t.exposeFloat('average', { nullable: true }),
-			distribution: t.exposeIntList('distribution', {
-				nullable: true,
-				description: 'How many rated 1, 2, 3, 4 and 5.'
-			})
+			...ratingGroupFields(t)
 		})
 	});
 
 const ReviewFeedbackReviewer = schemaBuilder
-	.objectRef<{
-		code: string;
-		count: number;
-		shown: boolean;
-		average: number | null;
-		distribution: number[] | null;
-		topTags: (typeof REVIEW_FEEDBACK_TAGS)[number][];
-	}>('ReviewFeedbackReviewer')
+	.objectRef<RatingGroup & { code: string; topTags: (typeof REVIEW_FEEDBACK_TAGS)[number][] }>(
+		'ReviewFeedbackReviewer'
+	)
 	.implement({
 		description:
 			'The ratings of one reviewer, by pseudonym: a code from a keyed hash, the same throughout a conference, which says nothing about who it is.',
 		fields: (t) => ({
 			code: t.exposeString('code'),
-			count: t.exposeInt('count', { description: RatingGroupFields.count }),
-			shown: t.exposeBoolean('shown', { description: RatingGroupFields.shown }),
-			average: t.exposeFloat('average', { nullable: true }),
-			distribution: t.exposeIntList('distribution', { nullable: true }),
+			...ratingGroupFields(t),
 			topTags: t.field({
 				type: [ReviewFeedbackTagEnum],
 				description: 'The tags given most, at most three.',

@@ -33,6 +33,44 @@ export const reviewFeedbackTagsSchema = z
 	.max(REVIEW_FEEDBACK_TAGS.length)
 	.transform((tags) => [...new Set(tags)]);
 
+const REFUSAL_MESSAGES = {
+	SURVEY_OFF: () => m.reviewFeedbackSurveyOff(),
+	NOT_RATEABLE: () => m.reviewFeedbackNotRateable()
+} as const;
+
+/**
+ * Whether a review can be rated: not while its conference switched the survey off, and only when
+ * it gave feedback (`isRateableOutcome`). Answers the outcome to store when it can.
+ */
+export function rateDecisionOf<Outcome extends string>({
+	surveyOn,
+	outcome
+}: {
+	surveyOn: boolean;
+	outcome: Outcome | null;
+}): { refusal: keyof typeof REFUSAL_MESSAGES } | { refusal: null; outcome: Outcome } {
+	if (!surveyOn) return { refusal: 'SURVEY_OFF' };
+	if (outcome === null || !isRateableOutcome(outcome)) return { refusal: 'NOT_RATEABLE' };
+	return { refusal: null, outcome };
+}
+
+/** What the author of a review is asked: whether they can rate it, and whether they did. */
+export type HelpfulnessFeedbackState = 'OPEN' | 'RATED' | 'NOT_ASKED';
+
+/** The survey state of one review: rated, open, or not asked (`rateDecisionOf` refuses it). */
+export function surveyStateOf({
+	surveyOn,
+	outcome,
+	rated
+}: {
+	surveyOn: boolean;
+	outcome: string | null;
+	rated: boolean;
+}): HelpfulnessFeedbackState {
+	if (rated) return 'RATED';
+	return rateDecisionOf({ surveyOn, outcome }).refusal ? 'NOT_ASKED' : 'OPEN';
+}
+
 /**
  * Records the rating of a review whose author the caller is (checked by the caller): refused with
  * CONFLICT when the conference does not ask, the review has no feedback to rate (no review) or
@@ -71,13 +109,14 @@ export async function rateReview({
 		if (!review) throw apiError({ code: 'NOT_FOUND', message: m.reviewFeedbackNotFound() });
 		const { paper } = review.paperVersion;
 		const { conferenceId, conference } = paper.delegation;
-		if (!conference.reviewFeedbackSurvey) {
-			throw apiError({ code: 'CONFLICT', message: m.reviewFeedbackSurveyOff() });
+		const decision = rateDecisionOf({
+			surveyOn: conference.reviewFeedbackSurvey,
+			outcome: review.statusAfter
+		});
+		if (decision.refusal) {
+			throw apiError({ code: 'CONFLICT', message: REFUSAL_MESSAGES[decision.refusal]() });
 		}
-		const outcome = review.statusAfter;
-		if (!outcome || !isRateableOutcome(outcome)) {
-			throw apiError({ code: 'CONFLICT', message: m.reviewFeedbackNotRateable() });
-		}
+		const { outcome } = decision;
 
 		const [receipt] = await tx
 			.insert(schema.reviewFeedbackReceipt)
@@ -138,7 +177,7 @@ export async function addReviewFeedbackTags({
 }
 
 /** Which of `reviewIds` were rated. */
-export async function ratedReviewIds(reviewIds: readonly string[]) {
+async function ratedReviewIds(reviewIds: readonly string[]) {
 	if (reviewIds.length === 0) return new Set<string>();
 	const rows = await db
 		.select({ id: schema.reviewFeedbackReceipt.paperReviewId })
@@ -146,9 +185,6 @@ export async function ratedReviewIds(reviewIds: readonly string[]) {
 		.where(inArray(schema.reviewFeedbackReceipt.paperReviewId, [...reviewIds]));
 	return new Set(rows.map((row) => row.id));
 }
-
-/** What the author of a review is asked: whether they can rate it, and whether they did. */
-export type HelpfulnessFeedbackState = 'OPEN' | 'RATED' | 'NOT_ASKED';
 
 /**
  * The survey state of each of `reviewIds`, all of them reviews of the caller's own papers:
@@ -181,11 +217,14 @@ export async function helpfulnessFeedbackOf(reviewIds: readonly string[]) {
 		ratedReviewIds(reviewIds)
 	]);
 	for (const review of reviews) {
-		const asked =
-			review.paperVersion.paper.delegation.conference.reviewFeedbackSurvey &&
-			review.statusAfter !== null &&
-			isRateableOutcome(review.statusAfter);
-		result.set(review.id, rated.has(review.id) ? 'RATED' : asked ? 'OPEN' : 'NOT_ASKED');
+		result.set(
+			review.id,
+			surveyStateOf({
+				surveyOn: review.paperVersion.paper.delegation.conference.reviewFeedbackSurvey,
+				outcome: review.statusAfter,
+				rated: rated.has(review.id)
+			})
+		);
 	}
 	return result;
 }

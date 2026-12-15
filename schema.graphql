@@ -9838,6 +9838,8 @@ type ReviewFeedbackReviewer {
 
   """Ratings in the group."""
   count: Int!
+
+  """How many rated 1, 2, 3, 4 and 5."""
   distribution: [Int!]
 
   """
