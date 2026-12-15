@@ -4336,7 +4336,7 @@
 	"reviewFeedbackNone": "Noch keine Bewertungen.",
 	"reviewFeedbackNotFound": "Dieses Feedback gibt es nicht, oder es gehört nicht zu deinem Papier.",
 	"reviewFeedbackNotRateable": "Diese Rückmeldung enthält kein Feedback, das du bewerten kannst.",
-	"reviewFeedbackOfRateable": "von {count} bewertbaren Reviews",
+	"reviewFeedbackOfRateable": "{rated} von {count} bewertbaren Reviews bewertet",
 	"reviewFeedbackOnlyInPerson": "Nur die Autor*in selbst kann Feedback bewerten, nicht in ihrem Namen.",
 	"reviewFeedbackOverview": "Überblick",
 	"reviewFeedbackQuartiles": "Mittlere 50 %",

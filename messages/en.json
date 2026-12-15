@@ -4336,7 +4336,7 @@
 	"reviewFeedbackNone": "No ratings yet.",
 	"reviewFeedbackNotFound": "This feedback does not exist, or it is not about your paper.",
 	"reviewFeedbackNotRateable": "This response has no feedback you could rate.",
-	"reviewFeedbackOfRateable": "of {count} rateable reviews",
+	"reviewFeedbackOfRateable": "{rated} of {count} rateable reviews rated",
 	"reviewFeedbackOnlyInPerson": "Only the author can rate feedback, nobody in their name.",
 	"reviewFeedbackOverview": "Overview",
 	"reviewFeedbackQuartiles": "Middle 50 %",

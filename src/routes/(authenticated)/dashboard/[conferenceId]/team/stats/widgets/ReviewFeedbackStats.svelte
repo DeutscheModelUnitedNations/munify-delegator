@@ -292,7 +292,10 @@
 					<div class="stat-title text-xs">{m.reviewFeedbackRatings()}</div>
 					<div class="stat-value text-2xl tabular-nums">{stats.count}</div>
 					<div class="stat-desc">
-						{m.reviewFeedbackOfRateable({ count: stats.rateableReviews })}
+						{m.reviewFeedbackOfRateable({
+							rated: stats.ratedReviews,
+							count: stats.rateableReviews
+						})}
 					</div>
 				</div>
 				<div class="stat px-4 py-3">
