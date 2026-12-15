@@ -96,13 +96,7 @@
 					<h4 class="text-base-content/70 mb-1 text-xs font-semibold tracking-wider uppercase">
 						{m.reviewFeedbackAverageHistogram()}
 					</h4>
-					<BarChart
-						labels={binLabels}
-						values={spread.averageHistogram}
-						xAxisName={m.reviewFeedbackAverageHistogramAxis()}
-						yAxisName={m.reviewFeedbackAverageHistogramValue()}
-						height="200px"
-					/>
+					<BarChart labels={binLabels} values={spread.averageHistogram} height="200px" />
 				</div>
 			{/if}
 		{/if}
