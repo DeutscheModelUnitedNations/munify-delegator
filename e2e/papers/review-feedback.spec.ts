@@ -104,6 +104,38 @@ test.describe('review helpfulness survey', () => {
 		await expect(page.getByTestId('review-helpfulness-survey')).toBeHidden();
 	});
 
+	test('a rating id alone does not let the author tag a rating about someone else', async ({
+		page
+	}) => {
+		// a rating about another reviewer, untagged: its id could reach someone through an export
+		const [foreign] = await sql<{ id: string }>(
+			`INSERT INTO review_feedback (id, conference_id, reviewer_id, rating, review_outcome, paper_type, week)
+			 VALUES ('e2e00000rfbforeignrating1', $1, $2, 2, 'ACCEPTED', 'POSITION_PAPER', date_trunc('week', now()))
+			 RETURNING id`,
+			[C, fixture.people.manager]
+		);
+		try {
+			await loginAs(page, fixedTestUser(fixture.people.author), { startUrl: paperUrl });
+			const res = await page.request.post('/api/graphql', {
+				data: {
+					query: `mutation ($r: ID!, $f: ID!) {
+						addReviewFeedbackTags(reviewId: $r, feedbackId: $f, tags: [CLEAR])
+					}`,
+					variables: { r: fixture.reviewId, f: foreign.id }
+				}
+			});
+			const json: { errors?: { extensions?: { code?: string } }[] } = await res.json();
+			expect(json.errors?.[0]?.extensions?.code, JSON.stringify(json)).toBe('CONFLICT');
+			const [row] = await sql<{ tags: string[] }>(
+				'SELECT tags::text[] AS tags FROM review_feedback WHERE id = $1',
+				[foreign.id]
+			);
+			expect(row.tags).toEqual([]);
+		} finally {
+			await sql('DELETE FROM review_feedback WHERE id = $1', [foreign.id]);
+		}
+	});
+
 	test('the statistics hold back a single rating and name no reviewer', async ({ page }) => {
 		await loginAs(page, fixedTestUser(fixture.people.manager), { startUrl: statsUrl });
 		const stats = page.getByTestId('review-feedback-stats');
