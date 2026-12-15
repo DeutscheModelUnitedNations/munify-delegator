@@ -144,16 +144,18 @@ export async function rateReview({
 }
 
 /**
- * Adds the tags to a rating that has none yet, in the conference of the review the caller just
- * rated (checked by the caller). CONFLICT once it has tags: they are given once, like the rating.
+ * Adds the tags to a rating that has none yet, of the review the caller just rated (its scope from
+ * `ratingScopeOfReview`, the caller checked by the resolver): the rating must lie in that review's
+ * conference and be about its reviewer, so a rating id alone (a reviewer's data export lists
+ * them) tags nothing else. CONFLICT once it has tags: they are given once, like the rating.
  */
 export async function addReviewFeedbackTags({
 	feedbackId,
-	conferenceId,
+	scope,
 	tags
 }: {
 	feedbackId: string;
-	conferenceId: string;
+	scope: { conferenceId: string; reviewerId: string };
 	tags: ReviewFeedbackTag[];
 }) {
 	const updated = await db
@@ -162,7 +164,8 @@ export async function addReviewFeedbackTags({
 		.where(
 			and(
 				eq(schema.reviewFeedback.id, feedbackId),
-				eq(schema.reviewFeedback.conferenceId, conferenceId),
+				eq(schema.reviewFeedback.conferenceId, scope.conferenceId),
+				eq(schema.reviewFeedback.reviewerId, scope.reviewerId),
 				sql`cardinality(${schema.reviewFeedback.tags}) = 0`
 			)
 		)
@@ -225,11 +228,14 @@ export async function helpfulnessFeedbackOf(reviewIds: readonly string[]) {
 	return result;
 }
 
-/** The conference of a review, for the tags of its rating. */
-export async function conferenceOfReview(reviewId: string) {
+/**
+ * Where the rating of a review lies: its conference and reviewer, for the tags of that rating.
+ * Undefined unless the review was rated.
+ */
+export async function ratingScopeOfReview(reviewId: string) {
 	const review = await db.query.paperReview.findFirst({
 		where: { id: reviewId },
-		columns: {},
+		columns: { reviewerId: true },
 		with: {
 			paperVersion: {
 				columns: {},
@@ -239,7 +245,11 @@ export async function conferenceOfReview(reviewId: string) {
 			}
 		}
 	});
-	return review?.paperVersion.paper.delegation.conferenceId;
+	if (!review || !(await ratedReviewIds([reviewId])).has(reviewId)) return undefined;
+	return {
+		conferenceId: review.paperVersion.paper.delegation.conferenceId,
+		reviewerId: review.reviewerId
+	};
 }
 
 /** Every review of a conference with its outcome. */

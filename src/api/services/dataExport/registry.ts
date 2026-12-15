@@ -1079,12 +1079,11 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.where(inArray(s.paperReviewDraft.paperId, subject.paperIds))
 	}),
 
-	// Anonymous by design: no review, paper or author, the reviewer only as a keyed hash
 	// How helpful authors found the subject's reviews: the ratings about them, never who rated
 	reviewFeedback: exported(s.reviewFeedback, {
 		title: m.dataExportTableReviewFeedback,
 		columns: {
-			id: KEEP,
+			id: { omit: 'an internal id, nothing about the person' },
 			conferenceId: KEEP,
 			reviewerId: KEEP,
 			rating: KEEP,

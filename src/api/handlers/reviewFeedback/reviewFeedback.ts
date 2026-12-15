@@ -1,7 +1,7 @@
 import { schemaBuilder } from '#api/rumble';
 import {
 	addReviewFeedbackTags,
-	conferenceOfReview,
+	ratingScopeOfReview,
 	rateReview,
 	reviewFeedbackStatisticsOfConference,
 	reviewFeedbackTagsSchema,
@@ -206,9 +206,9 @@ schemaBuilder.mutationFields((t) => ({
 		},
 		resolve: async (_root, args, ctx) => {
 			await assertCanRateReview({ ctx, reviewId: args.reviewId });
-			const conferenceId = await conferenceOfReview(args.reviewId);
-			if (!conferenceId) return false;
-			await addReviewFeedbackTags({ feedbackId: args.feedbackId, conferenceId, tags: args.tags });
+			const scope = await ratingScopeOfReview(args.reviewId);
+			if (!scope) return false;
+			await addReviewFeedbackTags({ feedbackId: args.feedbackId, scope, tags: args.tags });
 			return true;
 		}
 	})

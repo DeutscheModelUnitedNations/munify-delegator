@@ -29,9 +29,12 @@ reviewer, and nothing can tell who rated what.
 - **For the reviewer**: `reviewer_id` is a real foreign key (`set null` when the account is
   deleted), kept to measure how far reviewers differ. No page, field or MCP tool answers it: the
   table's abilities are system admins only, `reviewFeedbackStatistics` gives only figures over
-  several reviewers. A reviewer's GDPR export contains the ratings about them, without authors.
+  several reviewers. A reviewer's GDPR export contains the ratings about them, without authors
+  and without the ratings' ids.
 - The author never reads the value back (`RATED` only). Rating is final: no update, no delete.
-  Tags can be added once, right after the rating (`cardinality(tags) = 0`), by the same author.
+  Tags can be added once, right after the rating (`cardinality(tags) = 0`), by the same author:
+  `addReviewFeedbackTags` takes the rating's id and the review, and changes only a rating of that
+  review's conference and reviewer, once the review was rated (`ratingScopeOfReview`).
 - Rating is refused while impersonating and over MCP (`inPersonRater`): only the author in person.
 
 ## Who may
