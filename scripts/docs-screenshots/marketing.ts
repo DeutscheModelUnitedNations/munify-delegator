@@ -48,3 +48,17 @@ const VIDEO = `${PREFIX}video`;
 export function wantsVideo(filter?: string) {
 	return filter === PREFIX || (filter?.startsWith(VIDEO) ?? false);
 }
+
+/** The items `names` picks (all without names), in their order; an unknown name is an error */
+export function selectByName<T extends { name: string }>({
+	items,
+	names
+}: {
+	items: T[];
+	names?: string[];
+}) {
+	if (!names) return items;
+	const unknown = names.filter((name) => !items.some((item) => item.name === name));
+	if (unknown.length) throw new Error(`Unknown names: ${unknown.join(', ')}`);
+	return items.filter((item) => names.includes(item.name));
+}

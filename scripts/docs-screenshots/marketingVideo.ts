@@ -19,6 +19,7 @@ import type { Browser, BrowserContext, Page } from 'playwright';
 import pg from 'pg';
 import { seedConferenceId, type ConferenceKey } from '../../src/api/db/seed-dev/plans';
 import { composeVideo, outputBase, type Music } from './video/compose';
+import { selectByName } from './marketing';
 import {
 	clickOn,
 	now,
@@ -49,6 +50,7 @@ const FONTS = join(ROOT, 'node_modules/@fontsource/outfit/files');
 export const VIDEO_LOCALES = (['en', 'de'] as const).filter(
 	(locale) => !process.env.DOCS_LOCALES || process.env.DOCS_LOCALES.split(',').includes(locale)
 );
+/** Scenes to record alone (`DOCS_VIDEO_SCENES=payments,messages`), a preview of the video */
 const SCENE_FILTER = process.env.DOCS_VIDEO_SCENES?.split(',');
 
 const MUSIC: Music = {
@@ -619,7 +621,7 @@ async function recordScene({
 
 /** Records every scene in `locale` and composes the video */
 export async function recordVideo(options: RecordOptions) {
-	const scenes = SCENES.filter((scene) => !SCENE_FILTER || SCENE_FILTER.includes(scene.name));
+	const scenes = selectByName({ items: SCENES, names: SCENE_FILTER });
 	const states = await signIn(options);
 	const recordings = [];
 	for (const scene of scenes) {
@@ -643,7 +645,11 @@ export async function recordVideo(options: RecordOptions) {
 		},
 		music: MUSIC,
 		posterAt: POSTER_AT,
-		base: outputBase({ dir: OUT_DIR, locale: options.locale })
+		// A preview never replaces the video the website workflow copies
+		base: outputBase({
+			dir: SCENE_FILTER ? join(OUT_DIR, 'preview') : OUT_DIR,
+			locale: options.locale
+		})
 	});
 	await rm(join(FRAMES_DIR, options.locale), { recursive: true, force: true });
 	console.info(`composed the video (${options.locale})`);

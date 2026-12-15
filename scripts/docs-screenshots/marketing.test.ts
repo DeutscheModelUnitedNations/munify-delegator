@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captureSet, marketingShot, wantsVideo } from './marketing';
+import { captureSet, marketingShot, selectByName, wantsVideo } from './marketing';
 import { SHOTS } from './shots';
 
 describe('marketingShot', () => {
@@ -45,5 +45,24 @@ describe('wantsVideo', () => {
 		expect(wantsVideo()).toBe(false);
 		expect(wantsVideo('team/')).toBe(false);
 		expect(wantsVideo('marketing/seat')).toBe(false);
+	});
+});
+
+describe('selectByName', () => {
+	const items = [{ name: 'speakers-list' }, { name: 'projector' }, { name: 'status' }];
+
+	it('keeps every item without names', () => {
+		expect(selectByName({ items })).toBe(items);
+	});
+
+	it('keeps the named items in their order', () => {
+		expect(selectByName({ items, names: ['status', 'projector'] })).toEqual([
+			{ name: 'projector' },
+			{ name: 'status' }
+		]);
+	});
+
+	it('refuses a name it does not know', () => {
+		expect(() => selectByName({ items, names: ['projetor'] })).toThrow('Unknown names: projetor');
 	});
 });
