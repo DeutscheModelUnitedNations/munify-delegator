@@ -1,24 +1,24 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { CERTIFICATE_SECRET } from '$app/env/private';
 import { db } from '#api/db/db';
 import * as schema from '#api/db/schema/index';
 import { paperReviewPubsub } from '#api/pubsub';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
-import { reviewerCodeOf, reviewerKeyOf, weekOf } from './reviewerKey';
+import { reviewFeedbackStatisticsOf } from './reviewFeedbackStatistics';
 import {
-	REVIEW_FEEDBACK_MIN_COUNT,
 	REVIEW_FEEDBACK_TAGS,
 	isRateableOutcome,
+	weekOf,
 	type ReviewFeedbackTag
 } from '#lib/helpers/reviewFeedback';
 
 /**
  * Authors rate how helpful a review was, anonymously (`docs/architecture/review-feedback.md`).
- * A rating row names no review, paper or author: only the conference, a keyed hash of the reviewer
- * (`reviewerKeyOf`), the week, the review's outcome and the paper's type. The review is marked as
- * rated in a row of its own (`reviewFeedbackReceipt`) that says nothing about the rating.
+ * A rating row names no review, paper or author: only the conference, the reviewer (for the spread
+ * between reviewers, never shown), the week, the review's outcome and the paper's type. The review
+ * is marked as rated in a row of its own (`reviewFeedbackReceipt`) that says nothing about the
+ * rating.
  */
 
 export const reviewRatingSchema = z
@@ -129,11 +129,7 @@ export async function rateReview({
 			.insert(schema.reviewFeedback)
 			.values({
 				conferenceId,
-				reviewerKey: await reviewerKeyOf({
-					secret: CERTIFICATE_SECRET,
-					conferenceId,
-					reviewerId: review.reviewerId
-				}),
+				reviewerId: review.reviewerId,
 				rating,
 				reviewOutcome: outcome,
 				paperType: paper.type,
@@ -246,154 +242,29 @@ export async function conferenceOfReview(reviewId: string) {
 	return review?.paperVersion.paper.delegation.conferenceId;
 }
 
-// --- Statistics ------------------------------------------------------------------------------
-
-export type ReviewFeedbackRow = Pick<
-	typeof schema.reviewFeedback.$inferSelect,
-	'reviewerKey' | 'rating' | 'tags' | 'reviewOutcome' | 'paperType' | 'week'
->;
-
-type Distribution = [number, number, number, number, number];
-
-/** A group of ratings: its size, and average and distribution once it is large enough. */
-export interface RatingGroup {
-	count: number;
-	/** False while fewer than `REVIEW_FEEDBACK_MIN_COUNT` ratings (or only one reviewer) are in it. */
-	shown: boolean;
-	average: number | null;
-	distribution: Distribution | null;
+/** Every review of a conference with its outcome. */
+function reviewsOfConference(conferenceId: string) {
+	return db
+		.select({ id: schema.paperReview.id, statusAfter: schema.paperReview.statusAfter })
+		.from(schema.paperReview)
+		.innerJoin(schema.paperVersion, eq(schema.paperVersion.id, schema.paperReview.paperVersionId))
+		.innerJoin(schema.paper, eq(schema.paper.id, schema.paperVersion.paperId))
+		.innerJoin(schema.delegation, eq(schema.delegation.id, schema.paper.delegationId))
+		.where(eq(schema.delegation.conferenceId, conferenceId));
 }
 
-export interface ReviewerStats extends RatingGroup {
-	code: string;
-	/** The tags given most, most first, at most three; empty while the group is hidden. */
-	topTags: ReviewFeedbackTag[];
-}
-
-export interface ReviewFeedbackStatistics {
-	minCount: number;
-	/** Reviews of the conference with feedback an author could rate (ACCEPTED, CHANGES_REQUESTED). */
-	rateableReviews: number;
-	overall: RatingGroup;
-	tags: { tag: ReviewFeedbackTag; count: number }[];
-	reviewers: ReviewerStats[];
-	byOutcome: ({ outcome: string } & RatingGroup)[];
-	byPaperType: ({ paperType: string } & RatingGroup)[];
-	byWeek: ({ week: Date } & RatingGroup)[];
-}
-
-function distributionOf(rows: readonly ReviewFeedbackRow[]): Distribution {
-	const distribution: Distribution = [0, 0, 0, 0, 0];
-	for (const row of rows) distribution[row.rating - 1] += 1;
-	return distribution;
-}
-
-/**
- * The size of a group, and its average and distribution when they cannot single anybody out: at
- * least `minCount` ratings, and (for breakdowns across reviewers) of at least two reviewers.
- */
-export function ratingGroupOf({
-	rows,
-	minCount = REVIEW_FEEDBACK_MIN_COUNT,
-	minReviewers = 1
-}: {
-	rows: readonly ReviewFeedbackRow[];
-	minCount?: number;
-	minReviewers?: number;
-}): RatingGroup {
-	const reviewers = new Set(rows.map((row) => row.reviewerKey)).size;
-	const shown = rows.length >= minCount && reviewers >= minReviewers;
-	if (!shown) return { count: rows.length, shown, average: null, distribution: null };
-	const sum = rows.reduce((total, row) => total + row.rating, 0);
-	return {
-		count: rows.length,
-		shown,
-		average: Math.round((sum / rows.length) * 100) / 100,
-		distribution: distributionOf(rows)
-	};
-}
-
-function groupBy<K>(rows: readonly ReviewFeedbackRow[], keyOf: (row: ReviewFeedbackRow) => K) {
-	const groups = new Map<K, ReviewFeedbackRow[]>();
-	for (const row of rows) {
-		const key = keyOf(row);
-		const group = groups.get(key);
-		if (group) group.push(row);
-		else groups.set(key, [row]);
-	}
-	return groups;
-}
-
-function tagCountsOf(rows: readonly ReviewFeedbackRow[]) {
-	const counts = new Map<ReviewFeedbackTag, number>();
-	for (const row of rows) for (const tag of row.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-	return REVIEW_FEEDBACK_TAGS.map((tag) => ({ tag, count: counts.get(tag) ?? 0 }))
-		.filter((entry) => entry.count > 0)
-		.sort((a, b) => b.count - a.count);
-}
-
-/**
- * The statistics of a conference's ratings. Reviewers appear by code, best average first; groups
- * too small to show (`ratingGroupOf`) keep only their size. Breakdowns by outcome, paper type and
- * week also need two reviewers in a group, so none reads as one person's average.
- */
-export function reviewFeedbackStatisticsOf({
-	rows,
-	rateableReviews,
-	minCount = REVIEW_FEEDBACK_MIN_COUNT
-}: {
-	rows: readonly ReviewFeedbackRow[];
-	rateableReviews: number;
-	minCount?: number;
-}): ReviewFeedbackStatistics {
-	const breakdown = { minCount, minReviewers: 2 };
-	const reviewers = [...groupBy(rows, (row) => row.reviewerKey)].map(([key, group]) => {
-		const stats = ratingGroupOf({ rows: group, minCount });
-		return {
-			...stats,
-			code: reviewerCodeOf(key),
-			topTags: stats.shown
-				? tagCountsOf(group)
-						.slice(0, 3)
-						.map((entry) => entry.tag)
-				: []
-		};
-	});
-	reviewers.sort(
-		(a, b) =>
-			Number(b.shown) - Number(a.shown) ||
-			(b.average ?? 0) - (a.average ?? 0) ||
-			b.count - a.count ||
-			a.code.localeCompare(b.code)
-	);
-	const overall = ratingGroupOf({ rows, minCount });
-	return {
-		minCount,
-		rateableReviews,
-		overall,
-		tags: overall.shown ? tagCountsOf(rows) : [],
-		reviewers,
-		byOutcome: [...groupBy(rows, (row) => row.reviewOutcome)]
-			.map(([outcome, group]) => ({ outcome, ...ratingGroupOf({ rows: group, ...breakdown }) }))
-			.sort((a, b) => a.outcome.localeCompare(b.outcome)),
-		byPaperType: [...groupBy(rows, (row) => row.paperType)]
-			.map(([paperType, group]) => ({ paperType, ...ratingGroupOf({ rows: group, ...breakdown }) }))
-			.sort((a, b) => a.paperType.localeCompare(b.paperType)),
-		byWeek: [...groupBy(rows, (row) => row.week.getTime())]
-			.map(([time, group]) => ({
-				week: new Date(time),
-				...ratingGroupOf({ rows: group, ...breakdown })
-			}))
-			.sort((a, b) => a.week.getTime() - b.week.getTime())
-	};
+/** Announces every review of a conference, whose survey state follows the conference's switch. */
+export async function announceReviewsOfConference(conferenceId: string) {
+	const reviews = await reviewsOfConference(conferenceId);
+	if (reviews.length > 0) paperReviewPubsub.updated(reviews.map((review) => review.id));
 }
 
 /** The ratings of a conference and how many of its reviews could be rated. */
 export async function reviewFeedbackStatisticsOfConference(conferenceId: string) {
-	const [rows, [rateable]] = await Promise.all([
+	const [rows, reviews] = await Promise.all([
 		db
 			.select({
-				reviewerKey: schema.reviewFeedback.reviewerKey,
+				reviewerId: schema.reviewFeedback.reviewerId,
 				rating: schema.reviewFeedback.rating,
 				tags: schema.reviewFeedback.tags,
 				reviewOutcome: schema.reviewFeedback.reviewOutcome,
@@ -402,18 +273,10 @@ export async function reviewFeedbackStatisticsOfConference(conferenceId: string)
 			})
 			.from(schema.reviewFeedback)
 			.where(eq(schema.reviewFeedback.conferenceId, conferenceId)),
-		db
-			.select({ count: sql<number>`count(*)::int` })
-			.from(schema.paperReview)
-			.innerJoin(schema.paperVersion, eq(schema.paperVersion.id, schema.paperReview.paperVersionId))
-			.innerJoin(schema.paper, eq(schema.paper.id, schema.paperVersion.paperId))
-			.innerJoin(schema.delegation, eq(schema.delegation.id, schema.paper.delegationId))
-			.where(
-				and(
-					eq(schema.delegation.conferenceId, conferenceId),
-					inArray(schema.paperReview.statusAfter, ['ACCEPTED', 'CHANGES_REQUESTED'])
-				)
-			)
+		reviewsOfConference(conferenceId)
 	]);
-	return reviewFeedbackStatisticsOf({ rows, rateableReviews: rateable?.count ?? 0 });
+	const rateableReviews = reviews.filter(
+		(review) => review.statusAfter !== null && isRateableOutcome(review.statusAfter)
+	).length;
+	return reviewFeedbackStatisticsOf({ rows, rateableReviews });
 }

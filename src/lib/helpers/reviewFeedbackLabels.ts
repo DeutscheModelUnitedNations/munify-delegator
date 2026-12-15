@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages';
-import type { ReviewFeedbackTag } from './reviewFeedback';
+import { reviewerEffectBand, type ReviewFeedbackTag } from './reviewFeedback';
 
 const RATING_LABELS: Record<number, () => string> = {
 	1: m.reviewRating1,
@@ -46,4 +46,15 @@ const PAPER_TYPE_LABELS: Record<string, () => string> = {
 
 export function reviewedPaperTypeLabel(paperType: string) {
 	return PAPER_TYPE_LABELS[paperType]?.() ?? paperType;
+}
+
+const EFFECT_LABELS = {
+	UNIFORM: m.reviewFeedbackReviewerEffectUniform,
+	MODERATE: m.reviewFeedbackReviewerEffectModerate,
+	STRONG: m.reviewFeedbackReviewerEffectStrong
+} as const;
+
+/** What a reviewer effect (`reviewerEffect`, 0 to 1) means, in words. */
+export function reviewerEffectLabel(effect: number) {
+	return EFFECT_LABELS[reviewerEffectBand(effect)]();
 }

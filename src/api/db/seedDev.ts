@@ -127,7 +127,7 @@ for (const plan of conferencePlans) {
 	addWaitingList({ cs, personaUserId: 'dev-waitlist' });
 	const firstReview = batch.paperReview.length;
 	addPapers(cs);
-	await addReviewFeedback({ cs, reviews: batch.paperReview.slice(firstReview) });
+	addReviewFeedback({ cs, reviews: batch.paperReview.slice(firstReview) });
 	addMessages(cs);
 	addMessageVolume(cs);
 	addNotifications(cs);

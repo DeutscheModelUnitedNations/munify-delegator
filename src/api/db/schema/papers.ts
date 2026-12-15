@@ -266,12 +266,11 @@ export const resolution = snakeCase.table('resolution', {
 export const reviewFeedbackTag = pgEnum('review_feedback_tag', REVIEW_FEEDBACK_TAGS);
 
 /**
- * How helpful the author of a paper found a review (1 to 5), anonymous on both sides
- * (`docs/architecture/review-feedback.md`): no link to the review, the paper or the author, and the
- * reviewer only as `reviewerKey`, a keyed hash of the conference and the reviewer
- * (`#api/handlers/reviewFeedback/reviewFeedbackService`), so a reviewer's ratings can be grouped
- * without saying whose they are. The week, the review's outcome and the paper's type are all that
- * is kept of the context. `reviewFeedbackReceipt` keeps a review from being rated twice.
+ * How helpful the author of a paper found a review (1 to 5), anonymous for the author
+ * (`docs/architecture/review-feedback.md`): no link to the review, the paper or the author. The
+ * reviewer is linked (`reviewerId`) only to measure how far reviewers differ; no page or field
+ * names them. The week, the review's outcome and the paper's type are all that is kept of the
+ * context. `reviewFeedbackReceipt` keeps a review from being rated twice.
  */
 export const reviewFeedback = snakeCase.table(
 	'review_feedback',
@@ -280,8 +279,11 @@ export const reviewFeedback = snakeCase.table(
 			.$defaultFn(() => nanoid())
 			.primaryKey(),
 		conferenceId: conferenceRef('cascade'),
-		/** HMAC-SHA-256 (hex) of the conference and the reviewer, under a key from the server secret. */
-		reviewerKey: text().notNull(),
+		/**
+		 * Whose review was rated: for the spread between reviewers only, never shown or answered
+		 * (`docs/architecture/review-feedback.md`). Null once the account is gone.
+		 */
+		reviewerId: text().references(() => user.id, { onDelete: 'set null', onUpdate: 'cascade' }),
 		/** 1 (not helpful) to 5 (very helpful). */
 		rating: integer().notNull(),
 		/** Added once, right after the rating; empty until then. */
@@ -297,7 +299,8 @@ export const reviewFeedback = snakeCase.table(
 	},
 	(table) => [
 		check('review_feedback_rating_range', sql`${table.rating} between 1 and 5`),
-		index('review_feedback_conference_id_idx').on(table.conferenceId)
+		index('review_feedback_conference_id_idx').on(table.conferenceId),
+		index('review_feedback_reviewer_id_idx').on(table.reviewerId)
 	]
 );
 

@@ -12,6 +12,7 @@ import { apiError } from '#api/services/errors';
 import { isPhosphorIcon } from '#api/services/iconName';
 import { documentLayoutSchema, type LayoutDocument } from '#lib/helpers/documentLayout';
 import { jsonDocument } from '#api/services/argSchemas';
+import { announceReviewsOfConference } from '#api/handlers/reviewFeedback/reviewFeedbackService';
 import { z } from 'zod';
 import {
 	newlyUnmetFeatures,
@@ -299,6 +300,8 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 	});
 	conferencePubsub.updated(args.id);
 	if (args.assignmentReleased !== undefined) await announceReleaseVisibility(args.id);
+	// whether authors are asked below each review (`Paperreview.helpfulnessFeedback`)
+	if (typeof args.reviewFeedbackSurvey === 'boolean') await announceReviewsOfConference(args.id);
 }
 
 /** The conference columns the feature switches and their requirements are decided on. */

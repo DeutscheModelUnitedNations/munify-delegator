@@ -1,5 +1,5 @@
 import { abilityBuilder, type ApiContext } from '#api/rumble';
-import { assertTeamPermission, systemAdmin } from '#api/services/authHelper/rules';
+import { systemAdmin } from '#api/services/authHelper/rules';
 import { callerUserId } from '#api/services/authHelper/utils';
 import { callerFacts } from '#api/services/authHelper/callerFacts';
 import { apiError } from '#api/services/errors';
@@ -60,18 +60,4 @@ export async function assertCanRateReview({
 	if (!own.has(reviewId)) {
 		throw apiError({ code: 'NOT_FOUND', message: m.reviewFeedbackNotFound() });
 	}
-}
-
-/**
- * Refuses (FORBIDDEN) unless the caller holds `readReviewFeedback` in the conference: project
- * management and content leads (and system admins).
- */
-export async function assertCanReadReviewFeedback({
-	ctx,
-	conferenceId
-}: {
-	ctx: ApiContext;
-	conferenceId: string;
-}) {
-	await assertTeamPermission({ ctx, conferenceId, permission: 'readReviewFeedback' });
 }

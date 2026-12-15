@@ -201,7 +201,13 @@ Ein [KI-Assistent](./ai-access#review-snippets) liest deine Textbausteine nur, w
 
 ### Wie hilfreich ist das Feedback? {#review-feedback}
 
-Unter jedem Feedback fragt DELEGATOR die Autor\*in mit einem Klick, wie hilfreich es war (1 bis 5, danach auf Wunsch Gründe). Projektleitung und Inhaltsleitung sehen das Ergebnis unter **Statistik → Papiere → Wie hilfreich ist das Feedback?**: Durchschnitt, Verteilung und Gründe, jede Reviewer\*in unter einem Kürzel wie `R-3F9A1C`, und die Aufteilung nach Ergebnis des Reviews, Papierart und Woche. Die Bewertungen sind anonym: Gespeichert werden sie ohne Review, Papier und Autor\*in, und ein Kürzel bleibt innerhalb einer Konferenz gleich, ohne zu verraten, für wen es steht. Gruppen mit weniger als drei Bewertungen zeigen nur ihre Größe; eine Aufteilung mit nur einer Reviewer\*in zeigt keinen Durchschnitt. Der Schalter **Feedback bewerten** unter **Einstellungen → Status & Funktionen** schaltet die Frage ab.
+Unter jedem Feedback fragt DELEGATOR die Autor\*in mit einem Klick, wie hilfreich es war (1 bis 5, danach auf Wunsch Gründe). Das Ergebnis steht für das ganze Team unter **Statistik → Papiere → Wie hilfreich ist das Feedback?**:
+
+- **Überblick**: Durchschnitt, Median, Standardabweichung (wie weit die Bewertungen streuen) und die mittleren 50 % der Bewertungen, dazu wie viele Reviews bewertet wurden. Darunter die Verteilung der Bewertungen und die genannten Gründe.
+- **Unterschiede zwischen Reviewer\*innen**: ob das Feedback ähnlich hilfreich ist, egal wer es schreibt. Gezählt werden Reviewer\*innen mit mindestens drei Bewertungen, sichtbar ab drei von ihnen: Streuung und Spannweite ihrer Durchschnitte, eine Verteilung der Durchschnitte und der **Einfluss der Reviewer\*in**, also der Anteil der Unterschiede in den Bewertungen, der darauf zurückgeht, wer das Feedback geschrieben hat. Niemand wird genannt.
+- **Aufteilung** nach Ergebnis des Reviews, Papierart und Woche.
+
+Die Bewertungen sind anonym: Gespeichert werden sie ohne Review, Papier und Autor\*in. Gruppen mit weniger als drei Bewertungen zeigen nur ihre Größe, und eine Aufteilung zeigt keinen Durchschnitt, wo sich daraus eine ausgeblendete Gruppe errechnen ließe. Der Schalter **Feedback bewerten** unter **Einstellungen → Status & Funktionen** schaltet die Frage ab.
 
 ## Exportieren {#export}
 

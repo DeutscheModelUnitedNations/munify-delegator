@@ -2,7 +2,7 @@ CREATE TYPE "review_feedback_tag" AS ENUM('CLEAR', 'SPECIFIC', 'ACTIONABLE', 'EN
 CREATE TABLE "review_feedback" (
 	"id" text PRIMARY KEY,
 	"conference_id" text NOT NULL,
-	"reviewer_key" text NOT NULL,
+	"reviewer_id" text,
 	"rating" integer NOT NULL,
 	"tags" "review_feedback_tag"[] DEFAULT '{}'::"review_feedback_tag"[] NOT NULL,
 	"review_outcome" "paper_status" NOT NULL,
@@ -17,5 +17,7 @@ CREATE TABLE "review_feedback_receipt" (
 --> statement-breakpoint
 ALTER TABLE "conference" ADD COLUMN "review_feedback_survey" boolean DEFAULT true NOT NULL;--> statement-breakpoint
 CREATE INDEX "review_feedback_conference_id_idx" ON "review_feedback" ("conference_id");--> statement-breakpoint
+CREATE INDEX "review_feedback_reviewer_id_idx" ON "review_feedback" ("reviewer_id");--> statement-breakpoint
 ALTER TABLE "review_feedback" ADD CONSTRAINT "review_feedback_conference_id_conference_id_fkey" FOREIGN KEY ("conference_id") REFERENCES "conference"("id") ON DELETE CASCADE ON UPDATE CASCADE;--> statement-breakpoint
+ALTER TABLE "review_feedback" ADD CONSTRAINT "review_feedback_reviewer_id_user_id_fkey" FOREIGN KEY ("reviewer_id") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;--> statement-breakpoint
 ALTER TABLE "review_feedback_receipt" ADD CONSTRAINT "review_feedback_receipt_paper_review_id_paper_review_id_fkey" FOREIGN KEY ("paper_review_id") REFERENCES "paper_review"("id") ON DELETE CASCADE ON UPDATE CASCADE;

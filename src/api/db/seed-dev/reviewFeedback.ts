@@ -1,7 +1,10 @@
 import { faker } from '@faker-js/faker';
 import type * as schema from '../schema';
-import { reviewerKeyOf, weekOf } from '../../handlers/reviewFeedback/reviewerKey';
-import { isRateableOutcome, type ReviewFeedbackTag } from '../../../lib/helpers/reviewFeedback';
+import {
+	isRateableOutcome,
+	weekOf,
+	type ReviewFeedbackTag
+} from '../../../lib/helpers/reviewFeedback';
 import type { ConferenceSeed } from './context';
 
 type Review = typeof schema.paperReview.$inferInsert;
@@ -54,15 +57,8 @@ function isRated({
  * and of the persona `dev-delegate`'s accepted paper only the first review, so the second still
  * asks. Stored as the app stores them: a receipt per rated review, the rating apart from it.
  */
-export async function addReviewFeedback({
-	cs,
-	reviews
-}: {
-	cs: ConferenceSeed;
-	reviews: Review[];
-}) {
+export function addReviewFeedback({ cs, reviews }: { cs: ConferenceSeed; reviews: Review[] }) {
 	if (!cs.plan.with.reviewFeedback) return;
-	const secret = process.env.CERTIFICATE_SECRET ?? '';
 	const personaParticipantIds = new Set(
 		['dev-delegate', 'dev-head-delegate', 'dev-delegate-minor', 'dev-nsa-delegate'].map(
 			(userId) => cs.participant(userId).id
@@ -98,11 +94,7 @@ export async function addReviewFeedback({
 		cs.batch.reviewFeedbackReceipt.push({ paperReviewId: review.id });
 		cs.batch.reviewFeedback.push({
 			conferenceId: cs.id,
-			reviewerKey: await reviewerKeyOf({
-				secret,
-				conferenceId: cs.id,
-				reviewerId: review.reviewerId
-			}),
+			reviewerId: review.reviewerId,
 			rating,
 			tags: persona ? ['CLEAR', 'ACTIONABLE'] : tagsFor(rating),
 			reviewOutcome: review.statusAfter,

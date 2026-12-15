@@ -57774,43 +57774,10 @@ export const schema = {
       },
       {
         "kind": "OBJECT",
-        "name": "ReviewFeedbackReviewer",
+        "name": "ReviewFeedbackReviewerSpread",
         "fields": [
           {
-            "name": "average",
-            "type": {
-              "kind": "SCALAR",
-              "name": "Float",
-              "ofType": null
-            },
-            "args": []
-          },
-          {
-            "name": "code",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "String",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "count",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "Int",
-                "kind": "SCALAR",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "distribution",
+            "name": "averageHistogram",
             "type": {
               "kind": "LIST",
               "ofType": {
@@ -57825,11 +57792,38 @@ export const schema = {
             "args": []
           },
           {
-            "name": "shown",
+            "name": "averageSpread",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "highestAverage",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "lowestAverage",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "minRatings",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
-                "name": "Boolean",
+                "name": "Int",
                 "kind": "SCALAR",
                 "ofType": null
               }
@@ -57837,19 +57831,46 @@ export const schema = {
             "args": []
           },
           {
-            "name": "topTags",
+            "name": "minReviewers",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ReviewFeedbackTag",
-                    "kind": "ENUM",
-                    "ofType": null
-                  }
-                }
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "reviewerEffect",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "reviewers",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "shown",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
               }
             },
             "args": []
@@ -57952,6 +57973,24 @@ export const schema = {
             "args": []
           },
           {
+            "name": "lowerQuartile",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "median",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "minCount",
             "type": {
               "kind": "NON_NULL",
@@ -57976,19 +58015,13 @@ export const schema = {
             "args": []
           },
           {
-            "name": "reviewers",
+            "name": "reviewerSpread",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "ReviewFeedbackReviewer",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
+                "name": "ReviewFeedbackReviewerSpread",
+                "kind": "OBJECT",
+                "ofType": null
               }
             },
             "args": []
@@ -58002,6 +58035,15 @@ export const schema = {
                 "kind": "SCALAR",
                 "ofType": null
               }
+            },
+            "args": []
+          },
+          {
+            "name": "standardDeviation",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
             },
             "args": []
           },
@@ -58020,6 +58062,15 @@ export const schema = {
                   }
                 }
               }
+            },
+            "args": []
+          },
+          {
+            "name": "upperQuartile",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
             },
             "args": []
           }

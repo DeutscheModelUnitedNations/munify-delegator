@@ -946,15 +946,36 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	// Anonymous helpfulness ratings (`docs/architecture/review-feedback.md`): figures of groups
-	// of at least three ratings, reviewers only as pseudonymous codes; nothing names a person.
+	// of at least three ratings; the spread between reviewers names nobody.
 	ReviewFeedbackStatistics: {
-		visible: ['average', 'count', 'distribution', 'minCount', 'rateableReviews', 'shown']
+		visible: [
+			'average',
+			'count',
+			'distribution',
+			'lowerQuartile',
+			'median',
+			'minCount',
+			'rateableReviews',
+			'shown',
+			'standardDeviation',
+			'upperQuartile'
+		]
 	},
 	ReviewFeedbackGroup: {
 		visible: ['average', 'count', 'distribution', 'label', 'shown']
 	},
-	ReviewFeedbackReviewer: {
-		visible: ['average', 'code', 'count', 'distribution', 'shown', 'topTags']
+	ReviewFeedbackReviewerSpread: {
+		visible: [
+			'averageHistogram',
+			'averageSpread',
+			'highestAverage',
+			'lowestAverage',
+			'minRatings',
+			'minReviewers',
+			'reviewerEffect',
+			'reviewers',
+			'shown'
+		]
 	},
 	ReviewFeedbackTagCount: {
 		visible: ['count', 'tag']

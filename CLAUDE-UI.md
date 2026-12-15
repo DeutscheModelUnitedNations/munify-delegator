@@ -117,8 +117,11 @@ each review with feedback in `PaperHistory` for the paper's authors (`Paperrevie
 `OPEN`/`RATED`; `NOT_ASKED` renders nothing). One click on five labelled buttons (1–5, `aria-label`
 "n von 5: label") rates it; then optional tag chips (`aria-pressed`) with Skip/Send; `RATED` shows
 only a thank-you, never the value. Its statistics: `team/stats/widgets/ReviewFeedbackStats.svelte`
-(chapter `reviewFeedback` of the papers topic, `readReviewFeedback` only, restricted alert
-otherwise). See `docs/architecture/review-feedback.md`.
+(chapter `reviewFeedback` of the papers topic, everyone on the statistics page): key figures,
+distribution, tags (withheld below the threshold), `ReviewerSpreadCard.svelte` (spread between
+reviewers, histogram of their averages, reviewer effect; a pending note until enough reviewers),
+group tables, weekly chart (a table for a single week). Never a reviewer. See
+`docs/architecture/review-feedback.md`.
 
 ## A Second Paper on the Same Topic
 

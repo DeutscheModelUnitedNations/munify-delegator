@@ -9454,7 +9454,7 @@ type Query {
   ): [ReviewDraftInProgress!]!
 
   """
-  How helpful the authors found the conference's reviews, by reviewer pseudonym, outcome, paper type and week. Project management and content leads only; FORBIDDEN for anybody else.
+  How helpful the authors found the conference's reviews: overall figures, the spread between reviewers (nobody named), and breakdowns by outcome, paper type and week. For the team (FORBIDDEN otherwise), like the rest of the statistics.
   """
   reviewFeedbackStatistics(conferenceId: ID!): ReviewFeedbackStatistics!
 
@@ -9824,31 +9824,35 @@ type ReviewFeedbackGroup {
   label: String!
 
   """
-  Whether average and distribution are given: only from `minCount` ratings on (and, for breakdowns, of two reviewers or more).
+  Whether average and distribution are given: from `minCount` ratings of two reviewers or more on, and only while the hidden groups together cannot be worked out from the rest.
   """
   shown: Boolean!
 }
 
 """
-The ratings of one reviewer, by pseudonym: a code from a keyed hash, the same throughout a conference, which says nothing about who it is.
+How far the reviewers' feedback differs in helpfulness, without naming anybody: over reviewers with at least `minRatings` ratings, shown from `minReviewers` such reviewers on.
 """
-type ReviewFeedbackReviewer {
-  average: Float
-  code: String!
+type ReviewFeedbackReviewerSpread {
+  """
+  How many reviewers' averages fall into each half point from 1 to 5 ([1, 1.5), [1.5, 2), …, [4.5, 5]).
+  """
+  averageHistogram: [Int!]
 
-  """Ratings in the group."""
-  count: Int!
-
-  """How many rated 1, 2, 3, 4 and 5."""
-  distribution: [Int!]
+  """Standard deviation of the reviewers' averages."""
+  averageSpread: Float
+  highestAverage: Float
+  lowestAverage: Float
+  minRatings: Int!
+  minReviewers: Int!
 
   """
-  Whether average and distribution are given: only from `minCount` ratings on (and, for breakdowns, of two reviewers or more).
+  Share of the variance of the ratings that lies between reviewers (ICC(1), 0 to 1): near 0 the feedback is about equally helpful whoever wrote it.
   """
+  reviewerEffect: Float
+
+  """Reviewers with at least `minRatings` ratings."""
+  reviewers: Int!
   shown: Boolean!
-
-  """The tags given most, at most three."""
-  topTags: [ReviewFeedbackTag!]!
 }
 
 """
@@ -9861,6 +9865,8 @@ type ReviewFeedbackStatistics {
   byWeek: [ReviewFeedbackGroup!]!
   count: Int!
   distribution: [Int!]
+  lowerQuartile: Float
+  median: Float
 
   """Groups with fewer ratings show their size only."""
   minCount: Int!
@@ -9869,11 +9875,17 @@ type ReviewFeedbackStatistics {
   Reviews with feedback (accepted or changes requested) an author could rate.
   """
   rateableReviews: Int!
+  reviewerSpread: ReviewFeedbackReviewerSpread!
 
-  """Every rated reviewer by code; those shown first, best average first."""
-  reviewers: [ReviewFeedbackReviewer!]!
+  """Whether the figures are given: from `minCount` ratings on."""
   shown: Boolean!
+  standardDeviation: Float
+
+  """
+  How often each tag was given, most first; empty while `shown` is false.
+  """
   tags: [ReviewFeedbackTagCount!]!
+  upperQuartile: Float
 }
 
 """Why a review helped or not, as its author tagged it after rating it."""

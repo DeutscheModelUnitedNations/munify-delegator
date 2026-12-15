@@ -7096,13 +7096,16 @@ export type ReviewFeedbackGroup = {
   shown: Boolean    
 };
 		
-export type ReviewFeedbackReviewer = {
-  average: Float | null,
-  code: String,
-  count: Int,
-  distribution: Int[],
-  shown: Boolean,
-  topTags: ReviewFeedbackTag[]    
+export type ReviewFeedbackReviewerSpread = {
+  averageHistogram: Int[],
+  averageSpread: Float | null,
+  highestAverage: Float | null,
+  lowestAverage: Float | null,
+  minRatings: Int,
+  minReviewers: Int,
+  reviewerEffect: Float | null,
+  reviewers: Int,
+  shown: Boolean    
 };
 		
 export type ReviewFeedbackStatistics = {
@@ -7112,11 +7115,15 @@ export type ReviewFeedbackStatistics = {
   byWeek: () => ReviewFeedbackGroup[],
   count: Int,
   distribution: Int[],
+  lowerQuartile: Float | null,
+  median: Float | null,
   minCount: Int,
   rateableReviews: Int,
-  reviewers: () => ReviewFeedbackReviewer[],
+  reviewerSpread: () => ReviewFeedbackReviewerSpread,
   shown: Boolean,
-  tags: () => ReviewFeedbackTagCount[]    
+  standardDeviation: Float | null,
+  tags: () => ReviewFeedbackTagCount[],
+  upperQuartile: Float | null    
 };
 		
 export type ReviewFeedbackTag = "ACTIONABLE" | "CLEAR" | "ENCOURAGING" | "HARD_TO_UNDERSTAND" | "SPECIFIC" | "TOO_HARSH" | "TOO_SHORT";

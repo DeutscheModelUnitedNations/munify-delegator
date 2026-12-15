@@ -1080,9 +1080,22 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 	}),
 
 	// Anonymous by design: no review, paper or author, the reviewer only as a keyed hash
-	reviewFeedback: excluded(
-		'anonymous ratings of reviews: no link to the author, the review or the paper; the reviewer only as a keyed hash that cannot be traced back without the server secret'
-	),
+	// How helpful authors found the subject's reviews: the ratings about them, never who rated
+	reviewFeedback: exported(s.reviewFeedback, {
+		title: m.dataExportTableReviewFeedback,
+		columns: {
+			id: KEEP,
+			conferenceId: KEEP,
+			reviewerId: KEEP,
+			rating: KEEP,
+			tags: KEEP,
+			reviewOutcome: KEEP,
+			paperType: KEEP,
+			week: KEEP
+		},
+		rows: (subject) =>
+			db.select().from(s.reviewFeedback).where(eq(s.reviewFeedback.reviewerId, subject.userId))
+	}),
 	// Says that a review of one of their papers was rated, never how
 	reviewFeedbackReceipt: exported(s.reviewFeedbackReceipt, {
 		title: m.dataExportTableReviewFeedbackReceipt,

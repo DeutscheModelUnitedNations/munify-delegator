@@ -1,0 +1,84 @@
+import pg from 'pg';
+import { test, expect } from '../support/test';
+import { fixedTestUser, loginAs } from '../support/auth';
+import { reviewFeedbackFixture as fixture } from '../seed/reviewFeedback';
+
+// The author rates the review of their paper in one click, adds a reason, and the rating is final;
+// it is stored with the reviewer but no paper, review or author. Project management reads the
+// statistics, which hold back what a single rating would give away and name no reviewer.
+// One flow, in order: each step needs the last.
+
+const C = fixture.conferenceId;
+const paperUrl = `/dashboard/${C}/paperhub/${fixture.paperId}`;
+const statsUrl = `/dashboard/${C}/team/stats/papers`;
+
+async function sql<Row extends Record<string, unknown>>(statement: string, values: unknown[] = []) {
+	const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+	await client.connect();
+	try {
+		return (await client.query<Row>(statement, values)).rows;
+	} finally {
+		await client.end();
+	}
+}
+
+test.describe.configure({ mode: 'serial' });
+
+test.describe('review helpfulness survey', () => {
+	test('the author rates the review and names a reason', async ({ page }) => {
+		await loginAs(page, fixedTestUser(fixture.people.author), { startUrl: paperUrl });
+
+		const survey = page.getByTestId('review-helpfulness-survey');
+		await expect(survey).toBeVisible({ timeout: 30_000 });
+		await survey.getByRole('button', { name: /^4 (von|of) 5/ }).click();
+
+		const tags = page.getByTestId('review-helpfulness-tags');
+		await expect(tags).toBeVisible();
+		await expect(survey).toBeHidden();
+		const send = tags.getByRole('button', { name: /^(senden|send)$/i });
+		await expect(send).toBeDisabled();
+		const clear = tags.getByRole('button', { name: /klar formuliert|clear/i });
+		await clear.click();
+		await expect(clear).toHaveAttribute('aria-pressed', 'true');
+		await send.click();
+		await expect(page.getByTestId('review-helpfulness-rated')).toBeVisible();
+
+		await expect
+			.poll(async () =>
+				sql<{ rating: number; tags: string[]; reviewer: string }>(
+					`SELECT rating, tags, reviewer_id AS reviewer FROM review_feedback
+					 WHERE conference_id = $1`,
+					[C]
+				)
+			)
+			.toEqual([{ rating: 4, tags: ['CLEAR'], reviewer: fixture.people.reviewer }]);
+		const receipts = await sql('SELECT 1 FROM review_feedback_receipt WHERE paper_review_id = $1', [
+			fixture.reviewId
+		]);
+		expect(receipts).toHaveLength(1);
+	});
+
+	test('after a reload the rating is final and not shown back', async ({ page }) => {
+		await loginAs(page, fixedTestUser(fixture.people.author), { startUrl: paperUrl });
+		const rated = page.getByTestId('review-helpfulness-rated');
+		await expect(rated).toBeVisible({ timeout: 30_000 });
+		await expect(rated).not.toContainText('4');
+		await expect(page.getByTestId('review-helpfulness-survey')).toBeHidden();
+	});
+
+	test('the statistics hold back a single rating and name no reviewer', async ({ page }) => {
+		await loginAs(page, fixedTestUser(fixture.people.manager), { startUrl: statsUrl });
+		const stats = page.getByTestId('review-feedback-stats');
+		await expect(stats).toBeVisible({ timeout: 30_000 });
+		await expect(stats.getByText(/unter 3|under 3/).first()).toBeVisible();
+		await expect(page.getByTestId('review-feedback-spread-pending')).toBeVisible();
+		await expect(page.getByTestId('review-feedback-spread')).toBeHidden();
+		await expect(stats).not.toContainText(fixture.people.reviewer);
+	});
+
+	test('the reviewer cannot rate their own review', async ({ page }) => {
+		await loginAs(page, fixedTestUser(fixture.people.reviewer), { startUrl: paperUrl });
+		await expect(page.getByText('Klar begründet, gut gemacht.')).toBeVisible({ timeout: 30_000 });
+		await expect(page.getByTestId('review-helpfulness-survey')).toBeHidden();
+	});
+});

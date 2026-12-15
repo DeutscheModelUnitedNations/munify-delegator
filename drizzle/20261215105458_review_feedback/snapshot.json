@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "cf757d9a-2fbd-4925-845d-efe759646c42",
+  "id": "b04114fa-2cd3-44ea-8a8b-606d92c951a2",
   "prevIds": [
     "dbdfab8a-dc04-486e-b47b-2b906e0a1d4e"
   ],
@@ -104,6 +104,26 @@
       ]
     },
     {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "review_feedback",
+        "review_feedback_reviewer_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.review_feedback_reviewer_id_idx",
+        "n|idx|public.review_feedback_reviewer_id_idx",
+        "e|idx|public.review_feedback_reviewer_id_idx",
+        "n|rel|public.review_feedback_reviewer_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.review_feedback",
+        "n|sch|public",
+        "n|col|public.review_feedback.reviewer_id"
+      ]
+    },
+    {
       "statementType": "create_fk",
       "statementTarget": [
         "table",
@@ -124,6 +144,29 @@
         "n|col|public.review_feedback.conference_id",
         "n|col|public.conference.id",
         "e|uniqueness|public.conference.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_feedback"
+      ],
+      "writes": [
+        "s|fk|public.review_feedback.review_feedback_reviewer_id_user_id_fkey",
+        "n|fk|public.review_feedback.review_feedback_reviewer_id_user_id_fkey",
+        "e|fk|public.review_feedback.review_feedback_reviewer_id_user_id_fkey",
+        "n|con|public.review_feedback.review_feedback_reviewer_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.review_feedback",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.review_feedback.reviewer_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
       ]
     },
     {
@@ -239,10 +282,10 @@
       "row": {
         "schema": "public",
         "table": "review_feedback",
-        "name": "reviewer_key",
+        "name": "reviewer_id",
         "type": "text",
         "typeSchema": null,
-        "notNull": true,
+        "notNull": false,
         "dimensions": 0,
         "default": null,
         "generated": null,
@@ -375,6 +418,30 @@
       "row": {
         "schema": "public",
         "table": "review_feedback",
+        "name": "review_feedback_reviewer_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "reviewer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
         "name": "review_feedback_conference_id_conference_id_fkey",
         "nameExplicit": false,
         "columns": [
@@ -387,6 +454,26 @@
         ],
         "onUpdate": "CASCADE",
         "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "review_feedback_reviewer_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reviewer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
         "entityType": "fks"
       }
     },

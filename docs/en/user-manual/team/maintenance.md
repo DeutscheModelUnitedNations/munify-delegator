@@ -79,7 +79,7 @@ Money and post on their way are always current; they do not wait for the regular
 
 - **Paper Overview**: all papers by type, status and committee, and how many are **With Reviews** and **Without Reviews**. While there are no papers, it says there is no data.
 - **Papers by committee**: how many papers each committee has, most first.
-- **How helpful is the feedback?**: how authors rated the reviews they received, anonymously and per reviewer code. Only project management and content leads see it; see [How helpful is the feedback?](./paper-hub#review-feedback).
+- **How helpful is the feedback?**: how authors rated the reviews they received, anonymously, with how far reviewers differ (nobody named); see [How helpful is the feedback?](./paper-hub#review-feedback).
 
 ### Messages {#statistics-messages}
 

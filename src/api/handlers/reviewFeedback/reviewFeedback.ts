@@ -7,12 +7,14 @@ import {
 	reviewFeedbackTagsSchema,
 	reviewRatingSchema
 } from './reviewFeedbackService';
+import { assertCanRateReview, registerReviewFeedbackAbilities } from './reviewFeedbackPermissions';
+import { assertCanReadStatistics } from '#api/handlers/statistics/statisticsPermissions';
+import type { ReviewerSpread as ReviewerSpreadShape } from './reviewFeedbackStatistics';
 import {
-	assertCanRateReview,
-	assertCanReadReviewFeedback,
-	registerReviewFeedbackAbilities
-} from './reviewFeedbackPermissions';
-import { REVIEW_FEEDBACK_TAGS } from '#lib/helpers/reviewFeedback';
+	REVIEWER_SPREAD_MIN_RATINGS,
+	REVIEWER_SPREAD_MIN_REVIEWERS,
+	REVIEW_FEEDBACK_TAGS
+} from '#lib/helpers/reviewFeedback';
 
 registerReviewFeedbackAbilities();
 
@@ -33,38 +35,14 @@ export const HelpfulnessFeedbackStateEnum = schemaBuilder.enumType('HelpfulnessF
 	} as const
 });
 
-type RatingGroup = {
-	count: number;
-	shown: boolean;
-	average: number | null;
-	distribution: number[] | null;
-};
-
-type RatingFieldBuilder<Shape extends RatingGroup> = PothosSchemaTypes.ObjectFieldBuilder<
-	(typeof schemaBuilder)['$inferSchemaTypes'],
-	Shape
->;
-
-/** The fields every group of ratings has: its size, and average and distribution once shown. */
-function ratingGroupFields<Shape extends RatingGroup>(t: RatingFieldBuilder<Shape>) {
-	return {
-		count: t.int({ description: 'Ratings in the group.', resolve: (row) => row.count }),
-		shown: t.boolean({
-			description:
-				'Whether average and distribution are given: only from `minCount` ratings on (and, for breakdowns, of two reviewers or more).',
-			resolve: (row) => row.shown
-		}),
-		average: t.float({ nullable: true, resolve: (row) => row.average }),
-		distribution: t.intList({
-			nullable: true,
-			description: 'How many rated 1, 2, 3, 4 and 5.',
-			resolve: (row) => row.distribution
-		})
-	};
-}
-
 const ReviewFeedbackGroup = schemaBuilder
-	.objectRef<RatingGroup & { label: string }>('ReviewFeedbackGroup')
+	.objectRef<{
+		label: string;
+		count: number;
+		shown: boolean;
+		average: number | null;
+		distribution: number[] | null;
+	}>('ReviewFeedbackGroup')
 	.implement({
 		description: 'Ratings grouped by one attribute: an outcome, a paper type or a week.',
 		fields: (t) => ({
@@ -72,24 +50,46 @@ const ReviewFeedbackGroup = schemaBuilder
 				description:
 					'The outcome (paper status), the paper type, or the week (ISO date of its Monday).'
 			}),
-			...ratingGroupFields(t)
+			count: t.exposeInt('count', { description: 'Ratings in the group.' }),
+			shown: t.exposeBoolean('shown', {
+				description:
+					'Whether average and distribution are given: from `minCount` ratings of two reviewers or more on, and only while the hidden groups together cannot be worked out from the rest.'
+			}),
+			average: t.exposeFloat('average', { nullable: true }),
+			distribution: t.exposeIntList('distribution', {
+				nullable: true,
+				description: 'How many rated 1, 2, 3, 4 and 5.'
+			})
 		})
 	});
 
-const ReviewFeedbackReviewer = schemaBuilder
-	.objectRef<RatingGroup & { code: string; topTags: (typeof REVIEW_FEEDBACK_TAGS)[number][] }>(
-		'ReviewFeedbackReviewer'
-	)
+const ReviewerSpread = schemaBuilder
+	.objectRef<ReviewerSpreadShape>('ReviewFeedbackReviewerSpread')
 	.implement({
 		description:
-			'The ratings of one reviewer, by pseudonym: a code from a keyed hash, the same throughout a conference, which says nothing about who it is.',
+			"How far the reviewers' feedback differs in helpfulness, without naming anybody: over reviewers with at least `minRatings` ratings, shown from `minReviewers` such reviewers on.",
 		fields: (t) => ({
-			code: t.exposeString('code'),
-			...ratingGroupFields(t),
-			topTags: t.field({
-				type: [ReviewFeedbackTagEnum],
-				description: 'The tags given most, at most three.',
-				resolve: (row) => row.topTags
+			minRatings: t.int({ resolve: () => REVIEWER_SPREAD_MIN_RATINGS }),
+			minReviewers: t.int({ resolve: () => REVIEWER_SPREAD_MIN_REVIEWERS }),
+			reviewers: t.exposeInt('reviewers', {
+				description: 'Reviewers with at least `minRatings` ratings.'
+			}),
+			shown: t.exposeBoolean('shown'),
+			averageSpread: t.exposeFloat('averageSpread', {
+				nullable: true,
+				description: "Standard deviation of the reviewers' averages."
+			}),
+			lowestAverage: t.exposeFloat('lowestAverage', { nullable: true }),
+			highestAverage: t.exposeFloat('highestAverage', { nullable: true }),
+			averageHistogram: t.exposeIntList('averageHistogram', {
+				nullable: true,
+				description:
+					"How many reviewers' averages fall into each half point from 1 to 5 ([1, 1.5), [1.5, 2), …, [4.5, 5])."
+			}),
+			reviewerEffect: t.exposeFloat('reviewerEffect', {
+				nullable: true,
+				description:
+					'Share of the variance of the ratings that lies between reviewers (ICC(1), 0 to 1): near 0 the feedback is about equally helpful whoever wrote it.'
 			})
 		})
 	});
@@ -120,15 +120,31 @@ const ReviewFeedbackStatistics = schemaBuilder
 				description: 'Reviews with feedback (accepted or changes requested) an author could rate.'
 			}),
 			count: t.int({ resolve: (stats) => stats.overall.count }),
-			shown: t.boolean({ resolve: (stats) => stats.overall.shown }),
-			average: t.float({ nullable: true, resolve: (stats) => stats.overall.average }),
-			distribution: t.intList({ nullable: true, resolve: (stats) => stats.overall.distribution }),
-			tags: t.field({ type: [ReviewFeedbackTagCount], resolve: (stats) => stats.tags }),
-			reviewers: t.field({
-				type: [ReviewFeedbackReviewer],
-				description: 'Every rated reviewer by code; those shown first, best average first.',
-				resolve: (stats) => stats.reviewers
+			shown: t.boolean({
+				description: 'Whether the figures are given: from `minCount` ratings on.',
+				resolve: (stats) => stats.overall.shown
 			}),
+			average: t.float({ nullable: true, resolve: (stats) => stats.overall.summary?.average }),
+			median: t.float({ nullable: true, resolve: (stats) => stats.overall.summary?.median }),
+			standardDeviation: t.float({
+				nullable: true,
+				resolve: (stats) => stats.overall.summary?.standardDeviation
+			}),
+			lowerQuartile: t.float({
+				nullable: true,
+				resolve: (stats) => stats.overall.summary?.lowerQuartile
+			}),
+			upperQuartile: t.float({
+				nullable: true,
+				resolve: (stats) => stats.overall.summary?.upperQuartile
+			}),
+			distribution: t.intList({ nullable: true, resolve: (stats) => stats.overall.distribution }),
+			tags: t.field({
+				type: [ReviewFeedbackTagCount],
+				description: 'How often each tag was given, most first; empty while `shown` is false.',
+				resolve: (stats) => stats.tags
+			}),
+			reviewerSpread: t.field({ type: ReviewerSpread, resolve: (stats) => stats.reviewerSpread }),
 			byOutcome: t.field({
 				type: [ReviewFeedbackGroup],
 				resolve: (stats) =>
@@ -153,11 +169,11 @@ const ReviewFeedbackStatistics = schemaBuilder
 schemaBuilder.queryFields((t) => ({
 	reviewFeedbackStatistics: t.field({
 		description:
-			"How helpful the authors found the conference's reviews, by reviewer pseudonym, outcome, paper type and week. Project management and content leads only; FORBIDDEN for anybody else.",
+			"How helpful the authors found the conference's reviews: overall figures, the spread between reviewers (nobody named), and breakdowns by outcome, paper type and week. For the team (FORBIDDEN otherwise), like the rest of the statistics.",
 		type: ReviewFeedbackStatistics,
 		args: { conferenceId: t.arg.id({ required: true }) },
 		resolve: async (_root, args, ctx) => {
-			await assertCanReadReviewFeedback({ ctx, conferenceId: args.conferenceId });
+			await assertCanReadStatistics({ ctx, conferenceId: args.conferenceId });
 			return reviewFeedbackStatisticsOfConference(args.conferenceId);
 		}
 	})

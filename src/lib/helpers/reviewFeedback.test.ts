@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-	distributionShares,
 	isCriticalTag,
 	isRateableOutcome,
-	responseRatePercent
+	responseRatePercent,
+	reviewerEffectBand,
+	weekOf
 } from './reviewFeedback';
 
 describe('review feedback helpers', () => {
@@ -25,8 +26,17 @@ describe('review feedback helpers', () => {
 		expect(responseRatePercent({ rated: 5, rateable: 4 })).toBe(100);
 	});
 
-	it('turns a distribution into shares', () => {
-		expect(distributionShares([0, 0, 0, 0, 0])).toEqual([0, 0, 0, 0, 0]);
-		expect(distributionShares([1, 0, 1, 0, 2])).toEqual([25, 0, 25, 0, 50]);
+	it('keeps only the Monday of the week, in UTC', () => {
+		expect(weekOf(new Date('2026-12-17T15:42:00Z')).toISOString()).toBe('2026-12-14T00:00:00.000Z');
+		expect(weekOf(new Date('2026-12-14T00:00:01Z')).toISOString()).toBe('2026-12-14T00:00:00.000Z');
+		expect(weekOf(new Date('2026-12-20T23:59:59Z')).toISOString()).toBe('2026-12-14T00:00:00.000Z');
+	});
+
+	it('puts the reviewer effect into words by band', () => {
+		expect(reviewerEffectBand(0)).toBe('UNIFORM');
+		expect(reviewerEffectBand(0.049)).toBe('UNIFORM');
+		expect(reviewerEffectBand(0.05)).toBe('MODERATE');
+		expect(reviewerEffectBand(0.15)).toBe('STRONG');
+		expect(reviewerEffectBand(1)).toBe('STRONG');
 	});
 });

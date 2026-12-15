@@ -201,7 +201,13 @@ An [AI assistant](./ai-access#review-snippets) reads your snippets only if you a
 
 ### How helpful is the feedback? {#review-feedback}
 
-Below every review, its author is asked in one click how helpful it was (1 to 5, then optionally reasons). Project management and content leads read the results under **Statistics → Papers → How helpful is the feedback?**: the average, the distribution and the reasons, each reviewer under a code such as `R-3F9A1C`, and breakdowns by the review's outcome, paper type and week. The ratings are anonymous: they are stored without the review, the paper or the author, and a code stays the same within a conference without revealing who it stands for. Groups with fewer than three ratings show only their size; a breakdown with only one reviewer in it shows no average. The switch **Rate feedback** under **Settings → Status & features** turns the question off.
+Below every review, its author is asked in one click how helpful it was (1 to 5, then optionally reasons). The results are under **Statistics → Papers → How helpful is the feedback?** for the whole team:
+
+- **Overview**: average, median, standard deviation (how widely the ratings vary) and the middle 50 % of the ratings, plus how many reviews were rated. Below it the distribution of the ratings and the reasons given.
+- **Differences between reviewers**: whether the feedback is about equally helpful whoever writes it. It counts reviewers with at least three ratings and appears once there are three of them: the spread and range of their averages, a histogram of the averages and the **reviewer effect**, the share of the differences between ratings that comes from who wrote the review. No reviewer is named.
+- **Breakdowns** by the review's outcome, paper type and week.
+
+The ratings are anonymous: they are stored without the review, the paper or the author. Groups with fewer than three ratings show only their size, and a breakdown shows no average where it would let a hidden group be worked out. The switch **Rate feedback** under **Settings → Status & features** turns the question off.
 
 ## Exporting {#export}
 

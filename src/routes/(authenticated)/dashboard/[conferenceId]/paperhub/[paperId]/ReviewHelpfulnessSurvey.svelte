@@ -22,10 +22,8 @@
 		$props();
 
 	/** This visit's steps; the live `surveyState` turns RATED as soon as the rating is stored. */
-	type Step =
-		| { kind: 'ask' }
-		| { kind: 'tags'; rating: number; feedbackId: string }
-		| { kind: 'done'; rating: number };
+	type TagStep = { kind: 'tags'; rating: number; feedbackId: string };
+	type Step = { kind: 'ask' } | TagStep | { kind: 'done'; rating: number };
 	let step = $state<Step>({ kind: 'ask' });
 	let sending = $state(false);
 	let picked = $state<ReviewFeedbackTag[]>([]);
@@ -48,9 +46,8 @@
 		picked = picked.includes(tag) ? picked.filter((entry) => entry !== tag) : [...picked, tag];
 	}
 
-	async function sendTags() {
-		if (step.kind !== 'tags' || picked.length === 0 || sending) return;
-		const { rating, feedbackId } = step;
+	/** Sends the picked tags; its button is disabled while none is picked or a request runs. */
+	async function sendTags({ rating, feedbackId }: TagStep) {
 		sending = true;
 		try {
 			await client.mutate.addReviewFeedbackTags({
@@ -71,43 +68,31 @@
 	const questionId = $derived(`review-helpfulness-${reviewId}`);
 </script>
 
-{#if step.kind === 'ask' && surveyState === 'OPEN'}
-	<div
-		class="rounded-field border-base-300 bg-base-100 mt-2 flex flex-col gap-2 border border-dashed p-3"
-		role="group"
-		aria-labelledby={questionId}
-		data-testid="review-helpfulness-survey"
-	>
-		<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-			<p id={questionId} class="text-sm font-semibold">{m.reviewFeedbackQuestion()}</p>
-			<p class="text-base-content/60 flex items-center gap-1 text-xs">
-				<i aria-hidden="true" class="ph-duotone ph-mask-happy"></i>
-				{m.reviewFeedbackAnonymousHint()}
-			</p>
-		</div>
-		<div class="grid grid-cols-5 gap-1">
-			{#each REVIEW_RATINGS as rating (rating)}
-				<button
-					type="button"
-					class="btn btn-sm sm:btn-md h-auto min-h-0 flex-col gap-0.5 px-1 py-1.5 font-normal"
-					disabled={sending}
-					aria-label={m.reviewFeedbackRatingAria({ rating, label: reviewRatingLabel(rating) })}
-					onclick={() => rate(rating)}
-				>
-					<span class="text-base font-semibold tabular-nums">{rating}</span>
-					<span class="text-[0.65rem] leading-tight sm:text-xs">{reviewRatingLabel(rating)}</span>
-				</button>
-			{/each}
-		</div>
+{#snippet ratingButtons()}
+	<div class="grid grid-cols-5 gap-1">
+		{#each REVIEW_RATINGS as rating (rating)}
+			<button
+				type="button"
+				class="btn btn-sm sm:btn-md h-auto min-h-0 flex-col gap-0.5 px-1 py-1.5 font-normal"
+				disabled={sending}
+				aria-label={m.reviewFeedbackRatingAria({ rating, label: reviewRatingLabel(rating) })}
+				onclick={() => rate(rating)}
+			>
+				<span class="text-base font-semibold tabular-nums">{rating}</span>
+				<span class="text-[0.65rem] leading-tight sm:text-xs">{reviewRatingLabel(rating)}</span>
+			</button>
+		{/each}
 	</div>
-{:else if step.kind === 'tags'}
+{/snippet}
+
+{#snippet tagChoice(tagStep: TagStep)}
 	<div
 		class="rounded-field border-base-300 bg-base-100 mt-2 flex flex-col gap-2 border p-3"
 		data-testid="review-helpfulness-tags"
 	>
 		<p class="text-sm">
 			<i aria-hidden="true" class="ph-duotone ph-check-circle text-success"></i>
-			{m.reviewFeedbackThanksRated({ label: reviewRatingLabel(step.rating) })}
+			{m.reviewFeedbackThanksRated({ label: reviewRatingLabel(tagStep.rating) })}
 			<span class="text-base-content/70">{m.reviewFeedbackTagsQuestion()}</span>
 		</p>
 		<div class="flex flex-wrap gap-1.5">
@@ -121,6 +106,7 @@
 							: 'btn-success'
 						: 'btn-outline border-base-300'}"
 					aria-pressed={active}
+					disabled={sending}
 					onclick={() => toggle(tag)}
 				>
 					{#if active}<i aria-hidden="true" class="ph-fill ph-check"></i>{/if}
@@ -135,13 +121,33 @@
 			<button
 				type="button"
 				class="btn btn-primary btn-sm"
-				onclick={sendTags}
+				onclick={() => sendTags(tagStep)}
 				disabled={picked.length === 0 || sending}
 			>
 				{m.reviewFeedbackTagsSend()}
 			</button>
 		</div>
 	</div>
+{/snippet}
+
+{#if step.kind === 'ask' && surveyState === 'OPEN'}
+	<div
+		class="rounded-field border-base-300 bg-base-100 mt-2 flex flex-col gap-2 border border-dashed p-3"
+		role="group"
+		aria-labelledby={questionId}
+		data-testid="review-helpfulness-survey"
+	>
+		<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+			<p id={questionId} class="text-sm font-semibold">{m.reviewFeedbackQuestion()}</p>
+			<p class="text-base-content/60 flex items-center gap-1 text-xs">
+				<i aria-hidden="true" class="ph-duotone ph-mask-happy"></i>
+				{m.reviewFeedbackAnonymousHint()}
+			</p>
+		</div>
+		{@render ratingButtons()}
+	</div>
+{:else if step.kind === 'tags'}
+	{@render tagChoice(step)}
 {:else if step.kind === 'done' || surveyState === 'RATED'}
 	<p
 		class="text-base-content/60 mt-2 flex items-center gap-1 text-xs"
