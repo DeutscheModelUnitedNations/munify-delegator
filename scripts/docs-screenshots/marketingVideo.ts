@@ -98,6 +98,8 @@ type SceneContext = {
 	locale: VideoLocale;
 	/** Waits until that many seconds into the scene */
 	at: (seconds: number) => Promise<void>;
+	/** Milliseconds left until that many seconds into the scene (at least 1) */
+	left: (seconds: number) => number;
 };
 
 type Scene = {
@@ -111,7 +113,7 @@ type Scene = {
 	/** What participants see on their phone, beside the window */
 	phone?: { role: Persona; path: string };
 	/** Work before the recording starts */
-	prepare?: (ctx: Omit<SceneContext, 'at'>) => Promise<void>;
+	prepare?: (ctx: Omit<SceneContext, 'at' | 'left'>) => Promise<void>;
 	record: (ctx: SceneContext) => Promise<void>;
 };
 
@@ -511,7 +513,7 @@ const SCENES: Scene[] = [
 				}
 			}
 		},
-		record: async ({ page, t, at }) => {
+		record: async ({ page, t, at, left }) => {
 			await at(0.6);
 			await clickOn({
 				page,
@@ -525,10 +527,11 @@ const SCENES: Scene[] = [
 			await page.keyboard.press('Enter');
 			await at(8.0);
 			// The check's result, named after the person's identity check: its main action records
-			// them; a take without it fails rather than end on the empty scanner
+			// them. It must be there two seconds before the scene ends, so the click and its outcome
+			// are seen; a take without it fails rather than end on the empty scanner
 			const result = page.getByRole('region', { name: t('identityCheck') });
 			const record = result.locator('footer').locator('button.btn-primary, button.btn-success');
-			await record.first().waitFor({ state: 'visible', timeout: 3000 });
+			await record.first().waitFor({ state: 'visible', timeout: left(bars(6) - 2) });
 			await clickOn({ page, target: record.first() });
 		}
 	}
@@ -642,7 +645,8 @@ async function recordScene({
 				: undefined;
 			startedAt = now();
 			const { at } = sceneClock({ page, startedAt });
-			await scene.record({ page, phone, t, locale: options.locale, at });
+			const left = (seconds: number) => Math.max(1, (startedAt + seconds - now()) * 1000);
+			await scene.record({ page, phone, t, locale: options.locale, at, left });
 			await at(scene.duration + 0.3);
 		} catch (error) {
 			// Every recorder stops, its writes done, before the error reaches whoever retries
