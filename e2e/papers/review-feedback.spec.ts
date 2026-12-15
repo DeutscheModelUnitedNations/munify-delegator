@@ -109,8 +109,10 @@ test.describe('review helpfulness survey', () => {
 		const stats = page.getByTestId('review-feedback-stats');
 		await expect(stats).toBeVisible({ timeout: 30_000 });
 		await expect(stats.getByText(/unter 3|under 3/).first()).toBeVisible();
-		await expect(page.getByTestId('review-feedback-spread-pending')).toBeVisible();
-		await expect(page.getByTestId('review-feedback-spread')).toBeHidden();
+		// the card explains what is missing; the figures between reviewers stay out
+		const spread = page.getByTestId('review-feedback-spread');
+		await expect(spread.getByTestId('review-feedback-spread-pending')).toBeVisible();
+		await expect(spread.locator('.stat')).toHaveCount(0);
 		await expect(stats).not.toContainText(fixture.people.reviewer);
 	});
 
