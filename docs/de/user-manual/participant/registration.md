@@ -39,7 +39,7 @@ Links wie `/registration/<id>/create-delegation` oder ein Beitrittslink mit Code
 ## Eine Delegation gründen {#creating-a-delegation}
 
 1. Wähle **Delegation erstellen**. Der Schritt **Infos** erklärt kurz, was das bedeutet: Ihr bewerbt euch gemeinsam, du wirst Delegationsleitung und lädst die anderen mit einem Code ein. Bist du allein oder willst nur betreuen, kommst du hier direkt zur **Einzelbewerbung** oder zu **Anmelden als Betreuer\*in**. Sonst klicke auf **Weiter**.
-2. **Schule:** Wähle deine Schule aus den Vorschlägen oder gib ihren vollständigen Namen ein. Das Feld darf auch leer bleiben.
+2. **Schule:** Wähle deine Schule aus den Vorschlägen oder gib ihren vollständigen Namen mit Ort ein (etwa „Laborschule Bielefeld“, viele Schulnamen gibt es mehrfach). Das Feld darf auch leer bleiben.
 3. **Motivation:** Warum bewirbt sich deine Delegation bei der Konferenz? Begründe auch, warum ihr gerade die gewünschten Staaten oder Rollen vertreten wollt.
 4. **Erfahrung:** Wie viel Erfahrung habt ihr mit Planspielen wie Model United Nations?
 5. Klicke auf **Delegation erstellen**.
