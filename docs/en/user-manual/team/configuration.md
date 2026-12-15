@@ -291,4 +291,10 @@ Seat planning only decides which roles exist. Who holds which seat is on the **S
 
 ## Public seat overview {#public-seats}
 
-The **Seats of the Conference** page shows which roles the conference offers, in three tabs: **Committees and Agenda Items** with each committee's agenda items, **Nations Pool** with the states and their seats, and **Non-State Actors**. It is public as long as the conference is, so it can be seen without signing in. The team reaches it through **Seats of the Conference** on its dashboard, participants through their quick links. It follows every change in the seat planning right away.
+The **Seats of the Conference** page shows which roles the conference offers. The key figures are at the top, with three sections below:
+
+- **Committees and agenda items**: a card per committee with its agenda items and the flags of the nations seated there. **More on …** opens an agenda item's teaser.
+- **Nations**: a table per regional group with each nation's seats in every committee and in total. Above it you can search by name, filter by delegation size (**How many are you?** keeps nations with at least that many seats), hide and show regional groups and filter by committees. Choosing several committees keeps only nations that sit in every one of them. **Reset filters** lifts every filter.
+- **Non-State Actors**: a card per actor with its description and number of seats.
+
+The page is public as long as the conference is, so it can be seen without signing in. The team reaches it through **Seats of the Conference** on its dashboard, participants through their quick links. It follows every change in the seat planning right away.

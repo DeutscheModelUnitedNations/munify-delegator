@@ -291,4 +291,10 @@ Die Sitzplanung legt nur fest, welche Rollen es gibt. Wer welchen Platz hat, zei
 
 ## Öffentliche Übersicht der Plätze {#public-seats}
 
-Die Seite **Plätze der Konferenz** zeigt, welche Rollen die Konferenz anbietet, in drei Reitern: **Gremien und Themen** mit den Themen jedes Gremiums, **Länderpool** mit den Staaten und ihren Sitzen und **Nichtstaatliche Akteure**. Sie ist öffentlich, solange die Konferenz es ist, also auch ohne Anmeldung zu sehen. Das Team erreicht sie über **Plätze der Konferenz** auf seinem Dashboard, Teilnehmende über ihren Schnellzugriff. Sie folgt jeder Änderung der Sitzplanung sofort.
+Die Seite **Plätze der Konferenz** zeigt, welche Rollen die Konferenz anbietet. Oben stehen die wichtigsten Zahlen, darunter drei Abschnitte:
+
+- **Gremien und Themen**: eine Karte je Gremium mit seinen Themen und den Flaggen der Länder, die dort sitzen. **Mehr zu …** öffnet den Teaser eines Themas.
+- **Länder**: eine Tabelle je regionaler Gruppe mit den Plätzen jedes Landes in jedem Gremium und insgesamt. Darüber lässt sich nach Namen suchen, nach Delegationsgröße filtern (**Wie viele seid ihr?** zeigt nur Länder mit mindestens so vielen Plätzen), regionale Gruppen aus- und einblenden und nach Gremien filtern. Wer mehrere Gremien wählt, sieht nur Länder, die in jedem davon sitzen. **Filter zurücksetzen** hebt alle Filter auf.
+- **Nichtstaatliche Akteure**: eine Karte je Akteur mit Beschreibung und Zahl der Plätze.
+
+Die Seite ist öffentlich, solange die Konferenz es ist, also auch ohne Anmeldung zu sehen. Das Team erreicht sie über **Plätze der Konferenz** auf seinem Dashboard, Teilnehmende über ihren Schnellzugriff. Sie folgt jeder Änderung der Sitzplanung sofort.
