@@ -224,6 +224,7 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 				nsaWorkingPapers: nullToUndefined(args.nsaWorkingPapers),
 				nationPositionPapers: nullToUndefined(args.nationPositionPapers),
 				nationWorkingPapers: nullToUndefined(args.nationWorkingPapers),
+				reviewFeedbackSurvey: nullToUndefined(args.reviewFeedbackSurvey),
 				showCalendar: nullToUndefined(args.showCalendar),
 				messagingEnabled: nullToUndefined(args.messagingEnabled),
 				groupChatsEnabled: nullToUndefined(args.groupChatsEnabled),
@@ -309,6 +310,7 @@ const featureColumns = {
 	messagingEnabled: schema.conference.messagingEnabled,
 	groupChatsEnabled: schema.conference.groupChatsEnabled,
 	guidePublished: schema.conference.guidePublished,
+	reviewFeedbackSurvey: schema.conference.reviewFeedbackSurvey,
 	feeAmount: schema.conference.feeAmount,
 	currency: schema.conference.currency,
 	bankAccountHolder: schema.conference.bankAccountHolder,
@@ -365,7 +367,8 @@ function featureState({ row, content }: { row: FeatureRow; content: ConferenceFe
 		showCalendar: row.showCalendar,
 		messagingEnabled: row.messagingEnabled,
 		groupChatsEnabled: row.groupChatsEnabled,
-		guidePublished: row.guidePublished
+		guidePublished: row.guidePublished,
+		reviewFeedbackSurvey: row.reviewFeedbackSurvey
 	};
 	const facts: ConferenceFeatureFacts = {
 		...content,

@@ -123,6 +123,12 @@ For every review the conference can send the email **New feedback on “…”**
 
 To compare two versions, click **Compare with another version** on one version, then on a second one. A window shows the differences.
 
+### Rating feedback {#rate-feedback}
+
+Below each review DELEGATOR asks: **How helpful was this feedback for you?** One click from 1 (**Not helpful**) to 5 (**Very helpful**) is enough. Afterwards you can pick reasons such as **Specific** or **Too short** and **Send**, or **Skip**. You rate each review once; the rating cannot be changed afterwards.
+
+The rating is anonymous: it is stored without you, your paper or the review. Later even you only see that you rated it. The team sees only averages, to improve its feedback. Reviews marked **No review** are not rated.
+
 ## Who sees what {#who-sees-what}
 
 - **You** see all your papers with every version and all feedback, drafts included.

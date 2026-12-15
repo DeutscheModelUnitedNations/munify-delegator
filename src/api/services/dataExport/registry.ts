@@ -1079,6 +1079,34 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.where(inArray(s.paperReviewDraft.paperId, subject.paperIds))
 	}),
 
+	// Anonymous by design: no review, paper or author, the reviewer only as a keyed hash
+	reviewFeedback: excluded(
+		'anonymous ratings of reviews: no link to the author, the review or the paper; the reviewer only as a keyed hash that cannot be traced back without the server secret'
+	),
+	// Says that a review of one of their papers was rated, never how
+	reviewFeedbackReceipt: exported(s.reviewFeedbackReceipt, {
+		title: m.dataExportTableReviewFeedbackReceipt,
+		columns: { paperReviewId: KEEP },
+		rows: async (subject) => {
+			if (subject.paperIds.length === 0) return [];
+			const reviews = await db
+				.select({ id: s.paperReview.id })
+				.from(s.paperReview)
+				.innerJoin(s.paperVersion, eq(s.paperVersion.id, s.paperReview.paperVersionId))
+				.where(inArray(s.paperVersion.paperId, subject.paperIds));
+			if (reviews.length === 0) return [];
+			return db
+				.select()
+				.from(s.reviewFeedbackReceipt)
+				.where(
+					inArray(
+						s.reviewFeedbackReceipt.paperReviewId,
+						reviews.map((review) => review.id)
+					)
+				);
+		}
+	}),
+
 	// --- Messages --------------------------------------------------------------------------------
 	chat: exported(s.chat, {
 		title: m.dataExportTableChat,

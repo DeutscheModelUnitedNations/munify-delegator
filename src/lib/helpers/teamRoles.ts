@@ -56,6 +56,15 @@ export const GUIDE_ROLES = [
 	'CONTENT_LEAD'
 ] as const satisfies readonly TeamroleEnum[];
 
+/**
+ * Roles that read how helpful the authors found the reviews (`reviewFeedbackStatistics`), by
+ * reviewer pseudonym: the conference's leadership and the content lead, who coordinates reviewing.
+ */
+export const REVIEW_FEEDBACK_ROLES = [
+	'PROJECT_MANAGEMENT',
+	'CONTENT_LEAD'
+] as const satisfies readonly TeamroleEnum[];
+
 /** Only the conference's leadership. */
 export const PROJECT_MANAGEMENT_ROLES = [
 	'PROJECT_MANAGEMENT'
@@ -76,7 +85,8 @@ export type TeamPermission =
 	| 'editConferenceContent'
 	| 'manageConference'
 	| 'manageTableViews'
-	| 'editGuide';
+	| 'editGuide'
+	| 'readReviewFeedback';
 
 /** The roles each team permission is granted to (`rolesWithTeamPermission`); undefined for any. */
 const TEAM_PERMISSION_ROLES: Record<TeamPermission, readonly TeamroleEnum[] | undefined> = {
@@ -93,7 +103,9 @@ const TEAM_PERMISSION_ROLES: Record<TeamPermission, readonly TeamroleEnum[] | un
 	manageConference: PROJECT_MANAGEMENT_ROLES,
 	// saving, changing and deleting the conference's shared views of the team's tables
 	manageTableViews: PARTICIPANT_CARE_ROLES,
-	editGuide: GUIDE_ROLES
+	editGuide: GUIDE_ROLES,
+	// the anonymous ratings of the reviews, by reviewer pseudonym (`reviewFeedbackStatistics`)
+	readReviewFeedback: REVIEW_FEEDBACK_ROLES
 };
 
 /** The team roles that hold `permission`, or undefined when every team role does. */

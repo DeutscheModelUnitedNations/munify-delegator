@@ -199,6 +199,10 @@ An [AI assistant](./ai-access#review-snippets) reads your snippets only if you a
 - **Reviewer Leaderboard:** the ten people who most often reviewed a paper first, under made-up names. Your own row is marked **You**.
 - **Detailed Paper Statistics:** the papers by status, type and committee, the review progress and the acceptance rate. Below, **Papers over time by committee** shows in 3D where each committee's papers stood week by week: committees along the front, weeks going back, stacked by status. Yellow is what still waits for feedback. **Show as table** gives the figures of all committees per week.
 
+### How helpful is the feedback? {#review-feedback}
+
+Below every review, its author is asked in one click how helpful it was (1 to 5, then optionally reasons). Project management and content leads read the results under **Statistics → Papers → How helpful is the feedback?**: the average, the distribution and the reasons, each reviewer under a code such as `R-3F9A1C`, and breakdowns by the review's outcome, paper type and week. The ratings are anonymous: they are stored without the review, the paper or the author, and a code stays the same within a conference without revealing who it stands for. Groups with fewer than three ratings show only their size; a breakdown with only one reviewer in it shows no average. The switch **Rate feedback** under **Settings → Status & features** turns the question off.
+
 ## Exporting {#export}
 
 On a paper's page, **Export PDF** or **Export Typst** downloads it. A working paper is set as a resolution with its header, every other paper as a text document in the conference's design (logo, accent colour of the conference series). The export takes the text currently in the editor, including unsaved changes in edit mode. **Copy text** puts the text on the clipboard, for example to paste it into another program while reviewing; a resolution with its numbering and structure as in the PDF.

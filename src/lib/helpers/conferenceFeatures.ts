@@ -12,7 +12,8 @@ export const CONFERENCE_FEATURES = [
 	'showCalendar',
 	'messagingEnabled',
 	'groupChatsEnabled',
-	'guidePublished'
+	'guidePublished',
+	'reviewFeedbackSurvey'
 ] as const;
 export type ConferenceFeature = (typeof CONFERENCE_FEATURES)[number];
 
@@ -83,7 +84,8 @@ export function missingFeatureRequirements(
 		showCalendar: unmet([['calendarDay', facts.hasCalendarDay]]),
 		messagingEnabled: [],
 		groupChatsEnabled: [],
-		guidePublished: unmet([['publishedGuide', facts.hasPublishedGuide]])
+		guidePublished: unmet([['publishedGuide', facts.hasPublishedGuide]]),
+		reviewFeedbackSurvey: []
 	};
 }
 

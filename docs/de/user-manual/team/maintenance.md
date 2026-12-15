@@ -79,6 +79,7 @@ Geld und Post unterwegs sind immer aktuell, sie warten nicht auf die regelmäßi
 
 - **Paper-Übersicht**: alle Papiere nach Typ, Status und Gremium, und wie viele **Mit Feedback** und **Ohne Feedback** sind. Solange es keine Papiere gibt, steht dort, dass keine Daten vorliegen.
 - **Papiere nach Gremium**: wie viele Papiere es je Gremium gibt, die meisten zuerst.
+- **Wie hilfreich ist das Feedback?**: wie Autor\*innen das erhaltene Feedback bewertet haben, anonym und je Reviewer-Kürzel. Nur Projektleitung und Inhaltsleitung sehen es, siehe [Wie hilfreich ist das Feedback?](./paper-hub#review-feedback).
 
 ### Nachrichten {#statistics-messages}
 

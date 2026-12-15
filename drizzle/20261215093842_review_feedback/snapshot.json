@@ -1,0 +1,450 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "cf757d9a-2fbd-4925-845d-efe759646c42",
+  "prevIds": [
+    "dbdfab8a-dc04-486e-b47b-2b906e0a1d4e"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "review_feedback_tag"
+      ],
+      "writes": [
+        "s|enum|public.review_feedback_tag",
+        "n|enum|public.review_feedback_tag",
+        "e|enum|public.review_feedback_tag",
+        "n|type|public.review_feedback_tag"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_feedback"
+      ],
+      "writes": [
+        "s|tbl|public.review_feedback",
+        "n|tbl|public.review_feedback",
+        "e|tbl|public.review_feedback",
+        "n|rel|public.review_feedback",
+        "n|type|public.review_feedback",
+        "n|rel|public.review_feedback_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.review_feedback_tag",
+        "n|enum|public.paper_status",
+        "n|enum|public.paper_type"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_feedback_receipt"
+      ],
+      "writes": [
+        "s|tbl|public.review_feedback_receipt",
+        "n|tbl|public.review_feedback_receipt",
+        "e|tbl|public.review_feedback_receipt",
+        "n|rel|public.review_feedback_receipt",
+        "n|type|public.review_feedback_receipt",
+        "n|rel|public.review_feedback_receipt_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "conference",
+        "review_feedback_survey"
+      ],
+      "writes": [
+        "s|col|public.conference.review_feedback_survey",
+        "n|col|public.conference.review_feedback_survey",
+        "e|col|public.conference.review_feedback_survey"
+      ],
+      "reads": [
+        "n|tbl|public.conference",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "review_feedback",
+        "review_feedback_conference_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.review_feedback_conference_id_idx",
+        "n|idx|public.review_feedback_conference_id_idx",
+        "e|idx|public.review_feedback_conference_id_idx",
+        "n|rel|public.review_feedback_conference_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.review_feedback",
+        "n|sch|public",
+        "n|col|public.review_feedback.conference_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_feedback"
+      ],
+      "writes": [
+        "s|fk|public.review_feedback.review_feedback_conference_id_conference_id_fkey",
+        "n|fk|public.review_feedback.review_feedback_conference_id_conference_id_fkey",
+        "e|fk|public.review_feedback.review_feedback_conference_id_conference_id_fkey",
+        "n|con|public.review_feedback.review_feedback_conference_id_conference_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.review_feedback",
+        "n|sch|public",
+        "n|tbl|public.conference",
+        "n|sch|public",
+        "n|col|public.review_feedback.conference_id",
+        "n|col|public.conference.id",
+        "e|uniqueness|public.conference.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_feedback_receipt"
+      ],
+      "writes": [
+        "s|fk|public.review_feedback_receipt.review_feedback_receipt_paper_review_id_paper_review_id_fkey",
+        "n|fk|public.review_feedback_receipt.review_feedback_receipt_paper_review_id_paper_review_id_fkey",
+        "e|fk|public.review_feedback_receipt.review_feedback_receipt_paper_review_id_paper_review_id_fkey",
+        "n|con|public.review_feedback_receipt.review_feedback_receipt_paper_review_id_paper_review_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.review_feedback_receipt",
+        "n|sch|public",
+        "n|tbl|public.paper_review",
+        "n|sch|public",
+        "n|col|public.review_feedback_receipt.paper_review_id",
+        "n|col|public.paper_review.id",
+        "e|uniqueness|public.paper_review.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "review_feedback",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "review_feedback_receipt",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "review_feedback_tag",
+        "values": [
+          "CLEAR",
+          "SPECIFIC",
+          "ACTIONABLE",
+          "ENCOURAGING",
+          "TOO_SHORT",
+          "HARD_TO_UNDERSTAND",
+          "TOO_HARSH"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "conference",
+        "name": "review_feedback_survey",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "conference_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "reviewer_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "rating",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "tags",
+        "type": "review_feedback_tag",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "review_outcome",
+        "type": "paper_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "paper_type",
+        "type": "paper_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "week",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback_receipt",
+        "name": "paper_review_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "review_feedback_conference_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conference_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "review_feedback_conference_id_conference_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "conference_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "conference",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback_receipt",
+        "name": "review_feedback_receipt_paper_review_id_paper_review_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "paper_review_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "paper_review",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "review_feedback_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback_receipt",
+        "name": "review_feedback_receipt_pkey",
+        "columns": [
+          "paper_review_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_feedback",
+        "name": "review_feedback_rating_range",
+        "value": "\"rating\" between 1 and 5",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

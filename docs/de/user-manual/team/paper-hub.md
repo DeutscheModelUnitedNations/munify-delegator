@@ -199,6 +199,10 @@ Ein [KI-Assistent](./ai-access#review-snippets) liest deine Textbausteine nur, w
 - **Rangliste der Bewertenden:** die zehn Personen, die am häufigsten als Erste ein Papier begutachtet haben, unter erfundenen Namen. Deine eigene Zeile ist mit **Du** markiert.
 - **Detaillierte Paper-Statistiken:** die Papiere nach Status, Typ und Gremium, der Feedback-Fortschritt und die Annahmequote. Darunter zeigt **Paper-Verlauf nach Gremium** in 3D, wo die Papiere jedes Gremiums Woche für Woche standen: vorne die Gremien, nach hinten die Wochen, gestapelt nach Status. Gelb ist, was noch auf Feedback wartet. **Als Tabelle anzeigen** nennt die Zahlen aller Gremien je Woche.
 
+### Wie hilfreich ist das Feedback? {#review-feedback}
+
+Unter jedem Feedback fragt DELEGATOR die Autor\*in mit einem Klick, wie hilfreich es war (1 bis 5, danach auf Wunsch Gründe). Projektleitung und Inhaltsleitung sehen das Ergebnis unter **Statistik → Papiere → Wie hilfreich ist das Feedback?**: Durchschnitt, Verteilung und Gründe, jede Reviewer\*in unter einem Kürzel wie `R-3F9A1C`, und die Aufteilung nach Ergebnis des Reviews, Papierart und Woche. Die Bewertungen sind anonym: Gespeichert werden sie ohne Review, Papier und Autor\*in, und ein Kürzel bleibt innerhalb einer Konferenz gleich, ohne zu verraten, für wen es steht. Gruppen mit weniger als drei Bewertungen zeigen nur ihre Größe; eine Aufteilung mit nur einer Reviewer\*in zeigt keinen Durchschnitt. Der Schalter **Feedback bewerten** unter **Einstellungen → Status & Funktionen** schaltet die Frage ab.
+
 ## Exportieren {#export}
 
 Auf der Seite eines Papiers lädst du es mit **Als PDF exportieren** oder **Typst exportieren** herunter. Ein Arbeitspapier wird als Resolution mit ihrem Kopf gesetzt, alle anderen Papiere als Textdokument im Design der Konferenz (Logo, Akzentfarbe der Konferenzreihe). Der Export nimmt den Text, der gerade im Editor steht, auch ungespeicherte Änderungen im Bearbeitungsmodus. **Text kopieren** legt den Text in die Zwischenablage, etwa um ihn beim Begutachten in ein anderes Programm einzufügen; eine Resolution mit Nummern und Gliederung wie im PDF.

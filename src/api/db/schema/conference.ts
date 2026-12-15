@@ -124,6 +124,11 @@ export const conference = snakeCase.table('conference', {
 	nsaWorkingPapers: boolean().default(false).notNull(),
 	nationPositionPapers: boolean().default(true).notNull(),
 	nationWorkingPapers: boolean().default(true).notNull(),
+	/**
+	 * Whether authors are asked below each review how helpful it was (`reviewFeedback`, anonymous;
+	 * `docs/architecture/review-feedback.md`).
+	 */
+	reviewFeedbackSurvey: boolean().default(true).notNull(),
 	emblemFileId: fileRef(),
 	linkToServicesPage: text(),
 	linkToTeamWiki: text(),

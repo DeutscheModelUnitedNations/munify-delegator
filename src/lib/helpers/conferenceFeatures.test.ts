@@ -45,7 +45,8 @@ const off: FeatureSwitches = {
 	showCalendar: false,
 	messagingEnabled: false,
 	groupChatsEnabled: false,
-	guidePublished: false
+	guidePublished: false,
+	reviewFeedbackSurvey: false
 };
 const on: FeatureSwitches = {
 	unlockPayments: true,
@@ -54,7 +55,8 @@ const on: FeatureSwitches = {
 	showCalendar: true,
 	messagingEnabled: true,
 	groupChatsEnabled: true,
-	guidePublished: true
+	guidePublished: true,
+	reviewFeedbackSurvey: true
 };
 
 describe('missingFeatureRequirements', () => {
@@ -70,7 +72,8 @@ describe('missingFeatureRequirements', () => {
 			showCalendar: ['calendarDay'],
 			messagingEnabled: [],
 			groupChatsEnabled: [],
-			guidePublished: ['publishedGuide']
+			guidePublished: ['publishedGuide'],
+			reviewFeedbackSurvey: []
 		});
 	});
 

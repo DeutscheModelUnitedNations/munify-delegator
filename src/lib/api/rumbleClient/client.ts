@@ -1963,6 +1963,7 @@ export type Conference = {
     search?: ResolutionSearchInputArgument | null | undefined,
     where?: ResolutionWhereInputArgument | null | undefined
   }) => Resolution[],
+  reviewFeedbackSurvey: Boolean,
   roles: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -2096,6 +2097,7 @@ export type ConferenceOrderInputArgument = {
   postalZip?: SortingParameter | null | undefined,
   qrCorporateDesign?: SortingParameter | null | undefined,
   registrationDeadlineGracePeriodMinutes?: SortingParameter | null | undefined,
+  reviewFeedbackSurvey?: SortingParameter | null | undefined,
   seriesId?: SortingParameter | null | undefined,
   showCalendar?: SortingParameter | null | undefined,
   startConference?: SortingParameter | null | undefined,
@@ -2205,6 +2207,7 @@ export type ConferenceWhereInputArgument = {
   qrCorporateDesign?: BooleanWhereInputArgument | null | undefined,
   registrationDeadlineGracePeriodMinutes?: IntWhereInputArgument | null | undefined,
   resolutions?: ResolutionWhereInputArgument | null | undefined,
+  reviewFeedbackSurvey?: BooleanWhereInputArgument | null | undefined,
   roles?: ConferenceroleWhereInputArgument | null | undefined,
   series?: ConferenceseriesWhereInputArgument | null | undefined,
   seriesId?: IDWhereInputArgument | null | undefined,
@@ -3735,6 +3738,8 @@ export type GuidepageversionWhereInputArgument = {
   year?: IntWhereInputArgument | null | undefined    
 };
 		
+export type HelpfulnessFeedbackState = "NOT_ASKED" | "OPEN" | "RATED";
+		
 export type HiddenChatMessage = {
   authorName: String | null,
   authorParticipantId: ID | null,
@@ -4036,6 +4041,11 @@ export type Mutation = {
     position?: Int | null | undefined,
     title: String
   }) => GuideOutlineDraftChange,
+  addReviewFeedbackTags: (p: {
+    feedbackId: ID,
+    reviewId: ID,
+    tags: ReviewFeedbackTag[]
+  }) => Boolean,
   analyzeSchoolSuggestions: (p: {
     conferenceId: ID
   }) => Boolean,
@@ -4565,6 +4575,10 @@ export type Mutation = {
   publishGuidePage: (p: {
     id: ID
   }) => Guidepage,
+  rateReview: (p: {
+    rating: Int,
+    reviewId: ID
+  }) => ID,
   receivePaymentFor: (p: {
     id: ID,
     paidFor: ID[],
@@ -5049,6 +5063,7 @@ export type Mutation = {
     postalZip?: String | null | undefined,
     qrCorporateDesign?: Boolean | null | undefined,
     registrationDeadlineGracePeriodMinutes?: Int | null | undefined,
+    reviewFeedbackSurvey?: Boolean | null | undefined,
     seriesId?: ID | null | undefined,
     showCalendar?: Boolean | null | undefined,
     startConference?: DateTime | null | undefined,
@@ -5618,6 +5633,7 @@ export type Paperreview = {
     where?: PaperWhereInputArgument | null | undefined
   }) => Paper | null,
   duplicateOfPaperId: ID | null,
+  helpfulnessFeedback: HelpfulnessFeedbackState | null,
   id: ID,
   maskedComments: JSON,
   noReviewReason: PapernoreviewreasonEnum | null,
@@ -6769,6 +6785,9 @@ export type Query = {
     conferenceId: ID,
     paperId?: ID | null | undefined
   }) => ReviewDraftInProgress[],
+  reviewFeedbackStatistics: (p: {
+    conferenceId: ID
+  }) => ReviewFeedbackStatistics,
   reviewerLeaderboard: (p: {
     conferenceId: ID
   }) => ReviewerStat[],
@@ -7067,6 +7086,44 @@ export type ReviewDraftInProgress = {
   reviewerGivenName: String,
   reviewerId: ID,
   startedAt: DateTime    
+};
+		
+export type ReviewFeedbackGroup = {
+  average: Float | null,
+  count: Int,
+  distribution: Int[],
+  label: String,
+  shown: Boolean    
+};
+		
+export type ReviewFeedbackReviewer = {
+  average: Float | null,
+  code: String,
+  count: Int,
+  distribution: Int[],
+  shown: Boolean,
+  topTags: ReviewFeedbackTag[]    
+};
+		
+export type ReviewFeedbackStatistics = {
+  average: Float | null,
+  byOutcome: () => ReviewFeedbackGroup[],
+  byPaperType: () => ReviewFeedbackGroup[],
+  byWeek: () => ReviewFeedbackGroup[],
+  count: Int,
+  distribution: Int[],
+  minCount: Int,
+  rateableReviews: Int,
+  reviewers: () => ReviewFeedbackReviewer[],
+  shown: Boolean,
+  tags: () => ReviewFeedbackTagCount[]    
+};
+		
+export type ReviewFeedbackTag = "ACTIONABLE" | "CLEAR" | "ENCOURAGING" | "HARD_TO_UNDERSTAND" | "SPECIFIC" | "TOO_HARSH" | "TOO_SHORT";
+		
+export type ReviewFeedbackTagCount = {
+  count: Int,
+  tag: ReviewFeedbackTag    
 };
 		
 export type ReviewedPaper = {

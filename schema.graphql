@@ -2498,6 +2498,7 @@ type Conference {
 
   """Get the resolutions related to this conference"""
   resolutions(limit: Int, offset: Int, orderBy: ResolutionOrderInputArgument, search: ResolutionSearchInputArgument, where: ResolutionWhereInputArgument): [Resolution!]!
+  reviewFeedbackSurvey: Boolean!
 
   """Get the conferenceRoles related to this conference"""
   roles(limit: Int, offset: Int, orderBy: ConferenceroleOrderInputArgument, search: ConferenceroleSearchInputArgument, where: ConferenceroleWhereInputArgument): [Conferencerole!]!
@@ -2650,6 +2651,7 @@ input ConferenceOrderInputArgument {
   postalZip: SortingParameter
   qrCorporateDesign: SortingParameter
   registrationDeadlineGracePeriodMinutes: SortingParameter
+  reviewFeedbackSurvey: SortingParameter
   seriesId: SortingParameter
   showCalendar: SortingParameter
   startConference: SortingParameter
@@ -2800,6 +2802,7 @@ input ConferenceWhereInputArgument {
   qrCorporateDesign: BooleanWhereInputArgument
   registrationDeadlineGracePeriodMinutes: IntWhereInputArgument
   resolutions: ResolutionWhereInputArgument
+  reviewFeedbackSurvey: BooleanWhereInputArgument
   roles: ConferenceroleWhereInputArgument
   series: ConferenceseriesWhereInputArgument
   seriesId: IDWhereInputArgument
@@ -4741,6 +4744,20 @@ input GuidepageversionWhereInputArgument {
   year: IntWhereInputArgument
 }
 
+"""Where a review's author is with the survey below it."""
+enum HelpfulnessFeedbackState {
+  """
+  Not asked: the conference switched the survey off, or the review gave no feedback.
+  """
+  NOT_ASKED
+
+  """The author may rate it now."""
+  OPEN
+
+  """The author rated it; ratings are final."""
+  RATED
+}
+
 """
 A message participant care hid while the report was open, as the record keeps it: the text, who wrote it, who hid it and why.
 """
@@ -5149,6 +5166,11 @@ type Mutation {
     position: Int
     title: String!
   ): GuideOutlineDraftChange!
+
+  """
+  Adds why the review helped or not to a rating just given (`rateReview` answered its id): once, like the rating. CONFLICT when it has tags already.
+  """
+  addReviewFeedbackTags(feedbackId: ID!, reviewId: ID!, tags: [ReviewFeedbackTag!]!): Boolean!
 
   """
   Looks for groups of similar school names among the people of the conference's applications (participant care) and brings the suggestions in line with them: a group found again keeps its decision, groups no longer found are removed.
@@ -6145,6 +6167,11 @@ type Mutation {
   publishGuidePage(id: ID!): Guidepage!
 
   """
+  Rates how helpful a review of the caller's own paper was, 1 (not helpful) to 5 (very helpful). Stored anonymously, without the review, the paper or the author; final. Answers the rating's id, for `addReviewFeedbackTags`. NOT_FOUND unless the caller wrote the paper, FORBIDDEN while impersonating or for an AI assistant, CONFLICT when rated before, switched off or the review gave no feedback.
+  """
+  rateReview(rating: Int!, reviewId: ID!): ID!
+
+  """
   Marks only some of the people a payment covers paid, as when a transfer brought less than the payment's amount: `paidFor` become DONE, everybody else the payment covers PENDING, to pay with a new reference. Naming everybody is `updatePaymentTransaction` with DONE. Participant care only; NOT_FOUND for a payment the caller may not update, INVALID_INPUT for an empty selection or somebody the payment does not cover.
   """
   receivePaymentFor(
@@ -7052,6 +7079,11 @@ type Mutation {
     registrationDeadlineGracePeriodMinutes: Int
 
     """
+    Whether the authors of papers are asked below each review how helpful it was (anonymous, `reviewFeedbackStatistics`).
+    """
+    reviewFeedbackSurvey: Boolean
+
+    """
     The conference series it belongs to (`conferenceSeriesList`); shared guide pages reach it only with one. `null` takes it out of its series. Project management only.
     """
     seriesId: ID
@@ -7942,6 +7974,11 @@ type Paperreview {
   """Get the papers related to this paperReview"""
   duplicateOf(orderBy: PaperOrderInputArgument, where: PaperWhereInputArgument): Paper
   duplicateOfPaperId: ID
+
+  """
+  For the paper's author, in person: whether they are asked how helpful the review was (`rateReview`) or rated it already. Null for everybody else. Never the rating: that is stored without the review.
+  """
+  helpfulnessFeedback: HelpfulnessFeedbackState
   id: ID!
 
   """
@@ -9417,6 +9454,11 @@ type Query {
   ): [ReviewDraftInProgress!]!
 
   """
+  How helpful the authors found the conference's reviews, by reviewer pseudonym, outcome, paper type and week. Project management and content leads only; FORBIDDEN for anybody else.
+  """
+  reviewFeedbackStatistics(conferenceId: ID!): ReviewFeedbackStatistics!
+
+  """
   Top ten reviewers of a conference, ranked by how often they got to a paper first, under anonymised names. For the paper team only (FORBIDDEN otherwise).
   """
   reviewerLeaderboard(conferenceId: ID!): [ReviewerStat!]!
@@ -9764,6 +9806,88 @@ type ReviewDraftInProgress {
 
   """When the reviewer began the draft, cut to the full hour."""
   startedAt: DateTime!
+}
+
+"""Ratings grouped by one attribute: an outcome, a paper type or a week."""
+type ReviewFeedbackGroup {
+  average: Float
+
+  """Ratings in the group."""
+  count: Int!
+
+  """How many rated 1, 2, 3, 4 and 5."""
+  distribution: [Int!]
+
+  """
+  The outcome (paper status), the paper type, or the week (ISO date of its Monday).
+  """
+  label: String!
+
+  """
+  Whether average and distribution are given: only from `minCount` ratings on (and, for breakdowns, of two reviewers or more).
+  """
+  shown: Boolean!
+}
+
+"""
+The ratings of one reviewer, by pseudonym: a code from a keyed hash, the same throughout a conference, which says nothing about who it is.
+"""
+type ReviewFeedbackReviewer {
+  average: Float
+  code: String!
+
+  """Ratings in the group."""
+  count: Int!
+  distribution: [Int!]
+
+  """
+  Whether average and distribution are given: only from `minCount` ratings on (and, for breakdowns, of two reviewers or more).
+  """
+  shown: Boolean!
+
+  """The tags given most, at most three."""
+  topTags: [ReviewFeedbackTag!]!
+}
+
+"""
+How helpful the authors found the reviews of a conference: anonymous ratings (1-5) with optional tags. No figure names an author or a reviewer.
+"""
+type ReviewFeedbackStatistics {
+  average: Float
+  byOutcome: [ReviewFeedbackGroup!]!
+  byPaperType: [ReviewFeedbackGroup!]!
+  byWeek: [ReviewFeedbackGroup!]!
+  count: Int!
+  distribution: [Int!]
+
+  """Groups with fewer ratings show their size only."""
+  minCount: Int!
+
+  """
+  Reviews with feedback (accepted or changes requested) an author could rate.
+  """
+  rateableReviews: Int!
+
+  """Every rated reviewer by code; those shown first, best average first."""
+  reviewers: [ReviewFeedbackReviewer!]!
+  shown: Boolean!
+  tags: [ReviewFeedbackTagCount!]!
+}
+
+"""Why a review helped or not, as its author tagged it after rating it."""
+enum ReviewFeedbackTag {
+  ACTIONABLE
+  CLEAR
+  ENCOURAGING
+  HARD_TO_UNDERSTAND
+  SPECIFIC
+  TOO_HARSH
+  TOO_SHORT
+}
+
+type ReviewFeedbackTagCount {
+  count: Int!
+  tag: ReviewFeedbackTag!
 }
 
 type ReviewedPaper {

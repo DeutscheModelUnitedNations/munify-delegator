@@ -3,6 +3,7 @@ import {
 	CONFERENCE_CONTENT_ROLES,
 	PARTICIPANT_CARE_ROLES,
 	PROJECT_MANAGEMENT_ROLES,
+	REVIEW_FEEDBACK_ROLES,
 	SEAT_PLANNING_ROLES
 } from './teamRoles';
 
@@ -53,6 +54,10 @@ export const canDeleteCommittees = canEditConference;
 /** Planning which nations sit where */
 export const canPlanSeats = (access: TeamAccess) =>
 	hasAnyRole({ access, roles: SEAT_PLANNING_ROLES });
+
+/** Reading how helpful the authors found the reviews (`readReviewFeedback`) */
+export const canReadReviewFeedback = (access: TeamAccess) =>
+	hasAnyRole({ access, roles: REVIEW_FEEDBACK_ROLES });
 
 /** Reading the log of changes to people's logins (`manageAccounts`); acting needs more */
 export const canReadAccountLog = (access: TeamAccess) =>

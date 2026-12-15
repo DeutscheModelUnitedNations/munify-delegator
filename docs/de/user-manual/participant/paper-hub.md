@@ -123,6 +123,12 @@ Unter **Historie** stehen alle gespeicherten Versionen und alle Feedbacks, das N
 
 Zwei Versionen vergleichst du so: Klicke bei einer Version auf **Mit einer anderen Version vergleichen**, dann bei einer zweiten. Ein Fenster zeigt die Unterschiede.
 
+### Feedback bewerten {#rate-feedback}
+
+Unter jedem Feedback fragt dich DELEGATOR: **Wie hilfreich war dieses Feedback für dich?** Ein Klick auf 1 (**Nicht hilfreich**) bis 5 (**Sehr hilfreich**) genügt. Danach kannst du noch Gründe wie **Konkret** oder **Zu knapp** wählen und **Senden**, oder **Überspringen**. Jedes Feedback bewertest du einmal; ändern lässt sich die Bewertung danach nicht.
+
+Die Bewertung ist anonym: Gespeichert wird sie ohne dich, ohne dein Papier und ohne das Feedback. Auch du siehst später nur noch, dass du bewertet hast. Das Team sieht nur Durchschnitte, damit es seine Rückmeldungen verbessern kann. Feedback mit **Kein Review** bewertest du nicht.
+
 ## Wer was sieht {#who-sees-what}
 
 - **Du** siehst alle deine Papiere mit allen Versionen und allem Feedback, Entwürfe eingeschlossen.
