@@ -62,7 +62,7 @@
 		responseRatePercent({ rated: stats.count, rateable: stats.rateableReviews })
 	);
 
-	/** The weeks with an average to plot: a trend needs two, otherwise the weeks are a table. */
+	/** The weeks with an average to plot: a trend needs two. The table below lists every week. */
 	const shownWeeks = $derived(stats.byWeek.filter((week) => week.average !== null));
 
 	/**
@@ -257,9 +257,8 @@
 				/>
 			</div>
 		</section>
-	{:else}
-		{@render groupTable(m.reviewFeedbackByWeek(), stats.byWeek, weekLabel)}
 	{/if}
+	{@render groupTable(m.reviewFeedbackByWeekTable(), stats.byWeek, weekLabel)}
 {/snippet}
 
 <div class="flex flex-col gap-4" data-testid="review-feedback-stats">

@@ -120,7 +120,7 @@ only a thank-you, never the value. Its statistics: `team/stats/widgets/ReviewFee
 (chapter `reviewFeedback` of the papers topic, everyone on the statistics page): key figures,
 distribution, tags (withheld below the threshold), `ReviewerSpreadCard.svelte` (spread between
 reviewers, histogram of their averages, reviewer effect; a pending note until enough reviewers),
-group tables, weekly chart (a table for a single week). Never a reviewer. See
+group tables, weekly table (chart above it from two shown weeks). Never a reviewer. See
 `docs/architecture/review-feedback.md`.
 
 ## A Second Paper on the Same Topic

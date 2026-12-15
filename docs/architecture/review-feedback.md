@@ -59,8 +59,8 @@ reviewer, and nothing can tell who rated what.
 - **Breakdowns** by outcome, paper type and week (`partitionOf`): a group shows its average and
   distribution from 3 ratings of 2 reviewers on; then shown groups are hidden, smallest first,
   until the hidden ones together pass the same bar, since the overall figures minus the shown
-  groups would give them away. Counts always stay. The weeks are a line chart from two shown weeks
-  on, a table otherwise.
+  groups would give them away. Counts always stay. The weeks are a table (every week's count, the
+  average where shown), with a line chart above it from two shown weeks on.
 
 ## Seed
 

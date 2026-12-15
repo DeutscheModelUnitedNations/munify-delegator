@@ -4324,6 +4324,7 @@
 	"reviewFeedbackByOutcome": "By outcome of the review",
 	"reviewFeedbackByPaperType": "By paper type",
 	"reviewFeedbackByWeek": "Average per week",
+	"reviewFeedbackByWeekTable": "Ratings per week",
 	"reviewFeedbackDistribution": "Distribution",
 	"reviewFeedbackGroup": "Group",
 	"reviewFeedbackHiddenHint": "Hidden until there are at least {min} ratings.",

@@ -6,7 +6,7 @@ import { reviewFeedbackFixture as fixture } from '../seed/reviewFeedback';
 // The author rates the review of their paper in one click, adds a reason, and the rating is final;
 // it is stored with the reviewer but no paper, review or author. Project management reads the
 // statistics, which hold back what a single rating would give away and name no reviewer.
-// One flow, in order: each step needs the last.
+// Switched off, the question is not asked. One flow, in order: each step needs the last.
 
 const C = fixture.conferenceId;
 const paperUrl = `/dashboard/${C}/paperhub/${fixture.paperId}`;
@@ -80,5 +80,21 @@ test.describe('review helpfulness survey', () => {
 		await loginAs(page, fixedTestUser(fixture.people.reviewer), { startUrl: paperUrl });
 		await expect(page.getByText('Klar begründet, gut gemacht.')).toBeVisible({ timeout: 30_000 });
 		await expect(page.getByTestId('review-helpfulness-survey')).toBeHidden();
+	});
+
+	test('with the survey switched off, a review is not asked about', async ({ page }) => {
+		await sql('UPDATE conference SET review_feedback_survey = false WHERE id = $1', [C]);
+		try {
+			await loginAs(page, fixedTestUser(fixture.people.author), {
+				startUrl: `/dashboard/${C}/paperhub/${fixture.unratedPaperId}`
+			});
+			await expect(page.getByText('Klar begründet, gut gemacht.')).toBeVisible({
+				timeout: 30_000
+			});
+			await expect(page.getByTestId('review-helpfulness-survey')).toBeHidden();
+			await expect(page.getByTestId('review-helpfulness-rated')).toBeHidden();
+		} finally {
+			await sql('UPDATE conference SET review_feedback_survey = true WHERE id = $1', [C]);
+		}
 	});
 });

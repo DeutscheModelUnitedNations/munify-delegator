@@ -2,8 +2,9 @@
  * Fixtures for the review helpfulness survey (e2e/papers/review-feedback.spec.ts).
  *
  * A conference of its own in PREPARATION, one committee (ERF) with an agenda item and Germany's
- * delegation with one position paper, accepted by the reviewer. Project management reads the
- * statistics. Every run puts the paper back to one version with that one review and no ratings.
+ * delegation with two position papers, each accepted by the reviewer: the spec rates the first and
+ * switches the survey off before the second. Project management reads the statistics. Every run
+ * puts the papers back to one version with that one review, no ratings and the survey on.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq } from 'drizzle-orm';
@@ -15,6 +16,9 @@ export const reviewFeedbackFixture = {
 	title: 'E2E Review Feedback Conference',
 	paperId: 'e2e00000rfbpaper000000001',
 	reviewId: 'e2e00000rfbreview00000001',
+	/** Reviewed too; the survey is switched off before the author opens it. */
+	unratedPaperId: 'e2e00000rfbpaper000000002',
+	unratedReviewId: 'e2e00000rfbreview00000002',
 	people: {
 		author: 'e2e-rfb-author',
 		reviewer: 'e2e-rfb-reviewer',
@@ -54,28 +58,30 @@ export async function seedReviewFeedback(db: NodePgDatabase) {
 			abbreviation: 'ERF'
 		},
 		agendaItem: { id: 'e2e00000rfbagendaitem0001', title: 'E2E Review Feedback Agenda Item' },
-		paperIds: [fixture.paperId],
+		paperIds: [fixture.paperId, fixture.unratedPaperId],
 		team: [
 			[people.reviewer, 'REVIEWER'],
 			[people.manager, 'PROJECT_MANAGEMENT']
 		]
 	});
 
-	await db.insert(schema.paperReview).values({
-		id: fixture.reviewId,
-		paperVersionId: `${fixture.paperId}v1`,
-		reviewerId: people.reviewer,
-		statusBefore: 'SUBMITTED',
-		statusAfter: 'ACCEPTED',
-		comments: {
-			type: 'doc',
-			content: [
-				{ type: 'paragraph', content: [{ type: 'text', text: 'Klar begründet, gut gemacht.' }] }
-			]
-		}
-	});
-	await db
-		.update(schema.paper)
-		.set({ status: 'ACCEPTED' })
-		.where(eq(schema.paper.id, fixture.paperId));
+	for (const [paperId, reviewId] of [
+		[fixture.paperId, fixture.reviewId],
+		[fixture.unratedPaperId, fixture.unratedReviewId]
+	]) {
+		await db.insert(schema.paperReview).values({
+			id: reviewId,
+			paperVersionId: `${paperId}v1`,
+			reviewerId: people.reviewer,
+			statusBefore: 'SUBMITTED',
+			statusAfter: 'ACCEPTED',
+			comments: {
+				type: 'doc',
+				content: [
+					{ type: 'paragraph', content: [{ type: 'text', text: 'Klar begründet, gut gemacht.' }] }
+				]
+			}
+		});
+		await db.update(schema.paper).set({ status: 'ACCEPTED' }).where(eq(schema.paper.id, paperId));
+	}
 }

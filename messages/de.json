@@ -4324,6 +4324,7 @@
 	"reviewFeedbackByOutcome": "Nach Ergebnis des Reviews",
 	"reviewFeedbackByPaperType": "Nach Papierart",
 	"reviewFeedbackByWeek": "Durchschnitt je Woche",
+	"reviewFeedbackByWeekTable": "Bewertungen je Woche",
 	"reviewFeedbackDistribution": "Verteilung",
 	"reviewFeedbackGroup": "Gruppe",
 	"reviewFeedbackHiddenHint": "Ausgeblendet, bis mindestens {min} Bewertungen da sind.",
