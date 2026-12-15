@@ -9875,6 +9875,11 @@ type ReviewFeedbackStatistics {
   Reviews with feedback (accepted or changes requested) an author could rate.
   """
   rateableReviews: Int!
+
+  """
+  Of `rateableReviews`, the ones rated: the response rate. `count` can be higher, ratings outlive deleted papers.
+  """
+  ratedReviews: Int!
   reviewerSpread: ReviewFeedbackReviewerSpread!
 
   """Whether the figures are given: from `minCount` ratings on."""

@@ -52,6 +52,9 @@ reviewer, and nothing can tell who rated what.
 
 - **Overall** (from `REVIEW_FEEDBACK_MIN_COUNT` = 3 ratings): average, median, sample standard
   deviation, lower and upper quartile (linear interpolation), distribution, tags.
+- **Response rate**: `ratedReviews` of `rateableReviews`, both counted over the reviews that
+  still exist (receipts of accepted or changes-requested reviews). Not the number of ratings:
+  a deleted paper takes its review and receipt along but leaves its anonymous rating.
 - **Between reviewers** (`reviewerSpreadOf`): only reviewers with at least 3 ratings count, shown
   once there are at least 3 of them: standard deviation of their averages, lowest and highest
   average, a histogram of the averages in half points, and the **reviewer effect**, ICC(1) of the

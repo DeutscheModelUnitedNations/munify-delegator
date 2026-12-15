@@ -58015,6 +58015,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "ratedReviews",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "reviewerSpread",
             "type": {
               "kind": "NON_NULL",

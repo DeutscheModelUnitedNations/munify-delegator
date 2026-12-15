@@ -956,6 +956,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'median',
 			'minCount',
 			'rateableReviews',
+			'ratedReviews',
 			'shown',
 			'standardDeviation',
 			'upperQuartile'

@@ -62,6 +62,11 @@ export interface ReviewFeedbackStatistics {
 	minCount: number;
 	/** Reviews of the conference with feedback an author could rate (ACCEPTED, CHANGES_REQUESTED). */
 	rateableReviews: number;
+	/**
+	 * Of those, the ones rated: the response rate's numerator. Not the number of ratings, which
+	 * outlive their reviews (a deleted paper keeps its anonymous rating).
+	 */
+	ratedReviews: number;
 	overall: RatingGroup & { summary: RatingSummary | null };
 	tags: { tag: ReviewFeedbackTag; count: number }[];
 	reviewerSpread: ReviewerSpread;
@@ -288,10 +293,12 @@ function tagCountsOf(rows: readonly ReviewFeedbackRow[]) {
 export function reviewFeedbackStatisticsOf({
 	rows,
 	rateableReviews,
+	ratedReviews,
 	minCount = REVIEW_FEEDBACK_MIN_COUNT
 }: {
 	rows: readonly ReviewFeedbackRow[];
 	rateableReviews: number;
+	ratedReviews: number;
 	minCount?: number;
 }): ReviewFeedbackStatistics {
 	const breakdown = { rows, minCount, minReviewers: 2 };
@@ -299,6 +306,7 @@ export function reviewFeedbackStatisticsOf({
 	return {
 		minCount,
 		rateableReviews,
+		ratedReviews,
 		overall: {
 			...overall,
 			summary: overall.shown ? ratingSummaryOf(rows.map((row) => row.rating)) : null

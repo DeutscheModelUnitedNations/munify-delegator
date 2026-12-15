@@ -26,6 +26,7 @@
 			__args: { conferenceId },
 			minCount: true,
 			rateableReviews: true,
+			ratedReviews: true,
 			count: true,
 			shown: true,
 			average: true,
@@ -59,7 +60,7 @@
 		});
 
 	const responseRate = $derived(
-		responseRatePercent({ rated: stats.count, rateable: stats.rateableReviews })
+		responseRatePercent({ rated: stats.ratedReviews, rateable: stats.rateableReviews })
 	);
 
 	/** The weeks with an average to plot: a trend needs two. The table below lists every week. */

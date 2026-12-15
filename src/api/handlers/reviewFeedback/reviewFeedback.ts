@@ -119,6 +119,10 @@ const ReviewFeedbackStatistics = schemaBuilder
 			rateableReviews: t.exposeInt('rateableReviews', {
 				description: 'Reviews with feedback (accepted or changes requested) an author could rate.'
 			}),
+			ratedReviews: t.exposeInt('ratedReviews', {
+				description:
+					'Of `rateableReviews`, the ones rated: the response rate. `count` can be higher, ratings outlive deleted papers.'
+			}),
 			count: t.int({ resolve: (stats) => stats.overall.count }),
 			shown: t.boolean({
 				description: 'Whether the figures are given: from `minCount` ratings on.',

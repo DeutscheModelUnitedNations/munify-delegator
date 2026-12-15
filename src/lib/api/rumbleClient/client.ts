@@ -7119,6 +7119,7 @@ export type ReviewFeedbackStatistics = {
   median: Float | null,
   minCount: Int,
   rateableReviews: Int,
+  ratedReviews: Int,
   reviewerSpread: () => ReviewFeedbackReviewerSpread,
   shown: Boolean,
   standardDeviation: Float | null,

@@ -285,8 +285,13 @@ export async function reviewFeedbackStatisticsOfConference(conferenceId: string)
 			.where(eq(schema.reviewFeedback.conferenceId, conferenceId)),
 		reviewsOfConference(conferenceId)
 	]);
-	const rateableReviews = reviews.filter(
-		(review) => review.statusAfter !== null && isRateableOutcome(review.statusAfter)
-	).length;
-	return reviewFeedbackStatisticsOf({ rows, rateableReviews });
+	const rateable = reviews
+		.filter((review) => review.statusAfter !== null && isRateableOutcome(review.statusAfter))
+		.map((review) => review.id);
+	const rated = await ratedReviewIds(rateable);
+	return reviewFeedbackStatisticsOf({
+		rows,
+		rateableReviews: rateable.length,
+		ratedReviews: rated.size
+	});
 }

@@ -234,13 +234,15 @@ describe('reviewFeedbackStatisticsOf', () => {
 		row('b', 1, { reviewOutcome: 'CHANGES_REQUESTED' }),
 		...ratingsOf('c', [4, 3])
 	];
-	const stats = reviewFeedbackStatisticsOf({ rows, rateableReviews: 12 });
+	const stats = reviewFeedbackStatisticsOf({ rows, rateableReviews: 12, ratedReviews: 7 });
 
 	it('sums everything up, tags most given first', () => {
 		expect(stats.overall).toMatchObject({ count: 8, shown: true, average: 3.38 });
 		expect(stats.overall.distribution).toEqual([1, 1, 2, 2, 2]);
 		expect(stats.overall.summary).toMatchObject({ median: 3.5, standardDeviation: 1.41 });
 		expect(stats.rateableReviews).toBe(12);
+		// one rated paper was deleted since: its rating counts, its review no longer does
+		expect(stats.ratedReviews).toBe(7);
 		expect(stats.tags[0]).toEqual({ tag: 'CLEAR', count: 3 });
 		expect(stats.tags.find((entry) => entry.tag === 'TOO_HARSH')?.count).toBe(2);
 	});
@@ -261,7 +263,11 @@ describe('reviewFeedbackStatisticsOf', () => {
 	});
 
 	it('shows nothing but sizes while there are too few ratings', () => {
-		const few = reviewFeedbackStatisticsOf({ rows: rows.slice(0, 2), rateableReviews: 2 });
+		const few = reviewFeedbackStatisticsOf({
+			rows: rows.slice(0, 2),
+			rateableReviews: 2,
+			ratedReviews: 2
+		});
 		expect(few.overall).toMatchObject({ count: 2, shown: false, average: null, summary: null });
 		expect(few.tags).toEqual([]);
 	});
