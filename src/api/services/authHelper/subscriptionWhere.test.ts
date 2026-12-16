@@ -1,5 +1,5 @@
 /**
- * Pins down the patch on rumble (`patches/@m1212e%2Frumble@0.35.0.patch`): a live list query's
+ * Pins down the patch on rumble (`patches/@m1212e%2Frumble@0.36.2.patch`): a live list query's
  * smart subscription runs the list resolver again on every change with the arguments of its first
  * run. rumble replaced `args.where` by the guarded where (`guardFilterInput`), so every re-run
  * guarded the already guarded where again, the statement roughly doubled per change, and after a

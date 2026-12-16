@@ -47,7 +47,7 @@
 		"@inlang/plugin-m-function-matcher": "2.4.5",
 		"@inlang/plugin-message-format": "4.6.3",
 		"@lingual/i18n-check": "^0.9.5",
-		"@m1212e/rumble": "^0.35.0",
+		"@m1212e/rumble": "^0.36.2",
 		"@m1212e/sveltekit-oidc": "^0.3.3",
 		"@magidoc/plugin-svelte-marked": "^9.0.0",
 		"@modelcontextprotocol/server": "2.4.0",
@@ -56,10 +56,10 @@
 		"@phosphor-icons/core": "^2.1.1",
 		"@phosphor-icons/web": "^2.1.2",
 		"@playwright/test": "^1.65.1",
-		"@pothos/core": "4.17.0",
+		"@pothos/core": "4.18.1",
 		"@pothos/plugin-simple-objects": "^4.1.4",
 		"@pothos/plugin-smart-subscriptions": "4.1.7",
-		"@pothos/plugin-validation": "4.3.5",
+		"@pothos/plugin-validation": "4.3.6",
 		"@sentry/bundler-plugins": "11.13.0",
 		"@sentry/cli": "^3.8.2",
 		"@sentry/sveltekit": "^11.13.0",
@@ -203,7 +203,7 @@
 	"overrides": {
 		"@fastify/busboy": "3.2.5",
 		"@isaacs/brace-expansion": "5.0.1",
-		"@pothos/core": "4.17.0",
+		"@pothos/core": "4.18.1",
 		"axios": "1.21.1",
 		"brace-expansion": "5.0.13",
 		"cross-spawn": "7.1.1",
@@ -277,7 +277,7 @@
 		"js-aruco2@2.0.0": "patches/js-aruco2@2.0.0.patch",
 		"@pdf-lib/fontkit@1.1.1": "patches/@pdf-lib%2Ffontkit@1.1.1.patch",
 		"svelte-maplibre@2.0.1": "patches/svelte-maplibre@2.0.1.patch",
-		"@m1212e/rumble@0.35.0": "patches/@m1212e%2Frumble@0.35.0.patch"
+		"@m1212e/rumble@0.36.2": "patches/@m1212e%2Frumble@0.36.2.patch"
 	},
 	"imports": {
 		"#lib": "./src/lib/index.js",
