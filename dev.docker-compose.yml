@@ -45,7 +45,15 @@ services:
       - '9000:9000' # To change the externally exposed port, change to: $custom_port:9000
     hostname: localhost:9000 # Recommend using FQDN for hostname
     depends_on:
-      - listmonk_db
+      listmonk_db:
+        condition: service_healthy
+    # Alpine image: busybox wget, no curl. /health is listmonk's public liveness endpoint.
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO /dev/null http://127.0.0.1:9000/health || exit 1']
+      start_period: 30s
+      interval: 30s
+      retries: 5
+      timeout: 5s
     command:
       [
         sh,
