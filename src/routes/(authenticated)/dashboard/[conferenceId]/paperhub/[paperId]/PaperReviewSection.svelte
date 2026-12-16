@@ -706,6 +706,8 @@
 			if (agendaItemId) {
 				nextPaperId = await findNextPaperId(agendaItemId);
 			}
+			// Text typed while the lookup ran (the emptied editor was still shown) stays in sight.
+			if (hasTextContent($reviewComments)) formOpened = true;
 
 			// A found piece shows its popup with the way on; without one, a popup asks for it.
 			const piece = unlockedPiece(result);
