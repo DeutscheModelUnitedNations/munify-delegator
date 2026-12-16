@@ -335,9 +335,14 @@ function isMinifiedForeignError({ error, event }: { error: unknown; event: Stack
  */
 export function isEmptyRejection(error: unknown): error is object {
 	if (typeof error !== 'object' || error === null || error instanceof Error) return false;
-	return (
-		Object.prototype.toString.call(error) === '[object Object]' && Object.keys(error).length === 0
-	);
+	try {
+		return (
+			Object.prototype.toString.call(error) === '[object Object]' && Object.keys(error).length === 0
+		);
+	} catch {
+		// A throwing `Symbol.toStringTag` getter (or proxy trap): keep the event.
+		return false;
+	}
 }
 
 /**
@@ -354,12 +359,19 @@ export function emptyRejectionShape(error: object) {
 	};
 }
 
-/** The name of a prototype's constructor, `null` for none, `undefined` when it has no name. */
+/**
+ * The name of a prototype's constructor, `null` for none, `undefined` when it has no name or
+ * reading it throws (an inherited `constructor` getter): diagnostics never decide the drop.
+ */
 function prototypeName(prototype: unknown) {
 	if (prototype === null) return null;
-	if (typeof prototype !== 'object' || !('constructor' in prototype)) return undefined;
-	const { constructor } = prototype;
-	return typeof constructor === 'function' ? constructor.name : undefined;
+	try {
+		if (typeof prototype !== 'object' || !('constructor' in prototype)) return undefined;
+		const { constructor } = prototype;
+		return typeof constructor === 'function' ? constructor.name : undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 /**

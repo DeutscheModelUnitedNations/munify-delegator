@@ -521,6 +521,15 @@ describe('isEmptyRejection', () => {
 		expect(isEmptyRejection(undefined)).toBe(false);
 		expect(isEmptyRejection('')).toBe(false);
 	});
+
+	test('keeps an object whose tag getter throws', () => {
+		const throwingTag = Object.defineProperty({}, Symbol.toStringTag, {
+			get() {
+				throw new Error('tag getter');
+			}
+		});
+		expect(isEmptyRejection(throwingTag)).toBe(false);
+	});
 });
 
 describe('emptyRejectionShape', () => {
@@ -532,6 +541,19 @@ describe('emptyRejectionShape', () => {
 			ownKeys: 0
 		});
 		expect(emptyRejectionShape({ [Symbol('x')]: 1 })).toMatchObject({ ownKeys: 1 });
+	});
+
+	test('falls back to no name when the constructor getter throws', () => {
+		const prototype = Object.defineProperty(Object.create(null), 'constructor', {
+			get() {
+				throw new Error('constructor getter');
+			}
+		});
+		expect(emptyRejectionShape(Object.create(prototype))).toEqual({
+			prototype: undefined,
+			sameRealm: false,
+			ownKeys: 0
+		});
 	});
 });
 
