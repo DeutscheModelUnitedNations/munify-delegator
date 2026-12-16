@@ -52,6 +52,8 @@ interface PaperPlan {
 	 * (`forVersion`) and since edited in the app, which the editor warns about.
 	 */
 	reviewDraft?: { by: DevAccountSub; forVersion?: number };
+	/** Days the history ends before today (default 0). */
+	endsDaysAgo?: number;
 }
 
 /** What an assistant's draft says, quoting the paper word for word and once not. */
@@ -146,7 +148,7 @@ function addCrowdPositionPaper({
  */
 function addPaper({ cs, plan }: { cs: ConferenceSeed; plan: PaperPlan }) {
 	const paperId = faker.database.mongodbObjectId();
-	const start = Date.now() - plan.history.length * DAY_MS;
+	const start = Date.now() - (plan.history.length + (plan.endsDaysAgo ?? 0)) * DAY_MS;
 	const versions: { id: string; status: PaperStatus }[] = [];
 	let status: PaperStatus = 'DRAFT';
 	let firstSubmittedAt: Date | null = null;
@@ -178,6 +180,7 @@ function addPaper({ cs, plan }: { cs: ConferenceSeed; plan: PaperPlan }) {
 		latest.status = step.review;
 		status = step.review;
 		cs.batch.paperReview.push({
+			id: faker.database.mongodbObjectId(),
 			paperVersionId: latest.id,
 			reviewerId: step.by,
 			comments: reviewComments(step.review),
@@ -404,6 +407,8 @@ export function addPapers(cs: ConferenceSeed) {
 		});
 	});
 
+	if (cs.plan.with.reviewFeedback) addReviewedCrowdPapers({ cs, crowdDelegations });
+
 	// The remaining reasons, from the crowd
 	const reasons: NoReviewReason[] = ['WRONG_PAPER_TYPE', 'DIPLOMATIC_CODE', 'OTHER'];
 	crowdDelegations.slice(1, 1 + reasons.length).forEach((delegation, index) =>
@@ -434,4 +439,48 @@ export function addPapers(cs: ConferenceSeed) {
 			reviewDraft: index === 0 ? { by: 'dev-team-pm' } : undefined
 		})
 	);
+}
+
+/** The reviewers of the crowd papers rated in the survey, who take turns. */
+const CROWD_REVIEWERS: DevAccountSub[] = [
+	'dev-team-reviewer',
+	'dev-team-pm',
+	'dev-team-content-lead',
+	'dev-team-coordinator',
+	'dev-team-care'
+];
+
+/**
+ * Papers of the crowd with a review asking for changes and an accepted revision, spread over
+ * the last six weeks and among the reviewers, for the helpfulness survey to rate
+ * (`seed-dev/reviewFeedback.ts`).
+ */
+function addReviewedCrowdPapers({
+	cs,
+	crowdDelegations
+}: {
+	cs: ConferenceSeed;
+	crowdDelegations: ConferenceSeed['nationDelegations'];
+}) {
+	crowdDelegations.forEach((delegation, index) => {
+		const { author, committee } = crowdAuthor({ cs, delegation });
+		const type: PaperType = index % 3 === 2 ? 'WORKING_PAPER' : 'POSITION_PAPER';
+		addPaper({
+			cs,
+			plan: {
+				authorId: author.userId,
+				delegationId: delegation.delegationId,
+				type,
+				agendaItemId: committee.agendaItemIds[1] ?? committee.agendaItemIds[0],
+				title: `${type === 'WORKING_PAPER' ? 'Arbeitspapier' : 'Positionspapier'} ${delegation.nation.toUpperCase()} (überarbeitet)`,
+				history: [
+					{ save: 'SUBMITTED' },
+					{ review: 'CHANGES_REQUESTED', by: CROWD_REVIEWERS[index % CROWD_REVIEWERS.length] },
+					{ save: 'REVISED' },
+					{ review: 'ACCEPTED', by: CROWD_REVIEWERS[(index + 2) % CROWD_REVIEWERS.length] }
+				],
+				endsDaysAgo: (index * 3) % 40
+			}
+		});
+	});
 }

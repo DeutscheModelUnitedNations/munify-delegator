@@ -25,6 +25,8 @@ export const conferenceSettingsFormSchema = z
 		messagingEnabled: z.boolean().default(false),
 		groupChatsEnabled: z.boolean().default(false),
 		guidePublished: z.boolean().default(false),
+		/** Asks authors below each review how helpful it was (`reviewFeedback`). */
+		reviewFeedbackSurvey: z.boolean().default(true),
 		qrCorporateDesign: z.boolean().default(true),
 		timezone: z.string().min(1).default('Europe/Berlin'),
 		longTitle: z

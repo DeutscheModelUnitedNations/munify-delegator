@@ -1079,6 +1079,46 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.where(inArray(s.paperReviewDraft.paperId, subject.paperIds))
 	}),
 
+	// How helpful authors found the subject's reviews: the ratings about them, never who rated
+	reviewFeedback: exported(s.reviewFeedback, {
+		title: m.dataExportTableReviewFeedback,
+		columns: {
+			id: { omit: 'an internal id, nothing about the person' },
+			conferenceId: KEEP,
+			reviewerId: KEEP,
+			rating: KEEP,
+			tags: KEEP,
+			reviewOutcome: KEEP,
+			paperType: KEEP,
+			week: KEEP
+		},
+		rows: (subject) =>
+			db.select().from(s.reviewFeedback).where(eq(s.reviewFeedback.reviewerId, subject.userId))
+	}),
+	// Says that a review of one of their papers was rated, never how
+	reviewFeedbackReceipt: exported(s.reviewFeedbackReceipt, {
+		title: m.dataExportTableReviewFeedbackReceipt,
+		columns: { paperReviewId: KEEP },
+		rows: async (subject) => {
+			if (subject.paperIds.length === 0) return [];
+			const reviews = await db
+				.select({ id: s.paperReview.id })
+				.from(s.paperReview)
+				.innerJoin(s.paperVersion, eq(s.paperVersion.id, s.paperReview.paperVersionId))
+				.where(inArray(s.paperVersion.paperId, subject.paperIds));
+			if (reviews.length === 0) return [];
+			return db
+				.select()
+				.from(s.reviewFeedbackReceipt)
+				.where(
+					inArray(
+						s.reviewFeedbackReceipt.paperReviewId,
+						reviews.map((review) => review.id)
+					)
+				);
+		}
+	}),
+
 	// --- Messages --------------------------------------------------------------------------------
 	chat: exported(s.chat, {
 		title: m.dataExportTableChat,

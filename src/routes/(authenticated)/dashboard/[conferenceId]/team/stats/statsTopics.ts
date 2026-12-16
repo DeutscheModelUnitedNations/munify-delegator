@@ -137,6 +137,11 @@ export const STATS_TOPICS = [
 				id: 'committees',
 				title: () => m.statsChapterPaperCommittees(),
 				description: () => m.statsChapterPaperCommitteesDescription()
+			},
+			{
+				id: 'reviewFeedback',
+				title: () => m.statsChapterReviewFeedback(),
+				description: () => m.statsChapterReviewFeedbackDescription()
 			}
 		]
 	},

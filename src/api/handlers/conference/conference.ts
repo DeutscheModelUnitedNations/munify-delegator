@@ -110,7 +110,8 @@ schemaBuilder.mutationFields((t) => ({
 				'nsaPositionPapers',
 				'nsaWorkingPapers',
 				'nationPositionPapers',
-				'nationWorkingPapers'
+				'nationWorkingPapers',
+				'reviewFeedbackSurvey'
 			]
 		}),
 		description:
@@ -145,6 +146,10 @@ schemaBuilder.mutationFields((t) => ({
 			}),
 			nationWorkingPapers: t.arg.boolean({
 				description: 'Whether delegates of nations may start working papers.'
+			}),
+			reviewFeedbackSurvey: t.arg.boolean({
+				description:
+					'Whether the authors of papers are asked below each review how helpful it was (anonymous, `reviewFeedbackStatistics`).'
 			}),
 			showCalendar: t.arg.boolean(),
 			guidePublished: t.arg.boolean({

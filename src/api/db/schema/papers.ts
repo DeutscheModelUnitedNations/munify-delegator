@@ -8,8 +8,11 @@ import {
 	index,
 	uniqueIndex,
 	check,
-	boolean
+	boolean,
+	date
 } from 'drizzle-orm/pg-core';
+import { nanoid } from '../../../lib/helpers/nanoid';
+import { REVIEW_FEEDBACK_TAGS } from '../../../lib/helpers/reviewFeedback';
 import { sql } from 'drizzle-orm';
 import { defaultIdAndCreatedAt, defaultIdAndTimestamps } from './helpers';
 import { fileRef } from './storedFile';
@@ -254,4 +257,59 @@ export const resolution = snakeCase.table('resolution', {
 	chasePaperId: text().unique(),
 	/** The CHASE snapshot of the adopted text the PDF was rendered from. */
 	chaseSnapshotId: text()
+});
+
+/**
+ * Why a review helped or did not, picked after rating it (`reviewFeedback.tags`). Labels in
+ * `#lib/helpers/reviewFeedbackLabels`.
+ */
+export const reviewFeedbackTag = pgEnum('review_feedback_tag', REVIEW_FEEDBACK_TAGS);
+
+/**
+ * How helpful the author of a paper found a review (1 to 5), anonymous for the author
+ * (`docs/architecture/review-feedback.md`): no link to the review, the paper or the author. The
+ * reviewer is linked (`reviewerId`) only to measure how far reviewers differ; no page or field
+ * names them. The week, the review's outcome and the paper's type are all that is kept of the
+ * context. `reviewFeedbackReceipt` keeps a review from being rated twice.
+ */
+export const reviewFeedback = snakeCase.table(
+	'review_feedback',
+	{
+		id: text()
+			.$defaultFn(() => nanoid())
+			.primaryKey(),
+		conferenceId: conferenceRef('cascade'),
+		/**
+		 * Whose review was rated: for the spread between reviewers only, never shown or answered
+		 * (`docs/architecture/review-feedback.md`). Null once the account is gone.
+		 */
+		reviewerId: text().references(() => user.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+		/** 1 (not helpful) to 5 (very helpful). */
+		rating: integer().notNull(),
+		/** Added once, right after the rating; empty until then. */
+		tags: reviewFeedbackTag()
+			.array()
+			.notNull()
+			.default(sql`'{}'::review_feedback_tag[]`),
+		/** The review's verdict: ACCEPTED or CHANGES_REQUESTED. */
+		reviewOutcome: paperStatus().notNull(),
+		paperType: paperType().notNull(),
+		/** The Monday of the week it was given: no finer time, so it cannot be matched to a visit. */
+		week: date({ mode: 'date' }).notNull()
+	},
+	(table) => [
+		check('review_feedback_rating_range', sql`${table.rating} between 1 and 5`),
+		index('review_feedback_conference_id_idx').on(table.conferenceId),
+		index('review_feedback_reviewer_id_idx').on(table.reviewerId)
+	]
+);
+
+/**
+ * That a review was rated, and nothing else: which rating is in `reviewFeedback` cannot be told
+ * from it. Read only by the paper's author, through `Paperreview.helpfulnessFeedback`.
+ */
+export const reviewFeedbackReceipt = snakeCase.table('review_feedback_receipt', {
+	paperReviewId: text()
+		.primaryKey()
+		.references(() => paperReview.id, { onDelete: 'cascade', onUpdate: 'cascade' })
 });

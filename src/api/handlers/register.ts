@@ -38,6 +38,7 @@ import './reviewedPaperSetting/reviewedPaperSetting';
 import './paper/paper';
 import './paperReview/paperReview';
 import './paperReviewDraft/paperReviewDraft';
+import './reviewFeedback/reviewFeedback';
 import './paperVersion/paperVersion';
 import './paymentTransaction/paymentTransaction';
 import './personalDataExport/personalDataExport';

@@ -132,6 +132,7 @@ bun run preview
 | `country-information.md` | Country info for delegates/supervisors: globe, world-countries facts, World Bank figures cached by the server (plan: `docs/plans/country-comparison.md`) |
 | `data-export.md`         | GDPR Art. 15 exports: export registry (every table/column decided), pseudonyms, Logto data, report, expiry                                               |
 | `seo.md`                 | Search engines: indexable pages, `noindex` header, robots.txt, sitemap, `Seo` head, titles, JSON-LD                                                      |
+| `review-feedback.md`     | Anonymous helpfulness ratings of reviews: hidden reviewer link, receipts, thresholds, spread between reviewers (ICC), statistics                         |
 | `dependencies.md`        | **Read before upgrading anything**: pinned/patched packages and why                                                                                      |
 
 ## GraphQL API (rumble)
@@ -748,9 +749,10 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
   works only on empty tables (NOT NULL without default, unique index, trigger) stops the release,
   and the newest tag of each of the four migration states before it, which only warn. Backfill or
   default new required columns in the migration itself.
-- **munify.cloud follows releases**: after the release, `release-summary` (ci.yml) has Claude write a
-  German and English summary for organisers into the release body (`scripts/release-summary/`,
-  `ANTHROPIC_API_KEY`) and sends munify-website an `app-released` dispatch (`WEBSITE_DISPATCH_TOKEN`);
+- **munify.cloud follows releases**: after the release, `release-summary` (ci.yml) has Claude write
+  German and English release notes for organisers from the PR descriptions into the release body
+  (`scripts/release-summary/`, `ANTHROPIC_API_KEY`: Markdown for GitHub plus the same notes as JSON
+  in a `munify-notes-data` comment, which the website renders) and sends munify-website an `app-released` dispatch (`WEBSITE_DISPATCH_TOKEN`);
   `website-screenshots.yml` captures the site's shots and records its clips
   (`bun run docs:screenshots marketing/`, `scripts/docs-screenshots/marketing.ts`, `clips.ts`,
   ffmpeg) and opens a PR there (`WEBSITE_SCREENSHOTS_TOKEN`).

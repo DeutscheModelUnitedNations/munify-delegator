@@ -181,6 +181,10 @@
 							{#if member.isHeadDelegate}
 								<HeadDelegateMark />
 							{/if}
+							<span class="badge badge-ghost badge-sm ml-2 not-italic">
+								<i aria-hidden="true" class="ph-duotone ph-link-break"></i>
+								{m.hiddenMemberNotConnected()}
+							</span>
 						</td>
 					</tr>
 				{/each}

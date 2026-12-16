@@ -54,7 +54,9 @@ Eine Frist für Papiere kennt DELEGATOR nicht. Teile sie den Teilnehmenden selbs
 
 ## Die Teamansicht {#team-view}
 
-Ganz oben steht die **Papier-Status Übersicht**: wie viele Papiere eingereicht, überarbeitet, zur Überarbeitung zurückgegeben und akzeptiert sind, und unter **Deine Bewertungsstatistik** deine eigenen **Erstbewertungen** und **Folgebewertungen**. Daneben liegen der **Fokus-Modus** und **Textbausteine verwalten**. Hast du in dieser Konferenz schon Papiere korrigiert, folgt **Papiere, die du korrigiert hast** (siehe [Papiere, die du korrigiert hast](#reviewed-by-me)).
+Beim ersten Besuch steht über allem der Hinweis **Neu im Papier-Hub?**: **Tour starten** führt dich durch die Teamansicht, **Benachrichtigungen einstellen** öffnet deine [Benachrichtigungen](./communication#notifications), in denen du [Tagesordnungspunkten folgst](./communication#follow-agenda-items). Mit dem Kreuz blendest du ihn aus; dein Browser merkt sich das für alle Konferenzen. Die Tour endet mit demselben Hinweis auf die Benachrichtigungen.
+
+Darunter steht die **Papier-Status Übersicht**: wie viele Papiere eingereicht, überarbeitet, zur Überarbeitung zurückgegeben und akzeptiert sind, und unter **Deine Bewertungsstatistik** deine eigenen **Erstbewertungen** und **Folgebewertungen**. Daneben liegen der **Fokus-Modus** und **Textbausteine verwalten**. Hast du in dieser Konferenz schon Papiere korrigiert, folgt **Papiere, die du korrigiert hast** (siehe [Papiere, die du korrigiert hast](#reviewed-by-me)).
 
 Darunter wählst du zwischen **Papiere**, **Flaggensammlung**, **Rangliste der Bewertenden** und **Detaillierte Paper-Statistiken**.
 
@@ -89,7 +91,7 @@ Vor jedem Tagesordnungspunkt steht ein Knopf, mit dem das Team sich abstimmt, wo
 
 1. Öffne das Papier aus der Liste. Oben stehen Delegation, Status, Typ, Version und die Daten der Erstellung und Einreichung. Daneben steht, die wievielte Konferenz es für die Autor\*in ist (**Erste Konferenz**, **3. Konferenz**). Frühere Konferenzen zählen, wenn sie dort einen Platz hatte. Das hilft dir, den Ton des Feedbacks zu treffen.
 2. Lies den Text. Hat das Thema **Punkte zur Diskussion**, stehen sie über dem Papier: Darauf sollen Papiere zu diesem Thema eingehen, die Delegation sieht dieselben Punkte. Markierst du eine Stelle, fügt **Zitieren** sie als Zitat in dein Feedback ein. Neben jedem Zitat springt **Im Papier finden** zurück zur Stelle im Papier.
-3. Schreibe deine Kommentare unter **Bewerten**. Ohne Kommentar lässt sich nichts abgeben (**Kommentare sind erforderlich**). [Textbausteine](#snippets) fügst du über das Lesezeichen in der Werkzeugleiste ein oder indem du `/` und den Namen tippst. Bei langen Kommentaren bleibt die Werkzeugleiste oben stehen, während du scrollst.
+3. Schreibe deine Kommentare unter **Bewerten**. Ohne Kommentar lässt sich nichts abgeben (**Kommentare sind erforderlich**). [Textbausteine](#snippets) fügst du über das Lesezeichen in der Werkzeugleiste ein oder indem du `/` und den Namen tippst. Bei langen Kommentaren bleibt die Werkzeugleiste oben stehen, während du scrollst. Ist das Papier schon **Akzeptiert**, ist das Formular eingeklappt, damit nicht versehentlich noch ein Feedback hinausgeht; **Neues Review schreiben** öffnet es. Hast du schon einen Entwurf, ist es gleich offen.
 4. Wähle unter **Neuer Status** entweder **Überarbeitungen angefordert** oder **Akzeptiert**. Soll das Papier gar nicht korrigiert werden, nimm das Verbotszeichen rechts daneben (siehe [Kein Review](#no-review)).
 5. Soll dein Name nicht beim Feedback stehen, schalte **Anonym veröffentlichen** ein und wähle **Sekretariat**, **Wissenschaftlicher Dienst** oder **Eigener Name**. Bei **Eigener Name** gibst du den Namen ein, unter dem das Feedback erscheinen soll. Dein Browser merkt sich die Wahl.
 6. Klicke auf **Bewertung abgeben** und bestätige im Fenster **Bewertung bestätigen**.
@@ -198,6 +200,16 @@ Ein [KI-Assistent](./ai-access#review-snippets) liest deine Textbausteine nur, w
 - **Flaggensammlung:** Jede Nation und jeder nichtstaatliche Akteur, den eine Delegation vertritt, ist eine Flagge aus Puzzlestücken, sobald die Zuteilung veröffentlicht ist. Rollen, die niemand vertritt, haben keine Flagge. Eine Nation hat ein Stück pro Tagesordnungspunkt ihrer Gremien. Ein nichtstaatlicher Akteur hat drei: sein Vorstellungspapier und die ersten zwei anderen Papiere, die Feedback bekommen. Ein Stück wird freigeschaltet, wenn ein Papier dazu eingereicht ist, und gefunden, wenn es Feedback hat; Entwürfe zählen nicht. Deckt dein Feedback ein neues Stück auf, zeigt DELEGATOR das gefundene Stück an. Die vollständigsten Flaggen stehen oben. Filtern kannst du nach **Alle**, **Unvollständig**, **Freigeschaltet** und **Vollständig**.
 - **Rangliste der Bewertenden:** die zehn Personen, die am häufigsten als Erste ein Papier begutachtet haben, unter erfundenen Namen. Deine eigene Zeile ist mit **Du** markiert.
 - **Detaillierte Paper-Statistiken:** die Papiere nach Status, Typ und Gremium, der Feedback-Fortschritt und die Annahmequote. Darunter zeigt **Paper-Verlauf nach Gremium** in 3D, wo die Papiere jedes Gremiums Woche für Woche standen: vorne die Gremien, nach hinten die Wochen, gestapelt nach Status. Gelb ist, was noch auf Feedback wartet. **Als Tabelle anzeigen** nennt die Zahlen aller Gremien je Woche.
+
+### Wie hilfreich ist das Feedback? {#review-feedback}
+
+Unter jedem Feedback fragt DELEGATOR die Autor\*in mit einem Klick, wie hilfreich es war (1 bis 5, danach auf Wunsch Gründe). Das Ergebnis steht für das ganze Team unter **Statistik → Papiere → Wie hilfreich ist das Feedback?**:
+
+- **Überblick**: Durchschnitt, Median, Standardabweichung (wie weit die Bewertungen streuen) und die mittleren 50 % der Bewertungen, dazu wie viele Reviews bewertet wurden. Darunter die Verteilung der Bewertungen und die genannten Gründe.
+- **Unterschiede zwischen Reviewer\*innen**: ob das Feedback ähnlich hilfreich ist, egal wer es schreibt. Gezählt werden Reviewer\*innen mit mindestens drei Bewertungen, sichtbar ab drei von ihnen: Streuung und Spannweite ihrer Durchschnitte, eine Verteilung der Durchschnitte und der **Einfluss der Reviewer\*in**, also der Anteil der Unterschiede in den Bewertungen, der darauf zurückgeht, wer das Feedback geschrieben hat. Niemand wird genannt.
+- **Aufteilung** nach Ergebnis des Reviews, Papierart und Woche.
+
+Die Bewertungen sind anonym: Gespeichert werden sie ohne Review, Papier und Autor\*in. Gruppen mit weniger als drei Bewertungen zeigen nur ihre Größe, und eine Aufteilung zeigt keinen Durchschnitt, wo sich daraus eine ausgeblendete Gruppe errechnen ließe. Der Schalter **Feedback bewerten** unter **Einstellungen → Status & Funktionen** schaltet die Frage ab.
 
 ## Exportieren {#export}
 

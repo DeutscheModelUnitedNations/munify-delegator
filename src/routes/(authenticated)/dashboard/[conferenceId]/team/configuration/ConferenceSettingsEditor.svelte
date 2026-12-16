@@ -77,6 +77,7 @@
 		messagingEnabled: true,
 		groupChatsEnabled: true,
 		guidePublished: true,
+		reviewFeedbackSurvey: true,
 		qrCorporateDesign: true,
 		timezone: true,
 		unlockPayments: true,
@@ -154,6 +155,7 @@
 		messagingEnabled: storedConference.messagingEnabled,
 		groupChatsEnabled: storedConference.groupChatsEnabled,
 		guidePublished: storedConference.guidePublished,
+		reviewFeedbackSurvey: storedConference.reviewFeedbackSurvey,
 		qrCorporateDesign: storedConference.qrCorporateDesign,
 		isOpenPaperSubmission: storedConference.isOpenPaperSubmission,
 		nsaIntroductionPapers: storedConference.nsaIntroductionPapers,
@@ -270,7 +272,8 @@
 					showCalendar: settings.showCalendar,
 					messagingEnabled: settings.messagingEnabled,
 					groupChatsEnabled: settings.groupChatsEnabled,
-					guidePublished: settings.guidePublished
+					guidePublished: settings.guidePublished,
+					reviewFeedbackSurvey: settings.reviewFeedbackSurvey
 				};
 				const promise = client.mutate.updateConference({
 					__args: {
