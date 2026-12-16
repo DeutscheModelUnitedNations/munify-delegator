@@ -46,6 +46,7 @@
 	import ReviewSentNotice from './ReviewSentNotice.svelte';
 	import ReviewsInProgressNotice from './ReviewsInProgressNotice.svelte';
 	import ReviewAcceptedNotice from './ReviewAcceptedNotice.svelte';
+	import ReviewAnotherButton from './ReviewAnotherButton.svelte';
 	import ReviewSubmitOthersWarning from './ReviewSubmitOthersWarning.svelte';
 	import { asksBeforeWriting, inProgressLines, overtakenByReview } from '../reviewsInProgress';
 	import { reviewFormCollapsed } from './reviewFormCollapsed';
@@ -207,40 +208,51 @@
 		})
 	);
 
-	// On an accepted paper the form waits behind a button, so no review goes out by mistake.
-	let openedOnAccepted = $state(false);
-	const collapsedOnAccepted = $derived(
+	// On an accepted paper, and right after a review went out, the form waits behind a button, so
+	// no review goes out by mistake.
+	let formOpened = $state(false);
+	const formCollapsed = $derived(
 		reviewFormCollapsed({
 			currentStatus,
+			reviewedHere: reviewed,
 			hasOwnDraft: hasDraft || legacyPending,
-			opened: openedOnAccepted
+			opened: formOpened
 		})
 	);
 
 	/** Opens the folded form and puts the cursor into the editor. */
 	async function openReviewForm() {
-		openedOnAccepted = true;
+		formOpened = true;
 		await tick();
 		commentsContainer?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
 	}
 
 	// A quote picked in the paper is meant for a review: the form opens to take it.
 	$effect(() => {
-		if (quoteToInsert) untrack(() => (openedOnAccepted = true));
+		if (quoteToInsert) untrack(() => (formOpened = true));
 	});
 
 	/** Writes a review although somebody else is working on one, on an accepted paper too. */
 	function startAnyway() {
 		startedAnyway = true;
-		openedOnAccepted = true;
+		formOpened = true;
+	}
+
+	/** Another review after the one just sent: the reviewer chose to write it, whoever else is at it. */
+	function sendAnother() {
+		startedAnyway = true;
+		void openReviewForm();
 	}
 
 	// After the review went out, only the review sent shows.
 	const noticeLines = $derived(reviewed ? [] : othersLines);
 	const showOvertaken = $derived(overtaken && !reviewed);
-	const editorBlockClass = $derived(askingFirst || collapsedOnAccepted ? 'hidden' : 'contents');
+	const editorBlockClass = $derived(askingFirst || formCollapsed ? 'hidden' : 'contents');
 	// The way to open the folded form, once no other question (somebody else's draft) comes first.
-	const showAcceptedNotice = $derived(collapsedOnAccepted && !askingFirst && !reviewed);
+	const showAcceptedNotice = $derived(formCollapsed && !askingFirst && !reviewed);
+	// After a review went out, the somebody-else question is not asked (`noticeLines`): the button
+	// alone opens the form.
+	const showSendAnother = $derived(reviewed && (formCollapsed || askingFirst));
 
 	// Review form state
 	let reviewComments = writable<JSONContent>(
@@ -570,6 +582,8 @@
 		goneUpdatedAt = Math.max(storedUpdatedAt ?? 0, saver.knownUpdatedAt ?? 0);
 		editorVersion = latestVersion;
 		saver.acknowledge(null);
+		// what they typed stays in sight
+		formOpened = true;
 	}
 
 	function resetEditor() {
@@ -681,7 +695,9 @@
 			});
 
 			const result = await promise;
-			// The review is out; the server deleted the draft along with it.
+			// The review is out; the server deleted the draft along with it. The form folds away
+			// behind "send another review", unless the reviewer typed while it was on its way.
+			formOpened = false;
 			afterDraftGone(before);
 			showReviewedPapersHint = result.showReviewedPapersHint;
 
@@ -759,8 +775,9 @@
 		</div>
 	{:else}
 		<ReviewAcceptedNotice show={showAcceptedNotice} onOpen={openReviewForm} />
+		<ReviewAnotherButton show={showSendAnother} onOpen={sendAnother} />
 		<!-- The editor shows once the reviewer chose to write a review anyway (above), and on an
-		     accepted paper once they opened it -->
+		     accepted paper or after a review went out once they opened it -->
 		<div class={editorBlockClass}>
 			<!-- Comments Editor -->
 			<div data-tour="paperhub.review.comments" bind:this={commentsContainer}>

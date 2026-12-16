@@ -4399,6 +4399,7 @@
 	"reviewRating3": "Somewhat helpful",
 	"reviewRating4": "Helpful",
 	"reviewRating5": "Very helpful",
+	"reviewSendAnother": "Send another review",
 	"reviewStatusNotReviewable": "Cannot review a paper with status “{status}”.",
 	"reviewSubmissionAnonymousNotice": "Instead of your name, {author} sees: {name}.",
 	"reviewSubmissionNotification": "{author} will be notified about this review.",
