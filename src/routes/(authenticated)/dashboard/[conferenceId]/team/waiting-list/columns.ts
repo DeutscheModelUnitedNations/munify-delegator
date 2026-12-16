@@ -5,6 +5,7 @@ import { cellOf, defineColumns } from '#lib/components/dataGrid/gridColumn';
 import { WAITING_LIST_COLUMNS } from '#lib/dataGrid/tables/waitingList';
 import type { BaseView } from '#lib/dataGrid/tableState';
 import HiddenIcon from './HiddenIcon.svelte';
+import NameWithCareNote from './NameWithCareNote.svelte';
 import type { WaitingListRow } from './waitingListRows';
 
 const dateTime = (date: Date | null) =>
@@ -54,7 +55,13 @@ export function waitingListColumns() {
 				group: person,
 				alwaysVisible: true,
 				value: (row) => row.family_name,
-				text: (row) => capitalizeFirstLetter(row.family_name)
+				text: (row) => capitalizeFirstLetter(row.family_name),
+				// a care note on the person shows as a warning beside the name
+				cell: (row) =>
+					cellOf({
+						component: NameWithCareNote,
+						props: { name: capitalizeFirstLetter(row.family_name), careNotes: row.careNotes }
+					})
 			},
 			given_name: {
 				label: m.givenName(),

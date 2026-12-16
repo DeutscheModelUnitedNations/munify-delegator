@@ -55,7 +55,7 @@ Eine Delegation erscheint unter ihrem Codenamen, damit die Bewertung bei der Bew
 
 Bei Einzelteilnehmenden stehen Name, Alter, Geschlecht und frühere Teilnahmen in der Kopfzeile. Ein Klick auf einen Namen öffnet die [Teilnehmendenkarte](./participants#user-card).
 
-Ein rotes Warnzeichen hinter einem Namen verweist auf eine Notiz der Teilnehmendenbetreuung, etwa zu früherem Verhalten. Dazu zählen auch Notizen eines älteren Kontos, das als dieselbe Person bestätigt ist (siehe [Doppelte Konten](./maintenance#duplicates)). Fährst du mit der Maus über das Zeichen, siehst du die Notiz.
+Ein rotes Warnzeichen hinter einem Namen verweist auf eine Notiz der Teilnehmendenbetreuung, etwa zu früherem Verhalten. Dazu zählen auch Notizen eines älteren Kontos, das als dieselbe Person bestätigt ist (siehe [Doppelte Konten](./maintenance#duplicates)). Fährst du mit der Maus über das Zeichen, siehst du die Notiz. Ein rotes Verknüpfungssymbol hinter dem Namen zeigt, dass weitere Konten als dieselbe Person bestätigt sind, und nennt sie. Frühere Teilnahmen zählen dann die Konferenzen aller dieser Konten, jede einmal.
 
 ### Bewerten
 
@@ -120,7 +120,7 @@ Neben dem Formular zeigen die **Beispielkosten**, was einige typische Bewerbunge
 
 Im Reiter **Einzelteilnehmende** verteilst du die Einzelrollen, etwa die Konferenzpresse. Links steht der Pool mit den Einzelteilnehmenden ohne Rolle, die Bewerbungen mit **Muss einen Platz bekommen** zuerst, dann die bewerteten von der besten abwärts, dann der Rest. Rechts stehen die Einzelrollen mit ihren Plätzen (**2 / 3 Plätze**). Hat die Konferenz keine, steht dort **Diese Konferenz hat keine Einzelrollen.**
 
-Jede Karte zeigt Name, Schule, Bewertung, frühere Teilnahmen, Markierung und Stecknadel sowie die Wünsche. Der Wunsch, den die Person gerade hat, ist grün markiert. Hat sie eine Rolle, die sie sich nicht gewünscht hat, sind ihre Wünsche gelb mit Warnzeichen. Der Pfeil öffnet die Bewerbung in der Sichtung. Die Suche über dem Pool findet Namen, Schulen, Codenamen, Texte und Notizen.
+Jede Karte zeigt Name, Schule, Bewertung, frühere Teilnahmen, ein rotes Warnzeichen bei einer Notiz der Teilnehmendenbetreuung, Markierung und Stecknadel sowie die Wünsche. Der Wunsch, den die Person gerade hat, ist grün markiert. Hat sie eine Rolle, die sie sich nicht gewünscht hat, sind ihre Wünsche gelb mit Warnzeichen. Der Pfeil öffnet die Bewerbung in der Sichtung. Die Suche über dem Pool findet Namen, Schulen, Codenamen, Texte und Notizen.
 
 - Ziehe eine Person auf eine Rolle, um sie ihr zu geben, oder zurück in den Pool, um sie ihr wieder zu nehmen. Personen, die sich nicht auf diese Rolle beworben haben, stehen oben in der Rolle. Eine Einzelrolle nimmt auch mehr Personen auf, als sie Plätze hat, der Abschluss warnt dann.
 - Ziehe eine Person auf **Zu Delegation machen**, damit sie eine eigene Delegation wird. Im Reiter [Zuteilung](#delegations) erscheint sie dann als Gruppe mit einer Person und kann eine Nation oder einen Nichtstaatlichen Akteur bekommen. **Zurücknehmen** in diesem Feld macht das rückgängig, samt der dort geplanten Rolle.
@@ -144,7 +144,7 @@ Der Pool steht in der Reihenfolge: zuerst Bewerbungen mit **Muss einen Platz bek
 
 ### Die Karten
 
-Jede Karte zeigt die Größe, die Personen (die Delegationsleitung zuerst), ihre Schulen, die Bewertung, frühere Teilnahmen und die Wünsche. Abzeichen kennzeichnen einen **Teil einer Aufteilung** und eine **Einzelperson als Delegation**, Symbole die Stecknadel, die Markierung und eine Notiz, die beim Darüberfahren erscheint. Der Wunsch, auf dem die Gruppe gerade liegt, ist grün markiert. Liegt sie auf einer Rolle, die sie sich nicht gewünscht hat, sind ihre Wünsche gelb mit Warnzeichen, und sie steht in der Rolle oben. Der Rand zeigt den Stand: rot ausgeschlossen, gelb markiert, gestrichelt eine geplante Änderung. Der Pfeil öffnet die Bewerbung in der Sichtung.
+Jede Karte zeigt die Größe, die Personen (die Delegationsleitung zuerst), ihre Schulen, die Bewertung, frühere Teilnahmen und die Wünsche. Abzeichen kennzeichnen einen **Teil einer Aufteilung** und eine **Einzelperson als Delegation**, Symbole die Stecknadel, die Markierung und eine Notiz, die beim Darüberfahren erscheint. Ein rotes Warnzeichen zeigt Notizen der Teilnehmendenbetreuung zu den Personen der Gruppe, auch die bestätigter Doppelkonten. Der Wunsch, auf dem die Gruppe gerade liegt, ist grün markiert. Liegt sie auf einer Rolle, die sie sich nicht gewünscht hat, sind ihre Wünsche gelb mit Warnzeichen, und sie steht in der Rolle oben. Der Rand zeigt den Stand: rot ausgeschlossen, gelb markiert, gestrichelt eine geplante Änderung. Der Pfeil öffnet die Bewerbung in der Sichtung.
 
 ### Von Hand zuteilen
 

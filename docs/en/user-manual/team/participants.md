@@ -33,7 +33,7 @@ At first you see the name, **E-mail**, **Type of Participation**, **Nation**, **
 - **Postal Registration** sums up the documents: **Problem** as soon as one of them has a problem, **Done** once terms and conditions, media usage and, for minors, guardian consent are done, otherwise **Pending**.
 - **Open issues** marks accepted people outside the team whose fee payment or postal registration is not done yet.
 - **On the waiting list since** and **Seated from the waiting list on** show when the person signed up and when they got a seat from the waiting list.
-- **Participations** counts how often the person held a seat in any conference.
+- **Participations** counts in how many conferences the person held a seat, including with accounts confirmed to be the same person.
 
 For team members, city, country, gender and diet stay empty, except for **Project Management**.
 
@@ -251,7 +251,7 @@ People put themselves on the waiting list while the conference is in **Preparati
 
 ### The table
 
-The **Waiting List** page first shows everyone who still waits and is not hidden, in the order they signed up. **Position** is their place in that order. Hidden entries and entries already given a seat have no position. Further columns are **Time Stamp** (when they signed up), **Seated on**, **Given a seat**, the contact details, **Age at Conference**, **Participations**, **School / Institution**, the texts **Motivation**, **Experience** and **Special Wishes**, and **Hidden**. Clicking a row opens the person's card.
+The **Waiting List** page first shows everyone who still waits and is not hidden, in the order they signed up. **Position** is their place in that order. Hidden entries and entries already given a seat have no position. Further columns are **Time Stamp** (when they signed up), **Seated on**, **Given a seat**, the contact details, **Age at Conference**, **Participations**, **School / Institution**, the texts **Motivation**, **Experience** and **Special Wishes**, and **Hidden**. A red warning sign beside the family name shows participant care's notes, including those of confirmed duplicate accounts. Clicking a row opens the person's card.
 
 Every row ends with three buttons:
 

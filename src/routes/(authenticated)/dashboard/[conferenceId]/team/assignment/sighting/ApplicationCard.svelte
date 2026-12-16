@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LinkedAccountsMark from '#lib/components/userCard/LinkedAccountsMark.svelte';
 	import PreviousParticipations from './PreviousParticipations.svelte';
 	import { genderIcon, type delegationApplication, type SightingReview } from './sighting';
 	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
@@ -81,6 +82,7 @@
 							<span title={m.assignmentAge()}>{age ?? '?'}</span>
 							<i aria-hidden="true" class="ph-duotone ph-{genderIcon(person.gender)}"></i>
 							<PreviousParticipations count={person.conferenceParticipationsCount} />
+							<LinkedAccountsMark {person} />
 							{#if careNotesOf(person)}
 								<i
 									aria-hidden="true"

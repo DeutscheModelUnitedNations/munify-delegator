@@ -139,6 +139,7 @@ Wer eine Betreuungsnotiz trägt und sich mit einem neuen Konto wieder anmeldet, 
 - Der Reiter **Verlauf** der Teilnehmendenkarte listet auch die Konferenzen der verknüpften Konten, markiert mit dem Namen des anderen Kontos.
 - Bestätigungen gelten weiter: Sind A und B dieselbe Person und B und C, dann auch A und C. DELEGATOR legt solche Paare selbst an und bestätigt sie. Sie tragen den Hinweis **Über andere bestätigte Konten verknüpft** und haben keine eigenen Knöpfe. Öffnest du eines der Paare, die jemand bestätigt hat, wieder oder verwirfst es, nimmt DELEGATOR die so entstandenen Paare zurück.
 - Solange ein Paar offen oder bestätigt ist, darf die Teilnehmendenbetreuung Name und Notizen auch des anderen Kontos lesen, ohne dessen Kontaktdaten.
+- Ein bestätigtes Paar führt DELEGATOR überall zusammen: Notizen beider Konten erscheinen in Sichtung, Board, Warteliste und auf der Karte, **Teilnahmen** zählen die Konferenzen aller Konten der Person (jede einmal), und die Konferenzhistorie der Karte zeigt beide.
 
 **Was Verwerfen bewirkt.** Nichts wird verknüpft. Die Namen bleiben auf der Seite sichtbar, damit du die Entscheidung zurücknehmen kannst, die Notiz des anderen Kontos aber nicht mehr.
 

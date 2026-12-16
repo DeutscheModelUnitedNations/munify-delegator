@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CareNoteMark from '#lib/components/userCard/CareNoteMark.svelte';
 	import PrioritizedMark from './PrioritizedMark.svelte';
 	import BusyOverlay from './BusyOverlay.svelte';
 	import { delegationSchoolsLabel } from '#lib/helpers/delegationSchools';
@@ -128,6 +129,7 @@
 	<div class="flex items-center gap-1">
 		<StarRating rating={review?.evaluation ?? 0} size="xs" />
 		<PreviousParticipations count={participations} />
+		<CareNoteMark {people} />
 		<GroupBadges {group} {review} />
 	</div>
 	{#if wishes.length > 0}

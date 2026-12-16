@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('#api/db/db', async () => ({ db: {}, schema: await import('#api/db/schema/index') }));
 vi.mock('#api/pubsub', () => ({}));
+const linkedAccounts = new Map<string, string[]>();
 vi.mock('#api/handlers/possibleDuplicate/possibleDuplicateService', () => ({
-	scanUserForDuplicatesInBackground: () => {}
+	scanUserForDuplicatesInBackground: () => {},
+	confirmedAccountsOf: async () => linkedAccounts
 }));
 
 const { countConferenceParticipations, profileArgsSchema } = await import('./userService');
@@ -69,9 +71,12 @@ describe('profileArgsSchema', () => {
 });
 
 describe('countConferenceParticipations', () => {
-	/** Answers the count queries with `results`, in the order they are asked. */
-	function fakeCounts(results: { userId: string; value: number }[][]) {
+	type Row = { userId: string; conferenceId: string };
+	/** Answers the participation queries with `results`, in the order they are asked. */
+	function fakeRows(results: Row[][], linked: Record<string, string[]> = {}) {
 		const answers = [...results];
+		linkedAccounts.clear();
+		for (const [id, others] of Object.entries(linked)) linkedAccounts.set(id, others);
 		Object.assign(db, {
 			select: () => {
 				const chain = {
@@ -84,15 +89,11 @@ describe('countConferenceParticipations', () => {
 			}
 		});
 	}
+	const rows = (userId: string, ...conferenceIds: string[]) =>
+		conferenceIds.map((conferenceId) => ({ userId, conferenceId }));
 
 	it('adds the seated delegation memberships and single participations per user', async () => {
-		fakeCounts([
-			[
-				{ userId: 'u', value: 2 },
-				{ userId: 'v', value: 1 }
-			],
-			[{ userId: 'u', value: 1 }]
-		]);
+		fakeRows([[...rows('u', 'c1', 'c2'), ...rows('v', 'c1')], rows('u', 'c3')]);
 		expect(await countConferenceParticipations(['u', 'v'])).toEqual(
 			new Map([
 				['u', 3],
@@ -102,7 +103,7 @@ describe('countConferenceParticipations', () => {
 	});
 
 	it('adds the supervisions of seated people', async () => {
-		fakeCounts([[{ userId: 'u', value: 1 }], [], [{ userId: 's', value: 2 }]]);
+		fakeRows([rows('u', 'c1'), [], rows('s', 'c1', 'c2')]);
 		expect(await countConferenceParticipations(['u', 's'])).toEqual(
 			new Map([
 				['u', 1],
@@ -112,7 +113,7 @@ describe('countConferenceParticipations', () => {
 	});
 
 	it('counts a user without a seat as none', async () => {
-		fakeCounts([[], [{ userId: 'u', value: 4 }]]);
+		fakeRows([[], rows('u', 'c1', 'c2', 'c3', 'c4')]);
 		expect(await countConferenceParticipations(['u', 'w'])).toEqual(
 			new Map([
 				['u', 4],
@@ -121,8 +122,21 @@ describe('countConferenceParticipations', () => {
 		);
 	});
 
+	it('counts the conferences of accounts confirmed to be the same person, each once', async () => {
+		fakeRows(
+			[[...rows('u', 'c1'), ...rows('old', 'c1', 'c2')], rows('older', 'c3'), rows('v', 'c4')],
+			{ u: ['old', 'older'] }
+		);
+		expect(await countConferenceParticipations(['u', 'v'])).toEqual(
+			new Map([
+				['u', 3],
+				['v', 1]
+			])
+		);
+	});
+
 	it('asks nothing for no users', async () => {
-		fakeCounts([]);
+		fakeRows([]);
 		expect(await countConferenceParticipations([])).toEqual(new Map());
 	});
 });

@@ -33,7 +33,7 @@ Sichtbar sind anfangs Name, **E-Mail**, **Teilnahmeart**, **Nation**, **Gremium*
 - **Postalische Anmeldung** fasst die Unterlagen zusammen: **Problem**, sobald eine davon ein Problem hat, **Erledigt**, wenn Teilnahmebedingungen, Bildnutzung und bei Minderjährigen die Einwilligung der Erziehungsberechtigten erledigt sind, sonst **Ausstehend**.
 - **Offene Probleme** markiert zugelassene Personen außerhalb des Teams, bei denen Beitragszahlung oder postalische Anmeldung noch nicht erledigt ist.
 - **Auf der Warteliste seit** und **Von der Warteliste nachgerückt am** zeigen, wann die Person sich eingetragen und wann sie von der Warteliste einen Platz bekommen hat.
-- **Teilnahmen** zählt, wie oft die Person in irgendeiner Konferenz einen Platz hatte.
+- **Teilnahmen** zählt, in wie vielen Konferenzen die Person einen Platz hatte, auch mit Konten, die als dieselbe Person bestätigt sind.
 
 Bei Teammitgliedern bleiben Stadt, Land, Geschlecht und Ernährungsweise leer, außer für die **Projektleitung**.
 
@@ -251,7 +251,7 @@ Auf die Warteliste tragen sich Personen selbst ein, wenn die Konferenz in der **
 
 ### Die Tabelle
 
-Die Seite **Warteliste** zeigt anfangs alle, die noch warten und nicht verborgen sind, in der Reihenfolge, in der sie sich eingetragen haben. **Platz** ist ihre Position in dieser Reihenfolge. Verborgene und schon platzierte Einträge haben keine Position. Weitere Spalten sind **Zeitstempel** (wann eingetragen), **Platz erhalten am**, **Platz erhalten**, die Kontaktdaten, **Konferenzalter**, **Teilnahmen**, **Schule / Institution**, die Texte **Motivation**, **Erfahrung** und **Spezielle Wünsche** sowie **Versteckt**. Ein Klick auf eine Zeile öffnet die Karte der Person.
+Die Seite **Warteliste** zeigt anfangs alle, die noch warten und nicht verborgen sind, in der Reihenfolge, in der sie sich eingetragen haben. **Platz** ist ihre Position in dieser Reihenfolge. Verborgene und schon platzierte Einträge haben keine Position. Weitere Spalten sind **Zeitstempel** (wann eingetragen), **Platz erhalten am**, **Platz erhalten**, die Kontaktdaten, **Konferenzalter**, **Teilnahmen**, **Schule / Institution**, die Texte **Motivation**, **Erfahrung** und **Spezielle Wünsche** sowie **Versteckt**. Ein rotes Warnzeichen neben dem Nachnamen zeigt Notizen der Teilnehmendenbetreuung, auch die bestätigter Doppelkonten. Ein Klick auf eine Zeile öffnet die Karte der Person.
 
 Am Ende jeder Zeile stehen drei Knöpfe:
 

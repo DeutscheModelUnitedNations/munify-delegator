@@ -1,4 +1,5 @@
 import { getAgeAtConference } from '#lib/helpers/ageChecker';
+import { careNotesOf, type WithLinkedAccounts } from '#lib/helpers/linkedNotes';
 
 export interface WaitingListRow {
 	id: string;
@@ -16,6 +17,8 @@ export interface WaitingListRow {
 	birthday: Date | null;
 	conferenceAge: number | undefined;
 	participationCount: number;
+	/** The care team's notes on the person and their confirmed other accounts; null for others */
+	careNotes: string | null;
 	city: string | null;
 	school: string | null;
 	motivation: string | null;
@@ -29,7 +32,7 @@ type Maybe<T> = T | null | undefined;
 /** A waiting list entry as the page fetches it. */
 export interface WaitingListSourceEntry {
 	id: string;
-	user: {
+	user: WithLinkedAccounts & {
 		id: string;
 		givenName: string;
 		familyName: string;
@@ -87,6 +90,7 @@ export function toWaitingListRow({
 		birthday: user.birthday ? new Date(user.birthday) : null,
 		conferenceAge: conferenceAge({ birthday: user.birthday, startConference }),
 		participationCount: user.conferenceParticipationsCount ?? 0,
+		careNotes: careNotesOf(user) ?? null,
 		city: user.city ?? null,
 		school: entry.school?.name ?? null,
 		motivation: entry.motivation ?? null,

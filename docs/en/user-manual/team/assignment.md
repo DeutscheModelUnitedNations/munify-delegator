@@ -55,7 +55,7 @@ A delegation appears under its codename, so the rating stays about the applicati
 
 For single participants, name, age, gender and previous participations are in the header. Clicking a name opens the [user card](./participants#user-card).
 
-A red warning next to a name points to a note by participant care, for example about earlier behavior. This includes notes of an older account confirmed to be the same person (see [Duplicate accounts](./maintenance#duplicates)). Hover over the sign to read the note.
+A red warning next to a name points to a note by participant care, for example about earlier behavior. This includes notes of an older account confirmed to be the same person (see [Duplicate accounts](./maintenance#duplicates)). Hover over the sign to read the note. A red link sign after the name shows that further accounts are confirmed to be the same person, and names them. Previous participations then count the conferences of all these accounts, each once.
 
 ### Rating
 
@@ -120,7 +120,7 @@ Next to the form, the **Example costs** show what a few typical applications wou
 
 In the **Single participants** tab you hand out the individual roles, such as the conference press. On the left is the pool of single participants without a role, those marked **Must get a seat** first, then the rated ones from the best down, then the rest. On the right are the individual roles with their seats (**2 / 3 seats**). If the conference has none, it says **This conference has no individual roles.**
 
-Each card shows name, school, rating, previous participations, flag and pin, and the wishes. The wish the person currently holds is marked green. If they hold a role they did not wish for, their wishes are yellow with a warning sign. The arrow opens the application in the sighting. The search above the pool finds names, schools, codenames, texts and notes.
+Each card shows name, school, rating, previous participations, a red warning sign for a note by participant care, flag and pin, and the wishes. The wish the person currently holds is marked green. If they hold a role they did not wish for, their wishes are yellow with a warning sign. The arrow opens the application in the sighting. The search above the pool finds names, schools, codenames, texts and notes.
 
 - Drag a person onto a role to give it to them, or back into the pool to take it away. People who did not apply for that role are listed first in it. An individual role also takes more people than it has seats, and the finish tab then warns.
 - Drag a person onto **Turn into a delegation** to make them a delegation of their own. In the [Assignment](#delegations) tab they then show up as a group of one and can get a nation or a non-state actor. **Revert** in that box undoes it, together with any role planned there.
@@ -144,7 +144,7 @@ The pool is ordered like this: first the applications marked **Must get a seat**
 
 ### The cards
 
-Each card shows the size, the people (head delegate first), their schools, the rating, previous participations and the wishes. Badges mark a **Part of a split** and a **Single as delegation**, icons the pin, the flag and a note that shows when you hover over it. The wish matching the role the group is on is marked green. If it is on a role it did not wish for, its wishes are yellow with a warning sign, and it is listed first in its role. The border shows where it stands: red disqualified, yellow flagged, dashed a planned change. The arrow opens the application in the sighting.
+Each card shows the size, the people (head delegate first), their schools, the rating, previous participations and the wishes. Badges mark a **Part of a split** and a **Single as delegation**, icons the pin, the flag and a note that shows when you hover over it. A red warning sign shows participant care's notes on the group's people, including those of confirmed duplicate accounts. The wish matching the role the group is on is marked green. If it is on a role it did not wish for, its wishes are yellow with a warning sign, and it is listed first in its role. The border shows where it stands: red disqualified, yellow flagged, dashed a planned change. The arrow opens the application in the sighting.
 
 ### Assigning by hand
 
