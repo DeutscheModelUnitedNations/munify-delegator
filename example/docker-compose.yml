@@ -16,15 +16,12 @@ services:
   delegator:
     image: deutschemodelunitednations/delegator:latest
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     ports:
       - 3000:3000
-    healthcheck:
-      test: ['CMD-SHELL', 'curl -f http://localhost:3000/ || exit 1']
-      start_period: 30s
-      interval: 30s
-      retries: 5
-      timeout: 5s
+    # No healthcheck here: the image brings its own (GET /api/health, see the Dockerfile), with a
+    # start period long enough for the migrations it runs on start. The image has no curl.
     # for config options, please refer to 'src/env.ts'
     environment:
       # - PORT=3000
