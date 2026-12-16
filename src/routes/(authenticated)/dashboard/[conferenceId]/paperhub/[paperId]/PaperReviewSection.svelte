@@ -582,7 +582,8 @@
 		goneUpdatedAt = Math.max(storedUpdatedAt ?? 0, saver.knownUpdatedAt ?? 0);
 		editorVersion = latestVersion;
 		saver.acknowledge(null);
-		// what they typed stays in sight
+		// what they typed stays in sight: typing is the choice to write, whoever else is at it
+		startedAnyway = true;
 		formOpened = true;
 	}
 
@@ -707,7 +708,10 @@
 				nextPaperId = await findNextPaperId(agendaItemId);
 			}
 			// Text typed while the lookup ran (the emptied editor was still shown) stays in sight.
-			if (hasTextContent($reviewComments)) formOpened = true;
+			if (hasTextContent($reviewComments)) {
+				startedAnyway = true;
+				formOpened = true;
+			}
 
 			// A found piece shows its popup with the way on; without one, a popup asks for it.
 			const piece = unlockedPiece(result);
