@@ -73,14 +73,22 @@
 
 <li class={['w-full', disabled && 'menu-disabled']} {title}>
 	{#if disabled}
-		<span class="flex w-full items-center gap-2" aria-disabled="true">
+		<span class="flex w-full items-center gap-2" aria-disabled="true" data-nav-entry>
 			<i aria-hidden="true" class="ph-duotone ph-lock-simple w-5 text-center"></i>
 			<span class="truncate">{title}</span>
 			<span class="sr-only">{m.navEntryNotOpenYet()}</span>
 		</span>
 	{:else}
-		<a {href} class={linkClass}>
+		<a {href} class={linkClass} data-nav-entry>
 			<i aria-hidden="true" class={iconClass}></i>
+			{#if attention}
+				<!-- the dot at the end is clipped off the folded rail (`SideNavigationDrawer`): there it
+				sits on the icon -->
+				<span
+					aria-hidden="true"
+					class="nav-rail-keep bg-error nav-folded:opacity-100 pointer-events-none absolute top-1.5 left-6 size-2 rounded-full opacity-0"
+				></span>
+			{/if}
 
 			<span class="truncate">{title}</span>
 			{#if warning}<span class="sr-only">{m.navEntryToDo()}</span>{/if}

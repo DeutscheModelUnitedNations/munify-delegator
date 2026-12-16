@@ -5,7 +5,8 @@
 		releaseOpenNavCallback,
 		setHeaderStatus
 	} from '#lib/state/authenticatedHeaderStatus.svelte.js';
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
+	import { applyNavRail, navRailActive, setNavRail } from '#lib/state/sideNavRail.svelte.js';
 
 	interface Props {
 		children: Snippet;
@@ -42,7 +43,98 @@
 		if (shallow && type === 'goto') return;
 
 		mobileOpen = false;
+		// A tap opened it over the page; a mouse keeps it open until it leaves
+		if (lastPointer !== 'mouse') peek = false;
 	});
+
+	// --- The rail (`#lib/helpers/sideNavRail`) ---
+	// From `sm` up the menu can be folded to its icons. Hovering it, tapping it or tabbing into it
+	// opens it over the page ("peek") without moving anything: the folded panel is the same menu,
+	// only clipped, so every icon stays where it is in the full one. Leaving folds it back.
+	// Looks come from CSS (`data-nav-rail` on `<html>`, set before the first paint by `app.html`);
+	// `rail` is for behaviour only, and false until mounted so the server's markup hydrates.
+
+	applyNavRail();
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
+	const rail = $derived(mounted && navRailActive());
+
+	let peek = $state(false);
+	let panel: HTMLDivElement | undefined = $state();
+	let lastPointer = '';
+	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	/** Opens after a short hover, so the pointer passing over on its way to the page does nothing;
+	 * closes a little after leaving, forgiving a slight overshoot. */
+	function peekLater(open: boolean) {
+		clearTimeout(timer);
+		timer = setTimeout(() => (peek = open), open ? 150 : 300);
+	}
+
+	$effect(() => {
+		if (!rail) {
+			clearTimeout(timer);
+			peek = false;
+		}
+	});
+	$effect(() => () => clearTimeout(timer));
+
+	// A tap or click outside closes it at once
+	$effect(() => {
+		if (!peek) return;
+		const outside = (event: PointerEvent) => {
+			if (event.target instanceof Node && !panel?.contains(event.target)) peek = false;
+		};
+		document.addEventListener('pointerdown', outside);
+		return () => document.removeEventListener('pointerdown', outside);
+	});
+
+	function onpointerenter(event: PointerEvent) {
+		if (rail && event.pointerType === 'mouse') peekLater(true);
+	}
+
+	function onpointerleave(event: PointerEvent) {
+		if (rail && event.pointerType === 'mouse') peekLater(false);
+	}
+
+	/** Touch has no hover: the first tap on the folded rail opens it instead of following a link */
+	function onclickcapture(event: MouseEvent) {
+		if (!rail || peek || lastPointer === 'mouse') return;
+		if (event.target instanceof Element && event.target.closest('[data-nav-toggle]')) return;
+		// keyboard "clicks" come with focus, which opened it already
+		if (event.detail === 0) return;
+		event.preventDefault();
+		event.stopPropagation();
+		clearTimeout(timer);
+		peek = true;
+	}
+
+	function onfocusin() {
+		if (!rail) return;
+		clearTimeout(timer);
+		peek = true;
+	}
+
+	function onfocusout(event: FocusEvent) {
+		if (event.relatedTarget instanceof Node && panel?.contains(event.relatedTarget)) return;
+		if (lastPointer !== 'mouse') peek = false;
+	}
+
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape' && peek) {
+			peek = false;
+			if (document.activeElement instanceof HTMLElement && panel?.contains(document.activeElement))
+				document.activeElement.blur();
+		}
+	}
+
+	function toggleRail() {
+		clearTimeout(timer);
+		peek = false;
+		setNavRail(!rail);
+	}
 </script>
 
 <!-- Both stay mounted on mobile so they can transition; `invisible` takes the closed drawer out of
@@ -69,11 +161,118 @@ waits for its data at most. -->
 	data-sveltekit-preload-code="viewport"
 >
 	<!-- Clicks are delegated from the buttons inside, which handle the keyboard themselves -->
-	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
+		bind:this={panel}
+		data-nav-panel
+		data-peek={peek || undefined}
 		onclick={closeOnAction}
-		class="bg-base-100 rounded-box h-full w-60 overflow-y-auto px-3 py-2 shadow-lg sm:bg-transparent sm:shadow-none"
+		{onclickcapture}
+		onpointerdowncapture={(event) => (lastPointer = event.pointerType)}
+		{onpointerenter}
+		{onpointerleave}
+		{onfocusin}
+		{onfocusout}
+		{onkeydown}
+		class="panel bg-base-100 rounded-box h-full w-60 overflow-x-hidden overflow-y-auto px-3 py-2 shadow-lg sm:bg-transparent sm:shadow-none"
 	>
-		{@render children()}
+		<!-- Top right, quiet until looked at: folds the menu, or keeps the opened rail open -->
+		<div class="-mb-1 hidden h-7 justify-end sm:flex">
+			<button
+				type="button"
+				data-nav-toggle
+				class="btn btn-ghost btn-xs btn-square text-base-content/40 hover:text-base-content focus-visible:text-base-content"
+				aria-label={rail ? m.navKeepMenuOpen() : m.navCollapseMenu()}
+				title={rail ? m.navKeepMenuOpen() : m.navCollapseMenu()}
+				onclick={toggleRail}
+			>
+				<i
+					aria-hidden="true"
+					class={['ph-duotone text-base', rail ? 'ph-push-pin' : 'ph-sidebar-simple']}
+				></i>
+			</button>
+		</div>
+		<!-- Laid out at the full width always, so folding only clips it -->
+		<div class="sm:w-54">
+			{@render children()}
+		</div>
 	</div>
 </nav>
+
+<style>
+	/* The rail: one column of icons, the width of an entry's icon with its padding */
+	@media (min-width: 640px) {
+		nav {
+			/* the column itself changes at once: the panel is laid out wider than a growing column */
+			--rail-width: 4rem;
+		}
+		:global(html[data-nav-rail]) nav {
+			width: var(--rail-width);
+		}
+		:global(html[data-nav-rail]) .panel {
+			position: absolute;
+			inset-block: 0;
+			left: 0;
+			width: var(--rail-width);
+			/* a little spring on the way out */
+			transition:
+				width 220ms cubic-bezier(0.34, 1.3, 0.64, 1),
+				box-shadow 200ms ease-out,
+				background-color 200ms ease-out;
+			scrollbar-width: none;
+		}
+		:global(html[data-nav-rail]) .panel[data-peek] {
+			width: 15rem;
+			background-color: var(--color-base-100);
+			box-shadow:
+				0 10px 25px -5px rgb(0 0 0 / 0.15),
+				0 8px 10px -6px rgb(0 0 0 / 0.1);
+			scrollbar-width: thin;
+			transition:
+				width 200ms cubic-bezier(0.34, 1.3, 0.64, 1),
+				box-shadow 150ms ease-out,
+				background-color 150ms ease-out;
+		}
+		/* Folded, only the icons show: labels, arrows and dots fade (the dot is redrawn on the icon) */
+		:global(html[data-nav-rail])
+			.panel:not([data-peek])
+			:global(.menu li > :is(a, button, span) > :not(i:first-child, .nav-rail-keep)) {
+			opacity: 0;
+		}
+		.panel :global(.menu li > :is(a, button, span) > *) {
+			transition: opacity 150ms ease-out;
+		}
+		/* …and the open page's mark (and a to-do's tint) ends short of the rail's edge, rounded, instead
+		   of being cut off. Only `NavMenuButton`s (`data-nav-entry`), whose labels never wrap. */
+		.panel :global([data-nav-entry]) {
+			transition: max-width 200ms ease-out;
+		}
+		:global(html[data-nav-rail]) .panel:not([data-peek]) :global([data-nav-entry]) {
+			max-width: calc(var(--rail-width) - 1.125rem);
+		}
+		/* Folded, a group's entries stand in the one column too: the indent and its guide line come
+		   back as it opens, sliding the entries into place */
+		.panel :global(.menu li > ul) {
+			transition:
+				margin-inline-start 200ms ease-out,
+				padding-inline-start 200ms ease-out;
+		}
+		.panel :global(.menu li > ul::before) {
+			transition: opacity 150ms ease-out;
+		}
+		:global(html[data-nav-rail]) .panel:not([data-peek]) :global(.menu li > ul) {
+			margin-inline-start: 0;
+			padding-inline-start: 0;
+		}
+		:global(html[data-nav-rail]) .panel:not([data-peek]) :global(.menu li > ul::before) {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		nav,
+		.panel {
+			transition: none !important;
+		}
+	}
+</style>
