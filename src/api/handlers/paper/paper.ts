@@ -30,6 +30,8 @@ import { CommitteeRef } from '../committee/committee';
 import { CommitteeAgendaItemRef } from '../committeeAgendaItem/committeeAgendaItem';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { requestBatch } from '#api/services/requestBatch';
+import { paperReviewPubsub, paperVersionPubsub } from '#api/pubsub';
+import { myReviewedPapers } from './reviewedByMe';
 
 registerPaperAbilities();
 
@@ -159,7 +161,7 @@ schemaBuilder.mutationFields((t) => ({
 				.arg({
 					type: paperStatusEnum,
 					description:
-						"The author's DRAFT or SUBMITTED (a resubmission after a review becomes REVISED); left out keeps the paper's. Only the author sets it (FORBIDDEN for the paper team, whose verdicts go through reviews)."
+						"The author's DRAFT or SUBMITTED (a resubmission answering a review becomes REVISED; one after a NOT_REVIEWED verdict, the newest review even with drafts saved since, stays SUBMITTED); left out keeps the paper's. Only the author sets it (FORBIDDEN for the paper team, whose verdicts go through reviews)."
 				})
 				.validate(authorStatusSchema.nullish())
 		},
@@ -295,6 +297,24 @@ const MyReviewStats = schemaBuilder.simpleObject('MyReviewStats', {
 	})
 });
 
+const ReviewedPaper = schemaBuilder.simpleObject('ReviewedPaper', {
+	fields: (t) => ({
+		paperId: t.id(),
+		myLastVerdict: t.field({
+			type: paperStatusEnum,
+			nullable: true,
+			description: "The status the caller's own last review of the paper gave."
+		}),
+		myLastReviewedAt: t.field({ type: 'DateTime' }),
+		waitingSince: t.field({
+			type: 'DateTime',
+			nullable: true,
+			description:
+				"When the authors handed in the newest version nobody has reviewed yet, after the caller's last review; null when the paper does not wait for a follow-up review."
+		})
+	})
+});
+
 schemaBuilder.queryFields((t) => ({
 	reviewerLeaderboard: t.field({
 		description:
@@ -321,6 +341,26 @@ schemaBuilder.queryFields((t) => ({
 			if (!(await canReviewPapers({ ctx, conferenceId: args.conferenceId }))) return null;
 
 			return reviewStatsOf({ conferenceId: args.conferenceId, callerId });
+		}
+	}),
+
+	myReviewedPapers: t.field({
+		description:
+			"The papers of a conference the caller sent a review on: first those waiting for a follow-up review (the authors handed in a version after the caller's last review and nobody has reviewed it yet), the longest waiting first, then the others, the most recently reviewed first. For the paper team only (FORBIDDEN otherwise).",
+		type: [ReviewedPaper],
+		smartSubscription: true,
+		subscribe: (instance) => {
+			paperReviewPubsub.registerOnInstance({ instance, action: 'created' });
+			paperVersionPubsub.registerOnInstance({ instance, action: 'created' });
+			paperVersionPubsub.registerOnInstance({ instance, action: 'removed' });
+		},
+		args: { conferenceId: t.arg.id({ required: true }) },
+		resolve: async (_root, args, ctx) => {
+			await assertCanReviewPapers({ ctx, conferenceId: args.conferenceId });
+			return myReviewedPapers({
+				conferenceId: args.conferenceId,
+				reviewerId: ctx.mustBeLoggedIn().sub
+			});
 		}
 	}),
 

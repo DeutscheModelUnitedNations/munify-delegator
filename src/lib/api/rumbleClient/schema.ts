@@ -10322,6 +10322,15 @@ export const schema = {
             "args": []
           },
           {
+            "name": "teamAcknowledgement",
+            "type": {
+              "kind": "ENUM",
+              "name": "ChatteamstatusEnum",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "teamArchivedAt",
             "type": {
               "kind": "SCALAR",
@@ -10335,6 +10344,42 @@ export const schema = {
             "type": {
               "kind": "SCALAR",
               "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "teamStatus",
+            "type": {
+              "kind": "ENUM",
+              "name": "ChatteamstatusEnum",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "teamStatusAt",
+            "type": {
+              "kind": "SCALAR",
+              "name": "DateTime",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "teamStatusById",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "teamStatusByName",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
               "ofType": null
             },
             "args": []
@@ -10642,6 +10687,21 @@ export const schema = {
         "interfaces": []
       },
       {
+        "kind": "ENUM",
+        "name": "ChatHandSetTeamStatus",
+        "enumValues": [
+          {
+            "name": "DONE"
+          },
+          {
+            "name": "IN_PROGRESS"
+          },
+          {
+            "name": "SEEN"
+          }
+        ]
+      },
+      {
         "kind": "OBJECT",
         "name": "ChatInboxOption",
         "fields": [
@@ -10858,6 +10918,30 @@ export const schema = {
             }
           },
           {
+            "name": "teamStatus",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "teamStatusAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "teamStatusById",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "trustedUserId",
             "type": {
               "kind": "ENUM",
@@ -10962,6 +11046,9 @@ export const schema = {
           },
           {
             "name": "roleId"
+          },
+          {
+            "name": "teamStatusById"
           },
           {
             "name": "trustedUserId"
@@ -11212,6 +11299,30 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "teamStatus",
+            "type": {
+              "kind": "ENUM",
+              "name": "ChatteamstatusEnum",
+              "ofType": null
+            }
+          },
+          {
+            "name": "teamStatusAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "teamStatusById",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
               "ofType": null
             }
           },
@@ -12373,6 +12484,24 @@ export const schema = {
           },
           {
             "name": "RESOLVED"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "ChatteamstatusEnum",
+        "enumValues": [
+          {
+            "name": "ANSWERED"
+          },
+          {
+            "name": "DONE"
+          },
+          {
+            "name": "IN_PROGRESS"
+          },
+          {
+            "name": "SEEN"
           }
         ]
       },
@@ -15307,6 +15436,18 @@ export const schema = {
             ]
           },
           {
+            "name": "reviewFeedbackSurvey",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "roles",
             "type": {
               "kind": "NON_NULL",
@@ -16421,6 +16562,14 @@ export const schema = {
             }
           },
           {
+            "name": "reviewFeedbackSurvey",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "seriesId",
             "type": {
               "kind": "ENUM",
@@ -17364,6 +17513,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "ResolutionWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "reviewFeedbackSurvey",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "BooleanWhereInputArgument",
               "ofType": null
             }
           },
@@ -24188,6 +24345,9 @@ export const schema = {
             "name": "PAPERWORK_PROBLEM"
           },
           {
+            "name": "PAPER_NOT_REVIEWED"
+          },
+          {
             "name": "PAPER_REVIEWED"
           },
           {
@@ -29468,6 +29628,21 @@ export const schema = {
         ]
       },
       {
+        "kind": "ENUM",
+        "name": "HelpfulnessFeedbackState",
+        "enumValues": [
+          {
+            "name": "NOT_ASKED"
+          },
+          {
+            "name": "OPEN"
+          },
+          {
+            "name": "RATED"
+          }
+        ]
+      },
+      {
         "kind": "OBJECT",
         "name": "HiddenChatMessage",
         "fields": [
@@ -31946,6 +32121,58 @@ export const schema = {
             ]
           },
           {
+            "name": "addReviewFeedbackTags",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "feedbackId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "reviewId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "tags",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "kind": "LIST",
+                    "ofType": {
+                      "kind": "NON_NULL",
+                      "ofType": {
+                        "name": "ReviewFeedbackTag",
+                        "kind": "ENUM",
+                        "ofType": null
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "analyzeSchoolSuggestions",
             "type": {
               "kind": "NON_NULL",
@@ -32156,6 +32383,14 @@ export const schema = {
                     "kind": "SCALAR",
                     "ofType": null
                   }
+                }
+              },
+              {
+                "name": "seats",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
                 }
               },
               {
@@ -33605,6 +33840,14 @@ export const schema = {
                 }
               },
               {
+                "name": "duplicateOfPaperId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "newStatus",
                 "type": {
                   "kind": "NON_NULL",
@@ -33613,6 +33856,14 @@ export const schema = {
                     "kind": "ENUM",
                     "ofType": null
                   }
+                }
+              },
+              {
+                "name": "noReviewReason",
+                "type": {
+                  "kind": "ENUM",
+                  "name": "PapernoreviewreasonEnum",
+                  "ofType": null
                 }
               },
               {
@@ -35243,7 +35494,43 @@ export const schema = {
             ]
           },
           {
+            "name": "dismissAllUnassignedScans",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "dismissSchoolSuggestion",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "dismissUnassignedScan",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
@@ -35869,6 +36156,62 @@ export const schema = {
             ]
           },
           {
+            "name": "markChatUnread",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "chatId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "messageId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "markGroupChatsRead",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "mergeSchools",
             "type": {
               "kind": "NON_NULL",
@@ -36437,6 +36780,41 @@ export const schema = {
             "args": [
               {
                 "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "rateReview",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "rating",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Int",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "reviewId",
                 "type": {
                   "kind": "NON_NULL",
                   "ofType": {
@@ -37549,10 +37927,26 @@ export const schema = {
                 }
               },
               {
+                "name": "duplicateOfPaperId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "expectedUpdatedAt",
                 "type": {
                   "kind": "SCALAR",
                   "name": "DateTime",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "noReviewReason",
+                "type": {
+                  "kind": "ENUM",
+                  "name": "PapernoreviewreasonEnum",
                   "ofType": null
                 }
               },
@@ -38390,6 +38784,41 @@ export const schema = {
                   "ofType": {
                     "name": "Boolean",
                     "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "setChatTeamStatus",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "chatId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "status",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ChatHandSetTeamStatus",
+                    "kind": "ENUM",
                     "ofType": null
                   }
                 }
@@ -40673,6 +41102,14 @@ export const schema = {
                 }
               },
               {
+                "name": "reviewFeedbackSurvey",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Boolean",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "seriesId",
                 "type": {
                   "kind": "SCALAR",
@@ -42928,6 +43365,22 @@ export const schema = {
                 }
               },
               {
+                "name": "duplicateOfPaperId",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "ID",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "noReviewReason",
+                "type": {
+                  "kind": "ENUM",
+                  "name": "PapernoreviewreasonEnum",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "overwriteAppEdits",
                 "type": {
                   "kind": "SCALAR",
@@ -43097,6 +43550,43 @@ export const schema = {
               "kind": "NON_NULL",
               "ofType": {
                 "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "MyUnassignedScans",
+        "fields": [
+          {
+            "name": "scans",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "UnassignedScan",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "total",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
                 "kind": "SCALAR",
                 "ofType": null
               }
@@ -45020,6 +45510,30 @@ export const schema = {
         ]
       },
       {
+        "kind": "ENUM",
+        "name": "PapernoreviewreasonEnum",
+        "enumValues": [
+          {
+            "name": "DIPLOMATIC_CODE"
+          },
+          {
+            "name": "DUPLICATE"
+          },
+          {
+            "name": "NOT_REVIEWABLE"
+          },
+          {
+            "name": "OTHER"
+          },
+          {
+            "name": "WRONG_AGENDA_ITEM"
+          },
+          {
+            "name": "WRONG_PAPER_TYPE"
+          }
+        ]
+      },
+      {
         "kind": "OBJECT",
         "name": "Paperreview",
         "fields": [
@@ -45066,6 +45580,50 @@ export const schema = {
             "args": []
           },
           {
+            "name": "duplicateOf",
+            "type": {
+              "kind": "OBJECT",
+              "name": "Paper",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PaperOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PaperWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "duplicateOfPaperId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "helpfulnessFeedback",
+            "type": {
+              "kind": "ENUM",
+              "name": "HelpfulnessFeedbackState",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "id",
             "type": {
               "kind": "NON_NULL",
@@ -45086,6 +45644,15 @@ export const schema = {
                 "kind": "SCALAR",
                 "ofType": null
               }
+            },
+            "args": []
+          },
+          {
+            "name": "noReviewReason",
+            "type": {
+              "kind": "ENUM",
+              "name": "PapernoreviewreasonEnum",
+              "ofType": null
             },
             "args": []
           },
@@ -45235,7 +45802,23 @@ export const schema = {
             }
           },
           {
+            "name": "duplicateOfPaperId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "noReviewReason",
             "type": {
               "kind": "ENUM",
               "name": "SortingParameter",
@@ -45282,6 +45865,9 @@ export const schema = {
         "enumValues": [
           {
             "name": "anonymousName"
+          },
+          {
+            "name": "duplicateOfPaperId"
           },
           {
             "name": "id"
@@ -45398,10 +45984,34 @@ export const schema = {
             }
           },
           {
+            "name": "duplicateOf",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "PaperWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "duplicateOfPaperId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
             "name": "id",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "noReviewReason",
+            "type": {
+              "kind": "ENUM",
+              "name": "PapernoreviewreasonEnum",
               "ofType": null
             }
           },
@@ -45499,6 +46109,41 @@ export const schema = {
             "args": []
           },
           {
+            "name": "duplicateOf",
+            "type": {
+              "kind": "OBJECT",
+              "name": "Paper",
+              "ofType": null
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PaperOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "PaperWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "duplicateOfPaperId",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "id",
             "type": {
               "kind": "NON_NULL",
@@ -45519,6 +46164,15 @@ export const schema = {
                 "kind": "ENUM",
                 "ofType": null
               }
+            },
+            "args": []
+          },
+          {
+            "name": "noReviewReason",
+            "type": {
+              "kind": "ENUM",
+              "name": "PapernoreviewreasonEnum",
+              "ofType": null
             },
             "args": []
           },
@@ -45700,6 +46354,9 @@ export const schema = {
           },
           {
             "name": "DRAFT"
+          },
+          {
+            "name": "NOT_REVIEWED"
           },
           {
             "name": "REVISED"
@@ -53459,6 +54116,36 @@ export const schema = {
             "args": []
           },
           {
+            "name": "myReviewedPapers",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ReviewedPaper",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "myReviewerSnippets",
             "type": {
               "kind": "NON_NULL",
@@ -53538,6 +54225,18 @@ export const schema = {
                 }
               }
             ]
+          },
+          {
+            "name": "myUnassignedScans",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "MyUnassignedScans",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
           },
           {
             "name": "nametagBinGroups",
@@ -54499,6 +55198,30 @@ export const schema = {
                   "kind": "SCALAR",
                   "name": "ID",
                   "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "reviewFeedbackStatistics",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ReviewFeedbackStatistics",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
                 }
               }
             ]
@@ -56976,6 +57699,497 @@ export const schema = {
                 "kind": "SCALAR",
                 "ofType": null
               }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "ReviewFeedbackGroup",
+        "fields": [
+          {
+            "name": "average",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "count",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "distribution",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "Int",
+                  "kind": "SCALAR",
+                  "ofType": null
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "label",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "shown",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "ReviewFeedbackReviewerSpread",
+        "fields": [
+          {
+            "name": "averageHistogram",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "Int",
+                  "kind": "SCALAR",
+                  "ofType": null
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "averageSpread",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "highestAverage",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "lowestAverage",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "minRatings",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "minReviewers",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "reviewerEffect",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "reviewers",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "shown",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "ReviewFeedbackStatistics",
+        "fields": [
+          {
+            "name": "average",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "byOutcome",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ReviewFeedbackGroup",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "byPaperType",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ReviewFeedbackGroup",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "byWeek",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ReviewFeedbackGroup",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "count",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "distribution",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "Int",
+                  "kind": "SCALAR",
+                  "ofType": null
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "lowerQuartile",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "median",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "minCount",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "rateableReviews",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "ratedReviews",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "reviewerSpread",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ReviewFeedbackReviewerSpread",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "shown",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "standardDeviation",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "tags",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ReviewFeedbackTagCount",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "upperQuartile",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "ENUM",
+        "name": "ReviewFeedbackTag",
+        "enumValues": [
+          {
+            "name": "ACTIONABLE"
+          },
+          {
+            "name": "CLEAR"
+          },
+          {
+            "name": "ENCOURAGING"
+          },
+          {
+            "name": "HARD_TO_UNDERSTAND"
+          },
+          {
+            "name": "SPECIFIC"
+          },
+          {
+            "name": "TOO_HARSH"
+          },
+          {
+            "name": "TOO_SHORT"
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "ReviewFeedbackTagCount",
+        "fields": [
+          {
+            "name": "count",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "tag",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ReviewFeedbackTag",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "ReviewedPaper",
+        "fields": [
+          {
+            "name": "myLastReviewedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "myLastVerdict",
+            "type": {
+              "kind": "ENUM",
+              "name": "PaperstatusEnum",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "paperId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "waitingSince",
+            "type": {
+              "kind": "SCALAR",
+              "name": "DateTime",
+              "ofType": null
             },
             "args": []
           }
@@ -62591,6 +63805,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "seats",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultSeats",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "supervisorStats",
             "type": {
               "kind": "NON_NULL",
@@ -65121,6 +66347,92 @@ export const schema = {
               "kind": "NON_NULL",
               "ofType": {
                 "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "StatisticsResultSeats",
+        "fields": [
+          {
+            "name": "customRoles",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultSeatsOfKind",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "nations",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultSeatsOfKind",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "nonStateActors",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultSeatsOfKind",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "total",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "StatisticsResultSeatsOfKind",
+        "fields": [
+          {
+            "name": "roles",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "seats",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
                 "kind": "SCALAR",
                 "ofType": null
               }
@@ -70015,11 +71327,71 @@ export const schema = {
             "args": []
           },
           {
+            "name": "myReviewedPapers",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ReviewedPaper",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "myReviewerSnippets",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Reviewersnippet",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
             "name": "myScanners",
             "type": {
               "kind": "NON_NULL",
               "ofType": {
                 "name": "MyScanners",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "myUnassignedScans",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "MyUnassignedScans",
                 "kind": "OBJECT",
                 "ofType": null
               }
@@ -76022,6 +77394,163 @@ export const schema = {
           },
           {
             "name": "TEAM_COORDINATOR"
+          }
+        ]
+      },
+      {
+        "kind": "OBJECT",
+        "name": "UnassignedScan",
+        "fields": [
+          {
+            "name": "conferenceTitle",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "expiresAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "fileName",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "mimeType",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "page",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "reason",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "UnassignedscanreasonEnum",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "scanner",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "size",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Int",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "url",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "ENUM",
+        "name": "UnassignedscanreasonEnum",
+        "enumValues": [
+          {
+            "name": "failed"
+          },
+          {
+            "name": "noCode"
+          },
+          {
+            "name": "notRegistered"
+          },
+          {
+            "name": "otherCode"
+          },
+          {
+            "name": "pageUnreadable"
           }
         ]
       },

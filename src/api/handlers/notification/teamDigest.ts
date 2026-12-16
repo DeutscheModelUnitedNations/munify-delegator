@@ -6,6 +6,7 @@ import type { ChatInbox } from '#lib/helpers/chat';
 import { MAIL_USER } from '#api/handlers/email/announcementEmails';
 import { renderFixedEmail, errorText, sendingError } from '#api/handlers/email/emailDelivery';
 import { mailTransport } from '#api/handlers/email/mailTransport';
+import { paperSubmissionValues } from '#api/handlers/email/paperSubmittedEmail';
 import { mayFollowAgendaItems } from '#lib/helpers/agendaItemSubscriptions';
 import {
 	preferencesOfMembers,
@@ -17,7 +18,7 @@ import { deliverSlackMessage } from './slackNotifications';
 import { changedReviewedPapersOf } from './reviewedPaperNotices';
 import {
 	digestEntriesOf,
-	digestLine,
+	digestItems,
 	digestSlackText,
 	dueDigests,
 	notificationSettingsPage,
@@ -195,10 +196,13 @@ function renderDigestEmail({
 				heading: m.digestHeading(),
 				paragraphs: [m.digestIntro()],
 				items: sections.flatMap((section) =>
-					section.entries.map((entry) =>
-						sections.length === 1
-							? digestLine(entry)
-							: `${section.conferenceTitle}: ${digestLine(entry)}`
+					section.entries.flatMap((entry) =>
+						digestItems({
+							entry,
+							origin,
+							conferenceId: section.conferenceId,
+							prefix: sections.length === 1 ? '' : `${section.conferenceTitle}: `
+						})
 					)
 				),
 				closing: [m.digestSettingsHint({ url: notificationSettingsPage(origin) })],
@@ -259,7 +263,13 @@ async function sectionsOf({
 	for (const member of memberships.toSorted(
 		(a, b) => a.conference.startConference.getTime() - b.conference.startConference.getTime()
 	)) {
-		const changedReviewedPapers = await changedReviewedPapersOf({ member, since, until });
+		const changedReviewedPapers = (await changedReviewedPapersOf({ member, since, until })).map(
+			(paper) => ({
+				paperId: paper.paperId,
+				describe: (escape?: (text: string) => string) =>
+					m.digestLineReviewedPaper(paperSubmissionValues({ paper, escape }))
+			})
+		);
 		const entries = digestEntriesOf({
 			member: {
 				...member,

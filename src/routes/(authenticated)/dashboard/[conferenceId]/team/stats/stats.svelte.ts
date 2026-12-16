@@ -20,6 +20,11 @@ export interface HistoryStats {
 	};
 	// Optional for backward compatibility with older history entries
 	roleBased?: RoleCounts;
+	/**
+	 * Set once `roleBased` counted applied registrations only. Before, the unapplied counted as
+	 * without a role, so older role counts are not compared (`comparableRoleBased`).
+	 */
+	roleBasedAppliedOnly?: boolean;
 	paperStats?: {
 		total: number;
 		withReviews: number;

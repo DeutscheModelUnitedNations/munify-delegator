@@ -1,3 +1,4 @@
+import { countsInPaperStatistics } from '#lib/helpers/paperStatistics';
 import type * as schema from '#api/db/schema/index';
 import { type StatsFilterType, matchesStatsFilter } from './statisticsFilters';
 import { normalizeCountry } from './zipTable';
@@ -233,10 +234,12 @@ export function roleBasedOf({
 	const showWithRole = filter !== 'NOT_APPLIED' && filter !== 'APPLIED_WITHOUT_ROLE';
 	const showWithoutRole = filter !== 'NOT_APPLIED' && filter !== 'APPLIED_WITH_ROLE';
 
+	// Only applications get a role, so both sides count applied registrations only. Counting
+	// the unapplied as "without a role" put them in both "rejected" and "not applied".
 	const side = (withRole: boolean) => {
 		const shown = withRole ? showWithRole : showWithoutRole;
 		const selected = (row: { applied: boolean; hasRole: boolean }) =>
-			shown && row.hasRole === withRole && matchesStatsFilter({ filter, row });
+			shown && row.applied && row.hasRole === withRole && matchesStatsFilter({ filter, row });
 		return {
 			members: sumWhere({
 				rows: people,
@@ -584,7 +587,9 @@ export function waitingListOf(entries: WaitingListRow[]) {
 
 // ── Papers (unfiltered) ─────────────────────────────────────────────────────
 
-export function paperStatsOf(papers: PapersRow[]) {
+/** The paper statistics; papers sent back without a review are left out (`countsInPaperStatistics`). */
+export function paperStatsOf(allPapers: PapersRow[]) {
+	const papers = allPapers.filter((row) => countsInPaperStatistics(row.status));
 	const count = (predicate: (row: PapersRow) => boolean) => sumWhere({ rows: papers, predicate });
 	const total = count(() => true);
 	const withReviews = count((row) => row.hasReview);

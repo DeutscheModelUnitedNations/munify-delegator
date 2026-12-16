@@ -4,8 +4,9 @@
  * (`createPaperReview`, which compares the flag before and after the review) both build flags
  * here, so they cannot disagree.
  *
- * - A paper counts once it is out of draft (its current status); a piece is found once a counting
- *   paper on it has a review, and unlocked once there is a counting paper on it.
+ * - A paper counts once it is out of draft and not sent back without a review (`NOT_REVIEWED`,
+ *   its current status); a piece is found once a counting paper on it has a review giving
+ *   feedback, and unlocked once there is a counting paper on it.
  * - A nation has one piece per agenda item of the committees it sits in. Papers on other agenda
  *   items (a member who moved committee keeps their papers) belong to no piece.
  * - A non-state actor has three pieces: its introduction paper, and the first two of its other
@@ -47,9 +48,12 @@ function pieceState({ found, unlocked }: { found: boolean; unlocked: boolean }):
 	return 'LOCKED';
 }
 
-/** Papers that count for a flag at all: drafts are the author's alone. */
+/**
+ * Papers that count for a flag at all: drafts are the author's alone, and a paper sent back
+ * without a review counts again once it is handed in anew.
+ */
 function countingPapers(papers: readonly FlagModelPaper[]) {
-	return papers.filter((paper) => paper.status !== 'DRAFT');
+	return papers.filter((paper) => paper.status !== 'DRAFT' && paper.status !== 'NOT_REVIEWED');
 }
 
 /** A nation's pieces: one per agenda item of its committees. */

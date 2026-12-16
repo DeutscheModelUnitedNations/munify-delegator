@@ -97,8 +97,13 @@ Dein Papier hat immer einen Status:
 | **Überarbeitungen angefordert** | Das Team bittet dich, etwas zu ändern.                                                      |
 | **Überarbeitet**                | Du hast nach einem Feedback eine Aktualisierung eingereicht. Es wartet wieder auf das Team. |
 | **Akzeptiert**                  | Das Team hat das Papier angenommen.                                                         |
+| **Kein Review**                 | Das Team hat das Papier ohne Feedback zurückgegeben, mit einem Grund (siehe unten).         |
 
-**Akzeptiert** und **Überarbeitungen angefordert** vergibt nur das Team, mit einem Feedback. Jedes Feedback setzt einen dieser beiden Status.
+**Akzeptiert** und **Überarbeitungen angefordert** vergibt nur das Team, mit einem Feedback. Jedes Feedback setzt einen dieser beiden Status, außer es gibt das Papier ohne Feedback zurück.
+
+### Kein Review {#no-review}
+
+Manchmal korrigiert das Team ein Papier nicht, zum Beispiel weil deine Delegation es doppelt eingereicht hat oder es beim falschen Thema steht. Das Papier steht dann auf **Kein Review**, und oben auf seiner Seite steht der Grund mit einer Erklärung; den Kommentar des Teams findest du unter **Historie**. Bei einem doppelten Papier führt **Zum Papier, das zählt** zu dem Papier, das das Team stattdessen korrigiert. Steht es beim falschen Thema oder ist es die falsche Papierart, legst du mit **Neues Papier anlegen** ein neues an. Andere Delegationen sehen ein Papier mit **Kein Review** nicht. Reichst du es erneut ein, steht es wieder auf **Eingereicht**. Zu **Kein Review** kann die Konferenz die E-Mail **Kein Review zu „…“** mit dem Grund schicken.
 
 So überarbeitest du ein Papier nach einem Feedback:
 
@@ -118,12 +123,18 @@ Unter **Historie** stehen alle gespeicherten Versionen und alle Feedbacks, das N
 
 Zwei Versionen vergleichst du so: Klicke bei einer Version auf **Mit einer anderen Version vergleichen**, dann bei einer zweiten. Ein Fenster zeigt die Unterschiede.
 
+### Feedback bewerten {#rate-feedback}
+
+Unter jedem Feedback fragt dich DELEGATOR: **Wie hilfreich war dieses Feedback für dich?** Ein Klick auf 1 (**Nicht hilfreich**) bis 5 (**Sehr hilfreich**) genügt. Danach kannst du noch Gründe wie **Konkret** oder **Zu knapp** wählen und **Senden**, oder **Überspringen**. Jedes Feedback bewertest du einmal; ändern lässt sich die Bewertung danach nicht.
+
+Die Bewertung ist anonym: Gespeichert wird sie ohne dich, ohne dein Papier und ohne das Feedback. Auch du siehst später nur noch, dass du bewertet hast. Das Team sieht nur zusammengefasste Zahlen über viele Bewertungen (Durchschnitt, Verteilung, genannte Gründe), nie deine einzelne Bewertung, damit es seine Rückmeldungen verbessern kann. Durchschnitt, Verteilung und Gründe erscheinen erst ab drei Bewertungen (darunter nur deren Anzahl), Aufteilungen (etwa nach Woche) erst, wenn die Bewertungen von mindestens zwei Reviewer\*innen stammen, und Unterschiede zwischen Reviewer\*innen erst, wenn drei von ihnen je mindestens drei Bewertungen haben. Wo sich aus den übrigen Zahlen eine zu kleine Gruppe errechnen ließe, bleibt auch sie verborgen. Feedback mit **Kein Review** bewertest du nicht.
+
 ## Wer was sieht {#who-sees-what}
 
 - **Du** siehst alle deine Papiere mit allen Versionen und allem Feedback, Entwürfe eingeschlossen.
-- **Deine Delegation** liest deine eingereichten Papiere unter **Konferenz-Papiere**, im Lesemodus und nur in der neuesten Version. Entwürfe und Feedback sehen die anderen Mitglieder nicht.
-- **Deine Betreuenden** lesen die eingereichten Papiere deiner Delegation (siehe unten).
-- **Alle mit einem Platz auf der Konferenz** lesen dein eingereichtes Papier unter **Konferenz-Papiere**, im Lesemodus und nur in der zuletzt eingereichten Version. Das sind die Mitglieder aller Delegationen, Einzelteilnehmende mit einer Rolle und ihre Betreuenden. Sie sehen, welche Delegation das Papier geschrieben hat. Entwürfe, frühere Versionen, den Status und das Feedback sehen sie nicht, auch nicht, wer aus deiner Delegation es geschrieben hat.
+- **Deine Delegation** liest deine eingereichten Papiere unter **Konferenz-Papiere**, im Lesemodus und nur in der neuesten Version. Entwürfe und Feedback sehen die anderen Mitglieder nicht; nur bei **Kein Review** lesen sie den Grund.
+- **Deine Betreuenden** lesen die eingereichten Papiere deiner Delegation (siehe unten), bei **Kein Review** mit dem Grund.
+- **Alle mit einem Platz auf der Konferenz** lesen dein eingereichtes Papier unter **Konferenz-Papiere**, im Lesemodus und nur in der zuletzt eingereichten Version. Das sind die Mitglieder aller anderen Delegationen, Einzelteilnehmende mit einer Rolle und ihre Betreuenden. Sie sehen, welche Delegation das Papier geschrieben hat. Entwürfe, Papiere mit **Kein Review**, frühere Versionen, den Status und das Feedback sehen sie nicht, auch nicht, wer aus deiner Delegation es geschrieben hat.
 - **Das Team** liest alle Papiere der Konferenz und begutachtet die eingereichten.
 
 Die Papiere der anderen erscheinen erst, wenn das Team die Rollen veröffentlicht hat. Wer keinen Platz hat oder nicht an der Konferenz teilnimmt, sieht keine fremden Papiere.

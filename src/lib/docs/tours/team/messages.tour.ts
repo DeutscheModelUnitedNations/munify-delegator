@@ -3,7 +3,7 @@ import { m } from '#lib/paraglide/messages';
 
 /**
  * The team inboxes. Anchors live in `#lib/components/chat/` (`chat.*`, shared with the
- * participants' messages page) and in `team/messages/InboxChats.svelte` and `InboxFilter.svelte`; the reports banner, the inbox
+ * participants' messages page) and in `team/messages/InboxChats.svelte`, `InboxFilter.svelte` and `StatusFilterChips.svelte`; the reports banner, the inbox
  * filter (several inboxes or groups) and "new message" show only when they apply.
  */
 export const messagesTour: Tour = {
@@ -23,6 +23,12 @@ export const messagesTour: Tour = {
 			anchor: 'team.messages.inboxes',
 			title: () => m.tourTeamMessagesInboxesTitle(),
 			body: () => m.tourTeamMessagesInboxesBody(),
+			side: 'right'
+		},
+		{
+			anchor: 'team.messages.status',
+			title: () => m.tourTeamMessagesStatusTitle(),
+			body: () => m.tourTeamMessagesStatusBody(),
 			side: 'right'
 		},
 		{

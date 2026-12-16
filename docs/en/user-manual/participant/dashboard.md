@@ -236,7 +236,9 @@ Before your first message the app shows you the **Terms of the message service**
 
 If your message seems to contain a phone number, an email address or a messenger link, the app points it out before sending. You can change the text or send it with **Send anyway**.
 
-When you open a chat with unread messages, the line **New messages** shows where you left off.
+When you open a chat with unread messages, the line **New messages** shows where you left off. To come back to it later, mark it unread again with **Mark as unread** behind the three dots at the top, or with **Unread from here** on a message from that message on. In the list, the small button in a chat's corner marks it read or unread without opening it, and the double check above the list marks all your groups read at once.
+
+When you wrote to the team, it says below your message once somebody has seen it (**The team has seen your message and will get back to you.**) or is on it (**The team is on it – this may take a while.**).
 
 The three dots at the top of a direct chat let you use **Block person** so you can no longer write each other. **Report chat** reports the chat there, and in a group too. After a report participant care reads the chat until the report is resolved. The other person is not told who reported. Participant care can hide offensive messages from everybody, and a notice takes their place in the chat. Whoever breaks the rules can be suspended from chats with other participants. They can still reach the team. In an emergency call 112 and turn to the team on site directly, since messages are not read around the clock.
 :::

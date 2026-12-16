@@ -3,6 +3,7 @@ import {
 	createPaperSortState,
 	lastSubmittedAt,
 	paperHasReviews,
+	reviewProgress,
 	sortPapers,
 	sortPapersForReview,
 	type ReviewOrderPaper,
@@ -199,5 +200,29 @@ describe('PaperSortState', () => {
 		state.toggle({ groupId: 'g', key: 'status' });
 		expect(state.get('g')).toEqual({ key: 'status', direction: 'asc' });
 		expect(state.get('other')).toBeNull();
+	});
+});
+
+describe('reviewProgress', () => {
+	const reviewed = { id: 'r1' };
+	test('counts reviewed papers among those the statistics count', () => {
+		expect(
+			reviewProgress([
+				{ status: 'SUBMITTED', versions: [{ reviews: [] }] },
+				{ status: 'NOT_REVIEWED', versions: [{ reviews: [reviewed] }] }
+			])
+		).toBe(0);
+		expect(
+			reviewProgress([
+				{ status: 'SUBMITTED', versions: [{ reviews: [] }] },
+				{ status: 'ACCEPTED', versions: [{ reviews: [reviewed] }] }
+			])
+		).toBe(50);
+	});
+	test('is 0 without papers to count', () => {
+		expect(reviewProgress([])).toBe(0);
+		expect(reviewProgress([{ status: 'NOT_REVIEWED', versions: [{ reviews: [reviewed] }] }])).toBe(
+			0
+		);
 	});
 });

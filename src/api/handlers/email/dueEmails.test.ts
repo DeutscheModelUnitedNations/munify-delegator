@@ -473,7 +473,9 @@ describe('paper reviews', () => {
 		reviewer: { name: 'Robin Reviewer', email: 'robin@example.org' },
 		anonymousAs: null,
 		anonymousName: null,
-		statusAfter: 'CHANGES_REQUESTED'
+		statusAfter: 'CHANGES_REQUESTED',
+		noReviewReason: null,
+		duplicateOfPaperId: null
 	});
 
 	test('tell the author of each review, whatever stage the conference is in', () => {

@@ -20,6 +20,8 @@ export function translatePaperStatus(paperStatus: PaperstatusEnum) {
 			return m.paperStatusChangesRequested();
 		case 'ACCEPTED':
 			return m.paperStatusAccepted();
+		case 'NOT_REVIEWED':
+			return m.paperStatusNotReviewed();
 	}
 }
 

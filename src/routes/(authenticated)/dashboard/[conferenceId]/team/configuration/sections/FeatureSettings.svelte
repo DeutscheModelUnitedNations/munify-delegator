@@ -110,7 +110,8 @@
 			icon: 'book-open-text',
 			description: m.guidePublishedHint,
 			setUp: { page: 'guide' }
-		}
+		},
+		reviewFeedbackSurvey: { icon: 'thumbs-up', description: m.featureReviewFeedbackDescription }
 	};
 
 	/** The card's way to where a feature's requirements are set up. */

@@ -99,6 +99,10 @@ export interface SnapshotReview {
 	/** The name typed for `anonymousAs: CUSTOM`. */
 	anonymousName: string | null;
 	statusAfter: (typeof schema.paperStatus.enumValues)[number] | null;
+	/** Why the review gave no feedback (`statusAfter: NOT_REVIEWED`). */
+	noReviewReason: (typeof schema.paperNoReviewReason.enumValues)[number] | null;
+	/** The paper that counts instead of a duplicate. */
+	duplicateOfPaperId: string | null;
 }
 
 /** A member of the conference's team. */
@@ -706,10 +710,18 @@ const studentsLinked: Rule = ({ studentsOf }, person) =>
 		})
 	);
 
-/** Every review of a paper the person wrote, whenever it is written. */
+/**
+ * Every review of a paper the person wrote, whenever it is written: one sending the paper back
+ * without feedback has its own mail (`PAPER_NOT_REVIEWED`), naming the reason.
+ */
 const paperReviewed: Rule = ({ reviewsOf }, person) =>
 	reviewsOf(person).map((review) =>
-		email({ kind: 'PAPER_REVIEWED', person, subjectKey: review.id, extra: { review } })
+		email({
+			kind: review.statusAfter === 'NOT_REVIEWED' ? 'PAPER_NOT_REVIEWED' : 'PAPER_REVIEWED',
+			person,
+			subjectKey: review.id,
+			extra: { review }
+		})
 	);
 
 /**

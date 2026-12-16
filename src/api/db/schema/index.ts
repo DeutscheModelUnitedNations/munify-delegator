@@ -50,7 +50,9 @@ export {
 	scannerAccess,
 	scanDelivery,
 	scanTaskKind,
-	scanTask
+	scanTask,
+	unassignedScanReason,
+	unassignedScan
 } from './postal';
 export {
 	delegation,
@@ -86,6 +88,7 @@ export {
 } from './emails';
 export {
 	paperStatus,
+	paperNoReviewReason,
 	paperType,
 	paper,
 	paperVersion,
@@ -93,6 +96,9 @@ export {
 	paperReview,
 	paperReviewDraftOrigin,
 	paperReviewDraft,
+	reviewFeedbackTag,
+	reviewFeedback,
+	reviewFeedbackReceipt,
 	reviewerSnippet,
 	resolution
 } from './papers';
@@ -113,6 +119,7 @@ export {
 	teamFunction,
 	chatKind,
 	chatInbox,
+	chatTeamStatus,
 	chat,
 	chatMessage,
 	chatRead,

@@ -14,6 +14,7 @@ import type { ConferenceSeed } from './context';
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
 type PaperType = (typeof schema.paper.$inferSelect)['type'];
 type AnonymousAs = NonNullable<(typeof schema.paperReview.$inferSelect)['anonymousAs']>;
+type NoReviewReason = NonNullable<(typeof schema.paperReview.$inferSelect)['noReviewReason']>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -28,6 +29,13 @@ type Step =
 			review: 'CHANGES_REQUESTED' | 'ACCEPTED';
 			by: DevAccountSub;
 			anonymous?: { as: Exclude<AnonymousAs, 'CUSTOM'> } | { as: 'CUSTOM'; name: string };
+	  }
+	| {
+			/** Sent back without a review, for `reason`; a duplicate names the paper that counts. */
+			review: 'NOT_REVIEWED';
+			by: DevAccountSub;
+			reason: NoReviewReason;
+			duplicateOf?: string;
 	  };
 
 interface PaperPlan {
@@ -44,6 +52,8 @@ interface PaperPlan {
 	 * (`forVersion`) and since edited in the app, which the editor warns about.
 	 */
 	reviewDraft?: { by: DevAccountSub; forVersion?: number };
+	/** Days the history ends before today (default 0). */
+	endsDaysAgo?: number;
 }
 
 /** What an assistant's draft says, quoting the paper word for word and once not. */
@@ -90,13 +100,55 @@ function addReviewDraft({
 	});
 }
 
+/** A crowd delegation's first member and their committee (the first one if they sit in none). */
+function crowdAuthor({
+	cs,
+	delegation
+}: {
+	cs: ConferenceSeed;
+	delegation: ConferenceSeed['nationDelegations'][number];
+}) {
+	const author = delegation.members[0];
+	const committee =
+		cs.committees.find((candidate) => candidate.id === author.committeeId) ?? cs.committees[0];
+	return { author, committee };
+}
+
+/** A position paper by a crowd delegation's first member, on their committee's first agenda item. */
+function addCrowdPositionPaper({
+	cs,
+	delegation,
+	titleNote,
+	history,
+	reviewDraft
+}: {
+	cs: ConferenceSeed;
+	delegation: ConferenceSeed['nationDelegations'][number];
+	titleNote: string;
+} & Pick<PaperPlan, 'history' | 'reviewDraft'>) {
+	const { author, committee } = crowdAuthor({ cs, delegation });
+	return addPaper({
+		cs,
+		plan: {
+			authorId: author.userId,
+			delegationId: delegation.delegationId,
+			type: 'POSITION_PAPER',
+			agendaItemId: committee.agendaItemIds[0],
+			title: `Positionspapier ${delegation.nation.toUpperCase()} (${titleNote})`,
+			history,
+			reviewDraft
+		}
+	});
+}
+
 /**
  * Writes the paper with its versions and reviews, spaced a day apart and ending today, so the
- * history reads in order and `firstSubmittedAt` is the first save that was not a draft.
+ * history reads in order and `firstSubmittedAt` is the first save that was not a draft. Answers
+ * the paper's id.
  */
 function addPaper({ cs, plan }: { cs: ConferenceSeed; plan: PaperPlan }) {
 	const paperId = faker.database.mongodbObjectId();
-	const start = Date.now() - plan.history.length * DAY_MS;
+	const start = Date.now() - (plan.history.length + (plan.endsDaysAgo ?? 0)) * DAY_MS;
 	const versions: { id: string; status: PaperStatus }[] = [];
 	let status: PaperStatus = 'DRAFT';
 	let firstSubmittedAt: Date | null = null;
@@ -128,13 +180,17 @@ function addPaper({ cs, plan }: { cs: ConferenceSeed; plan: PaperPlan }) {
 		latest.status = step.review;
 		status = step.review;
 		cs.batch.paperReview.push({
+			id: faker.database.mongodbObjectId(),
 			paperVersionId: latest.id,
 			reviewerId: step.by,
 			comments: reviewComments(step.review),
 			statusBefore,
 			statusAfter: step.review,
-			anonymousAs: step.anonymous?.as ?? null,
-			anonymousName: step.anonymous?.as === 'CUSTOM' ? step.anonymous.name : null,
+			anonymousAs: 'anonymous' in step ? (step.anonymous?.as ?? null) : null,
+			anonymousName:
+				'anonymous' in step && step.anonymous?.as === 'CUSTOM' ? step.anonymous.name : null,
+			noReviewReason: 'reason' in step ? step.reason : null,
+			duplicateOfPaperId: 'duplicateOf' in step ? (step.duplicateOf ?? null) : null,
 			createdAt
 		});
 		statusBefore = step.review;
@@ -167,6 +223,7 @@ function addPaper({ cs, plan }: { cs: ConferenceSeed; plan: PaperPlan }) {
 		createdAt: new Date(start),
 		updatedAt: new Date()
 	});
+	return paperId;
 }
 
 /**
@@ -190,7 +247,7 @@ export function addPapers(cs: ConferenceSeed) {
 		committeeOf
 	);
 
-	addPaper({
+	const acceptedPaperId = addPaper({
 		cs,
 		plan: {
 			authorId: 'dev-delegate',
@@ -279,12 +336,61 @@ export function addPapers(cs: ConferenceSeed) {
 		}
 	});
 
+	// Sent back without a review: a duplicate of the accepted paper, one on the wrong agenda
+	// item, and one handed in again since, which counts as a new submission.
+	addPaper({
+		cs,
+		plan: {
+			authorId: 'dev-delegate',
+			delegationId: germany.delegationId,
+			type: 'POSITION_PAPER',
+			agendaItemId: delegate.agendaItemIds[0],
+			title: 'Positionspapier Deutschland (doppelt eingereicht)',
+			history: [
+				{ save: 'SUBMITTED' },
+				{
+					review: 'NOT_REVIEWED',
+					by: 'dev-team-reviewer',
+					reason: 'DUPLICATE',
+					duplicateOf: acceptedPaperId
+				}
+			]
+		}
+	});
+	addPaper({
+		cs,
+		plan: {
+			authorId: 'dev-head-delegate',
+			delegationId: germany.delegationId,
+			type: 'POSITION_PAPER',
+			agendaItemId: head.agendaItemIds[1] ?? head.agendaItemIds[0],
+			title: 'Positionspapier Deutschland (falsches Thema)',
+			history: [
+				{ save: 'SUBMITTED' },
+				{ review: 'NOT_REVIEWED', by: 'dev-team-reviewer', reason: 'WRONG_AGENDA_ITEM' }
+			]
+		}
+	});
+	addPaper({
+		cs,
+		plan: {
+			authorId: 'dev-nsa-delegate',
+			delegationId: nsaDelegationId,
+			type: 'POSITION_PAPER',
+			agendaItemId: cs.committees[3]?.agendaItemIds[1] ?? head.agendaItemIds[0],
+			title: 'Positionspapier unserer Organisation (erneut eingereicht)',
+			history: [
+				{ save: 'SUBMITTED' },
+				{ review: 'NOT_REVIEWED', by: 'dev-team-pm', reason: 'NOT_REVIEWABLE' },
+				{ save: 'SUBMITTED' }
+			]
+		}
+	});
+
 	// A queue for the reviewers: submitted papers from the crowd, and one broken working paper.
 	const crowdDelegations = cs.nationDelegations.filter((delegation) => delegation !== germany);
 	crowdDelegations.slice(0, 6).forEach((delegation, index) => {
-		const author = delegation.members[0];
-		const committee =
-			cs.committees.find((candidate) => candidate.id === author.committeeId) ?? cs.committees[0];
+		const { author, committee } = crowdAuthor({ cs, delegation });
 		addPaper({
 			cs,
 			plan: {
@@ -297,6 +403,83 @@ export function addPapers(cs: ConferenceSeed) {
 				content: index === 5 ? invalidResolutionDocument : undefined,
 				// an assistant's fresh draft waits for the reviewer on the first one
 				reviewDraft: index === 0 ? { by: 'dev-team-reviewer' } : undefined
+			}
+		});
+	});
+
+	if (cs.plan.with.reviewFeedback) addReviewedCrowdPapers({ cs, crowdDelegations });
+
+	// The remaining reasons, from the crowd
+	const reasons: NoReviewReason[] = ['WRONG_PAPER_TYPE', 'DIPLOMATIC_CODE', 'OTHER'];
+	crowdDelegations.slice(1, 1 + reasons.length).forEach((delegation, index) =>
+		addCrowdPositionPaper({
+			cs,
+			delegation,
+			titleNote: 'kein Review',
+			history: [
+				{ save: 'SUBMITTED' },
+				{ review: 'NOT_REVIEWED', by: 'dev-team-reviewer', reason: reasons[index] }
+			]
+		})
+	);
+
+	// "Papers you reviewed" for the reviewer: a revision waiting for their follow-up review, which
+	// project management has started reviewing, and one whose revision someone else reviewed already.
+	crowdDelegations.slice(6, 8).forEach((delegation, index) =>
+		addCrowdPositionPaper({
+			cs,
+			delegation,
+			titleNote: 'überarbeitet',
+			history: [
+				{ save: 'SUBMITTED' },
+				{ review: 'CHANGES_REQUESTED', by: 'dev-team-reviewer' },
+				{ save: 'REVISED' },
+				...(index === 1 ? [{ review: 'ACCEPTED' as const, by: 'dev-team-pm' as const }] : [])
+			],
+			reviewDraft: index === 0 ? { by: 'dev-team-pm' } : undefined
+		})
+	);
+}
+
+/** The reviewers of the crowd papers rated in the survey, who take turns. */
+const CROWD_REVIEWERS: DevAccountSub[] = [
+	'dev-team-reviewer',
+	'dev-team-pm',
+	'dev-team-content-lead',
+	'dev-team-coordinator',
+	'dev-team-care'
+];
+
+/**
+ * Papers of the crowd with a review asking for changes and an accepted revision, spread over
+ * the last six weeks and among the reviewers, for the helpfulness survey to rate
+ * (`seed-dev/reviewFeedback.ts`).
+ */
+function addReviewedCrowdPapers({
+	cs,
+	crowdDelegations
+}: {
+	cs: ConferenceSeed;
+	crowdDelegations: ConferenceSeed['nationDelegations'];
+}) {
+	crowdDelegations.forEach((delegation, index) => {
+		const { author, committee } = crowdAuthor({ cs, delegation });
+		const type: PaperType = index % 3 === 2 ? 'WORKING_PAPER' : 'POSITION_PAPER';
+		addPaper({
+			cs,
+			plan: {
+				authorId: author.userId,
+				delegationId: delegation.delegationId,
+				type,
+				agendaItemId: committee.agendaItemIds[1] ?? committee.agendaItemIds[0],
+				title: `${type === 'WORKING_PAPER' ? 'Arbeitspapier' : 'Positionspapier'} ${delegation.nation.toUpperCase()} (überarbeitet)`,
+				history: [
+					{ save: 'SUBMITTED' },
+					{ review: 'CHANGES_REQUESTED', by: CROWD_REVIEWERS[index % CROWD_REVIEWERS.length] },
+					{ save: 'REVISED' },
+					{ review: 'ACCEPTED', by: CROWD_REVIEWERS[(index + 2) % CROWD_REVIEWERS.length] }
+				],
+				endsDaysAgo: (index * 3) % 40
 			}
 		});
 	});

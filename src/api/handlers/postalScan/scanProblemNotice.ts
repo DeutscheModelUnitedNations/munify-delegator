@@ -1,9 +1,10 @@
 import { APP_URL } from '$app/env/private';
 import { db } from '#api/db/db';
-import { sendScanProblemEmail, type ScanProblemNotice } from '#api/handlers/email/scanProblemEmail';
+import { sendScanProblemEmail } from '#api/handlers/email/scanProblemEmail';
+import { noticeOf } from '#api/handlers/email/scanNotice';
 import { tellScanProblemOnSlack } from '#api/handlers/notification/slackNotifications';
 import type { DeliveryConference } from '#api/handlers/scannerAccess/scannerAccessPermissions';
-import { describeScanProblem, type ScanProblem } from '#lib/paperScan/intake/problems';
+import type { ScanProblem } from '#lib/paperScan/intake/problems';
 
 /** More lines than this help nobody: the scanner's whole stack went wrong. */
 const MAX_LINES = 20;
@@ -23,15 +24,13 @@ async function tellIn({
 		columns: { title: true }
 	});
 	if (!conference) return 'unwanted';
-	const notice: ScanProblemNotice = {
+	const notice = noticeOf({
 		conferenceId,
 		conferenceTitle: conference.title,
 		scanner,
-		problems: () => {
-			const lines = problems.map(describeScanProblem);
-			return lines.length > MAX_LINES ? [...lines.slice(0, MAX_LINES), '…'] : lines;
-		}
-	};
+		problems,
+		maxLines: MAX_LINES
+	});
 	const onSlack = await tellScanProblemOnSlack({ teamMemberId, notice, origin: APP_URL });
 	const mail = await sendScanProblemEmail({ teamMemberId, notice, origin: APP_URL });
 	if (onSlack || mail === 'sent') return 'told';

@@ -48,6 +48,7 @@ vi.mock('#api/pubsub', () => {
 });
 import { m } from '#lib/paraglide/messages';
 import {
+	autoAssignArgsSchema,
 	planDelegationRole,
 	reviewArgsSchema,
 	upsertAssignmentReview,
@@ -140,6 +141,25 @@ const base = { flagged: false, disqualified: false };
 /** The messages a review is refused with, or none when it passes. */
 const issues = (args: object) =>
 	reviewArgsSchema.safeParse(args).error?.issues.map((issue) => issue.message) ?? [];
+
+describe('autoAssignArgsSchema', () => {
+	const refusal = (args: object) =>
+		autoAssignArgsSchema.safeParse(args).error?.issues.map((issue) => issue.message) ?? [];
+
+	it('takes roles at least as large as the group, keeping the other arguments', () => {
+		expect(refusal({ conferenceId: 'c', size: 3 })).toEqual([]);
+		expect(refusal({ conferenceId: 'c', size: 3, seats: null })).toEqual([]);
+		expect(refusal({ conferenceId: 'c', size: 3, seats: 3 })).toEqual([]);
+		expect(refusal({ conferenceId: 'c', size: 3, seats: 2 })).toEqual([
+			m.assignmentSeatsBelowSize()
+		]);
+		expect(autoAssignArgsSchema.parse({ conferenceId: 'c', size: 3, seats: 4 })).toEqual({
+			conferenceId: 'c',
+			size: 3,
+			seats: 4
+		});
+	});
+});
 
 describe('reviewArgsSchema', () => {
 	it('needs exactly one application', () => {

@@ -132,6 +132,7 @@ bun run preview
 | `country-information.md` | Country info for delegates/supervisors: globe, world-countries facts, World Bank figures cached by the server (plan: `docs/plans/country-comparison.md`) |
 | `data-export.md`         | GDPR Art. 15 exports: export registry (every table/column decided), pseudonyms, Logto data, report, expiry                                               |
 | `seo.md`                 | Search engines: indexable pages, `noindex` header, robots.txt, sitemap, `Seo` head, titles, JSON-LD                                                      |
+| `review-feedback.md`     | Anonymous helpfulness ratings of reviews: hidden reviewer link, receipts, thresholds, spread between reviewers (ICC), statistics                         |
 | `dependencies.md`        | **Read before upgrading anything**: pinned/patched packages and why                                                                                      |
 
 ## GraphQL API (rumble)
@@ -354,7 +355,9 @@ bun run preview
 
 - **OIDC** via `@m1212e/sveltekit-oidc` (as chase). `src/api/services/oidc/OIDC.ts` builds it; its
   `handle` (in `hooks.server.ts`) protects `AUTHENTICATED_ROUTES`, serves `/auth/login-callback` and
-  `/auth/logout-callback` (no `+page` files), refreshes tokens, sets `event.locals.oidc`. No auth
+  `/auth/logout-callback` (no `+page` files), refreshes tokens, sets `event.locals.oidc`. A
+  callback it cannot redeem (stale, reloaded, provider error) goes to `/login` or `/auth/error`
+  instead of its bare 400 (`loginCallback.ts`; restarts only without `state`, so no loop). No auth
   code in loads. Path guards use `routePath(event.url)` (Paraglide's `/en/` prefix). Redirect
   targets from requests go through `sameSitePath` (`startsWith('/')` lets `/\evil.example` through).
 - **Locally the provider is oidc-mock**, started by the `oidcMock()` Vite plugin (no container);
@@ -559,6 +562,17 @@ bun run preview
   participants wrote, from materialized views that keep no text, author or trusted person; the
   by-inbox and by-committee breakdowns withhold 1–4 (`maskCounts`). The active seed conference has
   weeks of anonymous chats for it (`seed-dev/messageVolume.ts`, plan flag `with.messageVolume`).
+- **No review** (`NOT_REVIEWED`, `docs/plans/paper-no-review.md`): a third review outcome that
+  sends a paper back without feedback, always with a `noReviewReason` (`paper_no_review_reason`,
+  labels and participant texts in `#lib/helpers/noReviewReasons`) and a comment; `DUPLICATE` names
+  the paper that counts (`duplicateOfPaperId`, same delegation: deferred
+  `…_duplicate_same_delegation` triggers). Such papers are hidden from everyone outside the team but
+  their delegation and its supervisors (`submittedPaperOfSeatConference`, CHASE); those read of the
+  `NOT_REVIEWED` review only the outcome, reason and duplicate, never the reviewer or comment
+  (masked columns; `maskedComments` checks `reviewIdsWithReadableText`), and no other reviews. Left out of statistics
+  (`countsInPaperStatistics`), flags and the second-paper warning; handing one in again makes it
+  `SUBMITTED`, not `REVISED`. Own mail kind `PAPER_NOT_REVIEWED` with `{reason}`. Drafts (also over
+  MCP) carry the reason too. `e2e/papers/no-review.spec.ts`.
 - **Paper types per role** (`#lib/helpers/paperTypes`): five conference switches
   (`nsaIntroductionPapers`, `nsaPositionPapers`, `nsaWorkingPapers`, `nationPositionPapers`,
   `nationWorkingPapers`) decide which papers delegates may start; the paperhub tiles, the new paper
@@ -735,6 +749,14 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
   works only on empty tables (NOT NULL without default, unique index, trigger) stops the release,
   and the newest tag of each of the four migration states before it, which only warn. Backfill or
   default new required columns in the migration itself.
+- **munify.cloud follows releases**: after the release, `release-summary` (ci.yml) has Claude write
+  German and English release notes for organisers from the PR descriptions into the release body
+  (`scripts/release-summary/`, `ANTHROPIC_API_KEY`: Markdown for GitHub plus the same notes as JSON
+  in a `munify-notes-data` comment, which the website renders) and sends munify-website an `app-released` dispatch (`WEBSITE_DISPATCH_TOKEN`);
+  `website-screenshots.yml` captures the site's shots and records its clips
+  (`bun run docs:screenshots marketing/`, `scripts/docs-screenshots/marketing.ts`, `clips.ts`,
+  ffmpeg) and opens a PR there (`WEBSITE_SCREENSHOTS_TOKEN`).
+  Without a secret its step warns and is skipped.
 
 ## Dev tooling
 

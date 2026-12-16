@@ -43,6 +43,8 @@
 		reports?: readonly ThreadReport[];
 		/** Participant care reviewing the chat may hide what participants wrote */
 		canHide?: boolean;
+		/** Marks the chat unread from a message of the other side on */
+		onMarkUnread?: (messageId: string) => void;
 	}
 
 	let {
@@ -52,7 +54,8 @@
 		conferenceId,
 		unreadFromId,
 		reports = [],
-		canHide = false
+		canHide = false,
+		onMarkUnread
 	}: Props = $props();
 
 	let hideOpen = $state(false);
@@ -127,6 +130,7 @@
 			continues={run.continues}
 			{conferenceId}
 			onHide={hideOf(run)}
+			onMarkUnread={run.own ? undefined : onMarkUnread}
 		/>
 	{/each}
 {/each}

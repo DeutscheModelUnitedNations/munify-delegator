@@ -52,9 +52,10 @@ set a pattern are documented below too (Seat Planning, Assignment Board, Calenda
 
 ## DetailedPaperStats Component
 
-`#lib/components/paperHub/DetailedPaperStats.svelte`: Paper Hub statistics. Props `allPapers`
-(flat: `type`, `status`, `versions { reviews { id } }`) and `committeesWithPapers` (`name`,
-`abbreviation`, `papers`). Shows totals, review-progress and acceptance-rate (accepted / non-draft)
+`#lib/components/paperHub/DetailedPaperStats.svelte`: Paper Hub statistics. Props `givenPapers`
+(flat: `type`, `status`, `versions { reviews { id } }`) and `givenCommittees` (`name`,
+`abbreviation`, `papers`); papers sent back without a review are left out
+(`countsInPaperStatistics`, `#lib/helpers/paperStatistics`), as in every paper statistic. Shows totals, review-progress and acceptance-rate (accepted / non-draft)
 gauges, papers by type, status by type (stacked), committee breakdown. Charts from
 `#lib/components/charts/echarts/index`: `BarChart`, `MultiSeriesBarChart`, `GaugeChart`, `EChartsBase`.
 Below it `PaperReviewTimeline.svelte` (prop `conferenceId`, fetches its own history fields) shows
@@ -86,10 +87,46 @@ lookup, shows `ReviewSentNotice.svelte` (its `focus()` picks the button or the m
 button, or the message without one; the piece-found modal keeps focus when it opens. Scrolling glides
 unless `prefersReducedMotion` (then `instant`).
 
+## Review Verdict Picker
+
+`paperhub/[paperId]/ReviewStatusPicker.svelte`: the two verdicts (Changes requested, Accepted) as
+big buttons side by side, and a small square ban button (`ph-prohibit`, tooltip, `aria-label`) to
+their right for **No review** (`NOT_REVIEWED`). Picking it widens it into its title, shrinks the
+verdicts (`btn-sm`) and shows `NoReviewPanel.svelte`: reason select (`OTHER` last, with a warning),
+the duplicate paper of the same delegation (`NoReviewDuplicatePicker.svelte`, `noReviewCandidates.ts`) for `DUPLICATE`, and the
+participants' standard text (`#lib/helpers/noReviewReasons`). The reason is saved with the draft
+(`noReviewOf`, `verdictComplete` in `reviewDraft.ts`). Authors and supervisors see
+`NoReviewNotice.svelte` on the paper (reason, duplicate link, "start a new paper" for a wrong agenda
+item or type, `noReviewNotice.ts`); `PaperHistory` shows the reason on the review.
+
+## Papers You Reviewed
+
+`paperhub/ReviewedByMeSection.svelte` (prop `conferenceId`) follows the status overview
+in the paper hub's team view (`PaperHubOverview`, the status overview stays the topmost box) for anyone who reviewed a paper of the conference:
+`myReviewedPapers` (ids, own last verdict, `waitingSince`) joined with the papers by id
+(`reviewedByMeRows` in `reviewedByMe.ts`). Waiting papers in a table on top (empty state when none),
+the rest in a closed `details.collapse`; rows carry `ReviewInProgressMarker` (it asks
+`reviewDraftsInProgress` itself, the cached query of the tables below). Anchor `#reviewed-by-me`
+(`REVIEWED_BY_ME_ANCHOR`, `reviewedPapersPath` in `#lib/helpers/reviewedPapers`), which the
+reviewed-paper notices link to; tour anchor `paperhub.team.reviewed-by-me`.
+
+## Review Helpfulness Survey
+
+`paperhub/[paperId]/ReviewHelpfulnessSurvey.svelte` (props `reviewId`, `surveyState`) sits under
+each review with feedback in `PaperHistory` for the paper's authors (`Paperreview.helpfulnessFeedback`,
+`OPEN`/`RATED`; `NOT_ASKED` renders nothing). One click on five labelled buttons (1–5, `aria-label`
+"n von 5: label") rates it; then optional tag chips (`aria-pressed`) with Skip/Send; `RATED` shows
+only a thank-you, never the value. Its statistics: `team/stats/widgets/ReviewFeedbackStats.svelte`
+(chapter `reviewFeedback` of the papers topic, everyone on the statistics page): key figures,
+distribution, tags (withheld below the threshold), `ReviewerSpreadCard.svelte` (spread between
+reviewers, histogram of their averages, reviewer effect; a pending note until enough reviewers),
+group tables, weekly table (chart above it from two shown weeks). Never a reviewer. See
+`docs/architecture/review-feedback.md`.
+
 ## A Second Paper on the Same Topic
 
 `paperhub/newPaper` warns twice when the author already wrote a paper of that type on that agenda
-item (any status, only their own, `existingPaperWhere` in `paperhub/existingPaper.ts`):
+item (any status but `NOT_REVIEWED`, only their own, `existingPaperWhere` in `paperhub/existingPaper.ts`):
 `ExistingPaperNotice` (live, inline) while picking, and `DuplicatePaperModal` on every save or
 submit (`findExistingPaper`, read on the click). The modal's primary action edits the existing
 paper (same tab; `onLeave` stores the browser draft first), `AskTeamAboutPaper` opens a chat with
@@ -456,6 +493,13 @@ a `<details>`, `FolderWatch` only where folders can be watched). Typical binding
 - **Registration flow** (`routes/(authenticated)/registration/[conferenceId]/`): every page is in
   `RegistrationStepPage`: a way back, a stepper for the page's path (`registrationSteps.ts`;
   choosing the path on the dashboard is step 0), content in a `DashboardSection`.
+- **Public seat overview** (`routes/(authenticated)/dashboard/[conferenceId]/seats/`): a dark hero
+  with the key figures, then three sections with an `AccentStripe` heading (`SectionHeading`):
+  `CommitteeCards` (one `CommitteeCard` each: agenda items, teaser in a `Drawer`, flags of the
+  seated nations), `NationSeats` (`NationFilters` above one `RegionTable` per regional group) and
+  `NsaCards`. The filters are pure functions in `seatFilters.ts` (search, delegation size, hidden
+  regional groups, committees, a nation must sit in every chosen one); the toggle rows
+  (`SeatFilterToggles`, `aria-pressed`) look like `FilterChips`.
 
 ## Country Information Components
 
@@ -598,7 +642,8 @@ An agenda item's points for discussion, one look everywhere:
   the role-not-name note) through
   `createChatOpener` (`chatOpener.svelte.ts`, shared with the picker). `ChatSettingsMenu` (gear in
   `ChatListHeader`'s `actions`) holds the unread-mail switch and the terms.
-- **`ChatThread`**: fetches itself by `chatId`, marks read while on screen, messages by day,
+- **`ChatThread`**: fetches itself by `chatId`, marks a participant's chat read while on screen
+  (never the team's: `readsOnOpening`), messages by day,
   composer (Enter sends, Shift+Enter breaks) or why the caller can't write (`chat.writeRefusal`).
   Menu (`ChatThreadMenu`) blocks, reports and, in a group (`COMMITTEE`/`ROLE`), mutes for the
   caller (`muted`; the team in a group gets the mute only). In a group everybody's own messages stand
@@ -612,6 +657,18 @@ An agenda item's points for discussion, one look everywhere:
   thread follows new messages only near the end or for the caller's own; otherwise
   "jump to new messages" appears. The composer keeps a draft per chat (module map) and takes focus
   on fine pointers.
+  **Reading** (`readState.ts`, "Reading" in messages.md): the thread ends with `ChatThreadEnd`:
+  an inbox's `ChatTeamStatusBar` (status line, `SEEN`/`IN_PROGRESS`/`DONE` buttons with
+  `aria-pressed`, archive suggestion via `ChatArchiveButton withLabel`), the team's read check in a
+  group, the participant's acknowledgement (`teamAcknowledgement`). "Mark as unread" sits in
+  `ChatThreadMenu` (participants, groups) or as an envelope button in an inbox's header; each
+  message of the other side has "unread from here" on hover/focus (`ChatMessageText`
+  `onMarkUnread`); `markChatUnread` (`markUnread.ts`) toasts it, the thread then keeps the chat
+  unread until its next message (`heldUnreadAt`) and moves the line (`latestFromOthers`).
+  `ChatListReadToggle` marks a list row read/unread on hover/focus (`marksReadInList`; never an
+  inbox's chat), `MarkGroupsReadButton` in the list header's `actions` reads all groups.
+  `ChatListBadges` shows an inbox's unfinished status (`listStatus`); the team list filters by
+  status (`StatusFilterChips`, `keptByStatus`).
   A message participant care hid (`hiddenMessages.ts`, `hiddenState`) reads as a dashed
   placeholder for the parties and, with text, reason and who hid it, in a dashed error frame for
   participant care. Reviewing a chat between participants (`canHideIn`), each participant's message

@@ -224,6 +224,10 @@ const FIELDS: Record<string, TypeClassification> = {
 			'lastMessageAt',
 			'lastParticipantMessageAt',
 			'teamReadAt',
+			'teamStatus',
+			'teamStatusAt',
+			'teamStatusById',
+			'teamAcknowledgement',
 			'teamArchivedAt',
 			'archived',
 			'underReview',
@@ -234,7 +238,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'writeRefusal',
 			'trustedUserId'
 		],
-		redacted: ['lastMessagePreview', 'trustedPersonName']
+		redacted: ['lastMessagePreview', 'trustedPersonName', 'teamStatusByName']
 	},
 	ChatContact: {
 		visible: [
@@ -363,6 +367,13 @@ const FIELDS: Record<string, TypeClassification> = {
 	MyScanners: { visible: ['allowed'] },
 	AiAssistantConference: { visible: ['canSwitch', 'conferenceId', 'teamRoles'] },
 	NewScannerAccess: { visible: ['id'], redacted: ['name', 'username', 'password'] },
+	// Pages a scanner delivered that came to nobody: their owner's, and no assistant gets any
+	// (`unassignedScanPermissions`). The pages are other people's documents.
+	MyUnassignedScans: { visible: ['total'] },
+	UnassignedScan: {
+		visible: ['id', 'createdAt', 'expiresAt', 'page', 'reason', 'mimeType', 'size'],
+		redacted: ['scanner', 'fileName', 'conferenceTitle', 'url']
+	},
 	// GDPR data exports are for system admins only, never an assistant (FORBIDDEN over MCP); should
 	// that change, who asked stays a person's name.
 	PersonalDataExport: {
@@ -577,6 +588,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'postalZip',
 			'qrCorporateDesign',
 			'registrationDeadlineGracePeriodMinutes',
+			'reviewFeedbackSurvey',
 			'seriesId',
 			'showCalendar',
 			'startConference',
@@ -903,7 +915,12 @@ const FIELDS: Record<string, TypeClassification> = {
 			'paperVersionId',
 			'reviewerId',
 			'statusAfter',
-			'statusBefore'
+			'statusBefore',
+			// why a review gave no feedback (an enum) and the paper that counts instead (an id)
+			'noReviewReason',
+			'duplicateOfPaperId',
+			// null over MCP: only an author in person is asked (`inPersonRater`)
+			'helpfulnessFeedback'
 		],
 		// What a reviewer wrote to a participant unmasked, and the name they signed with (may be a
 		// person's).
@@ -923,8 +940,46 @@ const FIELDS: Record<string, TypeClassification> = {
 			'paperVersionId',
 			'reviewerId',
 			'startedAt',
-			'statusAfter'
+			'statusAfter',
+			'noReviewReason',
+			'duplicateOfPaperId'
 		]
+	},
+	// Anonymous helpfulness ratings (`docs/architecture/review-feedback.md`): figures of groups
+	// of at least three ratings; the spread between reviewers names nobody.
+	ReviewFeedbackStatistics: {
+		visible: [
+			'average',
+			'count',
+			'distribution',
+			'lowerQuartile',
+			'median',
+			'minCount',
+			'rateableReviews',
+			'ratedReviews',
+			'shown',
+			'standardDeviation',
+			'upperQuartile'
+		]
+	},
+	ReviewFeedbackGroup: {
+		visible: ['average', 'count', 'distribution', 'label', 'shown']
+	},
+	ReviewFeedbackReviewerSpread: {
+		visible: [
+			'averageHistogram',
+			'averageSpread',
+			'highestAverage',
+			'lowestAverage',
+			'minRatings',
+			'minReviewers',
+			'reviewerEffect',
+			'reviewers',
+			'shown'
+		]
+	},
+	ReviewFeedbackTagCount: {
+		visible: ['count', 'tag']
 	},
 	ReviewDraftInProgress: {
 		// Another reviewer's draft: which paper, whose (an id) and since when, to the hour. The
@@ -951,6 +1006,11 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: ['anonymizedName', 'firstReviews', 'isCurrentUser', 'totalReviews']
 	},
 	MyReviewStats: { visible: ['firstReviews', 'followUpReviews', 'totalReviews'] },
+	ReviewedPaper: {
+		// A paper the caller reviewed: its id, their own last verdict and when, and since when a new
+		// version waits; nothing about the people.
+		visible: ['paperId', 'myLastVerdict', 'myLastReviewedAt', 'waitingSince']
+	},
 	CreatePaperReviewResult: { visible: ['pieceUnlocked', 'reviewId', 'showReviewedPapersHint'] },
 	FlagCollectionStats: {
 		visible: ['completedFlags', 'foundPieces', 'totalFlags', 'totalPieces', 'unlockedPieces']
@@ -1288,6 +1348,8 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	StatisticsResultSchool: { visible: ['people', 'school'] },
+	StatisticsResultSeats: { visible: ['total'] },
+	StatisticsResultSeatsOfKind: { visible: ['roles', 'seats'] },
 	StatisticsResultSupervisorStats: {
 		visible: [
 			'accepted',

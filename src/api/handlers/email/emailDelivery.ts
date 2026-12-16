@@ -4,6 +4,7 @@ import { mailTransport } from './mailTransport';
 import { localeOfUser, runWithLocale } from '#api/services/requestLocale';
 import { getLocale, toLocale, type Locale } from '#lib/paraglide/runtime';
 import { renderEmail, NotificationEmail } from './templates/index';
+import type { MailItem } from './templates/inlineLinks';
 import { emailLogPubsub } from '#api/pubsub';
 import { whereRows } from '#api/db/whereRows';
 import {
@@ -182,7 +183,8 @@ export interface FixedEmailContent {
 	subject: string;
 	heading: string;
 	paragraphs: string[];
-	items?: string[];
+	/** The list; an item with a `url` links as a whole. */
+	items?: MailItem[];
 	/** Paragraphs after the list; `[label](url)` is drawn as a link. */
 	closing?: string[];
 	button?: { label: string; url: string };

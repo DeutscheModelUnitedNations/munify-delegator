@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import { countsInPaperStatistics } from '#lib/helpers/paperStatistics';
 	import type { EChartsOption, TooltipComponentFormatterCallbackParams } from 'echarts';
 	import BarChart from '#lib/components/charts/echarts/BarChart.svelte';
 	import MultiSeriesBarChart from '#lib/components/charts/echarts/MultiSeriesBarChart.svelte';
@@ -25,7 +26,17 @@
 		committeesWithPapers: CommitteeWithPapers[];
 	}
 
-	let { allPapers, committeesWithPapers }: Props = $props();
+	let { allPapers: givenPapers, committeesWithPapers: givenCommittees }: Props = $props();
+
+	// Papers sent back without a review are left out of every number until handed in again
+	// (`countsInPaperStatistics`).
+	const allPapers = $derived(givenPapers.filter((paper) => countsInPaperStatistics(paper.status)));
+	const committeesWithPapers = $derived(
+		givenCommittees.map((committee) => ({
+			...committee,
+			papers: committee.papers.filter((paper) => countsInPaperStatistics(paper.status))
+		}))
+	);
 
 	// Color scheme constants
 	const PAPER_STATUS_COLORS = {
@@ -130,7 +141,8 @@
 			SUBMITTED: m.paperStatusSubmitted(),
 			REVISED: m.paperStatusRevised(),
 			CHANGES_REQUESTED: m.paperStatusChangesRequested(),
-			ACCEPTED: m.paperStatusAccepted()
+			ACCEPTED: m.paperStatusAccepted(),
+			NOT_REVIEWED: m.paperStatusNotReviewed()
 		};
 
 		const typeLabels: Record<string, string> = {

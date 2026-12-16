@@ -23,7 +23,7 @@ import { sendSlackDirectMessage, slackEscape } from './slackApi';
 import { decryptSlackToken } from './slackToken';
 import { slackUserOf } from './slackUsers';
 import { nanoid } from '#lib/helpers/nanoid';
-import { scanPageUrl, type ScanProblemNotice } from '#api/handlers/email/scanProblemEmail';
+import { scanNoticeUrl, type ScanProblemNotice } from '#api/handlers/email/scanNotice';
 import {
 	paperSubmissionValues,
 	type SubmittedPaper
@@ -360,8 +360,8 @@ export const scanProblemSlackText = ({
 		...(origin
 			? [
 					slackLink({
-						url: scanPageUrl({ origin, conferenceId: notice.conferenceId }),
-						label: m.slackOpenScanPage()
+						url: scanNoticeUrl({ notice, origin }),
+						label: notice.queued ? m.scanProblemOpenQueue() : m.slackOpenScanPage()
 					})
 				]
 			: [])

@@ -11,7 +11,8 @@ const paperStatusIcons: Record<PaperstatusEnum, string> = {
 	REVISED: 'ph-arrows-clockwise',
 	CHANGES_REQUESTED: 'ph-warning',
 	ACCEPTED: 'ph-check-circle',
-	DRAFT: 'ph-file-text'
+	DRAFT: 'ph-file-text',
+	NOT_REVIEWED: 'ph-prohibit'
 };
 
 /** A value the client does not know yet (a newer API) falls back to a plain document. */

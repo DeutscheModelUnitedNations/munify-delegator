@@ -34,8 +34,10 @@ import {
 	registrationTimelineEntry,
 	roleBasedStats,
 	rolePopularityEntry,
-	roleWishStats
+	roleWishStats,
+	seatsType
 } from './registrationTypes';
+import { offeredSeatsOf } from '#api/handlers/conference/conferenceService';
 import {
 	addressesType,
 	ageStatsType,
@@ -97,6 +99,12 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 			description: 'Days until the conference and until the application deadline.',
 			resolve: ({ conference }) => countdownsOf({ conference })
 		}),
+		seats: t.field({
+			type: seatsType,
+			description:
+				'The seats the conference offers, by kind of role. Live, not from the views; ignores the filter.',
+			resolve: ({ conferenceId }) => offeredSeatsOf(conferenceId)
+		}),
 		registered: t.field({
 			type: registeredType,
 			description: 'How many registered and applied, in total and per kind of registration.',
@@ -138,7 +146,7 @@ const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsRe
 		}),
 		roleBased: t.field({
 			type: roleBasedStats,
-			description: 'Who got a role, among the registrations the filter selects.',
+			description: 'Who got a role, among the applied registrations the filter selects.',
 			resolve: async ({ rows, filter }) =>
 				roleBasedOf({ people: await rows.people(), delegations: await rows.delegations(), filter })
 		}),

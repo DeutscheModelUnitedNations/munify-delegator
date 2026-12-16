@@ -15,6 +15,7 @@ import { isNull } from 'drizzle-orm';
 import type { PageResult } from '../../../lib/paperScan/intake/problems';
 import { fileRef } from './storedFile';
 import { user } from './users';
+import { conference } from './conference';
 
 /**
  * The signed application documents of the postal registration: the scans of them, what the
@@ -205,5 +206,53 @@ export const scanTask = snakeCase.table(
 		uniqueIndex('scan_task_delivery_id_kind_page_key').on(table.deliveryId, table.kind, table.page),
 		index('scan_task_due_at_idx').on(table.dueAt).where(isNull(table.doneAt)),
 		index('scan_task_file_id_idx').on(table.fileId)
+	]
+);
+
+/**
+ * Why a delivered page went to its owner's queue instead of to a person: no code read off it, a code of
+ * another conference or none of ours, a person not taking part, a page that could not be read at all, or
+ * one given up after failing again and again.
+ */
+export const unassignedScanReason = pgEnum('unassigned_scan_reason', [
+	'noCode',
+	'otherCode',
+	'notRegistered',
+	'pageUnreadable',
+	'failed'
+]);
+
+/**
+ * A page a scanner delivered that could not be kept as anybody's scan, kept for its owner to look at what
+ * went wrong (`/my-account/scanners`) until they dismiss it, for `UNASSIGNED_SCAN_DAYS` at most: then the
+ * `file-cleanup` job removes the row, and the page's file with the other unused ones. Only the owner reads
+ * it. No relations, so it stays out of the GraphQL schema (as `scannerAccess`).
+ */
+export const unassignedScan = snakeCase.table(
+	'unassigned_scan',
+	{
+		...defaultIdAndTimestamps,
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		/** What the device was called: its login may be revoked since. */
+		accessName: text().notNull(),
+		/** The delivered file the page is of. */
+		fileName: text().notNull(),
+		/** Which page of it, from 1. */
+		page: integer().notNull(),
+		/** The page as it was cut out of the file. */
+		fileId: fileRef().notNull(),
+		reason: unassignedScanReason().notNull(),
+		/** The conference its code names, where it names one the owner delivers into. */
+		conferenceId: text().references(() => conference.id, {
+			onDelete: 'set null',
+			onUpdate: 'cascade'
+		})
+	},
+	(table) => [
+		index('unassigned_scan_user_id_idx').on(table.userId),
+		index('unassigned_scan_created_at_idx').on(table.createdAt),
+		uniqueIndex('unassigned_scan_file_id_key').on(table.fileId)
 	]
 );

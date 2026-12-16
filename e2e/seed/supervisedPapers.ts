@@ -17,7 +17,7 @@ import { makeSeedUser } from '../../src/api/db/seed-data/user';
 import { upsertCommittee, upsertConference } from './conference';
 import { seatNations, upsertNationRole } from './conferenceRole';
 import { upsertSubmittedPaper } from './paper';
-import { upsertParticipant } from './participant';
+import { upsertParticipant, upsertSupervisorOf } from './participant';
 import { COMPLETE_PROFILE, upsertUsers } from './user';
 
 export const E2E_SUPERVISED_PAPERS_CONFERENCE_ID = 'e2e00000conference0000043';
@@ -112,20 +112,13 @@ export async function seedSupervisedPapers(db: NodePgDatabase) {
 	}
 
 	// Theo supervises Sven, not Paula
-	const supervisor = {
+	await upsertSupervisorOf(db, {
 		id: 'e2e00000suppaperssupervis1',
-		conferenceParticipantId: await upsertParticipant(db, conferenceId, theo.id),
-		plansOwnAttendenceAtConference: true,
-		connectionCode: 'SUPPAPTHEO'
-	};
-	await db
-		.insert(schema.conferenceSupervisor)
-		.values(supervisor)
-		.onConflictDoUpdate({ target: schema.conferenceSupervisor.id, set: supervisor });
-	await db
-		.insert(schema.supervision)
-		.values({ a: supervisor.id, b: participantIds.sven })
-		.onConflictDoNothing();
+		conferenceId: conferenceId,
+		userId: theo.id,
+		connectionCode: 'SUPPAPTHEO',
+		supervisedParticipantId: participantIds.sven
+	});
 
 	await db
 		.delete(schema.paperVersion)

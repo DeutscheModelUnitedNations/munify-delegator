@@ -81,6 +81,9 @@ function createVolumeWriter({
 					? new Date(fromParticipants[fromParticipants.length - 1].at)
 					: null,
 			teamReadAt: team ? new Date(now) : null,
+			// read and settled by the inbox: answered when the team wrote last
+			teamStatus: team ? ('team' in sorted[sorted.length - 1].from ? 'ANSWERED' : 'DONE') : null,
+			teamStatusAt: team ? new Date(now) : null,
 			teamArchivedAt: archived ? new Date(now) : null
 		});
 		cs.batch.chatMessage.push(

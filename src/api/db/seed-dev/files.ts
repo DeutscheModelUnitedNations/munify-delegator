@@ -3,6 +3,7 @@ import {
 	createStorage,
 	filePurpose,
 	objectKey,
+	userObjectKey,
 	type Storage
 } from '../../handlers/storedFile/storageClient';
 import type { SeedBatch } from './batch';
@@ -25,7 +26,7 @@ export function seedStorage(): Storage {
 
 /**
  * Adds an uploaded file to the batch, as if the team had uploaded it for `kind`/`field` of the
- * conference, and returns its id for the row's file column.
+ * conference, or the server had stored it for a person, and returns its id for the row's file column.
  */
 export function addSeedFile({
 	batch,
@@ -33,17 +34,19 @@ export function addSeedFile({
 }: {
 	batch: SeedBatch;
 	file: {
-		conferenceId: string;
 		kind: string;
 		field: string;
 		bytes: Uint8Array;
 		mimeType: string;
 		fileName: string;
-	};
+	} & ({ conferenceId: string } | { userId: string });
 }) {
 	const id = nanoid();
 	const purpose = filePurpose({ kind: file.kind, field: file.field });
-	const key = objectKey({ conferenceId: file.conferenceId, purpose, uniqueId: id });
+	const key =
+		'userId' in file
+			? userObjectKey({ userId: file.userId, purpose, uniqueId: id })
+			: objectKey({ conferenceId: file.conferenceId, purpose, uniqueId: id });
 	batch.storedFile.push({
 		id,
 		key,

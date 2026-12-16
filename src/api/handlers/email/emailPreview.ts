@@ -8,7 +8,8 @@ import type { EmailTextOverride } from './emailText';
 import { renderBadgeFoundEmail } from './badgeFoundEmail';
 import { renderAccountChangedEmail } from './accountChangedEmail';
 import { renderPaperSubmittedEmail } from './paperSubmittedEmail';
-import { renderScanProblemEmail, sampleScanProblem } from './scanProblemEmail';
+import { renderScanProblemEmail } from './scanProblemEmail';
+import { sampleScanProblem } from './scanNotice';
 import { renderTeamInvitationEmail } from './teamInvitationEmail';
 import { renderKickoffEmail } from '#api/handlers/notification/teamKickoff';
 import { DEFAULT_NOTIFICATION_SCHEDULE } from '#lib/helpers/notificationSchedule';
@@ -192,7 +193,9 @@ export async function previewEmail({
 			reviewer: { name: 'Robin Beispiel', email: 'reviewer@example.org' },
 			anonymousAs: null,
 			anonymousName: null,
-			statusAfter: 'CHANGES_REQUESTED'
+			...(kind === 'PAPER_NOT_REVIEWED'
+				? { statusAfter: 'NOT_REVIEWED', noReviewReason: 'DUPLICATE', duplicateOfPaperId: null }
+				: { statusAfter: 'CHANGES_REQUESTED', noReviewReason: null, duplicateOfPaperId: null })
 		},
 		survey: {
 			id: 'preview',

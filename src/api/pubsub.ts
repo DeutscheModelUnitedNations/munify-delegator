@@ -72,6 +72,7 @@ export const tableViewDefaultPubsub = pubsub({ table: 'tableViewDefault' });
 export const teamFunctionPubsub = pubsub({ table: 'teamFunction' });
 export const teamMemberPubsub = pubsub({ table: 'teamMember' });
 export const teamMemberInvitationPubsub = pubsub({ table: 'teamMemberInvitation' });
+export const unassignedScanPubsub = pubsub({ table: 'unassignedScan' });
 export const userPubsub = pubsub({ table: 'user' });
 export const userReferenceInPaymentTransactionPubsub = pubsub({
 	table: 'userReferenceInPaymentTransaction'

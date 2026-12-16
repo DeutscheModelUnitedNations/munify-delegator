@@ -109,15 +109,44 @@ export const registeredType = schemaBuilder.simpleObject('StatisticsResultRegist
 	})
 });
 
+const seatsOfKind = schemaBuilder.simpleObject('StatisticsResultSeatsOfKind', {
+	description: 'The roles of one kind and how many people they seat.',
+	fields: (t) => ({
+		roles: t.int({ description: 'How many roles of this kind there are.' }),
+		seats: t.int({ description: 'How many people they seat together.' })
+	})
+});
+
+export const seatsType = schemaBuilder.simpleObject('StatisticsResultSeats', {
+	description:
+		'The seats the conference offers, by kind of role. Live, and the same whatever the filter. Supervisors hold no seat.',
+	fields: (t) => ({
+		total: t.int({ description: 'Every seat, of all kinds.' }),
+		nations: t.field({
+			type: seatsOfKind,
+			description:
+				'Nations seated in at least one committee; a nation seats `numOfSeatsPerDelegation` per committee.'
+		}),
+		nonStateActors: t.field({
+			type: seatsOfKind,
+			description: 'Non-state actors; each seats its `seatAmount`.'
+		}),
+		customRoles: t.field({
+			type: seatsOfKind,
+			description: 'Custom roles for single participants; each seats its `seatAmount`.'
+		})
+	})
+});
+
 export const roleBasedStats = schemaBuilder.simpleObject('StatisticsResultRoleBased', {
 	description:
-		'Who got a role, among the registrations the filter selects. A side the filter excludes (with or without a role) is 0.',
+		'Who got a role, among the applied registrations the filter selects. A side the filter excludes (with or without a role) is 0.',
 	fields: (t) => ({
 		delegationMembersWithRole: t.int({
-			description: 'Members of delegations with a nation or a non-state actor.'
+			description: 'Members of applied delegations with a nation or a non-state actor.'
 		}),
 		delegationMembersWithoutRole: t.int({
-			description: 'Members of delegations without a nation or non-state actor.'
+			description: 'Members of applied delegations without a nation or non-state actor.'
 		}),
 		delegationMembersWithCommittee: t.int({
 			description:
@@ -128,16 +157,16 @@ export const roleBasedStats = schemaBuilder.simpleObject('StatisticsResultRoleBa
 				'Members of applied nation delegations not yet seated in a committee. Ignores the filter.'
 		}),
 		singleParticipantsWithRole: t.int({
-			description: 'Single participants with a custom role.'
+			description: 'Applied single participants with a custom role.'
 		}),
 		singleParticipantsWithoutRole: t.int({
-			description: 'Single participants without a custom role.'
+			description: 'Applied single participants without a custom role.'
 		}),
 		delegationsWithAssignment: t.int({
-			description: 'Delegations with a nation or a non-state actor.'
+			description: 'Applied delegations with a nation or a non-state actor.'
 		}),
 		delegationsWithoutAssignment: t.int({
-			description: 'Delegations without a nation or non-state actor.'
+			description: 'Applied delegations without a nation or non-state actor.'
 		})
 	})
 });

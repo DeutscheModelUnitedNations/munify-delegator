@@ -3,6 +3,7 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { unifiedFilter, type StatsFilterOption } from '../stats.svelte';
+	import { roleSplitLabels } from './chartData';
 
 	let { conferenceId }: { conferenceId: string } = $props();
 
@@ -10,23 +11,27 @@
 
 	// The figures come from materialized views the server recomputes every few minutes, so they
 	// lag behind the data; say by how much.
-	const stats = $derived(
-		await client.query.getConferenceStatistics({
-			__args: { conferenceId },
-			refreshedAt: true
-		})
+	const [stats, conference] = $derived(
+		await Promise.all([
+			client.query.getConferenceStatistics({
+				__args: { conferenceId },
+				refreshedAt: true
+			}),
+			client.liveQuery.conference({ __args: { id: conferenceId }, assignmentReleased: true })
+		])
 	);
+	const labels = $derived(roleSplitLabels(conference.assignmentReleased));
 	const refreshedAt = $derived(
 		stats.refreshedAt?.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })
 	);
 
-	const filterOptions: { value: StatsFilterOption; label: () => string }[] = [
-		{ value: 'all', label: () => m.statsFilterAll() },
-		{ value: 'applied', label: () => m.statsFilterApplied() },
-		{ value: 'notApplied', label: () => m.statsFilterNotApplied() },
-		{ value: 'appliedWithRole', label: () => m.statsFilterAccepted() },
-		{ value: 'appliedWithoutRole', label: () => m.statsFilterRejected() }
-	];
+	const filterOptions: { value: StatsFilterOption; label: string }[] = $derived([
+		{ value: 'all', label: m.statsFilterAll() },
+		{ value: 'applied', label: m.statsFilterApplied() },
+		{ value: 'notApplied', label: m.statsFilterNotApplied() },
+		{ value: 'appliedWithRole', label: labels.withRole },
+		{ value: 'appliedWithoutRole', label: labels.withoutRole }
+	]);
 </script>
 
 <div class="flex flex-col gap-1" data-tour="team.stats.filter">
@@ -41,7 +46,7 @@
 	>
 		{#each filterOptions as option (option.value)}
 			<option value={option.value} selected={getFilter() === option.value}>
-				{option.label()}
+				{option.label}
 			</option>
 		{/each}
 	</select>

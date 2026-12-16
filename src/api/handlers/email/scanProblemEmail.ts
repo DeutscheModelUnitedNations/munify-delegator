@@ -4,7 +4,6 @@ import { m } from '#lib/paraglide/messages';
 import { wantsNotification } from '#lib/helpers/teamNotifications';
 import { preferencesOfMembers } from '#api/handlers/notification/notificationStore';
 import { nanoid } from '#lib/helpers/nanoid';
-import { describeScanProblem } from '#lib/paperScan/intake/problems';
 import type { SnapshotUser } from './dueEmails';
 import {
 	loadWording,
@@ -12,43 +11,17 @@ import {
 	sendByHand,
 	type ConferenceWording
 } from './emailDelivery';
+import { scanNoticeUrl, type ScanProblemNotice } from './scanNotice';
 
 /**
  * Tells a team member that their scanner delivered pages nobody could be found for, or that could
- * not be read: nothing of those is kept, so the paper has to be scanned again. It goes out as the
- * delivery is taken in, logged as sent by hand without a sender, unless they switched it off
- * (`SCAN_PROBLEM` in `#lib/helpers/teamNotifications`).
+ * not be read: those are kept for nobody, so the paper has to be scanned again. Pages that came to
+ * nobody wait in their profile's queue for a while (`unassignedScan`), and the mail links there. It
+ * goes out as the delivery is taken in, logged as sent by hand without a sender, unless they switched
+ * it off (`SCAN_PROBLEM` in `#lib/helpers/teamNotifications`).
  */
 
 const KIND = 'SCAN_PROBLEM';
-
-/** A delivery's problems as its notifications describe them. */
-export interface ScanProblemNotice {
-	conferenceId: string;
-	conferenceTitle: string;
-	/** What the owner calls the scanner. */
-	scanner: string;
-	/** A line per problem, in the locale it is asked in. */
-	problems: () => string[];
-}
-
-/** The delivery a test about scan problems, or a preview of its mail, describes. */
-export const sampleScanProblem = ({
-	conferenceId,
-	conferenceTitle
-}: {
-	conferenceId: string;
-	conferenceTitle: string;
-}): ScanProblemNotice => ({
-	conferenceId,
-	conferenceTitle,
-	scanner: m.scannerAccessNameSample(),
-	problems: () => [describeScanProblem({ file: 'scan.pdf', pages: [3, 4], reason: 'unreadable' })]
-});
-
-/** Where the paper is scanned again. */
-export const scanPageUrl = ({ origin, conferenceId }: { origin: string; conferenceId: string }) =>
-	`${origin}/dashboard/${conferenceId}/team/postal-registration`;
 
 /** Renders the mail to `recipient` in their language and the conference's own words. */
 export function renderScanProblemEmail({
@@ -72,8 +45,8 @@ export function renderScanProblemEmail({
 		items: notice.problems,
 		button: origin
 			? () => ({
-					label: m.emailAutoScanProblemButton(),
-					url: scanPageUrl({ origin, conferenceId: notice.conferenceId })
+					label: notice.queued ? m.scanProblemOpenQueue() : m.emailAutoScanProblemButton(),
+					url: scanNoticeUrl({ notice, origin })
 				})
 			: undefined
 	});

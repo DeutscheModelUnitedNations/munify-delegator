@@ -1,7 +1,7 @@
 import type { JSONContent } from '@tiptap/core';
 import { m } from '#lib/paraglide/messages';
 import { validatePlaceholders } from '#lib/helpers/snippetPlaceholders';
-import { hasTextContent } from '../tiptapText';
+import { hasTextContent } from '#lib/helpers/tiptapText';
 
 /**
  * Why a reviewer snippet cannot be saved (`error`), and otherwise whether it contains

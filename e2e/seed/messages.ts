@@ -1,5 +1,6 @@
 /**
- * Fixtures for the chats (e2e/messages/, e2e/authorization/messages.spec.ts).
+ * Fixtures for the chats (e2e/messages/, e2e/authorization/messages.spec.ts,
+ * e2e/messages/read-state.spec.ts).
  *
  * A conference of its own in PREPARATION with messaging switched on and the roles released. GV
  * and SR have one seat per delegation:
@@ -12,13 +13,14 @@
  *   (CONSULTANT), project management, a plain member without any function, and two trusted
  *   persons (Tessa Trost and Theo Treu, team role MEMBER)
  *
- * Every run starts without chats, blocks, reports and suspensions. There are two such conferences
- * with people of their own (`messagesFixture`): the flows and the authorization rules run side by
- * side, and each counts the chats it finds.
+ * Every run starts without chats, blocks, reports and suspensions. There are three such conferences
+ * with people of their own (`messagesFixture`): the flows, the authorization rules and reading
+ * (marking read and unread, an inbox's status) run side by side, and each counts the chats it finds.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, inArray } from 'drizzle-orm';
 import * as schema from '../../src/api/db/schema';
+import { claimsOf, upsertChatParticipant } from './chatPeople';
 import { makeSeedDelegation } from '../../src/api/db/seed-data/delegation';
 import { makeSeedDelegationMember } from '../../src/api/db/seed-data/delegationMember';
 import { makeSeedUser } from '../../src/api/db/seed-data/user';
@@ -30,9 +32,12 @@ import { upsertConference, upsertGvAndSr, upsertSeatedDelegations } from './conf
 
 const NATIONS = { deu: 'de', fra: 'fr' };
 
-/** One of the two conferences: `ui` for e2e/messages/, `auth` for e2e/authorization/messages.spec.ts. */
-export function messagesFixture(tag: 'ui' | 'auth') {
-	const key = tag === 'ui' ? 'msg' : 'msa';
+/**
+ * One of the three conferences: `ui` for e2e/messages/messages.spec.ts, `auth` for
+ * e2e/authorization/messages.spec.ts, `read` for e2e/messages/read-state.spec.ts.
+ */
+export function messagesFixture(tag: 'ui' | 'auth' | 'read') {
+	const key = { ui: 'msg', auth: 'msa', read: 'msr' }[tag];
 	const user = (name: string) => `e2e-${key}-${name}`;
 	const team = {
 		care: { id: user('care'), given: 'Cora', family: 'Care', role: 'PARTICIPANT_CARE' },
@@ -80,12 +85,16 @@ export function messagesFixture(tag: 'ui' | 'auth') {
 	return {
 		key,
 		conferenceId: `e2e00000conference0000${key}`,
-		title: tag === 'ui' ? 'E2E Messages Conference' : 'E2E Messages Rules Conference',
+		title: {
+			ui: 'E2E Messages Conference',
+			auth: 'E2E Messages Rules Conference',
+			read: 'E2E Messages Reading Conference'
+		}[tag],
 		gvId: `e2e00000${key}committee00001`,
 		srId: `e2e00000${key}committee00002`,
 		/** The committees' abbreviations, as the chats show them */
-		gv: tag === 'ui' ? 'MSGV' : 'MAGV',
-		sr: tag === 'ui' ? 'MSSR' : 'MASR',
+		gv: { ui: 'MSGV', auth: 'MAGV', read: 'MRGV' }[tag],
+		sr: { ui: 'MSSR', auth: 'MASR', read: 'MRSR' }[tag],
 		paperId: `e2e00000${key}paper000000001`,
 		agendaItemId: `e2e00000${key}agendaitem0001`,
 		germanyDelegationId: `e2e00000${key}delegation0001`,
@@ -97,14 +106,8 @@ export function messagesFixture(tag: 'ui' | 'auth') {
 		supervisorId: user('supervisor'),
 		/** The `conferenceParticipant` id of a person of the fixture, as the chats name them. */
 		participantId: (userId: string) => `e2e-${key}-participant-${userId}`,
-		/**
-		 * The name a person of the fixture signs in with: the login refreshes the account's name from
-		 * the provider's claims, and the specs look for the seeded one.
-		 */
-		claims: (userId: string) => {
-			const person = people.find((candidate) => candidate.id === userId);
-			return person ? { given_name: person.given, family_name: person.family } : {};
-		}
+		/** The name a person signs in with (`claimsOf`). */
+		claims: claimsOf(people)
 	};
 }
 
@@ -113,6 +116,7 @@ type Fixture = ReturnType<typeof messagesFixture>;
 export async function seedMessages(db: NodePgDatabase) {
 	await seedMessagesConference(db, messagesFixture('ui'));
 	await seedMessagesConference(db, messagesFixture('auth'));
+	await seedMessagesConference(db, messagesFixture('read'));
 }
 
 async function seedMessagesConference(db: NodePgDatabase, fixture: Fixture) {
@@ -181,16 +185,6 @@ async function seedMessagesConference(db: NodePgDatabase, fixture: Fixture) {
 	await seedPaper(db, fixture);
 }
 
-async function participantOf(db: NodePgDatabase, fixture: Fixture, userId: string) {
-	const id = fixture.participantId(userId);
-	const row = { id, conferenceId: fixture.conferenceId, userId, messagingSuspended: false };
-	await db
-		.insert(schema.conferenceParticipant)
-		.values(row)
-		.onConflictDoUpdate({ target: schema.conferenceParticipant.id, set: row });
-	return id;
-}
-
 async function seedDelegations(db: NodePgDatabase, fixture: Fixture) {
 	const conferenceId = fixture.conferenceId;
 	await upsertSeatedDelegations(db, {
@@ -210,7 +204,11 @@ async function seedDelegations(db: NodePgDatabase, fixture: Fixture) {
 	] as const;
 	const participantIds: string[] = [];
 	for (const [delegate, delegationId, assignedCommitteeId, isHeadDelegate] of members) {
-		const conferenceParticipantId = await participantOf(db, fixture, delegate.id);
+		const conferenceParticipantId = await upsertChatParticipant({
+			db,
+			fixture,
+			userId: delegate.id
+		});
 		participantIds.push(conferenceParticipantId);
 		const member = {
 			...makeSeedDelegationMember({
@@ -243,7 +241,11 @@ async function seedDelegations(db: NodePgDatabase, fixture: Fixture) {
 	const applicantMember = {
 		...makeSeedDelegationMember({
 			delegationId: fixture.rejectedDelegationId,
-			conferenceParticipantId: await participantOf(db, fixture, fixture.applicant.id),
+			conferenceParticipantId: await upsertChatParticipant({
+				db,
+				fixture,
+				userId: fixture.applicant.id
+			}),
 			assignedCommitteeId: null,
 			isHeadDelegate: true
 		}),

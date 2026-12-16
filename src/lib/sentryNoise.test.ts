@@ -121,6 +121,24 @@ describe('clientNoiseFilter', () => {
 		expect(await drop(event, { originalException: 'Object Not Found' })).toBe(event);
 	});
 
+	test('drops, with a warning, stackless failures of a browser extension (#848)', async () => {
+		const { drop, warn } = setup();
+		const stackless = { event_id: '1' };
+		for (const message of [
+			'Invalid call to runtime.sendMessage(). Tab not found.',
+			'Extension context invalidated.'
+		]) {
+			const error = new Error(message);
+			expect(await drop(stackless, { originalException: error })).toBe(null);
+			expect(warn).toHaveBeenCalledWith('A script that is not the app’s failed', error);
+		}
+		const ours = withFrames(['https://x/_app/immutable/chunks/a.js']);
+		const thrownByUs = new Error('Invalid call to runtime.sendMessage(). Tab not found.');
+		expect(await drop(ours, { originalException: thrownByUs })).toBe(ours);
+		const other = new Error('Invalid call to the server');
+		expect(await drop(stackless, { originalException: other })).toBe(stackless);
+	});
+
 	test('drops, with a warning, the editor failing to measure its selection (#753)', async () => {
 		const { drop, warn } = setup();
 		const event = { event_id: '1' };
@@ -193,6 +211,9 @@ describe('clientNoiseFilter', () => {
 			]
 		});
 		expect(await dropFailedFetches(event, { originalException: masked })).toBe(null);
+		// urql's `[Network] [GraphQL] Unexpected error.`: the same answer as the network error (#837)
+		const wrapped = new CombinedError({ networkError: masked });
+		expect(await dropFailedFetches(event, { originalException: wrapped })).toBe(null);
 	});
 
 	test('drops refusals the API worded for the person, with a warning (#734)', async () => {
@@ -561,8 +582,11 @@ describe('clientErrorHandler', () => {
 			]
 		});
 		await handle({ error: masked });
+		const wrapped = new CombinedError({ networkError: masked });
+		await handle({ error: wrapped });
 		expect(report).not.toHaveBeenCalled();
 		expect(warn).toHaveBeenCalledWith('A resolver failed, the API reported it', masked);
+		expect(warn).toHaveBeenCalledWith('A resolver failed, the API reported it', wrapped);
 	});
 
 	test('only warns about a refusal the API worded for the person (#734)', async () => {

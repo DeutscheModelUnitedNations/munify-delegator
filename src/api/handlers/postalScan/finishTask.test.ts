@@ -59,6 +59,18 @@ describe('problemsOfDelivery', () => {
 		]);
 	});
 
+	test('name each page without a code, which waits in its owner’s queue', () => {
+		const results = [
+			{ page: 1, ignored: 'noCode' as const },
+			{ page: 2 },
+			{ page: 3, ignored: 'blank' as const },
+			{ page: 4, ignored: 'noCode' as const }
+		];
+		expect(problemsOfDelivery({ file: 'a.pdf', results })).toEqual([
+			{ file: 'a.pdf', pages: [1, 4], reason: 'pageNoCode' }
+		]);
+	});
+
 	test('are none of a file of which every page was taken in', () => {
 		expect(problemsOfDelivery({ file: 'a.pdf', results: [{ page: 1 }] })).toEqual([]);
 	});

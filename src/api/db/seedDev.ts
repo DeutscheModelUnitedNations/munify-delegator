@@ -34,6 +34,7 @@ import { addAssignmentDraft } from './seed-dev/assignmentDraft';
 import { addAssignedPersonas, addRegistrationPersonas } from './seed-dev/personas';
 import { addReviewerSnippets, addTeam } from './seed-dev/team';
 import { addPapers } from './seed-dev/papers';
+import { addReviewFeedback } from './seed-dev/reviewFeedback';
 import { addSurveys } from './seed-dev/surveys';
 import { addEmails } from './seed-dev/emails';
 import { addMergedMembers } from './seed-dev/schools';
@@ -41,6 +42,7 @@ import { addBulk, bulkScale } from './seed-dev/bulk';
 import { addCalendar } from './seed-dev/calendar';
 import { addPostalScans } from './seed-dev/postalScans';
 import { addScannerAccesses } from './seed-dev/scannerAccesses';
+import { addUnassignedScans } from './seed-dev/unassignedScans';
 import { addResolutions } from './seed-dev/resolutions';
 import { printOverview } from './seed-dev/overview';
 import {
@@ -101,6 +103,7 @@ addReviewerSnippets(batch);
 addMessagingAccountSettings(batch);
 addSlackWorkspaces(batch);
 addScannerAccesses(batch);
+await addUnassignedScans(batch);
 addDuplicateScenarioAccounts(batch);
 addGuideBasics(batch);
 
@@ -122,7 +125,9 @@ for (const plan of conferencePlans) {
 	addCrowd(cs);
 	if (plan.with.assignmentDraft) addAssignmentDraft(cs);
 	addWaitingList({ cs, personaUserId: 'dev-waitlist' });
+	const firstReview = batch.paperReview.length;
 	addPapers(cs);
+	addReviewFeedback({ cs, reviews: batch.paperReview.slice(firstReview) });
 	addMessages(cs);
 	addMessageVolume(cs);
 	addNotifications(cs);

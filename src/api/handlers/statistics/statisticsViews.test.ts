@@ -173,6 +173,23 @@ describe('roleBasedOf', () => {
 		});
 	});
 
+	test('counts applied registrations only', () => {
+		const withUnapplied = [
+			...people,
+			person({ applied: false, hasRole: false, count: 5 }),
+			person({ kind: 'SINGLE_PARTICIPANT', applied: false, hasRole: false, count: 7 })
+		];
+		const unappliedDelegations = [...rows, delegations({ applied: false, delegations: 3 })];
+		const stats = roleBasedOf({
+			people: withUnapplied,
+			delegations: unappliedDelegations,
+			filter: 'ALL'
+		});
+		expect(stats.delegationMembersWithoutRole).toBe(2);
+		expect(stats.singleParticipantsWithoutRole).toBe(0);
+		expect(stats.delegationsWithoutAssignment).toBe(1);
+	});
+
 	test('leaves the side a filter excludes at zero', () => {
 		const stats = roleBasedOf({ people, delegations: rows, filter: 'APPLIED_WITH_ROLE' });
 		expect(stats.delegationMembersWithoutRole).toBe(0);
@@ -505,7 +522,7 @@ describe('roleWishesOf', () => {
 
 describe('paperStatsOf', () => {
 	const row = (
-		status: 'SUBMITTED' | 'REVISED' | 'ACCEPTED' | 'CHANGES_REQUESTED',
+		status: 'SUBMITTED' | 'REVISED' | 'ACCEPTED' | 'CHANGES_REQUESTED' | 'NOT_REVIEWED',
 		count: number
 	) => ({
 		conferenceId: 'c',
@@ -533,5 +550,13 @@ describe('paperStatsOf', () => {
 			accepted: 4
 		});
 		expect(stats.total).toBe(10);
+	});
+
+	test('leaves papers sent back without a review out of every number', () => {
+		const stats = paperStatsOf([row('ACCEPTED', 4), row('NOT_REVIEWED', 2)]);
+		expect(stats.total).toBe(4);
+		expect(stats.withReviews).toBe(4);
+		expect(stats.withoutReviews).toBe(0);
+		expect(stats.byType.positionPaper).toBe(4);
 	});
 });

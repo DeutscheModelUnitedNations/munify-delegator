@@ -28,6 +28,12 @@ export const statsRegistrationTour = topicTour({
 	topic: 'registration',
 	steps: [
 		{
+			anchor: 'team.stats.seats',
+			title: () => m.tourTeamStatsSeatsTitle(),
+			body: () => m.tourTeamStatsSeatsBody(),
+			side: 'bottom'
+		},
+		{
 			anchor: 'team.stats.totals',
 			title: () => m.tourTeamStatsTotalsTitle(),
 			body: () => m.tourTeamStatsTotalsBody(),

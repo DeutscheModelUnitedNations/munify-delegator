@@ -128,6 +128,11 @@ describe('nsaPieces', () => {
 			nsa([paper({ id: 'p', status: 'DRAFT' })]).every((piece) => piece.state === 'LOCKED')
 		).toBe(true);
 	});
+
+	test('papers sent back without a review do not count', () => {
+		const sentBack = paper({ id: 'p', status: 'NOT_REVIEWED', firstReviewedAt: reviewed() });
+		expect(nsa([sentBack]).every((piece) => piece.state === 'LOCKED')).toBe(true);
+	});
 });
 
 describe('progressOf', () => {

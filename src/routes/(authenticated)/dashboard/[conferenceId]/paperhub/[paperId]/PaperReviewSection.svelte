@@ -17,7 +17,7 @@
 	import { browser } from '$app/env';
 	import PaperHistory from './PaperHistory.svelte';
 	import ReviewStatusPicker from './ReviewStatusPicker.svelte';
-	import { hasTextContent } from '../tiptapText';
+	import { hasTextContent } from '#lib/helpers/tiptapText';
 	import { unlockedPiece, type UnlockedPiece } from './unlockedPiece';
 	import { reviewSentPopup } from './reviewSentPopup';
 	import {
@@ -29,8 +29,15 @@
 		legacyDraftKey,
 		showDraftBanner,
 		staleDraftWarning,
-		startingVerdict
+		startingVerdict,
+		editorSnapshot as snapshotOf,
+		noReviewOf,
+		verdictComplete,
+		NO_NO_REVIEW,
+		type EditorNoReview
 	} from './reviewDraft';
+	import { duplicateCandidates, keptDuplicate } from './noReviewCandidates';
+	import NoReviewConfirmLine from './NoReviewConfirmLine.svelte';
 	import { createDraftSaver } from './reviewDraftSaver.svelte.js';
 	import { hasErrorCode } from '#lib/api/errorCodes';
 	import ReviewDraftNotices from './ReviewDraftNotices.svelte';
@@ -38,8 +45,10 @@
 	import ReviewDraftBanner from './ReviewDraftBanner.svelte';
 	import ReviewSentNotice from './ReviewSentNotice.svelte';
 	import ReviewsInProgressNotice from './ReviewsInProgressNotice.svelte';
+	import ReviewAcceptedNotice from './ReviewAcceptedNotice.svelte';
 	import ReviewSubmitOthersWarning from './ReviewSubmitOthersWarning.svelte';
 	import { asksBeforeWriting, inProgressLines, overtakenByReview } from '../reviewsInProgress';
+	import { reviewFormCollapsed } from './reviewFormCollapsed';
 	import NextPaperModal from './NextPaperModal.svelte';
 	import { createPersistedState } from '#lib/state/persistedState.svelte.js';
 	import ReviewAnonymityToggle from './ReviewAnonymityToggle.svelte';
@@ -89,6 +98,8 @@
 	const DRAFT_SELECTION = {
 		comments: true,
 		statusAfter: true,
+		noReviewReason: true,
+		duplicateOfPaperId: true,
 		origin: true,
 		lastEditedVia: true,
 		createdAt: true,
@@ -126,11 +137,24 @@
 			}),
 			client.liveQuery.paper({
 				__args: { id: paperId },
-				versions: { reviews: { createdAt: true } }
+				versions: { reviews: { createdAt: true } },
+				// the papers a duplicate can name as the one that counts instead
+				delegation: {
+					papers: {
+						type: true,
+						status: true,
+						agendaItem: { title: true },
+						firstSubmittedAt: true,
+						versions: { version: true }
+					}
+				}
 			})
 		])
 	);
 	const othersLines = $derived(inProgressLines({ drafts: othersDrafts, now: new Date() }));
+	const candidates = $derived(
+		duplicateCandidates({ paperId, papers: reviewedPaper?.delegation.papers ?? [] })
+	);
 	const reviewTimes = $derived(
 		reviewedPaper?.versions.flatMap((version) => version.reviews.map((r) => r.createdAt)) ?? []
 	);
@@ -183,10 +207,40 @@
 		})
 	);
 
+	// On an accepted paper the form waits behind a button, so no review goes out by mistake.
+	let openedOnAccepted = $state(false);
+	const collapsedOnAccepted = $derived(
+		reviewFormCollapsed({
+			currentStatus,
+			hasOwnDraft: hasDraft || legacyPending,
+			opened: openedOnAccepted
+		})
+	);
+
+	/** Opens the folded form and puts the cursor into the editor. */
+	async function openReviewForm() {
+		openedOnAccepted = true;
+		await tick();
+		commentsContainer?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+	}
+
+	// A quote picked in the paper is meant for a review: the form opens to take it.
+	$effect(() => {
+		if (quoteToInsert) untrack(() => (openedOnAccepted = true));
+	});
+
+	/** Writes a review although somebody else is working on one, on an accepted paper too. */
+	function startAnyway() {
+		startedAnyway = true;
+		openedOnAccepted = true;
+	}
+
 	// After the review went out, only the review sent shows.
 	const noticeLines = $derived(reviewed ? [] : othersLines);
 	const showOvertaken = $derived(overtaken && !reviewed);
-	const editorBlockClass = $derived(askingFirst ? 'hidden' : 'contents');
+	const editorBlockClass = $derived(askingFirst || collapsedOnAccepted ? 'hidden' : 'contents');
+	// The way to open the folded form, once no other question (somebody else's draft) comes first.
+	const showAcceptedNotice = $derived(collapsedOnAccepted && !askingFirst && !reviewed);
 
 	// Review form state
 	let reviewComments = writable<JSONContent>(
@@ -195,6 +249,19 @@
 	// A draft's verdict, the browser's kept one included, wins over the editor's default.
 	const draftVerdict = startingVerdict({ stored: initialDraft, legacy: legacyDraft });
 	let selectedStatus = $state<PaperstatusEnum>(draftVerdict ?? untrack(() => currentStatus));
+	// Why the review sends the paper back without feedback, picked in the No review panel.
+	let noReview = $state<EditorNoReview>(
+		initialDraft
+			? { reason: initialDraft.noReviewReason, duplicateOfPaperId: initialDraft.duplicateOfPaperId }
+			: NO_NO_REVIEW
+	);
+	// A duplicate that stopped qualifying (handed back as a draft, sent back without a review by
+	// someone else) is cleared, so saves keep working; sending then asks for another one.
+	$effect(() => {
+		if (!reviewedPaper) return;
+		const kept = keptDuplicate({ noReview, candidates });
+		if (kept !== noReview) noReview = kept;
+	});
 	let isSubmitting = $state(false);
 	let showConfirmModal = $state(false);
 	let showDiscardModal = $state(false);
@@ -212,7 +279,7 @@
 	// Saves the editor's content as the draft; knows what the editor last loaded or saved, so an
 	// assistant's later change is told apart from this editor's own.
 	const saver = createDraftSaver({
-		save: async ({ comments, status, expectedUpdatedAt }) => {
+		save: async ({ comments, status, noReview: reason, expectedUpdatedAt }) => {
 			// a failed save shows as the saver's state next to the editor, not as a toast
 			const saved = await Promise.resolve(
 				client.mutate.savePaperReviewDraft({
@@ -220,6 +287,8 @@
 						paperId,
 						comments,
 						statusAfter: status,
+						noReviewReason: reason.reason,
+						duplicateOfPaperId: reason.duplicateOfPaperId,
 						expectedUpdatedAt: expectedUpdatedAt === undefined ? null : new Date(expectedUpdatedAt),
 						// kept over an assistant's rewrite for a newer version, the text stays tied to its own
 						paperVersion: editorVersion ?? null
@@ -241,7 +310,14 @@
 	});
 	if (initialDraft) {
 		saver.loaded({
-			editor: { comments: initialDraft.comments, status: initialDraft.statusAfter },
+			editor: {
+				comments: initialDraft.comments,
+				status: initialDraft.statusAfter,
+				noReview: {
+					reason: initialDraft.noReviewReason,
+					duplicateOfPaperId: initialDraft.duplicateOfPaperId
+				}
+			},
 			updatedAt: initialDraft.updatedAt
 		});
 	}
@@ -410,7 +486,7 @@
 	// Saves the draft a moment after the reviewer stops typing or picks another status. Only the
 	// editor is tracked: the saver's own state changing must not count as an edit.
 	$effect(() => {
-		const editor = { comments: $reviewComments, status: selectedStatus };
+		const editor = { comments: $reviewComments, status: selectedStatus, noReview };
 		untrack(() => saver.edited(editor));
 	});
 	// Leaving the paper saves what is pending rather than dropping it; closing or reloading the
@@ -432,7 +508,7 @@
 
 	/** What the editor holds right now, to tell whether it changed meanwhile. */
 	const editorSnapshot = () =>
-		JSON.stringify({ comments: $reviewComments, status: selectedStatus });
+		snapshotOf({ comments: $reviewComments, status: selectedStatus, noReview });
 
 	/** Puts the stored draft into the editor, unless the reviewer typed while it loaded. */
 	async function loadStoredDraft() {
@@ -450,9 +526,10 @@
 		}
 		reviewComments.set(latest.comments);
 		selectedStatus = latest.statusAfter;
+		noReview = { reason: latest.noReviewReason, duplicateOfPaperId: latest.duplicateOfPaperId };
 		editorVersion = latest.paperVersion.version;
 		saver.loaded({
-			editor: { comments: latest.comments, status: latest.statusAfter },
+			editor: { comments: latest.comments, status: latest.statusAfter, noReview },
 			updatedAt: latest.updatedAt
 		});
 		saver.resume();
@@ -499,6 +576,7 @@
 		dropLegacyDraft();
 		goneUpdatedAt = Math.max(storedUpdatedAt ?? 0, saver.knownUpdatedAt ?? 0);
 		reviewComments.set(getEmptyTipTapDocument());
+		noReview = NO_NO_REVIEW;
 		editorVersion = latestVersion;
 		saver.reset();
 		editorKey++;
@@ -521,10 +599,13 @@
 				]
 	);
 
-	// Set initial selected status to first available transition, unless a draft proposes one
+	// Set initial selected status to first available transition, unless a draft proposes one. Once
+	// only: a paper sent back without a review has that status, which the reviewer may pick again.
+	let defaultPicked = false;
 	$effect(() => {
-		if (draftVerdict) return;
-		if (availableTransitions.length > 0 && selectedStatus === currentStatus) {
+		if (draftVerdict || defaultPicked || availableTransitions.length === 0) return;
+		defaultPicked = true;
+		if (untrack(() => selectedStatus) === currentStatus) {
 			selectedStatus = availableTransitions[0].value;
 		}
 	});
@@ -532,6 +613,10 @@
 	const openConfirmModal = () => {
 		if (!hasTextContent($reviewComments)) {
 			toast.error(m.reviewCommentsRequired());
+			return;
+		}
+		if (!verdictComplete({ status: selectedStatus, noReview })) {
+			toast.error(m.noReviewIncomplete());
 			return;
 		}
 		showConfirmModal = true;
@@ -563,12 +648,15 @@
 		// A save on its way would otherwise store the draft again after the review deleted it.
 		await saver.settle();
 		const before = editorSnapshot();
+		const reason = noReviewOf({ status: selectedStatus, noReview });
 		try {
 			const promise = client.mutate.createPaperReview({
 				__args: {
 					paperId,
 					comments: $reviewComments,
 					newStatus: selectedStatus,
+					noReviewReason: reason.reason,
+					duplicateOfPaperId: reason.duplicateOfPaperId,
 					...anonymityArgs(anonymity)
 				},
 				showReviewedPapersHint: true,
@@ -651,7 +739,7 @@
 		lines={noticeLines}
 		asking={askingFirst}
 		overtaken={showOvertaken}
-		onStartAnyway={() => (startedAnyway = true)}
+		onStartAnyway={startAnyway}
 	/>
 
 	{#if reviewed}
@@ -670,7 +758,9 @@
 			<span>{m.noStatusTransitionsAvailable()}</span>
 		</div>
 	{:else}
-		<!-- The editor shows once the reviewer chose to write a review anyway (above) -->
+		<ReviewAcceptedNotice show={showAcceptedNotice} onOpen={openReviewForm} />
+		<!-- The editor shows once the reviewer chose to write a review anyway (above), and on an
+		     accepted paper once they opened it -->
 		<div class={editorBlockClass}>
 			<!-- Comments Editor -->
 			<div data-tour="paperhub.review.comments" bind:this={commentsContainer}>
@@ -686,7 +776,13 @@
 			</div>
 
 			<!-- Status Selector -->
-			<ReviewStatusPicker transitions={availableTransitions} bind:selected={selectedStatus} />
+			<ReviewStatusPicker
+				transitions={availableTransitions}
+				bind:selected={selectedStatus}
+				bind:noReview
+				duplicateCandidates={candidates}
+				{conferenceId}
+			/>
 
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<ReviewAnonymityToggle
@@ -739,6 +835,7 @@
 			<span>{m.reviewSubmissionWarning()}</span>
 		</div>
 		<ReviewSubmitOthersWarning lines={othersLines} />
+		<NoReviewConfirmLine status={selectedStatus} {noReview} />
 		<p class="text-sm text-base-content/70">{submissionNotice}</p>
 	</div>
 
@@ -754,7 +851,7 @@
 	{/snippet}
 </Modal>
 
-<PaperHistory {paperId} {paperContainer} />
+<PaperHistory {paperId} {conferenceId} {paperContainer} showReviewText />
 
 <!-- Piece Found Modal -->
 {#if pieceFoundData}

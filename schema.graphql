@@ -1732,10 +1732,31 @@ type Chat {
   side: String!
 
   """
+  A team chat, for its participant: `SEEN` once the inbox saw their latest message, `IN_PROGRESS` once it is working on it; null otherwise and for everybody else. Never who.
+  """
+  teamAcknowledgement: ChatteamstatusEnum
+
+  """
   A team chat: when its inbox put it away into the archive, for whoever answers the inbox (null for everybody else). The next message empties it.
   """
   teamArchivedAt: DateTime
   teamReadAt: DateTime
+
+  """
+  A team chat: where it stands for its inbox (`SEEN`, `IN_PROGRESS`, `DONE`, `ANSWERED`), for whoever answers the inbox (null for everybody else, and until somebody set one). Opening a chat sets nothing.
+  """
+  teamStatus: ChatteamstatusEnum
+
+  """When `teamStatus` was set, for whoever answers the inbox."""
+  teamStatusAt: DateTime
+
+  """Who of the inbox set `teamStatus`, for whoever answers the inbox."""
+  teamStatusById: ID
+
+  """
+  The name of who of the inbox set `teamStatus`, for whoever answers the inbox; null once the account is gone.
+  """
+  teamStatusByName: String
 
   """
   The full name of the one trusted person the chat is with; null for a chat with all of them and for every other chat.
@@ -1810,6 +1831,15 @@ type ChatGroupOption {
   roleName: String
 }
 
+"""
+What whoever answers an inbox says of a team chat: seen (an answer is still to come), being worked on, or finished without an answer.
+"""
+enum ChatHandSetTeamStatus {
+  DONE
+  IN_PROGRESS
+  SEEN
+}
+
 """A team inbox a chat can be opened with."""
 type ChatInboxOption {
   """The chat with this inbox, once one was opened."""
@@ -1848,6 +1878,9 @@ input ChatOrderInputArgument {
   roleId: SortingParameter
   teamArchivedAt: SortingParameter
   teamReadAt: SortingParameter
+  teamStatus: SortingParameter
+  teamStatusAt: SortingParameter
+  teamStatusById: SortingParameter
   trustedUserId: SortingParameter
   underReview: SortingParameter
   updatedAt: SortingParameter
@@ -1873,6 +1906,7 @@ enum ChatSearchFieldEnum {
   otherParticipantId
   participantId
   roleId
+  teamStatusById
   trustedUserId
 }
 
@@ -1911,6 +1945,9 @@ input ChatWhereInputArgument {
   roleId: IDWhereInputArgument
   teamArchivedAt: DateTimeWhereInputArgument
   teamReadAt: DateTimeWhereInputArgument
+  teamStatus: ChatteamstatusEnum
+  teamStatusAt: DateTimeWhereInputArgument
+  teamStatusById: IDWhereInputArgument
   trustedUserId: IDWhereInputArgument
   underReview: BooleanWhereInputArgument
   updatedAt: DateTimeWhereInputArgument
@@ -2133,6 +2170,13 @@ input ChatreportWhereInputArgument {
 enum ChatreportstatusEnum {
   OPEN
   RESOLVED
+}
+
+enum ChatteamstatusEnum {
+  ANSWERED
+  DONE
+  IN_PROGRESS
+  SEEN
 }
 
 """A part of a field, in millimetres from its top."""
@@ -2454,6 +2498,7 @@ type Conference {
 
   """Get the resolutions related to this conference"""
   resolutions(limit: Int, offset: Int, orderBy: ResolutionOrderInputArgument, search: ResolutionSearchInputArgument, where: ResolutionWhereInputArgument): [Resolution!]!
+  reviewFeedbackSurvey: Boolean!
 
   """Get the conferenceRoles related to this conference"""
   roles(limit: Int, offset: Int, orderBy: ConferenceroleOrderInputArgument, search: ConferenceroleSearchInputArgument, where: ConferenceroleWhereInputArgument): [Conferencerole!]!
@@ -2500,7 +2545,7 @@ type Conference {
   totalParticipants: Int!
 
   """
-  Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every non-state actor its `seatAmount`.
+  Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every non-state actor and custom role its `seatAmount`.
   """
   totalSeats: Int!
   unlockPayments: Boolean!
@@ -2606,6 +2651,7 @@ input ConferenceOrderInputArgument {
   postalZip: SortingParameter
   qrCorporateDesign: SortingParameter
   registrationDeadlineGracePeriodMinutes: SortingParameter
+  reviewFeedbackSurvey: SortingParameter
   seriesId: SortingParameter
   showCalendar: SortingParameter
   startConference: SortingParameter
@@ -2756,6 +2802,7 @@ input ConferenceWhereInputArgument {
   qrCorporateDesign: BooleanWhereInputArgument
   registrationDeadlineGracePeriodMinutes: IntWhereInputArgument
   resolutions: ResolutionWhereInputArgument
+  reviewFeedbackSurvey: BooleanWhereInputArgument
   roles: ConferenceroleWhereInputArgument
   series: ConferenceseriesWhereInputArgument
   seriesId: IDWhereInputArgument
@@ -3777,6 +3824,7 @@ enum EmailkindEnum {
   DELEGATION_MEMBER_JOINED
   OPEN_ISSUES_REMINDER
   PAPERWORK_PROBLEM
+  PAPER_NOT_REVIEWED
   PAPER_REVIEWED
   PAPER_SUBMITTED
   PAYMENT_DEADLINE_REMINDER
@@ -4696,6 +4744,20 @@ input GuidepageversionWhereInputArgument {
   year: IntWhereInputArgument
 }
 
+"""Where a review's author is with the survey below it."""
+enum HelpfulnessFeedbackState {
+  """
+  Not asked: the conference switched the survey off, or the review gave no feedback.
+  """
+  NOT_ASKED
+
+  """The author may rate it now."""
+  OPEN
+
+  """The author rated it; ratings are final."""
+  RATED
+}
+
 """
 A message participant care hid while the report was open, as the record keeps it: the text, who wrote it, who hid it and why.
 """
@@ -5106,6 +5168,11 @@ type Mutation {
   ): GuideOutlineDraftChange!
 
   """
+  Adds why the review helped or not to a rating just given (`rateReview` answered its id): once, like the rating. CONFLICT when it has tags already.
+  """
+  addReviewFeedbackTags(feedbackId: ID!, reviewId: ID!, tags: [ReviewFeedbackTag!]!): Boolean!
+
+  """
   Looks for groups of similar school names among the people of the conference's applications (participant care) and brings the suggestions in line with them: a group found again keeps its decision, groups no longer found are removed.
   """
   analyzeSchoolSuggestions(conferenceId: ID!): Boolean!
@@ -5134,9 +5201,9 @@ type Mutation {
   assignSingleParticipantRole(roleId: ID, singleParticipantId: ID!): Boolean!
 
   """
-  Plans roles for the unassigned delegations of `size` members, using only roles with exactly that many free seats. Returns how many got one.
+  Plans roles for the unassigned delegations of `size` members, using only roles with exactly that many free seats. With `seats` larger than `size`, it uses only empty roles of exactly `seats` seats instead, one delegation each, leaving the other seats free (a delegation of three in a nation of four). Returns how many got one.
   """
-  autoAssignDelegations(conferenceId: ID!, size: Int!): Int!
+  autoAssignDelegations(conferenceId: ID!, seats: Int, size: Int!): Int!
 
   """
   Plans a custom role for each single participant without one, among the roles they applied for; roles planned by hand stay. Returns how many got one.
@@ -5455,7 +5522,7 @@ type Mutation {
   ): Paper!
 
   """
-  Records a reviewer's verdict on a paper's latest version. Besides writing the review it gives the paper and version that status, has the author told (the `PAPER_REVIEWED` mail, where the conference sends it) and the paper's earlier reviewers (their notices about reviewed papers) and reports the "piece" of the flag collection - the gamified progress display - that the review found, counted exactly as `flagCollection` counts it: a nation has one piece per agenda item of its committees, found once a non-draft paper on it is reviewed; a non-state actor has its introduction paper and the first two other papers to be reviewed. Reviews of the same flag are counted one after the other. NOT_FOUND for anyone but the conference's paper team, CONFLICT for a draft.
+  Records a reviewer's verdict on a paper's latest version: ACCEPTED, CHANGES_REQUESTED, or NOT_REVIEWED (sent back without feedback, with a reason; the paper is then hidden from other delegations until handed in again). Besides writing the review it gives the paper and version that status, has the author told (the `PAPER_REVIEWED` mail, `PAPER_NOT_REVIEWED` for NOT_REVIEWED, where the conference sends it) and the paper's earlier reviewers (their notices about reviewed papers) and reports the "piece" of the flag collection - the gamified progress display - that the review found, counted exactly as `flagCollection` counts it: a nation has one piece per agenda item of its committees, found once a non-draft paper on it is reviewed; a non-state actor has its introduction paper and the first two other papers to be reviewed. Reviews of the same flag are counted one after the other. NOT_FOUND for anyone but the conference's paper team, CONFLICT for a draft.
   """
   createPaperReview(
     """
@@ -5469,8 +5536,20 @@ type Mutation {
     anonymousName: String
     comments: JSON!
 
-    """The verdict: ACCEPTED or CHANGES_REQUESTED."""
+    """
+    For `noReviewReason: DUPLICATE` (and only then): the paper of the same delegation that counts instead.
+    """
+    duplicateOfPaperId: ID
+
+    """
+    The verdict: ACCEPTED, CHANGES_REQUESTED, or NOT_REVIEWED to send the paper back without feedback (with `noReviewReason`).
+    """
     newStatus: PaperstatusEnum!
+
+    """
+    Why the paper gets no feedback, with `newStatus: NOT_REVIEWED` and only with it. The authors read a standard text for it above the comments.
+    """
+    noReviewReason: PapernoreviewreasonEnum
     paperId: ID!
   ): CreatePaperReviewResult!
 
@@ -5727,7 +5806,7 @@ type Mutation {
   deleteNotificationWebhook(id: ID!): Boolean!
 
   """
-  Deletes a paper with all its versions and reviews: its author while it is a draft, project management any time.
+  Deletes a paper with all its versions and reviews: its author while it is a draft, the paper team (`reviewPapers`) any time.
   """
   deletePaper(id: ID!): Boolean!
 
@@ -5835,9 +5914,19 @@ type Mutation {
   ): Boolean!
 
   """
+  Empties the caller's queue of pages that came to nobody; answers how many went.
+  """
+  dismissAllUnassignedScans: Int!
+
+  """
   Marks a suggested group of similar school names as no duplicates (participant care), so it is not suggested again.
   """
   dismissSchoolSuggestion(id: ID!): Boolean!
+
+  """
+  Removes a page from the caller's queue of pages that came to nobody. NOT_FOUND unless it is in it.
+  """
+  dismissUnassignedScan(id: ID!): Boolean!
 
   """
   Answers the question for everybody holding a seat who has not answered it yet, with an option that still has room, so the options fill up evenly. Returns how many answers it gave; whoever found no room is left out. Participant care only (NOT_FOUND otherwise).
@@ -5931,9 +6020,19 @@ type Mutation {
   markAnnouncementsRead(conferenceId: ID!, ids: [ID!]): [AnnouncementFeedItem!]!
 
   """
-  Marks a chat as read up to now: for the caller, or, answering a team inbox, for everybody holding it.
+  Marks a chat as read up to now for the caller: their own chats and groups, the team in its groups too. A team inbox reads a chat only on purpose (`setChatTeamStatus`, an answer): there it answers false and changes nothing, as it does for participant care reading a reported chat.
   """
   markChatRead(chatId: ID!): Boolean!
+
+  """
+  Marks a chat unread again for the caller, from `messageId` on or from the latest message they did not write. For a team inbox that is the inbox's, for everybody holding it, and clears its status. False when there is nothing to mark. NOT_FOUND for a chat they cannot read or a message not of the chat, FORBIDDEN for participant care reading a reported chat.
+  """
+  markChatUnread(chatId: ID!, messageId: ID): Boolean!
+
+  """
+  Marks every group the caller is in (their delegation's, a committee's or custom role's, the team's groups too) as read up to now, in one conference. Answers how many.
+  """
+  markGroupChatsRead(conferenceId: ID!): Int!
 
   """
   Folds duplicates into one school: everything naming one of `sourceIds` names `targetId` afterwards, across every conference, and the sources are deleted. NOT_FOUND unless the caller may update every one of them.
@@ -6066,6 +6165,11 @@ type Mutation {
   Publishes a page's draft as a new version: participants of every conference its scope reaches read it from now on, where a sidebar names it. Read `guidePagePublishPreview` first and show it. An agenda item page renders its committee text (PDF) on publish; a failed render fails the publish. For whoever may change the page (NOT_FOUND otherwise).
   """
   publishGuidePage(id: ID!): Guidepage!
+
+  """
+  Rates how helpful a review of the caller's own paper was, 1 (not helpful) to 5 (very helpful). Stored anonymously, without the review, the paper or the author; final. Answers the rating's id, for `addReviewFeedbackTags`. NOT_FOUND unless the caller wrote the paper, FORBIDDEN while impersonating or for an AI assistant, CONFLICT when rated before, switched off or the review gave no feedback.
+  """
+  rateReview(rating: Int!, reviewId: ID!): ID!
 
   """
   Marks only some of the people a payment covers paid, as when a transfer brought less than the payment's amount: `paidFor` become DONE, everybody else the payment covers PENDING, to pay with a new reference. Naming everybody is `updatePaymentTransaction` with DONE. Participant care only; NOT_FOUND for a payment the caller may not update, INVALID_INPUT for an empty selection or somebody the payment does not cover.
@@ -6305,9 +6409,19 @@ type Mutation {
     comments: JSON!
 
     """
+    With `noReviewReason: DUPLICATE` only: the paper of the same delegation that counts instead.
+    """
+    duplicateOfPaperId: ID
+
+    """
     The `updatedAt` of the draft as the editor last loaded or saved it; null when it saw none.
     """
     expectedUpdatedAt: DateTime
+
+    """
+    With `statusAfter: NOT_REVIEWED` only: why the paper should get no feedback. DUPLICATE (handed in twice; name the copy that counts in `duplicateOfPaperId`), WRONG_AGENDA_ITEM, WRONG_PAPER_TYPE, NOT_REVIEWABLE (empty, unfinished, a placeholder), DIPLOMATIC_CODE (breaks the diplomatic code of conduct); OTHER only when none fits. The comment says what exactly was wrong.
+    """
+    noReviewReason: PapernoreviewreasonEnum
     paperId: ID!
 
     """
@@ -6429,7 +6543,7 @@ type Mutation {
   setCalendarTrackOnDay(calendarDayId: ID!, id: ID!, runs: Boolean!): Boolean!
 
   """
-  Puts a team chat away into the archive of its inbox, or takes it out again, for everybody holding the inbox. Archiving reads the chat; the next message brings it back. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read).
+  Puts a team chat away into the archive of its inbox, or takes it out again, for everybody holding the inbox. Archiving reads the chat and finishes it (`teamStatus` `DONE`, unless answered); the next message brings it back. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read).
   """
   setChatArchived(archived: Boolean!, chatId: ID!): Boolean!
 
@@ -6442,6 +6556,11 @@ type Mutation {
   Mutes a group for the caller, or unmutes it: muted, it counts nothing unread and sends them no mail; they stay in it. For somebody in the group (FORBIDDEN otherwise, and for every other chat).
   """
   setChatMuted(chatId: ID!, muted: Boolean!): Boolean!
+
+  """
+  Says where a team chat stands for its inbox, for everybody holding it: `SEEN` (an answer is still to come), `IN_PROGRESS` (being worked on), `DONE` (finished, no answer needed). Reads the chat up to now. The participant learns of `SEEN` and `IN_PROGRESS`, never who. For whoever answers the inbox (FORBIDDEN otherwise, NOT_FOUND for a chat they cannot read, INVALID_INPUT for a chat that is not a team chat).
+  """
+  setChatTeamStatus(chatId: ID!, status: ChatHandSetTeamStatus!): Boolean!
 
   """
   Sets (rather than toggles) whether a nation holds a seat in a committee, so that concurrent clicks of several people converge on the same state. The first seat makes the nation one of the conference's roles, the last one ends that unless a delegation holds it. Taking a seat away is refused with CONFLICT while members of the delegation holding the nation sit in the committee; an unknown nation is NOT_FOUND.
@@ -6960,6 +7079,11 @@ type Mutation {
     registrationDeadlineGracePeriodMinutes: Int
 
     """
+    Whether the authors of papers are asked below each review how helpful it was (anonymous, `reviewFeedbackStatistics`).
+    """
+    reviewFeedbackSurvey: Boolean
+
+    """
     The conference series it belongs to (`conferenceSeriesList`); shared guide pages reach it only with one. `null` takes it out of its series. Project management only.
     """
     seriesId: ID
@@ -7137,7 +7261,7 @@ type Mutation {
     paperId: ID!
 
     """
-    The author's DRAFT or SUBMITTED (a resubmission after a review becomes REVISED); left out keeps the paper's. Only the author sets it (FORBIDDEN for the paper team, whose verdicts go through reviews).
+    The author's DRAFT or SUBMITTED (a resubmission answering a review becomes REVISED; one after a NOT_REVIEWED verdict, the newest review even with drafts saved since, stays SUBMITTED); left out keeps the paper's. Only the author sets it (FORBIDDEN for the paper team, whose verdicts go through reviews).
     """
     status: PaperstatusEnum
   ): Paper!
@@ -7413,12 +7537,24 @@ type Mutation {
     content: String!
 
     """
+    With `noReviewReason: DUPLICATE` only: the paper of the same delegation that counts instead.
+    """
+    duplicateOfPaperId: ID
+
+    """
+    With `statusAfter: NOT_REVIEWED` only: why the paper should get no feedback. DUPLICATE (handed in twice; name the copy that counts in `duplicateOfPaperId`), WRONG_AGENDA_ITEM, WRONG_PAPER_TYPE, NOT_REVIEWABLE (empty, unfinished, a placeholder), DIPLOMATIC_CODE (breaks the diplomatic code of conduct); OTHER only when none fits. The comment says what exactly was wrong.
+    """
+    noReviewReason: PapernoreviewreasonEnum
+
+    """
     For an assistant only: once the reviewer edited the draft in the app, replacing or deleting it answers CONFLICT unless this is true. The server does not ask the reviewer, so set it only after they agreed. After a replacement the draft is the assistant's again, and later changes need no flag until the reviewer edits it in the app.
     """
     overwriteAppEdits: Boolean
     paperId: ID!
 
-    """The verdict to propose: ACCEPTED or CHANGES_REQUESTED."""
+    """
+    The verdict to propose: ACCEPTED, CHANGES_REQUESTED, or NOT_REVIEWED to send the paper back without feedback (with `noReviewReason`; only for a paper that cannot be reviewed as it is, never for a weak one).
+    """
     statusAfter: PaperstatusEnum!
   ): SavedPaperReviewDraft!
 
@@ -7452,6 +7588,15 @@ type MyScanners {
   Whether they manage the participants of some conference (project management and participant care), so a scanner of theirs could deliver.
   """
   allowed: Boolean!
+}
+
+"""The pages the caller's scanners delivered that came to nobody."""
+type MyUnassignedScans {
+  """The latest first."""
+  scans: [UnassignedScan!]!
+
+  """How many wait, also beyond those listed."""
+  total: Int!
 }
 
 """
@@ -7811,17 +7956,36 @@ input PaperWhereInputArgument {
   versions: PaperversionWhereInputArgument
 }
 
+enum PapernoreviewreasonEnum {
+  DIPLOMATIC_CODE
+  DUPLICATE
+  NOT_REVIEWABLE
+  OTHER
+  WRONG_AGENDA_ITEM
+  WRONG_PAPER_TYPE
+}
+
 type Paperreview {
   anonymousAs: PaperreviewanonymousasEnum
   anonymousName: String
   comments: JSON!
   createdAt: DateTime!
+
+  """Get the papers related to this paperReview"""
+  duplicateOf(orderBy: PaperOrderInputArgument, where: PaperWhereInputArgument): Paper
+  duplicateOfPaperId: ID
+
+  """
+  For the paper's author, in person: whether they are asked how helpful the review was (`rateReview`) or rated it already. Null for everybody else. Never the rating: that is stored without the review.
+  """
+  helpfulnessFeedback: HelpfulnessFeedbackState
   id: ID!
 
   """
   The review's text (`comments`, a TipTap document) with the names its reviewer greets or signs with replaced by "[redacted]": their profile name (also typos, umlaut spellings, initials and middle names next to it) and the name the review was published under. Best effort: other names in the text (the delegates', colleagues') stay. "[redacted]" as a whole when the text cannot be masked with confidence. For AI assistants, which read `comments` redacted.
   """
   maskedComments: JSON!
+  noReviewReason: PapernoreviewreasonEnum
 
   """Get the paperVersions related to this paperReview"""
   paperVersion(orderBy: PaperversionOrderInputArgument, where: PaperversionWhereInputArgument): Paperversion!
@@ -7844,7 +8008,9 @@ input PaperreviewOrderInputArgument {
   anonymousName: SortingParameter
   comments: SortingParameter
   createdAt: SortingParameter
+  duplicateOfPaperId: SortingParameter
   id: SortingParameter
+  noReviewReason: SortingParameter
   paperVersionId: SortingParameter
   reviewerId: SortingParameter
   statusAfter: SortingParameter
@@ -7854,6 +8020,7 @@ input PaperreviewOrderInputArgument {
 """A column of paperReview the search can look at"""
 enum PaperreviewSearchFieldEnum {
   anonymousName
+  duplicateOfPaperId
   id
   paperVersionId
   reviewerId
@@ -7878,7 +8045,10 @@ input PaperreviewWhereInputArgument {
   anonymousName: StringWhereInputArgument
   comments: JSONWhereInputArgument
   createdAt: DateTimeWhereInputArgument
+  duplicateOf: PaperWhereInputArgument
+  duplicateOfPaperId: IDWhereInputArgument
   id: IDWhereInputArgument
+  noReviewReason: PapernoreviewreasonEnum
   paperVersion: PaperversionWhereInputArgument
   paperVersionId: IDWhereInputArgument
   reviewer: UserWhereInputArgument
@@ -7896,8 +8066,13 @@ enum PaperreviewanonymousasEnum {
 type Paperreviewdraft {
   comments: JSON!
   createdAt: DateTime!
+
+  """Get the papers related to this paperReviewDraft"""
+  duplicateOf(orderBy: PaperOrderInputArgument, where: PaperWhereInputArgument): Paper
+  duplicateOfPaperId: ID
   id: ID!
   lastEditedVia: PaperreviewdraftoriginEnum!
+  noReviewReason: PapernoreviewreasonEnum
   origin: PaperreviewdraftoriginEnum!
 
   """Get the papers related to this paperReviewDraft"""
@@ -7927,6 +8102,7 @@ enum PaperstatusEnum {
   ACCEPTED
   CHANGES_REQUESTED
   DRAFT
+  NOT_REVIEWED
   REVISED
   SUBMITTED
 }
@@ -9123,6 +9299,11 @@ type Query {
   myReviewedPaperSetting: ReviewedPaperSetting!
 
   """
+  The papers of a conference the caller sent a review on: first those waiting for a follow-up review (the authors handed in a version after the caller's last review and nobody has reviewed it yet), the longest waiting first, then the others, the most recently reviewed first. For the paper team only (FORBIDDEN otherwise).
+  """
+  myReviewedPapers(conferenceId: ID!): [ReviewedPaper!]!
+
+  """
   The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.
   """
   myReviewerSnippets: [Reviewersnippet!]!
@@ -9141,6 +9322,11 @@ type Query {
   What would keep the caller from signing up to the conference as a supervisor attending in person (`createConferenceSupervisor`): their profile and `supervisorMinAge`. Empty when nothing does; signing up as not attending is open either way.
   """
   mySupervisorSignupBlockers(conferenceId: ID!): [ApplicationBlocker!]!
+
+  """
+  The pages the caller's scanners delivered that could not be kept as anybody's scan (no code read, a code of another conference, a person not taking part, unreadable), so they see what went wrong. Each is removed after 30 days, or once dismissed.
+  """
+  myUnassignedScans: MyUnassignedScans!
 
   """
   The nations (named in the conference's language), non-state actors and roles sent to one bin, read when the team opens it. Participant care only (FORBIDDEN otherwise).
@@ -9266,6 +9452,11 @@ type Query {
     """Only the drafts of this paper."""
     paperId: ID
   ): [ReviewDraftInProgress!]!
+
+  """
+  How helpful the authors found the conference's reviews: overall figures, the spread between reviewers (nobody named), and breakdowns by outcome, paper type and week. For the team (FORBIDDEN otherwise), like the rest of the statistics.
+  """
+  reviewFeedbackStatistics(conferenceId: ID!): ReviewFeedbackStatistics!
 
   """
   Top ten reviewers of a conference, ranked by how often they got to a paper first, under anonymised names. For the paper team only (FORBIDDEN otherwise).
@@ -9615,6 +9806,120 @@ type ReviewDraftInProgress {
 
   """When the reviewer began the draft, cut to the full hour."""
   startedAt: DateTime!
+}
+
+"""Ratings grouped by one attribute: an outcome, a paper type or a week."""
+type ReviewFeedbackGroup {
+  average: Float
+
+  """Ratings in the group."""
+  count: Int!
+
+  """How many rated 1, 2, 3, 4 and 5."""
+  distribution: [Int!]
+
+  """
+  The outcome (paper status), the paper type, or the week (ISO date of its Monday).
+  """
+  label: String!
+
+  """
+  Whether average and distribution are given: from `minCount` ratings of two reviewers or more on, and only while the hidden groups together cannot be worked out from the rest.
+  """
+  shown: Boolean!
+}
+
+"""
+How far the reviewers' feedback differs in helpfulness, without naming anybody: over reviewers with at least `minRatings` ratings, shown from `minReviewers` such reviewers on.
+"""
+type ReviewFeedbackReviewerSpread {
+  """
+  How many reviewers' averages fall into each half point from 1 to 5 ([1, 1.5), [1.5, 2), …, [4.5, 5]).
+  """
+  averageHistogram: [Int!]
+
+  """Standard deviation of the reviewers' averages."""
+  averageSpread: Float
+  highestAverage: Float
+  lowestAverage: Float
+  minRatings: Int!
+  minReviewers: Int!
+
+  """
+  Share of the variance of the ratings that lies between reviewers (ICC(1), 0 to 1): near 0 the feedback is about equally helpful whoever wrote it.
+  """
+  reviewerEffect: Float
+
+  """Reviewers with at least `minRatings` ratings."""
+  reviewers: Int!
+  shown: Boolean!
+}
+
+"""
+How helpful the authors found the reviews of a conference: anonymous ratings (1-5) with optional tags. No figure names an author or a reviewer.
+"""
+type ReviewFeedbackStatistics {
+  average: Float
+  byOutcome: [ReviewFeedbackGroup!]!
+  byPaperType: [ReviewFeedbackGroup!]!
+  byWeek: [ReviewFeedbackGroup!]!
+  count: Int!
+  distribution: [Int!]
+  lowerQuartile: Float
+  median: Float
+
+  """Groups with fewer ratings show their size only."""
+  minCount: Int!
+
+  """
+  Reviews with feedback (accepted or changes requested) an author could rate.
+  """
+  rateableReviews: Int!
+
+  """
+  Of `rateableReviews`, the ones rated: the response rate. `count` can be higher, ratings outlive deleted papers.
+  """
+  ratedReviews: Int!
+  reviewerSpread: ReviewFeedbackReviewerSpread!
+
+  """Whether the figures are given: from `minCount` ratings on."""
+  shown: Boolean!
+  standardDeviation: Float
+
+  """
+  How often each tag was given, most first; empty while `shown` is false.
+  """
+  tags: [ReviewFeedbackTagCount!]!
+  upperQuartile: Float
+}
+
+"""Why a review helped or not, as its author tagged it after rating it."""
+enum ReviewFeedbackTag {
+  ACTIONABLE
+  CLEAR
+  ENCOURAGING
+  HARD_TO_UNDERSTAND
+  SPECIFIC
+  TOO_HARSH
+  TOO_SHORT
+}
+
+type ReviewFeedbackTagCount {
+  count: Int!
+  tag: ReviewFeedbackTag!
+}
+
+type ReviewedPaper {
+  myLastReviewedAt: DateTime!
+
+  """The status the caller's own last review of the paper gave."""
+  myLastVerdict: PaperstatusEnum
+  paperId: ID!
+
+  """
+  When the authors handed in the newest version nobody has reviewed yet, after the caller's last review; null when the paper does not wait for a follow-up review.
+  """
+  waitingSince: DateTime
 }
 
 """
@@ -10786,7 +11091,7 @@ type StatisticsResult {
   """
   registrationTimeline: [StatisticsResultRegistrationTimeline!]!
 
-  """Who got a role, among the registrations the filter selects."""
+  """Who got a role, among the applied registrations the filter selects."""
   roleBased: StatisticsResultRoleBased!
 
   """
@@ -10803,6 +11108,11 @@ type StatisticsResult {
   The schools of the delegation members and single participants the filter selects, most people first.
   """
   schoolStats: [StatisticsResultSchool!]!
+
+  """
+  The seats the conference offers, by kind of role. Live, not from the views; ignores the filter.
+  """
+  seats: StatisticsResultSeats!
 
   """
   The supervisors, accepted or not and attending or not. Ignores the filter.
@@ -11426,7 +11736,7 @@ type StatisticsResultRegistrationTimeline {
 }
 
 """
-Who got a role, among the registrations the filter selects. A side the filter excludes (with or without a role) is 0.
+Who got a role, among the applied registrations the filter selects. A side the filter excludes (with or without a role) is 0.
 """
 type StatisticsResultRoleBased {
   """
@@ -11434,7 +11744,7 @@ type StatisticsResultRoleBased {
   """
   delegationMembersWithCommittee: Int!
 
-  """Members of delegations with a nation or a non-state actor."""
+  """Members of applied delegations with a nation or a non-state actor."""
   delegationMembersWithRole: Int!
 
   """
@@ -11442,19 +11752,19 @@ type StatisticsResultRoleBased {
   """
   delegationMembersWithoutCommittee: Int!
 
-  """Members of delegations without a nation or non-state actor."""
+  """Members of applied delegations without a nation or non-state actor."""
   delegationMembersWithoutRole: Int!
 
-  """Delegations with a nation or a non-state actor."""
+  """Applied delegations with a nation or a non-state actor."""
   delegationsWithAssignment: Int!
 
-  """Delegations without a nation or non-state actor."""
+  """Applied delegations without a nation or non-state actor."""
   delegationsWithoutAssignment: Int!
 
-  """Single participants with a custom role."""
+  """Applied single participants with a custom role."""
   singleParticipantsWithRole: Int!
 
-  """Single participants without a custom role."""
+  """Applied single participants without a custom role."""
   singleParticipantsWithoutRole: Int!
 }
 
@@ -11558,6 +11868,34 @@ type StatisticsResultSchool {
 
   """The school's name; `Unknown` for people without one."""
   school: String!
+}
+
+"""
+The seats the conference offers, by kind of role. Live, and the same whatever the filter. Supervisors hold no seat.
+"""
+type StatisticsResultSeats {
+  """Custom roles for single participants; each seats its `seatAmount`."""
+  customRoles: StatisticsResultSeatsOfKind!
+
+  """
+  Nations seated in at least one committee; a nation seats `numOfSeatsPerDelegation` per committee.
+  """
+  nations: StatisticsResultSeatsOfKind!
+
+  """Non-state actors; each seats its `seatAmount`."""
+  nonStateActors: StatisticsResultSeatsOfKind!
+
+  """Every seat, of all kinds."""
+  total: Int!
+}
+
+"""The roles of one kind and how many people they seat."""
+type StatisticsResultSeatsOfKind {
+  """How many roles of this kind there are."""
+  roles: Int!
+
+  """How many people they seat together."""
+  seats: Int!
 }
 
 """
@@ -12085,9 +12423,24 @@ type Subscription {
   myReviewedPaperSetting: ReviewedPaperSetting!
 
   """
+  The papers of a conference the caller sent a review on: first those waiting for a follow-up review (the authors handed in a version after the caller's last review and nobody has reviewed it yet), the longest waiting first, then the others, the most recently reviewed first. For the paper team only (FORBIDDEN otherwise).
+  """
+  myReviewedPapers(conferenceId: ID!): [ReviewedPaper!]!
+
+  """
+  The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.
+  """
+  myReviewerSnippets: [Reviewersnippet!]!
+
+  """
   The caller's scanner logins, which scanners deliver postal registration scans with over WebDAV, into every conference whose participants they manage.
   """
   myScanners: MyScanners!
+
+  """
+  The pages the caller's scanners delivered that could not be kept as anybody's scan (no code read, a code of another conference, a person not taking part, unreadable), so they see what went wrong. Each is removed after 30 days, or once dismissed.
+  """
+  myUnassignedScans: MyUnassignedScans!
 
   """Get a single nation by ID"""
   nation(id: ID!): Nation!
@@ -12884,6 +13237,48 @@ enum TeamroleEnum {
   PROJECT_MANAGEMENT
   REVIEWER
   TEAM_COORDINATOR
+}
+
+"""
+A page one of the caller's scanners delivered that could not be kept as anybody's scan.
+"""
+type UnassignedScan {
+  """
+  The conference its code names, where it names one the caller delivers into.
+  """
+  conferenceTitle: String
+
+  """When it was taken in."""
+  createdAt: DateTime!
+
+  """When it is removed."""
+  expiresAt: DateTime!
+
+  """The delivered file it is a page of."""
+  fileName: String!
+  id: ID!
+  mimeType: String!
+
+  """Which page of the file, from 1."""
+  page: Int!
+  reason: UnassignedscanreasonEnum!
+
+  """What the scanner was called that delivered it."""
+  scanner: String!
+
+  """In bytes."""
+  size: Int!
+
+  """The page straight from the bucket."""
+  url: String!
+}
+
+enum UnassignedscanreasonEnum {
+  failed
+  noCode
+  notRegistered
+  otherCode
+  pageUnreadable
 }
 
 type UnlockedPieceData {

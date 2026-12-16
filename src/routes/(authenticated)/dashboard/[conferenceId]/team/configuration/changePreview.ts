@@ -275,6 +275,11 @@ const fieldDescriptions: Record<SettingsFieldKey, FieldDescription> = {
 		highImpact: true,
 		note: featureToggleNote
 	},
+	reviewFeedbackSurvey: {
+		group: 'status',
+		label: () => m.featureReviewFeedback(),
+		note: featureToggleNote
+	},
 	linkToPreparationGuide: { group: 'links', label: () => m.preparationGuide() },
 	linkToTeamWiki: { group: 'links', label: () => m.linkToTeamWiki() },
 	linkToServicesPage: { group: 'links', label: () => m.linkToServicesPage() },

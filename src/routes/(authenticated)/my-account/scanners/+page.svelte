@@ -8,11 +8,13 @@
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
 	import CopyLine from './CopyLine.svelte';
 	import ScannerAccessRow from './ScannerAccessRow.svelte';
+	import UnassignedScans from './UnassignedScans.svelte';
 
 	/**
 	 * The person's scanners: a login for each device, which delivers into every conference whose
-	 * participants they manage, and what to type into a device to deliver scans over WebDAV. Somebody who
-	 * manages none any more still sees what they have, to remove it.
+	 * participants they manage, what to type into a device to deliver scans over WebDAV, and the pages
+	 * their scanners sent that came to nobody. Somebody who manages none any more still sees what they
+	 * have, to remove it.
 	 */
 
 	const scanners = $derived(
@@ -122,4 +124,6 @@
 		<CopyLine label={m.scannerSetupUrl()} value={webdavUrl} />
 		<p class="text-base-content/70 text-sm">{m.scannerSetupWebdavHint()}</p>
 	</section>
+
+	<UnassignedScans />
 </div>
