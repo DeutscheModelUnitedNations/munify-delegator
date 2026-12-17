@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captureSet, clipsToRecord, encodeCommands, marketingShot } from './marketing';
+import { captureSet, marketingShot, onlyVideo, selectByName, wantsVideo } from './marketing';
 import { SHOTS } from './shots';
 
 describe('marketingShot', () => {
@@ -35,46 +35,47 @@ describe('captureSet', () => {
 	});
 });
 
-describe('clipsToRecord', () => {
-	it('records nothing for the manual', () => {
-		expect(clipsToRecord()).toEqual([]);
-		expect(clipsToRecord('team/')).toEqual([]);
+describe('wantsVideo', () => {
+	it('records the video with all of munify.cloud’s media, or alone', () => {
+		expect(wantsVideo('marketing/')).toBe(true);
+		expect(wantsVideo('marketing/video')).toBe(true);
 	});
 
-	it('records munify.cloud’s clips for marketing/, by name', () => {
-		const [clip] = clipsToRecord('marketing/');
-		expect(clip.name).toBe('assignment-sighting');
-		expect(clip.shot.viewport).toEqual({ width: 1600, height: 1000 });
-		expect(clipsToRecord('marketing/assignment')).toHaveLength(1);
-		expect(clipsToRecord('marketing/seat')).toEqual([]);
+	it('leaves it out of the manual and of single marketing shots', () => {
+		expect(wantsVideo()).toBe(false);
+		expect(wantsVideo('team/')).toBe(false);
+		expect(wantsVideo('marketing/seat')).toBe(false);
 	});
 
-	it('turns the cards with the arrow keys and rates none', async () => {
-		const keys: string[] = [];
-		const page = {
-			waitForTimeout: async () => {},
-			keyboard: { press: async (key: string) => void keys.push(key) }
-		};
-		// TYPE-SAFETY-EXCEPTION: a stand-in for the two Page methods the clip uses
-		await clipsToRecord('marketing/')[0].record(page as never);
-		expect(keys).toEqual(['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft']);
+	it('takes only the exact name', () => {
+		expect(wantsVideo('marketing/videography')).toBe(false);
 	});
 });
 
-describe('encodeCommands', () => {
-	const commands = encodeCommands({ input: '/tmp/a.webm', from: 3.456, base: '/clips/x' });
+describe('onlyVideo', () => {
+	it('is the video alone, without the shots', () => {
+		expect(onlyVideo('marketing/video')).toBe(true);
+		expect(onlyVideo('marketing/')).toBe(false);
+		expect(onlyVideo('marketing/videography')).toBe(false);
+		expect(onlyVideo()).toBe(false);
+	});
+});
 
-	it('cuts the page load from every output', () => {
-		for (const args of commands) {
-			expect(args.slice(0, 5)).toEqual(['-y', '-ss', '3.46', '-i', '/tmp/a.webm']);
-		}
+describe('selectByName', () => {
+	const items = [{ name: 'speakers-list' }, { name: 'projector' }, { name: 'status' }];
+
+	it('keeps every item without names', () => {
+		expect(selectByName({ items })).toBe(items);
 	});
 
-	it('writes MP4, WebM and the poster', () => {
-		expect(commands.map((args) => args.at(-1))).toEqual([
-			'/clips/x.mp4',
-			'/clips/x.webm',
-			'/clips/x.jpg'
+	it('keeps the named items in their order', () => {
+		expect(selectByName({ items, names: ['status', 'projector'] })).toEqual([
+			{ name: 'projector' },
+			{ name: 'status' }
 		]);
+	});
+
+	it('refuses a name it does not know', () => {
+		expect(() => selectByName({ items, names: ['projetor'] })).toThrow('Unknown names: projetor');
 	});
 });

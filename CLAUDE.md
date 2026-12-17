@@ -752,11 +752,17 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
 - **munify.cloud follows releases**: after the release, `release-summary` (ci.yml) has Claude write
   German and English release notes for organisers from the PR descriptions into the release body
   (`scripts/release-summary/`, `ANTHROPIC_API_KEY`: Markdown for GitHub plus the same notes as JSON
-  in a `munify-notes-data` comment, which the website renders) and sends munify-website an `app-released` dispatch (`WEBSITE_DISPATCH_TOKEN`);
-  `website-screenshots.yml` captures the site's shots and records its clips
-  (`bun run docs:screenshots marketing/`, `scripts/docs-screenshots/marketing.ts`, `clips.ts`,
-  ffmpeg) and opens a PR there (`WEBSITE_SCREENSHOTS_TOKEN`).
-  Without a secret its step warns and is skipped. The same job announces the release in Slack (`scripts/release-summary/postToSlack.ts`, `slack.ts`, identical in CHASE and DELEGATOR): the incoming webhook `SLACK_RELEASE_WEBHOOK_URL` picks the channel, the variable `SLACK_RELEASE_LOCALE` (`de` default, `en`) the language; its button leads to the release on munify.cloud's news page (`#<app>-<version>`).
+  in a `munify-notes-data` comment, which the website renders) and sends munify-website an
+  `app-released` dispatch (`WEBSITE_DISPATCH_TOKEN`); `website-screenshots.yml` captures the site's
+  shots and records its feature video (`bun run docs:screenshots marketing/`,
+  `scripts/docs-screenshots/marketing.ts`; the scenes are in `marketingVideo.ts`, filmed through the
+  CDP screencast and composed with brand cards, captions and music by `video/` (the same engine as
+  chase's), ffmpeg, English and German, light only) and opens a PR there
+  (`WEBSITE_SCREENSHOTS_TOKEN`). Without a secret its step warns and is skipped. The same job
+  announces the release in Slack (`scripts/release-summary/postToSlack.ts`, `slack.ts`, identical in
+  CHASE and DELEGATOR): the incoming webhook `SLACK_RELEASE_WEBHOOK_URL` picks the channel, the
+  variable `SLACK_RELEASE_LOCALE` (`de` default, `en`) the language; its button leads to the release
+  on munify.cloud's news page (`#<app>-<version>`).
 
 ## Dev tooling
 

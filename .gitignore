@@ -52,4 +52,4 @@ prisma/pothos/*
 
 # Screenshots for munify.cloud (bun run docs:screenshots marketing/)
 /marketing-screenshots
-/marketing-clips
+/marketing-video
