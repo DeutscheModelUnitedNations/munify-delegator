@@ -22,6 +22,12 @@
 /* `dark:` follows the theme on screen (`#lib/helpers/theme`), chosen or the system's */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* The side navigation folded to its rail (`#lib/helpers/sideNavRail`, `SideNavigationDrawer`):
+   `nav-rail:` while it is, `nav-folded:` while it is and not opened over the page by hover, tap
+   or focus (`data-peek` on its panel). */
+@custom-variant nav-rail (&:where([data-nav-rail] *));
+@custom-variant nav-folded (&:where([data-nav-rail] [data-nav-panel]:not([data-peek]), [data-nav-rail] [data-nav-panel]:not([data-peek]) *));
+
 /* The MUNify logos (`Logo` from the brand package) are white on the dark ground: DMUN-Blau never
    goes on navy. Same condition as the DMUN dark theme: chosen, or the system's without a choice. */
 :root[data-theme='dark'] {

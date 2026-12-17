@@ -33,6 +33,16 @@
 					: matchMedia('(prefers-color-scheme: dark)').matches
 						? 'dark'
 						: 'light';
+			// The side navigation folded to its rail of icons, so it never jumps once loaded.
+			// Mirrors navIsRail in src/lib/helpers/sideNavRail.ts
+			try {
+				var navRail = (document.cookie.match(/(?:^|;\s*)nav-rail=(\w+)/) || [])[1];
+				var w = innerWidth,
+					h = innerHeight;
+				if (w >= 640 && (navRail === 'rail' || (navRail !== 'full' && (w < 1024 || h < 600)))) {
+					document.documentElement.dataset.navRail = '';
+				}
+			} catch (e) {}
 		</script>
 		%sveltekit.head%
 	</head>
