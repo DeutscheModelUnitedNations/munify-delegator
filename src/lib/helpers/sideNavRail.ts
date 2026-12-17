@@ -6,15 +6,15 @@
  * setting `data-nav-rail` on `<html>`, which the `nav-rail`/`nav-folded` variants (`app.css`) read.
  */
 
-export const NAV_RAIL_COOKIE = 'nav-rail';
+const NAV_RAIL_COOKIE = 'nav-rail';
 
 export type NavRailChoice = 'auto' | 'rail' | 'full';
 
 /** Below this the menu is the burger's drawer (Tailwind's `sm`) */
-export const DRAWER_BELOW_WIDTH = 640;
+const DRAWER_BELOW_WIDTH = 640;
 /** Without a choice, narrower or lower screens get the rail */
-export const AUTO_RAIL_BELOW_WIDTH = 1024;
-export const AUTO_RAIL_BELOW_HEIGHT = 600;
+const AUTO_RAIL_BELOW_WIDTH = 1024;
+const AUTO_RAIL_BELOW_HEIGHT = 600;
 
 /** The choice in a `document.cookie` string; anything else is `auto`. */
 export function navRailChoiceFromCookies(cookies: string): NavRailChoice {
@@ -43,4 +43,25 @@ export function navIsRail({
 /** A year, site-wide, readable by `app.html`'s script */
 export function navRailCookie(choice: NavRailChoice): string {
 	return `${NAV_RAIL_COOKIE}=${choice}; path=/; max-age=31536000; samesite=lax`;
+}
+
+/**
+ * Touch has no hover: a click on the folded rail (not on its toggle) opens it instead of following
+ * the link, unless a mouse made it. Keyboard "clicks" (`detail` 0) come with focus, which opened it
+ * already.
+ */
+export function tapOpensRail({
+	rail,
+	peek,
+	pointerType,
+	onToggle,
+	detail
+}: {
+	rail: boolean;
+	peek: boolean;
+	pointerType: string;
+	onToggle: boolean;
+	detail: number;
+}): boolean {
+	return rail && !peek && pointerType !== 'mouse' && !onToggle && detail !== 0;
 }

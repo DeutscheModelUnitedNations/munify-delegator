@@ -7,6 +7,7 @@
 	} from '#lib/state/authenticatedHeaderStatus.svelte.js';
 	import { onMount, type Snippet } from 'svelte';
 	import { applyNavRail, navRailActive, setNavRail } from '#lib/state/sideNavRail.svelte.js';
+	import { tapOpensRail } from '#lib/helpers/sideNavRail';
 
 	interface Props {
 		children: Snippet;
@@ -101,10 +102,10 @@
 
 	/** Touch has no hover: the first tap on the folded rail opens it instead of following a link */
 	function onclickcapture(event: MouseEvent) {
-		if (!rail || peek || lastPointer === 'mouse') return;
-		if (event.target instanceof Element && event.target.closest('[data-nav-toggle]')) return;
-		// keyboard "clicks" come with focus, which opened it already
-		if (event.detail === 0) return;
+		const onToggle =
+			event.target instanceof Element && event.target.closest('[data-nav-toggle]') !== null;
+		if (!tapOpensRail({ rail, peek, pointerType: lastPointer, onToggle, detail: event.detail }))
+			return;
 		event.preventDefault();
 		event.stopPropagation();
 		clearTimeout(timer);
@@ -123,11 +124,14 @@
 	}
 
 	function onkeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape' && peek) {
-			peek = false;
-			if (document.activeElement instanceof HTMLElement && panel?.contains(document.activeElement))
-				document.activeElement.blur();
-		}
+		if (event.key === 'Escape') closePeek();
+	}
+
+	/** Folds it back and takes the focus out, which would open it again */
+	function closePeek() {
+		peek = false;
+		const focused = document.activeElement;
+		if (focused instanceof HTMLElement && panel?.contains(focused)) focused.blur();
 	}
 
 	function toggleRail() {

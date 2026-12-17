@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { navIsRail, navRailChoiceFromCookies, navRailCookie } from './sideNavRail';
+import { navIsRail, navRailChoiceFromCookies, navRailCookie, tapOpensRail } from './sideNavRail';
 
 describe('navRailChoiceFromCookies', () => {
 	it('reads the choice among other cookies', () => {
@@ -37,5 +37,22 @@ describe('navIsRail', () => {
 		// a low but wide window
 		expect(navIsRail({ choice: 'auto', width: 1440, height: 560 })).toBe(true);
 		expect(navIsRail({ choice: 'auto', width: 1280, height: 800 })).toBe(false);
+	});
+});
+
+describe('tapOpensRail', () => {
+	const tap = { rail: true, peek: false, pointerType: 'touch', onToggle: false, detail: 1 };
+
+	it('opens the folded rail on a tap instead of following the link', () => {
+		expect(tapOpensRail(tap)).toBe(true);
+		expect(tapOpensRail({ ...tap, pointerType: 'pen' })).toBe(true);
+	});
+
+	it('lets the click through otherwise', () => {
+		expect(tapOpensRail({ ...tap, rail: false })).toBe(false);
+		expect(tapOpensRail({ ...tap, peek: true })).toBe(false);
+		expect(tapOpensRail({ ...tap, pointerType: 'mouse' })).toBe(false);
+		expect(tapOpensRail({ ...tap, onToggle: true })).toBe(false);
+		expect(tapOpensRail({ ...tap, detail: 0 })).toBe(false);
 	});
 });
