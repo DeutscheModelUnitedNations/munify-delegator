@@ -46,7 +46,7 @@ export function navRailCookie(choice: NavRailChoice): string {
 }
 
 /**
- * Touch has no hover: a click on the folded rail (not on its toggle) opens it instead of following
+ * Touch has no hover: a click on the folded rail (folded when the press began) (not on its toggle) opens it instead of following
  * the link, unless a mouse made it. Keyboard "clicks" (`detail` 0) come with focus, which opened it
  * already.
  */

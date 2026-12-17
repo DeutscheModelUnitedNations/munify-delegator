@@ -65,6 +65,9 @@
 	let peek = $state(false);
 	let panel: HTMLDivElement | undefined = $state();
 	let lastPointer = '';
+	// Whether it was open when the press began: a tap focuses the link before its click, and focus
+	// opens it, so by the click it would always count as open and the link would be followed
+	let peekOnPress = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	/** Opens after a short hover, so the pointer passing over on its way to the page does nothing;
@@ -92,6 +95,11 @@
 		return () => document.removeEventListener('pointerdown', outside);
 	});
 
+	function onpointerdown(event: PointerEvent) {
+		lastPointer = event.pointerType;
+		peekOnPress = peek;
+	}
+
 	function onpointerenter(event: PointerEvent) {
 		if (rail && event.pointerType === 'mouse') peekLater(true);
 	}
@@ -104,7 +112,15 @@
 	function onclickcapture(event: MouseEvent) {
 		const onToggle =
 			event.target instanceof Element && event.target.closest('[data-nav-toggle]') !== null;
-		if (!tapOpensRail({ rail, peek, pointerType: lastPointer, onToggle, detail: event.detail }))
+		if (
+			!tapOpensRail({
+				rail,
+				peek: peekOnPress,
+				pointerType: lastPointer,
+				onToggle,
+				detail: event.detail
+			})
+		)
 			return;
 		event.preventDefault();
 		event.stopPropagation();
@@ -172,7 +188,7 @@ waits for its data at most. -->
 		data-peek={peek || undefined}
 		onclick={closeOnAction}
 		{onclickcapture}
-		onpointerdowncapture={(event) => (lastPointer = event.pointerType)}
+		onpointerdowncapture={onpointerdown}
 		{onpointerenter}
 		{onpointerleave}
 		{onfocusin}
