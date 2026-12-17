@@ -7,6 +7,7 @@
 	import CollectionStats from './CollectionStats.svelte';
 	import CollapsibleCard from '#lib/components/CollapsibleCard.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import FlagCollectionSkeleton from './FlagCollectionSkeleton.svelte';
 	import { filterFlags } from './flagCollectionLayout';
 
 	interface Props {
@@ -144,7 +145,9 @@
 	contentClass="p-4 pt-0"
 >
 	{#snippet badge()}
-		{#if flagCollection?.stats}
+		{#if flagsLoading}
+			<span class="skeleton h-7 w-16 rounded-full" aria-hidden="true"></span>
+		{:else if flagCollection?.stats}
 			<div class="badge badge-primary badge-lg gap-2">
 				<i aria-hidden="true" class="ph-duotone ph-trophy"></i>
 				{flagCollection.stats.completedFlags}/{flagCollection.stats.totalFlags}
@@ -153,6 +156,9 @@
 	{/snippet}
 
 	<LoadState loading={flagsLoading} error={flagsError}>
+		{#snippet pending()}
+			<FlagCollectionSkeleton />
+		{/snippet}
 		{#if flagCollection && flagCollection.flags.length > 0}
 			{@render collection(flagCollection)}
 		{:else}
