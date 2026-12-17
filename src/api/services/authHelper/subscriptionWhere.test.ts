@@ -1,11 +1,11 @@
 /**
- * Pins down the patch on rumble (`patches/@m1212e%2Frumble@0.36.2.patch`): a live list query's
+ * Guards a fix in rumble 0.36.3 (#684): a live list query's
  * smart subscription runs the list resolver again on every change with the arguments of its first
  * run. rumble replaced `args.where` by the guarded where (`guardFilterInput`), so every re-run
  * guarded the already guarded where again, the statement roughly doubled per change, and after a
  * dozen changes drizzle overflowed the stack building it (`RangeError: Maximum call stack size
- * exceeded`, the team overview's papers in a running conference, #684). Should a rumble upgrade
- * drop the patch without fixing it upstream, this fails.
+ * exceeded`, the team overview's papers in a running conference). rumble now guards a copy of
+ * the arguments; should a later version mutate them again, this fails.
  */
 import { expect, test, vi } from 'vitest';
 import { defineRelations } from 'drizzle-orm';
