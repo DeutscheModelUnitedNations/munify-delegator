@@ -4400,6 +4400,7 @@
 	"reviewRating3": "Teils hilfreich",
 	"reviewRating4": "Hilfreich",
 	"reviewRating5": "Sehr hilfreich",
+	"reviewSendAnother": "Weiteres Review senden",
 	"reviewStatusNotReviewable": "Ein Papier mit dem Status „{status}“ kann nicht begutachtet werden.",
 	"reviewSubmissionAnonymousNotice": "Statt deines Namens sieht {author}: {name}.",
 	"reviewSubmissionNotification": "{author} wird über diese Bewertung benachrichtigt.",

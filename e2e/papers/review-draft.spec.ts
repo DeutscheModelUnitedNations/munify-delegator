@@ -674,4 +674,45 @@ test.describe('scrolling around the review', () => {
 			)
 			.toBe(true);
 	});
+
+	test('after sending, the form folds behind "send another review"', async ({ page, request }) => {
+		const paperId = E2E_DRAFTS_PAPER_IDS.scroll;
+		await resetPaper(paperId);
+		await writeDraft({ request, token, paperId, content: 'Bitte Quellen ergänzen.' });
+
+		await loginAs(page, fixedTestUser(E2E_DRAFTS_PEOPLE.reviewer), {
+			startUrl: `/dashboard/${C}/paperhub/${paperId}#review`
+		});
+		const review = page.locator('#review');
+		const submit = review.getByRole('button', { name: /bewertung abgeben|submit review/i });
+		await submit.scrollIntoViewIfNeeded({ timeout: 30_000 });
+		await submit.click();
+		await page
+			.locator('.modal-action')
+			.getByRole('button', { name: /bewertung abgeben|submit review/i })
+			.click();
+
+		await expect(page.getByTestId('review-sent-notice')).toBeVisible({ timeout: 15_000 });
+		const popup = page.getByRole('dialog');
+		if (await popup.isVisible()) {
+			await page.keyboard.press('Escape');
+			await expect(popup).toBeHidden();
+		}
+		// editor, status picker and send button wait behind the button
+		const another = review.getByTestId('review-send-another');
+		await expect(another).toBeVisible();
+		await expect(review.locator('.ProseMirror')).toBeHidden();
+		await expect(review.locator('[data-tour="paperhub.review.submit"]')).toBeHidden();
+
+		await another.click();
+		await expect(another).toBeHidden();
+		const editor = review.locator('.ProseMirror');
+		await expect(editor).toBeVisible();
+		await expect(editor).toBeFocused();
+		await expect(editor).not.toContainText('Bitte Quellen ergänzen.');
+		await expect(review.locator('[data-tour="paperhub.review.submit"]')).toBeVisible();
+		// the success notice stays
+		await expect(page.getByTestId('review-sent-notice')).toBeVisible();
+		await resetPaper(paperId);
+	});
 });
