@@ -1,6 +1,6 @@
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
-import { E2E_ASSIGNMENT_ADMIN_ID, E2E_CONFERENCE_ID } from '../seed/seed';
+import { E2E_ASSIGNMENT_ADMIN_ID, E2E_CONFERENCE_ID, E2E_PREP_CONFERENCE_ID } from '../seed/seed';
 
 // Moving between team pages is a client-side navigation: the side navigation stays, the entry
 // clicked becomes the active one, and the page's content arrives below (behind its skeleton
@@ -72,5 +72,33 @@ test('the overview sits in the conference navigation, beside the team pages', as
 	);
 
 	expect(await page.evaluate(() => document.body.dataset.e2eSameDocument)).toBe('yes');
+	expect(errors).toEqual([]);
+});
+
+// The command palette finds other conferences by name: Enter on the first switches to it and
+// stays on the open team page, which a system admin may open everywhere.
+test('the command palette switches to another conference by keyboard', async ({ page }) => {
+	test.setTimeout(120_000);
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+
+	await loginAs(page, fixedTestUser(E2E_ASSIGNMENT_ADMIN_ID, { roles: ['admin'] }), {
+		startUrl: `/dashboard/${E2E_CONFERENCE_ID}/team/stats`
+	});
+	await waitForHydration(page);
+
+	await page.keyboard.press('ControlOrMeta+k');
+	const search = page.getByPlaceholder(/konferenz suchen|or conferences/i);
+	await expect(search).toBeFocused();
+	await search.fill('E2E Prep Conference');
+
+	const listbox = page.getByRole('listbox');
+	await expect(listbox.getByText(/zu konferenz wechseln|switch conference/i)).toBeVisible();
+	await expect(listbox.getByRole('option', { name: /E2E Prep Conference/ }).first()).toBeVisible();
+	// the open conference is never offered
+	await expect(listbox.getByRole('option', { name: /E2E Test Conference/ })).toHaveCount(0);
+
+	await search.press('Enter');
+	await expect(page).toHaveURL(new RegExp(`/dashboard/${E2E_PREP_CONFERENCE_ID}/team/stats`));
 	expect(errors).toEqual([]);
 });

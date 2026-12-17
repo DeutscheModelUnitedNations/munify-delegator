@@ -4,13 +4,13 @@
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages';
 	import { getOptionalCurrentUser } from '#lib/state/currentUser.svelte.js';
-	import { pathInOtherConference, teamRelativePath } from '#lib/data/teamRoutes';
+	import { conferenceSwitchPath, teamRelativePath } from '#lib/data/teamRoutes';
 	import {
 		conferenceGroupIcon,
 		conferenceGroupLabel,
 		groupConferencesByState
 	} from './dashboard/conferenceGroups';
-	import { fetchMyTeamRoles, fetchSelectableConferences } from './dashboard/conferenceSelector';
+	import { fetchMyTeamRoles, fetchSelectableConferences } from '#lib/api/conferenceSelector';
 
 	/**
 	 * The breadcrumb's conference crumb: names the current conference and switches to another,
@@ -33,12 +33,9 @@
 	const relativePath = $derived(teamRelativePath({ pathname: page.url.pathname, conferenceId }));
 
 	function hrefFor(targetId: string) {
-		const roles = teamRoles.filter((row) => row.conferenceId === targetId).map((row) => row.role);
-		const path = pathInOtherConference({
-			relativePath,
-			access: { isAdmin: user?.isAdmin ?? false, roles }
-		});
-		return resolve(path ? `dashboard/${targetId}/${path}` : `dashboard/${targetId}`);
+		return resolve(
+			conferenceSwitchPath({ targetId, relativePath, teamRoles, isAdmin: user?.isAdmin ?? false })
+		);
 	}
 	const groups = $derived(groupConferencesByState(conferences));
 	// worked out here, not in the menu item's snippet: that renders later, where reading an

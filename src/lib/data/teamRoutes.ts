@@ -585,3 +585,25 @@ export function pathInOtherConference({
 	const route = teamRouteForPath(target);
 	return !route || mayOpenTeamRoute({ route, access }) ? target : '';
 }
+
+/**
+ * Where switching to `targetId` leads from the open page, relative to the app's root:
+ * `pathInOtherConference` with the caller's roles in that conference.
+ */
+export function conferenceSwitchPath({
+	targetId,
+	relativePath,
+	teamRoles,
+	isAdmin
+}: {
+	targetId: string;
+	/** The open page, relative to its conference's dashboard (`teamRelativePath`) */
+	relativePath: string;
+	/** The caller's team roles in every conference */
+	teamRoles: readonly { conferenceId: string; role: TeamroleEnum }[];
+	isAdmin: boolean;
+}): `dashboard/${string}` {
+	const roles = teamRoles.filter((row) => row.conferenceId === targetId).map((row) => row.role);
+	const path = pathInOtherConference({ relativePath, access: { isAdmin, roles } });
+	return path ? `dashboard/${targetId}/${path}` : `dashboard/${targetId}`;
+}

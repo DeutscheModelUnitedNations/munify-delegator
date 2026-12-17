@@ -971,6 +971,9 @@ conference** ("Übersicht" and below). "Dashboard" names neither in the UI.
   `ConferenceSwitcher.svelte` (dropdown), also beside the conference side nav. Switching keeps
   the open team page where the caller's roles there allow it (`pathInOtherConference` in
   `#lib/data/teamRoutes`: detail pages lead to their list, query dropped), else the overview.
+  The command palette offers the same switch by keyboard (`conferenceResults.ts`: other
+  conferences by name, all for "Konferenz"/"switch", listed first), both through
+  `conferenceSwitchPath` and the fetches in `#lib/api/conferenceSelector`.
 - Account menu (`UserMenu.svelte`): name + email (→ "Mein Konto": profile, notifications for team
   members (`my-account/notifications`: `NotificationScheduleSection` with delay, pause and summary as
   selects saving on change, then the matrix of `NotificationRow`s with mail, Slack and summary

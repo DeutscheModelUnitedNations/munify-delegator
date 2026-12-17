@@ -55,11 +55,18 @@ const committee = {
 	agendaItemId: null
 };
 const school = { id: 'sch1', name: 'Goethe-Gymnasium', city: 'Berlin' };
+const conference = {
+	id: 'conf-2',
+	title: 'MUN-SH 2027',
+	startConference: new Date('2027-03-01T00:00:00Z'),
+	href: resolve('/(authenticated)/dashboard/[conferenceId]/team/stats', { conferenceId: 'conf-2' })
+};
 const foreignUser = { id: 'f1', email: 'f@b.c', givenName: 'Fo', familyName: 'Reign' };
 
 describe('flattenResults', () => {
 	test('orders the groups', () => {
 		const items = flattenResults({
+			conferences: [conference],
 			users: [user],
 			schools: [school],
 			delegations: [delegation],
@@ -72,6 +79,7 @@ describe('flattenResults', () => {
 			manual: [manual]
 		});
 		expect(items.map((i) => i.type)).toEqual([
+			'conference',
 			'user',
 			'school',
 			'delegation',
@@ -87,6 +95,12 @@ describe('flattenResults', () => {
 });
 
 describe('resultTarget', () => {
+	test('a conference opens where switching to it leads', () => {
+		expect(resultTarget({ item: { type: 'conference', data: conference }, conferenceId })).toEqual({
+			href: conference.href
+		});
+	});
+
 	test('the manual opens in a new tab', () => {
 		expect(resultTarget({ item: { type: 'manual', data: manual }, conferenceId })).toEqual({
 			newTab: '/docs/user-manual/introduction'
@@ -222,6 +236,18 @@ describe('describeItem', () => {
 				icon: 'ph-user-focus',
 				primary: `${m.delegation()} · d1`,
 				secondary: `3 ${m.members()}`
+			}
+		],
+		[
+			{ type: 'conference', data: conference },
+			{
+				icon: 'ph-flag',
+				primary: 'MUN-SH 2027',
+				secondary: conference.startConference.toLocaleDateString(getLocale(), {
+					year: 'numeric',
+					month: 'long',
+					day: 'numeric'
+				})
 			}
 		],
 		[
