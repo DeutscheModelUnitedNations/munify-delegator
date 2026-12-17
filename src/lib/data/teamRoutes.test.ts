@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { m } from '#lib/paraglide/messages';
 import {
 	conferencePageTitle,
+	conferenceSwitchPath,
 	groupedTeamRoutes,
 	mayOpenTeamRoute,
 	pathInOtherConference,
@@ -255,5 +256,21 @@ describe('pathInOtherConference', () => {
 			const target = go(page.replace(/\[[^\]]+\]/g, 'old-id'), { isAdmin: true, roles: [] });
 			expect(target, page).not.toContain('old-id');
 		}
+	});
+});
+
+describe('conferenceSwitchPath', () => {
+	const teamRoles = [
+		{ conferenceId: 'care', role: 'PARTICIPANT_CARE' as const },
+		{ conferenceId: 'review', role: 'REVIEWER' as const }
+	];
+	const go = (targetId: string, isAdmin = false) =>
+		conferenceSwitchPath({ targetId, relativePath: 'team/participants', teamRoles, isAdmin });
+
+	test('keeps the team page with the roles held in the target conference', () => {
+		expect(go('care')).toBe('dashboard/care/team/participants');
+		expect(go('review')).toBe('dashboard/review');
+		expect(go('elsewhere')).toBe('dashboard/elsewhere');
+		expect(go('elsewhere', true)).toBe('dashboard/elsewhere/team/participants');
 	});
 });

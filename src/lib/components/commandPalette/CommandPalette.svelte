@@ -2,6 +2,7 @@
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages';
 	import { onDestroy, tick, untrack } from 'svelte';
@@ -14,7 +15,15 @@
 	} from './commandPaletteState.svelte';
 	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
 	import type { TeamAccess } from '#lib/helpers/teamAccess';
-	import { mayOpenTeamRoute, teamRoutes } from '#lib/data/teamRoutes';
+	import {
+		conferenceSwitchPath,
+		mayOpenTeamRoute,
+		teamRelativePath,
+		teamRoutes
+	} from '#lib/data/teamRoutes';
+	import { fetchMyTeamRoles, fetchSelectableConferences } from '#lib/api/conferenceSelector';
+	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
+	import { logger } from '#lib/logger';
 	import {
 		getAllPages,
 		getConfigEntries,
@@ -32,6 +41,7 @@
 		type ResultItem
 	} from './commandPaletteItems';
 	import { searchConference } from './commandPaletteSearch';
+	import { matchConferences } from './conferenceResults';
 	import CommandPaletteItem from './CommandPaletteItem.svelte';
 	import CommandPaletteResultGroup from './CommandPaletteResultGroup.svelte';
 	import Kbd from '#lib/components/Kbd.svelte';
@@ -104,6 +114,47 @@
 		return configFuse.search(searchInput).map((r) => r.item);
 	});
 
+	// Other conferences, to switch to by keyboard. Fetched once the palette opens, not with every
+	// page: the breadcrumb's conference switcher asks the same, so it is usually in the cache.
+	const currentUser = await getCurrentUser();
+	const switchable = $derived(paletteState.isOpen ? await fetchSwitchable() : undefined);
+
+	async function fetchSwitchable() {
+		try {
+			const [conferences, teamRoles] = await Promise.all([
+				fetchSelectableConferences(),
+				fetchMyTeamRoles(currentUser.sub)
+			]);
+			return { conferences, teamRoles };
+		} catch (error) {
+			// The rest of the palette works without them
+			logger.warn('Loading the conferences to switch to failed', error);
+			return undefined;
+		}
+	}
+
+	// Switching keeps the open team page where the caller may open it there, like the breadcrumb
+	const relativePath = $derived(teamRelativePath({ pathname: page.url.pathname, conferenceId }));
+	let conferenceResults = $derived.by(() => {
+		if (!switchable) return [];
+		const { conferences, teamRoles } = switchable;
+		return matchConferences({ conferences, currentId: conferenceId, search: searchInput }).map(
+			(conference) => ({
+				id: conference.id,
+				title: conference.title,
+				startConference: conference.startConference,
+				href: resolve(
+					conferenceSwitchPath({
+						targetId: conference.id,
+						relativePath,
+						teamRoles,
+						isAdmin: currentUser.isAdmin
+					})
+				)
+			})
+		);
+	});
+
 	type SearchResults = Awaited<ReturnType<typeof searchConference>>;
 
 	let userResults = $state<SearchResults['users']>([]);
@@ -117,6 +168,7 @@
 	// Combined flat list for keyboard navigation
 	let flatList = $derived(
 		flattenResults({
+			conferences: conferenceResults,
 			users: userResults,
 			delegations: delegationResults,
 			schools: schoolResults,
@@ -232,7 +284,14 @@
 	);
 
 	function selectItem(item: ResultItem) {
-		void recordSearch({ conferenceId, resultId: item.data.id, label: describeItem(item).primary });
+		// The history is the conference's own and finds results again by id: a switch is neither
+		if (item.type !== 'conference') {
+			void recordSearch({
+				conferenceId,
+				resultId: item.data.id,
+				label: describeItem(item).primary
+			});
+		}
 		closeCommandPalette();
 		const target = resultTarget({ item, conferenceId });
 		if ('userId' in target) {
@@ -275,6 +334,7 @@
 		ResultItem['type'],
 		{ title: () => string; icon: string; fromServer: boolean }
 	> = {
+		conference: { title: m.commandPaletteConferences, icon: 'ph-flag', fromServer: false },
 		user: { title: m.commandPaletteUsers, icon: 'ph-users', fromServer: true },
 		delegation: {
 			title: m.commandPaletteDelegations,

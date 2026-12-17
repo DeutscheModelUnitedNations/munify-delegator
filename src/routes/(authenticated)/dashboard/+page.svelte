@@ -7,7 +7,7 @@
 	import MyConferencesSection from '#lib/components/dashboard/MyConferencesSection.svelte';
 	import ConferenceStateGroup from './ConferenceStateGroup.svelte';
 	import NoConferenceIndicator from '#lib/components/NoConferenceIndicator.svelte';
-	import { fetchSelectableConferences } from './conferenceSelector';
+	import { fetchSelectableConferences } from '#lib/api/conferenceSelector';
 	import { fetchMyParticipations } from '#lib/components/dashboard/myParticipations';
 	import { groupConferencesByState } from './conferenceGroups';
 	import Seo from '#lib/components/Seo.svelte';

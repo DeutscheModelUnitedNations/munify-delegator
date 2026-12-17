@@ -52,6 +52,14 @@ export interface SearchForeignUser {
 	familyName: string;
 }
 
+/** Another conference the caller can switch to, with where switching from the open page leads. */
+export interface SearchConference {
+	id: string;
+	title: string;
+	startConference: Date;
+	href: ResolvedPathname;
+}
+
 /** The manual's page about the page on screen; opens in a new tab. */
 export interface ManualEntry {
 	id: string;
@@ -67,6 +75,7 @@ export interface SearchTransaction {
 }
 
 export type ResultItem =
+	| { type: 'conference'; data: SearchConference }
 	| { type: 'page'; data: PageEntry }
 	| { type: 'user'; data: SearchUser }
 	| { type: 'delegation'; data: SearchDelegation }
@@ -79,6 +88,7 @@ export type ResultItem =
 	| { type: 'manual'; data: ManualEntry };
 
 export interface ResultLists {
+	conferences: readonly SearchConference[];
 	users: readonly SearchUser[];
 	delegations: readonly SearchDelegation[];
 	schools: readonly SearchSchool[];
@@ -93,11 +103,12 @@ export interface ResultLists {
 
 /**
  * Every result in one list, in the order the palette shows them and the keyboard walks them:
- * users, schools, delegations, seats, committees, transactions, pages, configuration, foreign users, and
+ * other conferences (found on the client, so they never move once shown), users, schools, delegations, seats, committees, transactions, pages, configuration, foreign users, and
  * the manual last.
  */
 export function flattenResults(lists: ResultLists): ResultItem[] {
 	return [
+		...lists.conferences.map((data) => ({ type: 'conference' as const, data })),
 		...lists.users.map((data) => ({ type: 'user' as const, data })),
 		...lists.schools.map((data) => ({ type: 'school' as const, data })),
 		...lists.delegations.map((data) => ({ type: 'delegation' as const, data })),
@@ -124,6 +135,7 @@ export function resultTarget({
 	conferenceId: string;
 }): ResultTarget {
 	switch (item.type) {
+		case 'conference':
 		case 'page':
 			return { href: item.data.href };
 		case 'manual':
@@ -275,6 +287,16 @@ export function describeItem(item: ResultItem): {
 				icon: item.data.recievedAt ? 'ph-check-circle' : 'ph-x-circle',
 				primary: item.data.id,
 				secondary: describeTransaction(item.data)
+			};
+		case 'conference':
+			return {
+				icon: 'ph-flag',
+				primary: item.data.title,
+				secondary: item.data.startConference.toLocaleDateString(getLocale(), {
+					year: 'numeric',
+					month: 'long',
+					day: 'numeric'
+				})
 			};
 		case 'page':
 			return { icon: item.data.icon, primary: item.data.title() };
