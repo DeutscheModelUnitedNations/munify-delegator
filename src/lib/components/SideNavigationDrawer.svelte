@@ -225,7 +225,7 @@ waits for its data at most. -->
 	@media (min-width: 640px) {
 		nav {
 			/* the column itself changes at once: the panel is laid out wider than a growing column */
-			--rail-width: 4rem;
+			--rail-width: 4.25rem;
 		}
 		:global(html[data-nav-rail]) nav {
 			width: var(--rail-width);
@@ -263,13 +263,20 @@ waits for its data at most. -->
 		.panel :global(.menu li > :is(a, button, span) > *) {
 			transition: opacity 150ms ease-out;
 		}
-		/* …and the open page's mark (and a to-do's tint) ends short of the rail's edge, rounded, instead
+		/* …and the open page's mark (and a to-do's tint) ends as far from the rail's edge as it starts, rounded, instead
 		   of being cut off. Only `NavMenuButton`s (`data-nav-entry`), whose labels never wrap. */
 		.panel :global([data-nav-entry]) {
 			transition: max-width 200ms ease-out;
 		}
 		:global(html[data-nav-rail]) .panel:not([data-peek]) :global([data-nav-entry]) {
-			max-width: calc(var(--rail-width) - 1.125rem);
+			max-width: calc(var(--rail-width) - 1.5rem);
+		}
+		/* …and the dividers span the same width, centred on the icons */
+		.panel :global(.menu .divider) {
+			transition: max-width 200ms ease-out;
+		}
+		:global(html[data-nav-rail]) .panel:not([data-peek]) :global(.menu .divider) {
+			max-width: calc(var(--rail-width) - 1.5rem);
 		}
 		/* Folded, a group's entries stand in the one column too: the indent and its guide line come
 		   back as it opens, sliding the entries into place */

@@ -65,7 +65,7 @@ test.describe('on a desktop screen', () => {
 		// Folding leaves the icons, at the same height
 		await toggle(page).click();
 		await page.mouse.move(900, 400);
-		await expectPanelWidth(page, 64);
+		await expectPanelWidth(page, 68);
 		await expect(page.locator('html')).toHaveAttribute('data-nav-rail');
 		await expect(participants.locator('span').first()).toHaveCSS('opacity', '0');
 		expect(await iconTops(page)).toEqual(fullTops);
@@ -83,13 +83,13 @@ test.describe('on a desktop screen', () => {
 		// ... and leaving folds it back
 		await page.mouse.move(900, 400);
 		await expect(panel(page)).not.toHaveAttribute('data-peek');
-		await expectPanelWidth(page, 64);
+		await expectPanelWidth(page, 68);
 
 		// The choice outlives the page
 		await page.goto(START);
 		await waitForHydration(page);
 		await expect(page.locator('html')).toHaveAttribute('data-nav-rail');
-		await expectPanelWidth(page, 64);
+		await expectPanelWidth(page, 68);
 
 		// The pin keeps it open again
 		await panel(page).hover();
@@ -103,7 +103,7 @@ test.describe('on a desktop screen', () => {
 	test('a pointer passing over the rail does not open it', async ({ page }) => {
 		await signIn(page);
 		await chooseRail(page);
-		await expectPanelWidth(page, 64);
+		await expectPanelWidth(page, 68);
 
 		const box = await panel(page).boundingBox();
 		if (!box) throw new Error('no panel');
@@ -136,7 +136,7 @@ test.describe('on a phone held sideways', () => {
 		test.setTimeout(120_000);
 		await signIn(page);
 		await expect(page.locator('html')).toHaveAttribute('data-nav-rail');
-		await expectPanelWidth(page, 64);
+		await expectPanelWidth(page, 68);
 		// no hover here: the toggle stays in sight
 		await expect(toggle(page)).toHaveCSS('opacity', '1');
 

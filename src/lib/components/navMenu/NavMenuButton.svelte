@@ -64,7 +64,7 @@
 			'before:bg-warning/25 before:rounded-field before:absolute before:inset-0 before:-z-10 motion-safe:before:animate-pulse'
 	]);
 	const iconClass = $derived([
-		'w-5 text-center',
+		'w-5 shrink-0 text-center',
 		showWarning
 			? 'ph-fill ph-warning text-warning motion-safe:animate-pulse'
 			: [showAsActive ? 'ph-fill' : 'ph-duotone', icon]
@@ -74,7 +74,7 @@
 <li class={['w-full', disabled && 'menu-disabled']} {title}>
 	{#if disabled}
 		<span class="flex w-full items-center gap-2" aria-disabled="true" data-nav-entry>
-			<i aria-hidden="true" class="ph-duotone ph-lock-simple w-5 text-center"></i>
+			<i aria-hidden="true" class="ph-duotone ph-lock-simple w-5 shrink-0 text-center"></i>
 			<span class="truncate">{title}</span>
 			<span class="sr-only">{m.navEntryNotOpenYet()}</span>
 		</span>

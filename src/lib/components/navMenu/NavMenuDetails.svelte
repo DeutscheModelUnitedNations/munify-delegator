@@ -18,7 +18,7 @@
 		<span>{title}</span>
 		<span
 			aria-hidden="true"
-			class="nav-rail-keep border-base-content/15 nav-folded:opacity-100 pointer-events-none absolute right-0 bottom-[calc(0.5lh+0.375rem)] left-3 w-10 border-t opacity-0"
+			class="nav-rail-keep border-base-content/15 nav-folded:opacity-100 pointer-events-none absolute right-0 bottom-[calc(0.5lh+0.375rem)] left-0 w-11 border-t opacity-0"
 		></span>
 	</span>
 	<ul>
