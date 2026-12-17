@@ -180,12 +180,13 @@ waits for its data at most. -->
 		{onkeydown}
 		class="panel bg-base-100 rounded-box h-full w-60 overflow-x-hidden overflow-y-auto px-3 py-2 shadow-lg sm:bg-transparent sm:shadow-none"
 	>
-		<!-- Top right, quiet until looked at: folds the menu, or keeps the opened rail open -->
+		<!-- Top right, shown only while the menu is hovered (or focused, or on touch screens):
+		folds the menu, or keeps the opened rail open -->
 		<div class="-mb-1 hidden h-7 justify-end sm:flex">
 			<button
 				type="button"
 				data-nav-toggle
-				class="btn btn-ghost btn-xs btn-square text-base-content/40 hover:text-base-content focus-visible:text-base-content"
+				class="nav-toggle btn btn-ghost btn-xs btn-square text-base-content/40 hover:text-base-content focus-visible:text-base-content"
 				aria-label={rail ? m.navKeepMenuOpen() : m.navCollapseMenu()}
 				title={rail ? m.navKeepMenuOpen() : m.navCollapseMenu()}
 				onclick={toggleRail}
@@ -270,6 +271,20 @@ waits for its data at most. -->
 		}
 		:global(html[data-nav-rail]) .panel:not([data-peek]) :global(.menu li > ul::before) {
 			opacity: 0;
+		}
+	}
+
+	/* The toggle stays out of sight until the pointer is on the menu. Touch screens have no hover,
+	   so there it always shows. */
+	@media (hover: hover) {
+		.nav-toggle {
+			opacity: 0;
+			transition: opacity 150ms ease-out;
+		}
+		.panel:hover .nav-toggle,
+		.panel[data-peek] .nav-toggle,
+		.nav-toggle:focus-visible {
+			opacity: 1;
 		}
 	}
 

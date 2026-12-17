@@ -44,7 +44,7 @@ On the left, the navigation lists every page your role lets you open. At the ver
 
 Below it, **Take the tour** starts a guided tour of the page you are on. It shows you, one step at a time, what the page is for and how its parts work. Almost every team page has one. The question mark in the header starts the same tour.
 
-The quiet button at the top right of the navigation folds it to a narrow rail of icons; groups become thin lines. Hover it with the mouse (on touch screens: tap it) and it opens fully over the page, folding back once you leave. The entries stay at the same height. The pin on the opened rail keeps it open again. Your browser remembers the choice; without one it starts folded on narrow or low screens (such as a phone held sideways).
+The button that appears at the top right of the navigation when you hover it folds it to a narrow rail of icons; groups become thin lines. Hover it with the mouse (on touch screens: tap it) and it opens fully over the page, folding back once you leave. The entries stay at the same height. The pin on the opened rail keeps it open again. Your browser remembers the choice; without one it starts folded on narrow or low screens (such as a phone held sideways).
 
 Three entries draw attention with a dot: **Messages** when an inbox you answer has unread messages or a reported chat waits for Participant Care, **Plausibility** while possible duplicate accounts wait for a decision, and **Schools** while suggested school merges are open.
 

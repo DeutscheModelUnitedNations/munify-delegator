@@ -983,7 +983,7 @@ conference** ("Übersicht" and below). "Dashboard" names neither in the UI.
 - The conference list has no sidebar. A conference's team gets `SideNavigationDrawer` (via
   `ConferenceShell`): always shown on desktop, behind the burger on mobile, headed by switcher and
   "Übersicht"; no logo, back or home buttons.
-- **The rail**: from `sm` up the side nav folds to its icons (button top right, cookie `nav-rail`,
+- **The rail**: from `sm` up the side nav folds to its icons (button top right, shown on hover, cookie `nav-rail`,
   default folded on narrow/low screens; `#lib/helpers/sideNavRail`, repeated in `app.html` as
   `data-nav-rail` on `<html>`). Hover (150 ms), tap or focus opens it over the page (`data-peek`),
   leaving folds it back. The folded panel is the same menu clipped, so entries keep their height:
