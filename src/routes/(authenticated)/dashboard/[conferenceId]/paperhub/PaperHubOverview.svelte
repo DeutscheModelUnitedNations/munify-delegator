@@ -490,7 +490,7 @@
 							<div class="skeleton h-5 w-48"></div>
 						</div>
 						<div class="skeleton h-4 w-3/4" aria-hidden="true"></div>
-						<div class="skeleton h-[420px] w-full" aria-hidden="true"></div>
+						<div class="skeleton h-105 w-full" aria-hidden="true"></div>
 					</div>
 				{/snippet}
 				{#snippet failed(_error, reset)}

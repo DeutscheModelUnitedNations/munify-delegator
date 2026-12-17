@@ -14,7 +14,7 @@
 		{#each Array.from({ length: 12 }, (_, i) => i) as i (i)}
 			<div class="card bg-base-100 p-2 flex flex-col gap-2">
 				<div class="skeleton h-4 w-3/4"></div>
-				<div class="skeleton aspect-[3/2] w-full"></div>
+				<div class="skeleton aspect-video w-full"></div>
 			</div>
 		{/each}
 	</div>
