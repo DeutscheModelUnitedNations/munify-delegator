@@ -1049,10 +1049,15 @@ const FIELDS: Record<string, TypeClassification> = {
 	},
 
 	// --- Schools: the institution, never its contact person ---------------------------------------
+	// A school's address is the institution's, so an assistant can look it up and fill it in. The
+	// contact person and the team's notes may name people.
 	School: {
 		visible: [
 			...ROW,
 			'name',
+			'street',
+			'apartment',
+			'zip',
 			'city',
 			'region',
 			'country',
@@ -1060,7 +1065,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'website',
 			'conferenceParticipationsCount'
 		],
-		redacted: ['street', 'apartment', 'zip', 'contactName', 'contactEmail', 'contactPhone', 'notes']
+		redacted: ['contactName', 'contactEmail', 'contactPhone', 'notes']
 	},
 	ConferenceSchools: {
 		visible: [

@@ -60,6 +60,7 @@ describe('the field classification', () => {
 		['Paperreview', 'anonymousName'],
 		['School', 'contactName'],
 		['School', 'contactEmail'],
+		['School', 'contactPhone'],
 		['School', 'notes'],
 		['Conferenceparticipant', 'accessCardId'],
 		['Conferencesupervisor', 'connectionCode'],
@@ -77,6 +78,9 @@ describe('the field classification', () => {
 		['Conferenceparticipant', 'paymentStatus'],
 		['School', 'name'],
 		['School', 'city'],
+		['School', 'street'],
+		['School', 'zip'],
+		['School', 'website'],
 		['Paperversion', 'content']
 	])('shows %s.%s', (typeName, fieldName) => {
 		expect(classifyField({ typeName, fieldName })).toBe('visible');

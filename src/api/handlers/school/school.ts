@@ -21,6 +21,7 @@ import {
 } from './schoolService';
 import { schoolRenameSchema, searchSchoolsArgsSchema } from './schoolArgs';
 import { requestBatch } from '#api/services/requestBatch';
+import { mcpTool } from '#api/mcp/mcpTool';
 
 registerSchoolAbilities();
 
@@ -122,6 +123,11 @@ schemaBuilder.mutationFields((t) => ({
 		description:
 			'Changes the given fields of a school (participant care of a conference where someone names it as their own); the others stay as they are, `null` clears all but the name.',
 		type: SchoolRef,
+		// the contact person and notes may name people, so they stay in the app
+		extensions: mcpTool({
+			textArguments: ['name', 'street', 'apartment', 'zip', 'city', 'region', 'country', 'website'],
+			idempotent: true
+		}),
 		args: {
 			id: t.arg.id({ required: true }),
 			name: t.arg.string().validate(schoolRenameSchema),
@@ -165,6 +171,8 @@ schemaBuilder.mutationFields((t) => ({
 		description:
 			'Folds duplicates into one school: everything naming one of `sourceIds` names `targetId` afterwards, across every conference, and the sources are deleted. NOT_FOUND unless the caller may update every one of them.',
 		type: SchoolRef,
+		// cannot be undone and changes the school people of every conference see
+		extensions: mcpTool({ textArguments: ['name'], outward: true }),
 		args: {
 			targetId: t.arg.id({ required: true }),
 			sourceIds: t.arg.idList({ required: true }),

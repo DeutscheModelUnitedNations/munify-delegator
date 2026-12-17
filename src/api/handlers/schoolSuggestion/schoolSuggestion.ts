@@ -21,6 +21,7 @@ import {
 	singleParticipantPubsub
 } from '#api/pubsub';
 import { updateIfAllowed } from '#api/services/authHelper/utils';
+import { mcpTool } from '#api/mcp/mcpTool';
 
 registerSchoolSuggestionAbilities();
 
@@ -97,6 +98,7 @@ schemaBuilder.mutationFields((t) => ({
 		description:
 			"Looks for groups of similar school names among the people of the conference's applications (participant care) and brings the suggestions in line with them: a group found again keeps its decision, groups no longer found are removed.",
 		type: 'Boolean',
+		extensions: mcpTool({ idempotent: true }),
 		args: { conferenceId: t.arg.id({ required: true }) },
 		resolve: async (_root, args, ctx) => {
 			await assertCanAnalyzeSchoolSuggestions({ ctx, conferenceId: args.conferenceId });
@@ -112,6 +114,7 @@ schemaBuilder.mutationFields((t) => ({
 		description:
 			'Marks a suggested group of similar school names as no duplicates (participant care), so it is not suggested again.',
 		type: 'Boolean',
+		extensions: mcpTool({ idempotent: true }),
 		args: { id: t.arg.id({ required: true }) },
 		resolve: async (_root, args, ctx) => {
 			await updateIfAllowed({

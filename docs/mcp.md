@@ -19,8 +19,8 @@ and **personal data never reaches it**.
   motivation, sighting notes, review comments) read `[redacted]`; `null` stays `null`. The one
   exception: a review's text as `maskedComments`, with its reviewer's names masked best effort (see "Paper
   reviews" below). Visible are
-  ids, statuses, roles and seats, the minor flag, school, city and country, and papers and
-  resolutions. Counts by gender or diet leave out groups smaller than five (the statistics read
+  ids, statuses, roles and seats, the minor flag, school, city and country, papers and
+  resolutions, and a school's address (the institution's, not a person's). Counts by gender or diet leave out groups smaller than five (the statistics read
   `<5` there), and are counted only alone or with each other, never together with a status, school,
   city, country, committee or role, which an assistant knows per person.
 - **No lookups by personal data.** Filtering, sorting or searching by a redacted field is refused
@@ -49,7 +49,7 @@ The rules live in `src/api/mcp/` (see CLAUDE.md, "MCP server"). How the team use
 | `search_manual` / `read_manual`                     | Search the user manual, and read a page or section as Markdown        |
 | `find_page`                                         | The team page where something is done, if the caller may open it      |
 | `read_skill`                                        | A file of an offered skill, for clients without MCP skills support    |
-| `createCommittee`, `assignDelegation`, … (about 69) | The mutations that opted in, one tool each                            |
+| `createCommittee`, `assignDelegation`, … (about 73) | The mutations that opted in, one tool each                            |
 
 Saved views of the team's tables (`createTableView`, `updateTableView`, `copyTableView`,
 `setTableViewDefault`, `deleteTableView`) are shared views only, and the state an assistant
@@ -210,6 +210,17 @@ of its own gets those its committee text lists under "Punkte zur Diskussion" (pa
 the old guide); `discussionPointsSource` says which (`agendaItem`, `committeeText`, `none`). The
 points are set with `create`/`updateAgendaItem` or `setAgendaItemDiscussionPoints` (which guide
 editors may call too).
+
+### Schools
+
+An assistant tidies up the schools of its conference's people (participant care): it reads them
+with `graphql_query` (`schools`, `searchSchools`, `schoolSuggestions`, the conference's `schools`),
+looks up addresses itself and writes them with `updateSchool` (name, address, country, website,
+whether it is an Auslandsschule). Similar names are grouped by `analyzeSchoolSuggestions`;
+`mergeSchools` folds duplicates into one (preview first: it cannot be undone and changes the
+school people of every conference see) and `dismissSchoolSuggestion` marks a group as no
+duplicates. A school's contact person and the team's notes may name people: they read
+`[redacted]` and no tool writes them. A merge still carries them over to the remaining school.
 
 ### Links into the app
 

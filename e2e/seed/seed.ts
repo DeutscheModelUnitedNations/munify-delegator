@@ -47,6 +47,7 @@ import { seedFeatureRequirements } from './featureRequirements';
 import { seedPaperTypes } from './paperTypes';
 import { seedInvitations } from './invitations';
 import { seedMcp } from './mcp';
+import { seedMcpSchools } from './mcpSchools';
 import { seedAiAccess } from './aiAccess';
 import { seedReviewDrafts } from './reviewDrafts';
 import { seedNoReview } from './noReview';
@@ -1119,6 +1120,7 @@ export default async function seed() {
 	await seedMakeSupervisor(db);
 	await seedCountryInfo(db);
 	await seedMcp(db);
+	await seedMcpSchools(db);
 	await seedAiAccess(db);
 	await seedReviewDrafts(db);
 	await seedNoReview(db);
