@@ -383,7 +383,8 @@ bun run preview
   `actorAccessTokenOf` (`#api/services/oidc/actorToken.ts`) trades the refresh token for one without
   resource (the refresh token exists only because sign-in sends `prompt: 'consent'`). Who may:
   `impersonatableBy` (`userPermissions.ts`) — admins anyone but themselves, participant care and
-  project management their conferences' participants, never team members; re-checked per request by
+  project management their conferences' participants, never team members, never anybody holding a
+  system role (`user.systemRoles`, stored from the role claim at each sign-in); re-checked per request by
   `impersonationHandle`. While impersonating `ctx.oidc.user` is the target, `ctx.oidc.impersonator`
   the caller, system roles only those both hold. Starting sends the page it starts from
   (`returnTo`), kept in the httpOnly `impersonation_return` cookie tied to actor and target
@@ -397,7 +398,9 @@ bun run preview
   expiration policy; otherwise it mails a link to `/auth/reset-password`, which starts sign-in on
   Logto's `first_screen=reset_password` with `login_hint`, `redirectToPasswordReset`), removes second factors, unlinks social
   logins, suspends (and signs out) and signs out everywhere, for the people `lookedAfterBy` lets them
-  impersonate; Logto calls in `#api/services/oidc/providerAccount.ts`. Each change takes a reason, is
+  impersonate, and only once the provider confirms the account holds no system role now
+  (`providerSystemRoles`; CONFLICT when it cannot tell; oidc-mock serves no roles, so there the
+  stored ones decide): taking over an admin's login would hand over the admin role; Logto calls in `#api/services/oidc/providerAccount.ts`. Each change takes a reason, is
   logged (`account_action`, history tab) and mailed (`ACCOUNT_CHANGED`, always sent, holds the
   temporary password). Refused over MCP and while impersonating. oidc-mock ≥ 0.3 serves the Management
   API endpoints. `e2e/authorization/account-management.spec.ts`.

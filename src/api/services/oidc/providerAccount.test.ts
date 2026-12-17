@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+vi.mock('$app/env/private', () => ({ OIDC_ROLE_MAP: { admin: ['delegator-admins'] } }));
+
 // The Management API itself is managementApi's, tested there: here it answers per path.
 const calls: { path: string; method?: string; body?: unknown }[] = [];
 let answer: (call: { path: string; method?: string }) => Response = () => Response.json({});
@@ -19,6 +21,7 @@ const {
 	ProviderAccountError,
 	deviceOf,
 	passwordExpirationEnabled,
+	providerSystemRoles,
 	readProviderAccount,
 	setSuspended,
 	setTemporaryPassword,
@@ -224,5 +227,45 @@ describe('readProviderAccount', () => {
 	test('refuses an answer about somebody else', async () => {
 		answer = ({ path }) => Response.json(path.startsWith('/users/ada?') ? { id: 'bob' } : []);
 		await expect(readProviderAccount('ada')).rejects.toBeInstanceOf(ProviderAccountError);
+	});
+});
+
+describe('providerSystemRoles', () => {
+	test("maps the account's roles through OIDC_ROLE_MAP, never to the link role", async () => {
+		answer = () =>
+			Response.json([
+				{ id: 'r1', name: 'delegator-admins', type: 'User' },
+				{ id: 'r2', name: 'member', type: 'User' },
+				{ id: 'r3', name: 'chase', type: 'User' },
+				{ id: 'r4', name: 'something-else', type: 'User' }
+			]);
+		expect(await providerSystemRoles('ada')).toEqual(['admin', 'member']);
+		expect(calls[0]?.path).toBe('/users/ada/roles?page=1&page_size=100');
+	});
+
+	test('is empty for an account without roles', async () => {
+		answer = () => Response.json([]);
+		expect(await providerSystemRoles('ada')).toEqual([]);
+	});
+
+	test('reads every page', async () => {
+		const page = (count: number, name: string) =>
+			Array.from({ length: count }, (_, i) => ({ id: `${name}${i}`, name }));
+		answer = ({ path }) =>
+			Response.json(path.includes('page=1&') ? page(100, 'plain') : page(1, 'delegator-admins'));
+		expect(await providerSystemRoles('ada')).toEqual(['admin']);
+		expect(calls).toHaveLength(2);
+	});
+
+	test('is undefined where oidc-mock serves no roles', async () => {
+		answer = () => Response.json({ code: 'oidc_mock.no_endpoint' }, { status: 404 });
+		expect(await providerSystemRoles('ada')).toBeUndefined();
+	});
+
+	test('throws when the provider refuses otherwise or answers something else', async () => {
+		answer = () => Response.json({ code: 'auth.forbidden' }, { status: 403 });
+		await expect(providerSystemRoles('ada')).rejects.toBeInstanceOf(ProviderAccountError);
+		answer = () => Response.json({ roles: [] });
+		await expect(providerSystemRoles('ada')).rejects.toBeInstanceOf(ProviderAccountError);
 	});
 });

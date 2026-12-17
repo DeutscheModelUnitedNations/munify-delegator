@@ -1,6 +1,7 @@
 import { m } from '#lib/paraglide/messages';
 import { forgetReturnPath } from './impersonationReturn';
-import { db } from '#api/db/db';
+import { sql } from 'drizzle-orm';
+import { db, type schema } from '#api/db/db';
 import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	caredForUser,
@@ -19,12 +20,13 @@ import {
 	type RuleArgs,
 	type TeamRole
 } from '#api/services/authHelper/rules';
-import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
+import { liveRule } from '#api/services/authHelper/callerFacts';
 import { assertAllowed, callerAsThemselves, callerUserId } from '#api/services/authHelper/utils';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import type { OIDCSession } from '@m1212e/sveltekit-oidc';
-import { rolesOfSession, type Context } from '#api/context';
+import type { Context } from '#api/context';
+import { rolesOfSession } from '#api/services/oidc/sessionRoles';
 import { OIDC } from '#api/services/oidc/OIDC';
 import { logger } from '#lib/logger';
 import { apiError } from '#api/services/errors';
@@ -67,7 +69,9 @@ const IDENTITY = {
 	locale: true,
 	birthday: true
 };
-const WITHOUT_CARE_NOTES = { globalNotes: false };
+/** The system roles a person holds are for system admins only (`lookedAfterBy` filters on them). */
+const NOT_SYSTEM_ROLES = { systemRoles: false };
+const WITHOUT_CARE_NOTES = { ...NOT_SYSTEM_ROLES, globalNotes: false };
 
 /**
  * Matches the User rows paired, in a possible duplicate of one of `status`, with an account in the
@@ -138,7 +142,12 @@ export function registerUserAbilities() {
 
 	// Participant care (project management and participant care) reads the participants and waiting
 	// list entrants of its conferences in full; not the team (`isCaredForUser`).
-	abilityBuilder.user.allow('read').when(liveWhere(isCaredForUser));
+	abilityBuilder.user.allow('read').when(
+		liveRule((args) => {
+			const where = isCaredForUser(args);
+			return where ? { where, columns: NOT_SYSTEM_ROLES } : undefined;
+		})
+	);
 
 	// Participant care reads the other account of a possible duplicate of someone in its care: while
 	// the pair is open or confirmed its identity and care notes (the reason the pair is shown), no
@@ -352,7 +361,8 @@ export function assertCanUpdateNewsletterPreferences({
 }
 
 /**
- * Matches the User rows `actor` may impersonate. A system admin: anybody but themselves. Participant care and project
+ * Matches the User rows `actor` may impersonate. Nobody: anybody holding a system role
+ * (`lookedAfterBy`). A system admin: anybody else but themselves. Participant care and project
  * management: the participants (delegates, single participants, supervisors) of their conferences,
  * except anybody on a team - impersonating them would lend the actor a team role, possibly of
  * another conference, they were never given - and anybody with a part in (or a place on the
@@ -377,7 +387,7 @@ export function lookedAfterBy({
 	roles: readonly TeamRole[];
 }) {
 	const notSelf = { id: { ne: actor.sub } };
-	if (actor.isAdmin) return notSelf;
+	if (actor.isAdmin) return { ...notSelf, ...WITHOUT_SYSTEM_ROLES };
 	const caredFor = {
 		teamMembers: { user: { id: actor.sub }, role: { in: [...roles] } }
 	};
@@ -385,6 +395,7 @@ export function lookedAfterBy({
 	return {
 		...notSelf,
 		...participatesIn(caredFor),
+		...WITHOUT_SYSTEM_ROLES,
 		AND: [
 			{ NOT: { teamMember: true } },
 			{ NOT: { conferenceParticipants: elsewhere } },
@@ -392,6 +403,17 @@ export function lookedAfterBy({
 		]
 	};
 }
+
+/**
+ * Matches the User rows that held no system role at their last sign-in (`user.systemRoles`). Taking
+ * over such an account (a temporary password, a removed second factor) would hand its system
+ * roles to whoever did it, so nobody, a system admin neither, acts on it from the app: that is
+ * done at the provider. The login management asks the provider too, for roles given since
+ * (`systemRolesAtProvider` in `#api/handlers/accountManagement`).
+ */
+const WITHOUT_SYSTEM_ROLES = {
+	RAW: (user: typeof schema.user) => sql`cardinality(${user.systemRoles}) = 0`
+};
 
 /**
  * Loads the user `targetId` with their identity if `actor` may impersonate them

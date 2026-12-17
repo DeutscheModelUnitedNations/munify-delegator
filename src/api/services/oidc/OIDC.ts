@@ -7,6 +7,7 @@ import { PUBLIC_OIDC_AUTHORITY, PUBLIC_OIDC_CLIENT_ID } from '$app/env/public';
 import { providerClaims } from '../account/providerClaims';
 import { upsertSelfFromClaims } from '../account/upsertSelf';
 import { userInfoClaims } from './userInfoClaims';
+import { personalRolesOf } from './sessionRoles';
 import { isAuthenticatedPath, isPublicRoute, routePath } from './routeAccess';
 import { logger } from '#lib/logger';
 import { retryAtStartup } from './retryAtStartup';
@@ -124,8 +125,12 @@ function oidcOptions(): Parameters<typeof makeOIDC>[0] {
 		logoutPath: '/',
 		allowBearerToken: true,
 		logLevel: dev ? 'info' : 'warn',
-		userLoggedInSuccessfully: async ({ user }, { returnTo }) => {
-			await upsertSelfFromClaims({ claims: providerClaims.parse(user), returnTo });
+		userLoggedInSuccessfully: async (session, { returnTo }) => {
+			await upsertSelfFromClaims({
+				claims: providerClaims.parse(session.user),
+				systemRoles: personalRolesOf(session),
+				returnTo
+			});
 		}
 	};
 }

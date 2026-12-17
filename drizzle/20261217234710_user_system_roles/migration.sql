@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "system_roles" text[] DEFAULT '{}'::text[] NOT NULL;

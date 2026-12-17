@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages';
+import { logger } from '#lib/logger';
 import { db, schema } from '#api/db/db';
 import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
@@ -13,6 +14,8 @@ import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { lookedAfterBy } from '#api/handlers/user/userPermissions';
 import { rolesWithTeamPermission } from '#lib/helpers/teamRoles';
 import { apiError } from '#api/services/errors';
+import { managementApiConfigured } from '#api/services/oidc/managementApi';
+import { providerSystemRoles } from '#api/services/oidc/providerAccount';
 
 /**
  * Who may manage somebody's login at the identity provider: holders of `manageAccounts`
@@ -46,7 +49,8 @@ export function inPersonCaller<U>(ctx: {
 /**
  * The person's row if the caller may manage their login from `conferenceId`, undefined otherwise.
  * A system admin reaches anybody but themselves who has a part in the conference (team and waiting
- * list too); everybody else only its participants they look after.
+ * list too); everybody else only its participants they look after. Nobody reaches an account that
+ * held a system role at its last sign-in (`lookedAfterBy`).
  */
 async function manageableUser({
 	ctx,
@@ -97,12 +101,31 @@ export async function canManageAccount(args: {
 	conferenceId: string;
 	userId: string;
 }) {
-	return !!(await manageableUser(args));
+	if (!(await manageableUser(args))) return false;
+	return (await systemRolesAtProvider(args.userId)) === 'none';
+}
+
+/**
+ * Whether the account holds a system role at the provider now: `held`, `none`, or `unknown` when
+ * the provider cannot be asked. The stored roles (`lookedAfterBy`) are those of the last sign-in;
+ * a role given since must not slip through until the next one. Without Management API credentials
+ * nothing can be changed at the provider, so there is nothing to protect.
+ */
+export async function systemRolesAtProvider(userId: string): Promise<'held' | 'none' | 'unknown'> {
+	if (!managementApiConfigured()) return 'none';
+	try {
+		const roles = await providerSystemRoles(userId);
+		return roles && roles.length > 0 ? 'held' : 'none';
+	} catch (error) {
+		logger.warn('Reading the roles of an account failed', { error });
+		return 'unknown';
+	}
 }
 
 /**
  * Refuses (FORBIDDEN) an AI assistant and an impersonation, and (NOT_FOUND) unless the caller may
- * manage the login of `userId` from `conferenceId`. Returns the caller's id and the person.
+ * manage the login of `userId` from `conferenceId` and the account holds no system role at the
+ * provider (CONFLICT when the provider cannot say). Returns the caller's id and the person.
  */
 export async function assertCanManageAccount({
 	ctx,
@@ -121,5 +144,12 @@ export async function assertCanManageAccount({
 	await assertTeamPermission({ ctx, conferenceId, permission: 'manageAccounts' });
 	const person = await manageableUser({ ctx, conferenceId, userId });
 	if (!person) throw apiError({ code: 'NOT_FOUND', message: m.accountManagementNotAllowed() });
+	const roles = await systemRolesAtProvider(userId);
+	if (roles === 'held') {
+		throw apiError({ code: 'NOT_FOUND', message: m.accountManagementNotAllowed() });
+	}
+	if (roles === 'unknown') {
+		throw apiError({ code: 'CONFLICT', message: m.accountProviderRefused() });
+	}
 	return { actorId: caller.sub, person };
 }

@@ -11,7 +11,15 @@ vi.mock('#api/rumble', () => ({ abilityBuilder: {} }));
 vi.mock('#api/services/authHelper/rules', () => ({}));
 vi.mock('#api/services/authHelper/callerFacts', () => ({}));
 vi.mock('#api/handlers/user/userPermissions', () => ({}));
-const { inPersonCaller } = await import('./accountManagementPermissions');
+let configured = true;
+let providerRoles: () => Promise<string[] | undefined> = async () => [];
+vi.mock('#api/services/oidc/managementApi', () => ({
+	managementApiConfigured: () => configured
+}));
+vi.mock('#api/services/oidc/providerAccount', () => ({
+	providerSystemRoles: () => providerRoles()
+}));
+const { inPersonCaller, systemRolesAtProvider } = await import('./accountManagementPermissions');
 
 const ada = { sub: 'ada' };
 
@@ -24,5 +32,35 @@ describe('inPersonCaller', () => {
 		expect(inPersonCaller({ oidc: { user: ada, impersonator: { sub: 'care' } } })).toBeUndefined();
 		expect(inPersonCaller({ oidc: { user: ada }, mcp: { conferenceId: 'c1' } })).toBeUndefined();
 		expect(inPersonCaller({ oidc: {} })).toBeUndefined();
+	});
+});
+
+describe('systemRolesAtProvider', () => {
+	test('is held for an account the provider gives a system role', async () => {
+		configured = true;
+		providerRoles = async () => ['admin'];
+		expect(await systemRolesAtProvider('ada')).toBe('held');
+	});
+
+	test('is none without a role, and where oidc-mock cannot tell (the stored roles decide)', async () => {
+		configured = true;
+		providerRoles = async () => [];
+		expect(await systemRolesAtProvider('ada')).toBe('none');
+		providerRoles = async () => undefined;
+		expect(await systemRolesAtProvider('ada')).toBe('none');
+	});
+
+	test('is unknown when the provider cannot be asked', async () => {
+		configured = true;
+		providerRoles = async () => {
+			throw new Error('down');
+		};
+		expect(await systemRolesAtProvider('ada')).toBe('unknown');
+	});
+
+	test('is none without Management API credentials: nothing can be changed then', async () => {
+		configured = false;
+		providerRoles = async () => ['admin'];
+		expect(await systemRolesAtProvider('ada')).toBe('none');
 	});
 });
