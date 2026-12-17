@@ -5,6 +5,7 @@ import {
 	clientErrorHandler,
 	clientNoiseFilter,
 	isFailedFetch,
+	emptyRejectionShape,
 	isEmptyRejection,
 	isForeignCode,
 	isCrawler,
@@ -199,8 +200,25 @@ describe('clientNoiseFilter', () => {
 		const event = { event_id: '1' };
 		const empty = {};
 		expect(await drop(event, { originalException: empty })).toBe(null);
-		expect(warn).toHaveBeenCalledWith('A promise was rejected with an empty object', empty);
+		expect(warn).toHaveBeenCalledWith('A promise was rejected with an empty object', {
+			prototype: 'Object',
+			sameRealm: true,
+			ownKeys: 0
+		});
 		expect(await drop(event, { originalException: { reason: 'x' } })).toBe(event);
+	});
+
+	test('drops what Sentry reports as an object without keys, naming its shape (#855)', async () => {
+		const { drop, warn } = setup();
+		const event = { event_id: '1' };
+		class Hidden {}
+		const hidden = Object.defineProperty(new Hidden(), Symbol.for('state'), { value: 1 });
+		expect(await drop(event, { originalException: hidden })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('A promise was rejected with an empty object', {
+			prototype: 'Hidden',
+			sameRealm: true,
+			ownKeys: 1
+		});
 	});
 
 	test('drops answers carrying only resolver errors the API masked and reported', async () => {
@@ -486,15 +504,56 @@ describe('isEmptyRejection', () => {
 		expect(isEmptyRejection(Object.create(null))).toBe(true);
 	});
 
+	test('takes every object Sentry reports without keys (#855)', () => {
+		expect(isEmptyRejection({ [Symbol('x')]: 1 })).toBe(true);
+		expect(isEmptyRejection(Object.defineProperty({}, 'hidden', { value: 1 }))).toBe(true);
+		expect(isEmptyRejection(new (class Empty {})())).toBe(true);
+	});
+
 	test('keeps errors, objects with keys and other values', () => {
 		expect(isEmptyRejection(new Error())).toBe(false);
+		expect(isEmptyRejection(Object.create(Error.prototype))).toBe(false);
 		expect(isEmptyRejection({ status: 500 })).toBe(false);
-		expect(isEmptyRejection({ [Symbol('x')]: 1 })).toBe(false);
+		expect(isEmptyRejection(new Event('unhandledrejection'))).toBe(false);
 		expect(isEmptyRejection([])).toBe(false);
 		expect(isEmptyRejection(new Map())).toBe(false);
 		expect(isEmptyRejection(null)).toBe(false);
 		expect(isEmptyRejection(undefined)).toBe(false);
 		expect(isEmptyRejection('')).toBe(false);
+	});
+
+	test('keeps an object whose tag getter throws', () => {
+		const throwingTag = Object.defineProperty({}, Symbol.toStringTag, {
+			get() {
+				throw new Error('tag getter');
+			}
+		});
+		expect(isEmptyRejection(throwingTag)).toBe(false);
+	});
+});
+
+describe('emptyRejectionShape', () => {
+	test('names the prototype, the realm and every own key', () => {
+		expect(emptyRejectionShape({})).toEqual({ prototype: 'Object', sameRealm: true, ownKeys: 0 });
+		expect(emptyRejectionShape(Object.create(null))).toEqual({
+			prototype: null,
+			sameRealm: false,
+			ownKeys: 0
+		});
+		expect(emptyRejectionShape({ [Symbol('x')]: 1 })).toMatchObject({ ownKeys: 1 });
+	});
+
+	test('falls back to no name when the constructor getter throws', () => {
+		const prototype = Object.defineProperty(Object.create(null), 'constructor', {
+			get() {
+				throw new Error('constructor getter');
+			}
+		});
+		expect(emptyRejectionShape(Object.create(prototype))).toEqual({
+			prototype: undefined,
+			sameRealm: false,
+			ownKeys: 0
+		});
 	});
 });
 

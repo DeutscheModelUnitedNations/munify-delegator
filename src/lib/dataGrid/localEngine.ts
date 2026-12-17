@@ -1,3 +1,4 @@
+import { getLocale } from '#lib/paraglide/runtime';
 import { isFilterable, type ColumnMeta } from './columnTypes';
 import { dateTest, dayOf, dayPasses } from './dateConditions';
 import { groupValueOf, type GroupCount } from './grouping';
@@ -194,7 +195,21 @@ export function createSearch<Row>({
 	};
 }
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const collators = new Map<string, Intl.Collator>();
+
+/**
+ * The collator text sorts with, in the page's locale. Never the runtime's default: the server and a
+ * browser set to another language order text differently (Turkish puts "Türkiye" after "Tuvalu"),
+ * so the rows rendered on the server and in the browser disagree and hydration fails (#855).
+ */
+function collatorFor(locale: string) {
+	let collator = collators.get(locale);
+	if (!collator) {
+		collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
+		collators.set(locale, collator);
+	}
+	return collator;
+}
 
 type SortKey = string | number | null;
 
@@ -224,7 +239,15 @@ function sortKey<Row>({ column, row }: { column: LocalColumn<Row>; row: Row }): 
 	}
 }
 
-function compareKeys(a: string | number, b: string | number) {
+function compareKeys({
+	a,
+	b,
+	collator
+}: {
+	a: string | number;
+	b: string | number;
+	collator: Intl.Collator;
+}) {
 	if (typeof a === 'number' && typeof b === 'number') return a - b;
 	return collator.compare(String(a), String(b));
 }
@@ -236,12 +259,16 @@ function compareKeys(a: string | number, b: string | number) {
 export function createComparator<Row>({
 	sorting,
 	columns,
-	tieBreaker
+	tieBreaker,
+	locale = getLocale()
 }: {
 	sorting: Sorting;
 	columns: readonly LocalColumn<Row>[];
 	tieBreaker?: (a: Row, b: Row) => number;
+	/** The locale text sorts in; the page's */
+	locale?: string;
 }) {
+	const collator = collatorFor(locale);
 	const lookup = new Map(columns.map((column) => [column.id, column]));
 	const active = sorting.flatMap(({ id, desc }) => {
 		const column = lookup.get(id);
@@ -254,7 +281,7 @@ export function createComparator<Row>({
 			if (left === null && right === null) continue;
 			if (left === null) return 1;
 			if (right === null) return -1;
-			const result = compareKeys(left, right);
+			const result = compareKeys({ a: left, b: right, collator });
 			if (result !== 0) return desc ? -result : result;
 		}
 		return tieBreaker?.(a, b) ?? 0;
