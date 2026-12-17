@@ -596,8 +596,8 @@ bun run preview
   `graphqlLogger` is kept out of Sentry: resolver errors yoga masks are reported once where they
   are masked (`reportingMaskError`, with cause and field), and pages receiving the masked
   "Unexpected error." only warn (`isMaskedApiError`). While Postgres cannot be reached, `handleError` reports
-  the first failing request and warns about the rest for five minutes
-  (`#api/services/requestFailure`); an outage thrown in a handle is answered 503 by
+  an outage once it lasts 30 s (a restart back within that is only warnings, #872) and warns about
+  the rest for five minutes (`#api/services/requestFailure`); an outage thrown in a handle is answered 503 by
   `createDatabaseOutageHandle` before `sentryHandle` would report every one. **Never report to Sentry by hand**: only the hooks and
   `sentryDataCollection.ts` import `@sentry/sveltekit` (ESLint enforces). Mask personal data in fields.
 - **GitHub issues tracking Bugsink issues name them** (`bugsink-issue: <uuid>` lines or

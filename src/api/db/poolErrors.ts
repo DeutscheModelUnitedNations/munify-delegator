@@ -26,8 +26,8 @@ type ConnectionPool<Client extends PooledClient> = {
  *
  * A lost connection is only a warning: a planned restart cuts every connection at once and nothing
  * needs a person (#833). What it breaks is reported where it breaks: the query or transaction
- * running on it fails, and requests failing while Postgres stays away are reported once per outage
- * (`#api/services/requestFailure`). Any other connection error is a Sentry issue.
+ * running on it fails, and requests failing while Postgres stays away (past a 30 s grace period)
+ * are reported once per outage (`#api/services/requestFailure`). Any other connection error is a Sentry issue.
  */
 export function listenForPoolErrors<Client extends PooledClient>({
 	pool

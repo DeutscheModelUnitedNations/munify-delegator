@@ -58,13 +58,37 @@ export function isDatabaseUnreachable(error: unknown, depth = 0): boolean {
 /**
  * A window in which a database outage is reported once: answers how many failures it quieted
  * since the last report when this one is to be reported, `undefined` while it is quiet.
+ *
+ * An outage is reported only once it lasts: failures within `graceMs` of its first one are
+ * warnings. A restart of Postgres (a container update, a redeploy) cuts the queries running at
+ * that moment and is back within seconds; with nothing for a person to do it opened a Sentry issue
+ * each time (#833, #872). An outage that goes on keeps failing requests (browsers resubscribe their
+ * live queries within seconds) and is reported with the first failure after `graceMs`. Failures
+ * belong to one outage while each follows the one before within `quietMs`.
  */
-function createOutageWindow({ quietMs, now }: { quietMs: number; now: () => number }) {
+function createOutageWindow({
+	quietMs,
+	graceMs,
+	now
+}: {
+	quietMs: number;
+	graceMs: number;
+	now: () => number;
+}) {
+	let startedAt = 0;
+	let lastFailureAt: number | undefined;
 	let reportedAt: number | undefined;
 	let quieted = 0;
 	return () => {
 		const at = now();
-		if (reportedAt !== undefined && at - reportedAt < quietMs) {
+		if (lastFailureAt === undefined || at - lastFailureAt >= quietMs) {
+			startedAt = at;
+			reportedAt = undefined;
+		}
+		lastFailureAt = at;
+		const passing = at - startedAt < graceMs;
+		const reportedLately = reportedAt !== undefined && at - reportedAt < quietMs;
+		if (passing || reportedLately) {
 			quieted++;
 			return undefined;
 		}
@@ -75,19 +99,25 @@ function createOutageWindow({ quietMs, now }: { quietMs: number; now: () => numb
 	};
 }
 
+/** Defaults of the outage window: one report per five minutes, none for an outage under 30 s. */
+type OutageOptions = { quietMs?: number; graceMs?: number; now?: () => number };
+const QUIET_MS = 5 * 60_000;
+const GRACE_MS = 30_000;
+
 /**
  * Logs an error the app's own code threw while answering a request (`handleError` in
  * `hooks.server.ts`). Every `logger.error` is a Sentry issue, which is right for a bug, but while
- * Postgres is gone every request fails the same way (236 issues in 45 minutes once): the first
- * such failure is reported, the rest of the next `quietMs` are warnings, and the next report says
- * how many were quieted. A render that failed only on resolver errors the API masked is a warning
+ * Postgres is gone every request fails the same way (236 issues in 45 minutes once): an outage
+ * lasting `graceMs` is reported once, the rest of the next `quietMs` are warnings, and the next
+ * report says how many were quieted; a restart over within `graceMs` stays a warning. A render that failed only on resolver errors the API masked is a warning
  * too: the API reported each when it masked it (`reportingMaskError`).
  */
 export function createRequestFailureLog({
-	quietMs = 5 * 60_000,
+	quietMs = QUIET_MS,
+	graceMs = GRACE_MS,
 	now = Date.now
-}: { quietMs?: number; now?: () => number } = {}) {
-	const outage = createOutageWindow({ quietMs, now });
+}: OutageOptions = {}) {
+	const outage = createOutageWindow({ quietMs, graceMs, now });
 
 	return function requestFailed({
 		error,
@@ -119,13 +149,14 @@ export function createRequestFailureLog({
  * Logs a resolver error the API masks (`reportingMaskError`): yoga answers it as "Unexpected
  * error." and logs it only to `graphqlLogger`, which is kept out of Sentry, so this is where its
  * cause and the field it failed in are reported. A database outage is reported once per
- * `quietMs`, as in `createRequestFailureLog`.
+ * `quietMs` and only once it lasts `graceMs`, as in `createRequestFailureLog`.
  */
 export function createResolverFailureLog({
-	quietMs = 5 * 60_000,
+	quietMs = QUIET_MS,
+	graceMs = GRACE_MS,
 	now = Date.now
-}: { quietMs?: number; now?: () => number } = {}) {
-	const outage = createOutageWindow({ quietMs, now });
+}: OutageOptions = {}) {
+	const outage = createOutageWindow({ quietMs, graceMs, now });
 
 	return function resolverFailed({ error, path }: { error: unknown; path: string | undefined }) {
 		if (!isDatabaseUnreachable(error)) {
