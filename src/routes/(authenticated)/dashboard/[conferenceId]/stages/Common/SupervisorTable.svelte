@@ -26,6 +26,12 @@
 		user: { givenName: true, familyName: true, pronouns: true, email: true }
 	} as const;
 
+	// Declared before the first `await`: with async scripts, everything after it is assigned only
+	// once that await resolves (and the preview's after it), while the form's submit handler is
+	// attached earlier - a link-filled code could be submitted against unassigned deriveds.
+	let connecting = $state(false);
+	let scriptReady = $state(false);
+
 	// The record and its supervisors in two steps: reading a field of a live result inside the
 	// `$derived` that queried it would make every live update issue the query again.
 	const registration = $derived(
@@ -78,11 +84,11 @@
 	// Who the code belongs to, shown before connecting: connecting can only be undone by the care team.
 	const preview = $derived(readyCode ? await fetchPreview(readyCode) : undefined);
 
-	let connecting = $state(false);
-
-	const connect = async (event: SubmitEvent) => {
+	async function connect(event: SubmitEvent) {
 		event.preventDefault();
-		if (!readyCode || !preview || connecting) return;
+		// Checked first: `readyCode` and `preview` cannot be read until the script ran to its end.
+		if (!scriptReady || connecting) return;
+		if (!readyCode || !preview) return;
 		connecting = true;
 		try {
 			const promise = client.mutate.connectToConferenceSupervisor({
@@ -96,7 +102,9 @@
 		} finally {
 			connecting = false;
 		}
-	};
+	}
+
+	scriptReady = true;
 </script>
 
 {#snippet previewCard(preview: SupervisorPreview)}
@@ -115,7 +123,7 @@
 					</span>
 				{/if}
 			</div>
-			<button class="btn btn-primary btn-sm" type="submit" disabled={connecting}>
+			<button class="btn btn-primary btn-sm" type="submit" disabled={connecting || !scriptReady}>
 				{#if connecting}
 					<span class="loading loading-spinner loading-xs"></span>
 				{:else}
