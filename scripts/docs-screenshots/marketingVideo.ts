@@ -571,10 +571,13 @@ async function signIn({ options, scenes }: { options: RecordOptions; scenes: Sce
 	const roles = new Set(scenes.flatMap((scene) => [scene.role, scene.phone?.role ?? scene.role]));
 	for (const role of roles) {
 		const context = await options.browser.newContext({ ignoreHTTPSErrors: true });
-		const page = await context.newPage();
-		await options.login({ page, baseUrl: options.baseUrl, role });
-		states.set(role, await context.storageState());
-		await context.close();
+		try {
+			const page = await context.newPage();
+			await options.login({ page, baseUrl: options.baseUrl, role });
+			states.set(role, await context.storageState());
+		} finally {
+			await context.close().catch(() => undefined);
+		}
 	}
 	return states;
 }
@@ -627,6 +630,15 @@ async function recordScene({
 		);
 		return page;
 	};
+	// Every context closes, also when one fails; none hides the scene's own error
+	const closeAll = async () => {
+		const results = await Promise.allSettled(contexts.map((context) => context.close()));
+		const failed = results.find(
+			(result): result is PromiseRejectedResult => result.status === 'rejected'
+		);
+		if (failed) throw failed.reason;
+	};
+	let recording: Awaited<ReturnType<typeof stopRecordings>>;
 	try {
 		const path = typeof scene.path === 'string' ? scene.path : await scene.path();
 		const page = await open({ role: scene.role, path, device: 'window' });
@@ -661,10 +673,13 @@ async function recordScene({
 			);
 			throw error;
 		}
-		return await stopRecordings({ window, phone: phoneRecorder, from: startedAt });
-	} finally {
-		for (const context of contexts) await context.close();
+		recording = await stopRecordings({ window, phone: phoneRecorder, from: startedAt });
+	} catch (error) {
+		await closeAll().catch(() => undefined);
+		throw error;
 	}
+	await closeAll();
+	return recording;
 }
 
 /** Records `scenes` in `locale` and composes the video; the raw frames go either way */
