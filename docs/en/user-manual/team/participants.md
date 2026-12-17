@@ -105,7 +105,7 @@ And what the person holds in the conference: their delegation's role and the mem
 
 #### Formalities & access
 
-Everything that has to be settled before the conference, and during and after the conference participation and the access card at the top. How payments and the application documents work is explained under [Payments](./formalities#payments), [Application documents](./formalities#documents) and [Postal registration](./formalities#postal-registration).
+Everything that has to be settled before the conference, and during and after the conference participation and the access card at the top. How payments and the application documents work is explained under [Payments](./formalities#payments), [Application documents](./formalities#documents) and [Binding registration](./formalities#postal-registration).
 
 - **Payment**: the **Fee Payment** and each **Payment reference** of the person: whether it arrived, who paid for them, and **Open in Fee Payment**.
 - **Documents**: at the top, how many of the documents are complete and, beside it as a badge, the **Shipment** of the guardians' document; below that, before the documents, the **Filing number** the original is filed under. **Assign next filing number** gives the number after the highest one in the conference.

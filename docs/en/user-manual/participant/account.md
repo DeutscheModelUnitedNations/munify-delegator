@@ -88,7 +88,7 @@ If something goes wrong while signing in, you land on a page that says what happ
 Some things carry a QR code that a phone's camera opens:
 
 - **Digital nametag:** the code takes the team straight to your details. Anyone who is not on your conference's team has to sign in first and then sees **You don't have access to this page.** They learn nothing about you, not even whether the code is genuine. An expired code shows the team **This code has expired.** Then open your nametag again (see [Digital nametag](./dashboard#nametag)).
-- **Postal registration documents:** the code helps participant care match your documents to you.
+- **Binding registration documents:** the code helps participant care match your documents to you.
 - **Certificate of participation:** the code takes anyone, without signing in, to a public check page. If the certificate is genuine, it says **The certificate is valid.** with your name, the conference, its dates and, under **Took part in**, the sessions your certificate names. Otherwise it says **The certificate is invalid.** Links from older certificates lead to this page too.
 
 The help features and the accessibility settings are described in the [Introduction](../introduction#getting-help).

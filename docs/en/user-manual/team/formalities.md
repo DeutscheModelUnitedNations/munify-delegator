@@ -10,7 +10,7 @@ Before anyone takes part in the conference, their fee has to be paid and their a
 | Page                      | What for                                                                                   | Who may open it                                                                               |
 | ------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | **Fee Payment**           | matching and confirming transfers                                                          | **Project Management**, **Participant Care**                                                  |
-| **Postal Registration**   | what participants sign in the app (tab **Application documents**), scanning incoming pages | **Project Management**, **Participant Care**; **Content Lead** only the application documents |
+| **Binding Registration**  | what participants sign in the app (tab **Application documents**), scanning incoming pages | **Project Management**, **Participant Care**; **Content Lead** only the application documents |
 | **On-site check-in**      | nametag tables and the QR code for the entrance                                            | **Project Management**, **Participant Care**                                                  |
 | **Entrance & Attendance** | scanner: checking people and recording check-ins                                           | the whole team                                                                                |
 
@@ -90,7 +90,7 @@ The status on the user card applies to this one person only, the reference stays
 
 ## Application documents {#documents}
 
-The **Application documents** tab of the **Postal Registration** page sets what participants sign in the app: the binding registration, the media consent and the terms they refer to. **Project management**, **participant care** and the **content lead** edit them.
+The **Application documents** tab of the **Binding Registration** page sets what participants sign in the app: the binding registration, the media consent and the terms they refer to. **Project management**, **participant care** and the **content lead** edit them.
 
 Every new conference starts with copies of the [document templates](#document-templates) as drafts. Participants sign each document in one step; whatever should be signed separately, or put to only some people, becomes a document of its own. The list shows each document's attributes as badges: kind, who signs, when it is asked, whether guardians sign too, the published version and how many have signed. The plus above the list adds more from the templates or creates an empty document. A document is either **to be signed** or a **reference document** (such as the terms), which other documents only link to. Participants sign the documents in the order of the list. To change it, drag a document to another place, or select it and press Alt+↑ or Alt+↓.
 
@@ -134,7 +134,7 @@ From the first publication on, reminder mails count what the person still has to
 
 System admins keep the templates under **Document templates** in the account menu, with the same editor but without versions. A changed template reaches new conferences right away. Existing conferences take it over with **Reset to template** or add it again with **From templates**.
 
-## Postal registration {#postal-registration}
+## Binding registration {#postal-registration}
 
 ### What comes by post
 
@@ -153,7 +153,7 @@ Write the **Filing number** you assigned on the pages and file them in the order
 
 ### Storing and reading scans {#scans}
 
-Besides the [application documents](#documents), the **Postal Registration** page has two tabs for taking in post, **Scan pages** and **Files**, and opens the one you used last. Above those two it says how many documents are on their way and how many may be lost.
+Besides the [application documents](#documents), the **Binding Registration** page has two tabs for taking in post, **Scan pages** and **Files**, and opens the one you used last. Above those two it says how many documents are on their way and how many may be lost.
 
 In the **Files** tab you can **Drop files here or choose them** (on a phone: **Choose files**): PDFs from a scanner's feeder or photos, also of several people mixed. DELEGATOR reads the QR code of every page and stores it with the person. In a guardians' document it also reads which place and date lines are filled in and which are signed, and enters that for the person. Any other page is only stored with the person and not read. Every page is stored once, even if you scan it again; when it comes back signed, the new scan replaces the old one. Nothing is set back. Pages without a QR code are skipped; others that match nobody are not stored, but listed.
 
