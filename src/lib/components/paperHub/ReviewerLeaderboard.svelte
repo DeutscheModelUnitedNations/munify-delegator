@@ -113,7 +113,9 @@
 	contentClass="p-4 pt-4"
 >
 	{#snippet badge()}
-		{#if leaderboard?.length}
+		{#if leaderboardLoading}
+			<span class="skeleton h-7 w-12 rounded-full" aria-hidden="true"></span>
+		{:else if leaderboard?.length}
 			<div class="badge badge-primary badge-lg gap-2">
 				<i aria-hidden="true" class="ph-duotone ph-users"></i>
 				{leaderboard.length}
@@ -122,6 +124,18 @@
 	{/snippet}
 
 	<LoadState loading={leaderboardLoading} error={leaderboardError}>
+		{#snippet pending()}
+			<!-- Rows of rank, name and bar, as the leaderboard draws them -->
+			<div class="space-y-2" data-testid="reviewer-leaderboard-placeholder">
+				{#each Array.from({ length: 5 }, (_, i) => i) as i (i)}
+					<div class="flex items-center gap-3 py-2">
+						<div class="flex w-8 justify-end"><div class="skeleton size-5 rounded-full"></div></div>
+						<div class="skeleton h-4 w-28 shrink-0 sm:w-40"></div>
+						<div class="skeleton h-6 flex-1" style="max-width: {100 - i * 15}%"></div>
+					</div>
+				{/each}
+			</div>
+		{/snippet}
 		{#if leaderboard?.length}
 			<div class="space-y-2">
 				{#each leaderboard as reviewer, i (i)}

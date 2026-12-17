@@ -1189,6 +1189,8 @@ collapsibles), `transition:fade` for overlays; 150–300 ms.
   A big tree behind a small structure loads the structure first (awaited, live, often cached) and
   draws it with `skeleton` placeholders where the big data goes, not a spinner (the paper hub:
   `paperHubStructure.ts`, `PaperTable`/`PaperMatrix` with papers still `undefined`).
+  Parts fetching by hand with `LoadState` pass it a `pending` snippet of skeletons in the content's
+  shape (the paper hub's flag collection and reviewer leaderboard); without one it shows a spinner.
 - **Empty states**: centred `flex flex-col items-center justify-center py-12 text-center`, a
   `ph-duotone ph-tray text-4xl text-base-content/30 mb-4` icon, `text-base-content/60` text.
 - **Buttons**: `btn btn-primary` (primary), `btn btn-ghost` (secondary), `btn btn-error` (danger),

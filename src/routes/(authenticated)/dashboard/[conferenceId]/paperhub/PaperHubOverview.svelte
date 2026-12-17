@@ -35,6 +35,8 @@
 	import { fetchAnswersInbox } from '#lib/api/chats';
 	import WriteToDelegateButton from '#lib/components/chat/WriteToDelegateButton.svelte';
 	import { fetchMyPaperHubRoles } from './myPaperHubRoles';
+	import LoadError from '#lib/components/LoadError.svelte';
+	import { logger } from '#lib/logger';
 
 	interface Props {
 		conferenceId: string;
@@ -471,7 +473,30 @@
 	{:else if section === 'statistics'}
 		<PaperGroupsState loading={papersLoading} error={snapshot.error} empty={!allPapers.length}>
 			<DetailedPaperStats {allPapers} committeesWithPapers={statsCommittees} />
-			<PaperReviewTimeline {conferenceId} />
+			<!-- The timeline loads every version's reviews on its own: the statistics above show meanwhile -->
+			<svelte:boundary
+				onerror={(error) => logger.warn('Loading the paper review timeline failed', error)}
+			>
+				<PaperReviewTimeline {conferenceId} />
+				{#snippet pending()}
+					<div
+						class="card border border-base-300 bg-base-200 mt-4 p-4 flex flex-col gap-3"
+						aria-busy="true"
+						data-testid="paper-timeline-placeholder"
+					>
+						<span class="sr-only">{m.a11yLoadingContent()}</span>
+						<div class="flex items-center gap-2" aria-hidden="true">
+							<div class="skeleton size-5 rounded-full"></div>
+							<div class="skeleton h-5 w-48"></div>
+						</div>
+						<div class="skeleton h-4 w-3/4" aria-hidden="true"></div>
+						<div class="skeleton h-[420px] w-full" aria-hidden="true"></div>
+					</div>
+				{/snippet}
+				{#snippet failed(_error, reset)}
+					<div class="mt-4"><LoadError onretry={reset} /></div>
+				{/snippet}
+			</svelte:boundary>
 		</PaperGroupsState>
 	{/if}
 </div>
