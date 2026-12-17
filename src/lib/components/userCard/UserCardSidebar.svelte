@@ -4,6 +4,7 @@
 	import { translateTeamRole } from '#lib/utils/enumTranslations';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import formatNames from '#lib/helpers/formatNames';
+	import { toast } from 'svelte-sonner';
 	import OpenFormalities from './sidebar/OpenFormalities.svelte';
 	import UserCardActions from './UserCardActions.svelte';
 	import SeatEmblemMark from './SeatEmblem.svelte';
@@ -57,6 +58,14 @@
 		})
 	);
 
+	// The heading sorts by family name, but pasted elsewhere the name reads in its natural order
+	const copyName = async () => {
+		await navigator.clipboard.writeText(
+			formatNames({ givenName: givenName ?? undefined, familyName: familyName ?? undefined })
+		);
+		toast.success(m.nameCopied());
+	};
+
 	const emblem = $derived(
 		seatEmblem({
 			parts: roles,
@@ -103,7 +112,14 @@
 						? 'lg:pr-6'
 						: 'pr-6'}"
 				>
-					{displayName}
+					<button
+						type="button"
+						class="cursor-pointer text-left decoration-dotted underline-offset-4 hover:underline"
+						onclick={copyName}
+						title={m.copyName()}
+					>
+						{displayName}
+					</button>
 				</h2>
 				{#if emblem?.line}
 					<p class="text-sm">{emblem.line}</p>
