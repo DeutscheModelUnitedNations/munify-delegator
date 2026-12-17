@@ -45,7 +45,7 @@
 
 		mobileOpen = false;
 		// A tap opened it over the page; a mouse keeps it open until it leaves
-		if (lastPointer !== 'mouse') peek = false;
+		if (!mouseInside) peek = false;
 	});
 
 	// --- The rail (`#lib/helpers/sideNavRail`) ---
@@ -65,6 +65,9 @@
 	let peek = $state(false);
 	let panel: HTMLDivElement | undefined = $state();
 	let lastPointer = '';
+	// The mouse is over the panel: then it stays open (it closes when the mouse leaves), whatever
+	// the focus does. Not the last press, which may be long ago when the keyboard takes over.
+	let mouseInside = false;
 	// Whether it was open when the press began: a tap focuses the link before its click, and focus
 	// opens it, so by the click it would always count as open and the link would be followed
 	let peekOnPress = false;
@@ -101,11 +104,15 @@
 	}
 
 	function onpointerenter(event: PointerEvent) {
-		if (rail && event.pointerType === 'mouse') peekLater(true);
+		if (event.pointerType !== 'mouse') return;
+		mouseInside = true;
+		if (rail) peekLater(true);
 	}
 
 	function onpointerleave(event: PointerEvent) {
-		if (rail && event.pointerType === 'mouse') peekLater(false);
+		if (event.pointerType !== 'mouse') return;
+		mouseInside = false;
+		if (rail) peekLater(false);
 	}
 
 	/** Touch has no hover: the first tap on the folded rail opens it instead of following a link */
@@ -136,7 +143,7 @@
 
 	function onfocusout(event: FocusEvent) {
 		if (event.relatedTarget instanceof Node && panel?.contains(event.relatedTarget)) return;
-		if (lastPointer !== 'mouse') peek = false;
+		if (!mouseInside) peek = false;
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -145,6 +152,8 @@
 
 	/** Folds it back and takes the focus out, which would open it again */
 	function closePeek() {
+		// a hover begun just before must not open it again
+		clearTimeout(timer);
 		peek = false;
 		const focused = document.activeElement;
 		if (focused instanceof HTMLElement && panel?.contains(focused)) focused.blur();

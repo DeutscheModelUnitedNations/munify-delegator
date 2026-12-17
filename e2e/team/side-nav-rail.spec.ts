@@ -125,6 +125,38 @@ test.describe('on a desktop screen', () => {
 		await page.keyboard.press('Escape');
 		await expect(panel(page)).not.toHaveAttribute('data-peek');
 	});
+
+	test('focus leaving folds it even after an earlier mouse click in the menu', async ({ page }) => {
+		await signIn(page);
+		await chooseRail(page);
+
+		// a click with the mouse that leads nowhere, then the mouse leaves and the rail folds
+		await panel(page).locator('li.menu-title').first().click();
+		await page.mouse.move(900, 400);
+		await expect(panel(page)).not.toHaveAttribute('data-peek');
+
+		const link = menu(page).getByRole('link', { name: /teilnehmende|participants/i });
+		await link.focus();
+		await expect(panel(page)).toHaveAttribute('data-peek');
+		await link.blur();
+		await expect(panel(page)).not.toHaveAttribute('data-peek');
+	});
+
+	test('Escape is not undone by a hover that began just before', async ({ page }) => {
+		await signIn(page);
+		await chooseRail(page);
+
+		await menu(page)
+			.getByRole('link', { name: /teilnehmende|participants/i })
+			.focus();
+		await expect(panel(page)).toHaveAttribute('data-peek');
+		const box = await panel(page).boundingBox();
+		if (!box) throw new Error('The menu has no box');
+		await page.mouse.move(box.x + 30, box.y + 200);
+		await page.keyboard.press('Escape');
+		await page.waitForTimeout(400);
+		await expect(panel(page)).not.toHaveAttribute('data-peek');
+	});
 });
 
 test.describe('on a phone held sideways', () => {
