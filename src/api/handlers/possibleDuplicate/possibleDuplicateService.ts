@@ -177,6 +177,35 @@ export function scanUserForDuplicatesInBackground(userId: string) {
 	});
 }
 
+/**
+ * The other accounts confirmed to be the same person as each of `userIds`, by account. Confirmed
+ * pairs are transitive (`sameLinks.ts`), so one query reaches the whole person. Accounts without
+ * any are left out. Checks no permissions: the caller decides what of them to show.
+ */
+export async function confirmedAccountsOf(
+	userIds: readonly string[]
+): Promise<Map<string, string[]>> {
+	const linked = new Map<string, string[]>();
+	if (userIds.length === 0) return linked;
+	const ids = [...new Set(userIds)];
+	const pairs = await db.query.possibleDuplicate.findMany({
+		where: {
+			status: 'CONFIRMED',
+			OR: [{ userId: { in: ids } }, { candidateId: { in: ids } }]
+		},
+		columns: { userId: true, candidateId: true }
+	});
+	const wanted = new Set(ids);
+	const add = ({ from, to }: { from: string; to: string }) => {
+		if (wanted.has(from)) linked.set(from, [...(linked.get(from) ?? []), to]);
+	};
+	for (const pair of pairs) {
+		add({ from: pair.userId, to: pair.candidateId });
+		add({ from: pair.candidateId, to: pair.userId });
+	}
+	return linked;
+}
+
 /** A conference an account of a possible duplicate took part in, and as what. */
 export type Attendance = {
 	conferenceId: string;

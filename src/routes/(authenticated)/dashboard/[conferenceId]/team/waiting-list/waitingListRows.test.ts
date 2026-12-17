@@ -40,6 +40,23 @@ const bare: WaitingListSourceEntry = {
 };
 
 describe('toWaitingListRow', () => {
+	test('carries the care notes, with those on confirmed other accounts', () => {
+		const noted = {
+			...entry,
+			user: {
+				...entry.user,
+				globalNotes: 'Late.',
+				duplicatesAsCandidate: [
+					{ user: { givenName: 'Ada', familyName: 'Byron', globalNotes: 'Rude.' } }
+				]
+			}
+		};
+		const notes = toWaitingListRow({ entry: noted, startConference: null }).careNotes;
+		expect(notes).toContain('Late.');
+		expect(notes).toContain('Ada Byron');
+		expect(notes).toContain('Rude.');
+	});
+
 	test('maps every column and computes the age at the conference', () => {
 		expect(toWaitingListRow({ entry, startConference: new Date('2026-03-19T00:00:00Z') })).toEqual({
 			id: 'w1',
@@ -55,6 +72,7 @@ describe('toWaitingListRow', () => {
 			birthday: new Date('2008-03-20T00:00:00Z'),
 			conferenceAge: 17,
 			participationCount: 2,
+			careNotes: null,
 			city: 'London',
 			school: 'School',
 			motivation: 'Lots',

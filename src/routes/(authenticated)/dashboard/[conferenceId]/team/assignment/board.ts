@@ -6,6 +6,7 @@ import {
 } from '#lib/api/rumbleClient/client';
 import { conferenceCapacity } from '#lib/assignment/capacity';
 import { liveSnapshot } from '#lib/api/liveSnapshot';
+import { confirmedLinkedAccounts } from '#lib/helpers/linkedNotes';
 import formatNames from '#lib/helpers/formatNames';
 import type { BoardReviewRow } from './boardState';
 import { containing } from '#lib/api/queryHelpers';
@@ -28,6 +29,15 @@ const singlesInConference = (conferenceId: string) => ({
 	conference: { id: { eq: conferenceId } }
 });
 
+/** What the board shows of a person: name, earlier conferences and care notes. */
+const boardPerson = {
+	givenName: true,
+	familyName: true,
+	conferenceParticipationsCount: true,
+	globalNotes: true,
+	...confirmedLinkedAccounts
+} as const;
+
 /** What the board shows of a delegation. */
 const delegationCard = {
 	id: true,
@@ -36,8 +46,9 @@ const delegationCard = {
 	members: {
 		id: true,
 		isHeadDelegate: true,
-		// with the conferences the person took part in, which the card adds up
-		user: { givenName: true, familyName: true, conferenceParticipationsCount: true },
+		// with the conferences the person took part in, which the card adds up, and the care notes
+		// on them and their confirmed other accounts (empty outside the care team)
+		user: boardPerson,
 		// the person's own school, which the seats per school count; the delegation keeps none
 		school: { id: true, name: true }
 	},
@@ -54,7 +65,7 @@ const singleCard = {
 	applied: true,
 	school: { id: true, name: true },
 	assignedRoleId: true,
-	user: { givenName: true, familyName: true, conferenceParticipationsCount: true },
+	user: boardPerson,
 	appliedForRoles: { id: true, name: true }
 } as const;
 

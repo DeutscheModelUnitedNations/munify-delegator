@@ -24,7 +24,15 @@ const single = (id: string, applied = true) => ({
 	applied,
 	school: null,
 	assignedRoleId: null,
-	user: { id: `user-${id}`, givenName: 'A', familyName: 'B', conferenceParticipationsCount: 0 },
+	user: {
+		id: `user-${id}`,
+		givenName: 'A',
+		familyName: 'B',
+		conferenceParticipationsCount: 0,
+		globalNotes: null,
+		duplicatesAsUser: [],
+		duplicatesAsCandidate: []
+	},
 	appliedForRoles: [],
 	assignmentReview: null
 });

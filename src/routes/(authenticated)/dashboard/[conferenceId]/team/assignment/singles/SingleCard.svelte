@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CareNoteMark from '#lib/components/userCard/CareNoteMark.svelte';
 	import PrioritizedMark from '../PrioritizedMark.svelte';
 	import BusyOverlay from '../BusyOverlay.svelte';
 	import DragGrip from '../DragGrip.svelte';
@@ -89,6 +90,9 @@
 		<div class="flex items-center gap-1">
 			<StarRating rating={review?.evaluation ?? 0} size="xs" />
 			<PreviousParticipations count={single?.user.conferenceParticipationsCount} />
+			{#if single}
+				<CareNoteMark people={[single.user]} />
+			{/if}
 			{#if review?.required}
 				<i
 					aria-hidden="true"

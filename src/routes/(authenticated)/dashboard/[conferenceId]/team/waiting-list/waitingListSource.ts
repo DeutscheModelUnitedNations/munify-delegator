@@ -1,3 +1,4 @@
+import { confirmedLinkedAccounts } from '#lib/helpers/linkedNotes';
 import { client } from '#lib/api/rumbleClient/client';
 import { liveSnapshot } from '#lib/api/liveSnapshot';
 import { createServerSource } from '#lib/components/dataGrid/serverSource';
@@ -48,7 +49,10 @@ async function rowsFor({
 				phone: true,
 				city: true,
 				birthday: true,
-				conferenceParticipationsCount: true
+				conferenceParticipationsCount: true,
+				// the care notes, with those on confirmed other accounts (empty outside the care team)
+				globalNotes: true,
+				...confirmedLinkedAccounts
 			},
 			school: { name: true },
 			experience: true,

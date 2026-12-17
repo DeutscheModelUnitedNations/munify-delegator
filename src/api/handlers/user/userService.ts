@@ -11,7 +11,6 @@ import {
 import { alpha2ToAlpha3 } from '#lib/helpers/countryCodes';
 import {
 	and,
-	count,
 	eq,
 	exists,
 	inArray,
@@ -26,17 +25,18 @@ import { userUpdateSchema } from '#lib/schemata/userForm';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
 import { z } from 'zod';
+import { confirmedAccountsOf } from '#api/handlers/possibleDuplicate/possibleDuplicateService';
 
 /**
- * How many conferences each of `userIds` actually took part in - registrations that never got a
+ * The conferences each of `accountIds` actually took part in - registrations that never got a
  * seat do not count, and a supervisor counts where one of the people they supervise got one.
- * Three queries for all of them; a user without any counts 0.
+ * Three queries for all of them; an account without any has an empty set.
  */
-export async function countConferenceParticipations(
-	userIds: readonly string[]
-): Promise<Map<string, number>> {
-	const counts = new Map<string, number>(userIds.map((id) => [id, 0]));
-	if (userIds.length === 0) return counts;
+async function participatedConferences(
+	accountIds: readonly string[]
+): Promise<Map<string, Set<string>>> {
+	const conferences = new Map<string, Set<string>>(accountIds.map((id) => [id, new Set()]));
+	if (accountIds.length === 0) return conferences;
 	const {
 		delegation,
 		delegationMember,
@@ -45,10 +45,14 @@ export async function countConferenceParticipations(
 		conferenceSupervisor,
 		supervision
 	} = schema;
-	const ids = [...counts.keys()];
+	const ids = [...conferences.keys()];
+	const row = {
+		userId: conferenceParticipant.userId,
+		conferenceId: conferenceParticipant.conferenceId
+	};
 	const [memberships, participations, supervisions] = await Promise.all([
 		db
-			.select({ userId: conferenceParticipant.userId, value: count() })
+			.select(row)
 			.from(delegationMember)
 			.innerJoin(
 				conferenceParticipant,
@@ -56,9 +60,9 @@ export async function countConferenceParticipations(
 			)
 			.innerJoin(delegation, eq(delegation.id, delegationMember.delegationId))
 			.where(and(inArray(conferenceParticipant.userId, ids), isNotNull(delegation.assignedRoleId)))
-			.groupBy(conferenceParticipant.userId),
+			.groupBy(conferenceParticipant.userId, conferenceParticipant.conferenceId),
 		db
-			.select({ userId: conferenceParticipant.userId, value: count() })
+			.select(row)
 			.from(singleParticipant)
 			.innerJoin(
 				conferenceParticipant,
@@ -67,9 +71,9 @@ export async function countConferenceParticipations(
 			.where(
 				and(inArray(conferenceParticipant.userId, ids), isNotNull(singleParticipant.assignedRoleId))
 			)
-			.groupBy(conferenceParticipant.userId),
+			.groupBy(conferenceParticipant.userId, conferenceParticipant.conferenceId),
 		db
-			.select({ userId: conferenceParticipant.userId, value: count() })
+			.select(row)
 			.from(conferenceSupervisor)
 			.innerJoin(
 				conferenceParticipant,
@@ -113,13 +117,38 @@ export async function countConferenceParticipations(
 					)
 				)
 			)
-			.groupBy(conferenceParticipant.userId)
+			.groupBy(conferenceParticipant.userId, conferenceParticipant.conferenceId)
 	]);
 
-	for (const { userId, value } of [...memberships, ...participations, ...supervisions]) {
-		counts.set(userId, (counts.get(userId) ?? 0) + value);
+	for (const { userId, conferenceId } of [...memberships, ...participations, ...supervisions]) {
+		conferences.get(userId)?.add(conferenceId);
 	}
-	return counts;
+	return conferences;
+}
+
+/**
+ * How many conferences the person behind each of `userIds` actually took part in (see
+ * `participatedConferences`), with the accounts confirmed to be the same person
+ * (`possibleDuplicate`, `CONFIRMED`): a conference counts once, whichever of their accounts took
+ * part. A user without any counts 0.
+ */
+export async function countConferenceParticipations(
+	userIds: readonly string[]
+): Promise<Map<string, number>> {
+	if (userIds.length === 0) return new Map();
+	const linked = await confirmedAccountsOf(userIds);
+	const accounts = new Set(userIds);
+	for (const others of linked.values()) for (const id of others) accounts.add(id);
+	const conferences = await participatedConferences([...accounts]);
+	return new Map(
+		userIds.map((id) => {
+			const person = new Set<string>();
+			for (const account of [id, ...(linked.get(id) ?? [])]) {
+				for (const conferenceId of conferences.get(account) ?? []) person.add(conferenceId);
+			}
+			return [id, person.size];
+		})
+	);
 }
 
 /** Where-clauses, one per table, that say which participation rows the caller may delete. */

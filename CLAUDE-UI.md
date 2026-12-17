@@ -946,6 +946,12 @@ child route per tab; tabs and `DraftStatus` badge (pending changes, released or 
   end and release, instead of `ApplicationRejected`.
 - School rule warnings: `SchoolRuleWarnings`, `SchoolRulesCard`, `SchoolRuleAlerts` (logic in
   `schoolRules.ts`; see "Schools" in CLAUDE.md).
+- **Confirmed duplicate accounts are one person wherever a person is shown**: select people with
+  `globalNotes` + `confirmedLinkedAccounts` (`#lib/helpers/linkedNotes`) and show care notes with
+  `careNotesOf` / `careNotesOfPeople` (`userCard/CareNoteMark.svelte` for a red warning beside one
+  or several people), the other accounts with `userCard/LinkedAccountsMark.svelte`.
+  `conferenceParticipationsCount` and the tables' `participationCount` already count every
+  confirmed account (each conference once); don't add them up in the client.
 
 ## Badge Generator
 

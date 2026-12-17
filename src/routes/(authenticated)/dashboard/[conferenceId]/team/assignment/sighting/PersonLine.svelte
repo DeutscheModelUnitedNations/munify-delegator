@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LinkedAccountsMark from '#lib/components/userCard/LinkedAccountsMark.svelte';
 	import PreviousParticipations from './PreviousParticipations.svelte';
 	import { genderIcon, type delegationApplication } from './sighting';
 	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
@@ -10,7 +11,7 @@
 
 	/**
 	 * One applicant as a table row: name, age at the conference, gender, earlier conferences. The
-	 * name opens the person's user card drawer; a care note (what the care
+	 * name opens the person's user card drawer, a link mark names their confirmed other accounts; a care note (what the care
 	 * team keeps on people who misbehaved before) shows as a red warning.
 	 */
 	interface Props {
@@ -36,6 +37,7 @@
 		>
 			{formatNames({ givenName: person.givenName, familyName: person.familyName })}
 		</button>
+		<LinkedAccountsMark {person} />
 		{#if note}
 			<i
 				aria-hidden="true"
