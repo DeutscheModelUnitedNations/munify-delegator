@@ -6,7 +6,7 @@
  * The same file lives in MUNify CHASE and DELEGATOR.
  */
 
-export type SlackLocale = 'de' | 'en';
+type SlackLocale = 'de' | 'en';
 
 type NotesItem = { kind: 'new' | 'improved'; title: string; before: string | null; text: string };
 type Notes = {
@@ -177,7 +177,7 @@ function notesBlocks({ notes, locale }: { notes: Notes; locale: SlackLocale }): 
 
 const APP_NAMES = { chase: 'MUNify CHASE', delegator: 'MUNify DELEGATOR' } as const;
 
-export type SlackMessage = { text: string; blocks: Block[] };
+type SlackMessage = { text: string; blocks: Block[] };
 
 /** The message for Slack's incoming webhook: `text` for notifications, `blocks` to show */
 export function slackMessage({
