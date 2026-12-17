@@ -1408,6 +1408,14 @@ const FIELDS: Record<string, TypeClassification> = {
 	// minors are counted by age, which is redacted per person
 	EntranceSummary: { visible: ['checkedIn', 'expected'], aggregate: ['minorsWithoutConsent'] },
 	SignedCode: { redacted: ['code'] },
+	InvitationLetterOptions: {
+		visible: ['defaultLocale', 'assignmentReleased', 'defaultAddressSource']
+	},
+	InvitationLetterAddress: { visible: ['missing'], redacted: ['lines'] },
+	InvitationLetterPerson: {
+		visible: ['userId', 'hasBirthday', 'role', 'ticked'],
+		redacted: ['name']
+	},
 	SignedCodeKey: { visible: ['kid', 'publicKey'] },
 	JWK: { visible: ['alg', 'e', 'kty', 'n', 'use'] },
 	// Somebody's login at the identity provider. Its queries and mutations refuse an assistant

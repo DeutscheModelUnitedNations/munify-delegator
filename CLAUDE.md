@@ -127,6 +127,7 @@ bun run preview
 | `bank-payments.md`       | Bank payment sync from BuchhaltungsButler: matching references, `NEEDS_HUMAN_REVIEW`, `bank_transfer`                                                    |
 | `files.md`               | S3 bucket, `stored_file`, upload/download flow, cleanup, adding a file field                                                                             |
 | `security.md`            | Signed codes (CWT/COSE, scanners, `/id`), code-guess rate limiting                                                                                       |
+| `invitation-letters.md`  | Visa invitation letters: who issues them, generated content, Typst letter, signed QR code and its public check                                           |
 | `user-manual.md`         | `/docs` manual, help links, tours, generated screenshots                                                                                                 |
 | `jobs.md`                | Job CLI, schedule and required variables per job                                                                                                         |
 | `country-information.md` | Country info for delegates/supervisors: globe, world-countries facts, World Bank figures cached by the server (plan: `docs/plans/country-comparison.md`) |

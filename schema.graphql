@@ -4918,6 +4918,42 @@ type InvitationError {
   error: String!
 }
 
+type InvitationLetterAddress {
+  """The address as printed, the name first."""
+  lines: [String!]!
+
+  """Whether parts a letter needs are missing."""
+  missing: Boolean!
+}
+
+enum InvitationLetterAddressSource {
+  PERSONAL
+  SCHOOL
+}
+
+type InvitationLetterOptions {
+  assignmentReleased: Boolean!
+  defaultAddressSource: InvitationLetterAddressSource!
+  defaultLocale: String!
+  people: [InvitationLetterPerson!]!
+  personalAddress: InvitationLetterAddress!
+  schoolAddress: InvitationLetterAddress
+}
+
+type InvitationLetterPerson {
+  hasBirthday: Boolean!
+  name: String!
+
+  """
+  What the letter states they do; null before the assignment is released.
+  """
+  role: String
+
+  """Whether a letter to this recipient usually names them."""
+  ticked: Boolean!
+  userId: ID!
+}
+
 """
 The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
 """
@@ -5984,6 +6020,11 @@ type Mutation {
   Keeps an uploaded file (`postalScan`/`scan`) as the scan of one page of a person's application documents (participant care) and takes in what was read off it, unattended (`recordPaperReadings` without `confirm`). `code` is the code printed on the page, which says which page it is: the same paper scanned again is kept only if it says more. It has to be one of this person's documents in this conference (INVALID_INPUT otherwise); without one the page is named by its file (`contentKey`, the file's SHA-256 and the page's number). `readings` is null when the fields were not readable; `source` is UPLOAD, FOLDER or CAMERA. Asked without `fileId` first, so nothing is uploaded in vain: null then means that the file is needed, and nothing was changed. Somebody without a part in the conference answers NOT_FOUND.
   """
   importPostalScan(code: String, conferenceId: ID!, contentKey: String!, fileId: ID, readings: [PaperReadingInput!], source: PostalscansourceEnum!, userId: ID!): PostalScanOutcome
+
+  """
+  Issues a signed invitation letter (for visa applications) to the recipient naming `userIds`, signed by the caller, and answers the PDF as base64. Nothing is stored: its QR code carries what it states. FORBIDDEN without `manageParticipants`, NOT_FOUND when somebody named takes no part in the conference.
+  """
+  invitationLetterPdf(addressSource: InvitationLetterAddressSource!, conferenceId: ID!, locale: String!, recipientUserId: ID!, userIds: [ID!]!): String!
 
   """
   The codes printed on the pages of a person's application documents in the conference, one per page in the order given, for the holder themselves, their supervisors and participant care (FORBIDDEN for anybody else). Each carries where its page's alignment marks and fields are. `layouts` stand in for the stored ones in a test print of a layout being edited, for those who may edit it (FORBIDDEN otherwise). It writes nothing, so it publishes nothing.
@@ -9199,6 +9240,11 @@ type Query {
 
   """List all instanceLinks"""
   instanceLinks(limit: Int, offset: Int, orderBy: InstancelinkOrderInputArgument, search: InstancelinkSearchInputArgument, where: InstancelinkWhereInputArgument): [Instancelink!]!
+
+  """
+  What an invitation letter to the person could say: the people it could name (supervised students or co-delegates ticked, their supervisors not), their addresses and the default language. FORBIDDEN without `manageParticipants`, NOT_FOUND for somebody without a part in the conference.
+  """
+  invitationLetterOptions(conferenceId: ID!, userId: ID!): InvitationLetterOptions!
 
   """Where to send the browser to end the session at the identity provider."""
   logoutUrl: String!

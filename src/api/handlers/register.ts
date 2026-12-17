@@ -28,6 +28,7 @@ import './email/email';
 import './accountManagement/accountManagement';
 import './flagCollection/flagCollection';
 import './guidePage/guidePage';
+import './invitationLetter/invitationLetter';
 import './guideOutline/guideOutline';
 import './guideOutline/guideOutlineTools';
 import './nation/nation';

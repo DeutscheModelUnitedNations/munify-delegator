@@ -21,6 +21,10 @@
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import PersonalDataExportModal from './dataExport/PersonalDataExportModal.svelte';
 	import PersonalDataExportWatcher from './dataExport/PersonalDataExportWatcher.svelte';
+	import InvitationLetterModal from './invitationLetter/InvitationLetterModal.svelte';
+	import { fetchTeamAccess } from '#lib/api/teamAccess';
+	import { canManageParticipants } from '#lib/helpers/teamAccess';
+	import { errorToastMessage } from '#lib/utils/toast';
 
 	/** The menu of what can be done with the person, whatever tab is open. */
 	interface Props extends UserCardRoles {
@@ -57,6 +61,16 @@
 	// Data exports under GDPR Art. 15 are for system admins only (the API decides too)
 	const canExportData = (await getCurrentUser()).isAdmin;
 	let dataExportOpen = $state(false);
+
+	// Invitation letters for visa applications are participant care's (the API decides too)
+	const canIssueLetters = $derived(
+		isParticipant && canManageParticipants(await fetchTeamAccess(conferenceId))
+	);
+	let letterOpen = $state(false);
+	const closeFailedLetter = (error: unknown) => {
+		letterOpen = false;
+		toast.error(errorToastMessage(error));
+	};
 	/** The export just asked for, watched until it is done. */
 	let watchedExport = $state<string>();
 
@@ -201,6 +215,14 @@
 			</li>
 		{/if}
 		<ImpersonationEntry {userId} />
+		{#if canIssueLetters}
+			<li>
+				<button onclick={menuAction(() => (letterOpen = true))}>
+					<i aria-hidden="true" class="ph-duotone ph-envelope-simple-open"></i>
+					{m.invitationLetterMenuEntry()}
+				</button>
+			</li>
+		{/if}
 		<li>
 			<button onclick={menuAction(onEditNote)}>
 				<i aria-hidden="true" class="ph-duotone ph-note"></i>
@@ -264,6 +286,18 @@
 		/>
 	</div>
 </Modal>
+
+{#if letterOpen}
+	<!-- the dialog opens once what it offers has loaded; a failed load closes it again -->
+	<svelte:boundary onerror={closeFailedLetter}>
+		<InvitationLetterModal
+			bind:open={letterOpen}
+			{conferenceId}
+			{userId}
+			recipientName={badgeName}
+		/>
+	</svelte:boundary>
+{/if}
 
 {#if canExportData}
 	<PersonalDataExportModal
