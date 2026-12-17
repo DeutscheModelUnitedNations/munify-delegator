@@ -756,7 +756,7 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
   `website-screenshots.yml` captures the site's shots and records its clips
   (`bun run docs:screenshots marketing/`, `scripts/docs-screenshots/marketing.ts`, `clips.ts`,
   ffmpeg) and opens a PR there (`WEBSITE_SCREENSHOTS_TOKEN`).
-  Without a secret its step warns and is skipped.
+  Without a secret its step warns and is skipped. The same job announces the release in Slack (`scripts/release-summary/postToSlack.ts`, `slack.ts`, identical in CHASE and DELEGATOR): the incoming webhook `SLACK_RELEASE_WEBHOOK_URL` picks the channel, the variable `SLACK_RELEASE_LOCALE` (`de` default, `en`) the language; its button leads to the release on munify.cloud's news page (`#<app>-<version>`).
 
 ## Dev tooling
 
