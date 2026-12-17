@@ -144,7 +144,7 @@ What exactly was ticked and signed is beside it in the **Details of the agreemen
 So that you need not upload anything by hand:
 
 - **Watch a folder** (only shown in Chrome or Edge on a computer): pick the folder your scanner saves to. While the page is open, every new scan in it is taken in.
-- **Set up a scanner** (in your account under **Scanners**): make a login and enter it in your scanner, if it can upload over WebDAV. The device then sends the scans directly, even while nobody is signed in. If pages match nobody, you are notified. Make a login of its own for each device, so you can revoke each on its own. A login is yours and works for every conference whose participants you look after; you can scan pages of several conferences mixed. It expires after half a year unless you renew it.
+- **Set up a scanner** (in your account under **Scanners**): make a login and enter it in your scanner, if it can upload over WebDAV. The device then sends the scans directly, even while nobody is signed in. If pages match nobody, you are notified, and the pages wait under **Unmatched pages** on the same page for 30 days. Each shows why it matched nobody (no code recognised, or a code of another conference, for instance); you can open it and dismiss it once you have dealt with it. Make a login of its own for each device, so you can revoke each on its own. A login is yours and works for every conference whose participants you look after; you can scan pages of several conferences mixed. It expires after half a year unless you renew it.
 
 :::tip Readable scans
 Scan with at least 200 dpi and so that all four marks in the corners can be seen. With a phone's camera, switch the light on when it is dark.

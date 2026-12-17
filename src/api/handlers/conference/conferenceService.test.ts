@@ -93,7 +93,7 @@ vi.mock('#api/pubsub', () => ({
 }));
 vi.mock('#api/handlers/storedFile/storedFileService', () => ({ ensureUploadComplete: vi.fn() }));
 
-const { seedConference, updateConference } = await import('./conferenceService');
+const { offeredSeatsFrom, seedConference, updateConference } = await import('./conferenceService');
 
 const conference = {
 	title: 'MUN',
@@ -237,5 +237,33 @@ describe('updateConference', () => {
 			messagingEnabled: true
 		});
 		expect(stored.row).toMatchObject({ showCalendar: true, guidePublished: true });
+	});
+});
+
+describe('offeredSeatsFrom', () => {
+	test('counts the seats of nations, non-state actors and custom roles', () => {
+		expect(
+			offeredSeatsFrom({
+				nations: { roles: 30, seats: 120 },
+				roles: [
+					{ kind: 'NON_STATE_ACTOR', roles: 8, seats: 24 },
+					{ kind: 'CUSTOM', roles: 2, seats: 10 }
+				]
+			})
+		).toEqual({
+			total: 154,
+			nations: { roles: 30, seats: 120 },
+			nonStateActors: { roles: 8, seats: 24 },
+			customRoles: { roles: 2, seats: 10 }
+		});
+	});
+
+	test('counts a kind the conference does not offer as none', () => {
+		expect(offeredSeatsFrom({ nations: { roles: 0, seats: 0 }, roles: [] })).toEqual({
+			total: 0,
+			nations: { roles: 0, seats: 0 },
+			nonStateActors: { roles: 0, seats: 0 },
+			customRoles: { roles: 0, seats: 0 }
+		});
 	});
 });

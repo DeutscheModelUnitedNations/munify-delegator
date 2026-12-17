@@ -2498,6 +2498,7 @@ type Conference {
 
   """Get the resolutions related to this conference"""
   resolutions(limit: Int, offset: Int, orderBy: ResolutionOrderInputArgument, search: ResolutionSearchInputArgument, where: ResolutionWhereInputArgument): [Resolution!]!
+  reviewFeedbackSurvey: Boolean!
 
   """Get the conferenceRoles related to this conference"""
   roles(limit: Int, offset: Int, orderBy: ConferenceroleOrderInputArgument, search: ConferenceroleSearchInputArgument, where: ConferenceroleWhereInputArgument): [Conferencerole!]!
@@ -2544,7 +2545,7 @@ type Conference {
   totalParticipants: Int!
 
   """
-  Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every non-state actor its `seatAmount`.
+  Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every non-state actor and custom role its `seatAmount`.
   """
   totalSeats: Int!
   unlockPayments: Boolean!
@@ -2650,6 +2651,7 @@ input ConferenceOrderInputArgument {
   postalZip: SortingParameter
   qrCorporateDesign: SortingParameter
   registrationDeadlineGracePeriodMinutes: SortingParameter
+  reviewFeedbackSurvey: SortingParameter
   seriesId: SortingParameter
   showCalendar: SortingParameter
   startConference: SortingParameter
@@ -2800,6 +2802,7 @@ input ConferenceWhereInputArgument {
   qrCorporateDesign: BooleanWhereInputArgument
   registrationDeadlineGracePeriodMinutes: IntWhereInputArgument
   resolutions: ResolutionWhereInputArgument
+  reviewFeedbackSurvey: BooleanWhereInputArgument
   roles: ConferenceroleWhereInputArgument
   series: ConferenceseriesWhereInputArgument
   seriesId: IDWhereInputArgument
@@ -4741,6 +4744,20 @@ input GuidepageversionWhereInputArgument {
   year: IntWhereInputArgument
 }
 
+"""Where a review's author is with the survey below it."""
+enum HelpfulnessFeedbackState {
+  """
+  Not asked: the conference switched the survey off, or the review gave no feedback.
+  """
+  NOT_ASKED
+
+  """The author may rate it now."""
+  OPEN
+
+  """The author rated it; ratings are final."""
+  RATED
+}
+
 """
 A message participant care hid while the report was open, as the record keeps it: the text, who wrote it, who hid it and why.
 """
@@ -5149,6 +5166,11 @@ type Mutation {
     position: Int
     title: String!
   ): GuideOutlineDraftChange!
+
+  """
+  Adds why the review helped or not to a rating just given (`rateReview` answered its id): once, like the rating. CONFLICT when it has tags already.
+  """
+  addReviewFeedbackTags(feedbackId: ID!, reviewId: ID!, tags: [ReviewFeedbackTag!]!): Boolean!
 
   """
   Looks for groups of similar school names among the people of the conference's applications (participant care) and brings the suggestions in line with them: a group found again keeps its decision, groups no longer found are removed.
@@ -5892,9 +5914,19 @@ type Mutation {
   ): Boolean!
 
   """
+  Empties the caller's queue of pages that came to nobody; answers how many went.
+  """
+  dismissAllUnassignedScans: Int!
+
+  """
   Marks a suggested group of similar school names as no duplicates (participant care), so it is not suggested again.
   """
   dismissSchoolSuggestion(id: ID!): Boolean!
+
+  """
+  Removes a page from the caller's queue of pages that came to nobody. NOT_FOUND unless it is in it.
+  """
+  dismissUnassignedScan(id: ID!): Boolean!
 
   """
   Answers the question for everybody holding a seat who has not answered it yet, with an option that still has room, so the options fill up evenly. Returns how many answers it gave; whoever found no room is left out. Participant care only (NOT_FOUND otherwise).
@@ -6133,6 +6165,11 @@ type Mutation {
   Publishes a page's draft as a new version: participants of every conference its scope reaches read it from now on, where a sidebar names it. Read `guidePagePublishPreview` first and show it. An agenda item page renders its committee text (PDF) on publish; a failed render fails the publish. For whoever may change the page (NOT_FOUND otherwise).
   """
   publishGuidePage(id: ID!): Guidepage!
+
+  """
+  Rates how helpful a review of the caller's own paper was, 1 (not helpful) to 5 (very helpful). Stored anonymously, without the review, the paper or the author; final. Answers the rating's id, for `addReviewFeedbackTags`. NOT_FOUND unless the caller wrote the paper, FORBIDDEN while impersonating or for an AI assistant, CONFLICT when rated before, switched off or the review gave no feedback.
+  """
+  rateReview(rating: Int!, reviewId: ID!): ID!
 
   """
   Marks only some of the people a payment covers paid, as when a transfer brought less than the payment's amount: `paidFor` become DONE, everybody else the payment covers PENDING, to pay with a new reference. Naming everybody is `updatePaymentTransaction` with DONE. Participant care only; NOT_FOUND for a payment the caller may not update, INVALID_INPUT for an empty selection or somebody the payment does not cover.
@@ -7042,6 +7079,11 @@ type Mutation {
     registrationDeadlineGracePeriodMinutes: Int
 
     """
+    Whether the authors of papers are asked below each review how helpful it was (anonymous, `reviewFeedbackStatistics`).
+    """
+    reviewFeedbackSurvey: Boolean
+
+    """
     The conference series it belongs to (`conferenceSeriesList`); shared guide pages reach it only with one. `null` takes it out of its series. Project management only.
     """
     seriesId: ID
@@ -7548,6 +7590,15 @@ type MyScanners {
   allowed: Boolean!
 }
 
+"""The pages the caller's scanners delivered that came to nobody."""
+type MyUnassignedScans {
+  """The latest first."""
+  scans: [UnassignedScan!]!
+
+  """How many wait, also beyond those listed."""
+  total: Int!
+}
+
 """
 One table of the nametag handout: a run of consecutive letters of the nation names. Bins nobody is sent to have no range.
 """
@@ -7923,6 +7974,11 @@ type Paperreview {
   """Get the papers related to this paperReview"""
   duplicateOf(orderBy: PaperOrderInputArgument, where: PaperWhereInputArgument): Paper
   duplicateOfPaperId: ID
+
+  """
+  For the paper's author, in person: whether they are asked how helpful the review was (`rateReview`) or rated it already. Null for everybody else. Never the rating: that is stored without the review.
+  """
+  helpfulnessFeedback: HelpfulnessFeedbackState
   id: ID!
 
   """
@@ -9268,6 +9324,11 @@ type Query {
   mySupervisorSignupBlockers(conferenceId: ID!): [ApplicationBlocker!]!
 
   """
+  The pages the caller's scanners delivered that could not be kept as anybody's scan (no code read, a code of another conference, a person not taking part, unreadable), so they see what went wrong. Each is removed after 30 days, or once dismissed.
+  """
+  myUnassignedScans: MyUnassignedScans!
+
+  """
   The nations (named in the conference's language), non-state actors and roles sent to one bin, read when the team opens it. Participant care only (FORBIDDEN otherwise).
   """
   nametagBinGroups(
@@ -9391,6 +9452,11 @@ type Query {
     """Only the drafts of this paper."""
     paperId: ID
   ): [ReviewDraftInProgress!]!
+
+  """
+  How helpful the authors found the conference's reviews: overall figures, the spread between reviewers (nobody named), and breakdowns by outcome, paper type and week. For the team (FORBIDDEN otherwise), like the rest of the statistics.
+  """
+  reviewFeedbackStatistics(conferenceId: ID!): ReviewFeedbackStatistics!
 
   """
   Top ten reviewers of a conference, ranked by how often they got to a paper first, under anonymised names. For the paper team only (FORBIDDEN otherwise).
@@ -9740,6 +9806,107 @@ type ReviewDraftInProgress {
 
   """When the reviewer began the draft, cut to the full hour."""
   startedAt: DateTime!
+}
+
+"""Ratings grouped by one attribute: an outcome, a paper type or a week."""
+type ReviewFeedbackGroup {
+  average: Float
+
+  """Ratings in the group."""
+  count: Int!
+
+  """How many rated 1, 2, 3, 4 and 5."""
+  distribution: [Int!]
+
+  """
+  The outcome (paper status), the paper type, or the week (ISO date of its Monday).
+  """
+  label: String!
+
+  """
+  Whether average and distribution are given: from `minCount` ratings of two reviewers or more on, and only while the hidden groups together cannot be worked out from the rest.
+  """
+  shown: Boolean!
+}
+
+"""
+How far the reviewers' feedback differs in helpfulness, without naming anybody: over reviewers with at least `minRatings` ratings, shown from `minReviewers` such reviewers on.
+"""
+type ReviewFeedbackReviewerSpread {
+  """
+  How many reviewers' averages fall into each half point from 1 to 5 ([1, 1.5), [1.5, 2), …, [4.5, 5]).
+  """
+  averageHistogram: [Int!]
+
+  """Standard deviation of the reviewers' averages."""
+  averageSpread: Float
+  highestAverage: Float
+  lowestAverage: Float
+  minRatings: Int!
+  minReviewers: Int!
+
+  """
+  Share of the variance of the ratings that lies between reviewers (ICC(1), 0 to 1): near 0 the feedback is about equally helpful whoever wrote it.
+  """
+  reviewerEffect: Float
+
+  """Reviewers with at least `minRatings` ratings."""
+  reviewers: Int!
+  shown: Boolean!
+}
+
+"""
+How helpful the authors found the reviews of a conference: anonymous ratings (1-5) with optional tags. No figure names an author or a reviewer.
+"""
+type ReviewFeedbackStatistics {
+  average: Float
+  byOutcome: [ReviewFeedbackGroup!]!
+  byPaperType: [ReviewFeedbackGroup!]!
+  byWeek: [ReviewFeedbackGroup!]!
+  count: Int!
+  distribution: [Int!]
+  lowerQuartile: Float
+  median: Float
+
+  """Groups with fewer ratings show their size only."""
+  minCount: Int!
+
+  """
+  Reviews with feedback (accepted or changes requested) an author could rate.
+  """
+  rateableReviews: Int!
+
+  """
+  Of `rateableReviews`, the ones rated: the response rate. `count` can be higher, ratings outlive deleted papers.
+  """
+  ratedReviews: Int!
+  reviewerSpread: ReviewFeedbackReviewerSpread!
+
+  """Whether the figures are given: from `minCount` ratings on."""
+  shown: Boolean!
+  standardDeviation: Float
+
+  """
+  How often each tag was given, most first; empty while `shown` is false.
+  """
+  tags: [ReviewFeedbackTagCount!]!
+  upperQuartile: Float
+}
+
+"""Why a review helped or not, as its author tagged it after rating it."""
+enum ReviewFeedbackTag {
+  ACTIONABLE
+  CLEAR
+  ENCOURAGING
+  HARD_TO_UNDERSTAND
+  SPECIFIC
+  TOO_HARSH
+  TOO_SHORT
+}
+
+type ReviewFeedbackTagCount {
+  count: Int!
+  tag: ReviewFeedbackTag!
 }
 
 type ReviewedPaper {
@@ -10924,7 +11091,7 @@ type StatisticsResult {
   """
   registrationTimeline: [StatisticsResultRegistrationTimeline!]!
 
-  """Who got a role, among the registrations the filter selects."""
+  """Who got a role, among the applied registrations the filter selects."""
   roleBased: StatisticsResultRoleBased!
 
   """
@@ -10941,6 +11108,11 @@ type StatisticsResult {
   The schools of the delegation members and single participants the filter selects, most people first.
   """
   schoolStats: [StatisticsResultSchool!]!
+
+  """
+  The seats the conference offers, by kind of role. Live, not from the views; ignores the filter.
+  """
+  seats: StatisticsResultSeats!
 
   """
   The supervisors, accepted or not and attending or not. Ignores the filter.
@@ -11564,7 +11736,7 @@ type StatisticsResultRegistrationTimeline {
 }
 
 """
-Who got a role, among the registrations the filter selects. A side the filter excludes (with or without a role) is 0.
+Who got a role, among the applied registrations the filter selects. A side the filter excludes (with or without a role) is 0.
 """
 type StatisticsResultRoleBased {
   """
@@ -11572,7 +11744,7 @@ type StatisticsResultRoleBased {
   """
   delegationMembersWithCommittee: Int!
 
-  """Members of delegations with a nation or a non-state actor."""
+  """Members of applied delegations with a nation or a non-state actor."""
   delegationMembersWithRole: Int!
 
   """
@@ -11580,19 +11752,19 @@ type StatisticsResultRoleBased {
   """
   delegationMembersWithoutCommittee: Int!
 
-  """Members of delegations without a nation or non-state actor."""
+  """Members of applied delegations without a nation or non-state actor."""
   delegationMembersWithoutRole: Int!
 
-  """Delegations with a nation or a non-state actor."""
+  """Applied delegations with a nation or a non-state actor."""
   delegationsWithAssignment: Int!
 
-  """Delegations without a nation or non-state actor."""
+  """Applied delegations without a nation or non-state actor."""
   delegationsWithoutAssignment: Int!
 
-  """Single participants with a custom role."""
+  """Applied single participants with a custom role."""
   singleParticipantsWithRole: Int!
 
-  """Single participants without a custom role."""
+  """Applied single participants without a custom role."""
   singleParticipantsWithoutRole: Int!
 }
 
@@ -11696,6 +11868,34 @@ type StatisticsResultSchool {
 
   """The school's name; `Unknown` for people without one."""
   school: String!
+}
+
+"""
+The seats the conference offers, by kind of role. Live, and the same whatever the filter. Supervisors hold no seat.
+"""
+type StatisticsResultSeats {
+  """Custom roles for single participants; each seats its `seatAmount`."""
+  customRoles: StatisticsResultSeatsOfKind!
+
+  """
+  Nations seated in at least one committee; a nation seats `numOfSeatsPerDelegation` per committee.
+  """
+  nations: StatisticsResultSeatsOfKind!
+
+  """Non-state actors; each seats its `seatAmount`."""
+  nonStateActors: StatisticsResultSeatsOfKind!
+
+  """Every seat, of all kinds."""
+  total: Int!
+}
+
+"""The roles of one kind and how many people they seat."""
+type StatisticsResultSeatsOfKind {
+  """How many roles of this kind there are."""
+  roles: Int!
+
+  """How many people they seat together."""
+  seats: Int!
 }
 
 """
@@ -12236,6 +12436,11 @@ type Subscription {
   The caller's scanner logins, which scanners deliver postal registration scans with over WebDAV, into every conference whose participants they manage.
   """
   myScanners: MyScanners!
+
+  """
+  The pages the caller's scanners delivered that could not be kept as anybody's scan (no code read, a code of another conference, a person not taking part, unreadable), so they see what went wrong. Each is removed after 30 days, or once dismissed.
+  """
+  myUnassignedScans: MyUnassignedScans!
 
   """Get a single nation by ID"""
   nation(id: ID!): Nation!
@@ -13032,6 +13237,48 @@ enum TeamroleEnum {
   PROJECT_MANAGEMENT
   REVIEWER
   TEAM_COORDINATOR
+}
+
+"""
+A page one of the caller's scanners delivered that could not be kept as anybody's scan.
+"""
+type UnassignedScan {
+  """
+  The conference its code names, where it names one the caller delivers into.
+  """
+  conferenceTitle: String
+
+  """When it was taken in."""
+  createdAt: DateTime!
+
+  """When it is removed."""
+  expiresAt: DateTime!
+
+  """The delivered file it is a page of."""
+  fileName: String!
+  id: ID!
+  mimeType: String!
+
+  """Which page of the file, from 1."""
+  page: Int!
+  reason: UnassignedscanreasonEnum!
+
+  """What the scanner was called that delivered it."""
+  scanner: String!
+
+  """In bytes."""
+  size: Int!
+
+  """The page straight from the bucket."""
+  url: String!
+}
+
+enum UnassignedscanreasonEnum {
+  failed
+  noCode
+  notRegistered
+  otherCode
+  pageUnreadable
 }
 
 type UnlockedPieceData {

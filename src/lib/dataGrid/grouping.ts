@@ -1,3 +1,4 @@
+import { getLocale } from '#lib/paraglide/runtime';
 import { isGroupable, type ColumnMeta } from './columnTypes';
 import { dayOf } from './dateConditions';
 import type { DateBucket, GroupBy, GroupPath } from './stateSchema';
@@ -131,7 +132,7 @@ export function orderGroups({
 	};
 	const compare = (a: string, b: string) => {
 		const byRank = rank(a) - rank(b);
-		return byRank !== 0 ? byRank : a.localeCompare(b, undefined, { numeric: true });
+		return byRank !== 0 ? byRank : a.localeCompare(b, getLocale(), { numeric: true });
 	};
 	return [...groups].sort((a, b) => {
 		if (a.value === null || b.value === null) return a.value === null ? 1 : -1;

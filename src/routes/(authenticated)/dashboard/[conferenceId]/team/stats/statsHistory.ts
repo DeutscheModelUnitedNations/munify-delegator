@@ -38,14 +38,16 @@ function compactStats(stats: HistoryStats): HistoryStats {
 				}))
 			}
 		},
-		...(roleBased && {
-			roleBased: {
-				delegationMembersWithRole: roleBased.delegationMembersWithRole,
-				delegationMembersWithoutRole: roleBased.delegationMembersWithoutRole,
-				singleParticipantsWithRole: roleBased.singleParticipantsWithRole,
-				singleParticipantsWithoutRole: roleBased.singleParticipantsWithoutRole
-			}
-		}),
+		...(roleBased &&
+			stats.roleBasedAppliedOnly && {
+				roleBasedAppliedOnly: true,
+				roleBased: {
+					delegationMembersWithRole: roleBased.delegationMembersWithRole,
+					delegationMembersWithoutRole: roleBased.delegationMembersWithoutRole,
+					singleParticipantsWithRole: roleBased.singleParticipantsWithRole,
+					singleParticipantsWithoutRole: roleBased.singleParticipantsWithoutRole
+				}
+			}),
 		...(paperStats && {
 			paperStats: {
 				total: paperStats.total,
@@ -55,6 +57,11 @@ function compactStats(stats: HistoryStats): HistoryStats {
 			}
 		})
 	};
+}
+
+/** The role counts of a snapshot, when they can be compared with today's. */
+export function comparableRoleBased(stats: HistoryStats | undefined) {
+	return stats?.roleBasedAppliedOnly ? stats.roleBased : undefined;
 }
 
 /**

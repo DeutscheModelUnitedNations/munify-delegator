@@ -197,8 +197,9 @@ whose it is (`people.ts`, only signatures checked), keep it, name what came to n
   page's marks alone are far more ink than that allows (`pipeline/photos.test.ts`).
 - **Pages without a code are ignored**, as no documents, except where a person said whose the file is. Only a
   file without any is told of (`noCode`). So a page whose code cannot be read in a stack goes unnoticed.
-- **Pages that are nobody's are not stored**: of another conference, not registered, not readable. In the
-  browser they are listed and toasted; of a scanner's delivery its owner is notified (`SCAN_PROBLEM`, mail
+- **Pages that are nobody's are not stored** with anybody: of another conference, not registered, not
+  readable. In the browser they are listed and toasted. Of a scanner's delivery they go to its owner's queue
+  (below), with the pages without a code that are not empty, and the owner is notified (`SCAN_PROBLEM`, mail
   and Slack).
 
 ## Before it is sent (`#lib/components/postalGuide/`)
@@ -249,8 +250,9 @@ earlier report stays; documents that arrived are refused (CONFLICT) either way.
   what only it told (`detailsToForget`); what a person set stays, and so do the other statuses.
 - `applyPaperReadings` writes details and statuses together, under a lock on the participant row.
 
-The dev seed (`seed-dev/postalScans.ts`, `scannerAccesses.ts`) has scans and details in every state for the
-personas of the conferences with statuses, and scanner logins on profiles; it prints one that works. Its pages
+The dev seed (`seed-dev/postalScans.ts`, `scannerAccesses.ts`, `unassignedScans.ts`) has scans and details in
+every state for the personas of the conferences with statuses, scanner logins on profiles (it prints one that
+works), and a queue of pages that came to nobody, one per reason, on participant care's profile. Its pages
 are printed as the app prints them (marks, a code signed with `CERTIFICATE_SECRET` through `createCodeSigner`),
 filled in as planned and scanned a little crooked, so they read as real ones (`postalScans.test.ts`).
 
@@ -308,9 +310,24 @@ Taking a page in twice changes nothing. A revoked or expired login delivers noth
 taken in, as far as its owner's roles reach then. `scanTaskService.test.ts` checks the locks with
 `TEST_DATABASE_URL`, a migrated database, and is skipped without.
 
+**Pages that came to nobody wait in their owner's queue** (`unassigned_scan`, `#api/handlers/unassignedScan/`)
+for `UNASSIGNED_SCAN_DAYS` (30): no code read on a page that is not empty, a code of another conference or none
+of ours, a person not taking part, a page that could not be read, or one given up after its attempts. `finishPage`
+puts it there with the page's file in the transaction that marks the page done (`unassignedReasonOf`), so a
+page is queued once. A page kept for somebody (also with unreadable fields, or `differs`) does not go there,
+nor does a page that could not even be cut (there is no file). The owner sees the queue on
+`/my-account/scanners` (`myUnassignedScans`, live): each page with why, opened as a kept scan is, and dismissed
+one by one or all at once. Only the owner reads it, not a system admin (but by impersonating), and no AI
+assistant; the GDPR export lists the rows, never the pages. The `file-cleanup` job removes rows older than 30
+days, and their files with the other unused ones.
+
+Every delivery that queued pages tells its owner once, when it is finished, with the rest of its problems:
+pages without a code are told of there (`pageNoCode`) as well. The mail's button and the Slack link then lead
+to the queue instead of the postal registration (`scanNoticeUrl`, `#api/handlers/email/scanNotice`).
+
 **What waits is stored whole**, pages of nobody included, and nobody reads it. The file itself is no `stored_file`;
-`file-cleanup` knows it by its delivery. Its pages are: the one that is kept becomes the scan, the others are
-removed by `file-cleanup` once a day old.
+`file-cleanup` knows it by its delivery. Its pages are: the one that is kept becomes the scan, one that came to
+nobody waits in the queue, the others are removed by `file-cleanup` once a day old.
 
 ### Deployment
 

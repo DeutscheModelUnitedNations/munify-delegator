@@ -60,6 +60,7 @@
 					}))
 				}
 			},
+			roleBasedAppliedOnly: true,
 			roleBased: {
 				delegationMembersWithRole: roleBased.delegationMembersWithRole,
 				delegationMembersWithoutRole: roleBased.delegationMembersWithoutRole,

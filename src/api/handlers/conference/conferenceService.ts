@@ -12,6 +12,7 @@ import { apiError } from '#api/services/errors';
 import { isPhosphorIcon } from '#api/services/iconName';
 import { documentLayoutSchema, type LayoutDocument } from '#lib/helpers/documentLayout';
 import { jsonDocument } from '#api/services/argSchemas';
+import { announceReviewsOfConference } from '#api/handlers/reviewFeedback/reviewFeedbackService';
 import { z } from 'zod';
 import {
 	newlyUnmetFeatures,
@@ -75,31 +76,75 @@ export function countWaitingList(conferenceId: string) {
 	);
 }
 
+/** How many roles of one kind a conference offers and how many people they seat. */
+export type OfferedSeatsOfKind = { roles: number; seats: number };
+
 /**
- * Seats on offer: every nation of a committee is worth its `numOfSeatsPerDelegation`, every
- * non-state actor its `seatAmount`.
+ * The seats on offer by kind of role, and their total. Counts like `roleSeats`
+ * (`#lib/helpers/conferenceRole`), the same seats the participants get: a nation sits in its
+ * committees, one seat per `numOfSeatsPerDelegation`, and only nations seated in a committee count;
+ * a non-state actor or custom role seats its `seatAmount`.
  */
-export async function countOfferedSeats(conferenceId: string) {
+export function offeredSeatsFrom({
+	nations,
+	roles
+}: {
+	nations: OfferedSeatsOfKind;
+	roles: readonly ({ kind: 'NATION' | 'NON_STATE_ACTOR' | 'CUSTOM' } & OfferedSeatsOfKind)[];
+}) {
+	const ofKind = (kind: 'NON_STATE_ACTOR' | 'CUSTOM') =>
+		roles
+			.filter((row) => row.kind === kind)
+			.reduce((sum, row) => ({ roles: sum.roles + row.roles, seats: sum.seats + row.seats }), {
+				roles: 0,
+				seats: 0
+			});
+	const nonStateActors = ofKind('NON_STATE_ACTOR');
+	const customRoles = ofKind('CUSTOM');
+	return {
+		total: nations.seats + nonStateActors.seats + customRoles.seats,
+		nations,
+		nonStateActors,
+		customRoles
+	};
+}
+
+/** The seats a conference offers, by kind of role (see `offeredSeatsFrom`). */
+export async function offeredSeatsOf(conferenceId: string) {
+	const count = sql<number>`count(*)`.mapWith(Number);
 	const seatSum = (column: AnyPgColumn) => sql<number>`coalesce(sum(${column}), 0)`.mapWith(Number);
 
-	const [[committeeSeats], [nsaSeats]] = await Promise.all([
+	const [[nations], roles] = await Promise.all([
 		db
-			.select({ seats: seatSum(schema.committee.numOfSeatsPerDelegation) })
+			.select({
+				roles: sql<number>`count(distinct ${schema.committeeToRole.b})`.mapWith(Number),
+				seats: seatSum(schema.committee.numOfSeatsPerDelegation)
+			})
 			.from(schema.committeeToRole)
 			.innerJoin(schema.committee, eq(schema.committeeToRole.a, schema.committee.id))
 			.where(whereRows({ table: schema.committee, filter: { conferenceId } })),
 		db
-			.select({ seats: seatSum(schema.conferenceRole.seatAmount) })
+			.select({
+				kind: schema.conferenceRole.kind,
+				roles: count,
+				seats: seatSum(schema.conferenceRole.seatAmount)
+			})
 			.from(schema.conferenceRole)
 			.where(
 				whereRows({
 					table: schema.conferenceRole,
-					filter: { conferenceId, kind: 'NON_STATE_ACTOR' }
+					filter: { conferenceId, kind: { in: ['NON_STATE_ACTOR', 'CUSTOM'] } }
 				})
 			)
+			.groupBy(schema.conferenceRole.kind)
 	]);
 
-	return committeeSeats.seats + nsaSeats.seats;
+	return offeredSeatsFrom({ nations, roles });
+}
+
+/** Every seat on offer, of nations, non-state actors and custom roles alike. */
+export async function countOfferedSeats(conferenceId: string) {
+	return (await offeredSeatsOf(conferenceId)).total;
 }
 
 type ConferenceInsert = typeof schema.conference.$inferInsert;
@@ -180,6 +225,7 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 				nsaWorkingPapers: nullToUndefined(args.nsaWorkingPapers),
 				nationPositionPapers: nullToUndefined(args.nationPositionPapers),
 				nationWorkingPapers: nullToUndefined(args.nationWorkingPapers),
+				reviewFeedbackSurvey: nullToUndefined(args.reviewFeedbackSurvey),
 				showCalendar: nullToUndefined(args.showCalendar),
 				messagingEnabled: nullToUndefined(args.messagingEnabled),
 				groupChatsEnabled: nullToUndefined(args.groupChatsEnabled),
@@ -254,6 +300,8 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 	});
 	conferencePubsub.updated(args.id);
 	if (args.assignmentReleased !== undefined) await announceReleaseVisibility(args.id);
+	// whether authors are asked below each review (`Paperreview.helpfulnessFeedback`)
+	if (typeof args.reviewFeedbackSurvey === 'boolean') await announceReviewsOfConference(args.id);
 }
 
 /** The conference columns the feature switches and their requirements are decided on. */
@@ -265,6 +313,7 @@ const featureColumns = {
 	messagingEnabled: schema.conference.messagingEnabled,
 	groupChatsEnabled: schema.conference.groupChatsEnabled,
 	guidePublished: schema.conference.guidePublished,
+	reviewFeedbackSurvey: schema.conference.reviewFeedbackSurvey,
 	feeAmount: schema.conference.feeAmount,
 	currency: schema.conference.currency,
 	bankAccountHolder: schema.conference.bankAccountHolder,
@@ -321,7 +370,8 @@ function featureState({ row, content }: { row: FeatureRow; content: ConferenceFe
 		showCalendar: row.showCalendar,
 		messagingEnabled: row.messagingEnabled,
 		groupChatsEnabled: row.groupChatsEnabled,
-		guidePublished: row.guidePublished
+		guidePublished: row.guidePublished,
+		reviewFeedbackSurvey: row.reviewFeedbackSurvey
 	};
 	const facts: ConferenceFeatureFacts = {
 		...content,

@@ -9,7 +9,8 @@ const FEATURE_LABELS: Record<ConferenceFeature, () => string> = {
 	showCalendar: m.featureCalendar,
 	messagingEnabled: m.featureMessaging,
 	groupChatsEnabled: m.featureGroupChats,
-	guidePublished: m.featureGuide
+	guidePublished: m.featureGuide,
+	reviewFeedbackSurvey: m.featureReviewFeedback
 };
 
 const REQUIREMENT_LABELS: Record<FeatureRequirement, () => string> = {

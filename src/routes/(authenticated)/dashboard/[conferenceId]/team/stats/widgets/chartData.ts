@@ -70,22 +70,58 @@ export function ageChartSeries(age: Maybe<AgeStats>) {
 export const acceptedOf = (roleBased: RoleCounts) =>
 	roleBased.delegationMembersWithRole + roleBased.singleParticipantsWithRole;
 
-/** Everyone who applied but got no seat or role. */
+/** Everyone who applied but got no seat or role (yet). */
 export const rejectedOf = (roleBased: RoleCounts) =>
 	roleBased.delegationMembersWithoutRole + roleBased.singleParticipantsWithoutRole;
 
+/**
+ * The names of the two sides of the role split. Until the assignment is released nobody has been
+ * accepted or rejected, applications just have a role or not yet.
+ */
+export function roleSplitLabels(assignmentReleased: boolean) {
+	return assignmentReleased
+		? { withRole: m.statsFilterAccepted(), withoutRole: m.statsFilterRejected() }
+		: { withRole: m.statsWithRole(), withoutRole: m.statsWithoutRole() };
+}
+
 /** Accepted, rejected and not applied, for the stacked bar of the registration widget. */
-export function acceptanceChartData(
-	stats: Maybe<{ registered?: Maybe<{ notApplied: number }>; roleBased?: Maybe<RoleCounts> }>
-) {
+export function acceptanceChartData({
+	stats,
+	assignmentReleased
+}: {
+	stats: Maybe<{ registered?: Maybe<{ notApplied: number }>; roleBased?: Maybe<RoleCounts> }>;
+	assignmentReleased: boolean;
+}) {
 	const registered = stats?.registered;
 	const roleBased = stats?.roleBased;
 	if (!registered || !roleBased) return [];
+	const labels = roleSplitLabels(assignmentReleased);
 	return [
-		{ name: m.statsFilterAccepted(), value: acceptedOf(roleBased), color: '#10b981' }, // emerald/success
-		{ name: m.statsFilterRejected(), value: rejectedOf(roleBased), color: '#f59e0b' }, // amber/warning
+		{ name: labels.withRole, value: acceptedOf(roleBased), color: '#10b981' }, // emerald/success
+		{ name: labels.withoutRole, value: rejectedOf(roleBased), color: '#f59e0b' }, // amber/warning
 		{ name: m.registrationNotApplied(), value: registered.notApplied, color: '#6b7280' } // gray
 	];
+}
+
+/** The roles of one kind and the people they seat, as the statistics' `seats` block gives them. */
+type SeatsOfKind = { roles: number; seats: number };
+
+/** The seats of nations, non-state actors and custom roles, for the stacked bar of the seats widget. */
+export function seatCompositionChartData(seats: {
+	nations: SeatsOfKind;
+	nonStateActors: SeatsOfKind;
+	customRoles: SeatsOfKind;
+}) {
+	return [
+		{ name: m.statsSeatsNations(), value: seats.nations.seats, color: '#3b82f6' }, // blue
+		{ name: m.statsSeatsNonStateActors(), value: seats.nonStateActors.seats, color: '#8b5cf6' }, // violet
+		{ name: m.statsSeatsCustomRoles(), value: seats.customRoles.seats, color: '#10b981' } // emerald
+	].filter((part) => part.value > 0);
+}
+
+/** How many submitted applications there are per seat, to one decimal; none without seats. */
+export function applicationsPerSeat({ submitted, seats }: { submitted: number; seats: number }) {
+	return seats > 0 ? Math.round((submitted / seats) * 10) / 10 : undefined;
 }
 
 type FilteredValue = (args: {

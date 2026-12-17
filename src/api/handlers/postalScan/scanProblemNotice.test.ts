@@ -81,3 +81,21 @@ describe('tellScanProblems', () => {
 		expect(mailed()).toEqual([['in-a', 1]]);
 	});
 });
+
+describe('the notice', () => {
+	const noticeOf = () => sendScanProblemEmail.mock.calls[0]?.[0].notice;
+
+	test('leads to the queue where pages of it wait there', async () => {
+		await tell(problem({ page: 1, of: 'a' }));
+		expect(noticeOf()).toMatchObject({ queued: true });
+	});
+
+	test('leads to scanning again where every page was kept for somebody', async () => {
+		await tellScanProblems({
+			problems: [{ file: 's.pdf', pages: [1], reason: 'unreadable', conferenceId: 'a' }],
+			scanner: 'Copier',
+			conferences
+		});
+		expect(noticeOf()).toMatchObject({ queued: false });
+	});
+});

@@ -15,6 +15,13 @@ import {
 /** When pages are still worked on: looked at again then, though the last of them says so. */
 const LOOK_AGAIN_MS = 60_000;
 
+/**
+ * A page without a code is no document where a person drops a file, but a scanner's owner finds it in their
+ * queue, so they hear of it.
+ */
+const toldOfDelivery = (result: PageResult): PageResult =>
+	result.ignored === 'noCode' ? { page: result.page, problem: { reason: 'pageNoCode' } } : result;
+
 /** What there is to tell of a file: of its splitting (page 0) as a whole, and of its pages. */
 export function problemsOfDelivery({
 	file,
@@ -24,7 +31,7 @@ export function problemsOfDelivery({
 	results: readonly PageResult[];
 }): ScanProblem[] {
 	const split = results.find(({ page }) => page === 0)?.problem;
-	const pages = results.filter(({ page }) => page > 0);
+	const pages = results.filter(({ page }) => page > 0).map(toldOfDelivery);
 	return [...problemsOfPages({ file, pages }), ...(split ? [{ file, pages: [], ...split }] : [])];
 }
 

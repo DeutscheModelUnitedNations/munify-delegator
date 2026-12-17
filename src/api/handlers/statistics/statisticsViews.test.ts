@@ -173,6 +173,23 @@ describe('roleBasedOf', () => {
 		});
 	});
 
+	test('counts applied registrations only', () => {
+		const withUnapplied = [
+			...people,
+			person({ applied: false, hasRole: false, count: 5 }),
+			person({ kind: 'SINGLE_PARTICIPANT', applied: false, hasRole: false, count: 7 })
+		];
+		const unappliedDelegations = [...rows, delegations({ applied: false, delegations: 3 })];
+		const stats = roleBasedOf({
+			people: withUnapplied,
+			delegations: unappliedDelegations,
+			filter: 'ALL'
+		});
+		expect(stats.delegationMembersWithoutRole).toBe(2);
+		expect(stats.singleParticipantsWithoutRole).toBe(0);
+		expect(stats.delegationsWithoutAssignment).toBe(1);
+	});
+
 	test('leaves the side a filter excludes at zero', () => {
 		const stats = roleBasedOf({ people, delegations: rows, filter: 'APPLIED_WITH_ROLE' });
 		expect(stats.delegationMembersWithoutRole).toBe(0);

@@ -44,6 +44,8 @@ Links listet die Navigation jede Seite, die du mit deiner Rolle öffnen darfst. 
 
 Darunter startet **Tour starten** eine geführte Tour durch die Seite, auf der du gerade bist. Sie zeigt dir der Reihe nach, wofür die Seite da ist und wie ihre Teile funktionieren. Fast jede Seite des Teams hat eine. Dieselbe Tour startest du auch über das Fragezeichen in der Kopfzeile.
 
+Mit dem Knopf oben rechts in der Navigation, der beim Darüberfahren erscheint, klappst du sie zu einer schmalen Leiste mit den Symbolen ein; die Gruppen sind dann dünne Linien. Fährst du mit der Maus darüber (auf Touchgeräten: antippen), klappt sie über der Seite wieder ganz auf und beim Verlassen zurück. Die Einträge bleiben dabei auf derselben Höhe. Die Stecknadel im aufgeklappten Zustand hält sie wieder dauerhaft offen. Die Wahl merkt sich dein Browser; ohne Wahl startet sie auf schmalen oder niedrigen Bildschirmen (etwa einem quer gehaltenen Handy) eingeklappt.
+
 Drei Einträge machen mit einem Punkt auf sich aufmerksam: **Nachrichten**, wenn ein Postfach, das du betreust, ungelesene Nachrichten hat oder ein gemeldeter Chat auf die Teilnehmendenbetreuung wartet, **Plausibilität**, solange mögliche Doppelkonten auf eine Entscheidung warten, und **Schulen**, solange vorgeschlagene Schulzusammenführungen offen sind.
 
 Was du siehst, hängt nur von deiner Rolle in **dieser** Konferenz ab. Eine Rolle in einer anderen Konferenz zählt hier nicht. Eine Seite, die du nicht öffnen darfst, fehlt in der Navigation und antwortet mit **Hier hast du keinen Zugriff**, auch wenn du ihre Adresse direkt aufrufst. Administrator\*innen des Systems dürfen jede Seite öffnen, auch ohne Platz im Team.

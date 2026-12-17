@@ -23,7 +23,8 @@ import {
 	renderPaperSubmittedEmail,
 	type SubmittedPaper
 } from '#api/handlers/email/paperSubmittedEmail';
-import { renderScanProblemEmail, sampleScanProblem } from '#api/handlers/email/scanProblemEmail';
+import { renderScanProblemEmail } from '#api/handlers/email/scanProblemEmail';
+import { sampleScanProblem } from '#api/handlers/email/scanNotice';
 import { workspaceOfConference } from './notificationStore';
 import { sendSlackTo } from './notificationService';
 import {

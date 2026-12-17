@@ -28,12 +28,10 @@
 
 	const series = $derived([
 		{
-			name: m.registrationsTotal(),
+			// Supervisors have their own line, as in every other total of registrations
+			name: m.statsApplicationsTotal(),
 			data: registrationTimeline.map(
-				(entry) =>
-					entry.cumulativeDelegationMembers +
-					entry.cumulativeSingleParticipants +
-					entry.cumulativeSupervisors
+				(entry) => entry.cumulativeDelegationMembers + entry.cumulativeSingleParticipants
 			),
 			smooth: true,
 			areaStyle: true,

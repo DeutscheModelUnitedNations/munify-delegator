@@ -54,7 +54,9 @@ DELEGATOR knows no deadline for papers. Tell participants yourself and close sub
 
 ## The team view {#team-view}
 
-At the top is the **Paper Status Overview**: how many papers are submitted, revised, sent back for revisions and accepted, and under **Your Review Stats** your own **First Reviews** and **Follow-up Reviews**. Next to it are **Focus Mode** and **Manage Snippets**. If you already reviewed papers in this conference, **Papers you reviewed** follows (see [Papers you reviewed](#reviewed-by-me)).
+On your first visit, the hint **New to the paper hub?** sits above everything: **Start tour** walks you through the team view, **Notification settings** opens your [notifications](./communication#notifications), where you [follow agenda items](./communication#follow-agenda-items). The cross hides it; your browser remembers that for every conference. The tour ends with the same pointer to the notifications.
+
+Below it is the **Paper Status Overview**: how many papers are submitted, revised, sent back for revisions and accepted, and under **Your Review Stats** your own **First Reviews** and **Follow-up Reviews**. Next to it are **Focus Mode** and **Manage Snippets**. If you already reviewed papers in this conference, **Papers you reviewed** follows (see [Papers you reviewed](#reviewed-by-me)).
 
 Below, you choose between **Papers**, **Flag Collection**, **Reviewer Leaderboard** and **Detailed Paper Statistics**.
 
@@ -89,12 +91,12 @@ In front of every agenda item is a button the team uses to agree where reviewers
 
 1. Open the paper from the list. At the top are the delegation, status, type, version and the dates it was created and submitted. Next to them you see which of the author's conferences this is (**First conference**, **Conference no. 3**). Earlier conferences count where they held a seat. It helps you pitch your review.
 2. Read the text. If the topic has **points for discussion**, they stand above the paper: what papers on this topic should answer; the delegation sees the same points. When you select a passage, **Quote** inserts it into your review as a quote. Next to every quote, **Find in paper** jumps back to the passage in the paper.
-3. Write your comments under **Add Review**. Nothing can be submitted without comments (**Review comments are required**). Insert [snippets](#snippets) through the bookmark in the toolbar or by typing `/` and the name. In long comments the toolbar stays at the top while you scroll.
+3. Write your comments under **Add Review**. Nothing can be submitted without comments (**Review comments are required**). Insert [snippets](#snippets) through the bookmark in the toolbar or by typing `/` and the name. In long comments the toolbar stays at the top while you scroll. Once the paper is **Accepted**, the form is folded away so that no review goes out by mistake; **Write a new review** opens it. If you already have a draft, it is open right away.
 4. Under **New Status**, choose either **Revisions requested** or **Accepted**. If the paper should not be reviewed at all, take the ban sign to their right (see [No review](#no-review)).
 5. If your name should not appear on the review, switch on **Publish anonymously** and pick **Secretariat**, **Research Service** or **Custom name**. With **Custom name** you enter the name the review appears under. Your browser remembers the choice.
 6. Click **Submit Review** and confirm in the **Confirm Review Submission** window.
 
-The page then scrolls up to the top of the form and says **Your review was saved successfully** there. If another paper of the same agenda item is waiting for a review, **Continue reviewing and jump to next paper** takes you there. Papers an AI assistant drafted your review for come first, then papers without any review, then revised ones; within each group the one left untouched the longest. Otherwise it says **You have reviewed all open papers in this topic.** If there is a button to the next paper, it already has the focus, so Enter takes you straight on. Otherwise the focus is on the message.
+The page then scrolls up to the top of the form and says **Your review was saved successfully** there. If another paper of the same agenda item is waiting for a review, **Continue reviewing and jump to next paper** takes you there. Papers an AI assistant drafted your review for come first, then papers without any review, then revised ones; within each group the one left untouched the longest. Otherwise it says **You have reviewed all open papers in this topic.** If there is a button to the next paper, it already has the focus, so Enter takes you straight on. Otherwise the focus is on the message. The form itself is folded away afterwards so that no second review goes out by mistake; **Send another review** opens it again. If you typed while the review was on its way, it stays open.
 
 After your very first review, a hint below that message says that you will hear when the paper changes, and links to your notification settings (see [Papers you reviewed](./communication#reviewed-papers)). It shows only once.
 
@@ -198,6 +200,16 @@ An [AI assistant](./ai-access#review-snippets) reads your snippets only if you a
 - **Flag Collection:** every nation and every non-state actor a delegation holds is a flag made of puzzle pieces, once the assignment is released. Roles nobody holds have no flag. A nation has one piece per agenda item of its committees. A non-state actor has three: its introduction paper and the first two other papers to get a review. A piece is unlocked when a paper for it is submitted and found once it has a review; drafts do not count. If your review uncovers a new piece, DELEGATOR shows you the piece found. The most complete flags come first. You can filter by **All**, **Incomplete**, **Unlocked** and **Complete**.
 - **Reviewer Leaderboard:** the ten people who most often reviewed a paper first, under made-up names. Your own row is marked **You**.
 - **Detailed Paper Statistics:** the papers by status, type and committee, the review progress and the acceptance rate. Below, **Papers over time by committee** shows in 3D where each committee's papers stood week by week: committees along the front, weeks going back, stacked by status. Yellow is what still waits for feedback. **Show as table** gives the figures of all committees per week.
+
+### How helpful is the feedback? {#review-feedback}
+
+Below every review, its author is asked in one click how helpful it was (1 to 5, then optionally reasons). The results are under **Statistics → Papers → How helpful is the feedback?** for the whole team:
+
+- **Overview**: average, median, standard deviation (how widely the ratings vary) and the middle 50 % of the ratings, plus how many reviews were rated. Below it the distribution of the ratings and the reasons given.
+- **Differences between reviewers**: whether the feedback is about equally helpful whoever writes it. It counts reviewers with at least three ratings and appears once there are three of them: the spread and range of their averages, a histogram of the averages and the **reviewer effect**, the share of the differences between ratings that comes from who wrote the review. No reviewer is named.
+- **Breakdowns** by the review's outcome, paper type and week.
+
+The ratings are anonymous: they are stored without the review, the paper or the author. Groups with fewer than three ratings show only their size, and a breakdown shows no average where it would let a hidden group be worked out. The switch **Rate feedback** under **Settings → Status & features** turns the question off.
 
 ## Exporting {#export}
 

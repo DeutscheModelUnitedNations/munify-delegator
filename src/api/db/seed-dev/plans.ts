@@ -69,6 +69,11 @@ export interface ConferencePlan {
 		 * statistics' messages section has numbers worth reading.
 		 */
 		messageVolume?: boolean;
+		/**
+		 * Reviewed crowd papers and their authors' ratings of the reviews, the persona's first
+		 * review rated and its second still open (`seed-dev/reviewFeedback.ts`).
+		 */
+		reviewFeedback?: boolean;
 	};
 	/** How much anonymous crowd to add around the personas. */
 	crowd: {
@@ -182,7 +187,7 @@ export const conferencePlans: ConferencePlan[] = [
 	{
 		key: 'preparation',
 		summary:
-			'PREPARATION: payments, postal and papers unlocked, payment and postal deadlines ahead, scans of the paper from every source with their details (complete, unsigned, unclear, unreadable); surveys, invitations, waiting list (vacancies), email log',
+			"PREPARATION: payments, postal and papers unlocked, payment and postal deadlines ahead, scans of the paper from every source with their details (complete, unsigned, unclear, unreadable); surveys, invitations, waiting list (vacancies), email log; reviewed crowd papers with their authors' ratings of the reviews",
 		conference: {
 			title: 'Seed 5 · Preparation',
 			messagingEnabled: true,
@@ -219,7 +224,8 @@ export const conferencePlans: ConferencePlan[] = [
 			participantStatus: true,
 			waitingList: 'VACANCIES',
 			invitations: true,
-			emails: true
+			emails: true,
+			reviewFeedback: true
 		},
 		crowd: { ...fullCrowd, bulk: { delegations: 8000, singles: 1000, supervisors: 2000 } }
 	},

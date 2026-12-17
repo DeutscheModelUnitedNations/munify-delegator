@@ -4,6 +4,7 @@ import { storageConfig } from './config';
 import { db, schema } from './db';
 import { DEFAULT_GRACE_HOURS, fileReferenceColumns, orphanedObjectKeys } from './fileReferences';
 import { logger } from '#lib/logger';
+import { UNASSIGNED_SCAN_DAYS } from '#lib/paperScan/limits';
 
 /** Files per page. */
 const BATCH = 500;
@@ -13,19 +14,21 @@ const file = schema.storedFile;
 /**
  * Deletes the files nothing points at any more, older than `graceHours`: uploads never claimed,
  * files replaced by a new upload, and the files of deleted rows. Before, the archives of personal
- * data exports whose time is up are let go of, so they go with them. Then the bucket is swept for
- * objects without a row.
+ * data exports whose time is up are let go of, and the pages that waited in a scanner owner's queue
+ * for `UNASSIGNED_SCAN_DAYS`, so their files go with them. Then the bucket is swept for objects
+ * without a row.
  *
- * With `dryRun` it only counts. Returns the number of expired exports, files and orphaned objects
- * removed.
+ * With `dryRun` it only counts. Returns the number of expired exports, expired queued pages, files and
+ * orphaned objects removed.
  */
 export async function runFileCleanup(
 	options: { graceHours?: number; dryRun?: boolean; now?: Date } = {}
-): Promise<{ expiredExports: number; files: number; orphans: number }> {
+): Promise<{ expiredExports: number; expiredScans: number; files: number; orphans: number }> {
 	const { graceHours = DEFAULT_GRACE_HOURS, dryRun = false, now = new Date() } = options;
 	const cutoff = new Date(now.getTime() - graceHours * 60 * 60 * 1000);
 	const storage = createStorage(storageConfig());
 	const expiredExports = await expireDataExports({ now, dryRun });
+	const expiredScans = await expireUnassignedScans({ now, dryRun });
 	const unused = unusedSince(cutoff);
 
 	const files = dryRun ? await db.$count(file, unused) : await deleteFiles({ storage, unused });
@@ -34,10 +37,28 @@ export async function runFileCleanup(
 
 	logger.info(dryRun ? 'Would delete unused files (dry run)' : 'Deleted unused files', {
 		expiredExports,
+		expiredScans,
 		files,
 		orphans: orphans.length
 	});
-	return { expiredExports, files, orphans: orphans.length };
+	return { expiredExports, expiredScans, files, orphans: orphans.length };
+}
+
+const unassignedScan = schema.unassignedScan;
+
+/**
+ * Removes the pages that waited in a scanner owner's queue for `UNASSIGNED_SCAN_DAYS`: their files,
+ * which nothing points at any more then, are deleted with the other unused files. With `dryRun` it
+ * only counts them.
+ */
+async function expireUnassignedScans({ now, dryRun }: { now: Date; dryRun: boolean }) {
+	const due = lte(
+		unassignedScan.createdAt,
+		new Date(now.getTime() - UNASSIGNED_SCAN_DAYS * 24 * 60 * 60 * 1000)
+	);
+	if (dryRun) return db.$count(unassignedScan, due);
+	const expired = await db.delete(unassignedScan).where(due).returning({ id: unassignedScan.id });
+	return expired.length;
 }
 
 const dataExport = schema.personalDataExport;

@@ -77,6 +77,7 @@ describe('runFileCleanup', () => {
 
 		await expect(runFileCleanup({ now })).resolves.toEqual({
 			expiredExports: 0,
+			expiredScans: 0,
 			files: 1,
 			orphans: 1
 		});
@@ -101,7 +102,7 @@ describe('runFileCleanup', () => {
 
 		await expect(runFileCleanup({ now })).rejects.toThrow('bucket down');
 		const texts = statements.map(({ text }) => text);
-		expect(texts.some((text) => text.startsWith('delete from'))).toBe(false);
+		expect(texts.some((text) => text.startsWith('delete from "stored_file"'))).toBe(false);
 		expect(texts).toContain('rollback');
 	});
 
@@ -110,7 +111,7 @@ describe('runFileCleanup', () => {
 
 		const result = await runFileCleanup({ now, dryRun: true });
 
-		expect(result).toEqual({ expiredExports: 2, files: 2, orphans: 2 });
+		expect(result).toEqual({ expiredExports: 2, expiredScans: 2, files: 2, orphans: 2 });
 		expect(storage.delete).not.toHaveBeenCalled();
 		expect(statements.some(({ text }) => text.startsWith('delete'))).toBe(false);
 	});
@@ -131,6 +132,23 @@ describe('expiring data exports', () => {
 		expect(expire.text).toContain('"file_id" = $');
 		expect(expire.params).toEqual(expect.arrayContaining(['EXPIRED', null, 'READY']));
 		// the files go in the same run: the collection of unused files comes after
+		const collect = statements.findIndex(({ text }) => / for update$/.test(text));
+		expect(collect).toBeGreaterThan(index);
+	});
+});
+
+describe('expiring unassigned scans', () => {
+	test('removes the pages that waited 30 days, before collecting unused files', async () => {
+		respond = ({ text }) => (text.startsWith('delete from "unassigned_scan"') ? [['s1']] : []);
+
+		const result = await runFileCleanup({ now });
+
+		expect(result.expiredScans).toBe(1);
+		const index = statements.findIndex(({ text }) =>
+			text.startsWith('delete from "unassigned_scan"')
+		);
+		expect(statements[index].text).toContain('"created_at" <= $');
+		expect(statements[index].params).toEqual(['2026-10-31T00:00:00.000Z']);
 		const collect = statements.findIndex(({ text }) => / for update$/.test(text));
 		expect(collect).toBeGreaterThan(index);
 	});

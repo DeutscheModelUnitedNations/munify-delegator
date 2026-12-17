@@ -50,7 +50,9 @@ export {
 	scannerAccess,
 	scanDelivery,
 	scanTaskKind,
-	scanTask
+	scanTask,
+	unassignedScanReason,
+	unassignedScan
 } from './postal';
 export {
 	delegation,
@@ -94,6 +96,9 @@ export {
 	paperReview,
 	paperReviewDraftOrigin,
 	paperReviewDraft,
+	reviewFeedbackTag,
+	reviewFeedback,
+	reviewFeedbackReceipt,
 	reviewerSnippet,
 	resolution
 } from './papers';

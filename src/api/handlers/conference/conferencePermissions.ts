@@ -121,6 +121,7 @@ const CONFERENCE_CONTENT_ARGS: readonly string[] = [
 	'nsaWorkingPapers',
 	'nationPositionPapers',
 	'nationWorkingPapers',
+	'reviewFeedbackSurvey',
 	'showCalendar',
 	'messagingEnabled',
 	'groupChatsEnabled',

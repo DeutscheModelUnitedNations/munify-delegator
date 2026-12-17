@@ -39,7 +39,7 @@ Links like `/registration/<id>/create-delegation`, or a join link with a code, s
 ## Creating a delegation {#creating-a-delegation}
 
 1. Choose **Create delegation**. The **Info** step briefly explains what that means: you apply together, you become the head delegate and invite the others with a code. If you are on your own or only want to supervise, you can switch straight to **Individual application** or **Apply as Supervisor** from here. Otherwise click **Next**.
-2. **School:** Pick your school from the suggestions or type its full name. You may also leave the field empty.
+2. **School:** Pick your school from the suggestions or type its full name with its town (say “Laborschule Bielefeld”: many school names exist more than once). You may also leave the field empty.
 3. **Motivation:** Why is your delegation applying to the conference? Also explain why you want to represent the states or roles you wish for.
 4. **Experience:** How much experience do you have with simulation games like Model United Nations?
 5. Click **Create delegation**.

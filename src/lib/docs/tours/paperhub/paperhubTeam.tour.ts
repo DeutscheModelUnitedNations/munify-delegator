@@ -4,7 +4,8 @@ import { m } from '#lib/paraglide/messages';
 /**
  * The paper hub's start page in the team view (`PaperHubOverview.svelte`). The help button and
  * agenda item table anchors are set only inside the open committee and agenda item, so their steps
- * are skipped while everything is collapsed.
+ * are skipped while everything is collapsed. It ends pointing to the notification settings in the
+ * profile, as the hint above the page does (`PaperHubTeamHint.svelte`).
  */
 export const paperhubTeamTour: Tour = {
 	id: 'paperhub.paperhubTeam',
@@ -66,6 +67,11 @@ export const paperhubTeamTour: Tour = {
 			title: () => m.tourPaperhubTeamTableTitle(),
 			body: () => m.tourPaperhubTeamTableBody(),
 			side: 'top'
+		},
+		{
+			// No anchor: the settings live in the profile, and the hint pointing there may be closed
+			title: () => m.tourPaperhubTeamNotificationsTitle(),
+			body: () => m.tourPaperhubTeamNotificationsBody()
 		}
 	]
 };

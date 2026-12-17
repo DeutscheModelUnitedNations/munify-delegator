@@ -325,15 +325,53 @@ function isMinifiedForeignError({ error, event }: { error: unknown; event: Stack
 }
 
 /**
- * Whether a rejection is an object without a single key (`{}`), no `Error`: it carries no message,
- * no stack and nothing to find its source by (#781). The app rejects with errors only (urql's
+ * Whether a rejection is an object Sentry reports as "Object captured as promise rejection with
+ * keys: [object has no keys]": no `Error`, an `[object Object]` by its tag, and no enumerable own
+ * key. It carries no message, no stack and nothing to find its source by (#781). Svelte rejects
+ * with such an object (`HYDRATION_ERROR`) after a hydration mismatch. Sentry's notion is broader
+ * than a bare `{}` (#855): a class instance, an object of another realm (an iframe) or one with
+ * only symbol or non-enumerable keys reads the same. The app rejects with errors only (urql's
  * `CombinedError`, SvelteKit's `{ status, message }` is `isHandledPageError`).
  */
-export function isEmptyRejection(error: unknown) {
-	if (typeof error !== 'object' || error === null) return false;
-	const prototype = Object.getPrototypeOf(error);
-	if (prototype !== Object.prototype && prototype !== null) return false;
-	return Reflect.ownKeys(error).length === 0;
+export function isEmptyRejection(error: unknown): error is object {
+	if (typeof error !== 'object' || error === null || error instanceof Error) return false;
+	try {
+		return (
+			Object.prototype.toString.call(error) === '[object Object]' && Object.keys(error).length === 0
+		);
+	} catch {
+		// A throwing `Symbol.toStringTag` getter (or proxy trap): keep the event.
+		return false;
+	}
+}
+
+/**
+ * What an empty rejection (`isEmptyRejection`) is, for the warning: the name of its prototype's
+ * constructor (`null` without a prototype), whether it comes from this realm, and how many own keys
+ * it has, symbols and non-enumerable ones included. A bare `{}` is `Object`, this realm, 0 keys.
+ */
+export function emptyRejectionShape(error: object) {
+	const prototype: unknown = Object.getPrototypeOf(error);
+	return {
+		prototype: prototypeName(prototype),
+		sameRealm: error instanceof Object,
+		ownKeys: Reflect.ownKeys(error).length
+	};
+}
+
+/**
+ * The name of a prototype's constructor, `null` for none, `undefined` when it has no name or
+ * reading it throws (an inherited `constructor` getter): diagnostics never decide the drop.
+ */
+function prototypeName(prototype: unknown) {
+	if (prototype === null) return null;
+	try {
+		if (typeof prototype !== 'object' || !('constructor' in prototype)) return undefined;
+		const { constructor } = prototype;
+		return typeof constructor === 'function' ? constructor.name : undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 /**
@@ -464,7 +502,7 @@ export function clientNoiseFilter({
 		}
 		const harmless = harmlessReason({ error, event });
 		if (harmless) {
-			warn(harmless, error);
+			warn(harmless, isEmptyRejection(error) ? emptyRejectionShape(error) : error);
 			return null;
 		}
 		const excuse = await staleBuildExcuse({ error, ...checks });

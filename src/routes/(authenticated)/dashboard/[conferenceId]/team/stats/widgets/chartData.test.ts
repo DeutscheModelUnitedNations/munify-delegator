@@ -5,10 +5,12 @@ import {
 	acceptanceChartData,
 	acceptedOf,
 	ageChartSeries,
+	applicationsPerSeat,
 	distributionChartData,
 	getCategoryColor,
 	getCategoryDisplayName,
-	rejectedOf
+	rejectedOf,
+	seatCompositionChartData
 } from './chartData';
 
 const roleBased = {
@@ -95,15 +97,43 @@ describe('acceptedOf / rejectedOf', () => {
 
 describe('acceptanceChartData', () => {
 	test('needs registrations and role counts', () => {
-		expect(acceptanceChartData(undefined)).toEqual([]);
-		expect(acceptanceChartData({ registered: { notApplied: 1 }, roleBased: null })).toEqual([]);
-		expect(acceptanceChartData({ registered: null, roleBased })).toEqual([]);
+		expect(acceptanceChartData({ stats: undefined, assignmentReleased: true })).toEqual([]);
+		expect(
+			acceptanceChartData({
+				stats: { registered: { notApplied: 1 }, roleBased: null },
+				assignmentReleased: true
+			})
+		).toEqual([]);
+		expect(
+			acceptanceChartData({ stats: { registered: null, roleBased }, assignmentReleased: true })
+		).toEqual([]);
 	});
 
 	test('shows accepted, rejected and not applied', () => {
 		expect(
-			acceptanceChartData({ registered: { notApplied: 7 }, roleBased }).map((d) => d.value)
+			acceptanceChartData({
+				stats: { registered: { notApplied: 7 }, roleBased },
+				assignmentReleased: true
+			}).map((d) => d.value)
 		).toEqual([5, 5, 7]);
+	});
+
+	test('names the sides by the release of the assignment', () => {
+		const names = (assignmentReleased: boolean) =>
+			acceptanceChartData({
+				stats: { registered: { notApplied: 7 }, roleBased },
+				assignmentReleased
+			}).map((d) => d.name);
+		expect(names(true)).toEqual([
+			m.statsFilterAccepted(),
+			m.statsFilterRejected(),
+			m.registrationNotApplied()
+		]);
+		expect(names(false)).toEqual([
+			m.statsWithRole(),
+			m.statsWithoutRole(),
+			m.registrationNotApplied()
+		]);
 	});
 });
 
@@ -153,5 +183,31 @@ describe('distributionChartData', () => {
 				})
 		});
 		expect(result.map((d) => d.value)).toEqual([0, 0, 2]);
+	});
+});
+
+describe('seatCompositionChartData', () => {
+	test('shows the seats of each kind and leaves out kinds without any', () => {
+		expect(
+			seatCompositionChartData({
+				nations: { roles: 30, seats: 120 },
+				nonStateActors: { roles: 0, seats: 0 },
+				customRoles: { roles: 2, seats: 10 }
+			})
+		).toEqual([
+			{ name: m.statsSeatsNations(), value: 120, color: '#3b82f6' },
+			{ name: m.statsSeatsCustomRoles(), value: 10, color: '#10b981' }
+		]);
+	});
+});
+
+describe('applicationsPerSeat', () => {
+	test('divides to one decimal', () => {
+		expect(applicationsPerSeat({ submitted: 244, seats: 186 })).toBe(1.3);
+		expect(applicationsPerSeat({ submitted: 90, seats: 100 })).toBe(0.9);
+	});
+
+	test('has nothing to say without seats', () => {
+		expect(applicationsPerSeat({ submitted: 10, seats: 0 })).toBeUndefined();
 	});
 });

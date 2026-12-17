@@ -13,7 +13,7 @@
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
 	import ConfirmDeleteModal from '#lib/components/ConfirmDeleteModal.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import ScanPreview from './ScanPreview.svelte';
+	import OpenedScan from './OpenedScan.svelte';
 	import ScanThumbnail from './ScanThumbnail.svelte';
 	import { formatFileSize } from './fileSize';
 	import { inDocumentOrder, pageLabel } from './agreementGroupLabels';
@@ -130,17 +130,7 @@
 
 {#if opened}
 	<Modal open title={nameOf(opened)} fullWidth onclose={() => (openId = undefined)}>
-		<svelte:boundary>
-			<ScanPreview url={opened.file.url} name={nameOf(opened)} readings={opened.readings} />
-			{#snippet pending()}
-				<div class="flex h-[50dvh] w-screen max-w-full items-center justify-center">
-					<span class="loading loading-spinner loading-lg"></span>
-				</div>
-			{/snippet}
-			{#snippet failed()}
-				<p class="text-error">{m.postalScanLoadFailed()}</p>
-			{/snippet}
-		</svelte:boundary>
+		<OpenedScan url={opened.file.url} name={nameOf(opened)} readings={opened.readings} />
 		{#snippet action()}
 			<a class="btn" href={opened.file.url} target="_blank" rel="noreferrer external">
 				<i aria-hidden="true" class="ph-duotone ph-arrow-square-out"></i>
