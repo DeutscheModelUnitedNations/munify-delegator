@@ -253,6 +253,20 @@ describe('poolCountsBesidesDraft', () => {
 		});
 		expect([...result]).toEqual([...counts]);
 	});
+
+	it('takes a split delegation out once, not once per part', () => {
+		// split into three parts: three units bring the same delegation along
+		const split = touched('split', 2);
+		const result = poolCountsBesidesDraft({
+			counts,
+			touched: [split, split, split],
+			disqualified: () => false
+		});
+		expect([...result]).toEqual([
+			[2, 2],
+			[4, 1]
+		]);
+	});
 });
 
 describe('inPageOrder', () => {
