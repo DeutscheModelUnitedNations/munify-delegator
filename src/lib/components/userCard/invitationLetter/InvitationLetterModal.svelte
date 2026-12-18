@@ -12,11 +12,24 @@
 	import LocaleSelect from '../../LocaleSelect.svelte';
 	import InvitationLetterPeople from './InvitationLetterPeople.svelte';
 	import InvitationLetterAddress from './InvitationLetterAddress.svelte';
+	import InvitationLetterBody from './InvitationLetterBody.svelte';
+	import { createLetterBodies } from './letterBodies.svelte';
+	import {
+		LETTER_KIND_ICONS,
+		LETTER_KINDS,
+		letterKindIntro,
+		letterKindLabel,
+		type LetterKind
+	} from '#lib/helpers/letterKinds';
+	import { effectiveAddressSource, type AddressSource } from '#lib/helpers/letterAddress';
+	import Tabs from '../../tabs/Tabs.svelte';
+	import Tab from '../../tabs/Tab.svelte';
 	import { base64Bytes, letterFileName } from './letterDownload';
 
 	/**
-	 * Builds an invitation letter for a visa application to the person: who it names, which
-	 * address it goes to and its language. The API signs it with the caller's name.
+	 * Builds a letter about the person: its kind (an invitation for a visa, a registration
+	 * confirmation, an exemption request to the school), whom it names, where it goes, its language
+	 * and the text after the people table. The API signs it with the caller's name.
 	 */
 	interface Props {
 		open: boolean;
@@ -36,14 +49,22 @@
 		defaultAddressSource: true,
 		schoolAddress: { lines: true, missing: true },
 		personalAddress: { lines: true, missing: true },
-		people: { userId: true, name: true, hasBirthday: true, role: true, ticked: true }
+		schoolHeadAddress: { lines: true, missing: true },
+		people: { userId: true, name: true, hasBirthday: true, role: true, ticked: true },
+		texts: { kind: true, locale: true, template: true, generated: true }
 	});
+	const bodies = createLetterBodies(options.texts);
 
 	const selected = new SvelteSet(
 		options.people.filter((person) => person.ticked).map((person) => person.userId)
 	);
+	let kind = $state<LetterKind>('INVITATION');
 	let locale = $state<Locale>(locales.find((option) => option === options.defaultLocale) ?? 'en');
-	let addressSource = $state(options.defaultAddressSource);
+	let addressSource = $state<AddressSource>(options.defaultAddressSource);
+	let customAddress = $state('');
+	const sentAddressSource = $derived(
+		effectiveAddressSource({ kind, source: addressSource, fallback: 'PERSONAL' })
+	);
 	let downloading = $state(false);
 
 	const download = async () => {
@@ -58,11 +79,14 @@
 						// in the order the dialog lists them
 						userIds: options.people.map((person) => person.userId).filter((id) => selected.has(id)),
 						locale,
-						addressSource
+						addressSource: sentAddressSource,
+						customAddress: sentAddressSource === 'CUSTOM' ? customAddress.split('\n') : undefined,
+						kind,
+						body: bodies.bodyFor({ kind, locale })
 					}
 				})
 			);
-			downloadPDF({ bytes: base64Bytes(pdf), filename: letterFileName(recipientName) });
+			downloadPDF({ bytes: base64Bytes(pdf), filename: letterFileName({ kind, recipientName }) });
 		} catch (error) {
 			toast.error(errorToastMessage(error));
 		} finally {
@@ -71,9 +95,19 @@
 	};
 </script>
 
-<Modal bind:open title={m.invitationLetterTitle()} wide>
+<Modal bind:open title={m.letterTitle()} wider>
+	<Tabs>
+		{#each LETTER_KINDS as option (option)}
+			<Tab
+				active={kind === option}
+				title={letterKindLabel(option)}
+				icon={LETTER_KIND_ICONS[option]}
+				onclick={() => (kind = option)}
+			/>
+		{/each}
+	</Tabs>
 	<div class="flex flex-col gap-5">
-		<p class="text-sm">{m.invitationLetterIntro()}</p>
+		<p class="text-sm">{letterKindIntro(kind)}</p>
 		<InvitationLetterPeople
 			people={options.people}
 			recipientUserId={userId}
@@ -82,10 +116,14 @@
 		/>
 		<InvitationLetterAddress
 			bind:source={addressSource}
+			bind:customText={customAddress}
+			{kind}
 			schoolAddress={options.schoolAddress}
 			personalAddress={options.personalAddress}
+			schoolHeadAddress={options.schoolHeadAddress}
 		/>
 		<LocaleSelect bind:value={locale} label={m.language()} />
+		<InvitationLetterBody {conferenceId} {kind} {locale} {bodies} />
 	</div>
 
 	{#snippet action()}

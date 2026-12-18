@@ -1,20 +1,34 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { db } from '#api/db/db';
+import { and, eq } from 'drizzle-orm';
+import { db, schema } from '#api/db/db';
 import { apiError } from '#api/services/errors';
 import { runWithLocale } from '#api/services/requestLocale';
-import { compileTypst } from '#api/services/typst';
+import { compileTypst, copyBrandLogo } from '#api/services/typst';
+import { letterTemplatePubsub } from '#api/pubsub';
 import { typstBrandingOf } from '#api/services/typstBranding';
 import { countOfferedSeats } from '#api/handlers/conference/conferenceService';
 import { issueInvitationLetterCode } from '#api/handlers/signedCode/signedCodeService';
 import { addressFacts } from '#lib/components/userCard/personFacts';
 import { m } from '#lib/paraglide/messages';
-import type { Locale } from '#lib/paraglide/runtime';
+import { locales, type Locale } from '#lib/paraglide/runtime';
+import { LETTER_KINDS, type LetterKind } from '#lib/helpers/letterKinds';
+import {
+	customAddressLines,
+	effectiveAddressSource,
+	type AddressSource
+} from '#lib/helpers/letterAddress';
 import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 import { translateTeamRole } from '#lib/utils/enumTranslations';
 import { signedCodeLink } from '#lib/signedCode/signedCode';
-import { fullName, letterText, type LetterFacts, type LetterPerson } from './invitationLetterText';
+import {
+	fullName,
+	generatedBody,
+	letterText,
+	type LetterFacts,
+	type LetterPerson
+} from './invitationLetterText';
 import { defaultLetterLocale, letterClaim, roleOf } from './letterFacts';
 import { invitationLetterTypst } from './invitationLetterTypst';
 import { letterQrSvg } from './letterQr';
@@ -23,9 +37,6 @@ import { letterQrSvg } from './letterQr';
  * Invitation letters (`docs/architecture/invitation-letters.md`): what the team picks from on a
  * person's card, and the signed PDF. Nothing is stored; the QR code carries what the letter says.
  */
-
-export const ADDRESS_SOURCES = ['SCHOOL', 'PERSONAL'] as const;
-export type AddressSource = (typeof ADDRESS_SOURCES)[number];
 
 const addressColumns = {
 	street: true,
@@ -79,11 +90,20 @@ async function participantsOf({
 
 type Participant = Awaited<ReturnType<typeof participantsOf>>[number];
 
-/** The address the letter goes to: the school's (with its name) or the person's own. */
-function addressOf({ participant, source }: { participant: Participant; source: AddressSource }) {
-	const name = fullName(participant.user);
+/**
+ * The address the letter goes to: the school's (with its name), the person's own, or the head of
+ * their school, in the current locale.
+ */
+function addressOf({
+	participant,
+	source
+}: {
+	participant: Participant;
+	source: Exclude<AddressSource, 'CUSTOM'>;
+}) {
+	const name = source === 'SCHOOL_HEAD' ? m.letterPdfToSchoolHead() : fullName(participant.user);
 	const countryName = getFullTranslatedCountryNameFromISO3Code;
-	if (source === 'SCHOOL') {
+	if (source !== 'PERSONAL') {
 		const school = participant.school;
 		if (!school) return { lines: [name], missing: true };
 		const { lines, missing } = addressFacts({ address: school, countryName });
@@ -157,13 +177,21 @@ async function conferenceOf(conferenceId: string) {
  */
 export async function invitationLetterOptions({
 	conferenceId,
-	userId
+	userId,
+	signerUserId
 }: {
 	conferenceId: string;
 	userId: string;
+	signerUserId: string;
 }) {
 	const conference = await conferenceOf(conferenceId);
 	const related = await relatedPeople({ conferenceId, userId });
+	const texts = await letterTexts({
+		conferenceId,
+		recipientUserId: userId,
+		userIds: [...related.ticked],
+		signerUserId
+	});
 	const participants = await participantsOf({ conferenceId, userIds: related.all });
 	const recipient = participants.find((participant) => participant.userId === userId);
 	if (!recipient) {
@@ -171,6 +199,7 @@ export async function invitationLetterOptions({
 	}
 	const school = addressOf({ participant: recipient, source: 'SCHOOL' });
 	const personal = addressOf({ participant: recipient, source: 'PERSONAL' });
+	const schoolHead = addressOf({ participant: recipient, source: 'SCHOOL_HEAD' });
 	// a teacher writes on behalf of their school; a student gets it at home
 	const defaultAddressSource: AddressSource =
 		recipient.conferenceSupervisor && recipient.school ? 'SCHOOL' : 'PERSONAL';
@@ -178,8 +207,10 @@ export async function invitationLetterOptions({
 		defaultLocale: defaultLetterLocale(conference.language),
 		assignmentReleased: conference.assignmentReleased,
 		defaultAddressSource,
+		texts,
 		schoolAddress: recipient.school ? school : null,
 		personalAddress: personal,
+		schoolHeadAddress: schoolHead,
 		people: participants.map((participant) => ({
 			userId: participant.userId,
 			name: fullName(participant.user),
@@ -188,6 +219,93 @@ export async function invitationLetterOptions({
 			ticked: related.ticked.has(participant.userId)
 		}))
 	};
+}
+
+const templateKey = ({ kind, locale }: { kind: LetterKind; locale: string }) => `${kind}:${locale}`;
+
+/** The conference's own texts after the people table, by kind and language (`templateKey`). */
+async function templatesOf(conferenceId: string) {
+	const rows = await db.query.letterTemplate.findMany({
+		where: { conferenceId },
+		columns: { kind: true, locale: true, body: true }
+	});
+	return new Map(rows.map((row) => [templateKey(row), row.body]));
+}
+
+/**
+ * For each kind and language, the text after the people table the dialog starts from: the
+ * conference's template, else the text generated for the people ticked.
+ */
+async function letterTexts({
+	conferenceId,
+	recipientUserId,
+	userIds,
+	signerUserId
+}: {
+	conferenceId: string;
+	recipientUserId: string;
+	userIds: readonly string[];
+	signerUserId: string;
+}) {
+	const [templates, facts] = await Promise.all([
+		templatesOf(conferenceId),
+		letterFacts({
+			kind: 'INVITATION',
+			conferenceId,
+			recipientUserId,
+			userIds,
+			addressSource: 'PERSONAL',
+			signerUserId,
+			now: new Date()
+		})
+	]);
+	return LETTER_KINDS.flatMap((kind) =>
+		locales.map((locale) => ({
+			kind,
+			locale,
+			template: templates.get(templateKey({ kind, locale })) ?? null,
+			generated: runWithLocale({ locale, fn: () => generatedBody({ ...facts, kind }) })
+		}))
+	);
+}
+
+/**
+ * Stores the conference's own text after the people table of `kind` letters in `locale`; an
+ * empty one goes back to the generated text.
+ */
+export async function setInvitationLetterTemplate({
+	conferenceId,
+	kind,
+	locale,
+	body
+}: {
+	conferenceId: string;
+	kind: LetterKind;
+	locale: Locale;
+	body: string | null;
+}) {
+	const table = schema.letterTemplate;
+	if (!body?.trim()) {
+		const removed = await db
+			.delete(table)
+			.where(
+				and(eq(table.conferenceId, conferenceId), eq(table.kind, kind), eq(table.locale, locale))
+			)
+			.returning({ id: table.id });
+		if (removed.length > 0) letterTemplatePubsub.removed();
+		return;
+	}
+	const [row] = await db
+		.insert(table)
+		.values({ conferenceId, kind, locale, body })
+		.onConflictDoUpdate({
+			target: [table.conferenceId, table.kind, table.locale],
+			set: { body, updatedAt: new Date() }
+		})
+		.returning({ id: table.id });
+	// the row is new or changed; listeners of either hear of it
+	if (row) letterTemplatePubsub.updated(row.id);
+	letterTemplatePubsub.created();
 }
 
 /** The signer: their name and e-mail, and their part in this conference's team, if any. */
@@ -226,14 +344,34 @@ async function conferenceBodies(conferenceId: string) {
 	};
 }
 
+/** The lines the letter's address field holds (`effectiveAddressSource`). */
+function recipientAddress({
+	participant,
+	kind,
+	addressSource,
+	customAddress
+}: {
+	participant: Participant;
+	kind: LetterKind;
+	addressSource: AddressSource;
+	customAddress?: readonly string[] | null;
+}) {
+	const source = effectiveAddressSource({ kind, source: addressSource, fallback: 'PERSONAL' });
+	if (source === 'CUSTOM') return customAddressLines(customAddress ?? []);
+	return addressOf({ participant, source }).lines;
+}
+
 /** Everything the letter states, loaded from the conference it is about. */
 async function letterFacts({
+	kind,
+	customAddress,
 	conferenceId,
 	recipientUserId,
 	userIds,
 	addressSource,
 	signerUserId,
-	now
+	now,
+	body
 }: {
 	conferenceId: string;
 	recipientUserId: string;
@@ -241,6 +379,10 @@ async function letterFacts({
 	addressSource: AddressSource;
 	signerUserId: string;
 	now: Date;
+	body?: string | null;
+	kind: LetterKind;
+	/** The lines typed when `addressSource` is `CUSTOM` */
+	customAddress?: readonly string[] | null;
 }): Promise<LetterFacts> {
 	const unique = [...new Set(userIds)];
 	const [conference, offeredSeats, bodies, signer, participants] = await Promise.all([
@@ -257,6 +399,7 @@ async function letterFacts({
 		throw apiError({ code: 'NOT_FOUND', message: m.invitationLetterUnknownPeople() });
 	}
 	return {
+		kind,
 		conference,
 		offeredSeats,
 		...bodies,
@@ -265,7 +408,7 @@ async function letterFacts({
 			givenName: recipient.user.givenName,
 			familyName: recipient.user.familyName,
 			gender: recipient.user.gender,
-			addressLines: addressOf({ participant: recipient, source: addressSource }).lines
+			addressLines: recipientAddress({ participant: recipient, kind, addressSource, customAddress })
 		},
 		people: people.flatMap((participant): LetterPerson[] =>
 			participant
@@ -281,16 +424,20 @@ async function letterFacts({
 				: []
 		),
 		signer,
-		today: now
+		today: now,
+		body
 	};
 }
 
 /**
- * The signed invitation letter to `recipientUserId` naming `userIds`, as PDF bytes, worded in
- * `locale` and signed by `signerUserId`. NOT_FOUND when anybody named takes no part in the
- * conference.
+ * The signed letter of `kind` to `recipientUserId` naming `userIds`, as PDF bytes, worded in
+ * `locale` and signed by `signerUserId`. After the people table it says `body` when given, else
+ * the conference's template for the kind in `locale`, else the generated text. NOT_FOUND when
+ * anybody named takes no part in the conference.
  */
 export async function renderInvitationLetter({
+	kind,
+	customAddress,
 	conferenceId,
 	recipientUserId,
 	userIds,
@@ -298,6 +445,7 @@ export async function renderInvitationLetter({
 	addressSource,
 	signerUserId,
 	origin,
+	body,
 	now = new Date()
 }: {
 	conferenceId: string;
@@ -308,18 +456,29 @@ export async function renderInvitationLetter({
 	signerUserId: string;
 	/** Where the QR code's link leads */
 	origin: string;
+	/** What this one letter says after the people table, with `{placeholders}` */
+	body?: string | null;
 	now?: Date;
+	kind: LetterKind;
+	/** The lines typed when `addressSource` is `CUSTOM` */
+	customAddress?: readonly string[] | null;
 }) {
+	const template = body?.trim()
+		? body
+		: (await templatesOf(conferenceId)).get(templateKey({ kind, locale }));
 	return runWithLocale({
 		locale,
 		fn: async () => {
 			const facts = await letterFacts({
+				kind,
+				customAddress,
 				conferenceId,
 				recipientUserId,
 				userIds,
 				addressSource,
 				signerUserId,
-				now
+				now,
+				body: template
 			});
 			const code = await issueInvitationLetterCode({
 				letter: letterClaim(facts),
@@ -329,11 +488,12 @@ export async function renderInvitationLetter({
 			try {
 				const branding = await typstBrandingOf({ conferenceId, dir });
 				if (!branding) throw apiError({ code: 'NOT_FOUND', message: m.conferenceNotFound() });
+				const footerLogo = await copyBrandLogo({ brand: 'dmun', dir });
 				const qr = letterQrSvg(signedCodeLink({ origin, code }));
 				await writeFile(join(dir, 'qr.svg'), qr.svg);
 				const source = invitationLetterTypst({
 					letter: letterText(facts),
-					branding: { brand: branding.brand, lang: locale, logo: branding.logo },
+					branding: { brand: branding.brand, lang: locale, logo: branding.logo, footerLogo },
 					// a PDF reader opens the check directly, the scanned link goes through `/id`
 					qr: {
 						path: 'qr.svg',

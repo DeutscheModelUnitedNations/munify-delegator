@@ -2,6 +2,7 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { m } from '#lib/paraglide/messages';
 	import { verifyInvitationLetter } from './verifyInvitationLetter';
+	import { letterKindLabel } from '#lib/helpers/letterKinds';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -21,7 +22,8 @@
 		<div class="flex flex-col items-center gap-5 p-8 text-center sm:p-10">
 			{#if letter}
 				<i aria-hidden="true" class="ph-fill ph-seal-check text-success text-5xl"></i>
-				<h1 class="card-title text-2xl">{m.invitationLetterIsValid()}</h1>
+				<h1 class="card-title text-2xl">{m.letterIsValid()}</h1>
+				<span class="badge badge-ghost">{letterKindLabel(letter.kind)}</span>
 				<p>
 					{m.invitationLetterIsValidText({
 						date: day(letter.issuedAt),
@@ -53,7 +55,7 @@
 				</div>
 			{:else}
 				<i aria-hidden="true" class="ph-fill ph-seal-warning text-error text-5xl"></i>
-				<h1 class="card-title text-2xl">{m.invitationLetterIsNotValid()}</h1>
+				<h1 class="card-title text-2xl">{m.letterIsNotValid()}</h1>
 				<p>{m.invitationLetterIsNotValidText()}</p>
 			{/if}
 		</div>

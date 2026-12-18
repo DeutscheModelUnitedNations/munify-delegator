@@ -37,6 +37,7 @@ import { addPapers } from './seed-dev/papers';
 import { addReviewFeedback } from './seed-dev/reviewFeedback';
 import { addSurveys } from './seed-dev/surveys';
 import { addEmails } from './seed-dev/emails';
+import { addLetterTemplates } from './seed-dev/letters';
 import { addMergedMembers } from './seed-dev/schools';
 import { addBulk, bulkScale } from './seed-dev/bulk';
 import { addCalendar } from './seed-dev/calendar';
@@ -135,6 +136,7 @@ for (const plan of conferencePlans) {
 	// after the surveys: an announcement is for one of their choices
 	await addAnnouncements(cs);
 	addEmails(cs);
+	addLetterTemplates(cs);
 	await addCalendar(cs);
 	await addResolutions(cs);
 	await addPostalScans(cs);

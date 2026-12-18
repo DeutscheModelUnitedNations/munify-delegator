@@ -30,7 +30,8 @@ const letter = {
 
 describe('letterFacts', () => {
 	test('reads who issued it to whom, when, and whom it names', () => {
-		expect(letterFacts({ letter, issuedAt: 1_800_000_000 })).toEqual({
+		expect(letterFacts({ letter, issuedAt: 1_800_000_000, kind: 'INVITATION' })).toEqual({
+			kind: 'INVITATION',
 			issuedAt: new Date(1_800_000_000_000),
 			recipient: 'Maria Kowalska',
 			signer: 'Felix Beispiel',
@@ -49,6 +50,14 @@ describe('checkInvitationLetter', () => {
 	test('a genuine letter states its content', async () => {
 		const code = await sign({ kind: 'invitationLetter', issuedAt: 1_790_000_000, letter });
 		expect((await checkInvitationLetter({ code, keys }))?.recipient).toBe('Maria Kowalska');
+		const exemption = await sign({
+			kind: 'invitationLetter',
+			issuedAt: 1_790_000_000,
+			letter: { ...letter, d: 'x' }
+		});
+		expect((await checkInvitationLetter({ code: exemption, keys }))?.kind).toBe(
+			'EXEMPTION_REQUEST'
+		);
 	});
 
 	test('a certificate or a forged letter is no letter', async () => {

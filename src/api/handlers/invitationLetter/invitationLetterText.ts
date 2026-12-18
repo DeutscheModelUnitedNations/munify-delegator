@@ -1,8 +1,11 @@
+import { z } from 'zod';
 import { m } from '#lib/paraglide/messages';
+import type { LetterPlaceholder } from '#lib/helpers/invitationLetterPlaceholders';
+import type { LetterKind } from '#lib/helpers/letterKinds';
 import { getLocale } from '#lib/paraglide/runtime';
 
 /**
- * The words of an invitation letter (`docs/architecture/invitation-letters.md`), from plain facts,
+ * The words of a letter (`docs/architecture/invitation-letters.md`), of any kind, from plain facts,
  * in the locale it runs in (`runWithLocale`). `invitationLetterTypst` sets them.
  */
 
@@ -12,6 +15,22 @@ const ORGANISATION = {
 	street: 'Birkenweg 1',
 	city: '24235 Laboe'
 } as const;
+
+/** The footer of DMUN's letterhead, word for word in every language. */
+export const LETTERHEAD_FOOTER = [
+	'Deutsche Model United Nations e.V.',
+	'Birkenweg 1 | D-24235 Laboe || VR 6921 | AG Stuttgart | USt-IdNr. DE 238582245',
+	'Förde Sparkasse || NOLADE21KIE || DE67 2105 0170 1004 8256 40'
+] as const;
+
+/**
+ * A text the team writes after the people table: about two pages at most. The argument is
+ * optional, so a missing one passes.
+ */
+export const letterBodySchema = z
+	.string()
+	.max(8000, { error: () => m.invitationLetterTextTooLong() })
+	.nullish();
 
 export type LetterGender = 'MALE' | 'FEMALE' | 'DIVERSE' | 'NO_STATEMENT' | null;
 
@@ -26,6 +45,7 @@ export type LetterPerson = {
 };
 
 export type LetterFacts = {
+	kind: LetterKind;
 	conference: {
 		title: string;
 		longTitle: string | null;
@@ -53,6 +73,12 @@ export type LetterFacts = {
 	people: LetterPerson[];
 	signer: { name: string; role: string | null; email: string };
 	today: Date;
+	/**
+	 * The team's own text after the people table (the conference's template or what was written
+	 * for this letter): paragraphs separated by a blank line, with `{placeholders}`. Generated
+	 * from the data without one.
+	 */
+	body?: string | null;
 };
 
 export type LetterText = {
@@ -69,7 +95,6 @@ export type LetterText = {
 	closing: string;
 	signerLines: string[];
 	verifyCaption: string;
-	footer: string;
 };
 
 /** At most this many committees or roles are named; more read as a list, not a letter. */
@@ -78,8 +103,18 @@ const MAX_NAMED = 4;
 export const fullName = (person: { givenName: string; familyName: string }) =>
 	`${person.givenName.trim()} ${person.familyName.trim()}`.trim();
 
-/** The salutation: Frau/Herr by the stated gender, the full name for everybody else. */
-export function salutationOf(recipient: LetterFacts['recipient']) {
+/**
+ * The salutation: Frau/Herr by the stated gender, the full name for everybody else; an exemption
+ * request goes to the school's head, whose name the app does not know.
+ */
+export function salutationOf({
+	kind,
+	recipient
+}: {
+	kind: LetterKind;
+	recipient: LetterFacts['recipient'];
+}) {
+	if (kind === 'EXEMPTION_REQUEST') return m.letterPdfSalutationSchoolHead();
 	const familyName = recipient.familyName.trim();
 	if (recipient.gender === 'FEMALE') return m.invitationLetterPdfSalutationFemale({ familyName });
 	if (recipient.gender === 'MALE') return m.invitationLetterPdfSalutationMale({ familyName });
@@ -107,6 +142,17 @@ const birthday = (date: Date) =>
 
 function confirmationOf(facts: LetterFacts) {
 	const conference = facts.conference.title;
+	if (facts.kind === 'EXEMPTION_REQUEST') {
+		const timeZone = facts.conference.timezone;
+		const dates = {
+			conference,
+			start: day({ date: facts.conference.startConference, timeZone }),
+			end: day({ date: facts.conference.endConference, timeZone })
+		};
+		return facts.people.length === 1
+			? m.letterPdfExemptionOne(dates)
+			: m.letterPdfExemptionMany(dates);
+	}
 	const includesRecipient = facts.people.some((person) => person.userId === facts.recipient.userId);
 	if (!includesRecipient) return m.invitationLetterPdfConfirmOthers({ conference });
 	return facts.people.length === 1
@@ -171,6 +217,82 @@ function invitationParagraph(facts: LetterFacts) {
 		: m.invitationLetterPdfInvitePeople();
 }
 
+/** What the letter asks or says after describing the conference, by its kind. */
+function purposeParagraph(facts: LetterFacts) {
+	switch (facts.kind) {
+		case 'INVITATION':
+			return invitationParagraph(facts);
+		case 'REGISTRATION_CONFIRMATION':
+			return m.letterPdfConfirmationPurpose();
+		case 'EXEMPTION_REQUEST':
+			return m.letterPdfExemptionValue({ conference: facts.conference.title });
+	}
+}
+
+/** The paragraphs the letter says after the people table when the team wrote none. */
+function generatedParagraphs(facts: LetterFacts) {
+	const website = facts.conference.website?.trim();
+	return [
+		aboutParagraph(facts),
+		m.invitationLetterPdfOrganiser({ organisation: ORGANISATION.name }),
+		purposeParagraph(facts),
+		website ? m.invitationLetterPdfMoreInfo({ website }) : m.invitationLetterPdfQuestions()
+	];
+}
+
+const SUBJECTS: Record<LetterKind, (args: { conference: string }) => string> = {
+	INVITATION: m.invitationLetterPdfSubject,
+	REGISTRATION_CONFIRMATION: m.letterPdfSubjectConfirmation,
+	EXEMPTION_REQUEST: m.letterPdfSubjectExemption
+};
+
+/** The generated text after the people table, as the team edits it: paragraphs by blank lines. */
+export const generatedBody = (facts: LetterFacts) => generatedParagraphs(facts).join('\n\n');
+
+/** What each placeholder stands for in this letter; empty where the conference has no value. */
+export function placeholderValues(facts: LetterFacts): Record<LetterPlaceholder, string> {
+	const { conference } = facts;
+	const timeZone = conference.timezone;
+	const count = roughCount(facts.offeredSeats);
+	return {
+		conference: conference.title,
+		longTitle: conference.longTitle?.trim() || conference.title,
+		place: conference.location?.trim() ?? '',
+		start: day({ date: conference.startConference, timeZone }),
+		end: day({ date: conference.endConference, timeZone }),
+		participants: count === undefined ? '' : String(count),
+		minAge: conference.participantMinAge?.toString() ?? '',
+		maxAge: conference.participantMaxAge?.toString() ?? '',
+		committees: listed(facts.committees),
+		roles: listed(facts.customRoles),
+		website: conference.website?.trim() ?? '',
+		organisation: ORGANISATION.name
+	};
+}
+
+/**
+ * A text the team wrote, filled in: paragraphs split at blank lines, line breaks inside one kept.
+ * An unknown placeholder stays as it is written, so a typo shows on the letter rather than
+ * vanishing; a paragraph that comes out empty is dropped.
+ */
+export function fillLetterBody({
+	body,
+	values
+}: {
+	body: string;
+	values: Record<LetterPlaceholder, string>;
+}): string[] {
+	const known: Record<string, string | undefined> = values;
+	return body
+		.split(/\n\s*\n/)
+		.map((paragraph) =>
+			paragraph
+				.replace(/\{(\w+)\}/g, (placeholder, key: string) => known[key] ?? placeholder)
+				.trim()
+		)
+		.filter(Boolean);
+}
+
 /** The recipient first, then everybody else by family name. */
 function orderedPeople(facts: LetterFacts) {
 	const collator = new Intl.Collator(getLocale());
@@ -206,8 +328,8 @@ export function letterText(facts: LetterFacts): LetterText {
 			...(website ? [website] : [])
 		],
 		placeDate: place ? m.invitationLetterPdfPlaceDate({ place, date: today }) : today,
-		subject: m.invitationLetterPdfSubject({ conference: conference.title }),
-		salutation: salutationOf(facts.recipient),
+		subject: SUBJECTS[facts.kind]({ conference: conference.title }),
+		salutation: salutationOf({ kind: facts.kind, recipient: facts.recipient }),
 		confirmation: confirmationOf(facts),
 		table: {
 			headers: [
@@ -221,18 +343,11 @@ export function letterText(facts: LetterFacts): LetterText {
 				person.role ?? ''
 			])
 		},
-		paragraphs: [
-			aboutParagraph(facts),
-			m.invitationLetterPdfOrganiser({ organisation: ORGANISATION.name }),
-			invitationParagraph(facts),
-			website ? m.invitationLetterPdfMoreInfo({ website }) : m.invitationLetterPdfQuestions()
-		],
+		paragraphs: facts.body?.trim()
+			? fillLetterBody({ body: facts.body, values: placeholderValues(facts) })
+			: generatedParagraphs(facts),
 		closing: m.invitationLetterPdfClosing(),
 		signerLines: [signer.name, ...(signer.role ? [signer.role] : [])],
-		verifyCaption: m.invitationLetterPdfVerify(),
-		footer: m.invitationLetterPdfFooter({
-			conference: conference.longTitle?.trim() || conference.title,
-			organisation: ORGANISATION.name
-		})
+		verifyCaption: m.invitationLetterPdfVerify()
 	};
 }

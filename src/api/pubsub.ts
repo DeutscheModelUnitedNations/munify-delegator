@@ -26,6 +26,7 @@ export const conferenceSlackWorkspacePubsub = pubsub({ table: 'conferenceSlackWo
 export const conferenceEmailSettingPubsub = pubsub({ table: 'conferenceEmailSetting' });
 export const conferenceEmailTextPubsub = pubsub({ table: 'conferenceEmailText' });
 export const conferenceEmailFooterPubsub = pubsub({ table: 'conferenceEmailFooter' });
+export const letterTemplatePubsub = pubsub({ table: 'letterTemplate' });
 export const conferenceSeriesPubsub = pubsub({ table: 'conferenceSeries' });
 export const conferenceRolePubsub = pubsub({ table: 'conferenceRole' });
 export const conferenceParticipantPubsub = pubsub({ table: 'conferenceParticipant' });

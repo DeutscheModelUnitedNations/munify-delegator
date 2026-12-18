@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { overwriteGetLocale } from '#lib/paraglide/runtime';
-import { letterText, roughCount, salutationOf, type LetterFacts } from './invitationLetterText';
+import {
+	fillLetterBody,
+	letterBodySchema,
+	generatedBody,
+	letterText,
+	placeholderValues,
+	roughCount,
+	salutationOf,
+	type LetterFacts
+} from './invitationLetterText';
 import { letterFixture } from './letterFixture';
 
 afterEach(() => overwriteGetLocale(() => 'de'));
@@ -10,14 +19,20 @@ describe('salutationOf', () => {
 
 	test('addresses by the stated gender, everybody else by full name', () => {
 		overwriteGetLocale(() => 'de');
-		expect(salutationOf(recipient)).toBe('Sehr geehrte Frau Kowalska,');
-		expect(salutationOf({ ...recipient, gender: 'MALE' })).toBe('Sehr geehrter Herr Kowalska,');
+		expect(salutationOf({ kind: 'INVITATION', recipient })).toBe('Sehr geehrte Frau Kowalska,');
+		expect(salutationOf({ kind: 'INVITATION', recipient: { ...recipient, gender: 'MALE' } })).toBe(
+			'Sehr geehrter Herr Kowalska,'
+		);
 		for (const gender of ['DIVERSE', 'NO_STATEMENT', null] as const) {
-			expect(salutationOf({ ...recipient, gender })).toBe('Guten Tag Maria Kowalska,');
+			expect(salutationOf({ kind: 'INVITATION', recipient: { ...recipient, gender } })).toBe(
+				'Guten Tag Maria Kowalska,'
+			);
 		}
 		overwriteGetLocale(() => 'en');
-		expect(salutationOf(recipient)).toBe('Dear Ms Kowalska,');
-		expect(salutationOf({ ...recipient, gender: null })).toBe('Dear Maria Kowalska,');
+		expect(salutationOf({ kind: 'INVITATION', recipient })).toBe('Dear Ms Kowalska,');
+		expect(salutationOf({ kind: 'INVITATION', recipient: { ...recipient, gender: null } })).toBe(
+			'Dear Maria Kowalska,'
+		);
 	});
 });
 
@@ -67,7 +82,6 @@ describe('letterText', () => {
 			'care@munbw.de',
 			'https://munbw.de'
 		]);
-		expect(text.footer).toContain('Model United Nations Baden-Württemberg 2027 ist ein Projekt');
 	});
 
 	test('reads in English', () => {
@@ -124,5 +138,81 @@ describe('letterText', () => {
 		const forOthers = letterText({ ...facts, people: others });
 		expect(forOthers.confirmation).toContain('dass die hier genannten Personen');
 		expect(forOthers.paragraphs[2]).toContain('die genannten Personen');
+	});
+});
+
+describe("the team's own text", () => {
+	test('fills placeholders, keeps unknown ones and drops empty paragraphs', () => {
+		overwriteGetLocale(() => 'de');
+		const values = placeholderValues(letterFixture());
+		expect(
+			fillLetterBody({
+				body: 'Vom {start} bis {end} in {place}.\nZeile zwei.\n\n{website}\n\n{typo}\n\n  \n',
+				values: { ...values, website: '' }
+			})
+		).toEqual(['Vom 13. Mai 2027 bis 17. Mai 2027 in Stuttgart.\nZeile zwei.', '{typo}']);
+	});
+
+	test('names every committee and role, and the rough participant count', () => {
+		overwriteGetLocale(() => 'en');
+		const committees = ['A', 'B', 'C', 'D', 'E'];
+		const values = placeholderValues(letterFixture({ committees }));
+		expect(values.committees).toBe('A, B, C, D, and E');
+		expect(values.participants).toBe('320');
+		expect(values.longTitle).toBe('Model United Nations Baden-Württemberg 2027');
+	});
+
+	test('takes the place of the generated paragraphs, which the editor starts from', () => {
+		overwriteGetLocale(() => 'de');
+		const facts = letterFixture();
+		expect(generatedBody(facts).split('\n\n')).toEqual(letterText(facts).paragraphs);
+		const own = letterText({ ...facts, body: 'Für das Ministerium: {conference} in {place}.' });
+		expect(own.paragraphs).toEqual(['Für das Ministerium: MUNBW 2027 in Stuttgart.']);
+		expect(letterText({ ...facts, body: '   ' }).paragraphs).toEqual(letterText(facts).paragraphs);
+	});
+});
+
+describe('the kinds of letters', () => {
+	test('a registration confirmation confirms and says what it is for', () => {
+		overwriteGetLocale(() => 'de');
+		const text = letterText(letterFixture({ kind: 'REGISTRATION_CONFIRMATION' }));
+		expect(text.subject).toBe('Bestätigung der Anmeldung zu MUNBW 2027');
+		expect(text.salutation).toBe('Sehr geehrte Frau Kowalska,');
+		expect(text.confirmation).toContain('angemeldet haben');
+		expect(text.paragraphs[2]).toContain('Stipendiengebern');
+	});
+
+	test("an exemption request asks the school's head to excuse the people on the conference days", () => {
+		overwriteGetLocale(() => 'de');
+		const text = letterText(letterFixture({ kind: 'EXEMPTION_REQUEST' }));
+		expect(text.subject).toBe('Bitte um Freistellung vom Unterricht für MUNBW 2027');
+		expect(text.salutation).toBe('Sehr geehrte Damen und Herren,');
+		expect(text.confirmation).toContain(
+			'die hier genannten Personen für die Teilnahme an MUNBW 2027 vom 13. Mai 2027 bis zum 17. Mai 2027'
+		);
+		expect(text.paragraphs[2]).toContain('Freistellung vom Unterricht');
+		const one = letterFixture({ kind: 'EXEMPTION_REQUEST' });
+		expect(letterText({ ...one, people: one.people.slice(0, 1) }).confirmation).toContain(
+			'die hier genannte Person'
+		);
+	});
+
+	test('reads in English', () => {
+		overwriteGetLocale(() => 'en');
+		expect(letterText(letterFixture({ kind: 'EXEMPTION_REQUEST' })).salutation).toBe(
+			'Dear Sir or Madam,'
+		);
+		expect(letterText(letterFixture({ kind: 'REGISTRATION_CONFIRMATION' })).subject).toBe(
+			'Confirmation of registration for MUNBW 2027'
+		);
+	});
+});
+
+describe('letterBodySchema', () => {
+	test('lets a letter without its own text through, and refuses a very long one', () => {
+		expect(letterBodySchema.safeParse(undefined).success).toBe(true);
+		expect(letterBodySchema.safeParse(null).success).toBe(true);
+		expect(letterBodySchema.safeParse('Text').success).toBe(true);
+		expect(letterBodySchema.safeParse('x'.repeat(8001)).success).toBe(false);
 	});
 });

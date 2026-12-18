@@ -219,7 +219,7 @@
 			<li>
 				<button onclick={menuAction(() => (letterOpen = true))}>
 					<i aria-hidden="true" class="ph-duotone ph-envelope-simple-open"></i>
-					{m.invitationLetterMenuEntry()}
+					{m.letterMenuEntry()}
 				</button>
 			</li>
 		{/if}

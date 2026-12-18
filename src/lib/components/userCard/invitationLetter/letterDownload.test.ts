@@ -9,13 +9,17 @@ describe('base64Bytes', () => {
 
 describe('letterFileName', () => {
 	test('names the file after the recipient, without accents or spaces', () => {
-		expect(letterFileName('Zoë Müller-Lüdenscheidt')).toBe(
+		expect(letterFileName({ kind: 'INVITATION', recipientName: 'Zoë Müller-Lüdenscheidt' })).toBe(
 			'invitation_letter_Zoe_Muller_Ludenscheidt.pdf'
 		);
 	});
 
 	test('keeps names in other scripts and falls back without a name', () => {
-		expect(letterFileName('李 小龍')).toBe('invitation_letter_李_小龍.pdf');
-		expect(letterFileName(' -- ')).toBe('invitation_letter.pdf');
+		expect(letterFileName({ kind: 'REGISTRATION_CONFIRMATION', recipientName: '李 小龍' })).toBe(
+			'registration_confirmation_李_小龍.pdf'
+		);
+		expect(letterFileName({ kind: 'EXEMPTION_REQUEST', recipientName: ' -- ' })).toBe(
+			'exemption_request.pdf'
+		);
 	});
 });

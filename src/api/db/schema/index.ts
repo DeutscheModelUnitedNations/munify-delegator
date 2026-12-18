@@ -86,6 +86,7 @@ export {
 	conferenceEmailFooter,
 	emailLog
 } from './emails';
+export { letterKind, letterTemplate } from './letters';
 export {
 	paperStatus,
 	paperNoReviewReason,

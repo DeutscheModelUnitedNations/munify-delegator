@@ -72,7 +72,7 @@ Neben dem Namen öffnen die drei Punkte **Weitere Aktionen**:
 
 - **Namensschild generieren** (nur wenn die Person etwas hat, das auf einem Namensschild steht) öffnet **Namensschild und Länderschild**: **Vorausgefüllt im Badge-Generator öffnen** oder **CSV herunterladen**.
 - **Stellvertretung** meldet dich als diese Person an, wenn du das darfst. Mehr dazu unter [Stellvertretung](./overview#impersonation).
-- **Einladungsschreiben (Visum)** (Teilnehmendenbetreuung und Projektleitung) erstellt eine offizielle Einladung, wie sie manche Teilnehmende aus dem Ausland für ihr Visum brauchen. Siehe [Einladungsschreiben für ein Visum](#invitation-letter).
+- **Schreiben erstellen** (Teilnehmendenbetreuung und Projektleitung) erstellt ein offizielles Schreiben: eine Einladung für das Visum, eine Anmeldebestätigung oder einen Befreiungsersuch an die Schulleitung. Siehe [Schreiben für Teilnehmende](#invitation-letter).
 - **Datenauskunft (DSGVO)** (nur für Systemadministrator\*innen) stellt alles zusammen, was über die Person gespeichert ist. Siehe [Datenauskunft nach Art. 15 DSGVO](#data-export).
 - **Notizen bearbeiten**, **User-ID kopieren** und **Teilnehmende\*n entfernen** (siehe [Teilnahme entfernen](#removing-a-participation)).
 
@@ -151,17 +151,24 @@ Was du ändern kannst:
 
 Jede Änderung fragt nach einer **Begründung** (mindestens fünf Zeichen): wie du sichergestellt hast, dass wirklich die Person fragt, und worum sie gebeten hat. Sie steht im **Verlauf**, und jedes Mal geht eine E-Mail darüber an die Person, ohne die Begründung. Geht die E-Mail nicht raus, bleibt die Änderung trotzdem bestehen und du bekommst einen Hinweis: Sag der Person dann selbst Bescheid. Bricht der Anmeldedienst eine Änderung mittendrin ab, steht im Verlauf (markiert mit **nur zum Teil**) und in der E-Mail, was schon geändert wurde; die E-Mail nennt auch, was noch fehlt (ein zweiter Faktor, der noch da ist, nicht beendete Sitzungen). Wurde ein vorläufiges Passwort gesetzt, konnte aber nicht ablaufen, bleibt es gültig, bis die Person es ändert: Setz das Passwort dann noch einmal zurück. Nichts davon geht, während du als jemand anderes handelst, oder über einen KI-Assistenten.
 
-### Einladungsschreiben für ein Visum {#invitation-letter}
+### Schreiben für Teilnehmende {#invitation-letter}
 
-Manche Schulen und Teilnehmende aus dem Ausland brauchen für ihr Visum eine offizielle Einladung. Öffne die Karte der Person, an die das Schreiben gehen soll, und wähle unter **Weitere Aktionen** **Einladungsschreiben (Visum)**. Das kann eine Lehrkraft sein, die ihre Schüler\*innen betreut, oder eine Schülerin oder ein Schüler selbst.
+Öffne die Karte der Person, an die das Schreiben gehen soll, und wähle unter **Weitere Aktionen** **Schreiben erstellen**. Das kann eine Lehrkraft sein, die ihre Schüler\*innen betreut, oder eine Schülerin oder ein Schüler selbst. Jedes Schreiben gibt es für eine Person oder eine Gruppe: Es nennt, wen du anhakst. Oben wählst du die Art des Schreibens:
+
+- **Einladung**: Manche Teilnehmende aus dem Ausland brauchen für ihr Visum eine offizielle Einladung.
+- **Anmeldebestätigung**: bestätigt die Anmeldung, etwa für Stipendien. Sie geht an die Person, wie die Einladung.
+- **Befreiungsersuch an die Schulleitung**: bittet die Schulleitung, die genannten Personen für die Konferenztage vom Unterricht freizustellen. Es geht immer an „die Schulleitung“ der Schule der Person, mit der Anrede „Sehr geehrte Damen und Herren“. Ist keine Schule hinterlegt, siehst du einen Hinweis.
+
+Im Fenster:
 
 - **Im Schreiben genannte Personen**: Vorausgewählt sind die Person selbst und, bei Betreuenden, ihre betreuten Schüler\*innen, bei Delegationsmitgliedern ihre Mitdelegierten. Die Betreuenden der Person stehen dabei, sind aber nicht angehakt. Fehlt ein Geburtsdatum, steht **kein Geburtsdatum** dabei, und das Schreiben nennt nur den Namen.
-- **Anschrift**: die der Schule (bei Betreuenden vorausgewählt) oder die eigene. Ist sie unvollständig, siehst du einen Hinweis.
+- **Anschrift**: die der Schule (bei Betreuenden vorausgewählt) oder die eigene, beim Befreiungsersuch die Schulleitung. Ist sie unvollständig, siehst du einen Hinweis. **Eigene Eingabe** lässt dich die Anschrift selbst schreiben, eine Zeile je Adresszeile, etwa mit dem Namen der Schulleitung; das Feld beginnt mit der zuvor gezeigten Anschrift.
 - **Sprache**: Deutsch oder Englisch, vorausgewählt nach der Sprache der Konferenz.
+- **Text nach der Tabelle**: der Teil des Schreibens nach der Liste der Personen. Er beginnt mit der Vorlage der Konferenz für diese Art und Sprache, ohne Vorlage mit einem aus den Daten der Konferenz erzeugten Text. Du kannst ihn für dieses eine Schreiben ändern, etwa wenn eine Schule für ihre Behörde einen bestimmten Wortlaut braucht. **Als Vorlage speichern** macht ihn zur Vorlage der Konferenz für alle künftigen Schreiben dieser Art in dieser Sprache, **Vorlage löschen** kehrt zum erzeugten Text zurück. Absätze trennst du mit einer Leerzeile; Platzhalter wie `{place}` oder `{start}` (Liste daneben unter **Platzhalter**) werden beim Erstellen ersetzt. Anrede, Bestätigung und die Tabelle der Personen kommen immer aus den Daten.
 
-**PDF herunterladen** erstellt das Schreiben im Design der Konferenz. Es bestätigt die Anmeldung, listet die Personen mit Geburtsdatum und Rolle (die Rolle erst, wenn die Zuteilung veröffentlicht ist), beschreibt die Konferenz mit Ort, Zeitraum, erwarteter Teilnehmendenzahl, Altersspanne, Gremien und weiteren Rollen und ist mit deinem Namen und deiner E-Mail-Adresse unterschrieben. Prüf darum vorher, ob Ort, Website und Altersgrenzen in den Einstellungen der Konferenz stimmen.
+**PDF herunterladen** erstellt das Schreiben im Design der Konferenz. Es bestätigt die Anmeldung (beim Befreiungsersuch: bittet um die Freistellung), listet die Personen mit Geburtsdatum und Rolle (die Rolle erst, wenn die Zuteilung veröffentlicht ist), beschreibt ohne eigenen Text die Konferenz mit Ort, Zeitraum, erwarteter Teilnehmendenzahl, Altersspanne, Gremien und weiteren Rollen und ist mit deinem Namen und deiner E-Mail-Adresse unterschrieben. Unten steht die Fußzeile mit den Vereinsdaten von DMUN. Prüf darum vorher, ob Ort, Website und Altersgrenzen in den Einstellungen der Konferenz stimmen.
 
-Unten trägt das Schreiben einen QR-Code. Wer ihn scannt, etwa eine Botschaft, sieht ohne Anmeldung, dass DMUN das Schreiben ausgestellt hat, wann, von wem unterschrieben, an wen und welche Personen es mit Geburtsdatum nennt. Gespeichert wird nichts: Alles steht im Code selbst.
+Unten trägt das Schreiben einen QR-Code. Wer ihn scannt, etwa eine Botschaft, sieht ohne Anmeldung, welche Art von Schreiben DMUN ausgestellt hat, wann, von wem unterschrieben, für wen und welche Personen es mit Geburtsdatum nennt, nicht aber den Wortlaut des Textes. Gespeichert wird nichts: Alles steht im Code selbst.
 
 ### Datenauskunft nach Art. 15 DSGVO {#data-export}
 

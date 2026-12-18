@@ -1,7 +1,11 @@
 import { m } from '#lib/paraglide/messages';
 import type { Locale } from '#lib/paraglide/runtime';
 import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
-import { dayNumber, type InvitationLetterClaim } from '#lib/signedCode/invitationLetterClaim';
+import {
+	dayNumber,
+	letterKindClaim,
+	type InvitationLetterClaim
+} from '#lib/signedCode/invitationLetterClaim';
 import { fullName, type LetterFacts } from './invitationLetterText';
 
 type Role = { nationAlpha3Code: string | null; name: string | null };
@@ -58,6 +62,7 @@ export function letterClaim(facts: LetterFacts): InvitationLetterClaim {
 		g: facts.signer.name,
 		p: facts.people.map((person) =>
 			person.birthday ? [fullName(person), dayNumber(person.birthday)] : [fullName(person)]
-		)
+		),
+		...letterKindClaim(facts.kind)
 	};
 }

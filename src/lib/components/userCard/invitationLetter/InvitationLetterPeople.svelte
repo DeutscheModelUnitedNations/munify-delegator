@@ -29,7 +29,7 @@
 
 <fieldset class="fieldset">
 	<legend class="fieldset-legend">{m.invitationLetterPeople()}</legend>
-	<ul class="flex flex-col gap-1">
+	<ul class="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
 		{#each people as person (person.userId)}
 			<li>
 				<label class="flex cursor-pointer items-start gap-3 py-1">

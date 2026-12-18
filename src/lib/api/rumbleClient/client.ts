@@ -3888,7 +3888,7 @@ export type InvitationLetterAddress = {
   missing: Boolean    
 };
 		
-export type InvitationLetterAddressSource = "PERSONAL" | "SCHOOL";
+export type InvitationLetterAddressSource = "CUSTOM" | "PERSONAL" | "SCHOOL" | "SCHOOL_HEAD";
 		
 export type InvitationLetterOptions = {
   assignmentReleased: Boolean,
@@ -3896,7 +3896,9 @@ export type InvitationLetterOptions = {
   defaultLocale: String,
   people: () => InvitationLetterPerson[],
   personalAddress: () => InvitationLetterAddress,
-  schoolAddress: () => InvitationLetterAddress | null    
+  schoolAddress: () => InvitationLetterAddress | null,
+  schoolHeadAddress: () => InvitationLetterAddress,
+  texts: () => InvitationLetterTexts[]    
 };
 		
 export type InvitationLetterPerson = {
@@ -3905,6 +3907,13 @@ export type InvitationLetterPerson = {
   role: String | null,
   ticked: Boolean,
   userId: ID    
+};
+		
+export type InvitationLetterTexts = {
+  generated: String,
+  kind: LetterKind,
+  locale: String,
+  template: String | null    
 };
 		
 export type JSON = any;
@@ -3933,6 +3942,8 @@ export type JWK = {
 };
 		
 export type LayoutDocument = "certificate" | "contract" | "guardianConsent" | "mediaConsent";
+		
+export type LetterKind = "EXEMPTION_REQUEST" | "INVITATION" | "REGISTRATION_CONFIRMATION";
 		
 export type Locale = string;
 		
@@ -4503,7 +4514,10 @@ export type Mutation = {
   }) => PostalScanOutcome | null,
   invitationLetterPdf: (p: {
     addressSource: InvitationLetterAddressSource,
+    body?: String | null | undefined,
     conferenceId: ID,
+    customAddress?: String[] | null | undefined,
+    kind?: LetterKind | null | undefined,
     locale: String,
     recipientUserId: ID,
     userIds: ID[]
@@ -4895,6 +4909,12 @@ export type Mutation = {
     supervisors?: Boolean | null | undefined,
     title?: String | null | undefined
   }) => GuideOutlineDraftChange,
+  setInvitationLetterTemplate: (p: {
+    body?: String | null | undefined,
+    conferenceId: ID,
+    kind: LetterKind,
+    locale: String
+  }) => Boolean,
   setMessageNotificationEmails: (p: {
     enabled: Boolean
   }) => Boolean,

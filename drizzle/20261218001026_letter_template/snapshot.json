@@ -1,0 +1,300 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "16a408a6-8e0b-4afa-b583-39beb46ab6d9",
+  "prevIds": [
+    "b04114fa-2cd3-44ea-8a8b-606d92c951a2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "letter_kind"
+      ],
+      "writes": [
+        "s|enum|public.letter_kind",
+        "n|enum|public.letter_kind",
+        "e|enum|public.letter_kind",
+        "n|type|public.letter_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "letter_template"
+      ],
+      "writes": [
+        "s|tbl|public.letter_template",
+        "n|tbl|public.letter_template",
+        "e|tbl|public.letter_template",
+        "n|rel|public.letter_template",
+        "n|type|public.letter_template",
+        "n|rel|public.letter_template_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.letter_kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "letter_template",
+        "letter_template_conference_id_kind_locale_key"
+      ],
+      "writes": [
+        "s|idx|public.letter_template_conference_id_kind_locale_key",
+        "n|idx|public.letter_template_conference_id_kind_locale_key",
+        "e|idx|public.letter_template_conference_id_kind_locale_key",
+        "n|rel|public.letter_template_conference_id_kind_locale_key"
+      ],
+      "reads": [
+        "n|tbl|public.letter_template",
+        "n|sch|public",
+        "n|col|public.letter_template.conference_id",
+        "n|col|public.letter_template.kind",
+        "n|col|public.letter_template.locale"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "letter_template"
+      ],
+      "writes": [
+        "s|fk|public.letter_template.letter_template_conference_id_conference_id_fkey",
+        "n|fk|public.letter_template.letter_template_conference_id_conference_id_fkey",
+        "e|fk|public.letter_template.letter_template_conference_id_conference_id_fkey",
+        "n|con|public.letter_template.letter_template_conference_id_conference_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.letter_template",
+        "n|sch|public",
+        "n|tbl|public.conference",
+        "n|sch|public",
+        "n|col|public.letter_template.conference_id",
+        "n|col|public.conference.id",
+        "e|uniqueness|public.conference.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "letter_template",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "letter_kind",
+        "values": [
+          "INVITATION",
+          "REGISTRATION_CONFIRMATION",
+          "EXEMPTION_REQUEST"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letter_template",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letter_template",
+        "name": "created_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "CURRENT_TIMESTAMP",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letter_template",
+        "name": "updated_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "CURRENT_TIMESTAMP",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letter_template",
+        "name": "conference_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letter_template",
+        "name": "kind",
+        "type": "letter_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letter_template",
+        "name": "locale",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letter_template",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letter_template",
+        "name": "letter_template_conference_id_kind_locale_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conference_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "locale",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letter_template",
+        "name": "letter_template_conference_id_conference_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "conference_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "conference",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "letter_template",
+        "name": "letter_template_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

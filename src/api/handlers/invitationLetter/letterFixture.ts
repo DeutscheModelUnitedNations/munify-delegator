@@ -3,6 +3,7 @@ import type { LetterFacts } from './invitationLetterText';
 /** A letter from a teacher's card: herself, two students, one without a birthday or seat yet. */
 export function letterFixture(overrides: Partial<LetterFacts> = {}): LetterFacts {
 	return {
+		kind: 'INVITATION',
 		conference: {
 			title: 'MUNBW 2027',
 			longTitle: 'Model United Nations Baden-Württemberg 2027',

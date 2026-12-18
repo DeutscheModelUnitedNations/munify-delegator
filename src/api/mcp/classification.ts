@@ -1412,6 +1412,8 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: ['defaultLocale', 'assignmentReleased', 'defaultAddressSource']
 	},
 	InvitationLetterAddress: { visible: ['missing'], redacted: ['lines'] },
+	// conference content, no person: the template and the text generated from conference data
+	InvitationLetterTexts: { visible: ['kind', 'locale', 'template', 'generated'] },
 	InvitationLetterPerson: {
 		visible: ['userId', 'hasBirthday', 'role', 'ticked'],
 		redacted: ['name']

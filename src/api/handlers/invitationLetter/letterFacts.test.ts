@@ -58,5 +58,8 @@ describe('letterClaim', () => {
 			g: 'Felix Beispiel'
 		});
 		expect(claim.p).toEqual([['Zoë Yılmaz'], ['Maria Kowalska', 3684], ['Aiko Tanaka', 14317]]);
+		// an invitation writes no kind, as codes did before there were others
+		expect(claim).not.toHaveProperty('d');
+		expect(letterClaim(letterFixture({ kind: 'EXEMPTION_REQUEST' })).d).toBe('x');
 	});
 });

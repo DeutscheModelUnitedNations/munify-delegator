@@ -30848,10 +30848,16 @@ export const schema = {
         "name": "InvitationLetterAddressSource",
         "enumValues": [
           {
+            "name": "CUSTOM"
+          },
+          {
             "name": "PERSONAL"
           },
           {
             "name": "SCHOOL"
+          },
+          {
+            "name": "SCHOOL_HEAD"
           }
         ]
       },
@@ -30933,6 +30939,36 @@ export const schema = {
               "ofType": null
             },
             "args": []
+          },
+          {
+            "name": "schoolHeadAddress",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "InvitationLetterAddress",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "texts",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "InvitationLetterTexts",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
           }
         ],
         "interfaces": []
@@ -30995,6 +31031,58 @@ export const schema = {
                 "kind": "SCALAR",
                 "ofType": null
               }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "InvitationLetterTexts",
+        "fields": [
+          {
+            "name": "generated",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "kind",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "LetterKind",
+                "kind": "ENUM",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "locale",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "template",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
             },
             "args": []
           }
@@ -31216,6 +31304,21 @@ export const schema = {
           },
           {
             "name": "mediaConsent"
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "LetterKind",
+        "enumValues": [
+          {
+            "name": "EXEMPTION_REQUEST"
+          },
+          {
+            "name": "INVITATION"
+          },
+          {
+            "name": "REGISTRATION_CONFIRMATION"
           }
         ]
       },
@@ -36147,6 +36250,14 @@ export const schema = {
                 }
               },
               {
+                "name": "body",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "String",
+                  "ofType": null
+                }
+              },
+              {
                 "name": "conferenceId",
                 "type": {
                   "kind": "NON_NULL",
@@ -36155,6 +36266,28 @@ export const schema = {
                     "kind": "SCALAR",
                     "ofType": null
                   }
+                }
+              },
+              {
+                "name": "customAddress",
+                "type": {
+                  "kind": "LIST",
+                  "ofType": {
+                    "kind": "NON_NULL",
+                    "ofType": {
+                      "name": "String",
+                      "kind": "SCALAR",
+                      "ofType": null
+                    }
+                  }
+                }
+              },
+              {
+                "name": "kind",
+                "type": {
+                  "kind": "ENUM",
+                  "name": "LetterKind",
+                  "ofType": null
                 }
               },
               {
@@ -39635,6 +39768,60 @@ export const schema = {
                   "kind": "SCALAR",
                   "name": "String",
                   "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "setInvitationLetterTemplate",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "body",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "String",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "kind",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "LetterKind",
+                    "kind": "ENUM",
+                    "ofType": null
+                  }
+                }
+              },
+              {
+                "name": "locale",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "String",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
                 }
               }
             ]

@@ -1264,6 +1264,7 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 	conferenceEmailSetting: excluded(CONFERENCE_CONTENT),
 	conferenceEmailText: excluded(CONFERENCE_CONTENT),
 	conferenceEmailFooter: excluded(CONFERENCE_CONTENT),
+	letterTemplate: excluded(CONFERENCE_CONTENT),
 	mailingList: excluded('which Listmonk lists belong to a conference'),
 	instanceLink: excluded('the link to MUNify CHASE'),
 	slackWorkspace: excluded('Slack workspaces the team connected'),

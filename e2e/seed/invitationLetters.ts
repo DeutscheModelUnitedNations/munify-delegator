@@ -3,7 +3,8 @@
  *
  * A conference of its own in Stuttgart: Tara, a teacher from a school in Poland, supervises Sven
  * (with a birthday) and Sina (without); Cara is participant care, Mo a plain team member, and Otto
- * takes part in another conference only. Letters store nothing, so nothing needs resetting.
+ * takes part in another conference only. Letters store nothing; the spec's templates are removed
+ * on every run.
  */
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq } from 'drizzle-orm';
@@ -39,6 +40,9 @@ export async function seedInvitationLetters(db: NodePgDatabase) {
 		.update(schema.conference)
 		.set({ location: 'Stuttgart', language: 'eng', website: 'https://munbw.de' })
 		.where(eq(schema.conference.id, ids.conferenceId));
+	await db
+		.delete(schema.letterTemplate)
+		.where(eq(schema.letterTemplate.conferenceId, ids.conferenceId));
 
 	const person = (id: string, givenName: string, familyName: string) => ({
 		...makeSeedUser(),

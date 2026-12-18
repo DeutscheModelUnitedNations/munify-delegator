@@ -1,17 +1,25 @@
 import { client } from '#lib/api/rumbleClient/client';
 import { logger } from '#lib/logger';
 import { verifySignedCode, type SignedCodeKeys } from '#lib/signedCode/signedCode';
-import { dayOfNumber, type InvitationLetterClaim } from '#lib/signedCode/invitationLetterClaim';
+import {
+	dayOfNumber,
+	letterKindOf,
+	type InvitationLetterClaim
+} from '#lib/signedCode/invitationLetterClaim';
+import type { LetterKind } from '#lib/helpers/letterKinds';
 
-/** What a genuine invitation letter states, as the page shows it. */
+/** What a genuine letter states, as the page shows it. */
 export function letterFacts({
 	letter,
-	issuedAt
+	issuedAt,
+	kind
 }: {
 	letter: InvitationLetterClaim;
 	issuedAt: number;
+	kind: LetterKind;
 }) {
 	return {
+		kind,
 		issuedAt: new Date(issuedAt * 1000),
 		recipient: letter.r,
 		signer: letter.g,
@@ -36,8 +44,12 @@ export async function checkInvitationLetter({
 	keys: SignedCodeKeys;
 }): Promise<VerifiedLetter | undefined> {
 	const checked = await verifySignedCode({ text: code, keys });
-	if (checked.valid && checked.claims.kind === 'invitationLetter') {
-		return letterFacts(checked.claims);
+	const kind =
+		checked.valid && checked.claims.kind === 'invitationLetter'
+			? letterKindOf(checked.claims.letter)
+			: undefined;
+	if (checked.valid && checked.claims.kind === 'invitationLetter' && kind) {
+		return letterFacts({ ...checked.claims, kind });
 	}
 	logger.warn('Invitation letter verification failed', { valid: checked.valid });
 	return undefined;

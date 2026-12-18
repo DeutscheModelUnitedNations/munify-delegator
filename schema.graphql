@@ -4927,8 +4927,10 @@ type InvitationLetterAddress {
 }
 
 enum InvitationLetterAddressSource {
+  CUSTOM
   PERSONAL
   SCHOOL
+  SCHOOL_HEAD
 }
 
 type InvitationLetterOptions {
@@ -4938,6 +4940,10 @@ type InvitationLetterOptions {
   people: [InvitationLetterPerson!]!
   personalAddress: InvitationLetterAddress!
   schoolAddress: InvitationLetterAddress
+
+  """Where an exemption request goes: the head of the person's school."""
+  schoolHeadAddress: InvitationLetterAddress!
+  texts: [InvitationLetterTexts!]!
 }
 
 type InvitationLetterPerson {
@@ -4952,6 +4958,19 @@ type InvitationLetterPerson {
   """Whether a letter to this recipient usually names them."""
   ticked: Boolean!
   userId: ID!
+}
+
+"""
+The text after the people table of one kind of letter in one language, as the dialog starts from it.
+"""
+type InvitationLetterTexts {
+  """The text generated from the conference data for the people ticked."""
+  generated: String!
+  kind: LetterKind!
+  locale: String!
+
+  """The conference's own text with `{placeholders}`; null without one."""
+  template: String
 }
 
 """
@@ -4999,6 +5018,15 @@ enum LayoutDocument {
   contract
   guardianConsent
   mediaConsent
+}
+
+"""
+An invitation for a visa, a confirmation of the registration (scholarships), or a request to the school's head to excuse from class.
+"""
+enum LetterKind {
+  EXEMPTION_REQUEST
+  INVITATION
+  REGISTRATION_CONFIRMATION
 }
 
 """The locale in the format of a BCP 47 (RFC 5646) standard string"""
@@ -6022,9 +6050,24 @@ type Mutation {
   importPostalScan(code: String, conferenceId: ID!, contentKey: String!, fileId: ID, readings: [PaperReadingInput!], source: PostalscansourceEnum!, userId: ID!): PostalScanOutcome
 
   """
-  Issues a signed invitation letter (for visa applications) to the recipient naming `userIds`, signed by the caller, and answers the PDF as base64. Nothing is stored: its QR code carries what it states. FORBIDDEN without `manageParticipants`, NOT_FOUND when somebody named takes no part in the conference.
+  Issues a signed letter of `kind` (an invitation for a visa when left out) to the recipient naming `userIds`, signed by the caller, and answers the PDF as base64. It goes to `customAddress` when `addressSource` is `CUSTOM`; otherwise an exemption request goes to the head of the recipient's school, whatever `addressSource` says. Nothing is stored: its QR code carries what it states. FORBIDDEN without `manageParticipants`, NOT_FOUND when somebody named takes no part in the conference.
   """
-  invitationLetterPdf(addressSource: InvitationLetterAddressSource!, conferenceId: ID!, locale: String!, recipientUserId: ID!, userIds: [ID!]!): String!
+  invitationLetterPdf(
+    addressSource: InvitationLetterAddressSource!
+
+    """
+    What this letter says after the people table, with `{placeholders}`; left out, the conference template or the generated text.
+    """
+    body: String
+    conferenceId: ID!
+
+    """The address lines typed when `addressSource` is `CUSTOM`."""
+    customAddress: [String!]
+    kind: LetterKind
+    locale: String!
+    recipientUserId: ID!
+    userIds: [ID!]!
+  ): String!
 
   """
   The codes printed on the pages of a person's application documents in the conference, one per page in the order given, for the holder themselves, their supervisors and participant care (FORBIDDEN for anybody else). Each carries where its page's alignment marks and fields are. `layouts` stand in for the stored ones in a test print of a layout being edited, for those who may edit it (FORBIDDEN otherwise). It writes nothing, so it publishes nothing.
@@ -6716,6 +6759,11 @@ type Mutation {
     supervisors: Boolean
     title: String
   ): GuideOutlineDraftChange!
+
+  """
+  Stores the conference's own text after the people table of its letters of `kind` in `locale` (paragraphs by blank lines, `{placeholders}`); `null` or empty goes back to the generated text. FORBIDDEN without `manageParticipants`.
+  """
+  setInvitationLetterTemplate(body: String, conferenceId: ID!, kind: LetterKind!, locale: String!): Boolean!
 
   """
   Whether a mail tells the caller about chat messages they left unread for a while.

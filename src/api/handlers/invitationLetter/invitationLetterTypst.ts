@@ -1,15 +1,20 @@
 import {
 	escapeTypstString,
 	escapeTypstText,
-	typstFooter,
 	typstLogoImage,
 	typstPreamble,
 	type TypstBrand,
 	type TypstLogo
 } from '#lib/helpers/typstTemplate';
-import type { LetterText } from './invitationLetterText';
+import { LETTERHEAD_FOOTER, type LetterText } from './invitationLetterText';
 
-export type LetterBranding = { brand: TypstBrand; lang: string; logo?: TypstLogo };
+/** The conference's logo in the head, DMUN's own in the letterhead footer. */
+export type LetterBranding = {
+	brand: TypstBrand;
+	lang: string;
+	logo?: TypstLogo;
+	footerLogo?: TypstLogo;
+};
 
 /**
  * The QR code next to the source, its side and white border in millimetres, and the check its
@@ -18,6 +23,24 @@ export type LetterBranding = { brand: TypstBrand; lang: string; logo?: TypstLogo
 export type LetterQr = { path: string; sideMm: number; quietMm: number; link: string };
 
 const text = (value: string) => escapeTypstText(value);
+
+/** A paragraph the team may have written, its single line breaks kept. */
+const paragraph = (value: string) => value.split(/\n/).map(text).join(' \\\n');
+
+/** DMUN's letterhead footer: the mark, the association's data, and the page. */
+function letterheadFooter(logo: TypstLogo | undefined) {
+	const [name = '', ...rest] = LETTERHEAD_FOOTER;
+	const mark = logo ? `image("${escapeTypstString(logo.path)}", height: 12mm)` : '[]';
+	return `[#set text(size: 7pt, fill: dmun-muted)
+  #set par(leading: 0.5em, justify: false)
+  #grid(columns: (auto, 1fr, auto), column-gutter: 4mm,
+    align(horizon, ${mark}),
+    align(horizon)[#text(size: 8pt, fill: black)[${text(name)}] \\
+     #v(1mm)
+     ${rest.map(text).join(' \\\n     ')}],
+    align(bottom, counter(page).display("1 / 1", both: true)))
+]`;
+}
 
 /** Lines as one Typst content block; an empty line leaves a gap. */
 const lines = (values: readonly string[]) =>
@@ -81,7 +104,7 @@ function closingBlock({
 }) {
 	return `#block(breakable: false)[#grid(columns: (1fr, ${qr.sideMm}mm), column-gutter: 8mm,
   [#set par(justify: false)
-   ${paragraphs.map(text).join('\n\n')}
+   ${paragraphs.map(paragraph).join('\n\n')}
 
    ${text(letter.closing)}
    #v(12mm)
@@ -108,10 +131,11 @@ export function invitationLetterTypst({
 }): string {
 	const logo = branding.logo ? `#${typstLogoImage({ logo: branding.logo })}` : '';
 	const split = Math.max(0, letter.paragraphs.length - PARAGRAPHS_BESIDE_CODE);
-	const paragraphs = letter.paragraphs.slice(0, split).map(text).join('\n\n');
+	const paragraphs = letter.paragraphs.slice(0, split).map(paragraph).join('\n\n');
 	return `${typstPreamble({ brand: branding.brand, lang: branding.lang })}
-#set page(paper: "a4", margin: (left: 25mm, right: 20mm, top: 12mm, bottom: 24mm),
-  footer: ${typstFooter(text(letter.footer))})
+#set page(paper: "a4", margin: (left: 25mm, right: 20mm, top: 12mm, bottom: 28mm),
+  footer-descent: 25%,
+  footer: ${letterheadFooter(branding.footerLogo)})
 #set par(justify: true)
 #set text(size: 10.5pt)
 

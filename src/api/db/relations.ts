@@ -1214,6 +1214,13 @@ export const relations = defineRelations(schema, (r) => ({
 			optional: false
 		})
 	},
+	letterTemplate: {
+		conference: r.one.conference({
+			from: r.letterTemplate.conferenceId,
+			to: r.conference.id,
+			optional: false
+		})
+	},
 	emailLog: {
 		conference: r.one.conference({
 			from: r.emailLog.conferenceId,

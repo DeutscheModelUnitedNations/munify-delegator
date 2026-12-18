@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import {
 	dayNumber,
 	dayOfNumber,
+	letterKindClaim,
+	letterKindOf,
 	MAX_LETTER_PEOPLE,
 	readLetterClaim
 } from './invitationLetterClaim';
@@ -39,3 +41,25 @@ describe('day numbers', () => {
 		expect(dayOfNumber(dayNumber(day))).toEqual(day);
 	});
 });
+
+describe('letter kinds', () => {
+	test('every kind survives the round trip, an invitation without a claim of its own', () => {
+		for (const kind of ['INVITATION', 'REGISTRATION_CONFIRMATION', 'EXEMPTION_REQUEST'] as const) {
+			const read = readLetterClaim(
+				new Map<unknown, unknown>([
+					...Object.entries({ ...claim, p: [], ...letterKindClaim(kind) })
+				])
+			);
+			expect(read && letterKindOf(read)).toBe(kind);
+		}
+		expect(letterKindClaim('INVITATION')).toEqual({});
+	});
+
+	test('an unknown kind is no letter we wrote', () => {
+		expect(letterKindOf({ ...claim, p: [], d: 'z' })).toBeUndefined();
+		expect(readLetterClaim(payloadWith({ d: 7 }))).toBeNull();
+	});
+});
+
+const payloadWith = (extra: Record<string, unknown>) =>
+	new Map<unknown, unknown>([...Object.entries({ ...claim, p: [], ...extra })]);
