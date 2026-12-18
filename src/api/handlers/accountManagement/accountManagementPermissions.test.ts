@@ -12,11 +12,23 @@ vi.mock('#api/services/authHelper/rules', () => ({}));
 vi.mock('#api/services/authHelper/callerFacts', () => ({}));
 vi.mock('#api/handlers/user/userPermissions', () => ({}));
 let configured = true;
+// the provider's refusal as `providerAccount` throws it; the module is mocked whole
+const { GoneOrRefused } = vi.hoisted(() => ({
+	GoneOrRefused: class extends Error {
+		constructor(
+			message: string,
+			readonly gone = false
+		) {
+			super(message);
+		}
+	}
+}));
 let providerRoles: () => Promise<string[] | undefined> = async () => [];
 vi.mock('#api/services/oidc/managementApi', () => ({
 	managementApiConfigured: () => configured
 }));
 vi.mock('#api/services/oidc/providerAccount', () => ({
+	ProviderAccountError: GoneOrRefused,
 	providerSystemRoles: () => providerRoles()
 }));
 const { inPersonCaller, systemRolesAtProvider } = await import('./accountManagementPermissions');
@@ -54,6 +66,18 @@ describe('systemRolesAtProvider', () => {
 		configured = true;
 		providerRoles = async () => {
 			throw new Error('down');
+		};
+		expect(await systemRolesAtProvider('ada')).toBe('unknown');
+	});
+
+	test('is none for an account the provider does not have: it holds no role there', async () => {
+		configured = true;
+		providerRoles = async () => {
+			throw new GoneOrRefused('reading its roles: 404', true);
+		};
+		expect(await systemRolesAtProvider('ada')).toBe('none');
+		providerRoles = async () => {
+			throw new GoneOrRefused('reading its roles: 500');
 		};
 		expect(await systemRolesAtProvider('ada')).toBe('unknown');
 	});

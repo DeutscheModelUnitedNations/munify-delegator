@@ -15,7 +15,7 @@ import { lookedAfterBy } from '#api/handlers/user/userPermissions';
 import { rolesWithTeamPermission } from '#lib/helpers/teamRoles';
 import { apiError } from '#api/services/errors';
 import { managementApiConfigured } from '#api/services/oidc/managementApi';
-import { providerSystemRoles } from '#api/services/oidc/providerAccount';
+import { ProviderAccountError, providerSystemRoles } from '#api/services/oidc/providerAccount';
 
 /**
  * Who may manage somebody's login at the identity provider: holders of `manageAccounts`
@@ -109,7 +109,8 @@ export async function canManageAccount(args: {
  * Whether the account holds a system role at the provider now: `held`, `none`, or `unknown` when
  * the provider cannot be asked. The stored roles (`lookedAfterBy`) are those of the last sign-in;
  * a role given since must not slip through until the next one. Without Management API credentials
- * nothing can be changed at the provider, so there is nothing to protect.
+ * nothing can be changed at the provider, so there is nothing to protect; nor for an account the
+ * provider does not have, which holds no role there (every change to it answers NOT_FOUND).
  */
 export async function systemRolesAtProvider(userId: string): Promise<'held' | 'none' | 'unknown'> {
 	if (!managementApiConfigured()) return 'none';
@@ -117,6 +118,7 @@ export async function systemRolesAtProvider(userId: string): Promise<'held' | 'n
 		const roles = await providerSystemRoles(userId);
 		return roles && roles.length > 0 ? 'held' : 'none';
 	} catch (error) {
+		if (error instanceof ProviderAccountError && error.gone) return 'none';
 		logger.warn('Reading the roles of an account failed', { error });
 		return 'unknown';
 	}
