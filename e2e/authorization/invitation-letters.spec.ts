@@ -125,7 +125,7 @@ test('the person card builds the letter and downloads it', async ({ page }) => {
 	const dialog = page.getByRole('dialog', { name: 'Einladungsschreiben' });
 	await expect(dialog).toBeVisible();
 	await expect(dialog.getByText('E2E Liceum nr 1')).toBeVisible();
-	await expect(dialog.getByText('kein Geburtsdatum')).toBeVisible();
+	await expect(dialog.getByText('kein Geburtsdatum', { exact: true })).toBeVisible();
 
 	const download = page.waitForEvent('download');
 	await dialog.getByRole('button', { name: 'PDF herunterladen' }).click();
