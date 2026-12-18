@@ -25,6 +25,7 @@ import {
 	singleDropAction,
 	sizeOptions,
 	wishList,
+	wishesSpotlitRole,
 	wishRank,
 	wishStatus,
 	type BoardRoles,
@@ -426,6 +427,21 @@ describe('describeRole and wishRank', () => {
 		expect(wishRank({ wishes, target: { roleId: 'nation-deu' } })).toBeUndefined();
 		expect(wishRank({ wishes, target: { roleId: null } })).toBeUndefined();
 		expect(wishRank({ wishes: undefined, target: { roleId: 'nation-fra' } })).toBeUndefined();
+	});
+
+	describe('wishesSpotlitRole', () => {
+		it('picks out a card wishing for the role under the pointer', () => {
+			const wishRoleIds = ['nation-fra', 'nsa-amnesty'];
+			expect(wishesSpotlitRole({ wishRoleIds, spotlightRoleId: 'nsa-amnesty' })).toBe(true);
+			expect(wishesSpotlitRole({ wishRoleIds, spotlightRoleId: 'nation-deu' })).toBe(false);
+		});
+
+		it('picks out nothing while no role is under the pointer', () => {
+			expect(wishesSpotlitRole({ wishRoleIds: ['nation-fra'], spotlightRoleId: undefined })).toBe(
+				false
+			);
+			expect(wishesSpotlitRole({ wishRoleIds: [], spotlightRoleId: undefined })).toBe(false);
+		});
 	});
 
 	describe('wishList', () => {

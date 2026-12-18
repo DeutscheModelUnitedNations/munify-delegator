@@ -921,6 +921,7 @@ child route per tab; tabs and `DraftStatus` badge (pending changes, released or 
 - `board.ts`: `fetchAssignmentBoard` / `fetchAssignmentRoles` (live), `boardState` (groups, seats, occupancy via `#lib/assignment`), `describeRole`
 - `GroupCard.svelte`: Draggable group (delegation, split part, converted single): rating, flags, wish rank of its role, pending marker, split/unassign
 - `RoleCard.svelte`: Drop zone for a nation/NSA/custom role: seats taken/total, its groups, free slots, over-capacity in red
+- `spotlight.svelte.ts`: Hovering (or focusing) a `RoleCard` lights every `GroupCard`/`SingleCard` wishing for that role and the wish itself (`createRoleSpotlight`, `SPOTLIT_CARD`/`SPOTLIT_WISH`, `wishesSpotlitRole`)
 - `SplitModal.svelte`: Splits a delegation by picking a part per member (radio grid, no drag and drop)
 - `assignGroup.ts`: Plans a role for a group: whole delegations via `assignDelegation`, parts and converted singles via their unit
 - `sighting/ApplicationCard.svelte`: One application: people, texts, wishes; `ReviewControls` rate, flag, disqualify, annotate
