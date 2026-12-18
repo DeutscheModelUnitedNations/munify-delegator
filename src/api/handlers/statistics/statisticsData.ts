@@ -1,5 +1,7 @@
 import { db, schema } from '#api/db/db';
 import { eq } from 'drizzle-orm';
+import { apiError } from '#api/services/errors';
+import { m } from '#lib/paraglide/messages';
 
 /** Runs `load` on the first call and hands every later call the same promise. */
 function once<T>(load: () => Promise<T>) {
@@ -11,6 +13,16 @@ function once<T>(load: () => Promise<T>) {
  * One conference's rows of each statistics view, each loaded on first use and then kept, so the
  * blocks of one request that share a view read it once.
  */
+/** The conference dates the statistics count from: its start and the application deadline. */
+export async function statisticsConferenceOf(conferenceId: string) {
+	const conference = await db.query.conference.findFirst({
+		where: { id: conferenceId },
+		columns: { startConference: true, applicationDeadline: true }
+	});
+	if (!conference) throw apiError({ code: 'NOT_FOUND', message: m.conferenceNotFound() });
+	return conference;
+}
+
 export function statisticsRowsOf(conferenceId: string) {
 	const rowsOf = <
 		V extends

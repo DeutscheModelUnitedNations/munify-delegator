@@ -2,6 +2,7 @@ import { db } from '#api/db/db';
 import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
+	byParticipantCareOf,
 	caredForVia,
 	idIn,
 	linkedChase,
@@ -9,7 +10,7 @@ import {
 	systemAdmin,
 	teamConference
 } from '#api/services/authHelper/rules';
-import { callerUserId, callerAsParticipant } from '#api/services/authHelper/utils';
+import { assertAllowed, callerUserId, callerAsParticipant } from '#api/services/authHelper/utils';
 import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
 import {
 	fetchParticipationsAndTeamMembership,
@@ -241,4 +242,27 @@ export async function assertCanMakeDelegationMemberSupervisor({
 	if (!member) {
 		throw apiError({ code: 'NOT_FOUND', message: m.updateNotFoundOrForbidden() });
 	}
+}
+
+/**
+ * Refuses (NOT_FOUND) unless the caller's update ability reaches the supervisor: the supervisor
+ * themselves or participant care. Returns whether participant care asks (`byParticipantCareOf`),
+ * who may override the plausibility checks.
+ */
+export async function assertCanUpdateConferenceSupervisor({
+	ctx,
+	id
+}: {
+	ctx: ApiContext;
+	id: string;
+}) {
+	await assertAllowed({ ctx, table: 'conferenceSupervisor', action: 'update', id });
+	const supervisor = await db.query.conferenceSupervisor.findFirst({
+		where: { id },
+		columns: { id: true },
+		with: { participant: { columns: { conferenceId: true } } }
+	});
+	if (!supervisor) throw apiError({ code: 'NOT_FOUND', message: m.supervisorNotFound() });
+	const conferenceId = supervisor.participant.conferenceId;
+	return { byParticipantCare: await byParticipantCareOf({ ctx, conferenceId }) };
 }

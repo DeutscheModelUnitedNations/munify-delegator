@@ -348,24 +348,14 @@ schemaBuilder.mutationFields((t) => ({
 		},
 		resolve: async (query, _root, args, ctx) => {
 			await assertCanEditGuidePage({ ctx, id: args.id });
-			const current = args.markdown
-				? (
-						await db.query.guidePage.findFirst({
-							where: { id: args.id },
-							columns: { content: true }
-						})
-					)?.content
-				: undefined;
-			const content = documentFrom({
-				content: args.content,
-				markdown: args.markdown,
-				current,
-				replaceRichBlocks: args.replaceRichBlocks ?? false
-			});
 			await updateGuidePageDraft({
 				id: args.id,
 				title: args.title,
-				content,
+				text: {
+					content: args.content,
+					markdown: args.markdown,
+					replaceRichBlocks: args.replaceRichBlocks ?? false
+				},
 				editorId: editorIdOf(ctx),
 				expectedDraftUpdatedAt: args.expectedDraftUpdatedAt
 			});

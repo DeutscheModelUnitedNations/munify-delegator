@@ -745,6 +745,27 @@ export function inboxesHeldBy({
 }
 
 /**
+ * Whether the caller may know the names of the participants writing in the chat: in a delegation
+ * group (its members know each other) and as participant care, though never in a chat with the
+ * trusted persons.
+ */
+export async function knowsParticipantNamesIn({
+	ctx,
+	chatId
+}: {
+	ctx: ApiContext;
+	chatId: string;
+}) {
+	const chat = await db.query.chat.findFirst({
+		where: { id: chatId },
+		columns: { kind: true, conferenceId: true, inbox: true }
+	});
+	if (!chat) return false;
+	if (chat.kind === 'DELEGATION') return true;
+	return knowsPeopleOf({ ctx, facts: await callerFacts(ctx), chat });
+}
+
+/**
  * Whose inboxes `chatInboxes` lists, and which of them: without `participantId` the caller's own,
  * taking part in the conference (undefined for anybody else, who lists none); with it the inboxes
  * the caller answers that reach that participant, who has to take part in the conference

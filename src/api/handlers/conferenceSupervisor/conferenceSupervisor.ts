@@ -18,11 +18,11 @@ import {
 	assertCanMakeDelegationMemberSupervisor,
 	assertCanPreviewConferenceSupervisor,
 	assertCanRotateSupervisorConnectionCode,
+	assertCanUpdateConferenceSupervisor,
 	registerConferenceSupervisorAbilities
 } from './conferenceSupervisorPermissions';
 import { codeGuessLimiter } from '#api/services/codeGuessLimit';
 import { assertFindFirstExists } from '@m1212e/rumble';
-import { assertAllowed } from '#api/services/authHelper/utils';
 import {
 	supervisorApplicationPeople,
 	supervisorSignupOpen
@@ -33,7 +33,6 @@ import {
 	resolveApplicationBlockers
 } from '#api/handlers/plausibility/plausibility';
 import { refreshCallerAbilities } from '#api/services/authHelper/callerFacts';
-import { byParticipantCareOf } from '#api/services/authHelper/rules';
 
 registerConferenceSupervisorAbilities();
 
@@ -139,21 +138,11 @@ schemaBuilder.mutationFields((t) => ({
 			plansOwnAttendenceAtConference: t.arg.boolean({ required: true })
 		},
 		resolve: async (query, _root, args, ctx) => {
-			await assertAllowed({ ctx, table: 'conferenceSupervisor', action: 'update', id: args.id });
-			const supervisor = await db.query.conferenceSupervisor
-				.findFirst({
-					where: { id: args.id },
-					columns: { id: true },
-					with: { participant: { columns: { conferenceId: true } } }
-				})
-				.then(assertFindFirstExists);
+			const { byParticipantCare } = await assertCanUpdateConferenceSupervisor({ ctx, id: args.id });
 			await updateConferenceSupervisor({
 				id: args.id,
 				plansOwnAttendenceAtConference: args.plansOwnAttendenceAtConference,
-				byParticipantCare: await byParticipantCareOf({
-					ctx,
-					conferenceId: supervisor.participant.conferenceId
-				})
+				byParticipantCare
 			});
 
 			return db.query.conferenceSupervisor

@@ -34,6 +34,7 @@ import {
 	chatSide,
 	groupIdsIn,
 	groupChatsReadBy,
+	knowsParticipantNamesIn,
 	knowsPeopleOf,
 	readableChat,
 	registerChatAbilities
@@ -62,6 +63,8 @@ import {
 	setGroupMessageNotificationEmails,
 	setMessageNotificationEmails,
 	setMessagingSuspended,
+	contactsOf,
+	groupOptions,
 	withTeamChats,
 	unreadCount,
 	personOfParticipant,
@@ -403,21 +406,6 @@ async function teamAuthorName(userId: string | null) {
 	return userId ? ((await userNameOf(userId)) ?? null) : null;
 }
 
-/**
- * Whether the caller may know the names of the participants writing in the chat: in a delegation
- * group (its members know each other) and as participant care, though never in a chat with the
- * trusted persons.
- */
-async function knowsParticipantNames({ ctx, chatId }: { ctx: ApiContext; chatId: string }) {
-	const chat = await db.query.chat.findFirst({
-		where: { id: chatId },
-		columns: { kind: true, conferenceId: true, inbox: true }
-	});
-	if (!chat) return false;
-	if (chat.kind === 'DELEGATION') return true;
-	return knowsPeopleOf({ ctx, facts: await callerFacts(ctx), chat });
-}
-
 /** `chatMessage.authorName`: the author's name where the reader may know it. */
 async function authorNameOf({
 	ctx,
@@ -428,7 +416,7 @@ async function authorNameOf({
 }) {
 	if (message.fromTeam) return teamAuthorName(message.teamAuthorUserId);
 	if (!message.authorParticipantId) return null;
-	if (!(await knowsParticipantNames({ ctx, chatId: message.chatId }))) return null;
+	if (!(await knowsParticipantNamesIn({ ctx, chatId: message.chatId }))) return null;
 	return (await personOfParticipant(message.authorParticipantId))?.name ?? null;
 }
 
@@ -438,8 +426,8 @@ const ChatMessageRef = object({
 		mine: t.boolean({
 			description: 'Written by the caller.',
 			resolve: async (message, _args, ctx) => {
-				const userId = ctx.mustBeLoggedIn().sub;
-				if (message.fromTeam) return message.teamAuthorUserId === userId;
+				ctx.mustBeLoggedIn();
+				if (message.fromTeam) return message.teamAuthorUserId === callerUserId(ctx);
 				const facts = await callerFacts(ctx);
 				return facts.participants.some(
 					(participant) => participant.id === message.authorParticipantId
@@ -502,45 +490,8 @@ async function groupsOfCaller({ ctx, conferenceId }: { ctx: ApiContext; conferen
 	const facts = await callerFacts(ctx);
 	const ids = groupIdsIn({ ctx, facts, conferenceId });
 	if (ids.committeeIds.length === 0 && ids.roleIds.length === 0) return [];
-	const team = groupIdsIn({ ctx, facts: { ...facts, groupSeats: [] }, conferenceId });
-	const [committees, roles, chats] = await Promise.all([
-		db.query.committee.findMany({
-			where: { id: { in: [...ids.committeeIds] }, conferenceId },
-			columns: { id: true, abbreviation: true, name: true },
-			orderBy: { abbreviation: 'asc' }
-		}),
-		db.query.conferenceRole.findMany({
-			where: { id: { in: [...ids.roleIds] }, conferenceId, kind: 'CUSTOM' },
-			columns: { id: true, name: true, icon: true },
-			orderBy: { name: 'asc' }
-		}),
-		db.query.chat.findMany({
-			where: { conferenceId, kind: { in: ['COMMITTEE', 'ROLE'] } },
-			columns: { id: true, committeeId: true, roleId: true }
-		})
-	]);
-	const none = { committeeId: null, committeeAbbreviation: null, committeeName: null };
-	const noRole = { roleId: null, roleName: null, roleIcon: null };
-	return [
-		...committees.map((committee) => ({
-			kind: 'COMMITTEE',
-			committeeId: committee.id,
-			committeeAbbreviation: committee.abbreviation,
-			committeeName: committee.name,
-			...noRole,
-			asTeam: team.committeeIds.includes(committee.id),
-			chatId: chats.find((chat) => chat.committeeId === committee.id)?.id ?? null
-		})),
-		...roles.map((role) => ({
-			kind: 'ROLE',
-			...none,
-			roleId: role.id,
-			roleName: role.name,
-			roleIcon: role.icon,
-			asTeam: team.roleIds.includes(role.id),
-			chatId: chats.find((chat) => chat.roleId === role.id)?.id ?? null
-		}))
-	];
+	const asTeam = groupIdsIn({ ctx, facts: { ...facts, groupSeats: [] }, conferenceId });
+	return groupOptions({ conferenceId, ids, asTeam });
 }
 
 /**
@@ -571,19 +522,11 @@ schemaBuilder.queryFields((t) => ({
 				ctx,
 				conferenceId: args.conferenceId
 			});
-			const conference = await db.query.conference.findFirst({
-				where: { id: args.conferenceId },
-				columns: { messagingEnabled: true, assignmentReleased: true }
+			const contacts = await contactsOf({
+				conferenceId: args.conferenceId,
+				participantId: participantId ?? null
 			});
-			if (!conference?.assignmentReleased) return [];
-			// the switch is about participants writing each other; the team's inboxes are always open
-			if (participantId && !conference.messagingEnabled) return [];
-			const contacts = await conferenceContacts(args.conferenceId);
-			// a participant without a seat writes to nobody but the team
-			if (participantId && !contacts.has(participantId)) return [];
-			return [...contacts.values()]
-				.filter((contact) => contact.participantId !== participantId)
-				.map((contact) => ({ ...contact, exposeAccount }));
+			return contacts.map((contact) => ({ ...contact, exposeAccount }));
 		}
 	}),
 

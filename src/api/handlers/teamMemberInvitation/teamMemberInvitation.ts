@@ -1,6 +1,6 @@
-import { db } from '#api/db/db';
 import { enum_, object, query, schemaBuilder } from '#api/rumble';
 import {
+	accountExistsFor,
 	checkInvitationEmails,
 	createInvitations,
 	INVITATION_EMAIL_STATUSES,
@@ -24,11 +24,7 @@ object({
 			description:
 				'Whether the invited address already has an account, which changes the invitation copy.',
 			type: 'Boolean',
-			resolve: async (invitation) =>
-				(await db.query.user.findFirst({
-					where: { email: invitation.email },
-					columns: { id: true }
-				})) !== undefined
+			resolve: (invitation) => accountExistsFor(invitation.email)
 		})
 	})
 });
