@@ -1,8 +1,10 @@
 import { db } from '#api/db/db';
 import type * as schema from '#api/db/schema/index';
 import { abilityBuilder, type ApiContext } from '#api/rumble';
+import type { Context } from '#api/context';
 import {
 	assertTeamPermission,
+	hasPartIn,
 	hasTeamPermission,
 	idIn,
 	isInOwnDelegation,
@@ -400,4 +402,24 @@ export async function assertCanUpdatePaper({
 		throw apiError({ code: 'FORBIDDEN', message: m.paperStatusOnlyThroughReview() });
 	}
 	return isAuthor ? undefined : caller;
+}
+
+/**
+ * Whether the caller may have a paper set in the conference's branding (`/api/pdf`): its title and
+ * logo go to the people with a part in it, as participants or on its team, as the papers do.
+ */
+export async function mayPrintPaperOf({
+	ctx,
+	conferenceId
+}: {
+	ctx: Context;
+	conferenceId: string;
+}) {
+	const partIn = hasPartIn({ ctx, facts: await callerFacts(ctx) });
+	if (!partIn) return false;
+	const conference = await db.query.conference.findFirst({
+		where: { AND: [{ id: conferenceId }, partIn] },
+		columns: { id: true }
+	});
+	return !!conference;
 }
