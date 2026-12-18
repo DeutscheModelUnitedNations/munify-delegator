@@ -64,7 +64,8 @@ test('the board search narrows the pool and fades sizes without matches', async 
 	);
 
 	// the search stays on the single participants tab, and the cross clears it
-	await page.getByRole('link', { name: /einzelteilnehmende|single participants/i }).click();
+	await page.locator('a[href$="/team/assignment/singles"]').first().click();
+	await page.waitForURL(/\/team\/assignment\/singles/);
 	await expect(search).toHaveValue(E2E_ASSIGNMENT_DELEGATION_ID);
 	await page
 		.getByRole('button', { name: /suche leeren|clear search/i })
