@@ -71,6 +71,23 @@ describe('groupMatches', () => {
 describe('searchHits', () => {
 	const view = boardState(rows(), seated);
 
+	it('counts a group in a larger role for its own size too, not one over capacity', () => {
+		const larger = boardState(rows({ delegations: [delegation('two', 2, 'nation-fra')] }), seated);
+		const hits = searchHits({
+			view: larger,
+			matches: found('two'),
+			poolSizes: [],
+			showDisqualified: false
+		});
+		expect([...hits.sizes].toSorted()).toEqual([2, 3]);
+		expect([...hits.roleSeats]).toEqual([3]);
+		const over = boardState(rows({ delegations: [delegation('five', 5, 'nation-deu')] }), seated);
+		expect([
+			...searchHits({ view: over, matches: found('five'), poolSizes: [], showDisqualified: false })
+				.sizes
+		]).toEqual([2]);
+	});
+
 	it("counts a group in a role for the role's seats, one in the pool for its size", () => {
 		const hits = searchHits({
 			view,

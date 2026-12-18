@@ -41,8 +41,8 @@ export function groupMatches({
  * Where a search finds something on the delegations board, so the size and seat tabs without
  * anything can step back: the group sizes whose pool holds a match (`poolSizes`, as the backend
  * counted them, and the groups the draft put back) or whose roles hold one, and the seat counts
- * of the roles holding one. A group in a role counts for the role's seats, which is where the
- * board shows it.
+ * of the roles holding one. A group in a role counts for the role's seats, and for its own size
+ * when the role is not smaller (the board shows it there too, with the role's seat count).
  */
 export function searchHits({
 	view,
@@ -65,6 +65,8 @@ export function searchHits({
 		if (seats !== undefined) {
 			sizes.add(seats);
 			roleSeats.add(seats);
+			// a smaller group in a larger role shows at its own size too, with the role's seat count
+			if (seats >= group.size) sizes.add(group.size);
 		} else if (!key && (showDisqualified || !view.reviewOf(group)?.disqualified)) {
 			sizes.add(group.size);
 		}
