@@ -48,6 +48,7 @@
 	import PoolList from '../PoolList.svelte';
 	import PoolSection from '../PoolSection.svelte';
 	import RoleCard from '../RoleCard.svelte';
+	import { createRoleSpotlight } from '../spotlight.svelte';
 	import SplitModal from '../SplitModal.svelte';
 	import { succeeded, toastError } from '../toastError';
 	import type { PageProps } from './$types';
@@ -219,6 +220,8 @@
 	);
 
 	let dragging = $state<AssignmentGroup | undefined>();
+	/** The role under the pointer; every card that wishes for it stands out. */
+	const spotlight = createRoleSpotlight();
 	let splitting = $state<BoardDelegation | undefined>();
 	/** The bulk action under way; it covers the board until it is done. */
 	let running = $state<'autoAssign' | 'reset'>();
@@ -322,6 +325,7 @@
 		{container}
 		{fluid}
 		busy={moves.has(group.key)}
+		spotlightRoleId={spotlight.roleId}
 		conferenceId={routeParams.conferenceId}
 		onDragChange={(isDragging) => (dragging = isDragging ? group : undefined)}
 		onSplit={() => openSplit(group)}
@@ -413,6 +417,7 @@
 					done={role.done}
 					highlight={freeSeats({ view, role }) >= (dragging?.size ?? Infinity)}
 					{onDrop}
+					onSpotlight={(on) => spotlight.set({ roleId: role.key, on })}
 				>
 					{#each sortedGroups(role.groups) as group (group.key)}
 						{@render groupCard(group, roleContainer(role.key), true)}

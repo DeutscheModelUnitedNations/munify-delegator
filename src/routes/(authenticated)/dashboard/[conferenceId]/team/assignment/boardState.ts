@@ -526,6 +526,20 @@ export function wishList({
 		.toSorted((a, b) => Number(b.matches) - Number(a.matches) || a.rank - b.rank);
 }
 
+/**
+ * Whether a card stands out while the pointer rests on a role: one of its wishes is that role.
+ * `spotlightRoleId` is the role under the pointer, undefined while none is.
+ */
+export function wishesSpotlitRole({
+	wishRoleIds,
+	spotlightRoleId
+}: {
+	wishRoleIds: readonly string[];
+	spotlightRoleId: string | undefined;
+}) {
+	return spotlightRoleId !== undefined && wishRoleIds.includes(spotlightRoleId);
+}
+
 export const CONVERT_CONTAINER = 'convert';
 
 export type SingleDropAction = { type: 'convert' } | { type: 'role'; roleId: string | undefined };
