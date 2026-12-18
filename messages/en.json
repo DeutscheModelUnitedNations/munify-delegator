@@ -464,6 +464,7 @@
 	"assigningUser": "Assign person:",
 	"assignment": "Assignment",
 	"assignmentAddPart": "Add part",
+	"assignmentAddPartDropHint": "or drag a member here",
 	"assignmentAge": "Age",
 	"assignmentAllSchools": "All schools",
 	"assignmentApplication": "Application",
