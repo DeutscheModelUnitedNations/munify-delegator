@@ -126,6 +126,17 @@ test.describe('the guide', () => {
 	type Guide = { myGuide: { sections: { entries: { pageId: string }[] }[] } | null };
 	const pagesIn = (guide: Guide['myGuide']) =>
 		(guide?.sections ?? []).flatMap((section) => section.entries.map((entry) => entry.pageId));
+	/** The page as the reader view answers it to `page`'s user, null for none. */
+	const readerPage = async ({ page, pageId }: { page: Page; pageId: string }) =>
+		(
+			await gql<{ guideReaderPage: unknown }>(page, READER_PAGE, {
+				c: g.conferenceA,
+				p: pageId
+			})
+		).data?.guideReaderPage ?? null;
+	/** The page's row as the abilities answer it to `page`'s user, null for none. */
+	const pageRow = async ({ page, pageId }: { page: Page; pageId: string }) =>
+		(await gql<{ guidePage: unknown }>(page, PAGE, { id: pageId })).data?.guidePage ?? null;
 
 	test('a reader gets their pages through the reader view, never the rows', async ({ browser }) => {
 		const delegate = await signedIn(browser, [g.people.delegateA]);
@@ -142,29 +153,16 @@ test.describe('the guide', () => {
 		expect(readable).toContain(g.pages.committee);
 
 		for (const pageId of readable) {
-			const viaService = await gql<{ guideReaderPage: { title: string } | null }>(
-				delegate,
-				READER_PAGE,
-				{ c: g.conferenceA, p: pageId }
-			);
-			expect(viaService.data?.guideReaderPage, pageId).not.toBeNull();
+			expect(await readerPage({ page: delegate, pageId }), pageId).not.toBeNull();
 			// the rows hold drafts and every scope: readers never read them
-			const viaAbility = await gql<{ guidePage: { id: string } | null }>(delegate, PAGE, {
-				id: pageId
-			});
-			expect(viaAbility.data?.guidePage ?? null, pageId).toBeNull();
+			expect(await pageRow({ page: delegate, pageId }), pageId).toBeNull();
 		}
 
 		// a page outside their sidebar: neither path
 		for (const pageId of [g.pages.own, g.pages.hidden]) {
 			expect(readable).not.toContain(pageId);
-			const viaService = await gql<{ guideReaderPage: unknown }>(delegate, READER_PAGE, {
-				c: g.conferenceA,
-				p: pageId
-			});
-			expect(viaService.data?.guideReaderPage ?? null, pageId).toBeNull();
-			const viaAbility = await gql<{ guidePage: unknown }>(delegate, PAGE, { id: pageId });
-			expect(viaAbility.data?.guidePage ?? null, pageId).toBeNull();
+			expect(await readerPage({ page: delegate, pageId }), pageId).toBeNull();
+			expect(await pageRow({ page: delegate, pageId }), pageId).toBeNull();
 		}
 	});
 
@@ -178,13 +176,8 @@ test.describe('the guide', () => {
 		const guide = await gql<Guide>(lead, MY_GUIDE, { c: g.conferenceA });
 		expect(pagesIn(guide.data?.myGuide ?? null)).toEqual([]);
 		for (const pageId of [g.pages.committee, g.pages.everywhere]) {
-			const viaService = await gql<{ guideReaderPage: unknown }>(lead, READER_PAGE, {
-				c: g.conferenceA,
-				p: pageId
-			});
-			expect(viaService.data?.guideReaderPage ?? null, pageId).toBeNull();
-			const viaAbility = await gql<{ guidePage: unknown }>(lead, PAGE, { id: pageId });
-			expect(viaAbility.data?.guidePage ?? null, pageId).toBeNull();
+			expect(await readerPage({ page: lead, pageId }), pageId).toBeNull();
+			expect(await pageRow({ page: lead, pageId }), pageId).toBeNull();
 		}
 	});
 });
