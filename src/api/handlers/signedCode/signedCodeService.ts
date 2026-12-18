@@ -9,9 +9,11 @@ import type { CertificateJWTPayload } from '#lib/helpers/certificateJwt';
 import {
 	LIVE_CODE_VALIDITY_SECONDS,
 	looksLikeSignedCode,
+	namesParticipant,
 	verifySignedCode,
-	type SignedCodeKind
+	type ParticipantCodeKind
 } from '#lib/signedCode/signedCode';
+import type { InvitationLetterClaim } from '#lib/signedCode/invitationLetterClaim';
 import { signCode, signedCodeKeys } from './signingKeys';
 
 const secondsOf = (now: number) => Math.floor(now / 1000);
@@ -171,6 +173,17 @@ export function issueCertificateCode({
 	return signCode({ kind: 'certificate', certificate, issuedAt: secondsOf(now) });
 }
 
+/** The code of an invitation letter stating `letter`. */
+export function issueInvitationLetterCode({
+	letter,
+	now = Date.now()
+}: {
+	letter: InvitationLetterClaim;
+	now?: number;
+}) {
+	return signCode({ kind: 'invitationLetter', letter, issuedAt: secondsOf(now) });
+}
+
 /** Checks the signed code in `text` (a link or the bare code) against the published keys. */
 export async function verifyCode({ text, now }: { text: string; now?: number }) {
 	return verifySignedCode({ text, keys: await signedCodeKeys(), now });
@@ -195,7 +208,7 @@ export async function scannedUserId({
 }: {
 	code: string;
 	conferenceId: string;
-	kinds: readonly SignedCodeKind[];
+	kinds: readonly ParticipantCodeKind[];
 }) {
 	if (!looksLikeSignedCode(code)) return code;
 	const checked = await verifyCode({ text: code });
@@ -203,7 +216,7 @@ export async function scannedUserId({
 		throw apiError({ code: 'INVALID_INPUT', message: refusals[checked.reason]() });
 	}
 	const { claims } = checked;
-	if (claims.kind === 'certificate' || !kinds.includes(claims.kind)) {
+	if (!namesParticipant(claims) || !kinds.includes(claims.kind)) {
 		throw apiError({ code: 'INVALID_INPUT', message: m.scanCodeWrongKind() });
 	}
 	if (claims.conferenceId !== conferenceId) {

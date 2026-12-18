@@ -3883,6 +3883,30 @@ export type InvitationError = {
   error: String    
 };
 		
+export type InvitationLetterAddress = {
+  lines: String[],
+  missing: Boolean    
+};
+		
+export type InvitationLetterAddressSource = "PERSONAL" | "SCHOOL";
+		
+export type InvitationLetterOptions = {
+  assignmentReleased: Boolean,
+  defaultAddressSource: InvitationLetterAddressSource,
+  defaultLocale: String,
+  people: () => InvitationLetterPerson[],
+  personalAddress: () => InvitationLetterAddress,
+  schoolAddress: () => InvitationLetterAddress | null    
+};
+		
+export type InvitationLetterPerson = {
+  hasBirthday: Boolean,
+  name: String,
+  role: String | null,
+  ticked: Boolean,
+  userId: ID    
+};
+		
 export type JSON = any;
 		
 export type JSONWhereInputArgument = {
@@ -4477,6 +4501,13 @@ export type Mutation = {
     source: PostalscansourceEnum,
     userId: ID
   }) => PostalScanOutcome | null,
+  invitationLetterPdf: (p: {
+    addressSource: InvitationLetterAddressSource,
+    conferenceId: ID,
+    locale: String,
+    recipientUserId: ID,
+    userIds: ID[]
+  }) => String,
   issueDocumentCodes: (p: {
     conferenceId: ID,
     layouts?: JSON | null | undefined,
@@ -6615,6 +6646,10 @@ export type Query = {
     search?: InstancelinkSearchInputArgument | null | undefined,
     where?: InstancelinkWhereInputArgument | null | undefined
   }) => Instancelink[],
+  invitationLetterOptions: (p: {
+    conferenceId: ID,
+    userId: ID
+  }) => InvitationLetterOptions,
   logoutUrl: String,
   managedAccount: (p: {
     conferenceId: ID,

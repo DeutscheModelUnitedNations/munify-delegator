@@ -72,6 +72,7 @@ Neben dem Namen öffnen die drei Punkte **Weitere Aktionen**:
 
 - **Namensschild generieren** (nur wenn die Person etwas hat, das auf einem Namensschild steht) öffnet **Namensschild und Länderschild**: **Vorausgefüllt im Badge-Generator öffnen** oder **CSV herunterladen**.
 - **Stellvertretung** meldet dich als diese Person an, wenn du das darfst. Mehr dazu unter [Stellvertretung](./overview#impersonation).
+- **Einladungsschreiben (Visum)** (Teilnehmendenbetreuung und Projektleitung) erstellt eine offizielle Einladung, wie sie manche Teilnehmende aus dem Ausland für ihr Visum brauchen. Siehe [Einladungsschreiben für ein Visum](#invitation-letter).
 - **Datenauskunft (DSGVO)** (nur für Systemadministrator\*innen) stellt alles zusammen, was über die Person gespeichert ist. Siehe [Datenauskunft nach Art. 15 DSGVO](#data-export).
 - **Notizen bearbeiten**, **User-ID kopieren** und **Teilnehmende\*n entfernen** (siehe [Teilnahme entfernen](#removing-a-participation)).
 
@@ -149,6 +150,18 @@ Was du ändern kannst:
 - **Konto sperren** verhindert, dass sich die Person anmeldet, und meldet sie überall ab. **Sperre aufheben** erlaubt es wieder.
 
 Jede Änderung fragt nach einer **Begründung** (mindestens fünf Zeichen): wie du sichergestellt hast, dass wirklich die Person fragt, und worum sie gebeten hat. Sie steht im **Verlauf**, und jedes Mal geht eine E-Mail darüber an die Person, ohne die Begründung. Geht die E-Mail nicht raus, bleibt die Änderung trotzdem bestehen und du bekommst einen Hinweis: Sag der Person dann selbst Bescheid. Bricht der Anmeldedienst eine Änderung mittendrin ab, steht im Verlauf (markiert mit **nur zum Teil**) und in der E-Mail, was schon geändert wurde; die E-Mail nennt auch, was noch fehlt (ein zweiter Faktor, der noch da ist, nicht beendete Sitzungen). Wurde ein vorläufiges Passwort gesetzt, konnte aber nicht ablaufen, bleibt es gültig, bis die Person es ändert: Setz das Passwort dann noch einmal zurück. Nichts davon geht, während du als jemand anderes handelst, oder über einen KI-Assistenten.
+
+### Einladungsschreiben für ein Visum {#invitation-letter}
+
+Manche Schulen und Teilnehmende aus dem Ausland brauchen für ihr Visum eine offizielle Einladung. Öffne die Karte der Person, an die das Schreiben gehen soll, und wähle unter **Weitere Aktionen** **Einladungsschreiben (Visum)**. Das kann eine Lehrkraft sein, die ihre Schüler\*innen betreut, oder eine Schülerin oder ein Schüler selbst.
+
+- **Im Schreiben genannte Personen**: Vorausgewählt sind die Person selbst und, bei Betreuenden, ihre betreuten Schüler\*innen, bei Delegationsmitgliedern ihre Mitdelegierten. Die Betreuenden der Person stehen dabei, sind aber nicht angehakt. Fehlt ein Geburtsdatum, steht **kein Geburtsdatum** dabei, und das Schreiben nennt nur den Namen.
+- **Anschrift**: die der Schule (bei Betreuenden vorausgewählt) oder die eigene. Ist sie unvollständig, siehst du einen Hinweis.
+- **Sprache**: Deutsch oder Englisch, vorausgewählt nach der Sprache der Konferenz.
+
+**PDF herunterladen** erstellt das Schreiben im Design der Konferenz. Es bestätigt die Anmeldung, listet die Personen mit Geburtsdatum und Rolle (die Rolle erst, wenn die Zuteilung veröffentlicht ist), beschreibt die Konferenz mit Ort, Zeitraum, erwarteter Teilnehmendenzahl, Altersspanne, Gremien und weiteren Rollen und ist mit deinem Namen und deiner E-Mail-Adresse unterschrieben. Prüf darum vorher, ob Ort, Website und Altersgrenzen in den Einstellungen der Konferenz stimmen.
+
+Unten trägt das Schreiben einen QR-Code. Wer ihn scannt, etwa eine Botschaft, sieht ohne Anmeldung, dass DMUN das Schreiben ausgestellt hat, wann, von wem unterschrieben, an wen und welche Personen es mit Geburtsdatum nennt. Gespeichert wird nichts: Alles steht im Code selbst.
 
 ### Datenauskunft nach Art. 15 DSGVO {#data-export}
 

@@ -32,7 +32,7 @@ carries a token in its path or is an API, and is kept out of the index.
   sitemap lists it only in German.
 - **robots.txt disallows nothing; the `noindex` header keeps pages out.** A crawler never fetches
   a disallowed URL, so it would never see that URL's `noindex`, and a URL linked from elsewhere can
-  still be listed by its address alone. For token links (`/vc/…`, `/validateCertificate/…`, `/id/…`
+  still be listed by its address alone. For token links (`/vc/…`, `/validateCertificate/…`, `/validateInvitationLetter/…`, `/id/…`
   in any casing, calendar feeds) the address is exactly what must stay out, so every path stays
   crawlable and `robotsHandle` answers it `noindex`. Don't add `Disallow` lines to save crawling.
 - **The share image** is the brand's social card from `BrandHead` (root layout); `Seo` adds only

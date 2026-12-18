@@ -72,6 +72,7 @@ The three dots next to the name open **More actions**:
 
 - **Generate Badge** (only when the person holds something a badge shows) opens **Nametag and placard**: **Open prefilled in the badge generator** or **Download CSV**.
 - **Impersonation** signs you in as this person, if you may. See [Impersonation](./overview#impersonation).
+- **Invitation letter (visa)** (Participant Care and Project Management) creates an official invitation, as some participants from abroad need it for their visa. See [Invitation letters for a visa](#invitation-letter).
 - **Data export (GDPR)** (system admins only) gathers everything stored about the person. See [Data export under Art. 15 GDPR](#data-export).
 - **Edit Notes**, **Copy User-ID** and **Remove Participant** (see [Removing a participation](#removing-a-participation)).
 
@@ -149,6 +150,18 @@ What you can change:
 - **Suspend account** stops the person from signing in and signs them out everywhere. **Lift suspension** allows it again.
 
 Every change asks for a **Reason** (at least five characters): how you made sure it is really the person asking and what they asked for. It is listed in the **History** and an email about it is sent to the person every time, without the reason. If the email does not go out, the change still stands and you get a notice: then tell the person yourself. If the sign-in service stops a change halfway, the history (marked **only in part**) and the email say what was changed already, and the email also names what is still missing (a second factor still there, sessions not ended). If a temporary password was set but could not be made to expire, it stays valid until the person changes it: reset the password again. None of this works while you act as somebody else, nor through an AI assistant.
+
+### Invitation letters for a visa {#invitation-letter}
+
+Some schools and participants from abroad need an official invitation for their visa. Open the card of the person the letter is addressed to and pick **Invitation letter (visa)** under **More actions**. That can be a teacher supervising their students or a student themselves.
+
+- **People named in the letter**: the person themselves is ticked, and with them a supervisor's supervised students or a delegation member's co-delegates. The person's supervisors are listed but not ticked. Without a date of birth, **no date of birth** is shown next to the name, and the letter states only the name.
+- **Address**: the school's (ticked for supervisors) or their own. An incomplete address shows a notice.
+- **Language**: German or English, preselected by the conference's language.
+
+**Download PDF** creates the letter in the conference's design. It confirms the registration, lists the people with date of birth and role (the role only once the assignment is released), describes the conference with its place, dates, expected number of participants, age range, committees and further roles, and is signed with your name and e-mail address. So check beforehand that the place, website and age limits in the conference settings are right.
+
+At the bottom, the letter carries a QR code. Whoever scans it, an embassy for instance, sees without signing in that DMUN issued the letter, when, signed by whom, to whom, and which people it names with their dates of birth. Nothing is stored: everything is in the code itself.
 
 ### Data export under Art. 15 GDPR {#data-export}
 

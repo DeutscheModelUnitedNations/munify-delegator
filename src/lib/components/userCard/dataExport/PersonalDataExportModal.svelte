@@ -3,11 +3,12 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import { asText } from '#lib/api/queryHelpers';
 	import { m } from '#lib/paraglide/messages';
-	import { getLocale, locales, type Locale } from '#lib/paraglide/runtime';
+	import { getLocale, type Locale } from '#lib/paraglide/runtime';
 	import { PERSONAL_DATA_EXPORT_DAYS } from '#lib/helpers/personalDataExport';
 	import { errorToastMessage } from '#lib/utils/toast';
 	import Modal from '../../Modal.svelte';
 	import PersonalDataExportList from './PersonalDataExportList.svelte';
+	import LocaleSelect from '../../LocaleSelect.svelte';
 
 	/**
 	 * Starts a data export of the person under GDPR Art. 15 (system admins only) and lists theirs.
@@ -21,9 +22,6 @@
 	}
 
 	let { open = $bindable(), userId, onRequested }: Props = $props();
-
-	/** Each language in its own name. */
-	const LANGUAGE_NAMES: Record<Locale, string> = { de: 'Deutsch', en: 'English' };
 
 	let locale = $state<Locale>(getLocale());
 	let requesting = $state(false);
@@ -47,14 +45,7 @@
 <Modal bind:open title={m.dataExportModalTitle()} wide>
 	<div class="flex flex-col gap-4">
 		<p class="text-sm">{m.dataExportModalIntro({ days: PERSONAL_DATA_EXPORT_DAYS })}</p>
-		<label class="flex flex-col gap-1">
-			<span class="text-sm font-medium">{m.dataExportLanguage()}</span>
-			<select class="select select-bordered w-full max-w-xs" bind:value={locale}>
-				{#each locales as option (option)}
-					<option value={option}>{LANGUAGE_NAMES[option]}</option>
-				{/each}
-			</select>
-		</label>
+		<LocaleSelect bind:value={locale} label={m.dataExportLanguage()} />
 		{#if open}
 			<svelte:boundary>
 				<PersonalDataExportList {userId} />

@@ -39,6 +39,7 @@ import { seedPaperScanning } from './paperScanning';
 import { seedPostalDeadline } from './postalDeadline';
 import { seedPostalGuide } from './postalGuide';
 import { seedPostalShipments } from './postalShipments';
+import { seedInvitationLetters } from './invitationLetters';
 import { seedMessageStatistics } from './messageStatistics';
 import { seedDocumentNumbers } from './documentNumbers';
 import { seedBankTransfers } from './bankTransfers';
@@ -1110,6 +1111,7 @@ export default async function seed() {
 	await seedPostalGuide(db);
 	await seedPostalDeadline(db);
 	await seedPostalShipments(db);
+	await seedInvitationLetters(db);
 	await seedMessageStatistics(db);
 	await seedDocumentNumbers(db);
 	await seedBankTransfers(db);

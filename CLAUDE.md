@@ -127,13 +127,14 @@ bun run preview
 | `bank-payments.md`       | Bank payment sync from BuchhaltungsButler: matching references, `NEEDS_HUMAN_REVIEW`, `bank_transfer`                                                    |
 | `files.md`               | S3 bucket, `stored_file`, upload/download flow, cleanup, adding a file field                                                                             |
 | `security.md`            | Signed codes (CWT/COSE, scanners, `/id`), code-guess rate limiting                                                                                       |
+| `invitation-letters.md`  | Visa invitation letters: who issues them, generated content, Typst letter, signed QR code and its public check                                           |
 | `user-manual.md`         | `/docs` manual, help links, tours, generated screenshots                                                                                                 |
 | `jobs.md`                | Job CLI, schedule and required variables per job                                                                                                         |
 | `country-information.md` | Country info for delegates/supervisors: globe, world-countries facts, World Bank figures cached by the server (plan: `docs/plans/country-comparison.md`) |
 | `data-export.md`         | GDPR Art. 15 exports: export registry (every table/column decided), pseudonyms, Logto data, report, expiry                                               |
 | `seo.md`                 | Search engines: indexable pages, `noindex` header, robots.txt, sitemap, `Seo` head, titles, JSON-LD                                                      |
 | `review-feedback.md`     | Anonymous helpfulness ratings of reviews: hidden reviewer link, receipts, thresholds, spread between reviewers (ICC), statistics                         |
-| `dependencies.md`        | **Read before upgrading anything**: pinned/patched packages and why                                                                                      |
+| `dependencies.md`        | **Read before upgrading anything**: pinned/patched packages and why; what stays in `dependencies`                                                        |
 
 ## GraphQL API (rumble)
 
