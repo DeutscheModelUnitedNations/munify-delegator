@@ -908,3 +908,25 @@ test('participant care hides messages of a reported chat for everybody, for good
 	expect((await send(carlaPage, chat.annaCarla, 'Entschuldigung')).errors).toBeUndefined();
 	expect((await messagesOf(annaPage, chat.annaCarla)).at(-1)?.body).toBe('Entschuldigung');
 });
+
+test("a team member lists the inboxes reaching a participant of the conference only, never another conference's", async ({
+	browser
+}) => {
+	const carePage = await signedIn(browser, care.id);
+	const INBOXES = `query ($c: ID!, $p: ID) { chatInboxes(conferenceId: $c, participantId: $p) { inbox } }`;
+
+	const own = await gql<{ chatInboxes: { inbox: string }[] }>(carePage, INBOXES, {
+		c: CONFERENCE,
+		p: participant(anna)
+	});
+	expect(own.errors).toBeUndefined();
+	expect(own.data?.chatInboxes.map((row) => row.inbox)).toContain('PARTICIPANT_CARE');
+
+	// a row of another conference is unknown here, as a made-up id is
+	const other = messagesFixture('ui');
+	const elsewhere = other.participantId(other.delegates.anna.id);
+	expect(codeOf(await gql(carePage, INBOXES, { c: CONFERENCE, p: elsewhere }))).toBe('NOT_FOUND');
+	expect(codeOf(await gql(carePage, INBOXES, { c: CONFERENCE, p: 'no-such-row' }))).toBe(
+		'NOT_FOUND'
+	);
+});

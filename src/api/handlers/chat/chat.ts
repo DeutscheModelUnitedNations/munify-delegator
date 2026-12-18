@@ -24,7 +24,7 @@ import {
 	assertCanSuspend,
 	assertDelegationMember,
 	assertCanOpenTeamChat,
-	inboxesHeldBy,
+	inboxListingOf,
 	assertAcceptedTerms,
 	assertAnswersInboxOfChat,
 	assertCanMarkChatRead,
@@ -36,8 +36,7 @@ import {
 	groupChatsReadBy,
 	knowsPeopleOf,
 	readableChat,
-	registerChatAbilities,
-	writingParticipantId
+	registerChatAbilities
 } from './chatPermissions';
 import {
 	chatWriteRefusal,
@@ -55,7 +54,6 @@ import {
 	openDirectChat,
 	openGroupChat,
 	openTeamChat,
-	sameInbox,
 	seatedInGroup,
 	sendMessage,
 	setChatArchived,
@@ -64,6 +62,7 @@ import {
 	setGroupMessageNotificationEmails,
 	setMessageNotificationEmails,
 	setMessagingSuspended,
+	withTeamChats,
 	unreadCount,
 	personOfParticipant,
 	earlierReportCount,
@@ -612,26 +611,21 @@ schemaBuilder.queryFields((t) => ({
 		// functions being handed out or taken away change the inboxes
 		subscribe: listenToFunctionsAndChats,
 		resolve: async (_root, args, ctx) => {
-			ctx.mustBeLoggedIn();
-			const facts = await callerFacts(ctx);
-			const own = writingParticipantId({ ctx, facts, conferenceId: args.conferenceId });
-			const participantId = args.participantId ?? own;
-			if (!participantId) return [];
+			const listing = await inboxListingOf({
+				ctx,
+				conferenceId: args.conferenceId,
+				participantId: args.participantId
+			});
+			if (!listing) return [];
 			const reaching = await inboxesReaching({
 				conferenceId: args.conferenceId,
-				participantId
+				participantId: listing.participantId
 			});
-			const options = args.participantId
-				? inboxesHeldBy({ ctx, facts, conferenceId: args.conferenceId, options: reaching })
-				: reaching;
-			const chats = await db.query.chat.findMany({
-				where: { kind: 'TEAM', participantId, conferenceId: args.conferenceId },
-				columns: { id: true, inbox: true, committeeId: true, roleId: true, trustedUserId: true }
+			return withTeamChats({
+				conferenceId: args.conferenceId,
+				participantId: listing.participantId,
+				options: listing.answeredBy ? listing.answeredBy(reaching) : reaching
 			});
-			return options.map((option) => ({
-				...option,
-				chatId: chats.find((chat) => sameInbox({ option, wanted: chat }))?.id ?? null
-			}));
 		}
 	})
 }));

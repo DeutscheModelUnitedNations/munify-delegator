@@ -745,6 +745,39 @@ export function inboxesHeldBy({
 }
 
 /**
+ * Whose inboxes `chatInboxes` lists, and which of them: without `participantId` the caller's own,
+ * taking part in the conference (undefined for anybody else, who lists none); with it the inboxes
+ * the caller answers that reach that participant, who has to take part in the conference
+ * (NOT_FOUND otherwise, so a row of another conference tells nothing).
+ */
+export async function inboxListingOf({
+	ctx,
+	conferenceId,
+	participantId
+}: {
+	ctx: ApiContext;
+	conferenceId: string;
+	participantId: string | null | undefined;
+}) {
+	ctx.mustBeLoggedIn();
+	const facts = await callerFacts(ctx);
+	if (!participantId) {
+		const own = writingParticipantId({ ctx, facts, conferenceId });
+		return own ? { participantId: own, answeredBy: undefined } : undefined;
+	}
+	const participant = await db.query.conferenceParticipant.findFirst({
+		where: { id: participantId, conferenceId },
+		columns: { id: true }
+	});
+	if (!participant) throw apiError({ code: 'NOT_FOUND', message: m.chatContactNotFound() });
+	return {
+		participantId,
+		answeredBy: (options: readonly InboxOption[]) =>
+			inboxesHeldBy({ ctx, facts, conferenceId, options })
+	};
+}
+
+/**
  * Who a team chat is opened for: with `participantId` a team member opens that person's chat with
  * an inbox they answer (FORBIDDEN otherwise), without it a participant opens their own. Returns the
  * participant row.

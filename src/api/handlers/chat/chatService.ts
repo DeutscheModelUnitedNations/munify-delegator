@@ -372,6 +372,26 @@ export async function openTeamChat({
 }
 
 /** Whether an inbox is the one a chat names: by its kind, its committee or role and its trusted person. */
+/** `options` with the participant's chat with each, where they have one. */
+export async function withTeamChats({
+	conferenceId,
+	participantId,
+	options
+}: {
+	conferenceId: string;
+	participantId: string;
+	options: readonly InboxOption[];
+}) {
+	const chats = await db.query.chat.findMany({
+		where: { kind: 'TEAM', participantId, conferenceId },
+		columns: { id: true, inbox: true, committeeId: true, roleId: true, trustedUserId: true }
+	});
+	return options.map((option) => ({
+		...option,
+		chatId: chats.find((chat) => sameInbox({ option, wanted: chat }))?.id ?? null
+	}));
+}
+
 export function sameInbox({
 	option,
 	wanted
