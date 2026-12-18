@@ -49,7 +49,9 @@ vi.mock('#api/pubsub', () => {
 import { m } from '#lib/paraglide/messages';
 import {
 	autoAssignArgsSchema,
+	groupMovesArgsSchema,
 	planDelegationRole,
+	planGroupMoves,
 	reviewArgsSchema,
 	upsertAssignmentReview,
 	splitDelegation,
@@ -133,6 +135,55 @@ describe('writeGroupPlan', () => {
 
 	it('writes nothing for a group without a unit or a delegation', async () => {
 		expect(await stepsFor({ delegationId: null, singleParticipantId: 's' }, 'r')).toEqual([]);
+	});
+});
+
+describe('planGroupMoves', () => {
+	beforeEach(() => {
+		steps.length = 0;
+	});
+
+	it('plans every group of a swap in one change, delegations in a fixed order', async () => {
+		const delegation = (id: string) => ({ id, conferenceId: 'c', assignedRoleId: null });
+		await planGroupMoves([
+			{ kind: 'delegation', delegation: delegation('z'), roleId: 'r1' },
+			{ kind: 'unit', unitId: 'u', roleId: 'r2' },
+			{ kind: 'delegation', delegation: delegation('a'), roleId: 'r2' }
+		]);
+		expect(steps).toEqual([
+			'lock no key update',
+			'read units',
+			'insert',
+			'lock no key update',
+			'read units',
+			'insert',
+			'update'
+		]);
+	});
+});
+
+describe('groupMovesArgsSchema', () => {
+	const refusal = (moves: object[]) =>
+		groupMovesArgsSchema.safeParse({ moves }).error?.issues.map((issue) => issue.message) ?? [];
+
+	it('takes moves naming one delegation or one unit each', () => {
+		expect(
+			refusal([
+				{ delegationId: 'd', roleId: 'r' },
+				{ unitId: 'u', roleId: null }
+			])
+		).toEqual([]);
+		expect(refusal([{ delegationId: 'd', unitId: 'u' }])).toEqual([
+			m.assignmentMoveNamesOneGroup()
+		]);
+		expect(refusal([{ roleId: 'r' }])).toEqual([m.assignmentMoveNamesOneGroup()]);
+	});
+
+	it('refuses a group moved twice and an empty list', () => {
+		expect(refusal([{ delegationId: 'd' }, { delegationId: 'd', roleId: 'r' }])).toEqual([
+			m.assignmentMoveGroupTwice()
+		]);
+		expect(refusal([])).toHaveLength(1);
 	});
 });
 

@@ -148,7 +148,9 @@ Each card shows the size, the people (head delegate first), their schools, the r
 
 ### Assigning by hand
 
-Drag a group onto a role to give it that role, or back into the pool to take it away. While you drag, the roles with enough free seats are highlighted. A full role does not take the group, and the board says **This role does not have enough free seats.** A group that already holds a role is moved the same way, into the pool or onto another role. Applying then takes its old role away.
+Drag a group onto a role to give it that role, or back into the pool to take it away. While you drag, the roles with enough free seats are highlighted. A group that already holds a role is moved the same way, into the pool or onto another role. Applying then takes its old role away.
+
+Drop a group that holds a role onto a full role and the two swap: the group takes the full role, and that role's groups take its old one. This lets you rearrange roles without going through the pool. While you drag, such roles have a dashed border and a **Swap** badge. A swap only happens when both roles then have enough seats. Otherwise, and for groups from the pool, a full role does not take the group, and the board says **This role does not have enough free seats.**
 
 When several groups are on the same role, applying merges them into one delegation: into the delegation already holding the role, else into the largest one going there whole, else into a new one.
 

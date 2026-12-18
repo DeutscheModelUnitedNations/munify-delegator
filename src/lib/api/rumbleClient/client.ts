@@ -478,6 +478,12 @@ export type ApplicationBlocker = {
   userId: ID    
 };
 		
+export type AssignmentMoveInput = {
+  delegationId?: ID | null | undefined,
+  roleId?: ID | null | undefined,
+  unitId?: ID | null | undefined    
+};
+		
 export type AssignmentSplitPartInput = {
   memberIds?: ID[] | undefined    
 };
@@ -4098,6 +4104,9 @@ export type Mutation = {
   assignDelegation: (p: {
     delegationId: ID,
     roleId?: ID | null | undefined
+  }) => Boolean,
+  assignGroups: (p: {
+    moves: AssignmentMoveInput[]
   }) => Boolean,
   assignSingleParticipantRole: (p: {
     roleId?: ID | null | undefined,

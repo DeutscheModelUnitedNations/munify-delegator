@@ -18,7 +18,9 @@
 		rolesWithSeats,
 		seatOptions,
 		sizeOptions,
-		wishStatus
+		swapMoves,
+		wishStatus,
+		type DropAction
 	} from '../boardState';
 	import { seatedRoles } from '#lib/assignment/capacity';
 	import { createPendingMoves } from '../pendingMoves.svelte';
@@ -29,7 +31,7 @@
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import type { DragDropState } from '@thisux/sveltednd';
 	import { toast } from 'svelte-sonner';
-	import { assignGroup } from '../assignGroup';
+	import { assignGroup, assignGroups } from '../assignGroup';
 	import {
 		fetchAssignmentDraft,
 		fetchAssignmentRoles,
@@ -257,14 +259,25 @@
 			source: dropState.sourceContainer,
 			container: dropState.targetContainer
 		});
-		if (!action) return;
-		if (action.type === 'full') toast.error(m.assignmentNotEnoughSeats());
-		else
-			void moves.track({
-				key: action.group.key,
-				change: () => assignGroup({ group: action.group, target: action.target })
-			});
+		if (action) runDrop(action);
 	}
+
+	/** Plans what a drop asks for: one group's role, or a swap of several in one change. */
+	function runDrop(action: DropAction) {
+		if (action.type === 'full') return void toast.error(m.assignmentNotEnoughSeats());
+		const planned = action.type === 'swap' ? action.moves : [action];
+		const keys = planned.map((move) => move.group.key);
+		// a card is still on its way somewhere: moving it again now would undo that
+		if (keys.some((key) => moves.has(key))) return;
+		void moves.trackAll({
+			keys,
+			change: () => (planned.length === 1 ? assignGroup(planned[0]) : assignGroups(planned))
+		});
+	}
+
+	/** Whether dropping the dragged group on a full role would swap the two. */
+	const canSwapWith = (role: (typeof shownRoles)[number]) =>
+		!!dragging && !!swapMoves({ view, group: dragging, role });
 
 	async function run({
 		kind,
@@ -416,6 +429,7 @@
 					taken={role.taken}
 					done={role.done}
 					highlight={freeSeats({ view, role }) >= (dragging?.size ?? Infinity)}
+					swappable={canSwapWith(role)}
 					{onDrop}
 					onSpotlight={(on) => spotlight.set({ roleId: role.key, on })}
 				>

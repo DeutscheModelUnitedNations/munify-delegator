@@ -715,6 +715,12 @@ type ApplicationBlocker {
   userId: ID!
 }
 
+input AssignmentMoveInput {
+  delegationId: ID
+  roleId: ID
+  unitId: ID
+}
+
 input AssignmentSplitPartInput {
   memberIds: [ID!]!
 }
@@ -5260,6 +5266,11 @@ type Mutation {
   Plans a nation or non-state actor for a whole delegation; no `roleId` plans none.
   """
   assignDelegation(delegationId: ID!, roleId: ID): Boolean!
+
+  """
+  Plans roles for several groups at once, each a whole delegation (`delegationId`) or a part of a split delegation or a converted single participant (`unitId`); no `roleId` plans none. All or nothing: two groups swap their roles without one role ever holding both.
+  """
+  assignGroups(moves: [AssignmentMoveInput!]!): Boolean!
 
   """Plans a custom role for a single participant; no `roleId` plans none."""
   assignSingleParticipantRole(roleId: ID, singleParticipantId: ID!): Boolean!

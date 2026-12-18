@@ -7,6 +7,7 @@ import {
 	assertCanAssignDelegation,
 	assertCanAssignSingleParticipant,
 	assertCanAssignUnit,
+	assertCanMoveGroup,
 	assertCanPlanAssignment,
 	assertCanReviewApplication,
 	assertPartsAreOwnMembers,
@@ -18,7 +19,9 @@ import {
 	autoAssignSingleParticipants,
 	convertSingleParticipant,
 	discardAssignmentDraft,
+	groupMovesArgsSchema,
 	parseSplitParts,
+	planGroupMoves,
 	planDelegationRole,
 	planSingleParticipantRole,
 	planUnitRole,
@@ -64,6 +67,14 @@ query({ table: 'assignmentWeights' });
 
 const markEffectEnum = enum_({ tsName: 'assignmentMarkEffect' });
 const experienceEffectEnum = enum_({ tsName: 'assignmentExperienceEffect' });
+
+const AssignmentMoveInput = schemaBuilder.inputType('AssignmentMoveInput', {
+	fields: (t) => ({
+		delegationId: t.id({ required: false }),
+		unitId: t.id({ required: false }),
+		roleId: t.id({ required: false })
+	})
+});
 
 const SplitPartInput = schemaBuilder.inputType('AssignmentSplitPartInput', {
 	fields: (t) => ({ memberIds: t.idList({ required: true }) })
@@ -178,6 +189,20 @@ schemaBuilder.mutationFields((t) => ({
 			const unit = await assertCanAssignUnit({ ctx, unitId: args.unitId });
 			const roleId = args.roleId || null;
 			await planUnitRole({ unitId: unit.id, roleId });
+			return true;
+		}
+	}),
+
+	assignGroups: t.field({
+		extensions: mcpTool(),
+		description:
+			'Plans roles for several groups at once, each a whole delegation (`delegationId`) or a part of a split delegation or a converted single participant (`unitId`); no `roleId` plans none. All or nothing: two groups swap their roles without one role ever holding both.',
+		type: 'Boolean',
+		args: { moves: t.arg({ type: [AssignmentMoveInput], required: true }) },
+		validate: groupMovesArgsSchema,
+		resolve: async (_root, args, ctx) => {
+			const moves = await Promise.all(args.moves.map((move) => assertCanMoveGroup({ ctx, move })));
+			await planGroupMoves(moves);
 			return true;
 		}
 	}),
