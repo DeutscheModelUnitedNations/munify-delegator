@@ -1,6 +1,6 @@
 import { abilityBuilder, type ApiContext } from '#api/rumble';
 import { assertTeamPermission, systemAdmin } from '#api/services/authHelper/rules';
-import { callerUserId, grantWhere } from '#api/services/authHelper/utils';
+import { callerUserId, grantWhere, callerAsParticipant } from '#api/services/authHelper/utils';
 
 export function registerSearchHistoryAbilities() {
 	abilityBuilder.searchHistory.allow(['read', 'update', 'delete']).when(systemAdmin);
@@ -24,5 +24,5 @@ export async function assertCanRecordSearch({
 	conferenceId: string;
 }) {
 	await assertTeamPermission({ ctx, conferenceId, permission: 'useTeamTools' });
-	return { userId: ctx.mustBeLoggedIn().sub };
+	return { userId: callerAsParticipant(ctx) };
 }

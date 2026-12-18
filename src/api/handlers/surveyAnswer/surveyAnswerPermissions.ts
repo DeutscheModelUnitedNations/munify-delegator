@@ -13,6 +13,7 @@ import { assertCanManageSurveyQuestion } from '#api/handlers/surveyQuestion/surv
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 import { assertFindFirstExists } from '@m1212e/rumble';
+import { callerAsParticipant, callerUserId } from '#api/services/authHelper/utils';
 
 /** The abilities of survey answers. Answers are given through `upsertSurveyAnswer`. */
 export function registerSurveyAnswerAbilities() {
@@ -69,17 +70,17 @@ export async function assertCanAnswerSurvey({
 	optionId: string;
 	userId: string | null | undefined;
 }) {
-	const caller = ctx.mustBeLoggedIn().sub;
+	ctx.mustBeLoggedIn();
 	const option = await readableOption({ ctx, optionId });
 	const conferenceId = option.question.conferenceId;
-	const subject = userId ?? caller;
+	const subject = userId ?? callerAsParticipant(ctx);
 
 	const ignoresLimits = await hasTeamPermission({
 		ctx,
 		conferenceId,
 		permission: 'manageParticipants'
 	});
-	if (!ignoresLimits && subject !== caller) {
+	if (!ignoresLimits && subject !== callerUserId(ctx)) {
 		throw apiError({ code: 'FORBIDDEN', message: m.surveyAnswerOnlyOwn() });
 	}
 	const participantIds = await participantIdsOf({ conferenceId, userIds: [subject] });
@@ -104,7 +105,7 @@ export async function assertCanDeleteSurveyAnswer({
 	questionId: string;
 	userId: string | null | undefined;
 }) {
-	const subject = userId ?? ctx.mustBeLoggedIn().sub;
+	const subject = userId ?? callerAsParticipant(ctx);
 	const answer = await db.query.surveyAnswer.findFirst({
 		...(await ctx.abilities.surveyAnswer.filter('delete')).merge({
 			where: { questionId, participant: { userId: subject } }

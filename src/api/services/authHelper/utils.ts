@@ -26,6 +26,39 @@ export function callerUserId(ctx: Context) {
 }
 
 /**
+ * The caller's user id for what a person does as themselves, as participant or registrant (their
+ * registration, their paper, their read receipts, their own row): the owner the action is about.
+ * Refuses (FORBIDDEN) an AI assistant's request (`ctx.mcp`): it acts with the caller's account in
+ * a conference the caller is on the team of, never as a participant, as the rules do
+ * (`callerUserId`). Where an owner is only compared with somebody else and a team permission is
+ * the other way in, compare with `callerUserId` instead, so an assistant falls through to the team
+ * check.
+ */
+export function callerAsParticipant(ctx: Context) {
+	const userId = ctx.mustBeLoggedIn().sub;
+	if (ctx.mcp) throw apiError({ code: 'FORBIDDEN', message: m.onlyInPersonNotAssistant() });
+	return userId;
+}
+
+/**
+ * The caller's user id to record who did something (the uploader, the sender, who decided): an AI
+ * assistant is recorded as the account it acts with. Never compare an owner with it, which is what
+ * `callerAsParticipant` and `callerUserId` are for.
+ */
+export function actingUserId(ctx: Context) {
+	return ctx.mustBeLoggedIn().sub;
+}
+
+/**
+ * `actingUserId` for a rule, which never throws: undefined when nobody is signed in. For the rules
+ * that let an assistant reach its person's own rows (review drafts, readable snippets), which
+ * confine it to the conference of its tool call themselves.
+ */
+export function actingUserIdIfAny(ctx: Context) {
+	return ctx.oidc.user?.sub;
+}
+
+/**
  * The caller's user id where they act for themselves, for what only the person can have done
  * (watched, confirmed); undefined for an AI assistant and for whoever impersonates.
  */

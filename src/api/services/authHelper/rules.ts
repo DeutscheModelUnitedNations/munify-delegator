@@ -119,7 +119,7 @@ export function teamConferenceIds({
 	// Over MCP nobody holds a system role, so an admin's assistant is confined like anybody's.
 	if (!ctx.mcp && isSystemAdmin(ctx)) return 'all' as const;
 	// The session's user, not `callerUserId`, which an assistant's request leaves empty.
-	if (!ctx.oidc.user?.sub) return undefined;
+	if (!ctx.oidc.user) return undefined;
 	return teamConferenceIdsIn({ facts, roles });
 }
 

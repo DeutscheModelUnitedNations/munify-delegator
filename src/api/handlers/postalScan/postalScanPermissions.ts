@@ -1,7 +1,7 @@
 import { abilityBuilder, type ApiContext } from '#api/rumble';
 import { handledScans, systemAdmin } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { assertAllowed } from '#api/services/authHelper/utils';
+import { assertAllowed, actingUserId } from '#api/services/authHelper/utils';
 import { assertCanRecordPaper } from '#api/handlers/agreementDetail/agreementDetailPermissions';
 import { assertCanClaimFile } from '#api/handlers/storedFile/storedFilePermissions';
 
@@ -35,7 +35,7 @@ export async function assertCanImportPostalScan({
 		const target = { kind: 'postalScan', field: 'scan', conferenceId } as const;
 		await assertCanClaimFile({ ctx, fileId, target });
 	}
-	return { participantId, uploaderId: ctx.mustBeLoggedIn().sub };
+	return { participantId, uploaderId: actingUserId(ctx) };
 }
 
 /** Refuses (NOT_FOUND) unless the caller's delete ability reaches the scan. */

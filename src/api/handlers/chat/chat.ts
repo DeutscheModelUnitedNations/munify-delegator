@@ -27,6 +27,7 @@ import {
 	inboxesHeldBy,
 	assertAcceptedTerms,
 	assertAnswersInboxOfChat,
+	assertCanMarkChatRead,
 	assertPartyOfChat,
 	assertTakesPartInChat,
 	assertWritingParticipant,
@@ -810,7 +811,7 @@ schemaBuilder.mutationFields((t) => {
 			type: 'Boolean',
 			args: { chatId: t.arg.id({ required: true }) },
 			resolve: async (_root, args, ctx) => {
-				const { chat, side, userId } = await readableChat({ ctx, id: args.chatId });
+				const { chat, side, userId } = await assertCanMarkChatRead({ ctx, id: args.chatId });
 				if (side === 'REVIEW') return false;
 				return markChatRead({ chat, side, userId });
 			}

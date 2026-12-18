@@ -3407,6 +3407,7 @@
 	"onWaitingList": "On the waiting list",
 	"onWaitingListDescription": "Waiting for a seat on the waiting list, with or without an earlier application.",
 	"onlyHeadDelegateCanAssignCommittees": "Only the head delegate can assign committees.",
+	"onlyInPersonNotAssistant": "You do this yourself in the app, not through an AI assistant.",
 	"open": "Open",
 	"openAssistant": "Start assistant",
 	"openIssues": "Open issues",

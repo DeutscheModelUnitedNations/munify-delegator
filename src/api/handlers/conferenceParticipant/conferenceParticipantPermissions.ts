@@ -17,7 +17,8 @@ import {
 	assertAllowed,
 	callerAsThemselves,
 	callerUserId,
-	grantWhere
+	grantWhere,
+	callerAsParticipant
 } from '#api/services/authHelper/utils';
 import { callerFacts, liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
 import { m } from '#lib/paraglide/messages';
@@ -220,7 +221,7 @@ export async function assertCanSetParticipantSchool({
 		return { participantId: args.id };
 	}
 	const own = await db.query.conferenceParticipant.findFirst({
-		where: { conferenceId: args.conferenceId, userId: ctx.mustBeLoggedIn().sub },
+		where: { conferenceId: args.conferenceId, userId: callerAsParticipant(ctx) },
 		columns: { id: true }
 	});
 	if (!own) throw apiError({ code: 'NOT_FOUND', message: m.updateNotFoundOrForbidden() });

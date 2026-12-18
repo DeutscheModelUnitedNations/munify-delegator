@@ -21,7 +21,12 @@ import {
 	type TeamRole
 } from '#api/services/authHelper/rules';
 import { liveRule } from '#api/services/authHelper/callerFacts';
-import { assertAllowed, callerAsThemselves, callerUserId } from '#api/services/authHelper/utils';
+import {
+	assertAllowed,
+	callerAsThemselves,
+	callerUserId,
+	actingUserId
+} from '#api/services/authHelper/utils';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import type { OIDCSession } from '@m1212e/sveltekit-oidc';
@@ -445,10 +450,11 @@ function impersonatableUser({
  * somebody already) and allowed to by `impersonatableBy`.
  */
 export async function canImpersonate({ ctx, targetId }: { ctx: Context; targetId: string }) {
-	const caller = ctx.oidc.user;
-	if (!caller || ctx.oidc.impersonator) return false;
+	// neither while impersonating nor for an AI assistant
+	const callerId = callerAsThemselves(ctx);
+	if (!callerId) return false;
 	return !!(await impersonatableUser({
-		actor: { sub: caller.sub, isAdmin: isSystemAdmin(ctx) },
+		actor: { sub: callerId, isAdmin: isSystemAdmin(ctx) },
 		targetId
 	}));
 }
@@ -458,14 +464,14 @@ export async function canImpersonate({ ctx, targetId }: { ctx: Context; targetId
  * Returns the caller's id, who acts as the target.
  */
 export async function assertCanImpersonate({ ctx, targetId }: { ctx: Context; targetId: string }) {
-	const actor = ctx.mustBeLoggedIn();
+	ctx.mustBeLoggedIn();
 	if (ctx.oidc.impersonator) {
 		throw apiError({ code: 'FORBIDDEN', message: m.impersonationAlreadyActive() });
 	}
 	if (!(await canImpersonate({ ctx, targetId }))) {
 		throw apiError({ code: 'FORBIDDEN', message: m.impersonationForbidden() });
 	}
-	return { actorId: actor.sub };
+	return { actorId: actingUserId(ctx) };
 }
 
 /**

@@ -11,7 +11,7 @@ import {
 	type RuleArgs,
 	systemAdmin
 } from '#api/services/authHelper/rules';
-import { callerUserId } from '#api/services/authHelper/utils';
+import { callerUserId, callerAsParticipant } from '#api/services/authHelper/utils';
 import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
 import { assertFindFirstExists } from '@m1212e/rumble';
 
@@ -96,7 +96,7 @@ export function registerSingleParticipantAbilities() {
  * registered.
  */
 export function assertCanCreateSingleParticipant(ctx: ApiContext) {
-	return { callerId: ctx.mustBeLoggedIn().sub };
+	return { callerId: callerAsParticipant(ctx) };
 }
 
 /**

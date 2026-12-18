@@ -85,6 +85,30 @@ export default ts.config(
 		}
 	},
 	{
+		// Permission files say which caller they mean: `callerAsParticipant` (the person themselves,
+		// never an AI assistant), `callerUserId` (owner comparisons with a team permission as the
+		// other way in) or `actingUserId` (who did it). The session's bare id treats an assistant as
+		// the person, which the rules never do.
+		files: ['src/api/handlers/**/*Permissions.ts', 'src/api/services/authHelper/rules.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"CallExpression[callee.property.name='mustBeLoggedIn']:not(ExpressionStatement > CallExpression)",
+					message:
+						'Use `callerAsParticipant`, `callerUserId` or `actingUserId` (#api/services/authHelper/utils) for the caller’s id; call `ctx.mustBeLoggedIn()` only as a statement.'
+				},
+				{
+					selector:
+						"MemberExpression[property.name='sub'][object.property.name='user'][object.object.property.name='oidc']",
+					message:
+						'Use `callerAsParticipant`, `callerUserId` or `actingUserId` (#api/services/authHelper/utils) for the caller’s id.'
+				}
+			]
+		}
+	},
+	{
 		rules: {
 			// A leading underscore marks a name a signature or a destructuring needs but nobody reads
 			'@typescript-eslint/no-unused-vars': [

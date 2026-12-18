@@ -20,7 +20,7 @@ import {
 	liveWhere,
 	type CallerFacts
 } from '#api/services/authHelper/callerFacts';
-import { callerUserId } from '#api/services/authHelper/utils';
+import { callerAsParticipant, callerUserId } from '#api/services/authHelper/utils';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
 import { isGroupChat, type ChatInbox, type ChatSide } from '#lib/helpers/chat';
@@ -207,7 +207,7 @@ function partyOfChat(args: RuleArgs) {
  * caller.
  */
 function teamGroupOfChat({ ctx, facts }: RuleArgs) {
-	if (!ctx.oidc.user?.sub) return undefined;
+	if (!ctx.oidc.user) return undefined;
 	return { OR: groupsOf(teamGroupIds(facts)) };
 }
 
@@ -429,7 +429,6 @@ function participantIdIn({ facts, conferenceId }: { facts: CallerFacts; conferen
 
 /** The chat as far as the caller reads it (NOT_FOUND otherwise), with their side of it. */
 export async function readableChat({ ctx, id }: { ctx: ApiContext; id: string }) {
-	const userId = ctx.mustBeLoggedIn().sub;
 	const chat = await db.query.chat.findFirst(
 		(await ctx.abilities.chat.filter('read')).merge({ where: { id } }).query.single
 	);
@@ -439,7 +438,6 @@ export async function readableChat({ ctx, id }: { ctx: ApiContext; id: string })
 	return {
 		chat,
 		side,
-		userId,
 		/** The caller's participant row in the chat's conference, when they are a party. */
 		participantId:
 			side === 'PARTICIPANT' ? participantIdIn({ facts, conferenceId: chat.conferenceId }) : null
@@ -474,7 +472,15 @@ export async function assertTakesPartInChat({ ctx, id }: { ctx: ApiContext; id: 
 	if (found.side === 'REVIEW') {
 		throw apiError({ code: 'FORBIDDEN', message: m.chatRefusedReview() });
 	}
-	return { ...found, side: found.side };
+	return { ...found, side: found.side, userId: callerAsParticipant(ctx) };
+}
+
+/**
+ * `readableChat` for marking it read: the caller's own receipt, never an AI assistant's
+ * (FORBIDDEN).
+ */
+export async function assertCanMarkChatRead({ ctx, id }: { ctx: ApiContext; id: string }) {
+	return { ...(await readableChat({ ctx, id })), userId: callerAsParticipant(ctx) };
 }
 
 /** `readableChat` for somebody answering the chat's inbox, who files it. FORBIDDEN for anybody else. */
@@ -483,7 +489,7 @@ export async function assertAnswersInboxOfChat({ ctx, id }: { ctx: ApiContext; i
 	if (found.side !== 'TEAM') {
 		throw apiError({ code: 'FORBIDDEN', message: m.chatInboxNotYours() });
 	}
-	return found;
+	return { ...found, userId: callerAsParticipant(ctx) };
 }
 
 /**
@@ -501,7 +507,7 @@ export async function assertPartyOfChat({ ctx, id }: { ctx: ApiContext; id: stri
 	if (found.side !== 'PARTICIPANT' || !found.participantId) {
 		throw apiError({ code: 'FORBIDDEN', message: m.chatOnlyParties() });
 	}
-	return { ...found, participantId: found.participantId };
+	return { ...found, participantId: found.participantId, userId: callerAsParticipant(ctx) };
 }
 
 /**
@@ -669,7 +675,7 @@ export function groupIdsIn({
 		: [];
 	const flags = facts.conferences.get(conferenceId);
 	const open = flags?.assignmentReleased === true && flags.groupChatsEnabled ? seated : [];
-	const team = ctx.oidc.user?.sub
+	const team = ctx.oidc.user
 		? teamGroupIds({
 				teamFunctions: facts.teamFunctions.filter((held) => held.conferenceId === conferenceId)
 			})
@@ -715,7 +721,7 @@ export async function assertCanMuteChat({ ctx, id }: { ctx: ApiContext; id: stri
 	if (found.side === 'REVIEW' || !isGroupChat(found.chat.kind)) {
 		throw apiError({ code: 'FORBIDDEN', message: m.chatOnlyGroupsCanBeMuted() });
 	}
-	return found;
+	return { ...found, userId: callerAsParticipant(ctx) };
 }
 
 /** The inboxes of `options` the caller answers (`holdsInbox`), for a team member writing to somebody. */

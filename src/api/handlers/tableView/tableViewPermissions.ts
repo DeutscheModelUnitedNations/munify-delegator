@@ -7,7 +7,7 @@ import {
 	systemAdmin
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { callerUserId, grantWhere } from '#api/services/authHelper/utils';
+import { callerUserId, grantWhere, actingUserId } from '#api/services/authHelper/utils';
 import { apiError } from '#api/services/errors';
 import { rolesWithTeamPermission } from '#lib/helpers/teamRoles';
 import type { DataTableKey } from '#lib/dataGrid/tableKeys';
@@ -86,7 +86,7 @@ export async function assertCanCreateTableView({
 	ctx: ApiContext;
 	scope: ViewScope;
 }): Promise<{ ownerUserId: string | null; createdById: string }> {
-	const { sub } = ctx.mustBeLoggedIn();
+	const sub = actingUserId(ctx);
 	const { conferenceId, tableKey } = scope;
 	await assertTeamPermission({ ctx, conferenceId, permission: DATA_TABLE_PERMISSION[tableKey] });
 	if (scope.shared && scope.global && !isSystemAdmin(ctx)) {
@@ -139,7 +139,7 @@ export async function assertCanPickMyDefault({
 	conferenceId: string;
 	viewId: string | null;
 }) {
-	const { sub } = ctx.mustBeLoggedIn();
+	const sub = actingUserId(ctx);
 	await assertTeamPermission({ ctx, conferenceId, permission: DATA_TABLE_PERMISSION[tableKey] });
 	if (viewId) {
 		const view = await loadTableViewAllowed({ ctx, id: viewId, action: 'read' });
