@@ -521,7 +521,7 @@ export async function guideFileUrls(fileIds: readonly string[]) {
 	if (fileIds.length === 0) return [];
 	const files = await db.query.storedFile.findMany({
 		where: { id: { in: [...fileIds] }, purpose: { in: [...GUIDE_FILE_PURPOSES] } },
-		columns: { id: true, key: true, fileName: true }
+		columns: { id: true, key: true, fileName: true, purpose: true }
 	});
 	return Promise.all(
 		files.map(async (file) => ({
