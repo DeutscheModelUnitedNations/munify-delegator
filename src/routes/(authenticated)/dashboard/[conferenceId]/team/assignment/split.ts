@@ -42,3 +42,22 @@ export const partsOf = <M extends { id: string }>({
 	Array.from({ length: count }, (_, part) =>
 		members.filter((member) => partOf[member.id] === part)
 	);
+
+/**
+ * Moves a member into a new part after the `count` existing ones (dropped on "add part").
+ * A member already on their own stays where they are: moving them would only leave an empty part.
+ */
+export function intoNewPart({
+	partOf,
+	memberId,
+	count
+}: {
+	partOf: PartOf;
+	memberId: string;
+	count: number;
+}): { partOf: PartOf; count: number } {
+	const part = partOf[memberId];
+	const alone = Object.values(partOf).filter((other) => other === part).length === 1;
+	if (part === undefined || alone) return { partOf, count };
+	return { partOf: { ...partOf, [memberId]: count }, count: count + 1 };
+}

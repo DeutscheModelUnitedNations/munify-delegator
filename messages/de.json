@@ -464,6 +464,7 @@
 	"assigningUser": "Person zuweisen:",
 	"assignment": "Zuteilung",
 	"assignmentAddPart": "Teil hinzufügen",
+	"assignmentAddPartDropHint": "oder ein Mitglied hierher ziehen",
 	"assignmentAge": "Alter",
 	"assignmentAllSchools": "Alle Schulen",
 	"assignmentApplication": "Bewerbung",

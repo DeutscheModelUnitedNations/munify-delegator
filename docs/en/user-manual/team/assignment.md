@@ -154,7 +154,7 @@ When several groups are on the same role, applying merges them into one delegati
 
 ### Splitting delegations
 
-If a delegation does not fit the free roles, split it with the button **Split the delegation across several roles** on its card. This works for whole delegations of at least two people. The dialog **Split …** starts with the first member on their own and the rest together. Drag each member into the part it should end up in, add parts with **Add part**, remove one with **Remove part**, or divide into equal parts with the round buttons at the bottom. You need at least two parts with members, then confirm with **Split**.
+If a delegation does not fit the free roles, split it with the button **Split the delegation across several roles** on its card. This works for whole delegations of at least two people. The dialog **Split …** starts with the first member on their own and the rest together. Drag each member into the part it should end up in, add parts with **Add part** (or drag a member straight onto **Add part** to give it a new part), remove one with **Remove part**, or divide into equal parts with the round buttons at the bottom. You need at least two parts with members, then confirm with **Split**.
 
 Each part then shows up as a group of its own size, without a role, and is assigned on its own. A role planned for the whole delegation is dropped, and splitting again replaces the earlier split. Applying dissolves the original delegation, and every part becomes a delegation of its own, a part without a role too. A part that shares its role with another group is merged with that group instead. **Undo the split and merge the delegation back together** on a part drops the split together with the roles planned for its parts.
 
