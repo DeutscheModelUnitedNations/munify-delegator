@@ -144,7 +144,7 @@ Der Pool steht in der Reihenfolge: zuerst Bewerbungen mit **Muss einen Platz bek
 
 ### Die Karten
 
-Jede Karte zeigt die Größe, die Personen (die Delegationsleitung zuerst), ihre Schulen, die Bewertung, frühere Teilnahmen und die Wünsche. Abzeichen kennzeichnen einen **Teil einer Aufteilung** und eine **Einzelperson als Delegation**, Symbole die Stecknadel, die Markierung und eine Notiz, die beim Darüberfahren erscheint. Der Wunsch, auf dem die Gruppe gerade liegt, ist grün markiert. Liegt sie auf einer Rolle, die sie sich nicht gewünscht hat, sind ihre Wünsche gelb mit Warnzeichen, und sie steht in der Rolle oben. Der Rand zeigt den Stand: rot ausgeschlossen, gelb markiert, gestrichelt eine geplante Änderung. Der Pfeil öffnet die Bewerbung in der Sichtung.
+Jede Karte zeigt die Größe, die Personen (die Delegationsleitung zuerst), ihre Schulen, die Bewertung, frühere Teilnahmen und die Wünsche in der Reihenfolge der Bewerbung, mit ihrer Nummer (1. ist der Erstwunsch). Abzeichen kennzeichnen einen **Teil einer Aufteilung** und eine **Einzelperson als Delegation**, Symbole die Stecknadel, die Markierung und eine Notiz, die beim Darüberfahren erscheint. Der Wunsch, auf dem die Gruppe gerade liegt, ist grün markiert. Liegt sie auf einer Rolle, die sie sich nicht gewünscht hat, sind ihre Wünsche gelb mit Warnzeichen, und sie steht in der Rolle oben. Der Rand zeigt den Stand: rot ausgeschlossen, gelb markiert, gestrichelt eine geplante Änderung. Der Pfeil öffnet die Bewerbung in der Sichtung.
 
 ### Von Hand zuteilen
 

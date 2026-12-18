@@ -499,8 +499,8 @@ function wishMatches({ wish, target }: { wish: ListedWish; target: Target }) {
 }
 
 /**
- * Every wish of a delegation as a card lists it: the one matching its role first, then by rank.
- * `prioritized` marks the wish the team prioritized.
+ * Every wish of a delegation as a card lists it, by rank (first wish first), so the team still
+ * sees which wish a role fulfils. `matches` marks the wish that is the held role, `prioritized` marks the wish the team prioritized.
  */
 export function wishList({
 	wishes,
@@ -523,7 +523,7 @@ export function wishList({
 			matches: wishMatches({ wish, target }),
 			prioritized: wish.roleId === prioritizedRoleId
 		}))
-		.toSorted((a, b) => Number(b.matches) - Number(a.matches) || a.rank - b.rank);
+		.toSorted((a, b) => a.rank - b.rank);
 }
 
 export const CONVERT_CONTAINER = 'convert';
