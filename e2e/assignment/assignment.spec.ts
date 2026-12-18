@@ -37,6 +37,42 @@ async function applyFromFinishTab(page: Page) {
 	});
 }
 
+test('the board search narrows the pool and fades sizes without matches', async ({ page }) => {
+	// Runs before the delegation gets a role below: it is still in the pool of one.
+	await loginAs(page, fixedTestUser(E2E_ASSIGNMENT_ADMIN_ID), {
+		startUrl: `/dashboard/${E2E_CONFERENCE_ID}/team/assignment/delegations?size=1`
+	});
+	await waitForHydration(page);
+
+	const search = page.getByRole('searchbox', {
+		name: /zuteilung durchsuchen|search the assignment/i
+	});
+	// the codename search finds an application by its id too
+	await search.fill(E2E_ASSIGNMENT_DELEGATION_ID);
+
+	const pool = page.getByRole('region', { name: /ohne rolle|without a role/i });
+	await expect(pool.locator('.badge').first()).toHaveText('1', { timeout: 15_000 });
+	// the split fixture's delegation of two is no match, so its size steps back
+	const sizes = page.getByRole('group', { name: /gruppengröße|group size/i });
+	await expect(sizes.getByRole('tab', { name: '2', exact: true })).toHaveAttribute(
+		'title',
+		/keine treffer|nothing the search finds/i
+	);
+	await expect(sizes.getByRole('tab', { name: '1', exact: true })).not.toHaveAttribute(
+		'title',
+		/keine treffer|nothing the search finds/i
+	);
+
+	// the search stays on the single participants tab, and the cross clears it
+	await page.getByRole('link', { name: /einzelteilnehmende|single participants/i }).click();
+	await expect(search).toHaveValue(E2E_ASSIGNMENT_DELEGATION_ID);
+	await page
+		.getByRole('button', { name: /suche leeren|clear search/i })
+		.first()
+		.click();
+	await expect(search).toHaveValue('');
+});
+
 test('an admin plans a nation for a delegation and applies it', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_ASSIGNMENT_ADMIN_ID), {
 		startUrl: `/dashboard/${E2E_CONFERENCE_ID}/team/assignment/sighting`

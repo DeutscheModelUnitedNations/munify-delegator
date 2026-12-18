@@ -9,6 +9,8 @@
 	import type { LayoutProps } from './$types';
 	import { ASSIGNMENT_TAB_SKELETONS } from '#lib/data/teamSkeletons';
 	import DraftStatus from './DraftStatus.svelte';
+	import BoardSearch from './BoardSearch.svelte';
+	import { provideBoardSearch } from './boardSearch.svelte';
 
 	let { children, params }: LayoutProps = $props();
 
@@ -17,6 +19,11 @@
 	// fresh `params`, and a re-run inside hydration's pending batch saw it as `{}`: `resolve` threw
 	// `route_param_missing` for the tabs' links.
 	const conferenceId = untrack(() => params.conferenceId);
+
+	// Kept here, not on the boards, so a search stays while switching between them.
+	provideBoardSearch();
+	/** The tabs that show a board, which the search narrows down. */
+	const BOARD_TABS: readonly (string | undefined)[] = ['delegations', 'singles'];
 
 	// The route id is fixed per page, unlike `page.params`, so reading it here is safe.
 	const tab = $derived(page.route.id?.split('/').pop());
@@ -61,6 +68,10 @@
 			<Tab active={tab === entry.id} title={entry.title} icon={entry.icon} href={entry.href} />
 		{/each}
 	</Tabs>
+
+	{#if BOARD_TABS.includes(tab)}
+		<BoardSearch />
+	{/if}
 
 	<PageBoundary key={pathname} {skeleton}>
 		{@render children()}
