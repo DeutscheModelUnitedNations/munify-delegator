@@ -68,12 +68,12 @@ test('the team timeline lists the postal deadline and leads to the postal regist
 	const timeline = page.getByTestId('widget-timeline');
 	const milestone = timeline
 		.getByTestId('milestone')
-		.filter({ hasText: 'Frist postalische Anmeldung' });
+		.filter({ hasText: 'Frist verbindliche Anmeldung' });
 	await expect(milestone).toContainText('8.2.', { timeout: 30_000 });
 	await expect(
 		timeline.getByTestId('milestone').filter({ hasText: 'Zahlungsfrist' })
 	).toBeVisible();
-	await milestone.getByRole('link', { name: 'Frist postalische Anmeldung' }).click();
+	await milestone.getByRole('link', { name: 'Frist verbindliche Anmeldung' }).click();
 	await expect(page).toHaveURL(new RegExp(`/dashboard/${conferenceId}/team/postal-registration`));
 });
 

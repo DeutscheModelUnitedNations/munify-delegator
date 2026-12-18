@@ -41,19 +41,19 @@ You enter times in the conference's time zone. **Save as draft** creates the ann
 
 Under **Audience** you search for groups and add them, or add the usual ones with one click on a suggestion below the search. Whoever is in at least one of them sees the announcement. Picked groups carry a check mark in the search; another click, the cross on the chip or **Remove all** takes them out again. The search finds:
 
-- **Groups**: **All participants**, **Delegates**, **Single participants**, **Supervisors**, **Applicants without a seat**, **Seated participants**, **Waiting list**, **Payment open**, **Paperwork open**, **Minors** and **Adults**.
+- **Groups**: **All participants**, **Delegates**, **Single participants**, **Supervisors**, **Applicants without a seat**, **Seated participants**, **Waiting list**, **Payment open**, **Binding registration open**, **Minors** and **Adults**.
 - **Committees** and **Roles**: everybody seated in that committee or holding that role.
 - **Survey answers**: everybody who picked that answer in a survey.
 - **Team**: the **Whole team** or everybody with one team role. You reach the team only here, never through the other groups.
 
-What a picked group already holds in full is greyed out in the search: **All participants** holds **Seated participants**, every committee, every role, **Payment open** and **Paperwork open**, **Delegates** every committee, the **Whole team** every team role. Pick such a group later and the ones it holds drop out.
+What a picked group already holds in full is greyed out in the search: **All participants** holds **Seated participants**, every committee, every role, **Payment open** and **Binding registration open**, **Delegates** every committee, the **Whole team** every team role. Pick such a group later and the ones it holds drop out.
 
 **All participants** are everybody registered and the waiting list while people register. From the preparation stage on, with the assignment released, they are only those with a seat and their supervisors. Whoever got no seat or is still waiting is then reached through **Applicants without a seat** and **Waiting list**. Minors and adults are counted on the first day of the conference. Somebody without a birthday on record is in neither group.
 
 Below the selection you see how many people the audience reaches right now, split into delegates, single participants, supervisors, waiting list and team. The number follows the registrations. Whoever joins the audience later sees the announcement from then on too.
 
 :::note Committees, roles and seats
-**Committee**, **Role**, **Seated participants**, **Payment open** and **Paperwork open** apply to participants only once the assignment is [released](./assignment#finish-and-release). Until then every applicant counts among **Applicants without a seat**. That way an announcement never tells anybody their seat early. Supervisors count as **Seated participants** when they come along themselves and someone they supervise holds a seat.
+**Committee**, **Role**, **Seated participants**, **Payment open** and **Binding registration open** apply to participants only once the assignment is [released](./assignment#finish-and-release). Until then every applicant counts among **Applicants without a seat**. That way an announcement never tells anybody their seat early. Supervisors count as **Seated participants** when they come along themselves and someone they supervise holds a seat.
 :::
 
 ### Publishing
@@ -350,14 +350,14 @@ These kinds have no switch. **Announcement** carries **Decided per announcement*
 | **Summary for supervisors**                | supervisors with at least one supervised person who applied                                           | when the assignment is released, once only                                                                      |
 | **Signed up for the waiting list**         | the person on the waiting list                                                                        | on signing up, as long as they have no seat                                                                     |
 | **Moved up from the waiting list**         | the person who moved up                                                                               | when the team gives them a seat and the assignment is released                                                  |
-| **Postal registration unlocked**           | seated people and supervisors coming along whose documents are not complete                           | as soon as **Application documents** is on and a document is published, also for everyone who gets a seat later |
+| **Binding registration unlocked**          | seated people and supervisors coming along whose documents are not complete                           | as soon as **Application documents** is on and a document is published, also for everyone who gets a seat later |
 | **Participation fee unlocked**             | seated people and supervisors coming along whose payment has not arrived                              | as soon as **Payments** is on, also for everyone who gets a seat later                                          |
 | **Documents received**                     | the person whose documents are complete                                                               | as soon as all documents they need are marked as done                                                           |
 | **Payment received**                       | the person whose payment arrived                                                                      | as soon as the payment is marked as done                                                                        |
 | **Problem with documents or payment**      | the person concerned, at most once per document                                                       | as soon as a status is set to "Problem"                                                                         |
 | **New survey**                             | seated people who have not answered the survey                                                        | as soon as a survey is published, until its deadline                                                            |
 | **Application not completed**              | people in an application that has not been sent                                                       | from 7 days before the application phase ends, every 3 days until it is sent                                    |
-| **Postal registration deadline reminder**  | seated people and supervisors coming along whose documents are missing or have a problem              | from 14 days before the postal registration deadline, every 3 days until the documents are complete             |
+| **Binding registration deadline reminder** | seated people and supervisors coming along whose documents are missing or have a problem              | from 14 days before the binding registration deadline, every 3 days until the documents are complete            |
 | **Reminder of open documents and payment** | seated people and supervisors coming along with open paperwork or payment, as far as unlocked         | from 21 days before the conference starts, every 3 days until all is done or reported as sent                   |
 | **Get to know MUNify CHASE**               | everyone seated who is part of CHASE                                                                  | 10 days before the conference starts, only while CHASE is linked                                                |
 | **MUNify DELEGATOR on the phone**          | everyone seated and supervisors coming along                                                          | 7 days before the conference starts                                                                             |
@@ -379,7 +379,7 @@ These kinds have no switch. **Announcement** carries **Decided per announcement*
 
 ### Reminders
 
-Reminders about something still to do (application, fee, postal registration, open documents, surveys) go out every 3 days from their period before a date until it is done or the date comes. A reported transfer or documents posted pause them. If the transfer has not arrived after 7 days, or the post after the days under **Possibly lost after (days)**, they go on. Missed rounds are not made up: if you switch a reminder on later or skip it, the person gets one with the next round, not several. For these reminders, skipping covers only the current round. **Get to know MUNify CHASE** and **MUNify DELEGATOR on the phone** go out once. So nobody gets several at once, at least 2 days pass between two reminders to the same person. A later one waits that long, except on its last day: then it goes out anyway. If a deadline is moved, such as the end of the application phase or of a survey, the reminders start over before the new date.
+Reminders about something still to do (application, fee, binding registration, open documents, surveys) go out every 3 days from their period before a date until it is done or the date comes. A reported transfer or documents posted pause them. If the transfer has not arrived after 7 days, or the post after the days under **Possibly lost after (days)**, they go on. Missed rounds are not made up: if you switch a reminder on later or skip it, the person gets one with the next round, not several. For these reminders, skipping covers only the current round. **Get to know MUNify CHASE** and **MUNify DELEGATOR on the phone** go out once. So nobody gets several at once, at least 2 days pass between two reminders to the same person. A later one waits that long, except on its last day: then it goes out anyway. If a deadline is moved, such as the end of the application phase or of a survey, the reminders start over before the new date.
 
 ### Texts and placeholders
 
@@ -406,7 +406,7 @@ At the bottom, the **Log** shows the last 200 emails of the conference, automati
 
 ### After team actions
 
-Some actions make emails due: [releasing and applying the assignment](./assignment#finish-and-release), and saving the settings when payments or postal registration are unlocked, the conference changes to **After the conference** or a certificate template is added. The page then asks **Send emails now?** and lists the open kinds. **Send 5 emails now** (with the number of emails) sends them, and with **Later** you find them again on the **Emails** page. Kinds switched to automatic go out with the next run at the latest. Only people who may manage the emails see the question.
+Some actions make emails due: [releasing and applying the assignment](./assignment#finish-and-release), and saving the settings when payments or binding registration are unlocked, the conference changes to **After the conference** or a certificate template is added. The page then asks **Send emails now?** and lists the open kinds. **Send 5 emails now** (with the number of emails) sends them, and with **Later** you find them again on the **Emails** page. Kinds switched to automatic go out with the next run at the latest. Only people who may manage the emails see the question.
 
 Changes to a single person, such as a status or a supervisor link, ask nothing. Their emails wait on the **Emails** page, in the user card or for the automatic run.
 

@@ -88,7 +88,7 @@ Geht beim Anmelden etwas schief, landest du auf einer Seite, die sagt, was passi
 Einige Dinge tragen einen QR-Code, den ein Smartphone mit der Kamera öffnet:
 
 - **Digitales Namensschild:** Der Code führt das Team direkt zu deinen Angaben. Wer nicht zum Team deiner Konferenz gehört, muss sich erst anmelden und sieht dann **Hier hast du keinen Zugriff**. Er erfährt nichts über dich, nicht einmal, ob der Code echt ist. Ein abgelaufener Code zeigt dem Team **Dieser Code ist abgelaufen.** Öffne dann dein Namensschild neu (siehe [Digitales Namensschild](./dashboard#nametag)).
-- **Unterlagen der postalischen Anmeldung:** Der Code hilft der Teilnehmendenbetreuung, deine Unterlagen dir zuzuordnen.
+- **Unterlagen der verbindlichen Anmeldung:** Der Code hilft der Teilnehmendenbetreuung, deine Unterlagen dir zuzuordnen.
 - **Teilnahmezertifikat:** Der Code führt jede Person, ohne Anmeldung, zu einer öffentlichen Prüfseite. Ist das Zertifikat echt, steht dort **Das Zertifikat ist gültig.** mit deinem Namen, der Konferenz, ihren Daten und unter **Teilgenommen an** den Sitzungen, die dein Zertifikat nennt. Sonst steht dort **Das Zertifikat ist ungültig.** Auch Links älterer Zertifikate führen auf diese Seite.
 
 Die Hilfe-Funktionen und die Einstellungen zur Barrierefreiheit stehen in der [Einführung](../introduction#getting-help).

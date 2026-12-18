@@ -61,7 +61,7 @@ For the team:
 - [Setting up a conference](./team/configuration): creating and setting up a conference, with its settings, stages, features, templates, committees, seat planning and seats.
 - [Assignment](./team/assignment): reviewing applications, handing out roles, applying the assignment and releasing it.
 - [Participants, waiting list and schools](./team/participants): the participants table, the user card, giving out seats, the waiting list and the schools.
-- [Formalities and the conference on site](./team/formalities): ticking off payments and postal registration, preparing the check-in, working with the scanner and issuing certificates.
+- [Formalities and the conference on site](./team/formalities): ticking off payments and binding registration, preparing the check-in, working with the scanner and issuing certificates.
 - [Communication](./team/communication): announcements, messages, emails, calendar and surveys.
 - [Reviewing papers](./team/paper-hub): finding submitted papers, reviewing them and following the progress.
 - [Statistics and maintenance](./team/maintenance): statistics, the plausibility check, possible duplicate accounts, cleanup, helper, import and downloads.

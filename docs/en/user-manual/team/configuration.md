@@ -38,7 +38,7 @@ The **Settings** page splits the configuration into tabs: **General**, **Status 
 
 ![The conference settings with their tabs and the save button](shot:team/configuration)
 
-**Project Management**, **Participant Care** and **Content Lead** may open the page. Only Project Management may change everything. Participant Care and Content Lead change the status, the feature switches, the links, the postal address, the payment deadline, the postal registration deadline, the certificate template with its layout, and the resolutions. They see **General** and the rest of **Banking Information** locked, and a note at the top tells them what they can change.
+**Project Management**, **Participant Care** and **Content Lead** may open the page. Only Project Management may change everything. Participant Care and Content Lead change the status, the feature switches, the links, the postal address, the payment deadline, the binding registration deadline, the certificate template with its layout, and the resolutions. They see **General** and the rest of **Banking Information** locked, and a note at the top tells them what they can change.
 
 ### Saving with a preview {#saving}
 
@@ -137,7 +137,7 @@ Switching off always works. If a feature that is on later lacks something, say b
 The cards under **Quick Links** on the participants' dashboard, such as **Fee Payment**, **Application documents**, **Paper Hub** or **Schedule**, only appear for people with a seat and for supervisors of someone with a seat. And only in **Preparation Phase** and **Active Conference** after the assignment is released. A switch you turn on earlier only shows from then on.
 
 - **Payments**: participants see [how and where to pay](../participant/dashboard#payment). For everyone with a seat who has not paid yet, the email **Participation fee unlocked** becomes due once the assignment is released. Open payments are also named in the reminders from 21 days before the conference.
-- **Application documents**: participants sign the published [application documents](../participant/dashboard#documents) in the app. Only the [guardians' document](../participant/dashboard#guardian-sheet) of minors comes by post. For everyone with a seat whose documents are not complete yet, **Postal registration unlocked** becomes due.
+- **Application documents**: participants sign the published [application documents](../participant/dashboard#documents) in the app. Only the [guardians' document](../participant/dashboard#guardian-sheet) of minors comes by post. For everyone with a seat whose documents are not complete yet, **Binding registration unlocked** becomes due.
 - **Paper submission**: participants create papers on their committees' agenda items in the [Paper Hub](../participant/paper-hub) and save new versions. With the switch off, DELEGATOR refuses both with "Paper cannot be submitted because the paper mailbox is closed.", and the **Paper Hub** is missing from the quick links.
 - **Calendar**: participants see the [schedule](./communication#calendar). The team always sees it.
 - **Messages between delegations**: unlocks the direct chats between participants of different delegations once the assignment is released (see [Messages](./communication#messages)). Participants always reach the team and their own delegation. Switched off, existing direct chats stay readable, but nobody writes anything new there.
@@ -152,7 +152,7 @@ Under **Paper types** you decide which papers delegates can start in the [Paper 
 - Project Management, Participant Care and Content Lead may change this, like the switches above. Whether papers are taken at all is still up to **Paper submission**.
 
 :::tip Release first, then the paperwork
-**Participation fee unlocked** and **Postal registration unlocked** only become due once the assignment is released, the second also only once a document is published. If you allow payments before that, saving offers no emails. After the release they go out with the next automatic run if the kind is set to automatic. Otherwise they wait on the [Emails](./communication#emails) page until you send them.
+**Participation fee unlocked** and **Binding registration unlocked** only become due once the assignment is released, the second also only once a document is published. If you allow payments before that, saving offers no emails. After the release they go out with the next automatic run if the kind is set to automatic. Otherwise they wait on the [Emails](./communication#emails) page until you send them.
 :::
 
 ### School rules {#school-rules}
@@ -169,7 +169,7 @@ The [assignment](./assignment#delegations) warns when a draft breaks a rule and 
 
 The **Documents & Templates** tab holds the postal address and the template for the certificates. Project Management, Participant Care and Content Lead may change it. What participants sign is set on its own page, [Application documents](./formalities#documents).
 
-- **Postal Registration**: the postal address minors send their [guardians' document](../participant/dashboard#guardian-sheet) to (**Name**, **Street**, **e.g. Apartment**, **ZIP**, **City**, **Country**). It is shown on the application documents page. Next to it the **Postal registration deadline**: by when everything should be signed and the document should have arrived. It is shown on the application documents page, in the participants' **Personal Status** and in the timeline of the team overview; empty means no deadline. Sending stays possible afterwards. **Possibly lost after (days)** sets when a document that was sent but has not arrived counts as possibly lost.
+- **Binding Registration**: the postal address minors send their [guardians' document](../participant/dashboard#guardian-sheet) to (**Name**, **Street**, **e.g. Apartment**, **ZIP**, **City**, **Country**). It is shown on the application documents page. Next to it the **Binding registration deadline**: by when everything should be signed and the document should have arrived. It is shown on the application documents page, in the participants' **Personal Status** and in the timeline of the team overview; empty means no deadline. Sending stays possible afterwards. **Possibly lost after (days)** sets when a document that was sent but has not arrived counts as possibly lost.
 - **Certificate of participation**: the PDF the certificates are printed on. Without it no certificate can be downloaded.
 
 The template's card shows with the icon at the bottom right (its name appears when you point at it) whether it is **Stored**, **Missing**, **Uploaded on saving** or **Removed on save**. On the card:

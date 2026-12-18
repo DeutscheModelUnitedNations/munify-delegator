@@ -105,7 +105,7 @@ Dazu, was die Person in der Konferenz hat: die Rolle ihrer Delegation und die Mi
 
 #### Formalitäten & Zugang
 
-Alles, was vor der Konferenz erledigt sein muss, und während und nach der Konferenz zuoberst Teilnahme und Zugangsausweis. Wie Zahlungen und die Anmeldeunterlagen ablaufen, steht unter [Zahlungen](./formalities#payments), [Anmeldeunterlagen](./formalities#documents) und [Postalische Anmeldung](./formalities#postal-registration).
+Alles, was vor der Konferenz erledigt sein muss, und während und nach der Konferenz zuoberst Teilnahme und Zugangsausweis. Wie Zahlungen und die Anmeldeunterlagen ablaufen, steht unter [Zahlungen](./formalities#payments), [Anmeldeunterlagen](./formalities#documents) und [Verbindliche Anmeldung](./formalities#postal-registration).
 
 - **Zahlung**: die **Beitragszahlung** und jede **Zahlungsreferenz** der Person: ob sie eingegangen ist, wer für sie bezahlt hat, und **In Beitragszahlung öffnen**.
 - **Unterlagen**: oben, wie viele der Dokumente vollständig sind und daneben als Abzeichen der **Postweg** des Dokuments der Erziehungsberechtigten; darunter, vor den Dokumenten, die **Ablagenummer**, unter der das Original abgeheftet ist. **Nächste Ablagenummer vergeben** vergibt die Nummer nach der höchsten der Konferenz.

@@ -61,7 +61,7 @@ Für das Team:
 - [Konferenz einrichten](./team/configuration): eine Konferenz anlegen und einrichten, mit Einstellungen, Phasen, Funktionen, Vorlagen, Gremien, Sitzplanung und Plätzen.
 - [Zuteilung](./team/assignment): Bewerbungen sichten, Rollen verteilen, die Zuteilung übernehmen und freigeben.
 - [Teilnehmende, Warteliste und Schulen](./team/participants): die Teilnehmendentabelle, die Teilnehmendenkarte, Plätze vergeben, die Warteliste und die Schulen.
-- [Formalitäten und Konferenz vor Ort](./team/formalities): Zahlungen und postalische Anmeldung abhaken, den Check-in vorbereiten, mit dem Scanner arbeiten und Zertifikate ausstellen.
+- [Formalitäten und Konferenz vor Ort](./team/formalities): Zahlungen und verbindliche Anmeldung abhaken, den Check-in vorbereiten, mit dem Scanner arbeiten und Zertifikate ausstellen.
 - [Kommunikation](./team/communication): Ankündigungen, Nachrichten, E-Mails, Kalender und Umfragen.
 - [Papiere begutachten](./team/paper-hub): eingereichte Papiere finden, begutachten und den Fortschritt verfolgen.
 - [Statistiken und Wartung](./team/maintenance): Statistiken, Plausibilitätsprüfung, mögliche Doppelkonten, Aufräumen, Helfer, Import und Downloads.

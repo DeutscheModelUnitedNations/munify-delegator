@@ -227,6 +227,8 @@ export const teamRoutes: readonly TeamRoute[] = [
 		group: 'workflows',
 		category: 'workflows',
 		keywords: [
+			'verbindliche anmeldung',
+			'binding registration',
 			'postalische anmeldung',
 			'postal registration',
 			'brief',
