@@ -80,7 +80,8 @@ bun run preview
     - `registration/` — registration flows
   - `api/graphql/` — GraphQL endpoint; `api/health/` — liveness for the image's `HEALTHCHECK`
     (rolling updates wait for it; checks nothing behind the server); `auth/` — OIDC callbacks; `seats/`, `vc/`,
-    `validateCertificate/` — public; `id/` — target of signed-code links
+    `validateCertificate/` — public; `id/` — target of signed-code links; `api/csp-report/` —
+    receives CSP violation reports (logged as `warn`)
 - `src/api/` — backend
   - `handlers/<entity>/` — one directory per entity, three files (after avv): `<entity>.ts` GraphQL
     layer, `<entity>Permissions.ts` **all** authorization (`register<Entity>Abilities()` + every
@@ -173,6 +174,15 @@ bun run preview
     once per root field; `liveRule` / `liveWhere` turn rules built from them into `.when()` rules.
   - `rules.ts` — who may do what: `systemAdmin`, team/participant filters, `teamConference`,
     `assertTeamPermission`, `hasPartIn`, release masks, `participantIdsOf`.
+  - **Who the caller is** (`utils.ts`), picked by what the id is for (ESLint forbids
+    `mustBeLoggedIn().sub` and `ctx.oidc.user.sub` in `*Permissions.ts` and `rules.ts`):
+    - `actingUserId(ctx)` — who did it, for `createdById`/`uploaderId`/`recordedById` columns (an
+      AI assistant acts in its user's name);
+    - `callerUserId(ctx)` — the person compared with an owner (`subject !== callerUserId(ctx)`);
+      undefined under MCP, so an assistant owns nothing by accident;
+    - `callerAsParticipant(ctx)` — what only the person does themselves (register, chat as
+      themselves, pay, answer surveys); FORBIDDEN under MCP (`onlyInPersonNotAssistant`);
+    - `callerAsThemselves` — the caller outside any impersonation; `actingUserIdIfAny` in rules.
   - `utils.ts` — `grantWhere`, `callerUserId`, and row helpers that go through the caller's ability
     and answer NOT_FOUND when it doesn't reach: `assertAllowed`, `updateIfAllowed`,
     `deleteIfAllowed`. Re-read a row after a write with
@@ -205,7 +215,9 @@ bun run preview
   what changed; an `undefined` argument is left out (rumble ≥ 0.34), clearing takes `null`.
 - **Authorization = ability filters** (drizzle filters that compose into queries):
   `ctx.abilities.committee.filter('update').merge({ where: { id: args.id } }).sql.where`. Enforced by
-  `e2e/authorization/`:
+  `e2e/authorization/`; `service-paths.spec.ts` checks the paths that build their answer in a
+  service (announcement feed, guide reader, chat contacts, statistics) against the abilities'
+  answer for the same personas:
   - Rules compose from helpers (`isTeamMemberOfConference({ ...args, roles })`, `isOwnUser`,
     `isParticipantOfConference`, `isCaredForUser`, …) wrapped in `liveWhere` (`liveRule` with
     `columns`). A helper returns `undefined` for "grants nothing" (decided by context alone, never
@@ -718,6 +730,17 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
   parameterised queries; GraphQL complexity limits (graphql-armor). Never commit secrets.
 - Participant identification uses signed codes; code lookups are rate-limited per account — see
   `docs/architecture/security.md`.
+- **Response headers** (`createSecurityHeadersHandle`, `#api/services/http/securityHeaders.ts`):
+  what helmet sets by default (`nosniff`, frame options, referrer and permissions policy, COOP;
+  HSTS in production over https). **CSP** is SvelteKit's (`csp` in
+  `vite.config.ts`, nonces in `app.html`): `frame-ancestors`, `object-src` and `base-uri` enforced,
+  the full policy report-only to `/api/csp-report` until the reports are clean.
+- **Download links** are presigned per purpose (`downloadLifetimeOf`, `fileSources.ts`): what a
+  page shows everyone who may open it (conference images, site plans, announcement attachments,
+  guide files) long and cached, everything else (scans, templates, exports) 15 minutes and
+  `no-store` — see `docs/architecture/files.md`.
+- **Account management and impersonation never reach system role holders**, checked at the
+  provider before each account action (`providerSystemRoles`).
 
 ## Git, Commits, PRs, Releases
 
