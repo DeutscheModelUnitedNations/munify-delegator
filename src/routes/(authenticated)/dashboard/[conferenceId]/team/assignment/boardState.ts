@@ -506,6 +506,27 @@ export function wishStatus({
 	return { rank: wishRank({ wishes, target }) };
 }
 
+/**
+ * The border and background of a role on the board: over capacity, a swap the current drag would
+ * make, full (or done), a fit for the current drag, or plain.
+ */
+export function roleCardTone({
+	free,
+	done,
+	highlight,
+	swappable
+}: {
+	free: number;
+	done: boolean;
+	highlight: boolean;
+	swappable: boolean;
+}) {
+	if (free < 0) return 'border-error bg-error/10';
+	if (swappable) return 'border-primary bg-primary/10 border-dashed';
+	if (free === 0 || done) return 'border-success bg-success/5';
+	return highlight ? 'border-primary bg-primary/10' : 'border-base-300 bg-base-200';
+}
+
 /** The border of a card on the board: excluded, flagged, planned to change, or plain. */
 export function cardBorder({
 	review,

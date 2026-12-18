@@ -19,6 +19,7 @@ import {
 	poolGroups,
 	roleArgs,
 	roleContainer,
+	roleCardTone,
 	roleDone,
 	rolesWithSeats,
 	seatOptions,
@@ -408,6 +409,20 @@ describe('swapping two roles', () => {
 		expect(alone && amnesty && swapMoves({ view: empty, group: alone, role: amnesty })).toBe(
 			undefined
 		);
+	});
+});
+
+describe('roleCardTone', () => {
+	const tone = (changes: Partial<Parameters<typeof roleCardTone>[0]>) =>
+		roleCardTone({ free: 1, done: false, highlight: false, swappable: false, ...changes });
+
+	it('shows over capacity first, then a swap, then full, then a fit', () => {
+		expect(tone({ free: -1, swappable: true })).toContain('border-error');
+		expect(tone({ free: 0, swappable: true })).toContain('border-dashed');
+		expect(tone({ free: 0, highlight: true })).toContain('border-success');
+		expect(tone({ done: true })).toContain('border-success');
+		expect(tone({ highlight: true })).toBe('border-primary bg-primary/10');
+		expect(tone({})).toBe('border-base-300 bg-base-200');
 	});
 });
 

@@ -3,6 +3,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { droppable, type DragDropState } from '@thisux/sveltednd';
 	import type { Snippet } from 'svelte';
+	import { roleCardTone } from './boardState';
 
 	/**
 	 * A nation, non-state actor or custom role on the board: its seats, who holds them, and a drop
@@ -56,16 +57,12 @@
 	role="list"
 	aria-label={title}
 	use:droppable={{ container, callbacks: { onDrop } }}
-	class="flex w-full flex-col gap-2 rounded-box border p-2 transition-colors
-		{free < 0
-		? 'border-error bg-error/10'
-		: swappable
-			? 'border-primary bg-primary/10 border-dashed'
-			: free === 0 || done
-				? 'border-success bg-success/5'
-				: highlight
-					? 'border-primary bg-primary/10'
-					: 'border-base-300 bg-base-200'}"
+	class="flex w-full flex-col gap-2 rounded-box border p-2 transition-colors {roleCardTone({
+		free,
+		done,
+		highlight,
+		swappable
+	})}"
 >
 	<div class="flex items-center gap-2">
 		<Flag {alpha2Code} nsa={!alpha2Code} {icon} size="xs" />

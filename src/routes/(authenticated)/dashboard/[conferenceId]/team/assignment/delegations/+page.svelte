@@ -19,7 +19,8 @@
 		seatOptions,
 		sizeOptions,
 		swapMoves,
-		wishStatus
+		wishStatus,
+		type DropAction
 	} from '../boardState';
 	import { seatedRoles } from '#lib/assignment/capacity';
 	import { createPendingMoves } from '../pendingMoves.svelte';
@@ -255,18 +256,20 @@
 			source: dropState.sourceContainer,
 			container: dropState.targetContainer
 		});
-		if (!action) return;
-		if (action.type === 'full') toast.error(m.assignmentNotEnoughSeats());
-		else if (action.type === 'swap') {
-			const keys = action.moves.map((move) => move.group.key);
-			// a card of the other role is still on its way somewhere: swapping now would undo that
-			if (keys.some((key) => moves.has(key))) return;
-			void moves.trackAll({ keys, change: () => assignGroups(action.moves) });
-		} else
-			void moves.track({
-				key: action.group.key,
-				change: () => assignGroup({ group: action.group, target: action.target })
-			});
+		if (action) runDrop(action);
+	}
+
+	/** Plans what a drop asks for: one group's role, or a swap of several in one change. */
+	function runDrop(action: DropAction) {
+		if (action.type === 'full') return void toast.error(m.assignmentNotEnoughSeats());
+		const planned = action.type === 'swap' ? action.moves : [action];
+		const keys = planned.map((move) => move.group.key);
+		// a card is still on its way somewhere: moving it again now would undo that
+		if (keys.some((key) => moves.has(key))) return;
+		void moves.trackAll({
+			keys,
+			change: () => (planned.length === 1 ? assignGroup(planned[0]) : assignGroups(planned))
+		});
 	}
 
 	/** Whether dropping the dragged group on a full role would swap the two. */
