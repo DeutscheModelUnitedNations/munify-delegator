@@ -25,6 +25,7 @@ import {
 	singleDropAction,
 	sizeOptions,
 	wishList,
+	wishesSpotlitRole,
 	wishRank,
 	wishStatus,
 	type BoardRoles,
@@ -428,6 +429,21 @@ describe('describeRole and wishRank', () => {
 		expect(wishRank({ wishes: undefined, target: { roleId: 'nation-fra' } })).toBeUndefined();
 	});
 
+	describe('wishesSpotlitRole', () => {
+		it('picks out a card wishing for the role under the pointer', () => {
+			const wishRoleIds = ['nation-fra', 'nsa-amnesty'];
+			expect(wishesSpotlitRole({ wishRoleIds, spotlightRoleId: 'nsa-amnesty' })).toBe(true);
+			expect(wishesSpotlitRole({ wishRoleIds, spotlightRoleId: 'nation-deu' })).toBe(false);
+		});
+
+		it('picks out nothing while no role is under the pointer', () => {
+			expect(wishesSpotlitRole({ wishRoleIds: ['nation-fra'], spotlightRoleId: undefined })).toBe(
+				false
+			);
+			expect(wishesSpotlitRole({ wishRoleIds: [], spotlightRoleId: undefined })).toBe(false);
+		});
+	});
+
 	describe('wishList', () => {
 		const wishes = [
 			{ rank: 2, roleId: 'nation-fra', role: { nation: { alpha3Code: 'FRA' } } },
@@ -457,11 +473,11 @@ describe('describeRole and wishRank', () => {
 			]);
 		});
 
-		it('puts the wish matching the role first', () => {
+		it('marks the wish matching the role and keeps the order of the wishes', () => {
 			const nation = wishList({ wishes, target: { roleId: 'nation-fra' }, nationName: name });
 			expect(nation.map((wish) => [wish.key, wish.matches])).toEqual([
-				['nation-fra', true],
 				['nsa-amnesty', false],
+				['nation-fra', true],
 				['nameless', false]
 			]);
 			const nsa = wishList({ wishes, target: { roleId: 'nsa-amnesty' }, nationName: name });

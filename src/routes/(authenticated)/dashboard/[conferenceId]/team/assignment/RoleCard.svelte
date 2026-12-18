@@ -26,6 +26,11 @@
 		 */
 		listHeight?: string;
 		onDrop: (state: DragDropState<{ id: string }>) => void;
+		/**
+		 * The pointer (or keyboard focus) came onto the role or left it: the board then picks out
+		 * every card that wishes for it.
+		 */
+		onSpotlight?: (on: boolean) => void;
 		children?: Snippet<[listHeight: string]>;
 	}
 
@@ -41,6 +46,7 @@
 		highlight = false,
 		listHeight = '20rem',
 		onDrop,
+		onSpotlight,
 		children
 	}: Props = $props();
 
@@ -53,6 +59,14 @@
 	role="list"
 	aria-label={title}
 	use:droppable={{ container, callbacks: { onDrop } }}
+	onpointerenter={() => onSpotlight?.(true)}
+	onpointerleave={() => onSpotlight?.(false)}
+	onfocusin={() => onSpotlight?.(true)}
+	onfocusout={(event) => {
+		// Focus moving on to a card inside the role keeps it lit.
+		if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)))
+			onSpotlight?.(false);
+	}}
 	class="flex w-full flex-col gap-2 rounded-box border p-2 transition-colors
 		{free < 0
 		? 'border-error bg-error/10'

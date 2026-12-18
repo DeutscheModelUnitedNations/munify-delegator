@@ -27,6 +27,7 @@
 	import PoolList from '../PoolList.svelte';
 	import PoolSection from '../PoolSection.svelte';
 	import RoleCard from '../RoleCard.svelte';
+	import { createRoleSpotlight } from '../spotlight.svelte';
 	import { succeeded } from '../toastError';
 	import ConvertZone from './ConvertZone.svelte';
 	import SingleCard from './SingleCard.svelte';
@@ -102,6 +103,8 @@
 
 	let dragging = $state(false);
 	let busy = $state(false);
+	/** The role under the pointer; every card that wishes for it stands out. */
+	const spotlight = createRoleSpotlight();
 
 	async function autoAssign() {
 		busy = true;
@@ -207,6 +210,7 @@
 		{conferenceId}
 		{fluid}
 		busy={moves.has(single.singleParticipantId)}
+		spotlightRoleId={spotlight.roleId}
 	/>
 {/snippet}
 
@@ -282,6 +286,7 @@
 					taken={holders.length}
 					highlight={dragging && holders.length < (role.seatAmount ?? 0)}
 					{onDrop}
+					onSpotlight={(on) => spotlight.set({ roleId: role.id, on })}
 				>
 					{#snippet children(listHeight)}
 						<VirtualList items={holders} height={listHeight} let:item={single}>
