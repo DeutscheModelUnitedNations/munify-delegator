@@ -239,7 +239,8 @@ export function sizeOptions({
 /**
  * The backend's per-size count of the pool (applied delegations without a live role), less the
  * delegations the draft touches: those reach the board as groups of their own and are counted
- * there (`sizeOptions`), so the counts need not be asked for again on every move.
+ * there (`sizeOptions`), so the counts need not be asked for again on every move. Each delegation
+ * counts once, however many units (parts of a split) it has.
  */
 export function poolCountsBesidesDraft({
 	counts,
@@ -255,7 +256,11 @@ export function poolCountsBesidesDraft({
 	disqualified: (delegationId: string) => boolean;
 }) {
 	const result = new Map(counts);
+	// A split delegation reaches the draft as one unit per part, but left the pool only once.
+	const seen = new Set<string>();
 	for (const delegation of touched) {
+		if (seen.has(delegation.id)) continue;
+		seen.add(delegation.id);
 		if (delegation.assignedRoleId) continue;
 		if (disqualified(delegation.id)) continue;
 		const size = delegation.members.length;
