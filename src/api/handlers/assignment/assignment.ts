@@ -7,6 +7,7 @@ import {
 	assertCanAssignDelegation,
 	assertCanAssignSingleParticipant,
 	assertCanAssignUnit,
+	assertCanMoveGroup,
 	assertCanPlanAssignment,
 	assertCanReviewApplication,
 	assertPartsAreOwnMembers,
@@ -21,7 +22,6 @@ import {
 	groupMovesArgsSchema,
 	parseSplitParts,
 	planGroupMoves,
-	type GroupMove,
 	planDelegationRole,
 	planSingleParticipantRole,
 	planUnitRole,
@@ -201,17 +201,7 @@ schemaBuilder.mutationFields((t) => ({
 		args: { moves: t.arg({ type: [AssignmentMoveInput], required: true }) },
 		validate: groupMovesArgsSchema,
 		resolve: async (_root, args, ctx) => {
-			const moves: GroupMove[] = [];
-			for (const move of args.moves) {
-				const roleId = move.roleId || null;
-				if (move.unitId) {
-					const unit = await assertCanAssignUnit({ ctx, unitId: move.unitId });
-					moves.push({ kind: 'unit', unitId: unit.id, roleId });
-				} else if (move.delegationId) {
-					const delegation = await assertCanAssignDelegation({ ctx, id: move.delegationId });
-					moves.push({ kind: 'delegation', delegation, roleId });
-				}
-			}
+			const moves = await Promise.all(args.moves.map((move) => assertCanMoveGroup({ ctx, move })));
 			await planGroupMoves(moves);
 			return true;
 		}

@@ -11,7 +11,7 @@ import {
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { apiError } from '#api/services/errors';
-import type { ReviewedApplication } from './assignmentService';
+import type { GroupMove, ReviewedApplication } from './assignmentService';
 import { m } from '#lib/paraglide/messages';
 import { assertFindFirstExists } from '@m1212e/rumble';
 
@@ -134,6 +134,27 @@ export async function assertCanAssignUnit({ ctx, unitId }: { ctx: ApiContext; un
 				.single
 		)
 		.then(assertFindFirstExists);
+}
+
+/**
+ * Refuses (NOT_FOUND) a move of `assignGroups` whose unit (`assertCanAssignUnit`) or delegation
+ * (`assertCanAssignDelegation`) the caller may not assign. Returns it as `planGroupMoves` takes it.
+ */
+export async function assertCanMoveGroup({
+	ctx,
+	move
+}: {
+	ctx: ApiContext;
+	move: { delegationId?: string | null; unitId?: string | null; roleId?: string | null };
+}): Promise<GroupMove> {
+	const roleId = move.roleId || null;
+	if (move.unitId) {
+		const unit = await assertCanAssignUnit({ ctx, unitId: move.unitId });
+		return { kind: 'unit', unitId: unit.id, roleId };
+	}
+	// the arguments' schema makes sure a move without a unit names a delegation
+	const delegation = await assertCanAssignDelegation({ ctx, id: move.delegationId ?? '' });
+	return { kind: 'delegation', delegation, roleId };
 }
 
 /** Refuses (INVALID_INPUT) a split naming anyone who is not a member of the delegation. */
