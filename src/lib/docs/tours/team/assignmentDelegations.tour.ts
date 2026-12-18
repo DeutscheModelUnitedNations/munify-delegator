@@ -16,6 +16,12 @@ export const assignmentDelegationsTour: Tour = {
 			side: 'bottom'
 		},
 		{
+			anchor: 'team.assignment.search',
+			title: () => m.tourTeamAssignmentSearchTitle(),
+			body: () => m.tourTeamAssignmentSearchBody(),
+			side: 'bottom'
+		},
+		{
 			anchor: 'team.assignmentDelegations.sizes',
 			title: () => m.tourTeamAssignmentDelegationsSizesTitle(),
 			body: () => m.tourTeamAssignmentDelegationsSizesBody(),

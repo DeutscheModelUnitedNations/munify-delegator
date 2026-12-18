@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { droppable, type DragDropState } from '@thisux/sveltednd';
 	import type { Snippet } from 'svelte';
+	import SearchField from './SearchField.svelte';
 
 	/** The drop zone of everything without a role, on the delegations and the singles tab. */
 	interface Props {
@@ -19,9 +20,17 @@
 		/** Only some pages of the pool are loaded: `count` is what they hold, and more may follow. */
 		more?: boolean;
 		/** A search narrowing the pool down, as typed; `searching` while its results are on their way. */
-		search?: { value: string; searching: boolean; onInput: (value: string) => void };
+		search?: {
+			value: string;
+			searching: boolean;
+			onInput: (value: string) => void;
+			/** Empties the search at once (the cross beside it). */
+			onClear: () => void;
+		};
 		/** Said under the search, such as where else it found something. */
 		searchHint?: string;
+		/** A search (the pool's or the board's) narrows the pool down, so an empty one found nothing. */
+		filtered?: boolean;
 		onDrop: (state: DragDropState<{ id: string }>) => void;
 		children: Snippet;
 	}
@@ -36,6 +45,7 @@
 		more = false,
 		search,
 		searchHint,
+		filtered = false,
 		onDrop,
 		children
 	}: Props = $props();
@@ -57,27 +67,22 @@
 		<p class="text-base-content/60 text-xs">{hint}</p>
 	{/if}
 	{#if search}
-		<label class="input input-sm w-full">
-			<i aria-hidden="true" class="ph-duotone ph-magnifying-glass opacity-60"></i>
-			<input
-				type="search"
-				class="grow"
-				placeholder={m.assignmentPoolSearch()}
-				aria-label={m.search()}
-				value={search.value}
-				oninput={(e) => search.onInput(e.currentTarget.value)}
-			/>
-			{#if search.searching}
-				<span class="loading loading-xs loading-spinner" aria-label={m.search()}></span>
-			{/if}
-		</label>
+		<SearchField
+			value={search.value}
+			placeholder={m.assignmentPoolSearch()}
+			label={m.search()}
+			searching={search.searching}
+			small
+			onInput={search.onInput}
+			onClear={search.onClear}
+		/>
 		{#if searchHint}
 			<p class="text-base-content/60 text-xs">{searchHint}</p>
 		{/if}
 	{/if}
 	{#if count === 0 && !more}
 		<p class="text-base-content/60 py-6 text-center text-sm">
-			{search?.value.trim() ? m.assignmentPoolNoMatch() : m.assignmentPoolEmpty()}
+			{filtered ? m.assignmentPoolNoMatch() : m.assignmentPoolEmpty()}
 		</p>
 	{:else if virtual}
 		<!-- Fills the rest of the section; the virtual list scrolls inside it. -->

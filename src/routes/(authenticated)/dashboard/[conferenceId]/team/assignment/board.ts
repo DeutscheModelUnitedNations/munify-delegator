@@ -8,6 +8,7 @@ import { conferenceCapacity } from '#lib/assignment/capacity';
 import { liveSnapshot } from '#lib/api/liveSnapshot';
 import formatNames from '#lib/helpers/formatNames';
 import type { BoardReviewRow } from './boardState';
+import type { SearchMatches } from './searchMatches';
 import { containing } from '#lib/api/queryHelpers';
 import { matchingUserIds } from '#lib/api/matchingUsers';
 
@@ -214,26 +215,31 @@ export function seatedSnapshot() {
 }
 
 /**
- * What a search of a pool looks for, as the sighting's search does: the term in a person's school, the
- * texts and the team's note, the people it names (members and supervisors) and the applications
- * whose codename or id contains it.
+ * What a search on the board looks for: the people it names (members and supervisors), the term in
+ * a person's school, and the applications whose codename or id contains it. The search over the
+ * whole board leaves the texts alone (a country named in a motivation would light up half of it);
+ * the pool's own search looks in the texts and the team's note too, as the sighting's does
+ * (`texts`).
  */
 interface PoolSearch {
 	term: string;
 	userIds: string[];
 	ids: string[];
+	texts: boolean;
 }
 
-/** The people and codenames a term matches, asked for once per term rather than once per page. */
-const resolvedSearches = new Map<string, Promise<PoolSearch>>();
+type ResolvedTerm = Omit<PoolSearch, 'texts'>;
 
-function resolveSearch({
+/** The people and codenames a term matches, asked for once per term rather than once per page. */
+const resolvedSearches = new Map<string, Promise<ResolvedTerm>>();
+
+function resolveTerm({
 	conferenceId,
 	search
 }: {
 	conferenceId: string;
 	search: string;
-}): Promise<PoolSearch> | undefined {
+}): Promise<ResolvedTerm> | undefined {
 	const term = search.trim();
 	if (!term) return undefined;
 	const key = `${conferenceId}|${term}`;
@@ -253,21 +259,41 @@ function resolveSearch({
 	return resolved;
 }
 
-/** What a searched pool's applications have in common, whichever kind they are. */
-const searchedTexts = (search: PoolSearch) => {
-	const like = containing(search.term);
+/**
+ * The searches narrowing a pool down, worked out: the board's (`search`) and the pool's own
+ * (`poolSearch`, with the texts). Empty terms narrow nothing.
+ */
+async function resolveSearches({
+	conferenceId,
+	search,
+	poolSearch = ''
+}: {
+	conferenceId: string;
+	search: string;
+	poolSearch?: string;
+}): Promise<PoolSearch[]> {
+	const [board, pool] = await Promise.all([
+		resolveTerm({ conferenceId, search }),
+		resolveTerm({ conferenceId, search: poolSearch })
+	]);
 	return [
-		{ motivation: like },
-		{ experience: like },
-		{ assignmentReview: { note: like } },
-		{ id: { in: search.ids } }
+		...(board ? [{ ...board, texts: false }] : []),
+		...(pool ? [{ ...pool, texts: true }] : [])
 	];
+}
+
+/** What a searched application's texts are matched on, whichever kind it is. */
+const searchedTexts = (search: PoolSearch) => {
+	if (!search.texts) return [];
+	const like = containing(search.term);
+	return [{ motivation: like }, { experience: like }, { assignmentReview: { note: like } }];
 };
 
 const searchedDelegations = (search: PoolSearch): DelegationWhereInputArgument => {
 	const people = { user: { id: { in: search.userIds } } };
 	return {
 		OR: [
+			{ id: { in: search.ids } },
 			...searchedTexts(search),
 			{ members: { school: { name: containing(search.term) } } },
 			{ members: people },
@@ -280,6 +306,7 @@ const searchedSingles = (search: PoolSearch): SingleparticipantWhereInputArgumen
 	const people = { user: { id: { in: search.userIds } } };
 	return {
 		OR: [
+			{ id: { in: search.ids } },
 			...searchedTexts(search),
 			{ school: { name: containing(search.term) } },
 			people,
@@ -292,8 +319,10 @@ const searchedSingles = (search: PoolSearch): SingleparticipantWhereInputArgumen
 export interface DelegationPoolFilter {
 	size: number;
 	showDisqualified: boolean;
-	/** Only the delegations a search finds; empty for all of them */
+	/** Only the delegations the board's search finds; empty for all of them */
 	search: string;
+	/** Only the delegations the pool's own search finds too; empty for all of them */
+	poolSearch: string;
 }
 
 /**
@@ -305,10 +334,10 @@ function delegationPoolWhere({
 	filter
 }: {
 	conferenceId: string;
-	filter: { size?: number; showDisqualified: boolean; search?: PoolSearch };
+	filter: { size?: number; showDisqualified: boolean; searches: readonly PoolSearch[] };
 }): DelegationWhereInputArgument {
 	return {
-		...(filter.search ? { AND: [searchedDelegations(filter.search)] } : {}),
+		...(filter.searches.length ? { AND: filter.searches.map(searchedDelegations) } : {}),
 		...inConference(conferenceId),
 		applied: { eq: true },
 		assignedRoleId: { isNull: true },
@@ -319,8 +348,10 @@ function delegationPoolWhere({
 	};
 }
 
-/** A pool's filter with its search worked out. */
-type ResolvedPoolFilter = Omit<DelegationPoolFilter, 'search'> & { search?: PoolSearch };
+/** A pool's filter with its searches worked out. */
+type ResolvedPoolFilter = Omit<DelegationPoolFilter, 'search' | 'poolSearch'> & {
+	searches: PoolSearch[];
+};
 
 /**
  * The tiers of a pool's order that are read through the reviews (the only way to order by the
@@ -409,7 +440,7 @@ async function tieredPage<T>({
 /** One page of a pool of delegations, pinned and best rated first (see `tieredPage`). */
 export async function fetchDelegationPoolPage({
 	conferenceId,
-	filter: { search, ...rest },
+	filter: { search, poolSearch, ...rest },
 	page
 }: {
 	conferenceId: string;
@@ -418,7 +449,7 @@ export async function fetchDelegationPoolPage({
 }): Promise<PoolPage<BoardDelegation>> {
 	const filter: ResolvedPoolFilter = {
 		...rest,
-		search: await resolveSearch({ conferenceId, search })
+		searches: await resolveSearches({ conferenceId, search, poolSearch })
 	};
 	const pool = delegationPoolWhere({ conferenceId, filter });
 	const reviewTiers = reviewTiersOf({
@@ -474,15 +505,19 @@ export async function fetchDelegationPoolPage({
 export async function fetchDelegationPoolSizes({
 	conferenceId,
 	showDisqualified,
-	searchTerm = ''
+	searchTerm = '',
+	poolSearch = ''
 }: {
 	conferenceId: string;
 	showDisqualified: boolean;
+	/** The board's search */
 	searchTerm?: string;
+	/** The pool's own search */
+	poolSearch?: string;
 }) {
-	const search = await resolveSearch({ conferenceId, search: searchTerm });
+	const searches = await resolveSearches({ conferenceId, search: searchTerm, poolSearch });
 	const where = (size?: number) =>
-		delegationPoolWhere({ conferenceId, filter: { size, showDisqualified, search } });
+		delegationPoolWhere({ conferenceId, filter: { size, showDisqualified, searches } });
 	const [largest] = await client.query.delegations({
 		__args: { where: where(), orderBy: { memberCount: 'desc' }, limit: 1 },
 		memberCount: true
@@ -497,30 +532,84 @@ export async function fetchDelegationPoolSizes({
 /** The single participants of the pool: applied, without a custom role. */
 const singlePoolWhere = ({
 	conferenceId,
-	search
+	searches
 }: {
 	conferenceId: string;
-	search?: PoolSearch;
+	searches: readonly PoolSearch[];
 }): SingleparticipantWhereInputArgument => ({
-	...(search ? { AND: [searchedSingles(search)] } : {}),
+	...(searches.length ? { AND: searches.map(searchedSingles) } : {}),
 	...singlesInConference(conferenceId),
 	applied: { eq: true },
 	assignedRoleId: { isNull: true }
 });
 
+/**
+ * Which of the given applications (those holding a role or touched by the draft, a bounded set)
+ * the board's search finds. The pool is searched by the backend page by page; these are what the
+ * roles hold, which the board filters by the search too.
+ */
+export async function fetchSearchMatches({
+	conferenceId,
+	term,
+	delegationIds,
+	singleParticipantIds
+}: {
+	conferenceId: string;
+	term: string;
+	delegationIds: readonly string[];
+	singleParticipantIds: readonly string[];
+}): Promise<SearchMatches> {
+	const [search] = await resolveSearches({ conferenceId, search: term });
+	if (!search) return { delegationIds: new Set(), singleParticipantIds: new Set() };
+	const [delegations, singles] = await Promise.all([
+		delegationIds.length === 0
+			? []
+			: client.query.delegations({
+					__args: {
+						where: {
+							AND: [searchedDelegations(search)],
+							...inConference(conferenceId),
+							id: { in: [...delegationIds] }
+						}
+					},
+					id: true
+				}),
+		singleParticipantIds.length === 0
+			? []
+			: client.query.singleParticipants({
+					__args: {
+						where: {
+							AND: [searchedSingles(search)],
+							...singlesInConference(conferenceId),
+							id: { in: [...singleParticipantIds] }
+						}
+					},
+					id: true
+				})
+	]);
+	return {
+		delegationIds: new Set([...delegations].map((row) => row.id)),
+		singleParticipantIds: new Set([...singles].map((row) => row.id))
+	};
+}
+
 /** One page of the single participants without a role, pinned and best rated first (see `tieredPage`). */
 export async function fetchSinglePoolPage({
 	conferenceId,
-	searchTerm,
+	search,
+	poolSearch,
 	page
 }: {
 	conferenceId: string;
-	searchTerm: string;
+	/** The board's search */
+	search: string;
+	/** The pool's own search, which looks in the texts too */
+	poolSearch: string;
 	page: number;
 }): Promise<PoolPage<BoardSingleParticipant>> {
 	const pool = singlePoolWhere({
 		conferenceId,
-		search: await resolveSearch({ conferenceId, search: searchTerm })
+		searches: await resolveSearches({ conferenceId, search, poolSearch })
 	});
 	const reviewTiers = reviewTiersOf({
 		conferenceId,

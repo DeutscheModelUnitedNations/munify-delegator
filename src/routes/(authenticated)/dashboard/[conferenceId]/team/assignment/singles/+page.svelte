@@ -24,6 +24,7 @@
 	} from '../board';
 	import BusyOverlay from '../BusyOverlay.svelte';
 	import { createPool, createPoolSearch, onPages } from '../poolPages.svelte';
+	import { createSearchMatches, getBoardSearch } from '../boardSearch.svelte';
 	import PoolList from '../PoolList.svelte';
 	import PoolSection from '../PoolSection.svelte';
 	import RoleCard from '../RoleCard.svelte';
@@ -70,14 +71,17 @@
 
 	// The single participants without a role, a page at a time as the pool scrolls. Pages are
 	// plain data, read once; what the draft or applying changes about them comes in live through
-	// `seated`, which is listed last so it wins.
+	// `seated`, which is listed last so it wins. Two searches narrow it down: the board's (under the
+	// tabs, also narrowing the roles) and the pool's own.
+	const boardSearch = getBoardSearch();
 	const search = createPoolSearch();
-	const poolKey = $derived(`${conferenceId}|${search.term}`);
+	const poolSearched = $derived(!!boardSearch.term || !!search.term);
+	const poolKey = $derived(`${conferenceId}|${boardSearch.term}|${search.term}`);
 	const poolLoader = createPool<BoardSingleParticipant>(() => {
-		const term = search.term;
+		const terms = { search: boardSearch.term, poolSearch: search.term };
 		return {
 			key: poolKey,
-			fetchPage: (page) => fetchSinglePoolPage({ conferenceId, searchTerm: term, page })
+			fetchPage: (page) => fetchSinglePoolPage({ conferenceId, ...terms, page })
 		};
 	});
 	const poolPages = $derived(poolLoader.pages);
@@ -129,17 +133,59 @@
 	const moves = createPendingMoves(placeOf);
 	$effect(() => moves.settle());
 
+	// What the board's search finds: among those holding a role (or touched by the draft), and on
+	// the pool's pages.
+	const seatedIds = $derived(seatedSet.singleParticipants.map((single) => single.id).toSorted());
+	const searchMatches = createSearchMatches({
+		query: () => ({
+			conferenceId,
+			term: boardSearch.term,
+			delegationIds: [],
+			singleParticipantIds: seatedIds
+		}),
+		pages: () => poolPages.map((page) => page.rows)
+	});
+	/** What the board's search finds, as far as the board has loaded it; undefined without one. */
+	const matches = $derived(searchMatches.matches);
+	const isMatch = (singleParticipantId: string) =>
+		!matches || matches.singleParticipantIds.has(singleParticipantId);
+
+	/** Whether a search's results for the pool are still on their way */
+	const poolSearching = $derived(
+		search.settling ||
+			boardSearch.settling ||
+			(!!boardSearch.term && !matches) ||
+			(poolSearched && poolLoading)
+	);
+	/** Said where no role is shown */
+	const noRolesText = $derived(matches ? m.assignmentSearchNoRoles() : m.assignmentNoCustomRoles());
+
 	const singleById = $derived(new Map(singleParticipants.map((s) => [s.id, s])));
 	const openSingles = $derived(view.singles.filter((single) => !single.roleId));
-	// a search's matches are what its pages hold
 	const pool = $derived(
-		search.term ? onPages({ groups: openSingles, pages: poolPages }) : openSingles
+		!poolSearched
+			? openSingles
+			: // the pool's matches are what its pages hold; with the board's search alone, also those
+				// the draft put back that it finds
+				search.term || !matches
+				? onPages({ groups: openSingles, pages: poolPages })
+				: openSingles.filter((single) => isMatch(single.singleParticipantId))
+	);
+	/** The custom roles, those holding a match of the board's search while it searches. */
+	const shownRoles = $derived(
+		matches
+			? roles.customRoles.filter((role) =>
+					view.singles.some(
+						(single) => single.roleId === role.id && isMatch(single.singleParticipantId)
+					)
+				)
+			: roles.customRoles
 	);
 
 	const loadMore = () => poolLoader.loadMore();
 	const converted = $derived(
 		view.groups.flatMap((group) =>
-			group.singleParticipantId
+			group.singleParticipantId && isMatch(group.singleParticipantId)
 				? [
 						{
 							singleParticipantId: group.singleParticipantId,
@@ -199,6 +245,13 @@
 </script>
 
 {#snippet singleCard(single: (typeof view.singles)[number], container: string, fluid = false)}
+	<!-- A holder of a role the board's search found, but not found itself, steps back. -->
+	<div class="contents" class:search-miss={!isMatch(single.singleParticipantId)}>
+		{@render card(single, container, fluid)}
+	</div>
+{/snippet}
+
+{#snippet card(single: (typeof view.singles)[number], container: string, fluid: boolean)}
 	<SingleCard
 		singleParticipantId={single.singleParticipantId}
 		single={singleById.get(single.singleParticipantId)}
@@ -246,12 +299,14 @@
 				container={POOL_CONTAINER}
 				count={pool.length}
 				more={morePages}
+				filtered={poolSearched}
 				class="min-h-0 xl:flex-1"
 				virtual
 				search={{
 					value: search.typed,
-					searching: search.settling || (!!search.term && poolLoading),
-					onInput: (value) => (search.typed = value)
+					searching: poolSearching,
+					onInput: (value) => (search.typed = value),
+					onClear: () => search.clear()
 				}}
 				{onDrop}
 			>
@@ -276,7 +331,7 @@
 			aria-label={m.assignmentRoles()}
 			data-tour="team.assignmentSingles.roles"
 		>
-			{#each roles.customRoles as role (role.id)}
+			{#each shownRoles as role (role.id)}
 				{@const holders = holdersOf(role.id)}
 				<RoleCard
 					container={roleContainer(role.id)}
@@ -297,8 +352,16 @@
 					{/snippet}
 				</RoleCard>
 			{:else}
-				<p class="text-base-content/60 w-full py-12 text-center">{m.assignmentNoCustomRoles()}</p>
+				<p class="text-base-content/60 w-full py-12 text-center">
+					{noRolesText}
+				</p>
 			{/each}
 		</section>
 	</div>
 </div>
+
+<style>
+	.search-miss > :global(*) {
+		opacity: 0.4;
+	}
+</style>

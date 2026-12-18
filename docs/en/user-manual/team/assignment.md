@@ -116,6 +116,12 @@ The wishes themselves always count: a seat wished for further down costs much mo
 
 Next to the form, the **Example costs** show what a few typical applications would cost with your values, and **What these settings do** describes the effect in words. Both follow your input right away. **Reset to defaults** only fills in the default values. Nothing is stored until you click **Save**. The weighting takes effect the next time you assign automatically, it does not change what is already in the draft.
 
+## Search across the assignment {#board-search}
+
+In the **Single participants** and **Assignment** tabs, a search field for the whole board sits under the tabs. It finds people and supervisors by name, delegations by codename, and applications by their people's school. While it holds a term, the board shows only what matches: **Without a role** only the matches, on the right only the roles that hold a match. Other groups in those roles fade. In the assignment, the group sizes and seat counts where the search finds nothing fade too. A group in a role counts for the role's seat count. The search stays when you switch between the two tabs, and the cross on the right clears it.
+
+The search field in **Without a role** searches only that area, and also looks in motivation, experience and notes. Both searches apply there together.
+
 ## Single participants {#single-participants}
 
 In the **Single participants** tab you hand out the individual roles, such as the conference press. On the left is the pool of single participants without a role, those marked **Must get a seat** first, then the rated ones from the best down, then the rest. On the right are the individual roles with their seats (**2 / 3 seats**). If the conference has none, it says **This conference has no individual roles.**

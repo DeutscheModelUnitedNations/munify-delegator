@@ -47,6 +47,14 @@
 	import BusyOverlay from '../BusyOverlay.svelte';
 	import GroupCard from '../GroupCard.svelte';
 	import { createPool, createPoolSearch, onPages } from '../poolPages.svelte';
+	import { createSearchMatches, getBoardSearch } from '../boardSearch.svelte';
+	import {
+		draftedSizes,
+		groupMatches,
+		searchHits,
+		searchedPoolSizes,
+		seatHits
+	} from '../searchMatches';
 	import PoolList from '../PoolList.svelte';
 	import PoolSection from '../PoolSection.svelte';
 	import RoleCard from '../RoleCard.svelte';
@@ -141,15 +149,21 @@
 
 	// The pool: filtered to this size and ordered (best rated first) by the backend, a page at a
 	// time as it scrolls. Pages are plain data, read once; what the draft or applying changes about
-	// their delegations comes in live through `seated`, which is listed last so it wins.
+	// their delegations comes in live through `seated`, which is listed last so it wins. Two searches
+	// narrow it down: the board's (under the tabs, also narrowing the roles and the size tabs) and
+	// the pool's own.
+	const boardSearch = getBoardSearch();
 	const search = createPoolSearch();
+	/** Whether either search narrows the pool down */
+	const poolSearched = $derived(!!boardSearch.term || !!search.term);
 	const poolFilter = $derived({
 		size,
 		showDisqualified: !!params.disqualified,
-		search: search.term
+		search: boardSearch.term,
+		poolSearch: search.term
 	});
 	const poolKey = $derived(
-		`${routeParams.conferenceId}|${poolFilter.size}|${poolFilter.showDisqualified}|${poolFilter.search}`
+		`${routeParams.conferenceId}|${poolFilter.size}|${poolFilter.showDisqualified}|${poolFilter.search}|${poolFilter.poolSearch}`
 	);
 	const poolLoader = createPool<BoardDelegation>(() => {
 		const { conferenceId } = routeParams;
@@ -174,42 +188,103 @@
 	const view = $derived(fullBoard({ ...seatedRows, delegations, reviews }, seatedRoleList));
 	// Pages stay in the order they were loaded, so the list does not reshuffle while it scrolls.
 	const openGroups = $derived(poolGroups({ view, size, showDisqualified: !!params.disqualified }));
+
+	// What the board's search finds among the applications the roles hold (and the draft touches):
+	// asked for again when the term or that set changes. Loaded imperatively like the pool, for
+	// the same reason.
+	const seatedIds = $derived({
+		delegationIds: seatedDelegations.map((d) => d.id).toSorted(),
+		singleParticipantIds: seatedSingles.map((s) => s.id).toSorted()
+	});
+	const searchMatches = createSearchMatches({
+		query: () => ({ conferenceId: routeParams.conferenceId, term: boardSearch.term, ...seatedIds }),
+		pages: () => poolPages.map((page) => page.rows)
+	});
+	/** What the board's search finds, as far as the board has loaded it; undefined without one. */
+	const matches = $derived(searchMatches.matches);
+	/** Whether the board's search is still finding out what it matches */
+	const matching = $derived(!!boardSearch.term && !matches);
+	const isMatch = (group: AssignmentGroup) => !matches || groupMatches({ group, matches });
+
+	/** Whether a search's results for the pool are still on their way */
+	const poolSearching = $derived(
+		search.settling || boardSearch.settling || matching || (poolSearched && poolLoading)
+	);
+	/** Said where no role is shown */
+	const noRolesText = $derived(matches ? m.assignmentSearchNoRoles() : m.assignmentNoRolesOfSize());
+
 	const pool = $derived(
-		inPageOrder(
-			// a search's matches are what its pages hold; the groups the draft put back are not searched
-			{
-				groups: search.term ? onPages({ groups: openGroups, pages: poolPages }) : openGroups,
-				pages: poolPages.map((page) => page.rows)
-			}
-		)
+		inPageOrder({
+			groups: !poolSearched
+				? openGroups
+				: // The pool's matches are what its pages hold; with the board's search alone, also the
+					// groups the draft put back that it finds (the pool's own search does not reach those).
+					search.term || !matches
+					? onPages({ groups: openGroups, pages: poolPages })
+					: openGroups.filter(isMatch),
+			pages: poolPages.map((page) => page.rows)
+		})
 	);
 	/** The backend's count plus the groups the draft put back without a role. */
 	const openGroupCount = $derived(options.find((option) => option.size === size)?.openGroups ?? 0);
-	const poolCount = $derived(search.term ? pool.length : openGroupCount);
+	const poolCount = $derived(poolSearched ? pool.length : openGroupCount);
 
-	// Where else a search finds delegations, so a match of another size is not missed. Loaded
-	// imperatively like the pool, for the same reason.
-	let matchSizes = $state.raw<{ term: string; sizes: number[] }>({ term: '', sizes: [] });
+	// The sizes whose pool a search finds delegations in: for the board's search, so the size tabs
+	// without any step back; for both searches, so the pool's own search points at other sizes.
+	// Loaded imperatively like the pool, for the same reason.
+	let matchSizes = $state.raw<{ key: string; counts: ReadonlyMap<number, number> }>();
+	let poolMatchSizes = $state.raw<{ key: string; sizes: number[] }>({ key: '', sizes: [] });
+	const sizesKey = $derived(`${boardSearch.term}|${!!params.disqualified}`);
+	const poolSizesKey = $derived(`${sizesKey}|${search.term}`);
 	$effect(() => {
 		const { conferenceId } = routeParams;
-		const term = search.term;
+		const searchTerm = boardSearch.term;
 		const showDisqualified = !!params.disqualified;
-		if (!term) return;
-		fetchDelegationPoolSizes({ conferenceId, showDisqualified, searchTerm: term })
+		const key = sizesKey;
+		if (!searchTerm) return;
+		fetchDelegationPoolSizes({ conferenceId, showDisqualified, searchTerm })
 			.then((counts) => {
-				if (search.term !== term) return;
+				if (sizesKey === key) matchSizes = { key, counts };
+			})
+			.catch(toastError);
+	});
+	$effect(() => {
+		const { conferenceId } = routeParams;
+		const searchTerm = boardSearch.term;
+		const poolSearch = search.term;
+		const showDisqualified = !!params.disqualified;
+		const key = poolSizesKey;
+		if (!poolSearch) return;
+		fetchDelegationPoolSizes({ conferenceId, showDisqualified, searchTerm, poolSearch })
+			.then((counts) => {
+				if (poolSizesKey !== key) return;
 				const sizes = [...counts].flatMap(([matchSize, count]) => (count > 0 ? [matchSize] : []));
-				matchSizes = { term, sizes };
+				poolMatchSizes = { key, sizes };
 			})
 			.catch(toastError);
 	});
 	const otherMatchSizes = $derived(
-		search.term && matchSizes.term === search.term
-			? matchSizes.sizes.filter((matchSize) => matchSize !== size).toSorted((a, b) => b - a)
+		search.term && poolMatchSizes.key === poolSizesKey
+			? poolMatchSizes.sizes.filter((matchSize) => matchSize !== size).toSorted((a, b) => b - a)
 			: []
 	);
+	/** Where the board's search finds something; undefined without one (or until it knows). */
+	const hits = $derived.by(() => {
+		if (!matches || matchSizes?.key !== sizesKey) return undefined;
+		return searchHits({
+			view: seatedView,
+			matches,
+			poolSizes: searchedPoolSizes({
+				counts: matchSizes.counts,
+				drafted: draftedSizes({ units, matches })
+			}),
+			showDisqualified: !!params.disqualified
+		});
+	});
 	const shownRoles = $derived(
 		rolesWithSeats({ view: seatedView, seats })
+			// the board's search leaves the roles holding a match
+			.filter((role) => !matches || role.groups.some(isMatch))
 			.map((role) => ({
 				...role,
 				...describeRole({
@@ -330,6 +405,13 @@
 </script>
 
 {#snippet groupCard(group: AssignmentGroup, container: string, fluid = false)}
+	<!-- A group in a role the board's search found, but not found itself, steps back. -->
+	<div class="contents" class:search-miss={!isMatch(group)}>
+		{@render card(group, container, fluid)}
+	</div>
+{/snippet}
+
+{#snippet card(group: AssignmentGroup, container: string, fluid: boolean)}
 	<GroupCard
 		{group}
 		delegation={delegationById.get(group.delegationId ?? '')}
@@ -362,6 +444,8 @@
 		showDisqualified={!!params.disqualified}
 		{busy}
 		{running}
+		sizeHits={hits?.sizes}
+		seatHits={hits ? seatHits({ hits, size }) : undefined}
 		canAutoAssign={openGroupCount > 0}
 		onSize={(next) => {
 			params.size = next;
@@ -387,11 +471,13 @@
 				highlight={hasRole(dragging)}
 				class="min-h-0 xl:flex-1"
 				virtual
-				more={!!search.term && morePages}
+				more={poolSearched && morePages}
+				filtered={poolSearched}
 				search={{
 					value: search.typed,
-					searching: search.settling || (!!search.term && poolLoading),
-					onInput: (value) => (search.typed = value)
+					searching: poolSearching,
+					onInput: (value) => (search.typed = value),
+					onClear: () => search.clear()
 				}}
 				searchHint={otherMatchSizes.length
 					? m.assignmentPoolMatchesElsewhere({ sizes: otherMatchSizes.join(', ') })
@@ -438,7 +524,9 @@
 					{/each}
 				</RoleCard>
 			{:else}
-				<p class="text-base-content/60 w-full py-12 text-center">{m.assignmentNoRolesOfSize()}</p>
+				<p class="text-base-content/60 w-full py-12 text-center">
+					{noRolesText}
+				</p>
 			{/each}
 		</section>
 	</div>
@@ -447,3 +535,9 @@
 {#if splitting}
 	<SplitModal delegation={splitting} onClose={() => (splitting = undefined)} />
 {/if}
+
+<style>
+	.search-miss > :global(*) {
+		opacity: 0.4;
+	}
+</style>

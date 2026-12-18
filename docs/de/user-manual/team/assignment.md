@@ -116,6 +116,12 @@ Die Wünsche selbst gehen immer ein: Ein weiter hinten gewünschter Platz kostet
 
 Neben dem Formular zeigen die **Beispielkosten**, was einige typische Bewerbungen mit deinen Werten kosten würden, und **Was diese Einstellungen bewirken** beschreibt die Wirkung in Worten. Beides folgt deinen Eingaben sofort. **Auf Standard zurücksetzen** füllt nur die Standardwerte ein. Gespeichert wird erst mit **Speichern**. Die Gewichtung wirkt beim nächsten automatischen Zuteilen, was schon im Entwurf steht, ändert sie nicht.
 
+## Suche über die Zuteilung {#board-search}
+
+In den Reitern **Einzelteilnehmende** und **Zuteilung** steht unter den Reitern ein Suchfeld für das ganze Board. Es findet Personen und Betreuende nach Namen, Delegationen nach Codename und Bewerbungen nach der Schule ihrer Personen. Solange etwas darin steht, zeigt das Board nur noch, was dazu passt: **Ohne Rolle** nur die Treffer, rechts nur die Rollen, die einen Treffer halten. Andere Gruppen in diesen Rollen werden blass. In der Zuteilung werden außerdem die Gruppengrößen und Platzzahlen blass, in denen die Suche nichts findet. Eine Gruppe in einer Rolle zählt dabei für die Platzzahl der Rolle. Die Suche bleibt beim Wechsel zwischen den beiden Reitern stehen, das Kreuz rechts leert sie.
+
+Das Suchfeld in **Ohne Rolle** durchsucht zusätzlich nur diesen Bereich und schaut auch in Motivation, Erfahrung und Notizen. Beide Suchen gelten dort zusammen.
+
 ## Einzelteilnehmende {#single-participants}
 
 Im Reiter **Einzelteilnehmende** verteilst du die Einzelrollen, etwa die Konferenzpresse. Links steht der Pool mit den Einzelteilnehmenden ohne Rolle, die Bewerbungen mit **Muss einen Platz bekommen** zuerst, dann die bewerteten von der besten abwärts, dann der Rest. Rechts stehen die Einzelrollen mit ihren Plätzen (**2 / 3 Plätze**). Hat die Konferenz keine, steht dort **Diese Konferenz hat keine Einzelrollen.**
