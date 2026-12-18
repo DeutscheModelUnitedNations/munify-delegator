@@ -1,0 +1,2161 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/lib/paperScan/boxFrame.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../../prettify.css" />
+    <link rel="stylesheet" href="../../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../../../index.html">All files</a> / <a href="index.html">src/lib/paperScan</a> boxFrame.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">99.65% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>292/293</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">98.36% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>120/122</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>74/74</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>241/241</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a>
+<a name='L191'></a><a href='#L191'>191</a>
+<a name='L192'></a><a href='#L192'>192</a>
+<a name='L193'></a><a href='#L193'>193</a>
+<a name='L194'></a><a href='#L194'>194</a>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a>
+<a name='L199'></a><a href='#L199'>199</a>
+<a name='L200'></a><a href='#L200'>200</a>
+<a name='L201'></a><a href='#L201'>201</a>
+<a name='L202'></a><a href='#L202'>202</a>
+<a name='L203'></a><a href='#L203'>203</a>
+<a name='L204'></a><a href='#L204'>204</a>
+<a name='L205'></a><a href='#L205'>205</a>
+<a name='L206'></a><a href='#L206'>206</a>
+<a name='L207'></a><a href='#L207'>207</a>
+<a name='L208'></a><a href='#L208'>208</a>
+<a name='L209'></a><a href='#L209'>209</a>
+<a name='L210'></a><a href='#L210'>210</a>
+<a name='L211'></a><a href='#L211'>211</a>
+<a name='L212'></a><a href='#L212'>212</a>
+<a name='L213'></a><a href='#L213'>213</a>
+<a name='L214'></a><a href='#L214'>214</a>
+<a name='L215'></a><a href='#L215'>215</a>
+<a name='L216'></a><a href='#L216'>216</a>
+<a name='L217'></a><a href='#L217'>217</a>
+<a name='L218'></a><a href='#L218'>218</a>
+<a name='L219'></a><a href='#L219'>219</a>
+<a name='L220'></a><a href='#L220'>220</a>
+<a name='L221'></a><a href='#L221'>221</a>
+<a name='L222'></a><a href='#L222'>222</a>
+<a name='L223'></a><a href='#L223'>223</a>
+<a name='L224'></a><a href='#L224'>224</a>
+<a name='L225'></a><a href='#L225'>225</a>
+<a name='L226'></a><a href='#L226'>226</a>
+<a name='L227'></a><a href='#L227'>227</a>
+<a name='L228'></a><a href='#L228'>228</a>
+<a name='L229'></a><a href='#L229'>229</a>
+<a name='L230'></a><a href='#L230'>230</a>
+<a name='L231'></a><a href='#L231'>231</a>
+<a name='L232'></a><a href='#L232'>232</a>
+<a name='L233'></a><a href='#L233'>233</a>
+<a name='L234'></a><a href='#L234'>234</a>
+<a name='L235'></a><a href='#L235'>235</a>
+<a name='L236'></a><a href='#L236'>236</a>
+<a name='L237'></a><a href='#L237'>237</a>
+<a name='L238'></a><a href='#L238'>238</a>
+<a name='L239'></a><a href='#L239'>239</a>
+<a name='L240'></a><a href='#L240'>240</a>
+<a name='L241'></a><a href='#L241'>241</a>
+<a name='L242'></a><a href='#L242'>242</a>
+<a name='L243'></a><a href='#L243'>243</a>
+<a name='L244'></a><a href='#L244'>244</a>
+<a name='L245'></a><a href='#L245'>245</a>
+<a name='L246'></a><a href='#L246'>246</a>
+<a name='L247'></a><a href='#L247'>247</a>
+<a name='L248'></a><a href='#L248'>248</a>
+<a name='L249'></a><a href='#L249'>249</a>
+<a name='L250'></a><a href='#L250'>250</a>
+<a name='L251'></a><a href='#L251'>251</a>
+<a name='L252'></a><a href='#L252'>252</a>
+<a name='L253'></a><a href='#L253'>253</a>
+<a name='L254'></a><a href='#L254'>254</a>
+<a name='L255'></a><a href='#L255'>255</a>
+<a name='L256'></a><a href='#L256'>256</a>
+<a name='L257'></a><a href='#L257'>257</a>
+<a name='L258'></a><a href='#L258'>258</a>
+<a name='L259'></a><a href='#L259'>259</a>
+<a name='L260'></a><a href='#L260'>260</a>
+<a name='L261'></a><a href='#L261'>261</a>
+<a name='L262'></a><a href='#L262'>262</a>
+<a name='L263'></a><a href='#L263'>263</a>
+<a name='L264'></a><a href='#L264'>264</a>
+<a name='L265'></a><a href='#L265'>265</a>
+<a name='L266'></a><a href='#L266'>266</a>
+<a name='L267'></a><a href='#L267'>267</a>
+<a name='L268'></a><a href='#L268'>268</a>
+<a name='L269'></a><a href='#L269'>269</a>
+<a name='L270'></a><a href='#L270'>270</a>
+<a name='L271'></a><a href='#L271'>271</a>
+<a name='L272'></a><a href='#L272'>272</a>
+<a name='L273'></a><a href='#L273'>273</a>
+<a name='L274'></a><a href='#L274'>274</a>
+<a name='L275'></a><a href='#L275'>275</a>
+<a name='L276'></a><a href='#L276'>276</a>
+<a name='L277'></a><a href='#L277'>277</a>
+<a name='L278'></a><a href='#L278'>278</a>
+<a name='L279'></a><a href='#L279'>279</a>
+<a name='L280'></a><a href='#L280'>280</a>
+<a name='L281'></a><a href='#L281'>281</a>
+<a name='L282'></a><a href='#L282'>282</a>
+<a name='L283'></a><a href='#L283'>283</a>
+<a name='L284'></a><a href='#L284'>284</a>
+<a name='L285'></a><a href='#L285'>285</a>
+<a name='L286'></a><a href='#L286'>286</a>
+<a name='L287'></a><a href='#L287'>287</a>
+<a name='L288'></a><a href='#L288'>288</a>
+<a name='L289'></a><a href='#L289'>289</a>
+<a name='L290'></a><a href='#L290'>290</a>
+<a name='L291'></a><a href='#L291'>291</a>
+<a name='L292'></a><a href='#L292'>292</a>
+<a name='L293'></a><a href='#L293'>293</a>
+<a name='L294'></a><a href='#L294'>294</a>
+<a name='L295'></a><a href='#L295'>295</a>
+<a name='L296'></a><a href='#L296'>296</a>
+<a name='L297'></a><a href='#L297'>297</a>
+<a name='L298'></a><a href='#L298'>298</a>
+<a name='L299'></a><a href='#L299'>299</a>
+<a name='L300'></a><a href='#L300'>300</a>
+<a name='L301'></a><a href='#L301'>301</a>
+<a name='L302'></a><a href='#L302'>302</a>
+<a name='L303'></a><a href='#L303'>303</a>
+<a name='L304'></a><a href='#L304'>304</a>
+<a name='L305'></a><a href='#L305'>305</a>
+<a name='L306'></a><a href='#L306'>306</a>
+<a name='L307'></a><a href='#L307'>307</a>
+<a name='L308'></a><a href='#L308'>308</a>
+<a name='L309'></a><a href='#L309'>309</a>
+<a name='L310'></a><a href='#L310'>310</a>
+<a name='L311'></a><a href='#L311'>311</a>
+<a name='L312'></a><a href='#L312'>312</a>
+<a name='L313'></a><a href='#L313'>313</a>
+<a name='L314'></a><a href='#L314'>314</a>
+<a name='L315'></a><a href='#L315'>315</a>
+<a name='L316'></a><a href='#L316'>316</a>
+<a name='L317'></a><a href='#L317'>317</a>
+<a name='L318'></a><a href='#L318'>318</a>
+<a name='L319'></a><a href='#L319'>319</a>
+<a name='L320'></a><a href='#L320'>320</a>
+<a name='L321'></a><a href='#L321'>321</a>
+<a name='L322'></a><a href='#L322'>322</a>
+<a name='L323'></a><a href='#L323'>323</a>
+<a name='L324'></a><a href='#L324'>324</a>
+<a name='L325'></a><a href='#L325'>325</a>
+<a name='L326'></a><a href='#L326'>326</a>
+<a name='L327'></a><a href='#L327'>327</a>
+<a name='L328'></a><a href='#L328'>328</a>
+<a name='L329'></a><a href='#L329'>329</a>
+<a name='L330'></a><a href='#L330'>330</a>
+<a name='L331'></a><a href='#L331'>331</a>
+<a name='L332'></a><a href='#L332'>332</a>
+<a name='L333'></a><a href='#L333'>333</a>
+<a name='L334'></a><a href='#L334'>334</a>
+<a name='L335'></a><a href='#L335'>335</a>
+<a name='L336'></a><a href='#L336'>336</a>
+<a name='L337'></a><a href='#L337'>337</a>
+<a name='L338'></a><a href='#L338'>338</a>
+<a name='L339'></a><a href='#L339'>339</a>
+<a name='L340'></a><a href='#L340'>340</a>
+<a name='L341'></a><a href='#L341'>341</a>
+<a name='L342'></a><a href='#L342'>342</a>
+<a name='L343'></a><a href='#L343'>343</a>
+<a name='L344'></a><a href='#L344'>344</a>
+<a name='L345'></a><a href='#L345'>345</a>
+<a name='L346'></a><a href='#L346'>346</a>
+<a name='L347'></a><a href='#L347'>347</a>
+<a name='L348'></a><a href='#L348'>348</a>
+<a name='L349'></a><a href='#L349'>349</a>
+<a name='L350'></a><a href='#L350'>350</a>
+<a name='L351'></a><a href='#L351'>351</a>
+<a name='L352'></a><a href='#L352'>352</a>
+<a name='L353'></a><a href='#L353'>353</a>
+<a name='L354'></a><a href='#L354'>354</a>
+<a name='L355'></a><a href='#L355'>355</a>
+<a name='L356'></a><a href='#L356'>356</a>
+<a name='L357'></a><a href='#L357'>357</a>
+<a name='L358'></a><a href='#L358'>358</a>
+<a name='L359'></a><a href='#L359'>359</a>
+<a name='L360'></a><a href='#L360'>360</a>
+<a name='L361'></a><a href='#L361'>361</a>
+<a name='L362'></a><a href='#L362'>362</a>
+<a name='L363'></a><a href='#L363'>363</a>
+<a name='L364'></a><a href='#L364'>364</a>
+<a name='L365'></a><a href='#L365'>365</a>
+<a name='L366'></a><a href='#L366'>366</a>
+<a name='L367'></a><a href='#L367'>367</a>
+<a name='L368'></a><a href='#L368'>368</a>
+<a name='L369'></a><a href='#L369'>369</a>
+<a name='L370'></a><a href='#L370'>370</a>
+<a name='L371'></a><a href='#L371'>371</a>
+<a name='L372'></a><a href='#L372'>372</a>
+<a name='L373'></a><a href='#L373'>373</a>
+<a name='L374'></a><a href='#L374'>374</a>
+<a name='L375'></a><a href='#L375'>375</a>
+<a name='L376'></a><a href='#L376'>376</a>
+<a name='L377'></a><a href='#L377'>377</a>
+<a name='L378'></a><a href='#L378'>378</a>
+<a name='L379'></a><a href='#L379'>379</a>
+<a name='L380'></a><a href='#L380'>380</a>
+<a name='L381'></a><a href='#L381'>381</a>
+<a name='L382'></a><a href='#L382'>382</a>
+<a name='L383'></a><a href='#L383'>383</a>
+<a name='L384'></a><a href='#L384'>384</a>
+<a name='L385'></a><a href='#L385'>385</a>
+<a name='L386'></a><a href='#L386'>386</a>
+<a name='L387'></a><a href='#L387'>387</a>
+<a name='L388'></a><a href='#L388'>388</a>
+<a name='L389'></a><a href='#L389'>389</a>
+<a name='L390'></a><a href='#L390'>390</a>
+<a name='L391'></a><a href='#L391'>391</a>
+<a name='L392'></a><a href='#L392'>392</a>
+<a name='L393'></a><a href='#L393'>393</a>
+<a name='L394'></a><a href='#L394'>394</a>
+<a name='L395'></a><a href='#L395'>395</a>
+<a name='L396'></a><a href='#L396'>396</a>
+<a name='L397'></a><a href='#L397'>397</a>
+<a name='L398'></a><a href='#L398'>398</a>
+<a name='L399'></a><a href='#L399'>399</a>
+<a name='L400'></a><a href='#L400'>400</a>
+<a name='L401'></a><a href='#L401'>401</a>
+<a name='L402'></a><a href='#L402'>402</a>
+<a name='L403'></a><a href='#L403'>403</a>
+<a name='L404'></a><a href='#L404'>404</a>
+<a name='L405'></a><a href='#L405'>405</a>
+<a name='L406'></a><a href='#L406'>406</a>
+<a name='L407'></a><a href='#L407'>407</a>
+<a name='L408'></a><a href='#L408'>408</a>
+<a name='L409'></a><a href='#L409'>409</a>
+<a name='L410'></a><a href='#L410'>410</a>
+<a name='L411'></a><a href='#L411'>411</a>
+<a name='L412'></a><a href='#L412'>412</a>
+<a name='L413'></a><a href='#L413'>413</a>
+<a name='L414'></a><a href='#L414'>414</a>
+<a name='L415'></a><a href='#L415'>415</a>
+<a name='L416'></a><a href='#L416'>416</a>
+<a name='L417'></a><a href='#L417'>417</a>
+<a name='L418'></a><a href='#L418'>418</a>
+<a name='L419'></a><a href='#L419'>419</a>
+<a name='L420'></a><a href='#L420'>420</a>
+<a name='L421'></a><a href='#L421'>421</a>
+<a name='L422'></a><a href='#L422'>422</a>
+<a name='L423'></a><a href='#L423'>423</a>
+<a name='L424'></a><a href='#L424'>424</a>
+<a name='L425'></a><a href='#L425'>425</a>
+<a name='L426'></a><a href='#L426'>426</a>
+<a name='L427'></a><a href='#L427'>427</a>
+<a name='L428'></a><a href='#L428'>428</a>
+<a name='L429'></a><a href='#L429'>429</a>
+<a name='L430'></a><a href='#L430'>430</a>
+<a name='L431'></a><a href='#L431'>431</a>
+<a name='L432'></a><a href='#L432'>432</a>
+<a name='L433'></a><a href='#L433'>433</a>
+<a name='L434'></a><a href='#L434'>434</a>
+<a name='L435'></a><a href='#L435'>435</a>
+<a name='L436'></a><a href='#L436'>436</a>
+<a name='L437'></a><a href='#L437'>437</a>
+<a name='L438'></a><a href='#L438'>438</a>
+<a name='L439'></a><a href='#L439'>439</a>
+<a name='L440'></a><a href='#L440'>440</a>
+<a name='L441'></a><a href='#L441'>441</a>
+<a name='L442'></a><a href='#L442'>442</a>
+<a name='L443'></a><a href='#L443'>443</a>
+<a name='L444'></a><a href='#L444'>444</a>
+<a name='L445'></a><a href='#L445'>445</a>
+<a name='L446'></a><a href='#L446'>446</a>
+<a name='L447'></a><a href='#L447'>447</a>
+<a name='L448'></a><a href='#L448'>448</a>
+<a name='L449'></a><a href='#L449'>449</a>
+<a name='L450'></a><a href='#L450'>450</a>
+<a name='L451'></a><a href='#L451'>451</a>
+<a name='L452'></a><a href='#L452'>452</a>
+<a name='L453'></a><a href='#L453'>453</a>
+<a name='L454'></a><a href='#L454'>454</a>
+<a name='L455'></a><a href='#L455'>455</a>
+<a name='L456'></a><a href='#L456'>456</a>
+<a name='L457'></a><a href='#L457'>457</a>
+<a name='L458'></a><a href='#L458'>458</a>
+<a name='L459'></a><a href='#L459'>459</a>
+<a name='L460'></a><a href='#L460'>460</a>
+<a name='L461'></a><a href='#L461'>461</a>
+<a name='L462'></a><a href='#L462'>462</a>
+<a name='L463'></a><a href='#L463'>463</a>
+<a name='L464'></a><a href='#L464'>464</a>
+<a name='L465'></a><a href='#L465'>465</a>
+<a name='L466'></a><a href='#L466'>466</a>
+<a name='L467'></a><a href='#L467'>467</a>
+<a name='L468'></a><a href='#L468'>468</a>
+<a name='L469'></a><a href='#L469'>469</a>
+<a name='L470'></a><a href='#L470'>470</a>
+<a name='L471'></a><a href='#L471'>471</a>
+<a name='L472'></a><a href='#L472'>472</a>
+<a name='L473'></a><a href='#L473'>473</a>
+<a name='L474'></a><a href='#L474'>474</a>
+<a name='L475'></a><a href='#L475'>475</a>
+<a name='L476'></a><a href='#L476'>476</a>
+<a name='L477'></a><a href='#L477'>477</a>
+<a name='L478'></a><a href='#L478'>478</a>
+<a name='L479'></a><a href='#L479'>479</a>
+<a name='L480'></a><a href='#L480'>480</a>
+<a name='L481'></a><a href='#L481'>481</a>
+<a name='L482'></a><a href='#L482'>482</a>
+<a name='L483'></a><a href='#L483'>483</a>
+<a name='L484'></a><a href='#L484'>484</a>
+<a name='L485'></a><a href='#L485'>485</a>
+<a name='L486'></a><a href='#L486'>486</a>
+<a name='L487'></a><a href='#L487'>487</a>
+<a name='L488'></a><a href='#L488'>488</a>
+<a name='L489'></a><a href='#L489'>489</a>
+<a name='L490'></a><a href='#L490'>490</a>
+<a name='L491'></a><a href='#L491'>491</a>
+<a name='L492'></a><a href='#L492'>492</a>
+<a name='L493'></a><a href='#L493'>493</a>
+<a name='L494'></a><a href='#L494'>494</a>
+<a name='L495'></a><a href='#L495'>495</a>
+<a name='L496'></a><a href='#L496'>496</a>
+<a name='L497'></a><a href='#L497'>497</a>
+<a name='L498'></a><a href='#L498'>498</a>
+<a name='L499'></a><a href='#L499'>499</a>
+<a name='L500'></a><a href='#L500'>500</a>
+<a name='L501'></a><a href='#L501'>501</a>
+<a name='L502'></a><a href='#L502'>502</a>
+<a name='L503'></a><a href='#L503'>503</a>
+<a name='L504'></a><a href='#L504'>504</a>
+<a name='L505'></a><a href='#L505'>505</a>
+<a name='L506'></a><a href='#L506'>506</a>
+<a name='L507'></a><a href='#L507'>507</a>
+<a name='L508'></a><a href='#L508'>508</a>
+<a name='L509'></a><a href='#L509'>509</a>
+<a name='L510'></a><a href='#L510'>510</a>
+<a name='L511'></a><a href='#L511'>511</a>
+<a name='L512'></a><a href='#L512'>512</a>
+<a name='L513'></a><a href='#L513'>513</a>
+<a name='L514'></a><a href='#L514'>514</a>
+<a name='L515'></a><a href='#L515'>515</a>
+<a name='L516'></a><a href='#L516'>516</a>
+<a name='L517'></a><a href='#L517'>517</a>
+<a name='L518'></a><a href='#L518'>518</a>
+<a name='L519'></a><a href='#L519'>519</a>
+<a name='L520'></a><a href='#L520'>520</a>
+<a name='L521'></a><a href='#L521'>521</a>
+<a name='L522'></a><a href='#L522'>522</a>
+<a name='L523'></a><a href='#L523'>523</a>
+<a name='L524'></a><a href='#L524'>524</a>
+<a name='L525'></a><a href='#L525'>525</a>
+<a name='L526'></a><a href='#L526'>526</a>
+<a name='L527'></a><a href='#L527'>527</a>
+<a name='L528'></a><a href='#L528'>528</a>
+<a name='L529'></a><a href='#L529'>529</a>
+<a name='L530'></a><a href='#L530'>530</a>
+<a name='L531'></a><a href='#L531'>531</a>
+<a name='L532'></a><a href='#L532'>532</a>
+<a name='L533'></a><a href='#L533'>533</a>
+<a name='L534'></a><a href='#L534'>534</a>
+<a name='L535'></a><a href='#L535'>535</a>
+<a name='L536'></a><a href='#L536'>536</a>
+<a name='L537'></a><a href='#L537'>537</a>
+<a name='L538'></a><a href='#L538'>538</a>
+<a name='L539'></a><a href='#L539'>539</a>
+<a name='L540'></a><a href='#L540'>540</a>
+<a name='L541'></a><a href='#L541'>541</a>
+<a name='L542'></a><a href='#L542'>542</a>
+<a name='L543'></a><a href='#L543'>543</a>
+<a name='L544'></a><a href='#L544'>544</a>
+<a name='L545'></a><a href='#L545'>545</a>
+<a name='L546'></a><a href='#L546'>546</a>
+<a name='L547'></a><a href='#L547'>547</a>
+<a name='L548'></a><a href='#L548'>548</a>
+<a name='L549'></a><a href='#L549'>549</a>
+<a name='L550'></a><a href='#L550'>550</a>
+<a name='L551'></a><a href='#L551'>551</a>
+<a name='L552'></a><a href='#L552'>552</a>
+<a name='L553'></a><a href='#L553'>553</a>
+<a name='L554'></a><a href='#L554'>554</a>
+<a name='L555'></a><a href='#L555'>555</a>
+<a name='L556'></a><a href='#L556'>556</a>
+<a name='L557'></a><a href='#L557'>557</a>
+<a name='L558'></a><a href='#L558'>558</a>
+<a name='L559'></a><a href='#L559'>559</a>
+<a name='L560'></a><a href='#L560'>560</a>
+<a name='L561'></a><a href='#L561'>561</a>
+<a name='L562'></a><a href='#L562'>562</a>
+<a name='L563'></a><a href='#L563'>563</a>
+<a name='L564'></a><a href='#L564'>564</a>
+<a name='L565'></a><a href='#L565'>565</a>
+<a name='L566'></a><a href='#L566'>566</a>
+<a name='L567'></a><a href='#L567'>567</a>
+<a name='L568'></a><a href='#L568'>568</a>
+<a name='L569'></a><a href='#L569'>569</a>
+<a name='L570'></a><a href='#L570'>570</a>
+<a name='L571'></a><a href='#L571'>571</a>
+<a name='L572'></a><a href='#L572'>572</a>
+<a name='L573'></a><a href='#L573'>573</a>
+<a name='L574'></a><a href='#L574'>574</a>
+<a name='L575'></a><a href='#L575'>575</a>
+<a name='L576'></a><a href='#L576'>576</a>
+<a name='L577'></a><a href='#L577'>577</a>
+<a name='L578'></a><a href='#L578'>578</a>
+<a name='L579'></a><a href='#L579'>579</a>
+<a name='L580'></a><a href='#L580'>580</a>
+<a name='L581'></a><a href='#L581'>581</a>
+<a name='L582'></a><a href='#L582'>582</a>
+<a name='L583'></a><a href='#L583'>583</a>
+<a name='L584'></a><a href='#L584'>584</a>
+<a name='L585'></a><a href='#L585'>585</a>
+<a name='L586'></a><a href='#L586'>586</a>
+<a name='L587'></a><a href='#L587'>587</a>
+<a name='L588'></a><a href='#L588'>588</a>
+<a name='L589'></a><a href='#L589'>589</a>
+<a name='L590'></a><a href='#L590'>590</a>
+<a name='L591'></a><a href='#L591'>591</a>
+<a name='L592'></a><a href='#L592'>592</a>
+<a name='L593'></a><a href='#L593'>593</a>
+<a name='L594'></a><a href='#L594'>594</a>
+<a name='L595'></a><a href='#L595'>595</a>
+<a name='L596'></a><a href='#L596'>596</a>
+<a name='L597'></a><a href='#L597'>597</a>
+<a name='L598'></a><a href='#L598'>598</a>
+<a name='L599'></a><a href='#L599'>599</a>
+<a name='L600'></a><a href='#L600'>600</a>
+<a name='L601'></a><a href='#L601'>601</a>
+<a name='L602'></a><a href='#L602'>602</a>
+<a name='L603'></a><a href='#L603'>603</a>
+<a name='L604'></a><a href='#L604'>604</a>
+<a name='L605'></a><a href='#L605'>605</a>
+<a name='L606'></a><a href='#L606'>606</a>
+<a name='L607'></a><a href='#L607'>607</a>
+<a name='L608'></a><a href='#L608'>608</a>
+<a name='L609'></a><a href='#L609'>609</a>
+<a name='L610'></a><a href='#L610'>610</a>
+<a name='L611'></a><a href='#L611'>611</a>
+<a name='L612'></a><a href='#L612'>612</a>
+<a name='L613'></a><a href='#L613'>613</a>
+<a name='L614'></a><a href='#L614'>614</a>
+<a name='L615'></a><a href='#L615'>615</a>
+<a name='L616'></a><a href='#L616'>616</a>
+<a name='L617'></a><a href='#L617'>617</a>
+<a name='L618'></a><a href='#L618'>618</a>
+<a name='L619'></a><a href='#L619'>619</a>
+<a name='L620'></a><a href='#L620'>620</a>
+<a name='L621'></a><a href='#L621'>621</a>
+<a name='L622'></a><a href='#L622'>622</a>
+<a name='L623'></a><a href='#L623'>623</a>
+<a name='L624'></a><a href='#L624'>624</a>
+<a name='L625'></a><a href='#L625'>625</a>
+<a name='L626'></a><a href='#L626'>626</a>
+<a name='L627'></a><a href='#L627'>627</a>
+<a name='L628'></a><a href='#L628'>628</a>
+<a name='L629'></a><a href='#L629'>629</a>
+<a name='L630'></a><a href='#L630'>630</a>
+<a name='L631'></a><a href='#L631'>631</a>
+<a name='L632'></a><a href='#L632'>632</a>
+<a name='L633'></a><a href='#L633'>633</a>
+<a name='L634'></a><a href='#L634'>634</a>
+<a name='L635'></a><a href='#L635'>635</a>
+<a name='L636'></a><a href='#L636'>636</a>
+<a name='L637'></a><a href='#L637'>637</a>
+<a name='L638'></a><a href='#L638'>638</a>
+<a name='L639'></a><a href='#L639'>639</a>
+<a name='L640'></a><a href='#L640'>640</a>
+<a name='L641'></a><a href='#L641'>641</a>
+<a name='L642'></a><a href='#L642'>642</a>
+<a name='L643'></a><a href='#L643'>643</a>
+<a name='L644'></a><a href='#L644'>644</a>
+<a name='L645'></a><a href='#L645'>645</a>
+<a name='L646'></a><a href='#L646'>646</a>
+<a name='L647'></a><a href='#L647'>647</a>
+<a name='L648'></a><a href='#L648'>648</a>
+<a name='L649'></a><a href='#L649'>649</a>
+<a name='L650'></a><a href='#L650'>650</a>
+<a name='L651'></a><a href='#L651'>651</a>
+<a name='L652'></a><a href='#L652'>652</a>
+<a name='L653'></a><a href='#L653'>653</a>
+<a name='L654'></a><a href='#L654'>654</a>
+<a name='L655'></a><a href='#L655'>655</a>
+<a name='L656'></a><a href='#L656'>656</a>
+<a name='L657'></a><a href='#L657'>657</a>
+<a name='L658'></a><a href='#L658'>658</a>
+<a name='L659'></a><a href='#L659'>659</a>
+<a name='L660'></a><a href='#L660'>660</a>
+<a name='L661'></a><a href='#L661'>661</a>
+<a name='L662'></a><a href='#L662'>662</a>
+<a name='L663'></a><a href='#L663'>663</a>
+<a name='L664'></a><a href='#L664'>664</a>
+<a name='L665'></a><a href='#L665'>665</a>
+<a name='L666'></a><a href='#L666'>666</a>
+<a name='L667'></a><a href='#L667'>667</a>
+<a name='L668'></a><a href='#L668'>668</a>
+<a name='L669'></a><a href='#L669'>669</a>
+<a name='L670'></a><a href='#L670'>670</a>
+<a name='L671'></a><a href='#L671'>671</a>
+<a name='L672'></a><a href='#L672'>672</a>
+<a name='L673'></a><a href='#L673'>673</a>
+<a name='L674'></a><a href='#L674'>674</a>
+<a name='L675'></a><a href='#L675'>675</a>
+<a name='L676'></a><a href='#L676'>676</a>
+<a name='L677'></a><a href='#L677'>677</a>
+<a name='L678'></a><a href='#L678'>678</a>
+<a name='L679'></a><a href='#L679'>679</a>
+<a name='L680'></a><a href='#L680'>680</a>
+<a name='L681'></a><a href='#L681'>681</a>
+<a name='L682'></a><a href='#L682'>682</a>
+<a name='L683'></a><a href='#L683'>683</a>
+<a name='L684'></a><a href='#L684'>684</a>
+<a name='L685'></a><a href='#L685'>685</a>
+<a name='L686'></a><a href='#L686'>686</a>
+<a name='L687'></a><a href='#L687'>687</a>
+<a name='L688'></a><a href='#L688'>688</a>
+<a name='L689'></a><a href='#L689'>689</a>
+<a name='L690'></a><a href='#L690'>690</a>
+<a name='L691'></a><a href='#L691'>691</a>
+<a name='L692'></a><a href='#L692'>692</a>
+<a name='L693'></a><a href='#L693'>693</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">21585x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">33973467x</span>
+<span class="cline-any cline-yes">33973467x</span>
+<span class="cline-any cline-yes">33973467x</span>
+<span class="cline-any cline-yes">33973467x</span>
+<span class="cline-any cline-yes">33973467x</span>
+<span class="cline-any cline-yes">26707149x</span>
+<span class="cline-any cline-yes">26707149x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">7266318x</span>
+<span class="cline-any cline-yes">7266318x</span>
+<span class="cline-any cline-yes">7266318x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-yes">14976x</span>
+<span class="cline-any cline-yes">385080x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-yes">79248x</span>
+<span class="cline-any cline-yes">79248x</span>
+<span class="cline-any cline-yes">79248x</span>
+<span class="cline-any cline-yes">79248x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">68088x</span>
+<span class="cline-any cline-yes">726x</span>
+<span class="cline-any cline-yes">17022x</span>
+<span class="cline-any cline-yes">17022x</span>
+<span class="cline-any cline-yes">17022x</span>
+<span class="cline-any cline-yes">17022x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-yes">47032272x</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-yes">373599x</span>
+<span class="cline-any cline-yes">47032272x</span>
+<span class="cline-any cline-yes">3526807x</span>
+<span class="cline-any cline-yes">17362680x</span>
+<span class="cline-any cline-yes">85196764x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">21130592x</span>
+<span class="cline-any cline-yes">21130592x</span>
+<span class="cline-any cline-yes">22789467x</span>
+<span class="cline-any cline-yes">22789467x</span>
+<span class="cline-any cline-yes">22789467x</span>
+<span class="cline-any cline-yes">158023289x</span>
+<span class="cline-any cline-yes">158023289x</span>
+<span class="cline-any cline-yes">158023289x</span>
+<span class="cline-any cline-yes">158023289x</span>
+<span class="cline-any cline-yes">76596537x</span>
+<span class="cline-any cline-yes">158023289x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1798091x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">139216x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">139216x</span>
+<span class="cline-any cline-yes">135588x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-yes">274836x</span>
+<span class="cline-any cline-yes">21130592x</span>
+<span class="cline-any cline-yes">21130592x</span>
+<span class="cline-any cline-yes">21130592x</span>
+<span class="cline-any cline-yes">21130592x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">13294x</span>
+<span class="cline-any cline-yes">13294x</span>
+<span class="cline-any cline-yes">88734328x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">13294x</span>
+<span class="cline-any cline-yes">1430308x</span>
+<span class="cline-any cline-yes">1430308x</span>
+<span class="cline-any cline-yes">51912900x</span>
+<span class="cline-any cline-yes">51912900x</span>
+<span class="cline-any cline-yes">70109852x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">51912900x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1430308x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">13294x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14613593x</span>
+<span class="cline-any cline-yes">14613593x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">4199x</span>
+<span class="cline-any cline-yes">10546x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">715159x</span>
+<span class="cline-any cline-yes">715159x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">677764x</span>
+<span class="cline-any cline-yes">13294x</span>
+<span class="cline-any cline-yes">35315701x</span>
+<span class="cline-any cline-yes">13294x</span>
+<span class="cline-any cline-yes">13294x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">664470x</span>
+<span class="cline-any cline-yes">664470x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">33973467x</span>
+<span class="cline-any cline-yes">33973467x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">32052x</span>
+<span class="cline-any cline-yes">1141728x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">32052x</span>
+<span class="cline-any cline-yes">32052x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">32052x</span>
+<span class="cline-any cline-yes">32036x</span>
+<span class="cline-any cline-yes">139750x</span>
+<span class="cline-any cline-yes">32036x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8021x</span>
+<span class="cline-any cline-yes">8021x</span>
+<span class="cline-any cline-yes">8021x</span>
+<span class="cline-any cline-yes">8021x</span>
+<span class="cline-any cline-yes">8021x</span>
+<span class="cline-any cline-yes">8021x</span>
+<span class="cline-any cline-yes">23412960x</span>
+<span class="cline-any cline-yes">23412960x</span>
+<span class="cline-any cline-yes">13313177x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8021x</span>
+<span class="cline-any cline-yes">8021x</span>
+<span class="cline-any cline-yes">32052x</span>
+<span class="cline-any cline-yes">704571x</span>
+<span class="cline-any cline-yes">32052x</span>
+<span class="cline-any cline-yes">32052x</span>
+<span class="cline-any cline-yes">32036x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">32964x</span>
+<span class="cline-any cline-yes">8005x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">32020x</span>
+<span class="cline-any cline-yes">32020x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">42856x</span>
+<span class="cline-any cline-yes">5357x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">233108073x</span>
+<span class="cline-any cline-yes">5666x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">10577x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">10592x</span>
+<span class="cline-any cline-yes">10592x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-yes">10500x</span>
+<span class="cline-any cline-yes">10500x</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-yes">6645274x</span>
+<span class="cline-any cline-yes">4199x</span>
+<span class="cline-any cline-yes">4199x</span>
+<span class="cline-any cline-yes">4199x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-yes">2234x</span>
+<span class="cline-any cline-yes">2234x</span>
+<span class="cline-any cline-yes">2234x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">391x</span>
+<span class="cline-any cline-yes">391x</span>
+<span class="cline-any cline-yes">391x</span>
+<span class="cline-any cline-yes">9384x</span>
+<span class="cline-any cline-yes">9384x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">3915233x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1216205x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">1319559x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1319559x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1319559x</span>
+<span class="cline-any cline-yes">4148193x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">4148193x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">1216205x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">1245256x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">51677x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">10592x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">51677x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">50840x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">51677x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5748x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2717x</span>
+<span class="cline-any cline-yes">2717x</span>
+<span class="cline-any cline-yes">2709x</span>
+<span class="cline-any cline-yes">11295x</span>
+<span class="cline-any cline-yes">2709x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2717x</span>
+<span class="cline-any cline-yes">2717x</span>
+<span class="cline-any cline-yes">10868x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2717x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">10868x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2717x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3018x</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-yes">3744x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">335x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2824x</span>
+<span class="cline-any cline-yes">2824x</span>
+<span class="cline-any cline-yes">194x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">94x</span>
+<span class="cline-any cline-yes">161x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2656x</span>
+<span class="cline-any cline-yes">2656x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">10592x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">2648x</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2730x</span>
+<span class="cline-any cline-yes">2730x</span>
+<span class="cline-any cline-yes">2730x</span>
+<span class="cline-any cline-yes">2857x</span>
+<span class="cline-any cline-yes">2857x</span>
+<span class="cline-any cline-yes">2857x</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-yes">2625x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">105x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { Point } from './markerGeometry';
+&nbsp;
+/**
+ * A box to tick, found by its own frame. The marks of a page say where a box lies only as far as the
+ * sheet is flat and the lens true: a photo of a sheet that curls has its boxes a millimetre off, which
+ * is half a box. The form prints a frame around each (a square, or a ring), as large as the field the
+ * page's code names: that frame is looked for around where the marks say it is, and the box is read
+ * inside the frame found, all of it, wherever a hand put its mark in it.
+ *
+ * Everything here works on darkness sampled over the part of the page around a box (`InkGrid`, which
+ * `readPaper` takes off the picture), in samples: no picture, no perspective.
+ */
+&nbsp;
+/** How dark (0 paper, 1 black) a part of a page is, `perMm` samples to the millimetre, row by row. */
+export type InkGrid = { columns: number; rows: number; perMm: number; darkness: Float32Array };
+&nbsp;
+type Shape = 'square' | 'round';
+/** Where a frame's line runs: its middle and half its size, in samples. */
+type Outline = { shape: Shape; x: number; y: number; halfWidth: number; halfHeight: number };
+&nbsp;
+const [LEFT, RIGHT, TOP, BOTTOM] = [0, 1, 2, 3];
+const SIDES = [LEFT, RIGHT, TOP, BOTTOM];
+&nbsp;
+/** A frame is looked for with its line this far (millimetres) off at the most, a pen stroke's width. */
+const LINE_OFF = 0.15;
+/** The share of each side of an outline that has to be in ink for a frame to be there. */
+const LEAST_FIT = 0.8;
+/** How much of a side's length (from its middle) is straight enough to tell its line by. */
+const STRAIGHT = 0.6;
+/** How much of a side's length (from its middle) a frame is looked for along: a ring bends away sooner. */
+const ALONG: Record&lt;Shape, number&gt; = { square: 0.8, round: STRAIGHT };
+/**
+ * From this share of a side in ink on, a row along it is the frame's line and none of a mark: a
+ * frame's line runs all along its side, the two strokes of a tick through a side take half of it.
+ */
+const LINE = 0.75;
+/**
+ * A row along a side right inside the frame's line is more of that line only when all but this
+ * share of it is in ink: a cross out of focus, or a tick's strokes meeting right above the frame,
+ * take most of such a row, and leave a gap.
+ */
+const LINE_ON = 0.9;
+/** The thickest (millimetres) a frame's line is taken to be, as wide as a coarse picture shows it. */
+const THICKEST_LINE = 1;
+/**
+ * A frame's line counts from this share of the darkness ink has, where none is found otherwise: out
+ * of focus a thin line comes out fainter than a pen's stroke, and still runs all along its side.
+ */
+const FAINT_LINE = 0.6;
+/** How far (millimetres) inside the end of its frame's line a box is read, at the least. */
+const PAST_LINE = 0.15;
+/** How far (millimetres) inside the outer edge of its frame a box is read at the least. */
+const LEAST_INSET = 0.3;
+/** Ink this close (millimetres) to the frame that runs along it may be the frame itself. */
+const BESIDE_FRAME = 0.25;
+/** Right outside its frame a box is looked at this far (millimetres), for strokes going through the frame. */
+const OUTSIDE_FRAME = 0.25;
+/** A box narrower than this (millimetres) inside its frame holds too little to tell. */
+const LEAST_INSIDE = 0.8;
+/** How much darker or brighter than the paper around it a box's own paper may be. */
+const MOST_OFF = 0.1;
+&nbsp;
+const samples = ({ grid, mm }: { grid: InkGrid; mm: number }) =&gt;
+	Math.max(1, Math.round(mm * grid.perMm));
+&nbsp;
+/**
+ * Where a sample lies by `outline`: the side it is closest to, how far inside the line it is (less
+ * than nothing outside), and where along that side, from its middle.
+ */
+function placeBy({ outline, column, row }: { outline: Outline; column: number; row: number }) {
+	const { halfWidth, halfHeight } = outline;
+	const [dx, dy] = [column - outline.x, row - outline.y];
+	const across = { side: dx &lt; 0 ? LEFT : RIGHT, along: dy, half: halfHeight };
+	const down = { side: dy &lt; 0 ? TOP : BOTTOM, along: dx, half: halfWidth };
+	if (outline.shape === 'square') {
+		const [fromSide, fromEnd] = [halfWidth - Math.abs(dx), halfHeight - Math.abs(dy)];
+		return fromSide &lt; fromEnd ? { ...across, depth: fromSide } : { ...down, depth: fromEnd };
+	}
+	const [nx, ny] = [dx / halfWidth, dy / halfHeight];
+	const depth = (1 - Math.hypot(nx, ny)) * Math.min(halfWidth, halfHeight);
+	return Math.abs(nx) &gt; Math.abs(ny) ? { ...across, depth } : { ...down, depth };
+}
+&nbsp;
+/** The points of an outline's line, side by side, from its middle. */
+function linePoints({ shape, halfWidth, halfHeight }: Omit&lt;Outline, 'x' | 'y'&gt;): Point[][] {
+	const steps = (half: number) =&gt; {
+		const reach = Math.floor(half * ALONG[shape]);
+		return Array.from({ length: 2 * reach + 1 }, (_, step) =&gt; step - reach);
+	};
+	if (shape === 'square') {
+		return [
+			steps(halfHeight).map((y) =&gt; ({ x: -halfWidth, y })),
+			steps(halfHeight).map((y) =&gt; ({ x: halfWidth, y })),
+			steps(halfWidth).map((x) =&gt; ({ x, y: -halfHeight })),
+			steps(halfWidth).map((x) =&gt; ({ x, y: halfHeight }))
+		];
+	}
+	const rise = (along: number, half: number) =&gt; Math.sqrt(1 - (along / half) ** 2);
+	return [
+		steps(halfHeight).map((y) =&gt; ({ x: -halfWidth * rise(y, halfHeight), y })),
+		steps(halfHeight).map((y) =&gt; ({ x: halfWidth * rise(y, halfHeight), y })),
+		steps(halfWidth).map((x) =&gt; ({ x, y: -halfHeight * rise(x, halfWidth) })),
+		steps(halfWidth).map((x) =&gt; ({ x, y: halfHeight * rise(x, halfWidth) }))
+	];
+}
+&nbsp;
+/** Which samples of `grid` are in ink, `threshold` being the least dark that is. */
+function inkedOf({ grid, threshold }: { grid: InkGrid; threshold: number }) {
+	const inked = new Uint8Array(grid.darkness.length);
+	for (const [index, value] of grid.darkness.entries()) inked[index] = value &gt;= threshold ? 1 : 0;
+	return inked;
+}
+&nbsp;
+/** Which samples have ink within `reach` samples of them, each way. */
+function nearInk({ grid, inked, reach }: { grid: InkGrid; inked: Uint8Array; reach: number }) {
+	const { columns, rows } = grid;
+	const near = new Uint8Array(inked.length);
+	for (let row = 0; row &lt; rows; row++) {
+		for (let column = 0; column &lt; columns; column++) {
+			if (!inked[row * columns + column]) continue;
+			for (let y = Math.max(0, row - reach); y &lt;= Math.min(rows - 1, row + reach); y++) {
+				for (let x = Math.max(0, column - reach); x &lt;= Math.min(columns - 1, column + reach); x++) {
+					near[y * columns + x] = 1;
+				}
+			}
+		}
+	}
+	return near;
+}
+&nbsp;
+type Fit = { fit: number; x: number; y: number };
+&nbsp;
+/**
+ * How well the line of an outline lies in ink with its middle at `x`/`y`: the share of its least
+ * covered side (`fit`, a frame having all four; nothing once it is below `floor`), ink being close
+ * to the line (`near`), and how many of its points lie in ink themselves (`on`).
+ */
+function fitAt({
+	grid,
+	near,
+	inked,
+	sides,
+	x,
+	y,
+	floor
+}: {
+	grid: InkGrid;
+	near: Uint8Array;
+	inked: Uint8Array;
+	sides: Point[][];
+	x: number;
+	y: number;
+	floor: number;
+}) {
+	let [fit, on] = [1, 0];
+	for (const side of sides) {
+		const allowed = side.length * (1 - floor);
+		let missed = 0;
+		for (const point of side) {
+			const [column, row] = [Math.round(x + point.x), Math.round(y + point.y)];
+			const inside = column &gt;= 0 &amp;&amp; row &gt;= 0 &amp;&amp; column &lt; grid.columns &amp;&amp; row &lt; grid.rows;
+			const index = row * grid.columns + column;
+			if (!inside || !near[index]) missed += 1;
+			else on += inked[index];
+			if (missed &gt; allowed) return { fit: 0, on: 0 };
+		}
+		fit = Math.min(fit, 1 - missed / side.length);
+	}
+	return { fit, on };
+}
+&nbsp;
+type Place = Fit &amp; { on: number; off: number };
+&nbsp;
+/**
+ * Whether `found` lies better in ink than `best`: of places as good, the one with more of its line
+ * in ink itself (on the frame's line, not beside it), then the one closest to where the marks say
+ * the box is.
+ */
+function isBetter(found: Place, best: Place | null) {
+	if (!best || found.fit !== best.fit) return !best || found.fit &gt; best.fit;
+	return found.on &gt; best.on || (found.on === best.on &amp;&amp; found.off &lt; best.off);
+}
+&nbsp;
+/** Where around `expected` (up to `reach` samples off) an outline of its shape and size lies best in ink. */
+function bestFit({
+	grid,
+	near,
+	inked,
+	expected,
+	reach
+}: {
+	grid: InkGrid;
+	near: Uint8Array;
+	inked: Uint8Array;
+	expected: Outline;
+	reach: number;
+}): Fit | null {
+	const sides = linePoints(expected);
+	let best: Place | null = null;
+	for (let dy = -reach; dy &lt;= reach; dy++) {
+		for (let dx = -reach; dx &lt;= reach; dx++) {
+			const [x, y] = [expected.x + dx, expected.y + dy];
+			const fit = fitAt({ grid, near, inked, sides, x, y, floor: best?.fit ?? LEAST_FIT });
+			const found = { ...fit, x, y, off: Math.hypot(dx, dy) };
+			if (found.fit &gt;= LEAST_FIT &amp;&amp; isBetter(found, best)) best = found;
+		}
+	}
+	return best;
+}
+&nbsp;
+/** Counts, row by row along each side of an outline, how much of the side there is and how much of it in ink. */
+function sideRows({ depths, lengths }: { depths: number; lengths: number }) {
+	const seen = new Uint8Array(SIDES.length * depths * lengths);
+	const dark = new Uint8Array(seen.length);
+	const at = ({ side, depth, along }: { side: number; depth: number; along: number }) =&gt;
+		(side * depths + depth) * lengths + along;
+	/** How many places along `side` have a flag in one of the `rows` rows from `depth` on. */
+	const count = (flags: Uint8Array, side: number, depth: number, rows: number) =&gt; {
+		let sum = 0;
+		for (let along = 0; along &lt; lengths; along++) {
+			let any = 0;
+			for (let row = depth; row &lt; Math.min(depths, depth + rows); row++) {
+				any |= flags[at({ side, depth: row, along })];
+			}
+			sum += any;
+		}
+		return sum;
+	};
+	return {
+		note(place: { side: number; depth: number; along: number }, inked: boolean) {
+			seen[at(place)] = 1;
+			if (inked) dark[at(place)] = 1;
+		},
+		has: (place: { side: number; depth: number; along: number }) =&gt; seen[at(place)] === 1,
+		isInked: (place: { side: number; depth: number; along: number }) =&gt; dark[at(place)] === 1,
+		/**
+		 * The share of the row `depth` along `side` that is in ink (of `rows` rows from there on taken
+		 * together, where a thin line lies between two); none for a row hardly there.
+		 */
+		share({ side, depth, rows = 1 }: { side: number; depth: number; rows?: number }) {
+			const length = count(seen, side, depth, rows);
+			return length &lt; 3 ? 0 : count(dark, side, depth, rows) / length;
+		}
+	};
+}
+&nbsp;
+/** The samples in and around `outline` up to `around` outside of it, each with where it lies by it. */
+function* samplesBy({
+	grid,
+	outline,
+	around
+}: {
+	grid: InkGrid;
+	outline: Outline;
+	around: number;
+}) {
+	const from = (middle: number, half: number) =&gt; Math.max(0, Math.floor(middle - half - around));
+	const to = (middle: number, half: number, size: number) =&gt;
+		Math.min(size - 1, Math.ceil(middle + half + around));
+	for (
+		let row = from(outline.y, outline.halfHeight);
+		row &lt;= to(outline.y, outline.halfHeight, grid.rows);
+		row++
+	) {
+		for (
+			let column = from(outline.x, outline.halfWidth);
+			column &lt;= to(outline.x, outline.halfWidth, grid.columns);
+			column++
+		) {
+			const index = row * grid.columns + column;
+			yield { index, column, row, ...placeBy({ outline, column, row }) };
+		}
+	}
+}
+&nbsp;
+type FrameLine = { start: number; end: number };
+&nbsp;
+/**
+ * The frame's line among the rows along one side, the first `reach` of them from the outermost on:
+ * which row it starts in and how many it takes. `share` is how much of a row (of `thick` rows taken
+ * together) is in ink.
+ */
+function lineIn({
+	share,
+	reach,
+	thickest,
+	bounded
+}: {
+	share: (depth: number, thick?: number) =&gt; number;
+	reach: number;
+	thickest: number;
+	bounded: boolean;
+}) {
+	const firstOf = (thick: number) =&gt;
+		Array.from({ length: reach }, (_, depth) =&gt; depth).find((depth) =&gt; share(depth, thick) &gt;= LINE);
+	// a line thinner than a sample may lie between two rows, in neither over all its length
+	const [first, thin] = [firstOf(1), firstOf(2)];
+	const start = first ?? thin;
+	// inside, a mark may run along the line; outside there is paper
+	if (start === undefined || (bounded &amp;&amp; start === 0)) return null;
+	let thick = first === undefined ? <span class="branch-0 cbranch-no" title="branch not covered" >2 : 1</span>;
+	while (thick &lt; thickest &amp;&amp; share(start + thick) &gt;= LINE_ON) thick += 1;
+	return { first: start, thick };
+}
+&nbsp;
+/**
+ * The frame's line on each side of `outline`, by how far inside the outline it starts and ends
+ * (samples): the rows along a side that are in ink over most of its length, which no mark crossing
+ * it is, from the outermost one on, and those after it that are in ink all along (`LINE_ON`). A
+ * frame is as thick on every side: a side whose line still seems thicker has a mark along it, which
+ * is none of the line. `null` where a side has none; with `bounded` also where it does not start: a
+ * frame has paper around it, a dark ground has not.
+ */
+function frameLines({
+	grid,
+	inked,
+	outline,
+	bounded = false
+}: {
+	grid: InkGrid;
+	inked: Uint8Array;
+	outline: Outline;
+	bounded?: boolean;
+}): FrameLine[] | null {
+	const thickest = Math.ceil(THICKEST_LINE * grid.perMm);
+	const outside = samples({ grid, mm: LINE_OFF }) + Math.ceil(thickest / 2) + 1;
+	const depths = outside + thickest + 2;
+	const longest = Math.ceil(Math.max(outline.halfWidth, outline.halfHeight));
+	const rows = sideRows({ depths, lengths: 2 * longest + 1 });
+	for (const { index, side, depth, along, half } of samplesBy({ grid, outline, around: outside })) {
+		const row = Math.floor(depth + outside);
+		if (row &lt; 0 || row &gt;= depths || Math.abs(along) &gt; half * STRAIGHT) continue;
+		rows.note({ side, depth: row, along: Math.round(along) + longest }, inked[index] === 1);
+	}
+	const found: { first: number; thick: number }[] = [];
+	for (const side of SIDES) {
+		const share = (depth: number, thick = 1) =&gt;
+			depth &lt; depths ? rows.share({ side, depth, rows: thick }) : 0;
+		const line = lineIn({ share, reach: 2 * outside, thickest, bounded });
+		if (!line) return null;
+		found.push(line);
+	}
+	const [, usual] = found.map(({ thick }) =&gt; thick).sort((a, b) =&gt; a - b);
+	return found.map(({ first, thick }) =&gt; {
+		// a line across two rows of samples is a row thicker than one on a row
+		const start = first - outside;
+		return { start, end: start + Math.min(thick, usual + 1) };
+	});
+}
+&nbsp;
+/** `outline` moved and sized so that it lies on the outer edge of the `lines` found by it. */
+function onEdge({ outline, lines }: { outline: Outline; lines: FrameLine[] }): Outline {
+	const edge = (side: number) =&gt; lines[side].start;
+	return {
+		shape: outline.shape,
+		x: outline.x + (edge(LEFT) - edge(RIGHT)) / 2,
+		y: outline.y + (edge(TOP) - edge(BOTTOM)) / 2,
+		halfWidth: outline.halfWidth - (edge(LEFT) + edge(RIGHT)) / 2,
+		halfHeight: outline.halfHeight - (edge(TOP) + edge(BOTTOM)) / 2
+	};
+}
+&nbsp;
+/** The value `share` (0 to 1) of `values` are at most. */
+function percentile({ values, share }: { values: number[]; share: number }) {
+	values.sort((a, b) =&gt; a - b);
+	return values[Math.floor((values.length - 1) * share)] ?? 0;
+}
+&nbsp;
+/** A box found by its frame. */
+export type FoundBox = {
+	/** How far the frame's middle is from where it was looked for, in samples. */
+	offset: Point;
+	/** The share of the box inside its frame that is in ink. */
+	ink: number;
+	/** … leaving out ink that runs along the frame right beside it, which may be the frame's own. */
+	mark: number;
+	/** How much of the frame (millimetres along it) has ink right outside of it: strokes going through it. */
+	crossed: number;
+	/** The part of the box that was read, inside its frame: its outline, in samples. */
+	zone: Point[];
+};
+&nbsp;
+/**
+ * How far in from each side of an outline it is read, its frame's line ending `ends` inside it: a
+ * little past the line, a ring the same distance all around.
+ */
+function insetsOf({ grid, outline, ends }: { grid: InkGrid; outline: Outline; ends: number[] }) {
+	const past = samples({ grid, mm: PAST_LINE });
+	const [, usual] = [...ends].sort((a, b) =&gt; a - b);
+	return ends.map((end) =&gt; {
+		const line = outline.shape === 'round' ? usual : end;
+		return Math.max(LEAST_INSET * grid.perMm, line + past);
+	});
+}
+&nbsp;
+/** How much of the frame along `outline` (samples along it) has ink right outside its `lines`. */
+function inkOutside({
+	grid,
+	inked,
+	outline,
+	lines
+}: {
+	grid: InkGrid;
+	inked: Uint8Array;
+	outline: Outline;
+	lines: FrameLine[];
+}) {
+	const wide = samples({ grid, mm: OUTSIDE_FRAME });
+	// paper between the line and what is looked at: the line's own edge, ragged in a coarse picture
+	// where it bends, is no stroke
+	const gap = samples({ grid, mm: PAST_LINE }) + 1;
+	const from = lines.map(({ start }) =&gt; start - gap - wide);
+	const around = Math.ceil(Math.max(...from.map((depth) =&gt; -depth)));
+	const longest = Math.ceil(Math.max(outline.halfWidth, outline.halfHeight)) + around;
+	const along = sideRows({ depths: 1, lengths: 2 * longest + 1 });
+	let crossed = 0;
+	for (const { index, side, depth, along: at } of samplesBy({ grid, outline, around })) {
+		if (depth &lt; from[side] || depth &gt;= from[side] + wide || !inked[index]) continue;
+		const place = { side, depth: 0, along: Math.round(at) + longest };
+		if (!along.has(place)) crossed += 1;
+		along.note(place, true);
+	}
+	return crossed;
+}
+&nbsp;
+/** The outline of what is read inside `outline`, `insets` in from its sides. */
+function zoneOutline({ outline, insets }: { outline: Outline; insets: number[] }): Point[] {
+	const { x, y, halfWidth, halfHeight } = outline;
+	if (outline.shape === 'square') {
+		const [left, right] = [x - halfWidth + insets[LEFT], x + halfWidth - insets[RIGHT]];
+		const [top, bottom] = [y - halfHeight + insets[TOP], y + halfHeight - insets[BOTTOM]];
+		return [
+			{ x: left, y: top },
+			{ x: right, y: top },
+			{ x: right, y: bottom },
+			{ x: left, y: bottom }
+		];
+	}
+	const [inset] = insets;
+	const POINTS = 24;
+	return Array.from({ length: POINTS }, (_, step) =&gt; {
+		const angle = (step / POINTS) * 2 * Math.PI;
+		return {
+			x: x + Math.cos(angle) * (halfWidth - inset),
+			y: y + Math.sin(angle) * (halfHeight - inset)
+		};
+	});
+}
+&nbsp;
+/** The ink inside `outline`, `insets` (samples) in from it on each side. */
+function inkInside({
+	grid,
+	outline,
+	insets,
+	threshold
+}: {
+	grid: InkGrid;
+	outline: Outline;
+	insets: number[];
+	threshold: number;
+}) {
+	const { x, y, halfWidth, halfHeight } = outline;
+	// in from every side: the closest one alone does not tell in a corner
+	const isInside = (sample: { column: number; row: number; depth: number }) =&gt;
+		outline.shape === 'round'
+			? sample.depth &gt;= insets[LEFT]
+			: sample.column &gt;= x - halfWidth + insets[LEFT] &amp;&amp;
+				sample.column &lt;= x + halfWidth - insets[RIGHT] &amp;&amp;
+				sample.row &gt;= y - halfHeight + insets[TOP] &amp;&amp;
+				sample.row &lt;= y + halfHeight - insets[BOTTOM];
+	const inside = [...samplesBy({ grid, outline, around: 0 })].filter(isInside);
+	// the box's own paper may be a little darker than the paper around it (a highlight printed grey)
+	const own = percentile({ values: inside.map(({ index }) =&gt; grid.darkness[index]), share: 0.4 });
+	const least = threshold + Math.min(MOST_OFF, Math.max(-MOST_OFF, own));
+	const beside = samples({ grid, mm: BESIDE_FRAME });
+	const longest = Math.ceil(Math.max(outline.halfWidth, outline.halfHeight));
+	/**
+	 * Where a sample lies by the sides whose frame it is close to (two in a square's corner): right
+	 * beside it (`depth` 0) or next to that (1), and where along the side.
+	 */
+	const bySides = (sample: (typeof inside)[number]) =&gt; {
+		const [dx, dy] = [sample.column - x, sample.row - y];
+		const places =
+			outline.shape === 'round'
+				? [{ side: sample.side, depth: sample.depth, at: sample.along }]
+				: [
+						{ side: LEFT, depth: halfWidth + dx, at: dy },
+						{ side: RIGHT, depth: halfWidth - dx, at: dy },
+						{ side: TOP, depth: halfHeight + dy, at: dx },
+						{ side: BOTTOM, depth: halfHeight - dy, at: dx }
+					];
+		return places
+			.map(({ side, depth, at }) =&gt; ({
+				side,
+				depth: Math.floor((depth - insets[side]) / beside),
+				along: Math.round(at) + longest
+			}))
+			.filter(({ depth }) =&gt; depth &lt; 2);
+	};
+	const along = sideRows({ depths: 2, lengths: 2 * longest + 1 });
+	const inked = inside.filter(({ index }) =&gt; grid.darkness[index] &gt;= least);
+	for (const sample of inside) {
+		for (const place of bySides(sample)) along.note(place, false);
+	}
+	for (const sample of inked) {
+		for (const place of bySides(sample)) along.note(place, true);
+	}
+	// Ink right beside the frame that runs along most of a side is a line, as the frame is: the frame's
+	// own, come out thicker than it was taken to be. A stroke goes on into the box where it is, such
+	// ink does not.
+	const lines = SIDES.filter((side) =&gt; along.share({ side, depth: 0 }) &gt;= LINE);
+	const isOfFrame = (sample: (typeof inside)[number]) =&gt;
+		bySides(sample).some(
+			(place) =&gt;
+				place.depth === 0 &amp;&amp; lines.includes(place.side) &amp;&amp; !along.isInked({ ...place, depth: 1 })
+		);
+	const marks = inked.filter((sample) =&gt; !isOfFrame(sample));
+	const size = Math.max(1, inside.length);
+	return { ink: inked.length / size, mark: marks.length / size, size: inside.length };
+}
+&nbsp;
+type FindArgs = {
+	grid: InkGrid;
+	/** Where the frame is expected: its left, top, width and height in samples of `grid`. */
+	expected: { x: number; y: number; width: number; height: number };
+	/** How far from there it is looked for, in samples. */
+	reach: number;
+	/** The least dark that counts as ink. */
+	threshold: number;
+};
+&nbsp;
+/**
+ * Which samples of `grid` are in ink, as `inkedOf`: where most of what is around the box is darker
+ * than paper (a highlight printed grey), that is none.
+ */
+function inkOnPaper({ grid, threshold }: { grid: InkGrid; threshold: number }) {
+	const around = percentile({ values: Array.from(grid.darkness), share: 0.5 });
+	return inkedOf({ grid, threshold: threshold + Math.min(MOST_OFF, Math.max(0, around)) });
+}
+&nbsp;
+/** Where the frame is expected, by its middle and half its size. */
+const expectedOutline = ({ x, y, width, height }: FindArgs['expected']) =&gt; ({
+	x: x + width / 2,
+	y: y + height / 2,
+	halfWidth: width / 2,
+	halfHeight: height / 2
+});
+&nbsp;
+/**
+ * `outline`, which lies about on a frame, moved and sized onto the middle of that frame's line, where
+ * its corners are; as it is where no line is told.
+ */
+function onLine({ grid, inked, outline }: { grid: InkGrid; inked: Uint8Array; outline: Outline }) {
+	const lines = frameLines({ grid, inked, outline });
+	if (!lines) return outline;
+	const edge = onEdge({ outline, lines });
+	const [, thick] = lines.map(({ start, end }) =&gt; end - start).sort((a, b) =&gt; a - b);
+	return {
+		...edge,
+		halfWidth: edge.halfWidth - thick / 2,
+		halfHeight: edge.halfHeight - thick / 2
+	};
+}
+&nbsp;
+/**
+ * Whether a frame's line is in ink where its two diagonals cross it, at three of the four places at
+ * the least: the corners of a square `outline`, the places halfway between the sides of a round one.
+ * A square has none where a ring has them, and a ring none where a square has them.
+ */
+function hasDiagonals({
+	grid,
+	near,
+	outline
+}: {
+	grid: InkGrid;
+	near: Uint8Array;
+	outline: Outline;
+}) {
+	const out = outline.shape === 'round' ? Math.SQRT1_2 : 1;
+	const places = [-1, 1].flatMap((across) =&gt;
+		[-1, 1].map((down) =&gt; ({
+			column: Math.round(outline.x + across * out * outline.halfWidth),
+			row: Math.round(outline.y + down * out * outline.halfHeight)
+		}))
+	);
+	const inInk = places.filter(
+		({ column, row }) =&gt;
+			column &gt;= 0 &amp;&amp;
+			row &gt;= 0 &amp;&amp;
+			column &lt; grid.columns &amp;&amp;
+			row &lt; grid.rows &amp;&amp;
+			near[row * grid.columns + column] === 1
+	);
+	return inInk.length &gt;= 3;
+}
+&nbsp;
+/**
+ * Where a frame of the size of `expected` lies best in the ink `inked`: a square one, or else a
+ * round one; `null` where neither is there. Around a small box the two are a line's width apart
+ * along their sides, so where their diagonals cross them tells (`hasDiagonals`), looked for on the
+ * frame's line: a square is none to read as a ring.
+ */
+function fitFrame({
+	grid,
+	expected,
+	reach,
+	inked
+}: Omit&lt;FindArgs, 'threshold'&gt; &amp; { inked: Uint8Array }): Outline | null {
+	const near = nearInk({ grid, inked, reach: samples({ grid, mm: LINE_OFF }) });
+	const size = expectedOutline(expected);
+	const fitOf = (shape: Shape): Outline | null =&gt; {
+		const fit = bestFit({ grid, near, inked, expected: { shape, ...size }, reach });
+		return fit &amp;&amp; { ...size, shape, x: fit.x, y: fit.y };
+	};
+	for (const shape of ['square', 'round'] as const) {
+		const fitted = fitOf(shape);
+		const line = fitted &amp;&amp; onLine({ grid, inked, outline: fitted });
+		if (fitted &amp;&amp; line &amp;&amp; hasDiagonals({ grid, near, outline: line })) return fitted;
+	}
+	return null;
+}
+&nbsp;
+/** The ink of `grid` a frame's line is looked for in: as dark as a mark, then fainter (`FAINT_LINE`). */
+function* lineInks({ grid, threshold }: { grid: InkGrid; threshold: number }) {
+	const marks = inkOnPaper({ grid, threshold });
+	yield { marks, lines: marks };
+	yield { marks, lines: inkOnPaper({ grid, threshold: threshold * FAINT_LINE }) };
+}
+&nbsp;
+/**
+ * Whether a frame of the size of `expected` lies anywhere up to `reach` samples from it: the form
+ * frames its boxes, wherever this one (or the next) has got to.
+ */
+export function hasFrame({ threshold, ...args }: FindArgs) {
+	for (const { lines } of lineInks({ grid: args.grid, threshold })) {
+		if (fitFrame({ ...args, inked: lines })) return true;
+	}
+	return false;
+}
+&nbsp;
+/**
+ * The box inside the frame that lies about on `fitted`, if its line is there on every side: the
+ * line told in the ink `lines`, marks in `marks`.
+ */
+function boxIn({
+	grid,
+	lines: inked,
+	marks,
+	fitted,
+	threshold
+}: {
+	grid: InkGrid;
+	lines: Uint8Array;
+	marks: Uint8Array;
+	fitted: Outline;
+	threshold: number;
+}) {
+	// first onto the frame's outer edge, then how thick its line is
+	const rough = frameLines({ grid, inked, outline: fitted });
+	if (!rough) return null;
+	const outline = onEdge({ outline: fitted, lines: rough });
+	const lines = frameLines({ grid, inked, outline, bounded: true });
+	<span class="missing-if-branch" title="if path not taken" >I</span>if (!lines) <span class="cstat-no" title="statement not covered" >return null;</span>
+	const insets = insetsOf({ grid, outline, ends: lines.map(({ end }) =&gt; end) });
+	const { ink, mark, size } = inkInside({ grid, outline, insets, threshold });
+	if (size &lt; (LEAST_INSIDE * grid.perMm) ** 2) return null;
+	return {
+		middle: { x: outline.x, y: outline.y },
+		ink,
+		mark,
+		crossed: inkOutside({ grid, inked: marks, outline, lines }) / grid.perMm,
+		zone: zoneOutline({ outline, insets })
+	};
+}
+&nbsp;
+/**
+ * The box whose frame is expected at `expected`, found by that frame up to `reach` samples from
+ * there, and the ink inside it. `null` where no frame of the field's size is: the form has none
+ * there, something lies on it, or it is farther off.
+ */
+export function findBox({ threshold, ...args }: FindArgs): FoundBox | null {
+	const { grid } = args;
+	const expected = expectedOutline(args.expected);
+	for (const { lines, marks } of lineInks({ grid, threshold })) {
+		const fitted = fitFrame({ ...args, inked: lines });
+		const box = fitted &amp;&amp; boxIn({ grid, lines, marks, fitted, threshold });
+		if (!box) continue;
+		const { middle, ...read } = box;
+		return { offset: { x: middle.x - expected.x, y: middle.y - expected.y }, ...read };
+	}
+	return null;
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-12-12T01:26:27.331Z
+            </div>
+        <script src="../../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../../sorter.js"></script>
+        <script src="../../../block-navigation.js"></script>
+    </body>
+</html>
+    
