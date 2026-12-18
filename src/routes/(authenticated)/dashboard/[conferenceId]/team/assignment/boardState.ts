@@ -363,10 +363,53 @@ export function rolesWithSeats({ view, seats }: { view: BoardState; seats: numbe
 export const POOL_CONTAINER = 'pool';
 export const roleContainer = (key: string) => `role:${key}`;
 
-export type DropAction =
-	{ type: 'assign'; group: AssignmentGroup; target: Target | null } | { type: 'full' };
+/** A group and the role it is to be planned for (null: none). */
+export interface GroupMove {
+	group: AssignmentGroup;
+	target: Target | null;
+}
 
-/** What dropping the group `groupKey` into `container` does, if anything. */
+export type DropAction =
+	({ type: 'assign' } & GroupMove) | { type: 'swap'; moves: GroupMove[] } | { type: 'full' };
+
+const sizeOf = (groups: readonly AssignmentGroup[]) =>
+	groups.reduce((sum, group) => sum + group.size, 0);
+
+/**
+ * The moves that swap `group` with whatever `role` holds: the group takes the role, the groups
+ * holding it take the group's role. Only between two roles, and only when both then have the seats;
+ * undefined otherwise (the group holds no role or this one, the role holds nobody, or a side would
+ * be over capacity).
+ */
+export function swapMoves({
+	view,
+	group,
+	role
+}: {
+	view: BoardState;
+	group: AssignmentGroup;
+	role: SeatedRole;
+}): GroupMove[] | undefined {
+	const sourceKey = targetKey(group.target);
+	if (!sourceKey || sourceKey === role.key) return undefined;
+	const source = view.seated.find((candidate) => candidate.key === sourceKey);
+	if (!source) return undefined;
+	const holders = view.groups.filter((candidate) => targetKey(candidate.target) === role.key);
+	if (holders.length === 0) return undefined;
+	const roleLeft = freeSeats({ view, role }) + sizeOf(holders);
+	const sourceLeft = freeSeats({ view, role: source }) + group.size;
+	if (roleLeft < group.size || sourceLeft < sizeOf(holders)) return undefined;
+	return [
+		{ group, target: role.target },
+		...holders.map((holder) => ({ group: holder, target: source.target }))
+	];
+}
+
+/**
+ * What dropping the group `groupKey` into `container` does, if anything: plan the role (or none,
+ * in the pool), swap with the groups of a full role (`swapMoves`), or nothing but a notice that
+ * the role is full.
+ */
 export function dropAction({
 	view,
 	groupKey,
@@ -383,8 +426,11 @@ export function dropAction({
 	if (container === POOL_CONTAINER) return { type: 'assign', group, target: null };
 	const role = view.seated.find((candidate) => roleContainer(candidate.key) === container);
 	if (!role) return undefined;
-	if (freeSeats({ view, role }) < group.size) return { type: 'full' };
-	return { type: 'assign', group, target: role.target };
+	if (freeSeats({ view, role }) >= group.size)
+		return { type: 'assign', group, target: role.target };
+	// A full role swaps with the role the group comes from, so roles can be traded by dragging.
+	const moves = swapMoves({ view, group, role });
+	return moves ? { type: 'swap', moves } : { type: 'full' };
 }
 
 /**

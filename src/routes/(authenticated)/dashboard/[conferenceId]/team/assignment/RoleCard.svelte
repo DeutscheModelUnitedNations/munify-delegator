@@ -20,6 +20,8 @@
 		done?: boolean;
 		/** Highlights the role while something that fits is being dragged. */
 		highlight?: boolean;
+		/** Marks the role while dropping what is being dragged would swap it with the role's holders. */
+		swappable?: boolean;
 		/**
 		 * Height of the list while seats are free. Once the role is full the free-seat box is gone and
 		 * the list grows by its height, so the card keeps its size without an empty gap.
@@ -39,6 +41,7 @@
 		taken,
 		done = false,
 		highlight = false,
+		swappable = false,
 		listHeight = '20rem',
 		onDrop,
 		children
@@ -56,11 +59,13 @@
 	class="flex w-full flex-col gap-2 rounded-box border p-2 transition-colors
 		{free < 0
 		? 'border-error bg-error/10'
-		: free === 0 || done
-			? 'border-success bg-success/5'
-			: highlight
-				? 'border-primary bg-primary/10'
-				: 'border-base-300 bg-base-200'}"
+		: swappable
+			? 'border-primary bg-primary/10 border-dashed'
+			: free === 0 || done
+				? 'border-success bg-success/5'
+				: highlight
+					? 'border-primary bg-primary/10'
+					: 'border-base-300 bg-base-200'}"
 >
 	<div class="flex items-center gap-2">
 		<Flag {alpha2Code} nsa={!alpha2Code} {icon} size="xs" />
@@ -75,6 +80,11 @@
 		<span>{m.assignmentSeatsTaken({ taken, seats })}</span>
 		{#if free < 0}
 			<span class="badge badge-xs badge-error">{m.assignmentOverCapacity()}</span>
+		{:else if swappable}
+			<span class="badge badge-xs badge-primary">
+				<i aria-hidden="true" class="ph-duotone ph-arrows-left-right"></i>
+				{m.assignmentSwap()}
+			</span>
 		{/if}
 	</div>
 	{@render children?.(height)}

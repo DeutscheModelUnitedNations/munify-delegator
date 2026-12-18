@@ -148,7 +148,9 @@ Jede Karte zeigt die Größe, die Personen (die Delegationsleitung zuerst), ihre
 
 ### Von Hand zuteilen
 
-Ziehe eine Gruppe auf eine Rolle, um sie ihr zu geben, oder zurück in den Pool, um sie ihr zu nehmen. Während du ziehst, sind die Rollen hervorgehoben, die genug freie Plätze haben. Eine volle Rolle nimmt die Gruppe nicht auf, das Board meldet dann **Diese Rolle hat nicht genug freie Plätze.** Eine Gruppe, die eine Rolle schon hat, ziehst du genauso in den Pool oder auf eine andere Rolle. Beim Übernehmen verliert sie dann ihre bisherige Rolle.
+Ziehe eine Gruppe auf eine Rolle, um sie ihr zu geben, oder zurück in den Pool, um sie ihr zu nehmen. Während du ziehst, sind die Rollen hervorgehoben, die genug freie Plätze haben. Eine Gruppe, die eine Rolle schon hat, ziehst du genauso in den Pool oder auf eine andere Rolle. Beim Übernehmen verliert sie dann ihre bisherige Rolle.
+
+Ziehst du eine Gruppe, die schon eine Rolle hat, auf eine volle Rolle, tauschen die beiden: Die Gruppe bekommt die volle Rolle, deren Gruppen bekommen ihre bisherige. So puzzelst du Rollen um, ohne den Umweg über den Pool. Während du ziehst, sind solche Rollen gestrichelt umrandet und tragen das Abzeichen **Tauschen**. Getauscht wird nur, wenn danach beide Rollen genug Plätze haben. Sonst, und für Gruppen aus dem Pool, nimmt eine volle Rolle die Gruppe nicht auf, das Board meldet dann **Diese Rolle hat nicht genug freie Plätze.**
 
 Liegen mehrere Gruppen auf derselben Rolle, legt die Übernahme sie zu einer Delegation zusammen: in die Delegation, die die Rolle schon hat, sonst in die größte, die ganz dorthin geht, sonst in eine neue.
 

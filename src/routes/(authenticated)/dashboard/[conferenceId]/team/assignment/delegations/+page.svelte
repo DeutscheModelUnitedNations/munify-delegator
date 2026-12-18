@@ -18,6 +18,7 @@
 		rolesWithSeats,
 		seatOptions,
 		sizeOptions,
+		swapMoves,
 		wishStatus
 	} from '../boardState';
 	import { seatedRoles } from '#lib/assignment/capacity';
@@ -29,7 +30,7 @@
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import type { DragDropState } from '@thisux/sveltednd';
 	import { toast } from 'svelte-sonner';
-	import { assignGroup } from '../assignGroup';
+	import { assignGroup, assignGroups } from '../assignGroup';
 	import {
 		fetchAssignmentDraft,
 		fetchAssignmentRoles,
@@ -256,12 +257,21 @@
 		});
 		if (!action) return;
 		if (action.type === 'full') toast.error(m.assignmentNotEnoughSeats());
-		else
+		else if (action.type === 'swap') {
+			const keys = action.moves.map((move) => move.group.key);
+			// a card of the other role is still on its way somewhere: swapping now would undo that
+			if (keys.some((key) => moves.has(key))) return;
+			void moves.trackAll({ keys, change: () => assignGroups(action.moves) });
+		} else
 			void moves.track({
 				key: action.group.key,
 				change: () => assignGroup({ group: action.group, target: action.target })
 			});
 	}
+
+	/** Whether dropping the dragged group on a full role would swap the two. */
+	const canSwapWith = (role: (typeof shownRoles)[number]) =>
+		!!dragging && !!swapMoves({ view, group: dragging, role });
 
 	async function run({
 		kind,
@@ -412,6 +422,7 @@
 					taken={role.taken}
 					done={role.done}
 					highlight={freeSeats({ view, role }) >= (dragging?.size ?? Infinity)}
+					swappable={canSwapWith(role)}
 					{onDrop}
 				>
 					{#each sortedGroups(role.groups) as group (group.key)}

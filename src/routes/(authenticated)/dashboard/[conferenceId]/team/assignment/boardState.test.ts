@@ -24,6 +24,7 @@ import {
 	seatOptions,
 	singleDropAction,
 	sizeOptions,
+	swapMoves,
 	wishList,
 	wishRank,
 	wishStatus,
@@ -342,6 +343,71 @@ describe('dropAction', () => {
 				container: roleContainer('nation-xxx')
 			})
 		).toBeUndefined();
+	});
+});
+
+describe('swapping two roles', () => {
+	// Germany and Amnesty (two seats each) are held by a delegation of two, France (three) by one
+	// of three; `p` waits in the pool.
+	const view = boardState(
+		rows({
+			delegations: [
+				delegation('x', 2, 'nation-deu'),
+				delegation('y', 2, 'nsa-amnesty'),
+				delegation('b', 3, 'nation-fra'),
+				delegation('p', 2)
+			],
+			reviews: []
+		}),
+		seated
+	);
+	const drop = (groupKey: string, roleKey: string) =>
+		dropAction({
+			view,
+			groupKey,
+			source: roleContainer(view.groups.find((g) => g.key === groupKey)?.target.roleId ?? ''),
+			container: roleContainer(roleKey)
+		});
+
+	it('swaps a group dropped on a full role with the group holding it', () => {
+		const action = drop('x', 'nsa-amnesty');
+		expect(action?.type).toBe('swap');
+		expect(
+			action?.type === 'swap' && action.moves.map((move) => [move.group.key, move.target?.roleId])
+		).toEqual([
+			['x', 'nsa-amnesty'],
+			['y', 'nation-deu']
+		]);
+	});
+
+	it('refuses a swap that would leave a role over capacity', () => {
+		// three people do not fit Germany's two seats, either way round
+		expect(drop('b', 'nation-deu')).toEqual({ type: 'full' });
+		expect(drop('x', 'nation-fra')).toEqual({ type: 'full' });
+	});
+
+	it('swaps only between roles: a group from the pool does not push one out', () => {
+		expect(
+			dropAction({
+				view,
+				groupKey: 'p',
+				source: POOL_CONTAINER,
+				container: roleContainer('nation-deu')
+			})
+		).toEqual({ type: 'full' });
+	});
+
+	it('offers no swap with an empty role or the role the group holds', () => {
+		const group = view.groups.find((g) => g.key === 'x');
+		const role = (key: string) => view.seated.find((r) => r.key === key);
+		const own = role('nation-deu');
+		expect(group && own && swapMoves({ view, group, role: own })).toBeUndefined();
+		const empty = boardState(rows({ delegations: [delegation('x', 2, 'nation-deu')] }), seated);
+		const amnesty = empty.seated.find((r) => r.key === 'nsa-amnesty');
+		const alone = empty.groups.find((g) => g.key === 'x');
+		expect(alone && amnesty && swapMoves({ view: empty, group: alone, role: amnesty })).toBe(
+			undefined
+		);
 	});
 });
 

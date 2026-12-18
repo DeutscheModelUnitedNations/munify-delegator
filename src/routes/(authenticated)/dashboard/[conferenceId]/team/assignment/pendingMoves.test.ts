@@ -62,4 +62,20 @@ describe('PendingMoves', () => {
 		moves.settle();
 		expect([moves.has('a'), moves.has('b')]).toEqual([true, false]);
 	});
+
+	it('holds every card of a change moving several until each is elsewhere', async () => {
+		places.set('b', 'nation:DEU');
+		await moves.trackAll({ keys: ['a', 'b'], change: async () => true });
+		places.set('a', 'nation:DEU');
+		moves.settle();
+		expect([moves.has('a'), moves.has('b')]).toEqual([false, true]);
+		places.set('b', 'pool');
+		moves.settle();
+		expect(moves.size).toBe(0);
+	});
+
+	it('frees every card of a failed change at once', async () => {
+		await moves.trackAll({ keys: ['a', 'b'], change: async () => false });
+		expect(moves.size).toBe(0);
+	});
 });
