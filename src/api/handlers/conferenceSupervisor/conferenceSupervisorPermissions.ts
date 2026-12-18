@@ -2,6 +2,7 @@ import { db } from '#api/db/db';
 import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
+	byParticipantCareOf,
 	caredForVia,
 	idIn,
 	linkedChase,
@@ -9,7 +10,7 @@ import {
 	systemAdmin,
 	teamConference
 } from '#api/services/authHelper/rules';
-import { callerUserId } from '#api/services/authHelper/utils';
+import { assertAllowed, callerUserId, callerAsParticipant } from '#api/services/authHelper/utils';
 import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
 import {
 	fetchParticipationsAndTeamMembership,
@@ -95,10 +96,8 @@ export async function assertCanCreateConferenceSupervisor({
 	conferenceId: string;
 	subjectUserId: string | null | undefined;
 }) {
-	const callerId = ctx.mustBeLoggedIn().sub;
-	if (!subjectUserId || subjectUserId === callerId) {
-		return { subjectId: callerId, selfService: true };
-	}
+	if (!subjectUserId) return { subjectId: callerAsParticipant(ctx), selfService: true };
+	if (subjectUserId === callerUserId(ctx)) return { subjectId: subjectUserId, selfService: true };
 	await assertTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' });
 	return { subjectId: subjectUserId, selfService: false };
 }
@@ -118,8 +117,8 @@ export async function assertCanConnectToConferenceSupervisor({
 	conferenceId: string;
 	subjectUserId: string | null | undefined;
 }) {
-	const callerId = ctx.mustBeLoggedIn().sub;
-	if (!subjectUserId || subjectUserId === callerId) return { subjectId: callerId };
+	if (!subjectUserId) return { subjectId: callerAsParticipant(ctx) };
+	if (subjectUserId === callerUserId(ctx)) return { subjectId: subjectUserId };
 	await assertTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' });
 	return { subjectId: subjectUserId };
 }
@@ -146,7 +145,7 @@ export async function assertCanDisconnectFromConferenceSupervisor({
 	});
 	if (!supervisor) throw apiError({ code: 'NOT_FOUND', message: m.supervisorNotFound() });
 	const { conferenceId, userId: supervisorUserId } = supervisor.participant;
-	const caller = ctx.mustBeLoggedIn().sub;
+	const caller = callerUserId(ctx);
 	if (caller !== subjectId && caller !== supervisorUserId) {
 		await assertTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' });
 	}
@@ -214,7 +213,7 @@ export async function assertCanPreviewConferenceSupervisor({
 	ctx: ApiContext;
 	conferenceId: string;
 }) {
-	const callerId = ctx.mustBeLoggedIn().sub;
+	const callerId = callerAsParticipant(ctx);
 	if (!(await isParticipantOrTeamMember({ conferenceId, userId: callerId }))) {
 		throw apiError({ code: 'FORBIDDEN', message: m.notRegisteredForConference() });
 	}
@@ -243,4 +242,27 @@ export async function assertCanMakeDelegationMemberSupervisor({
 	if (!member) {
 		throw apiError({ code: 'NOT_FOUND', message: m.updateNotFoundOrForbidden() });
 	}
+}
+
+/**
+ * Refuses (NOT_FOUND) unless the caller's update ability reaches the supervisor: the supervisor
+ * themselves or participant care. Returns whether participant care asks (`byParticipantCareOf`),
+ * who may override the plausibility checks.
+ */
+export async function assertCanUpdateConferenceSupervisor({
+	ctx,
+	id
+}: {
+	ctx: ApiContext;
+	id: string;
+}) {
+	await assertAllowed({ ctx, table: 'conferenceSupervisor', action: 'update', id });
+	const supervisor = await db.query.conferenceSupervisor.findFirst({
+		where: { id },
+		columns: { id: true },
+		with: { participant: { columns: { conferenceId: true } } }
+	});
+	if (!supervisor) throw apiError({ code: 'NOT_FOUND', message: m.supervisorNotFound() });
+	const conferenceId = supervisor.participant.conferenceId;
+	return { byParticipantCare: await byParticipantCareOf({ ctx, conferenceId }) };
 }

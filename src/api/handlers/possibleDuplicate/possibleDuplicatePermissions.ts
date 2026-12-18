@@ -9,6 +9,7 @@ import {
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
+import { actingUserId } from '#api/services/authHelper/utils';
 
 /** The abilities of possible duplicate pairs. Nobody deletes one; a scan drops stale open pairs. */
 export function registerPossibleDuplicateAbilities() {
@@ -52,7 +53,7 @@ export async function assertCanDecidePossibleDuplicate({
 	ctx: ApiContext;
 	id: string;
 }) {
-	const callerId = ctx.mustBeLoggedIn().sub;
+	const callerId = actingUserId(ctx);
 	const pair = await db.query.possibleDuplicate.findFirst({
 		...(await ctx.abilities.possibleDuplicate.filter('update')).merge({ where: { id } }).query
 			.single,

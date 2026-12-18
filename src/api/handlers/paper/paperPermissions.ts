@@ -1,8 +1,10 @@
 import { db } from '#api/db/db';
 import type * as schema from '#api/db/schema/index';
 import { abilityBuilder, type ApiContext } from '#api/rumble';
+import type { Context } from '#api/context';
 import {
 	assertTeamPermission,
+	hasPartIn,
 	hasTeamPermission,
 	idIn,
 	isInOwnDelegation,
@@ -25,6 +27,7 @@ import { m } from '#lib/paraglide/messages';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { apiError } from '#api/services/errors';
 import { writablePaperTypes, type PaperTypeSettings } from '#lib/helpers/paperTypes';
+import { callerAsParticipant, callerUserId, actingUserId } from '#api/services/authHelper/utils';
 
 type PaperType = (typeof schema.paper.$inferSelect)['type'];
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
@@ -308,7 +311,7 @@ export async function assertCanCreatePaper({
 	ctx: ApiContext;
 	args: { delegationId: string; agendaItemId?: string | null; type: PaperType };
 }) {
-	const caller = ctx.mustBeLoggedIn().sub;
+	const caller = callerAsParticipant(ctx);
 	const membership = await db.query.delegationMember.findFirst({
 		where: { delegationId: args.delegationId, participant: { userId: caller } },
 		columns: { conferenceParticipantId: true, assignedCommitteeId: true },
@@ -386,7 +389,6 @@ export async function assertCanUpdatePaper({
 	paperId: string;
 	status: PaperStatus | null | undefined;
 }) {
-	const caller = ctx.mustBeLoggedIn().sub;
 	const paper = await db.query.paper
 		.findFirst({
 			...(await ctx.abilities.paper.filter('update')).merge({ where: { id: paperId } }).query
@@ -395,9 +397,29 @@ export async function assertCanUpdatePaper({
 			with: { authorParticipant: { columns: { userId: true } } }
 		})
 		.then(assertFindFirstExists);
-	const isAuthor = paper.authorParticipant.userId === caller;
+	const isAuthor = paper.authorParticipant.userId === callerUserId(ctx);
 	if (status != null && !isAuthor) {
 		throw apiError({ code: 'FORBIDDEN', message: m.paperStatusOnlyThroughReview() });
 	}
-	return isAuthor ? undefined : caller;
+	return isAuthor ? undefined : actingUserId(ctx);
+}
+
+/**
+ * Whether the caller may have a paper set in the conference's branding (`/api/pdf`): its title and
+ * logo go to the people with a part in it, as participants or on its team, as the papers do.
+ */
+export async function mayPrintPaperOf({
+	ctx,
+	conferenceId
+}: {
+	ctx: Context;
+	conferenceId: string;
+}) {
+	const partIn = hasPartIn({ ctx, facts: await callerFacts(ctx) });
+	if (!partIn) return false;
+	const conference = await db.query.conference.findFirst({
+		where: { AND: [{ id: conferenceId }, partIn] },
+		columns: { id: true }
+	});
+	return !!conference;
 }

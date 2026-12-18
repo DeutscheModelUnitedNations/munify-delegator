@@ -117,7 +117,13 @@ export const user = snakeCase.table(
 		gender: gender(),
 		emergencyContacts: text(),
 		// care notes for the team, not the public, survive conferences
-		globalNotes: text()
+		globalNotes: text(),
+		/**
+		 * The system roles (`admin`, `member`, `service_user`) the provider granted at their last
+		 * sign-in. Nobody without one manages or impersonates an account holding one
+		 * (`lookedAfterBy`); masked for everybody but system admins.
+		 */
+		systemRoles: text().array().default([]).notNull()
 	},
 	(table) => [
 		uniqueIndex('user_email_key').using('btree', table.email.asc().nullsLast()),

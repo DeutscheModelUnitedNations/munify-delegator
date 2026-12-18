@@ -13,7 +13,7 @@ import {
 	systemAdmin
 } from '#api/services/authHelper/rules';
 import { liveRule } from '#api/services/authHelper/callerFacts';
-import { callerUserId } from '#api/services/authHelper/utils';
+import { callerUserId, actingUserId } from '#api/services/authHelper/utils';
 import { calendarConference } from '#api/handlers/calendar/calendarDayPermissions';
 import { m } from '#lib/paraglide/messages';
 import type { TeamPermission } from '#lib/helpers/teamRoles';
@@ -134,7 +134,7 @@ export async function assertCanUploadFile({
 	source: { permission: TeamPermission };
 }) {
 	await assertTeamPermission({ ctx, conferenceId, permission: source.permission });
-	return { uploaderId: ctx.mustBeLoggedIn().sub };
+	return { uploaderId: actingUserId(ctx) };
 }
 
 /**
@@ -156,7 +156,6 @@ export async function assertCanClaimFile<K extends FileKind>({
 	target: { kind: K; field: FileField<K>; conferenceId: string };
 }) {
 	if (fileId === null || fileId === undefined) return;
-	const user = ctx.mustBeLoggedIn();
 	const source = findFileSource({ kind: target.kind, field: target.field });
 
 	const file = await db.query.storedFile.findFirst({
@@ -167,7 +166,8 @@ export async function assertCanClaimFile<K extends FileKind>({
 		!source ||
 		!file ||
 		file.purpose !== source.purpose ||
-		file.uploadedById !== user.sub ||
+		// the same hands: an assistant claims what it uploaded with the account it acts with
+		file.uploadedById !== actingUserId(ctx) ||
 		!file.key.startsWith(
 			objectKey({ conferenceId: target.conferenceId, purpose: source.purpose, uniqueId: '' })
 		)

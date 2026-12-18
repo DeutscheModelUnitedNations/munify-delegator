@@ -199,6 +199,36 @@ export default defineConfig({
 			// while a slow navigation to `/guide/<page>` was under way, led one level too deep
 			// (`/dashboard/dashboard/…`) and to a 404. The app is always served from the root.
 			paths: { relative: false },
+			// The Content Security Policy of every page (`docs/architecture/security.md`). Enforced: no
+			// other site frames the app (it frames itself: the check-in preview), no plugins, no other
+			// base URL. The rest is reported only, to `/api/csp-report`, until the reports show what
+			// the app really loads; then it moves up into `directives`. SvelteKit adds the nonces.
+			csp: {
+				mode: 'auto',
+				directives: {
+					'frame-ancestors': ['self'],
+					'object-src': ['none'],
+					'base-uri': ['self']
+				},
+				reportOnly: {
+					'default-src': ['self'],
+					// zxing's barcode reader is WebAssembly
+					'script-src': ['self', 'wasm-unsafe-eval'],
+					// Svelte's transitions, maplibre and mermaid set styles inline
+					'style-src': ['self', 'unsafe-inline'],
+					// the bucket's presigned URLs (S3_PUBLIC_ENDPOINT) and the map's tiles
+					'img-src': ['self', 'data:', 'blob:', 'https:'],
+					'font-src': ['self', 'data:'],
+					// uploads go straight to the bucket; the map loads its style and tiles
+					'connect-src': ['self', 'https:'],
+					'worker-src': ['self', 'blob:'],
+					'media-src': ['self', 'blob:'],
+					// the guide's videos
+					'frame-src': ['self', 'https://www.youtube-nocookie.com'],
+					'form-action': ['self'],
+					'report-uri': ['/api/csp-report']
+				}
+			},
 			// The e2e build skips the .gz/.br copies (`PRECOMPRESS=false`, playwright.config.ts): they
 			// take a quarter of the build, and `vite preview` serves none of them.
 			adapter: adapter({ precompress: process.env.PRECOMPRESS !== 'false' })

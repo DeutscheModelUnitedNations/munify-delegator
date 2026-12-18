@@ -1,5 +1,6 @@
 import type { ApiContext } from '#api/rumble';
 import { assertTeamPermission } from '#api/services/authHelper/rules';
+import { callerAsParticipant } from '#api/services/authHelper/utils';
 
 /**
  * Refuses (FORBIDDEN) unless the caller holds `manageParticipants` (project management and
@@ -20,5 +21,5 @@ export async function assertCanReadNametagBins({
  * a seat they may see is the service's to tell. Returns the caller's user id.
  */
 export function assertCanReadOwnNametagTable(ctx: ApiContext) {
-	return { callerId: ctx.mustBeLoggedIn().sub };
+	return { callerId: callerAsParticipant(ctx) };
 }

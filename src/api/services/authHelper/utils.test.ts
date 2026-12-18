@@ -2,7 +2,8 @@ import { describe, expect, test, vi } from 'vitest';
 
 vi.mock('#api/db/db', () => ({ db: {}, schema: new Proxy({}, { get: () => ({}) }) }));
 
-const { assertAllowed } = await import('./utils');
+const { actingUserId, actingUserIdIfAny, assertAllowed, callerAsParticipant, callerUserId } =
+	await import('./utils');
 const { db } = await import('#api/db/db');
 const { m } = await import('#lib/paraglide/messages');
 
@@ -88,5 +89,43 @@ describe('assertAllowed', () => {
 		expect(
 			await messageOf(check({ action: 'update', found: false, options: { message: () => 'gone' } }))
 		).toBe('gone');
+	});
+});
+
+describe('who the caller is', () => {
+	/** A request context with only what the helpers read. */
+	const caller = (args: { sub?: string; mcp?: boolean }) =>
+		// TYPE-SAFETY-EXCEPTION: a context with only the session's user and the MCP marker
+		({
+			oidc: { user: args.sub ? { sub: args.sub } : undefined },
+			mcp: args.mcp ? { isAdmin: false, conferenceId: 'conf' } : undefined,
+			mustBeLoggedIn: () => {
+				if (!args.sub) throw new Error('UNAUTHENTICATED');
+				return { sub: args.sub };
+			}
+		}) as never;
+
+	test('a person is themselves in every sense', () => {
+		const ctx = caller({ sub: 'u1' });
+		expect(callerAsParticipant(ctx)).toBe('u1');
+		expect(callerUserId(ctx)).toBe('u1');
+		expect(actingUserId(ctx)).toBe('u1');
+		expect(actingUserIdIfAny(ctx)).toBe('u1');
+	});
+
+	test('an AI assistant acts with its account, but owns nothing as a participant', () => {
+		const ctx = caller({ sub: 'u1', mcp: true });
+		expect(() => callerAsParticipant(ctx)).toThrow(m.onlyInPersonNotAssistant());
+		expect(callerUserId(ctx)).toBeUndefined();
+		expect(actingUserId(ctx)).toBe('u1');
+		expect(actingUserIdIfAny(ctx)).toBe('u1');
+	});
+
+	test('nobody signed in is refused where an id is needed, and nobody to a rule', () => {
+		const ctx = caller({});
+		expect(() => callerAsParticipant(ctx)).toThrow('UNAUTHENTICATED');
+		expect(() => actingUserId(ctx)).toThrow('UNAUTHENTICATED');
+		expect(callerUserId(ctx)).toBeUndefined();
+		expect(actingUserIdIfAny(ctx)).toBeUndefined();
 	});
 });

@@ -187,7 +187,7 @@ async function fileUrls(doc: GuideDocument) {
 	if (ids.length === 0) return new Map<string, string>();
 	const files = await db.query.storedFile.findMany({
 		where: { id: { in: ids }, purpose: { in: [...GUIDE_FILE_PURPOSES] } },
-		columns: { id: true, key: true, fileName: true }
+		columns: { id: true, key: true, fileName: true, purpose: true }
 	});
 	return new Map(
 		await Promise.all(files.map(async (file) => [file.id, await downloadUrl(file)] as const))

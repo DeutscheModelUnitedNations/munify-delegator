@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, makeTestUser } from '../support/auth';
 import {
+	E2E_ACCOUNT_ADMIN_USER_ID,
 	E2E_ACCOUNT_TARGET_USER_ID,
 	E2E_CONFERENCE_ID,
 	E2E_MGMT_ADMIN_ID,
@@ -55,6 +56,26 @@ test('participant care may not manage teammates, outsiders or themselves', async
 		expect(await canManage(page, target), target).toBe(false);
 		expect(codeOf(await signOut(page, target)), target).toBe('NOT_FOUND');
 	}
+});
+
+test('nobody manages the login of a system admin taking part, a system admin neither', async ({
+	page
+}) => {
+	// signing in stores the roles the provider grants (`user.systemRoles`)
+	await loginAs(page, fixedTestUser(E2E_ACCOUNT_ADMIN_USER_ID, { roles: ['admin'] }));
+
+	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
+	expect(await canManage(page, E2E_ACCOUNT_ADMIN_USER_ID)).toBe(false);
+	expect(codeOf(await signOut(page, E2E_ACCOUNT_ADMIN_USER_ID))).toBe('NOT_FOUND');
+	const impersonation = await graphql(
+		page,
+		`mutation { startImpersonation(targetUserId: "${E2E_ACCOUNT_ADMIN_USER_ID}") }`
+	);
+	expect(codeOf(impersonation)).toBe('FORBIDDEN');
+
+	await loginAs(page, makeTestUser('account-management-other-admin', { roles: ['admin'] }));
+	expect(await canManage(page, E2E_ACCOUNT_ADMIN_USER_ID)).toBe(false);
+	expect(codeOf(await signOut(page, E2E_ACCOUNT_ADMIN_USER_ID))).toBe('NOT_FOUND');
 });
 
 test('a participant may not manage anybody, nor read the log', async ({ page }) => {

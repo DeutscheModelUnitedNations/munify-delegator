@@ -155,6 +155,10 @@ export const E2E_MGMT_TARGET_SINGLE_PARTICIPANT_ID = 'e2e00000singlepart00000001
 // management target above is put on a waiting list elsewhere for a while by impersonation.spec).
 export const E2E_ACCOUNT_TARGET_USER_ID = 'e2e-account-target';
 const E2E_ACCOUNT_TARGET_SINGLE_PARTICIPANT_ID = 'e2e00000singlepart00000005';
+// A system admin who takes part as a single participant: participant care must not reach their
+// login. Seeded without stored roles; signing in with the admin role stores it.
+export const E2E_ACCOUNT_ADMIN_USER_ID = 'e2e-account-admin';
+const E2E_ACCOUNT_ADMIN_SINGLE_PARTICIPANT_ID = 'e2e00000singlepart00000006';
 
 // Possible duplicates: an earlier account, in none of the e2e conferences, with a care note, paired
 // with the management target. Participant care may read its name and note, not its phone.
@@ -371,6 +375,7 @@ export default async function seed() {
 	await upsertActorUser(E2E_PAPER_DELEGATE_USER_ID);
 	await upsertActorUser(E2E_MGMT_TARGET_USER_ID, { familyName: E2E_MGMT_TARGET_FAMILY_NAME });
 	await upsertActorUser(E2E_ACCOUNT_TARGET_USER_ID);
+	await upsertActorUser(E2E_ACCOUNT_ADMIN_USER_ID);
 	await upsertActorUser(E2E_SUPERVISOR_FOR_CONNECT_USER_ID);
 	await upsertActorUser(E2E_CONNECT_PARTICIPANT_ID);
 	await upsertActorUser(E2E_SUPERVISED_PARTICIPANT_USER_ID);
@@ -428,6 +433,22 @@ export default async function seed() {
 	await db.insert(schema.singleParticipant).values(accountTargetParticipant).onConflictDoUpdate({
 		target: schema.singleParticipant.id,
 		set: accountTargetParticipant
+	});
+
+	const accountAdminParticipant = {
+		...makeSeedSingleParticipant({
+			conferenceParticipantId: await upsertParticipant(
+				db,
+				conference.id,
+				E2E_ACCOUNT_ADMIN_USER_ID
+			),
+			applied: true
+		}),
+		id: E2E_ACCOUNT_ADMIN_SINGLE_PARTICIPANT_ID
+	};
+	await db.insert(schema.singleParticipant).values(accountAdminParticipant).onConflictDoUpdate({
+		target: schema.singleParticipant.id,
+		set: accountAdminParticipant
 	});
 
 	// --- possible duplicate fixture: reset to OPEN on every run, since the spec decides it ---

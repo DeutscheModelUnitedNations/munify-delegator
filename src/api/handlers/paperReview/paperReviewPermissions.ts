@@ -9,7 +9,7 @@ import {
 	hop,
 	type RuleArgs
 } from '#api/services/authHelper/rules';
-import { callerUserId } from '#api/services/authHelper/utils';
+import { callerUserId, actingUserId } from '#api/services/authHelper/utils';
 import {
 	callerFacts,
 	liveRule,
@@ -140,5 +140,5 @@ export async function assertCanReviewPaper({ ctx, paperId }: { ctx: ApiContext; 
 		columns: { id: true }
 	});
 	if (!paper) throw apiError({ code: 'NOT_FOUND', message: m.reviewOnlyReviewers() });
-	return { reviewerId: ctx.mustBeLoggedIn().sub };
+	return { reviewerId: actingUserId(ctx) };
 }

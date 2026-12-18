@@ -651,3 +651,35 @@ describe('reading on purpose', () => {
 		expect(chatPubsub.updated).toHaveBeenCalledWith(['a', 'b']);
 	});
 });
+
+describe('contactsOf', () => {
+	const ids = (list: Contact[]) => list.map((person) => person.participantId);
+
+	beforeEach(() => {
+		contacts.set('p', contact({ participantId: 'p' }));
+		contacts.set('q', contact({ participantId: 'q' }));
+	});
+
+	test('is nobody before the roles are released, for the team too', async () => {
+		query.conference.findFirst.mockResolvedValue({ ...flags, assignmentReleased: false });
+		expect(await service.contactsOf({ conferenceId: 'c1', participantId: 'p' })).toEqual([]);
+		expect(await service.contactsOf({ conferenceId: 'c1', participantId: null })).toEqual([]);
+	});
+
+	test('gives the team everybody seated, whatever the switch says', async () => {
+		const team = await service.contactsOf({ conferenceId: 'c1', participantId: null });
+		expect(ids(team)).toEqual(['p', 'q']);
+	});
+
+	test('gives a seated participant everybody else, only while participants may write', async () => {
+		expect(await service.contactsOf({ conferenceId: 'c1', participantId: 'p' })).toEqual([]);
+		query.conference.findFirst.mockResolvedValue({ ...flags, messagingEnabled: true });
+		const others = await service.contactsOf({ conferenceId: 'c1', participantId: 'p' });
+		expect(ids(others)).toEqual(['q']);
+	});
+
+	test('gives a participant without a seat nobody', async () => {
+		query.conference.findFirst.mockResolvedValue({ ...flags, messagingEnabled: true });
+		expect(await service.contactsOf({ conferenceId: 'c1', participantId: 'x' })).toEqual([]);
+	});
+});

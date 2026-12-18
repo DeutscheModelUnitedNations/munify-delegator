@@ -1,26 +1,10 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { OIDCSession } from '@m1212e/sveltekit-oidc';
-import { OIDC_ROLE_CLAIM, OIDC_ROLE_MAP } from '$app/env/private';
 import { LINK_ROLE, type OidcRole } from './services/oidc/oidcRoles';
-import { appRolesOf, roleNamesInClaims } from './services/oidc/roleClaims';
-import { userInfoClaims } from './services/oidc/userInfoClaims';
+import { rolesOfSession } from './services/oidc/sessionRoles';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 import { createCallerFactsCache } from '#api/services/authHelper/callerFactsCache';
-
-/**
- * The system roles a session grants: the role names in the claim `OIDC_ROLE_CLAIM` names, in the
- * access token, the ID token or the userinfo answer (`userInfoHandle` in `#api/services/oidc/OIDC`), mapped
- * through `OIDC_ROLE_MAP`.
- */
-export function rolesOfSession(session: OIDCSession | undefined): OidcRole[] {
-	if (!OIDC_ROLE_CLAIM || !session) return [];
-	const sources = [session.accessTokenClaims, session.idTokenClaims, userInfoClaims.of(session)];
-	return appRolesOf({
-		names: roleNamesInClaims({ sources, path: OIDC_ROLE_CLAIM }),
-		roleMap: OIDC_ROLE_MAP
-	});
-}
 
 /**
  * The system roles of whoever the request acts as. While impersonating that is only the roles both

@@ -1,6 +1,9 @@
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
+import { OIDC_ROLE_MAP } from '$app/env/private';
 import { callManagementApi, forgetAccountState, responseError } from './managementApi';
+import { LINK_ROLE, type OidcRole } from './oidcRoles';
+import { appRolesOf } from './roleClaims';
 
 /**
  * A person's login at the identity provider (Logto), read and changed through its Management API
@@ -213,6 +216,45 @@ export function deviceOf(payload: {
 		].find(([marker]) => agent.includes(marker!))?.[1] ?? null;
 	const known = [browser, os].filter((part): part is string => !!part);
 	return known.length ? known.join(', ') : agent.slice(0, 80);
+}
+
+const roleSchema = z.object({ name: z.string() });
+
+/** How many of an account's roles one page of the provider's answer holds. */
+const ROLES_PAGE_SIZE = 100;
+/** More roles than this on one account is no account the app knows. */
+const ROLES_MAX_PAGES = 10;
+
+/** The provider's answer for an endpoint oidc-mock does not serve (`oidc-mock` ≤ 0.3: the roles). */
+const MOCK_HAS_NO_ENDPOINT = 'oidc_mock.no_endpoint';
+
+/**
+ * The system roles (`OIDC_ROLE_MAP`) the account holds at the provider now: its user roles, by
+ * name, as the role claim of its next sign-in would carry them. `undefined` where the provider is
+ * oidc-mock, which serves no roles (the roles stored at sign-in, `user.systemRoles`, then decide).
+ */
+export async function providerSystemRoles(userId: string): Promise<OidcRole[] | undefined> {
+	const names: string[] = [];
+	for (let page = 1; page <= ROLES_MAX_PAGES; page++) {
+		let answer: unknown;
+		try {
+			answer = await readJson({
+				path: `${userPath(userId)}/roles?page=${page}&page_size=${ROLES_PAGE_SIZE}`,
+				what: 'reading its roles'
+			});
+		} catch (error) {
+			if (error instanceof ProviderAccountError && error.providerCode === MOCK_HAS_NO_ENDPOINT) {
+				return undefined;
+			}
+			throw error;
+		}
+		if (!Array.isArray(answer)) throw new ProviderAccountError('the provider answered no roles');
+		names.push(...parseList({ value: answer, schema: roleSchema }).map((role) => role.name));
+		if (answer.length < ROLES_PAGE_SIZE) {
+			return appRolesOf({ names, roleMap: OIDC_ROLE_MAP }).filter((role) => role !== LINK_ROLE);
+		}
+	}
+	throw new ProviderAccountError('the account holds more roles than can be read');
 }
 
 /** Whether the provider can make a password expire (Logto's password expiration policy). */

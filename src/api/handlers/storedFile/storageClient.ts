@@ -17,15 +17,27 @@ export interface StorageConfig {
 
 /** How long a browser has to start an upload it asked for. */
 const UPLOAD_URL_SECONDS = 15 * 60;
-/** How long a download URL stays valid. */
+/**
+ * How long a download URL of a `cached` file stays valid: the pictures and handouts every reader
+ * of a page sees, which the browser should keep.
+ */
 const DOWNLOAD_URL_SECONDS = 12 * 60 * 60;
 /**
- * How long the same download URL is handed out again. s3mini signs with the current time, so a
- * URL signed per request would differ every time: the browser could never cache the file, and a
- * live query would see changed data on every refetch. A URL handed out stays valid for at least
- * `DOWNLOAD_URL_SECONDS` minus this.
+ * How long the same download URL of a `cached` file is handed out again. s3mini signs with the
+ * current time, so a URL signed per request would differ every time: the browser could never cache
+ * the file, and a live query would see changed data on every refetch. A URL handed out stays valid
+ * for at least `DOWNLOAD_URL_SECONDS` minus this.
  */
 const DOWNLOAD_URL_REUSE_SECONDS = 6 * 60 * 60;
+/**
+ * How long a download URL of a `brief` file stays valid: a person's scanned documents, templates,
+ * resolutions, exports. Signed anew for every reader and every read, so a link copied or kept
+ * stops working soon, and somebody whose access ends loses the file within minutes.
+ */
+const BRIEF_DOWNLOAD_URL_SECONDS = 15 * 60;
+
+/** How a download URL may live: long and shared (`cached`) or short and per read (`brief`). */
+export type DownloadLifetime = 'cached' | 'brief';
 /** Past this many signed URLs, the expired ones are dropped. */
 const MAX_REMEMBERED_DOWNLOADS = 10_000;
 
@@ -70,9 +82,22 @@ export function createStorage(config: StorageConfig) {
 		/**
 		 * A URL that serves the object, named `fileName` if given. Its type is the one the upload
 		 * was signed with. Objects never change (a new upload gets a new key), so the browser may
-		 * keep them as long as the URL is handed out.
+		 * keep a `cached` one as long as the URL is handed out; a `brief` one it may not keep.
 		 */
-		async presignDownload({ key, fileName }: { key: string; fileName?: string }) {
+		async presignDownload({
+			key,
+			fileName,
+			lifetime
+		}: {
+			key: string;
+			fileName?: string;
+			lifetime: DownloadLifetime;
+		}) {
+			if (lifetime === 'brief') {
+				const query: Record<string, string> = { 'response-cache-control': 'private, no-store' };
+				if (fileName) query['response-content-disposition'] = contentDisposition(fileName);
+				return external.getPresignedUrl('GET', key, BRIEF_DOWNLOAD_URL_SECONDS, query);
+			}
 			const now = Date.now();
 			const rememberedAs = `${key}\n${fileName ?? ''}`;
 			const remembered = downloads.get(rememberedAs);

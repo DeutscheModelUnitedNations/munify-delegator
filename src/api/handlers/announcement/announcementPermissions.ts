@@ -9,7 +9,7 @@ import {
 	type RuleArgs
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { callerUserId } from '#api/services/authHelper/utils';
+import { callerUserId, actingUserId } from '#api/services/authHelper/utils';
 import { assertCanClaimFile } from '#api/handlers/storedFile/storedFilePermissions';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
@@ -74,7 +74,7 @@ export async function assertCanCreateAnnouncement({
 }) {
 	await assertTeamPermission({ ctx, conferenceId, permission: 'editConferenceContent' });
 	await assertCanAttach({ ctx, conferenceId, fileIds: attachmentFileIds });
-	return { userId: ctx.mustBeLoggedIn().sub };
+	return { userId: actingUserId(ctx) };
 }
 
 /**
@@ -91,7 +91,7 @@ export async function assertCanEditAnnouncement({
 	id: string;
 	attachmentFileIds?: readonly string[] | null;
 }) {
-	const user = ctx.mustBeLoggedIn();
+	const userId = actingUserId(ctx);
 	const announcement = await db.query.announcement.findFirst({
 		...(await ctx.abilities.announcement.filter('update')).merge({ where: { id } }).query.single,
 		columns: { conferenceId: true },
@@ -104,7 +104,7 @@ export async function assertCanEditAnnouncement({
 		conferenceId: announcement.conferenceId,
 		fileIds: attachmentFileIds?.filter((fileId) => !held.has(fileId))
 	});
-	return { conferenceId: announcement.conferenceId, userId: user.sub };
+	return { conferenceId: announcement.conferenceId, userId };
 }
 
 /**

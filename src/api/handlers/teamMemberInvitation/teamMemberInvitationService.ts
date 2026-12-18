@@ -570,3 +570,9 @@ export async function redeemInvitation({
 	}
 	return 'joined';
 }
+
+/** Whether `email` already has an account, which changes the invitation's copy. */
+export async function accountExistsFor(email: string) {
+	const user = await db.query.user.findFirst({ where: { email }, columns: { id: true } });
+	return user !== undefined;
+}

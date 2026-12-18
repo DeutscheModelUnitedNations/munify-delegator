@@ -24,6 +24,8 @@ import { logger } from '#lib/logger';
 import { compileTypst } from '#api/services/typst';
 import { typstBrandingOf } from '#api/services/typstBranding';
 import { paperToTypst } from '#lib/helpers/paperTypst';
+import { context } from '#api/context';
+import { mayPrintPaperOf } from '#api/handlers/paper/paperPermissions';
 
 /**
  * Compiles one account may start in ten minutes. People export a paper or resolution now and then;
@@ -77,7 +79,8 @@ async function paperSource({ paper, dir }: { paper: PaperRequest; dir: string })
 	return paperToTypst({ content: paper.content, meta: paper.meta, branding });
 }
 
-export const POST: RequestHandler = async ({ request, locals }) => {
+export const POST: RequestHandler = async (event) => {
+	const { request, locals } = event;
 	const caller = assertSignedIn(locals);
 	const body = await readBody(request);
 	// Before validating the content: a refused request costs the allowance too
@@ -89,6 +92,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	//  - { resolution, header }                      structured resolution with its emblem
 	const paper = readPaperRequest(body);
 	const header = readHeader(body.header);
+	// the conference's title and logo, like its papers, only for those with a part in it
+	if (
+		paper &&
+		!(await mayPrintPaperOf({ ctx: context(event), conferenceId: paper.conferenceId }))
+	) {
+		throw error(404, 'Conference not found');
+	}
 
 	const release = compileSlots.take();
 	if (!release) throw error(503, 'PDF generation is busy, please try again in a moment');

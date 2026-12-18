@@ -11,7 +11,7 @@ import {
 	hop
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { callerAsThemselves } from '#api/services/authHelper/utils';
+import { callerAsThemselves, callerAsParticipant } from '#api/services/authHelper/utils';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
@@ -70,7 +70,7 @@ export async function assertCanCreatePaymentTransaction({
 	ctx: ApiContext;
 	args: { conferenceId: string; userId: string; paymentFor: readonly string[] };
 }) {
-	const caller = ctx.mustBeLoggedIn().sub;
+	ctx.mustBeLoggedIn();
 
 	if (
 		!(await hasTeamPermission({
@@ -79,6 +79,7 @@ export async function assertCanCreatePaymentTransaction({
 			permission: 'manageParticipants'
 		}))
 	) {
+		const caller = callerAsParticipant(ctx);
 		if (args.userId !== caller) {
 			throw apiError({ code: 'FORBIDDEN', message: m.paymentOnlyOwnName() });
 		}

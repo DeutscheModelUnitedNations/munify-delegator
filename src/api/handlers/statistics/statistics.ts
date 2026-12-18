@@ -1,6 +1,4 @@
-import { db } from '#api/db/db';
 import { schemaBuilder } from '#api/rumble';
-import { assertFindFirstExists } from '@m1212e/rumble';
 import { assertCanReadStatistics } from './statisticsPermissions';
 import type { StatsFilterType } from './statisticsFilters';
 import {
@@ -22,7 +20,12 @@ import {
 	waitingListOf
 } from './statisticsViews';
 import { rolePopularityOf } from './rolePopularity';
-import { statisticsRefreshedAt, statisticsRowsOf, type StatisticsRows } from './statisticsData';
+import {
+	statisticsConferenceOf,
+	statisticsRefreshedAt,
+	statisticsRowsOf,
+	type StatisticsRows
+} from './statisticsData';
 import { zipCoordinates } from './zipCoordinates';
 import { messageStatsType } from './messageTypes';
 import { paymentTransferStatsOf, postalShipmentStatsOf } from './shipmentStats';
@@ -269,12 +272,7 @@ schemaBuilder.queryFields((t) => ({
 		resolve: async (_root, args, ctx) => {
 			await assertCanReadStatistics({ ctx, conferenceId: args.conferenceId });
 
-			const conference = await db.query.conference
-				.findFirst({
-					where: { id: args.conferenceId },
-					columns: { startConference: true, applicationDeadline: true }
-				})
-				.then(assertFindFirstExists);
+			const conference = await statisticsConferenceOf(args.conferenceId);
 
 			return {
 				conferenceId: args.conferenceId,
