@@ -144,7 +144,7 @@ The pool is ordered like this: first the applications marked **Must get a seat**
 
 ### The cards
 
-Each card shows the size, the people (head delegate first), their schools, the rating, previous participations and the wishes. Badges mark a **Part of a split** and a **Single as delegation**, icons the pin, the flag and a note that shows when you hover over it. The wish matching the role the group is on is marked green. If it is on a role it did not wish for, its wishes are yellow with a warning sign, and it is listed first in its role. When you hover over a role (say Algeria), every card on the screen that wished for it stands out, in the pool as in the other roles, and the wish itself is highlighted. The border shows where it stands: red disqualified, yellow flagged, dashed a planned change. The arrow opens the application in the sighting.
+Each card shows the size, the people (head delegate first), their schools, the rating, previous participations and the wishes in the order of the application, numbered (1. is the first wish). Badges mark a **Part of a split** and a **Single as delegation**, icons the pin, the flag and a note that shows when you hover over it. The wish matching the role the group is on is marked green. If it is on a role it did not wish for, its wishes are yellow with a warning sign, and it is listed first in its role. When you hover over a role (say Algeria), every card on the screen that wished for it stands out, in the pool as in the other roles, and the wish itself is highlighted. The border shows where it stands: red disqualified, yellow flagged, dashed a planned change. The arrow opens the application in the sighting.
 
 ### Assigning by hand
 

@@ -89,7 +89,7 @@
 		onSplit: canSplit(group) ? onSplit : undefined,
 		onUndoSplit: group.part ? onUndoSplit : undefined
 	});
-	/** Every wish, the one matching the current role first, then by rank. */
+	/** Every wish in the delegation's order; the one matching the current role is marked. */
 	const wishes = $derived(
 		wishList({
 			wishes: delegation?.appliedForRoles,
@@ -151,6 +151,7 @@
 		<ul class="flex flex-col gap-0.5">
 			{#each wishes as item (item.key)}
 				<li class="flex items-center gap-1 {wishTone(item)}" title={item.name}>
+					<span class="w-3 shrink-0 text-right tabular-nums opacity-70">{item.rank}.</span>
 					{#if item.matches}
 						<i aria-hidden="true" class="ph-duotone ph-check-circle shrink-0"></i>
 					{:else if unwished}

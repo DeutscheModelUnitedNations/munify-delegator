@@ -473,11 +473,11 @@ describe('describeRole and wishRank', () => {
 			]);
 		});
 
-		it('puts the wish matching the role first', () => {
+		it('marks the wish matching the role and keeps the order of the wishes', () => {
 			const nation = wishList({ wishes, target: { roleId: 'nation-fra' }, nationName: name });
 			expect(nation.map((wish) => [wish.key, wish.matches])).toEqual([
-				['nation-fra', true],
 				['nsa-amnesty', false],
+				['nation-fra', true],
 				['nameless', false]
 			]);
 			const nsa = wishList({ wishes, target: { roleId: 'nsa-amnesty' }, nationName: name });
