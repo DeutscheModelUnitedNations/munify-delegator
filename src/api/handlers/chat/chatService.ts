@@ -371,7 +371,6 @@ export async function openTeamChat({
 	});
 }
 
-/** Whether an inbox is the one a chat names: by its kind, its committee or role and its trusted person. */
 /**
  * The people of the conference somebody may open a direct chat with (`chatContacts`), once the
  * roles are released: for a participant (`participantId`) everybody else seated, while the
@@ -468,6 +467,7 @@ export async function withTeamChats({
 	}));
 }
 
+/** Whether an inbox is the one a chat names: by its kind, its committee or role and its trusted person. */
 export function sameInbox({
 	option,
 	wanted

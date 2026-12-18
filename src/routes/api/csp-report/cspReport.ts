@@ -10,6 +10,27 @@ import { z } from 'zod';
 /** A report larger than this is no browser's. */
 export const MAX_REPORT_BYTES = 16_000;
 
+/** Whether a request announces a body larger than a report (`content-length`), before reading it. */
+export function announcesTooLarge(contentLength: string | null) {
+	const length = Number(contentLength);
+	return Number.isFinite(length) && length > MAX_REPORT_BYTES;
+}
+
+/**
+ * The violations a report's raw body names, or the status refusing it: 413 for more than a report
+ * holds, 400 for no JSON.
+ */
+export function readReport(raw: string): { violations: CspViolation[] } | { status: 400 | 413 } {
+	if (raw.length > MAX_REPORT_BYTES) return { status: 413 };
+	let body: unknown;
+	try {
+		body = JSON.parse(raw);
+	} catch {
+		return { status: 400 };
+	}
+	return { violations: violationsOf(body) };
+}
+
 const text = z.string().max(2_000).optional().catch(undefined);
 
 const legacyReport = z.object({

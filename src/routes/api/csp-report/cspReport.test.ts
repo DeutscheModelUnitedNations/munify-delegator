@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { createViolationFilter, violationsOf } from './cspReport';
+import {
+	announcesTooLarge,
+	createViolationFilter,
+	MAX_REPORT_BYTES,
+	readReport,
+	violationsOf
+} from './cspReport';
 
 describe('violationsOf', () => {
 	test('reads a report-uri report, keeping no query or path of what was blocked', () => {
@@ -60,5 +66,30 @@ describe('createViolationFilter', () => {
 		const isNew = createViolationFilter({ windowMs: 1000, limit: 1, now: () => 0 });
 		expect(isNew(violation)).toBe(true);
 		expect(isNew({ ...violation, blocked: 'https://y.example' })).toBe(false);
+	});
+});
+
+describe('announcesTooLarge and readReport', () => {
+	test('refuses a body announced or found larger than a report', () => {
+		expect(announcesTooLarge(String(MAX_REPORT_BYTES + 1))).toBe(true);
+		expect(announcesTooLarge(String(MAX_REPORT_BYTES))).toBe(false);
+		expect(announcesTooLarge(null)).toBe(false);
+		expect(announcesTooLarge('not a number')).toBe(false);
+		expect(readReport('x'.repeat(MAX_REPORT_BYTES + 1))).toEqual({ status: 413 });
+	});
+
+	test('refuses what is no JSON, and reads the violations of a report', () => {
+		expect(readReport('{')).toEqual({ status: 400 });
+		expect(readReport('{}')).toEqual({ violations: [] });
+		const report = readReport(
+			JSON.stringify({
+				'csp-report': {
+					'document-uri': 'https://example.org/a?token=secret',
+					'effective-directive': 'script-src-elem',
+					'blocked-uri': 'inline'
+				}
+			})
+		);
+		expect('violations' in report && report.violations).toHaveLength(1);
 	});
 });
