@@ -291,7 +291,29 @@ const EXTENSION_API_FAILURE = /^(?:Invalid call to \w+\.\w+\(\)\.|Extension cont
  */
 function isForeignRejection({ error, event }: { error: unknown; event: StackEvent }) {
 	if (typeof error === 'string') return FOREIGN_REJECTION.test(error);
-	return error instanceof Error && EXTENSION_API_FAILURE.test(error.message) && !hasAppFrame(event);
+	const foreign = errorParts(error);
+	return (
+		foreign !== undefined && EXTENSION_API_FAILURE.test(foreign.message) && !hasAppFrame(event)
+	);
+}
+
+/**
+ * The name and message of an error, also of one made in another realm (an extension's content
+ * script, an iframe, a Firefox Xray wrapper), which is no `instanceof` the page's `Error` (#886).
+ * Recognised as Sentry does, by its `[object Error]` tag, so whatever Sentry reports as an error is
+ * one here. `undefined` for anything else, or when reading it throws (a getter, a proxy trap).
+ */
+export function errorParts(error: unknown): { name: string; message: string } | undefined {
+	if (typeof error !== 'object' || error === null) return undefined;
+	try {
+		if (!(error instanceof Error) && Object.prototype.toString.call(error) !== '[object Error]')
+			return undefined;
+		const name: unknown = Reflect.get(error, 'name');
+		const message: unknown = Reflect.get(error, 'message');
+		return typeof name === 'string' && typeof message === 'string' ? { name, message } : undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 /** Whether any frame of an event's stack lies in the app's scripts (`APP_SCRIPT`). */
@@ -311,15 +333,16 @@ function hasAppFrame(event: StackEvent) {
 const MINIFIED_NAME = /^[A-Za-z_$][\w$]?(?:`\w+)?$/;
 
 /**
- * Whether an error is a plain `Error` whose message is only a minified name (`MINIFIED_NAME`) and
+ * Whether an error (of any realm, `errorParts`) is a plain `Error` whose message is only a minified name (`MINIFIED_NAME`) and
  * whose event has no frame in the app's scripts: no stack at all, native code or the page's inline
  * scripts. Nothing in it can be acted on.
  */
 function isMinifiedForeignError({ error, event }: { error: unknown; event: StackEvent }) {
+	const foreign = errorParts(error);
 	return (
-		error instanceof Error &&
-		error.name === 'Error' &&
-		MINIFIED_NAME.test(error.message) &&
+		foreign !== undefined &&
+		foreign.name === 'Error' &&
+		MINIFIED_NAME.test(foreign.message) &&
 		!hasAppFrame(event)
 	);
 }
