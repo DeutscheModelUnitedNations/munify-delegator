@@ -25,7 +25,7 @@
 		/** Whether the application deadline has passed and the team is selecting. */
 		selectionInProgress: boolean;
 		/** The application the selection screen reports on. */
-		application: ComponentProps<typeof SelectionPendingStage>;
+		application: Omit<ComponentProps<typeof SelectionPendingStage>, 'conferenceId'>;
 		/** Whether the participant was given a role. */
 		accepted: boolean;
 		status: MyConferenceParticipation['participantStatus'] | null;
@@ -55,17 +55,20 @@
 	}: Props = $props();
 
 	let isPreparing = $derived(conferenceState === 'PREPARATION' || conferenceState === 'ACTIVE');
+	// The waiting list only takes entries during the preparation (`waitingListOpen`).
+	let waitingListOpen = $derived(conferenceState === 'PREPARATION');
 </script>
 
 {#if selectionInProgress}
-	<SelectionPendingStage {...application} />
+	<SelectionPendingStage {conferenceId} {...application} />
 {:else if conferenceState === 'PARTICIPANT_REGISTRATION'}
 	{@render registration()}
 {:else if !assignmentReleased}
 	<AssignmentPending />
 {:else if !accepted}
-	<!-- A place can only still be handed out while the conference is running. -->
-	<ApplicationRejected conferenceIdForWaitingListLink={isPreparing ? conferenceId : undefined} />
+	<ApplicationRejected
+		conferenceIdForWaitingListLink={waitingListOpen ? conferenceId : undefined}
+	/>
 {:else if isPreparing}
 	<ConferenceStatusWidget {conferenceId} {status} ofAgeAtConference={ofAge} surveyUserId={userId} />
 	<ChaseCard {conferenceId} {userId} />

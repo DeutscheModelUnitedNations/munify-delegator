@@ -6,13 +6,18 @@ import { apiError } from '#api/services/errors';
 import { assertFirstEntryExists } from '@m1212e/rumble';
 import { waitingListEntryPubsub } from '#api/pubsub';
 import { resolveSchoolChoice, type SchoolChoice } from '#api/handlers/school/schoolService';
+import { waitingListOpen } from '#lib/helpers/applicationReadiness';
 
 /**
- * Refuses (CONFLICT) a waiting list entry the conference cannot take: the waiting list is only open during
- * preparation, and it is for people without a place, so an applicant who was given a role cannot
- * join it. Rejected applicants keep their registration and are sent here (`ApplicationRejected`),
- * so a registration alone does not count. Until the assignment is released nobody knows whether
- * they have a place, and refusing only those who do would tell them, so every applicant waits.
+ * Refuses (CONFLICT) a waiting list entry the conference cannot take. The waiting list opens once the
+ * conference stops taking applications and stays open through the preparation (`waitingListOpen`),
+ * and it is for people without a place, so an applicant who was given a role cannot join it.
+ * Rejected applicants keep their registration and are sent here (`ApplicationRejected`), so a
+ * registration alone does not count. Until the assignment is released nobody who sent an
+ * application knows whether they have a place, and refusing only those who do would tell them, so
+ * every applicant waits for the release - which only reaches them from the preparation on, the
+ * registration stage shows the selection whatever the team released. A registration that was never
+ * sent takes no part in the assignment (`applyDraft` seats sent ones only), so it waits for nothing.
  */
 async function assertWaitingListOpenFor({
 	conferenceId,
@@ -27,35 +32,62 @@ async function assertWaitingListOpenFor({
 	const [conference, existing, singleParticipant, delegationMember] = await Promise.all([
 		db.query.conference.findFirst({
 			where: { id: conferenceId },
-			columns: { state: true, assignmentReleased: true }
+			columns: {
+				state: true,
+				assignmentReleased: true,
+				applicationDeadline: true,
+				registrationDeadlineGracePeriodMinutes: true
+			}
 		}),
 		db.query.waitingListEntry.findFirst({ where, columns: { id: true } }),
 		db.query.singleParticipant.findFirst({
 			where: registration,
-			columns: { assignedRoleId: true }
+			columns: { assignedRoleId: true, applied: true }
 		}),
 		db.query.delegationMember.findFirst({
 			where: registration,
 			columns: { id: true },
-			with: { delegation: { columns: { assignedRoleId: true } } }
+			with: { delegation: { columns: { assignedRoleId: true, applied: true } } }
 		})
 	]);
 
 	if (!conference) throw apiError({ code: 'NOT_FOUND', message: m.conferenceNotFound() });
-	if (conference.state !== 'PREPARATION') {
-		throw apiError({ code: 'CONFLICT', message: m.waitingListNotOpen() });
-	}
-	if (existing) throw apiError({ code: 'CONFLICT', message: m.waitingListAlreadyOn() });
+	const refusal = waitingListRefusal({
+		conference,
+		alreadyOnList: !!existing,
+		registrations: [singleParticipant, delegationMember?.delegation].filter(
+			(registration) => registration !== undefined
+		)
+	});
+	if (refusal) throw apiError({ code: 'CONFLICT', message: refusal() });
+}
 
-	const registrations = [singleParticipant, delegationMember?.delegation].filter(
-		(registration) => registration !== undefined
-	);
-	if (registrations.length === 0) return;
-	if (!conference.assignmentReleased) {
-		throw apiError({ code: 'CONFLICT', message: m.waitingListAfterAssignmentRelease() });
+/**
+ * Why the conference's waiting list does not take the caller, as the message to refuse them with,
+ * or undefined when it does (see `assertWaitingListOpenFor`). `now` is a timestamp in milliseconds.
+ */
+export function waitingListRefusal({
+	conference,
+	alreadyOnList,
+	registrations,
+	now = Date.now()
+}: {
+	conference: Parameters<typeof waitingListOpen>[0]['conference'] & {
+		assignmentReleased: boolean;
+	};
+	alreadyOnList: boolean;
+	/** The caller's single participant registration and delegation, if any. */
+	registrations: { assignedRoleId: string | null; applied: boolean }[];
+	now?: number;
+}): (() => string) | undefined {
+	if (!waitingListOpen({ conference, now })) return m.waitingListNotOpen;
+	if (alreadyOnList) return m.waitingListAlreadyOn;
+	const outcomeShown = conference.state === 'PREPARATION' && conference.assignmentReleased;
+	if (registrations.some((registration) => registration.applied) && !outcomeShown) {
+		return m.waitingListAfterAssignmentRelease;
 	}
-	if (registrations.some(holdsRole))
-		throw apiError({ code: 'CONFLICT', message: m.waitingListAlreadyAccepted() });
+	if (registrations.some(holdsRole)) return m.waitingListAlreadyAccepted;
+	return undefined;
 }
 
 /** Whether a single participant was given a role, or a delegation a nation or non-state actor. */

@@ -267,7 +267,7 @@ What you change here applies at once. Participants only see role and committee o
 
 ## The waiting list {#waiting-list}
 
-People put themselves on the waiting list while the conference is in **Preparation Phase** ([what it looks like for them](../participant/registration#the-waiting-list)). Someone who applied can do so only once the assignment is released and they got no seat. Someone with a seat cannot sign up. Everyone waiting gets a confirmation email once that kind is sent.
+People put themselves on the waiting list once the application period and its grace period are over, until the end of the **Preparation Phase** ([what it looks like for them](../participant/registration#the-waiting-list)). Someone who started an application but never sent it can do so right away. Someone who applied can do so only in the **Preparation Phase**, once the assignment is released and they got no seat. Someone with a seat cannot sign up. Everyone waiting gets a confirmation email once that kind is sent.
 
 ### The table
 

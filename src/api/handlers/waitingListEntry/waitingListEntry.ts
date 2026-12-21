@@ -31,7 +31,7 @@ async function readableEntry({ ctx, id }: { ctx: ApiContext; id: string }) {
 schemaBuilder.mutationFields((t) => ({
 	createWaitingListEntry: t.drizzleField({
 		description:
-			"Puts the caller on the conference's waiting list. CONFLICT unless the conference is in preparation, the caller is not on it yet, and, having applied, the assignment is released and gave them no role.",
+			"Puts the caller on the conference's waiting list. CONFLICT unless the list is open (once the registration stage stops taking applications, through the preparation), the caller is not on it yet, and, having sent an application, the conference is in preparation with the assignment released and gave them no role.",
 		type: WaitingListEntryRef,
 		args: {
 			conferenceId: t.arg.id({ required: true }),

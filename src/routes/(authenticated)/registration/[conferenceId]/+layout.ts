@@ -24,10 +24,7 @@ export const load: LayoutLoad = async (event) => {
 	const { conferenceId } = event.params;
 	const conference = await registrationConference(conferenceId);
 	const target = registrationRedirect({
-		status: getRegistrationStatus({
-			conferenceState: conference.state,
-			applicationDeadline: new Date(conference.applicationDeadline)
-		}),
+		status: getRegistrationStatus({ conference }),
 		pathname: event.url.pathname,
 		conferenceId
 	});
