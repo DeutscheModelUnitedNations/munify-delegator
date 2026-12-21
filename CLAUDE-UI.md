@@ -1072,6 +1072,9 @@ duotone from `@phosphor-icons/web`; names are Phosphor's (`@phosphor-icons/core`
 - Icons stored in the DB (`conferenceRole.icon`, `calendarEntry.icon`) are bare Phosphor names; the
   API refuses others (`iconArgSchema`, `#api/services/iconName`). Pick them with `IconPicker`
   (`#lib/components/IconPicker.svelte`, searches the catalogue).
+- **"More actions" menus** (the kebab button at a row's end, a card's or a chat's extra actions) show
+  `MoreActionsIcon` (`#lib/components/MoreActionsIcon.svelte`, three round dots sized by the font
+  size), never `ph-dots-three-vertical` (duotone puts it in a grey box; `icons.test.ts` refuses it).
 - Glyphs are square: no fixed-width class; set a width (`w-5 text-center`) only where a column of
   icons must line up.
 

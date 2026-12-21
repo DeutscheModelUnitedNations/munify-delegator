@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MoreActionsIcon from '#lib/components/MoreActionsIcon.svelte';
 	import { toast } from 'svelte-sonner';
 	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
@@ -375,7 +376,7 @@
 				aria-label={m.announcementMoreActions({ title: view.title })}
 				data-testid="announcement-more"
 			>
-				<i aria-hidden="true" class="ph-duotone ph-dots-three-vertical text-lg"></i>
+				<MoreActionsIcon class="text-lg" />
 			</button>
 			<ul
 				class="menu dropdown-content bg-base-100 rounded-box border-base-300 z-10 w-56 border p-2 shadow-lg"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MoreActionsIcon from '#lib/components/MoreActionsIcon.svelte';
 	import { logger } from '#lib/logger';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -201,7 +202,7 @@
 		aria-label={m.userCardMoreActions()}
 		title={m.userCardMoreActions()}
 	>
-		<i aria-hidden="true" class="ph-duotone ph-dots-three-vertical"></i>
+		<MoreActionsIcon />
 	</summary>
 	<ul
 		class="dropdown-content menu bg-base-100 rounded-box border-base-300 z-20 mt-1 w-64 border p-2 shadow-lg"
