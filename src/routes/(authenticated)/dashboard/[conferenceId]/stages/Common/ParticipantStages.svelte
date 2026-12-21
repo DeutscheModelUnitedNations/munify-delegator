@@ -25,7 +25,7 @@
 		/** Whether the application deadline has passed and the team is selecting. */
 		selectionInProgress: boolean;
 		/** The application the selection screen reports on. */
-		application: Omit<ComponentProps<typeof SelectionPendingStage>, 'conferenceId'>;
+		application: Omit<ComponentProps<typeof SelectionPendingStage>, 'conferenceId' | 'userId'>;
 		/** Whether the participant was given a role. */
 		accepted: boolean;
 		status: MyConferenceParticipation['participantStatus'] | null;
@@ -60,7 +60,7 @@
 </script>
 
 {#if selectionInProgress}
-	<SelectionPendingStage {conferenceId} {...application} />
+	<SelectionPendingStage {conferenceId} {userId} {...application} />
 {:else if conferenceState === 'PARTICIPANT_REGISTRATION'}
 	{@render registration()}
 {:else if !assignmentReleased}
