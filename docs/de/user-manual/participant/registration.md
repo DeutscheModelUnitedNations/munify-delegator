@@ -15,7 +15,7 @@ Du bewirbst dich direkt auf dem Dashboard der Konferenz. Dort steht ein einziges
 - **Sprache der Konferenz:** Über dem Formular steht, in welcher Sprache die Konferenz stattfindet, zum Beispiel **Die Konferenz findet auf Deutsch statt**. Debatten, Reden und Papiere sind in dieser Sprache. Bewirb dich nur, wenn du sie sicher genug sprichst.
 - **Alter:** Jede Konferenz kann Altersgrenzen haben, gemessen am ersten Konferenztag. Passt dein Alter nicht hinein, zeigt das Formular **Hinweis zum Alter**. Als Delegationsmitglied oder Einzelperson lässt sich deine Bewerbung dann nicht abschicken. Bist du zu alt zum Teilnehmen, aber alt genug zum Betreuen, wechselst du mit **Als Betreuer\*in bewerben** direkt zur Anmeldung als Betreuung. Bei Fragen zu den Grenzen hilft dir das Team.
 
-Das Bewerbungsformular siehst du nur, solange du in der Konferenz noch keine Rolle hast und die Bewerbung offen ist. Sonst zeigt dir das Dashboard **Du nimmst nicht teil** und sagt dir, ob die Bewerbung noch nicht geöffnet oder schon geschlossen ist. Ist die Konferenz schon **In Vorbereitung**, steht dort stattdessen **Jetzt auf Warteliste eintragen** (siehe [Die Warteliste](#the-waiting-list)).
+Das Bewerbungsformular siehst du nur, solange du in der Konferenz noch keine Rolle hast und die Bewerbung offen ist. Sonst zeigt dir das Dashboard **Du nimmst nicht teil** und sagt dir, ob die Bewerbung noch nicht geöffnet oder schon geschlossen ist. Ist die Bewerbungsphase schon vorbei, steht dort stattdessen **Jetzt auf Warteliste eintragen** (siehe [Die Warteliste](#the-waiting-list)).
 
 ## Wähle, wie du teilnimmst {#choosing-how-to-take-part}
 
@@ -135,9 +135,10 @@ Eine Verbindung kann nur die Teilnehmendenbetreuung wieder lösen, und die Betre
 
 ## Die Warteliste {#the-waiting-list}
 
-Die Warteliste ist offen, solange die Konferenz **In Vorbereitung** ist. Dann findest du auf dem Dashboard der Konferenz **Jetzt auf Warteliste eintragen**:
+Die Warteliste öffnet kurz nach dem Bewerbungsschluss von selbst und bleibt offen, solange die Konferenz **In Vorbereitung** ist. Dann findest du auf dem Dashboard der Konferenz **Jetzt auf Warteliste eintragen**:
 
 - wenn du in der Konferenz noch keine Rolle hast, unter **Du nimmst nicht teil**,
+- wenn du eine Bewerbung angefangen, aber nicht abgeschickt hast, unter **Bewerbung nicht abgeschlossen**, gleich nach dem Bewerbungsschluss,
 - wenn du dich beworben und keinen Platz bekommen hast, unter **Bewerbung nicht erfolgreich**, sobald das Team die Zuteilung veröffentlicht hat.
 
 So trägst du dich ein:
@@ -152,9 +153,9 @@ Die Plätze von der Warteliste vergibt die Teilnehmendenbetreuung nach dem Windh
 
 DELEGATOR lehnt einen Eintrag ab, wenn
 
-- die Konferenz nicht in Vorbereitung ist (**Die Warteliste dieser Konferenz ist nicht geöffnet.**),
+- die Bewerbungsphase noch läuft oder die Konferenz schon begonnen hat (**Die Warteliste dieser Konferenz ist nicht geöffnet.**),
 - du schon eingetragen bist (**Du stehst bereits auf der Warteliste dieser Konferenz.**),
-- du dich beworben hast und die Zuteilung noch nicht veröffentlicht ist (**Du kannst der Warteliste beitreten, sobald die Zuteilung veröffentlicht ist.**),
+- du deine Bewerbung abgeschickt hast und die Zuteilung noch nicht veröffentlicht ist (**Du kannst der Warteliste beitreten, sobald die Zuteilung veröffentlicht ist.**),
 - du schon einen Platz hast (**Du hast bereits einen Platz auf dieser Konferenz und kannst der Warteliste nicht beitreten.**).
 
 ## Eine Bewerbung zurückziehen {#withdrawing-an-application}

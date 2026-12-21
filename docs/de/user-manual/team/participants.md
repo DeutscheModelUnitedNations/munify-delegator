@@ -267,7 +267,7 @@ Was du hier änderst, gilt sofort. Teilnehmende sehen Rolle und Gremium aber ers
 
 ## Die Warteliste {#waiting-list}
 
-Auf die Warteliste tragen sich Personen selbst ein, wenn die Konferenz in der **Vorbereitung** ist ([so sieht es für sie aus](../participant/registration#the-waiting-list)). Wer sich beworben hat, kann das erst, wenn die Zuteilung freigegeben ist und die Person keinen Platz bekommen hat. Wer einen Platz hat, kann sich nicht eintragen. Jede Person, die wartet, bekommt eine Bestätigung per E-Mail, sobald diese Art verschickt wird.
+Auf die Warteliste tragen sich Personen selbst ein, sobald die Bewerbungsphase samt Kulanzzeitraum vorbei ist, und bis zum Ende der **Vorbereitung** ([so sieht es für sie aus](../participant/registration#the-waiting-list)). Wer eine Bewerbung angefangen, aber nicht abgeschickt hat, kann das sofort. Wer sich beworben hat, kann das erst in der **Vorbereitung**, wenn die Zuteilung freigegeben ist und die Person keinen Platz bekommen hat. Wer einen Platz hat, kann sich nicht eintragen. Jede Person, die wartet, bekommt eine Bestätigung per E-Mail, sobald diese Art verschickt wird.
 
 ### Die Tabelle
 

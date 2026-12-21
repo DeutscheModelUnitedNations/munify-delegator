@@ -15,7 +15,7 @@ You apply right on the conference's dashboard. It holds a single form that takes
 - **Conference language:** Above the form it says which language the conference is held in, for example **The conference is held in German**. Debates, speeches and papers are in that language. Only apply if you speak it well enough.
 - **Age:** A conference can have age limits, measured on its first day. If your age does not fit, the form shows **About your age**. As a delegation member or single participant your application then cannot be sent. If you are too old to take part but old enough to supervise, **Apply as a supervisor** switches you straight to signing up as a supervisor. If you have questions about the limits, the team will help.
 
-You only see the application form while you have no part in the conference and registration is open. Otherwise the dashboard shows **You are not taking part** and tells you whether registration has not opened yet or is already closed. If the conference is already **In preparation**, it offers **Join the waiting list now** instead (see [The waiting list](#the-waiting-list)).
+You only see the application form while you have no part in the conference and registration is open. Otherwise the dashboard shows **You are not taking part** and tells you whether registration has not opened yet or is already closed. Once the application period is over, it offers **Join the waiting list now** instead (see [The waiting list](#the-waiting-list)).
 
 ## Choosing how to take part {#choosing-how-to-take-part}
 
@@ -135,9 +135,10 @@ Only participant care can undo a connection, and once connected the supervisor s
 
 ## The waiting list {#the-waiting-list}
 
-The waiting list is open while the conference is **In preparation**. The conference's dashboard then offers **Join the waiting list now**:
+The waiting list opens on its own shortly after the application deadline and stays open while the conference is **In preparation**. The conference's dashboard then offers **Join the waiting list now**:
 
 - if you have no part in the conference yet, under **You are not taking part**,
+- if you started an application but did not send it, under **Application not completed**, right after the deadline,
 - if you applied and did not get a seat, under **Application Rejected**, once the team has released the assignment.
 
 To put yourself on it:
@@ -152,9 +153,9 @@ Participant care gives out the seats from the waiting list first come, first ser
 
 DELEGATOR refuses an entry if
 
-- the conference is not in preparation (**The waiting list for this conference is not open.**),
+- the application period is still running or the conference has already started (**The waiting list for this conference is not open.**),
 - you are already on it (**You are already on the waiting list for this conference.**),
-- you applied and the assignment has not been released yet (**You can join the waiting list once the assignment has been released.**),
+- you sent an application and the assignment has not been released yet (**You can join the waiting list once the assignment has been released.**),
 - you already have a seat (**You already have a place at this conference and cannot join the waiting list.**).
 
 ## Withdrawing an application {#withdrawing-an-application}
