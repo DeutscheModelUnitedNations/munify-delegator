@@ -34,4 +34,13 @@ describe('icons', () => {
 		});
 		expect(unhidden, 'add aria-hidden="true" to these icons').toEqual([]);
 	});
+
+	it('show the shared icon on "more actions" menus', () => {
+		// Split so this file does not match itself
+		const kebabGlyph = ['ph-dots', 'three-vertical'].join('-');
+		const kebabs = listFiles(SRC_DIR).flatMap((file) =>
+			readFileSync(file, 'utf8').includes(kebabGlyph) ? [relative(SRC_DIR, file)] : []
+		);
+		expect(kebabs, 'use MoreActionsIcon instead of the Phosphor kebab glyph').toEqual([]);
+	});
 });

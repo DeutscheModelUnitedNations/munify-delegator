@@ -5,6 +5,7 @@
 	participants to participant care.
 -->
 <script lang="ts">
+	import MoreActionsIcon from '#lib/components/MoreActionsIcon.svelte';
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -58,7 +59,7 @@
 		aria-label={m.chatMoreActions()}
 		data-testid="chat-menu"
 	>
-		<i aria-hidden="true" class="ph-duotone ph-dots-three-vertical text-lg"></i>
+		<MoreActionsIcon class="text-lg" />
 	</button>
 	<ul
 		class="menu dropdown-content bg-base-100 rounded-box border-base-300 z-10 w-64 border p-2 shadow-lg"

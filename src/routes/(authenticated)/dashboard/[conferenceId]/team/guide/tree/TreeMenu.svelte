@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MoreActionsIcon from '#lib/components/MoreActionsIcon.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import type { TreeMenuItem } from './treeMenu';
 
@@ -18,7 +19,7 @@
 
 <details class="dropdown dropdown-end shrink-0" bind:open bind:this={menu}>
 	<summary class="btn btn-ghost btn-xs btn-square" aria-label={label}>
-		<i class="ph-duotone ph-dots-three-vertical" aria-hidden="true"></i>
+		<MoreActionsIcon />
 	</summary>
 	<ul
 		class="menu dropdown-content bg-base-100 rounded-box border-base-300 z-30 w-64 border p-1 shadow-lg"
