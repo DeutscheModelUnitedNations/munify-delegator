@@ -80,8 +80,7 @@
 			{#if onWaitingList}
 				<p class="flex items-start gap-3">
 					<i aria-hidden="true" class="ph-duotone ph-check-circle text-success text-2xl"></i>
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted: translation string authored in messages/ -->
-					<span>{@html m.alreadyOnWaitingList()}</span>
+					<span>{m.alreadyOnWaitingList()}</span>
 				</p>
 			{:else}
 				<p>{m.applicationNotCompletedWaitingListText()}</p>
