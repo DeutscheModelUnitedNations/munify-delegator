@@ -1,6 +1,7 @@
 import { CombinedError } from '@urql/core';
 import { isMaskedApiError } from '#lib/api/maskedApiError';
 import { isCodedApiError } from '#lib/api/errorCodes';
+import type { ErrorReport } from '#lib/logger';
 
 /** Why a refusal the API worded for the person (`isCodedApiError`) is not reported. */
 const CODED_API_ERROR = 'The API refused an operation with a coded error';
@@ -72,6 +73,29 @@ export function isHandledPageError(error: unknown) {
 		'message' in error &&
 		typeof error.message === 'string'
 	);
+}
+
+/**
+ * Sends `logger.error` lines (`forwardErrors`) to Sentry: the error a line carries, or else its
+ * message, with the other fields. A line whose data is SvelteKit's error for a failure
+ * `handleError` already dealt with (`isHandledPageError`) is left out: a `<svelte:boundary>` hands
+ * its `onerror` only that stand-in, after `handleError` reported or excused the real error (#890).
+ */
+export function clientErrorSink({
+	captureException,
+	captureMessage
+}: {
+	captureException: (error: Error, context: { extra: Record<string, unknown> }) => unknown;
+	captureMessage: (
+		message: string,
+		context: { level: 'error'; extra: Record<string, unknown> }
+	) => unknown;
+}) {
+	return ({ message, error, fields }: ErrorReport) => {
+		const extra = { ...fields, logMessage: message };
+		if (error) captureException(error, { extra });
+		else if (!isHandledPageError(fields)) captureMessage(message, { level: 'error', extra });
+	};
 }
 
 /**

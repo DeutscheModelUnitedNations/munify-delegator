@@ -1,6 +1,12 @@
 import * as Sentry from '@sentry/sveltekit';
 import { sentryDataCollection } from '#lib/sentryDataCollection';
-import { clientErrorHandler, clientNoiseFilter, probeAsset, releaseState } from '#lib/sentryNoise';
+import {
+	clientErrorHandler,
+	clientErrorSink,
+	clientNoiseFilter,
+	probeAsset,
+	releaseState
+} from '#lib/sentryNoise';
 import { forwardErrors, logger } from '#lib/logger';
 import { isSurfacedRefusal } from '#lib/api/mutationErrorToast';
 import type { HandleClientError } from '@sveltejs/kit/hooks';
@@ -30,11 +36,12 @@ if (!building && PUBLIC_SENTRY_DSN) {
 	});
 
 	// Every `logger.error` in the browser becomes an issue, as on the server.
-	forwardErrors(({ message, error, fields }) => {
-		const extra = { ...fields, logMessage: message };
-		if (error) Sentry.captureException(error, { extra });
-		else Sentry.captureMessage(message, { level: 'error', extra });
-	});
+	forwardErrors(
+		clientErrorSink({
+			captureException: Sentry.captureException,
+			captureMessage: Sentry.captureMessage
+		})
+	);
 }
 
 // A mutation the API refused was toasted already; a caller need not catch it just to stay quiet.

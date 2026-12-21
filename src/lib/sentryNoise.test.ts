@@ -1,8 +1,10 @@
 import { CombinedError } from '@urql/core';
 import { describe, expect, test, vi } from 'vitest';
+import { forwardErrors, logger } from '#lib/logger';
 import {
 	assetUrlOf,
 	clientErrorHandler,
+	clientErrorSink,
 	clientNoiseFilter,
 	isFailedFetch,
 	emptyRejectionShape,
@@ -570,6 +572,44 @@ describe('isHandledPageError', () => {
 		expect(isHandledPageError({ status: '500', message: 'Internal Error' })).toBe(false);
 		expect(isHandledPageError(null)).toBe(false);
 		expect(isHandledPageError('Internal Error')).toBe(false);
+	});
+});
+
+describe('clientErrorSink', () => {
+	function setup() {
+		const captureException = vi.fn();
+		const captureMessage = vi.fn();
+		const stop = forwardErrors(clientErrorSink({ captureException, captureMessage }));
+		return { captureException, captureMessage, stop };
+	}
+
+	test("sends nothing for a boundary's stand-in, handleError had the error (#890)", () => {
+		const { captureException, captureMessage, stop } = setup();
+		logger.error('Failed to load user card tab', { status: 500, message: 'Internal Error' });
+		stop();
+		expect(captureException).not.toHaveBeenCalled();
+		expect(captureMessage).not.toHaveBeenCalled();
+	});
+
+	test('sends the error a line carries, or its message, with the other fields', () => {
+		const { captureException, captureMessage, stop } = setup();
+		const error = new Error('boom');
+		logger.error('Failed to load user card tab', error);
+		logger.error('Saving failed', { err: error, status: 500, message: 'Internal Error' });
+		logger.error('Unexpected answer', { status: 500 });
+		logger.error('Nothing else known');
+		stop();
+		expect(captureException.mock.calls).toEqual([
+			[error, { extra: { logMessage: 'Failed to load user card tab' } }],
+			[error, { extra: { status: 500, message: 'Internal Error', logMessage: 'Saving failed' } }]
+		]);
+		expect(captureMessage.mock.calls).toEqual([
+			[
+				'Unexpected answer',
+				{ level: 'error', extra: { status: 500, logMessage: 'Unexpected answer' } }
+			],
+			['Nothing else known', { level: 'error', extra: { logMessage: 'Nothing else known' } }]
+		]);
 	});
 });
 
