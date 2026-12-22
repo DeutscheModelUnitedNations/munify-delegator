@@ -596,7 +596,9 @@ bun run preview
   `hooks.client.ts`) — use it for failures someone must look at; expected outcomes are `warn`/`info`.
   `graphqlLogger` is kept out of Sentry: resolver errors yoga masks are reported once where they
   are masked (`reportingMaskError`, with cause and field), and pages receiving the masked
-  "Unexpected error." only warn (`isMaskedApiError`). While Postgres cannot be reached, `handleError` reports
+  "Unexpected error." only warn (`isMaskedApiError`). A `<svelte:boundary>`'s
+  `onerror` gets only SvelteKit's stand-in for an error `handleError` already dealt with, so logging
+  it sends nothing (`clientErrorSink`). While Postgres cannot be reached, `handleError` reports
   the first failing request and warns about the rest for five minutes
   (`#api/services/requestFailure`); an outage thrown in a handle is answered 503 by
   `createDatabaseOutageHandle` before `sentryHandle` would report every one. **Never report to Sentry by hand**: only the hooks and
