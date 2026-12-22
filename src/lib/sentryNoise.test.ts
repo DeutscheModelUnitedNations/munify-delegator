@@ -597,6 +597,7 @@ describe('clientErrorSink', () => {
 		logger.error('Failed to load user card tab', error);
 		logger.error('Saving failed', { err: error, status: 500, message: 'Internal Error' });
 		logger.error('Unexpected answer', { status: 500 });
+		logger.error('Write failed', { status: 500, message: 'No answer', detail: 'x' });
 		logger.error('Nothing else known');
 		stop();
 		expect(captureException.mock.calls).toEqual([
@@ -607,6 +608,13 @@ describe('clientErrorSink', () => {
 			[
 				'Unexpected answer',
 				{ level: 'error', extra: { status: 500, logMessage: 'Unexpected answer' } }
+			],
+			[
+				'Write failed',
+				{
+					level: 'error',
+					extra: { status: 500, message: 'No answer', detail: 'x', logMessage: 'Write failed' }
+				}
 			],
 			['Nothing else known', { level: 'error', extra: { logMessage: 'Nothing else known' } }]
 		]);

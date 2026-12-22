@@ -77,8 +77,8 @@ export function isHandledPageError(error: unknown) {
 
 /**
  * Sends `logger.error` lines (`forwardErrors`) to Sentry: the error a line carries, or else its
- * message, with the other fields. A line whose data is SvelteKit's error for a failure
- * `handleError` already dealt with (`isHandledPageError`) is left out: a `<svelte:boundary>` hands
+ * message, with the other fields. A line whose data is only SvelteKit's error for a failure
+ * `handleError` already dealt with (`isHandledPageError`, no field besides) is left out: a `<svelte:boundary>` hands
  * its `onerror` only that stand-in, after `handleError` reported or excused the real error (#890).
  */
 export function clientErrorSink({
@@ -91,10 +91,12 @@ export function clientErrorSink({
 		context: { level: 'error'; extra: Record<string, unknown> }
 	) => unknown;
 }) {
+	const isStandIn = (fields: ErrorReport['fields']) =>
+		isHandledPageError(fields) && Object.keys(fields).length === 2;
 	return ({ message, error, fields }: ErrorReport) => {
 		const extra = { ...fields, logMessage: message };
 		if (error) captureException(error, { extra });
-		else if (!isHandledPageError(fields)) captureMessage(message, { level: 'error', extra });
+		else if (!isStandIn(fields)) captureMessage(message, { level: 'error', extra });
 	};
 }
 
