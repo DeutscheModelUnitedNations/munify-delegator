@@ -1,5 +1,6 @@
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
+import { authorCardFixture } from '../seed/authorCard';
 import {
 	E2E_CONFERENCE_ID,
 	E2E_MGMT_ADMIN_ID,
@@ -71,8 +72,30 @@ test("participant care reads a teammate's login changes without the Login tab", 
 	await expect(history).toBeVisible({ timeout: 15_000 });
 	await expect(card.getByRole('tab', { name: /^\s*login\s*$/i })).toHaveCount(0);
 
+	// they read how to reach a teammate, but not the account, which is left out
+	const person = card.getByRole('complementary');
+	await expect(person.getByText(`${E2E_PAYMENT_ADMIN_ID}@e2e.test`)).toBeVisible();
+	await expect(person.getByText(/^\s*(anmeldename|username)\s*$/i)).toHaveCount(0);
+
 	await history.click();
 	await expect(
 		card.getByRole('heading', { name: /änderungen am login|changes to the login/i })
 	).toBeVisible();
+});
+
+test('the card of a paper author without a registration shows the details without an error', async ({
+	page
+}) => {
+	const { conferenceId, people } = authorCardFixture;
+	await loginAs(page, fixedTestUser(people.care), {
+		startUrl: `/dashboard/${conferenceId}/team/participants?userCard=${people.author}`
+	});
+
+	// Participant care reads the author by name only: neither the email address nor the account
+	const card = page.getByRole('dialog').filter({ has: page.getByRole('tablist') });
+	const person = card.getByRole('complementary');
+	await expect(person.getByText(/^\s*(adresse|address)\s*$/i)).toBeVisible({ timeout: 15_000 });
+	await expect(person.getByText(`${people.author}@e2e.test`)).toHaveCount(0);
+	await expect(person.getByText(/^\s*(anmeldename|username)\s*$/i)).toHaveCount(0);
+	await expect(person.getByRole('alert')).toHaveCount(0);
 });

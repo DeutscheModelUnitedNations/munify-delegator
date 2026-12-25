@@ -13,6 +13,7 @@
 	import AccessCardFact from './AccessCardFact.svelte';
 	import AgeBadge from './AgeBadge.svelte';
 	import AccountFacts from './AccountFacts.svelte';
+	import { fetchReadableEmail } from './readableColumns';
 	import SchoolFact from './SchoolFact.svelte';
 	import SupervisorFact from './SupervisorFact.svelte';
 
@@ -33,15 +34,15 @@
 
 	let { userId, conferenceId, wholePerson, student, participant }: Props = $props();
 
-	// What the reader may not see comes back empty.
-	const [user, me] = $derived(
+	// What the reader may not see comes back empty. That holds for nullable columns only: the others
+	// are left out of this query (`readableColumns`), or masking one would fail all of it.
+	const [user, emails, me] = $derived(
 		await Promise.all([
 			client.liveQuery.user({
 				__args: { id: userId },
 				givenName: true,
 				familyName: true,
 				pronouns: true,
-				email: true,
 				phone: true,
 				emergencyContacts: true,
 				street: true,
@@ -54,9 +55,12 @@
 				gender: true,
 				foodPreference: true
 			}),
+			fetchReadableEmail(userId),
 			getCurrentUser()
 		])
 	);
+
+	const email = $derived(emails.at(0)?.email);
 
 	// `updateUser` changes one's own profile, or anybody's for a system admin; the care team corrects
 	// names and birthdays elsewhere (`updateUsersIdentityInfo`).
@@ -89,7 +93,9 @@
 		href={user.phone ? `tel:${user.phone}` : undefined}
 		matters={wholePerson}
 	/>
-	<Fact label={m.email()} icon="envelope" value={user.email} href="mailto:{user.email}" />
+	{#if email}
+		<Fact label={m.email()} icon="envelope" value={email} href="mailto:{email}" />
+	{/if}
 	<Fact
 		label={m.emergencyContacts()}
 		icon="siren"
@@ -134,11 +140,7 @@
 	/>
 </dl>
 
-<!-- The opt-ins are masked for some readers, and a masked flag fails its whole query -->
-<svelte:boundary>
-	<AccountFacts {userId} />
-	{#snippet failed()}{/snippet}
-</svelte:boundary>
+<AccountFacts {userId} />
 
 {#if canEdit}
 	<button class="btn btn-sm btn-ghost mt-auto w-full" onclick={() => (editing = true)}>
