@@ -45,7 +45,8 @@ export function createDraftAutosave<D extends { savedAt: number }, C>({
 	options: DraftAutosaveOptions<D, C>;
 }) {
 	let showRecoveryModal = $state(false);
-	let savedDraft: D | null = $state(null);
+	// Raw: the draft is only replaced whole, and editors `structuredClone` it, which throws on a proxy
+	let savedDraft = $state.raw<D | null>(null);
 	/** Bumped to remount the editor (`{#key}`) when its content is replaced from outside. */
 	let editorKey = $state(0);
 
