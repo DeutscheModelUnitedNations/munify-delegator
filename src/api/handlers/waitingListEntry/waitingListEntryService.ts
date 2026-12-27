@@ -1,5 +1,5 @@
 import { db, schema, type Transaction } from '#api/db/db';
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
@@ -122,6 +122,47 @@ export async function markSeatedFromWaitingList({
 	if (!entry) return undefined;
 	waitingListEntryPubsub.updated(entry.id);
 	return { schoolId: entry.schoolId };
+}
+
+/**
+ * Whether the entrant of the `waiting_list_entry` row aliased `entry` sent an application to its
+ * conference that was given no place. They kept the deadline, so the team seats them before
+ * everybody who did not (`WAITING_LIST_ORDER`). The application stays where it is: joining the
+ * waiting list takes nothing away, only a seat from it does (`clearParticipation`). An accepted
+ * applicant cannot join (`waitingListRefusal`), so a role here was given by hand after joining, and
+ * that person waits for nothing.
+ */
+export function rejectedApplicationSql(entry: 'w'): SQL {
+	const row = sql.raw(entry);
+	return sql`exists (
+		select 1 from conference_participant cp
+		left join single_participant sp on sp.conference_participant_id = cp.id
+		left join delegation_member dm on dm.conference_participant_id = cp.id
+		left join delegation d on d.id = dm.delegation_id
+		where cp.user_id = ${row}.user_id and cp.conference_id = ${row}.conference_id
+			and (
+				(sp.applied and sp.assigned_role_id is null)
+				or (d.applied and d.assigned_role_id is null)
+			)
+	)`;
+}
+
+/**
+ * The order the team works through the waiting list in: rejected applicants first
+ * (`rejectedApplicationSql`), then everybody else, each first come, first served.
+ */
+export const WAITING_LIST_ORDER = sql`${rejectedApplicationSql('w')} desc, w.created_at, w.id`;
+
+/** Which of the waiting list entries `ids` belong to a rejected applicant (`rejectedApplicationSql`). */
+export async function rejectedApplicationEntries(ids: readonly string[]): Promise<Set<string>> {
+	if (ids.length === 0) return new Set();
+	const result = await db.execute<{ id: string }>(sql`
+		select w.id from waiting_list_entry w
+		where w.id in (${sql.join(
+			ids.map((id) => sql`${id}`),
+			sql`, `
+		)}) and ${rejectedApplicationSql('w')}`);
+	return new Set(result.rows.map((row) => row.id));
 }
 
 /** What an entrant writes about themselves; on an update, a field left out stays as it is. */

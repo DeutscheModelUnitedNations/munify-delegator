@@ -149,7 +149,7 @@ So trägst du dich ein:
 
 Danach bestätigt dir die Seite, dass du auf der Warteliste stehst, und je nach Einstellung der Konferenz bekommst du eine Bestätigung per E-Mail. Deine Angaben änderst du mit demselben Formular. Mit **Von der Warteliste abmelden** gibst du deinen Platz darauf auf, nach einer Rückfrage ist er verloren.
 
-Die Plätze von der Warteliste vergibt die Teilnehmendenbetreuung nach dem Windhundprinzip und meldet sich bei dir, wenn ein Platz frei wird. Bekommst du einen, zeigt dein Dashboard deine neue Rolle, deine Schule von der Warteliste wird übernommen, und je nach Einstellung der Konferenz bekommst du eine E-Mail mit deiner Rolle.
+Hast du dich rechtzeitig beworben und keinen Platz bekommen, bleibt deine Bewerbung bestehen, während du wartest. Die Plätze von der Warteliste gehen zuerst an alle, denen es so geht, weil sie die Frist eingehalten haben, danach an alle anderen, jeweils in der Reihenfolge, in der sie sich eingetragen haben. Wird ein Platz frei, meldet sich die Teilnehmendenbetreuung bei dir. Bekommst du einen, zeigt dein Dashboard deine neue Rolle, deine Schule von der Warteliste wird übernommen, und je nach Einstellung der Konferenz bekommst du eine E-Mail mit deiner Rolle.
 
 DELEGATOR lehnt einen Eintrag ab, wenn
 
@@ -158,7 +158,7 @@ DELEGATOR lehnt einen Eintrag ab, wenn
 - du deine Bewerbung abgeschickt hast und die Zuteilung noch nicht veröffentlicht ist (**Du kannst der Warteliste beitreten, sobald die Zuteilung veröffentlicht ist.**),
 - du schon einen Platz hast (**Du hast bereits einen Platz auf dieser Konferenz und kannst der Warteliste nicht beitreten.**).
 
-Verlängert das Team die Bewerbungsfrist, nachdem die Warteliste schon offen war, kannst du dich nicht gleichzeitig bewerben und auf der Warteliste stehen. Melde dich dann zuerst von der Warteliste ab. Das gilt für alle Mitglieder einer Delegation, die ihre Bewerbung abschicken will (**Wer auf der Warteliste steht, kann sich nicht gleichzeitig bewerben.**).
+Bewerbung und Warteliste gibt es nur in dieser Reihenfolge zusammen: erst bewerben, nach der Absage eintragen. Verlängert das Team die Bewerbungsfrist, nachdem du dich auf die Warteliste gesetzt hast, melde dich zuerst von der Warteliste ab, bevor du dich bewirbst. Bekommst du dann keinen Platz, kannst du dich wieder eintragen und kommst vor allen, die sich nicht rechtzeitig beworben haben. Das gilt für alle Mitglieder einer Delegation, die ihre Bewerbung abschicken will (**Wer auf der Warteliste steht, kann sich nicht gleichzeitig bewerben.**).
 
 ## Eine Bewerbung zurückziehen {#withdrawing-an-application}
 

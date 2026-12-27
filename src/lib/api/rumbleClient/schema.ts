@@ -80757,6 +80757,18 @@ export const schema = {
             "args": []
           },
           {
+            "name": "rejectedApplication",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
             "name": "requests",
             "type": {
               "kind": "SCALAR",

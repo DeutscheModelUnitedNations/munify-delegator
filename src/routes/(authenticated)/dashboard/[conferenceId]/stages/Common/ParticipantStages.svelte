@@ -71,6 +71,7 @@
 {:else if !accepted}
 	<ApplicationRejected
 		conferenceIdForWaitingListLink={waitingListOpen ? conferenceId : undefined}
+		applicationSent={application.applied}
 	/>
 {:else if isPreparing}
 	<ConferenceStatusWidget {conferenceId} {status} ofAgeAtConference={ofAge} surveyUserId={userId} />

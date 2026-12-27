@@ -4,8 +4,9 @@ import { createServerSource } from '#lib/components/dataGrid/serverSource';
 import { toWaitingListRow, waitingListPositions, type WaitingListRow } from './waitingListRows';
 
 /**
- * Each still waiting, visible entry's place on the list: first come, first served. Only the ids
- * are read, so this stays cheap however long the list is.
+ * Each still waiting, visible entry's place on the list: rejected applicants first, each group
+ * first come, first served (`waitingListPositions`). Only the ids and that flag are read, so this
+ * stays cheap however long the list is.
  */
 function fetchWaitingListPositions(conferenceId: string) {
 	return client.liveQuery.waitingListEntries({
@@ -17,11 +18,12 @@ function fetchWaitingListPositions(conferenceId: string) {
 			},
 			orderBy: { createdAt: 'asc', id: 'asc' }
 		},
-		id: true
+		id: true,
+		rejectedApplication: true
 	});
 }
 
-const snapshotWaiting = liveSnapshot<{ id: string }>();
+const snapshotWaiting = liveSnapshot<{ id: string; rejectedApplication: boolean }>();
 
 /**
  * The entries of the ids given, in that order, as table rows: fetched live, built by the reader
@@ -56,7 +58,8 @@ async function rowsFor({
 			requests: true,
 			hidden: true,
 			assignedAt: true,
-			createdAt: true
+			createdAt: true,
+			rejectedApplication: true
 		}),
 		fetchWaitingListPositions(conferenceId)
 	]);

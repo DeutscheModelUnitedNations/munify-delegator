@@ -3,17 +3,23 @@ import { WAITING_LIST_COLUMNS } from '#lib/dataGrid/tables/waitingList';
 import { col, wordsIn, type DataTableSource, type SourceArgs } from '../source';
 import { participationCountJoin } from './participationCount';
 import { selectColumns } from './selectColumns';
+import {
+	rejectedApplicationSql,
+	WAITING_LIST_ORDER
+} from '#api/handlers/waitingListEntry/waitingListEntryService';
 
 /**
  * The waiting list: one row per entry of the conference, seated ones included (`seated`), hidden
- * ones too (`hidden`). An entry's place in the queue counts the visible entries still waiting, first
- * come, first served; seated and hidden entries have none.
+ * ones too (`hidden`). An entry's place in the queue counts the visible entries still waiting:
+ * rejected applicants first, then the others, each first come, first served (`WAITING_LIST_ORDER`);
+ * seated and hidden entries have none.
  */
 const VALUES: Record<string, SQL> = {
 	position: sql`(case when w.assigned_at is null and not w.hidden then
-		row_number() over (partition by (w.assigned_at is null and not w.hidden) order by w.created_at, w.id)
+		row_number() over (partition by (w.assigned_at is null and not w.hidden) order by ${WAITING_LIST_ORDER})
 	end)::int`,
 	createdAt: sql`w.created_at`,
+	rejectedApplication: sql`${rejectedApplicationSql('w')}`,
 	assignedAt: sql`w.assigned_at`,
 	seated: sql`(w.assigned_at is not null)`,
 	family_name: sql`u.family_name`,
@@ -64,5 +70,8 @@ export const waitingListSource: DataTableSource = {
 				col('requests')
 			]
 		}),
-	tieBreak: [{ id: 'createdAt', desc: false }]
+	tieBreak: [
+		{ id: 'rejectedApplication', desc: true },
+		{ id: 'createdAt', desc: false }
+	]
 };

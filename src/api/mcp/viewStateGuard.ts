@@ -74,6 +74,7 @@ export const TABLE_COLUMN_CLASSES: Record<DataTableKey, ColumnClassification> = 
 		visible: [
 			'position',
 			'createdAt',
+			'rejectedApplication',
 			'assignedAt',
 			'seated',
 			'participationCount',

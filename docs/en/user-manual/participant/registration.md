@@ -149,7 +149,7 @@ To put yourself on it:
 
 The page then confirms that you are on the waiting list, and depending on the conference's settings you get a confirmation by email. You change your details with the same form. **Leave the waiting list** gives up your place on it, which is lost once you confirm.
 
-Participant care gives out the seats from the waiting list first come, first served, and contacts you when a seat becomes free. If you get one, your dashboard shows your new role, your school from the waiting list is carried over, and depending on the conference's settings you get an email with your role.
+If you applied in time and got no seat, your application stays as it is while you wait. Seats from the waiting list go first to everyone in that situation, because they kept the deadline, then to everyone else, each in the order they joined. Participant care contacts you when a seat becomes free. If you get one, your dashboard shows your new role, your school from the waiting list is carried over, and depending on the conference's settings you get an email with your role.
 
 DELEGATOR refuses an entry if
 
@@ -158,7 +158,7 @@ DELEGATOR refuses an entry if
 - you sent an application and the assignment has not been released yet (**You can join the waiting list once the assignment has been released.**),
 - you already have a seat (**You already have a place at this conference and cannot join the waiting list.**).
 
-If the team extends the application deadline after the waiting list has opened, you cannot apply and stay on the waiting list at the same time. Leave the waiting list first. This applies to every member of a delegation that wants to send its application (**Someone on the waiting list cannot apply at the same time.**).
+An application and the waiting list only go together in this order: apply first, join the list after the rejection. If the team extends the application deadline after you joined the waiting list, leave the waiting list before you apply. If you then get no seat, you can join again and come before everyone who did not apply in time. This applies to every member of a delegation that wants to send its application (**Someone on the waiting list cannot apply at the same time.**).
 
 ## Withdrawing an application {#withdrawing-an-application}
 

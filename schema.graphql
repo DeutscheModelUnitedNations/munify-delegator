@@ -13673,6 +13673,11 @@ type Waitinglistentry {
   hidden: Boolean!
   id: ID!
   motivation: String!
+
+  """
+  Whether the entrant sent an application to the conference that was given no place. They kept the deadline, so they come first on the list, before everybody who did not; each group first come, first served. The application stays as it is while they wait.
+  """
+  rejectedApplication: Boolean!
   requests: String
 
   """Get the schools related to this waitingListEntry"""

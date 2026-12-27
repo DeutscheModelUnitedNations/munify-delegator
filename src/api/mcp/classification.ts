@@ -142,7 +142,15 @@ const FIELDS: Record<string, TypeClassification> = {
 		redacted: ['experience', 'motivation']
 	},
 	Waitinglistentry: {
-		visible: [...ROW, 'conferenceId', 'userId', 'schoolId', 'assignedAt', 'hidden'],
+		visible: [
+			...ROW,
+			'conferenceId',
+			'userId',
+			'schoolId',
+			'assignedAt',
+			'hidden',
+			'rejectedApplication'
+		],
 		redacted: ['experience', 'motivation', 'requests']
 	},
 	Teammember: { visible: [...ROW, 'conferenceId', 'userId', 'role'] },

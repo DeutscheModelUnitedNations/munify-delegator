@@ -1,5 +1,10 @@
 import type { DevAccountSub } from '../seed-data/devAccounts';
-import { PERSONA_NATION, doneAndPresent, roomyPreferences } from './conference';
+import {
+	PERSONA_NATION,
+	addWaitingListEntry,
+	doneAndPresent,
+	roomyPreferences
+} from './conference';
 import type { ConferenceSeed } from './context';
 import {
 	addAttendance,
@@ -318,6 +323,9 @@ export function addAssignedPersonas(cs: ConferenceSeed) {
 			preferences: cs.customRoleIds.slice(1, 3)
 		}
 	});
+	// Rejected and then waiting, with the application kept: first on the list, ahead of everybody
+	// who missed the deadline. Only where the assignment is released, as the waiting list requires.
+	if (cs.plan.key === 'preparation') addWaitingListEntry({ cs, userId: 'dev-rejected-single' });
 
 	addPersonaSupervisors({
 		cs,

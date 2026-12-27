@@ -35,6 +35,12 @@ export function waitingListColumns() {
 				value: (row) => row.createdAt,
 				text: (row) => dateTime(row.createdAt)
 			},
+			rejectedApplication: {
+				label: m.waitingListRejectedApplication(),
+				group: entry,
+				size: 210,
+				value: (row) => row.rejectedApplication
+			},
 			assignedAt: {
 				label: m.waitingListSeatedAt(),
 				group: entry,
@@ -114,9 +120,12 @@ export function waitingListColumns() {
 	});
 }
 
-/** The table opens on the visible entries still waiting, first come first. */
+/**
+ * The table opens on the visible entries still waiting, in the order they get a seat: rejected
+ * applicants first, each group first come, first served (`position`).
+ */
 export const WAITING_LIST_BASE: BaseView = {
-	sorting: [{ id: 'createdAt', desc: false }],
+	sorting: [{ id: 'position', desc: false }],
 	filter: {
 		type: 'group',
 		op: 'and',

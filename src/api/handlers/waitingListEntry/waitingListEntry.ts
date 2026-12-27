@@ -7,14 +7,36 @@ import {
 	registerWaitingListEntryAbilities
 } from './waitingListEntryPermissions';
 import { waitingListEntryPubsub } from '#api/pubsub';
-import { createWaitingListEntry, updateWaitingListEntry } from './waitingListEntryService';
+import {
+	createWaitingListEntry,
+	rejectedApplicationEntries,
+	updateWaitingListEntry
+} from './waitingListEntryService';
+import { requestBatch } from '#api/services/requestBatch';
 import { deleteIfAllowed } from '#api/services/authHelper/utils';
 import { mcpTool } from '#api/mcp/mcpTool';
 import { refreshCallerAbilities } from '#api/services/authHelper/callerFacts';
 
 registerWaitingListEntryAbilities();
 
-const WaitingListEntryRef = object({ table: 'waitingListEntry' });
+/** Which entries of a request belong to rejected applicants, loaded once for all of them. */
+const rejectedApplicationOf = requestBatch<ApiContext, boolean>(async ({ keys }) => {
+	const rejected = await rejectedApplicationEntries(keys);
+	return new Map(keys.map((id) => [id, rejected.has(id)]));
+});
+
+const WaitingListEntryRef = object({
+	table: 'waitingListEntry',
+	adjust: (t) => ({
+		rejectedApplication: t.field({
+			description:
+				'Whether the entrant sent an application to the conference that was given no place. They kept the deadline, so they come first on the list, before everybody who did not; each group first come, first served. The application stays as it is while they wait.',
+			type: 'Boolean',
+			resolve: async (entry, _args, ctx) =>
+				(await rejectedApplicationOf({ ctx, key: entry.id })) ?? false
+		})
+	})
+});
 query({ table: 'waitingListEntry' });
 countQuery({ table: 'waitingListEntry' });
 

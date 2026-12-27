@@ -95,7 +95,7 @@ Hat das Team die Plätze verteilt, aber noch nicht freigegeben, siehst du **Die 
 
 ### Nicht angenommen {#not-accepted}
 
-Hat deine Bewerbung keinen Platz bekommen, siehst du **Bewerbung nicht erfolgreich**. Solange die Konferenz in Vorbereitung ist, kannst du dich darunter mit **Jetzt auf Warteliste eintragen** auf die Warteliste setzen. Deine bisherige Bewerbung ist verfallen. Die Plätze von dort werden nach dem Windhundprinzip vergeben. Mehr dazu unter [Die Warteliste](./registration#the-waiting-list).
+Hat deine Bewerbung keinen Platz bekommen, siehst du **Bewerbung nicht erfolgreich**. Solange die Konferenz in Vorbereitung ist, kannst du dich darunter mit **Jetzt auf Warteliste eintragen** auf die Warteliste setzen. Deine Bewerbung bleibt dabei bestehen. Weil du dich rechtzeitig beworben hast, kommst du auf der Warteliste vor allen, die die Bewerbungsfrist verpasst haben. Mehr dazu unter [Die Warteliste](./registration#the-waiting-list).
 
 ## In der Vorbereitung {#preparation}
 

@@ -9898,6 +9898,7 @@ export type Waitinglistentry = {
   hidden: Boolean,
   id: ID,
   motivation: String,
+  rejectedApplication: Boolean,
   requests: String | null,
   school: (p?: {
     orderBy?: SchoolOrderInputArgument | null | undefined,

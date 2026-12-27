@@ -95,7 +95,7 @@ When the team has handed out the seats but not released them yet, you see **The 
 
 ### Not accepted {#not-accepted}
 
-If your application did not get a seat, you see **Application Rejected**. While the conference is in preparation, you can put yourself on the waiting list below it with **Join the waiting list now**. Your previous application has expired. Seats from the waiting list are given out first come, first served. More in [The waiting list](./registration#the-waiting-list).
+If your application did not get a seat, you see **Application Rejected**. While the conference is in preparation, you can put yourself on the waiting list below it with **Join the waiting list now**. Your application stays as it is. Because you applied in time, you come before everyone on the waiting list who missed the application deadline. More in [The waiting list](./registration#the-waiting-list).
 
 ## During preparation {#preparation}
 

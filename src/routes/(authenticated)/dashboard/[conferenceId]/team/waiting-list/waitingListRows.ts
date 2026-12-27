@@ -4,6 +4,8 @@ export interface WaitingListRow {
 	id: string;
 	userId: string;
 	createdAt: Date;
+	/** Whether the entrant sent an application that was given no place: they come first. */
+	rejectedApplication: boolean;
 	/** The place on the list among those still waiting; none once seated or hidden. */
 	position: number | undefined;
 	/** When the entrant was given a seat. */
@@ -46,6 +48,7 @@ export interface WaitingListSourceEntry {
 	hidden: boolean;
 	assignedAt?: Maybe<Date | string>;
 	createdAt: Date | string;
+	rejectedApplication: boolean;
 }
 
 function conferenceAge({
@@ -77,6 +80,7 @@ export function toWaitingListRow({
 		id: entry.id,
 		userId: user.id,
 		createdAt: new Date(entry.createdAt),
+		rejectedApplication: entry.rejectedApplication,
 		position: positions.get(entry.id),
 		assignedAt: entry.assignedAt ? new Date(entry.assignedAt) : null,
 		seated: !!entry.assignedAt,
@@ -96,7 +100,17 @@ export function toWaitingListRow({
 	};
 }
 
-/** Places on the list, 1 for the first, from the entries still waiting in list order. */
-export function waitingListPositions(waiting: readonly { id: string }[]) {
-	return new Map(waiting.map((entry, index) => [entry.id, index + 1]));
+/**
+ * Places on the list, 1 for the first, from the entries still waiting, first come first: rejected
+ * applicants keep their order among themselves and come before everybody else, who kept no
+ * deadline (as the table engine's `position`).
+ */
+export function waitingListPositions(
+	waiting: readonly { id: string; rejectedApplication: boolean }[]
+) {
+	const ordered = [
+		...waiting.filter((entry) => entry.rejectedApplication),
+		...waiting.filter((entry) => !entry.rejectedApplication)
+	];
+	return new Map(ordered.map((entry, index) => [entry.id, index + 1]));
 }
