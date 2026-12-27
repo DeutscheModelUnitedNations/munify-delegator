@@ -20,6 +20,9 @@ const VALUES: Record<string, SQL> = {
 	end)::int`,
 	createdAt: sql`w.created_at`,
 	rejectedApplication: sql`${rejectedApplicationSql('w')}`,
+	// the sighting's review, which the table's readers (`manageParticipants`) may read
+	applicationEvaluation: sql`ar.evaluation`,
+	applicationReviewNote: sql`ar.note`,
 	assignedAt: sql`w.assigned_at`,
 	seated: sql`(w.assigned_at is not null)`,
 	family_name: sql`u.family_name`,
@@ -48,6 +51,15 @@ function rows(args: SourceArgs) {
 		join "user" u on u.id = w.user_id
 		join conference c on c.id = w.conference_id
 		left join school sc on sc.id = w.school_id
+		left join lateral (
+			select r.evaluation, r.note
+			from conference_participant cp
+			left join single_participant sp on sp.conference_participant_id = cp.id
+			left join delegation_member dm on dm.conference_participant_id = cp.id
+			join assignment_review r on r.single_participant_id = sp.id or r.delegation_id = dm.delegation_id
+			where cp.user_id = w.user_id and cp.conference_id = w.conference_id
+			limit 1
+		) ar on true
 		${counted ? participationCountJoin(sql`w.user_id`) : sql``}
 		where w.conference_id = ${args.conferenceId}
 	`;
@@ -67,7 +79,8 @@ export const waitingListSource: DataTableSource = {
 				col('school'),
 				col('motivation'),
 				col('experience'),
-				col('requests')
+				col('requests'),
+				col('applicationReviewNote')
 			]
 		}),
 	tieBreak: [

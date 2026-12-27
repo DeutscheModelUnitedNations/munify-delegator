@@ -149,9 +149,10 @@ const FIELDS: Record<string, TypeClassification> = {
 			'schoolId',
 			'assignedAt',
 			'hidden',
-			'rejectedApplication'
+			'rejectedApplication',
+			'applicationEvaluation'
 		],
-		redacted: ['experience', 'motivation', 'requests']
+		redacted: ['experience', 'motivation', 'requests', 'applicationReviewNote']
 	},
 	Teammember: { visible: [...ROW, 'conferenceId', 'userId', 'role'] },
 	Teamfunction: { visible: [...ROW, 'teamMemberId', 'committeeId', 'roleId', 'kind'] },

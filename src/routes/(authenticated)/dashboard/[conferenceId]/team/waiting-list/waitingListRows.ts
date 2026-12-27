@@ -6,6 +6,9 @@ export interface WaitingListRow {
 	createdAt: Date;
 	/** Whether the entrant sent an application that was given no place: they come first. */
 	rejectedApplication: boolean;
+	/** The stars and the note the application got in the sighting, for triaging the list. */
+	applicationEvaluation: number | null;
+	applicationReviewNote: string | null;
 	/** The place on the list among those still waiting; none once seated or hidden. */
 	position: number | undefined;
 	/** When the entrant was given a seat. */
@@ -49,6 +52,8 @@ export interface WaitingListSourceEntry {
 	assignedAt?: Maybe<Date | string>;
 	createdAt: Date | string;
 	rejectedApplication: boolean;
+	applicationEvaluation?: Maybe<number>;
+	applicationReviewNote?: Maybe<string>;
 }
 
 function conferenceAge({
@@ -81,6 +86,8 @@ export function toWaitingListRow({
 		userId: user.id,
 		createdAt: new Date(entry.createdAt),
 		rejectedApplication: entry.rejectedApplication,
+		applicationEvaluation: entry.applicationEvaluation ?? null,
+		applicationReviewNote: entry.applicationReviewNote ?? null,
 		position: positions.get(entry.id),
 		assignedAt: entry.assignedAt ? new Date(entry.assignedAt) : null,
 		seated: !!entry.assignedAt,

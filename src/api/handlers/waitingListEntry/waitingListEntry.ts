@@ -8,6 +8,8 @@ import {
 } from './waitingListEntryPermissions';
 import { waitingListEntryPubsub } from '#api/pubsub';
 import {
+	applicationReviewsOfEntries,
+	type EntrantApplicationReview,
 	createWaitingListEntry,
 	rejectedApplicationEntries,
 	updateWaitingListEntry
@@ -25,6 +27,36 @@ const rejectedApplicationOf = requestBatch<ApiContext, boolean>(async ({ keys })
 	return new Map(keys.map((id) => [id, rejected.has(id)]));
 });
 
+/**
+ * The sighting's review of each entrant's application, where the caller may read it (participant
+ * care of the conference, `assignmentReview`'s read ability): the entrant themselves never sees it.
+ */
+const applicationReviewOf = requestBatch<ApiContext, EntrantApplicationReview | null>(
+	async ({ ctx, keys }) => {
+		const reviews = await applicationReviewsOfEntries(keys);
+		const reviewIds = [...reviews.values()].map((review) => review.reviewId);
+		const readable =
+			reviewIds.length === 0
+				? new Set<string>()
+				: new Set(
+						(
+							await db.query.assignmentReview.findMany({
+								...(await ctx.abilities.assignmentReview.filter('read')).merge({
+									where: { id: { in: reviewIds } }
+								}).query.many,
+								columns: { id: true }
+							})
+						).map((row) => row.id)
+					);
+		return new Map(
+			keys.map((id) => {
+				const review = reviews.get(id);
+				return [id, review && readable.has(review.reviewId) ? review : null];
+			})
+		);
+	}
+);
+
 const WaitingListEntryRef = object({
 	table: 'waitingListEntry',
 	adjust: (t) => ({
@@ -34,6 +66,22 @@ const WaitingListEntryRef = object({
 			type: 'Boolean',
 			resolve: async (entry, _args, ctx) =>
 				(await rejectedApplicationOf({ ctx, key: entry.id })) ?? false
+		}),
+		applicationEvaluation: t.field({
+			description:
+				"The stars the team gave the entrant's application in the sighting, for triaging the waiting list. Null without a rated application or unless the caller is participant care of the conference.",
+			type: 'Float',
+			nullable: true,
+			resolve: async (entry, _args, ctx) =>
+				(await applicationReviewOf({ ctx, key: entry.id }))?.evaluation ?? null
+		}),
+		applicationReviewNote: t.field({
+			description:
+				"The team's note on the entrant's application from the sighting, such as why it got no seat. Null without one or unless the caller is participant care of the conference.",
+			type: 'String',
+			nullable: true,
+			resolve: async (entry, _args, ctx) =>
+				(await applicationReviewOf({ ctx, key: entry.id }))?.note ?? null
 		})
 	})
 });

@@ -23,7 +23,9 @@ const entry: WaitingListSourceEntry = {
 	requests: 'None',
 	hidden: false,
 	createdAt: '2026-01-02T03:04:05.000Z',
-	rejectedApplication: true
+	rejectedApplication: true,
+	applicationEvaluation: 4,
+	applicationReviewNote: 'Strong, no seat left'
 };
 
 const bare: WaitingListSourceEntry = {
@@ -48,6 +50,8 @@ describe('toWaitingListRow', () => {
 			userId: 'u1',
 			createdAt: new Date('2026-01-02T03:04:05.000Z'),
 			rejectedApplication: true,
+			applicationEvaluation: 4,
+			applicationReviewNote: 'Strong, no seat left',
 			position: undefined,
 			assignedAt: null,
 			seated: false,
@@ -103,6 +107,8 @@ describe('toWaitingListRow', () => {
 			motivation: null,
 			experience: null,
 			requests: null,
+			applicationEvaluation: null,
+			applicationReviewNote: null,
 			conferenceAge: undefined,
 			hidden: true
 		});

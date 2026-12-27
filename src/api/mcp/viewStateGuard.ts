@@ -75,6 +75,7 @@ export const TABLE_COLUMN_CLASSES: Record<DataTableKey, ColumnClassification> = 
 			'position',
 			'createdAt',
 			'rejectedApplication',
+			'applicationEvaluation',
 			'assignedAt',
 			'seated',
 			'participationCount',
@@ -91,7 +92,8 @@ export const TABLE_COLUMN_CLASSES: Record<DataTableKey, ColumnClassification> = 
 			'conferenceAge',
 			'motivation',
 			'experience',
-			'requests'
+			'requests',
+			'applicationReviewNote'
 		]
 	},
 	teamMembers: {

@@ -5,6 +5,8 @@ export const WAITING_LIST_COLUMNS = [
 	{ id: 'position', type: 'number', groupable: false },
 	{ id: 'createdAt', type: 'date' },
 	{ id: 'rejectedApplication', type: 'boolean' },
+	{ id: 'applicationEvaluation', type: 'number' },
+	{ id: 'applicationReviewNote', type: 'text', groupable: false },
 	{ id: 'assignedAt', type: 'date' },
 	{ id: 'seated', type: 'boolean' },
 	{ id: 'family_name', type: 'text', groupable: false },

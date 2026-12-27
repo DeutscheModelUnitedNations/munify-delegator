@@ -13663,6 +13663,15 @@ input UserreferenceinpaymenttransactionWhereInputArgument {
 }
 
 type Waitinglistentry {
+  """
+  The stars the team gave the entrant's application in the sighting, for triaging the waiting list. Null without a rated application or unless the caller is participant care of the conference.
+  """
+  applicationEvaluation: Float
+
+  """
+  The team's note on the entrant's application from the sighting, such as why it got no seat. Null without one or unless the caller is participant care of the conference.
+  """
+  applicationReviewNote: String
   assignedAt: DateTime
 
   """Get the conferences related to this waitingListEntry"""

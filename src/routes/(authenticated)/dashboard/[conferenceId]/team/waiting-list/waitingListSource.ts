@@ -59,7 +59,9 @@ async function rowsFor({
 			hidden: true,
 			assignedAt: true,
 			createdAt: true,
-			rejectedApplication: true
+			rejectedApplication: true,
+			applicationEvaluation: true,
+			applicationReviewNote: true
 		}),
 		fetchWaitingListPositions(conferenceId)
 	]);

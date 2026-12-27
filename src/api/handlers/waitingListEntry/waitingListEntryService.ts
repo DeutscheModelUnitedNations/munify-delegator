@@ -165,6 +165,47 @@ export async function rejectedApplicationEntries(ids: readonly string[]): Promis
 	return new Set(result.rows.map((row) => row.id));
 }
 
+/** How the team rated an entrant's application in the sighting (`assignment_review`). */
+export interface EntrantApplicationReview {
+	reviewId: string;
+	evaluation: number | null;
+	note: string | null;
+}
+
+/**
+ * The sighting's review of the application each of the waiting list entries `ids` has in its
+ * conference, by entry id: what the team triaging the list goes by, alongside the order. A person
+ * has one part per conference, so one application and at most one review. Entries without one are
+ * left out. Who may read it is the caller's to decide (`assignmentReview`'s read ability).
+ */
+export async function applicationReviewsOfEntries(
+	ids: readonly string[]
+): Promise<Map<string, EntrantApplicationReview>> {
+	if (ids.length === 0) return new Map();
+	const result = await db.execute<{
+		entry_id: string;
+		review_id: string;
+		evaluation: number | null;
+		note: string | null;
+	}>(sql`
+		select w.id as entry_id, ar.id as review_id, ar.evaluation, ar.note
+		from waiting_list_entry w
+		join conference_participant cp on cp.user_id = w.user_id and cp.conference_id = w.conference_id
+		left join single_participant sp on sp.conference_participant_id = cp.id
+		left join delegation_member dm on dm.conference_participant_id = cp.id
+		join assignment_review ar on ar.single_participant_id = sp.id or ar.delegation_id = dm.delegation_id
+		where w.id in (${sql.join(
+			ids.map((id) => sql`${id}`),
+			sql`, `
+		)})`);
+	return new Map(
+		result.rows.map((row) => [
+			row.entry_id,
+			{ reviewId: row.review_id, evaluation: row.evaluation, note: row.note }
+		])
+	);
+}
+
 /** What an entrant writes about themselves; on an update, a field left out stays as it is. */
 type EntryTexts = {
 	motivation?: string | null;

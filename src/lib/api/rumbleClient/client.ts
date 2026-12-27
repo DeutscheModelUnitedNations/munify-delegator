@@ -9887,6 +9887,8 @@ export type UserreferenceinpaymenttransactionWhereInputArgument = {
 };
 		
 export type Waitinglistentry = {
+  applicationEvaluation: Float | null,
+  applicationReviewNote: String | null,
   assignedAt: DateTime | null,
   conference: (p?: {
     orderBy?: ConferenceOrderInputArgument | null | undefined,
