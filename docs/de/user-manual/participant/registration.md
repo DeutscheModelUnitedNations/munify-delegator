@@ -158,6 +158,8 @@ DELEGATOR lehnt einen Eintrag ab, wenn
 - du deine Bewerbung abgeschickt hast und die Zuteilung noch nicht veröffentlicht ist (**Du kannst der Warteliste beitreten, sobald die Zuteilung veröffentlicht ist.**),
 - du schon einen Platz hast (**Du hast bereits einen Platz auf dieser Konferenz und kannst der Warteliste nicht beitreten.**).
 
+Verlängert das Team die Bewerbungsfrist, nachdem die Warteliste schon offen war, kannst du dich nicht gleichzeitig bewerben und auf der Warteliste stehen. Melde dich dann zuerst von der Warteliste ab. Das gilt für alle Mitglieder einer Delegation, die ihre Bewerbung abschicken will (**Wer auf der Warteliste steht, kann sich nicht gleichzeitig bewerben.**).
+
 ## Eine Bewerbung zurückziehen {#withdrawing-an-application}
 
 Solange eure Bewerbung nicht abgeschlossen ist, kannst du sie unter **Danger Zone** auf dem Dashboard zurückziehen. Jede Aktion fragt vorher nach und führt dich danach zur Übersicht der Konferenzen.

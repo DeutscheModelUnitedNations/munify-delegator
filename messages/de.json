@@ -449,6 +449,7 @@
 	"applicationRejectedText": "Leider konnten wir dich nicht zur Konferenz zulassen. Dafür kann es verschiedene Gründe geben: Entweder deine Bewerbung wurde gar nicht abgeschlossen, es gab zu viele Bewerbungen für die Konferenz oder es hat andere, individuelle Gründe. Bei Fragen wende dich gerne an die Teilnehmendenbetreuung.",
 	"applicationTextTooLong": "Der Text darf höchstens {max} Zeichen lang sein.",
 	"applicationTimeframeClosed": "Der Bewerbungszeitraum ist geschlossen.",
+	"applicationWhileOnWaitingList": "Wer auf der Warteliste steht, kann sich nicht gleichzeitig bewerben. Bitte zuerst von der Warteliste abmelden: {names}.",
 	"applied": "Beworben",
 	"appliedForRoles": "Beworbene Rollen",
 	"applyAsSupervisor": "Anmelden als Betreuer*in",

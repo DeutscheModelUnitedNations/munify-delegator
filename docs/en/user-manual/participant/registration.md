@@ -158,6 +158,8 @@ DELEGATOR refuses an entry if
 - you sent an application and the assignment has not been released yet (**You can join the waiting list once the assignment has been released.**),
 - you already have a seat (**You already have a place at this conference and cannot join the waiting list.**).
 
+If the team extends the application deadline after the waiting list has opened, you cannot apply and stay on the waiting list at the same time. Leave the waiting list first. This applies to every member of a delegation that wants to send its application (**Someone on the waiting list cannot apply at the same time.**).
+
 ## Withdrawing an application {#withdrawing-an-application}
 
 As long as your application is not completed, you can withdraw it under **Danger Zone** on the dashboard. Each action asks first and then takes you to the conference overview.

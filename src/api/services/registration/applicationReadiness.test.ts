@@ -12,7 +12,7 @@ vi.mock('$app/env/public', () => ({
 	PUBLIC_MAX_APPLICATION_TEXT_LENGTH: 1200
 }));
 
-const { assertApplicationReady } = await import('./applicationReadiness');
+const { assertApplicationReady, assertNotOnWaitingList } = await import('./applicationReadiness');
 
 const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
 const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -102,5 +102,47 @@ describe('assertApplicationReady', () => {
 				minRoleApplications: 3
 			})
 		).toThrow();
+	});
+});
+
+describe('assertNotOnWaitingList', () => {
+	/** A reader whose waiting list holds `entries`, recording what it was asked. */
+	function readerWith(entries: { user: { givenName: string; familyName: string } }[]) {
+		const findMany = vi.fn((_query: unknown) =>
+			Promise.resolve(entries.map((entry, index) => ({ id: `e${index}`, ...entry })))
+		);
+		// TYPE-SAFETY-EXCEPTION: a stand-in for the drizzle reader, of which only this query is used
+		const reader = { query: { waitingListEntry: { findMany } } } as unknown as Parameters<
+			typeof assertNotOnWaitingList
+		>[0]['reader'];
+		return { reader, findMany };
+	}
+
+	test('lets people through who do not wait', async () => {
+		const { reader, findMany } = readerWith([]);
+		await expect(
+			assertNotOnWaitingList({ conferenceId: 'c', userIds: ['u1', 'u2'], reader })
+		).resolves.toBeUndefined();
+		expect(findMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: { conferenceId: 'c', userId: { in: ['u1', 'u2'] }, assignedAt: { isNull: true } }
+			})
+		);
+	});
+
+	test('refuses with the names of everyone who waits', async () => {
+		const { reader } = readerWith([
+			{ user: { givenName: 'Ada', familyName: 'Lovelace' } },
+			{ user: { givenName: 'Alan', familyName: 'Turing' } }
+		]);
+		await expect(
+			assertNotOnWaitingList({ conferenceId: 'c', userIds: ['u1', 'u2'], reader })
+		).rejects.toThrow(/Ada Lovelace, Alan Turing/);
+	});
+
+	test('asks nothing for nobody', async () => {
+		const { reader, findMany } = readerWith([]);
+		await assertNotOnWaitingList({ conferenceId: 'c', userIds: [], reader });
+		expect(findMany).not.toHaveBeenCalled();
 	});
 });

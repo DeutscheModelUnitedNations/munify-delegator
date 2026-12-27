@@ -251,3 +251,34 @@ export function assertNoApplicationBlockers(application: ApplicationPeople | und
 		message: m.applicationBlocked({ details: details.join('. ') })
 	});
 }
+
+/**
+ * Refuses (CONFLICT) registering or sending an application for people who wait on the conference's
+ * waiting list. The list opens once applications close (`waitingListOpen`), but the team may move
+ * the deadline later and reopen them: nobody is to stand in the selection and on the list at once,
+ * so they leave the list first. An entry already given a seat does not count. Names who waits.
+ */
+export async function assertNotOnWaitingList({
+	conferenceId,
+	userIds,
+	reader = db
+}: {
+	conferenceId: string;
+	userIds: string[];
+	reader?: Reader;
+}) {
+	if (userIds.length === 0) return;
+	const waiting = await reader.query.waitingListEntry.findMany({
+		where: { conferenceId, userId: { in: userIds }, assignedAt: { isNull: true } },
+		columns: { id: true },
+		with: { user: { columns: { givenName: true, familyName: true } } }
+	});
+	if (waiting.length === 0) return;
+	const names = waiting.map(({ user }) =>
+		formatNames({ givenName: user.givenName, familyName: user.familyName })
+	);
+	throw apiError({
+		code: 'CONFLICT',
+		message: m.applicationWhileOnWaitingList({ names: names.join(', ') })
+	});
+}

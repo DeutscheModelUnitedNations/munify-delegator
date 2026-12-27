@@ -449,6 +449,7 @@
 	"applicationRejectedText": "We are sad to inform you that you cannot participate at this conference. This is either because you did not complete the registration in time, there were too many applications for the conference or due to individual reasons. If you have any questions, please contact the participant care.",
 	"applicationTextTooLong": "The text may be at most {max} characters long.",
 	"applicationTimeframeClosed": "The registration period is closed.",
+	"applicationWhileOnWaitingList": "Someone on the waiting list cannot apply at the same time. Please leave the waiting list first: {names}.",
 	"applied": "Applied",
 	"appliedForRoles": "Applied for Roles",
 	"applyAsSupervisor": "Apply as Supervisor",

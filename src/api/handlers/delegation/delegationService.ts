@@ -14,6 +14,7 @@ import { fetchParticipationsAndTeamMembership } from '#api/services/registration
 import {
 	assertApplicationReady,
 	assertNoApplicationBlockers,
+	assertNotOnWaitingList,
 	assertRegistrationOpen,
 	delegationApplicationPeople
 } from '#api/services/registration/applicationReadiness';
@@ -80,6 +81,7 @@ export async function createDelegationWithHead({
 	args: ApplicationArgs;
 }) {
 	await assertRegistrationOpen(args.conferenceId);
+	await assertNotOnWaitingList({ conferenceId: args.conferenceId, userIds: [userId] });
 	// Refuses if the user already takes part in this conference in any role.
 	await fetchParticipationsAndTeamMembership({
 		conferenceId: args.conferenceId,
@@ -133,7 +135,7 @@ type DelegationToUpdate = Pick<UpdatableDelegation, 'id' | 'experience' | 'motiv
 	members: { id: string; isHeadDelegate: boolean; participant: { userId: string } }[];
 	conference: Pick<
 		UpdatableDelegation['conference'],
-		'state' | 'applicationDeadline' | 'registrationDeadlineGracePeriodMinutes'
+		'id' | 'state' | 'applicationDeadline' | 'registrationDeadlineGracePeriodMinutes'
 	>;
 };
 
@@ -187,11 +189,17 @@ async function setApplied({
 			edits: args,
 			minRoleApplications: MIN_ROLE_APPLICATIONS.delegation
 		});
-		// participant care may send it anyway: the team overrides the plausibility checks
+		// participant care may send it anyway: the team overrides the plausibility checks, and
+		// decides itself about members who also wait on the waiting list
 		if (!byParticipantCare) {
 			assertNoApplicationBlockers(
 				await delegationApplicationPeople({ delegationId: delegation.id, reader: tx })
 			);
+			await assertNotOnWaitingList({
+				conferenceId: delegation.conference.id,
+				userIds: delegation.members.map((member) => member.participant.userId),
+				reader: tx
+			});
 		}
 	}
 
