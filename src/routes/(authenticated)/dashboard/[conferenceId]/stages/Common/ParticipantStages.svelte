@@ -63,6 +63,9 @@
 	<SelectionPendingStage {conferenceId} {userId} {...application} />
 {:else if conferenceState === 'PARTICIPANT_REGISTRATION'}
 	{@render registration()}
+{:else if !assignmentReleased && !application.applied && waitingListOpen}
+	<!-- An application never sent waits for no assignment: the waiting list takes them already. -->
+	<SelectionPendingStage {conferenceId} {userId} {...application} />
 {:else if !assignmentReleased}
 	<AssignmentPending />
 {:else if !accepted}

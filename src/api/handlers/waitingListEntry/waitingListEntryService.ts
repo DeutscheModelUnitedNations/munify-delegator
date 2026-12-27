@@ -17,7 +17,8 @@ import { waitingListOpen } from '#lib/helpers/applicationReadiness';
  * application knows whether they have a place, and refusing only those who do would tell them, so
  * every applicant waits for the release - which only reaches them from the preparation on, the
  * registration stage shows the selection whatever the team released. A registration that was never
- * sent takes no part in the assignment (`applyDraft` seats sent ones only), so it waits for nothing.
+ * sent takes no part in the assignment (`applyDraft` seats sent ones only), so it waits for nothing,
+ * unless the team gave it a role by hand, which stays as secret until the release.
  */
 async function assertWaitingListOpenFor({
 	conferenceId,
@@ -83,7 +84,11 @@ export function waitingListRefusal({
 	if (!waitingListOpen({ conference, now })) return m.waitingListNotOpen;
 	if (alreadyOnList) return m.waitingListAlreadyOn;
 	const outcomeShown = conference.state === 'PREPARATION' && conference.assignmentReleased;
-	if (registrations.some((registration) => registration.applied) && !outcomeShown) {
+	// A role, too, stays the team's secret until the outcome shows, sent application or not.
+	const awaitsOutcome = registrations.some(
+		(registration) => registration.applied || holdsRole(registration)
+	);
+	if (awaitsOutcome && !outcomeShown) {
 		return m.waitingListAfterAssignmentRelease;
 	}
 	if (registrations.some(holdsRole)) return m.waitingListAlreadyAccepted;

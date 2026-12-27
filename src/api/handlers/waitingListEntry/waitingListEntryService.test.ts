@@ -96,10 +96,15 @@ describe('waitingListRefusal', () => {
 		expect(refusal({ ...released, registrations: [sent, seated] })).toBe('already accepted');
 	});
 
-	test('refuses a role holder even without a sent application', () => {
-		expect(refusal({ registrations: [{ assignedRoleId: 'role', applied: false }] })).toBe(
-			'already accepted'
+	test('keeps a role without a sent application secret until the outcome shows', () => {
+		const unsentWithRole = { assignedRoleId: 'role', applied: false };
+		expect(refusal({ registrations: [unsentWithRole] })).toBe('after release');
+		expect(refusal({ state: 'PREPARATION', registrations: [unsentWithRole] })).toBe(
+			'after release'
 		);
+		expect(
+			refusal({ state: 'PREPARATION', assignmentReleased: true, registrations: [unsentWithRole] })
+		).toBe('already accepted');
 	});
 
 	test('refuses a second entry', () => {
