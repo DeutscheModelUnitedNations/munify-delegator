@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '../support/test';
-import { fixedTestUser, loginAs } from '../support/auth';
+import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { messagesFixture } from '../seed/messages';
 
 // Reading on purpose (docs/architecture/messages.md, "Reading"): a team inbox reads a chat only by
@@ -64,6 +64,7 @@ test('an inbox reads a chat only on purpose, and the participant learns of it', 
 	);
 	await expect(unreadBadge(carePage, /Deutschland · MRSR/)).toHaveText(/1/);
 	await carePage.reload();
+	await waitForHydration(carePage);
 	await expect(unreadBadge(carePage, /Deutschland · MRSR/)).toHaveText(/1/);
 
 	// "seen" reads it for the inbox and tells the participant, without a name
