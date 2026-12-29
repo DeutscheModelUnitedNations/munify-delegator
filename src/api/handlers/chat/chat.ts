@@ -118,15 +118,20 @@ function contactAnswer({ contact, exposeAccount }: { contact: Contact; exposeAcc
 	};
 }
 
+/** The role of an inbox, as fields of the answer. */
+const roleAnswer = (role: InboxOption['role'] | null) => ({
+	roleId: role?.id ?? null,
+	roleName: role?.name ?? null,
+	roleIcon: role?.icon ?? null
+});
+
 /** A team inbox as `chatInboxes` answers it. */
 function inboxAnswer({ option, chatId }: { option: InboxOption; chatId: string | null }) {
 	const { inbox, committee, role, person } = option;
 	return {
 		inbox,
 		...committeeAnswer(committee),
-		roleId: role?.id ?? null,
-		roleName: role?.name ?? null,
-		roleIcon: role?.icon ?? null,
+		...roleAnswer(role),
 		trustedPersonId: person?.id ?? null,
 		personName: person?.name ?? null,
 		chatId
