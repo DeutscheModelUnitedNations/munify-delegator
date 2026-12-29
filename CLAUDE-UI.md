@@ -369,7 +369,8 @@ width/height, rounding), `keepFocus` (don't move focus in on open), `children`.
   request so the "ready" toast comes also once the modal is closed. `docs/architecture/data-export.md`.
 - **Values are text, never disabled inputs.** `Fact` is an icon, a small label and the value in a
   `<dl>`: a click copies the value, `href` opens it. `matters` says an empty value is missing; pass `wholePerson` (`readsWholePerson`), since
-  masked columns come back empty too. A form shows only while editing (`PersonForm`, in a dialog).
+  masked columns come back empty too. A masked **non-null** column fails its query instead: fetch it with
+  `sidebar/readableColumns.ts` and leave the fact out when no row comes back. A form shows only while editing (`PersonForm`, in a dialog).
 - **Statuses**: `formalitiesOf` / `isOpen` (`formalities.ts`) decide what is open, `FormalityRow` →
   `StatusRow` shows the current one only: `StateMenu` (icon and name, `short` where the label is long) opens the others,
   and an open one has the button that settles it. Nothing that is settled or empty takes color or room; a number is

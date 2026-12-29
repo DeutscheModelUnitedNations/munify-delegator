@@ -72,6 +72,7 @@ import { seedNotifications } from './notifications';
 import { seedPaperNotifications } from './paperNotifications';
 import { seedReviewedPapers } from './reviewedPapers';
 import { seedReviewedByMe } from './reviewedByMe';
+import { seedAuthorCard } from './authorCard';
 import { seedAnnouncements } from './announcements';
 import { seedLateSupervisor } from './lateSupervisor';
 import { seedMakeSupervisor } from './makeSupervisor';
@@ -1147,6 +1148,7 @@ export default async function seed() {
 	await seedPaperNotifications(db);
 	await seedReviewedPapers(db);
 	await seedReviewedByMe(db);
+	await seedAuthorCard(db);
 	await seedAnnouncements(db);
 	await seedConferencePapers(db);
 	await seedSupervisedPapers(db);
