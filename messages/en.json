@@ -4587,6 +4587,7 @@
 	"scanFolderStop": "Stop watching",
 	"scanFolderWatching": "Watching “{folder}”: new scans are taken in while this page is open.",
 	"scanIssueGuardianConsentOpen": "Under 18, the guardian's consent is missing",
+	"scanIssueMediaConsentOpen": "Media usage agreement is still open",
 	"scanIssuePaymentOpen": "Payment is still open",
 	"scanIssueSurveyOptionMissing": "Has not chosen {options}",
 	"scanIssueTermsOpen": "Binding registration is still open",

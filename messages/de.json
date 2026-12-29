@@ -4587,6 +4587,7 @@
 	"scanFolderStop": "Nicht mehr überwachen",
 	"scanFolderWatching": "Überwacht „{folder}“: neue Scans werden übernommen, solange diese Seite offen ist.",
 	"scanIssueGuardianConsentOpen": "Minderjährig, die Einverständniserklärung der Erziehungsberechtigten fehlt",
+	"scanIssueMediaConsentOpen": "Einwilligung zur Bildnutzung ist noch offen",
 	"scanIssuePaymentOpen": "Beitragszahlung ist noch offen",
 	"scanIssueSurveyOptionMissing": "Hat {options} nicht gewählt",
 	"scanIssueTermsOpen": "Verbindliche Anmeldung ist noch offen",

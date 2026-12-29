@@ -214,9 +214,7 @@ Offen ist etwas, solange einer dieser Punkte nicht auf **Erledigt** steht: die B
 
 Jede Datei zeigt den Stand beim Herunterladen. Lade die Dateien mit und ohne offene Punkte deshalb direkt nacheinander herunter. Dateien ohne die Aussortierten tragen `complete` im Namen.
 
-:::warning Fehlende Einwilligung zur Bildnutzung
-Die [Prüfung am Einlass](./formalities#entrance-check) achtet nicht auf die Einwilligung zur Bildnutzung. Fehlt einer Person nur sie, schickt ihre Check-in-Seite sie zum Tisch, obwohl ihr Namensschild am Schalter der Teilnehmendenbetreuung liegt. Schickt sie vom Tisch dorthin weiter.
-:::
+Die [Prüfung am Einlass](./formalities#entrance-check) achtet auf dieselben Punkte: Wessen Namensschild aussortiert ist, den schickt die Check-in-Seite zur Teilnehmendenbetreuung statt zum Tisch.
 
 ### Namensschilder nach Tischen {#badges-by-table}
 

@@ -10208,6 +10208,9 @@ enum ScanIssue {
   """A minor whose guardian consent is not in."""
   guardianConsentOpen
 
+  """The media consent is not signed, or what it allows is not set."""
+  mediaConsentOpen
+
   """The person has no part in the conference as a participant."""
   notInConference
 

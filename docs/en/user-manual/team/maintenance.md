@@ -214,9 +214,7 @@ Something is open while one of these is not **Done**: the fee payment, the bindi
 
 Every file shows the state at the moment of the download, so download the files with and without open points right after each other. Files without the separated people carry `complete` in their name.
 
-:::warning Missing media usage agreement
-The [entrance check](./formalities#entrance-check) does not look at the media usage agreement. If only that is missing, the person's check-in page sends them to the table although their nametag is at the Participant Care desk. Send them on from the table.
-:::
+The [entrance check](./formalities#entrance-check) looks at the same points: whoever's nametag is separated is sent to Participant Care by the check-in page, not to a table.
 
 ### Nametags by table {#badges-by-table}
 

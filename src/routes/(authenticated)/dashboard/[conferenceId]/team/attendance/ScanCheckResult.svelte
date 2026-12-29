@@ -62,6 +62,7 @@
 		paymentOpen: m.scanIssuePaymentOpen,
 		termsOpen: m.scanIssueTermsOpen,
 		guardianConsentOpen: m.scanIssueGuardianConsentOpen,
+		mediaConsentOpen: m.scanIssueMediaConsentOpen,
 		surveyOptionMissing: () =>
 			m.scanIssueSurveyOptionMissing({
 				options: new Intl.ListFormat(getLocale(), { type: 'disjunction' }).format(

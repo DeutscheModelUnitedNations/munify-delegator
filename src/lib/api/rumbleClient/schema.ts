@@ -59672,6 +59672,9 @@ export const schema = {
             "name": "guardianConsentOpen"
           },
           {
+            "name": "mediaConsentOpen"
+          },
+          {
             "name": "notInConference"
           },
           {
