@@ -7325,7 +7325,7 @@ export type SavedPaperReviewDraft = {
   unmatchedQuotes: String[]    
 };
 		
-export type ScanIssue = "alreadyScanned" | "guardianConsentOpen" | "notInConference" | "paymentOpen" | "surveyOptionMissing" | "teamMember" | "termsOpen";
+export type ScanIssue = "alreadyScanned" | "guardianConsentOpen" | "mediaConsentOpen" | "notInConference" | "paymentOpen" | "surveyOptionMissing" | "teamMember" | "termsOpen";
 		
 export type ScanLookupResult = {
   accessCardId: String | null,

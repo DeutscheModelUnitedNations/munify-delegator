@@ -6,6 +6,8 @@ export interface SortableBadge {
 	/** The seat it is sorted under: a nation, role or group. */
 	label: string;
 	familyName: string | null;
+	/** Whether nothing is open for the person (`registrationComplete`). */
+	complete: boolean;
 }
 
 /** By the seat's label, then the family name. */

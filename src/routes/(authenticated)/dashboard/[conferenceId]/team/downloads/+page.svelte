@@ -9,6 +9,7 @@
 	import ConferenceRegistrationList from './ConferenceRegistrationList.svelte';
 	import CsvSettingsPanel from './CsvSettingsPanel.svelte';
 	import DownloadCategoryCard from './DownloadCategoryCard.svelte';
+	import IncompleteBadgesToggle from './IncompleteBadgesToggle.svelte';
 	import NsaCards from './NsaCards.svelte';
 	import ParticipantStatusExport from './ParticipantStatusExport.svelte';
 	import RegistrationModeQr from './RegistrationModeQr.svelte';
@@ -17,6 +18,10 @@
 
 	let { params }: PageProps = $props();
 	const conferenceId = untrack(() => params.conferenceId);
+
+	// one switch per section: a team prints by table or by committee
+	let separateInCommittees = $state(false);
+	let separateAtTables = $state(false);
 
 	const chaseLink = $derived(await fetchActiveChaseLink());
 </script>
@@ -32,7 +37,10 @@
 		icon="ph-fill ph-identification-badge"
 		tourAnchor="team.downloads.badges"
 	>
-		<BadgeData {conferenceId} />
+		{#snippet action()}
+			<IncompleteBadgesToggle bind:checked={separateInCommittees} />
+		{/snippet}
+		<BadgeData {conferenceId} separateIncomplete={separateInCommittees} />
 		<NsaCards {conferenceId} />
 	</DownloadCategoryCard>
 
@@ -41,7 +49,10 @@
 		description={m.badgeTablesDescription()}
 		icon="ph-fill ph-stack"
 	>
-		<CheckInTableBadges {conferenceId} />
+		{#snippet action()}
+			<IncompleteBadgesToggle bind:checked={separateAtTables} />
+		{/snippet}
+		<CheckInTableBadges {conferenceId} separateIncomplete={separateAtTables} />
 	</DownloadCategoryCard>
 
 	<DownloadCategoryCard

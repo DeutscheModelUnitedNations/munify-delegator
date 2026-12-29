@@ -14,6 +14,9 @@ export const ScanIssueEnum = schemaBuilder.enumType('ScanIssue', {
 		paymentOpen: { description: 'The payment is not complete.' },
 		termsOpen: { description: 'The terms and conditions are not signed.' },
 		guardianConsentOpen: { description: 'A minor whose guardian consent is not in.' },
+		mediaConsentOpen: {
+			description: 'The media consent is not signed, or what it allows is not set.'
+		},
 		surveyOptionMissing: {
 			description: 'The person picked none of the survey options the session expects.'
 		},

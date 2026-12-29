@@ -1,3 +1,4 @@
+import type * as schema from '#api/db/schema/index';
 import type { AdministrativeStatus } from '#lib/helpers/administrativeStatus';
 
 /** The open points the check can find for a scanned person. */
@@ -7,6 +8,7 @@ export const SCAN_ISSUES = [
 	'paymentOpen',
 	'termsOpen',
 	'guardianConsentOpen',
+	'mediaConsentOpen',
 	'surveyOptionMissing',
 	'alreadyScanned'
 ] as const;
@@ -23,6 +25,9 @@ export interface ScanCheckInput {
 		paymentStatus: AdministrativeStatus;
 		termsAndConditions: AdministrativeStatus;
 		guardianConsent: AdministrativeStatus;
+		mediaConsent: AdministrativeStatus;
+		/** What the consent allows; the nametag shows it. */
+		mediaConsentStatus: (typeof schema.conferenceParticipant.$inferSelect)['mediaConsentStatus'];
 	} | null;
 	birthday: Date | null | undefined;
 	/** The survey options the session expects that the person picked none of. */
@@ -44,7 +49,9 @@ export function isMinor({ birthday, now }: { birthday: Date | null | undefined; 
 const NO_STATUS = {
 	paymentStatus: 'PENDING',
 	termsAndConditions: 'PENDING',
-	guardianConsent: 'PENDING'
+	guardianConsent: 'PENDING',
+	mediaConsent: 'PENDING',
+	mediaConsentStatus: 'NOT_SET'
 } as const;
 
 /** What is open for the scanned person, most important first. */
@@ -59,6 +66,11 @@ export function scanIssues(input: ScanCheckInput): ScanIssue[] {
 		[status.paymentStatus !== 'DONE', 'paymentOpen'],
 		[status.termsAndConditions !== 'DONE', 'termsOpen'],
 		[needsConsent && status.guardianConsent !== 'DONE', 'guardianConsentOpen'],
+		[
+			// As the downloads hold nametags back (`registrationComplete`): signed, and what it allows is set
+			status.mediaConsent !== 'DONE' || status.mediaConsentStatus === 'NOT_SET',
+			'mediaConsentOpen'
+		],
 		[input.inConference && !!input.missingSurveyOptions?.length, 'surveyOptionMissing'],
 		[input.alreadyScanned, 'alreadyScanned']
 	];

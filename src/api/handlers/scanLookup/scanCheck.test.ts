@@ -5,7 +5,9 @@ const now = new Date('2026-10-09T12:00:00Z');
 const done = {
 	paymentStatus: 'DONE',
 	termsAndConditions: 'DONE',
-	guardianConsent: 'DONE'
+	guardianConsent: 'DONE',
+	mediaConsent: 'DONE',
+	mediaConsentStatus: 'NOT_ALLOWED'
 } as const;
 const adult = new Date('2000-01-01');
 const base = { inConference: true, status: done, birthday: adult, alreadyScanned: false, now };
@@ -33,7 +35,11 @@ describe('scanIssues', () => {
 	});
 
 	test('a person without a status row has everything pending', () => {
-		expect(scanIssues({ ...base, status: null })).toEqual(['paymentOpen', 'termsOpen']);
+		expect(scanIssues({ ...base, status: null })).toEqual([
+			'paymentOpen',
+			'termsOpen',
+			'mediaConsentOpen'
+		]);
 	});
 
 	test('guardian consent only matters for minors', () => {
@@ -42,6 +48,13 @@ describe('scanIssues', () => {
 		expect(scanIssues({ ...base, status, birthday: new Date('2010-05-05') })).toEqual([
 			'guardianConsentOpen'
 		]);
+	});
+
+	test('the media consent has to be signed and say what it allows, whatever that is', () => {
+		const unsigned = { ...done, mediaConsent: 'PENDING' } as const;
+		const unset = { ...done, mediaConsentStatus: 'NOT_SET' } as const;
+		expect(scanIssues({ ...base, status: unsigned })).toEqual(['mediaConsentOpen']);
+		expect(scanIssues({ ...base, status: unset })).toEqual(['mediaConsentOpen']);
 	});
 
 	test('names people outside the conference first and repeat scans last', () => {

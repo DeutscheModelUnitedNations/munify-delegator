@@ -4,7 +4,8 @@ import { sortedBadges, tableBadges } from './badgeOrder';
 const row = ({ id, label, familyName }: { id: string; label: string; familyName: string }) => ({
 	badge: { id, name: id, countryName: label },
 	label,
-	familyName
+	familyName,
+	complete: true
 });
 
 const nation = (args: { id: string; alpha3Code: string; familyName: string }) => ({
