@@ -47,7 +47,7 @@
 
 	const [page, conference] = $derived(
 		await Promise.all([
-			client.liveQuery.guidePage({
+			client.subscribe.guidePage({
 				__args: { id: pageId },
 				kind: true,
 				agendaItemId: true,

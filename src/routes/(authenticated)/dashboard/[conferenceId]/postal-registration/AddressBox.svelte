@@ -12,7 +12,7 @@
 	let { conferenceId, whereTo }: Props = $props();
 
 	const conference = $derived(
-		await client.liveQuery.conference({
+		await client.subscribe.conference({
 			__args: { id: conferenceId },
 			postalName: true,
 			postalStreet: true,

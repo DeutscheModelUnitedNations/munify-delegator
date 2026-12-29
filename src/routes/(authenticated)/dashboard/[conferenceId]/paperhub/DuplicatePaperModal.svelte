@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperTypeEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { translatePaperType } from '#lib/utils/enumTranslations';
 	import Modal from '#lib/components/Modal.svelte';
@@ -17,7 +17,7 @@
 	interface Props {
 		conferenceId: string;
 		existing: ExistingPaper;
-		type: PapertypeEnum;
+		type: PaperTypeEnum;
 		/** Whether the second paper would be submitted rather than saved as a draft. */
 		submit: boolean;
 		/** Called before leaving the page (to the paper or a chat), to keep what was written. */

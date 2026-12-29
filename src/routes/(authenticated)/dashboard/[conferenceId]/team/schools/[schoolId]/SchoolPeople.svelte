@@ -16,7 +16,7 @@
 
 	const registration = { applied: true, assignedRoleId: true } as const;
 	const participants = $derived(
-		await client.liveQuery.conferenceParticipants({
+		await client.subscribe.conferenceParticipants({
 			__args: { where: { conferenceId: { eq: conferenceId }, schoolId: { eq: schoolId } } },
 			didAttend: true,
 			user: { id: true, givenName: true, familyName: true },

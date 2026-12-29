@@ -18,7 +18,7 @@
 	const conferenceId = $derived(routeParams.conferenceId);
 	const [conference, liveDays, participation] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				title: true,
 				timezone: true

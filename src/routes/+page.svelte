@@ -44,7 +44,7 @@
 
 	const badges = [munSh.name, munBw.name, m.homeBadgeOpenSource()];
 
-	const conferencesToDisplay = await client.liveQuery.conferences({
+	const conferencesToDisplay = await client.subscribe.conferences({
 		id: true,
 		state: true,
 		applicationDeadline: true,

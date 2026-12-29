@@ -1,6 +1,6 @@
 import { db, schema } from '#api/db/db';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { normalizeConferenceLanguage } from '#lib/helpers/conferenceLanguage';
 import {
 	nationGroup,

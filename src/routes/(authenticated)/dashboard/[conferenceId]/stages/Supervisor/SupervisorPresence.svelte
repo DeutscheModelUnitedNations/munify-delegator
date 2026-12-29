@@ -15,14 +15,15 @@
 	let { supervisorId, editable }: Props = $props();
 
 	const supervisor = $derived(
-		await client.liveQuery.conferenceSupervisor({
+		await client.subscribe.conferenceSupervisor({
 			__args: { id: supervisorId },
 			plansOwnAttendenceAtConference: true,
 			applicationBlockers: {
 				userId: true,
 				ageIssue: true,
 				invalidFields: true,
-				user: { givenName: true, familyName: true }
+				givenName: true,
+				familyName: true
 			}
 		})
 	);

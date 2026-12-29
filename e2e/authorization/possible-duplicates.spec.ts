@@ -41,7 +41,7 @@ async function earlierAccount(page: Page) {
 async function decide(page: Page, status: 'OPEN' | 'DISMISSED' | 'CONFIRMED') {
 	const result = await gql(
 		page,
-		`mutation ($id: ID!, $s: PossibleduplicatestatusEnum!) {
+		`mutation ($id: ID!, $s: PossibleDuplicateStatusEnum!) {
 			decidePossibleDuplicate(id: $id, status: $s) { status }
 		}`,
 		{ id: E2E_POSSIBLE_DUPLICATE_ID, s: status }
@@ -97,7 +97,7 @@ test('a confirmed pair carries the old account’s note over to the new one', as
 			page,
 			`query {
 				users(where: { id: { eq: "${E2E_MGMT_TARGET_USER_ID}" } }) {
-					duplicatesAsCandidate(where: { status: CONFIRMED }) { user { globalNotes } }
+					duplicatesAsCandidate(where: { status: { eq: CONFIRMED } }) { user { globalNotes } }
 				}
 			}`
 		);

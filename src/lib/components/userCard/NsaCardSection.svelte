@@ -15,12 +15,12 @@
 	let { userId, conferenceId }: Props = $props();
 
 	const participants = $derived(
-		await client.liveQuery.conferenceParticipants({
+		await client.subscribe.conferenceParticipants({
 			__args: {
 				where: {
 					conferenceId: { eq: conferenceId },
 					userId: { eq: userId },
-					delegationMember: { delegation: { assignedRole: { kind: 'NON_STATE_ACTOR' } } }
+					delegationMember: { delegation: { assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } } } }
 				}
 			},
 			id: true,

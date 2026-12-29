@@ -1,5 +1,6 @@
 import { m } from '#lib/paraglide/messages';
 import { z } from 'zod';
+import { dateArg } from '#api/services/argSchemas';
 
 /** The rules of a schedule entry's arguments, free of database access so they are unit tested. */
 
@@ -24,5 +25,5 @@ export const entryTrackIdsSchema = z
  * (`updateCalendarEntry`).
  */
 export const entryTimesSchema = z
-	.looseObject({ startTime: z.date().nullish(), endTime: z.date().nullish() })
+	.looseObject({ startTime: dateArg, endTime: dateArg })
 	.refine(endsAfterStart, { error: () => m.calendarEntryEndBeforeStart() });

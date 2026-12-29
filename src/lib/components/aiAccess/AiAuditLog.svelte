@@ -16,7 +16,7 @@
 	const byPerson = $derived(conferenceId !== undefined);
 
 	const entries = $derived(
-		await client.liveQuery.mcpAuditEntries({
+		await client.subscribe.mcpAuditEntries({
 			__args: {
 				where:
 					conferenceId !== undefined
@@ -49,7 +49,7 @@
 			? new Map<string, { title: string; timezone: string }>()
 			: new Map(
 					(
-						await client.liveQuery.conferences({
+						await client.subscribe.conferences({
 							__args: { where: { id: { in: conferenceIds } } },
 							title: true,
 							timezone: true

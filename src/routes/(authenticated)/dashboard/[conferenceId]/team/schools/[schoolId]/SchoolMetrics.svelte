@@ -39,8 +39,7 @@
 	const user = await getCurrentUser();
 	const careRows = await client.query.teamMembers({
 		__args: {
-			// `role` is a plain enum in the filter, so each alternative repeats the scope
-			where: { OR: PARTICIPANT_CARE_ROLES.map((role) => ({ role, userId: { eq: user.sub } })) }
+			where: { userId: { eq: user.sub }, role: { in: [...PARTICIPANT_CARE_ROLES] } }
 		},
 		conferenceId: true
 	});

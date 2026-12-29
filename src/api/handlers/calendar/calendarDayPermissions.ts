@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	PARTICIPANT_CARE_ROLES,
 	assertTeamPermission,
@@ -23,12 +23,12 @@ export function calendarConference(args: RuleArgs) {
 }
 
 export function registerCalendarDayAbilities() {
-	abilityBuilder.calendarDay.allow('read').when(liveWhere(calendarConference));
-	abilityBuilder.calendarDay.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.calendarDay.allow('read').when(liveWhere(calendarConference));
+	abilities.calendarDay.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Participant care (project management and participant care) updates and deletes its
 	// conference's days; the mutations check the same through `assertCanManageCalendarDay`.
-	abilityBuilder.calendarDay
+	abilities.calendarDay
 		.allow(['update', 'delete'])
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))

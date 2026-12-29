@@ -1,15 +1,15 @@
 import type {
-	AdministrativestatusEnum,
-	MediaconsentstatusEnum
+	AdministrativeStatusEnum,
+	MediaConsentStatusEnum
 } from '#lib/api/rumbleClient/client';
 
 /** The status columns of the participant status export. */
 export interface StatusData {
-	termsAndConditions: AdministrativestatusEnum;
-	guardianConsent: AdministrativestatusEnum;
-	mediaConsent: AdministrativestatusEnum;
-	mediaConsentStatus: MediaconsentstatusEnum;
-	paymentStatus: AdministrativestatusEnum;
+	termsAndConditions: AdministrativeStatusEnum;
+	guardianConsent: AdministrativeStatusEnum;
+	mediaConsent: AdministrativeStatusEnum;
+	mediaConsentStatus: MediaConsentStatusEnum;
+	paymentStatus: AdministrativeStatusEnum;
 	didAttend: boolean;
 }
 
@@ -37,7 +37,7 @@ export function formatSupervisorNames(
  * Summarizes the postal documents (terms, guardian consent, media consent): PROBLEM if any is a
  * problem, else PENDING if any is pending, else DONE.
  */
-export function summarizePostalStatus(status: StatusData): AdministrativestatusEnum {
+export function summarizePostalStatus(status: StatusData): AdministrativeStatusEnum {
 	const postalFields = [status.termsAndConditions, status.guardianConsent, status.mediaConsent];
 	if (postalFields.some((s) => s === 'PROBLEM')) return 'PROBLEM';
 	if (postalFields.some((s) => s === 'PENDING')) return 'PENDING';

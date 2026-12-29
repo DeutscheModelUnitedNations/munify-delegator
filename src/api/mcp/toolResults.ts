@@ -1,12 +1,12 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import {
-	GraphQLError,
 	parse,
 	validate,
 	type DocumentNode,
 	type GraphQLSchema,
 	type OperationDefinitionNode
 } from 'graphql';
+import { codeOfError } from '#lib/api/errorCodes';
 import { logger } from '#lib/logger';
 import { argumentProblems, singleQueryOperation } from './operationGuard';
 import type { ResultValue } from './redact';
@@ -56,37 +56,22 @@ export function failureOf(error: unknown) {
 	return { outcome: 'ERROR' as const, message: 'Unexpected error.' };
 }
 
-/**
- * The problems a validation found, as the assistant is told them. graphql-armor throws the limit
- * it hit (`propagateOnRejection`) rather than returning it among the validation errors, as a
- * `GraphQLError` of its own copy of graphql (16, the app runs 17), so it is recognised by name, not
- * by `instanceof`: missed, the rejection escaped as an unexpected failure, was reported to Bugsink
- * and told the assistant only "Unexpected error.".
- */
-export function validationMessages(validate: () => readonly { message: string }[]): string[] {
-	try {
-		return validate().map((error) => error.message);
-	} catch (error) {
-		if (error instanceof Error && error.name === 'GraphQLError') return [error.message];
-		throw error;
-	}
-}
-
-/** yoga's rule: an error is expected when it was raised as a `GraphQLError` all the way down. */
-function isExpected(value: unknown): boolean {
-	if (!(value instanceof GraphQLError)) return false;
-	return value.originalError == null || isExpected(value.originalError);
-}
+/** An error as rumble answers it. */
+type AnsweredError = {
+	message: string;
+	path?: readonly (string | number)[];
+	extensions?: Record<string, unknown>;
+};
 
 /** One failed field as the assistant is told: an expected error's message, nothing else. */
-function assistantMessage(error: GraphQLError) {
-	const message = isExpected(error) ? error.message : 'Unexpected error.';
-	return error.path ? `${error.path.join('.')}: ${message}` : message;
+function assistantMessage(error: AnsweredError) {
+	const message = codeOfError(error) ? error.message : 'Unexpected error.';
+	return error.path?.length ? `${error.path.join('.')}: ${message}` : message;
 }
 
 /** The refusal an operation's errors make: refused when all were expected, an error otherwise. */
-export function refusalOfErrors(errors: readonly GraphQLError[]) {
-	const unexpected = errors.filter((error) => !isExpected(error));
+export function refusalOfErrors(errors: readonly AnsweredError[]) {
+	const unexpected = errors.filter((error) => !codeOfError(error));
 	for (const error of unexpected) logger.error('An MCP operation failed', error);
 	return new McpRefusal(
 		errors.map(assistantMessage).join('\n'),
@@ -99,7 +84,7 @@ function isResultRecord(value: unknown): value is { [key: string]: ResultValue }
 }
 
 /** An executed operation's data, or the refusal its errors make. */
-export function dataOfResult(result: { data?: unknown; errors?: readonly GraphQLError[] }) {
+export function dataOfResult(result: { data?: unknown; errors?: readonly AnsweredError[] }) {
 	if (result.errors?.length) throw refusalOfErrors(result.errors);
 	return isResultRecord(result.data) ? result.data : {};
 }
@@ -113,8 +98,7 @@ function parsed(query: string) {
 }
 
 /**
- * An assistant's query, checked before it runs: it parses, holds one read-only operation, is
- * valid (with `extraRules`, graphql-armor's limits), and asks by nothing personal
+ * An assistant's query, checked before it runs: it parses, holds one read-only operation, is valid, and asks by nothing personal
  * (`argumentProblems`). Throws `McpRefusal` with what is wrong.
  */
 export function checkedQuery({

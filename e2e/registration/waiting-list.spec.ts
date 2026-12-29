@@ -1,6 +1,7 @@
 import { test, expect } from '../support/test';
 import { loginAs, makeTestUser } from '../support/auth';
 import { E2E_CONFERENCE_ID, E2E_PREP_CONFERENCE_ID } from '../seed/seed';
+import { codeOf } from '../support/errors';
 
 // Covers the waiting-list signup form - a distinct, simple registration variant not exercised by
 // the individual/delegation/supervisor flows. The waiting list only opens during preparation.
@@ -37,5 +38,5 @@ test('the waiting list refuses entries outside preparation', async ({ page }) =>
 		}
 	});
 	const json = await res.json();
-	expect(json?.errors?.[0]?.extensions?.code, JSON.stringify(json)).toBe('CONFLICT');
+	expect(codeOf(json), JSON.stringify(json)).toBe('CONFLICT');
 });

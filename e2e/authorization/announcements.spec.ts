@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { announcementsFixture } from '../seed/announcements';
+import { codeOf } from '../support/errors';
 
 // The announcements (`src/api/handlers/announcement/`): the rows are their editors' (the
 // conference's content roles); everybody else reads only their own feed, which holds what is out
@@ -12,7 +13,7 @@ test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
 type GraphQLResult<T = Record<string, unknown>> = {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql<T = Record<string, unknown>>(
@@ -26,8 +27,6 @@ async function gql<T = Record<string, unknown>>(
 	});
 	return (await res.json()) as GraphQLResult<T>;
 }
-
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 const fixture = announcementsFixture('auth');
 const other = announcementsFixture('ui');

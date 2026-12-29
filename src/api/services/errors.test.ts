@@ -1,13 +1,11 @@
 import { m } from '#lib/paraglide/messages';
 import { describe, expect, it, test } from 'vitest';
 import { GraphQLError } from 'graphql';
-import { RumbleErrorSafe, assertFindFirstExists } from '@m1212e/rumble';
 import {
 	databaseRuleError,
 	isForeignKeyViolation,
 	isSerializationFailure,
-	isUniqueViolationOn,
-	missingRowError
+	isUniqueViolationOn
 } from './errors';
 
 describe('isForeignKeyViolation', () => {
@@ -103,11 +101,9 @@ describe('databaseRuleError', () => {
 		['chat_message_hidden_not_in_team_chat', 'FORBIDDEN'],
 		['paper_review_duplicate_same_delegation', 'INVALID_INPUT'],
 		['paper_review_draft_duplicate_same_delegation', 'INVALID_INPUT']
-	])('answers %s as %s, at the same place', (constraint, code) => {
+	])('answers %s as %s', (constraint, code) => {
 		const error = databaseRuleError(failed({ code: '23514', constraint }));
 		expect(error?.extensions.code).toBe(code);
-		expect(error?.path).toEqual(['createCalendarEntry']);
-		expect(error?.originalError).toBeUndefined();
 	});
 
 	test('names the duplicate rule in its own words', () => {
@@ -129,38 +125,5 @@ describe('databaseRuleError', () => {
 			undefined
 		);
 		expect(databaseRuleError(new GraphQLError('no cause'))).toBe(undefined);
-	});
-});
-
-describe('missingRowError', () => {
-	/** What graphql makes of a resolver that threw `thrown`. */
-	const failed = (thrown: Error) =>
-		new GraphQLError(thrown.message, { path: ['paper'], originalError: thrown });
-
-	/** The error rumble's single-row helper throws for a row that is not there. */
-	const notFound = () => {
-		try {
-			assertFindFirstExists(undefined);
-		} catch (error) {
-			if (error instanceof Error) return error;
-		}
-		throw new Error('assertFindFirstExists did not throw');
-	};
-
-	test("answers rumble's missing row as NOT_FOUND, at the same place", () => {
-		const error = missingRowError(failed(notFound()));
-		expect(error?.extensions.code).toBe('NOT_FOUND');
-		expect(error?.path).toEqual(['paper']);
-		expect(error?.originalError).toBeUndefined();
-	});
-
-	test('leaves other errors to the masking', () => {
-		expect(missingRowError(failed(new RumbleErrorSafe('Not allowed to perform this action')))).toBe(
-			undefined
-		);
-		expect(missingRowError(failed(new Error('Value not found but required (findFirst)')))).toBe(
-			undefined
-		);
-		expect(missingRowError(new GraphQLError('no cause'))).toBe(undefined);
 	});
 });

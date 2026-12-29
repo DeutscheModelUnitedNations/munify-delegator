@@ -17,7 +17,7 @@
 	let { conferenceId }: Props = $props();
 
 	const rows = $derived(
-		await client.liveQuery.schoolSuggestions({
+		await client.subscribe.schoolSuggestions({
 			__args: { where: { conferenceId: { eq: conferenceId }, dismissed: { eq: false } } },
 			id: true,
 			similarity: true,

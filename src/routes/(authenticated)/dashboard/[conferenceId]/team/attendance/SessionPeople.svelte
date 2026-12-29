@@ -56,7 +56,7 @@
 
 	// One row more than shown tells whether there are more
 	const entries = $derived(
-		await client.liveQuery.attendanceEntries({
+		await client.subscribe.attendanceEntries({
 			__args: {
 				where: sessionPeopleWhere({ sessionId: id, search }),
 				orderBy: { timestamp: 'desc' },

@@ -56,14 +56,14 @@ export function watchChaseTables({
 	const resolutions = {
 		papers: table({
 			where: { status: 'FINAL' as const, ...ofCommittees },
-			live: (args) => remote.liveQuery.resolutionPapers({ __args: args, ...PAPER }),
+			live: (args) => remote.subscribe.resolutionPapers({ __args: args, ...PAPER }),
 			read: (args) => remote.query.resolutionPapers({ __args: args, ...PAPER }),
 			onChange: onResolutions
 		}),
 		// a concluded vote takes a snapshot of the text
 		snapshots: table({
 			where: { trigger: 'VOTE_CONCLUDED' as const, paper: ofCommittees },
-			live: (args) => remote.liveQuery.paperContentSnapshots({ __args: args, ...SNAPSHOT }),
+			live: (args) => remote.subscribe.paperContentSnapshots({ __args: args, ...SNAPSHOT }),
 			read: (args) => remote.query.paperContentSnapshots({ __args: args, ...SNAPSHOT }),
 			onChange: () => snapshotsChanged()
 		})

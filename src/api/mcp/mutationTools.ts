@@ -17,7 +17,7 @@ import {
 import type { JsonSchemaType, ToolAnnotations } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { classifyField } from './classification';
-import { mcpAnnotationOf, type McpToolAnnotation } from './mcpTool';
+import type { McpToolAnnotation } from './mcpTool';
 
 /**
  * The tools generated from the mutations that opted in (`mcpTool`): each takes the conference it
@@ -220,11 +220,13 @@ function toolDescription({
 }
 
 /** Builds the tool of one opted-in mutation, or says why it cannot be one. */
-function mutationTool(
-	field: GraphQLField<unknown, unknown>
-): { tool: MutationTool } | { problem: string } | undefined {
-	const annotation = mcpAnnotationOf(field.extensions);
-	if (!annotation) return undefined;
+function mutationTool({
+	field,
+	annotation
+}: {
+	field: GraphQLField<unknown, unknown>;
+	annotation: McpToolAnnotation;
+}): { tool: MutationTool } | { problem: string } {
 	const exposure = exposedArguments({ field, annotation });
 	if ('problem' in exposure) return exposure;
 	const { exposed } = exposure;
@@ -240,13 +242,24 @@ function mutationTool(
 	};
 }
 
-/** Every mutation that opted in, as a tool, and the opt-ins that cannot be one. */
-export function mutationToolsOf(schema: GraphQLSchema) {
+/** Every mutation that opted in (`mcpAnnotations`), as a tool, and the opt-ins that cannot be one. */
+export function mutationToolsOf({
+	schema,
+	annotations
+}: {
+	schema: GraphQLSchema;
+	annotations: ReadonlyMap<string, McpToolAnnotation>;
+}) {
 	const tools: MutationTool[] = [];
 	const problems: string[] = [];
-	for (const field of Object.values(schema.getMutationType()?.getFields() ?? {})) {
-		const built = mutationTool(field);
-		if (!built) continue;
+	const fields = schema.getMutationType()?.getFields() ?? {};
+	for (const [name, annotation] of annotations) {
+		const field = fields[name];
+		if (!field) {
+			problems.push(`There is no mutation called ${name}`);
+			continue;
+		}
+		const built = mutationTool({ field, annotation });
 		if ('problem' in built) problems.push(built.problem);
 		else tools.push(built.tool);
 	}

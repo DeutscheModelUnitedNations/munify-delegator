@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages';
-import type { EmailkindEnum, EmailstatusEnum } from '#lib/api/rumbleClient/client';
+import type { EmailKindEnum, EmailStatusEnum } from '#lib/api/rumbleClient/client';
 import {
 	APPLICATION_REMINDER_DAYS,
 	OPEN_ISSUES_REMINDER_DAYS,
@@ -23,7 +23,7 @@ export interface EmailKindTexts {
 	content: string;
 }
 
-const TEXTS: Record<EmailkindEnum, () => EmailKindTexts> = {
+const TEXTS: Record<EmailKindEnum, () => EmailKindTexts> = {
 	DELEGATION_CREATED: () => ({
 		title: m.emailKindDelegationCreatedTitle(),
 		trigger: m.emailKindDelegationCreatedTrigger(),
@@ -264,7 +264,7 @@ const TEXTS: Record<EmailkindEnum, () => EmailKindTexts> = {
 	})
 };
 
-export const emailKindTexts = (kind: EmailkindEnum): EmailKindTexts => TEXTS[kind]();
+export const emailKindTexts = (kind: EmailKindEnum): EmailKindTexts => TEXTS[kind]();
 
 export const emailGroupTitle: Record<EmailGroupId, () => string> = {
 	registration: () => m.emailGroupRegistration(),
@@ -284,7 +284,7 @@ export const emailGroupTitle: Record<EmailGroupId, () => string> = {
 	account: () => m.emailGroupAccount()
 };
 
-export const emailStatusLabel: Record<EmailstatusEnum, () => string> = {
+export const emailStatusLabel: Record<EmailStatusEnum, () => string> = {
 	SENT: () => m.emailStatusSent(),
 	FAILED: () => m.emailStatusFailed(),
 	SKIPPED: () => m.emailStatusSkipped(),

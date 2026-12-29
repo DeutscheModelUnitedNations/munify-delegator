@@ -20,7 +20,7 @@
 	let { conferenceId, class: className = '' }: Props = $props();
 
 	const conference = $derived(
-		await client.liveQuery.conference({ __args: { id: conferenceId }, language: true })
+		await client.subscribe.conference({ __args: { id: conferenceId }, language: true })
 	);
 	const language = $derived(
 		conferenceLanguageName({

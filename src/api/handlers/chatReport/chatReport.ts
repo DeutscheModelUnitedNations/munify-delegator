@@ -1,6 +1,5 @@
-import { db } from '#api/db/db';
-import { object, query, schemaBuilder } from '#api/rumble';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { validated } from '#api/services/argSchemas';
+import { mutationField, implementObject, implementQuery, objectType } from '#api/rumble';
 import { assertAllowed } from '#api/services/authHelper/utils';
 import { m } from '#lib/paraglide/messages';
 import { assertCanSettleReportsOf, assertPartyOfChat } from '#api/handlers/chat/chatPermissions';
@@ -19,52 +18,59 @@ import { hiddenMessagesOfReport, type HiddenMessage } from '#api/handlers/chat/c
 
 // The abilities of reports are registered with the chats' (`chatPermissions.ts`).
 
-const HiddenChatMessage = schemaBuilder.objectRef<HiddenMessage>('HiddenChatMessage');
-HiddenChatMessage.implement({
+/** A hidden message with the names of who wrote and who hid it. */
+async function hiddenMessageAnswer(message: HiddenMessage) {
+	const [author, hiddenByName] = await Promise.all([
+		message.authorParticipantId ? personOfParticipant(message.authorParticipantId) : undefined,
+		message.hiddenById ? userNameOf(message.hiddenById) : undefined
+	]);
+	return { ...message, authorName: author?.name ?? null, hiddenByName: hiddenByName ?? null };
+}
+
+const HiddenChatMessage = objectType('HiddenChatMessage', {
 	description:
 		'A message participant care hid while the report was open, as the record keeps it: the text, who wrote it, who hid it and why.',
-	fields: (t) => ({
-		id: t.exposeID('id'),
-		body: t.exposeString('body'),
-		createdAt: t.field({ type: 'DateTime', resolve: (message) => message.createdAt }),
-		authorParticipantId: t.exposeID('authorParticipantId', { nullable: true }),
-		authorName: t.string({
+	fields: {
+		id: 'ID',
+		body: 'String',
+		createdAt: 'DateTime',
+		authorParticipantId: { type: 'ID', nullable: true },
+		authorName: {
+			type: 'String',
 			nullable: true,
-			description: 'Who wrote it; null once their participation is gone.',
-			resolve: async (message) =>
-				message.authorParticipantId
-					? ((await personOfParticipant(message.authorParticipantId))?.name ?? null)
-					: null
-		}),
-		hiddenAt: t.field({ type: 'DateTime', resolve: (message) => message.hiddenAt }),
-		hiddenReason: t.exposeString('hiddenReason'),
-		hiddenByName: t.string({
-			nullable: true,
-			resolve: async (message) =>
-				message.hiddenById ? ((await userNameOf(message.hiddenById)) ?? null) : null
-		})
-	})
+			description: 'Who wrote it; null once their participation is gone.'
+		},
+		hiddenAt: 'DateTime',
+		hiddenReason: 'String',
+		hiddenByName: {
+			type: 'String',
+			nullable: true
+		}
+	}
 });
 
-const ChatReportRef = object({
+const ChatReportRef = implementObject({
 	table: 'chatReport',
-	adjust: (t) => ({
-		reporterName: t.string({
+	fields: (t) => ({
+		reporterName: t.field({
+			type: 'String',
 			nullable: true,
 			description: 'Who reported the chat.',
-			resolve: async (report) => (await userNameOf(report.reporterUserId)) ?? null
+			resolve: async ({ parent: report }) => (await userNameOf(report.reporterUserId)) ?? null
 		}),
-		reporterParticipantId: t.id({
+		reporterParticipantId: t.field({
+			type: 'ID',
 			nullable: true,
 			description:
 				"The reporter's participant row in the conference: which of the chat's people it was.",
-			resolve: (report) =>
+			resolve: ({ parent: report }) =>
 				participantIdOfUser({ userId: report.reporterUserId, conferenceId: report.conferenceId })
 		}),
-		resolvedByName: t.string({
+		resolvedByName: t.field({
+			type: 'String',
 			nullable: true,
 			description: 'Who settled the report.',
-			resolve: async (report) =>
+			resolve: async ({ parent: report }) =>
 				report.resolvedById ? ((await userNameOf(report.resolvedById)) ?? null) : null
 		}),
 		// whoever reads the report reads the record of its case: participant care and system admins
@@ -72,75 +78,65 @@ const ChatReportRef = object({
 			type: [HiddenChatMessage],
 			description:
 				'The messages participant care hid while this report was the oldest open one of its chat, the oldest first; kept with the report once it is settled and the chat is private again.',
-			resolve: (report) => hiddenMessagesOfReport(report.id)
+			resolve: async ({ parent: report }) => {
+				const messages = await hiddenMessagesOfReport(report.id);
+				return Promise.all(messages.map(hiddenMessageAnswer));
+			}
 		})
 	})
 });
-query({ table: 'chatReport' });
+implementQuery({ table: 'chatReport' });
 
-schemaBuilder.mutationFields((t) => ({
-	reportChat: t.field({
-		description:
-			'Asks participant care to look at a direct chat or a delegation group the caller is a party of (FORBIDDEN otherwise): while the report is open, participant care reads the chat.',
-		type: 'Boolean',
-		args: {
-			chatId: t.arg.id({ required: true }),
-			reason: t.arg.string({ required: true }).validate(reportReasonSchema)
-		},
-		resolve: async (_root, args, ctx) => {
-			const { chat, userId } = await assertPartyOfChat({ ctx, id: args.chatId });
-			await reportChat({
-				chat,
-				reporterUserId: userId,
-				reason: args.reason.trim(),
-				origin: ctx.requestUrl().origin
-			});
-			return true;
-		}
-	}),
+mutationField('reportChat', {
+	description:
+		'Asks participant care to look at a direct chat or a delegation group the caller is a party of (FORBIDDEN otherwise): while the report is open, participant care reads the chat.',
+	type: 'Boolean',
+	args: { chatId: 'ID', reason: 'String' },
+	resolve: async ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, each: { reason: reportReasonSchema } });
+		const { chat, userId } = await assertPartyOfChat({ ctx, id: args.chatId });
+		await reportChat({
+			chat,
+			reporterUserId: userId,
+			reason: args.reason.trim(),
+			origin: ctx.requestUrl().origin
+		});
+		return true;
+	}
+});
 
-	resolveChatReports: t.field({
-		description:
-			"Settles every open report of a chat at once, with an optional note for the team, and answers how many it settled; the chat is private again. Participant care of the chat's conference only (NOT_FOUND otherwise, and for a chat without an open report).",
-		type: 'Int',
-		args: {
-			chatId: t.arg.id({ required: true }),
-			note: t.arg.string().validate(reportNoteSchema)
-		},
-		resolve: async (_root, args, ctx) => {
-			const resolvedById = ctx.mustBeLoggedIn().sub;
-			const chat = await assertCanSettleReportsOf({ ctx, chatId: args.chatId });
-			return resolveChatReports({
-				chatId: chat.id,
-				resolvedById,
-				note: args.note?.trim() || null
-			});
-		}
-	}),
+mutationField('resolveChatReports', {
+	description:
+		"Settles every open report of a chat at once, with an optional note for the team, and answers how many it settled; the chat is private again. Participant care of the chat's conference only (NOT_FOUND otherwise, and for a chat without an open report).",
+	type: 'Int',
+	args: { chatId: 'ID', note: { type: 'String', nullable: true } },
+	resolve: async ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, each: { note: reportNoteSchema } });
+		const resolvedById = ctx.mustBeLoggedIn().sub;
+		const chat = await assertCanSettleReportsOf({ ctx, chatId: args.chatId });
+		return resolveChatReports({
+			chatId: chat.id,
+			resolvedById,
+			note: args.note?.trim() || null
+		});
+	}
+});
 
-	resolveChatReport: t.drizzleField({
-		description:
-			'Settles a report. Once none of its reports is open the chat is private again. Participant care of its conference only (NOT_FOUND otherwise).',
-		type: ChatReportRef,
-		args: { id: t.arg.id({ required: true }) },
-		resolve: async (select, _root, args, ctx) => {
-			const resolvedById = ctx.mustBeLoggedIn().sub;
-			await assertAllowed({
-				ctx,
-				table: 'chatReport',
-				action: 'update',
-				id: args.id,
-				options: { message: m.chatReportNotFound }
-			});
-			await resolveChatReport({ id: args.id, resolvedById });
-			return db.query.chatReport
-				.findFirst(
-					select(
-						(await ctx.abilities.chatReport.filter('read')).merge({ where: { id: args.id } }).query
-							.single
-					)
-				)
-				.then(assertFindFirstExists);
-		}
-	})
-}));
+mutationField('resolveChatReport', {
+	description:
+		'Settles a report. Once none of its reports is open the chat is private again. Participant care of its conference only (NOT_FOUND otherwise).',
+	type: ChatReportRef,
+	args: { id: 'ID' },
+	resolve: async ({ args, context: ctx }) => {
+		const resolvedById = ctx.mustBeLoggedIn().sub;
+		await assertAllowed({
+			ctx,
+			table: 'chatReport',
+			action: 'update',
+			id: args.id,
+			options: { message: m.chatReportNotFound }
+		});
+		await resolveChatReport({ id: args.id, resolvedById });
+		return args.id;
+	}
+});

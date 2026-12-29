@@ -1,4 +1,4 @@
-import type { TeamroleEnum } from '#lib/api/rumbleClient/client';
+import type { TeamRoleEnum } from '#lib/api/rumbleClient/client';
 
 /**
  * Which team roles may do what, shared by the API's abilities (`authHelper/rules.ts`) and the
@@ -10,7 +10,7 @@ import type { TeamroleEnum } from '#lib/api/rumbleClient/client';
 export const PARTICIPANT_CARE_ROLES = [
 	'PROJECT_MANAGEMENT',
 	'PARTICIPANT_CARE'
-] as const satisfies readonly TeamroleEnum[];
+] as const satisfies readonly TeamRoleEnum[];
 
 /** Roles that may see and review the conference's papers: the whole team but the plain member. */
 export const PAPER_ROLES = [
@@ -19,13 +19,13 @@ export const PAPER_ROLES = [
 	'PARTICIPANT_CARE',
 	'TEAM_COORDINATOR',
 	'CONTENT_LEAD'
-] as const satisfies readonly TeamroleEnum[];
+] as const satisfies readonly TeamRoleEnum[];
 
 /** Roles that manage the conference's team. */
 export const TEAM_ADMIN_ROLES = [
 	'PROJECT_MANAGEMENT',
 	'TEAM_COORDINATOR'
-] as const satisfies readonly TeamroleEnum[];
+] as const satisfies readonly TeamRoleEnum[];
 
 /**
  * Roles that plan the seats and shape the committees: committee seats per nation, non-state
@@ -34,7 +34,7 @@ export const TEAM_ADMIN_ROLES = [
 export const SEAT_PLANNING_ROLES = [
 	'PROJECT_MANAGEMENT',
 	'CONTENT_LEAD'
-] as const satisfies readonly TeamroleEnum[];
+] as const satisfies readonly TeamRoleEnum[];
 
 /**
  * Roles that maintain the conference's content: the links, the postal address, the mail and
@@ -45,7 +45,7 @@ export const CONFERENCE_CONTENT_ROLES = [
 	'PROJECT_MANAGEMENT',
 	'PARTICIPANT_CARE',
 	'CONTENT_LEAD'
-] as const satisfies readonly TeamroleEnum[];
+] as const satisfies readonly TeamRoleEnum[];
 
 /**
  * Roles that write the preparation guide: its pages, which may be shared with other conferences,
@@ -54,12 +54,12 @@ export const CONFERENCE_CONTENT_ROLES = [
 export const GUIDE_ROLES = [
 	'PROJECT_MANAGEMENT',
 	'CONTENT_LEAD'
-] as const satisfies readonly TeamroleEnum[];
+] as const satisfies readonly TeamRoleEnum[];
 
 /** Only the conference's leadership. */
 export const PROJECT_MANAGEMENT_ROLES = [
 	'PROJECT_MANAGEMENT'
-] as const satisfies readonly TeamroleEnum[];
+] as const satisfies readonly TeamRoleEnum[];
 
 /**
  * What the team may do in its conference, by name, and the roles each is granted to
@@ -79,7 +79,7 @@ export type TeamPermission =
 	| 'editGuide';
 
 /** The roles each team permission is granted to (`rolesWithTeamPermission`); undefined for any. */
-const TEAM_PERMISSION_ROLES: Record<TeamPermission, readonly TeamroleEnum[] | undefined> = {
+const TEAM_PERMISSION_ROLES: Record<TeamPermission, readonly TeamRoleEnum[] | undefined> = {
 	useTeamTools: undefined,
 	manageParticipants: PARTICIPANT_CARE_ROLES,
 	// the login at the identity provider of the participants they look after: second factors,

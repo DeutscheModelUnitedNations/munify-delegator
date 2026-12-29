@@ -14,7 +14,7 @@ export async function fetchSurveyResults({
 	const notAnswered = { NOT: { surveyAnswers: { questionId: { eq: surveyId } } } };
 
 	const [survey, delegationMembers, singleParticipants] = await Promise.all([
-		client.liveQuery.surveyQuestion({
+		client.subscribe.surveyQuestion({
 			__args: { id: surveyId },
 			id: true,
 			options: {
@@ -31,7 +31,7 @@ export async function fetchSurveyResults({
 				user: answeringUser
 			}
 		}),
-		client.liveQuery.delegationMembers({
+		client.subscribe.delegationMembers({
 			__args: {
 				where: {
 					conference: { id: { eq: conferenceId } },
@@ -41,7 +41,7 @@ export async function fetchSurveyResults({
 			},
 			user: answeringUser
 		}),
-		client.liveQuery.singleParticipants({
+		client.subscribe.singleParticipants({
 			__args: {
 				where: {
 					conference: { id: { eq: conferenceId } },

@@ -1,4 +1,6 @@
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { ofParticipants } from '#api/db/participantRows';
+import { allowedSql } from '#api/services/authHelper/utils';
+import { abilities, type ApiContext } from '#api/rumble';
 import {
 	PARTICIPANT_CARE_ROLES,
 	assertTeamPermission,
@@ -10,17 +12,17 @@ import { liveWhere } from '#api/services/authHelper/callerFacts';
 
 export function registerSchoolSuggestionAbilities() {
 	// System admins read and decide every suggestion and read its variants.
-	abilityBuilder.schoolSuggestion.allow(['read', 'update']).when(systemAdmin);
-	abilityBuilder.schoolSuggestionVariant.allow('read').when(systemAdmin);
+	abilities.schoolSuggestion.allow(['read', 'update']).when(systemAdmin);
+	abilities.schoolSuggestionVariant.allow('read').when(systemAdmin);
 
 	// Participant care (project management and participant care) reads and decides the suggestions
 	// of its conference's cleanup page, and reads their variants.
-	abilityBuilder.schoolSuggestion
+	abilities.schoolSuggestion
 		.allow(['read', 'update'])
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))
 		);
-	abilityBuilder.schoolSuggestionVariant.allow('read').when(
+	abilities.schoolSuggestionVariant.allow('read').when(
 		liveWhere((args) => {
 			const suggestion = isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES });
 			return hop(suggestion, (suggestion) => ({ suggestion }));
@@ -54,17 +56,20 @@ export async function readableSchoolRegistrations({
 	conferenceId: string;
 }) {
 	const [delegations, singleParticipants] = await Promise.all([
-		ctx.abilities.delegation.filter('read'),
-		ctx.abilities.singleParticipant.filter('read')
-	]);
-	return {
-		delegations: delegations.merge({
+		allowedSql({
+			ctx,
+			table: 'delegation',
+			action: 'read',
 			where: { conferenceId, applied: true }
-		}).sql.where,
-		singleParticipants: singleParticipants.merge({
-			where: { participant: { conferenceId }, applied: true }
-		}).sql.where
-	};
+		}),
+		allowedSql({
+			ctx,
+			table: 'singleParticipant',
+			action: 'read',
+			where: { ...ofParticipants({ conferenceId }), applied: true }
+		})
+	]);
+	return { delegations, singleParticipants };
 }
 
 export type ReadableSchoolRegistrations = Awaited<ReturnType<typeof readableSchoolRegistrations>>;

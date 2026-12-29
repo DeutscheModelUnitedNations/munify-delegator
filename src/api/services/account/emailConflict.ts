@@ -101,8 +101,8 @@ export function emailConflictError(conflict: EmailConflict) {
 	return apiError({
 		code: 'EMAIL_CONFLICT',
 		message: m.userEmailInUse(),
-		extensions: {
-			isNewUser: conflict.isNewUser,
+		details: {
+			isNewUser: String(conflict.isNewUser),
 			maskedConflictingEmail: conflict.maskedConflictingEmail,
 			maskedExistingEmail: conflict.maskedExistingEmail,
 			refId: conflict.refId,

@@ -61,7 +61,7 @@
 	});
 
 	const bins = $derived(
-		await client.liveQuery.nametagBins({
+		await client.query.nametagBins({
 			__args: { conferenceId, binCount: previewCount },
 			index: true,
 			fromLetter: true,

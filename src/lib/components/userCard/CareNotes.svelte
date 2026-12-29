@@ -18,7 +18,7 @@
 	let { userId, editing = $bindable(false) }: Props = $props();
 
 	const user = $derived(
-		await client.liveQuery.user({
+		await client.subscribe.user({
 			__args: { id: userId },
 			id: true,
 			globalNotes: true,

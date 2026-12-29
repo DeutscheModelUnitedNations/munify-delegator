@@ -2,6 +2,7 @@ import type { Browser } from '@playwright/test';
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { INVITATION_LETTERS as ids } from '../seed/invitationLetters';
+import { codeOf } from '../support/errors';
 
 // Invitation letters for visa applications (`docs/architecture/invitation-letters.md`): issued by
 // participant care only, naming only people of the conference, checkable by anybody through the
@@ -11,7 +12,7 @@ test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
 type GraphQLResult<T = Record<string, unknown>> = {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql<T = Record<string, unknown>>(
@@ -25,8 +26,6 @@ async function gql<T = Record<string, unknown>>(
 	});
 	return (await res.json()) as GraphQLResult<T>;
 }
-
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 async function signedIn(browser: Browser, id: string) {
 	const page = await (await browser.newContext()).newPage();

@@ -17,7 +17,7 @@
 	let { userId }: Props = $props();
 
 	const account = $derived(
-		await client.liveQuery.user({
+		await client.subscribe.user({
 			__args: { id: userId },
 			id: true,
 			locale: true,

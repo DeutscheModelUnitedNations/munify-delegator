@@ -43,11 +43,11 @@ export function participantsSource(conferenceId: string) {
 
 /** The nations and non-state actors of the conference, for the nation column's filter. */
 export async function fetchNationOptions(conferenceId: string): Promise<NationOption[]> {
-	const roles = await client.liveQuery.conferenceRoles({
+	const roles = await client.subscribe.conferenceRoles({
 		__args: {
 			where: {
 				conferenceId: { eq: conferenceId },
-				OR: [{ kind: 'NATION' }, { kind: 'NON_STATE_ACTOR' }]
+				OR: [{ kind: { eq: 'NATION' } }, { kind: { eq: 'NON_STATE_ACTOR' } }]
 			}
 		},
 		id: true,

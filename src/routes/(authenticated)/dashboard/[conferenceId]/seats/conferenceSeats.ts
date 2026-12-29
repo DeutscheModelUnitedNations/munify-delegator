@@ -5,7 +5,7 @@ import { regionOf, seatsByCommitteeOf, type NationSeatRow } from './seatFilters'
 
 /** Everything the public seat overview shows: the committees with their nations, plus the NSAs. */
 export function fetchConferenceSeats(conferenceId: string) {
-	return client.liveQuery.conference({
+	return client.subscribe.conference({
 		__args: { id: conferenceId },
 		title: true,
 		longTitle: true,

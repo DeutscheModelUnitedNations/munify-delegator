@@ -8,7 +8,12 @@ import type { PgTable } from 'drizzle-orm/pg-core';
  * chunks (`sql`, undefined for no condition); they make one SQL, parentheses included.
  */
 export function whereRows<T extends PgTable>(args: { table: T; filter: TableFilter<T> }): SQL;
-export function whereRows({ table, filter }: { table: PgTable; filter: AnyTableFilter }): SQL {
+export function whereRows(args: { table: PgTable; filter: AnyTableFilter }): SQL {
+	return rowsMatching(args);
+}
+
+/** `whereRows` for a table only known when it runs, whose filter its caller has checked. */
+export function rowsMatching({ table, filter }: { table: PgTable; filter: AnyTableFilter }): SQL {
 	const { sql: chunks } = relationsFilterToSQL(table, filter);
 	if (!chunks) throw new Error('whereRows: the filter matches every row');
 	return new SQL(chunks);

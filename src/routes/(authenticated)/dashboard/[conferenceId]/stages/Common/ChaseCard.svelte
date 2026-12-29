@@ -16,15 +16,15 @@
 	const [chaseLink, conference, members, singles] = $derived(
 		await Promise.all([
 			fetchActiveChaseLink(),
-			client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true }),
-			client.liveQuery.delegationMembers({
+			client.subscribe.conference({ __args: { id: conferenceId }, startConference: true }),
+			client.subscribe.delegationMembers({
 				__args: {
 					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
 				},
 				assignedCommittee: { id: true },
 				delegation: { assignedRole: { kind: true } }
 			}),
-			client.liveQuery.singleParticipants({
+			client.subscribe.singleParticipants({
 				__args: {
 					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
 				},

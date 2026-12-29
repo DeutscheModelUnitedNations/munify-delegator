@@ -1,22 +1,42 @@
-import { GraphQLError } from 'graphql';
-import { RumbleErrorSafe } from '@m1212e/rumble';
-import type { ErrorCode } from '#lib/api/errorCodes';
+import { RumbleError } from '@m1212e/rumble';
+import { codeNote, type ErrorCode } from '#lib/api/errorCodes';
 import { m } from '#lib/paraglide/messages';
+
+/** The code rumble puts into the answer; its set is closed, `codeNote` carries the app's own. */
+const RUMBLE_CODES = {
+	UNAUTHENTICATED: 'UNAUTHENTICATED',
+	FORBIDDEN: 'FORBIDDEN',
+	NOT_FOUND: 'NOT_FOUND',
+	CONFLICT: 'CONFLICT',
+	INVALID_INPUT: 'BAD_REQUEST',
+	ALREADY_SCANNED: 'CONFLICT',
+	EMAIL_CONFLICT: 'CONFLICT',
+	TOO_MANY_ATTEMPTS: 'FORBIDDEN',
+	TERMS_NOT_ACCEPTED: 'FORBIDDEN'
+} as const satisfies Record<ErrorCode, RumbleError['code']>;
 
 /**
  * An error the client recognises by `code` (see `#lib/api/errorCodes`) and shows `message` for.
- * `message` is an `m.…()` message; `extensions` carries whatever else the client needs.
+ * `message` is an `m.…()` message; `details` stay on the server, in `extensions`.
+ *
+ * Rumble answers a closed set of codes and no extensions of the app's, so a code outside the set
+ * travels in the `columns` it does pass on; `errorCodeOf` reads it there.
  */
 export function apiError({
 	code,
 	message,
-	extensions = {}
+	details = {}
 }: {
 	code: ErrorCode;
 	message: string;
-	extensions?: Record<string, unknown>;
+	details?: Record<string, string | undefined>;
 }) {
-	return new GraphQLError(message, { extensions: { ...extensions, code } });
+	const rumbleCode = RUMBLE_CODES[code];
+	const error = new RumbleError(message, {
+		code: rumbleCode,
+		...(rumbleCode !== code && { columns: [codeNote(code)] })
+	});
+	return Object.assign(error, { extensions: { ...details, code } });
 }
 
 /**
@@ -120,51 +140,19 @@ const DATABASE_RULES: { matches: (constraint: string) => boolean; error: () => A
 /** The constraint a check violation (23514) names, looked for on the error and its causes. */
 function violatedCheck(error: unknown): string | undefined {
 	if (typeof error !== 'object' || error === null) return undefined;
-	const candidate: {
-		code?: unknown;
-		constraint?: unknown;
-		originalError?: unknown;
-		cause?: unknown;
-	} = error;
+	const candidate: { code?: unknown; constraint?: unknown; cause?: unknown } = error;
 	if (candidate.code === '23514' && typeof candidate.constraint === 'string') {
 		return candidate.constraint;
 	}
-	return violatedCheck(candidate.originalError) ?? violatedCheck(candidate.cause);
+	return violatedCheck(candidate.cause);
 }
 
 /**
- * The error a GraphQL error caused by one of the database's rules (`DATABASE_RULES`) is answered
- * with, at the same place in the result; undefined for any other error.
+ * The error a failure caused by one of the database's rules (`DATABASE_RULES`) is answered with;
+ * undefined for any other error.
  */
-export function databaseRuleError(error: GraphQLError): GraphQLError | undefined {
-	const constraint = violatedCheck(error.originalError);
+export function databaseRuleError(error: unknown) {
+	const constraint = violatedCheck(error);
 	const rule = constraint ? DATABASE_RULES.find((r) => r.matches(constraint)) : undefined;
-	if (!rule) return undefined;
-	const { code, message } = rule.error();
-	return new GraphQLError(message, {
-		nodes: error.nodes,
-		source: error.source,
-		positions: error.positions,
-		path: error.path,
-		extensions: { code }
-	});
-}
-
-/**
- * The error a single-row query (`paper(id)`, `assertFindFirstExists`, `assertFirstEntryExists`) is
- * answered with when the row does not exist or the caller's abilities do not reach it; undefined for
- * any other error. Rumble throws these without a code, so the client could not tell them from a
- * fault: pages showed a 500 and Sentry an issue for what is an expected answer (#577).
- */
-export function missingRowError(error: GraphQLError): GraphQLError | undefined {
-	const original = error.originalError;
-	if (!(original instanceof RumbleErrorSafe)) return undefined;
-	if (!original.message.startsWith('Value not found but required')) return undefined;
-	return new GraphQLError(m.rowNotFound(), {
-		nodes: error.nodes,
-		source: error.source,
-		positions: error.positions,
-		path: error.path,
-		extensions: { code: 'NOT_FOUND' satisfies ErrorCode }
-	});
+	return rule && apiError(rule.error());
 }

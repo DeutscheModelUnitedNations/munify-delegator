@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	PARTICIPANT_CARE_ROLES,
 	assertTeamPermission,
@@ -15,11 +15,11 @@ import { apiError } from '#api/services/errors';
 
 /** The abilities of survey questions. */
 export function registerSurveyQuestionAbilities() {
-	abilityBuilder.surveyQuestion.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.surveyQuestion.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Participants read the published questions of their conferences - not drafts, and not the
 	// ones the team hid.
-	abilityBuilder.surveyQuestion.allow('read').when(
+	abilities.surveyQuestion.allow('read').when(
 		liveWhere((args) => {
 			const participant = isParticipantOfConference(args);
 			return participant && { ...participant, draft: false, hidden: false };
@@ -28,7 +28,7 @@ export function registerSurveyQuestionAbilities() {
 
 	// Participant care (project management and participant care) reads, updates and deletes its
 	// conference's questions; creating one is `assertCanCreateSurveyQuestion`.
-	abilityBuilder.surveyQuestion
+	abilities.surveyQuestion
 		.allow(['read', 'update', 'delete'])
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))

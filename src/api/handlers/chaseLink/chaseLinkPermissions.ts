@@ -1,4 +1,4 @@
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { abilities, type ApiContext } from '#api/rumble';
 import { apiError } from '#api/services/errors';
 import { isLinkedChase, isSystemAdmin, systemAdmin } from '#api/services/authHelper/rules';
 import { m } from '#lib/paraglide/messages';
@@ -6,10 +6,10 @@ import { m } from '#lib/paraglide/messages';
 export function registerInstanceLinkAbilities() {
 	// Everyone reads where the link points (the dashboard links into CHASE) and when it last synced
 	// (the team's CHASE card); how it fails (`lastError`) is for system admins, on the link page.
-	abilityBuilder.instanceLink
+	abilities.instanceLink
 		.allow('read')
 		.when(() => ({ columns: { id: true, remoteUrl: true, lastReconcileAt: true } }));
-	abilityBuilder.instanceLink.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.instanceLink.allow(['read', 'update', 'delete']).when(systemAdmin);
 }
 
 /**

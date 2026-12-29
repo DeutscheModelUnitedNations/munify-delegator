@@ -17,7 +17,7 @@
 	let { userId, conferenceId }: Props = $props();
 
 	const entries = $derived(
-		await client.liveQuery.attendanceEntries({
+		await client.subscribe.attendanceEntries({
 			__args: {
 				where: {
 					conferenceParticipant: {

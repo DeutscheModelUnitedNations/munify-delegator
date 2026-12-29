@@ -11,7 +11,7 @@
 
 	const item = $derived(
 		agendaItemId
-			? await client.liveQuery.committeeAgendaItem({
+			? await client.subscribe.committeeAgendaItem({
 					__args: { id: agendaItemId },
 					discussionPoints: true
 				})

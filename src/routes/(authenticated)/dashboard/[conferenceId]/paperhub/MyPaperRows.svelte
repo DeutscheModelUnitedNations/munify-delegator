@@ -3,14 +3,14 @@
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
 	import PaperEnum from '#lib/components/paper/paperEnum/index';
-	import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperStatusEnum, PaperTypeEnum } from '#lib/api/rumbleClient/client';
 
 	/** The caller's papers as one tappable row each, the phone layout of the "your papers" table. */
 	interface Props {
 		papers: {
 			id: string;
-			type: PapertypeEnum;
-			status: PaperstatusEnum;
+			type: PaperTypeEnum;
+			status: PaperStatusEnum;
 			updatedAt: Date;
 			agendaItem?: { title: string } | null;
 		}[];

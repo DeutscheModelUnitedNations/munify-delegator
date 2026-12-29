@@ -29,7 +29,7 @@
 	const me = await getCurrentUser();
 	const [conference, chats, sources] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				groupChatsEnabled: true,
 				assignmentReleased: true
@@ -42,7 +42,7 @@
 	const cares = $derived(team.cares);
 	const reports = $derived(
 		cares
-			? await client.liveQuery.chatReports({
+			? await client.subscribe.chatReports({
 					__args: {
 						where: { conferenceId: { eq: conferenceId } },
 						orderBy: { createdAt: 'desc' }

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { auditOutcomeBadge, formatAuditArguments } from './auditEntry';
-	import type { McpcalloutcomeEnum } from '#lib/api/rumbleClient/client';
+	import type { McpCallOutcomeEnum } from '#lib/api/rumbleClient/client';
 
 	/** One logged assistant call: when, who or where (`who`), which tool, how it ended, with what. */
 	interface Props {
 		time: string;
 		who: string;
 		tool: string;
-		outcome: McpcalloutcomeEnum;
+		outcome: McpCallOutcomeEnum;
 		message: string | null | undefined;
 		args: unknown;
 	}

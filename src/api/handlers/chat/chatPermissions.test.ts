@@ -8,7 +8,7 @@ const findMessage = vi.fn<(args: unknown) => Promise<object | undefined>>();
 vi.mock('#api/db/db', () => ({
 	db: { query: { chat: { findFirst: findChat }, chatMessage: { findFirst: findMessage } } }
 }));
-vi.mock('#api/rumble', () => ({ abilityBuilder: {} }));
+vi.mock('#api/rumble', () => ({ abilities: {} }));
 const hasAcceptedTerms = vi.fn<(userId: string) => Promise<boolean>>();
 vi.mock('#api/handlers/messagingTerms/messagingTermsService', () => ({ hasAcceptedTerms }));
 
@@ -288,7 +288,6 @@ describe('hiding messages', () => {
 	function withFacts({ sub, known, admin }: { sub: string; known: CallerFacts; admin?: boolean }) {
 		const ctx = contextFor({ sub, admin });
 		ctx.callerFactsCache.loading = Promise.resolve(known);
-		ctx.callerFactsCache.current = known;
 		return ctx;
 	}
 	const reviewed = { ...chat, id: 'chat-1', underReview: true };

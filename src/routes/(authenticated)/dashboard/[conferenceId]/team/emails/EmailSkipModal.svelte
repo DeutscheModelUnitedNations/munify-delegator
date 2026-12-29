@@ -3,14 +3,14 @@
 	Asks before skipping the mails owed of one kind, or of several (then listing them).
 -->
 <script lang="ts">
-	import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
+	import type { EmailKindEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import Modal from '#lib/components/Modal.svelte';
 	import { emailKindTexts } from '#lib/helpers/emailKindTexts';
 
 	interface Props {
-		skipping: { kinds: EmailkindEnum[]; count: number } | undefined;
-		openOf: (kind: EmailkindEnum) => number;
+		skipping: { kinds: EmailKindEnum[]; count: number } | undefined;
+		openOf: (kind: EmailKindEnum) => number;
 		onclose: () => void;
 		onconfirm: () => void;
 	}

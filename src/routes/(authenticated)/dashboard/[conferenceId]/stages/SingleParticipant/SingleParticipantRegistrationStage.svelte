@@ -28,7 +28,7 @@
 	let { conferenceId, singleParticipantId }: Props = $props();
 
 	const singleParticipant = $derived(
-		await client.liveQuery.singleParticipant({
+		await client.subscribe.singleParticipant({
 			__args: { id: singleParticipantId },
 			id: true,
 			motivation: true,
@@ -39,7 +39,8 @@
 				userId: true,
 				ageIssue: true,
 				invalidFields: true,
-				user: { givenName: true, familyName: true }
+				givenName: true,
+				familyName: true
 			}
 		})
 	);

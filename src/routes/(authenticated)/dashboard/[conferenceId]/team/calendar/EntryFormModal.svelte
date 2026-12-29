@@ -5,7 +5,7 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { toast } from 'svelte-sonner';
 	import ActionModal from '#lib/components/ActionModal.svelte';
-	import { client, type CalendarentrycolorEnum } from '#lib/api/rumbleClient/client';
+	import { client, type CalendarEntryColorEnum } from '#lib/api/rumbleClient/client';
 	import { saveWithToast } from '#lib/helpers/saveWithToast';
 	import { m } from '#lib/paraglide/messages';
 	import ColorPaletteSelector from '#lib/components/calendar/ColorPaletteSelector.svelte';
@@ -94,7 +94,7 @@
 	let selectedDayId = $state(source?.calendarDayId ?? seed?.dayId ?? '');
 
 	const days = $derived(
-		await client.liveQuery.calendarDays({
+		await client.subscribe.calendarDays({
 			__args: {
 				where: { conferenceId: { eq: conferenceId } },
 				orderBy: { date: 'asc' }
@@ -106,7 +106,7 @@
 	);
 
 	const day = $derived(
-		await client.liveQuery.calendarDay({
+		await client.subscribe.calendarDay({
 			__args: { id: selectedDayId },
 			id: true,
 			name: true,
@@ -116,7 +116,7 @@
 	);
 
 	const places = $derived(
-		await client.liveQuery.places({
+		await client.subscribe.places({
 			__args: {
 				where: { conferenceId: { eq: conferenceId } },
 				orderBy: { name: 'asc' }
@@ -137,7 +137,7 @@
 		source ? formatMinutes(minutesOfDay(source.endTime)) : formatMinutes(seed?.end ?? 10 * 60)
 	);
 	let entryIcon = $state(source?.icon ?? '');
-	let entryColor = $state<CalendarentrycolorEnum>(source?.color ?? 'SESSION');
+	let entryColor = $state<CalendarEntryColorEnum>(source?.color ?? 'SESSION');
 	let entryPlaceId = $state<string | null>(source?.placeId ?? null);
 	let entryRoom = $state(source?.room ?? '');
 	let entrySurveyOptionIds = $state<string[]>(

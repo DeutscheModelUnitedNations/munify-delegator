@@ -10,7 +10,7 @@
 	let { conferenceId }: Props = $props();
 
 	const entries = $derived(
-		await client.liveQuery.emailLogs({
+		await client.subscribe.emailLogs({
 			__args: {
 				where: { conferenceId: { eq: conferenceId } },
 				orderBy: { createdAt: 'desc' },

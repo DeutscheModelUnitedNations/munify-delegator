@@ -3,6 +3,7 @@
 	import CountOrSkeleton from './CountOrSkeleton.svelte';
 	import { createFuzzySearch } from '#lib/helpers/fuzzySearch';
 	import { resolve } from '$app/paths';
+	import { groupPapersByCommittee } from '#lib/helpers/papersByCommittee';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import PaperMatrix from './PaperMatrix.svelte';
@@ -44,15 +45,18 @@
 		}
 	} as const;
 
-	function fetchGrouped() {
-		return client.query.findPapersGroupedByCommittee({
-			__args: { conferenceId },
-			committee: { id: true, name: true, abbreviation: true },
-			agendaItems: {
-				agendaItem: { id: true, title: true },
-				papers: paperSelection
-			}
-		});
+	async function fetchGrouped() {
+		return groupPapersByCommittee(
+			await client.query.findAgendaItemPapers({
+				__args: { conferenceId },
+				...paperSelection,
+				agendaItem: {
+					id: true,
+					title: true,
+					committee: { id: true, name: true, abbreviation: true }
+				}
+			})
+		);
 	}
 
 	function fetchIntroductionPapers() {

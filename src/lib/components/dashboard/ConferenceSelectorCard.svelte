@@ -34,7 +34,7 @@
 	// conference shows again.
 	const [conferences, myParticipations] = $derived(
 		await Promise.all([
-			client.liveQuery.conferences({
+			client.subscribe.conferences({
 				__args: { where: { id: { eq: conferenceId } } },
 				title: true,
 				longTitle: true,

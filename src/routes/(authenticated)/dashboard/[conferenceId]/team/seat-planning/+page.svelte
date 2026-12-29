@@ -26,11 +26,11 @@
 
 	const [conference, committees, nonStateActorRoles, customRoleRows, assignments] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				state: true
 			}),
-			client.liveQuery.committees({
+			client.subscribe.committees({
 				__args: {
 					where: { conferenceId: { eq: conferenceId } },
 					orderBy: { createdAt: 'asc' }
@@ -43,11 +43,11 @@
 				regionalBaselineTargets: true,
 				roles: { nation: { alpha2Code: true, alpha3Code: true } }
 			}),
-			client.liveQuery.conferenceRoles({
+			client.subscribe.conferenceRoles({
 				__args: {
 					where: {
 						conferenceId: { eq: conferenceId },
-						kind: 'NON_STATE_ACTOR'
+						kind: { eq: 'NON_STATE_ACTOR' }
 					},
 					orderBy: { createdAt: 'asc' }
 				},
@@ -58,9 +58,9 @@
 				icon: true,
 				seatAmount: true
 			}),
-			client.liveQuery.conferenceRoles({
+			client.subscribe.conferenceRoles({
 				__args: {
-					where: { conferenceId: { eq: conferenceId }, kind: 'CUSTOM' },
+					where: { conferenceId: { eq: conferenceId }, kind: { eq: 'CUSTOM' } },
 					orderBy: { createdAt: 'asc' }
 				},
 				id: true,
@@ -70,7 +70,7 @@
 				seatAmount: true,
 				assignedSingleParticipants: { id: true }
 			}),
-			client.liveQuery.seatPlanningAssignments({
+			client.query.seatPlanningAssignments({
 				__args: { conferenceId },
 				committeeSeats: { committeeId: true, nationAlpha3Code: true, memberNames: true },
 				roles: { roleId: true, nationAlpha3Code: true, memberCount: true }

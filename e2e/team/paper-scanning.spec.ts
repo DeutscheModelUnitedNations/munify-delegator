@@ -10,6 +10,7 @@ import {
 	E2E_PAPER_SECOND_CONFERENCE_ID
 } from '../seed/paperScanning';
 import { addContract, gql, paperOf } from '../support/paperScans';
+import { codeOf } from '../support/errors';
 
 // Reading the paper: participant care uploads scans and the statuses follow,
 // unattended; the layout editor places the fields to read, page by page, the marks fixed.
@@ -231,7 +232,7 @@ test('a scanner delivers over WebDAV with a login of its owner, for all their co
 	const grace = await other.newPage();
 	await loginAs(grace, fixedTestUser(E2E_PAPER_GRACE_ID), { startUrl: '/dashboard' });
 	const dismissed = await gql(grace, `mutation { dismissUnassignedScan(id: "${scans[0].id}") }`);
-	expect(dismissed.errors?.[0]?.extensions?.code).toBe('NOT_FOUND');
+	expect(codeOf(dismissed)).toBe('NOT_FOUND');
 	const theirs = await gql(grace, '{ myUnassignedScans { total } }');
 	expect(theirs.data.myUnassignedScans.total).toBe(0);
 	await other.close();
@@ -274,8 +275,7 @@ test('a scanner login is its owner’s alone, and only for who manages participa
 	await expect(
 		participant.getByRole('button', { name: /zugang anlegen|make a login/i })
 	).toHaveCount(0);
-	const codeOf = async (query: string) =>
-		(await gql(participant, query)).errors?.[0]?.extensions?.code;
+	const codeOf = async (query: string) => codeOf(await gql(participant, query));
 	expect(await codeOf(make)).toBe('FORBIDDEN');
 	expect(await codeOf(`mutation { renewScannerAccess(id: "${id}") }`)).toBe('NOT_FOUND');
 	expect(await codeOf(`mutation { deleteScannerAccess(id: "${id}") }`)).toBe('NOT_FOUND');

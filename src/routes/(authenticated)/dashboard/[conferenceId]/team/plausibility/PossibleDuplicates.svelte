@@ -33,7 +33,7 @@
 	} as const;
 
 	const pairs = $derived(
-		await client.liveQuery.possibleDuplicates({
+		await client.subscribe.possibleDuplicates({
 			__args: { where: duplicatesOfConference(conferenceId), orderBy: { score: 'desc' } },
 			id: true,
 			score: true,

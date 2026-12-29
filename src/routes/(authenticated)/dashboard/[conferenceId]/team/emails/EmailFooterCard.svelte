@@ -11,7 +11,7 @@
 	let { conferenceId, onedit }: Props = $props();
 
 	const footers = $derived(
-		await client.liveQuery.conferenceEmailFooters({
+		await client.subscribe.conferenceEmailFooters({
 			__args: { where: { conferenceId: { eq: conferenceId } } },
 			locale: true
 		})

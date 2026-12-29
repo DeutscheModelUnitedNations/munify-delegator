@@ -3,7 +3,7 @@
 	Whether a mail goes out by itself: its switch, or a badge for the kinds without one.
 -->
 <script lang="ts">
-	import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
+	import type { EmailKindEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import {
 		hasNoSwitch,
@@ -13,7 +13,7 @@
 	} from '#lib/helpers/emailKinds';
 
 	interface Props {
-		kind: EmailkindEnum;
+		kind: EmailKindEnum;
 		title: string;
 		enabled: boolean;
 		/** The switch is on its way to the server. */

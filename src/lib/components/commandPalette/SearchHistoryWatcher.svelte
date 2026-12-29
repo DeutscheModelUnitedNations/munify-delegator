@@ -17,7 +17,7 @@
 
 	/** Keeps the caller's latest searches, from every device, in sync for the palette and header. */
 	const live = $derived(
-		await client.liveQuery.searchHistories({
+		await client.subscribe.searchHistories({
 			__args: {
 				where: { conferenceId: { eq: conferenceId } },
 				orderBy: { createdAt: 'desc' },

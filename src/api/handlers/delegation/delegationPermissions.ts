@@ -1,5 +1,6 @@
+import { allowed } from '#api/services/authHelper/utils';
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	idIn,
 	isTeamMemberOfConference,
@@ -17,7 +18,7 @@ import {
 	type RuleArgs
 } from '#api/services/authHelper/rules';
 import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 
 /** The column masked from participants until release: the delegation's assigned role. */
 const DELEGATION_ASSIGNMENT = { assignedRoleId: false } as const;
@@ -29,7 +30,7 @@ const DELEGATION_ASSIGNMENT = { assignedRoleId: false } as const;
 function registerParticipantReads(
 	delegations: (args: RuleArgs) => DelegationInConference[] | undefined
 ) {
-	abilityBuilder.delegation.allow('read').when(
+	abilities.delegation.allow('read').when(
 		liveRule((args) => {
 			const rows = delegations(args);
 			return maskedUntilRelease({
@@ -38,7 +39,7 @@ function registerParticipantReads(
 			});
 		})
 	);
-	abilityBuilder.delegation.allow('read').when(
+	abilities.delegation.allow('read').when(
 		liveWhere((args) => {
 			const rows = delegations(args);
 			return rows && { id: idIn(releasedIds({ facts: args.facts, rows })) };
@@ -49,14 +50,14 @@ function registerParticipantReads(
 export function registerDelegationAbilities() {
 	// The linked CHASE mirrors it (`docs/plans/chase-link.md`): only these columns, and people only
 	// once the assignment is released.
-	abilityBuilder.delegation.allow('read').when(
+	abilities.delegation.allow('read').when(
 		linkedChase({
 			where: { conference: RELEASED_MIRRORED_CONFERENCE },
 			columns: { id: true, conferenceId: true, assignedRoleId: true }
 		})
 	);
 
-	abilityBuilder.delegation.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.delegation.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Delegates read their own delegation, supervisors the ones they supervise; `assignedRoleId`
 	// stays masked until the assignment is released.
@@ -66,7 +67,7 @@ export function registerDelegationAbilities() {
 	// Everybody with a seat in a conference whose assignment is released (`seatedConferenceIds`)
 	// reads which delegation holds which role there, and nothing else of it: the conference papers
 	// are shown under the role of the delegation that wrote them.
-	abilityBuilder.delegation.allow('read').when(
+	abilities.delegation.allow('read').when(
 		liveRule((args) => {
 			const ids = seatedConferenceIds(args);
 			return (
@@ -79,7 +80,7 @@ export function registerDelegationAbilities() {
 	);
 
 	// The head delegate may update and delete their delegation until it has applied.
-	abilityBuilder.delegation.allow(['update', 'delete']).when(
+	abilities.delegation.allow(['update', 'delete']).when(
 		liveWhere((args) => {
 			const led = ledDelegationIds(args);
 			return led && { id: idIn(led), applied: false };
@@ -88,7 +89,7 @@ export function registerDelegationAbilities() {
 
 	// Participant care (project management and participant care) reads, updates and deletes the
 	// delegations of its conference, applied or not.
-	abilityBuilder.delegation
+	abilities.delegation
 		.allow(['read', 'update', 'delete'])
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))
@@ -96,7 +97,7 @@ export function registerDelegationAbilities() {
 
 	// Every team member reads the delegations of their conference, without `entryCode`: only the
 	// members, their supervisors and participant care hand out the join code.
-	abilityBuilder.delegation.allow('read').when(
+	abilities.delegation.allow('read').when(
 		liveRule((args) => {
 			const team = isTeamMemberOfConference(args);
 			return team ? { where: team, columns: { entryCode: false } } : undefined;
@@ -111,10 +112,9 @@ export function registerDelegationAbilities() {
  * `updateDelegation` judges the change by.
  */
 export async function assertCanUpdateDelegation({ ctx, id }: { ctx: ApiContext; id: string }) {
-	const updatable = (await ctx.abilities.delegation.filter('update')).merge({ where: { id } });
 	return db.query.delegation
 		.findFirst({
-			...updatable.query.single,
+			where: await allowed({ ctx, table: 'delegation', action: 'update', where: { id } }),
 			with: {
 				members: { with: { participant: { columns: { userId: true } } } },
 				conference: true,
@@ -133,10 +133,9 @@ export type UpdatableDelegation = Awaited<ReturnType<typeof assertCanUpdateDeleg
  * membership with it.
  */
 export async function assertCanDeleteDelegation({ ctx, id }: { ctx: ApiContext; id: string }) {
-	const deletable = (await ctx.abilities.delegation.filter('delete')).merge({ where: { id } });
 	const delegation = await db.query.delegation
 		.findFirst({
-			...deletable.query.single,
+			where: await allowed({ ctx, table: 'delegation', action: 'delete', where: { id } }),
 			columns: { id: true },
 			with: { members: { columns: { conferenceParticipantId: true } } }
 		})

@@ -18,16 +18,20 @@ vi.mock('$app/env/private', () => ({
 	DATABASE_POOL_SIZE: 1,
 	REDIS_URL: undefined
 }));
-vi.mock('#api/db/db', () => ({ db: {} }));
+const findVersions = vi.hoisted(() => vi.fn());
+vi.mock('#api/db/db', async () => ({
+	db: { query: { paperVersion: { findMany: findVersions } } },
+	schema: await import('#api/db/schema/index')
+}));
 vi.mock('#api/services/oidc/OIDC', () => ({ OIDC: {} }));
 
 type Grant = { where: object; columns?: Record<string, boolean> };
-type Rule = (ctx: Context) => Promise<Grant | undefined>;
+type Rule = (args: { context: Context }) => Promise<Grant | undefined>;
 
-/** The read rules registered per table, as `abilityBuilder.<table>.allow(...).when(rule)` got them. */
+/** The read rules registered per table, as `abilities.<table>.allow(...).when(rule)` got them. */
 const registered = new Map<string, Rule[]>();
 vi.mock('#api/rumble', () => ({
-	abilityBuilder: new Proxy(
+	abilities: new Proxy(
 		{},
 		{
 			get: (_target, table: string) => ({
@@ -39,8 +43,8 @@ vi.mock('#api/rumble', () => ({
 	)
 }));
 
-const { NO_CALLER_FACTS } = await import('#api/services/authHelper/callerFacts');
-const { NOTHING } = await import('#api/services/authHelper/rules');
+const { NO_CALLER_FACTS, callerFacts } = await import('#api/services/authHelper/callerFacts');
+const { matchesNothing, NOTHING } = await import('#api/services/authHelper/rules');
 const { registerPaperAbilities, submittedPaperOfSeatConference } =
 	await import('../paper/paperPermissions');
 const { registerPaperVersionAbilities, isLatestSubmittedVersion } =
@@ -57,7 +61,6 @@ function callerWith(facts: Partial<CallerFacts>, mcp: Context['mcp'] = undefined
 	const all = { ...NO_CALLER_FACTS, ...facts };
 	const cache = createCallerFactsCache();
 	cache.loading = Promise.resolve(all);
-	cache.current = all;
 	const ctx: Pick<Context, 'hasRole' | 'oidc' | 'mcp' | 'callerFactsCache'> = {
 		mcp,
 		hasRole: () => false,
@@ -87,7 +90,9 @@ const seatless = callerWith({
 
 /** What every rule of `table` grants the caller. */
 async function grantsFor({ table, ctx }: { table: string; ctx: Context }) {
-	const grants = await Promise.all((registered.get(table) ?? []).map((rule) => rule(ctx)));
+	const grants = await Promise.all(
+		(registered.get(table) ?? []).map((rule) => rule({ context: ctx }))
+	);
 	return grants.filter((grant) => grant !== undefined);
 }
 
@@ -117,9 +122,9 @@ function sqlOf({
 }
 
 describe('the submitted papers of a conference', () => {
-	test('are for everybody with a seat there once the assignment is released', () => {
+	test('are for everybody with a seat there once the assignment is released', async () => {
 		expect(
-			submittedPaperOfSeatConference({ ctx: seated, facts: seated.callerFactsCache.current! })
+			submittedPaperOfSeatConference({ ctx: seated, facts: await callerFacts(seated) })
 		).toEqual({
 			// neither drafts nor papers sent back without a review
 			status: { notIn: ['DRAFT', 'NOT_REVIEWED'] },
@@ -130,7 +135,7 @@ describe('the submitted papers of a conference', () => {
 	test("are nobody else's: not without a seat, an account, or for an AI assistant", async () => {
 		const facts = { ...NO_CALLER_FACTS, seatConferenceIds: ['released'], conferences };
 		expect(
-			submittedPaperOfSeatConference({ ctx: seatless, facts: seatless.callerFactsCache.current! })
+			submittedPaperOfSeatConference({ ctx: seatless, facts: await callerFacts(seatless) })
 		).toBe(NOTHING);
 		const assistant = callerWith(facts, { conferenceId: 'released', isAdmin: false });
 		expect(submittedPaperOfSeatConference({ ctx: assistant, facts })).toBeUndefined();
@@ -159,12 +164,17 @@ describe('the submitted papers of a conference', () => {
 
 describe('the versions of a conference paper', () => {
 	test('are the latest submitted one only, without its status or editor', async () => {
-		const [grant, ...others] = byConference(
-			await grantsFor({ table: 'paperVersion', ctx: seated })
-		);
-		expect(others).toEqual([]);
-		expect(grant?.columns).toEqual({ status: false, editedByUserId: false });
-		expect(grant?.where).toEqual({
+		findVersions.mockResolvedValueOnce([{ id: 'latest' }]);
+		const grants = await grantsFor({ table: 'paperVersion', ctx: seated });
+		expect(grants.filter((grant) => JSON.stringify(grant.where).includes('"latest"'))).toEqual([
+			{
+				where: { id: { in: ['latest'] } },
+				columns: { status: false, editedByUserId: false }
+			}
+		]);
+
+		const { where } = findVersions.mock.lastCall?.[0] ?? {};
+		expect(where).toEqual({
 			status: { ne: 'DRAFT' },
 			paper: {
 				status: { notIn: ['DRAFT', 'NOT_REVIEWED'] },
@@ -172,11 +182,7 @@ describe('the versions of a conference paper', () => {
 			},
 			RAW: isLatestSubmittedVersion
 		});
-		const { sql, params } = sqlOf({
-			table: schema.paperVersion,
-			name: 'paperVersion',
-			where: grant?.where ?? {}
-		});
+		const { sql, params } = sqlOf({ table: schema.paperVersion, name: 'paperVersion', where });
 		expect(sql).toContain(
 			'not exists (select 1 from "paper_version" as "later_version"' +
 				' where "later_version"."paper_id" = "paper_version"."paper_id"' +
@@ -192,11 +198,7 @@ describe('the versions of a conference paper', () => {
 		const grants = await grantsFor({ table: 'paperReview', ctx: seated });
 		expect(grants.length).toBeGreaterThan(0);
 		for (const grant of grants) {
-			expect(
-				grant.where === NOTHING ||
-					('paperVersionId' in grant.where &&
-						JSON.stringify(grant.where.paperVersionId) === '{"in":[]}')
-			).toBe(true);
+			expect(matchesNothing(grant.where)).toBe(true);
 		}
 	});
 });

@@ -15,7 +15,7 @@
 
 	const [calendarDays, tracks] = $derived(
 		await Promise.all([
-			client.liveQuery.calendarDays({
+			client.subscribe.calendarDays({
 				__args: {
 					where: { conferenceId: { eq: conferenceId } },
 					orderBy: { date: 'asc' }
@@ -26,7 +26,7 @@
 				tracks: { id: true },
 				entries: { id: true }
 			}),
-			client.liveQuery.calendarTracks({
+			client.subscribe.calendarTracks({
 				__args: {
 					where: { conferenceId: { eq: conferenceId } },
 					orderBy: { sortOrder: 'asc' }

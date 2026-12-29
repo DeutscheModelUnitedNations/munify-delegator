@@ -17,8 +17,8 @@
 	let { conferenceId, active }: Props = $props();
 
 	const open = $derived(
-		await client.liveQuery.possibleDuplicates({
-			__args: { where: { ...duplicatesOfConference(conferenceId), status: 'OPEN' } },
+		await client.subscribe.possibleDuplicates({
+			__args: { where: { ...duplicatesOfConference(conferenceId), status: { eq: 'OPEN' } } },
 			id: true
 		})
 	);

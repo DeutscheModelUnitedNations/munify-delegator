@@ -1,10 +1,10 @@
 import Fuse from 'fuse.js';
-import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 
 interface SwitchableConference {
 	id: string;
 	title: string;
-	state: ConferencestateEnum;
+	state: ConferenceStateEnum;
 	startConference: Date;
 }
 

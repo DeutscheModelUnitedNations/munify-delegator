@@ -21,7 +21,7 @@
 	let { userId, conferenceId }: Props = $props();
 
 	const entries = $derived(
-		await client.liveQuery.waitingListEntries({
+		await client.subscribe.waitingListEntries({
 			__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
 			id: true,
 			createdAt: true,

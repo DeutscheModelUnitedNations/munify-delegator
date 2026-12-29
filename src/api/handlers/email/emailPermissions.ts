@@ -1,4 +1,4 @@
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { abilities, type ApiContext } from '#api/rumble';
 import {
 	PARTICIPANT_CARE_ROLES,
 	assertTeamPermission,
@@ -15,19 +15,19 @@ import { assertCanUpdateParticipantStatus } from '#api/handlers/conferencePartic
  */
 export function registerEmailAbilities() {
 	// Every team member reads which mails the conference sends, and their texts and footers.
-	abilityBuilder.conferenceEmailSetting.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.conferenceEmailSetting.allow('read').when(liveWhere(isTeamMemberOfConference));
+	abilities.conferenceEmailSetting.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.conferenceEmailSetting.allow('read').when(liveWhere(isTeamMemberOfConference));
 
-	abilityBuilder.conferenceEmailText.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.conferenceEmailText.allow('read').when(liveWhere(isTeamMemberOfConference));
+	abilities.conferenceEmailText.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.conferenceEmailText.allow('read').when(liveWhere(isTeamMemberOfConference));
 
-	abilityBuilder.conferenceEmailFooter.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.conferenceEmailFooter.allow('read').when(liveWhere(isTeamMemberOfConference));
+	abilities.conferenceEmailFooter.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.conferenceEmailFooter.allow('read').when(liveWhere(isTeamMemberOfConference));
 
 	// Participant care (project management and participant care) reads the log; nobody else does,
 	// since it names whom the conference wrote to.
-	abilityBuilder.emailLog.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.emailLog
+	abilities.emailLog.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.emailLog
 		.allow('read')
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))

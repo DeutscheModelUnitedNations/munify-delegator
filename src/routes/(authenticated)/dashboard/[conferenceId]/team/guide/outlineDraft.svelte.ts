@@ -36,7 +36,7 @@ export function createOutlineDraft({
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	async function loadStored() {
-		const stored = await client.query.guideOutlineOf({
+		const [stored] = await client.query.guideOutlineOf({
 			__args: { conferenceId },
 			draft: true,
 			draftUpdatedAt: true

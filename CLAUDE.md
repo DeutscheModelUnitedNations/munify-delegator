@@ -12,7 +12,7 @@ project MUNify CHASE: when something is not answered here, how chase does it is 
 
 **Stack:** SvelteKit + Svelte 5 (runes, `experimental.async`), TailwindCSS 4 + DaisyUI, PostgreSQL
 via Drizzle ORM (relational API, drizzle-kit migrations), GraphQL via
-[rumble](https://github.com/m1212e/rumble) (Pothos + graphql-yoga + drizzle + ability layer) with a
+[rumble](https://github.com/m1212e/rumble) 1.0 (a Rust engine in wasm: drizzle + ability layer) with a
 generated typed client over urql, OIDC auth (Logto; oidc-mock locally), Paraglide-JS i18n (default
 German), Bun as package manager/runtime, OpenTelemetry, pino logging.
 
@@ -86,7 +86,8 @@ bun run preview
     layer, `<entity>Permissions.ts` **all** authorization (`register<Entity>Abilities()` + every
     `assertCan…`/`can…`), `<entity>Service.ts` business logic (no schema, no abilities, **never
     checks permissions**). `register.ts` imports them all — the one place a new handler is listed.
-  - `rumble.ts` — rumble instance, schema/ability builders, yoga factory, client generator
+  - `rumble.ts` — the rumble instance `r` and the app's `queryField`, `mutationField`,
+    `liveQueryField`, `implementObject`, … around it
   - `context.ts` — request context (OIDC data, `mustBeLoggedIn`, `hasRole`)
   - `db/` — `schema/` (one file per app part, `index.ts` exports all, `columns.ts` shared helpers),
     `relations.ts`, `db.ts`, `reset.ts`, `seedDev.ts` (+ `seed-dev/`), faker factories in `seed-data/`
@@ -145,8 +146,8 @@ bun run preview
   ```ts
   // committeePermissions.ts
   export function registerCommitteeAbilities() {
-  	abilityBuilder.committee.allow('read');
-  	abilityBuilder.committee.allow(['update', 'delete']).when(systemAdmin);
+  	abilities.committee.allow('read');
+  	abilities.committee.allow(['update', 'delete']).when(systemAdmin);
   }
   export function assertCanCreateCommittee({
   	ctx,
@@ -159,15 +160,15 @@ bun run preview
   }
   // committee.ts
   registerCommitteeAbilities();
-  export const CommitteeRef = object({ table: 'committee' });
-  query({ table: 'committee' }); // committee(id), committees(where, limit, …)
+  export const CommitteeRef = implementObject({ table: 'committee' });
+  implementQuery({ table: 'committee' }); // committee(id), committees(where, limit, …)
   ```
 
 - **Services never check permissions** (handler services and `src/api/services/` alike): no
-  `ctx.abilities`, no `assertTeamPermission`, no role/ownership comparison. They take the caller's
+  `ctx.guarded`, no `assertTeamPermission`, no role/ownership comparison. They take the caller's
   id or already-authorized rows/ids as plain arguments. Checks about _what_ (stage, size limit,
   uniqueness) stay in the service; checks about _who_ go in `<entity>Permissions.ts`. Applying the
-  `read` ability to shape a query's result stays in the GraphQL layer; every other `ctx.abilities`
+  `read` ability to shape a query's result stays in the GraphQL layer; every other `ctx.guarded`
   use is a permission check. Permission functions take `ApiContext` (`#api/rumble`).
 - **`authHelper/`** holds only cross-entity building blocks:
   - `callerFacts.ts` — loads the caller's facts (team roles, own registrations, people around them)
@@ -176,27 +177,34 @@ bun run preview
     `assertTeamPermission`, `hasPartIn`, release masks, `participantIdsOf`.
   - `utils.ts` — `grantWhere`, `callerUserId`, and row helpers that go through the caller's ability
     and answer NOT_FOUND when it doesn't reach: `assertAllowed`, `updateIfAllowed`,
-    `deleteIfAllowed`. Re-read a row after a write with
-    `(await ctx.abilities.x.filter('read')).merge({ where: { id } }).query.single`.
+    `deleteIfAllowed`. `allowed({ ctx, table, action, where })` is the ability as a `where` for
+    `db.query`; it limits rows and knows no column masks, so answer with ids or refs, not its rows.
+    A field of a table's type answers with the row or its id; rumble reads it through the caller's
+    `read` ability (FORBIDDEN when it does not reach the row).
+  - `linkTables.ts` — rumble shows a row related `through` a table only to whoever may read the
+    linking row; the tables that only link are readable by all there. The participant row is no such
+    table: relations lead through `participantLink` (a view of its ids, `src/api/db/participantLink.ts`)
+    instead. **A new `through` needs one of the two, or the relation comes back empty.**
   - A check used once stays private in its permissions file; a check about one entity others need
     (`calendarConference`, `assertCanManageCalendarDay`, `assertCanGrantTeamRole`) is exported from
     that entity's permissions file.
-- **Arguments are validated by zod schemas on the arguments**, never by hand
-  (`@pothos/plugin-validation`): `t.arg.int().validate(schema)` for one, `validate: schema` on the
-  field for several, `args: t.validate({ … }, schema)` with a `transform`. A field-level schema's
-  output _replaces_ `args`, so use `z.looseObject` (or `.loose()`): a strict one strips unnamed args.
+- **Arguments are validated by zod schemas**, never by hand: the resolver starts with
+  `validated({ args, each: { name: schema }, whole: schema })` (`#api/services/argSchemas`), `each` for
+  single arguments, `whole` for all of them (with a `transform` if need be; use `z.looseObject`, a
+  strict one strips unnamed args). `Date`/`DateTime` arguments arrive as text (`toDate`, `dateArg`).
   Word issues with lazy messages (`{ error: () => m.x() }`) → `INVALID_INPUT`. Whole-document JSON
   args go through `jsonDocument` (`#api/services/argSchemas`). Keep schemas in the service (or
   `#lib/schemata/` when a form shares it) so they are unit tested. Only DB-dependent checks stay in
   code.
 - **Every write publishes, from the service that writes, after commit.** Pubsubs live in
-  `src/api/pubsub.ts` (one per table); never create one in a handler or publish from a resolver.
+  `src/api/pubsub.ts` (one per table; from the jobs, which run no rumble, the app passes the change on); never create
+  one in a handler or publish from a resolver.
   After `await db.transaction(...)`, publish (`committeePubsub.updated(id)` / `created()` /
   `removed()`); if what to announce is only known inside, return it from the transaction. A helper
   given a `tx` publishes right after its write. Publish for **every** table a write touches
   (deleting a delegation announces its members). Announce by id (`updated(ids)` for bulk via
-  `.returning({ id })`); a bare `updated()` reaches nobody (rows listen on their id, lists on
-  `created`/`removed`). Only writes a resolver makes itself (`updateIfAllowed`/`deleteIfAllowed`)
+  `.returning({ id })`): rumble then reads only the live queries again that the rows concern, after
+  a bare `updated()` all that read the table. Only writes a resolver makes itself (`updateIfAllowed`/`deleteIfAllowed`)
   publish in the resolver.
 - **Updates are granular, never set-replacements.** `update…` takes every field but the key as
   optional and writes only given ones; `null` clears a nullable column and keeps a non-null one
@@ -205,8 +213,8 @@ bun run preview
   Values meaningful only whole (address, document layout) stay one argument. Clients send only
   what changed; an `undefined` argument is left out (rumble ≥ 0.34), clearing takes `null`.
 - **Authorization = ability filters** (drizzle filters that compose into queries):
-  `ctx.abilities.committee.filter('update').merge({ where: { id: args.id } }).sql.where`. Enforced by
-  `e2e/authorization/`:
+  `ctx.guarded.committee` reads and writes through them, `allowed`/`updateIfAllowed` wrap them. Enforced
+  by `e2e/authorization/`:
   - Rules compose from helpers (`isTeamMemberOfConference({ ...args, roles })`, `isOwnUser`,
     `isParticipantOfConference`, `isCaredForUser`, …) wrapped in `liveWhere` (`liveRule` with
     `columns`). A helper returns `undefined` for "grants nothing" (decided by context alone, never
@@ -234,13 +242,14 @@ bun run preview
     **A masked non-null column cannot be selected** — the query errors for a masked reader; only
     select it where the reader may see it. A column condition matches only rows exposing the
     column, so user searches selecting `email` filter with `EMAIL_READABLE` (`#lib/api/readableEmail`).
-- Endpoint `src/routes/api/graphql/+server.ts`; `src/api/yoga.ts` is the one yoga instance (shared
-  with SSR). New fields need a **dev server restart** (schema built at module init; the client is
+- Endpoint `src/routes/api/graphql/+server.ts` (`r.handle`), SSR and MCP call `r.execute`.
+  `register.ts` loads every handler and builds the schema; `hooks.server.ts` loads it at start, since
+  the first change announced to rumble builds the schema too, from what is declared by then. New fields need a **dev server restart** (schema built at module init; the client is
   regenerated on start).
-- **Subscriptions are yoga's SSE** on `/api/graphql` (urql `fetchSubscriptions`), fanned out via
+- **Subscriptions are server-sent events** on `/api/graphql` (urql `fetchSubscriptions`), fanned out via
   Redis; one streaming response each. HTTP/1.1 allows 6 per host, so production must stay HTTP/2
   (dev/e2e get it from HTTPS; mind the six under `DEV_HTTP=1`). A dropped stream is resubscribed
-  (`reconnectExchange`, see "Frontend Data Fetching").
+  (`rumbleExchange`, see "Frontend Data Fetching").
 - `/api/graphql` sends no CORS headers (rumble default `cors: false`): same-origin only.
 
 ## Frontend Data Fetching
@@ -250,7 +259,7 @@ bun run preview
   ```ts
   import { client } from '#lib/api/rumbleClient/client';
   const delegations = $derived(
-  	await client.liveQuery.delegations({
+  	await client.subscribe.delegations({
   		__args: { where: { conferenceId: { eq: conferenceId } } },
   		school: true
   	})
@@ -264,15 +273,14 @@ bun run preview
   the query depends on a param or reactive value; a bare top-level `await` runs **once**
   (svelte-check's `state_referenced_locally` there is a real bug). Plain `await` only for one-time
   seeds (initial form values).
-- **`liveQuery` wherever a result is displayed**; `query` only for one-shot reads in handlers.
+- **`client.subscribe` wherever a result is displayed** (it reads the cache, asks and stays current);
+  `query` for one-shot reads in handlers, and for counts and own fields, which are live only when
+  declared with `liveQueryField([tables])`.
   After a mutation you normally do nothing — the write publishes and live queries refresh.
   `invalidateAll()` is only for load data (almost none exists). Non-live components re-call their
   fetch; children notify parents via callbacks (`onUpdate`, `onSaved`).
-- **Live queries survive a dropped stream** (server restart, rolling update): `reconnectExchange`
-  (`#lib/api/reconnect`, before `fetchExchange`) keeps the stream's end from the client and
-  resubscribes after 1 s, 2 s, 5 s, 10 s, then every 30 s (jittered); the new subscription delivers the
-  current state. It gives up after 20 failures in a row or when the API ended the stream with
-  GraphQL errors, and never resumes one the component unsubscribed. Nothing to do in components.
+- **Live queries survive a dropped stream** (server restart, rolling update): rumble's
+  `rumbleExchange` (before `fetchExchange`) subscribes again. Nothing to do in components.
 - **Each component fetches what it renders, nothing more.** Pages fetch only what decides which
   sections show (often ids) and pass ids down; sections query their own fields. Never prop-drill a
   big tree. Model: `fetchMyParticipation`. Small overlapping queries share normalized cache records.
@@ -310,11 +318,11 @@ bun run preview
   conference overview) read once: `untrack(() => params.conferenceId)` (`pageParams.test.ts`).
 - **Global state in `#lib/state/*.svelte.ts`** (`getCurrentUser()`, `fetchMyParticipation(conferenceId)`).
   Cache singletons **only in the browser** — server module state is shared across requests. For the
-  same reason SSR operations are `network-only` (see `requestPolicy` in `src/lib/api/client.ts`).
+  same reason every SSR request has a urql client of its own (`ResettableClient`, `src/lib/api/client.ts`).
 - **SSR** goes through `src/api/graphql.remote.ts` (schema executed in-process; `ssrExchange` routes
   there when `!browser`). Must stay a remote function (stubbed in the browser; needs
   `experimental.remoteFunctions`). It refuses HTTP calls (`event.isRemoteRequest`), since remote
-  `query`s are GET endpoints that would bypass yoga, armor and masking.
+  `query`s are GET endpoints that would bypass the endpoint's checks.
 
 ## Forms
 
@@ -475,7 +483,7 @@ bun run preview
     nations or NSAs, single participants and their wishes custom roles, committees seat nations;
   - **a new table with two conference-reaching parents, or such a new link, gets its trigger in its
     migration.** Triggers raise `check_violation` with a constraint name; `databaseRuleError`
-    (`#api/services/errors.ts`, plugin in `yoga.ts`) maps known names (`…_same_conference`,
+    (`#api/services/errors.ts`, applied by `rumble.ts`) maps known names (`…_same_conference`,
     `…_immutable`, `…_role_kind`, `calendar_entry_track_runs_on_day`, `one_part_per_conference`) to
     a code + `m.…()` message — name new triggers to match. `e2e/authorization/same-conference.spec.ts`.
 - **One part per person and conference** (delegation member, single participant, supervisor or
@@ -512,7 +520,7 @@ bun run preview
   `e2e/papers/reviews-in-progress.spec.ts`.
   `e2e/authorization/review-drafts.spec.ts`, `e2e/papers/review-draft.spec.ts`.
 - **Earlier reviews over MCP**: `paper_reviews` (a paper's versions with their reviews) and
-  `Paperreview.maskedComments` give assistants review texts with the reviewer's own names masked
+  `PaperReview.maskedComments` give assistants review texts with the reviewer's own names masked
   (`reviewNameMask.ts`: profile name and `anonymousName`, fuzzy, initials, unknown middle names);
   fails closed: `maskedComments` reads `[redacted]` whole, `paper_reviews` answers `text: null`,
   `textWithheld: true`. Masks link targets and other attributes too. `comments`/`anonymousName`
@@ -601,8 +609,8 @@ bun run preview
   `trace_id`/`span_id`); `error` marks the span failed.
 - **`logger.error` is a Sentry issue** (server `pinoIntegration`, browser `forwardErrors` in
   `hooks.client.ts`) — use it for failures someone must look at; expected outcomes are `warn`/`info`.
-  `graphqlLogger` is kept out of Sentry: resolver errors yoga masks are reported once where they
-  are masked (`reportingMaskError`, with cause and field), and pages receiving the masked
+  `graphqlLogger` is kept out of Sentry: resolver errors rumble masks are reported once where they
+  are masked (`onError` in `rumble.ts`, with cause and field), and pages receiving the masked
   "Unexpected error." only warn (`isMaskedApiError`). While Postgres cannot be reached, `handleError` reports
   the first failing request and warns about the rest for five minutes
   (`#api/services/requestFailure`); an outage thrown in a handle is answered 503 by
@@ -683,8 +691,8 @@ participant filter conditions), and `boardState` (`memoizeLast` compares args on
 - **Never run the e2e suite** (`test:e2e`, `playwright test`, `test:e2e:coverage`) unless explicitly
   asked; verify with `bun run check` and `bun test`. See `e2e/README.md` (`E2E_SERVER`,
   `E2E_WORKERS`, `E2E_NICE`).
-- Performance: permission rules are id lists (`callerFacts`, reloaded per root field by
-  `RefreshCallerFactsPlugin`; after a write then re-read, call `await refreshCallerAbilities(ctx)`).
+- Performance: permission rules are id lists (`callerFacts`, loaded once per request
+  and again after each mutation).
   Postgres JIT is off for app connections (`-c jit=off` in `db.ts`): rumble's SQL cost seconds of JIT.
 
 ## Common Workflows
@@ -693,7 +701,7 @@ participant filter conditions), and `boardState` (`memoizeLast` compares args on
   `<entity>Permissions.ts`, optional `<entity>Service.ts`), call `register<Entity>Abilities()` at
   the top of `<entity>.ts`, import it in `register.ts`, restart the dev server.
 - **Frontend feature**: components in `src/lib/components/` (or beside the route), fetch with
-  `$derived(await client.liveQuery.…)`, no `load`, translations in `messages/`.
+  `$derived(await client.subscribe.…)`, no `load`, translations in `messages/`.
 - **Schema change**: edit `src/api/db/schema/` (new tables exported from `schema/index.ts`) and
   `relations.ts`; `bun run db:generate` then `db:migrate`; restart dev server; update `seed-data/`
   for new required columns; test with `bun run db:nuke && bun run db:seed:dev:small`.
@@ -720,7 +728,7 @@ Slack token key — changing it means re-entering tokens), `S3_ENDPOINT`, `S3_AC
 ## Security
 
 - OIDC on all `(authenticated)/` routes; ability filters on every query and mutation; Drizzle
-  parameterised queries; GraphQL complexity limits (graphql-armor). Never commit secrets.
+  parameterised queries; GraphQL document limits (rumble). Never commit secrets.
 - Participant identification uses signed codes; code lookups are rate-limited per account — see
   `docs/architecture/security.md`.
 

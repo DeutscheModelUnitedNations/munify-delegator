@@ -28,7 +28,7 @@
 		userId: string;
 	}) {
 		return Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				certificateFile: { url: true },
 				documentLayouts: true,

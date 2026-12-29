@@ -10,7 +10,7 @@
 
 	// Only reviewers get review stats back; for anyone else the query answers null.
 	const myStats = $derived(
-		await client.liveQuery.myReviewStats({
+		await client.query.myReviewStats({
 			__args: { conferenceId },
 			firstReviews: true,
 			followUpReviews: true,

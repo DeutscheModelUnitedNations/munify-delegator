@@ -1,4 +1,4 @@
-import type { PapertypeEnum } from '#lib/api/rumbleClient/client';
+import type { PaperTypeEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 
 interface Option<V extends string = string> {
@@ -7,7 +7,7 @@ interface Option<V extends string = string> {
 }
 
 /** The paper types this form writes: working papers have their own (`newResolution`). */
-export type EditorPaperType = Exclude<PapertypeEnum, 'WORKING_PAPER'>;
+export type EditorPaperType = Exclude<PaperTypeEnum, 'WORKING_PAPER'>;
 
 const EDITOR_TYPE_LABELS: Record<EditorPaperType, () => string> = {
 	INTRODUCTION_PAPER: m.paperTypeIntroductionPaper,
@@ -15,7 +15,7 @@ const EDITOR_TYPE_LABELS: Record<EditorPaperType, () => string> = {
 };
 
 /** Of the types the conference lets the delegate start (`fetchWritablePaperTypes`), those this form writes. */
-export function editorPaperTypes(writable: readonly PapertypeEnum[]): EditorPaperType[] {
+export function editorPaperTypes(writable: readonly PaperTypeEnum[]): EditorPaperType[] {
 	return writable.filter((type): type is EditorPaperType => type !== 'WORKING_PAPER');
 }
 
@@ -36,7 +36,7 @@ export function agendaItemOptions({
 	committeeAgendaItems
 }: {
 	isNSA: boolean;
-	type: PapertypeEnum;
+	type: PaperTypeEnum;
 	conferenceAgendaItems: { id: string; title: string; committee: { abbreviation: string } }[];
 	committeeAgendaItems: { id: string; title: string }[] | undefined;
 }): Option[] {
@@ -59,7 +59,7 @@ export function newPaperAgendaItemId({
 	type,
 	agendaItemId
 }: {
-	type: PapertypeEnum;
+	type: PaperTypeEnum;
 	agendaItemId: string | undefined;
 }) {
 	return type === 'INTRODUCTION_PAPER' ? undefined : agendaItemId;
@@ -71,7 +71,7 @@ export function newPaperSaveError({
 	agendaItemId,
 	content
 }: {
-	type: PapertypeEnum;
+	type: PaperTypeEnum;
 	agendaItemId: string | undefined;
 	content: unknown;
 }): string | null {

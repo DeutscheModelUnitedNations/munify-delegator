@@ -1,13 +1,13 @@
 /**
- * What yoga answers for an error it masks (`maskedErrors`), on `/api/graphql` and in the SSR render
- * alike (yoga's own `unexpected` mark is stripped from HTTP answers).
+ * What rumble answers for an error it masks (`exposeErrors`), on `/api/graphql` and in the SSR render
+ * alike.
  */
 const MASKED_MESSAGE = 'Unexpected error.';
 const MASKED_CODE = 'INTERNAL_SERVER_ERROR';
 
 /**
  * Whether urql's error (a `CombinedError`) is only resolver errors the API masked. The API reports each one where it masks it
- * (`reportingMaskError` in `#api/services/maskErrors`), with the cause the answer leaves out, so
+ * (`onError` in `#api/rumble`), with the cause the answer leaves out, so
  * the page that received the masked answer need not report it again: the server's render
  * (`createRequestFailureLog`) and the browser (`clientErrorHandler`) only warn.
  *

@@ -43,14 +43,14 @@ export async function fetchUserCardRoles({
 		conference
 	] = await Promise.all([
 		// a list, so an id nobody has (or the caller may not see) yields nothing rather than an error
-		client.liveQuery.users({
+		client.subscribe.users({
 			__args: { where: { id: { eq: userId } }, limit: 1 },
 			id: true,
 			givenName: true,
 			familyName: true,
 			pronouns: true
 		}),
-		client.liveQuery.delegationMembers({
+		client.subscribe.delegationMembers({
 			__args: registrationOfUser,
 			id: true,
 			isHeadDelegate: true,
@@ -67,13 +67,13 @@ export async function fetchUserCardRoles({
 				}
 			}
 		}),
-		client.liveQuery.singleParticipants({
+		client.subscribe.singleParticipants({
 			__args: registrationOfUser,
 			id: true,
 			applied: true,
 			assignedRole: { id: true, name: true, icon: true }
 		}),
-		client.liveQuery.conferenceSupervisors({
+		client.subscribe.conferenceSupervisors({
 			__args: registrationOfUser,
 			id: true,
 			supervisedDelegationMembers: {
@@ -82,14 +82,14 @@ export async function fetchUserCardRoles({
 			},
 			supervisedSingleParticipants: { id: true, assignedRole: { id: true } }
 		}),
-		client.liveQuery.teamMembers({ __args: forUser, id: true, role: true }),
-		client.liveQuery.conferenceParticipants({ __args: forUser, id: true }),
-		client.liveQuery.waitingListEntries({ __args: forUser, id: true, assignedAt: true }),
-		client.liveQuery.papers({
+		client.subscribe.teamMembers({ __args: forUser, id: true, role: true }),
+		client.subscribe.conferenceParticipants({ __args: forUser, id: true }),
+		client.subscribe.waitingListEntries({ __args: forUser, id: true, assignedAt: true }),
+		client.subscribe.papers({
 			__args: { where: submittedPapersOf({ userId, conferenceId }), limit: 1 },
 			id: true
 		}),
-		client.liveQuery.conference({ __args: { id: conferenceId }, id: true, state: true })
+		client.subscribe.conference({ __args: { id: conferenceId }, id: true, state: true })
 	]);
 
 	// Handed back as the live results themselves: they only stay live while they are read inside

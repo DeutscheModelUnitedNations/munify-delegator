@@ -11,7 +11,7 @@ import { apiError, isUniqueViolationOn } from '#api/services/errors';
 import { normalizeRoleApplicationRanks } from '#api/handlers/roleApplication/normalizeRoleApplicationRanks';
 import { tidyRoleApplicationsForRoles } from '#api/handlers/roleApplication/tidyRoleApplications';
 import { m } from '#lib/paraglide/messages';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { whereRows } from '#api/db/whereRows';
 import {
 	assertCustomRoleDeletable,

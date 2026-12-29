@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	isSystemAdmin,
 	NOTHING,
@@ -19,17 +19,17 @@ import { m } from '#lib/paraglide/messages';
  * team (`assertCanCreateReviewerSnippet`).
  */
 export function registerReviewerSnippetAbilities() {
-	abilityBuilder.reviewerSnippet.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.reviewerSnippet.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Everybody reads, updates and deletes their own snippets, and nobody else's.
-	abilityBuilder.reviewerSnippet.allow(['read', 'update', 'delete']).when((ctx) => {
+	abilities.reviewerSnippet.allow(['read', 'update', 'delete']).when(({ context: ctx }) => {
 		const id = callerUserId(ctx);
 		return id ? { where: { userId: id } } : undefined;
 	});
 
 	// An AI assistant reads and changes its person's snippets that they let it read, and only
 	// while it works in a conference where they review papers. Never deletes one.
-	abilityBuilder.reviewerSnippet.allow(['read', 'update']).when(liveWhere(assistantSnippets));
+	abilities.reviewerSnippet.allow(['read', 'update']).when(liveWhere(assistantSnippets));
 }
 
 /**

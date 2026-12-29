@@ -10,7 +10,7 @@ adapter-node bundles `devDependencies` into the server build and keeps `dependen
 image installs only the latter (`bun install --production`, `Dockerfile`). So a package goes in
 `dependencies` only when the built server must load it from `node_modules`:
 
-- native code or binaries: `@napi-rs/canvas`, `pg` (optional native bindings), `typst` (the
+- native code or binaries: `@m1212e/rumble` (its engine), `@napi-rs/canvas`, `pg` (optional native bindings), `typst` (the
   compiler is resolved by path, `#api/services/typst`);
 - what the image runs itself: `drizzle-kit` (migrations at start) with `drizzle-orm`;
 - OpenTelemetry: the instrumentations patch `pg`, `ioredis` and `http` as Node loads them
@@ -23,16 +23,24 @@ Everything else is bundled: install it as a devDependency. To check, build, inst
 `--production` beside `build/` and import every file under `build/server` and `build/compute`; none
 may fail with `ERR_MODULE_NOT_FOUND`.
 
-## `@m1212e/rumble` (at least 0.36.3)
+## `@m1212e/rumble` (exactly 1.0.0-rc.2, a release candidate)
 
-Before 0.36.3 a live list query's smart subscription re-ran the list resolver with the arguments
-of its first run, and the list and count resolvers replaced `args.where` by the guarded where, so
-every change guarded the guarded where again. The statement roughly doubled per change until
-drizzle overflowed the stack building it (`RangeError: Maximum call stack size exceeded` in
-`collectRelationalQuery`, #684). 0.36.3 guards a copy of the arguments; don't go below it.
-Guarded by `src/api/services/authHelper/subscriptionWhere.test.ts`.
+In `dependencies`: its engine is a WebAssembly file read from the installed package at runtime,
+which a bundle lacks. Its peer is `drizzle-orm` 1.0.0-rc.6, so `drizzle-orm`, `drizzle-kit` and
+`drizzle-seed` move with it; drizzle-kit rc.6 needs the migration snapshots of version 10
+(`drizzle-kit up`, done). What the app works around, to check with each release:
 
-## `@pothos/core` (pinned, also in `overrides`)
-
-Kept at the version rumble needs, so one copy is installed: rumble 0.36 imports
-`fieldBuilderCloneKey`, which `@pothos/core` has from 4.18. Bump it together with rumble.
+- rules take no `RAW` SQL: conditions between rows are looked up as ids first
+  (`latestSubmittedVersions`);
+- a relation `through` a table hides its rows unless the reader may read the linking row
+  (`linkTables.ts`, `participantLink.ts`);
+- the first `r.changed` builds the schema, so `hooks.server.ts` loads `register.ts` at start;
+- importing it starts the engine and reads the wasm file from the package, so the jobs' bundle has its error class
+  instead (`src/jobs/rumbleError.ts`), and what a job writes is announced by the app (`src/api/pubsub.ts`);
+- it opens an event stream with the first answer, which `vite preview` compresses and holds back when it is longer than
+  1 KiB (`uncompressedEventStreams` in `vite.config.ts`);
+- `guarded` in a subscription field answers with the rights of the event before: after a right was
+  taken away, one more event goes out with it;
+- error codes are a closed set: `apiError` sends the app's own along in `columns`
+  (`#lib/api/errorCodes`);
+- the plural `conferenceSeries` needs a `refName`; `drizzle.mock` is refused as `db`.

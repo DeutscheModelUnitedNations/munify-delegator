@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { E2E_GUIDE, E2E_GUIDE_TEXT } from '../seed/guide';
+import { codeOf } from '../support/errors';
 
 // The preparation guide (src/api/handlers/guidePage/, guideOutline/, docs/plans/guide.md): pages
 // are written by `editGuide` (project management, content lead) of a conference they reach, shared
@@ -9,7 +10,7 @@ import { E2E_GUIDE, E2E_GUIDE_TEXT } from '../seed/guide';
 
 type GraphQLResult = {
 	data?: Record<string, unknown> | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
@@ -19,8 +20,6 @@ async function gql(page: Page, query: string, variables: Record<string, unknown>
 	});
 	return (await res.json()) as GraphQLResult;
 }
-
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 async function signedIn(browser: import('@playwright/test').Browser, id: string) {
 	const page = await (await browser.newContext()).newPage();
@@ -120,18 +119,18 @@ test.describe('reading the guide', () => {
 		const delegate = await signedIn(browser, g.people.delegateA);
 		const result = await gql(delegate, MY_GUIDE, { c: g.conferenceA });
 		expect(result.errors, JSON.stringify(result)).toBeUndefined();
-		const guide = result.data?.myGuide as {
+		const [guide] = result.data?.myGuide as {
 			preview: boolean;
 			sections: { title: string; entries: { pageId: string }[] }[];
-		};
+		}[];
 		expect(guide.preview).toBe(false);
 		expect(guide.sections.map((section) => section.title)).toEqual(['Start', 'Guide Committee']);
 
 		const page = await gql(delegate, READER_PAGE, { c: g.conferenceA, p: g.pages.committee });
-		const read = page.data?.guideReaderPage as {
+		const [read] = page.data?.guideReaderPage as {
 			content: { content: { content: { text: string }[] }[] };
 			previous: { pageId: string } | null;
-		};
+		}[];
 		// placeholders filled for the reader
 		expect(read.content.content[0].content[0].text).toBe(
 			E2E_GUIDE_TEXT.replace('{{Konferenz}}', 'E2E Guide A').replace(
@@ -144,7 +143,7 @@ test.describe('reading the guide', () => {
 		// the NSA section and pages in no sidebar are not theirs
 		for (const pageId of [g.pages.own, g.pages.hidden]) {
 			const other = await gql(delegate, READER_PAGE, { c: g.conferenceA, p: pageId });
-			expect(other.data?.guideReaderPage).toBeNull();
+			expect(other.data?.guideReaderPage).toEqual([]);
 		}
 	});
 
@@ -174,8 +173,8 @@ test.describe('reading the guide', () => {
 			previewAs: 'NON_STATE_ACTOR'
 		});
 		const sections = (
-			preview.data?.myGuide as { sections: { title: string; entries: { pageId: string }[] }[] }
-		).sections;
+			preview.data?.myGuide as { sections: { title: string; entries: { pageId: string }[] }[] }[]
+		)[0].sections;
 		// non-state actors get every committee's topics in the overview, not a committee section
 		expect(sections.map((section) => section.title)).toEqual(['Start', 'For NSAs', 'All topics']);
 		expect(sections[2].entries.map((entry) => entry.pageId)).toEqual([g.pages.committee]);
@@ -183,8 +182,8 @@ test.describe('reading the guide', () => {
 		// supervisors keep the committee sections and get the overview only when it names them
 		const supervisor = await gql(reviewer, MY_GUIDE, { c: g.conferenceA, previewAs: 'SUPERVISOR' });
 		const supervisorTitles = (
-			supervisor.data?.myGuide as { sections: { title: string }[] }
-		).sections.map((section) => section.title);
+			supervisor.data?.myGuide as { sections: { title: string }[] }[]
+		)[0].sections.map((section) => section.title);
 		expect(supervisorTitles).toContain('Guide Committee');
 		expect(supervisorTitles).not.toContain('All topics');
 	});
@@ -195,10 +194,10 @@ test.describe('reading the guide', () => {
 		const leadB = await signedIn(browser, g.people.contentLeadB);
 		// the team always reads it (preview), even before
 		const team = await gql(leadB, MY_GUIDE, { c: g.conferenceB });
-		expect((team.data?.myGuide as { preview: boolean } | null)?.preview).toBe(false);
+		expect((team.data?.myGuide as { preview: boolean }[])[0]?.preview).toBe(false);
 
 		const delegate = await signedIn(browser, g.people.delegateA);
 		const other = await gql(delegate, MY_GUIDE, { c: g.conferenceB });
-		expect(other.data?.myGuide).toBeNull();
+		expect(other.data?.myGuide).toEqual([]);
 	});
 });

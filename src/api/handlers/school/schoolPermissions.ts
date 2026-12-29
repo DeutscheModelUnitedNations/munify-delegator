@@ -1,5 +1,6 @@
+import { allowed } from '#api/services/authHelper/utils';
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	PARTICIPANT_CARE_ROLES,
 	conferenceParticipantWithRegistration,
@@ -86,22 +87,26 @@ function deletableSchoolOfCaredFor(args: RuleArgs) {
 
 export function registerSchoolAbilities() {
 	// System admins read, update and delete every school.
-	abilityBuilder.school.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.school.allow(['read', 'update', 'delete']).when(systemAdmin);
 	// Everybody, signed in or not, reads every school's `PUBLIC_COLUMNS`.
-	abilityBuilder.school.allow('read').when(() => ({ columns: PUBLIC_COLUMNS }));
+	abilities.school.allow('read').when(() => ({ columns: PUBLIC_COLUMNS }));
 	// Participant care of any conference reads every school in full.
-	abilityBuilder.school.allow('read').when(liveWhere(anyCareTeam));
+	abilities.school.allow('read').when(liveWhere(anyCareTeam));
 	// It updates the schools of the people of its conferences.
-	abilityBuilder.school.allow('update').when(liveWhere(schoolOfCaredFor));
+	abilities.school.allow('update').when(liveWhere(schoolOfCaredFor));
 	// It deletes those of them nobody outside its conferences names (`deletableSchoolOfCaredFor`).
-	abilityBuilder.school.allow('delete').when(liveWhere(deletableSchoolOfCaredFor));
+	abilities.school.allow('delete').when(liveWhere(deletableSchoolOfCaredFor));
 }
 
 /** The ids among `ids` of the schools the caller's update ability reaches. */
 async function updatableSchoolIds({ ctx, ids }: { ctx: ApiContext; ids: readonly string[] }) {
 	const rows = await db.query.school.findMany({
-		...(await ctx.abilities.school.filter('update')).merge({ where: { id: { in: [...ids] } } })
-			.query.many,
+		where: await allowed({
+			ctx,
+			table: 'school',
+			action: 'update',
+			where: { id: { in: [...ids] } }
+		}),
 		columns: { id: true }
 	});
 	return rows.map((row) => row.id);

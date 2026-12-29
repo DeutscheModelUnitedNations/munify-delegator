@@ -1,5 +1,6 @@
+import { allowed } from '#api/services/authHelper/utils';
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	hop,
 	idIn,
@@ -11,19 +12,19 @@ import {
 	systemAdmin
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 
 export function registerRoleApplicationAbilities() {
-	abilityBuilder.roleApplication.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.roleApplication.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Every delegate reads their own delegation's role applications.
-	abilityBuilder.roleApplication.allow('read').when(liveWhere(isInOwnDelegation));
+	abilities.roleApplication.allow('read').when(liveWhere(isInOwnDelegation));
 
 	// The head delegate may update and delete their delegation's role applications until it has
 	// applied - the same line the delegation's own update ability draws.
-	abilityBuilder.roleApplication.allow(['update', 'delete']).when(
+	abilities.roleApplication.allow(['update', 'delete']).when(
 		liveWhere((args) => {
 			const led = ledDelegationIds(args, { notApplied: true });
 			return led && { delegationId: idIn(led) };
@@ -32,7 +33,7 @@ export function registerRoleApplicationAbilities() {
 
 	// Participant care (project management and participant care) reads, updates and deletes the role
 	// applications of its conference, also after the delegation applied, as it may the delegation.
-	abilityBuilder.roleApplication.allow(['read', 'update', 'delete']).when(
+	abilities.roleApplication.allow(['read', 'update', 'delete']).when(
 		liveWhere((args) => {
 			const delegation = isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES });
 			return hop(delegation, (delegation) => ({ delegation }));
@@ -40,7 +41,7 @@ export function registerRoleApplicationAbilities() {
 	);
 
 	// Supervisors read those of the delegations they supervise.
-	abilityBuilder.roleApplication.allow('read').when(
+	abilities.roleApplication.allow('read').when(
 		liveWhere((args) => {
 			const ids = supervisedDelegationIds(args);
 			return ids && { delegationId: idIn(ids) };
@@ -63,9 +64,12 @@ export async function assertCanCreateRoleApplication({
 }) {
 	await db.query.delegation
 		.findFirst({
-			...(await ctx.abilities.delegation.filter('update')).merge({
+			where: await allowed({
+				ctx,
+				table: 'delegation',
+				action: 'update',
 				where: { id: args.delegationId }
-			}).query.single,
+			}),
 			columns: { id: true }
 		})
 		.then(assertFindFirstExists);
@@ -79,7 +83,7 @@ export async function assertCanCreateRoleApplication({
  */
 export async function assertCanDeleteRoleApplication({ ctx, id }: { ctx: ApiContext; id: string }) {
 	const deletable = await db.query.roleApplication.findFirst({
-		...(await ctx.abilities.roleApplication.filter('delete')).merge({ where: { id } }).query.single,
+		where: await allowed({ ctx, table: 'roleApplication', action: 'delete', where: { id } }),
 		columns: { id: true, delegationId: true }
 	});
 	if (!deletable) {
@@ -101,14 +105,12 @@ export async function assertCanSwapRoleApplicationRanks({
 	firstId: string;
 	secondId: string;
 }) {
-	const updatable = await ctx.abilities.roleApplication.filter('update');
+	const updatable = async (id: string) => ({
+		where: await allowed({ ctx, table: 'roleApplication', action: 'update', where: { id } })
+	});
 	const [first, second] = await Promise.all([
-		db.query.roleApplication
-			.findFirst(updatable.merge({ where: { id: firstId } }).query.single)
-			.then(assertFindFirstExists),
-		db.query.roleApplication
-			.findFirst(updatable.merge({ where: { id: secondId } }).query.single)
-			.then(assertFindFirstExists)
+		db.query.roleApplication.findFirst(await updatable(firstId)).then(assertFindFirstExists),
+		db.query.roleApplication.findFirst(await updatable(secondId)).then(assertFindFirstExists)
 	]);
 	if (first.delegationId !== second.delegationId) {
 		throw apiError({ code: 'INVALID_INPUT', message: m.roleApplicationsOfDifferentDelegations() });

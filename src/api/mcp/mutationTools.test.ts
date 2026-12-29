@@ -11,7 +11,7 @@ import {
 	print,
 	type GraphQLFieldConfigMap
 } from 'graphql';
-import { mcpTool } from './mcpTool';
+import { mcpAnnotations, mcpTool } from './mcpTool';
 import {
 	mutationInput,
 	mutationOperation,
@@ -41,7 +41,6 @@ describe('mutationToolsOf', () => {
 	const schema = schemaWith({
 		createCommittee: {
 			type: Committee,
-			extensions: mcpTool({ textArguments: ['name'], idempotent: true }),
 			args: {
 				conferenceId: { type: new GraphQLNonNull(GraphQLID) },
 				name: { type: new GraphQLNonNull(GraphQLString) },
@@ -52,23 +51,19 @@ describe('mutationToolsOf', () => {
 		},
 		renamePerson: {
 			type: GraphQLBoolean,
-			extensions: mcpTool(),
 			args: { id: { type: GraphQLID }, givenName: { type: PersonName }, iban: { type: Iban } }
 		},
 		notOptedIn: { type: GraphQLBoolean, args: { id: { type: GraphQLID } } },
 		needsPersonalData: {
 			type: GraphQLBoolean,
-			extensions: mcpTool(),
 			args: { givenName: { type: new GraphQLNonNull(PersonName) } }
 		},
 		declaresPersonalData: {
 			type: GraphQLBoolean,
-			extensions: mcpTool({ textArguments: ['givenName'] }),
 			args: { givenName: { type: PersonName } }
 		},
 		updateSnippet: {
 			type: GraphQLBoolean,
-			extensions: mcpTool({ textArguments: ['name'], appOnlyArguments: ['aiReadable'] }),
 			args: {
 				id: { type: new GraphQLNonNull(GraphQLID) },
 				name: { type: GraphQLString },
@@ -77,12 +72,10 @@ describe('mutationToolsOf', () => {
 		},
 		requiresAppOnly: {
 			type: GraphQLBoolean,
-			extensions: mcpTool({ appOnlyArguments: ['aiReadable'] }),
 			args: { aiReadable: { type: new GraphQLNonNull(GraphQLBoolean) } }
 		},
 		changeStage: {
 			type: GraphQLBoolean,
-			extensions: mcpTool({ outwardArguments: ['stage'] }),
 			args: {
 				id: { type: GraphQLID },
 				stage: { type: GraphQLString },
@@ -90,7 +83,18 @@ describe('mutationToolsOf', () => {
 			}
 		}
 	});
-	const { tools, problems } = mutationToolsOf(schema);
+	mcpTool({ mutation: 'createCommittee', textArguments: ['name'], idempotent: true });
+	mcpTool({ mutation: 'renamePerson' });
+	mcpTool({ mutation: 'needsPersonalData' });
+	mcpTool({ mutation: 'declaresPersonalData', textArguments: ['givenName'] });
+	mcpTool({
+		mutation: 'updateSnippet',
+		textArguments: ['name'],
+		appOnlyArguments: ['aiReadable']
+	});
+	mcpTool({ mutation: 'requiresAppOnly', appOnlyArguments: ['aiReadable'] });
+	mcpTool({ mutation: 'changeStage', outwardArguments: ['stage'] });
+	const { tools, problems } = mutationToolsOf({ schema, annotations: mcpAnnotations });
 	const tool = (name: string) => tools.find((candidate) => candidate.name === name);
 
 	it('offers only mutations that opted in', () => {

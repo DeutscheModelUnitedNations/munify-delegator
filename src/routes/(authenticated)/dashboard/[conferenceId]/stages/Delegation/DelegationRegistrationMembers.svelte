@@ -28,7 +28,7 @@
 	let { conferenceId, delegationId, userIsHeadDelegate, id }: Props = $props();
 
 	const delegation = $derived(
-		await client.liveQuery.delegation({
+		await client.subscribe.delegation({
 			__args: { id: delegationId },
 			id: true,
 			entryCode: true,

@@ -22,13 +22,13 @@
 	const stored = $derived(
 		mayPick
 			? await Promise.all([
-					client.liveQuery.slackWorkspaces({ __args: { conferenceId }, id: true, name: true }),
-					client.liveQuery.conferenceSlackWorkspace({ __args: { conferenceId }, id: true })
+					client.subscribe.slackWorkspaces({ __args: { conferenceId }, id: true, name: true }),
+					client.subscribe.conferenceSlackWorkspace({ __args: { conferenceId }, id: true })
 				])
 			: undefined
 	);
 	const workspaces = $derived(stored?.[0] ?? []);
-	const pickedId = $derived(stored?.[1]?.id ?? '');
+	const pickedId = $derived(stored?.[1][0]?.id ?? '');
 
 	async function pick(slackWorkspaceId: string) {
 		const promise = Promise.resolve(

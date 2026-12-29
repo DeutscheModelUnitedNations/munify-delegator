@@ -32,7 +32,7 @@
 	// A role's kind filters by one value, so each kind is asked for on its own.
 	const rolesOfKind = (kind: 'NON_STATE_ACTOR' | 'CUSTOM') =>
 		client.query.conferenceRoles({
-			__args: { where: { conferenceId: { eq: untrack(() => conferenceId) }, kind } },
+			__args: { where: { conferenceId: { eq: untrack(() => conferenceId) }, kind: { eq: kind } } },
 			id: true,
 			name: true
 		});

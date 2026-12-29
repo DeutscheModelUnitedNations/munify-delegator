@@ -27,17 +27,17 @@ export async function fetchPayablePeople(conferenceId: string) {
 	const sharesAParticipant = { supervisors: { user: { id: { eq: user.sub } } } };
 	const [myStatuses, myMemberships, mySupervisorRegistrations, supervisorsSharingAStudent] =
 		await Promise.all([
-			client.liveQuery.conferenceParticipants({
+			client.subscribe.conferenceParticipants({
 				__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: user.sub } } },
 				paymentStatus: true
 			}),
-			client.liveQuery.delegationMembers({
+			client.subscribe.delegationMembers({
 				__args: {
 					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: user.sub } } }
 				},
 				delegation: { members: { id: true, user: payableUser, ...paymentStatus } }
 			}),
-			client.liveQuery.conferenceSupervisors({
+			client.subscribe.conferenceSupervisors({
 				__args: {
 					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: user.sub } } }
 				},
@@ -47,7 +47,7 @@ export async function fetchPayablePeople(conferenceId: string) {
 				supervisedDelegationMembers: studentSelection,
 				supervisedSingleParticipants: studentSelection
 			}),
-			client.liveQuery.conferenceSupervisors({
+			client.subscribe.conferenceSupervisors({
 				__args: {
 					where: {
 						conference: { id: { eq: conferenceId } },

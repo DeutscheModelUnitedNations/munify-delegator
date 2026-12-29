@@ -16,7 +16,9 @@
 			userId: string;
 			ageIssue: AgeIssue | null;
 			invalidFields: ProfileField[];
-			user: { givenName: string; familyName: string } | null;
+			/** Their name, null for somebody the reader may not see. */
+			givenName: string | null;
+			familyName: string | null;
 		}[];
 		/** What is held back, where it is not an application (a supervisor attending in person). */
 		title?: string;
@@ -53,10 +55,10 @@
 				<li class="bg-base-100 rounded-box flex flex-col gap-1 p-3 text-sm">
 					<p>
 						<span class="font-semibold">
-							{blocker.user
+							{blocker.givenName && blocker.familyName
 								? formatNames({
-										givenName: blocker.user.givenName,
-										familyName: blocker.user.familyName
+										givenName: blocker.givenName,
+										familyName: blocker.familyName
 									})
 								: m.applicationBlockersUnknownPerson()}
 							{#if own}({m.you()}){/if}:

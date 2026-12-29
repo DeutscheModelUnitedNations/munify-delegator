@@ -45,6 +45,9 @@ if (!building && SENTRY_DSN) {
 // never in the way of starting.
 export const init: ServerInit = async () => {
 	if (building) return;
+	// The whole API first: rumble builds its schema with the first change announced to it, from
+	// whatever has been declared by then, and a write can come before the first GraphQL request.
+	await import('#api/handlers/register');
 	await resumeLinkWorker().catch((error) => logger.error('Resuming the CHASE link failed', error));
 	startScanQueue();
 };

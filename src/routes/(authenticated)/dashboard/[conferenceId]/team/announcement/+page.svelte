@@ -19,18 +19,18 @@
 	const [announcements, conference, committees, roles, surveys] = $derived(
 		await Promise.all([
 			fetchAnnouncements(conferenceId),
-			client.liveQuery.conference({ __args: { id: conferenceId }, timezone: true }),
-			client.liveQuery.committees({
+			client.subscribe.conference({ __args: { id: conferenceId }, timezone: true }),
+			client.subscribe.committees({
 				__args: { where: { conferenceId: { eq: conferenceId } } },
 				abbreviation: true,
 				name: true
 			}),
-			client.liveQuery.conferenceRoles({
+			client.subscribe.conferenceRoles({
 				__args: { where: { conferenceId: { eq: conferenceId } } },
 				name: true,
 				nationAlpha3Code: true
 			}),
-			client.liveQuery.surveyQuestions({
+			client.subscribe.surveyQuestions({
 				__args: { where: { conferenceId: { eq: conferenceId } } },
 				title: true,
 				options: { title: true }

@@ -1,4 +1,4 @@
-import type { PapertypeEnum } from '#lib/api/rumbleClient/client';
+import type { PaperTypeEnum } from '#lib/api/rumbleClient/client';
 import { extractTextFromTipTapJson } from '#lib/components/paper/editor/diffViewer/diffUtils';
 import {
 	getFirstTextContent,
@@ -107,7 +107,7 @@ export function paperCopyText({
 	content,
 	header
 }: {
-	type: PapertypeEnum;
+	type: PaperTypeEnum;
 	content: unknown;
 	header?: ResolutionHeaderData;
 }) {

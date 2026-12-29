@@ -20,11 +20,11 @@
 	const conferenceId = untrack(() => params.conferenceId);
 
 	const [conference, autoConfirmed] = await Promise.all([
-		client.liveQuery.conference({ __args: { id: conferenceId }, currency: true }),
-		client.liveQuery.bankTransfersCount({
+		client.subscribe.conference({ __args: { id: conferenceId }, currency: true }),
+		client.query.bankTransfersCount({
 			__args: {
 				where: {
-					result: 'RECEIVED',
+					result: { eq: 'RECEIVED' },
 					paymentTransaction: { conference: { id: { eq: conferenceId } } }
 				}
 			}

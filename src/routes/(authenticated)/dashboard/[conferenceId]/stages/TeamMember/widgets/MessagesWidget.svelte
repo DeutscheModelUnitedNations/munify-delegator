@@ -27,7 +27,7 @@
 
 	const [chats, reports] = $derived(
 		await Promise.all([
-			client.liveQuery.chats({
+			client.subscribe.chats({
 				__args: {
 					where: { conferenceId: { eq: conferenceId }, lastMessageAt: { isNotNull: true } }
 				},
@@ -42,9 +42,9 @@
 				role: { name: true }
 			}),
 			caresForParticipants
-				? client.liveQuery.chatReports({
+				? client.subscribe.chatReports({
 						__args: {
-							where: { conferenceId: { eq: conferenceId }, status: 'OPEN' },
+							where: { conferenceId: { eq: conferenceId }, status: { eq: 'OPEN' } },
 							orderBy: { createdAt: 'asc' }
 						},
 						createdAt: true

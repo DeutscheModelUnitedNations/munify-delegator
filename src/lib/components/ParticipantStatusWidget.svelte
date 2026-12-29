@@ -1,19 +1,19 @@
 <script lang="ts">
-	import type { AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
+	import type { AdministrativeStatusEnum } from '#lib/api/rumbleClient/client';
 	import StatusWidget from './StatusWidget.svelte';
 	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
 		title: string;
 		icon: string;
-		status: AdministrativestatusEnum;
-		changeStatus: (status: AdministrativestatusEnum) => Promise<void>;
+		status: AdministrativeStatusEnum;
+		changeStatus: (status: AdministrativeStatusEnum) => Promise<void>;
 		doneHotkey?: string;
 	}
 
 	let { title, icon, status, changeStatus, doneHotkey }: Props = $props();
 
-	const btnClick = async (status: AdministrativestatusEnum) => {
+	const btnClick = async (status: AdministrativeStatusEnum) => {
 		await changeStatus(status);
 	};
 </script>

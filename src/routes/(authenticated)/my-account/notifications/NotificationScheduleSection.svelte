@@ -6,7 +6,7 @@
 	Each select saves right away.
 -->
 <script lang="ts">
-	import { client } from '#lib/api/rumbleClient/client';
+	import { client, type Mutation } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import FormFieldset from '#lib/components/form/FormFieldset.svelte';
 	import {
@@ -26,7 +26,7 @@
 	import DigestTestButton from './DigestTestButton.svelte';
 
 	const schedule = $derived(
-		await client.liveQuery.myNotificationSchedule({
+		await client.subscribe.myNotificationSchedule({
 			delayMinutes: true,
 			cooldownMinutes: true,
 			digestIntervalDays: true,
@@ -39,7 +39,7 @@
 	const digestOff = $derived(schedule.digestIntervalDays === null);
 	const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
-	type Change = Parameters<typeof client.mutate.updateNotificationSchedule>[0]['__args'];
+	type Change = NonNullable<Parameters<Mutation['updateNotificationSchedule']>[0]>;
 
 	const tickets = createSaveTickets<HTMLSelectElement, string>();
 

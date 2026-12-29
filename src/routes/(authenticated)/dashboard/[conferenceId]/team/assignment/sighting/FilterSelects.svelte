@@ -26,7 +26,7 @@
 	});
 	const schools = $derived(await searchSchools({ conferenceId, search: query }));
 	const chosen = $derived(
-		schoolId ? await client.liveQuery.school({ __args: { id: schoolId }, name: true }) : null
+		schoolId ? await client.subscribe.school({ __args: { id: schoolId }, name: true }) : null
 	);
 	const chosenName = $derived(schoolId === '' ? m.assignmentNoSchool() : (chosen?.name ?? ''));
 

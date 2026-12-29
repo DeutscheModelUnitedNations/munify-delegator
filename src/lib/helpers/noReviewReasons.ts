@@ -1,4 +1,4 @@
-import type { PapernoreviewreasonEnum } from '#lib/api/rumbleClient/client';
+import type { PaperNoReviewReasonEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import type { Locale } from '#lib/paraglide/runtime';
 
@@ -8,7 +8,7 @@ import type { Locale } from '#lib/paraglide/runtime';
  * labels, and the standard text the participants read for each, above the reviewer's comment.
  */
 
-export type NoReviewReason = PapernoreviewreasonEnum;
+export type NoReviewReason = PaperNoReviewReasonEnum;
 
 export const NO_REVIEW_REASONS = [
 	'DUPLICATE',

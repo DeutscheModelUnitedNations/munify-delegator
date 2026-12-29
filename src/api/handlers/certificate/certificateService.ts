@@ -1,7 +1,7 @@
 import { db, schema } from '#api/db/db';
 import { whereRows } from '#api/db/whereRows';
 import { CERTIFICATE_SECRET } from '$app/env/private';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { exportJWK } from 'jose';
 import { certificateAlg } from '#lib/helpers/certificateJwt';
 import { issueCertificateCode } from '#api/handlers/signedCode/signedCodeService';

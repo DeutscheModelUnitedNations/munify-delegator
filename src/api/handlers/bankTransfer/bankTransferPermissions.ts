@@ -1,4 +1,4 @@
-import { abilityBuilder } from '#api/rumble';
+import { abilities } from '#api/rumble';
 import { systemAdmin } from '#api/services/authHelper/rules';
 import { careOfThePayment } from '../paymentTransaction/paymentTransactionPermissions';
 
@@ -7,8 +7,8 @@ import { careOfThePayment } from '../paymentTransaction/paymentTransactionPermis
  * the sync, so besides the system admin every rule here is a read.
  */
 export function registerBankTransferAbilities() {
-	abilityBuilder.bankTransfer.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.bankTransfer.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Participant care reads the transfers of its conference's payments.
-	abilityBuilder.bankTransfer.allow('read').when(careOfThePayment());
+	abilities.bankTransfer.allow('read').when(careOfThePayment());
 }

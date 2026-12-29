@@ -19,7 +19,7 @@
 	let { data, conferenceId, emblem = false, label, fallback }: Props = $props();
 
 	const conference = $derived(
-		await client.liveQuery.conference({
+		await client.subscribe.conference({
 			__args: { id: conferenceId },
 			qrCorporateDesign: true,
 			emblemFile: { url: true }

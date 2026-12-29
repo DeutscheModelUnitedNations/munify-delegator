@@ -56,8 +56,8 @@ describe('reviewSnippets', () => {
 			})
 		).not.toThrow();
 		for (const field of ['name', 'markdown', 'aiReadable']) {
-			expect(classifyField({ typeName: 'Reviewersnippet', fieldName: field })).toBe('visible');
+			expect(classifyField({ typeName: 'ReviewerSnippet', fieldName: field })).toBe('visible');
 		}
-		expect(classifyField({ typeName: 'Reviewersnippet', fieldName: 'content' })).toBe('redacted');
+		expect(classifyField({ typeName: 'ReviewerSnippet', fieldName: 'content' })).toBe('redacted');
 	});
 });

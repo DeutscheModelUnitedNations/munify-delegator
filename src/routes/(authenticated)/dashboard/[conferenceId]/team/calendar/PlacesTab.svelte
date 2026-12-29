@@ -14,7 +14,7 @@
 	let { conferenceId }: Props = $props();
 
 	const places = $derived(
-		await client.liveQuery.places({
+		await client.subscribe.places({
 			__args: {
 				where: { conferenceId: { eq: conferenceId } },
 				orderBy: { name: 'asc' }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
-	import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperStatusEnum, PaperTypeEnum } from '#lib/api/rumbleClient/client';
 	import { countsInPaperStatistics } from '#lib/helpers/paperStatistics';
 	import type { EChartsOption, TooltipComponentFormatterCallbackParams } from 'echarts';
 	import BarChart from '#lib/components/charts/echarts/BarChart.svelte';
@@ -10,8 +10,8 @@
 	import { committeeTooltip, paperTypeChartColors, paperTypeLabel } from './paperStatsCharts';
 
 	interface Paper {
-		type: PapertypeEnum;
-		status: PaperstatusEnum;
+		type: PaperTypeEnum;
+		status: PaperStatusEnum;
 		versions: Array<{ reviews: Array<{ id: string }> }>;
 	}
 
@@ -95,8 +95,8 @@
 
 	// Status by type (stacked bar) chart data
 	let statusByTypeData = $derived.by(() => {
-		const statuses: PaperstatusEnum[] = ['SUBMITTED', 'REVISED', 'CHANGES_REQUESTED', 'ACCEPTED'];
-		const types: PapertypeEnum[] = ['POSITION_PAPER', 'WORKING_PAPER', 'INTRODUCTION_PAPER'];
+		const statuses: PaperStatusEnum[] = ['SUBMITTED', 'REVISED', 'CHANGES_REQUESTED', 'ACCEPTED'];
+		const types: PaperTypeEnum[] = ['POSITION_PAPER', 'WORKING_PAPER', 'INTRODUCTION_PAPER'];
 
 		const labels = [
 			m.paperStatusSubmitted(),
@@ -133,10 +133,10 @@
 		);
 
 		const labels = filteredCommittees.map((c) => c.abbreviation);
-		const statuses: PaperstatusEnum[] = ['SUBMITTED', 'REVISED', 'CHANGES_REQUESTED', 'ACCEPTED'];
+		const statuses: PaperStatusEnum[] = ['SUBMITTED', 'REVISED', 'CHANGES_REQUESTED', 'ACCEPTED'];
 		const types: Array<'POSITION_PAPER' | 'WORKING_PAPER'> = ['POSITION_PAPER', 'WORKING_PAPER'];
 
-		const statusLabels: Record<PaperstatusEnum, string> = {
+		const statusLabels: Record<PaperStatusEnum, string> = {
 			DRAFT: m.paperStatusDraft(),
 			SUBMITTED: m.paperStatusSubmitted(),
 			REVISED: m.paperStatusRevised(),

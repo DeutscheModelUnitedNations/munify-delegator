@@ -8,7 +8,7 @@ import { toWaitingListRow, waitingListPositions, type WaitingListRow } from './w
  * are read, so this stays cheap however long the list is.
  */
 function fetchWaitingListPositions(conferenceId: string) {
-	return client.liveQuery.waitingListEntries({
+	return client.subscribe.waitingListEntries({
 		__args: {
 			where: {
 				conferenceId: { eq: conferenceId },
@@ -36,8 +36,8 @@ async function rowsFor({
 }): Promise<() => WaitingListRow[]> {
 	if (ids.length === 0) return () => [];
 	const [conference, entries, waiting] = await Promise.all([
-		client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true }),
-		client.liveQuery.waitingListEntries({
+		client.subscribe.conference({ __args: { id: conferenceId }, startConference: true }),
+		client.subscribe.waitingListEntries({
 			__args: { where: { id: { in: ids } } },
 			id: true,
 			user: {
@@ -77,7 +77,7 @@ async function rowsFor({
 
 /** The conference's waiting list entries, as a text that changes when one is added or removed. */
 async function entryChanges(conferenceId: string): Promise<() => string> {
-	const entries = await client.liveQuery.waitingListEntries({
+	const entries = await client.subscribe.waitingListEntries({
 		// newest first: a list answers at most 1000 rows, and a new one has to be among them
 		__args: {
 			where: { conferenceId: { eq: conferenceId } },

@@ -15,9 +15,7 @@ async function graphql(page: Page, query: string) {
 	return (await res.json()) as { data?: Record<string, unknown> };
 }
 
-// A live list has to follow rows that somebody else creates and deletes. The query and the
-// subscription of a live query are separate fields to graphcache, so this only works because
-// `liveQueryUpdates` ($lib/api/cacheUpdates.ts) writes each subscription result onto the query.
+// A live list has to follow rows that somebody else creates and deletes.
 test('a live list shows rows created and deleted elsewhere', async ({ page }) => {
 	test.setTimeout(90_000);
 	await loginAs(page, fixedTestUser(E2E_SEAT_PM_ID), {

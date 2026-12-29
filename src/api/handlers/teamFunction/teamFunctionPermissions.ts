@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	hop,
@@ -17,15 +17,15 @@ import { m } from '#lib/paraglide/messages';
  * out and take them away.
  */
 export function registerTeamFunctionAbilities() {
-	abilityBuilder.teamFunction.allow(['read', 'delete']).when(systemAdmin);
+	abilities.teamFunction.allow(['read', 'delete']).when(systemAdmin);
 
-	abilityBuilder.teamFunction
+	abilities.teamFunction
 		.allow('read')
 		.when(
 			liveWhere((args) => hop(isTeamMemberOfConference(args), (teamMember) => ({ teamMember })))
 		);
 
-	abilityBuilder.teamFunction.allow('delete').when(
+	abilities.teamFunction.allow('delete').when(
 		liveWhere((args) =>
 			hop(isTeamMemberOfConference({ ...args, roles: TEAM_ADMIN_ROLES }), (teamMember) => ({
 				teamMember

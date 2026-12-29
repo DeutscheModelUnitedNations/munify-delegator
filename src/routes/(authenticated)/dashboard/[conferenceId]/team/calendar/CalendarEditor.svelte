@@ -33,7 +33,7 @@
 	const HOUR_HEIGHT = 72;
 
 	const days = $derived(
-		await client.liveQuery.calendarDays({
+		await client.subscribe.calendarDays({
 			__args: {
 				where: { conferenceId: { eq: conferenceId } },
 				orderBy: { date: 'asc' }

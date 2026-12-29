@@ -85,7 +85,7 @@ describe('describeEmailConflict', () => {
 			hasErrorCode({ err: new CombinedError({ graphQLErrors: [error] }), code: 'EMAIL_CONFLICT' })
 		).toBe(true);
 		expect(error.extensions).toMatchObject({
-			isNewUser: false,
+			isNewUser: 'false',
 			maskedConflictingEmail: 'ne***@example.org',
 			maskedExistingEmail: 'ol***@example.org',
 			refId: 'u1',

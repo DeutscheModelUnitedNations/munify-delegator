@@ -82,10 +82,10 @@
 		)
 	);
 
-	const [workspace, stored] = $derived(
+	const [workspace, [stored]] = $derived(
 		await Promise.all([
 			fetchWorkspace(conferenceId),
-			client.liveQuery.guideOutlineOf({ __args: { conferenceId }, published: true })
+			client.subscribe.guideOutlineOf({ __args: { conferenceId }, published: true })
 		])
 	);
 

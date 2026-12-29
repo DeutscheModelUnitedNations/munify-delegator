@@ -13,7 +13,7 @@
 	let { conferenceId }: Props = $props();
 
 	const conference = $derived(
-		await client.liveQuery.conference({ __args: { id: conferenceId }, emailsPerSecond: true })
+		await client.subscribe.conference({ __args: { id: conferenceId }, emailsPerSecond: true })
 	);
 	const stored = $derived(conference.emailsPerSecond ?? null);
 	const storedText = $derived(stored === null ? '' : String(stored));

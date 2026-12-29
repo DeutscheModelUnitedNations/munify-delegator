@@ -11,12 +11,12 @@ export function submittedPapersOf({
 	return {
 		conference: { id: { eq: conferenceId } },
 		author: { id: { eq: userId } },
-		NOT: { status: 'DRAFT' }
+		NOT: { status: { eq: 'DRAFT' } }
 	} as const;
 }
 
 export function fetchPapers(person: { userId: string; conferenceId: string }) {
-	return client.liveQuery.papers({
+	return client.subscribe.papers({
 		__args: { where: submittedPapersOf(person) },
 		id: true,
 		type: true,

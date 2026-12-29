@@ -16,7 +16,7 @@
 	/** The published questions plus this person's answers to them. */
 	async function fetchSurveys() {
 		const [questions, answers] = await Promise.all([
-			client.liveQuery.surveyQuestions({
+			client.subscribe.surveyQuestions({
 				__args: {
 					where: {
 						conferenceId: { eq: conferenceId },
@@ -38,7 +38,7 @@
 					countSurveyAnswers: true
 				}
 			}),
-			client.liveQuery.surveyAnswers({
+			client.subscribe.surveyAnswers({
 				__args: {
 					where: {
 						question: { conferenceId: { eq: conferenceId }, hidden: { eq: false } },

@@ -7,19 +7,15 @@
  * field, in one statement holding every such rule as nested `exists`, and planning those cost
  * Postgres hundreds of megabytes (the user table's held 101).
  *
- * The facts follow the request the way rumble's resolved rules do: they are loaded again when a
- * root field starts (`RefreshCallerFactsPlugin`) and when a resolver says so after a write
- * (`refreshCallerAbilities`). rumble evaluates a rule once per request, so the rules read the facts
- * when a query is built rather than when they are evaluated (`liveRule`).
+ * The facts follow the request the way rumble's resolved rules do: both are dropped after each
+ * mutation field and before every run of a live query.
  */
-import { sql } from 'drizzle-orm';
-import { refreshAbilities } from '@m1212e/rumble';
 import { db } from '#api/db/db';
 import { teamFunctionKind, teamRole } from '#api/db/schema/index';
 import type { Context } from '#api/context';
-import type { ApiContext } from '#api/rumble';
 import { PAPER_ROLES, PARTICIPANT_CARE_ROLES } from '#lib/helpers/teamRoles';
 import { callerUserId } from './utils';
+import { grantOf } from './grant';
 
 type TeamRole = (typeof teamRole.enumValues)[number];
 type TeamFunctionKind = (typeof teamFunctionKind.enumValues)[number];
@@ -610,112 +606,46 @@ export async function loadCallerFacts(subject: FactsSubject): Promise<CallerFact
 	};
 }
 
-/** Starts loading the caller's facts, keeping them once loaded unless a later load overtook it. */
-function startLoad(ctx: Context) {
+/** The caller's facts, loaded once per request and again after each mutation. */
+export function callerFacts(ctx: Context): Promise<CallerFacts> {
 	const cache = ctx.callerFactsCache;
-	const load = ++cache.loads;
-	const loading = loadCallerFacts(factsSubject(ctx)).then(
-		(facts) => {
-			// the latest load wins; an earlier one that finishes first still fills an empty cache,
-			// so a rule that awaited it never finds no facts while the later one is on its way
-			if (load === cache.loads || !cache.current) cache.current = facts;
-			return facts;
-		},
-		(error: unknown) => {
-			// a failed load is not kept: the next caller tries again
-			if (cache.loading === loading) cache.loading = undefined;
-			throw error;
-		}
-	);
+	if (cache.loading) return cache.loading;
+	const loading = loadCallerFacts(factsSubject(ctx)).catch((error: unknown) => {
+		// a failed load is not kept: the next caller tries again
+		if (cache.loading === loading) cache.loading = undefined;
+		throw error;
+	});
 	cache.loading = loading;
 	return loading;
-}
-
-/** The caller's facts, loaded once per root field (and again after `refreshCallerFacts`). */
-export function callerFacts(ctx: Context): Promise<CallerFacts> {
-	return ctx.callerFactsCache.loading ?? startLoad(ctx);
-}
-
-/**
- * The facts the last finished load found, for code that runs while a query is built and cannot
- * wait (`liveRule`). Only valid once `callerFacts` has been awaited in the request.
- */
-export function currentCallerFacts(ctx: Context): CallerFacts {
-	const facts = ctx.callerFactsCache.current;
-	if (!facts) throw new Error('currentCallerFacts: the facts were not loaded yet');
-	return facts;
-}
-
-/**
- * Loads the caller's facts again if this request has loaded them before: when a root field
- * starts, and after a write that changes what the caller has a part in. A request that has not
- * needed them yet loads them when it does. A page render's shared context keeps its first load
- * (`keepFirstLoad`): its few dozen operations start at once, and reloading at each of them ran a
- * few dozen loads side by side while other operations were still building their filters.
- */
-export async function refreshCallerFacts(ctx: Context) {
-	const cache = ctx.callerFactsCache;
-	if (!cache.loading || cache.keepFirstLoad) return;
-	await startLoad(ctx);
-}
-
-/**
- * After a write that changes what the caller has a part in (a registration, a delegation), before
- * reading through the abilities in the same resolver: loads the caller's facts again and starts a
- * new snapshot of rumble's resolved rules, both of which were taken when the root field started.
- */
-export async function refreshCallerAbilities(ctx: ApiContext) {
-	await refreshCallerFacts(ctx);
-	refreshAbilities(ctx.abilities);
 }
 
 /** A rule's filter and, optionally, the columns it lets the caller read. */
 type Grant<W extends object, C extends object> = { where: W; columns?: C };
 
-/** A filter matching no row, for a rule whose facts no longer grant anything. */
-const NO_ROW = { RAW: sql`false` };
-
 /**
- * For `.when(liveRule(({ ctx, facts }) => ...))`: a rule built from the caller's facts. rumble
- * evaluates a rule once per request and keeps what it returned, so the rule answers with a filter
- * that is built again from the facts as they are whenever rumble prepares the table's filter (at
- * every root field, `RefreshCallerFactsPlugin`). Whether the rule grants anything at all and which
- * columns it lets through must therefore depend on the context only (signed in or not, a system
- * admin, an AI assistant), never on the facts: a filter on an empty id list matches nothing, it
- * does not drop the rule. Should the facts later make `derive` answer undefined, the rule matches
- * nothing.
+ * For `.when(liveRule(({ ctx, facts }) => ...))`: a rule built from the caller's facts. Rumble asks
+ * a rule once per request, once more after each mutation of it and before every run of a live
+ * query, so the facts are as fresh as the rules. `derive` answers undefined to grant nothing, and
+ * an empty filter for every row.
  */
-export function liveRule<W extends object, C extends object>(
-	derive: (args: { ctx: Context; facts: CallerFacts }) => Grant<W, C> | undefined
+export function liveRule<W extends object, C extends object = never>(
+	derive: (args: {
+		ctx: Context;
+		facts: CallerFacts;
+	}) => Grant<W, C> | undefined | Promise<Grant<W, C> | undefined>
 ) {
-	return async (ctx: Context) => {
-		const facts = await callerFacts(ctx);
-		const first = derive({ ctx, facts });
-		if (!first) return undefined;
-		let derivedFrom = facts;
-		let where: W | typeof NO_ROW = first.where;
-		return {
-			// a getter, read by rumble whenever it prepares the filter
-			get where() {
-				// the facts of the last finished load; the ones built from until one has finished
-				const now = ctx.callerFactsCache.current ?? derivedFrom;
-				if (now !== derivedFrom) {
-					derivedFrom = now;
-					where = derive({ ctx, facts: now })?.where ?? NO_ROW;
-				}
-				return where;
-			},
-			...(first.columns ? { columns: first.columns } : {})
-		};
+	return async ({ context: ctx }: { context: Context }) => {
+		const grant = await derive({ ctx, facts: await callerFacts(ctx) });
+		return grant && grantOf(grant);
 	};
 }
 
 /** `liveRule` for a rule that is only a filter (`grantWhere`). */
 export function liveWhere<W extends object>(
-	derive: (args: { ctx: Context; facts: CallerFacts }) => W | undefined
+	derive: (args: { ctx: Context; facts: CallerFacts }) => W | undefined | Promise<W | undefined>
 ) {
-	return liveRule(({ ctx, facts }) => {
-		const where = derive({ ctx, facts });
+	return liveRule(async ({ ctx, facts }) => {
+		const where = await derive({ ctx, facts });
 		return where ? { where } : undefined;
 	});
 }

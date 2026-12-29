@@ -7,7 +7,7 @@ vi.mock('$app/env/private', () => ({
 }));
 vi.mock('#api/db/db', () => ({ db: {} }));
 vi.mock('#api/services/oidc/OIDC', () => ({ OIDC: {} }));
-vi.mock('#api/rumble', () => ({ abilityBuilder: {} }));
+vi.mock('#api/rumble', () => ({ abilities: {} }));
 
 const { inPersonRater } = await import('./reviewFeedbackPermissions');
 

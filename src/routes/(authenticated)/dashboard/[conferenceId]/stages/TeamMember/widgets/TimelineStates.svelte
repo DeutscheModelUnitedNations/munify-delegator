@@ -4,12 +4,12 @@
 	widget on a narrow screen only the current state's name shows.
 -->
 <script lang="ts">
-	import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+	import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 	import { translateState } from '#lib/components/dashboard/conferenceHeader';
 	import { m } from '#lib/paraglide/messages';
 	import { STATE_ORDER } from './timeline';
 
-	let { state, compact }: { state: ConferencestateEnum; compact: boolean } = $props();
+	let { state, compact }: { state: ConferenceStateEnum; compact: boolean } = $props();
 
 	const current = $derived(STATE_ORDER.indexOf(state));
 	const barClass = (index: number) =>

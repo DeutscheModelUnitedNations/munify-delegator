@@ -57,7 +57,7 @@ test('the content lead puts a page into the guide and publishes it with the side
 				{ c: w.conference, p: w.pages.loose }
 			);
 			return {
-				named: JSON.stringify(data?.guideOutlineOf?.published ?? null).includes(w.pages.loose),
+				named: JSON.stringify(data?.guideOutlineOf?.[0]?.published ?? null).includes(w.pages.loose),
 				published: Boolean(data?.guidePage?.publishedVersionId)
 			};
 		})

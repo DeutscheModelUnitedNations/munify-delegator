@@ -8,6 +8,7 @@ import {
 	E2E_MGMT_TARGET_USER_ID
 } from '../seed/seed';
 import { DATA_EXPORT } from '../seed/dataExport';
+import { codeOf } from '../support/errors';
 
 // A data export under GDPR Art. 15 holds everything about a person across all conferences, so
 // only a system admin makes and downloads one. Its archive holds the person's rows, care note
@@ -18,7 +19,7 @@ test.describe.configure({ mode: 'serial' });
 
 type GraphQLResult = {
 	data?: Record<string, unknown> | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
@@ -40,14 +41,14 @@ test('participant care may neither make nor see a data export', async ({ page })
 	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
 
 	const listed = await exportsOf(page);
-	expect(listed.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+	expect(codeOf(listed)).toBe('FORBIDDEN');
 
 	const requested = await gql(
 		page,
 		'mutation ($u: ID!) { requestPersonalDataExport(userId: $u, locale: "en") }',
 		{ u: DATA_EXPORT.subjectId }
 	);
-	expect(requested.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+	expect(codeOf(requested)).toBe('FORBIDDEN');
 });
 
 test('a system admin exports a person’s data, other people pseudonymised', async ({ page }) => {
@@ -69,7 +70,7 @@ test('a system admin exports a person’s data, other people pseudonymised', asy
 		'mutation ($u: ID!) { requestPersonalDataExport(userId: $u, locale: "en") }',
 		{ u: DATA_EXPORT.subjectId }
 	);
-	const code = again.errors?.[0]?.extensions?.code;
+	const code = codeOf(again);
 	// unless the first one was quick enough to be done already
 	if (code) expect(code).toBe('CONFLICT');
 

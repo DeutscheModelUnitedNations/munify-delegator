@@ -14,7 +14,7 @@
 	let { conferenceId }: Props = $props();
 
 	const supervisorList = $derived(
-		await client.liveQuery.conferenceSupervisors({
+		await client.subscribe.conferenceSupervisors({
 			__args: { where: { conference: { id: { eq: conferenceId } } } },
 			id: true,
 			user: { id: true, givenName: true, familyName: true }

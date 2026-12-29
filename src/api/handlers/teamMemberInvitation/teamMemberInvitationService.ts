@@ -6,12 +6,9 @@ import { getInvitationExpiryDate, hashToken, makeInvitationToken } from './invit
 import { sendTeamInvitationEmail } from '#api/handlers/email/teamInvitationEmail';
 import { m } from '#lib/paraglide/messages';
 import { getLocale } from '#lib/paraglide/runtime';
-import {
-	assertFindFirstExists,
-	assertFirstEntryExists,
-	normalizeEmailAddress
-} from '@m1212e/rumble';
-import { GraphQLError } from 'graphql';
+import { assertFindFirstExists, assertFirstEntryExists } from '#api/services/rows';
+import { normalizeEmailAddress } from '@m1212e/rumble';
+import { RumbleError } from '@m1212e/rumble';
 import { whereRows } from '#api/db/whereRows';
 import { isParticipantOrTeamMember } from '#api/services/registration/participation';
 import { apiError, isUniqueViolationOn } from '#api/services/errors';
@@ -314,7 +311,7 @@ async function inviteUnknownUser({
 
 /** The message an address's failure is reported with: an API error's own, anything else logged. */
 function failureMessage(error: unknown) {
-	if (error instanceof GraphQLError) return error.message;
+	if (error instanceof RumbleError) return error.message;
 	logger.error('Inviting an address failed', error);
 	return m.unknownError();
 }

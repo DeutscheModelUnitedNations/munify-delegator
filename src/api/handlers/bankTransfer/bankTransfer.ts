@@ -1,9 +1,9 @@
-import { countQuery, object, query } from '#api/rumble';
+import { implementObject, implementQuery, implementCount } from '#api/rumble';
 import { registerBankTransferAbilities } from './bankTransferPermissions';
 
 registerBankTransferAbilities();
 
-object({ table: 'bankTransfer' });
-query({ table: 'bankTransfer' });
+implementObject({ table: 'bankTransfer' });
+implementQuery({ table: 'bankTransfer' });
 // `bankTransfersCount(where)`: how many payments the sync settled, which the payments page shows
-countQuery({ table: 'bankTransfer' });
+implementCount({ table: 'bankTransfer' });

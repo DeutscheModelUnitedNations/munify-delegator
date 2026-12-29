@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { notificationsFixture as fixture } from '../seed/notifications';
+import { codeOf } from '../support/errors';
 
 // The team's notification settings (`src/api/handlers/notification/`): everybody reads and
 // changes only their own, per topic they can be told about (an inbox they answer, the reports for
@@ -12,7 +13,7 @@ test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
 type GraphQLResult<T = Record<string, unknown>> = {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql<T = Record<string, unknown>>(
@@ -26,8 +27,6 @@ async function gql<T = Record<string, unknown>>(
 	});
 	return (await res.json()) as GraphQLResult<T>;
 }
-
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 async function signedIn(browser: import('@playwright/test').Browser, id: string, roles?: string[]) {
 	const page = await (await browser.newContext()).newPage();
@@ -58,7 +57,7 @@ const SETTINGS = `{
 		settings { topic teamFunctionId functionKind committeeAbbreviation email slack digest }
 	}
 }`;
-const SET = `mutation ($c: ID!, $topic: NotificationtopicEnum!, $fn: ID, $channel: NotificationchannelEnum!, $on: Boolean!) {
+const SET = `mutation ($c: ID!, $topic: NotificationTopicEnum!, $fn: ID, $channel: NotificationChannelEnum!, $on: Boolean!) {
 	setNotificationPreference(conferenceId: $c, topic: $topic, teamFunctionId: $fn, channel: $channel, enabled: $on)
 }`;
 
@@ -368,7 +367,7 @@ test('the summary is sent on request, and says when nothing waits', async ({ bro
 	expect(codeOf(await gql(visitor, PREVIEW))).toBe('UNAUTHENTICATED');
 });
 
-const TEST = `mutation ($c: ID!, $topic: NotificationtopicEnum!, $fn: ID, $channel: NotificationchannelEnum!) {
+const TEST = `mutation ($c: ID!, $topic: NotificationTopicEnum!, $fn: ID, $channel: NotificationChannelEnum!) {
 	sendNotificationTest(conferenceId: $c, topic: $topic, teamFunctionId: $fn, channel: $channel)
 }`;
 const TEST_LOGS = `query ($c: ID!, $u: ID!) {

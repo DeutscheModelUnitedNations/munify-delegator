@@ -17,7 +17,7 @@
 	// Names and email addresses, so co-delegates can get in touch; no birthday: whether a guardian has
 	// to consent comes as a flag on the person's status.
 	const delegation = $derived(
-		await client.liveQuery.delegation({
+		await client.subscribe.delegation({
 			__args: { id: delegationId },
 			members: {
 				id: true,

@@ -25,7 +25,7 @@
 	let { conferenceId, countryCode, roleId }: Props = $props();
 
 	const conference = $derived(
-		await client.liveQuery.conference({
+		await client.subscribe.conference({
 			__args: { id: conferenceId },
 			committees: { name: true, roles: { nation: { alpha3Code: true } } }
 		})

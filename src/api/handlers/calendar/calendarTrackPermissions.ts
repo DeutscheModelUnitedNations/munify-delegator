@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	PARTICIPANT_CARE_ROLES,
 	assertTeamPermission,
@@ -7,15 +7,15 @@ import {
 	systemAdmin
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { assertAllowed } from '#api/services/authHelper/utils';
+import { assertAllowed, allowed } from '#api/services/authHelper/utils';
 import { calendarConference } from './calendarDayPermissions';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 
 export function registerCalendarTrackAbilities() {
-	abilityBuilder.calendarTrack.allow('read').when(liveWhere(calendarConference));
-	abilityBuilder.calendarTrack.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.calendarTrack.allow('read').when(liveWhere(calendarConference));
+	abilities.calendarTrack.allow(['read', 'update', 'delete']).when(systemAdmin);
 
-	abilityBuilder.calendarTrack
+	abilities.calendarTrack
 		.allow(['update', 'delete'])
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))
@@ -44,7 +44,7 @@ export async function assertCanCreateCalendarTrack({
 export async function assertCanUpdateCalendarTrack({ ctx, id }: { ctx: ApiContext; id: string }) {
 	await db.query.calendarTrack
 		.findFirst({
-			...(await ctx.abilities.calendarTrack.filter('update')).merge({ where: { id } }).query.single,
+			where: await allowed({ ctx, table: 'calendarTrack', action: 'update', where: { id } }),
 			columns: { id: true }
 		})
 		.then(assertFindFirstExists);

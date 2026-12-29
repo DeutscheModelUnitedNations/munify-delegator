@@ -16,7 +16,7 @@
 	// The read ability decides: everybody with a seat in the conference gets it once it is submitted
 	// and the assignment is released, without its status or author.
 	const paperData = $derived(
-		await client.liveQuery.paper({
+		await client.subscribe.paper({
 			__args: { id: paperId },
 			id: true,
 			type: true,

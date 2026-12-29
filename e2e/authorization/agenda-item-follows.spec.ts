@@ -2,6 +2,7 @@ import type { Browser } from '@playwright/test';
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { paperNotificationsFixture as fixture } from '../seed/paperNotifications';
+import { codeOf } from '../support/errors';
 
 // Following agenda items and the webhooks they call (`src/api/handlers/agendaItemSubscription/`,
 // `notificationWebhook/`): only who may review papers in the conference follows, any agenda item
@@ -12,7 +13,7 @@ test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
 type GraphQLResult<T = Record<string, unknown>> = {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql<T = Record<string, unknown>>(
@@ -27,8 +28,6 @@ async function gql<T = Record<string, unknown>>(
 	return (await res.json()) as GraphQLResult<T>;
 }
 
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
-
 async function signedIn(browser: Browser, id: string) {
 	const page = await (await browser.newContext()).newPage();
 	await loginAs(page, fixedTestUser(id, fixture.claims(id)));
@@ -38,7 +37,7 @@ async function signedIn(browser: Browser, id: string) {
 const FOLLOWABLE = `query ($c: ID!) { myFollowableAgendaItems(conferenceId: $c) { id ownCommittee following } }`;
 const FOLLOW = `mutation ($i: ID!) { followAgendaItem(agendaItemId: $i) }`;
 const UPDATE = `mutation ($i: ID!, $w: ID) { updateAgendaItemSubscription(agendaItemId: $i, webhookId: $w) }`;
-const CREATE_WEBHOOK = `mutation ($name: String!, $kind: NotificationwebhookkindEnum!, $url: String!, $token: String!) {
+const CREATE_WEBHOOK = `mutation ($name: String!, $kind: NotificationWebhookKindEnum!, $url: String!, $token: String!) {
 	createNotificationWebhook(name: $name, kind: $kind, url: $url, token: $token)
 }`;
 const WEBHOOKS = `{ myNotificationWebhooks { id name kind url } }`;

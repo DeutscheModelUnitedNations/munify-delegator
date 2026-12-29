@@ -1,4 +1,4 @@
-import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
+import type { EmailKindEnum } from '#lib/api/rumbleClient/client';
 import type { Locale } from '#lib/paraglide/runtime';
 import {
 	defaultEmailText,
@@ -27,7 +27,7 @@ export function resolveEmailText({
 	locale,
 	override
 }: {
-	kind: EmailkindEnum;
+	kind: EmailKindEnum;
 	locale: Locale;
 	override?: EmailTextOverride | null;
 }): EmailText {

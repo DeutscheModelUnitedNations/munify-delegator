@@ -1,4 +1,4 @@
-import type { AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
+import type { AdministrativeStatusEnum } from '#lib/api/rumbleClient/client';
 
 interface LoadedTransaction {
 	id: string;
@@ -36,7 +36,7 @@ type StatusUpdate =
 	| {
 			args: {
 				id: string;
-				assignedStatus: AdministrativestatusEnum;
+				assignedStatus: AdministrativeStatusEnum;
 				recievedAt: Date | undefined;
 			};
 	  };
@@ -51,7 +51,7 @@ export function transactionStatusUpdate({
 	recieveDate
 }: {
 	transactionId: string | undefined;
-	status: AdministrativestatusEnum;
+	status: AdministrativeStatusEnum;
 	recieveDate: string;
 }): StatusUpdate {
 	if (!transactionId) return { error: 'No transaction id' };

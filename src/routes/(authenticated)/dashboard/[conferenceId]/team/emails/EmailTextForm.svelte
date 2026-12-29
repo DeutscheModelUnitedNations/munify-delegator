@@ -5,7 +5,7 @@
 	import { toast } from 'svelte-sonner';
 	import { z } from 'zod';
 	import { client } from '#lib/api/rumbleClient/client';
-	import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
+	import type { EmailKindEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import type { Locale } from '#lib/paraglide/runtime';
 	import FormTextInput from '#lib/components/form/FormTextInput.svelte';
@@ -26,7 +26,7 @@
 	 */
 	interface Props {
 		conferenceId: string;
-		kind: EmailkindEnum;
+		kind: EmailKindEnum;
 		locale: Locale;
 	}
 
@@ -38,7 +38,7 @@
 		__args: {
 			where: untrack(() => ({
 				conferenceId: { eq: conferenceId },
-				kind,
+				kind: { eq: kind },
 				locale: { eq: locale }
 			}))
 		},

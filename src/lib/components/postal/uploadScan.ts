@@ -1,5 +1,5 @@
 import { client } from '#lib/api/rumbleClient/client';
-import type { PostalscansourceEnum } from '#lib/api/rumbleClient/client';
+import type { PostalScanSourceEnum } from '#lib/api/rumbleClient/client';
 import { uploadFile } from '#lib/api/uploadFile';
 import { m } from '#lib/paraglide/messages';
 import { readScanPage } from '#lib/paperScan/intake/pages';
@@ -25,7 +25,7 @@ export async function keepScan({
 	conferenceId
 }: {
 	args: Pick<KeepArgs<unknown>, 'userId' | 'page' | 'contentKey' | 'file'>;
-	source: PostalscansourceEnum;
+	source: PostalScanSourceEnum;
 	conferenceId: string;
 }): Promise<KeptOutcome> {
 	const take = async (fileId?: string) =>

@@ -9,6 +9,7 @@ import {
 	E2E_PREP_CONFERENCE_ID,
 	E2E_PREP_PARTICIPANT_USER_ID
 } from '../seed/seed';
+import { codeOf } from '../support/errors';
 
 // Impersonation runs through the mock's copy of Logto's flow (a subject token from the Management
 // API, exchanged with the impersonator's token as actor), so these pin down the whole chain: who
@@ -67,7 +68,7 @@ test('participant care acts as a participant of their conference, and stops agai
 
 	// No second impersonation on top
 	const nested = await start(page, E2E_PAYMENT_ADMIN_ID);
-	expect(nested.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+	expect(codeOf(nested)).toBe('FORBIDDEN');
 
 	await stop.click();
 	await expect.poll(() => status(page)).toMatchObject({ isImpersonating: false });
@@ -79,7 +80,7 @@ test('participant care may not act as teammates, outsiders or themselves', async
 	for (const target of [E2E_PAYMENT_ADMIN_ID, E2E_PREP_PARTICIPANT_USER_ID, E2E_MGMT_ADMIN_ID]) {
 		expect(await canImpersonate(page, target), target).toBe(false);
 		const json = await start(page, target);
-		expect(json.errors?.[0]?.extensions?.code, target).toBe('FORBIDDEN');
+		expect(codeOf(json), target).toBe('FORBIDDEN');
 	}
 	expect((await status(page)).isImpersonating).toBe(false);
 });
@@ -100,9 +101,7 @@ test('participant care may not act as a participant who also has a part elsewher
 		);
 		await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
 		expect(await canImpersonate(page, E2E_MGMT_TARGET_USER_ID)).toBe(false);
-		expect((await start(page, E2E_MGMT_TARGET_USER_ID)).errors?.[0]?.extensions?.code).toBe(
-			'FORBIDDEN'
-		);
+		expect(codeOf(await start(page, E2E_MGMT_TARGET_USER_ID))).toBe('FORBIDDEN');
 	} finally {
 		await db.query('DELETE FROM waiting_list_entry WHERE id = $1', [entryId]);
 		await db.end();
@@ -112,9 +111,7 @@ test('participant care may not act as a participant who also has a part elsewher
 test('a plain participant may not act as anybody', async ({ page }) => {
 	await loginAs(page, makeTestUser('impersonation-outsider'));
 	expect(await canImpersonate(page, E2E_MGMT_TARGET_USER_ID)).toBe(false);
-	expect((await start(page, E2E_MGMT_TARGET_USER_ID)).errors?.[0]?.extensions?.code).toBe(
-		'FORBIDDEN'
-	);
+	expect(codeOf(await start(page, E2E_MGMT_TARGET_USER_ID))).toBe('FORBIDDEN');
 });
 
 test('acting as somebody never lends the system admin role', async ({ page }) => {

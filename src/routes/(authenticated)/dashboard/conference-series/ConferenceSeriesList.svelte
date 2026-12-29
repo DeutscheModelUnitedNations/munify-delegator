@@ -6,7 +6,7 @@
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
 
 	const seriesList = $derived(
-		await client.liveQuery.conferenceSeriesList({
+		await client.subscribe.conferenceSeriesList({
 			name: true,
 			abbreviation: true,
 			conferences: { title: true }

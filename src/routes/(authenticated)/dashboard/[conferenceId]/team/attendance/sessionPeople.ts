@@ -1,4 +1,4 @@
-import type { AttendanceentryWhereInputArgument } from '#lib/api/rumbleClient/client';
+import type { AttendanceEntryWhereInputArgument } from '#lib/api/rumbleClient/client';
 import { containing } from '#lib/api/queryHelpers';
 import { m } from '#lib/paraglide/messages';
 import { fullName } from './attendanceSession';
@@ -32,7 +32,7 @@ export function sessionPeopleWhere({
 }: {
 	sessionId: string;
 	search: string;
-}): AttendanceentryWhereInputArgument {
+}): AttendanceEntryWhereInputArgument {
 	const words = search.trim().split(/\s+/).filter(Boolean);
 	const inSession = { sessionId: { eq: sessionId } };
 	if (words.length === 0) return inSession;

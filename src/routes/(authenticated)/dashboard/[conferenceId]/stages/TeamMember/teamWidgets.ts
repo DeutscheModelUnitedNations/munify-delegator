@@ -1,4 +1,4 @@
-import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 import { mayOpenTeamRoute, teamRoutes } from '#lib/data/teamRoutes';
 import { isOnTeam } from '#lib/helpers/teamAccess';
 import type { WaitingAccess } from '#lib/data/teamWaiting';
@@ -34,7 +34,7 @@ interface WidgetDefinition {
 	 */
 	routeIds?: readonly string[];
 	/** Its size in each state of the conference; a state that is absent hides it */
-	stages: Partial<Record<ConferencestateEnum, WidgetSize>>;
+	stages: Partial<Record<ConferenceStateEnum, WidgetSize>>;
 }
 
 /** In the order they appear within one size. */
@@ -131,7 +131,7 @@ export function widgetsFor({
 	state,
 	access
 }: {
-	state: ConferencestateEnum;
+	state: ConferenceStateEnum;
 	access: WaitingAccess;
 }): PlacedWidget[] {
 	const placed = WIDGETS.flatMap((widget) => {

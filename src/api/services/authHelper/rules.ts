@@ -1,6 +1,5 @@
 /** Who may do what: the filters and checks every `*Permissions.ts` composes its rules from. */
 import { db, type schema, type Transaction } from '#api/db/db';
-import { sql } from 'drizzle-orm';
 import type { ApiContext } from '#api/rumble';
 import type { Context } from '#api/context';
 import type { teamRole } from '#api/db/schema/index';
@@ -32,8 +31,8 @@ export {
 	TEAM_ADMIN_ROLES
 } from '#lib/helpers/teamRoles';
 
-/** For `abilityBuilder.x.allow(...).when(systemAdmin)`: the per-table stand-in for a wildcard. */
-export function systemAdmin(ctx: Context) {
+/** For `abilities.x.allow(...).when(systemAdmin)`: the per-table stand-in for a wildcard. */
+export function systemAdmin({ context: ctx }: { context: Context }) {
 	return isSystemAdmin(ctx) ? ('allow' as const) : undefined;
 }
 
@@ -53,7 +52,7 @@ export const RELEASED_MIRRORED_CONFERENCE = { ...MIRRORED_CONFERENCE, assignment
  * mirrors. Grants nothing to anybody else.
  */
 export function linkedChase<R>(grant: R) {
-	return (ctx: Context) => (isLinkedChase(ctx) ? grant : undefined);
+	return ({ context: ctx }: { context: Context }) => (isLinkedChase(ctx) ? grant : undefined);
 }
 
 /** System-wide admin, via the OIDC role claim. */
@@ -65,7 +64,7 @@ export function isSystemAdmin(ctx: Context) {
 export type RuleArgs = { ctx: Context; facts: CallerFacts };
 
 /** A filter matching no row, for a query `where` that must not be left without one. */
-export const NOTHING = { RAW: sql`false` };
+export const NOTHING = { id: { in: [] as string[] } };
 
 /** `{ in: ids }`, for a filter on one of the table's own columns; an empty list matches nothing. */
 export function idIn(ids: readonly string[]) {
@@ -73,7 +72,7 @@ export function idIn(ids: readonly string[]) {
 }
 
 /** Whether a filter built here can match no row: `NOTHING`, or an empty id list among its conditions. */
-function matchesNothing(filter: object) {
+export function matchesNothing(filter: object) {
 	return (
 		filter === NOTHING ||
 		Object.values(filter).some(

@@ -1,8 +1,8 @@
-import { object } from '#api/rumble';
+import { implementObject } from '#api/rumble';
 import { registerUserReferenceInPaymentTransactionAbilities } from './userReferenceInPaymentTransactionPermissions';
 
 registerUserReferenceInPaymentTransactionAbilities();
 
-object({
+implementObject({
 	table: 'userReferenceInPaymentTransaction'
 });

@@ -28,7 +28,7 @@
 	// The connection code is the registration's and the school the person's; this is whom they look
 	// after.
 	const conferenceSupervisor = $derived(
-		await client.liveQuery.conferenceSupervisor({
+		await client.subscribe.conferenceSupervisor({
 			__args: { id: supervisorId },
 			id: true,
 			plansOwnAttendenceAtConference: true,

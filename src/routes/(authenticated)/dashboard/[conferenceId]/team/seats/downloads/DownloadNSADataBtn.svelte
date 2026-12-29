@@ -11,7 +11,7 @@
 			client.query.delegationMembers({
 				__args: {
 					where: {
-						delegation: { assignedRole: { kind: 'NON_STATE_ACTOR' } },
+						delegation: { assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } } },
 						conference: { id: { eq: conferenceId } }
 					}
 				},

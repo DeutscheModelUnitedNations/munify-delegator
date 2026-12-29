@@ -4,30 +4,29 @@
 // biome-ignore-all lint: This file is auto-generated
 // biome-ignore-all assist: This file is auto-generated
 // biome-ignore-all syntax: This file is auto-generated
-import { Client, fetchExchange } from '@urql/core';
+import { Client as UrqlClient, fetchExchange } from '@urql/core';
 import { cacheExchange } from '@urql/exchange-graphcache';
-import { nativeDateExchange } from '@m1212e/rumble/client';
-import { schema } from './schema';
-import { makeLiveQuery, makeMutation, makeSubscription, makeQuery } from '@m1212e/rumble/client';
+import { schema } from './schema.js';
+import { makeMutation, makeSubscription, makeQuery, ResettableClient, rumbleExchange } from '@m1212e/rumble/client';
 
 export type Address = {
   countryCode: String | null,
   locality: String | null,
   postalCode: String | null,
   region: String | null,
-  streetAddress: String | null    
+  streetAddress: String | null
 };
-		
+
 export type String = string;
-		
+
 export type AddressInput = {
   countryCode: String,
   locality?: String | null | undefined,
   postalCode?: String | null | undefined,
   region?: String | null | undefined,
-  streetAddress: String    
+  streetAddress: String
 };
-		
+
 export type Agendaitem = {
   committee: (p?: {
     orderBy?: CommitteeOrderInputArgument | null | undefined,
@@ -51,28 +50,28 @@ export type Agendaitem = {
     where?: SpeakerslistWhereInputArgument | null | undefined
   }) => Speakerslist[],
   title: String,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type ID = string;
-		
+
 export type Boolean = boolean;
-		
+
 export type Int = number;
-		
+
 export type AgendaitemOrderInputArgument = {
   committeeId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   managedByDelegator?: SortingParameter | null | undefined,
   title?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type AgendaitemWhereInputArgument = {
-  AND?: AgendaitemWhereInputArgument[] | undefined,
+  AND?: AgendaitemWhereInputArgument[] | null | undefined,
   NOT?: AgendaitemWhereInputArgument | null | undefined,
-  OR?: AgendaitemWhereInputArgument[] | undefined,
+  OR?: AgendaitemWhereInputArgument[] | null | undefined,
   committee?: CommitteeWhereInputArgument | null | undefined,
   committeeId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
@@ -81,18 +80,18 @@ export type AgendaitemWhereInputArgument = {
   resolutionPapers?: ResolutionpaperWhereInputArgument | null | undefined,
   speakersList?: SpeakerslistWhereInputArgument | null | undefined,
   title?: StringWhereInputArgument | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type AiMessageInput = {
   content: String,
-  role: AiMessageRole    
+  role: AiMessageRole
 };
-		
+
 export type AiMessageRole = "assistant" | "system" | "user";
-		
+
 export type AiResponseType = "json" | "text";
-		
+
 export type Amendment = {
   createdAt: DateTime,
   documentNumber: String | null,
@@ -128,22 +127,22 @@ export type Amendment = {
   targetOperativeIndex: Int | null,
   targetPosition: Int | null,
   type: AmendmenttypeEnum,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type AmendmentActivityEntry = {
   count: Int,
-  status: String    
+  status: String
 };
-		
+
 export type AmendmentCountStats = {
   accepted: Int,
   alpha2Code: String | null,
   representationId: String,
   representationName: String | null,
-  total: Int    
+  total: Int
 };
-		
+
 export type AmendmentOrderInputArgument = {
   createdAt?: SortingParameter | null | undefined,
   documentNumber?: SortingParameter | null | undefined,
@@ -159,13 +158,13 @@ export type AmendmentOrderInputArgument = {
   targetOperativeIndex?: SortingParameter | null | undefined,
   targetPosition?: SortingParameter | null | undefined,
   type?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type AmendmentWhereInputArgument = {
-  AND?: AmendmentWhereInputArgument[] | undefined,
+  AND?: AmendmentWhereInputArgument[] | null | undefined,
   NOT?: AmendmentWhereInputArgument | null | undefined,
-  OR?: AmendmentWhereInputArgument[] | undefined,
+  OR?: AmendmentWhereInputArgument[] | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   documentNumber?: StringWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
@@ -184,9 +183,9 @@ export type AmendmentWhereInputArgument = {
   targetOperativeIndex?: IntWhereInputArgument | null | undefined,
   targetPosition?: IntWhereInputArgument | null | undefined,
   type?: AmendmenttypeEnum | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type Amendmentreviewitem = {
   aiObsolete: Boolean | null,
   aiObsoleteReason: String | null,
@@ -212,9 +211,9 @@ export type Amendmentreviewitem = {
   triggerAmendmentId: ID,
   updatedAt: DateTime | null,
   verdictObsolete: Boolean | null,
-  verdictRewrite: String | null    
+  verdictRewrite: String | null
 };
-		
+
 export type AmendmentreviewitemOrderInputArgument = {
   aiObsolete?: SortingParameter | null | undefined,
   aiObsoleteReason?: SortingParameter | null | undefined,
@@ -228,13 +227,13 @@ export type AmendmentreviewitemOrderInputArgument = {
   triggerAmendmentId?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
   verdictObsolete?: SortingParameter | null | undefined,
-  verdictRewrite?: SortingParameter | null | undefined    
+  verdictRewrite?: SortingParameter | null | undefined
 };
-		
+
 export type AmendmentreviewitemWhereInputArgument = {
-  AND?: AmendmentreviewitemWhereInputArgument[] | undefined,
+  AND?: AmendmentreviewitemWhereInputArgument[] | null | undefined,
   NOT?: AmendmentreviewitemWhereInputArgument | null | undefined,
-  OR?: AmendmentreviewitemWhereInputArgument[] | undefined,
+  OR?: AmendmentreviewitemWhereInputArgument[] | null | undefined,
   aiObsolete?: BooleanWhereInputArgument | null | undefined,
   aiObsoleteReason?: StringWhereInputArgument | null | undefined,
   aiRewriteReason?: StringWhereInputArgument | null | undefined,
@@ -250,11 +249,11 @@ export type AmendmentreviewitemWhereInputArgument = {
   triggerAmendmentId?: IDWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   verdictObsolete?: BooleanWhereInputArgument | null | undefined,
-  verdictRewrite?: StringWhereInputArgument | null | undefined    
+  verdictRewrite?: StringWhereInputArgument | null | undefined
 };
-		
+
 export type AmendmentreviewphaseEnum = "OBSOLESCENCE" | "RESOLVED" | "REWRITE";
-		
+
 export type Amendmentsponsor = {
   amendment: (p?: {
     orderBy?: AmendmentOrderInputArgument | null | undefined,
@@ -268,81 +267,81 @@ export type Amendmentsponsor = {
   committeeMemberId: ID,
   createdAt: DateTime,
   id: ID,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type AmendmentsponsorOrderInputArgument = {
   amendmentId?: SortingParameter | null | undefined,
   committeeMemberId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type AmendmentsponsorWhereInputArgument = {
-  AND?: AmendmentsponsorWhereInputArgument[] | undefined,
+  AND?: AmendmentsponsorWhereInputArgument[] | null | undefined,
   NOT?: AmendmentsponsorWhereInputArgument | null | undefined,
-  OR?: AmendmentsponsorWhereInputArgument[] | undefined,
+  OR?: AmendmentsponsorWhereInputArgument[] | null | undefined,
   amendment?: AmendmentWhereInputArgument | null | undefined,
   amendmentId?: IDWhereInputArgument | null | undefined,
   committeeMember?: CommitteememberWhereInputArgument | null | undefined,
   committeeMemberId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type AmendmentstatusEnum = "ACCEPTED" | "CONSENSUS_ADOPTED" | "PENDING" | "REJECTED" | "SUBMITTED" | "WITHDRAWN";
-		
+
 export type AmendmenttypeEnum = "ADD" | "ALTER_POSITION" | "ALTER_TEXT" | "DELETE";
-		
+
 export type AttendanceTrendPoint = {
   date: String,
-  uniqueUsersPresent: Int    
+  uniqueUsersPresent: Int
 };
-		
-export type BigInt = unknown;
-		
+
+export type BigInt = number | bigint;
+
 export type BigIntWhereInputArgument = {
-  AND?: BigIntWhereInputArgument[] | undefined,
+  AND?: BigIntWhereInputArgument[] | null | undefined,
   NOT?: BigIntWhereInputArgument | null | undefined,
-  OR?: BigIntWhereInputArgument[] | undefined,
-  eq?: BigInt | null | undefined,
-  gt?: BigInt | null | undefined,
-  gte?: BigInt | null | undefined,
-  in?: BigInt[] | undefined,
+  OR?: BigIntWhereInputArgument[] | null | undefined,
+  eq?: BigInt | bigint | null | undefined,
+  gt?: BigInt | bigint | null | undefined,
+  gte?: BigInt | bigint | null | undefined,
+  in?: (BigInt | bigint)[] | null | undefined,
   isNotNull?: Boolean | null | undefined,
   isNull?: Boolean | null | undefined,
-  lt?: BigInt | null | undefined,
-  lte?: BigInt | null | undefined,
-  ne?: BigInt | null | undefined,
-  notIn?: BigInt[] | undefined    
+  lt?: BigInt | bigint | null | undefined,
+  lte?: BigInt | bigint | null | undefined,
+  ne?: BigInt | bigint | null | undefined,
+  notIn?: (BigInt | bigint)[] | null | undefined
 };
-		
+
 export type BooleanWhereInputArgument = {
-  AND?: BooleanWhereInputArgument[] | undefined,
+  AND?: BooleanWhereInputArgument[] | null | undefined,
   NOT?: BooleanWhereInputArgument | null | undefined,
-  OR?: BooleanWhereInputArgument[] | undefined,
-  arrayContained?: Boolean[] | undefined,
-  arrayContains?: Boolean[] | undefined,
-  arrayOverlaps?: Boolean[] | undefined,
+  OR?: BooleanWhereInputArgument[] | null | undefined,
+  arrayContained?: Boolean[] | null | undefined,
+  arrayContains?: Boolean[] | null | undefined,
+  arrayOverlaps?: Boolean[] | null | undefined,
   eq?: Boolean | null | undefined,
-  in?: Boolean[] | undefined,
+  in?: Boolean[] | null | undefined,
   isNotNull?: Boolean | null | undefined,
   isNull?: Boolean | null | undefined,
   ne?: Boolean | null | undefined,
-  notIn?: Boolean[] | undefined    
+  notIn?: Boolean[] | null | undefined
 };
-		
+
 export type BusiestCommittee = {
   committeeAbbreviation: String,
   committeeId: ID,
   committeeName: String,
-  interventionCount: Int    
+  interventionCount: Int
 };
-		
+
 export type Bytes = unknown;
-		
+
 export type ClosestVote = {
   committeeAbbreviation: String,
   committeeId: ID,
@@ -350,11 +349,11 @@ export type ClosestVote = {
   margin: Int,
   voteName: String | null,
   votesCon: Int,
-  votesPro: Int    
+  votesPro: Int
 };
-		
+
 export type CommentvisibilityEnum = "PUBLIC" | "TEAM_ONLY";
-		
+
 export type Committee = {
   abbreviation: String,
   activeAgendaItem: (p?: {
@@ -457,18 +456,18 @@ export type Committee = {
     orderBy?: VotingsessionOrderInputArgument | null | undefined,
     where?: VotingsessionWhereInputArgument | null | undefined
   }) => Votingsession[],
-  whiteboardContent: String | null    
+  whiteboardContent: String | null
 };
-		
+
 export type CommitteeActivityStats = {
   committeeAbbreviation: String,
   committeeId: String,
   committeeName: String,
   speechCount: Int,
   totalSpeakingSeconds: Int,
-  voteCount: Int    
+  voteCount: Int
 };
-		
+
 export type CommitteeOrderInputArgument = {
   abbreviation?: SortingParameter | null | undefined,
   activeAgendaItemId?: SortingParameter | null | undefined,
@@ -502,20 +501,20 @@ export type CommitteeOrderInputArgument = {
   statusUntil?: SortingParameter | null | undefined,
   supportReevaluationOpen?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
-  whiteboardContent?: SortingParameter | null | undefined    
+  whiteboardContent?: SortingParameter | null | undefined
 };
-		
+
 export type CommitteePaperCountEntry = {
   committeeAbbreviation: String,
   committeeId: ID,
   committeeName: String,
-  paperCount: Int    
+  paperCount: Int
 };
-		
+
 export type CommitteeWhereInputArgument = {
-  AND?: CommitteeWhereInputArgument[] | undefined,
+  AND?: CommitteeWhereInputArgument[] | null | undefined,
   NOT?: CommitteeWhereInputArgument | null | undefined,
-  OR?: CommitteeWhereInputArgument[] | undefined,
+  OR?: CommitteeWhereInputArgument[] | null | undefined,
   abbreviation?: StringWhereInputArgument | null | undefined,
   activeAgendaItem?: AgendaitemWhereInputArgument | null | undefined,
   activeAgendaItemId?: IDWhereInputArgument | null | undefined,
@@ -561,9 +560,9 @@ export type CommitteeWhereInputArgument = {
   supportReevaluationOpen?: BooleanWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   votingSessions?: VotingsessionWhereInputArgument | null | undefined,
-  whiteboardContent?: StringWhereInputArgument | null | undefined    
+  whiteboardContent?: StringWhereInputArgument | null | undefined
 };
-		
+
 export type Committeemember = {
   amendmentSponsorships: (p?: {
     limit?: Int | null | undefined,
@@ -615,9 +614,9 @@ export type Committeemember = {
     offset?: Int | null | undefined,
     orderBy?: VotingvoteOrderInputArgument | null | undefined,
     where?: VotingvoteWhereInputArgument | null | undefined
-  }) => Votingvote[]    
+  }) => Votingvote[]
 };
-		
+
 export type CommitteememberOrderInputArgument = {
   committeeId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
@@ -625,13 +624,13 @@ export type CommitteememberOrderInputArgument = {
   managedByDelegator?: SortingParameter | null | undefined,
   present?: SortingParameter | null | undefined,
   representationId?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type CommitteememberWhereInputArgument = {
-  AND?: CommitteememberWhereInputArgument[] | undefined,
+  AND?: CommitteememberWhereInputArgument[] | null | undefined,
   NOT?: CommitteememberWhereInputArgument | null | undefined,
-  OR?: CommitteememberWhereInputArgument[] | undefined,
+  OR?: CommitteememberWhereInputArgument[] | null | undefined,
   amendmentSponsorships?: AmendmentsponsorWhereInputArgument | null | undefined,
   committee?: CommitteeWhereInputArgument | null | undefined,
   committeeId?: IDWhereInputArgument | null | undefined,
@@ -646,11 +645,11 @@ export type CommitteememberWhereInputArgument = {
   representationId?: IDWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   users?: ConferenceuserWhereInputArgument | null | undefined,
-  votingVotes?: VotingvoteWhereInputArgument | null | undefined    
+  votingVotes?: VotingvoteWhereInputArgument | null | undefined
 };
-		
+
 export type CommitteestatusEnum = "FORMAL" | "INFORMAL" | "MODERATED_INFORMAL" | "PAUSE" | "SUSPENSION";
-		
+
 export type Conference = {
   committees: (p?: {
     limit?: Int | null | undefined,
@@ -695,9 +694,9 @@ export type Conference = {
     offset?: Int | null | undefined,
     orderBy?: ConferenceuserOrderInputArgument | null | undefined,
     where?: ConferenceuserWhereInputArgument | null | undefined
-  }) => Conferenceuser[]    
+  }) => Conferenceuser[]
 };
-		
+
 export type ConferenceOrderInputArgument = {
   createdAt?: SortingParameter | null | undefined,
   endDate?: SortingParameter | null | undefined,
@@ -709,16 +708,16 @@ export type ConferenceOrderInputArgument = {
   pressWebsite?: SortingParameter | null | undefined,
   startDate?: SortingParameter | null | undefined,
   title?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type ConferenceOverview = {
   totalCommittees: Int,
   totalDelegates: Int,
   totalResolutionsAdoptedAllTime: Int,
-  totalSpeechesAllTime: Int    
+  totalSpeechesAllTime: Int
 };
-		
+
 export type ConferenceStats = {
   amendmentSuccessRate: () => AmendmentCountStats[],
   attendanceTrend: () => AttendanceTrendPoint[],
@@ -731,13 +730,13 @@ export type ConferenceStats = {
   speakingFairness: () => SpeakingFairness,
   speakingLeaderboard: () => DelegationSpeakingStats[],
   speakingTimeline: () => SpeakingTimelineBucket[],
-  votingAlignment: () => VotingAlignmentStats[]    
+  votingAlignment: () => VotingAlignmentStats[]
 };
-		
+
 export type ConferenceWhereInputArgument = {
-  AND?: ConferenceWhereInputArgument[] | undefined,
+  AND?: ConferenceWhereInputArgument[] | null | undefined,
   NOT?: ConferenceWhereInputArgument | null | undefined,
-  OR?: ConferenceWhereInputArgument[] | undefined,
+  OR?: ConferenceWhereInputArgument[] | null | undefined,
   committees?: CommitteeWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   endDate?: DateWhereInputArgument | null | undefined,
@@ -753,9 +752,9 @@ export type ConferenceWhereInputArgument = {
   startDate?: DateWhereInputArgument | null | undefined,
   title?: StringWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
-  users?: ConferenceuserWhereInputArgument | null | undefined    
+  users?: ConferenceuserWhereInputArgument | null | undefined
 };
-		
+
 export type Conferencemember = {
   conference: (p?: {
     orderBy?: ConferenceOrderInputArgument | null | undefined,
@@ -782,22 +781,22 @@ export type Conferencemember = {
     offset?: Int | null | undefined,
     orderBy?: ConferenceuserOrderInputArgument | null | undefined,
     where?: ConferenceuserWhereInputArgument | null | undefined
-  }) => Conferenceuser[]    
+  }) => Conferenceuser[]
 };
-		
+
 export type ConferencememberOrderInputArgument = {
   conferenceId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   managedByDelegator?: SortingParameter | null | undefined,
   representationId?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type ConferencememberWhereInputArgument = {
-  AND?: ConferencememberWhereInputArgument[] | undefined,
+  AND?: ConferencememberWhereInputArgument[] | null | undefined,
   NOT?: ConferencememberWhereInputArgument | null | undefined,
-  OR?: ConferencememberWhereInputArgument[] | undefined,
+  OR?: ConferencememberWhereInputArgument[] | null | undefined,
   conference?: ConferenceWhereInputArgument | null | undefined,
   conferenceId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
@@ -807,9 +806,9 @@ export type ConferencememberWhereInputArgument = {
   representationId?: IDWhereInputArgument | null | undefined,
   speakerOnList?: SpeakeronlistWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
-  users?: ConferenceuserWhereInputArgument | null | undefined    
+  users?: ConferenceuserWhereInputArgument | null | undefined
 };
-		
+
 export type Conferenceuser = {
   authoredComments: (p?: {
     limit?: Int | null | undefined,
@@ -873,9 +872,9 @@ export type Conferenceuser = {
   }) => Presenceevent[],
   updatedAt: DateTime | null,
   user: () => User | null,
-  userEmail: String    
+  userEmail: String
 };
-		
+
 export type ConferenceuserOrderInputArgument = {
   cardNumber?: SortingParameter | null | undefined,
   committeeMemberId?: SortingParameter | null | undefined,
@@ -887,13 +886,13 @@ export type ConferenceuserOrderInputArgument = {
   managedByDelegator?: SortingParameter | null | undefined,
   name?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
-  userEmail?: SortingParameter | null | undefined    
+  userEmail?: SortingParameter | null | undefined
 };
-		
+
 export type ConferenceuserWhereInputArgument = {
-  AND?: ConferenceuserWhereInputArgument[] | undefined,
+  AND?: ConferenceuserWhereInputArgument[] | null | undefined,
   NOT?: ConferenceuserWhereInputArgument | null | undefined,
-  OR?: ConferenceuserWhereInputArgument[] | undefined,
+  OR?: ConferenceuserWhereInputArgument[] | null | undefined,
   authoredComments?: ResolutioncommentWhereInputArgument | null | undefined,
   cardNumber?: IntWhereInputArgument | null | undefined,
   committeeMember?: CommitteememberWhereInputArgument | null | undefined,
@@ -914,52 +913,52 @@ export type ConferenceuserWhereInputArgument = {
   triggeredPresenceEvents?: PresenceeventWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   user?: UserWhereInputArgument | null | undefined,
-  userEmail?: StringWhereInputArgument | null | undefined    
+  userEmail?: StringWhereInputArgument | null | undefined
 };
-		
+
 export type ConferenceusertypeEnum = "ADMIN" | "DELEGATE" | "NON_STATE_ACTOR" | "SPECTATOR" | "TEAM";
-		
+
 export type ContraryStats = {
   alpha2Code: String | null,
   contraryVotes: Int,
   representationId: String,
   representationName: String | null,
-  totalVotes: Int    
+  totalVotes: Int
 };
-		
+
 export type DateTime = Date;
-		
+
 export type DateTimeWhereInputArgument = {
-  AND?: DateTimeWhereInputArgument[] | undefined,
+  AND?: DateTimeWhereInputArgument[] | null | undefined,
   NOT?: DateTimeWhereInputArgument | null | undefined,
-  OR?: DateTimeWhereInputArgument[] | undefined,
-  arrayContained?: DateTime[] | undefined,
-  arrayContains?: DateTime[] | undefined,
-  arrayOverlaps?: DateTime[] | undefined,
+  OR?: DateTimeWhereInputArgument[] | null | undefined,
+  arrayContained?: DateTime[] | null | undefined,
+  arrayContains?: DateTime[] | null | undefined,
+  arrayOverlaps?: DateTime[] | null | undefined,
   eq?: DateTime | null | undefined,
   gt?: DateTime | null | undefined,
   gte?: DateTime | null | undefined,
-  in?: DateTime[] | undefined,
+  in?: DateTime[] | null | undefined,
   isNotNull?: Boolean | null | undefined,
   isNull?: Boolean | null | undefined,
   lt?: DateTime | null | undefined,
   lte?: DateTime | null | undefined,
   ne?: DateTime | null | undefined,
-  notIn?: DateTime[] | undefined    
+  notIn?: DateTime[] | null | undefined
 };
-		
+
 export type DateWhereInputArgument = {
-  AND?: DateWhereInputArgument[] | undefined,
+  AND?: DateWhereInputArgument[] | null | undefined,
   NOT?: DateWhereInputArgument | null | undefined,
-  OR?: DateWhereInputArgument[] | undefined,
-  arrayContained?: Date[] | undefined,
-  arrayContains?: Date[] | undefined,
-  arrayOverlaps?: Date[] | undefined,
+  OR?: DateWhereInputArgument[] | null | undefined,
+  arrayContained?: Date[] | null | undefined,
+  arrayContains?: Date[] | null | undefined,
+  arrayOverlaps?: Date[] | null | undefined,
   eq?: Date | null | undefined,
   gt?: Date | null | undefined,
   gte?: Date | null | undefined,
   ilike?: String | null | undefined,
-  in?: Date[] | undefined,
+  in?: Date[] | null | undefined,
   isNotNull?: Boolean | null | undefined,
   isNull?: Boolean | null | undefined,
   like?: String | null | undefined,
@@ -967,10 +966,10 @@ export type DateWhereInputArgument = {
   lte?: Date | null | undefined,
   ne?: Date | null | undefined,
   notIlike?: String | null | undefined,
-  notIn?: Date[] | undefined,
-  notLike?: String | null | undefined    
+  notIn?: Date[] | null | undefined,
+  notLike?: String | null | undefined
 };
-		
+
 export type DelegationSpeakingStats = {
   alpha2Code: String | null,
   commentCount: Int,
@@ -979,23 +978,23 @@ export type DelegationSpeakingStats = {
   representationName: String | null,
   representationType: String | null,
   speechCount: Int,
-  totalSeconds: Int    
+  totalSeconds: Int
 };
-		
+
 export type EmailAddress = string;
-		
+
 export type FloatWhereInputArgument = {
-  AND?: FloatWhereInputArgument[] | undefined,
+  AND?: FloatWhereInputArgument[] | null | undefined,
   NOT?: FloatWhereInputArgument | null | undefined,
-  OR?: FloatWhereInputArgument[] | undefined,
-  arrayContained?: Float[] | undefined,
-  arrayContains?: Float[] | undefined,
-  arrayOverlaps?: Float[] | undefined,
+  OR?: FloatWhereInputArgument[] | null | undefined,
+  arrayContained?: Float[] | null | undefined,
+  arrayContains?: Float[] | null | undefined,
+  arrayOverlaps?: Float[] | null | undefined,
   eq?: Float | null | undefined,
   gt?: Float | null | undefined,
   gte?: Float | null | undefined,
   ilike?: String | null | undefined,
-  in?: Float[] | undefined,
+  in?: Float[] | null | undefined,
   isNotNull?: Boolean | null | undefined,
   isNull?: Boolean | null | undefined,
   like?: String | null | undefined,
@@ -1003,31 +1002,31 @@ export type FloatWhereInputArgument = {
   lte?: Float | null | undefined,
   ne?: Float | null | undefined,
   notIlike?: String | null | undefined,
-  notIn?: Float[] | undefined,
-  notLike?: String | null | undefined    
+  notIn?: Float[] | null | undefined,
+  notLike?: String | null | undefined
 };
-		
+
 export type Float = number;
-		
+
 export type HeartbeatStats = {
   debateSecondsToday: Int,
   resolutionsAdoptedToday: Int,
   speechesToday: Int,
-  votesHeldToday: Int    
+  votesHeldToday: Int
 };
-		
+
 export type IDWhereInputArgument = {
-  AND?: IDWhereInputArgument[] | undefined,
+  AND?: IDWhereInputArgument[] | null | undefined,
   NOT?: IDWhereInputArgument | null | undefined,
-  OR?: IDWhereInputArgument[] | undefined,
-  arrayContained?: ID[] | undefined,
-  arrayContains?: ID[] | undefined,
-  arrayOverlaps?: ID[] | undefined,
+  OR?: IDWhereInputArgument[] | null | undefined,
+  arrayContained?: ID[] | null | undefined,
+  arrayContains?: ID[] | null | undefined,
+  arrayOverlaps?: ID[] | null | undefined,
   eq?: ID | null | undefined,
   gt?: ID | null | undefined,
   gte?: ID | null | undefined,
   ilike?: String | null | undefined,
-  in?: ID[] | undefined,
+  in?: ID[] | null | undefined,
   isNotNull?: Boolean | null | undefined,
   isNull?: Boolean | null | undefined,
   like?: String | null | undefined,
@@ -1035,62 +1034,62 @@ export type IDWhereInputArgument = {
   lte?: ID | null | undefined,
   ne?: ID | null | undefined,
   notIlike?: String | null | undefined,
-  notIn?: ID[] | undefined,
-  notLike?: String | null | undefined    
+  notIn?: ID[] | null | undefined,
+  notLike?: String | null | undefined
 };
-		
+
 export type IdentityKeys = {
   delegator: () => SigningKey[],
-  own: () => SigningKey[]    
+  own: () => SigningKey[]
 };
-		
+
 export type ImportData = {
-  agendaItems?: ImportDataAgendaItem[] | undefined,
-  committeeMembers?: ImportDataCommitteeMember[] | undefined,
-  committees?: ImportDataCommittee[] | undefined,
-  conferenceMembers?: ImportDataConferenceMember[] | undefined,
-  conferenceUsers?: ImportDataConferenceUser[] | undefined,
+  agendaItems: ImportDataAgendaItem[],
+  committeeMembers: ImportDataCommitteeMember[],
+  committees: ImportDataCommittee[],
+  conferenceMembers: ImportDataConferenceMember[],
+  conferenceUsers?: ImportDataConferenceUser[] | null | undefined,
   endDate?: Date | null | undefined,
   id: ID,
   location?: String | null | undefined,
-  representations?: ImportDataRepresentation[] | undefined,
-  requestTypes?: ImportDataRequestType[] | undefined,
+  representations: ImportDataRepresentation[],
+  requestTypes?: ImportDataRequestType[] | null | undefined,
   startDate?: Date | null | undefined,
-  title: String    
+  title: String
 };
-		
+
 export type ImportDataAgendaItem = {
   committeeId: ID,
   id?: ID | null | undefined,
-  title: String    
+  title: String
 };
-		
+
 export type ImportDataCommittee = {
   abbreviation: String,
   id: ID,
-  name: String    
+  name: String
 };
-		
+
 export type ImportDataCommitteeMember = {
   committeeId: ID,
   id: ID,
-  representationId: ID    
+  representationId: ID
 };
-		
+
 export type ImportDataConferenceMember = {
   id: ID,
-  representationId: ID    
+  representationId: ID
 };
-		
+
 export type ImportDataConferenceUser = {
   committeeMemberId?: ID | null | undefined,
   conferenceMemberId?: ID | null | undefined,
   conferenceUserType: ConferenceusertypeEnum,
   id?: ID | null | undefined,
   name?: String | null | undefined,
-  userEmail: String    
+  userEmail: String
 };
-		
+
 export type ImportDataRepresentation = {
   alpha2Code?: String | null | undefined,
   alpha3Code?: String | null | undefined,
@@ -1098,17 +1097,17 @@ export type ImportDataRepresentation = {
   id: ID,
   name?: String | null | undefined,
   regionalGroup?: RegionalgroupEnum | null | undefined,
-  representationType: RepresentationtypeEnum    
+  representationType: RepresentationtypeEnum
 };
-		
+
 export type ImportDataRequestType = {
   delegatesOnly?: Boolean | null | undefined,
   enabled?: Boolean | null | undefined,
   icon?: String | null | undefined,
   id?: ID | null | undefined,
-  name: String    
+  name: String
 };
-		
+
 export type Instancelink = {
   createdAt: DateTime,
   id: ID,
@@ -1117,9 +1116,9 @@ export type Instancelink = {
   lastReconcileAt: DateTime | null,
   remoteSigningKeys: JSON | null,
   remoteUrl: String,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type InstancelinkOrderInputArgument = {
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
@@ -1128,13 +1127,13 @@ export type InstancelinkOrderInputArgument = {
   lastReconcileAt?: SortingParameter | null | undefined,
   remoteSigningKeys?: SortingParameter | null | undefined,
   remoteUrl?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type InstancelinkWhereInputArgument = {
-  AND?: InstancelinkWhereInputArgument[] | undefined,
+  AND?: InstancelinkWhereInputArgument[] | null | undefined,
   NOT?: InstancelinkWhereInputArgument | null | undefined,
-  OR?: InstancelinkWhereInputArgument[] | undefined,
+  OR?: InstancelinkWhereInputArgument[] | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   lastError?: StringWhereInputArgument | null | undefined,
@@ -1142,21 +1141,21 @@ export type InstancelinkWhereInputArgument = {
   lastReconcileAt?: DateTimeWhereInputArgument | null | undefined,
   remoteSigningKeys?: JSONWhereInputArgument | null | undefined,
   remoteUrl?: StringWhereInputArgument | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type IntWhereInputArgument = {
-  AND?: IntWhereInputArgument[] | undefined,
+  AND?: IntWhereInputArgument[] | null | undefined,
   NOT?: IntWhereInputArgument | null | undefined,
-  OR?: IntWhereInputArgument[] | undefined,
-  arrayContained?: Int[] | undefined,
-  arrayContains?: Int[] | undefined,
-  arrayOverlaps?: Int[] | undefined,
+  OR?: IntWhereInputArgument[] | null | undefined,
+  arrayContained?: Int[] | null | undefined,
+  arrayContains?: Int[] | null | undefined,
+  arrayOverlaps?: Int[] | null | undefined,
   eq?: Int | null | undefined,
   gt?: Int | null | undefined,
   gte?: Int | null | undefined,
   ilike?: String | null | undefined,
-  in?: Int[] | undefined,
+  in?: Int[] | null | undefined,
   isNotNull?: Boolean | null | undefined,
   isNull?: Boolean | null | undefined,
   like?: String | null | undefined,
@@ -1164,45 +1163,45 @@ export type IntWhereInputArgument = {
   lte?: Int | null | undefined,
   ne?: Int | null | undefined,
   notIlike?: String | null | undefined,
-  notIn?: Int[] | undefined,
-  notLike?: String | null | undefined    
+  notIn?: Int[] | null | undefined,
+  notLike?: String | null | undefined
 };
-		
+
 export type JSON = any;
-		
+
 export type JSONWhereInputArgument = {
-  AND?: JSONWhereInputArgument[] | undefined,
+  AND?: JSONWhereInputArgument[] | null | undefined,
   NOT?: JSONWhereInputArgument | null | undefined,
-  OR?: JSONWhereInputArgument[] | undefined,
-  arrayContained?: JSON[] | undefined,
-  arrayContains?: JSON[] | undefined,
-  arrayOverlaps?: JSON[] | undefined,
+  OR?: JSONWhereInputArgument[] | null | undefined,
+  arrayContained?: JSON[] | null | undefined,
+  arrayContains?: JSON[] | null | undefined,
+  arrayOverlaps?: JSON[] | null | undefined,
   eq?: JSON | null | undefined,
-  in?: JSON[] | undefined,
+  in?: JSON[] | null | undefined,
   isNotNull?: Boolean | null | undefined,
   isNull?: Boolean | null | undefined,
   ne?: JSON | null | undefined,
-  notIn?: JSON[] | undefined    
+  notIn?: JSON[] | null | undefined
 };
-		
-export type Locale = string;
-		
+
+export type Locale = unknown;
+
 export type LongestSpeechToday = {
   committeeAbbreviation: String,
   committeeId: ID,
   committeeName: String,
-  durationSeconds: Int    
+  durationSeconds: Int
 };
-		
+
 export type MissionControlCommitteeActivityEntry = {
   committeeAbbreviation: String,
   committeeId: ID,
   committeeName: String,
   speechCount: Int,
   totalSpeakingSeconds: Int,
-  voteCount: Int    
+  voteCount: Int
 };
-		
+
 export type MissionControlPulse = {
   amendmentActivity: () => AmendmentActivityEntry[],
   busiestCommittee: () => BusiestCommittee | null,
@@ -1217,16 +1216,16 @@ export type MissionControlPulse = {
   resolutionFunnel: () => ResolutionFunnelEntry[],
   speakingByRegion: () => MissionControlRegionSpeakingEntry[],
   speakingByRepresentationType: () => RepresentationTypeSpeakingEntry[],
-  voteOutcomesToday: () => VoteOutcomeEntry[]    
+  voteOutcomesToday: () => VoteOutcomeEntry[]
 };
-		
+
 export type MissionControlRegionSpeakingEntry = {
   delegationCount: Int,
   group: String,
   speechCount: Int,
-  totalSeconds: Int    
+  totalSeconds: Int
 };
-		
+
 export type Mutation = {
   acceptAmendment: (p: {
     consensus?: Boolean | null | undefined,
@@ -1626,18 +1625,18 @@ export type Mutation = {
   }) => Votingsession,
   withdrawRequest: (p: {
     id: ID
-  }) => Request    
+  }) => Request
 };
-		
+
 export type NsaCard = {
   cardNumber: Int,
   code: String,
   conferenceUserId: ID,
   name: String,
   nsaIcon: String | null,
-  nsaName: String | null    
+  nsaName: String | null
 };
-		
+
 export type Operativeclausevote = {
   clauseId: ID,
   createdAt: DateTime,
@@ -1652,22 +1651,22 @@ export type Operativeclausevote = {
     orderBy?: VotingsessionOrderInputArgument | null | undefined,
     where?: VotingsessionWhereInputArgument | null | undefined
   }) => Votingsession,
-  votingSessionId: ID    
+  votingSessionId: ID
 };
-		
+
 export type OperativeclausevoteOrderInputArgument = {
   clauseId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   paperId?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
-  votingSessionId?: SortingParameter | null | undefined    
+  votingSessionId?: SortingParameter | null | undefined
 };
-		
+
 export type OperativeclausevoteWhereInputArgument = {
-  AND?: OperativeclausevoteWhereInputArgument[] | undefined,
+  AND?: OperativeclausevoteWhereInputArgument[] | null | undefined,
   NOT?: OperativeclausevoteWhereInputArgument | null | undefined,
-  OR?: OperativeclausevoteWhereInputArgument[] | undefined,
+  OR?: OperativeclausevoteWhereInputArgument[] | null | undefined,
   clauseId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
@@ -1675,16 +1674,16 @@ export type OperativeclausevoteWhereInputArgument = {
   paperId?: IDWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   vote?: VotingsessionWhereInputArgument | null | undefined,
-  votingSessionId?: IDWhereInputArgument | null | undefined    
+  votingSessionId?: IDWhereInputArgument | null | undefined
 };
-		
+
 export type PaperSponsorStats = {
   alpha2Code: String | null,
   representationId: String,
   representationName: String | null,
-  sponsorships: Int    
+  sponsorships: Int
 };
-		
+
 export type Papercontentsnapshot = {
   content: String,
   createdAt: DateTime,
@@ -1695,31 +1694,31 @@ export type Papercontentsnapshot = {
   }) => Resolutionpaper,
   paperId: ID,
   trigger: SnapshottriggerEnum,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type PapercontentsnapshotOrderInputArgument = {
   content?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   paperId?: SortingParameter | null | undefined,
   trigger?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type PapercontentsnapshotWhereInputArgument = {
-  AND?: PapercontentsnapshotWhereInputArgument[] | undefined,
+  AND?: PapercontentsnapshotWhereInputArgument[] | null | undefined,
   NOT?: PapercontentsnapshotWhereInputArgument | null | undefined,
-  OR?: PapercontentsnapshotWhereInputArgument[] | undefined,
+  OR?: PapercontentsnapshotWhereInputArgument[] | null | undefined,
   content?: StringWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   paper?: ResolutionpaperWhereInputArgument | null | undefined,
   paperId?: IDWhereInputArgument | null | undefined,
   trigger?: SnapshottriggerEnum | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type Papereditor = {
   conferenceUser: (p?: {
     orderBy?: ConferenceuserOrderInputArgument | null | undefined,
@@ -1733,30 +1732,30 @@ export type Papereditor = {
     where?: ResolutionpaperWhereInputArgument | null | undefined
   }) => Resolutionpaper,
   paperId: ID,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type PapereditorOrderInputArgument = {
   conferenceUserId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   paperId?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type PapereditorWhereInputArgument = {
-  AND?: PapereditorWhereInputArgument[] | undefined,
+  AND?: PapereditorWhereInputArgument[] | null | undefined,
   NOT?: PapereditorWhereInputArgument | null | undefined,
-  OR?: PapereditorWhereInputArgument[] | undefined,
+  OR?: PapereditorWhereInputArgument[] | null | undefined,
   conferenceUser?: ConferenceuserWhereInputArgument | null | undefined,
   conferenceUserId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   paper?: ResolutionpaperWhereInputArgument | null | undefined,
   paperId?: IDWhereInputArgument | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type Papersharecode = {
   code: String,
   createdAt: DateTime,
@@ -1767,31 +1766,31 @@ export type Papersharecode = {
   }) => Resolutionpaper,
   paperId: ID,
   permission: SharecodepermissionEnum,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type PapersharecodeOrderInputArgument = {
   code?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   paperId?: SortingParameter | null | undefined,
   permission?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type PapersharecodeWhereInputArgument = {
-  AND?: PapersharecodeWhereInputArgument[] | undefined,
+  AND?: PapersharecodeWhereInputArgument[] | null | undefined,
   NOT?: PapersharecodeWhereInputArgument | null | undefined,
-  OR?: PapersharecodeWhereInputArgument[] | undefined,
+  OR?: PapersharecodeWhereInputArgument[] | null | undefined,
   code?: StringWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   paper?: ResolutionpaperWhereInputArgument | null | undefined,
   paperId?: IDWhereInputArgument | null | undefined,
   permission?: SharecodepermissionEnum | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type Papersponsor = {
   committeeMember: (p?: {
     orderBy?: CommitteememberOrderInputArgument | null | undefined,
@@ -1805,45 +1804,45 @@ export type Papersponsor = {
     where?: ResolutionpaperWhereInputArgument | null | undefined
   }) => Resolutionpaper,
   paperId: ID,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type PapersponsorOrderInputArgument = {
   committeeMemberId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   paperId?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type PapersponsorWhereInputArgument = {
-  AND?: PapersponsorWhereInputArgument[] | undefined,
+  AND?: PapersponsorWhereInputArgument[] | null | undefined,
   NOT?: PapersponsorWhereInputArgument | null | undefined,
-  OR?: PapersponsorWhereInputArgument[] | undefined,
+  OR?: PapersponsorWhereInputArgument[] | null | undefined,
   committeeMember?: CommitteememberWhereInputArgument | null | undefined,
   committeeMemberId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   id?: IDWhereInputArgument | null | undefined,
   paper?: ResolutionpaperWhereInputArgument | null | undefined,
   paperId?: IDWhereInputArgument | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type PaperstatusEnum = "AMENDMENT_PHASE" | "DRAFT_RESOLUTION" | "FINAL" | "SUBMITTED" | "VOTING_PHASE" | "WORKING_PAPER";
-		
+
 export type PersonName = string;
-		
+
 export type PersonalActivityStats = {
   amendmentsAccepted: Int,
   amendmentsProposed: Int,
-  papersSponsored: Int    
+  papersSponsored: Int
 };
-		
+
 export type PersonalAttendanceStats = {
   committeesCount: Int,
-  totalSeconds: Int    
+  totalSeconds: Int
 };
-		
+
 export type PersonalSpeakingStats = {
   avgSpeechSeconds: Float,
   avgWaitSeconds: Float,
@@ -1852,25 +1851,25 @@ export type PersonalSpeakingStats = {
   speakingPercentile: Float,
   speakingToAttendanceRatio: Float,
   speechCount: Int,
-  totalSeconds: Int    
+  totalSeconds: Int
 };
-		
+
 export type PersonalStats = {
   activity: () => PersonalActivityStats,
   attendance: () => PersonalAttendanceStats,
   speaking: () => PersonalSpeakingStats,
-  voting: () => PersonalVotingStats    
+  voting: () => PersonalVotingStats
 };
-		
+
 export type PersonalVotingStats = {
   abstain: Int,
   con: Int,
   pro: Int,
-  total: Int    
+  total: Int
 };
-		
+
 export type PhoneNumber = string;
-		
+
 export type Presenceevent = {
   committee: (p?: {
     orderBy?: CommitteeOrderInputArgument | null | undefined,
@@ -1896,9 +1895,9 @@ export type Presenceevent = {
     where?: ConferenceuserWhereInputArgument | null | undefined
   }) => Conferenceuser | null,
   triggeredByConferenceUserId: ID | null,
-  type: PresenceeventmarkerEnum    
+  type: PresenceeventmarkerEnum
 };
-		
+
 export type PresenceeventOrderInputArgument = {
   committeeId?: SortingParameter | null | undefined,
   conferenceUserId?: SortingParameter | null | undefined,
@@ -1908,13 +1907,13 @@ export type PresenceeventOrderInputArgument = {
   rollCallSessionId?: SortingParameter | null | undefined,
   timestamp?: SortingParameter | null | undefined,
   triggeredByConferenceUserId?: SortingParameter | null | undefined,
-  type?: SortingParameter | null | undefined    
+  type?: SortingParameter | null | undefined
 };
-		
+
 export type PresenceeventWhereInputArgument = {
-  AND?: PresenceeventWhereInputArgument[] | undefined,
+  AND?: PresenceeventWhereInputArgument[] | null | undefined,
   NOT?: PresenceeventWhereInputArgument | null | undefined,
-  OR?: PresenceeventWhereInputArgument[] | undefined,
+  OR?: PresenceeventWhereInputArgument[] | null | undefined,
   committee?: CommitteeWhereInputArgument | null | undefined,
   committeeId?: IDWhereInputArgument | null | undefined,
   conferenceUser?: ConferenceuserWhereInputArgument | null | undefined,
@@ -1927,11 +1926,11 @@ export type PresenceeventWhereInputArgument = {
   timestamp?: DateTimeWhereInputArgument | null | undefined,
   triggeredBy?: ConferenceuserWhereInputArgument | null | undefined,
   triggeredByConferenceUserId?: IDWhereInputArgument | null | undefined,
-  type?: PresenceeventmarkerEnum | null | undefined    
+  type?: PresenceeventmarkerEnum | null | undefined
 };
-		
+
 export type PresenceeventmarkerEnum = "AUTO_SWITCH" | "MANUAL" | "NSA_SCAN" | "ROLL_CALL";
-		
+
 export type Query = {
   agendaItem: (p: {
     id: ID
@@ -2196,9 +2195,9 @@ export type Query = {
     offset?: Int | null | undefined,
     orderBy?: VotingvoteOrderInputArgument | null | undefined,
     where?: VotingvoteWhereInputArgument | null | undefined
-  }) => Votingvote[]    
+  }) => Votingvote[]
 };
-		
+
 export type RecentAdoption = {
   adoptedAt: DateTime,
   agendaItemTitle: String,
@@ -2206,18 +2205,18 @@ export type RecentAdoption = {
   committeeId: ID,
   committeeName: String,
   documentNumber: String | null,
-  paperTitle: String | null    
+  paperTitle: String | null
 };
-		
+
 export type RegionalStats = {
   delegationCount: Int,
   group: String,
   speechCount: Int,
-  totalSeconds: Int    
+  totalSeconds: Int
 };
-		
+
 export type RegionalgroupEnum = "AFRICA" | "ASIA_PACIFIC" | "EASTERN_EUROPE" | "LATIN_AMERICA_CARIBBEAN" | "WESTERN_EUROPE_OTHERS";
-		
+
 export type Representation = {
   alpha2Code: String | null,
   alpha3Code: String | null,
@@ -2245,9 +2244,9 @@ export type Representation = {
   name: String | null,
   regionalGroup: RegionalgroupEnum | null,
   type: RepresentationtypeEnum,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type RepresentationOrderInputArgument = {
   alpha2Code?: SortingParameter | null | undefined,
   alpha3Code?: SortingParameter | null | undefined,
@@ -2259,19 +2258,19 @@ export type RepresentationOrderInputArgument = {
   name?: SortingParameter | null | undefined,
   regionalGroup?: SortingParameter | null | undefined,
   type?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type RepresentationTypeSpeakingEntry = {
   delegationCount: Int,
   representationType: String,
-  totalSeconds: Int    
+  totalSeconds: Int
 };
-		
+
 export type RepresentationWhereInputArgument = {
-  AND?: RepresentationWhereInputArgument[] | undefined,
+  AND?: RepresentationWhereInputArgument[] | null | undefined,
   NOT?: RepresentationWhereInputArgument | null | undefined,
-  OR?: RepresentationWhereInputArgument[] | undefined,
+  OR?: RepresentationWhereInputArgument[] | null | undefined,
   alpha2Code?: StringWhereInputArgument | null | undefined,
   alpha3Code?: StringWhereInputArgument | null | undefined,
   committeeMembers?: CommitteememberWhereInputArgument | null | undefined,
@@ -2285,11 +2284,11 @@ export type RepresentationWhereInputArgument = {
   name?: StringWhereInputArgument | null | undefined,
   regionalGroup?: RegionalgroupEnum | null | undefined,
   type?: RepresentationtypeEnum | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type RepresentationtypeEnum = "DELEGATION" | "NSA" | "UN";
-		
+
 export type Request = {
   committee: (p?: {
     orderBy?: CommitteeOrderInputArgument | null | undefined,
@@ -2325,9 +2324,9 @@ export type Request = {
   }) => Conferenceuser | null,
   resolvedByConferenceUserId: ID | null,
   status: RequeststatusEnum,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type RequestOrderInputArgument = {
   committeeId?: SortingParameter | null | undefined,
   committeeMemberId?: SortingParameter | null | undefined,
@@ -2339,13 +2338,13 @@ export type RequestOrderInputArgument = {
   resolvedAt?: SortingParameter | null | undefined,
   resolvedByConferenceUserId?: SortingParameter | null | undefined,
   status?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type RequestWhereInputArgument = {
-  AND?: RequestWhereInputArgument[] | undefined,
+  AND?: RequestWhereInputArgument[] | null | undefined,
   NOT?: RequestWhereInputArgument | null | undefined,
-  OR?: RequestWhereInputArgument[] | undefined,
+  OR?: RequestWhereInputArgument[] | null | undefined,
   committee?: CommitteeWhereInputArgument | null | undefined,
   committeeId?: IDWhereInputArgument | null | undefined,
   committeeMember?: CommitteememberWhereInputArgument | null | undefined,
@@ -2362,11 +2361,11 @@ export type RequestWhereInputArgument = {
   resolvedBy?: ConferenceuserWhereInputArgument | null | undefined,
   resolvedByConferenceUserId?: IDWhereInputArgument | null | undefined,
   status?: RequeststatusEnum | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type RequeststatusEnum = "PENDING" | "RESOLVED" | "WITHDRAWN";
-		
+
 export type Requesttype = {
   conference: (p?: {
     orderBy?: ConferenceOrderInputArgument | null | undefined,
@@ -2387,9 +2386,9 @@ export type Requesttype = {
     where?: RequestWhereInputArgument | null | undefined
   }) => Request[],
   showOnPresentation: Boolean,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type RequesttypeOrderInputArgument = {
   conferenceId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
@@ -2400,13 +2399,13 @@ export type RequesttypeOrderInputArgument = {
   name?: SortingParameter | null | undefined,
   priority?: SortingParameter | null | undefined,
   showOnPresentation?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type RequesttypeWhereInputArgument = {
-  AND?: RequesttypeWhereInputArgument[] | undefined,
+  AND?: RequesttypeWhereInputArgument[] | null | undefined,
   NOT?: RequesttypeWhereInputArgument | null | undefined,
-  OR?: RequesttypeWhereInputArgument[] | undefined,
+  OR?: RequesttypeWhereInputArgument[] | null | undefined,
   conference?: ConferenceWhereInputArgument | null | undefined,
   conferenceId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
@@ -2418,14 +2417,14 @@ export type RequesttypeWhereInputArgument = {
   priority?: IntWhereInputArgument | null | undefined,
   requests?: RequestWhereInputArgument | null | undefined,
   showOnPresentation?: BooleanWhereInputArgument | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type ResolutionFunnelEntry = {
   count: Int,
-  status: String    
+  status: String
 };
-		
+
 export type Resolutioncomment = {
   author: (p?: {
     orderBy?: ConferenceuserOrderInputArgument | null | undefined,
@@ -2453,9 +2452,9 @@ export type Resolutioncomment = {
     where?: ResolutioncommentWhereInputArgument | null | undefined
   }) => Resolutioncomment[],
   updatedAt: DateTime | null,
-  visibility: CommentvisibilityEnum    
+  visibility: CommentvisibilityEnum
 };
-		
+
 export type ResolutioncommentOrderInputArgument = {
   authorConferenceUserId?: SortingParameter | null | undefined,
   clauseId?: SortingParameter | null | undefined,
@@ -2465,13 +2464,13 @@ export type ResolutioncommentOrderInputArgument = {
   paperId?: SortingParameter | null | undefined,
   parentCommentId?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
-  visibility?: SortingParameter | null | undefined    
+  visibility?: SortingParameter | null | undefined
 };
-		
+
 export type ResolutioncommentWhereInputArgument = {
-  AND?: ResolutioncommentWhereInputArgument[] | undefined,
+  AND?: ResolutioncommentWhereInputArgument[] | null | undefined,
   NOT?: ResolutioncommentWhereInputArgument | null | undefined,
-  OR?: ResolutioncommentWhereInputArgument[] | undefined,
+  OR?: ResolutioncommentWhereInputArgument[] | null | undefined,
   author?: ConferenceuserWhereInputArgument | null | undefined,
   authorConferenceUserId?: IDWhereInputArgument | null | undefined,
   clauseId?: IDWhereInputArgument | null | undefined,
@@ -2484,9 +2483,9 @@ export type ResolutioncommentWhereInputArgument = {
   parentCommentId?: IDWhereInputArgument | null | undefined,
   replies?: ResolutioncommentWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
-  visibility?: CommentvisibilityEnum | null | undefined    
+  visibility?: CommentvisibilityEnum | null | undefined
 };
-		
+
 export type Resolutionpaper = {
   agendaItem: (p?: {
     orderBy?: AgendaitemOrderInputArgument | null | undefined,
@@ -2558,9 +2557,9 @@ export type Resolutionpaper = {
     orderBy?: VotingsessionOrderInputArgument | null | undefined,
     where?: VotingsessionWhereInputArgument | null | undefined
   }) => Votingsession | null,
-  voteVotingSessionId: ID | null    
+  voteVotingSessionId: ID | null
 };
-		
+
 export type ResolutionpaperOrderInputArgument = {
   agendaItemId?: SortingParameter | null | undefined,
   committeeId?: SortingParameter | null | undefined,
@@ -2574,13 +2573,13 @@ export type ResolutionpaperOrderInputArgument = {
   status?: SortingParameter | null | undefined,
   title?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
-  voteVotingSessionId?: SortingParameter | null | undefined    
+  voteVotingSessionId?: SortingParameter | null | undefined
 };
-		
+
 export type ResolutionpaperWhereInputArgument = {
-  AND?: ResolutionpaperWhereInputArgument[] | undefined,
+  AND?: ResolutionpaperWhereInputArgument[] | null | undefined,
   NOT?: ResolutionpaperWhereInputArgument | null | undefined,
-  OR?: ResolutionpaperWhereInputArgument[] | undefined,
+  OR?: ResolutionpaperWhereInputArgument[] | null | undefined,
   agendaItem?: AgendaitemWhereInputArgument | null | undefined,
   agendaItemId?: IDWhereInputArgument | null | undefined,
   amendments?: AmendmentWhereInputArgument | null | undefined,
@@ -2604,9 +2603,9 @@ export type ResolutionpaperWhereInputArgument = {
   title?: StringWhereInputArgument | null | undefined,
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   vote?: VotingsessionWhereInputArgument | null | undefined,
-  voteVotingSessionId?: IDWhereInputArgument | null | undefined    
+  voteVotingSessionId?: IDWhereInputArgument | null | undefined
 };
-		
+
 export type Rollcallsession = {
   committee: (p?: {
     orderBy?: CommitteeOrderInputArgument | null | undefined,
@@ -2628,9 +2627,9 @@ export type Rollcallsession = {
     where?: ConferenceuserWhereInputArgument | null | undefined
   }) => Conferenceuser | null,
   startedByConferenceUserId: ID | null,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type RollcallsessionOrderInputArgument = {
   committeeId?: SortingParameter | null | undefined,
   completedAt?: SortingParameter | null | undefined,
@@ -2638,13 +2637,13 @@ export type RollcallsessionOrderInputArgument = {
   currentMemberIndex?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   startedByConferenceUserId?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type RollcallsessionWhereInputArgument = {
-  AND?: RollcallsessionWhereInputArgument[] | undefined,
+  AND?: RollcallsessionWhereInputArgument[] | null | undefined,
   NOT?: RollcallsessionWhereInputArgument | null | undefined,
-  OR?: RollcallsessionWhereInputArgument[] | undefined,
+  OR?: RollcallsessionWhereInputArgument[] | null | undefined,
   committee?: CommitteeWhereInputArgument | null | undefined,
   committeeId?: IDWhereInputArgument | null | undefined,
   completedAt?: DateTimeWhereInputArgument | null | undefined,
@@ -2654,20 +2653,20 @@ export type RollcallsessionWhereInputArgument = {
   presenceEvents?: PresenceeventWhereInputArgument | null | undefined,
   startedBy?: ConferenceuserWhereInputArgument | null | undefined,
   startedByConferenceUserId?: IDWhereInputArgument | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type SharecodepermissionEnum = "EDIT" | "SPONSOR";
-		
+
 export type SigningKey = {
   kid: Int,
-  publicKey: String    
+  publicKey: String
 };
-		
+
 export type SnapshottriggerEnum = "AMENDMENT_APPLIED" | "MANUAL" | "SUBMITTED" | "VOTE_CONCLUDED";
-		
+
 export type SortingParameter = "asc" | "desc";
-		
+
 export type Speakeronlist = {
   committeeMember: (p?: {
     orderBy?: CommitteememberOrderInputArgument | null | undefined,
@@ -2688,9 +2687,9 @@ export type Speakeronlist = {
     where?: SpeakerslistWhereInputArgument | null | undefined
   }) => Speakerslist | null,
   speakersListId: ID,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type SpeakeronlistOrderInputArgument = {
   committeeMemberId?: SortingParameter | null | undefined,
   conferenceMemberId?: SortingParameter | null | undefined,
@@ -2699,13 +2698,13 @@ export type SpeakeronlistOrderInputArgument = {
   overwriteName?: SortingParameter | null | undefined,
   position?: SortingParameter | null | undefined,
   speakersListId?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type SpeakeronlistWhereInputArgument = {
-  AND?: SpeakeronlistWhereInputArgument[] | undefined,
+  AND?: SpeakeronlistWhereInputArgument[] | null | undefined,
   NOT?: SpeakeronlistWhereInputArgument | null | undefined,
-  OR?: SpeakeronlistWhereInputArgument[] | undefined,
+  OR?: SpeakeronlistWhereInputArgument[] | null | undefined,
   committeeMember?: CommitteememberWhereInputArgument | null | undefined,
   committeeMemberId?: IDWhereInputArgument | null | undefined,
   conferenceMember?: ConferencememberWhereInputArgument | null | undefined,
@@ -2716,9 +2715,9 @@ export type SpeakeronlistWhereInputArgument = {
   position?: IntWhereInputArgument | null | undefined,
   speakersList?: SpeakerslistWhereInputArgument | null | undefined,
   speakersListId?: IDWhereInputArgument | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type Speakerslist = {
   agendaItem: (p?: {
     orderBy?: AgendaitemOrderInputArgument | null | undefined,
@@ -2739,9 +2738,9 @@ export type Speakerslist = {
   startTimestamp: DateTime | null,
   timeLeft: Int,
   type: SpeakerslistcategoryEnum,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type SpeakerslistOrderInputArgument = {
   agendaItemId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
@@ -2752,13 +2751,13 @@ export type SpeakerslistOrderInputArgument = {
   startTimestamp?: SortingParameter | null | undefined,
   timeLeft?: SortingParameter | null | undefined,
   type?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type SpeakerslistWhereInputArgument = {
-  AND?: SpeakerslistWhereInputArgument[] | undefined,
+  AND?: SpeakerslistWhereInputArgument[] | null | undefined,
   NOT?: SpeakerslistWhereInputArgument | null | undefined,
-  OR?: SpeakerslistWhereInputArgument[] | undefined,
+  OR?: SpeakerslistWhereInputArgument[] | null | undefined,
   agendaItem?: AgendaitemWhereInputArgument | null | undefined,
   agendaItemId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
@@ -2770,35 +2769,35 @@ export type SpeakerslistWhereInputArgument = {
   startTimestamp?: DateTimeWhereInputArgument | null | undefined,
   timeLeft?: IntWhereInputArgument | null | undefined,
   type?: SpeakerslistcategoryEnum | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type SpeakerslistcategoryEnum = "COMMENT_LIST" | "SPEAKERS_LIST";
-		
+
 export type SpeakerslistphaseEnum = "ANSWER" | "ANSWER_DONE" | "QUESTION" | "SPEECH" | "SPEECH_DONE";
-		
+
 export type SpeakingFairness = {
   gini: Float,
-  stdDevSeconds: Float    
+  stdDevSeconds: Float
 };
-		
+
 export type SpeakingTimelineBucket = {
   bucket: String,
-  totalSeconds: Int    
+  totalSeconds: Int
 };
-		
+
 export type StringWhereInputArgument = {
-  AND?: StringWhereInputArgument[] | undefined,
+  AND?: StringWhereInputArgument[] | null | undefined,
   NOT?: StringWhereInputArgument | null | undefined,
-  OR?: StringWhereInputArgument[] | undefined,
-  arrayContained?: String[] | undefined,
-  arrayContains?: String[] | undefined,
-  arrayOverlaps?: String[] | undefined,
+  OR?: StringWhereInputArgument[] | null | undefined,
+  arrayContained?: String[] | null | undefined,
+  arrayContains?: String[] | null | undefined,
+  arrayOverlaps?: String[] | null | undefined,
   eq?: String | null | undefined,
   gt?: String | null | undefined,
   gte?: String | null | undefined,
   ilike?: String | null | undefined,
-  in?: String[] | undefined,
+  in?: String[] | null | undefined,
   isNotNull?: Boolean | null | undefined,
   isNull?: Boolean | null | undefined,
   like?: String | null | undefined,
@@ -2806,10 +2805,10 @@ export type StringWhereInputArgument = {
   lte?: String | null | undefined,
   ne?: String | null | undefined,
   notIlike?: String | null | undefined,
-  notIn?: String[] | undefined,
-  notLike?: String | null | undefined    
+  notIn?: String[] | null | undefined,
+  notLike?: String | null | undefined
 };
-		
+
 export type Subscription = {
   agendaItem: (p: {
     id: ID
@@ -3053,9 +3052,9 @@ export type Subscription = {
     offset?: Int | null | undefined,
     orderBy?: VotingvoteOrderInputArgument | null | undefined,
     where?: VotingvoteWhereInputArgument | null | undefined
-  }) => Votingvote[]    
+  }) => Votingvote[]
 };
-		
+
 export type User = {
   conferenceMemberships: (p?: {
     limit?: Int | null | undefined,
@@ -3070,18 +3069,18 @@ export type User = {
   id: ID,
   locale: String | null,
   preferredUsername: String,
-  updatedAt: DateTime | null    
+  updatedAt: DateTime | null
 };
-		
+
 export type UserClaims = {
   email: String | null,
   familyName: String | null,
   givenName: String | null,
   id: String,
   locale: String | null,
-  preferredUsername: String | null    
+  preferredUsername: String | null
 };
-		
+
 export type UserOrderInputArgument = {
   createdAt?: SortingParameter | null | undefined,
   email?: SortingParameter | null | undefined,
@@ -3090,13 +3089,13 @@ export type UserOrderInputArgument = {
   id?: SortingParameter | null | undefined,
   locale?: SortingParameter | null | undefined,
   preferredUsername?: SortingParameter | null | undefined,
-  updatedAt?: SortingParameter | null | undefined    
+  updatedAt?: SortingParameter | null | undefined
 };
-		
+
 export type UserWhereInputArgument = {
-  AND?: UserWhereInputArgument[] | undefined,
+  AND?: UserWhereInputArgument[] | null | undefined,
   NOT?: UserWhereInputArgument | null | undefined,
-  OR?: UserWhereInputArgument[] | undefined,
+  OR?: UserWhereInputArgument[] | null | undefined,
   conferenceMemberships?: ConferenceuserWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
   email?: StringWhereInputArgument | null | undefined,
@@ -3105,16 +3104,16 @@ export type UserWhereInputArgument = {
   id?: IDWhereInputArgument | null | undefined,
   locale?: StringWhereInputArgument | null | undefined,
   preferredUsername?: StringWhereInputArgument | null | undefined,
-  updatedAt?: DateTimeWhereInputArgument | null | undefined    
+  updatedAt?: DateTimeWhereInputArgument | null | undefined
 };
-		
+
 export type VoteOutcomeEntry = {
   count: Int,
-  outcome: String    
+  outcome: String
 };
-		
+
 export type VotechoiceEnum = "ABSTAIN" | "CON" | "PRO";
-		
+
 export type VotingAlignmentStats = {
   agreementRate: Float,
   representation1Alpha2Code: String | null,
@@ -3123,15 +3122,15 @@ export type VotingAlignmentStats = {
   representation2Alpha2Code: String | null,
   representation2Id: String,
   representation2Name: String | null,
-  votesCompared: Int    
+  votesCompared: Int
 };
-		
+
 export type VotingmajoritytypeEnum = "ABSOLUTE" | "SIMPLE" | "TWO_THIRDS";
-		
+
 export type VotingmodeEnum = "DEVICE_BASED" | "ROLL_CALL" | "SHOW_OF_HANDS";
-		
+
 export type VotingoutcomeEnum = "ADOPTED" | "REJECTED";
-		
+
 export type Votingsession = {
   committee: (p?: {
     orderBy?: CommitteeOrderInputArgument | null | undefined,
@@ -3165,9 +3164,9 @@ export type Votingsession = {
   votesAbstain: Int,
   votesCon: Int,
   votesPro: Int,
-  withAbstentions: Boolean    
+  withAbstentions: Boolean
 };
-		
+
 export type VotingsessionOrderInputArgument = {
   committeeId?: SortingParameter | null | undefined,
   completedAt?: SortingParameter | null | undefined,
@@ -3187,13 +3186,13 @@ export type VotingsessionOrderInputArgument = {
   votesAbstain?: SortingParameter | null | undefined,
   votesCon?: SortingParameter | null | undefined,
   votesPro?: SortingParameter | null | undefined,
-  withAbstentions?: SortingParameter | null | undefined    
+  withAbstentions?: SortingParameter | null | undefined
 };
-		
+
 export type VotingsessionWhereInputArgument = {
-  AND?: VotingsessionWhereInputArgument[] | undefined,
+  AND?: VotingsessionWhereInputArgument[] | null | undefined,
   NOT?: VotingsessionWhereInputArgument | null | undefined,
-  OR?: VotingsessionWhereInputArgument[] | undefined,
+  OR?: VotingsessionWhereInputArgument[] | null | undefined,
   committee?: CommitteeWhereInputArgument | null | undefined,
   committeeId?: IDWhereInputArgument | null | undefined,
   completedAt?: DateTimeWhereInputArgument | null | undefined,
@@ -3215,11 +3214,11 @@ export type VotingsessionWhereInputArgument = {
   votesAbstain?: IntWhereInputArgument | null | undefined,
   votesCon?: IntWhereInputArgument | null | undefined,
   votesPro?: IntWhereInputArgument | null | undefined,
-  withAbstentions?: BooleanWhereInputArgument | null | undefined    
+  withAbstentions?: BooleanWhereInputArgument | null | undefined
 };
-		
+
 export type VotingstageEnum = "ABSTAIN" | "CON" | "EVALUATION" | "PRO";
-		
+
 export type Votingvote = {
   committeeMember: (p?: {
     orderBy?: CommitteememberOrderInputArgument | null | undefined,
@@ -3234,22 +3233,22 @@ export type Votingvote = {
     orderBy?: VotingsessionOrderInputArgument | null | undefined,
     where?: VotingsessionWhereInputArgument | null | undefined
   }) => Votingsession,
-  votingSessionId: ID    
+  votingSessionId: ID
 };
-		
+
 export type VotingvoteOrderInputArgument = {
   committeeMemberId?: SortingParameter | null | undefined,
   createdAt?: SortingParameter | null | undefined,
   id?: SortingParameter | null | undefined,
   updatedAt?: SortingParameter | null | undefined,
   vote?: SortingParameter | null | undefined,
-  votingSessionId?: SortingParameter | null | undefined    
+  votingSessionId?: SortingParameter | null | undefined
 };
-		
+
 export type VotingvoteWhereInputArgument = {
-  AND?: VotingvoteWhereInputArgument[] | undefined,
+  AND?: VotingvoteWhereInputArgument[] | null | undefined,
   NOT?: VotingvoteWhereInputArgument | null | undefined,
-  OR?: VotingvoteWhereInputArgument[] | undefined,
+  OR?: VotingvoteWhereInputArgument[] | null | undefined,
   committeeMember?: CommitteememberWhereInputArgument | null | undefined,
   committeeMemberId?: IDWhereInputArgument | null | undefined,
   createdAt?: DateTimeWhereInputArgument | null | undefined,
@@ -3257,58 +3256,138 @@ export type VotingvoteWhereInputArgument = {
   updatedAt?: DateTimeWhereInputArgument | null | undefined,
   vote?: VotechoiceEnum | null | undefined,
   votingSession?: VotingsessionWhereInputArgument | null | undefined,
-  votingSessionId?: IDWhereInputArgument | null | undefined    
+  votingSessionId?: IDWhereInputArgument | null | undefined
 };
-		
-export const defaultOptions: ConstructorParameters<Client>[0] = {
+
+export const defaultOptions: ConstructorParameters<typeof UrqlClient>[0] = {
   url: "http://chase.invalid/api/graphql",
   fetchSubscriptions: true,
-  exchanges: [cacheExchange({ schema }), nativeDateExchange, fetchExchange],
+  exchanges: [
+    cacheExchange({
+      schema,
+      keys: {
+        Address: () => null,
+        AmendmentActivityEntry: () => null,
+        AmendmentCountStats: () => null,
+        AttendanceTrendPoint: () => null,
+        BusiestCommittee: () => null,
+        ClosestVote: () => null,
+        CommitteeActivityStats: () => null,
+        CommitteePaperCountEntry: () => null,
+        ConferenceOverview: () => null,
+        ConferenceStats: () => null,
+        ContraryStats: () => null,
+        DelegationSpeakingStats: () => null,
+        HeartbeatStats: () => null,
+        IdentityKeys: () => null,
+        LongestSpeechToday: () => null,
+        MissionControlCommitteeActivityEntry: () => null,
+        MissionControlPulse: () => null,
+        MissionControlRegionSpeakingEntry: () => null,
+        NsaCard: () => null,
+        PaperSponsorStats: () => null,
+        PersonalActivityStats: () => null,
+        PersonalAttendanceStats: () => null,
+        PersonalSpeakingStats: () => null,
+        PersonalStats: () => null,
+        PersonalVotingStats: () => null,
+        RecentAdoption: () => null,
+        RegionalStats: () => null,
+        RepresentationTypeSpeakingEntry: () => null,
+        ResolutionFunnelEntry: () => null,
+        SigningKey: () => null,
+        SpeakingFairness: () => null,
+        SpeakingTimelineBucket: () => null,
+        VoteOutcomeEntry: () => null,
+        VotingAlignmentStats: () => null,
+      },
+    }),
+    rumbleExchange,
+    fetchExchange,
+  ],
   fetchOptions: {
     credentials: "include",
   },
   requestPolicy: "cache-and-network",
-}
+};
 
-const urqlClient = new Client(defaultOptions);
-
-export const client = {
+const clientOn = (urqlClient: UrqlClient | ResettableClient) => ({
   /**
-   * A query and subscription combination. First queries and if exists, also subscribes to a subscription of the same name.
-   * Combines the results of both, so the result is first the query result and then live updates from the subscription.
-   * Assumes that the query and subscription return the same fields as per default when using the rumble query helpers.
-   * If no subscription with the same name exists, this will just be a query.
+   * Runs a mutation. Pass its arguments under `__args` and pick the fields
+   * to return.
    *
-   * Internally, this does some magic to make the data reactive with Svelte's reactivity system. But it can be used with other frameworks as well.
-   */
-  liveQuery: makeLiveQuery<Query, false, 'id'>({
-	  urqlClient,
-	  availableSubscriptions: new Set(["agendaItem", "agendaItems", "amendment", "amendmentReviewItem", "amendmentReviewItems", "amendmentSponsor", "amendmentSponsors", "amendments", "committee", "committeeMember", "committeeMembers", "committees", "conference", "conferenceMember", "conferenceMembers", "conferenceUser", "conferenceUsers", "conferences", "instanceLink", "instanceLinks", "operativeClauseVote", "operativeClauseVotes", "paperContentSnapshot", "paperContentSnapshots", "paperEditor", "paperEditors", "paperShareCode", "paperShareCodes", "paperSponsor", "paperSponsors", "presenceEvent", "presenceEvents", "representation", "representations", "request", "requestType", "requestTypes", "requests", "resolutionComment", "resolutionComments", "resolutionPaper", "resolutionPapers", "rollCallSession", "rollCallSessions", "speakerOnList", "speakerOnLists", "speakersList", "speakersLists", "user", "users", "votingSession", "votingSessions", "votingVote", "votingVotes"]),
-		schema,
-    autoIncludeIdField: 'id'
-  }),
-  /**
-   * A mutation that can be used to e.g. create, update or delete data.
+   * @example
+   * ```ts
+   * await client.mutate.updateUser({ __args: { id, name }, id: true });
+   * ```
    */
   mutate: makeMutation<Mutation, 'id'>({
-	  urqlClient,
-		schema,
-    autoIncludeIdField: 'id'
+    urqlClient,
+    schema,
+    autoIncludeIdField: 'id',
   }),
+
   /**
-   * A continuous stream of results that updates when the server sends new data.
+   * Subscribes to updates. The queries of a table have a twin here that sends
+   * its result again whenever it changes. Await it for the first result,
+   * subscribe to it for the rest.
+   *
+   * @example
+   * ```ts
+   * const users = await client.subscribe.users({ id: true, name: true });
+   * users.subscribe((u) => console.log(u));
+   * ```
    */
-  subscribe: makeSubscription<Subscription, 'id'>({
-	  urqlClient,
-		schema,
-    autoIncludeIdField: 'id'
+  subscribe: makeSubscription<Subscription, false, 'id'>({
+    urqlClient,
+    schema,
+    autoIncludeIdField: 'id',
   }),
+
   /**
-   * A one-time fetch of data.
+   * Fetches data. Pick the fields you need.
+   *
+   * @example
+   * ```ts
+   * const users = await client.query.users({ id: true, name: true });
+   * ```
    */
   query: makeQuery<Query, false, 'id'>({
-	  urqlClient,
-		schema,
-    autoIncludeIdField: 'id'
+    urqlClient,
+    schema,
+    autoIncludeIdField: 'id',
   }),
-}
+});
+
+const resettable = (urqlClient: ResettableClient) => ({
+  ...clientOn(urqlClient),
+
+  /**
+   * Forgets everything the API answered so far. Call it when the user changes,
+   * after a login or logout: open queries and subscriptions ask again with the
+   * new cookies, and answers still on their way to the old user are dropped.
+   */
+  reset: () => urqlClient.reset(),
+});
+
+/**
+ * Makes a client with a cache of its own. A server that renders pages makes one
+ * per request. The options go over `defaultOptions`.
+ *
+ * @example
+ * ```ts
+ * const client = createClient({
+ *   fetchOptions: { headers: { cookie: request.headers.get("cookie") ?? "" } },
+ * });
+ * ```
+ */
+export const createClient = (options: Partial<typeof defaultOptions> = {}) =>
+  resettable(new ResettableClient({ ...defaultOptions, ...options }));
+
+/**
+ * The client of the page. Where there is none, as on a server, its requests
+ * share nothing, not even a cache: use `createClient` there.
+ */
+export const client = resettable(
+  new ResettableClient(defaultOptions, { isForBrowser: true }),
+);

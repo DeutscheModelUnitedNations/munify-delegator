@@ -39,43 +39,33 @@ const committee = { id: 'sr', abbreviation: 'SR' };
 const agendaItem = { id: 'a1', title: 'Klima', reviewHelpStatus: 'UNSPECIFIED' };
 
 const data = paperQueueDataSchema.parse({
-	findPapersGroupedByCommittee: [
-		{
-			committee,
-			agendaItems: [
+	findAgendaItemPapers: [
+		paper({
+			id: 'late',
+			versions: [{ version: 1, createdAt: '2026-11-05T10:00:00.000Z', reviews: [] }]
+		}),
+		paper({ id: 'early', role: 'DEU' }),
+		paper({
+			id: 'revised',
+			status: 'REVISED',
+			role: 'FRA',
+			versions: [
 				{
-					agendaItem,
-					papers: [
-						paper({
-							id: 'late',
-							versions: [{ version: 1, createdAt: '2026-11-05T10:00:00.000Z', reviews: [] }]
-						}),
-						paper({ id: 'early', role: 'DEU' }),
-						paper({
-							id: 'revised',
-							status: 'REVISED',
-							role: 'FRA',
-							versions: [
-								{
-									version: 1,
-									createdAt: '2026-10-01T10:00:00.000Z',
-									reviews: [
-										{
-											id: 'r1',
-											createdAt: '2026-10-02T10:00:00.000Z',
-											statusAfter: 'CHANGES_REQUESTED'
-										}
-									]
-								},
-								{ version: 2, createdAt: '2026-11-03T10:00:00.000Z', reviews: [] }
-							]
-						}),
-						paper({ id: 'accepted', status: 'ACCEPTED' })
+					version: 1,
+					createdAt: '2026-10-01T10:00:00.000Z',
+					reviews: [
+						{
+							id: 'r1',
+							createdAt: '2026-10-02T10:00:00.000Z',
+							statusAfter: 'CHANGES_REQUESTED'
+						}
 					]
-				}
+				},
+				{ version: 2, createdAt: '2026-11-03T10:00:00.000Z', reviews: [] }
 			]
-		}
-	],
+		}),
+		paper({ id: 'accepted', status: 'ACCEPTED' })
+	].map((row) => ({ ...row, agendaItem: { ...agendaItem, committee } })),
 	findIntroductionPapers: [
 		paper({
 			id: 'intro',
@@ -153,7 +143,7 @@ describe('paperQueue', () => {
 
 	it('takes a review without a verdict', () => {
 		const withoutVerdict = paperQueueDataSchema.parse({
-			findPapersGroupedByCommittee: [],
+			findAgendaItemPapers: [],
 			findIntroductionPapers: [
 				paper({
 					id: 'old',

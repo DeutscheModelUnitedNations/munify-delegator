@@ -16,7 +16,7 @@
 	let { userId, conferenceId }: Props = $props();
 
 	const actions = $derived(
-		await client.liveQuery.accountActions({
+		await client.subscribe.accountActions({
 			__args: {
 				where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } },
 				orderBy: { createdAt: 'desc' }

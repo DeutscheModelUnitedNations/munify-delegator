@@ -11,7 +11,7 @@ import type { MatrixCommittee, WorkspacePage } from '#lib/guide/workspace';
 
 /** Every page reaching the conference, with what the tree and the tables show of it. */
 export function fetchWorkspaceLibrary(conferenceId: string) {
-	return client.liveQuery.guideLibrary({
+	return client.subscribe.guideLibrary({
 		__args: { conferenceId },
 		title: true,
 		kind: true,
@@ -25,7 +25,7 @@ export function fetchWorkspaceLibrary(conferenceId: string) {
 
 /** The committees with their agenda items, for the template's pages. */
 export function fetchWorkspaceCommittees(conferenceId: string) {
-	return client.liveQuery.committees({
+	return client.subscribe.committees({
 		__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { createdAt: 'asc' } },
 		name: true,
 		abbreviation: true,
@@ -78,8 +78,8 @@ export function toMatrixCommittees(rows: readonly CommitteeRow[]): MatrixCommitt
 
 /** The conference's custom roles, for audiences. */
 export function fetchCustomRoles(conferenceId: string) {
-	return client.liveQuery.conferenceRoles({
-		__args: { where: { conferenceId: { eq: conferenceId }, kind: 'CUSTOM' } },
+	return client.subscribe.conferenceRoles({
+		__args: { where: { conferenceId: { eq: conferenceId }, kind: { eq: 'CUSTOM' } } },
 		name: true
 	});
 }

@@ -23,10 +23,10 @@ vi.mock('$app/env/private', () => ({
 vi.mock('#api/db/db', () => ({ db: {} }));
 vi.mock('#api/services/oidc/OIDC', () => ({ OIDC: {} }));
 
-/** The rules registered per table, as `abilityBuilder.<table>.allow(...).when(rule)` received them. */
+/** The rules registered per table, as `abilities.<table>.allow(...).when(rule)` received them. */
 const registered = new Map<string, unknown[]>();
 vi.mock('#api/rumble', () => ({
-	abilityBuilder: new Proxy(
+	abilities: new Proxy(
 		{},
 		{
 			get: (_target, table: string) => ({
@@ -50,7 +50,6 @@ function callerWith(facts: Partial<CallerFacts>): Context {
 	const all = { ...NO_CALLER_FACTS, ...facts };
 	const cache = createCallerFactsCache();
 	cache.loading = Promise.resolve(all);
-	cache.current = all;
 	const ctx: Pick<Context, 'hasRole' | 'oidc' | 'mcp' | 'callerFactsCache'> = {
 		mcp: undefined,
 		hasRole: () => false,
@@ -151,7 +150,7 @@ function namesRelation(where: unknown, tableRelations: Record<string, unknown>):
 async function wheresFor({ table, ctx }: { table: TableName; ctx: Context }) {
 	const wheres: unknown[] = [];
 	for (const rule of registered.get(table) ?? []) {
-		const grant: unknown = typeof rule === 'function' ? await rule(ctx) : rule;
+		const grant: unknown = typeof rule === 'function' ? await rule({ context: ctx }) : rule;
 		if (grant && typeof grant === 'object' && 'where' in grant) wheres.push(grant.where);
 	}
 	return wheres;
@@ -202,7 +201,7 @@ test('an empty id list matches no row', () => {
 test('a supervisor reads the names of the authors of their delegations’ papers, no more', async () => {
 	const grants: { where: unknown; columns?: Record<string, boolean> }[] = [];
 	for (const rule of registered.get('user') ?? []) {
-		const grant: unknown = typeof rule === 'function' ? await rule(supervisor) : rule;
+		const grant: unknown = typeof rule === 'function' ? await rule({ context: supervisor }) : rule;
 		if (grant && typeof grant === 'object' && 'where' in grant) grants.push(grant);
 	}
 	const authors = grants.filter((grant) => JSON.stringify(grant.where).includes('co-author'));

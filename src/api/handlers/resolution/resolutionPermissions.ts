@@ -1,15 +1,18 @@
+import { allowed } from '#api/services/authHelper/utils';
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	CONFERENCE_CONTENT_ROLES,
 	isParticipantOfConference,
+	isSystemAdmin,
 	isTeamMemberOfConference,
 	systemAdmin
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
+import { grantOf } from '#api/services/authHelper/grant';
 import { assertCanClaimFile } from '#api/handlers/storedFile/storedFilePermissions';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { linkConfig } from '#api/handlers/chaseLink/linkAuth';
 
 const NOT_FROM_CHASE = { chasePaperId: { isNull: true } } as const;
@@ -25,24 +28,26 @@ function deletableResolutions() {
 
 /** The abilities of adopted resolutions. */
 export function registerResolutionAbilities() {
-	abilityBuilder.resolution.allow(['read', 'update']).when(systemAdmin);
-	abilityBuilder.resolution
+	abilities.resolution.allow(['read', 'update']).when(systemAdmin);
+	abilities.resolution
 		.allow('delete')
-		.when((ctx) => (systemAdmin(ctx) ? { where: deletableResolutions() } : undefined));
+		.when(({ context: ctx }) =>
+			isSystemAdmin(ctx) ? grantOf({ where: deletableResolutions() }) : undefined
+		);
 
 	// Everybody with a part in the conference reads (downloads) its adopted resolutions: its
 	// participants (delegates, single participants, supervisors) and its whole team.
-	abilityBuilder.resolution.allow('read').when(liveWhere(isParticipantOfConference));
-	abilityBuilder.resolution.allow('read').when(liveWhere(isTeamMemberOfConference));
+	abilities.resolution.allow('read').when(liveWhere(isParticipantOfConference));
+	abilities.resolution.allow('read').when(liveWhere(isTeamMemberOfConference));
 
 	// The content roles (project management, participant care, content lead) update and delete
 	// them; creating is `assertCanCreateResolution`.
-	abilityBuilder.resolution
+	abilities.resolution
 		.allow('update')
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: CONFERENCE_CONTENT_ROLES }))
 		);
-	abilityBuilder.resolution.allow('delete').when(
+	abilities.resolution.allow('delete').when(
 		liveWhere((args) => {
 			const team = isTeamMemberOfConference({ ...args, roles: CONFERENCE_CONTENT_ROLES });
 			return team && { ...team, ...deletableResolutions() };
@@ -86,7 +91,7 @@ export async function assertCanCreateResolution({
 export async function assertCanUpdateResolution({ ctx, id }: { ctx: ApiContext; id: string }) {
 	await db.query.resolution
 		.findFirst({
-			...(await ctx.abilities.resolution.filter('update')).merge({ where: { id } }).query.single,
+			where: await allowed({ ctx, table: 'resolution', action: 'update', where: { id } }),
 			columns: { id: true }
 		})
 		.then(assertFindFirstExists);

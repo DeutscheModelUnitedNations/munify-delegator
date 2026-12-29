@@ -1,7 +1,7 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
 import { sql } from 'drizzle-orm';
 import { apiError } from '#api/services/errors';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	isOwnUser,
@@ -38,7 +38,7 @@ const WITHOUT_POSTAL_PROGRESS = {
 export function registerConferenceParticipantAbilities() {
 	// The linked CHASE mirrors it (`docs/plans/chase-link.md`): only these columns, and people only
 	// once the assignment is released.
-	abilityBuilder.conferenceParticipant.allow('read').when(
+	abilities.conferenceParticipant.allow('read').when(
 		linkedChase({
 			where: { conference: RELEASED_MIRRORED_CONFERENCE },
 			// the card number, so CHASE's scanner refuses NSA cards printed before the current one
@@ -47,14 +47,16 @@ export function registerConferenceParticipantAbilities() {
 	);
 
 	// System admins read, update and delete every participant row.
-	abilityBuilder.conferenceParticipant.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.conferenceParticipant.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Everyone reads their own participant rows (payment, postal, attendance).
-	abilityBuilder.conferenceParticipant.allow('read').when((ctx) => grantWhere(isOwnUser(ctx)));
+	abilities.conferenceParticipant
+		.allow('read')
+		.when(({ context: ctx }) => grantWhere(isOwnUser(ctx)));
 
 	// Supervisors read those of their students. Supervision links this very row, so only the
 	// conference they supervise them in.
-	abilityBuilder.conferenceParticipant.allow('read').when(
+	abilities.conferenceParticipant.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			if (!callerUserId(ctx)) return undefined;
 			const where = { id: idIn(facts.supervised.map((person) => person.participantId)) };
@@ -63,7 +65,7 @@ export function registerConferenceParticipantAbilities() {
 	);
 
 	// Every delegate reads those of their co-delegates.
-	abilityBuilder.conferenceParticipant.allow('read').when(
+	abilities.conferenceParticipant.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			if (!callerUserId(ctx)) return undefined;
 			const where = { id: idIn(facts.delegationMates.map((mate) => mate.participantId)) };
@@ -73,7 +75,7 @@ export function registerConferenceParticipantAbilities() {
 
 	// Participant care (project management and participant care) reads, updates and deletes the
 	// participant rows of its conference.
-	abilityBuilder.conferenceParticipant
+	abilities.conferenceParticipant
 		.allow(['read', 'update', 'delete'])
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))

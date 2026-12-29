@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { client, type EmailkindEnum } from '#lib/api/rumbleClient/client';
+	import { client, type EmailKindEnum } from '#lib/api/rumbleClient/client';
 	import { fetchOpenEmails } from '#lib/api/openEmails';
 	import DashboardWidget from '#lib/components/dashboard/DashboardWidget.svelte';
 	import WidgetMeter from '#lib/components/dashboard/WidgetMeter.svelte';
@@ -27,7 +27,7 @@
 	}: { conferenceId: string; size: WidgetSize; access: WaitingAccess } = $props();
 
 	/** Every kind the team sends, apart from those that go out where they happen */
-	const SENT_KINDS: EmailkindEnum[] = EMAIL_GROUPS.flatMap((group) => group.kinds).filter(
+	const SENT_KINDS: EmailKindEnum[] = EMAIL_GROUPS.flatMap((group) => group.kinds).filter(
 		(kind) => !isAlwaysSent(kind)
 	);
 
@@ -38,9 +38,9 @@
 	const [announcements, emails] = $derived(
 		await Promise.all([
 			seesAnnouncements
-				? client.liveQuery.announcements({
+				? client.subscribe.announcements({
 						__args: {
-							where: { conferenceId: { eq: conferenceId }, status: 'PUBLISHED' },
+							where: { conferenceId: { eq: conferenceId }, status: { eq: 'PUBLISHED' } },
 							orderBy: { publishAt: 'desc' },
 							// a few, since the newest may still be scheduled (published, its time to come)
 							limit: 10

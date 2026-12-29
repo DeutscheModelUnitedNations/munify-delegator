@@ -27,7 +27,7 @@
 
 	const [conference, liveDays, chaseLinks] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({ __args: { id: conferenceId }, timezone: true }),
+			client.subscribe.conference({ __args: { id: conferenceId }, timezone: true }),
 			fetchCalendarDays(conferenceId),
 			fetchChaseLinks()
 		])

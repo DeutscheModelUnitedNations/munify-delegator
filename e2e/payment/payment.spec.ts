@@ -2,6 +2,7 @@ import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs, makeTestUser, waitForHydration } from '../support/auth';
 import { E2E_CONFERENCE_ID, E2E_PAYMENT_ADMIN_ID, E2E_ROLE_ID } from '../seed/seed';
 import { createReference, openPaymentFlow, transferInputs } from './paymentFlow';
+import { codeOf } from '../support/errors';
 
 test('a participant can generate a payment reference and an admin can mark it received', async ({
 	browser
@@ -74,7 +75,7 @@ test('a participant can generate a payment reference and an admin can mark it re
 			variables: { c: E2E_CONFERENCE_ID, u: participant.preferred_username }
 		}
 	});
-	expect((await again.json()).errors?.[0]?.extensions?.code).toBe('CONFLICT');
+	expect(codeOf(await again.json())).toBe('CONFLICT');
 
 	await participantPage.reload();
 	await waitForHydration(participantPage);

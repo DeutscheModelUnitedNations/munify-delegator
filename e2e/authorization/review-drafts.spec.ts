@@ -103,7 +103,7 @@ test.describe('review drafts over MCP', () => {
 				query: `{ myPaperReviewDraft(paperId: "${PAPER}") { origin statusAfter comments } }`
 			}
 		});
-		expect(JSON.parse(own.text).myPaperReviewDraft).toMatchObject({
+		expect(JSON.parse(own.text).myPaperReviewDraft[0]).toMatchObject({
 			origin: 'MCP',
 			statusAfter: 'ACCEPTED'
 		});
@@ -124,7 +124,7 @@ test.describe('review drafts over MCP', () => {
 					query: `{ myPaperReviewDrafts(conferenceId: "${E2E_DRAFTS_CONFERENCE_ID}") { id } myPaperReviewDraft(paperId: "${PAPER}") { id } }`
 				}
 			});
-			expect(JSON.parse(read.text)).toEqual({ myPaperReviewDrafts: [], myPaperReviewDraft: null });
+			expect(JSON.parse(read.text)).toEqual({ myPaperReviewDrafts: [], myPaperReviewDraft: [] });
 			const deleted = await callTool({
 				request,
 				token,

@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { client, type EmailkindEnum } from '#lib/api/rumbleClient/client';
+	import { client, type EmailKindEnum } from '#lib/api/rumbleClient/client';
 	import { fetchTeamAccess } from '#lib/api/teamAccess';
 	import { fetchChats } from '#lib/api/chats';
 	import { fetchOpenEmails } from '#lib/api/openEmails';
@@ -31,7 +31,7 @@
 	} = $props();
 
 	/** Every kind the team sends, apart from those that go out where they happen */
-	const SENT_KINDS: EmailkindEnum[] = EMAIL_GROUPS.flatMap((group) => group.kinds).filter(
+	const SENT_KINDS: EmailKindEnum[] = EMAIL_GROUPS.flatMap((group) => group.kinds).filter(
 		(kind) => !isAlwaysSent(kind)
 	);
 
@@ -42,8 +42,8 @@
 	});
 
 	const papersWith = (status: 'SUBMITTED' | 'REVISED') =>
-		client.liveQuery.papersCount({
-			__args: { where: { conference: { id: { eq: conferenceId } }, status } }
+		client.query.papersCount({
+			__args: { where: { conference: { id: { eq: conferenceId } }, status: { eq: status } } }
 		});
 
 	const [
@@ -62,20 +62,20 @@
 		await Promise.all([
 			fetchChats({ conferenceId }),
 			mayAskFor({ id: 'openDuplicates', access })
-				? client.liveQuery.possibleDuplicates({
-						__args: { where: { ...duplicatesOfConference(conferenceId), status: 'OPEN' } },
+				? client.subscribe.possibleDuplicates({
+						__args: { where: { ...duplicatesOfConference(conferenceId), status: { eq: 'OPEN' } } },
 						id: true
 					})
 				: [],
 			mayAskFor({ id: 'schoolSuggestions', access })
-				? client.liveQuery.schoolSuggestions({
+				? client.subscribe.schoolSuggestions({
 						__args: { where: { conferenceId: { eq: conferenceId }, dismissed: { eq: false } } },
 						id: true
 					})
 				: [],
 			mayAskFor({ id: 'draftAnnouncements', access })
-				? client.liveQuery.announcements({
-						__args: { where: { conferenceId: { eq: conferenceId }, status: 'DRAFT' } },
+				? client.subscribe.announcements({
+						__args: { where: { conferenceId: { eq: conferenceId }, status: { eq: 'DRAFT' } } },
 						id: true
 					})
 				: [],
@@ -85,18 +85,18 @@
 			mayAskFor({ id: 'papersAwaitingReview', access }) ? papersWith('SUBMITTED') : 0,
 			mayAskFor({ id: 'papersAwaitingReview', access }) ? papersWith('REVISED') : 0,
 			mayAskFor({ id: 'reviewHelpNeeded', access })
-				? client.liveQuery.committeeAgendaItems({
+				? client.subscribe.committeeAgendaItems({
 						__args: {
 							where: {
 								committee: { conferenceId: { eq: conferenceId } },
-								reviewHelpStatus: 'HELP_NEEDED'
+								reviewHelpStatus: { eq: 'HELP_NEEDED' }
 							}
 						},
 						id: true
 					})
 				: [],
 			mayAskFor({ id: 'waitingList', access })
-				? client.liveQuery.waitingListEntries({
+				? client.subscribe.waitingListEntries({
 						__args: {
 							where: {
 								conferenceId: { eq: conferenceId },
@@ -108,8 +108,8 @@
 					})
 				: [],
 			mayAskFor({ id: 'failedEmails', access })
-				? client.liveQuery.emailLogs({
-						__args: { where: { conferenceId: { eq: conferenceId }, status: 'FAILED' } },
+				? client.subscribe.emailLogs({
+						__args: { where: { conferenceId: { eq: conferenceId }, status: { eq: 'FAILED' } } },
 						id: true
 					})
 				: [],

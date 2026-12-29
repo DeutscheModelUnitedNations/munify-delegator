@@ -6,7 +6,7 @@
 	import PaperEnum from '#lib/components/paper/paperEnum/index';
 	import PaperTypeStatusColumns from './PaperTypeStatusColumns.svelte';
 	import MyPaperRows from './MyPaperRows.svelte';
-	import { client, type PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import { client, type PaperTypeEnum } from '#lib/api/rumbleClient/client';
 	import type { ResolvedPathname } from '$app/types';
 	import { fetchWritablePaperTypes } from './writablePaperTypes';
 
@@ -23,7 +23,7 @@
 	/** The papers the conference lets this delegate start, as tiles. */
 	const writableTypes = $derived(await fetchWritablePaperTypes({ conferenceId, isNSA }));
 
-	const tiles: Record<PapertypeEnum, { description: () => string; href: () => ResolvedPathname }> =
+	const tiles: Record<PaperTypeEnum, { description: () => string; href: () => ResolvedPathname }> =
 		{
 			INTRODUCTION_PAPER: {
 				description: m.paperTypeIntroductionPaperDescription,
@@ -41,7 +41,7 @@
 
 	// The caller's own papers in this conference
 	const paperQueryData = $derived(
-		await client.liveQuery.papers({
+		await client.subscribe.papers({
 			__args: {
 				where: {
 					author: { id: { eq: currentUser.sub } },
@@ -59,7 +59,7 @@
 	);
 </script>
 
-{#snippet PaperTypeBlock(paperType: PapertypeEnum, description: string, href: ResolvedPathname)}
+{#snippet PaperTypeBlock(paperType: PaperTypeEnum, description: string, href: ResolvedPathname)}
 	<div
 		class="card w-full bg-base-100 border border-base-content/10 rounded-box flex flex-col items-start p-5 gap-3 transition-colors hover:border-primary/40"
 	>

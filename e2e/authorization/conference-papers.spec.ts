@@ -11,6 +11,7 @@ import {
 	E2E_PAPERS_UNRELEASED_PAPER_ID,
 	E2E_PAPERS_VERSION_IDS
 } from '../seed/conferencePapers';
+import { codeOf } from '../support/errors';
 
 // The paper hub's "conference papers": everybody with a seat in a conference reads every paper
 // handed in there, as it stands - the latest submitted version, and nothing around it. Drafts,
@@ -20,7 +21,7 @@ import {
 
 type GraphQLResult = {
 	data?: Record<string, unknown> | null;
-	errors?: { message: string; path?: (string | number)[]; extensions?: { code?: string } }[];
+	errors?: { message: string; path?: (string | number)[]; extensions?: object }[];
 };
 
 async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
@@ -32,22 +33,18 @@ async function gql(page: Page, query: string, variables: Record<string, unknown>
 }
 
 type ListedPaper = { id: string; versions: { id: string }[] };
-type PaperGroups = { agendaItems: { papers: ListedPaper[] }[] }[];
 
 /** The papers the conference view lists for the caller, with the versions each comes with. */
 async function conferencePapers(page: Page, conferenceId = E2E_PAPERS_CONFERENCE_ID) {
 	const result = await gql(
 		page,
 		`query ($c: ID!) {
-			findPapersGroupedByCommittee(conferenceId: $c) {
-				agendaItems { papers { id type firstSubmittedAt versions { id } } }
-			}
+			findAgendaItemPapers(conferenceId: $c) { id type firstSubmittedAt versions { id } }
 		}`,
 		{ c: conferenceId }
 	);
 	expect(result.errors, JSON.stringify(result)).toBeUndefined();
-	const groups = result.data?.findPapersGroupedByCommittee as PaperGroups;
-	return groups.flatMap((group) => group.agendaItems.flatMap((item) => item.papers));
+	return result.data?.findAgendaItemPapers as ListedPaper[];
 }
 
 /** The paper as the read-only view asks for it; null when the caller may not read it. */
@@ -147,7 +144,7 @@ test('a reader of the conference papers gets neither earlier versions, reviews n
 	const accepted = await gql(
 		page,
 		`query ($c: ID!) {
-			papers(where: { conference: { id: { eq: $c } }, status: ACCEPTED }) { id }
+			papers(where: { conference: { id: { eq: $c } }, status: { eq: ACCEPTED } }) { id }
 		}`,
 		{ c: E2E_PAPERS_CONFERENCE_ID }
 	);
@@ -233,10 +230,10 @@ test('somebody outside the conference reads none of its papers', async ({ page }
 
 	const list = await gql(
 		page,
-		`query ($c: ID!) { findPapersGroupedByCommittee(conferenceId: $c) { agendaItems { papers { id } } } }`,
+		`query ($c: ID!) { findAgendaItemPapers(conferenceId: $c) { id } }`,
 		{ c: E2E_PAPERS_CONFERENCE_ID }
 	);
-	expect(list.errors?.[0]?.extensions?.code, JSON.stringify(list)).toBe('FORBIDDEN');
+	expect(codeOf(list), JSON.stringify(list)).toBe('FORBIDDEN');
 	expect(await viewedPaper(page, E2E_PAPERS_SUBMITTED_PAPER_ID)).toBeNull();
 
 	const papers = await gql(

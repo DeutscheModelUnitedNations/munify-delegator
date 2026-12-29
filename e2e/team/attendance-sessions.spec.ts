@@ -7,6 +7,7 @@ import {
 	E2E_ATTENDANCE_CONFERENCE_ID,
 	E2E_ATTENDANCE_ENDED_SESSION
 } from '../seed/attendance';
+import { codeOf } from '../support/errors';
 
 // The specs start, end and reopen sessions, so they run in order. The fixture
 // (e2e/seed/attendance.ts) is reset on every run to the ended session "Eröffnung" with Ada's scan.
@@ -27,7 +28,7 @@ const TRIAL_RUN = 'Probelauf';
 
 interface GraphQLResponse<T> {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 }
 
 async function graphql<T = unknown>(
@@ -152,7 +153,7 @@ test('refuses renaming a session to a name another session has', async ({ page }
 		`,
 		{ id: trialRun.id, occasion: ENDED.occasion.toLowerCase() }
 	);
-	expect(errors?.[0]?.extensions?.code).toBe('CONFLICT');
+	expect(codeOf({ errors })).toBe('CONFLICT');
 	expect((await sessions(page))[TRIAL_RUN]?.occasion).toBe(TRIAL_RUN);
 });
 
@@ -187,7 +188,7 @@ test('reopens an ended session, which keeps its scans', async ({ page }) => {
 			sessionId: ENDED.id
 		}
 	);
-	expect(errors?.[0]?.extensions?.code).toBe('ALREADY_SCANNED');
+	expect(codeOf({ errors })).toBe('ALREADY_SCANNED');
 });
 
 test('lists the people of a session, finds them by name and takes a scan back', async ({

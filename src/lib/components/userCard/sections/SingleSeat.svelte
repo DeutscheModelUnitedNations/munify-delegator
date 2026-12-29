@@ -12,7 +12,7 @@
 	let { singleParticipantId }: Props = $props();
 
 	const participant = $derived(
-		await client.liveQuery.singleParticipant({
+		await client.subscribe.singleParticipant({
 			__args: { id: singleParticipantId },
 			id: true,
 			assignedRole: { id: true, name: true, icon: true }

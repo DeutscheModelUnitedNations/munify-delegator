@@ -1,5 +1,6 @@
+import { allowed } from '#api/services/authHelper/utils';
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	caredForVia,
 	hop,
@@ -12,15 +13,15 @@ import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { assertCanManageSurveyQuestion } from '#api/handlers/surveyQuestion/surveyQuestionPermissions';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 
 /** The abilities of survey answers. Answers are given through `upsertSurveyAnswer`. */
 export function registerSurveyAnswerAbilities() {
-	abilityBuilder.surveyAnswer.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.surveyAnswer.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Everybody reads their own answers, and changes or withdraws them until the question's deadline.
-	abilityBuilder.surveyAnswer.allow('read').when(liveWhere(isOwnParticipation));
-	abilityBuilder.surveyAnswer.allow(['update', 'delete']).when(
+	abilities.surveyAnswer.allow('read').when(liveWhere(isOwnParticipation));
+	abilities.surveyAnswer.allow(['update', 'delete']).when(
 		liveWhere((args) =>
 			hop(isOwnParticipation(args), (own) => ({
 				...own,
@@ -31,7 +32,7 @@ export function registerSurveyAnswerAbilities() {
 
 	// Participant care (project management and participant care) reads, updates and deletes the
 	// answers to its conference's questions.
-	abilityBuilder.surveyAnswer
+	abilities.surveyAnswer
 		.allow(['read', 'update', 'delete'])
 		.when(liveWhere((args) => caredForVia(args, 'question')));
 }
@@ -44,8 +45,7 @@ export function registerSurveyAnswerAbilities() {
 async function readableOption({ ctx, optionId }: { ctx: ApiContext; optionId: string }) {
 	return db.query.surveyOption
 		.findFirst({
-			...(await ctx.abilities.surveyOption.filter('read')).merge({ where: { id: optionId } }).query
-				.single,
+			where: await allowed({ ctx, table: 'surveyOption', action: 'read', where: { id: optionId } }),
 			columns: { id: true, questionId: true, upperLimit: true },
 			with: { question: { columns: { conferenceId: true, deadline: true } } }
 		})
@@ -106,9 +106,12 @@ export async function assertCanDeleteSurveyAnswer({
 }) {
 	const subject = userId ?? ctx.mustBeLoggedIn().sub;
 	const answer = await db.query.surveyAnswer.findFirst({
-		...(await ctx.abilities.surveyAnswer.filter('delete')).merge({
+		where: await allowed({
+			ctx,
+			table: 'surveyAnswer',
+			action: 'delete',
 			where: { questionId, participant: { userId: subject } }
-		}).query.single,
+		}),
 		columns: { id: true, questionId: true }
 	});
 	if (!answer) throw apiError({ code: 'NOT_FOUND', message: m.deleteNotFoundOrForbidden() });

@@ -9,7 +9,7 @@ import { client } from '#lib/api/rumbleClient/client';
 
 /** The committees and their agenda items, in the order the team created them. Live. */
 export function fetchPaperHubCommittees(conferenceId: string) {
-	return client.liveQuery.committees({
+	return client.subscribe.committees({
 		__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { createdAt: 'asc' } },
 		name: true,
 		abbreviation: true,

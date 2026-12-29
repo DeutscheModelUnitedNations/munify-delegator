@@ -1,10 +1,10 @@
-import type { PapernoreviewreasonEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
+import type { PaperNoReviewReasonEnum, PaperTypeEnum } from '#lib/api/rumbleClient/client';
 import { needsNewPaper } from '#lib/helpers/noReviewReasons';
 
 interface ReviewFacts {
 	createdAt: string | Date;
 	statusAfter?: string | null;
-	noReviewReason?: PapernoreviewreasonEnum | null;
+	noReviewReason?: PaperNoReviewReasonEnum | null;
 	duplicateOfPaperId?: string | null;
 }
 
@@ -28,8 +28,8 @@ export function newPaperPath({
 	reason,
 	type
 }: {
-	reason: PapernoreviewreasonEnum;
-	type: PapertypeEnum;
+	reason: PaperNoReviewReasonEnum;
+	type: PaperTypeEnum;
 }) {
 	if (!needsNewPaper(reason)) return undefined;
 	if (reason === 'WRONG_PAPER_TYPE') return 'paperhub';

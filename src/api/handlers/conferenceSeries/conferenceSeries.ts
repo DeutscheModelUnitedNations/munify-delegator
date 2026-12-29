@@ -1,7 +1,5 @@
-import { db } from '#api/db/db';
-import { object, schemaBuilder, type ApiContext } from '#api/rumble';
-import { assertFindFirstExists } from '@m1212e/rumble';
-import { conferenceSeriesPubsub } from '#api/pubsub';
+import { validated } from '#api/services/argSchemas';
+import { mutationField, liveQueryField, implementObject } from '#api/rumble';
 import {
 	assertCanManageConferenceSeries,
 	registerConferenceSeriesAbilities
@@ -15,82 +13,64 @@ import {
 
 registerConferenceSeriesAbilities();
 
-const ConferenceSeriesRef = object({ table: 'conferenceSeries' });
+const ConferenceSeriesRef = implementObject({
+	table: 'conferenceSeries',
+	refName: 'ConferenceSeries'
+});
 
-async function readableSeries({ ctx, id }: { ctx: ApiContext; id: string }) {
-	return (await ctx.abilities.conferenceSeries.filter('read')).merge({ where: { id } }).query
-		.single;
-}
+liveQueryField(['conferenceSeries'])('conferenceSeriesList', {
+	description:
+		'The conference series (MUN-SH, MUNBW) by name: guide pages shared beyond one conference reach the conferences of a series.',
+	type: [ConferenceSeriesRef],
+	resolve: async ({ context: ctx }) =>
+		ctx.guarded.conferenceSeries.findMany({
+			orderBy: { name: 'asc' }
+		})
+});
 
-type Subscriptions = Parameters<typeof conferenceSeriesPubsub.registerOnInstance>[0]['instance'];
-
-function listenToSeries(instance: Subscriptions) {
-	for (const action of ['created', 'removed', 'updated'] as const) {
-		conferenceSeriesPubsub.registerOnInstance({ instance, action });
+mutationField('createConferenceSeries', {
+	description: 'Adds a conference series. System admins only (FORBIDDEN otherwise).',
+	type: ConferenceSeriesRef,
+	args: { name: 'String', abbreviation: 'String' },
+	resolve: async ({ args: sent, context: ctx }) => {
+		const args = validated({
+			args: sent,
+			each: { name: seriesNameSchema, abbreviation: seriesNameSchema }
+		});
+		assertCanManageConferenceSeries(ctx);
+		const id = await createConferenceSeries(args);
+		return id;
 	}
-}
+});
 
-schemaBuilder.queryFields((t) => ({
-	conferenceSeriesList: t.drizzleField({
-		description:
-			'The conference series (MUN-SH, MUNBW) by name: guide pages shared beyond one conference reach the conferences of a series.',
-		type: [ConferenceSeriesRef],
-		smartSubscription: true,
-		subscribe: listenToSeries,
-		resolve: async (query, _root, _args, ctx) =>
-			db.query.conferenceSeries.findMany(
-				query({
-					...(await ctx.abilities.conferenceSeries.filter('read')).query.many,
-					orderBy: { name: 'asc' }
-				})
-			)
-	})
-}));
+mutationField('updateConferenceSeries', {
+	description:
+		'Renames a conference series; left out keeps a field. System admins only (FORBIDDEN otherwise).',
+	type: ConferenceSeriesRef,
+	args: {
+		id: 'ID',
+		name: { type: 'String', nullable: true },
+		abbreviation: { type: 'String', nullable: true }
+	},
+	resolve: async ({ args: sent, context: ctx }) => {
+		const args = validated({
+			args: sent,
+			each: { name: seriesNameSchema.nullish(), abbreviation: seriesNameSchema.nullish() }
+		});
+		assertCanManageConferenceSeries(ctx);
+		await updateConferenceSeries(args);
+		return args.id;
+	}
+});
 
-schemaBuilder.mutationFields((t) => ({
-	createConferenceSeries: t.drizzleField({
-		description: 'Adds a conference series. System admins only (FORBIDDEN otherwise).',
-		type: ConferenceSeriesRef,
-		args: {
-			name: t.arg.string({ required: true }).validate(seriesNameSchema),
-			abbreviation: t.arg.string({ required: true }).validate(seriesNameSchema)
-		},
-		resolve: async (query, _root, args, ctx) => {
-			assertCanManageConferenceSeries(ctx);
-			const id = await createConferenceSeries(args);
-			return db.query.conferenceSeries
-				.findFirst(query(await readableSeries({ ctx, id })))
-				.then(assertFindFirstExists);
-		}
-	}),
-
-	updateConferenceSeries: t.drizzleField({
-		description:
-			'Renames a conference series; left out keeps a field. System admins only (FORBIDDEN otherwise).',
-		type: ConferenceSeriesRef,
-		args: {
-			id: t.arg.id({ required: true }),
-			name: t.arg.string().validate(seriesNameSchema.nullish()),
-			abbreviation: t.arg.string().validate(seriesNameSchema.nullish())
-		},
-		resolve: async (query, _root, args, ctx) => {
-			assertCanManageConferenceSeries(ctx);
-			await updateConferenceSeries(args);
-			return db.query.conferenceSeries
-				.findFirst(query(await readableSeries({ ctx, id: args.id })))
-				.then(assertFindFirstExists);
-		}
-	}),
-
-	deleteConferenceSeries: t.field({
-		description:
-			'Deletes a conference series no conference and no guide page belongs to (CONFLICT otherwise). System admins only (FORBIDDEN otherwise).',
-		type: 'Boolean',
-		args: { id: t.arg.id({ required: true }) },
-		resolve: async (_root, args, ctx) => {
-			assertCanManageConferenceSeries(ctx);
-			await deleteConferenceSeries(args.id);
-			return true;
-		}
-	})
-}));
+mutationField('deleteConferenceSeries', {
+	description:
+		'Deletes a conference series no conference and no guide page belongs to (CONFLICT otherwise). System admins only (FORBIDDEN otherwise).',
+	type: 'Boolean',
+	args: { id: 'ID' },
+	resolve: async ({ args, context: ctx }) => {
+		assertCanManageConferenceSeries(ctx);
+		await deleteConferenceSeries(args.id);
+		return true;
+	}
+});

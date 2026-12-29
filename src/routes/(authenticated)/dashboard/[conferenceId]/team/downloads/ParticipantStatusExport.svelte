@@ -36,7 +36,7 @@
 			__args: {
 				where: {
 					conferenceId: { eq: conferenceId },
-					assignedRole: { kind: 'NATION' }
+					assignedRole: { kind: { eq: 'NATION' } }
 				}
 			},
 			id: true,
@@ -55,7 +55,7 @@
 			__args: {
 				where: {
 					conferenceId: { eq: conferenceId },
-					assignedRole: { kind: 'NON_STATE_ACTOR' }
+					assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } }
 				}
 			},
 			id: true,

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const liveQuery = vi.hoisted(() => ({
+const subscribe = vi.hoisted(() => ({
 	delegationMembers: vi.fn(),
 	singleParticipants: vi.fn(),
 	conferenceSupervisors: vi.fn(),
 	teamMembers: vi.fn()
 }));
-vi.mock('#lib/api/rumbleClient/client', () => ({ client: { liveQuery } }));
+vi.mock('#lib/api/rumbleClient/client', () => ({ client: { subscribe } }));
 
 const { fetchMyParticipations } = await import('./myParticipations');
 
@@ -20,20 +20,20 @@ const supervisor = { conference: { id: 'c2' } };
 const teamMember = { conferenceId: 'c3', role: 'MEMBER' };
 
 beforeEach(() => {
-	liveQuery.delegationMembers.mockResolvedValue([delegationMember]);
-	liveQuery.singleParticipants.mockResolvedValue([]);
-	liveQuery.conferenceSupervisors.mockResolvedValue([supervisor]);
-	liveQuery.teamMembers.mockResolvedValue([teamMember]);
+	subscribe.delegationMembers.mockResolvedValue([delegationMember]);
+	subscribe.singleParticipants.mockResolvedValue([]);
+	subscribe.conferenceSupervisors.mockResolvedValue([supervisor]);
+	subscribe.teamMembers.mockResolvedValue([teamMember]);
 });
 
 describe('fetchMyParticipations', () => {
 	it('filters registrations by the participant row, not the user relation', async () => {
 		await fetchMyParticipations('u1');
 		const where = { participant: { userId: { eq: 'u1' } } };
-		expect(liveQuery.delegationMembers.mock.calls[0][0].__args.where).toEqual(where);
-		expect(liveQuery.singleParticipants.mock.calls[0][0].__args.where).toEqual(where);
-		expect(liveQuery.conferenceSupervisors.mock.calls[0][0].__args.where).toEqual(where);
-		expect(liveQuery.teamMembers.mock.calls[0][0].__args.where).toEqual({
+		expect(subscribe.delegationMembers.mock.calls[0][0].__args.where).toEqual(where);
+		expect(subscribe.singleParticipants.mock.calls[0][0].__args.where).toEqual(where);
+		expect(subscribe.conferenceSupervisors.mock.calls[0][0].__args.where).toEqual(where);
+		expect(subscribe.teamMembers.mock.calls[0][0].__args.where).toEqual({
 			userId: { eq: 'u1' }
 		});
 	});

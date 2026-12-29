@@ -1,7 +1,7 @@
+import { instanceSignals } from '#api/instanceSignals';
 import { db, schema } from '#api/db/db';
 import { eq } from 'drizzle-orm';
 import { instanceLinkPubsub } from '#api/pubsub';
-import { instanceSignals } from '#api/rumble';
 import { logger } from '#lib/logger';
 import { isShuttingDown } from '#api/services/shutdown';
 import { createChaseClient, type ChaseClient } from './chaseRemote';
@@ -159,7 +159,7 @@ function watchLink({
 	let unwatchConferences: (() => void) | undefined;
 	const watchConferences = () => {
 		unwatchConferences?.();
-		const conferences = handled(remote.liveQuery.conferences({ id: true }), failed);
+		const conferences = handled(remote.subscribe.conferences({ id: true }), failed);
 		unwatchConferences = conferences.subscribe((list) => {
 			if (!list || isStopped()) return;
 			const current = new Set(Array.from(list).map((conference) => conference.id));

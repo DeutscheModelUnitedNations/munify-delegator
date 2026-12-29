@@ -36,12 +36,12 @@
 	// `$derived` that queried it would make every live update issue the query again.
 	const registration = $derived(
 		delegationMemberId
-			? await client.liveQuery.delegationMember({
+			? await client.subscribe.delegationMember({
 					__args: { id: delegationMemberId },
 					supervisors: supervisorSelection
 				})
 			: singleParticipantId
-				? await client.liveQuery.singleParticipant({
+				? await client.subscribe.singleParticipant({
 						__args: { id: singleParticipantId },
 						supervisors: supervisorSelection
 					})

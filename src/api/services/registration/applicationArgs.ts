@@ -1,4 +1,3 @@
-import type { schemaBuilder } from '#api/rumble';
 import type { SchoolChoice } from '#api/handlers/school/schoolService';
 import { applicationFormSchema } from '#lib/schemata/applicationForm';
 
@@ -13,22 +12,26 @@ export type ApplicationArgs = SchoolChoice & {
 	experience?: string | null;
 };
 
-type ArgBuilder = Pick<
-	PothosSchemaTypes.InputFieldBuilder<(typeof schemaBuilder)['$inferSchemaTypes'], 'Arg'>,
-	'id' | 'string'
->;
-
-/** The GraphQL arguments of `ApplicationArgs` but the conference, validated like the form. */
-export const applicationArgs = (arg: ArgBuilder) => ({
-	schoolId: arg.id({
+/** The GraphQL arguments of `ApplicationArgs` but the conference. */
+export const applicationArgs = {
+	schoolId: {
+		type: 'ID',
+		nullable: true,
 		description: "An existing school as the applicant's own; leave out to name one by `schoolName`."
-	}),
-	schoolName: arg
-		.string({
-			description:
-				'The name of a school to find (ignoring case and spacing) or create. Neither school argument means no school.'
-		})
-		.validate(applicationFormSchema.shape.schoolName),
-	motivation: arg.string().validate(applicationFormSchema.shape.motivation),
-	experience: arg.string().validate(applicationFormSchema.shape.experience)
-});
+	},
+	schoolName: {
+		type: 'String',
+		nullable: true,
+		description:
+			'The name of a school to find (ignoring case and spacing) or create. Neither school argument means no school.'
+	},
+	motivation: { type: 'String', nullable: true },
+	experience: { type: 'String', nullable: true }
+} as const;
+
+/** What they have to fit, like the form. */
+export const applicationArgSchemas = {
+	schoolName: applicationFormSchema.shape.schoolName,
+	motivation: applicationFormSchema.shape.motivation,
+	experience: applicationFormSchema.shape.experience
+};

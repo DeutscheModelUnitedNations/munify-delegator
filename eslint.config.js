@@ -29,9 +29,7 @@ export default ts.config(
 		languageOptions: {
 			globals: {
 				...globals.browser,
-				...globals.node,
-				// Pothos declares its types in a global namespace
-				PothosSchemaTypes: 'readonly'
+				...globals.node
 			}
 		}
 	},

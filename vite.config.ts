@@ -32,7 +32,7 @@ function reachesFile(modules: EnvironmentModuleNode[], file: string) {
  * creates, once, at module init. Re-running only an edited handler would register it a second
  * time on a builder that has already been built, which rumble rejects. So when a change reaches
  * `src/api/handlers/register.ts` through its importers, `src/api/rumble.ts` is invalidated with it:
- * every importer of rumble (all handlers, `register.ts`, `yoga.ts`) then re-runs against a fresh
+ * every importer of rumble (all handlers, `register.ts`) then re-runs against a fresh
  * builder. rumble.ts used to get this by importing `register.ts` itself in dev, which made every
  * handler part of an import cycle.
  */
@@ -100,8 +100,27 @@ function debugIds(): Plugin[] {
 	}).map((plugin) => ({ ...plugin, apply: 'build' }) as Plugin);
 }
 
+/**
+ * `vite preview` gzips what is longer than 1 KiB and holds it back until there is more of it. A live
+ * query whose first answer is that long then shows no change at all, so event streams go out as they
+ * are.
+ */
+function uncompressedEventStreams(): Plugin {
+	return {
+		name: 'uncompressed-event-streams',
+		configurePreviewServer({ middlewares }) {
+			middlewares.use((request, _response, next) => {
+				if (request.headers.accept?.includes('text/event-stream'))
+					delete request.headers['accept-encoding'];
+				next();
+			});
+		}
+	};
+}
+
 export default defineConfig({
 	plugins: [
+		uncompressedEventStreams(),
 		debugIds(),
 		externalOpenTelemetryApi(),
 		sentrySvelteKit({

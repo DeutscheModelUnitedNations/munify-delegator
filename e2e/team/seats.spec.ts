@@ -10,6 +10,7 @@ import {
 	E2E_SEATS_ROME_SCHOOL,
 	E2E_SEATS_WAITING
 } from '../seed/seats';
+import { codeOf } from '../support/errors';
 
 // The switch specs move delegates, so the specs run in order. The fixture (e2e/seed/seats.ts) is
 // reset on every run; within a run, later specs only rely on Carla and Dora staying in France.
@@ -20,7 +21,7 @@ const { anna, bert, carla, dora } = E2E_SEATS_DELEGATES;
 
 interface GraphQLResponse<T> {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 }
 
 async function graphql<T = unknown>(
@@ -186,7 +187,7 @@ test('a delegate moves into a free seat of a role without a delegation, a taken 
 		targetRoleId: await nationRoleId(page, 'deu'),
 		targetCommitteeId: E2E_SEATS_GV_ID
 	});
-	expect(errors?.[0].extensions?.code).toBe('CONFLICT');
+	expect(codeOf({ errors })).toBe('CONFLICT');
 	expect(await seats(page)).toMatchObject({
 		[bert.id]: 'ita STGV head',
 		[anna.id]: 'deu STGV head'

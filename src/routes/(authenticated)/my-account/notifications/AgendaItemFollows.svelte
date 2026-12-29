@@ -20,7 +20,7 @@
 
 	const [items, storedWebhooks] = $derived(
 		await Promise.all([
-			client.liveQuery.myFollowableAgendaItems({
+			client.subscribe.myFollowableAgendaItems({
 				__args: { conferenceId },
 				title: true,
 				committeeId: true,
@@ -33,7 +33,7 @@
 				digest: true,
 				webhookId: true
 			}),
-			client.liveQuery.myNotificationWebhooks({ name: true, disabledAt: true })
+			client.subscribe.myNotificationWebhooks({ name: true, disabledAt: true })
 		])
 	);
 

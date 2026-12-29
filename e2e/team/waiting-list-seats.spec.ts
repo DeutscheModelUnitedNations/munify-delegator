@@ -8,6 +8,7 @@ import {
 	E2E_WAITING_SEATS_PRESS_ROLE_ID,
 	E2E_WAITING_SEATS_SCHOOL
 } from '../seed/waitingListSeats';
+import { codeOf } from '../support/errors';
 
 // Rejected applicants keep their registration and may join the waiting list; participant care
 // seats them from there into a custom role. The fixture (e2e/seed/waitingListSeats.ts) is reset
@@ -18,7 +19,7 @@ const { rejectedSingle, rejectedDelegate, roleHolder } = E2E_WAITING_SEATS_PEOPL
 
 interface GraphQLResponse<T> {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 }
 
 async function graphql<T = unknown>(page: Page, query: string): Promise<GraphQLResponse<T>> {
@@ -83,5 +84,5 @@ test('a rejected delegate is seated as a single participant', async ({ page }) =
 
 test('somebody holding a role is not seated again', async ({ page }) => {
 	const res = await seat(page, roleHolder.id);
-	expect(res.errors?.[0]?.extensions?.code, JSON.stringify(res)).toBe('CONFLICT');
+	expect(codeOf(res), JSON.stringify(res)).toBe('CONFLICT');
 });

@@ -22,20 +22,20 @@
 	let limit = $state(PAGE);
 
 	const where = $derived({
-		result: 'RECEIVED' as const,
+		result: { eq: 'RECEIVED' as const },
 		paymentTransaction: { conference: { id: { eq: conferenceId } } }
 	});
 
 	const [transfers, count] = $derived(
 		await Promise.all([
-			client.liveQuery.bankTransfers({
+			client.subscribe.bankTransfers({
 				__args: { where, orderBy: { bookedAt: 'desc' }, limit },
 				externalId: true,
 				amount: true,
 				bookedAt: true,
 				paymentTransactionId: true
 			}),
-			client.liveQuery.bankTransfersCount({ __args: { where } })
+			client.query.bankTransfersCount({ __args: { where } })
 		])
 	);
 
@@ -45,7 +45,7 @@
 	const users = $derived(
 		paymentIds.length === 0
 			? []
-			: await client.liveQuery.users({
+			: await client.subscribe.users({
 					__args: {
 						where: {
 							paymentTransactionsReferences: { paymentTransaction: { id: { in: paymentIds } } }

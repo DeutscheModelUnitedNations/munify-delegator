@@ -1,5 +1,5 @@
+import { type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import type { ApiContext } from '#api/rumble';
 import { apiError } from '#api/services/errors';
 import { assertOwnScannerAccesses } from '#api/handlers/scannerAccess/scannerAccessPermissions';
 import { m } from '#lib/paraglide/messages';

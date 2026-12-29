@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { GraphQLError } from 'graphql';
+import { RumbleError } from '@m1212e/rumble';
 import { logger } from '#lib/logger';
 import type { GuideDocument } from '#lib/guide/document';
 import { publishedCommitteeText, renderCommitteeText } from './committeeText';
@@ -109,7 +109,7 @@ describe('renderCommitteeText', () => {
 		compileTypst.mockRejectedValue(new Error('unknown variable'));
 		const warn = vi.spyOn(logger, 'warn');
 		const error = await renderCommitteeText(page).catch((e: unknown) => e);
-		expect(error).toBeInstanceOf(GraphQLError);
+		expect(error).toBeInstanceOf(RumbleError);
 		expect(error).toMatchObject({ extensions: { code: 'INVALID_INPUT' } });
 		expect(warn).toHaveBeenCalledWith('Rendering a committee text failed', {
 			pageId: 'p1',

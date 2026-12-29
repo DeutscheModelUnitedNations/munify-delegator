@@ -235,10 +235,10 @@ export async function fetchApplication({
 	id: string;
 }) {
 	return kind === 'single'
-		? { kind, single: await client.liveQuery.singleParticipant({ __args: { id }, ...singleCard }) }
+		? { kind, single: await client.subscribe.singleParticipant({ __args: { id }, ...singleCard }) }
 		: {
 				kind,
-				delegation: await client.liveQuery.delegation({ __args: { id }, ...delegationCard })
+				delegation: await client.subscribe.delegation({ __args: { id }, ...delegationCard })
 			};
 }
 

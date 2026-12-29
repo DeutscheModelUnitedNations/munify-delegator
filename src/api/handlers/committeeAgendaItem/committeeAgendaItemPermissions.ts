@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	isTeamMemberOfConference,
 	linkedChase,
@@ -13,11 +13,11 @@ import {
 import type { TeamPermission } from '#lib/helpers/teamRoles';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { assertAllowed } from '#api/services/authHelper/utils';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 
 export function registerCommitteeAgendaItemAbilities() {
 	// The linked CHASE mirrors it (`docs/plans/chase-link.md`), with only these columns.
-	abilityBuilder.committeeAgendaItem.allow('read').when(
+	abilities.committeeAgendaItem.allow('read').when(
 		linkedChase({
 			where: { committee: { conference: MIRRORED_CONFERENCE } },
 			columns: { id: true, title: true, committeeId: true }
@@ -26,14 +26,14 @@ export function registerCommitteeAgendaItemAbilities() {
 
 	// Anyone who may read the conference (`readableConference`) reads its committees' agenda items:
 	// they are part of the seat overview.
-	abilityBuilder.committeeAgendaItem
+	abilities.committeeAgendaItem
 		.allow('read')
 		.when(liveWhere((args) => ({ committee: readableConferenceRows(args) })));
-	abilityBuilder.committeeAgendaItem.allow(['update', 'delete']).when(systemAdmin);
+	abilities.committeeAgendaItem.allow(['update', 'delete']).when(systemAdmin);
 
 	// Seat planning (project management and content lead) updates and deletes the agenda items of its
 	// conference's committees.
-	abilityBuilder.committeeAgendaItem.allow(['update', 'delete']).when(
+	abilities.committeeAgendaItem.allow(['update', 'delete']).when(
 		liveWhere((args) => {
 			const committee = isTeamMemberOfConference({ ...args, roles: SEAT_PLANNING_ROLES });
 			return hop(committee, (committee) => ({ committee }));

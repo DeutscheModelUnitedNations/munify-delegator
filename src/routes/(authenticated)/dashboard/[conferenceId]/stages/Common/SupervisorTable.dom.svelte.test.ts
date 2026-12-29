@@ -17,7 +17,7 @@ const api = vi.hoisted(() => {
 	return {
 		resolvePreview: (preview: unknown) => resolvePreview(preview),
 		client: {
-			liveQuery: {
+			subscribe: {
 				delegationMember: vi.fn(async () => ({ supervisors: [] }))
 			},
 			query: {

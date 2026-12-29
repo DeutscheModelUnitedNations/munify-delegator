@@ -36,7 +36,7 @@
 	// What the reader may not see comes back empty.
 	const [user, me] = $derived(
 		await Promise.all([
-			client.liveQuery.user({
+			client.subscribe.user({
 				__args: { id: userId },
 				givenName: true,
 				familyName: true,

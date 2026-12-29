@@ -6,7 +6,7 @@
 	let { paperId }: { paperId: string } = $props();
 
 	const paper = $derived(
-		await client.liveQuery.paper({ __args: { id: paperId }, authorConferenceNumber: true })
+		await client.subscribe.paper({ __args: { id: paperId }, authorConferenceNumber: true })
 	);
 	const number = $derived(paper?.authorConferenceNumber ?? null);
 </script>

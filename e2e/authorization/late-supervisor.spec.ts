@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { loginAs, makeTestUser, SUPERVISOR_AGE } from '../support/auth';
 import { E2E_LATE_SUPERVISOR_CONFERENCE_ID, E2E_OVER_CONFERENCE_ID } from '../seed/lateSupervisor';
+import { codeOf } from '../support/errors';
 
 // Supervisors send no application and take no seat, so the registration window does not bind them:
 // they sign themselves up at any point until the conference is over. The supervisor page stays
@@ -11,7 +12,7 @@ type GraphQLResult = {
 		createConferenceSupervisor?: { id: string } | null;
 		supervisorSignupOpen?: boolean | null;
 	} | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function signUpAsSupervisor(page: Page, conferenceId: string) {
@@ -46,7 +47,7 @@ test('a supervisor signs up after registration has closed', async ({ page }) => 
 test('nobody signs up as supervisor once the conference is over', async ({ page }) => {
 	await loginAs(page, makeTestUser('over-supervisor', SUPERVISOR_AGE));
 	const result = await signUpAsSupervisor(page, E2E_OVER_CONFERENCE_ID);
-	expect(result.errors?.[0]?.extensions?.code, JSON.stringify(result)).toBe('CONFLICT');
+	expect(codeOf(result), JSON.stringify(result)).toBe('CONFLICT');
 	expect(result.errors?.[0]?.message).toMatch(/conference is over/);
 	expect(result.data?.createConferenceSupervisor ?? null).toBeNull();
 });
