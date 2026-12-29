@@ -8,7 +8,11 @@ vi.mock('$app/env/public', () => ({
 }));
 
 /** The delegation's members as the transaction reads them, and what it wrote. */
-const state = vi.hoisted(() => ({ members: [] as { user: Record<string, unknown> }[] }));
+const state = vi.hoisted(() => ({
+	members: [] as { user: Record<string, unknown> }[],
+	/** Who of them waits on the waiting list. */
+	waiting: [] as { id: string; user: { givenName: string; familyName: string } }[]
+}));
 const written = vi.hoisted(() => vi.fn());
 
 vi.mock('#api/db/db', () => {
@@ -34,6 +38,9 @@ vi.mock('#api/db/db', () => {
 						},
 						members: state.members
 					})
+			},
+			waitingListEntry: {
+				findMany: () => Promise.resolve(state.waiting)
 			}
 		}
 	};
@@ -96,6 +103,7 @@ const delegation: Parameters<typeof updateDelegationDetails>[0]['delegation'] = 
 		{ id: 'm2', isHeadDelegate: false, participant: { userId: 'grace' } }
 	],
 	conference: {
+		id: 'conference-1',
 		state: 'PARTICIPANT_REGISTRATION',
 		applicationDeadline: tomorrow,
 		registrationDeadlineGracePeriodMinutes: 0
@@ -110,7 +118,10 @@ const apply = (applied: boolean) =>
 	});
 
 describe('updateDelegationDetails applying', () => {
-	beforeEach(() => written.mockClear());
+	beforeEach(() => {
+		written.mockClear();
+		state.waiting = [];
+	});
 
 	test('sends the application when nothing is wrong with any member', async () => {
 		state.members = [{ user: complete('ada', 'Ada') }, { user: complete('grace', 'Grace') }];
@@ -142,6 +153,15 @@ describe('updateDelegationDetails applying', () => {
 			{ user: { ...complete('grace', 'Grace'), birthday: new Date('1990-03-01T00:00:00Z') } }
 		];
 		await expect(apply(true)).rejects.toMatchObject({ extensions: { code: 'CONFLICT' } });
+		expect(written).not.toHaveBeenCalled();
+	});
+
+	test('refuses while a member waits on the waiting list, naming them', async () => {
+		state.members = [{ user: complete('ada', 'Ada') }, { user: complete('grace', 'Grace') }];
+		state.waiting = [{ id: 'w1', user: { givenName: 'Grace', familyName: 'Lovelace' } }];
+		const refused = apply(true);
+		await expect(refused).rejects.toMatchObject({ extensions: { code: 'CONFLICT' } });
+		await expect(refused).rejects.toThrow(/Grace Lovelace/);
 		expect(written).not.toHaveBeenCalled();
 	});
 

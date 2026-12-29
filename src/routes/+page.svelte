@@ -48,6 +48,8 @@
 		id: true,
 		state: true,
 		applicationDeadline: true,
+		registrationDeadlineGracePeriodMinutes: true,
+		assignmentReleased: true,
 		location: true,
 		title: true,
 		totalSeats: true,

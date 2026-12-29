@@ -70,7 +70,11 @@
 							id: true
 						});
 				toast.promise(promise, genericPromiseToastMessages);
-				entryId = (await promise).id;
+				try {
+					entryId = (await promise).id;
+				} catch {
+					// the toast says why; rethrowing would toast it a second time through `onError`
+				}
 			}
 		}
 	);
@@ -82,8 +86,12 @@
 			client.mutate.deleteWaitingListEntry({ __args: { id: entryId } })
 		);
 		toast.promise(promise, genericPromiseToastMessages);
-		await promise;
-		entryId = undefined;
+		try {
+			await promise;
+			entryId = undefined;
+		} catch {
+			// the toast says why
+		}
 	}
 </script>
 

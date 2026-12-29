@@ -4,7 +4,8 @@ import {
 	acceptsSupervisorSignups,
 	applicationTextsComplete,
 	selectionInProgress,
-	technicalRegistrationDeadline
+	technicalRegistrationDeadline,
+	waitingListOpen
 } from './applicationReadiness';
 
 const applicationDeadline = new Date('2026-03-01T12:00:00Z');
@@ -70,6 +71,39 @@ describe('selectionInProgress', () => {
 		expect(
 			selectionInProgress({ conference: noGrace, now: Date.parse('2026-03-01T12:00:01Z') })
 		).toBe(true);
+	});
+});
+
+describe('waitingListOpen', () => {
+	test('opens once applications close, not while they are still taken', () => {
+		expect(waitingListOpen({ conference: open, now: Date.parse('2026-02-01T00:00:00Z') })).toBe(
+			false
+		);
+		// in the grace period: nobody may be on the list while they could still apply
+		expect(waitingListOpen({ conference: open, now: Date.parse('2026-03-01T12:15:00Z') })).toBe(
+			false
+		);
+		expect(waitingListOpen({ conference: open, now: Date.parse('2026-03-01T12:30:01Z') })).toBe(
+			true
+		);
+	});
+
+	test('stays open through the preparation, deadline or not', () => {
+		expect(
+			waitingListOpen({
+				conference: { ...open, state: 'PREPARATION' },
+				now: Date.parse('2026-02-01T00:00:00Z')
+			})
+		).toBe(true);
+	});
+
+	test.each(['PRE', 'ACTIVE', 'POST'] as const)('is closed in %s', (state) => {
+		expect(
+			waitingListOpen({
+				conference: { ...open, state },
+				now: Date.parse('2026-04-01T00:00:00Z')
+			})
+		).toBe(false);
 	});
 });
 

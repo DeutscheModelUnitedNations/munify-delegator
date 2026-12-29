@@ -31,15 +31,11 @@
 		await client.liveQuery.conference({
 			__args: { id: conferenceId },
 			state: true,
-			applicationDeadline: true
+			applicationDeadline: true,
+			registrationDeadlineGracePeriodMinutes: true
 		})
 	);
-	const status = $derived(
-		getRegistrationStatus({
-			conferenceState: conference.state,
-			applicationDeadline: new Date(conference.applicationDeadline)
-		})
-	);
+	const status = $derived(getRegistrationStatus({ conference }));
 
 	// Delegates and supervisors cannot also register as individuals.
 	let individualBlocked = $derived(

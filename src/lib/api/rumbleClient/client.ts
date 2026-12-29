@@ -9950,6 +9950,8 @@ export type UserreferenceinpaymenttransactionWhereInputArgument = {
 };
 		
 export type Waitinglistentry = {
+  applicationEvaluation: Float | null,
+  applicationReviewNote: String | null,
   assignedAt: DateTime | null,
   conference: (p?: {
     orderBy?: ConferenceOrderInputArgument | null | undefined,
@@ -9961,6 +9963,7 @@ export type Waitinglistentry = {
   hidden: Boolean,
   id: ID,
   motivation: String,
+  rejectedApplication: Boolean,
   requests: String | null,
   school: (p?: {
     orderBy?: SchoolOrderInputArgument | null | undefined,

@@ -326,7 +326,8 @@ export const devAccounts = [
 	{
 		sub: 'dev-rejected-single',
 		label: '[Participant] Single not accepted',
-		description: 'Applied single participant that got no role',
+		description:
+			'Applied single participant that got no role; in Seed 5 also on the waiting list, first in line',
 		givenName: 'Rosa',
 		familyName: 'Ohnerolle',
 		roles: [],

@@ -19,7 +19,8 @@ describe('registrationConference', () => {
 		expect(mocks.conference).toHaveBeenCalledWith({
 			__args: { id: 'c1' },
 			state: true,
-			applicationDeadline: true
+			applicationDeadline: true,
+			registrationDeadlineGracePeriodMinutes: true
 		});
 	});
 

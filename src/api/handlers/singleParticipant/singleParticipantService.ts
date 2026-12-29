@@ -12,6 +12,7 @@ import {
 import { lockConference } from '#api/db/lockConference';
 import {
 	assertApplicationReady,
+	assertNotOnWaitingList,
 	assertNoApplicationBlockers,
 	assertRegistrationOpen,
 	singleParticipantApplicationPeople
@@ -103,7 +104,10 @@ export async function registerSingleParticipant({
 }) {
 	const existing = await ownRegistrationToEdit({ userId, conferenceId: args.conferenceId });
 	// Editing an existing registration is open in any stage; a new one only while applications are taken.
-	if (!existing) await assertRegistrationOpen(args.conferenceId);
+	if (!existing) {
+		await assertRegistrationOpen(args.conferenceId);
+		await assertNotOnWaitingList({ conferenceId: args.conferenceId, userIds: [userId] });
+	}
 	// The person's row, the registration and the role it applies for go in together, so a refused
 	// insert leaves none of them.
 	const rowId = await db.transaction(async (tx) => {
@@ -180,6 +184,7 @@ async function assertReadyToApply({
 			where: { id: update.id },
 			columns: { experience: true, motivation: true },
 			with: {
+				participant: { columns: { conferenceId: true, userId: true } },
 				appliedForRoles: { columns: { id: true } },
 				conference: {
 					columns: {
@@ -200,6 +205,13 @@ async function assertReadyToApply({
 	assertNoApplicationBlockers(
 		await singleParticipantApplicationPeople({ singleParticipantId: update.id, reader: tx })
 	);
+	if (participant.participant) {
+		await assertNotOnWaitingList({
+			conferenceId: participant.participant.conferenceId,
+			userIds: [participant.participant.userId],
+			reader: tx
+		});
+	}
 }
 
 /**

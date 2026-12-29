@@ -338,7 +338,7 @@ users:
       roles: []
   - sub: 'dev-rejected-single'
     label: '[Participant] Single not accepted'
-    description: 'Applied single participant that got no role'
+    description: 'Applied single participant that got no role; in Seed 5 also on the waiting list, first in line'
     claims:
       email: 'rejected-single@delegator.local'
       email_verified: true

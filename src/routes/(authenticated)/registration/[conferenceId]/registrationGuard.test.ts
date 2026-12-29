@@ -14,7 +14,7 @@ describe('registrationRedirect', () => {
 	});
 
 	test('sends everyone to the dashboard while registration is shut', () => {
-		const shut: RegistrationStatus[] = ['CLOSED', 'NOT_YET_OPEN', 'UNKNOWN'];
+		const shut: RegistrationStatus[] = ['CLOSED', 'NOT_YET_OPEN'];
 		for (const status of shut) {
 			expect(
 				registrationRedirect({ status, pathname: '/registration/c1', conferenceId: 'c1' })

@@ -12,7 +12,8 @@ export async function registrationConference(conferenceId: string) {
 		return await client.query.conference({
 			__args: { id: conferenceId },
 			state: true,
-			applicationDeadline: true
+			applicationDeadline: true,
+			registrationDeadlineGracePeriodMinutes: true
 		});
 	} catch (err) {
 		if (hasErrorCode({ err, code: 'NOT_FOUND' })) error(404, m.conferenceNotFound());

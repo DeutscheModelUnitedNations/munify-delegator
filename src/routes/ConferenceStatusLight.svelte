@@ -9,6 +9,8 @@
 			title: string;
 			state: ConferencestateEnum;
 			applicationDeadline: Date;
+			registrationDeadlineGracePeriodMinutes: number;
+			assignmentReleased: boolean;
 			totalSeats: number;
 			totalParticipants: number;
 			waitingListLength: number;
@@ -17,19 +19,17 @@
 
 	let { conference }: Props = $props();
 
-	let registrationStatus = $derived(
-		getRegistrationStatus({
-			conferenceState: conference.state,
-			applicationDeadline: new Date(conference.applicationDeadline)
-		})
-	);
+	let registrationStatus = $derived(getRegistrationStatus({ conference }));
 
+	// Until the assignment is released nobody holds a seat, so how long the list is says nothing yet.
 	let waitingListStatus = $derived(
-		getWaitingListStatus({
-			seats: conference.totalSeats,
-			participants: conference.totalParticipants,
-			listEntries: conference.waitingListLength
-		})
+		conference.assignmentReleased
+			? getWaitingListStatus({
+					seats: conference.totalSeats,
+					participants: conference.totalParticipants,
+					listEntries: conference.waitingListLength
+				})
+			: undefined
 	);
 </script>
 

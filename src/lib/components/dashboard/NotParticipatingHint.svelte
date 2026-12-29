@@ -16,8 +16,7 @@
 		{
 			WAITING_LIST: m.notParticipatingWaitingList,
 			NOT_YET_OPEN: m.notParticipatingRegistrationNotYetOpen,
-			CLOSED: m.notParticipatingRegistrationClosed,
-			UNKNOWN: m.notParticipatingRegistrationClosed
+			CLOSED: m.notParticipatingRegistrationClosed
 		}[status]()
 	);
 </script>

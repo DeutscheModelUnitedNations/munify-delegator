@@ -267,11 +267,11 @@ Was du hier änderst, gilt sofort. Teilnehmende sehen Rolle und Gremium aber ers
 
 ## Die Warteliste {#waiting-list}
 
-Auf die Warteliste tragen sich Personen selbst ein, wenn die Konferenz in der **Vorbereitung** ist ([so sieht es für sie aus](../participant/registration#the-waiting-list)). Wer sich beworben hat, kann das erst, wenn die Zuteilung freigegeben ist und die Person keinen Platz bekommen hat. Wer einen Platz hat, kann sich nicht eintragen. Jede Person, die wartet, bekommt eine Bestätigung per E-Mail, sobald diese Art verschickt wird.
+Auf die Warteliste tragen sich Personen selbst ein, sobald die Bewerbungsphase samt Kulanzzeitraum vorbei ist, und bis zum Ende der **Vorbereitung** ([so sieht es für sie aus](../participant/registration#the-waiting-list)). Wer eine Bewerbung angefangen, aber nicht abgeschickt hat, kann das sofort. Wer sich beworben hat, kann das erst in der **Vorbereitung**, wenn die Zuteilung freigegeben ist und die Person keinen Platz bekommen hat. Wer einen Platz hat, kann sich nicht eintragen. Die Bewerbung abgelehnter Personen bleibt bestehen, während sie warten, sie verschwindet erst, wenn sie von der Warteliste einen Platz bekommen. Jede Person, die wartet, bekommt eine Bestätigung per E-Mail, sobald diese Art verschickt wird.
 
 ### Die Tabelle
 
-Die Seite **Warteliste** zeigt anfangs alle, die noch warten und nicht verborgen sind, in der Reihenfolge, in der sie sich eingetragen haben. **Platz** ist ihre Position in dieser Reihenfolge. Verborgene und schon platzierte Einträge haben keine Position. Weitere Spalten sind **Zeitstempel** (wann eingetragen), **Platz erhalten am**, **Platz erhalten**, die Kontaktdaten, **Konferenzalter**, **Teilnahmen**, **Schule / Institution**, die Texte **Motivation**, **Erfahrung** und **Spezielle Wünsche** sowie **Versteckt**. Ein Klick auf eine Zeile öffnet die Karte der Person.
+Die Seite **Warteliste** zeigt anfangs alle, die noch warten und nicht verborgen sind, in der Reihenfolge, in der sie einen Platz bekommen sollen: zuerst alle mit **Abgelehnter Bewerbung**, also Personen, die sich rechtzeitig beworben und keinen Platz bekommen haben, danach alle, die die Frist verpasst haben, jeweils in der Reihenfolge, in der sie sich eingetragen haben. **Platz** ist ihre Position in dieser Reihenfolge. Verborgene und schon platzierte Einträge haben keine Position. Weitere Spalten sind **Abgelehnte Bewerbung**, **Bewertung** und **Sichtungsnotiz** (die Sterne und die Notiz, die die Bewerbung in der [Sichtung](./assignment#sighting) bekommen hat), **Zeitstempel** (wann eingetragen), **Platz erhalten am**, **Platz erhalten**, die Kontaktdaten, **Konferenzalter**, **Teilnahmen**, **Schule / Institution**, die Texte **Motivation**, **Erfahrung** und **Spezielle Wünsche** sowie **Versteckt**. Ein Klick auf eine Zeile öffnet die Karte der Person. Dort steht im Reiter **Bewerbung & Platz** auch die abgelehnte Bewerbung mit Wünschen, Texten und Sichtung, denn sie bleibt bestehen, solange die Person wartet. So kannst du beim Nachrücken eine gute Bewerbung, die nur keinen Platz mehr bekam, einer schwachen vorziehen. Die Reihenfolge ist ein Vorschlag, wen ihr nehmt, entscheidet ihr.
 
 Am Ende jeder Zeile stehen drei Knöpfe:
 
@@ -365,7 +365,7 @@ Löschen lässt sich nicht rückgängig machen, und die Personen verlieren ihre 
 
 1. Öffne die Karte der Person, die absagt.
 2. Ist sie Delegationsmitglied, klicke im Reiter **Bewerbung & Platz** bei ihr auf **Mitglied entfernen**. Eine neue Delegationsleitung wird bestimmt, eine leere Delegation mitsamt ihren Papieren gelöscht. Sonst nimm **Teilnehmende\*n entfernen** unter **Weitere Aktionen**.
-3. Öffne die **Warteliste**. Die erste Zeile (**Platz** 1) wartet am längsten.
+3. Öffne die **Warteliste**. Die erste Zeile (**Platz** 1) ist als Nächste dran: abgelehnte Bewerbungen vor verpassten Fristen, dann wer am längsten wartet.
 4. Lies in ihrer Karte Motivation und **Wünsche** und klicke **Platz zuweisen**.
 5. Setze sie auf den frei gewordenen Platz, wie unter [Einen Platz von der Warteliste vergeben](#seating-from-the-waiting-list) beschrieben.
 6. Schick ihr die E-Mail **Von der Warteliste nachgerückt**, wenn sie nicht automatisch rausgeht, und denke bei einer neuen Delegationsleitung an die [Gremienzuteilung](#delegations).

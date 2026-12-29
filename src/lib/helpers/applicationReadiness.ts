@@ -85,3 +85,21 @@ export function selectionInProgress({
 		conference.state === 'PARTICIPANT_REGISTRATION' && !acceptsApplications({ conference, now })
 	);
 }
+
+/**
+ * Whether the conference's waiting list takes entries right now: from the moment the API stops
+ * taking applications (the technical deadline, so nobody stands on the list while they could still
+ * send an application) through the preparation. Who may join it is the API's to judge
+ * (`assertWaitingListOpenFor`): applicants only once the assignment is released and gave them no
+ * role.
+ */
+export function waitingListOpen({
+	conference,
+	now = Date.now()
+}: {
+	conference: Parameters<typeof acceptsApplications>[0]['conference'];
+	/** A timestamp in milliseconds. */
+	now?: number;
+}) {
+	return conference.state === 'PREPARATION' || selectionInProgress({ conference, now });
+}

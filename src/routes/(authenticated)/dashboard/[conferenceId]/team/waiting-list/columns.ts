@@ -5,6 +5,7 @@ import { cellOf, defineColumns } from '#lib/components/dataGrid/gridColumn';
 import { WAITING_LIST_COLUMNS } from '#lib/dataGrid/tables/waitingList';
 import type { BaseView } from '#lib/dataGrid/tableState';
 import HiddenIcon from './HiddenIcon.svelte';
+import EvaluationCell from './EvaluationCell.svelte';
 import type { WaitingListRow } from './waitingListRows';
 
 const dateTime = (date: Date | null) =>
@@ -34,6 +35,28 @@ export function waitingListColumns() {
 				size: 180,
 				value: (row) => row.createdAt,
 				text: (row) => dateTime(row.createdAt)
+			},
+			rejectedApplication: {
+				label: m.waitingListRejectedApplication(),
+				group: entry,
+				size: 210,
+				value: (row) => row.rejectedApplication
+			},
+			applicationEvaluation: {
+				label: m.waitingListApplicationEvaluation(),
+				group: entry,
+				size: 170,
+				value: (row) => row.applicationEvaluation,
+				text: (row) =>
+					row.applicationEvaluation !== null ? String(row.applicationEvaluation) : '—',
+				cell: (row) =>
+					cellOf({ component: EvaluationCell, props: { value: row.applicationEvaluation } })
+			},
+			applicationReviewNote: {
+				label: m.waitingListApplicationReviewNote(),
+				group: entry,
+				size: 240,
+				value: (row) => row.applicationReviewNote
 			},
 			assignedAt: {
 				label: m.waitingListSeatedAt(),
@@ -114,9 +137,12 @@ export function waitingListColumns() {
 	});
 }
 
-/** The table opens on the visible entries still waiting, first come first. */
+/**
+ * The table opens on the visible entries still waiting, in the order they get a seat: rejected
+ * applicants first, each group first come, first served (`position`).
+ */
 export const WAITING_LIST_BASE: BaseView = {
-	sorting: [{ id: 'createdAt', desc: false }],
+	sorting: [{ id: 'position', desc: false }],
 	filter: {
 		type: 'group',
 		op: 'and',

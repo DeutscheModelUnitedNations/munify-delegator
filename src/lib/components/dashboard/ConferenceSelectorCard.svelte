@@ -44,7 +44,8 @@
 				state: true,
 				startConference: true,
 				endConference: true,
-				applicationDeadline: true
+				applicationDeadline: true,
+				registrationDeadlineGracePeriodMinutes: true
 			}),
 			currentUser ? fetchMyParticipations(currentUser.sub) : undefined
 		])
@@ -75,12 +76,7 @@
 		!!conference &&
 			!takesPart &&
 			!currentUser?.isAdmin &&
-			['OPEN', 'WAITING_LIST'].includes(
-				getRegistrationStatus({
-					conferenceState: conference.state,
-					applicationDeadline: new Date(conference.applicationDeadline)
-				})
-			)
+			['OPEN', 'WAITING_LIST'].includes(getRegistrationStatus({ conference }))
 	);
 
 	const href = $derived(resolve('/(authenticated)/dashboard/[conferenceId]', { conferenceId }));

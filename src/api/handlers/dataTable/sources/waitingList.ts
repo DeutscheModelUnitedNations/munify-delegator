@@ -3,17 +3,26 @@ import { WAITING_LIST_COLUMNS } from '#lib/dataGrid/tables/waitingList';
 import { col, wordsIn, type DataTableSource, type SourceArgs } from '../source';
 import { participationCountJoin } from './participationCount';
 import { selectColumns } from './selectColumns';
+import {
+	rejectedApplicationSql,
+	WAITING_LIST_ORDER
+} from '#api/handlers/waitingListEntry/waitingListEntryService';
 
 /**
  * The waiting list: one row per entry of the conference, seated ones included (`seated`), hidden
- * ones too (`hidden`). An entry's place in the queue counts the visible entries still waiting, first
- * come, first served; seated and hidden entries have none.
+ * ones too (`hidden`). An entry's place in the queue counts the visible entries still waiting:
+ * rejected applicants first, then the others, each first come, first served (`WAITING_LIST_ORDER`);
+ * seated and hidden entries have none.
  */
 const VALUES: Record<string, SQL> = {
 	position: sql`(case when w.assigned_at is null and not w.hidden then
-		row_number() over (partition by (w.assigned_at is null and not w.hidden) order by w.created_at, w.id)
+		row_number() over (partition by (w.assigned_at is null and not w.hidden) order by ${WAITING_LIST_ORDER})
 	end)::int`,
 	createdAt: sql`w.created_at`,
+	rejectedApplication: sql`${rejectedApplicationSql('w')}`,
+	// the sighting's review, which the table's readers (`manageParticipants`) may read
+	applicationEvaluation: sql`ar.evaluation`,
+	applicationReviewNote: sql`ar.note`,
 	assignedAt: sql`w.assigned_at`,
 	seated: sql`(w.assigned_at is not null)`,
 	family_name: sql`u.family_name`,
@@ -42,6 +51,15 @@ function rows(args: SourceArgs) {
 		join "user" u on u.id = w.user_id
 		join conference c on c.id = w.conference_id
 		left join school sc on sc.id = w.school_id
+		left join lateral (
+			select r.evaluation, r.note
+			from conference_participant cp
+			left join single_participant sp on sp.conference_participant_id = cp.id
+			left join delegation_member dm on dm.conference_participant_id = cp.id
+			join assignment_review r on r.single_participant_id = sp.id or r.delegation_id = dm.delegation_id
+			where cp.user_id = w.user_id and cp.conference_id = w.conference_id
+			limit 1
+		) ar on true
 		${counted ? participationCountJoin(sql`w.user_id`) : sql``}
 		where w.conference_id = ${args.conferenceId}
 	`;
@@ -61,8 +79,12 @@ export const waitingListSource: DataTableSource = {
 				col('school'),
 				col('motivation'),
 				col('experience'),
-				col('requests')
+				col('requests'),
+				col('applicationReviewNote')
 			]
 		}),
-	tieBreak: [{ id: 'createdAt', desc: false }]
+	tieBreak: [
+		{ id: 'rejectedApplication', desc: true },
+		{ id: 'createdAt', desc: false }
+	]
 };

@@ -267,11 +267,11 @@ What you change here applies at once. Participants only see role and committee o
 
 ## The waiting list {#waiting-list}
 
-People put themselves on the waiting list while the conference is in **Preparation Phase** ([what it looks like for them](../participant/registration#the-waiting-list)). Someone who applied can do so only once the assignment is released and they got no seat. Someone with a seat cannot sign up. Everyone waiting gets a confirmation email once that kind is sent.
+People put themselves on the waiting list once the application period and its grace period are over, until the end of the **Preparation Phase** ([what it looks like for them](../participant/registration#the-waiting-list)). Someone who started an application but never sent it can do so right away. Someone who applied can do so only in the **Preparation Phase**, once the assignment is released and they got no seat. Someone with a seat cannot sign up. A rejected applicant's application stays while they wait, and goes only once they get a seat from the waiting list. Everyone waiting gets a confirmation email once that kind is sent.
 
 ### The table
 
-The **Waiting List** page first shows everyone who still waits and is not hidden, in the order they signed up. **Position** is their place in that order. Hidden entries and entries already given a seat have no position. Further columns are **Time Stamp** (when they signed up), **Seated on**, **Given a seat**, the contact details, **Age at Conference**, **Participations**, **School / Institution**, the texts **Motivation**, **Experience** and **Special Wishes**, and **Hidden**. Clicking a row opens the person's card.
+The **Waiting List** page first shows everyone who still waits and is not hidden, in the order they should get a seat: first everyone with a **Rejected application**, people who applied in time and got no seat, then everyone who missed the deadline, each in the order they signed up. **Position** is their place in that order. Hidden entries and entries already given a seat have no position. Further columns are **Rejected application**, **Rating** and **Review note** (the stars and the note the application got in the [sighting](./assignment#sighting)), **Time Stamp** (when they signed up), **Seated on**, **Given a seat**, the contact details, **Age at Conference**, **Participations**, **School / Institution**, the texts **Motivation**, **Experience** and **Special Wishes**, and **Hidden**. Clicking a row opens the person's card. Its **Registration & seat** tab also shows the rejected application with its wishes, texts and review, since it stays while the person waits. That way you can prefer a good application that only missed out on a seat over a weak one when filling a seat. The order is a suggestion, whom you pick is up to you.
 
 Every row ends with three buttons:
 
@@ -365,7 +365,7 @@ Deleting cannot be undone, and the people lose their school. If it is only a dif
 
 1. Open the card of the person cancelling.
 2. If they are a delegation member, click **Remove member** next to them in the **Registration & seat** tab. A new head delegate is appointed, an empty delegation deleted together with its papers. Otherwise use **Remove Participant** under **More actions**.
-3. Open the **Waiting List**. The first row (**Position** 1) has waited longest.
+3. Open the **Waiting List**. The first row (**Position** 1) is next: rejected applications before missed deadlines, then whoever has waited longest.
 4. Read their motivation and **Requests** in their card and click **Assign seat**.
 5. Put them in the freed seat as described under [Giving a seat from the waiting list](#seating-from-the-waiting-list).
 6. Send them the **Moved up from the waiting list** email if it does not go out automatically, and with a new head delegate keep the [committee assignment](#delegations) in mind.

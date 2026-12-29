@@ -5,9 +5,14 @@
 
 	interface Props {
 		conferenceIdForWaitingListLink?: string;
+		/**
+		 * Whether the person sent their application: it stays while they wait, and puts them before
+		 * everybody on the waiting list who missed the deadline.
+		 */
+		applicationSent?: boolean;
 	}
 
-	let { conferenceIdForWaitingListLink }: Props = $props();
+	let { conferenceIdForWaitingListLink, applicationSent = false }: Props = $props();
 </script>
 
 <div class="mx-auto flex max-w-[600px] flex-col items-center justify-center gap-10 p-4 max-sm:px-0">
@@ -20,7 +25,9 @@
 			<i aria-hidden="true" class="ph-duotone ph-clock-user text-2xl"></i>
 			<div class="flex flex-col gap-2">
 				<h2 class="text-2xl font-bold">{m.joinWaitingList()}</h2>
-				<p>{m.joinWaitingListText()}</p>
+				<p>
+					{applicationSent ? m.joinWaitingListText() : m.applicationNotCompletedWaitingListText()}
+				</p>
 				<a
 					href={resolve('/(authenticated)/registration/[conferenceId]/waiting-list', {
 						conferenceId: conferenceIdForWaitingListLink

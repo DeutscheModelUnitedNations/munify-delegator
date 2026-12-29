@@ -14,7 +14,10 @@ import { resolveSchoolChoice, type SchoolChoice } from '#api/handlers/school/sch
 import { fetchParticipationsAndTeamMembership } from '#api/services/registration/participation';
 import { makeEntryCode } from '#api/services/registration/entryCodeGenerator';
 import { tidyRoleApplications } from '#api/handlers/roleApplication/tidyRoleApplications';
-import { assertRegistrationOpen } from '#api/services/registration/applicationReadiness';
+import {
+	assertNotOnWaitingList,
+	assertRegistrationOpen
+} from '#api/services/registration/applicationReadiness';
 import { m } from '#lib/paraglide/messages';
 import { assertFirstEntryExists } from '@m1212e/rumble';
 import { whereRows } from '#api/db/whereRows';
@@ -47,6 +50,7 @@ export async function joinDelegationByEntryCode({
 	school: SchoolChoice;
 }) {
 	await assertRegistrationOpen(conferenceId);
+	await assertNotOnWaitingList({ conferenceId, userIds: [userId] });
 	const delegation = await db.query.delegation.findFirst({
 		where: { conferenceId, entryCode: normalizeEntryCode(entryCode) },
 		columns: { id: true, conferenceId: true, applied: true }

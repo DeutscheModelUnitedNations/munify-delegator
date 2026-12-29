@@ -7,14 +7,84 @@ import {
 	registerWaitingListEntryAbilities
 } from './waitingListEntryPermissions';
 import { waitingListEntryPubsub } from '#api/pubsub';
-import { createWaitingListEntry, updateWaitingListEntry } from './waitingListEntryService';
+import {
+	applicationReviewsOfEntries,
+	type EntrantApplicationReview,
+	createWaitingListEntry,
+	rejectedApplicationEntries,
+	updateWaitingListEntry
+} from './waitingListEntryService';
+import { requestBatch } from '#api/services/requestBatch';
 import { deleteIfAllowed } from '#api/services/authHelper/utils';
 import { mcpTool } from '#api/mcp/mcpTool';
 import { refreshCallerAbilities } from '#api/services/authHelper/callerFacts';
 
 registerWaitingListEntryAbilities();
 
-const WaitingListEntryRef = object({ table: 'waitingListEntry' });
+/** Which entries of a request belong to rejected applicants, loaded once for all of them. */
+const rejectedApplicationOf = requestBatch<ApiContext, boolean>(async ({ keys }) => {
+	const rejected = await rejectedApplicationEntries(keys);
+	return new Map(keys.map((id) => [id, rejected.has(id)]));
+});
+
+/**
+ * The sighting's review of each entrant's application, where the caller may read it (participant
+ * care of the conference, `assignmentReview`'s read ability): the entrant themselves never sees it.
+ */
+const applicationReviewOf = requestBatch<ApiContext, EntrantApplicationReview | null>(
+	async ({ ctx, keys }) => {
+		const reviews = await applicationReviewsOfEntries(keys);
+		const reviewIds = [...reviews.values()].map((review) => review.reviewId);
+		const readable =
+			reviewIds.length === 0
+				? new Set<string>()
+				: new Set(
+						(
+							await db.query.assignmentReview.findMany({
+								...(await ctx.abilities.assignmentReview.filter('read')).merge({
+									where: { id: { in: reviewIds } }
+								}).query.many,
+								columns: { id: true }
+							})
+						).map((row) => row.id)
+					);
+		return new Map(
+			keys.map((id) => {
+				const review = reviews.get(id);
+				return [id, review && readable.has(review.reviewId) ? review : null];
+			})
+		);
+	}
+);
+
+const WaitingListEntryRef = object({
+	table: 'waitingListEntry',
+	adjust: (t) => ({
+		rejectedApplication: t.field({
+			description:
+				'Whether the entrant sent an application to the conference that was given no place. They kept the deadline, so they come first on the list, before everybody who did not; each group first come, first served. The application stays as it is while they wait.',
+			type: 'Boolean',
+			resolve: async (entry, _args, ctx) =>
+				(await rejectedApplicationOf({ ctx, key: entry.id })) ?? false
+		}),
+		applicationEvaluation: t.field({
+			description:
+				"The stars the team gave the entrant's application in the sighting, for triaging the waiting list. Null without a rated application or unless the caller is participant care of the conference.",
+			type: 'Float',
+			nullable: true,
+			resolve: async (entry, _args, ctx) =>
+				(await applicationReviewOf({ ctx, key: entry.id }))?.evaluation ?? null
+		}),
+		applicationReviewNote: t.field({
+			description:
+				"The team's note on the entrant's application from the sighting, such as why it got no seat. Null without one or unless the caller is participant care of the conference.",
+			type: 'String',
+			nullable: true,
+			resolve: async (entry, _args, ctx) =>
+				(await applicationReviewOf({ ctx, key: entry.id }))?.note ?? null
+		})
+	})
+});
 query({ table: 'waitingListEntry' });
 countQuery({ table: 'waitingListEntry' });
 
@@ -31,7 +101,7 @@ async function readableEntry({ ctx, id }: { ctx: ApiContext; id: string }) {
 schemaBuilder.mutationFields((t) => ({
 	createWaitingListEntry: t.drizzleField({
 		description:
-			"Puts the caller on the conference's waiting list. CONFLICT unless the conference is in preparation, the caller is not on it yet, and, having applied, the assignment is released and gave them no role.",
+			"Puts the caller on the conference's waiting list. CONFLICT unless the list is open (once the registration stage stops taking applications, through the preparation), the caller is not on it yet, and, having sent an application, the conference is in preparation with the assignment released and gave them no role.",
 		type: WaitingListEntryRef,
 		args: {
 			conferenceId: t.arg.id({ required: true }),

@@ -5796,7 +5796,7 @@ type Mutation {
   createTeamMemberInvitations(conferenceId: ID!, invitations: [CreateInvitationInput!]!): CreateInvitationsResult!
 
   """
-  Puts the caller on the conference's waiting list. CONFLICT unless the conference is in preparation, the caller is not on it yet, and, having applied, the assignment is released and gave them no role.
+  Puts the caller on the conference's waiting list. CONFLICT unless the list is open (once the registration stage stops taking applications, through the preparation), the caller is not on it yet, and, having sent an application, the conference is in preparation with the assignment released and gave them no role.
   """
   createWaitingListEntry(
     conferenceId: ID!
@@ -13735,6 +13735,15 @@ input UserreferenceinpaymenttransactionWhereInputArgument {
 }
 
 type Waitinglistentry {
+  """
+  The stars the team gave the entrant's application in the sighting, for triaging the waiting list. Null without a rated application or unless the caller is participant care of the conference.
+  """
+  applicationEvaluation: Float
+
+  """
+  The team's note on the entrant's application from the sighting, such as why it got no seat. Null without one or unless the caller is participant care of the conference.
+  """
+  applicationReviewNote: String
   assignedAt: DateTime
 
   """Get the conferences related to this waitingListEntry"""
@@ -13745,6 +13754,11 @@ type Waitinglistentry {
   hidden: Boolean!
   id: ID!
   motivation: String!
+
+  """
+  Whether the entrant sent an application to the conference that was given no place. They kept the deadline, so they come first on the list, before everybody who did not; each group first come, first served. The application stays as it is while they wait.
+  """
+  rejectedApplication: Boolean!
   requests: String
 
   """Get the schools related to this waitingListEntry"""

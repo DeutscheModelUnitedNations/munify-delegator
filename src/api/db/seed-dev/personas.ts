@@ -1,5 +1,10 @@
 import type { DevAccountSub } from '../seed-data/devAccounts';
-import { PERSONA_NATION, doneAndPresent, roomyPreferences } from './conference';
+import {
+	PERSONA_NATION,
+	addWaitingListEntry,
+	doneAndPresent,
+	roomyPreferences
+} from './conference';
 import type { ConferenceSeed } from './context';
 import {
 	addAttendance,
@@ -309,7 +314,7 @@ export function addAssignedPersonas(cs: ConferenceSeed) {
 			preferences: roomyPreferences({ cs, size: 2, count: 3, options: { skip: 2 } })
 		}
 	});
-	addSingle({
+	const rejectedSingle = addSingle({
 		cs,
 		plan: {
 			id: 'single-rejected',
@@ -318,6 +323,18 @@ export function addAssignedPersonas(cs: ConferenceSeed) {
 			preferences: cs.customRoleIds.slice(1, 3)
 		}
 	});
+	// Rejected and then waiting, with the application kept: first on the list, ahead of everybody
+	// who missed the deadline. Only where the assignment is released, as the waiting list requires.
+	// The team triages it by the sighting's rating and note, shown on the waiting list.
+	if (cs.plan.key === 'preparation') {
+		addWaitingListEntry({ cs, userId: 'dev-rejected-single' });
+		cs.batch.assignmentReview.push({
+			conferenceId: cs.id,
+			singleParticipantId: rejectedSingle,
+			evaluation: 4,
+			note: 'Starke Bewerbung, nur keine passende Rolle mehr frei'
+		});
+	}
 
 	addPersonaSupervisors({
 		cs,

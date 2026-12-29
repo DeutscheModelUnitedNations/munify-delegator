@@ -81124,6 +81124,24 @@ export const schema = {
         "name": "Waitinglistentry",
         "fields": [
           {
+            "name": "applicationEvaluation",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "applicationReviewNote",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
             "name": "assignedAt",
             "type": {
               "kind": "SCALAR",
@@ -81227,6 +81245,18 @@ export const schema = {
               "kind": "NON_NULL",
               "ofType": {
                 "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "rejectedApplication",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
                 "kind": "SCALAR",
                 "ofType": null
               }
