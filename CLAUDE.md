@@ -303,7 +303,9 @@ bun run preview
 - **Route params come from the `params` prop**, never `page.params` (`page` is written in a batch
   that stays pending during first async work; a live update in that window makes derived re-runs
   see `params = {}`). Read through a primitive `$derived` (`const conferenceId = $derived(params.conferenceId)`)
-  before awaited deriveds use it, layouts too. Name it `routeParams` where `params` is taken by
+  before awaited deriveds use it, layouts too. A query reading `params.x` itself is
+  created anew by every navigation (`?view=` too) and can loop Svelte until the tab freezes
+  (sveltejs/svelte#19265). Name it `routeParams` where `params` is taken by
   `sveltekit-search-params`. Pages under a pathname-keyed `PageBoundary` (team pages, the
   conference overview) read once: `untrack(() => params.conferenceId)` (`pageParams.test.ts`).
 - **Global state in `#lib/state/*.svelte.ts`** (`getCurrentUser()`, `fetchMyParticipation(conferenceId)`).

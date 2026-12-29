@@ -148,7 +148,7 @@
 
 		await createPaper({
 			paper: {
-				conferenceId: params.conferenceId,
+				conferenceId,
 				delegationId: delegation.id,
 				type: 'WORKING_PAPER',
 				content,

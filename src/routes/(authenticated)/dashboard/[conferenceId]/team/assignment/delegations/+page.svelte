@@ -64,6 +64,10 @@
 	import type { PageProps } from './$types';
 
 	let { params: routeParams }: PageProps = $props();
+	// A string, not `routeParams.conferenceId` in the queries: every navigation, one that only changes the
+	// query included, brings a fresh `params`, and live queries created anew then can loop Svelte
+	// forever (sveltejs/svelte#19265), which froze the tab.
+	const conferenceId = $derived(routeParams.conferenceId);
 
 	// The size, the seat count and the filter are kept here and mirrored into the URL without a navigation. A
 	// navigation (what `sveltekit-search-params` does) lands in a batch of its own while the pool
@@ -88,11 +92,11 @@
 	// touches along, so a move arrives as one live update and asks for nothing afterwards.
 	const [roles, draft, seated, poolCounts] = $derived(
 		await Promise.all([
-			fetchAssignmentRoles(routeParams.conferenceId),
-			fetchAssignmentDraft(routeParams.conferenceId),
-			fetchSeatedApplications(routeParams.conferenceId),
+			fetchAssignmentRoles(conferenceId),
+			fetchAssignmentDraft(conferenceId),
+			fetchSeatedApplications(conferenceId),
 			fetchDelegationPoolSizes({
-				conferenceId: routeParams.conferenceId,
+				conferenceId,
 				showDisqualified: !!params.disqualified
 			})
 		])
@@ -163,10 +167,9 @@
 		poolSearch: search.term
 	});
 	const poolKey = $derived(
-		`${routeParams.conferenceId}|${poolFilter.size}|${poolFilter.showDisqualified}|${poolFilter.search}|${poolFilter.poolSearch}`
+		`${conferenceId}|${poolFilter.size}|${poolFilter.showDisqualified}|${poolFilter.search}|${poolFilter.poolSearch}`
 	);
 	const poolLoader = createPool<BoardDelegation>(() => {
-		const { conferenceId } = routeParams;
 		const filter = poolFilter;
 		return {
 			key: poolKey,
@@ -197,7 +200,7 @@
 		singleParticipantIds: seatedSingles.map((s) => s.id).toSorted()
 	});
 	const searchMatches = createSearchMatches({
-		query: () => ({ conferenceId: routeParams.conferenceId, term: boardSearch.term, ...seatedIds }),
+		query: () => ({ conferenceId, term: boardSearch.term, ...seatedIds }),
 		pages: () => poolPages.map((page) => page.rows)
 	});
 	/** What the board's search finds, as far as the board has loaded it; undefined without one. */
@@ -237,7 +240,6 @@
 	const sizesKey = $derived(`${boardSearch.term}|${!!params.disqualified}`);
 	const poolSizesKey = $derived(`${sizesKey}|${search.term}`);
 	$effect(() => {
-		const { conferenceId } = routeParams;
 		const searchTerm = boardSearch.term;
 		const showDisqualified = !!params.disqualified;
 		const key = sizesKey;
@@ -249,7 +251,6 @@
 			.catch(toastError);
 	});
 	$effect(() => {
-		const { conferenceId } = routeParams;
 		const searchTerm = boardSearch.term;
 		const poolSearch = search.term;
 		const showDisqualified = !!params.disqualified;
@@ -372,7 +373,7 @@
 			action: async () => {
 				const assigned = await client.mutate.autoAssignDelegations({
 					__args: {
-						conferenceId: routeParams.conferenceId,
+						conferenceId,
 						size,
 						seats: seats === size ? undefined : seats
 					}
@@ -386,7 +387,7 @@
 			action: () =>
 				Promise.resolve(
 					client.mutate.resetAssignmentSize({
-						__args: { conferenceId: routeParams.conferenceId, seats }
+						__args: { conferenceId, seats }
 					})
 				)
 		});
@@ -421,7 +422,7 @@
 		{fluid}
 		busy={moves.has(group.key)}
 		spotlightRoleId={spotlight.roleId}
-		conferenceId={routeParams.conferenceId}
+		{conferenceId}
 		onDragChange={(isDragging) => (dragging = isDragging ? group : undefined)}
 		onSplit={() => openSplit(group)}
 		onUndoSplit={() => undoSplit(group)}
@@ -490,7 +491,7 @@
 					{/snippet}
 				</PoolList>
 			</PoolSection>
-			<SchoolRuleWarnings conferenceId={routeParams.conferenceId} plan={view} variant="board" />
+			<SchoolRuleWarnings {conferenceId} plan={view} variant="board" />
 		</div>
 
 		<section
