@@ -37,6 +37,8 @@
 	// The hub's boundary is keyed by pathname, so every paper gets its own page: read the route
 	// once. A reactive read made the old page refetch the next paper while it was being torn down,
 	// and that pending fetch held the new page on its skeleton (#544).
+	// Children get this one, never `paper.id`: a query keyed by a live result is asked anew with each
+	// of its updates, and two such rounds at once can freeze Svelte (sveltejs/svelte#19265).
 	const paperId = untrack(() => params.paperId);
 	const conferenceId = untrack(() => params.conferenceId);
 
@@ -184,16 +186,12 @@
 	>
 		{#snippet meta()}
 			{#if baseViewMode === 'reviewer'}
-				<AuthorConferenceNumber paperId={paper.id} />
+				<AuthorConferenceNumber {paperId} />
 			{/if}
 		{/snippet}
 		{#snippet actions()}
 			{#if baseViewMode === 'reviewer' && answersInbox && paper.authorParticipantId}
-				<WriteToDelegateButton
-					{conferenceId}
-					participantId={paper.authorParticipantId}
-					paperId={paper.id}
-				/>
+				<WriteToDelegateButton {conferenceId} participantId={paper.authorParticipantId} {paperId} />
 			{/if}
 			<!-- The card is for participant care (and admins), like its page -->
 			{#if baseViewMode === 'reviewer' && myRoles.caresForParticipants}
@@ -225,7 +223,7 @@
 	<div class="w-full max-w-3xl mx-auto flex flex-col gap-4">
 		<!-- Sent back without a review: why, and what to do now (authors and supervisors) -->
 		{#if baseViewMode !== 'reviewer' && paper.status === 'NOT_REVIEWED'}
-			<NoReviewNotice paperId={paper.id} {conferenceId} type={paper.type} forAuthor={isAuthor} />
+			<NoReviewNotice {paperId} {conferenceId} type={paper.type} forAuthor={isAuthor} />
 		{/if}
 		<!-- What papers on the agenda item should answer: for writing and for reviewing -->
 		{#if paper.agendaItem && paper.agendaItem.discussionPoints.length > 0}
@@ -250,7 +248,7 @@
 			<!-- Review form, followed by the history -->
 			{#key paper.id}
 				<PaperReviewSection
-					paperId={paper.id}
+					{paperId}
 					{conferenceId}
 					currentStatus={paper.status}
 					latestVersion={versionNumber}
@@ -263,7 +261,7 @@
 		{:else}
 			<!-- History for authors and supervisors (versions + reviews) -->
 			<PaperHistory
-				paperId={paper.id}
+				{paperId}
 				{conferenceId}
 				paperContainer={paperEditorContainer}
 				showReviewText={isAuthor}

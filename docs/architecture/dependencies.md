@@ -44,6 +44,8 @@ which a bundle lacks. Its peer is `drizzle-orm` 1.0.0-rc.6, so `drizzle-orm`, `d
 - a nullable object field declared with `liveQueryField` or `subscriptionField` adds "Unexpected error." to a `null`
   answer (as a query it is fine), so such live fields answer a list of at most one (`myGuide`, `myPaperReviewDraft`, …);
 - it refuses to sort by a column the reader sees on some rows only (`memberCount`): sort on the client;
+- a change reaches live queries about 100 ms after it (`subscriptionDebounceMs`), so what a component compares with a
+  live value right after a save may be the old one (`EmailPaceCard.svelte`);
 - error codes are a closed set: `apiError` sends the app's own along in `columns`
   (`#lib/api/errorCodes`);
 - the plural `conferenceSeries` needs a `refName`; `drizzle.mock` is refused as `db`.

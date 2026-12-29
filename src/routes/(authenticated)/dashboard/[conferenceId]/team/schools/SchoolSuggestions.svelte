@@ -40,7 +40,7 @@
 						name: variant.school.name,
 						sumParticipants: variant.sumParticipants
 					}))
-					.sort((a, b) => b.sumParticipants - a.sumParticipants)
+					.sort((a, b) => b.sumParticipants - a.sumParticipants || a.name.localeCompare(b.name))
 			}))
 			.sort((a, b) => b.similarity - a.similarity || b.variants.length - a.variants.length)
 	);

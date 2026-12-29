@@ -37,7 +37,11 @@ test('whoever scans the QR code at the counter is suggested in the team search',
 
 	// the palette was open all along: the suggestion arrives by itself
 	await expect(listbox.getByRole('group', { name: SUGGESTIONS })).toBeVisible();
-	const suggestion = listbox.getByRole('option', { name: /Ada|Testperson/ }).first();
+	// in their group: the search history below may name the same person
+	const suggestion = listbox
+		.getByRole('group', { name: SUGGESTIONS })
+		.getByRole('option', { name: /Ada|Testperson/ })
+		.first();
 	await expect(suggestion).toBeVisible();
 
 	// they belong to the empty search only

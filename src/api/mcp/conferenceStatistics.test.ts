@@ -28,7 +28,7 @@ describe('statisticsQuery', () => {
 		const query = statisticsQuery({ schema, blocks: ['papers', 'dietAndGender'] });
 		expect(query).toContain('paperStats {');
 		expect(query).toContain('byCommittee { committeeId name abbreviation count }');
-		expect(query).toContain('gender { delegationMembers { diverse female male noStatement }');
+		expect(query).toContain('delegationMembers { male female diverse noStatement }');
 		expect(query).not.toContain('registered');
 	});
 

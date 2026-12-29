@@ -161,7 +161,8 @@ async function sendReviewInPaperHub(page: Page, paperId: string) {
 		.getByRole('button', { name: /bewertung abgeben|submit review/i })
 		.click();
 	await expect(page.getByTestId('review-sent-notice')).toBeVisible({ timeout: 15_000 });
-	const popup = page.getByRole('dialog');
+	// the confirmation may still fade out (inert) while it opens
+	const popup = page.locator('[role="dialog"]:not([inert])');
 	if (await popup.isVisible()) {
 		await page.keyboard.press('Escape');
 		await expect(popup).toBeHidden();

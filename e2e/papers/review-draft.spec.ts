@@ -656,7 +656,8 @@ test.describe('scrolling around the review', () => {
 		await expect(sent).toBeInViewport({ timeout: 15_000 });
 		// A popup (piece found, or the question about the next paper) opens in the same update and
 		// holds the focus; closing it without going on hands the focus to the way on below.
-		const popup = page.getByRole('dialog');
+		// the confirmation may still fade out (inert) while it opens
+		const popup = page.locator('[role="dialog"]:not([inert])');
 		if (await popup.isVisible()) {
 			await page.keyboard.press('Escape');
 			await expect(popup).toBeHidden();
@@ -693,7 +694,8 @@ test.describe('scrolling around the review', () => {
 			.click();
 
 		await expect(page.getByTestId('review-sent-notice')).toBeVisible({ timeout: 15_000 });
-		const popup = page.getByRole('dialog');
+		// the confirmation may still fade out (inert) while it opens
+		const popup = page.locator('[role="dialog"]:not([inert])');
 		if (await popup.isVisible()) {
 			await page.keyboard.press('Escape');
 			await expect(popup).toBeHidden();
