@@ -41,6 +41,9 @@ which a bundle lacks. Its peer is `drizzle-orm` 1.0.0-rc.6, so `drizzle-orm`, `d
   1 KiB (`uncompressedEventStreams` in `vite.config.ts`);
 - `guarded` in a subscription field answers with the rights of the event before: after a right was
   taken away, one more event goes out with it;
+- a nullable object field declared with `liveQueryField` or `subscriptionField` adds "Unexpected error." to a `null`
+  answer (as a query it is fine), so such live fields answer a list of at most one (`myGuide`, `myPaperReviewDraft`, …);
+- it refuses to sort by a column the reader sees on some rows only (`memberCount`): sort on the client;
 - error codes are a closed set: `apiError` sends the app's own along in `columns`
   (`#lib/api/errorCodes`);
 - the plural `conferenceSeries` needs a `refName`; `drizzle.mock` is refused as `db`.

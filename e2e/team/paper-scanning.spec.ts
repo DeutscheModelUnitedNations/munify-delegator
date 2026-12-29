@@ -275,10 +275,10 @@ test('a scanner login is its owner’s alone, and only for who manages participa
 	await expect(
 		participant.getByRole('button', { name: /zugang anlegen|make a login/i })
 	).toHaveCount(0);
-	const codeOf = async (query: string) => codeOf(await gql(participant, query));
-	expect(await codeOf(make)).toBe('FORBIDDEN');
-	expect(await codeOf(`mutation { renewScannerAccess(id: "${id}") }`)).toBe('NOT_FOUND');
-	expect(await codeOf(`mutation { deleteScannerAccess(id: "${id}") }`)).toBe('NOT_FOUND');
+	const refusal = async (query: string) => codeOf(await gql(participant, query));
+	expect(await refusal(make)).toBe('FORBIDDEN');
+	expect(await refusal(`mutation { renewScannerAccess(id: "${id}") }`)).toBe('NOT_FOUND');
+	expect(await refusal(`mutation { deleteScannerAccess(id: "${id}") }`)).toBe('NOT_FOUND');
 	const own = await gql(participant, '{ myScanners { allowed accesses { id } } }');
 	expect(own.data.myScanners).toEqual({ allowed: false, accesses: [] });
 	await other.close();

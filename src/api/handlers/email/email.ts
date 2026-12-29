@@ -272,7 +272,7 @@ mutationField('setConferenceEmailsPerSecond', {
 	resolve: async ({ args: sent, context: ctx }) => {
 		const args = validated({
 			args: sent,
-			each: { emailsPerSecond: emailsPerSecondSchema.optional() }
+			each: { emailsPerSecond: emailsPerSecondSchema.nullish() }
 		});
 		await assertCanManageEmails({ ctx, conferenceId: args.conferenceId });
 		await setEmailsPerSecond({
