@@ -237,7 +237,9 @@ The columns **Fee Payment**, **Terms & Conditions**, **Parental Agreement** and 
 
 ### Digital nametag QR code {#nametag-qr}
 
-**Download QR code (PDF)** makes a sign for the Participant Care counter. The QR code opens the **Digital Nametag** page of whoever scans it. Someone with a question at the counter shows it, so the team can identify them quickly and securely.
+**Download QR code (PDF)** makes a sign for the Participant Care counter. The QR code opens the **Digital Nametag** page of whoever scans it. Someone with a question at the counter scans the code and is, a moment later, at the very top of the [command palette](./overview#command-palette) (Ctrl+K) of Project Management and Participant Care. So you find them without having them spell their name.
+
+Only people who come to the page through the QR code (or another link from outside the app) are suggested. Someone who opens the nametag from their own dashboard does not appear: they scan the sign, or show you their code, which you scan with the command palette's camera. People on the waiting list and team members do not appear either. After 10 minutes the suggestion is gone.
 
 ### Committee and reference data {#committee-data}
 

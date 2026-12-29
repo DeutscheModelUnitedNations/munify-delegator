@@ -43,6 +43,7 @@
 	import { searchConference } from './commandPaletteSearch';
 	import { matchConferences } from './conferenceResults';
 	import CommandPaletteItem from './CommandPaletteItem.svelte';
+	import NametagSuggestions from './NametagSuggestions.svelte';
 	import CommandPaletteResultGroup from './CommandPaletteResultGroup.svelte';
 	import Kbd from '#lib/components/Kbd.svelte';
 	import QuickScan from '#lib/components/scanner/QuickScan.svelte';
@@ -260,6 +261,13 @@
 		openUserCard(userId);
 	}
 
+	/** Someone who just scanned the counter's QR code; their card opens, as after a scan. */
+	function openSuggestion({ userId, name }: { userId: string; name: string }) {
+		void recordSearch({ conferenceId, resultId: userId, label: name });
+		closeCommandPalette();
+		openUserCard(userId);
+	}
+
 	const handoff = $derived(getAvailableHandoff());
 
 	/** Pastes a past result's id into the search, which then finds it again. */
@@ -442,6 +450,17 @@
 					<CommandPaletteResultGroup title={m.commandPaletteUsers()} icon="ph-users" loading={true}>
 						<div class="px-3 py-2 text-sm text-base-content/40"></div>
 					</CommandPaletteResultGroup>
+				{/if}
+
+				{#if !searchTerm}
+					<!-- An extra: the search opens without waiting for it and works without it -->
+					<svelte:boundary
+						onerror={(error) => logger.warn('Loading the nametag suggestions failed', error)}
+					>
+						<NametagSuggestions {conferenceId} onselect={openSuggestion} />
+						{#snippet pending()}{/snippet}
+						{#snippet failed()}{/snippet}
+					</svelte:boundary>
 				{/if}
 
 				{#if handoff}

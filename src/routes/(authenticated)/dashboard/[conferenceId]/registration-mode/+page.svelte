@@ -8,6 +8,7 @@
 	import { m } from '#lib/paraglide/messages';
 	import { onMount, onDestroy } from 'svelte';
 	import { describeParticipant } from './participantInfo';
+	import { recordNametagOpening } from './recordNametagOpening';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -33,6 +34,8 @@
 	onMount(() => {
 		// Scroll down to hide the navbar
 		window.scrollTo({ top: 120, behavior: 'instant' });
+
+		void recordNametagOpening(params.conferenceId);
 
 		timeInterval = setInterval(() => {
 			currentTime = new Date();

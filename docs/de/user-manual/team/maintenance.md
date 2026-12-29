@@ -237,7 +237,9 @@ Die Spalten **Beitragszahlung**, **Teilnahmebedingungen**, **Einwilligung der Er
 
 ### QR-Code für das digitale Namensschild {#nametag-qr}
 
-**QR-Code herunterladen (PDF)** erzeugt einen Aushang für den Schalter der Teilnehmendenbetreuung. Der QR-Code öffnet die Seite **Digitales Namensschild** der Person, die ihn scannt. Wer am Schalter etwas klären möchte, zeigt es vor, und das Team kann die Person schnell und sicher zuordnen.
+**QR-Code herunterladen (PDF)** erzeugt einen Aushang für den Schalter der Teilnehmendenbetreuung. Der QR-Code öffnet die Seite **Digitales Namensschild** der Person, die ihn scannt. Wer am Schalter etwas klären möchte, scannt den Code und steht kurz darauf ganz oben in der [Befehlspalette](./overview#command-palette) (Strg+K) der Projektleitung und der Teilnehmendenbetreuung. So findet ihr die Person, ohne dass sie ihren Namen buchstabieren muss.
+
+Vorgeschlagen wird nur, wer über den QR-Code (oder einen anderen Link von außerhalb der App) auf die Seite kommt. Wer das Namensschild im eigenen Dashboard öffnet, erscheint nicht: Diese Person scannt den Aushang oder zeigt euch ihren Code, den ihr mit der Kamera der Befehlspalette scannt. Auch Personen auf der Warteliste und Teammitglieder erscheinen nicht. Nach 10 Minuten verschwindet der Vorschlag wieder.
 
 ### Gremiendaten und Referenzdaten {#committee-data}
 
