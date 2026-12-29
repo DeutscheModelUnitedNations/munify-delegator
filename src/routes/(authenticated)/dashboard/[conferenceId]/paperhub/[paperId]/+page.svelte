@@ -106,12 +106,17 @@
 
 	$effect(() => {
 		if (paperData && hasCurrentContent && !loaded.validationError) {
+			let outdated = false;
 			compareEditorContentHash({
 				content: currentContent,
 				hash: latestContentHash
 			}).then((areEqual) => {
-				unsavedChanges = !areEqual;
+				if (!outdated) unsavedChanges = !areEqual;
 			});
+			// Hashes may finish out of order: only the one of the current content counts
+			return () => {
+				outdated = true;
+			};
 		}
 	});
 

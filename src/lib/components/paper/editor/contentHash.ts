@@ -1,4 +1,4 @@
-import { md5 } from 'hash-wasm';
+import { logger } from '#lib/logger';
 
 /** JSON with every object's keys sorted: Postgres `jsonb` reorders keys, so plain `JSON.stringify` of the stored and the editor's content differ for the same document. */
 const canonicalJson = (value: unknown): string =>
@@ -8,10 +8,17 @@ const canonicalJson = (value: unknown): string =>
 			: v
 	);
 
+/** SHA-256 through Web Crypto: a WebAssembly hash threw in browsers that have none (#898). */
 export const hashEditorContent = async (content: unknown) => {
-	return await md5(canonicalJson(content));
+	const bytes = new TextEncoder().encode(canonicalJson(content));
+	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
+/**
+ * Whether the content is the one the hash was made of. Content that cannot be hashed counts as
+ * different, so the paper reads as changed and stays savable.
+ */
 export const compareEditorContentHash = async ({
 	content,
 	hash
@@ -22,6 +29,10 @@ export const compareEditorContentHash = async ({
 	if (content === undefined || content === null || !hash) {
 		return false;
 	}
-	const contentHash = await hashEditorContent(content);
-	return contentHash === hash;
+	try {
+		return (await hashEditorContent(content)) === hash;
+	} catch (error) {
+		logger.warn('Hashing the editor content failed', error);
+		return false;
+	}
 };
