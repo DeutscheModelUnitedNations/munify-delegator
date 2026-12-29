@@ -12,13 +12,17 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	// A string, not `params.conferenceId` in the queries: every navigation, one that only changes the
+	// query included, brings a fresh `params`, and live queries created anew then can loop Svelte
+	// forever (sveltejs/svelte#19265), which froze the tab.
+	const conferenceId = $derived(params.conferenceId);
 
 	const currentUser = $derived(await getCurrentUser());
 
 	const participation = $derived(
 		await fetchMyConferenceParticipation({
 			userId: currentUser.sub,
-			conferenceId: params.conferenceId
+			conferenceId
 		})
 	);
 	let conference = $derived(participation?.conference);
@@ -90,7 +94,7 @@
 	<!-- Header: Back button + Conference + Timestamp -->
 	<div class="flex w-full items-start justify-between">
 		<div class="flex flex-col items-start gap-1">
-			<BackToDashboard conferenceId={params.conferenceId} />
+			<BackToDashboard {conferenceId} />
 			<div class="text-base-content/60 px-3 text-sm">
 				{conference?.title ?? ''}
 			</div>
@@ -138,7 +142,7 @@
 			</h1>
 
 			<!-- Signed identity code, renewed while the page is open -->
-			<div class="mt-2 w-full max-w-64"><IdentityCode conferenceId={params.conferenceId} /></div>
+			<div class="mt-2 w-full max-w-64"><IdentityCode {conferenceId} /></div>
 			<!-- User ID -->
 			<div class="text-base-content/40 font-mono" style="font-size: clamp(0.7rem, 2.5vw, 0.9rem);">
 				{userId}

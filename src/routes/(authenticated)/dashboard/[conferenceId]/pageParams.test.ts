@@ -70,3 +70,64 @@ describe('pages under the conference shell', () => {
 		expect(liveParamReads(readFileSync(path, 'utf8'))).toEqual([]);
 	});
 });
+
+/** Every page and layout below the conference, the frames that keep their own boundary included */
+const ALL = globSync('**/+{page,layout}*.svelte', { cwd: ROOT })
+	.map((path) => `${ROOT}/${path}`)
+	.sort();
+
+/** The name a page or layout gives its route params */
+const anyParamsName = (source: string) =>
+	/let\s*\{[^}]*\bparams\b(?:\s*:\s*(\w+))?[^}]*\}\s*:\s*(?:Page|Layout)Props/.exec(source);
+
+/**
+ * The reads of the route params anywhere but in a `$derived` or `untrack` of their own. Every
+ * navigation, one that only changes the query included, hands a page a fresh `params`. An awaited
+ * query reading it directly was created anew by it; while the change behind the navigation was
+ * still pending, Svelte then switched between the old and the new live results without end and the
+ * tab froze (the paper hub's tabs, sveltejs/svelte#19265). A `$derived` string stays the same.
+ */
+function directParamReads(source: string) {
+	const match = anyParamsName(source);
+	if (!match) return [];
+	const name = match[1] ?? 'params';
+	const own = new RegExp(
+		`\\$derived\\(${name}\\.\\w+\\)|untrack\\(\\(\\)\\s*=>\\s*${name}\\.\\w+[^)]*\\)`,
+		'g'
+	);
+	const code = source.replace(/^\s*\/\/.*$/gm, '').replace(own, '');
+	// `routeParams.conferenceId` as well as `const { conferenceId } = routeParams`
+	const reads = new RegExp(`\\b${name}\\.\\w+Id\\b|\\}\\s*=\\s*${name}\\b`, 'g');
+	return code.match(reads) ?? [];
+}
+
+describe('directParamReads', () => {
+	const props = 'let { params: routeParams }: PageProps = $props();';
+
+	test('finds a query reading the params itself', () => {
+		const source = `${props} const x = $derived(await fetchX(routeParams.conferenceId));`;
+		expect(directParamReads(source)).toEqual(['routeParams.conferenceId']);
+	});
+
+	test('finds the params taken apart', () => {
+		expect(directParamReads(`${props} const { conferenceId } = routeParams;`)).toHaveLength(1);
+	});
+
+	test('accepts a primitive derived and a read once', () => {
+		const source = `${props}
+			const conferenceId = $derived(routeParams.conferenceId);
+			const paperId = untrack(() => routeParams.paperId);
+			const x = $derived(await fetchX(conferenceId));`;
+		expect(directParamReads(source)).toEqual([]);
+	});
+});
+
+describe('all pages and layouts of a conference', () => {
+	test('include the paper hub', () => {
+		expect(ALL).toContain(`${ROOT}/paperhub/+page.svelte`);
+	});
+
+	test.each(ALL)('read their route params through a string of their own: %s', (path) => {
+		expect(directParamReads(readFileSync(path, 'utf8'))).toEqual([]);
+	});
+});
