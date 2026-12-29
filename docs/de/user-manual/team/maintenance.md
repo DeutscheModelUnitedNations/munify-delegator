@@ -206,6 +206,18 @@ Jede Zeile eines Namensschilds trägt neben Name, Pronomen und Rolle die ID der 
 
 **NSA-Karten (PDF)** druckt für jedes Mitglied einer Delegation eines nichtstaatlichen Akteurs eine Karte im Format A6, vier auf einer A4-Seite mit Schnittlinien. Sie trägt Namen, Akteur und Symbol sowie einen signierten QR-Code, den der Scanner in CHASE prüft. Die Karte gilt bis zum Tag nach dem Konferenzende. Ein erneuter Download macht nichts ungültig und liefert dieselben Karten. Eine verlorene Karte ersetzt du einzeln in der Teilnehmendenkarte mit **Neue Karte**. Danach lassen sich die früheren Karten dieser Person nicht mehr scannen.
 
+#### Unvollständige Anmeldungen aussortieren {#incomplete-badges}
+
+Oben rechts in **Namensschild-Daten** und in **Namensschilder nach Tischen** steht je ein Schalter **Unvollständige Anmeldungen aussortieren**. Ist er an, fehlen in den Dateien dieses Abschnitts alle, bei denen noch etwas offen ist. Sie stehen stattdessen gesammelt in der Datei **Unvollständige Anmeldungen**, erst die Staaten, dann alle anderen. So liegt kein Namensschild auf dem Tisch, dessen Person vorher noch zur Teilnehmendenbetreuung muss.
+
+Offen ist etwas, solange einer dieser Punkte nicht auf **Erledigt** steht: die Beitragszahlung, die verbindliche Anmeldung, bei Minderjährigen die Einwilligung der Erziehungsberechtigten und die Einwilligung zur Bildnutzung samt Fotostatus. Es zählt dasselbe wie bei den Formalitäten in der Teilnehmendenkarte. Betreuende, die nicht selbst kommen, haben nichts offen. Teammitglieder, Länderschilder und NSA-Karten betrifft der Schalter nicht.
+
+Jede Datei zeigt den Stand beim Herunterladen. Lade die Dateien mit und ohne offene Punkte deshalb direkt nacheinander herunter. Dateien ohne die Aussortierten tragen `complete` im Namen.
+
+:::warning Fehlende Einwilligung zur Bildnutzung
+Die [Prüfung am Einlass](./formalities#entrance-check) achtet nicht auf die Einwilligung zur Bildnutzung. Fehlt einer Person nur sie, schickt ihre Check-in-Seite sie zum Tisch, obwohl ihr Namensschild am Schalter der Teilnehmendenbetreuung liegt. Schickt sie vom Tisch dorthin weiter.
+:::
+
 ### Namensschilder nach Tischen {#badges-by-table}
 
 Dieselben Namensschilder, aufgeteilt auf die Tische der [Anmeldung vor Ort](./formalities#check-in): eine Datei pro Tisch, sortiert wie das Tischschild. Die Aufteilung folgt der gespeicherten Anzahl der Namensschild-Gruppen, die du über **Aufteilung ansehen** findest. Teammitglieder fehlen hier, da sie ihr Namensschild nicht am Eingang abholen. Solange niemand einen Platz hat, gibt es keine Tische.

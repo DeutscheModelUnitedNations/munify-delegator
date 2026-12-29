@@ -956,9 +956,12 @@ Nametags and placards ("Länderschilder") print with the external generator at
 `#lib/components/BadgeGeneratorLinks.svelte` is the one hand-over: joined "CSV herunterladen" button,
 generator link and hint. Props: `badges` (`() => Badge[] | Promise<Badge[]>`, built on click),
 `filename` (no extension), `label`, `variant` (`'inline'` default, `'tile'` for downloads),
-`showHint`. Rows come from `#lib/helpers/badgeCsv.ts` (`personBadge`, `placardBadges`, `badgeRow`),
+`showHint`, `emptyMessage` (toast instead of a file without rows). Rows come from `#lib/helpers/badgeCsv.ts` (`personBadge`, `placardBadges`, `badgeRow`),
 which keeps the generator's rules: exact header, comma-separated UTF-8, a flag
-(`countryAlpha2Code`) **or** an image (`alternativeImage`), never both.
+(`countryAlpha2Code`) **or** an image (`alternativeImage`), never both. On the downloads page
+`IncompleteBadgesToggle` (one per nametag section, in `DownloadCategoryCard`'s `action` snippet) takes
+people with open formalities (`registrationComplete`, `downloads/badgeRegistration.ts`) out of the
+section's files and into the one of `IncompleteBadges`.
 
 ## Navigation Components
 

@@ -16,9 +16,18 @@
 		variant?: 'tile' | 'inline';
 		/** Shows how the file is used on the generator's site */
 		showHint?: boolean;
+		/** Told instead of downloading a file without rows */
+		emptyMessage?: string;
 	}
 
-	let { badges, filename, label, variant = 'inline', showHint = false }: Props = $props();
+	let {
+		badges,
+		filename,
+		label,
+		variant = 'inline',
+		showHint = false,
+		emptyMessage
+	}: Props = $props();
 
 	let busy = $state(false);
 
@@ -26,6 +35,10 @@
 		busy = true;
 		try {
 			const rows = (await badges()).map(badgeRow);
+			if (rows.length === 0 && emptyMessage) {
+				toast.info(emptyMessage);
+				return;
+			}
 			// The generator decodes UTF-8 and expects commas, whatever the CSV settings say.
 			downloadCSV({
 				header: badgeHeader,
