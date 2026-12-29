@@ -582,7 +582,7 @@ bun run preview
 - **Who just scanned the counter's QR code** (`nametag_opening`, `#api/handlers/nametagOpening/`): the
   nametag page (`registration-mode`) records its opening only when the browser entered the app there
   (`takeEntry`, `#lib/state/entryPath`), not for links inside the app; the command palette suggests
-  the last 7 for 15 minutes (`#lib/helpers/nametagOpening`) to `PARTICIPANT_CARE_ROLES`. One row per
+  the last 5 for 10 minutes (`#lib/helpers/nametagOpening`) to `PARTICIPANT_CARE_ROLES`. One row per
   participant, expired rows deleted with the next scan. `e2e/team/nametag-suggestions.spec.ts`.
 - **Personal data exports** (GDPR Art. 15, `docs/architecture/data-export.md`): system admins
   export a person from their card; `#api/services/dataExport/registry.ts` decides for **every**

@@ -267,7 +267,7 @@ Die Karte **Digitales Namensschild** im Schnellzugriff zeigt, wer du bist: dein 
 
 Der QR-Code ist signiert und gilt nur wenige Minuten. Solange die Seite offen ist, erneuert sie ihn von selbst, auch wenn du sie wieder nach vorne holst. Ein Screenshot taugt deshalb nicht als Namensschild. Ohne Netz bleibt der letzte Code stehen, bis er zu alt ist. Hast du noch keinen Platz, zeigt die Seite **Nicht registriert**.
 
-Am Schalter der Teilnehmendenbetreuung hängt oft ein QR-Code, der diese Seite öffnet. Scannst du ihn, sieht das Betreuungsteam deinen Namen 15 Minuten lang als Vorschlag in seiner Suche und findet dich, ohne dass du ihn buchstabieren musst.
+Am Schalter der Teilnehmendenbetreuung hängt oft ein QR-Code, der diese Seite öffnet. Scannst du ihn, sieht das Betreuungsteam deinen Namen 10 Minuten lang als Vorschlag in seiner Suche und findet dich, ohne dass du ihn buchstabieren musst.
 
 ### Check-in {#check-in}
 

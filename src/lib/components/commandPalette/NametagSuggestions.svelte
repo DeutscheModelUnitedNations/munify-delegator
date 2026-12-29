@@ -3,11 +3,11 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
-	import { NAMETAG_SUGGESTIONS_SHOWN, openedAgo, validOpenings } from '#lib/helpers/nametagOpening';
-	import { participationTypeLabel, userParticipationType } from './commandPaletteItems';
-	import { participation } from './commandPaletteSearch';
-	import CommandPaletteItem from './CommandPaletteItem.svelte';
-	import CommandPaletteResultGroup from './CommandPaletteResultGroup.svelte';
+	import {
+		NAMETAG_SUGGESTIONS_SHOWN,
+		minutesSince,
+		validOpenings
+	} from '#lib/helpers/nametagOpening';
 
 	interface Props {
 		conferenceId: string;
@@ -25,14 +25,7 @@
 				limit: NAMETAG_SUGGESTIONS_SHOWN
 			},
 			openedAt: true,
-			conferenceParticipant: {
-				user: {
-					id: true,
-					givenName: true,
-					familyName: true,
-					...participation(conferenceId)
-				}
-			}
+			conferenceParticipant: { user: { id: true, givenName: true, familyName: true } }
 		})
 	);
 
@@ -42,8 +35,7 @@
 			id,
 			openedAt: new Date(openedAt),
 			userId: user.id,
-			name: `${user.givenName} ${user.familyName}`,
-			type: participationTypeLabel(userParticipationType(user))
+			name: `${user.givenName} ${user.familyName}`
 		}))
 	);
 
@@ -55,21 +47,31 @@
 	});
 
 	const suggestions = $derived(validOpenings({ openings, now }));
-
-	const ago = (openedAt: Date) =>
-		openedAgo({ openedAt, now, locale: getLocale(), justNow: m.nametagOpenedJustNow() });
 </script>
 
 {#if suggestions.length > 0}
-	<CommandPaletteResultGroup title={m.nametagSuggestions()} icon="ph-qr-code">
-		{#each suggestions as { id, openedAt, userId, name, type } (id)}
-			<CommandPaletteItem
-				icon="ph-identification-badge"
-				primary={name}
-				secondary={`${ago(openedAt)} · ${type}`}
-				active={false}
-				onclick={() => onselect({ userId, name })}
-			/>
-		{/each}
-	</CommandPaletteResultGroup>
+	<!-- Side by side and in a colour of their own, so they stay out of the way of the results below -->
+	<div
+		role="group"
+		aria-label={m.nametagSuggestions()}
+		title={m.nametagSuggestions()}
+		class="bg-primary/15 rounded-box m-1 flex items-start gap-2 px-3 py-2"
+	>
+		<i aria-hidden="true" class="ph-duotone ph-timer text-primary mt-1 text-lg"></i>
+		<div class="flex min-w-0 flex-1 flex-wrap gap-1.5">
+			{#each suggestions as { id, openedAt, userId, name } (id)}
+				<button
+					class="border-primary/40 bg-base-100 hover:bg-primary/10 rounded-field flex cursor-pointer items-baseline gap-1 border px-2 py-0.5 text-left transition-colors"
+					role="option"
+					aria-selected="false"
+					onclick={() => onselect({ userId, name })}
+				>
+					<span class="text-sm font-medium">{name}</span>
+					<span class="text-base-content/70 text-xs whitespace-nowrap">
+						{minutesSince({ openedAt, now, locale: getLocale() })}
+					</span>
+				</button>
+			{/each}
+		</div>
+	</div>
 {/if}

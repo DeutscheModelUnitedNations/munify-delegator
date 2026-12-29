@@ -267,7 +267,7 @@ The **Digital Nametag** card in the quick links shows who you are: your country 
 
 The QR code is signed and only counts for a few minutes. While the page is open it renews the code by itself, also when you bring the page back to the front. A screenshot is therefore no use as a nametag. Without a connection the last code stays until it is too old. If you have no seat yet, the page shows **Not Registered**.
 
-The participant care counter often has a QR code that opens this page. When you scan it, the care team sees your name as a suggestion in its search for 15 minutes and finds you without you having to spell it.
+The participant care counter often has a QR code that opens this page. When you scan it, the care team sees your name as a suggestion in its search for 10 minutes and finds you without you having to spell it.
 
 ### Check-in {#check-in}
 

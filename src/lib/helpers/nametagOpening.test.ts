@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { NAMETAG_OPENING_VALID_MS, openedAgo, validOpenings } from './nametagOpening';
+import { NAMETAG_OPENING_VALID_MS, minutesSince, validOpenings } from './nametagOpening';
 
 const NOW = Date.UTC(2026, 10, 8, 9, 0, 0);
 const before = (ms: number) => ({ openedAt: new Date(NOW - ms) });
@@ -13,17 +13,16 @@ describe('validOpenings', () => {
 	});
 });
 
-describe('openedAgo', () => {
-	const ago = (ms: number) =>
-		openedAgo({ ...before(ms), now: NOW, locale: 'de', justNow: 'gerade eben' });
+describe('minutesSince', () => {
+	const since = (ms: number) => minutesSince({ ...before(ms), now: NOW, locale: 'de' });
 
-	test('is just now within the first minute, also with a clock running behind', () => {
-		expect(ago(59_000)).toBe('gerade eben');
-		expect(ago(-30_000)).toBe('gerade eben');
+	test('is 0 within the first minute, also with a clock running behind', () => {
+		expect(since(59_000)).toBe('0 Min.');
+		expect(since(-90_000)).toBe('0 Min.');
 	});
 
 	test('counts whole minutes after that', () => {
-		expect(ago(60_000)).toBe('vor 1 Min.');
-		expect(ago(3 * 60_000 + 59_000)).toBe('vor 3 Min.');
+		expect(since(60_000)).toBe('1 Min.');
+		expect(since(3 * 60_000 + 59_000)).toBe('3 Min.');
 	});
 });

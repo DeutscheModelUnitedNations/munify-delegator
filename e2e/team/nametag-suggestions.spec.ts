@@ -36,14 +36,14 @@ test('whoever scans the QR code at the counter is suggested in the team search',
 	expect(await (await recording).json()).toMatchObject({ data: { recordNametagOpening: true } });
 
 	// the palette was open all along: the suggestion arrives by itself
-	await expect(listbox.getByText(SUGGESTIONS)).toBeVisible();
+	await expect(listbox.getByRole('group', { name: SUGGESTIONS })).toBeVisible();
 	const suggestion = listbox.getByRole('option', { name: /Ada|Testperson/ }).first();
 	await expect(suggestion).toBeVisible();
 
 	// they belong to the empty search only
 	const search = page.getByPlaceholder(/konferenz suchen|or conferences/i);
 	await search.fill('zz');
-	await expect(listbox.getByText(SUGGESTIONS)).toHaveCount(0);
+	await expect(listbox.getByRole('group', { name: SUGGESTIONS })).toHaveCount(0);
 	await search.fill('');
 
 	await suggestion.click();

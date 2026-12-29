@@ -977,7 +977,7 @@ conference** ("Übersicht" and below). "Dashboard" names neither in the UI.
   conferences by name, all for "Konferenz"/"switch", listed first), both through
   `conferenceSwitchPath` and the fetches in `#lib/api/conferenceSelector`.
   The command palette's empty search starts with who just scanned the counter's QR code
-  (`NametagSuggestions.svelte`: live, the last 7 within 15 minutes, `#lib/helpers/nametagOpening`;
+  (`NametagSuggestions.svelte`: live, the last 5 within 10 minutes as buttons side by side on a `primary` tint, `#lib/helpers/nametagOpening`;
   recorded by the nametag page only when the browser entered the app there, `#lib/state/entryPath`).
 - Account menu (`UserMenu.svelte`): name + email (→ "Mein Konto": profile, notifications for team
   members (`my-account/notifications`: `NotificationScheduleSection` with delay, pause and summary as
