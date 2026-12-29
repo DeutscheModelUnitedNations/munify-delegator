@@ -39,7 +39,7 @@
 		// Scroll down to hide the navbar
 		window.scrollTo({ top: 120, behavior: 'instant' });
 
-		void recordNametagOpening(params.conferenceId);
+		void recordNametagOpening(conferenceId);
 
 		timeInterval = setInterval(() => {
 			currentTime = new Date();
