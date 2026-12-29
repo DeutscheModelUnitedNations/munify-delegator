@@ -37338,6 +37338,30 @@ export const schema = {
             ]
           },
           {
+            "name": "recordNametagOpening",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Boolean",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "recordPaperReadings",
             "type": {
               "kind": "NON_NULL",
@@ -44269,6 +44293,290 @@ export const schema = {
           }
         ],
         "interfaces": []
+      },
+      {
+        "kind": "OBJECT",
+        "name": "Nametagopening",
+        "fields": [
+          {
+            "name": "conferenceParticipant",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Conferenceparticipant",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceparticipantOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "ConferenceparticipantWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "conferenceParticipantId",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "openedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "search_distance",
+            "type": {
+              "kind": "SCALAR",
+              "name": "Float",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "args": []
+          }
+        ],
+        "interfaces": []
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "NametagopeningOrderInputArgument",
+        "inputFields": [
+          {
+            "name": "conferenceParticipantId",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "openedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          }
+        ]
+      },
+      {
+        "kind": "ENUM",
+        "name": "NametagopeningSearchFieldEnum",
+        "enumValues": [
+          {
+            "name": "conferenceParticipantId"
+          },
+          {
+            "name": "id"
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "NametagopeningSearchInputArgument",
+        "inputFields": [
+          {
+            "name": "fields",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "NametagopeningSearchFieldEnum",
+                  "kind": "ENUM",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "term",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "INPUT_OBJECT",
+        "name": "NametagopeningWhereInputArgument",
+        "inputFields": [
+          {
+            "name": "AND",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "NametagopeningWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "NOT",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "NametagopeningWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "OR",
+            "type": {
+              "kind": "LIST",
+              "ofType": {
+                "kind": "NON_NULL",
+                "ofType": {
+                  "name": "NametagopeningWhereInputArgument",
+                  "kind": "INPUT_OBJECT",
+                  "ofType": null
+                }
+              }
+            }
+          },
+          {
+            "name": "conferenceParticipant",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "ConferenceparticipantWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "conferenceParticipantId",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "id",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "IDWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "openedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "updatedAt",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "DateTimeWhereInputArgument",
+              "ofType": null
+            }
+          }
+        ]
       },
       {
         "kind": "OBJECT",
@@ -54875,6 +55183,89 @@ export const schema = {
                     "kind": "SCALAR",
                     "ofType": null
                   }
+                }
+              }
+            ]
+          },
+          {
+            "name": "nametagOpening",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Nametagopening",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "nametagOpenings",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Nametagopening",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "NametagopeningOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "NametagopeningSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "NametagopeningWhereInputArgument",
+                  "ofType": null
                 }
               }
             ]
@@ -71948,6 +72339,89 @@ export const schema = {
               }
             },
             "args": []
+          },
+          {
+            "name": "nametagOpening",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "Nametagopening",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "nametagOpenings",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "Nametagopening",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "limit",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "offset",
+                "type": {
+                  "kind": "SCALAR",
+                  "name": "Int",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "orderBy",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "NametagopeningOrderInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "search",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "NametagopeningSearchInputArgument",
+                  "ofType": null
+                }
+              },
+              {
+                "name": "where",
+                "type": {
+                  "kind": "INPUT_OBJECT",
+                  "name": "NametagopeningWhereInputArgument",
+                  "ofType": null
+                }
+              }
+            ]
           },
           {
             "name": "nation",

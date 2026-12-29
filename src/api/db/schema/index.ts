@@ -75,7 +75,8 @@ export {
 	attendanceSessionMode,
 	attendanceSession,
 	attendanceEntry,
-	attendanceSessionToSurveyOption
+	attendanceSessionToSurveyOption,
+	nametagOpening
 } from './attendance';
 export {
 	emailKind,

@@ -37,6 +37,7 @@ import './notificationWebhook/notificationWebhook';
 import './agendaItemSubscription/agendaItemSubscription';
 import './reviewedPaperSetting/reviewedPaperSetting';
 import './paper/paper';
+import './nametagOpening/nametagOpening';
 import './paperReview/paperReview';
 import './paperReviewDraft/paperReviewDraft';
 import './reviewFeedback/reviewFeedback';

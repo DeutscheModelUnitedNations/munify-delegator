@@ -471,6 +471,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	Userreferenceinpaymenttransaction: {
 		visible: [...ROW, 'conferenceParticipantId', 'paymentTransactionId']
 	},
+	Nametagopening: { visible: [...ROW, 'conferenceParticipantId', 'openedAt'] },
 	Attendanceentry: {
 		visible: [
 			...ROW,

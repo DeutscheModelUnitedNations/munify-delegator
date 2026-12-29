@@ -6282,6 +6282,11 @@ type Mutation {
   ): Paymenttransaction!
 
   """
+  Notes that the caller just opened their digital nametag through the QR code at participant care's counter, so the team's search suggests them for a few minutes. Only ever for the caller themselves. Answers false, writing nothing, for whoever has no part in the conference as a participant, impersonates somebody or is an AI assistant.
+  """
+  recordNametagOpening(conferenceId: ID!): Boolean!
+
+  """
   Takes in what the pages of a person's application documents say, as read off them (participant care): the details of what they agreed to, and the postal statuses those make. `confirm`: a person looked at it, so a choice may replace the stored one; otherwise nothing stored is taken back. A detail set by hand always stays. Answers whether a status changed. Somebody without a part in the conference answers NOT_FOUND.
   """
   recordPaperReadings(conferenceId: ID!, confirm: Boolean!, readings: [PaperReadingInput!]!, userId: ID!): Boolean!
@@ -7719,6 +7724,58 @@ type NametagBinGroup {
   participants: Int!
   roleName: String
   sortName: String!
+}
+
+type Nametagopening {
+  """Get the conferenceParticipants related to this nametagOpening"""
+  conferenceParticipant(orderBy: ConferenceparticipantOrderInputArgument, where: ConferenceparticipantWhereInputArgument): Conferenceparticipant!
+  conferenceParticipantId: ID!
+  createdAt: DateTime!
+  id: ID!
+  openedAt: DateTime!
+
+  """
+  The search distance of the object. If a search is provided, this field will be populated with the search distance.
+  """
+  search_distance: Float
+  updatedAt: DateTime!
+}
+
+input NametagopeningOrderInputArgument {
+  conferenceParticipantId: SortingParameter
+  createdAt: SortingParameter
+  id: SortingParameter
+  openedAt: SortingParameter
+  updatedAt: SortingParameter
+}
+
+"""A column of nametagOpening the search can look at"""
+enum NametagopeningSearchFieldEnum {
+  conferenceParticipantId
+  id
+}
+
+"""
+Fuzzy search on nametagOpening, ranked by how close the columns are to the term
+"""
+input NametagopeningSearchInputArgument {
+  """
+  Limits the search to these columns. Without it every listed column is searched. Columns the caller may not read are left out, so an empty or fully hidden selection finds no rows.
+  """
+  fields: [NametagopeningSearchFieldEnum!]
+  term: String!
+}
+
+input NametagopeningWhereInputArgument {
+  AND: [NametagopeningWhereInputArgument!]
+  NOT: NametagopeningWhereInputArgument
+  OR: [NametagopeningWhereInputArgument!]
+  conferenceParticipant: ConferenceparticipantWhereInputArgument
+  conferenceParticipantId: IDWhereInputArgument
+  createdAt: DateTimeWhereInputArgument
+  id: IDWhereInputArgument
+  openedAt: DateTimeWhereInputArgument
+  updatedAt: DateTimeWhereInputArgument
 }
 
 type Nation {
@@ -9455,6 +9512,12 @@ type Query {
     binCount: Int
     conferenceId: ID!
   ): [NametagBin!]!
+
+  """Get a single nametagOpening by ID"""
+  nametagOpening(id: ID!): Nametagopening!
+
+  """List all nametagOpenings"""
+  nametagOpenings(limit: Int, offset: Int, orderBy: NametagopeningOrderInputArgument, search: NametagopeningSearchInputArgument, where: NametagopeningWhereInputArgument): [Nametagopening!]!
 
   """Get a single nation by ID"""
   nation(id: ID!): Nation!
@@ -12546,6 +12609,12 @@ type Subscription {
   The pages the caller's scanners delivered that could not be kept as anybody's scan (no code read, a code of another conference, a person not taking part, unreadable), so they see what went wrong. Each is removed after 30 days, or once dismissed.
   """
   myUnassignedScans: MyUnassignedScans!
+
+  """Get a single nametagOpening by ID"""
+  nametagOpening(id: ID!): Nametagopening!
+
+  """List all nametagOpenings"""
+  nametagOpenings(limit: Int, offset: Int, orderBy: NametagopeningOrderInputArgument, search: NametagopeningSearchInputArgument, where: NametagopeningWhereInputArgument): [Nametagopening!]!
 
   """Get a single nation by ID"""
   nation(id: ID!): Nation!

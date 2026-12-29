@@ -105,6 +105,13 @@ export const relations = defineRelations(schema, (r) => ({
 			optional: false
 		})
 	},
+	nametagOpening: {
+		conferenceParticipant: r.one.conferenceParticipant({
+			from: r.nametagOpening.conferenceParticipantId,
+			to: r.conferenceParticipant.id,
+			optional: false
+		})
+	},
 	attendanceSession: {
 		conference: r.one.conference({
 			from: r.attendanceSession.conferenceId,

@@ -72,6 +72,8 @@ Ab zwei Buchstaben sucht sie in der Konferenz, und in den anderen Konferenzen na
 
 Ohne Suchbegriff zeigt die Palette die ersten Seiten, den Weg ins Handbuch und unter **Zuletzt gesucht** deine letzten fünf Treffer. Was du auf einem anderen Gerät gerade gesucht hast, bietet sie für einige Sekunden als **Suche von anderem Gerät** an. So suchst du eine Person am Handy und machst am Laptop weiter. So wechselst du ohne Maus zwischen Konferenzen: Strg+K, ein paar Buchstaben vom Namen der Konferenz, Enter. Mit **Code mit der Kamera scannen** scannst du ein Namensschild oder ein Bewerbungsdokument, und die Palette öffnet die Teilnehmendenkarte der Person.
 
+Ganz oben steht, solange du nichts eingegeben hast, **Gerade QR-Code gescannt**: die letzten sieben Teilnehmenden, die in den letzten 15 Minuten den [QR-Code am Schalter der Teilnehmendenbetreuung](./maintenance#nametag-qr) gescannt haben, die neueste Person zuerst und mit der Zeit seit dem Scan. Die Liste aktualisiert sich von selbst, während die Palette offen ist. Ein Klick öffnet die Teilnehmendenkarte der Person.
+
 ## Rollen und Rechte {#team-roles}
 
 Jede Person hat im Team einer Konferenz genau eine Rolle. Braucht jemand mehr Rechte, bekommt sie eine andere Rolle. Die Rollen sind:

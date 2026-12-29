@@ -72,6 +72,8 @@ From two letters on, it searches the conference, and the other conferences by na
 
 With no search term, the palette shows the first pages, the way into the manual and, under **Recent searches**, your last five results. What you just searched for on another device it offers for a few seconds as **Search from another device**. So you can look a person up on your phone and carry on at your laptop. So you switch between conferences without the mouse: Ctrl+K, a few letters of the conference's name, Enter. With **Scan a code with the camera** you scan a nametag or an application document, and the palette opens the person's user card.
 
+At the very top, as long as you have typed nothing, is **Just scanned the QR code**: the last seven participants who scanned the [QR code at the participant care counter](./maintenance#nametag-qr) within the last 15 minutes, the latest first and with the time since their scan. The list updates by itself while the palette is open. A click opens the person's user card.
+
 ## Roles and rights {#team-roles}
 
 Each person holds exactly one role on a conference's team. Someone who needs more rights gets another role. The roles are:

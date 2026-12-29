@@ -579,6 +579,11 @@ bun run preview
   `nationWorkingPapers`) decide which papers delegates may start; the paperhub tiles, the new paper
   forms (`fetchWritablePaperTypes`) and `paperWriteRefusal` follow them. Papers already written keep
   working. New conferences: non-state actors position papers only. `e2e/papers/paper-types.spec.ts`.
+- **Who just scanned the counter's QR code** (`nametag_opening`, `#api/handlers/nametagOpening/`): the
+  nametag page (`registration-mode`) records its opening only when the browser entered the app there
+  (`takeEntry`, `#lib/state/entryPath`), not for links inside the app; the command palette suggests
+  the last 7 for 15 minutes (`#lib/helpers/nametagOpening`) to `PARTICIPANT_CARE_ROLES`. One row per
+  participant, expired rows deleted with the next scan. `e2e/team/nametag-suggestions.spec.ts`.
 - **Personal data exports** (GDPR Art. 15, `docs/architecture/data-export.md`): system admins
   export a person from their card; `#api/services/dataExport/registry.ts` decides for **every**
   table and column whether it is exported, left out or pseudonymised. A new table or column does

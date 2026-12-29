@@ -908,6 +908,15 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 				.from(s.surveyAnswer)
 				.where(inArray(s.surveyAnswer.conferenceParticipantId, subject.participantIds))
 	}),
+	nametagOpening: exported(s.nametagOpening, {
+		title: m.dataExportTableNametagOpening,
+		columns: { ...ROW, conferenceParticipantId: KEEP, openedAt: KEEP },
+		rows: (subject) =>
+			db
+				.select()
+				.from(s.nametagOpening)
+				.where(inArray(s.nametagOpening.conferenceParticipantId, subject.participantIds))
+	}),
 	attendanceEntry: exported(s.attendanceEntry, {
 		title: m.dataExportTableAttendanceEntry,
 		columns: {

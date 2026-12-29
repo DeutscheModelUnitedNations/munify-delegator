@@ -41,6 +41,7 @@ export const guidePagePubsub = pubsub({ table: 'guidePage' });
 export const guidePageVersionPubsub = pubsub({ table: 'guidePageVersion' });
 export const instanceLinkPubsub = pubsub({ table: 'instanceLink' });
 export const mcpAuditEntryPubsub = pubsub({ table: 'mcpAuditEntry' });
+export const nametagOpeningPubsub = pubsub({ table: 'nametagOpening' });
 export const notificationPreferencePubsub = pubsub({ table: 'notificationPreference' });
 export const notificationSchedulePubsub = pubsub({ table: 'notificationSchedule' });
 export const notificationWebhookPubsub = pubsub({ table: 'notificationWebhook' });
