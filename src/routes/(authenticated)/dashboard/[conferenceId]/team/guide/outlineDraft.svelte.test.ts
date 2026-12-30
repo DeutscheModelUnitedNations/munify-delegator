@@ -134,9 +134,10 @@ describe('createOutlineDraft', () => {
 		save
 			.mockRejectedValueOnce(conflict())
 			.mockResolvedValue({ draftUpdatedAt: new Date('2026-01-01T00:00:04.000Z') });
-		read.mockResolvedValue([
-			{ draft: empty, draftUpdatedAt: new Date('2026-01-01T00:00:03.000Z') }
-		]);
+		read.mockResolvedValue({
+			draft: empty,
+			draftUpdatedAt: new Date('2026-01-01T00:00:03.000Z')
+		});
 		const draft = createOutlineDraft({
 			conferenceId: 'c',
 			initial: empty,

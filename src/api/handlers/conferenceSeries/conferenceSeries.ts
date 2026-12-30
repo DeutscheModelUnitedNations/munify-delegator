@@ -13,10 +13,7 @@ import {
 
 registerConferenceSeriesAbilities();
 
-const ConferenceSeriesRef = implementObject({
-	table: 'conferenceSeries',
-	refName: 'ConferenceSeries'
-});
+const ConferenceSeriesRef = implementObject({ table: 'conferenceSeries' });
 
 liveQueryField(['conferenceSeries'])('conferenceSeriesList', {
 	description:

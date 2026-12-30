@@ -1,7 +1,6 @@
 import { ResettableClient, rumbleExchange } from '@m1212e/rumble/client';
 import {
 	type AnyVariables,
-	type Client,
 	CombinedError,
 	type Exchange,
 	fetchExchange,
@@ -92,7 +91,7 @@ const keys = graphcacheKeys(schema);
  * hands equal operations running at the same time one answer, and `client.subscribe` always reads
  * the cache first, so a client shared by the process would hand one visitor's data to the next.
  */
-const resettableClient = new ResettableClient(
+export const urqlClient = new ResettableClient(
 	{
 		url: '/api/graphql',
 		// The normalizing cache has to be in place on both sides: the generated client represents
@@ -133,7 +132,3 @@ const resettableClient = new ResettableClient(
 	},
 	{ isForBrowser: true }
 );
-
-// TYPE-SAFETY-EXCEPTION: the generated client passes it on to rumble's `makeQuery` and the like,
-// which take a `ResettableClient`; only the type of its `createClient` does not say so
-export const urqlClient = resettableClient as unknown as Client;

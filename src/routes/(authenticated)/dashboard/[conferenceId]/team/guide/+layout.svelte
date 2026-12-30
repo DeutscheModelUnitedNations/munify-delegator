@@ -29,7 +29,7 @@
 	// and then edited here, saving itself
 	const draft = createOutlineDraft({ conferenceId, initial: EMPTY_OUTLINE });
 	setOutlineDraft(draft);
-	const [seed] = await client.query.guideOutlineOf({
+	const seed = await client.query.guideOutlineOf({
 		__args: { conferenceId },
 		draft: true,
 		draftUpdatedAt: true

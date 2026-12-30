@@ -3237,7 +3237,7 @@ input ConferenceSearchInputArgument {
 type ConferenceSeries {
   abbreviation: String!
 
-  """Get the conferences related to this conferenceSery"""
+  """Get the conferences related to this conferenceSeries"""
   conferences(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
   createdAt: DateTime!
   id: ID!
@@ -9303,9 +9303,9 @@ type Query {
   conferenceSeriesList: [ConferenceSeries!]!
 
   """
-  The Slack workspace a conference's team is told in, empty while it has none. Project management only (FORBIDDEN otherwise).
+  The Slack workspace a conference's team is told in, null while it has none. Project management only (FORBIDDEN otherwise).
   """
-  conferenceSlackWorkspace(conferenceId: ID!): [SlackWorkspaceInfo!]!
+  conferenceSlackWorkspace(conferenceId: ID!): SlackWorkspaceInfo
 
   """Get a single conferenceSupervisor by its id"""
   conferenceSupervisor(id: ID!): ConferenceSupervisor!
@@ -9505,9 +9505,9 @@ type Query {
   guideLibrary(conferenceId: ID!): [GuidePage!]!
 
   """
-  A conference's guide sidebar: the draft and what is published (`#lib/guide/outline`). Empty before anybody wrote one. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
+  A conference's guide sidebar: the draft and what is published (`#lib/guide/outline`). Null before anybody wrote one. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
   """
-  guideOutlineOf(conferenceId: ID!): [GuideOutline!]!
+  guideOutlineOf(conferenceId: ID!): GuideOutline
 
   """Get a single guidePage by its id"""
   guidePage(id: ID!): GuidePage!
@@ -9526,7 +9526,7 @@ type Query {
   guidePendingChanges(conferenceId: ID!): GuidePendingChanges!
 
   """
-  One page of the caller's guide (`myGuide`), with the previous and next one; `entryKey` picks one of several places of a page shared by sections. Empty when the page is not in their guide.
+  One page of the caller's guide (`myGuide`), with the previous and next one; `entryKey` picks one of several places of a page shared by sections. Null when the page is not in their guide.
   """
   guideReaderPage(
     committeeId: ID
@@ -9542,7 +9542,7 @@ type Query {
     """For the team: whose guide to show (with `committeeId` or `roleId`)."""
     previewAs: GuidePreviewAudience
     roleId: ID
-  ): [GuideReaderPage!]!
+  ): GuideReaderPage
 
   """
   Who sees what of a conference's guide sidebar, as the workspace's visibility tab shows it: a row per section, per entry with its own audience and for the committee template, a cell per reader group (delegates, NA, each custom role, supervisors). `editGuide` in the conference (FORBIDDEN otherwise).
@@ -9612,7 +9612,7 @@ type Query {
   myFollowableAgendaItems(conferenceId: ID!): [FollowableAgendaItem!]!
 
   """
-  The caller's guide of a conference: the sections and pages of its published sidebar that are for them, as the only item. Empty while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
+  The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
   """
   myGuide(
     committeeId: ID
@@ -9626,7 +9626,7 @@ type Query {
     """For the team: whose guide to show (with `committeeId` or `roleId`)."""
     previewAs: GuidePreviewAudience
     roleId: ID
-  ): [GuideView!]!
+  ): GuideView
 
   """
   When the caller is told (`NotificationSchedule`). FORBIDDEN for an AI assistant.
@@ -9649,9 +9649,9 @@ type Query {
   myOIDCRoles: [OIDCRolesEnum!]!
 
   """
-  The caller's own review draft of a paper as the only item, empty when there is none. Nobody reads another's draft.
+  The caller's own review draft of a paper, null when there is none. Nobody reads another's draft.
   """
-  myPaperReviewDraft(paperId: ID!): [PaperReviewDraft!]!
+  myPaperReviewDraft(paperId: ID!): PaperReviewDraft
 
   """The caller's own review drafts of a conference's papers, newest first."""
   myPaperReviewDrafts(conferenceId: ID!): [PaperReviewDraft!]!
@@ -12655,9 +12655,9 @@ type Subscription {
   conferenceSeriesList: [ConferenceSeries!]!
 
   """
-  The Slack workspace a conference's team is told in, empty while it has none. Project management only (FORBIDDEN otherwise).
+  The Slack workspace a conference's team is told in, null while it has none. Project management only (FORBIDDEN otherwise).
   """
-  conferenceSlackWorkspace(conferenceId: ID!): [SlackWorkspaceInfo!]!
+  conferenceSlackWorkspace(conferenceId: ID!): SlackWorkspaceInfo
 
   """Get a single conferenceSupervisor by its id, again whenever it changes"""
   conferenceSupervisor(id: ID!): ConferenceSupervisor!
@@ -12692,9 +12692,9 @@ type Subscription {
   guideLibrary(conferenceId: ID!): [GuidePage!]!
 
   """
-  A conference's guide sidebar: the draft and what is published (`#lib/guide/outline`). Empty before anybody wrote one. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
+  A conference's guide sidebar: the draft and what is published (`#lib/guide/outline`). Null before anybody wrote one. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
   """
-  guideOutlineOf(conferenceId: ID!): [GuideOutline!]!
+  guideOutlineOf(conferenceId: ID!): GuideOutline
 
   """Get a single guidePage by its id, again whenever it changes"""
   guidePage(id: ID!): GuidePage!
@@ -12703,7 +12703,7 @@ type Subscription {
   guidePages(limit: Int, offset: Int, orderBy: GuidePageOrderInputArgument, search: GuidePageSearchInputArgument, where: GuidePageWhereInputArgument): [GuidePage!]!
 
   """
-  One page of the caller's guide (`myGuide`), with the previous and next one; `entryKey` picks one of several places of a page shared by sections. Empty when the page is not in their guide.
+  One page of the caller's guide (`myGuide`), with the previous and next one; `entryKey` picks one of several places of a page shared by sections. Null when the page is not in their guide.
   """
   guideReaderPage(
     committeeId: ID
@@ -12719,7 +12719,7 @@ type Subscription {
     """For the team: whose guide to show (with `committeeId` or `roleId`)."""
     previewAs: GuidePreviewAudience
     roleId: ID
-  ): [GuideReaderPage!]!
+  ): GuideReaderPage
 
   """Get a single instanceLink by its id, again whenever it changes"""
   instanceLink(id: ID!): InstanceLink!
@@ -12744,7 +12744,7 @@ type Subscription {
   myFollowableAgendaItems(conferenceId: ID!): [FollowableAgendaItem!]!
 
   """
-  The caller's guide of a conference: the sections and pages of its published sidebar that are for them, as the only item. Empty while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
+  The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
   """
   myGuide(
     committeeId: ID
@@ -12758,7 +12758,7 @@ type Subscription {
     """For the team: whose guide to show (with `committeeId` or `roleId`)."""
     previewAs: GuidePreviewAudience
     roleId: ID
-  ): [GuideView!]!
+  ): GuideView
 
   """
   When the caller is told (`NotificationSchedule`). FORBIDDEN for an AI assistant.
@@ -12776,9 +12776,9 @@ type Subscription {
   myNotificationWebhooks: [NotificationWebhook!]!
 
   """
-  The caller's own review draft of a paper as the only item, empty when there is none. Nobody reads another's draft.
+  The caller's own review draft of a paper, null when there is none. Nobody reads another's draft.
   """
-  myPaperReviewDraft(paperId: ID!): [PaperReviewDraft!]!
+  myPaperReviewDraft(paperId: ID!): PaperReviewDraft
 
   """The caller's own review drafts of a conference's papers, newest first."""
   myPaperReviewDrafts(conferenceId: ID!): [PaperReviewDraft!]!

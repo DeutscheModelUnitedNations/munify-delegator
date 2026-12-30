@@ -28,7 +28,7 @@
 			: undefined
 	);
 	const workspaces = $derived(stored?.[0] ?? []);
-	const pickedId = $derived(stored?.[1][0]?.id ?? '');
+	const pickedId = $derived(stored?.[1].current?.id ?? '');
 
 	async function pick(slackWorkspaceId: string) {
 		const promise = Promise.resolve(

@@ -269,11 +269,12 @@ liveQueryField([DRAFTS_COMING_AND_GOING, 'paperVersion'])('reviewDraftsInProgres
 
 liveQueryField(['paperReviewDraft'])('myPaperReviewDraft', {
 	description:
-		"The caller's own review draft of a paper as the only item, empty when there is none. Nobody reads another's draft.",
-	type: [PaperReviewDraftRef],
+		"The caller's own review draft of a paper, null when there is none. Nobody reads another's draft.",
+	type: PaperReviewDraftRef,
+	nullable: true,
 	args: { paperId: 'ID' },
 	resolve: ({ args, context: ctx }) =>
-		ctx.guarded.paperReviewDraft.findMany({
+		ctx.guarded.paperReviewDraft.findFirst({
 			where: { paperId: args.paperId, reviewerId: ctx.mustBeLoggedIn().sub }
 		})
 });

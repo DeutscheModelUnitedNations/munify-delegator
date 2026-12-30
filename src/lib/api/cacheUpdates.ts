@@ -33,7 +33,7 @@ export const staleQueryInvalidations: NonNullable<UpdatesConfig['Mutation']> = O
  * them (an AI assistant writing a review draft over MCP) and no live query this page had open
  * caught it. rumble's `client.query` and a live query's first read resolve with the first result,
  * which under `cache-and-network` is the cached one - a paper opened before the draft existed
- * showed no draft until a reload, since a `null` live result never updates.
+ * seeded the editor without it.
  */
 const freshOnOpen = new Set(['myPaperReviewDraft']);
 

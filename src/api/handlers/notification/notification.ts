@@ -253,13 +253,14 @@ liveQueryField(['slackWorkspace', 'conferenceSlackWorkspace'])('slackWorkspaces'
 
 liveQueryField(['slackWorkspace', 'conferenceSlackWorkspace'])('conferenceSlackWorkspace', {
 	description:
-		"The Slack workspace a conference's team is told in, empty while it has none. Project management only (FORBIDDEN otherwise).",
-	type: [SlackWorkspaceInfo],
+		"The Slack workspace a conference's team is told in, null while it has none. Project management only (FORBIDDEN otherwise).",
+	type: SlackWorkspaceInfo,
+	nullable: true,
 	args: { conferenceId: 'ID' },
 	resolve: async ({ args, context: ctx }) => {
 		await assertCanPickSlackWorkspace({ ctx, conferenceId: args.conferenceId });
 		const workspace = await slackWorkspaceOfConference(args.conferenceId);
-		return workspace ? [{ ...workspace, conferenceCount: null }] : [];
+		return workspace ? { ...workspace, conferenceCount: null } : null;
 	}
 });
 

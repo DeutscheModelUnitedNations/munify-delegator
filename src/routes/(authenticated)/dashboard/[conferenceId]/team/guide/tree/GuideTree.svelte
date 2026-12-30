@@ -82,12 +82,13 @@
 		)
 	);
 
-	const [workspace, [stored]] = $derived(
+	const [workspace, live] = $derived(
 		await Promise.all([
 			fetchWorkspace(conferenceId),
 			client.subscribe.guideOutlineOf({ __args: { conferenceId }, published: true })
 		])
 	);
+	const stored = $derived(live.current);
 
 	const { pages, committees, roles } = $derived(toWorkspace(workspace));
 	const outline = $derived(draft.outline);

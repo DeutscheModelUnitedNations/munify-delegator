@@ -108,12 +108,13 @@
 		startedAt: true,
 		paperVersion: { version: true }
 	} as const;
-	const [storedDraft] = $derived(
+	const liveDraft = $derived(
 		await client.subscribe.myPaperReviewDraft({ __args: { paperId }, ...DRAFT_SELECTION })
 	);
+	const storedDraft = $derived(liveDraft.current);
 	// The stored draft, unless this editor discarded or sent it (`draftStillStored`): a live result
-	// does not reliably turn null again, nor catch up with this editor's last save before the draft
-	// went, and a later draft shows up as usual.
+	// turns null only a moment later, and may first catch up with this editor's last save. A later
+	// draft shows up as usual.
 	let goneUpdatedAt = $state<number | undefined>(undefined);
 	const storedUpdatedAt = $derived(
 		storedDraft ? new Date(storedDraft.updatedAt).getTime() : undefined
@@ -166,7 +167,7 @@
 	let startedAnyway = $state(false);
 
 	// Seeded once from the draft: re-reading it while the reviewer types would discard their edits.
-	const [initialDraft] = await client.query.myPaperReviewDraft({
+	const initialDraft = await client.query.myPaperReviewDraft({
 		__args: { paperId: untrack(() => paperId) },
 		...DRAFT_SELECTION
 	});
@@ -487,7 +488,7 @@
 
 	/** Keeps the editor's version: the draft stored now is replaced with the next save. */
 	async function keepMine() {
-		const [latest] = await client.query.myPaperReviewDraft({
+		const latest = await client.query.myPaperReviewDraft({
 			__args: { paperId },
 			updatedAt: true
 		});
@@ -525,7 +526,7 @@
 	/** Puts the stored draft into the editor, unless the reviewer typed while it loaded. */
 	async function loadStoredDraft() {
 		const before = editorSnapshot();
-		const [latest] = await client.query.myPaperReviewDraft({
+		const latest = await client.query.myPaperReviewDraft({
 			__args: { paperId },
 			...DRAFT_SELECTION
 		});

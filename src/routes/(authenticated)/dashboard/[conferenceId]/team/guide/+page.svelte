@@ -18,7 +18,7 @@
 	const conferenceId = untrack(() => params.conferenceId);
 	const draft = getOutlineDraft();
 
-	const [[stored], access] = $derived(
+	const [live, access] = $derived(
 		await Promise.all([
 			client.subscribe.guideOutlineOf({
 				__args: { conferenceId },
@@ -28,6 +28,7 @@
 			fetchTeamAccess(conferenceId)
 		])
 	);
+	const stored = $derived(live.current);
 
 	async function restore(versionId: string) {
 		if (!(await confirmDialog({ text: m.guideRestoreConfirm() }))) return;

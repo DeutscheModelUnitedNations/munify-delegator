@@ -34,7 +34,7 @@
 	const roleId = $derived(preview.roleId);
 	const draft = $derived(preview.draft);
 
-	const [guide] = $derived(
+	const liveGuide = $derived(
 		await client.subscribe.myGuide({
 			__args: { conferenceId, previewAs, committeeId, roleId, draft },
 			preview: true,
@@ -46,12 +46,13 @@
 		})
 	);
 
+	const guide = $derived(liveGuide.current);
 	const sections = $derived(guide?.sections ?? []);
 	const first = $derived(sections[0]?.entries[0]);
 	const openPageId = $derived(pageId ?? first?.pageId);
 	const openKey = $derived(pageId ? entryKey : (first?.key ?? null));
 
-	const [page] = $derived(
+	const livePage = $derived(
 		openPageId
 			? await client.subscribe.guideReaderPage({
 					__args: {
@@ -74,8 +75,9 @@
 					previous: { key: true, pageId: true, title: true },
 					next: { key: true, pageId: true, title: true }
 				})
-			: []
+			: undefined
 	);
+	const page = $derived(livePage?.current);
 
 	let menuOpen = $state(false);
 </script>

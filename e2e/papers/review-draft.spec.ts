@@ -267,6 +267,35 @@ test.describe('review drafts in the editor', () => {
 		);
 	});
 
+	test('a draft written while the paper is open shows up and goes again without a reload', async ({
+		page,
+		request
+	}) => {
+		const paperId = E2E_DRAFTS_PAPER_IDS.discard;
+		await resetPaper(paperId);
+		await loginAs(page, fixedTestUser(E2E_DRAFTS_PEOPLE.reviewer), {
+			startUrl: `/dashboard/${C}/paperhub/${paperId}#review`
+		});
+		await waitForHydration(page);
+		await expect(page.locator('#review .ProseMirror')).toBeVisible({ timeout: 30_000 });
+		await expect(page.getByTestId('review-draft-notice')).toHaveCount(0);
+
+		await writeDraft({ request, token, paperId, content: 'Kam erst später.' });
+		await expect(page.getByTestId('review-draft-notice')).toBeVisible({ timeout: 15_000 });
+		await page
+			.getByTestId('review-draft-changed')
+			.getByRole('button', { name: /Neuen Entwurf laden|Load the new draft/ })
+			.click();
+		await expect(page.locator('#review .ProseMirror')).toContainText('Kam erst später.');
+
+		// deleted elsewhere: the notice goes, too
+		const deleted = await page.request.post('/api/graphql', {
+			data: { query: `mutation { deletePaperReviewDraft(paperId: "${paperId}") }` }
+		});
+		expect(await deleted.json()).not.toHaveProperty('errors');
+		await expect(page.getByTestId('review-draft-notice')).toHaveCount(0, { timeout: 15_000 });
+	});
+
 	test('a second tab does not overwrite what the first one saved unseen', async ({
 		page,
 		request

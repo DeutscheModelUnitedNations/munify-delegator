@@ -275,6 +275,8 @@ bun run preview
 - **`client.subscribe` wherever a result is displayed** (it reads the cache, asks and stays current);
   `query` for one-shot reads in handlers, and for counts and own fields, which are live only when
   declared with `liveQueryField([tables])`.
+  A live object that may be null is awaited as `{ current }` (it can come and go): keep that in its own
+  `$derived` and read `.current` in a second one (`GuideReader.svelte`).
   After a mutation you normally do nothing — the write publishes and live queries refresh.
   `invalidateAll()` is only for load data (almost none exists). Non-live components re-call their
   fetch; children notify parents via callbacks (`onUpdate`, `onSaved`).

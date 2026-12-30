@@ -168,19 +168,21 @@ const GUIDE_TABLES = [
 
 liveQueryField(GUIDE_TABLES)('myGuide', {
 	description:
-		"The caller's guide of a conference: the sections and pages of its published sidebar that are for them, as the only item. Empty while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).",
-	type: [GuideView],
+		"The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).",
+	type: GuideView,
+	nullable: true,
 	args: { conferenceId: 'ID', ...previewArgs },
 	resolve: async ({ args, context: ctx }) => {
 		const read = await readGuide({ ctx, conferenceId: args.conferenceId, args });
-		return read ? [{ preview: read.preview, sections: titledSections(read.guide) }] : [];
+		return read ? { preview: read.preview, sections: titledSections(read.guide) } : null;
 	}
 });
 
 liveQueryField(GUIDE_TABLES)('guideReaderPage', {
 	description:
-		"One page of the caller's guide (`myGuide`), with the previous and next one; `entryKey` picks one of several places of a page shared by sections. Empty when the page is not in their guide.",
-	type: [GuideReaderPage],
+		"One page of the caller's guide (`myGuide`), with the previous and next one; `entryKey` picks one of several places of a page shared by sections. Null when the page is not in their guide.",
+	type: GuideReaderPage,
+	nullable: true,
 	args: {
 		conferenceId: 'ID',
 		pageId: 'ID',
@@ -189,24 +191,20 @@ liveQueryField(GUIDE_TABLES)('guideReaderPage', {
 	},
 	resolve: async ({ args, context: ctx }) => {
 		const read = await readGuide({ ctx, conferenceId: args.conferenceId, args });
-		if (!read) return [];
-		const page = await readerPage({
-			guide: read.guide,
-			pageId: args.pageId,
-			entryKey: args.entryKey
-		});
-		return page ? [page] : [];
+		if (!read) return null;
+		return readerPage({ guide: read.guide, pageId: args.pageId, entryKey: args.entryKey });
 	}
 });
 
 liveQueryField(GUIDE_TABLES)('guideOutlineOf', {
 	description:
-		"A conference's guide sidebar: the draft and what is published (`#lib/guide/outline`). Empty before anybody wrote one. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).",
-	type: [GuideOutlineRef],
+		"A conference's guide sidebar: the draft and what is published (`#lib/guide/outline`). Null before anybody wrote one. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).",
+	type: GuideOutlineRef,
+	nullable: true,
 	args: { conferenceId: 'ID' },
 	resolve: async ({ args, context: ctx }) => {
 		await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
-		return ctx.guarded.guideOutline.findMany({ where: { conferenceId: args.conferenceId } });
+		return ctx.guarded.guideOutline.findFirst({ where: { conferenceId: args.conferenceId } });
 	}
 });
 

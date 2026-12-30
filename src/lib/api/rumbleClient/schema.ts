@@ -59967,18 +59967,9 @@ export const schema = {
           {
             "name": "myGuide",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "GuideView",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
+              "kind": "OBJECT",
+              "name": "GuideView",
+              "ofType": null
             },
             "args": [
               {
@@ -60029,18 +60020,9 @@ export const schema = {
           {
             "name": "guideReaderPage",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "GuideReaderPage",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
+              "kind": "OBJECT",
+              "name": "GuideReaderPage",
+              "ofType": null
             },
             "args": [
               {
@@ -60110,18 +60092,9 @@ export const schema = {
           {
             "name": "guideOutlineOf",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "GuideOutline",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
+              "kind": "OBJECT",
+              "name": "GuideOutline",
+              "ofType": null
             },
             "args": [
               {
@@ -60298,18 +60271,9 @@ export const schema = {
           {
             "name": "conferenceSlackWorkspace",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "SlackWorkspaceInfo",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
+              "kind": "OBJECT",
+              "name": "SlackWorkspaceInfo",
+              "ofType": null
             },
             "args": [
               {
@@ -60645,18 +60609,9 @@ export const schema = {
           {
             "name": "myPaperReviewDraft",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "PaperReviewDraft",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
+              "kind": "OBJECT",
+              "name": "PaperReviewDraft",
+              "ofType": null
             },
             "args": [
               {
@@ -77721,18 +77676,9 @@ export const schema = {
           {
             "name": "myGuide",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "GuideView",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
+              "kind": "OBJECT",
+              "name": "GuideView",
+              "ofType": null
             },
             "args": [
               {
@@ -77783,18 +77729,9 @@ export const schema = {
           {
             "name": "guideReaderPage",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "GuideReaderPage",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
+              "kind": "OBJECT",
+              "name": "GuideReaderPage",
+              "ofType": null
             },
             "args": [
               {
@@ -77864,18 +77801,9 @@ export const schema = {
           {
             "name": "guideOutlineOf",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "GuideOutline",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
+              "kind": "OBJECT",
+              "name": "GuideOutline",
+              "ofType": null
             },
             "args": [
               {
@@ -77951,18 +77879,9 @@ export const schema = {
           {
             "name": "conferenceSlackWorkspace",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "SlackWorkspaceInfo",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
+              "kind": "OBJECT",
+              "name": "SlackWorkspaceInfo",
+              "ofType": null
             },
             "args": [
               {
@@ -78109,18 +78028,9 @@ export const schema = {
           {
             "name": "myPaperReviewDraft",
             "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "kind": "LIST",
-                "ofType": {
-                  "kind": "NON_NULL",
-                  "ofType": {
-                    "name": "PaperReviewDraft",
-                    "kind": "OBJECT",
-                    "ofType": null
-                  }
-                }
-              }
+              "kind": "OBJECT",
+              "name": "PaperReviewDraft",
+              "ofType": null
             },
             "args": [
               {

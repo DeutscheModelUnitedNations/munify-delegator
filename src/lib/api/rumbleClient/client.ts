@@ -3780,7 +3780,7 @@ export type ConferenceSeries = {
   name: String,
   abbreviation: String,
   /**
-   * Get the conferences related to this conferenceSery
+   * Get the conferences related to this conferenceSeries
    */
   conferences: (p?: {
     where?: ConferenceWhereInputArgument | null | undefined,
@@ -11374,7 +11374,7 @@ export type Query = {
     userId: ID
   }) => InvitationLetterOptions,
   /**
-   * The caller's guide of a conference: the sections and pages of its published sidebar that are for them, as the only item. Empty while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
+   * The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
    */
   myGuide: (p: {
     conferenceId: ID,
@@ -11388,9 +11388,9 @@ export type Query = {
      * For the team: the drafts of sidebar and pages instead of what is published.
      */
     draft?: Boolean | null | undefined
-  }) => GuideView[],
+  }) => GuideView | null,
   /**
-   * One page of the caller's guide (`myGuide`), with the previous and next one; `entryKey` picks one of several places of a page shared by sections. Empty when the page is not in their guide.
+   * One page of the caller's guide (`myGuide`), with the previous and next one; `entryKey` picks one of several places of a page shared by sections. Null when the page is not in their guide.
    */
   guideReaderPage: (p: {
     conferenceId: ID,
@@ -11406,13 +11406,13 @@ export type Query = {
      * For the team: the drafts of sidebar and pages instead of what is published.
      */
     draft?: Boolean | null | undefined
-  }) => GuideReaderPage[],
+  }) => GuideReaderPage | null,
   /**
-   * A conference's guide sidebar: the draft and what is published (`#lib/guide/outline`). Empty before anybody wrote one. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
+   * A conference's guide sidebar: the draft and what is published (`#lib/guide/outline`). Null before anybody wrote one. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
    */
   guideOutlineOf: (p: {
     conferenceId: ID
-  }) => GuideOutline[],
+  }) => GuideOutline | null,
   /**
    * Who sees what of a conference's guide sidebar, as the workspace's visibility tab shows it: a row per section, per entry with its own audience and for the committee template, a cell per reader group (delegates, NA, each custom role, supervisors). `editGuide` in the conference (FORBIDDEN otherwise).
    */
@@ -11456,11 +11456,11 @@ export type Query = {
     conferenceId?: ID | null | undefined
   }) => SlackWorkspaceInfo[],
   /**
-   * The Slack workspace a conference's team is told in, empty while it has none. Project management only (FORBIDDEN otherwise).
+   * The Slack workspace a conference's team is told in, null while it has none. Project management only (FORBIDDEN otherwise).
    */
   conferenceSlackWorkspace: (p: {
     conferenceId: ID
-  }) => SlackWorkspaceInfo[],
+  }) => SlackWorkspaceInfo | null,
   /**
    * The caller's webhooks, by name, in every conference the same. FORBIDDEN for an AI assistant.
    */
@@ -11534,11 +11534,11 @@ export type Query = {
     paperId?: ID | null | undefined
   }) => ReviewDraftInProgress[],
   /**
-   * The caller's own review draft of a paper as the only item, empty when there is none. Nobody reads another's draft.
+   * The caller's own review draft of a paper, null when there is none. Nobody reads another's draft.
    */
   myPaperReviewDraft: (p: {
     paperId: ID
-  }) => PaperReviewDraft[],
+  }) => PaperReviewDraft | null,
   /**
    * The caller's own review drafts of a conference's papers, newest first.
    */
@@ -15604,7 +15604,7 @@ export type Subscription = {
     conferenceId: ID
   }) => GuidePage[],
   /**
-   * The caller's guide of a conference: the sections and pages of its published sidebar that are for them, as the only item. Empty while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
+   * The caller's guide of a conference: the sections and pages of its published sidebar that are for them. Null while they may not read it: participants once the conference published its guide and released the roles, supervisors all of it then, the team always (with previews).
    */
   myGuide: (p: {
     conferenceId: ID,
@@ -15618,9 +15618,9 @@ export type Subscription = {
      * For the team: the drafts of sidebar and pages instead of what is published.
      */
     draft?: Boolean | null | undefined
-  }) => GuideView[],
+  }) => GuideView | null,
   /**
-   * One page of the caller's guide (`myGuide`), with the previous and next one; `entryKey` picks one of several places of a page shared by sections. Empty when the page is not in their guide.
+   * One page of the caller's guide (`myGuide`), with the previous and next one; `entryKey` picks one of several places of a page shared by sections. Null when the page is not in their guide.
    */
   guideReaderPage: (p: {
     conferenceId: ID,
@@ -15636,13 +15636,13 @@ export type Subscription = {
      * For the team: the drafts of sidebar and pages instead of what is published.
      */
     draft?: Boolean | null | undefined
-  }) => GuideReaderPage[],
+  }) => GuideReaderPage | null,
   /**
-   * A conference's guide sidebar: the draft and what is published (`#lib/guide/outline`). Empty before anybody wrote one. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
+   * A conference's guide sidebar: the draft and what is published (`#lib/guide/outline`). Null before anybody wrote one. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
    */
   guideOutlineOf: (p: {
     conferenceId: ID
-  }) => GuideOutline[],
+  }) => GuideOutline | null,
   /**
    * The caller's notification settings: per conference they are on the team of and that is not over, what they can be told about by mail and Slack. Empty for somebody on no team; FORBIDDEN for an AI assistant.
    */
@@ -15658,11 +15658,11 @@ export type Subscription = {
     conferenceId?: ID | null | undefined
   }) => SlackWorkspaceInfo[],
   /**
-   * The Slack workspace a conference's team is told in, empty while it has none. Project management only (FORBIDDEN otherwise).
+   * The Slack workspace a conference's team is told in, null while it has none. Project management only (FORBIDDEN otherwise).
    */
   conferenceSlackWorkspace: (p: {
     conferenceId: ID
-  }) => SlackWorkspaceInfo[],
+  }) => SlackWorkspaceInfo | null,
   /**
    * The caller's webhooks, by name, in every conference the same. FORBIDDEN for an AI assistant.
    */
@@ -15694,11 +15694,11 @@ export type Subscription = {
     paperId?: ID | null | undefined
   }) => ReviewDraftInProgress[],
   /**
-   * The caller's own review draft of a paper as the only item, empty when there is none. Nobody reads another's draft.
+   * The caller's own review draft of a paper, null when there is none. Nobody reads another's draft.
    */
   myPaperReviewDraft: (p: {
     paperId: ID
-  }) => PaperReviewDraft[],
+  }) => PaperReviewDraft | null,
   /**
    * The caller's own review drafts of a conference's papers, newest first.
    */
@@ -17238,6 +17238,7 @@ const clientOn = (urqlClient: UrqlClient | ResettableClient) => ({
  * as an urql client shares its cache and its running requests with everyone who
  * uses it.
  */
-export const createClient = (urqlClient: UrqlClient) => clientOn(urqlClient);
+export const createClient = (urqlClient: UrqlClient | ResettableClient) =>
+  clientOn(urqlClient);
 
 export const client = createClient(urqlClient);
