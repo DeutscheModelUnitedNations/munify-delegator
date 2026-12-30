@@ -9027,7 +9027,7 @@ type Query {
   chatContacts(conferenceId: ID!): [ChatContact!]!
 
   """
-  How much waits in the caller's chats of a conference: unread messages, and chats reported to participant care.
+  How much waits in the caller's chats of a conference: unread messages, and chats reported to participant care. All zero for a visitor who is not logged in.
   """
   chatCounts(conferenceId: ID!): ChatCounts!
 

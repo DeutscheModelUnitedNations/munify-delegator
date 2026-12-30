@@ -676,6 +676,16 @@ describe('tallyChats', () => {
 		expect(counts.chatIds).toHaveLength(1502);
 	});
 
+	test('is zero for nobody’s chats', () => {
+		expect(service.tallyChats([])).toEqual({
+			chatIds: [],
+			unread: 0,
+			unreadInTeam: 0,
+			reported: 0,
+			latestUnreadChatIds: []
+		});
+	});
+
 	test('names the two chats with something unread that were written in last', () => {
 		const counts = service.tallyChats([
 			chat({ id: 'old', unread: 1, day: 1 }),

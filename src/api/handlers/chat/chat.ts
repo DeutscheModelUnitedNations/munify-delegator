@@ -65,6 +65,7 @@ import {
 	setMessageNotificationEmails,
 	setMessagingSuspended,
 	summarizeChats,
+	tallyChats,
 	unreadCount,
 	personOfParticipant,
 	earlierReportCount,
@@ -597,15 +598,18 @@ ChatCounts.implement({
 schemaBuilder.queryFields((t) => ({
 	chatCounts: t.field({
 		description:
-			"How much waits in the caller's chats of a conference: unread messages, and chats reported to participant care.",
+			"How much waits in the caller's chats of a conference: unread messages, and chats reported to participant care. All zero for a visitor who is not logged in.",
 		type: ChatCounts,
 		args: { conferenceId: t.arg.id({ required: true }) },
 		subscribe: listenToFunctionsAndChats,
-		resolve: async (_root, args, ctx) =>
-			summarizeChats({
-				userId: ctx.mustBeLoggedIn().sub,
+		resolve: async (_root, args, ctx) => {
+			// the header asks on the public conference pages too, where a visitor has no chats
+			if (!ctx.oidc.user) return tallyChats([]);
+			return summarizeChats({
+				userId: ctx.oidc.user.sub,
 				chats: await chatsReadBy({ ctx, conferenceId: args.conferenceId, written: true })
-			})
+			});
+		}
 	}),
 
 	chatContacts: t.field({
