@@ -13,19 +13,6 @@ import { instanceSignals, publisher, subscriber, type TableAction } from './inst
 import { announceThrough } from './pubsub';
 import * as schema from './db/schema/index';
 
-/** An ioredis connection as rumble listens on one: its types know only one channel per call. */
-function channelsOf(client: NonNullable<typeof subscriber>) {
-	return {
-		publish: (channel: string, message: string) => client.publish(channel, message),
-		subscribe: (channel: string) => client.subscribe(channel),
-		unsubscribe: (channel: string) => client.unsubscribe(channel),
-		on: (event: 'message', listener: (channel: string, message: string) => void) =>
-			client.on(event, listener),
-		off: (event: 'message', listener: (channel: string, message: string) => void) =>
-			client.off(event, listener)
-	};
-}
-
 /** What the abilities can allow. */
 type Action = 'read' | 'update' | 'delete';
 
@@ -70,10 +57,7 @@ export const r = await rumble<typeof db, ApiContext, Action, RequestEvent>({
 	actions: ['read', 'update', 'delete'],
 	defaultLimit: 1000,
 	search: { threshold: 0.3 },
-	pubsub:
-		publisher && subscriber
-			? redisPubSub({ publisher: channelsOf(publisher), subscriber: channelsOf(subscriber) })
-			: undefined,
+	pubsub: publisher && subscriber ? redisPubSub({ publisher, subscriber }) : undefined,
 	limits: {
 		// the paper hub's papers by committee name each paper's nation seven levels down
 		maxDepth: 7,

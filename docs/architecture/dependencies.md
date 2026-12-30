@@ -23,7 +23,7 @@ Everything else is bundled: install it as a devDependency. To check, build, inst
 `--production` beside `build/` and import every file under `build/server` and `build/compute`; none
 may fail with `ERR_MODULE_NOT_FOUND`.
 
-## `@m1212e/rumble` (exactly 1.0.0-rc.5, a release candidate)
+## `@m1212e/rumble`
 
 In `dependencies`: its engine is a WebAssembly file read from the installed package at runtime,
 which a bundle lacks. Its peer is `drizzle-orm` 1.0.0-rc.6, so `drizzle-orm`, `drizzle-kit` and
@@ -42,4 +42,4 @@ which a bundle lacks. Its peer is `drizzle-orm` 1.0.0-rc.6, so `drizzle-orm`, `d
   live value right after a save may be the old one (`EmailPaceCard.svelte`);
 - error codes are a closed set: `apiError` sends the app's own along in `columns`
   (`#lib/api/errorCodes`);
-- `drizzle.mock` is refused as `db`.
+- its counts have no subscription: `implementCount` in `src/api/rumble.ts` adds one.

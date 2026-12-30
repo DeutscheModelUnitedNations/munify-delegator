@@ -11,7 +11,7 @@
 		"@opentelemetry/instrumentation-pg": "^0.78.0",
 		"@opentelemetry/resources": "^3.1.1",
 		"@opentelemetry/sdk-trace": "^3.1.1",
-		"@m1212e/rumble": "1.0.0-rc.5",
+		"@m1212e/rumble": "1.0.0",
 		"drizzle-kit": "1.0.0-rc.6",
 		"drizzle-orm": "1.0.0-rc.6",
 		"import-in-the-middle": "^3.6.0",
