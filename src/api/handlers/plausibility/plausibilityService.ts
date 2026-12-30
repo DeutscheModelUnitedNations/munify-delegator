@@ -9,7 +9,7 @@ import { invalidProfileFields } from '#lib/schemata/userForm';
 export type PlausibilityUser = InferSelectModel<typeof schema.user>;
 
 /** Finds users as far as the caller may read them, which decides who the lists may show. */
-export type ReadableUsers = (
+type ReadableUsers = (
 	where: RelationsFilter<(typeof relations)['user'], typeof relations>
 ) => Promise<PlausibilityUser[]>;
 

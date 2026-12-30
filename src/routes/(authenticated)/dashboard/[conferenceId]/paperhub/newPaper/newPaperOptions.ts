@@ -7,7 +7,7 @@ interface Option<V extends string = string> {
 }
 
 /** The paper types this form writes: working papers have their own (`newResolution`). */
-export type EditorPaperType = Exclude<PaperTypeEnum, 'WORKING_PAPER'>;
+type EditorPaperType = Exclude<PaperTypeEnum, 'WORKING_PAPER'>;
 
 const EDITOR_TYPE_LABELS: Record<EditorPaperType, () => string> = {
 	INTRODUCTION_PAPER: m.paperTypeIntroductionPaper,

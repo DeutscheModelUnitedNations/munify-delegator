@@ -4,8 +4,8 @@ type PlacedPaper = { agendaItem: (Identified & { committee: Identified | null })
 type AgendaItemOf<P extends PlacedPaper> = NonNullable<P['agendaItem']>;
 type CommitteeOf<P extends PlacedPaper> = NonNullable<AgendaItemOf<P>['committee']>;
 
-export type AgendaItemGroup<P extends PlacedPaper> = { agendaItem: AgendaItemOf<P>; papers: P[] };
-export type CommitteeGroup<P extends PlacedPaper> = {
+type AgendaItemGroup<P extends PlacedPaper> = { agendaItem: AgendaItemOf<P>; papers: P[] };
+type CommitteeGroup<P extends PlacedPaper> = {
 	committee: CommitteeOf<P>;
 	agendaItems: AgendaItemGroup<P>[];
 };

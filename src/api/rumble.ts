@@ -17,7 +17,7 @@ import * as schema from './db/schema/index';
 type Action = 'read' | 'update' | 'delete';
 
 /** The tables guarded by the caller's abilities, as resolvers get them. */
-export type Guarded = Parameters<
+type Guarded = Parameters<
 	Parameters<
 		Awaited<ReturnType<typeof rumble<typeof db, Context, Action, RequestEvent>>>['queryField']
 	>[1]['resolve']
