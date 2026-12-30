@@ -60,3 +60,7 @@ also deprecates `{@const}`, `class:`, `use:` and `{#await}`, which the app uses 
 TypeScript 7.1 reads Svelte files through the content mapper named in `tsconfig.json`; without it
 `bun run check` stops with "No Svelte file is part of the TypeScript program". `typescript` stays at 6
 for the tools that need its JavaScript API.
+
+## `prettier-plugin-svelte` (exactly 4.1.1)
+
+4.2 formats inline elements differently and would rewrite some 80 files. Raise it in a change of its own.
