@@ -126,11 +126,8 @@
 			// worked out on asking, like the mails
 			mayAskFor({ id: 'possiblyLostPost', access })
 				? client.query
-						.getConferenceStatistics({
-							__args: { conferenceId },
-							postalShipments: { possiblyLost: true }
-						})
-						.then((stats) => stats?.postalShipments?.possiblyLost ?? 0)
+						.getPostalShipmentStatistics({ __args: { conferenceId }, possiblyLost: true })
+						.then((shipments) => shipments?.possiblyLost ?? 0)
 				: 0
 		])
 	);

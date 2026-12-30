@@ -61096,6 +61096,30 @@ export const schema = {
             ]
           },
           {
+            "name": "getPostalShipmentStatistics",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "name": "StatisticsResultPostalShipments",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "args": [
+              {
+                "name": "conferenceId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "ID",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            ]
+          },
+          {
             "name": "dataTablePage",
             "type": {
               "kind": "NON_NULL",
@@ -68812,18 +68836,6 @@ export const schema = {
               "kind": "NON_NULL",
               "ofType": {
                 "name": "StatisticsResultPostalPaymentProgress",
-                "kind": "OBJECT",
-                "ofType": null
-              }
-            },
-            "args": []
-          },
-          {
-            "name": "postalShipments",
-            "type": {
-              "kind": "NON_NULL",
-              "ofType": {
-                "name": "StatisticsResultPostalShipments",
                 "kind": "OBJECT",
                 "ofType": null
               }

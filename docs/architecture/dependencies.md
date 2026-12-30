@@ -42,7 +42,9 @@ which a bundle lacks. Its peer is `drizzle-orm` 1.0.0-rc.6, so `drizzle-orm`, `d
   live value right after a save may be the old one (`EmailPaceCard.svelte`);
 - error codes are a closed set: `apiError` sends the app's own along in `columns`
   (`#lib/api/errorCodes`);
-- its counts have no subscription: `implementCount` in `src/api/rumble.ts` adds one.
+- its counts have no subscription: `implementCount` in `src/api/rumble.ts` adds one;
+- every field of an `objectType` is worked out before the ones asked for are picked (0.36.3 ran a
+  resolver per field), so a costly part gets a query field of its own (`getPostalShipmentStatistics`).
 
 ## `svelte` (exactly 5.60.2, by `overrides`)
 

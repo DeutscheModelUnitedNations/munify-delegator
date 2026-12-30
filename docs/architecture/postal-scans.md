@@ -231,7 +231,7 @@ earlier report stays; documents that arrived are refused (CONFLICT) either way.
 - The team sees it on the user card, in the participants table (`postalShipment`, `postalSentAt`,
   `postalArrivedAt`; shared view "Post möglicherweise verloren", `POSTAL_LOST_VIEW_ID`), on the team
   overview (`possiblyLostPost`), in a hint on the postal page and in the statistics
-  (`postalShipments`: counts, median time in the post, timelines; computed from the tables on asking,
+  (`getPostalShipmentStatistics`: counts, median time in the post, timelines; computed from the tables on asking,
   not from the nightly views, `shipmentData.ts` + `shipmentStats.ts`).
 
 ## Data

@@ -157,11 +157,6 @@ const StatisticsResult = objectType('StatisticsResult', {
 			type: postalPaymentProgressType,
 			description: 'How far postal registration and payment are. Ignores the filter.'
 		},
-		postalShipments: {
-			type: postalShipmentsType,
-			description:
-				'Where the postal documents are: not sent, on their way, possibly lost, arrived. Current; ignores the filter.'
-		},
 		paymentTransfers: {
 			type: paymentTransfersType,
 			description:
@@ -210,11 +205,9 @@ async function statisticsOf({ conferenceId, conference, filter, rows }: Statisti
 		rows.participantStatus(),
 		rows.papers()
 	]);
-	const [refreshedAt, seats, shipments, lostAfterDays, transfers, messages] = await Promise.all([
+	const [refreshedAt, seats, transfers, messages] = await Promise.all([
 		statisticsRefreshedAt(),
 		offeredSeatsOf(conferenceId),
-		postalShipmentRowsOf(conferenceId),
-		postalLostAfterDaysOf(conferenceId),
 		paymentTransferRowsOf(conferenceId),
 		messageStatsOf(rows)
 	]);
@@ -253,7 +246,6 @@ async function statisticsOf({ conferenceId, conference, filter, rows }: Statisti
 		waitingList: waitingListOf(waitingList),
 		supervisorStats: supervisorStatsOf(people),
 		postalPaymentProgress: postalPaymentProgressOf(participantStatus),
-		postalShipments: postalShipmentStatsOf({ rows: shipments, lostAfterDays }),
 		paymentTransfers: paymentTransferStatsOf({ rows: transfers }),
 		paperStats: paperStatsOf(papers),
 		messages
@@ -288,5 +280,23 @@ queryField('getConferenceStatistics', {
 			filter: args.filter ?? 'ALL',
 			rows: statisticsRowsOf(args.conferenceId)
 		});
+	}
+});
+
+// A field of its own: it reads a row per participant from the tables, not the views, and every
+// field of an object is worked out before rumble picks those asked for. As a block of the
+// dashboard, each of the page's tiles would wait for it.
+queryField('getPostalShipmentStatistics', {
+	description:
+		"Where a conference's postal documents are: not sent, on their way, possibly lost, arrived. Current, unlike the figures of `getConferenceStatistics`. For any member of its team, only aggregates; refused with FORBIDDEN for anybody else.",
+	type: postalShipmentsType,
+	args: { conferenceId: 'ID' },
+	resolve: async ({ args: { conferenceId }, context: ctx }) => {
+		await assertCanReadStatistics({ ctx, conferenceId });
+		const [rows, lostAfterDays] = await Promise.all([
+			postalShipmentRowsOf(conferenceId),
+			postalLostAfterDaysOf(conferenceId)
+		]);
+		return postalShipmentStatsOf({ rows, lostAfterDays });
 	}
 });

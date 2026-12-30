@@ -46,11 +46,8 @@ const SOURCES: {
 	},
 	{
 		id: 'possiblyLostPost',
-		fields:
-			'lostPost: getConferenceStatistics(conferenceId: $conferenceId) { postalShipments { possiblyLost } }',
-		count: (data) =>
-			z.object({ postalShipments: z.object({ possiblyLost: z.number() }) }).parse(data.lostPost)
-				.postalShipments.possiblyLost
+		fields: 'lostPost: getPostalShipmentStatistics(conferenceId: $conferenceId) { possiblyLost }',
+		count: (data) => z.object({ possiblyLost: z.number() }).parse(data.lostPost).possiblyLost
 	},
 	{
 		id: 'waitingList',

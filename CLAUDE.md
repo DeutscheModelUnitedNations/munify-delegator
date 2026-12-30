@@ -513,7 +513,7 @@ bun run preview
   Papers are versioned with reviews. **What is on its way** is the payer's and sender's word:
   `transferReportedAt` and `postalSentAt` (`reportPostalSent`, supervisors for their students);
   `postalArrivedAt` is set by the first scan or postal status, never by them; shown live in the
-  statistics (`postalShipments`, `paymentTransfers`), see "In the post" in `postal-scans.md`.
+  statistics (`getPostalShipmentStatistics`, `paymentTransfers`), see "In the post" in `postal-scans.md`.
 - **Review drafts** (`#api/handlers/paperReviewDraft/`, `paper_review_draft`): an AI assistant
   prepares a review over MCP (`upsertPaperReviewDraft`, Markdown → TipTap in `reviewMarkdown.ts`,
   unmatched quotes from `quoteCheck.ts`), the reviewer sends it in the app. One draft per paper and

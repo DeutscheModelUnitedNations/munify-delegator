@@ -17,27 +17,24 @@
 	 */
 	let { conferenceId }: { conferenceId: string } = $props();
 
-	const stats = $derived(
-		await client.query.getConferenceStatistics({
+	const shipments = $derived(
+		await client.query.getPostalShipmentStatistics({
 			__args: { conferenceId },
-			postalShipments: {
-				expected: true,
-				notSent: true,
-				inTransit: true,
-				possiblyLost: true,
-				arrived: true,
-				arrivedAfterReport: true,
-				arrivedWithoutReport: true,
-				reportedBySupervisor: true,
-				lostAfterDays: true,
-				medianTransitDays: true,
-				transitDays: { bucket: true, count: true },
-				waitingDays: { bucket: true, count: true },
-				timeline: { date: true, sent: true, arrived: true }
-			}
+			expected: true,
+			notSent: true,
+			inTransit: true,
+			possiblyLost: true,
+			arrived: true,
+			arrivedAfterReport: true,
+			arrivedWithoutReport: true,
+			reportedBySupervisor: true,
+			lostAfterDays: true,
+			medianTransitDays: true,
+			transitDays: { bucket: true, count: true },
+			waitingDays: { bucket: true, count: true },
+			timeline: { date: true, sent: true, arrived: true }
 		})
 	);
-	const shipments = $derived(stats.postalShipments);
 
 	const tiles = $derived([
 		{ label: m.postalShipmentNotSent(), value: shipments.notSent, color: '' },
