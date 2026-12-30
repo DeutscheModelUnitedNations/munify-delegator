@@ -56,6 +56,18 @@ describe('letterText', () => {
 		]);
 	});
 
+	test('leaves out the role column while nobody has a role', () => {
+		overwriteGetLocale(() => 'de');
+		const people = letterFixture().people.map((person) => ({ ...person, role: null }));
+		const { table } = letterText(letterFixture({ people }));
+		expect(table.headers).toEqual(['Name', 'Geburtsdatum']);
+		expect(table.rows).toEqual([
+			['Maria Kowalska', '02.02.1980'],
+			['Aiko Tanaka', '14.03.2009'],
+			['Zoë Yılmaz', '']
+		]);
+	});
+
 	test('states the conference from its data, in German', () => {
 		overwriteGetLocale(() => 'de');
 		const text = letterText(letterFixture());

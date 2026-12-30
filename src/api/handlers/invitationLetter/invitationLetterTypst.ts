@@ -48,11 +48,13 @@ const lines = (values: readonly string[]) =>
 
 function peopleTable(table: LetterText['table']) {
 	const header = table.headers.map((cell) => `[*${text(cell)}*]`).join(', ');
+	// without roles the birthday takes the rest of the width, staying near the names
+	const columns = table.headers.length > 2 ? '(1fr, auto, 1.5fr)' : '(1fr, 1.5fr)';
 	const rows = table.rows.flatMap((row) => row.map((cell) => `[${text(cell)}]`)).join(', ');
 	return `#block(above: 12pt, below: 14pt)[#set par(justify: false)
 #set text(size: 10pt)
 #table(
-  columns: (1fr, auto, 1.5fr),
+  columns: ${columns},
   stroke: none,
   fill: (col, row) => if row == 0 { dmun-tint } else { none },
   inset: (x: 6pt, y: 4.5pt),

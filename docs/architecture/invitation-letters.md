@@ -48,7 +48,8 @@ without a database. Everything conference specific is generated:
   tens; the age range from `participantMinAge`/`participantMaxAge`;
 - up to four committees ("unter anderem" beyond) and up to four custom roles (press, court, …);
 - each person's date of birth and role. A seat is named only once the assignment is released
-  (`roleOf`); supervisors are always named as such.
+  (`roleOf`); supervisors are always named as such. When nobody in the letter has a role, the
+  table leaves out the role column.
 
 **The team's own text.** The paragraphs after the people table can be written by the team, since
 some foreign schools need set wording for their authorities. A conference keeps one template per
