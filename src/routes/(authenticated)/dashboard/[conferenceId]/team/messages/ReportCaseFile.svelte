@@ -27,7 +27,7 @@
 	const noteId = $props.id();
 
 	const liveChat = $derived(
-		await client.liveQuery.chats({
+		await client.subscribe.chats({
 			__args: { where: { id: { eq: chatId } } },
 			contacts: {
 				participantId: true,

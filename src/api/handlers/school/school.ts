@@ -1,7 +1,12 @@
-import { db } from '#api/db/db';
-import { sql } from 'drizzle-orm';
-import { object, query, schemaBuilder, type ApiContext } from '#api/rumble';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { validated } from '#api/services/argSchemas';
+import {
+	queryField,
+	mutationField,
+	implementObject,
+	implementQuery,
+	objectType,
+	type ApiContext
+} from '#api/rumble';
 import { assertAllowed } from '#api/services/authHelper/utils';
 import { m } from '#lib/paraglide/messages';
 import {
@@ -35,185 +40,168 @@ const participationCountOf = requestBatch<ApiContext, number | null>(async ({ ct
 	return countSchoolParticipations(keys);
 });
 
-const SchoolRef = object({
+const SchoolRef = implementObject({
 	table: 'school',
 	search: { columns: ['name', 'city', 'id'] },
-	adjust: (t) => ({
+	fields: (t) => ({
 		conferenceParticipationsCount: t.field({
 			description:
 				"In how many conferences people naming this school as their own actually got a seat. Null unless the caller is participant care of any conference (or a system admin), who read the school's history.",
 			type: 'Int',
 			nullable: true,
-			resolve: async (school, _args, ctx) =>
+			resolve: async ({ parent: school, context: ctx }) =>
 				(await participationCountOf({ ctx, key: school.id })) ?? null
 		})
 	})
 });
-query({ table: 'school' });
+implementQuery({ table: 'school' });
 
-const SchoolMetrics = schemaBuilder.simpleObject('SchoolConferenceMetrics', {
+const SchoolMetrics = objectType('SchoolConferenceMetrics', {
 	description: 'How many people from one school took part in one conference, step by step.',
-	fields: (t) => ({
-		conferenceId: t.id(),
-		conferenceTitle: t.string(),
-		startConference: t.field({ type: 'DateTime' }),
-		delegations: t.int(),
-		participants: t.int({ description: 'Delegation members and single participants' }),
-		applied: t.int(),
-		seated: t.int({ description: 'Participants holding a role' }),
-		attended: t.int(),
-		supervisors: t.int(),
-		waitingList: t.int(),
-		fromWaitingList: t.int({ description: 'Waiting list entries that were given a seat' })
-	})
+	fields: {
+		conferenceId: 'ID',
+		conferenceTitle: 'String',
+		startConference: 'DateTime',
+		delegations: 'Int',
+		participants: { type: 'Int', description: 'Delegation members and single participants' },
+		applied: 'Int',
+		seated: { type: 'Int', description: 'Participants holding a role' },
+		attended: 'Int',
+		supervisors: 'Int',
+		waitingList: 'Int',
+		fromWaitingList: { type: 'Int', description: 'Waiting list entries that were given a seat' }
+	}
 });
 
-schemaBuilder.queryFields((t) => ({
-	searchSchools: t.drizzleField({
-		description:
-			'Schools matching what an applicant typed, the likeliest first, for picking one instead of typing it again.',
-		type: [SchoolRef],
-		args: t.validate(
-			{
-				search: t.arg.string({ required: true }),
-				limit: t.arg.int({ description: 'At most 50; 10 when left out.' })
-			},
-			searchSchoolsArgsSchema
-		),
-		resolve: async (query, _root, args, ctx) => {
-			const ids = await searchSchoolIds(args);
-			if (ids.length === 0) return [];
-			return db.query.school.findMany(
-				query({
-					...(await ctx.abilities.school.filter('read')).merge({ where: { id: { in: ids } } }).query
-						.many,
-					// the search's ranking
-					orderBy: (school) =>
-						sql`array_position(array[${sql.join(
-							ids.map((id) => sql`${id}`),
-							sql`, `
-						)}]::text[], ${school.id})`
-				})
-			);
-		}
-	}),
+queryField('searchSchools', {
+	description:
+		'Schools matching what an applicant typed, the likeliest first, for picking one instead of typing it again.',
+	type: [SchoolRef],
+	args: {
+		search: 'String',
+		limit: { type: 'Int', nullable: true, description: 'At most 50; 10 when left out.' }
+	},
+	resolve: async ({ args: sent }) => {
+		const args = validated({ args: sent, whole: searchSchoolsArgsSchema });
+		const ids = await searchSchoolIds(args);
+		if (ids.length === 0) return [];
+		// a list of ids is read in its order, the search's ranking
+		return ids;
+	}
+});
 
-	canUpdateSchool: t.field({
-		description:
-			'Whether the caller may change the school: participant care of a conference where someone names it as their own reads every school, but changes only those.',
-		type: 'Boolean',
-		args: { id: t.arg.id({ required: true }) },
-		resolve: (_root, { id }, ctx) => canUpdateSchool({ ctx, id })
-	}),
+queryField('canUpdateSchool', {
+	description:
+		'Whether the caller may change the school: participant care of a conference where someone names it as their own reads every school, but changes only those.',
+	type: 'Boolean',
+	args: { id: 'ID' },
+	resolve: ({ args: { id }, context: ctx }) => canUpdateSchool({ ctx, id })
+});
 
-	schoolMetrics: t.field({
-		description:
-			'Per conference, how many people from the school registered, applied, got a seat and came, in every conference. NOT_FOUND unless the caller is participant care of any conference.',
-		type: [SchoolMetrics],
-		args: { schoolId: t.arg.id({ required: true }) },
-		resolve: async (_root, args, ctx) => {
-			await assertCanReadSchoolMetrics(ctx);
-			return schoolMetrics(args.schoolId);
-		}
-	})
-}));
+queryField('schoolMetrics', {
+	description:
+		'Per conference, how many people from the school registered, applied, got a seat and came, in every conference. NOT_FOUND unless the caller is participant care of any conference.',
+	type: [SchoolMetrics],
+	args: { schoolId: 'ID' },
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanReadSchoolMetrics(ctx);
+		return schoolMetrics(args.schoolId);
+	}
+});
 
-schemaBuilder.mutationFields((t) => ({
-	updateSchool: t.drizzleField({
-		description:
-			'Changes the given fields of a school (participant care of a conference where someone names it as their own); the others stay as they are, `null` clears all but the name.',
-		type: SchoolRef,
-		// the contact person and notes may name people, so they stay in the app
-		extensions: mcpTool({
-			textArguments: ['name', 'street', 'apartment', 'zip', 'city', 'region', 'country', 'website'],
-			idempotent: true
-		}),
-		args: {
-			id: t.arg.id({ required: true }),
-			name: t.arg.string().validate(schoolRenameSchema),
-			street: t.arg.string(),
-			apartment: t.arg.string(),
-			zip: t.arg.string(),
-			city: t.arg.string(),
-			region: t.arg.string(),
-			country: t.arg.string({ description: 'ISO 3166-1 alpha-3' }),
-			isForeignSchool: t.arg.boolean({
-				description:
-					'An Auslandsschule, whose guaranteed seats are limited by `conference.maxGuaranteedSeatsPerForeignSchool`.'
-			}),
-			website: t.arg.string(),
-			contactName: t.arg({ type: 'PersonName' }),
-			contactEmail: t.arg({ type: 'EmailAddress' }),
-			contactPhone: t.arg({ type: 'PhoneNumber' }),
-			notes: t.arg.string()
+mutationField('updateSchool', {
+	description:
+		'Changes the given fields of a school (participant care of a conference where someone names it as their own); the others stay as they are, `null` clears all but the name.',
+	type: SchoolRef,
+	args: {
+		id: 'ID',
+		name: { type: 'String', nullable: true },
+		street: { type: 'String', nullable: true },
+		apartment: { type: 'String', nullable: true },
+		zip: { type: 'String', nullable: true },
+		city: { type: 'String', nullable: true },
+		region: { type: 'String', nullable: true },
+		country: { type: 'String', nullable: true, description: 'ISO 3166-1 alpha-3' },
+		isForeignSchool: {
+			type: 'Boolean',
+			nullable: true,
+			description:
+				'An Auslandsschule, whose guaranteed seats are limited by `conference.maxGuaranteedSeatsPerForeignSchool`.'
 		},
-		resolve: async (query, _root, { id, contactPhone, isForeignSchool, ...update }, ctx) => {
-			await assertCanUpdateSchools({ ctx, ids: [id] });
-			await updateSchool({
-				id,
-				// stored as E.164, like a person's phone
-				update: {
-					...update,
-					// not nullable: null keeps it
-					isForeignSchool: isForeignSchool ?? undefined,
-					contactPhone: contactPhone === null ? null : contactPhone?.number
-				}
-			});
-			return db.query.school
-				.findFirst(
-					query((await ctx.abilities.school.filter('read')).merge({ where: { id } }).query.single)
-				)
-				.then(assertFindFirstExists);
-		}
-	}),
+		website: { type: 'String', nullable: true },
+		contactName: { type: 'PersonName', nullable: true },
+		contactEmail: { type: 'EmailAddress', nullable: true },
+		contactPhone: { type: 'PhoneNumber', nullable: true },
+		notes: { type: 'String', nullable: true }
+	},
+	resolve: async ({ args: sent, context: ctx }) => {
+		const { id, contactPhone, isForeignSchool, ...update } = validated({
+			args: sent,
+			each: { name: schoolRenameSchema }
+		});
+		await assertCanUpdateSchools({ ctx, ids: [id] });
+		await updateSchool({
+			id,
+			// stored as E.164, like a person's phone
+			update: {
+				...update,
+				// not nullable: null keeps it
+				isForeignSchool: isForeignSchool ?? undefined,
+				contactPhone
+			}
+		});
+		return id;
+	}
+});
 
-	mergeSchools: t.drizzleField({
-		description:
-			'Folds duplicates into one school: everything naming one of `sourceIds` names `targetId` afterwards, across every conference, and the sources are deleted. NOT_FOUND unless the caller may update every one of them.',
-		type: SchoolRef,
-		// cannot be undone and changes the school people of every conference see
-		extensions: mcpTool({ textArguments: ['name'], outward: true }),
-		args: {
-			targetId: t.arg.id({ required: true }),
-			sourceIds: t.arg.idList({ required: true }),
-			name: t.arg
-				.string({ description: "A new name for the merged school; left out keeps the target's." })
-				.validate(schoolRenameSchema)
-		},
-		resolve: async (query, _root, args, ctx) => {
-			await assertCanUpdateSchools({ ctx, ids: [args.targetId, ...args.sourceIds] });
-			await mergeSchools({
-				targetId: args.targetId,
-				sourceIds: args.sourceIds,
-				name: args.name ?? undefined
-			});
+mcpTool({
+	mutation: 'updateSchool',
+	textArguments: ['name', 'street', 'apartment', 'zip', 'city', 'region', 'country', 'website'],
+	idempotent: true
+});
 
-			return db.query.school
-				.findFirst(
-					query(
-						(await ctx.abilities.school.filter('read')).merge({ where: { id: args.targetId } })
-							.query.single
-					)
-				)
-				.then(assertFindFirstExists);
+mutationField('mergeSchools', {
+	description:
+		'Folds duplicates into one school: everything naming one of `sourceIds` names `targetId` afterwards, across every conference, and the sources are deleted. NOT_FOUND unless the caller may update every one of them.',
+	type: SchoolRef,
+	args: {
+		targetId: 'ID',
+		sourceIds: ['ID'],
+		name: {
+			type: 'String',
+			nullable: true,
+			description: "A new name for the merged school; left out keeps the target's."
 		}
-	}),
+	},
+	resolve: async ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, each: { name: schoolRenameSchema } });
+		await assertCanUpdateSchools({ ctx, ids: [args.targetId, ...args.sourceIds] });
+		await mergeSchools({
+			targetId: args.targetId,
+			sourceIds: args.sourceIds,
+			name: args.name ?? undefined
+		});
 
-	deleteSchool: t.field({
-		description:
-			'Deletes a school, for a name typed wrongly: everybody naming it is left without a school. Participant care deletes the schools of its people that nobody outside its conferences names; NOT_FOUND otherwise.',
-		type: 'Boolean',
-		args: { id: t.arg.id({ required: true }) },
-		resolve: async (_root, { id }, ctx) => {
-			await assertAllowed({
-				ctx,
-				table: 'school',
-				action: 'delete',
-				id,
-				options: { message: m.schoolDeleteNotAllowed }
-			});
-			await deleteSchool(id);
-			return true;
-		}
-	})
-}));
+		return args.targetId;
+	}
+});
+
+mcpTool({ mutation: 'mergeSchools', textArguments: ['name'], outward: true });
+
+mutationField('deleteSchool', {
+	description:
+		'Deletes a school, for a name typed wrongly: everybody naming it is left without a school. Participant care deletes the schools of its people that nobody outside its conferences names; NOT_FOUND otherwise.',
+	type: 'Boolean',
+	args: { id: 'ID' },
+	resolve: async ({ args: { id }, context: ctx }) => {
+		await assertAllowed({
+			ctx,
+			table: 'school',
+			action: 'delete',
+			id,
+			options: { message: m.schoolDeleteNotAllowed }
+		});
+		await deleteSchool(id);
+		return true;
+	}
+});

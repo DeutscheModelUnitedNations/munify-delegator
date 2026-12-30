@@ -1,8 +1,8 @@
-import type { PersonaldataexportstatusEnum } from '#lib/api/rumbleClient/client';
+import type { PersonalDataExportStatusEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 
 /** How an export's status shows: its badge colour, label, and whether it is still being built. */
-export function exportStatusBadge(status: PersonaldataexportstatusEnum) {
+export function exportStatusBadge(status: PersonalDataExportStatusEnum) {
 	switch (status) {
 		case 'QUEUED':
 			return { className: 'badge-soft badge-info', label: m.dataExportStatusQueued, busy: true };
@@ -18,6 +18,6 @@ export function exportStatusBadge(status: PersonaldataexportstatusEnum) {
 }
 
 /** Whether an export is done being built, one way or the other. */
-export function isFinished(status: PersonaldataexportstatusEnum) {
+export function isFinished(status: PersonalDataExportStatusEnum) {
 	return !exportStatusBadge(status).busy;
 }

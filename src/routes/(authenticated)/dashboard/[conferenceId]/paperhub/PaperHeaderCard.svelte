@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getLocale } from '#lib/paraglide/runtime';
 	import type { Snippet } from 'svelte';
-	import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperStatusEnum } from '#lib/api/rumbleClient/client';
 	import Flag from '#lib/components/Flag.svelte';
 	import { splitRole } from '#lib/helpers/conferenceRole';
 	import { m } from '#lib/paraglide/messages';
@@ -13,7 +13,7 @@
 	interface Props {
 		paper: PaperIdentity & { firstSubmittedAt: Date | null };
 		/** Shown as a badge next to the delegation when given. */
-		status?: PaperstatusEnum;
+		status?: PaperStatusEnum;
 		/** Shown in the metadata row, together with `createdAt`, when given. */
 		versionNumber?: number;
 		createdAt?: Date;

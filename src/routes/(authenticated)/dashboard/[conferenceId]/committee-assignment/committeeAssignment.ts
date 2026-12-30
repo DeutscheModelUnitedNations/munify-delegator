@@ -9,7 +9,7 @@ export async function fetchCommitteeAssignment({
 	userId: string;
 }) {
 	const [delegationMembers, committees] = await Promise.all([
-		client.liveQuery.delegationMembers({
+		client.subscribe.delegationMembers({
 			__args: {
 				where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
 			},
@@ -27,7 +27,7 @@ export async function fetchCommitteeAssignment({
 				}
 			}
 		}),
-		client.liveQuery.committees({
+		client.subscribe.committees({
 			__args: { where: { conferenceId: { eq: conferenceId } } },
 			id: true,
 			abbreviation: true,

@@ -26,7 +26,7 @@
 	let { conferenceId, delegationMemberId }: Props = $props();
 
 	const delegationMember = $derived(
-		await client.liveQuery.delegationMember({
+		await client.subscribe.delegationMember({
 			__args: { id: delegationMemberId },
 			id: true,
 			isHeadDelegate: true,
@@ -41,7 +41,8 @@
 					userId: true,
 					ageIssue: true,
 					invalidFields: true,
-					user: { givenName: true, familyName: true }
+					givenName: true,
+					familyName: true
 				}
 			}
 		})

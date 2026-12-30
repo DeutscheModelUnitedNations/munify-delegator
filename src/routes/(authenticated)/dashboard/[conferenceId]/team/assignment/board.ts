@@ -1,8 +1,8 @@
 import {
 	client,
-	type AssignmentreviewWhereInputArgument,
+	type AssignmentReviewWhereInputArgument,
 	type DelegationWhereInputArgument,
-	type SingleparticipantWhereInputArgument
+	type SingleParticipantWhereInputArgument
 } from '#lib/api/rumbleClient/client';
 import { conferenceCapacity } from '#lib/assignment/capacity';
 import { liveSnapshot } from '#lib/api/liveSnapshot';
@@ -73,13 +73,13 @@ const reviewFields = {
 /** The delegations matching `where`, live. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- only its result type is used
 function fetchBoardDelegations(where: DelegationWhereInputArgument) {
-	return client.liveQuery.delegations({ __args: { where }, ...delegationCard });
+	return client.subscribe.delegations({ __args: { where }, ...delegationCard });
 }
 
 /** The single participants matching `where`, live. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- only its result type is used
-function fetchBoardSingleParticipants(where: SingleparticipantWhereInputArgument) {
-	return client.liveQuery.singleParticipants({ __args: { where }, ...singleCard });
+function fetchBoardSingleParticipants(where: SingleParticipantWhereInputArgument) {
+	return client.subscribe.singleParticipants({ __args: { where }, ...singleCard });
 }
 
 /** A card's fields with the application's review, for rows read along with something else. */
@@ -94,7 +94,7 @@ const singleCardWithReview = { ...singleCard, assignmentReview: reviewFields } a
  */
 export async function fetchAssignmentDraft(conferenceId: string) {
 	const [units, draftSingleRoles] = await Promise.all([
-		client.liveQuery.assignmentUnits({
+		client.subscribe.assignmentUnits({
 			__args: { where: inConference(conferenceId) },
 			id: true,
 			sourceDelegationId: true,
@@ -104,7 +104,7 @@ export async function fetchAssignmentDraft(conferenceId: string) {
 			sourceDelegation: delegationCardWithReview,
 			sourceSingleParticipant: singleCardWithReview
 		}),
-		client.liveQuery.assignmentSingleRoles({
+		client.subscribe.assignmentSingleRoles({
 			__args: { where: { singleParticipant: singlesInConference(conferenceId) } },
 			singleParticipantId: true,
 			roleId: true,
@@ -125,13 +125,13 @@ type AssignmentDraft = Awaited<ReturnType<typeof fetchAssignmentDraft>>;
 export async function fetchSeatedApplications(conferenceId: string) {
 	const seated = { applied: { eq: true }, assignedRoleId: { isNotNull: true } };
 	const [delegations, singleParticipants] = await Promise.all([
-		client.liveQuery.delegations({
+		client.subscribe.delegations({
 			__args: {
 				where: { ...inConference(conferenceId), ...seated }
 			},
 			...delegationCardWithReview
 		}),
-		client.liveQuery.singleParticipants({
+		client.subscribe.singleParticipants({
 			__args: { where: { ...singlesInConference(conferenceId), ...seated } },
 			...singleCardWithReview
 		})
@@ -302,7 +302,7 @@ const searchedDelegations = (search: PoolSearch): DelegationWhereInputArgument =
 	};
 };
 
-const searchedSingles = (search: PoolSearch): SingleparticipantWhereInputArgument => {
+const searchedSingles = (search: PoolSearch): SingleParticipantWhereInputArgument => {
 	const people = { user: { id: { in: search.userIds } } };
 	return {
 		OR: [
@@ -358,7 +358,7 @@ type ResolvedPoolFilter = Omit<DelegationPoolFilter, 'search' | 'poolSearch'> & 
  * rating): pinned applications first, those rated best first, then the rated ones. Whatever is in
  * none of them follows by id (`outsideReviewTiers`).
  */
-const REVIEW_TIERS: { where: AssignmentreviewWhereInputArgument; byRating: boolean }[] = [
+const REVIEW_TIERS: { where: AssignmentReviewWhereInputArgument; byRating: boolean }[] = [
 	{ where: { required: { eq: true }, evaluation: { isNotNull: true } }, byRating: true },
 	{ where: { required: { eq: true }, evaluation: { isNull: true } }, byRating: false },
 	{ where: { required: { eq: false }, evaluation: { isNotNull: true } }, byRating: true }
@@ -389,9 +389,9 @@ function reviewTiersOf<T>({
 	read
 }: {
 	conferenceId: string;
-	scope: AssignmentreviewWhereInputArgument;
+	scope: AssignmentReviewWhereInputArgument;
 	read: (
-		where: AssignmentreviewWhereInputArgument,
+		where: AssignmentReviewWhereInputArgument,
 		byRating: boolean,
 		paging: { limit: number; offset: number }
 	) => Promise<PoolEntry<T>[]>;
@@ -495,10 +495,12 @@ export async function fetchDelegationPoolPage({
 	});
 }
 
+/** More delegations than a conference has. */
+const MAX_POOL_DELEGATIONS = 5000;
+
 /**
- * How many delegations the pool holds per group size, counted by the backend: the largest size
- * first, then one count per size (an index on the conference and the size serves both), so the
- * size tabs know every size there is without the delegations being read. It does not depend on
+ * How many delegations the pool holds per group size, counted from the sizes alone, so the size
+ * tabs know every size there is without the rest of the delegations being read. It does not depend on
  * the draft (`poolCountsBesidesDraft` takes the touched delegations out), so a move on the board
  * asks for nothing new.
  */
@@ -516,17 +518,19 @@ export async function fetchDelegationPoolSizes({
 	poolSearch?: string;
 }) {
 	const searches = await resolveSearches({ conferenceId, search: searchTerm, poolSearch });
-	const where = (size?: number) =>
-		delegationPoolWhere({ conferenceId, filter: { size, showDisqualified, searches } });
-	const [largest] = await client.query.delegations({
-		__args: { where: where(), orderBy: { memberCount: 'desc' }, limit: 1 },
+	const where = delegationPoolWhere({ conferenceId, filter: { showDisqualified, searches } });
+	// not sorted by size on the server: rumble refuses to sort by a column some rows may hide
+	const delegations = await client.query.delegations({
+		__args: { where, limit: MAX_POOL_DELEGATIONS },
 		memberCount: true
 	});
-	const sizes = Array.from({ length: largest?.memberCount ?? 0 }, (_, index) => index + 1);
-	const counts = await Promise.all(
-		sizes.map((size) => client.query.delegationsCount({ __args: { where: where(size) } }))
+	const counts = new Map<number, number>();
+	for (const { memberCount } of delegations)
+		counts.set(memberCount, (counts.get(memberCount) ?? 0) + 1);
+	const largest = Math.max(0, ...counts.keys());
+	return new Map(
+		Array.from({ length: largest }, (_, index) => [index + 1, counts.get(index + 1) ?? 0] as const)
 	);
-	return new Map(sizes.map((size, index) => [size, Number(counts[index])]));
 }
 
 /** The single participants of the pool: applied, without a custom role. */
@@ -536,7 +540,7 @@ const singlePoolWhere = ({
 }: {
 	conferenceId: string;
 	searches: readonly PoolSearch[];
-}): SingleparticipantWhereInputArgument => ({
+}): SingleParticipantWhereInputArgument => ({
 	...(searches.length ? { AND: searches.map(searchedSingles) } : {}),
 	...singlesInConference(conferenceId),
 	applied: { eq: true },
@@ -666,16 +670,16 @@ export type BoardSingleParticipant = Awaited<
 /** The nations, non-state actors and custom roles of a conference, with their seats. */
 export async function fetchAssignmentRoles(conferenceId: string) {
 	const ofKind = (kind: 'NON_STATE_ACTOR' | 'CUSTOM') => ({
-		where: { conferenceId: { eq: conferenceId }, kind: kind }
+		where: { conferenceId: { eq: conferenceId }, kind: { eq: kind } }
 	});
 	const [committees, nonStateActors, customRoles] = await Promise.all([
-		client.liveQuery.committees({
+		client.subscribe.committees({
 			__args: { where: inConference(conferenceId) },
 			abbreviation: true,
 			numOfSeatsPerDelegation: true,
 			roles: { id: true, nation: { alpha2Code: true, alpha3Code: true } }
 		}),
-		client.liveQuery.conferenceRoles({
+		client.subscribe.conferenceRoles({
 			__args: ofKind('NON_STATE_ACTOR'),
 			id: true,
 			name: true,
@@ -683,7 +687,7 @@ export async function fetchAssignmentRoles(conferenceId: string) {
 			icon: true,
 			seatAmount: true
 		}),
-		client.liveQuery.conferenceRoles({
+		client.subscribe.conferenceRoles({
 			__args: ofKind('CUSTOM'),
 			id: true,
 			name: true,
@@ -704,7 +708,7 @@ const ruleSchool = { id: true, name: true, isForeignSchool: true } as const;
  */
 export async function fetchSchoolRules(conferenceId: string) {
 	const [limits, roles, groups, reviews] = await Promise.all([
-		client.liveQuery.conference({
+		client.subscribe.conference({
 			__args: { id: conferenceId },
 			maxCollectiveGroupSize: true,
 			maxGuaranteedSeatsPerForeignSchool: true,
@@ -720,7 +724,7 @@ export async function fetchSchoolRules(conferenceId: string) {
 			singleParticipantIds: true,
 			size: true
 		}),
-		client.liveQuery.assignmentReviews({
+		client.subscribe.assignmentReviews({
 			__args: {
 				where: {
 					conferenceId: { eq: conferenceId },
@@ -759,7 +763,7 @@ export function schoolRulesSnapshot() {
 /** The names of the supervisors of the groups a page shows, live, by supervisor id. */
 export async function fetchSupervisorNames(supervisorIds: readonly string[]) {
 	if (supervisorIds.length === 0) return new Map<string, string>();
-	const supervisors = await client.liveQuery.conferenceSupervisors({
+	const supervisors = await client.subscribe.conferenceSupervisors({
 		__args: { where: { id: { in: [...supervisorIds] } } },
 		id: true,
 		user: { givenName: true, familyName: true }

@@ -1,6 +1,11 @@
-import { db } from '#api/db/db';
-import { enum_, object, countQuery, query, schemaBuilder, type ApiContext } from '#api/rumble';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { validated } from '#api/services/argSchemas';
+import {
+	mutationField,
+	implementObject,
+	implementQuery,
+	implementCount,
+	databaseEnum
+} from '#api/rumble';
 import {
 	assertCanCreateAgendaItem,
 	assertCanDeleteAgendaItem,
@@ -15,110 +20,106 @@ import { discussionPointsSchema } from '#lib/schemata/discussionPoints';
 
 registerCommitteeAgendaItemAbilities();
 
-export const CommitteeAgendaItemRef = object({
+const CommitteeAgendaItemRef = implementObject({
 	table: 'committeeAgendaItem',
 	search: { columns: ['title', 'id'] }
 });
-query({ table: 'committeeAgendaItem' });
-countQuery({ table: 'committeeAgendaItem' });
+implementQuery({ table: 'committeeAgendaItem' });
+implementCount({ table: 'committeeAgendaItem' });
 
-const reviewHelpStatusEnum = enum_({ tsName: 'reviewHelpStatus' });
+const reviewHelpStatusEnum = databaseEnum('reviewHelpStatus');
+mutationField('createAgendaItem', {
+	description:
+		'Adds an agenda item (a topic) to a committee: `planSeats` (project management and content lead) in its conference. NOT_FOUND otherwise. `discussionPoints` are its points for discussion, one line each, in order.',
+	type: CommitteeAgendaItemRef,
+	args: {
+		committeeId: 'ID',
+		title: 'String',
+		teaserText: { type: 'String', nullable: true },
+		discussionPoints: { type: ['String'], nullable: true }
+	},
+	resolve: async ({ args: sent, context: ctx }) => {
+		const args = validated({
+			args: sent,
+			each: { discussionPoints: discussionPointsSchema().nullish() }
+		});
+		await assertCanCreateAgendaItem({ ctx, committeeId: args.committeeId });
+		const id = await createAgendaItem(args);
 
-/** The agenda item as the caller may read it, for re-reading the row a mutation wrote. */
-async function readableAgendaItem({ ctx, id }: { ctx: ApiContext; id: string }) {
-	return (await ctx.abilities.committeeAgendaItem.filter('read')).merge({ where: { id } }).query
-		.single;
-}
+		return id;
+	}
+});
 
-schemaBuilder.mutationFields((t) => ({
-	createAgendaItem: t.drizzleField({
-		extensions: mcpTool({ textArguments: ['title', 'teaserText', 'discussionPoints'] }),
-		description:
-			'Adds an agenda item (a topic) to a committee: `planSeats` (project management and content lead) in its conference. NOT_FOUND otherwise. `discussionPoints` are its points for discussion, one line each, in order.',
-		type: CommitteeAgendaItemRef,
-		args: {
-			committeeId: t.arg.id({ required: true }),
-			title: t.arg.string({ required: true }),
-			teaserText: t.arg.string(),
-			discussionPoints: t.arg.stringList().validate(discussionPointsSchema().nullish())
-		},
-		resolve: async (query, _root, args, ctx) => {
-			await assertCanCreateAgendaItem({ ctx, committeeId: args.committeeId });
-			const id = await createAgendaItem(args);
+mcpTool({
+	mutation: 'createAgendaItem',
+	textArguments: ['title', 'teaserText', 'discussionPoints']
+});
 
-			return db.query.committeeAgendaItem
-				.findFirst(query(await readableAgendaItem({ ctx, id })))
-				.then(assertFindFirstExists);
-		}
-	}),
+mutationField('updateAgendaItem', {
+	description:
+		'Changes the given fields of an agenda item; left out or `null` keeps a field. `discussionPoints` replaces the whole list of points for discussion (one line each, in order; `[]` clears it).',
+	type: CommitteeAgendaItemRef,
+	args: {
+		id: 'ID',
+		title: { type: 'String', nullable: true },
+		teaserText: { type: 'String', nullable: true },
+		discussionPoints: { type: ['String'], nullable: true }
+	},
+	resolve: async ({ args: sent, context: ctx }) => {
+		const args = validated({
+			args: sent,
+			each: { discussionPoints: discussionPointsSchema().nullish() }
+		});
+		await assertCanUpdateAgendaItem({ ctx, id: args.id });
+		await updateAgendaItem(args);
 
-	updateAgendaItem: t.drizzleField({
-		extensions: mcpTool({ textArguments: ['title', 'teaserText', 'discussionPoints'] }),
-		description:
-			'Changes the given fields of an agenda item; left out or `null` keeps a field. `discussionPoints` replaces the whole list of points for discussion (one line each, in order; `[]` clears it).',
-		type: CommitteeAgendaItemRef,
-		args: {
-			id: t.arg.id({ required: true }),
-			title: t.arg.string(),
-			teaserText: t.arg.string(),
-			discussionPoints: t.arg.stringList().validate(discussionPointsSchema().nullish())
-		},
-		resolve: async (query, _root, args, ctx) => {
-			await assertCanUpdateAgendaItem({ ctx, id: args.id });
-			await updateAgendaItem(args);
+		return args.id;
+	}
+});
 
-			return db.query.committeeAgendaItem
-				.findFirst(query(await readableAgendaItem({ ctx, id: args.id })))
-				.then(assertFindFirstExists);
-		}
-	}),
+mcpTool({
+	mutation: 'updateAgendaItem',
+	textArguments: ['title', 'teaserText', 'discussionPoints']
+});
 
-	setAgendaItemDiscussionPoints: t.drizzleField({
-		extensions: mcpTool({ textArguments: ['discussionPoints'] }),
-		description:
-			"Replaces an agenda item's points for discussion (one line each, in order; `[]` clears them): `planSeats` or `editGuide` in its conference, so guide editors set them without otherwise editing the agenda item. Authors and reviewers see them at once; guide pages show them where `{{Diskussionspunkte}}` stands, else below the title.",
-		type: CommitteeAgendaItemRef,
-		args: {
-			agendaItemId: t.arg.id({ required: true }),
-			discussionPoints: t.arg.stringList({ required: true }).validate(discussionPointsSchema())
-		},
-		resolve: async (query, _root, args, ctx) => {
-			await assertCanSetAgendaItemDiscussionPoints({ ctx, agendaItemId: args.agendaItemId });
-			await updateAgendaItem({ id: args.agendaItemId, discussionPoints: args.discussionPoints });
+mutationField('setAgendaItemDiscussionPoints', {
+	description:
+		"Replaces an agenda item's points for discussion (one line each, in order; `[]` clears them): `planSeats` or `editGuide` in its conference, so guide editors set them without otherwise editing the agenda item. Authors and reviewers see them at once; guide pages show them where `{{Diskussionspunkte}}` stands, else below the title.",
+	type: CommitteeAgendaItemRef,
+	args: { agendaItemId: 'ID', discussionPoints: ['String'] },
+	resolve: async ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, each: { discussionPoints: discussionPointsSchema() } });
+		await assertCanSetAgendaItemDiscussionPoints({ ctx, agendaItemId: args.agendaItemId });
+		await updateAgendaItem({ id: args.agendaItemId, discussionPoints: args.discussionPoints });
 
-			return db.query.committeeAgendaItem
-				.findFirst(query(await readableAgendaItem({ ctx, id: args.agendaItemId })))
-				.then(assertFindFirstExists);
-		}
-	}),
+		return args.agendaItemId;
+	}
+});
 
-	deleteAgendaItem: t.field({
-		extensions: mcpTool(),
-		description: 'Deletes an agenda item; its papers stay, without an agenda item.',
-		type: 'Boolean',
-		args: { id: t.arg.id({ required: true }) },
-		resolve: async (_root, args, ctx) => {
-			await assertCanDeleteAgendaItem({ ctx, id: args.id });
-			await deleteAgendaItem(args.id);
-			return true;
-		}
-	}),
+mcpTool({ mutation: 'setAgendaItemDiscussionPoints', textArguments: ['discussionPoints'] });
 
-	setAgendaItemReviewHelpStatus: t.drizzleField({
-		description:
-			"Marks whether an agenda item's papers need more reviewers. Paper reviewers may set it without being able to edit the agenda item otherwise.",
-		type: CommitteeAgendaItemRef,
-		args: {
-			agendaItemId: t.arg.id({ required: true }),
-			status: t.arg({ type: reviewHelpStatusEnum, required: true })
-		},
-		resolve: async (query, _root, args, ctx) => {
-			await assertCanSetAgendaItemReviewHelpStatus({ ctx, agendaItemId: args.agendaItemId });
-			await updateAgendaItem({ id: args.agendaItemId, reviewHelpStatus: args.status });
+mutationField('deleteAgendaItem', {
+	description: 'Deletes an agenda item; its papers stay, without an agenda item.',
+	type: 'Boolean',
+	args: { id: 'ID' },
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanDeleteAgendaItem({ ctx, id: args.id });
+		await deleteAgendaItem(args.id);
+		return true;
+	}
+});
 
-			return db.query.committeeAgendaItem
-				.findFirst(query(await readableAgendaItem({ ctx, id: args.agendaItemId })))
-				.then(assertFindFirstExists);
-		}
-	})
-}));
+mcpTool({ mutation: 'deleteAgendaItem' });
+
+mutationField('setAgendaItemReviewHelpStatus', {
+	description:
+		"Marks whether an agenda item's papers need more reviewers. Paper reviewers may set it without being able to edit the agenda item otherwise.",
+	type: CommitteeAgendaItemRef,
+	args: { agendaItemId: 'ID', status: reviewHelpStatusEnum },
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanSetAgendaItemReviewHelpStatus({ ctx, agendaItemId: args.agendaItemId });
+		await updateAgendaItem({ id: args.agendaItemId, reviewHelpStatus: args.status });
+
+		return args.agendaItemId;
+	}
+});

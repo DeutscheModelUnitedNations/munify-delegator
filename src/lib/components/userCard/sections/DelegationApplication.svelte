@@ -32,7 +32,7 @@
 		conferenceId: string;
 	}) {
 		const [delegation, conference, access] = await Promise.all([
-			client.liveQuery.delegation({
+			client.subscribe.delegation({
 				__args: { id: delegationId },
 				id: true,
 				applied: true,
@@ -47,7 +47,7 @@
 					}
 				}
 			}),
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				id: true,
 				state: true,

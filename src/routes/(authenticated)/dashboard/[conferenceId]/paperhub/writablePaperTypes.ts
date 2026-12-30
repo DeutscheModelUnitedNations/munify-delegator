@@ -12,7 +12,7 @@ export async function fetchWritablePaperTypes({
 	conferenceId: string;
 	isNSA: boolean;
 }) {
-	const conference = await client.liveQuery.conference({
+	const conference = await client.subscribe.conference({
 		__args: { id: conferenceId },
 		nsaIntroductionPapers: true,
 		nsaPositionPapers: true,

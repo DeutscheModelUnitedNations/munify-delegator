@@ -10,7 +10,7 @@ function isSubscribeable(request: object): request is Subscribeable {
 }
 
 /**
- * A count query's number, kept up to date: `client.liveQuery.papersCount(…)` goes in, `current` is
+ * A count query's number, kept up to date: `client.subscribe.papersCount(…)` goes in, `current` is
  * the number. Awaited by itself, a live query of a plain value answers just that value and never
  * hears of a change; the request carries the updates, so it is listened to here for as long as
  * something on screen reads `current`.

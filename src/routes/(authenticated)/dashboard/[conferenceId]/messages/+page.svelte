@@ -26,7 +26,7 @@
 
 	const [conference, readChats, participation, me] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				title: true,
 				messagingEnabled: true,

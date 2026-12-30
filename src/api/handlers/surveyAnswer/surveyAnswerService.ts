@@ -1,5 +1,5 @@
 import { type Transaction, db, schema } from '#api/db/db';
-import { assertFindFirstExists, assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFindFirstExists, assertFirstEntryExists } from '#api/services/rows';
 import { count } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import { m } from '#lib/paraglide/messages';

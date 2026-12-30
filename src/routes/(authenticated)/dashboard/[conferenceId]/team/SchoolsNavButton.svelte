@@ -19,7 +19,7 @@
 
 	const open = $derived(
 		await liveCount(
-			client.liveQuery.schoolSuggestionsCount({
+			client.subscribe.schoolSuggestionsCount({
 				__args: { where: { conferenceId: { eq: conferenceId }, dismissed: { eq: false } } }
 			})
 		)

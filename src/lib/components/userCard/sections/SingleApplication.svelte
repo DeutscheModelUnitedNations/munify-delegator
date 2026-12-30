@@ -26,13 +26,13 @@
 		conferenceId: string;
 	}) {
 		const [participant, conference, access] = await Promise.all([
-			client.liveQuery.singleParticipant({
+			client.subscribe.singleParticipant({
 				__args: { id: singleParticipantId },
 				id: true,
 				applied: true,
 				appliedForRoles: { id: true, name: true, icon: true }
 			}),
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				id: true,
 				state: true,

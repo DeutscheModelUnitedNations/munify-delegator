@@ -27,6 +27,7 @@ import {
 	toolAnnotations,
 	type MutationTool
 } from './mutationTools';
+import { mcpAnnotations } from './mcpTool';
 import { describeSchema } from './schemaDescription';
 import {
 	AGENDA_ITEM_QUERY,
@@ -401,8 +402,7 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 			}),
 			annotations: READ_ONLY
 		},
-		async ({ type }) =>
-			answerOf(describeSchema({ schema: executableSchema(call.event), typeName: type }))
+		async ({ type }) => answerOf(describeSchema({ schema: executableSchema, typeName: type }))
 	);
 
 	server.registerTool(
@@ -589,7 +589,7 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 				fn: () =>
 					runFixedQuery({
 						event: call.event,
-						source: statisticsQuery({ schema: executableSchema(call.event), blocks }),
+						source: statisticsQuery({ schema: executableSchema, blocks }),
 						variables: { conferenceId, filter }
 					})
 			})
@@ -635,7 +635,7 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 		'paper_reviews',
 		{
 			description:
-				"A paper's history: its versions oldest first, each with its reviews - when, the status before and after, whether you wrote it, whether it went out under a team name (`publishedAs`) - and what each review said, as Markdown, with the names the reviewer greets or signs with replaced by [redacted]. Read it before reviewing a resubmitted paper (REVISED, or `lastReview` in paper_queue) to check whether the new version answers what was asked for. Reviews of other papers are readable with graphql_query (`Paperreview.maskedComments`). Needs paper review (`reviewPapers`) in the conference.",
+				"A paper's history: its versions oldest first, each with its reviews - when, the status before and after, whether you wrote it, whether it went out under a team name (`publishedAs`) - and what each review said, as Markdown, with the names the reviewer greets or signs with replaced by [redacted]. Read it before reviewing a resubmitted paper (REVISED, or `lastReview` in paper_queue) to check whether the new version answers what was asked for. Reviews of other papers are readable with graphql_query (`PaperReview.maskedComments`). Needs paper review (`reviewPapers`) in the conference.",
 			inputSchema: z.object({
 				conferenceId: conferenceIdSchema,
 				paperId: z.string().min(1).describe('The paper (paper_queue answers its paperId).')
@@ -778,10 +778,10 @@ function runQuery({
 	variables: Record<string, unknown>;
 }) {
 	const { document, operation } = checkedQuery({
-		schema: executableSchema(event),
+		schema: executableSchema,
 		query,
 		variables,
-		validateDocument: (candidate) => validationProblems({ event, document: candidate })
+		validateDocument: (candidate) => validationProblems(candidate)
 	});
 	return runRedacted({ event, document, operation, variables });
 }
@@ -797,7 +797,7 @@ function runFixedQuery({
 	variables: Record<string, unknown>;
 }) {
 	const { document, operation } = checkedQuery({
-		schema: executableSchema(event),
+		schema: executableSchema,
 		query: source,
 		variables
 	});
@@ -860,7 +860,7 @@ function registerMutationTools({
 	call: ToolCall;
 	schema: GraphQLSchema;
 }) {
-	const { tools, problems } = mutationToolsOf(schema);
+	const { tools, problems } = mutationToolsOf({ schema, annotations: mcpAnnotations });
 	for (const problem of problems) logger.error('An MCP tool cannot be offered', { problem });
 	for (const tool of tools) {
 		server.registerTool(
@@ -911,6 +911,6 @@ export function createMcpServer({
 	registerReadTools({ server, call });
 	registerManualTools({ server, origin });
 	registerFindPageTool({ server, call, origin });
-	registerMutationTools({ server, call, schema: executableSchema(event) });
+	registerMutationTools({ server, call, schema: executableSchema });
 	return server;
 }

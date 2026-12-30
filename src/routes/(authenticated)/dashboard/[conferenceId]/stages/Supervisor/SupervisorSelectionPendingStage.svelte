@@ -16,7 +16,7 @@
 	let { supervisorId }: Props = $props();
 
 	const supervisor = $derived(
-		await client.liveQuery.conferenceSupervisor({
+		await client.subscribe.conferenceSupervisor({
 			__args: { id: supervisorId },
 			supervisedDelegationMembers: {
 				id: true,

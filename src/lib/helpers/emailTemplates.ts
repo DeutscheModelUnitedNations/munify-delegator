@@ -1,4 +1,4 @@
-import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
+import type { EmailKindEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import type { Locale } from '#lib/paraglide/runtime';
 
@@ -93,7 +93,7 @@ const P = {
 
 const paragraphs = (...blocks: string[]) => blocks.join('\n\n');
 
-const TEMPLATES: Record<EmailkindEnum, KindTemplate> = {
+const TEMPLATES: Record<EmailKindEnum, KindTemplate> = {
 	DELEGATION_CREATED: {
 		placeholders: ['entryCode', 'joinLink'],
 		text: (locale) => ({
@@ -532,14 +532,14 @@ export function defaultEmailText({
 	kind,
 	locale
 }: {
-	kind: EmailkindEnum;
+	kind: EmailKindEnum;
 	locale: Locale;
 }): EmailText {
 	return TEMPLATES[kind].text(locale);
 }
 
 /** The placeholders a kind's text can use, in the order the editor lists them. */
-export function placeholdersOf(kind: EmailkindEnum): EmailPlaceholder[] {
+export function placeholdersOf(kind: EmailKindEnum): EmailPlaceholder[] {
 	const template = TEMPLATES[kind];
 	return [...(template.anonymous ? [] : ['name' as const]), 'conference', ...template.placeholders];
 }

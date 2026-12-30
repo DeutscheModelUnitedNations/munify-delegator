@@ -1,4 +1,4 @@
-import type { PapertypeEnum } from '#lib/api/rumbleClient/client';
+import type { PaperTypeEnum } from '#lib/api/rumbleClient/client';
 import type { ResolutionHeaderData } from '#lib/components/paper/editor/resolution/index';
 import type { ConferenceRoleKind } from '#lib/helpers/conferenceRole';
 import type { PaperTypstBranding, PaperTypstMeta } from '#lib/helpers/paperTypst';
@@ -10,7 +10,7 @@ import { paperEntityName } from '../paperDisplay';
 /** The fields of a paper its export reads. */
 export interface ExportablePaper {
 	id: string;
-	type: PapertypeEnum;
+	type: PaperTypeEnum;
 	conference: {
 		title: string | null;
 		language?: string | null;
@@ -69,14 +69,14 @@ export function paperTypstBranding(paper: ExportablePaper): PaperTypstBranding {
 }
 
 /** Short type codes for document numbers, the same in every language. */
-const PAPER_TYPE_CODES: Record<PapertypeEnum, string> = {
+const PAPER_TYPE_CODES: Record<PaperTypeEnum, string> = {
 	POSITION_PAPER: 'PP',
 	INTRODUCTION_PAPER: 'IP',
 	WORKING_PAPER: 'WP'
 };
 
 /** "PP-2026-ABCDEF": type, year and the end of the paper's id. */
-export function paperDocumentNumber(paper: { id: string; type: PapertypeEnum }) {
+export function paperDocumentNumber(paper: { id: string; type: PaperTypeEnum }) {
 	return `${PAPER_TYPE_CODES[paper.type]}-${new Date().getFullYear()}-${paper.id.slice(-6).toUpperCase()}`;
 }
 

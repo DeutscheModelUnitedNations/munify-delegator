@@ -17,7 +17,7 @@
 
 	const user = await getCurrentUser();
 	const participants = $derived(
-		await client.liveQuery.conferenceParticipants({
+		await client.subscribe.conferenceParticipants({
 			__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: user.sub } } },
 			school: { id: true, name: true, city: true }
 		})

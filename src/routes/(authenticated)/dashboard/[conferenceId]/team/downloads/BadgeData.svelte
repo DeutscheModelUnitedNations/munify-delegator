@@ -22,7 +22,7 @@
 	let { conferenceId, separateIncomplete }: Props = $props();
 
 	const committees = $derived(
-		await client.liveQuery.committees({
+		await client.subscribe.committees({
 			__args: { where: { conferenceId: { eq: conferenceId } } },
 			name: true
 		})

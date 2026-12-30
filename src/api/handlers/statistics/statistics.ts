@@ -1,6 +1,6 @@
+import { queryField, enumType, objectType } from '#api/rumble';
 import { db } from '#api/db/db';
-import { schemaBuilder } from '#api/rumble';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { assertCanReadStatistics } from './statisticsPermissions';
 import type { StatsFilterType } from './statisticsFilters';
 import {
@@ -24,7 +24,7 @@ import {
 import { rolePopularityOf } from './rolePopularity';
 import { statisticsRefreshedAt, statisticsRowsOf, type StatisticsRows } from './statisticsData';
 import { zipCoordinates } from './zipCoordinates';
-import { messageStatsType } from './messageTypes';
+import { messageStatsOf, messageStatsType } from './messageTypes';
 import { paymentTransferStatsOf, postalShipmentStatsOf } from './shipmentStats';
 import { paymentTransferRowsOf, postalLostAfterDaysOf, postalShipmentRowsOf } from './shipmentData';
 import {
@@ -61,21 +61,13 @@ import {
 // one module per part of the dashboard: `registrationTypes.ts`, `peopleTypes.ts` and
 // `progressTypes.ts`.
 
-const StatsFilterEnum = schemaBuilder.enumType('StatsFilter', {
+const StatsFilterEnum = enumType('StatsFilter', {
 	description:
-		'Which registrations the statistics count. Blocks about the operational state ignore it; their descriptions say so.',
-	values: {
-		ALL: { description: 'Every registration.' },
-		APPLIED: { description: 'Registrations that have sent their application.' },
-		NOT_APPLIED: { description: 'Registrations that have not sent their application yet.' },
-		APPLIED_WITH_ROLE: {
-			description: 'Applied registrations with a role (a nation, non-state actor or custom role).'
-		},
-		APPLIED_WITHOUT_ROLE: { description: 'Applied registrations without a role.' }
-	} as const
+		'Which registrations the statistics count: ALL, the ones that have sent their application (APPLIED) or not yet (NOT_APPLIED), the applied ones with a role (APPLIED_WITH_ROLE: a nation, non-state actor or custom role) or without (APPLIED_WITHOUT_ROLE). Blocks about the operational state ignore it; their descriptions say so.',
+	values: ['ALL', 'APPLIED', 'NOT_APPLIED', 'APPLIED_WITH_ROLE', 'APPLIED_WITHOUT_ROLE']
 });
 
-/** What every block of the statistics resolves from: its view rows are loaded on first use. */
+/** What the blocks of the statistics are computed from; each view's rows are loaded once. */
 interface StatisticsSource {
 	conferenceId: string;
 	conference: { startConference: Date; applicationDeadline: Date };
@@ -83,205 +75,228 @@ interface StatisticsSource {
 	rows: StatisticsRows;
 }
 
-const StatisticsResult = schemaBuilder.objectRef<StatisticsSource>('StatisticsResult').implement({
+const StatisticsResult = objectType('StatisticsResult', {
 	description:
-		"A conference's statistics dashboard. Each block reads only the views it needs, so a query selecting few blocks stays cheap.",
-	fields: (t) => ({
-		refreshedAt: t.field({
+		"A conference's statistics dashboard. Every block is computed whatever the query selects, all from the same views.",
+	fields: {
+		refreshedAt: {
 			type: 'DateTime',
 			nullable: true,
 			description:
-				'When the figures were last recomputed; they lag the data by up to that long. Null before the first refresh.',
-			resolve: () => statisticsRefreshedAt()
-		}),
-		countdowns: t.field({
+				'When the figures were last recomputed; they lag the data by up to that long. Null before the first refresh.'
+		},
+		countdowns: {
 			type: countdownsType,
-			description: 'Days until the conference and until the application deadline.',
-			resolve: ({ conference }) => countdownsOf({ conference })
-		}),
-		seats: t.field({
+			description: 'Days until the conference and until the application deadline.'
+		},
+		seats: {
 			type: seatsType,
 			description:
-				'The seats the conference offers, by kind of role. Live, not from the views; ignores the filter.',
-			resolve: ({ conferenceId }) => offeredSeatsOf(conferenceId)
-		}),
-		registered: t.field({
+				'The seats the conference offers, by kind of role. Live, not from the views; ignores the filter.'
+		},
+		registered: {
 			type: registeredType,
-			description: 'How many registered and applied, in total and per kind of registration.',
-			resolve: async ({ rows, filter }) =>
-				registrationStatisticsOf({
-					people: await rows.people(),
-					delegations: await rows.delegations(),
-					roleApplications: await rows.roleApplications(),
-					filter
-				})
-		}),
-		age: t.field({
+			description: 'How many registered and applied, in total and per kind of registration.'
+		},
+		age: {
 			type: ageStatsType,
-			description: 'Ages at the end of the conference, of the registrations the filter selects.',
-			resolve: async ({ rows, filter }) => ageStatisticsOf({ ages: await rows.ages(), filter })
-		}),
-		diet: t.field({
+			description: 'Ages at the end of the conference, of the registrations the filter selects.'
+		},
+		diet: {
 			type: dietType,
-			description: 'Food preferences, of the registrations the filter selects and of the team.',
-			resolve: async ({ rows, filter }) => dietOf({ people: await rows.people(), filter })
-		}),
-		gender: t.field({
+			description: 'Food preferences, of the registrations the filter selects and of the team.'
+		},
+		gender: {
 			type: genderType,
-			description: 'Genders, of the registrations the filter selects and of the team.',
-			resolve: async ({ rows, filter }) => genderOf({ people: await rows.people(), filter })
-		}),
-		addresses: t.field({
+			description: 'Genders, of the registrations the filter selects and of the team.'
+		},
+		addresses: {
 			type: [addressesType],
 			description:
-				'Where the delegation members and single participants the filter selects live, by country and ZIP area.',
-			resolve: async ({ rows, filter }) => {
-				return addressesOf({ addresses: await rows.addresses(), filter }).map((address) => ({
-					...address,
-					...(address.country !== null
-						? zipCoordinates({ country: address.country, zipPrefix: address.zipPrefix })
-						: undefined)
-				}));
-			}
-		}),
-		roleBased: t.field({
+				'Where the delegation members and single participants the filter selects live, by country and ZIP area.'
+		},
+		roleBased: {
 			type: roleBasedStats,
-			description: 'Who got a role, among the applied registrations the filter selects.',
-			resolve: async ({ rows, filter }) =>
-				roleBasedOf({ people: await rows.people(), delegations: await rows.delegations(), filter })
-		}),
-		roleWishes: t.field({
+			description: 'Who got a role, among the applied registrations the filter selects.'
+		},
+		roleWishes: {
 			type: [roleWishStats],
 			description:
-				'The nations and non-state actors delegations the filter selects wished for, most first wishes first. Roles nobody wished for are left out.',
-			resolve: async ({ rows, filter }) => roleWishesOf({ wishes: await rows.roleWishes(), filter })
-		}),
-		rolePopularity: t.field({
+				'The nations and non-state actors delegations the filter selects wished for, most first wishes first. Roles nobody wished for are left out.'
+		},
+		rolePopularity: {
 			type: [rolePopularityEntry],
 			description:
-				'Every nation and non-state actor with its seats and the wishes for it of the delegations the filter selects, by rank. Sorted by seats, then least popular first.',
-			resolve: async ({ rows, filter }) => {
-				const [{ roles, committees }, wishes] = await Promise.all([
-					rows.popularityRoles(),
-					rows.roleWishes()
-				]);
-				return rolePopularityOf({ roles, committees, wishes, filter }).map(
-					({ role, ...counts }) => ({
-						roleId: role.id,
-						kind: role.kind,
-						nationAlpha3Code: role.nationAlpha3Code,
-						nationAlpha2Code: role.nation?.alpha2Code ?? null,
-						name: role.kind === 'NATION' ? null : role.name,
-						abbreviation: role.abbreviation,
-						icon: role.icon,
-						...counts
-					})
-				);
-			}
-		}),
-		committeeFillRates: t.field({
+				'Every nation and non-state actor with its seats and the wishes for it of the delegations the filter selects, by rank. Sorted by seats, then least popular first.'
+		},
+		committeeFillRates: {
 			type: [committeeFillRate],
-			description: 'Seats and assigned seats per committee, by name. Ignores the filter.',
-			resolve: async ({ rows }) => committeeFillRatesOf(await rows.committeeFill())
-		}),
-		registrationTimeline: t.field({
+			description: 'Seats and assigned seats per committee, by name. Ignores the filter.'
+		},
+		registrationTimeline: {
 			type: [registrationTimelineEntry],
 			description:
-				'Running totals of the registrations the filter selects, one entry per day from the first registration to the last.',
-			resolve: async ({ rows, filter }) =>
-				registrationTimelineOf({ days: await rows.registrationDays(), filter })
-		}),
-		nationalityDistribution: t.field({
+				'Running totals of the registrations the filter selects, one entry per day from the first registration to the last.'
+		},
+		nationalityDistribution: {
 			type: [nationalityStats],
 			description:
-				'The countries the delegation members and single participants the filter selects live in; people without an address are left out.',
-			resolve: async ({ rows, filter }) =>
-				nationalityDistributionOf({ addresses: await rows.addresses(), filter })
-		}),
-		schoolStats: t.field({
+				'The countries the delegation members and single participants the filter selects live in; people without an address are left out.'
+		},
+		schoolStats: {
 			type: [schoolStats],
 			description:
-				'The schools of the delegation members and single participants the filter selects, most people first.',
-			resolve: async ({ rows, filter }) => schoolStatsOf({ schools: await rows.schools(), filter })
-		}),
-		waitingList: t.field({
-			type: waitingListStats,
-			description: 'The waiting list. Ignores the filter.',
-			resolve: async ({ rows }) => waitingListOf(await rows.waitingList())
-		}),
-		supervisorStats: t.field({
+				'The schools of the delegation members and single participants the filter selects, most people first.'
+		},
+		waitingList: { type: waitingListStats, description: 'The waiting list. Ignores the filter.' },
+		supervisorStats: {
 			type: supervisorStatsType,
-			description: 'The supervisors, accepted or not and attending or not. Ignores the filter.',
-			resolve: async ({ rows }) => supervisorStatsOf(await rows.people())
-		}),
-		postalPaymentProgress: t.field({
+			description: 'The supervisors, accepted or not and attending or not. Ignores the filter.'
+		},
+		postalPaymentProgress: {
 			type: postalPaymentProgressType,
-			description: 'How far postal registration and payment are. Ignores the filter.',
-			resolve: async ({ rows }) => postalPaymentProgressOf(await rows.participantStatus())
-		}),
-		postalShipments: t.field({
-			type: postalShipmentsType,
-			description:
-				'Where the postal documents are: not sent, on their way, possibly lost, arrived. Current; ignores the filter.',
-			resolve: async ({ conferenceId }) => {
-				const [rows, lostAfterDays] = await Promise.all([
-					postalShipmentRowsOf(conferenceId),
-					postalLostAfterDaysOf(conferenceId)
-				]);
-				return postalShipmentStatsOf({ rows, lostAfterDays });
-			}
-		}),
-		paymentTransfers: t.field({
+			description: 'How far postal registration and payment are. Ignores the filter.'
+		},
+		paymentTransfers: {
 			type: paymentTransfersType,
 			description:
-				'The money on its way: transfers said to be made and not received yet. Current; ignores the filter.',
-			resolve: async ({ conferenceId }) =>
-				paymentTransferStatsOf({ rows: await paymentTransferRowsOf(conferenceId) })
-		}),
-		paperStats: t.field({
+				'The money on its way: transfers said to be made and not received yet. Current; ignores the filter.'
+		},
+		paperStats: {
 			type: paperStatsType,
-			description: 'The papers, by type, status and committee. Ignores the filter.',
-			resolve: async ({ rows }) => paperStatsOf(await rows.papers())
-		}),
-		messages: t.field({
+			description: 'The papers, by type, status and committee. Ignores the filter.'
+		},
+		messages: {
 			type: messageStatsType,
 			description:
-				'What participants wrote in the chats: per kind of chat and inbox, over time, who wrote at all, how the team answers, and between which committees. Ignores the filter.',
-			resolve: ({ rows }) => ({ rows })
-		})
-	})
+				'What participants wrote in the chats: per kind of chat and inbox, over time, who wrote at all, how the team answers, and between which committees. Ignores the filter.'
+		}
+	}
 });
 
-schemaBuilder.queryFields((t) => ({
-	getConferenceStatistics: t.field({
-		description:
-			'The statistics dashboard of a conference, for any member of its team. Only aggregates: no figure names a person. Refused with FORBIDDEN for anybody else.',
-		type: StatisticsResult,
-		args: {
-			conferenceId: t.arg.id({ required: true }),
-			filter: t.arg({
-				type: StatsFilterEnum,
-				defaultValue: 'ALL',
-				description:
-					'Which registrations the blocks that follow the filter count; ALL when left out.'
+/** Every block of the dashboard. */
+async function statisticsOf({ conferenceId, conference, filter, rows }: StatisticsSource) {
+	const [
+		people,
+		delegations,
+		roleApplications,
+		ages,
+		addresses,
+		wishes,
+		popularity,
+		committeeFill,
+		registrationDays,
+		schools,
+		waitingList,
+		participantStatus,
+		papers
+	] = await Promise.all([
+		rows.people(),
+		rows.delegations(),
+		rows.roleApplications(),
+		rows.ages(),
+		rows.addresses(),
+		rows.roleWishes(),
+		rows.popularityRoles(),
+		rows.committeeFill(),
+		rows.registrationDays(),
+		rows.schools(),
+		rows.waitingList(),
+		rows.participantStatus(),
+		rows.papers()
+	]);
+	const [refreshedAt, seats, transfers, messages] = await Promise.all([
+		statisticsRefreshedAt(),
+		offeredSeatsOf(conferenceId),
+		paymentTransferRowsOf(conferenceId),
+		messageStatsOf(rows)
+	]);
+	return {
+		refreshedAt,
+		countdowns: countdownsOf({ conference }),
+		seats,
+		registered: registrationStatisticsOf({ people, delegations, roleApplications, filter }),
+		age: ageStatisticsOf({ ages, filter }),
+		diet: dietOf({ people, filter }),
+		gender: genderOf({ people, filter }),
+		addresses: addressesOf({ addresses, filter }).map((address) => ({
+			...address,
+			...(address.country !== null
+				? zipCoordinates({ country: address.country, zipPrefix: address.zipPrefix })
+				: undefined)
+		})),
+		roleBased: roleBasedOf({ people, delegations, filter }),
+		roleWishes: roleWishesOf({ wishes, filter }),
+		rolePopularity: rolePopularityOf({ ...popularity, wishes, filter }).map(
+			({ role, ...counts }) => ({
+				roleId: role.id,
+				kind: role.kind,
+				nationAlpha3Code: role.nationAlpha3Code,
+				nationAlpha2Code: role.nation?.alpha2Code ?? null,
+				name: role.kind === 'NATION' ? null : role.name,
+				abbreviation: role.abbreviation,
+				icon: role.icon,
+				...counts
 			})
-		},
-		resolve: async (_root, args, ctx) => {
-			await assertCanReadStatistics({ ctx, conferenceId: args.conferenceId });
+		),
+		committeeFillRates: committeeFillRatesOf(committeeFill),
+		registrationTimeline: registrationTimelineOf({ days: registrationDays, filter }),
+		nationalityDistribution: nationalityDistributionOf({ addresses, filter }),
+		schoolStats: schoolStatsOf({ schools, filter }),
+		waitingList: waitingListOf(waitingList),
+		supervisorStats: supervisorStatsOf(people),
+		postalPaymentProgress: postalPaymentProgressOf(participantStatus),
+		paymentTransfers: paymentTransferStatsOf({ rows: transfers }),
+		paperStats: paperStatsOf(papers),
+		messages
+	};
+}
 
-			const conference = await db.query.conference
-				.findFirst({
-					where: { id: args.conferenceId },
-					columns: { startConference: true, applicationDeadline: true }
-				})
-				.then(assertFindFirstExists);
-
-			return {
-				conferenceId: args.conferenceId,
-				conference,
-				filter: args.filter ?? 'ALL',
-				rows: statisticsRowsOf(args.conferenceId)
-			};
+queryField('getConferenceStatistics', {
+	description:
+		'The statistics dashboard of a conference, for any member of its team. Only aggregates: no figure names a person. Refused with FORBIDDEN for anybody else.',
+	type: StatisticsResult,
+	args: {
+		conferenceId: 'ID',
+		filter: {
+			type: StatsFilterEnum,
+			nullable: true,
+			description: 'Which registrations the blocks that follow the filter count; ALL when left out.'
 		}
-	})
-}));
+	},
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanReadStatistics({ ctx, conferenceId: args.conferenceId });
+
+		const conference = await db.query.conference
+			.findFirst({
+				where: { id: args.conferenceId },
+				columns: { startConference: true, applicationDeadline: true }
+			})
+			.then(assertFindFirstExists);
+
+		return statisticsOf({
+			conferenceId: args.conferenceId,
+			conference,
+			filter: args.filter ?? 'ALL',
+			rows: statisticsRowsOf(args.conferenceId)
+		});
+	}
+});
+
+// A field of its own: it reads a row per participant from the tables, not the views, and every
+// field of an object is worked out before rumble picks those asked for. As a block of the
+// dashboard, each of the page's tiles would wait for it.
+queryField('getPostalShipmentStatistics', {
+	description:
+		"Where a conference's postal documents are: not sent, on their way, possibly lost, arrived. Current, unlike the figures of `getConferenceStatistics`. For any member of its team, only aggregates; refused with FORBIDDEN for anybody else.",
+	type: postalShipmentsType,
+	args: { conferenceId: 'ID' },
+	resolve: async ({ args: { conferenceId }, context: ctx }) => {
+		await assertCanReadStatistics({ ctx, conferenceId });
+		const [rows, lostAfterDays] = await Promise.all([
+			postalShipmentRowsOf(conferenceId),
+			postalLostAfterDaysOf(conferenceId)
+		]);
+		return postalShipmentStatsOf({ rows, lostAfterDays });
+	}
+});

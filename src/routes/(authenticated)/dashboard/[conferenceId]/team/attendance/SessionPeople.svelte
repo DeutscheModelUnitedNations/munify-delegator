@@ -53,7 +53,7 @@
 	const where = $derived(sessionPeopleWhere({ sessionId: id, search }));
 
 	const fetchPage = (page: PageArgs) =>
-		client.liveQuery.attendanceEntries({
+		client.subscribe.attendanceEntries({
 			__args: { where, orderBy: { timestamp: 'desc', id: 'desc' }, ...page },
 			timestamp: true,
 			checkPassed: true,
@@ -68,7 +68,7 @@
 	/** All scans of the session, whatever is searched for: what the export would hold */
 	const scanned = $derived(
 		await liveCount(
-			client.liveQuery.attendanceEntriesCount({ __args: { where: { sessionId: { eq: id } } } })
+			client.subscribe.attendanceEntriesCount({ __args: { where: { sessionId: { eq: id } } } })
 		)
 	);
 
@@ -208,7 +208,7 @@
 	</div>
 
 	<PagedList
-		count={() => client.liveQuery.attendanceEntriesCount({ __args: { where } })}
+		count={() => client.subscribe.attendanceEntriesCount({ __args: { where } })}
 		page={fetchPage}
 		filter={search}
 	>

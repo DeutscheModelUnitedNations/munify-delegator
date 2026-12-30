@@ -33,7 +33,7 @@ test('an expired invitation is sent again from its row', async ({ page }) => {
 			async () => {
 				const res = await page.request.post('/api/graphql', {
 					data: {
-						query: `query { emailLogs(where: { conferenceId: { eq: "${E2E_INVITATIONS_CONFERENCE_ID}" }, kind: TEAM_INVITATION, email: { eq: "${E2E_EXPIRED_INVITATION_EMAIL}" } }) { trigger sentById } }`
+						query: `query { emailLogs(where: { conferenceId: { eq: "${E2E_INVITATIONS_CONFERENCE_ID}" }, kind: { eq: TEAM_INVITATION }, email: { eq: "${E2E_EXPIRED_INVITATION_EMAIL}" } }) { trigger sentById } }`
 					}
 				});
 				return (await res.json())?.data?.emailLogs ?? [];

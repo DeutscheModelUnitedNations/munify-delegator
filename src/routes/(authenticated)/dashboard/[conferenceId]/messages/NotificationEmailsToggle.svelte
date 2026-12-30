@@ -16,7 +16,7 @@
 	let { userId }: Props = $props();
 
 	const settings = $derived(
-		await client.liveQuery.user({
+		await client.subscribe.user({
 			__args: { id: userId },
 			messageNotificationEmails: true,
 			groupMessageNotificationEmails: true

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { formatClock } from '#lib/helpers/formatClock';
-	import type { CalendarentrycolorEnum } from '#lib/api/rumbleClient/client';
+	import type { CalendarEntryColorEnum } from '#lib/api/rumbleClient/client';
 	import { getColorConfig } from './calendarColors';
 
 	interface Props {
 		name: string;
 		icon?: string | null;
-		color: CalendarentrycolorEnum;
+		color: CalendarEntryColorEnum;
 		startTime: Date;
 		endTime: Date;
 		place?: { name: string } | null;

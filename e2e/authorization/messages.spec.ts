@@ -2,6 +2,7 @@ import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { messagesFixture } from '../seed/messages';
 import { E2E_SEATS_GV_ID } from '../seed/seats';
+import { codeOf } from '../support/errors';
 
 // The chats (`src/api/handlers/chat/`): a chat is read by its parties and, for a team chat, by
 // whoever answers its inbox; participants know each other by role only; participant care reads a
@@ -14,7 +15,7 @@ test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
 type GraphQLResult<T = Record<string, unknown>> = {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql<T = Record<string, unknown>>(
@@ -28,8 +29,6 @@ async function gql<T = Record<string, unknown>>(
 	});
 	return (await res.json()) as GraphQLResult<T>;
 }
-
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 async function signedIn(browser: import('@playwright/test').Browser, id: string) {
 	const page = await (await browser.newContext()).newPage();
@@ -46,7 +45,7 @@ const { care, chair, reviewer, management, member, tessa, theo } = fixture.team;
 const participant = (person: { id: string }) => fixture.participantId(person.id);
 
 const OPEN_DIRECT = `mutation ($c: ID!, $p: ID!) { openDirectChat(conferenceId: $c, participantId: $p) { id } }`;
-const OPEN_TEAM = `mutation ($c: ID!, $inbox: ChatinboxEnum!, $committee: ID, $p: ID, $trusted: ID) {
+const OPEN_TEAM = `mutation ($c: ID!, $inbox: ChatInboxEnum!, $committee: ID, $p: ID, $trusted: ID) {
 	openTeamChat(
 		conferenceId: $c, inbox: $inbox, committeeId: $committee, participantId: $p, trustedPersonId: $trusted
 	) { id }
@@ -680,7 +679,7 @@ test('what is written to the trusted persons stays with them', async ({ browser 
 	expect(codeOf(await gql(doraPage, REPORT, { chat: personal }))).toBe('INVALID_INPUT');
 
 	// a trusted person is one for the whole conference: no committee, and no committee function without one
-	const GIVE = `mutation ($member: ID!, $committee: ID, $kind: TeamfunctionkindEnum!) {
+	const GIVE = `mutation ($member: ID!, $committee: ID, $kind: TeamFunctionKindEnum!) {
 		giveTeamFunction(teamMemberId: $member, committeeId: $committee, kind: $kind) { id }
 	}`;
 	const memberRow = `e2e-team-${member.id}`;

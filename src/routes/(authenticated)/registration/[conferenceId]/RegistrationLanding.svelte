@@ -28,7 +28,7 @@
 	);
 
 	const conference = $derived(
-		await client.liveQuery.conference({
+		await client.subscribe.conference({
 			__args: { id: conferenceId },
 			state: true,
 			applicationDeadline: true

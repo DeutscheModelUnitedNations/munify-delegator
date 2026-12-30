@@ -1,4 +1,12 @@
-import { schemaBuilder, type ApiContext } from '#api/rumble';
+import { validated, toDate } from '#api/services/argSchemas';
+import {
+	queryField,
+	mutationField,
+	enumType,
+	inputType,
+	objectType,
+	type ApiContext
+} from '#api/rumble';
 import { mcpTool } from '#api/mcp/mcpTool';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
@@ -51,201 +59,200 @@ import {
 
 // --- Types ------------------------------------------------------------------------------------
 
-const audienceTypeEnum = schemaBuilder.enumType('GuideAudienceType', {
+const audienceTypeEnum = enumType('GuideAudienceType', {
 	description: 'Who a section or entry is for; supervisors and the team see everything.',
 	values: AUDIENCE_TYPES
 });
 
-const AudienceInput = schemaBuilder.inputType('GuideAudienceInput', {
-	fields: (t) => ({
-		type: t.field({ type: audienceTypeEnum, required: true }),
-		roleIds: t.idList({
-			required: false,
+const AudienceInput = inputType('GuideAudienceInput', {
+	fields: {
+		type: audienceTypeEnum,
+		roleIds: {
+			type: ['ID'],
+			nullable: true,
 			description: 'With `customRoles`: custom roles of the conference (at least one).'
-		})
-	})
+		}
+	}
 });
 
-const slotTypeEnum = schemaBuilder.enumType('GuideTemplateSlotType', {
+const slotTypeEnum = enumType('GuideTemplateSlotType', {
 	description:
 		'A slot of the committee template: a page shared by all committees, the committee’s own page, or its agenda items’ pages.',
 	values: SLOT_TYPES
 });
 
-const SlotInput = schemaBuilder.inputType('GuideTemplateSlotInput', {
-	fields: (t) => ({
-		type: t.field({ type: slotTypeEnum, required: true }),
-		pageId: t.id({ required: false, description: 'With `page`: the shared page.' }),
-		label: t.string({ required: false, description: 'Instead of the page title.' })
-	})
+const SlotInput = inputType('GuideTemplateSlotInput', {
+	fields: {
+		type: slotTypeEnum,
+		pageId: { type: 'ID', nullable: true, description: 'With `page`: the shared page.' },
+		label: { type: 'String', nullable: true, description: 'Instead of the page title.' }
+	}
 });
 
-const DraftChange = schemaBuilder.simpleObject('GuideOutlineDraftChange', {
+const DraftChange = objectType('GuideOutlineDraftChange', {
 	description: 'The sidebar draft after a change.',
-	fields: (t) => ({
-		draft: t.field({ type: 'JSON', description: 'The whole draft (`#lib/guide/outline`).' }),
-		draftUpdatedAt: t.field({
+	fields: {
+		draft: { type: 'JSON', description: 'The whole draft (`#lib/guide/outline`).' },
+		draftUpdatedAt: {
 			type: 'DateTime',
 			description: 'Pass it as `expectedDraftUpdatedAt` with the next change.'
-		}),
-		sectionId: t.string({ nullable: true, description: 'The section a change created.' })
-	})
+		},
+		sectionId: { type: 'String', nullable: true, description: 'The section a change created.' }
+	}
 });
 
-const visibilityEnum = schemaBuilder.enumType('GuideVisibility', {
+const visibilityEnum = enumType('GuideVisibility', {
 	description:
 		'`all` of it, `some` (entries with their own audience are hidden), `own` (only the section of their own committee), `none`.',
 	values: ['all', 'some', 'own', 'none'] as const
 });
 
-const ReaderGroupView = schemaBuilder.simpleObject('GuideReaderGroupView', {
-	fields: (t) => ({
-		type: t.string({ description: 'delegates, nonStateActors, customRole or supervisors.' }),
-		roleId: t.id({ nullable: true }),
-		roleName: t.string({ nullable: true })
-	})
+const ReaderGroupView = objectType('GuideReaderGroupView', {
+	fields: {
+		type: { type: 'String', description: 'delegates, nonStateActors, customRole or supervisors.' },
+		roleId: { type: 'ID', nullable: true },
+		roleName: { type: 'String', nullable: true }
+	}
 });
 
-const VisibilityRowView = schemaBuilder.simpleObject('GuideVisibilityRow', {
-	fields: (t) => ({
-		kind: t.string({ description: 'section, entry (with its own audience) or template.' }),
-		key: t.string(),
-		title: t.string(),
-		sectionId: t.string({ nullable: true }),
-		cells: t.field({ type: [visibilityEnum], description: 'One per group, in their order.' })
-	})
+const VisibilityRowView = objectType('GuideVisibilityRow', {
+	fields: {
+		kind: { type: 'String', description: 'section, entry (with its own audience) or template.' },
+		key: 'String',
+		title: 'String',
+		sectionId: { type: 'String', nullable: true },
+		cells: { type: [visibilityEnum], description: 'One per group, in their order.' }
+	}
 });
 
-const VisibilityView = schemaBuilder.simpleObject('GuideVisibilityView', {
+const VisibilityView = objectType('GuideVisibilityView', {
 	description: "Who sees what of a conference's guide sidebar.",
-	fields: (t) => ({
-		groups: t.field({ type: [ReaderGroupView] }),
-		rows: t.field({ type: [VisibilityRowView] })
-	})
+	fields: { groups: [ReaderGroupView], rows: [VisibilityRowView] }
 });
 
-const pageStateEnum = schemaBuilder.enumType('GuidePageState', {
+const pageStateEnum = enumType('GuidePageState', {
 	description: 'Never published, published as it stands, or changed since.',
 	values: ['DRAFT', 'PUBLISHED', 'CHANGED'] as const
 });
 
-const MatrixPageView = schemaBuilder.simpleObject('GuideMatrixPage', {
-	fields: (t) => ({ id: t.id(), title: t.string(), state: t.field({ type: pageStateEnum }) })
+const MatrixPageView = objectType('GuideMatrixPage', {
+	fields: { id: 'ID', title: 'String', state: pageStateEnum }
 });
 
-const MatrixCellView = schemaBuilder.simpleObject('GuideMatrixCell', {
-	fields: (t) => ({
-		kind: t.string({
+const MatrixCellView = objectType('GuideMatrixCell', {
+	fields: {
+		kind: {
+			type: 'String',
 			description:
 				'page, missing (create it with ensureGuidePageOf for the committee or agenda item) or none (the committee has fewer agenda items).'
-		}),
-		pageId: t.id({ nullable: true }),
-		title: t.string({ nullable: true }),
-		state: t.field({ type: pageStateEnum, nullable: true }),
-		committeeId: t.id({ nullable: true }),
-		agendaItemId: t.id({ nullable: true })
-	})
+		},
+		pageId: { type: 'ID', nullable: true },
+		title: { type: 'String', nullable: true },
+		state: { type: pageStateEnum, nullable: true },
+		committeeId: { type: 'ID', nullable: true },
+		agendaItemId: { type: 'ID', nullable: true }
+	}
 });
 
-const MatrixRowView = schemaBuilder.simpleObject('GuideMatrixRow', {
-	fields: (t) => ({
-		kind: t.string({ description: 'shared (one page for all), committeePage or agendaItem.' }),
-		key: t.string(),
-		label: t.string({ nullable: true }),
-		number: t.int({ nullable: true, description: 'The agenda item number (agendaItem).' }),
-		page: t.field({ type: MatrixPageView, nullable: true, description: 'The shared page.' }),
-		cells: t.field({ type: [MatrixCellView], description: 'One per committee, in their order.' })
-	})
+const MatrixRowView = objectType('GuideMatrixRow', {
+	fields: {
+		kind: {
+			type: 'String',
+			description: 'shared (one page for all), committeePage or agendaItem.'
+		},
+		key: 'String',
+		label: { type: 'String', nullable: true },
+		number: { type: 'Int', nullable: true, description: 'The agenda item number (agendaItem).' },
+		page: { type: MatrixPageView, nullable: true, description: 'The shared page.' },
+		cells: { type: [MatrixCellView], description: 'One per committee, in their order.' }
+	}
 });
 
-const MatrixCommitteeView = schemaBuilder.simpleObject('GuideMatrixCommittee', {
-	fields: (t) => ({
-		id: t.id(),
-		name: t.string(),
-		abbreviation: t.string(),
-		published: t.int({ description: 'Its own pages published as they stand.' }),
-		total: t.int({ description: 'Its own pages the template asks for.' })
-	})
+const MatrixCommitteeView = objectType('GuideMatrixCommittee', {
+	fields: {
+		id: 'ID',
+		name: 'String',
+		abbreviation: 'String',
+		published: { type: 'Int', description: 'Its own pages published as they stand.' },
+		total: { type: 'Int', description: 'Its own pages the template asks for.' }
+	}
 });
 
-const MatrixView = schemaBuilder.simpleObject('GuideCommitteeMatrixView', {
+const MatrixView = objectType('GuideCommitteeMatrixView', {
 	description: "A conference's committee template against its committees.",
-	fields: (t) => ({
-		hasTemplate: t.boolean({ description: 'Without one, the committee and agenda item pages.' }),
-		committees: t.field({ type: [MatrixCommitteeView] }),
-		rows: t.field({ type: [MatrixRowView] })
-	})
+	fields: {
+		hasTemplate: {
+			type: 'Boolean',
+			description: 'Without one, the committee and agenda item pages.'
+		},
+		committees: [MatrixCommitteeView],
+		rows: [MatrixRowView]
+	}
 });
 
-const PendingPageView = schemaBuilder.simpleObject('GuidePendingPage', {
-	fields: (t) => ({
-		id: t.id(),
-		title: t.string(),
-		kind: t.string(),
-		state: t.field({ type: pageStateEnum })
-	})
+const PendingPageView = objectType('GuidePendingPage', {
+	fields: { id: 'ID', title: 'String', kind: 'String', state: pageStateEnum }
 });
 
-const PendingView = schemaBuilder.simpleObject('GuidePendingChanges', {
+const PendingView = objectType('GuidePendingChanges', {
 	description: 'What publishing the guide’s changes would publish.',
-	fields: (t) => ({
-		pages: t.field({
+	fields: {
+		pages: {
 			type: [PendingPageView],
 			description: 'Pages the draft sidebar uses that are not published as they stand.'
-		}),
-		sidebarChanged: t.boolean({ description: 'The sidebar draft differs from what is published.' }),
-		sidebarPublished: t.boolean({ description: 'A sidebar was ever published.' })
-	})
+		},
+		sidebarChanged: {
+			type: 'Boolean',
+			description: 'The sidebar draft differs from what is published.'
+		},
+		sidebarPublished: { type: 'Boolean', description: 'A sidebar was ever published.' }
+	}
 });
 
-const PublishedChanges = schemaBuilder.simpleObject('GuidePublishedChanges', {
-	fields: (t) => ({
-		publishedPageIds: t.idList(),
-		sidebarPublished: t.boolean()
-	})
+const PublishedChanges = objectType('GuidePublishedChanges', {
+	fields: { publishedPageIds: ['ID'], sidebarPublished: 'Boolean' }
 });
 
 // --- Reading ----------------------------------------------------------------------------------
 
 const EDIT_GUIDE = '`editGuide` in the conference (FORBIDDEN otherwise).';
 
-schemaBuilder.queryFields((t) => ({
-	guideVisibility: t.field({
-		description: `Who sees what of a conference's guide sidebar, as the workspace's visibility tab shows it: a row per section, per entry with its own audience and for the committee template, a cell per reader group (delegates, NA, each custom role, supervisors). ${EDIT_GUIDE}`,
-		type: VisibilityView,
-		args: {
-			conferenceId: t.arg.id({ required: true }),
-			draft: t.arg.boolean({
-				required: false,
-				description: 'The draft (default) or what is published.'
-			})
-		},
-		resolve: async (_root, args, ctx) => {
-			await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
-			return guideVisibility({ conferenceId: args.conferenceId, draft: args.draft ?? true });
+queryField('guideVisibility', {
+	description: `Who sees what of a conference's guide sidebar, as the workspace's visibility tab shows it: a row per section, per entry with its own audience and for the committee template, a cell per reader group (delegates, NA, each custom role, supervisors). ${EDIT_GUIDE}`,
+	type: VisibilityView,
+	args: {
+		conferenceId: 'ID',
+		draft: {
+			type: 'Boolean',
+			nullable: true,
+			description: 'The draft (default) or what is published.'
 		}
-	}),
+	},
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
+		return guideVisibility({ conferenceId: args.conferenceId, draft: args.draft ?? true });
+	}
+});
 
-	guideCommitteeMatrix: t.field({
-		description: `The draft's committee template against the committees, as the workspace's committee tab shows it: a row per slot (agenda item pages one per agenda item number), each committee's page state or what is missing, and per committee how many of its own pages are published. ${EDIT_GUIDE}`,
-		type: MatrixView,
-		args: { conferenceId: t.arg.id({ required: true }) },
-		resolve: async (_root, args, ctx) => {
-			await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
-			return guideCommitteeMatrix(args.conferenceId);
-		}
-	}),
+queryField('guideCommitteeMatrix', {
+	description: `The draft's committee template against the committees, as the workspace's committee tab shows it: a row per slot (agenda item pages one per agenda item number), each committee's page state or what is missing, and per committee how many of its own pages are published. ${EDIT_GUIDE}`,
+	type: MatrixView,
+	args: { conferenceId: 'ID' },
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
+		return guideCommitteeMatrix(args.conferenceId);
+	}
+});
 
-	guidePendingChanges: t.field({
-		description: `What "publish changes" would publish: the pages the draft sidebar uses (with the template, the committee and agenda item pages) that are not published as they stand, and whether the sidebar changed. ${EDIT_GUIDE}`,
-		type: PendingView,
-		args: { conferenceId: t.arg.id({ required: true }) },
-		resolve: async (_root, args, ctx) => {
-			await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
-			return guidePendingChanges(args.conferenceId);
-		}
-	})
-}));
+queryField('guidePendingChanges', {
+	description: `What "publish changes" would publish: the pages the draft sidebar uses (with the template, the committee and agenda item pages) that are not published as they stand, and whether the sidebar changed. ${EDIT_GUIDE}`,
+	type: PendingView,
+	args: { conferenceId: 'ID' },
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
+		return guidePendingChanges(args.conferenceId);
+	}
+});
 
 // --- Changing ---------------------------------------------------------------------------------
 
@@ -304,325 +311,347 @@ const CHANGE =
 const OUTLINE_DESCRIPTION =
 	'The whole sidebar as JSON: `{ sections: [{ id, title, audience, entries: [{ pageId, label?, audience? }] }], committeeTemplate?: { position, titleFormat: "COMMITTEE_NAME", slots: [{ type: "page", pageId, label? } | { type: "committeePage", label? } | { type: "agendaItemPages" }] } }`. An audience is `{ type: "everyone" | "delegates" | "nonStateActors" | "supervisors" }` or `{ type: "customRoles", roleIds: [...] }`; supervisors and the team see everything. The template makes one section per committee, for its delegates, at `position` among the sections. Every page has to reach the conference, every role be one of its custom roles.';
 
-type MutationFieldBuilder = Parameters<Parameters<typeof schemaBuilder.mutationFields>[0]>[0];
-
-const commonArgs = (t: MutationFieldBuilder) => ({
-	conferenceId: t.arg.id({ required: true }),
-	expectedDraftUpdatedAt: t.arg({
+const commonArgs = {
+	conferenceId: 'ID',
+	expectedDraftUpdatedAt: {
 		type: 'DateTime',
-		required: false,
+		nullable: true,
 		description: 'The `draftUpdatedAt` last read; refuses (CONFLICT) once the draft moved on.'
-	})
+	}
+} as const;
+
+mutationField('updateGuideOutlineDraft', {
+	description: `Writes a conference's sidebar draft, replacing it whole; participants see it once published. For small changes prefer the single ones (addGuideSection, addGuideEntry, moveGuideEntry, …), which keep the rest as it is. \`editGuide\` in the conference (FORBIDDEN otherwise), INVALID_INPUT for an outline that does not fit; with \`expectedDraftUpdatedAt\` a draft changed since then is left alone (CONFLICT). ${OUTLINE_DESCRIPTION}`,
+	type: DraftChange,
+	args: { ...commonArgs, outline: 'JSON' },
+	resolve: async ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, each: { outline: outlineArgSchema } });
+		await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
+		const saved = await saveOutlineDraft({
+			conferenceId: args.conferenceId,
+			outline: args.outline,
+			editorId: editorIdOf(ctx),
+			expectedDraftUpdatedAt: toDate(args.expectedDraftUpdatedAt)
+		});
+		return { ...saved, sectionId: null };
+	}
 });
 
-const audienceArg = (t: MutationFieldBuilder, description: string) =>
-	t
-		.arg({ type: AudienceInput, required: false, description })
-		.validate(audienceArgSchema.nullish());
+mcpTool({ mutation: 'updateGuideOutlineDraft', textArguments: ['outline'], idempotent: true });
 
-schemaBuilder.mutationFields((t) => ({
-	updateGuideOutlineDraft: t.field({
-		extensions: mcpTool({ textArguments: ['outline'], idempotent: true }),
-		description: `Writes a conference's sidebar draft, replacing it whole; participants see it once published. For small changes prefer the single ones (addGuideSection, addGuideEntry, moveGuideEntry, …), which keep the rest as it is. \`editGuide\` in the conference (FORBIDDEN otherwise), INVALID_INPUT for an outline that does not fit; with \`expectedDraftUpdatedAt\` a draft changed since then is left alone (CONFLICT). ${OUTLINE_DESCRIPTION}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			outline: t.arg({ type: 'JSON', required: true }).validate(outlineArgSchema)
+mutationField('addGuideSection', {
+	description: `Adds a section to the sidebar, last or at \`position\` among the blocks (the sections and the committee template, in the sidebar's order); answers its \`sectionId\`. ${CHANGE}`,
+	type: DraftChange,
+	args: {
+		...commonArgs,
+		title: 'String',
+		audience: {
+			type: AudienceInput,
+			nullable: true,
+			description: 'Who it is for (default: everyone).'
 		},
-		resolve: async (_root, args, ctx) => {
-			await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
-			const saved = await saveOutlineDraft({
-				conferenceId: args.conferenceId,
-				outline: args.outline,
-				editorId: editorIdOf(ctx),
-				expectedDraftUpdatedAt: args.expectedDraftUpdatedAt
-			});
-			return { ...saved, sectionId: null };
+		position: { type: 'Int', nullable: true }
+	},
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({
+			args: sent,
+			each: { audience: audienceArgSchema.nullish(), title: titleArgSchema }
+		});
+		return changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) =>
+				addSectionAt({
+					outline,
+					title: args.title,
+					audience: args.audience ?? undefined,
+					position: args.position ?? undefined
+				})
+		});
+	}
+});
+
+mcpTool({ mutation: 'addGuideSection', textArguments: ['title'] });
+
+mutationField('updateGuideSection', {
+	description: `Renames a section or changes who it is for; what is left out stays. ${CHANGE}`,
+	type: DraftChange,
+	args: {
+		...commonArgs,
+		sectionId: 'ID',
+		title: { type: 'String', nullable: true },
+		audience: { type: AudienceInput, nullable: true, description: 'Who it is for.' }
+	},
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({
+			args: sent,
+			each: { audience: audienceArgSchema.nullish(), title: titleArgSchema.nullish() }
+		});
+		return changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) =>
+				changeSection({
+					outline,
+					sectionId: args.sectionId,
+					title: args.title ?? undefined,
+					audience: args.audience ?? undefined
+				})
+		});
+	}
+});
+
+mcpTool({ mutation: 'updateGuideSection', textArguments: ['title'], idempotent: true });
+
+mutationField('removeGuideSection', {
+	description: `Removes a section with its entries (the pages stay). ${CHANGE}`,
+	type: DraftChange,
+	args: { ...commonArgs, sectionId: 'ID' },
+	resolve: ({ args, context: ctx }) =>
+		changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) => deleteSection({ outline, sectionId: args.sectionId })
+		})
+});
+
+mcpTool({ mutation: 'removeGuideSection' });
+
+mutationField('moveGuideSection', {
+	description: `Moves a section (\`sectionId\`), the committee template (\`template: true\`) or the topic overview (\`topicOverview: true\`) to \`position\` among the blocks (the sections, the template and the overview, in the sidebar's order; past the end: last). ${CHANGE}`,
+	type: DraftChange,
+	args: {
+		...commonArgs,
+		sectionId: { type: 'ID', nullable: true },
+		template: { type: 'Boolean', nullable: true },
+		topicOverview: { type: 'Boolean', nullable: true },
+		position: 'Int'
+	},
+	resolve: ({ args, context: ctx }) =>
+		changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) => moveBlockTo({ outline, block: blockOf(args), position: args.position })
+		})
+});
+
+mcpTool({ mutation: 'moveGuideSection', idempotent: true });
+
+mutationField('addGuideEntry', {
+	description: `Lists a page in a section, last or before the entry at \`position\`. The page has to reach the conference (\`guideLibrary\`). ${CHANGE}`,
+	type: DraftChange,
+	args: {
+		...commonArgs,
+		sectionId: 'ID',
+		pageId: 'ID',
+		position: { type: 'Int', nullable: true },
+		label: { type: 'String', nullable: true },
+		audience: {
+			type: AudienceInput,
+			nullable: true,
+			description: 'Only for these readers of the section (default: all of them).'
 		}
-	}),
+	},
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({
+			args: sent,
+			each: { audience: audienceArgSchema.nullish(), label: labelArgSchema.nullish() }
+		});
+		return changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) =>
+				addEntryTo({
+					outline,
+					sectionId: args.sectionId,
+					pageId: args.pageId,
+					position: args.position ?? undefined,
+					label: args.label || undefined,
+					audience: args.audience ?? undefined
+				})
+		});
+	}
+});
 
-	addGuideSection: t.field({
-		extensions: mcpTool({ textArguments: ['title'] }),
-		description: `Adds a section to the sidebar, last or at \`position\` among the blocks (the sections and the committee template, in the sidebar's order); answers its \`sectionId\`. ${CHANGE}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			title: t.arg.string({ required: true }).validate(titleArgSchema),
-			audience: audienceArg(t, 'Who it is for (default: everyone).'),
-			position: t.arg.int({ required: false })
-		},
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) =>
-					addSectionAt({
-						outline,
-						title: args.title,
-						audience: args.audience ?? undefined,
+mcpTool({ mutation: 'addGuideEntry', textArguments: ['label'] });
+
+mutationField('updateGuideEntry', {
+	description: `Changes the entry of a page in a section (its first, should the section list the page twice): its label or its own audience. Left out stays, \`null\` clears (the page title; the section's audience). ${CHANGE}`,
+	type: DraftChange,
+	args: {
+		...commonArgs,
+		sectionId: 'ID',
+		pageId: 'ID',
+		label: { type: 'String', nullable: true },
+		audience: {
+			type: AudienceInput,
+			nullable: true,
+			description: 'Only for these readers of the section; null: all of them.'
+		}
+	},
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({
+			args: sent,
+			each: { audience: audienceArgSchema.nullish(), label: labelArgSchema.nullish() }
+		});
+		return changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) =>
+				changeEntry({
+					outline,
+					sectionId: args.sectionId,
+					pageId: args.pageId,
+					label: args.label,
+					audience: args.audience
+				})
+		});
+	}
+});
+
+mcpTool({ mutation: 'updateGuideEntry', textArguments: ['label'], idempotent: true });
+
+mutationField('moveGuideEntry', {
+	description: `Moves the entry of a page (\`sectionId\`, \`pageId\`) within its section, into another (\`toSectionId\`) or into the committee template as a page shared by all committees (\`toTemplate: true\`), before what stands at \`position\` once it left (left out or past the end: last). ${CHANGE}`,
+	type: DraftChange,
+	args: {
+		...commonArgs,
+		sectionId: 'ID',
+		pageId: 'ID',
+		toSectionId: { type: 'ID', nullable: true },
+		toTemplate: { type: 'Boolean', nullable: true },
+		position: { type: 'Int', nullable: true }
+	},
+	resolve: ({ args, context: ctx }) =>
+		changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) =>
+				moveEntryTo({
+					outline,
+					from: { sectionId: args.sectionId, pageId: args.pageId },
+					to: {
+						block: entryTargetOf({ sectionId: args.toSectionId, template: args.toTemplate }),
 						position: args.position ?? undefined
-					})
-			})
-	}),
+					}
+				})
+		})
+});
 
-	updateGuideSection: t.field({
-		extensions: mcpTool({ textArguments: ['title'], idempotent: true }),
-		description: `Renames a section or changes who it is for; what is left out stays. ${CHANGE}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			sectionId: t.arg.id({ required: true }),
-			title: t.arg.string({ required: false }).validate(titleArgSchema.nullish()),
-			audience: audienceArg(t, 'Who it is for.')
-		},
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) =>
-					changeSection({
-						outline,
-						sectionId: args.sectionId,
-						title: args.title ?? undefined,
-						audience: args.audience ?? undefined
-					})
-			})
-	}),
+mcpTool({ mutation: 'moveGuideEntry', idempotent: true });
 
-	removeGuideSection: t.field({
-		extensions: mcpTool(),
-		description: `Removes a section with its entries (the pages stay). ${CHANGE}`,
-		type: DraftChange,
-		args: { ...commonArgs(t), sectionId: t.arg.id({ required: true }) },
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) => deleteSection({ outline, sectionId: args.sectionId })
-			})
-	}),
+mutationField('removeGuideEntry', {
+	description: `Takes a page out of a section (its first entry there); the page stays. ${CHANGE}`,
+	type: DraftChange,
+	args: { ...commonArgs, sectionId: 'ID', pageId: 'ID' },
+	resolve: ({ args, context: ctx }) =>
+		changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) => deleteEntry({ outline, sectionId: args.sectionId, pageId: args.pageId })
+		})
+});
 
-	moveGuideSection: t.field({
-		extensions: mcpTool({ idempotent: true }),
-		description: `Moves a section (\`sectionId\`), the committee template (\`template: true\`) or the topic overview (\`topicOverview: true\`) to \`position\` among the blocks (the sections, the template and the overview, in the sidebar's order; past the end: last). ${CHANGE}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			sectionId: t.arg.id({ required: false }),
-			template: t.arg.boolean({ required: false }),
-			topicOverview: t.arg.boolean({ required: false }),
-			position: t.arg.int({ required: true })
-		},
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) =>
-					moveBlockTo({ outline, block: blockOf(args), position: args.position })
-			})
-	}),
+mcpTool({ mutation: 'removeGuideEntry' });
 
-	addGuideEntry: t.field({
-		extensions: mcpTool({ textArguments: ['label'] }),
-		description: `Lists a page in a section, last or before the entry at \`position\`. The page has to reach the conference (\`guideLibrary\`). ${CHANGE}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			sectionId: t.arg.id({ required: true }),
-			pageId: t.arg.id({ required: true }),
-			position: t.arg.int({ required: false }),
-			label: t.arg.string({ required: false }).validate(labelArgSchema.nullish()),
-			audience: audienceArg(t, 'Only for these readers of the section (default: all of them).')
-		},
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) =>
-					addEntryTo({
-						outline,
-						sectionId: args.sectionId,
-						pageId: args.pageId,
-						position: args.position ?? undefined,
-						label: args.label || undefined,
-						audience: args.audience ?? undefined
-					})
-			})
-	}),
+mutationField('setGuideTemplate', {
+	description: `Switches the committee template on or off. It makes one section per committee, for its delegates. Switched on it starts with the committee's page and its agenda items' pages after the first section, or takes \`slots\` (which replace the slots it has). ${CHANGE}`,
+	type: DraftChange,
+	args: { ...commonArgs, enabled: 'Boolean', slots: { type: [SlotInput], nullable: true } },
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, each: { slots: slotsArgSchema.nullish() } });
+		return changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) =>
+				setTemplate({ outline, enabled: args.enabled, slots: args.slots ?? undefined })
+		});
+	}
+});
 
-	updateGuideEntry: t.field({
-		extensions: mcpTool({ textArguments: ['label'], idempotent: true }),
-		description: `Changes the entry of a page in a section (its first, should the section list the page twice): its label or its own audience. Left out stays, \`null\` clears (the page title; the section's audience). ${CHANGE}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			sectionId: t.arg.id({ required: true }),
-			pageId: t.arg.id({ required: true }),
-			label: t.arg.string({ required: false }).validate(labelArgSchema.nullish()),
-			audience: audienceArg(t, 'Only for these readers of the section; null: all of them.')
-		},
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) =>
-					changeEntry({
-						outline,
-						sectionId: args.sectionId,
-						pageId: args.pageId,
-						label: args.label,
-						audience: args.audience
-					})
-			})
-	}),
+mcpTool({ mutation: 'setGuideTemplate', textArguments: ['slots'], idempotent: true });
 
-	moveGuideEntry: t.field({
-		extensions: mcpTool({ idempotent: true }),
-		description: `Moves the entry of a page (\`sectionId\`, \`pageId\`) within its section, into another (\`toSectionId\`) or into the committee template as a page shared by all committees (\`toTemplate: true\`), before what stands at \`position\` once it left (left out or past the end: last). ${CHANGE}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			sectionId: t.arg.id({ required: true }),
-			pageId: t.arg.id({ required: true }),
-			toSectionId: t.arg.id({ required: false }),
-			toTemplate: t.arg.boolean({ required: false }),
-			position: t.arg.int({ required: false })
-		},
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) =>
-					moveEntryTo({
-						outline,
-						from: { sectionId: args.sectionId, pageId: args.pageId },
-						to: {
-							block: entryTargetOf({ sectionId: args.toSectionId, template: args.toTemplate }),
-							position: args.position ?? undefined
-						}
-					})
-			})
-	}),
-
-	removeGuideEntry: t.field({
-		extensions: mcpTool(),
-		description: `Takes a page out of a section (its first entry there); the page stays. ${CHANGE}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			sectionId: t.arg.id({ required: true }),
-			pageId: t.arg.id({ required: true })
-		},
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) =>
-					deleteEntry({ outline, sectionId: args.sectionId, pageId: args.pageId })
-			})
-	}),
-
-	setGuideTemplate: t.field({
-		extensions: mcpTool({ textArguments: ['slots'], idempotent: true }),
-		description: `Switches the committee template on or off. It makes one section per committee, for its delegates. Switched on it starts with the committee's page and its agenda items' pages after the first section, or takes \`slots\` (which replace the slots it has). ${CHANGE}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			enabled: t.arg.boolean({ required: true }),
-			slots: t.arg({ type: [SlotInput], required: false }).validate(slotsArgSchema.nullish())
-		},
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) =>
-					setTemplate({ outline, enabled: args.enabled, slots: args.slots ?? undefined })
-			})
-	}),
-
-	setGuideTopicOverview: t.field({
-		extensions: mcpTool({ textArguments: ['title'], idempotent: true }),
-		description: `Switches the topic overview on or off: one section listing every committee's page (labelled with the committee's name) with its agenda items' pages beneath, so readers without a committee of their own can prepare all topics. Delegates never see it (they have their committee section); it is for non-state actors, supervisors (besides their committee sections) and the custom roles in \`roleIds\`. A new one stands last (move it with moveGuideSection, \`topicOverview: true\`) and is for non-state actors and supervisors; what is left out stays. ${CHANGE}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			enabled: t.arg.boolean({ required: true }),
-			title: t.arg.string({ required: false }).validate(titleArgSchema.nullish()),
-			nonStateActors: t.arg.boolean({ required: false }),
-			supervisors: t.arg.boolean({ required: false }),
-			roleIds: t.arg.idList({
-				required: false,
-				description: 'Custom roles of the conference that read it (replaces the list).'
-			})
-		},
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) =>
-					setOverview({
-						outline,
-						enabled: args.enabled,
-						title: args.title ?? undefined,
-						defaultTitle: m.guideTopicOverviewTitle(),
-						readers: {
-							...(typeof args.nonStateActors === 'boolean'
-								? { nonStateActors: args.nonStateActors }
-								: {}),
-							...(typeof args.supervisors === 'boolean' ? { supervisors: args.supervisors } : {}),
-							...(args.roleIds ? { roleIds: [...new Set(args.roleIds)] } : {})
-						}
-					})
-			})
-	}),
-
-	moveGuideTemplateSlot: t.field({
-		extensions: mcpTool(),
-		description: `Moves a slot of the committee template from index \`from\` to index \`to\` (past the end: last). ${CHANGE}`,
-		type: DraftChange,
-		args: {
-			...commonArgs(t),
-			from: t.arg.int({ required: true }),
-			to: t.arg.int({ required: true })
-		},
-		resolve: (_root, args, ctx) =>
-			changeDraft({
-				ctx,
-				conferenceId: args.conferenceId,
-				expected: args.expectedDraftUpdatedAt,
-				command: (outline) => moveSlot({ outline, from: args.from, to: args.to })
-			})
-	}),
-
-	publishGuideChanges: t.field({
-		extensions: mcpTool({ outward: true }),
-		description: `Publishes the guide's changes like the workspace's "publish changes": first the pages waiting to be published (\`guidePendingChanges\`; \`pageIds\` picks some of them), then the sidebar draft. Participants of every conference a published page reaches read it from now on. Read \`guidePendingChanges\` (and \`guidePagePublishPreview\` for shared pages) and show it first. Pages already published stay so when the sidebar fails (CONFLICT, naming pages it uses that are still unpublished). ${EDIT_GUIDE}`,
-		type: PublishedChanges,
-		args: {
-			conferenceId: t.arg.id({ required: true }),
-			pageIds: t.arg.idList({ required: false })
-		},
-		resolve: async (_root, args, ctx) => {
-			await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
-			const pending = (await guidePendingChanges(args.conferenceId)).pages.map((page) => page.id);
-			const picked = args.pageIds ? pending.filter((id) => args.pageIds?.includes(id)) : pending;
-			for (const id of picked) await assertCanEditGuidePage({ ctx, id });
-			const editorId = editorIdOf(ctx);
-			for (const id of picked) {
-				await publishGuidePage({ id, editorId, render: renderCommitteeText });
-			}
-			await publishOutline({ conferenceId: args.conferenceId, editorId });
-			return { publishedPageIds: picked, sidebarPublished: true };
+mutationField('setGuideTopicOverview', {
+	description: `Switches the topic overview on or off: one section listing every committee's page (labelled with the committee's name) with its agenda items' pages beneath, so readers without a committee of their own can prepare all topics. Delegates never see it (they have their committee section); it is for non-state actors, supervisors (besides their committee sections) and the custom roles in \`roleIds\`. A new one stands last (move it with moveGuideSection, \`topicOverview: true\`) and is for non-state actors and supervisors; what is left out stays. ${CHANGE}`,
+	type: DraftChange,
+	args: {
+		...commonArgs,
+		enabled: 'Boolean',
+		title: { type: 'String', nullable: true },
+		nonStateActors: { type: 'Boolean', nullable: true },
+		supervisors: { type: 'Boolean', nullable: true },
+		roleIds: {
+			type: ['ID'],
+			nullable: true,
+			description: 'Custom roles of the conference that read it (replaces the list).'
 		}
-	})
-}));
+	},
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, each: { title: titleArgSchema.nullish() } });
+		return changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) =>
+				setOverview({
+					outline,
+					enabled: args.enabled,
+					title: args.title ?? undefined,
+					defaultTitle: m.guideTopicOverviewTitle(),
+					readers: {
+						...(typeof args.nonStateActors === 'boolean'
+							? { nonStateActors: args.nonStateActors }
+							: {}),
+						...(typeof args.supervisors === 'boolean' ? { supervisors: args.supervisors } : {}),
+						...(args.roleIds ? { roleIds: [...new Set(args.roleIds)] } : {})
+					}
+				})
+		});
+	}
+});
+
+mcpTool({ mutation: 'setGuideTopicOverview', textArguments: ['title'], idempotent: true });
+
+mutationField('moveGuideTemplateSlot', {
+	description: `Moves a slot of the committee template from index \`from\` to index \`to\` (past the end: last). ${CHANGE}`,
+	type: DraftChange,
+	args: { ...commonArgs, from: 'Int', to: 'Int' },
+	resolve: ({ args, context: ctx }) =>
+		changeDraft({
+			ctx,
+			conferenceId: args.conferenceId,
+			expected: toDate(args.expectedDraftUpdatedAt),
+			command: (outline) => moveSlot({ outline, from: args.from, to: args.to })
+		})
+});
+
+mcpTool({ mutation: 'moveGuideTemplateSlot' });
+
+mutationField('publishGuideChanges', {
+	description: `Publishes the guide's changes like the workspace's "publish changes": first the pages waiting to be published (\`guidePendingChanges\`; \`pageIds\` picks some of them), then the sidebar draft. Participants of every conference a published page reaches read it from now on. Read \`guidePendingChanges\` (and \`guidePagePublishPreview\` for shared pages) and show it first. Pages already published stay so when the sidebar fails (CONFLICT, naming pages it uses that are still unpublished). ${EDIT_GUIDE}`,
+	type: PublishedChanges,
+	args: { conferenceId: 'ID', pageIds: { type: ['ID'], nullable: true } },
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanEditGuideOutline({ ctx, conferenceId: args.conferenceId });
+		const pending = (await guidePendingChanges(args.conferenceId)).pages.map((page) => page.id);
+		const picked = args.pageIds ? pending.filter((id) => args.pageIds?.includes(id)) : pending;
+		for (const id of picked) await assertCanEditGuidePage({ ctx, id });
+		const editorId = editorIdOf(ctx);
+		for (const id of picked) {
+			await publishGuidePage({ id, editorId, render: renderCommitteeText });
+		}
+		await publishOutline({ conferenceId: args.conferenceId, editorId });
+		return { publishedPageIds: picked, sidebarPublished: true };
+	}
+});
+
+mcpTool({ mutation: 'publishGuideChanges', outward: true });

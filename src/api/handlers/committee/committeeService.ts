@@ -15,7 +15,7 @@ import {
 import { apiError } from '#api/services/errors';
 import formatNames from '#lib/helpers/formatNames';
 import { m } from '#lib/paraglide/messages';
-import { assertFindFirstExists, assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFindFirstExists, assertFirstEntryExists } from '#api/services/rows';
 import { whereRows } from '#api/db/whereRows';
 import {
 	assertCommitteeDeletable,

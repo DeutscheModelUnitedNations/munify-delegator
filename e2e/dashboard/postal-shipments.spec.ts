@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { POSTAL_SHIPMENTS } from '../seed/postalShipments';
+import { codeOf } from '../support/errors';
 
 // Documents in the post: a participant says theirs went and waits for them to arrive, a supervisor
 // says so for the students whose papers they sent together, and participant care sees what is on
@@ -89,5 +90,5 @@ test('nobody says the documents of somebody they do not supervise are sent', asy
 		}
 	});
 	const body = await res.json();
-	expect(body.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+	expect(codeOf(body)).toBe('FORBIDDEN');
 });

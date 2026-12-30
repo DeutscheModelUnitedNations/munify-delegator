@@ -14,7 +14,7 @@
 	let { conferenceId }: { conferenceId: string } = $props();
 
 	const [row] = $derived(
-		await client.liveQuery.conferences({
+		await client.subscribe.conferences({
 			__args: { where: { id: { eq: conferenceId } } },
 			title: true,
 			longTitle: true,

@@ -62,7 +62,7 @@
 			),
 			client.query.conferenceRoles({
 				__args: {
-					where: { conferenceId: { eq: conferenceId }, kind: 'NON_STATE_ACTOR' }
+					where: { conferenceId: { eq: conferenceId }, kind: { eq: 'NON_STATE_ACTOR' } }
 				},
 				id: true,
 				name: true,

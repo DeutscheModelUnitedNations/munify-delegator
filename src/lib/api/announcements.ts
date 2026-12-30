@@ -6,7 +6,7 @@ import { noteAnnouncementsRead } from '#lib/state/announcementReads.svelte.js';
  * archive page and the urgent bar, so they share a cache record and marking one read reaches all.
  */
 export function fetchAnnouncementFeed(conferenceId: string) {
-	return client.liveQuery.announcementFeed({
+	return client.subscribe.announcementFeed({
 		__args: { conferenceId },
 		id: true,
 		title: true,

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperStatusEnum, PaperTypeEnum } from '#lib/api/rumbleClient/client';
 	import PaperEnum from '#lib/components/paper/paperEnum/index';
 	import { m } from '#lib/paraglide/messages';
 
@@ -7,7 +7,7 @@
 	 * The leading type and status columns of a paper list table: their header cells when `paper`
 	 * is left out, the paper's cells otherwise.
 	 */
-	let { paper }: { paper?: { type: PapertypeEnum; status: PaperstatusEnum } } = $props();
+	let { paper }: { paper?: { type: PaperTypeEnum; status: PaperStatusEnum } } = $props();
 </script>
 
 {#if paper}

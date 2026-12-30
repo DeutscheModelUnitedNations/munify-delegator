@@ -1,4 +1,4 @@
-import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 
 /**
  * The readiness widget's checklist: what a conference needs before its registration opens (in
@@ -105,7 +105,7 @@ export function readinessChecks({
 	facts,
 	now
 }: {
-	state: ConferencestateEnum;
+	state: ConferenceStateEnum;
 	facts: ReadinessFacts;
 	now: Date;
 }): ReadinessItem[] {

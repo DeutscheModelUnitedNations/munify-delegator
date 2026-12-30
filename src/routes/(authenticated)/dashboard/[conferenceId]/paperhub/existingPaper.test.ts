@@ -11,8 +11,8 @@ describe('existingPaperWhere', () => {
 		expect(existingPaperWhere({ ...own, type: 'POSITION_PAPER', agendaItemId: 'a1' })).toEqual({
 			delegationId: { eq: 'd1' },
 			author: { id: { eq: 'u1' } },
-			type: 'POSITION_PAPER',
-			NOT: { status: 'NOT_REVIEWED' },
+			type: { eq: 'POSITION_PAPER' },
+			NOT: { status: { eq: 'NOT_REVIEWED' } },
 			agendaItemId: { eq: 'a1' }
 		});
 	});
@@ -20,7 +20,7 @@ describe('existingPaperWhere', () => {
 	it('leaves out papers sent back without a review', () => {
 		expect(
 			existingPaperWhere({ ...own, type: 'INTRODUCTION_PAPER', agendaItemId: null })
-		).toMatchObject({ NOT: { status: 'NOT_REVIEWED' } });
+		).toMatchObject({ NOT: { status: { eq: 'NOT_REVIEWED' } } });
 	});
 
 	it('has nothing to compare while no agenda item is picked', () => {
@@ -33,6 +33,6 @@ describe('existingPaperWhere', () => {
 	it('matches introduction papers without an agenda item, whatever the form holds', () => {
 		expect(
 			existingPaperWhere({ ...own, type: 'INTRODUCTION_PAPER', agendaItemId: 'INTRODUCTION_PAPER' })
-		).toMatchObject({ type: 'INTRODUCTION_PAPER', agendaItemId: { isNull: true } });
+		).toMatchObject({ type: { eq: 'INTRODUCTION_PAPER' }, agendaItemId: { isNull: true } });
 	});
 });

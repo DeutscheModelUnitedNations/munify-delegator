@@ -1,6 +1,6 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { m } from '#lib/paraglide/messages';
 import { db, schema } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	hasTeamPermission,
@@ -26,8 +26,8 @@ const MANAGE_ACCOUNT_ROLES =
 	rolesWithTeamPermission('manageAccounts') ?? schema.teamRole.enumValues;
 
 export function registerAccountActionAbilities() {
-	abilityBuilder.accountAction.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.accountAction
+	abilities.accountAction.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.accountAction
 		.allow('read')
 		.when(liveWhere((args) => isTeamMemberOfConference({ ...args, roles: MANAGE_ACCOUNT_ROLES })));
 }

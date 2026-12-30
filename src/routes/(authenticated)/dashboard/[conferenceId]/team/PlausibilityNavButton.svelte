@@ -19,8 +19,8 @@
 
 	const open = $derived(
 		await liveCount(
-			client.liveQuery.possibleDuplicatesCount({
-				__args: { where: { ...duplicatesOfConference(conferenceId), status: 'OPEN' } }
+			client.subscribe.possibleDuplicatesCount({
+				__args: { where: { ...duplicatesOfConference(conferenceId), status: { eq: 'OPEN' } } }
 			})
 		)
 	);

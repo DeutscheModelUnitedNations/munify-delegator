@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { GraphQLError } from 'graphql';
 
 vi.mock('#api/db/db', () => ({ db: {} }));
-vi.mock('#api/rumble', () => ({ abilityBuilder: {} }));
+vi.mock('#api/rumble', () => ({ abilities: {} }));
 const { assertCanRequestLinkSync, assertCanRequestRemoteLinkSync } =
 	await import('./chaseLinkPermissions');
 

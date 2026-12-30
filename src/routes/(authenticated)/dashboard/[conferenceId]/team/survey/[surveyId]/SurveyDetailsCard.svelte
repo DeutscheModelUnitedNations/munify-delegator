@@ -13,7 +13,7 @@
 	let { conferenceId, surveyId }: Props = $props();
 
 	const survey = $derived(
-		await client.liveQuery.surveyQuestion({
+		await client.subscribe.surveyQuestion({
 			__args: { id: surveyId },
 			id: true,
 			title: true,
@@ -26,7 +26,7 @@
 	// A derived of its own: see the survey overview for why `.timezone` is not read in the
 	// derived that creates the live query.
 	const conference = $derived(
-		await client.liveQuery.conference({ __args: { id: conferenceId }, timezone: true })
+		await client.subscribe.conference({ __args: { id: conferenceId }, timezone: true })
 	);
 	const conferenceTimezone = $derived(conference?.timezone ?? 'UTC');
 

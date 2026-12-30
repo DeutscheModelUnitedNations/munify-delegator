@@ -1,6 +1,6 @@
 {
   "type": "diff",
-  "version": "9",
+  "version": "10",
   "dialect": "postgres",
   "id": "74924de9-7956-4e3a-a2e9-678eaaab27cd",
   "prevIds": [
@@ -194,7 +194,6 @@
         "where": "\"kind\" = 'TEAM' and \"inbox\" <> 'PARTICIPANT_CARE' and \"committee_id\" is null and \"trusted_user_id\" is null",
         "with": "",
         "method": "btree",
-        "concurrently": false,
         "entityType": "indexes"
       }
     },
@@ -225,7 +224,6 @@
         "where": "\"trusted_user_id\" is not null",
         "with": "",
         "method": "btree",
-        "concurrently": false,
         "entityType": "indexes"
       }
     },
@@ -256,7 +254,6 @@
         "where": "\"committee_id\" is null",
         "with": "",
         "method": "btree",
-        "concurrently": false,
         "entityType": "indexes"
       }
     },

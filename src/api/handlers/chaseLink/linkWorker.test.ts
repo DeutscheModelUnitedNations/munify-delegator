@@ -1,14 +1,16 @@
 import { describe, expect, test, vi, type Mock } from 'vitest';
-import { createPubSub } from 'graphql-yoga';
 
 const fakes = vi.hoisted(() => ({
 	tables: [] as { refresh: Mock; stop: () => void }[],
 	conferenceWatches: 0
 }));
 
-vi.mock('#api/rumble', () => ({
-	instanceSignals: createPubSub<{ linkSyncRequested: [request: { at: string }] }>()
-}));
+vi.mock('#api/instanceSignals', async () => {
+	const { createSignals } = await import('#api/signals');
+	return {
+		instanceSignals: createSignals<{ linkSyncRequested: { at: string } }>({ channel: 'test' })
+	};
+});
 vi.mock('#api/pubsub', () => ({ instanceLinkPubsub: { updated: () => undefined } }));
 vi.mock('#api/db/db', () => ({
 	schema: { instanceLink: {} },
@@ -27,7 +29,7 @@ vi.mock('./chaseLinkService', () => ({
 vi.mock('./resolutionSync', () => ({ syncResolutions: async () => undefined }));
 vi.mock('./chaseRemote', () => ({
 	createChaseClient: () => ({
-		liveQuery: {
+		subscribe: {
 			// CHASE lets the link read one conference
 			conferences: () =>
 				Object.assign(Promise.resolve(undefined), {

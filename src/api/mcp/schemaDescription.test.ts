@@ -33,9 +33,9 @@ describe('describeSchema', () => {
 			input: 'AssignmentSplitPartInput',
 			fields: ['memberIds: [ID!]!']
 		});
-		expect(describeSchema({ schema, typeName: 'AdministrativestatusEnum' })).toEqual({
-			enum: 'AdministrativestatusEnum',
-			values: ['DONE', 'NEEDS_HUMAN_REVIEW', 'PENDING', 'PROBLEM']
+		expect(describeSchema({ schema, typeName: 'AdministrativeStatusEnum' })).toEqual({
+			enum: 'AdministrativeStatusEnum',
+			values: ['DONE', 'PROBLEM', 'PENDING', 'NEEDS_HUMAN_REVIEW']
 		});
 		expect(describeSchema({ schema, typeName: 'Nope' })).toEqual({
 			error: 'There is no type called Nope.'

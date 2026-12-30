@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import type { PersonaldataexportstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { PersonalDataExportStatusEnum } from '#lib/api/rumbleClient/client';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { asText } from '#lib/api/queryHelpers';
 	import { m } from '#lib/paraglide/messages';
@@ -11,7 +11,7 @@
 	/** One data export: its status, who asked when, until when it is there, and its download. */
 	interface Props {
 		id: string;
-		status: PersonaldataexportstatusEnum;
+		status: PersonalDataExportStatusEnum;
 		locale: string;
 		createdAt: Date;
 		expiresAt: Date | null;

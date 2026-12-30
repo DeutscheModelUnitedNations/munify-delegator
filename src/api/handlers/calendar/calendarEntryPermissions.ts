@@ -1,5 +1,6 @@
+import { allowed } from '#api/services/authHelper/utils';
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	PARTICIPANT_CARE_ROLES,
 	isOwnParticipation,
@@ -9,21 +10,21 @@ import {
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { assertCanManageCalendarDay, calendarConference } from './calendarDayPermissions';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 
 export function registerCalendarEntryAbilities() {
-	abilityBuilder.calendarEntry.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.calendarEntry.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Readers of the schedule see an entry when it has no survey options, or when they picked one
 	// of them; the team sees every entry.
-	abilityBuilder.calendarEntry.allow('read').when(
+	abilities.calendarEntry.allow('read').when(
 		liveWhere((args) => {
 			const calendarDay = calendarConference(args);
 			return hop(calendarDay, (calendarDay) => ({ NOT: { surveyOptions: true }, calendarDay }));
 		})
 	);
 
-	abilityBuilder.calendarEntry.allow('read').when(
+	abilities.calendarEntry.allow('read').when(
 		liveWhere((args) => {
 			const own = isOwnParticipation(args);
 			const calendarDay = calendarConference(args);
@@ -33,14 +34,14 @@ export function registerCalendarEntryAbilities() {
 		})
 	);
 
-	abilityBuilder.calendarEntry.allow('read').when(
+	abilities.calendarEntry.allow('read').when(
 		liveWhere((args) => {
 			const calendarDay = isTeamMemberOfConference(args);
 			return hop(calendarDay, (calendarDay) => ({ calendarDay }));
 		})
 	);
 
-	abilityBuilder.calendarEntry.allow(['update', 'delete']).when(
+	abilities.calendarEntry.allow(['update', 'delete']).when(
 		liveWhere((args) => {
 			const calendarDay = isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES });
 			return hop(calendarDay, (calendarDay) => ({ calendarDay }));
@@ -71,7 +72,7 @@ export async function assertCanCreateCalendarEntry({
 export async function assertCanUpdateCalendarEntry({ ctx, id }: { ctx: ApiContext; id: string }) {
 	await db.query.calendarEntry
 		.findFirst({
-			...(await ctx.abilities.calendarEntry.filter('update')).merge({ where: { id } }).query.single,
+			where: await allowed({ ctx, table: 'calendarEntry', action: 'update', where: { id } }),
 			columns: { id: true }
 		})
 		.then(assertFindFirstExists);

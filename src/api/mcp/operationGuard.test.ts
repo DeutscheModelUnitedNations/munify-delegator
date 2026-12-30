@@ -48,6 +48,12 @@ describe('argumentProblems', () => {
 
 	it('refuses sorting by personal data', () => {
 		expect(problems(`{ users(orderBy: { familyName: asc }) { id } }`)).toHaveLength(1);
+		expect(
+			problems(`{ users(orderBy: { city: asc, THEN: { familyName: asc } }) { id } }`)
+		).toHaveLength(1);
+		expect(problems(`{ users(orderBy: { city: asc, THEN: { createdAt: asc } }) { id } }`)).toEqual(
+			[]
+		);
 	});
 
 	it('refuses rumble search on tables holding personal text, allows it elsewhere', () => {

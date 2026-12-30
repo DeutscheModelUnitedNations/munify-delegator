@@ -1,4 +1,4 @@
-import { abilityBuilder } from '#api/rumble';
+import { abilities } from '#api/rumble';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import {
 	hop,
@@ -13,8 +13,8 @@ import {
  * updates or deletes the rows: `recordNametagOpening` writes the caller's own.
  */
 export function registerNametagOpeningAbilities() {
-	abilityBuilder.nametagOpening.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.nametagOpening
+	abilities.nametagOpening.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.nametagOpening
 		.allow('read')
 		.when(
 			liveWhere((args) =>

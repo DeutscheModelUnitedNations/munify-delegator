@@ -4,7 +4,7 @@ import type { MyConferenceParticipation } from '#lib/api/myConferenceParticipati
 
 const conferenceQuery = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api/rumbleClient/client', () => ({
-	client: { liveQuery: { conference: conferenceQuery } }
+	client: { subscribe: { conference: conferenceQuery } }
 }));
 vi.mock('#lib/state/currentUser.svelte.js', () => ({
 	getCurrentUser: () => Promise.resolve({ sub: 'user-1', isAdmin: false })

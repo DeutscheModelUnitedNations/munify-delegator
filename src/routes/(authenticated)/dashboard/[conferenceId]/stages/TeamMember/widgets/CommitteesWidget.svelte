@@ -16,7 +16,7 @@
 
 	const [conference, stats, units, singleRoles] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				totalSeats: true,
 				totalParticipants: true,
@@ -33,11 +33,11 @@
 					assignedSeats: true
 				}
 			}),
-			client.liveQuery.assignmentUnits({
+			client.subscribe.assignmentUnits({
 				__args: { where: { conferenceId: { eq: conferenceId } }, limit: 1 },
 				id: true
 			}),
-			client.liveQuery.assignmentSingleRoles({
+			client.subscribe.assignmentSingleRoles({
 				__args: {
 					where: { singleParticipant: { conference: { id: { eq: conferenceId } } } },
 					limit: 1

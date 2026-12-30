@@ -54,18 +54,18 @@ describe('the field classification', () => {
 		['User', 'globalNotes'],
 		['Delegation', 'motivation'],
 		['Delegation', 'entryCode'],
-		['Singleparticipant', 'experience'],
-		['Assignmentreview', 'note'],
-		['Paperreview', 'comments'],
-		['Paperreview', 'anonymousName'],
+		['SingleParticipant', 'experience'],
+		['AssignmentReview', 'note'],
+		['PaperReview', 'comments'],
+		['PaperReview', 'anonymousName'],
 		['School', 'contactName'],
 		['School', 'contactEmail'],
 		['School', 'contactPhone'],
 		['School', 'notes'],
-		['Conferenceparticipant', 'accessCardId'],
-		['Conferencesupervisor', 'connectionCode'],
-		['Teammemberinvitation', 'token'],
-		['Emaillog', 'email']
+		['ConferenceParticipant', 'accessCardId'],
+		['ConferenceSupervisor', 'connectionCode'],
+		['TeamMemberInvitation', 'token'],
+		['EmailLog', 'email']
 	])('redacts %s.%s', (typeName, fieldName) => {
 		expect(classifyField({ typeName, fieldName })).toBe('redacted');
 	});
@@ -74,14 +74,14 @@ describe('the field classification', () => {
 		['User', 'id'],
 		['User', 'city'],
 		['User', 'country'],
-		['Conferenceparticipant', 'ofAgeAtConference'],
-		['Conferenceparticipant', 'paymentStatus'],
+		['ConferenceParticipant', 'ofAgeAtConference'],
+		['ConferenceParticipant', 'paymentStatus'],
 		['School', 'name'],
 		['School', 'city'],
 		['School', 'street'],
 		['School', 'zip'],
 		['School', 'website'],
-		['Paperversion', 'content']
+		['PaperVersion', 'content']
 	])('shows %s.%s', (typeName, fieldName) => {
 		expect(classifyField({ typeName, fieldName })).toBe('visible');
 	});

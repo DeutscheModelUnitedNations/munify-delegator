@@ -37,7 +37,7 @@ interface TypeClassification {
 }
 
 /** Columns every rumble table type has. */
-const ROW = ['id', 'createdAt', 'updatedAt', 'search_distance'] as const;
+const ROW = ['id', 'createdAt', 'updatedAt'] as const;
 
 const FIELDS: Record<string, TypeClassification> = {
 	// --- People ---------------------------------------------------------------------------------
@@ -77,13 +77,23 @@ const FIELDS: Record<string, TypeClassification> = {
 	// fail are about them, like the age notice.
 	ApplicationBlocker: {
 		visible: ['userId'],
-		redacted: ['ageIssue', 'invalidFields']
+		redacted: ['givenName', 'familyName', 'ageIssue', 'invalidFields']
+	},
+	// The ids of the people a check found something about.
+	PlausibilityResult: {
+		visible: [
+			'tooYoungUsers',
+			'tooOldUsers',
+			'shouldBeSupervisor',
+			'shouldNotBeSupervisor',
+			'dataMissing'
+		]
 	},
 	Address: {
 		visible: ['locality', 'region', 'countryCode'],
 		redacted: ['streetAddress', 'postalCode']
 	},
-	Conferenceparticipant: {
+	ConferenceParticipant: {
 		visible: [
 			...ROW,
 			'conferenceId',
@@ -115,12 +125,12 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	// What somebody ticked and signed, like the statuses it makes.
-	Agreementdetail: { visible: [...ROW, 'conferenceParticipantId', 'field', 'state', 'source'] },
-	Postalscan: {
+	AgreementDetail: { visible: [...ROW, 'conferenceParticipantId', 'field', 'state', 'source'] },
+	PostalScan: {
 		visible: [...ROW, 'conferenceParticipantId', 'fileId', 'source', 'fields', 'uploadedById'],
 		redacted: ['pageKey', 'readings']
 	},
-	Conferencesupervisor: {
+	ConferenceSupervisor: {
 		visible: [...ROW, 'conferenceParticipantId', 'plansOwnAttendenceAtConference'],
 		redacted: ['connectionCode']
 	},
@@ -128,7 +138,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: [...ROW, 'conferenceId', 'assignedRoleId', 'applied', 'memberCount'],
 		redacted: ['entryCode', 'experience', 'motivation']
 	},
-	Delegationmember: {
+	DelegationMember: {
 		visible: [
 			...ROW,
 			'conferenceParticipantId',
@@ -137,16 +147,16 @@ const FIELDS: Record<string, TypeClassification> = {
 			'isHeadDelegate'
 		]
 	},
-	Singleparticipant: {
+	SingleParticipant: {
 		visible: [...ROW, 'conferenceParticipantId', 'assignedRoleId', 'applied'],
 		redacted: ['experience', 'motivation']
 	},
-	Waitinglistentry: {
+	WaitingListEntry: {
 		visible: [...ROW, 'conferenceId', 'userId', 'schoolId', 'assignedAt', 'hidden'],
 		redacted: ['experience', 'motivation', 'requests']
 	},
-	Teammember: { visible: [...ROW, 'conferenceId', 'userId', 'role'] },
-	Teamfunction: { visible: [...ROW, 'teamMemberId', 'committeeId', 'roleId', 'kind'] },
+	TeamMember: { visible: [...ROW, 'conferenceId', 'userId', 'role'] },
+	TeamFunction: { visible: [...ROW, 'teamMemberId', 'committeeId', 'roleId', 'kind'] },
 	// --- Announcements --------------------------------------------------------------------------
 	// What the team tells an audience is about the conference, not about a person. How many it
 	// reaches and how many read it are counts by attributes an assistant does not see.
@@ -174,11 +184,10 @@ const FIELDS: Record<string, TypeClassification> = {
 		],
 		aggregate: ['recipientCount', 'readCount']
 	},
-	Announcementaudience: {
+	AnnouncementAudience: {
 		visible: [
 			'id',
 			'createdAt',
-			'search_distance',
 			'announcementId',
 			'kind',
 			'committeeId',
@@ -187,8 +196,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'teamRole'
 		]
 	},
-	Announcementattachment: {
-		visible: ['id', 'createdAt', 'search_distance', 'announcementId', 'fileId', 'position']
+	AnnouncementAttachment: {
+		visible: ['id', 'createdAt', 'announcementId', 'fileId', 'position']
 	},
 	AnnouncementAudienceCounts: {
 		aggregate: ['total', 'delegates', 'singleParticipants', 'supervisors', 'waitingList', 'team']
@@ -382,11 +391,10 @@ const FIELDS: Record<string, TypeClassification> = {
 		redacted: ['requestedByName']
 	},
 	SlackWorkspaceInfo: { visible: ['id', 'name', 'slackTeamName', 'conferenceCount'] },
-	Chatmessage: {
+	ChatMessage: {
 		visible: [
 			'id',
 			'createdAt',
-			'search_distance',
 			'chatId',
 			'fromTeam',
 			'mine',
@@ -404,7 +412,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: ['id', 'createdAt', 'authorParticipantId', 'hiddenAt'],
 		redacted: ['body', 'authorName', 'hiddenReason', 'hiddenByName']
 	},
-	Chatreport: {
+	ChatReport: {
 		visible: [
 			...ROW,
 			'conferenceId',
@@ -417,7 +425,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		],
 		redacted: ['reason', 'reporterName', 'resolutionNote', 'resolvedByName']
 	},
-	Teammemberinvitation: {
+	TeamMemberInvitation: {
 		visible: [
 			...ROW,
 			'conferenceId',
@@ -431,7 +439,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		],
 		redacted: ['email', 'token']
 	},
-	Possibleduplicate: {
+	PossibleDuplicate: {
 		// `reasons` names the kinds of signals the accounts share (`name`, `birthday`, …), not values.
 		visible: [
 			...ROW,
@@ -446,15 +454,15 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	PossibleDuplicateAttendance: { visible: ['conferenceId', 'title', 'role', 'startConference'] },
-	Searchhistory: {
+	SearchHistory: {
 		visible: [...ROW, 'conferenceId', 'userId', 'originId', 'resultId'],
 		// What was searched for, typically a name.
 		redacted: ['label']
 	},
-	Surveyanswer: {
+	SurveyAnswer: {
 		visible: [...ROW, 'conferenceParticipantId', 'questionId', 'optionId']
 	},
-	Paymenttransaction: {
+	PaymentTransaction: {
 		visible: [
 			...ROW,
 			'payerParticipantId',
@@ -465,15 +473,15 @@ const FIELDS: Record<string, TypeClassification> = {
 		]
 	},
 	// what the bank payment sync matched: amounts and dates; the sender and the purpose name people
-	Banktransfer: {
+	BankTransfer: {
 		visible: [...ROW, 'externalId', 'paymentTransactionId', 'amount', 'bookedAt', 'result'],
 		redacted: ['counterparty', 'purpose']
 	},
-	Userreferenceinpaymenttransaction: {
+	UserReferenceInPaymentTransaction: {
 		visible: [...ROW, 'conferenceParticipantId', 'paymentTransactionId']
 	},
-	Nametagopening: { visible: [...ROW, 'conferenceParticipantId', 'openedAt'] },
-	Attendanceentry: {
+	NametagOpening: { visible: [...ROW, 'conferenceParticipantId', 'openedAt'] },
+	AttendanceEntry: {
 		visible: [
 			...ROW,
 			'conferenceParticipantId',
@@ -485,7 +493,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	},
 
 	// --- Assignment -----------------------------------------------------------------------------
-	Assignmentreview: {
+	AssignmentReview: {
 		visible: [
 			...ROW,
 			'conferenceId',
@@ -499,12 +507,12 @@ const FIELDS: Record<string, TypeClassification> = {
 		],
 		redacted: ['note']
 	},
-	Assignmentsinglerole: { visible: [...ROW, 'roleId', 'singleParticipantId'] },
-	Assignmentunit: {
+	AssignmentSingleRole: { visible: [...ROW, 'roleId', 'singleParticipantId'] },
+	AssignmentUnit: {
 		visible: [...ROW, 'conferenceId', 'roleId', 'sourceDelegationId', 'sourceSingleParticipantId']
 	},
-	Assignmentunitmember: { visible: [...ROW, 'delegationMemberId', 'unitId'] },
-	Assignmentweights: {
+	AssignmentUnitMember: { visible: [...ROW, 'delegationMemberId', 'unitId'] },
+	AssignmentWeight: {
 		visible: [
 			...ROW,
 			'conferenceId',
@@ -516,7 +524,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'ratingFactor'
 		]
 	},
-	Roleapplication: { visible: [...ROW, 'delegationId', 'roleId', 'rank'] },
+	RoleApplication: { visible: [...ROW, 'delegationId', 'roleId', 'rank'] },
 	SightingDeck: { visible: ['index', 'overallRated', 'overallTotal', 'start', 'total'] },
 	SightingDeckCounts: { visible: ['disqualified', 'flagged', 'rated', 'unrated'] },
 	SightingDeckEntry: { visible: ['id', 'kind', 'required', 'school', 'size', 'status'] },
@@ -609,9 +617,9 @@ const FIELDS: Record<string, TypeClassification> = {
 	},
 	// --- Preparation guide (`docs/plans/guide.md`): the team's texts about the conference, never
 	// about people; who edited is an id.
-	Conferenceseries: { visible: [...ROW, 'abbreviation', 'name'] },
+	ConferenceSeries: { visible: [...ROW, 'abbreviation', 'name'] },
 	ConferenceFeatureContent: { visible: ['hasAgendaItem', 'hasCalendarDay', 'hasPublishedGuide'] },
-	Guidepage: {
+	GuidePage: {
 		visible: [
 			...ROW,
 			'agendaItemId',
@@ -633,11 +641,10 @@ const FIELDS: Record<string, TypeClassification> = {
 			'year'
 		]
 	},
-	Guidepageversion: {
+	GuidePageVersion: {
 		visible: [
 			'id',
 			'createdAt',
-			'search_distance',
 			'conferenceId',
 			'content',
 			'number',
@@ -651,8 +658,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'year'
 		]
 	},
-	Guidepagefile: { visible: ['id', 'createdAt', 'search_distance', 'fileId', 'pageId'] },
-	Guideoutline: {
+	GuidePageFile: { visible: ['id', 'createdAt', 'fileId', 'pageId'] },
+	GuideOutline: {
 		visible: [
 			...ROW,
 			'conferenceId',
@@ -664,16 +671,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'publishedById'
 		]
 	},
-	Guideoutlineversion: {
-		visible: [
-			'id',
-			'createdAt',
-			'search_distance',
-			'number',
-			'outline',
-			'outlineId',
-			'publishedById'
-		]
+	GuideOutlineVersion: {
+		visible: ['id', 'createdAt', 'number', 'outline', 'outlineId', 'publishedById']
 	},
 	GuideMarkdown: { visible: ['markdown', 'omittedBlocks'] },
 	AgendaItemCommitteeText: {
@@ -725,10 +724,10 @@ const FIELDS: Record<string, TypeClassification> = {
 			'resolutionHeadline'
 		]
 	},
-	Committeeagendaitem: {
+	CommitteeAgendaItem: {
 		visible: [...ROW, 'committeeId', 'discussionPoints', 'reviewHelpStatus', 'teaserText', 'title']
 	},
-	Conferencerole: {
+	ConferenceRole: {
 		visible: [
 			...ROW,
 			'abbreviation',
@@ -741,7 +740,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'seatAmount'
 		]
 	},
-	Nation: { visible: ['createdAt', 'updatedAt', 'search_distance', 'alpha2Code', 'alpha3Code'] },
+	Nation: { visible: ['createdAt', 'updatedAt', 'alpha2Code', 'alpha3Code'] },
 	// Public World Bank figures about a country, nobody's data.
 	CountryIndicator: { visible: ['id', 'alpha3Code', 'indicator', 'value', 'year'] },
 	CountryComparisonIndicator: {
@@ -760,8 +759,8 @@ const FIELDS: Record<string, TypeClassification> = {
 			'regionMedian'
 		]
 	},
-	Calendarday: { visible: [...ROW, 'conferenceId', 'date', 'name'] },
-	Calendarentry: {
+	CalendarDay: { visible: [...ROW, 'conferenceId', 'date', 'name'] },
+	CalendarEntry: {
 		visible: [
 			...ROW,
 			'calendarDayId',
@@ -775,7 +774,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'startTime'
 		]
 	},
-	Calendartrack: { visible: [...ROW, 'conferenceId', 'description', 'name', 'sortOrder'] },
+	CalendarTrack: { visible: [...ROW, 'conferenceId', 'description', 'name', 'sortOrder'] },
 	Place: {
 		visible: [
 			...ROW,
@@ -790,7 +789,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'websiteUrl'
 		]
 	},
-	Surveyquestion: {
+	SurveyQuestion: {
 		visible: [
 			...ROW,
 			'conferenceId',
@@ -803,10 +802,10 @@ const FIELDS: Record<string, TypeClassification> = {
 			'unansweredCount'
 		]
 	},
-	Surveyoption: {
+	SurveyOption: {
 		visible: [...ROW, 'countSurveyAnswers', 'description', 'questionId', 'title', 'upperLimit']
 	},
-	Attendancesession: {
+	AttendanceSession: {
 		visible: [
 			...ROW,
 			'conferenceId',
@@ -832,7 +831,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	},
 
 	// --- The CHASE link -------------------------------------------------------------------------
-	Instancelink: {
+	InstanceLink: {
 		visible: [...ROW, 'remoteUrl', 'lastEventAt', 'lastReconcileAt'],
 		redacted: ['lastError']
 	},
@@ -847,7 +846,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: ['conferenceParticipantId', 'cardNumber', 'nsaIcon', 'nsaName'],
 		redacted: ['givenName', 'familyName', 'code']
 	},
-	Storedfile: {
+	StoredFile: {
 		// Every stored file an assistant reaches is a conference picture, template, site plan or
 		// resolution; scans of somebody's documents are kept from it (`handledScans`).
 		visible: [...ROW, 'fileName', 'key', 'mimeType', 'purpose', 'size', 'uploadedById', 'url'],
@@ -890,11 +889,10 @@ const FIELDS: Record<string, TypeClassification> = {
 			'type'
 		]
 	},
-	Paperversion: {
+	PaperVersion: {
 		visible: [
 			'id',
 			'createdAt',
-			'search_distance',
 			'content',
 			'contentHash',
 			'editedByTeam',
@@ -904,12 +902,11 @@ const FIELDS: Record<string, TypeClassification> = {
 			'version'
 		]
 	},
-	Paperreview: {
+	PaperReview: {
 		visible: [
 			'id',
 			'anonymousAs',
 			'createdAt',
-			'search_distance',
 			// The text with the reviewer's own names masked (`reviewNameMask.ts`), by the owner's
 			// decision: names of others the reviewer typed (delegates, colleagues) stay in it. The
 			// AI access manual says so.
@@ -928,7 +925,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		// person's).
 		redacted: ['comments', 'anonymousName']
 	},
-	Paperreviewdraft: {
+	PaperReviewDraft: {
 		// Only the caller's own drafts are readable (`paperReviewDraftPermissions.ts`): what the
 		// assistant wrote about a paper, and what the reviewer changed in the app. `comments` stays
 		// visible by the owner's decision, so the assistant reads its reviewer's draft back; the
@@ -993,10 +990,10 @@ const FIELDS: Record<string, TypeClassification> = {
 		visible: ['paperVersion', 'updatedAt']
 	},
 	SavedPaperReviewDraft: {
-		// The quotes are the paper's words, which `Paperversion.content` shows as well.
+		// The quotes are the paper's words, which `PaperVersion.content` shows as well.
 		visible: ['draftId', 'link', 'paperVersion', 'unmatchedQuotes']
 	},
-	Reviewersnippet: {
+	ReviewerSnippet: {
 		// The caller's own text blocks; an assistant reaches only those they let AI assistants read
 		// (`aiReadable`, `registerReviewerSnippetAbilities`), so their text is theirs to give it,
 		// as Markdown. The editor's JSON stays out: the Markdown says the same.
@@ -1094,16 +1091,16 @@ const FIELDS: Record<string, TypeClassification> = {
 			'waitingList'
 		]
 	},
-	Schoolsuggestion: { visible: [...ROW, 'conferenceId', 'dismissed', 'key', 'similarity'] },
-	Schoolsuggestionvariant: { visible: [...ROW, 'schoolId', 'suggestionId', 'sumParticipants'] },
+	SchoolSuggestion: { visible: [...ROW, 'conferenceId', 'dismissed', 'key', 'similarity'] },
+	SchoolSuggestionVariant: { visible: [...ROW, 'schoolId', 'suggestionId', 'sumParticipants'] },
 
 	// --- Mails ----------------------------------------------------------------------------------
-	Conferenceemailfooter: { visible: [...ROW, 'conferenceId', 'locale', 'text'] },
-	Conferenceemailsetting: { visible: [...ROW, 'conferenceId', 'enabled', 'kind'] },
-	Conferenceemailtext: {
+	ConferenceEmailFooter: { visible: [...ROW, 'conferenceId', 'locale', 'text'] },
+	ConferenceEmailSetting: { visible: [...ROW, 'conferenceId', 'enabled', 'kind'] },
+	ConferenceEmailText: {
 		visible: [...ROW, 'body', 'conferenceId', 'heading', 'kind', 'locale', 'subject']
 	},
-	Emaillog: {
+	EmailLog: {
 		visible: [
 			...ROW,
 			'attempts',
@@ -1133,11 +1130,10 @@ const FIELDS: Record<string, TypeClassification> = {
 	TeamKickoffCounts: { visible: ['failed', 'mailed', 'onSlack'] },
 
 	// --- The MCP log --------------------------------------------------------------------------
-	Mcpauditentry: {
+	McpAuditEntry: {
 		visible: [
 			'id',
 			'createdAt',
-			'search_distance',
 			'conferenceId',
 			'userId',
 			'clientId',
@@ -1157,7 +1153,7 @@ const FIELDS: Record<string, TypeClassification> = {
 	DataTableGroup: { aggregate: ['count'], redacted: ['value'] },
 	// Saved views: who and where are ids; the name and the state are text people wrote, and a
 	// filter in the state can hold a name.
-	Tableview: {
+	TableView: {
 		visible: [
 			...ROW,
 			'conferenceId',
@@ -1169,7 +1165,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		],
 		redacted: ['name', 'state']
 	},
-	Tableviewdefault: { visible: [...ROW, 'conferenceId', 'tableKey', 'userId', 'viewId'] },
+	TableViewDefault: { visible: [...ROW, 'conferenceId', 'tableKey', 'userId', 'viewId'] },
 	DelegationPreview: {
 		visible: [
 			'applied',
@@ -1424,17 +1420,8 @@ const FIELDS: Record<string, TypeClassification> = {
 	JWK: { visible: ['alg', 'e', 'kty', 'n', 'use'] },
 	// Somebody's login at the identity provider. Its queries and mutations refuse an assistant
 	// (`assertCanManageAccount`); should one get through, nothing about the person reaches it.
-	Accountaction: {
-		visible: [
-			'id',
-			'createdAt',
-			'search_distance',
-			'conferenceId',
-			'userId',
-			'actorId',
-			'kind',
-			'complete'
-		],
+	AccountAction: {
+		visible: ['id', 'createdAt', 'conferenceId', 'userId', 'actorId', 'kind', 'complete'],
 		redacted: ['detail', 'reason']
 	},
 	ManagedAccount: {

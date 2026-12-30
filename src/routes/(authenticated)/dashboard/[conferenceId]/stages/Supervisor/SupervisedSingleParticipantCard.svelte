@@ -20,7 +20,7 @@
 
 	const [singleParticipant, conference] = $derived(
 		await Promise.all([
-			client.liveQuery.singleParticipant({
+			client.subscribe.singleParticipant({
 				__args: { id: singleParticipantId },
 				id: true,
 				school: { name: true },

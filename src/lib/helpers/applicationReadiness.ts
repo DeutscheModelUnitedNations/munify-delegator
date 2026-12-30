@@ -1,4 +1,4 @@
-import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 
 /**
  * What an application needs before it may be sent, shared by the API (which refuses it,
@@ -43,7 +43,7 @@ export function acceptsApplications({
 	now = Date.now()
 }: {
 	conference: {
-		state: ConferencestateEnum;
+		state: ConferenceStateEnum;
 		applicationDeadline: Date;
 		registrationDeadlineGracePeriodMinutes: number;
 	};
@@ -64,7 +64,7 @@ export function acceptsApplications({
 export function acceptsSupervisorSignups({
 	conference
 }: {
-	conference: { state: ConferencestateEnum };
+	conference: { state: ConferenceStateEnum };
 }) {
 	return conference.state !== 'POST';
 }

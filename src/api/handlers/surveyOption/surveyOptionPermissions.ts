@@ -1,4 +1,4 @@
-import { type ApiContext, abilityBuilder } from '#api/rumble';
+import { abilities, type ApiContext } from '#api/rumble';
 import {
 	caredForVia,
 	hop,
@@ -10,11 +10,11 @@ import { assertCanManageSurveyQuestion } from '#api/handlers/surveyQuestion/surv
 
 /** The abilities of survey options, which follow their question's. */
 export function registerSurveyOptionAbilities() {
-	abilityBuilder.surveyOption.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.surveyOption.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Participants read the options of their conference's published (non-draft, not hidden)
 	// questions.
-	abilityBuilder.surveyOption.allow('read').when(
+	abilities.surveyOption.allow('read').when(
 		liveWhere((args) =>
 			hop(isParticipantOfConference(args), (participant) => ({
 				question: { ...participant, draft: false, hidden: false }
@@ -24,7 +24,7 @@ export function registerSurveyOptionAbilities() {
 
 	// Participant care (project management and participant care) reads, updates and deletes the
 	// options of its conference's questions; creating one is `assertCanCreateSurveyOption`.
-	abilityBuilder.surveyOption
+	abilities.surveyOption
 		.allow(['read', 'update', 'delete'])
 		.when(liveWhere((args) => caredForVia(args, 'question')));
 }

@@ -13,16 +13,8 @@ const query = {
 };
 vi.mock('#api/db/db', () => ({ db: { query } }));
 
-const {
-	NO_CALLER_FACTS,
-	callerFacts,
-	currentCallerFacts,
-	liveRule,
-	loadCallerFacts,
-	participationFacts,
-	refreshCallerFacts,
-	teamFacts
-} = await import('./callerFacts');
+const { NO_CALLER_FACTS, callerFacts, liveRule, loadCallerFacts, participationFacts, teamFacts } =
+	await import('./callerFacts');
 
 const flags = { assignmentReleased: true, showCalendar: false, groupChatsEnabled: false };
 
@@ -347,33 +339,18 @@ describe('loadCallerFacts', () => {
 });
 
 describe('the facts of a request', () => {
-	test('are loaded once, and again only when refreshed', async () => {
+	test('are loaded once, and again after a write', async () => {
 		emptyDatabase();
 		const ctx = contextFor(undefined);
 		expect(ctx.callerFactsCache.loading).toBeUndefined();
-		// a request that never needed them does not load them on a refresh
-		await refreshCallerFacts(ctx);
-		expect(query.conference.findMany).not.toHaveBeenCalled();
-
 		const first = await callerFacts(ctx);
-		await callerFacts(ctx);
+		expect(await callerFacts(ctx)).toBe(first);
 		expect(query.conference.findMany).toHaveBeenCalledTimes(1);
-		expect(currentCallerFacts(ctx)).toBe(first);
 
 		query.conference.findMany.mockResolvedValue([{ id: 'pub' }, { id: 'new' }]);
-		await refreshCallerFacts(ctx);
+		ctx.callerFactsCache.clear();
+		expect((await callerFacts(ctx)).publicConferenceIds).toEqual(['pub', 'new']);
 		expect(query.conference.findMany).toHaveBeenCalledTimes(2);
-		expect(currentCallerFacts(ctx).publicConferenceIds).toEqual(['pub', 'new']);
-	});
-
-	test("a page render's shared context keeps its first load", async () => {
-		emptyDatabase();
-		const ctx = contextFor(undefined);
-		ctx.callerFactsCache.keepFirstLoad = true;
-		const first = await callerFacts(ctx);
-		await refreshCallerFacts(ctx);
-		expect(query.conference.findMany).toHaveBeenCalledTimes(1);
-		expect(currentCallerFacts(ctx)).toBe(first);
 	});
 
 	test('a failed load is not kept', async () => {
@@ -394,34 +371,12 @@ describe('the facts of a request', () => {
 			})
 		);
 		const slow = callerFacts(ctx);
+		ctx.callerFactsCache.clear();
 		query.conference.findMany.mockResolvedValueOnce([{ id: 'later' }]);
-		await refreshCallerFacts(ctx);
+		expect((await callerFacts(ctx)).publicConferenceIds).toEqual(['later']);
 		finishSlow([{ id: 'earlier' }]);
 		await slow;
-		expect(currentCallerFacts(ctx).publicConferenceIds).toEqual(['later']);
-	});
-
-	test('currentCallerFacts refuses before any load', () => {
-		expect(() => currentCallerFacts(contextFor('u1'))).toThrow();
-	});
-
-	test('an earlier load finishing first fills the empty cache until the later one lands', async () => {
-		emptyDatabase();
-		const ctx = contextFor(undefined);
-		const earlier = callerFacts(ctx);
-		let finishLater: (rows: { id: string }[]) => void = () => {};
-		query.conference.findMany.mockReturnValueOnce(
-			new Promise((resolve) => {
-				finishLater = resolve;
-			})
-		);
-		const later = refreshCallerFacts(ctx);
-		await earlier;
-		// a rule that awaited the earlier load reads facts, not an error, while the later one runs
-		expect(currentCallerFacts(ctx).publicConferenceIds).toEqual(['pub']);
-		finishLater([{ id: 'later' }]);
-		await later;
-		expect(currentCallerFacts(ctx).publicConferenceIds).toEqual(['later']);
+		expect((await callerFacts(ctx)).publicConferenceIds).toEqual(['later']);
 	});
 });
 
@@ -429,9 +384,7 @@ describe('liveRule', () => {
 	/** A context whose facts are `facts` already. */
 	function withFacts(publicConferenceIds: string[]) {
 		const ctx = contextFor('u1');
-		const facts = { ...NO_CALLER_FACTS, publicConferenceIds };
-		ctx.callerFactsCache.loading = Promise.resolve(facts);
-		ctx.callerFactsCache.current = facts;
+		ctx.callerFactsCache.loading = Promise.resolve({ ...NO_CALLER_FACTS, publicConferenceIds });
 		return ctx;
 	}
 
@@ -441,31 +394,24 @@ describe('liveRule', () => {
 			: undefined
 	);
 
-	test('builds the filter from the facts as they are when rumble reads it', async () => {
-		const ctx = withFacts(['a']);
-		const grant = await rule(ctx);
-		expect(grant?.where).toEqual({ id: { in: ['a'] } });
-		expect(grant?.columns).toEqual({ title: true });
-
-		ctx.callerFactsCache.current = { ...NO_CALLER_FACTS, publicConferenceIds: ['b'] };
-		expect(grant?.where).toEqual({ id: { in: ['b'] } });
+	test('builds the grant from the facts', async () => {
+		expect(await rule({ context: withFacts(['a']) })).toEqual({
+			where: { id: { in: ['a'] } },
+			columns: { title: true }
+		});
 	});
 
-	test('keeps a rule out that grants nothing when it is evaluated', async () => {
+	test('reads the facts again after a write', async () => {
+		emptyDatabase();
+		const ctx = withFacts(['a']);
+		await rule({ context: ctx });
+		ctx.callerFactsCache.clear();
+		expect(await rule({ context: ctx })).toMatchObject({ where: { id: { in: ['pub'] } } });
+	});
+
+	test('grants nothing where the rule does not', async () => {
 		const ctx = contextFor(undefined);
 		ctx.callerFactsCache.loading = Promise.resolve(NO_CALLER_FACTS);
-		expect(await rule(ctx)).toBeUndefined();
-	});
-
-	test('matches nothing once the facts no longer grant it', async () => {
-		const ctx = withFacts(['a']);
-		const optional = liveRule(({ facts }) =>
-			facts.publicConferenceIds.length > 0
-				? { where: { id: { in: [...facts.publicConferenceIds] } } }
-				: undefined
-		);
-		const grant = await optional(ctx);
-		ctx.callerFactsCache.current = NO_CALLER_FACTS;
-		expect(grant?.where).toHaveProperty('RAW');
+		expect(await rule({ context: ctx })).toBeUndefined();
 	});
 });

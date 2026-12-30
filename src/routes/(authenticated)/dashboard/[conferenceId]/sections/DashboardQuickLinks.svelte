@@ -28,7 +28,7 @@
 	let { conferenceId, userType, user, status, ofAgeAtConference, extraContext }: Props = $props();
 
 	const conference = $derived(
-		await client.liveQuery.conference({
+		await client.subscribe.conference({
 			__args: { id: conferenceId },
 			state: true,
 			unlockPayments: true,

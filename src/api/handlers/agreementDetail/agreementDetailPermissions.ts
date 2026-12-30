@@ -1,4 +1,4 @@
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { abilities, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	hop,
@@ -15,8 +15,8 @@ import { assertAllowed } from '#api/services/authHelper/utils';
  * conference agreed to on paper. Writing goes through the mutations below.
  */
 export function registerAgreementDetailAbilities() {
-	abilityBuilder.agreementDetail.allow('read').when(systemAdmin);
-	abilityBuilder.agreementDetail
+	abilities.agreementDetail.allow('read').when(systemAdmin);
+	abilities.agreementDetail
 		.allow('read')
 		.when(
 			liveWhere((args) =>

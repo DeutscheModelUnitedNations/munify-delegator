@@ -32,7 +32,7 @@ function reachesFile(modules: EnvironmentModuleNode[], file: string) {
  * creates, once, at module init. Re-running only an edited handler would register it a second
  * time on a builder that has already been built, which rumble rejects. So when a change reaches
  * `src/api/handlers/register.ts` through its importers, `src/api/rumble.ts` is invalidated with it:
- * every importer of rumble (all handlers, `register.ts`, `yoga.ts`) then re-runs against a fresh
+ * every importer of rumble (all handlers, `register.ts`) then re-runs against a fresh
  * builder. rumble.ts used to get this by importing `register.ts` itself in dev, which made every
  * handler part of an import cycle.
  */
@@ -95,7 +95,7 @@ const unitTestOptions = {
 function debugIds(): Plugin[] {
 	return sentryVitePlugin({
 		telemetry: false,
-		sourcemaps: { disable: 'disable-upload' },
+		sourcemaps: { upload: false },
 		release: { inject: false, create: false, finalize: false }
 	}).map((plugin) => ({ ...plugin, apply: 'build' }) as Plugin);
 }
@@ -177,7 +177,7 @@ export default defineConfig({
 			// directory, a test run rewrote it without them and the running server failed with env_invalid.
 			outDir: process.env.VITEST ? '.svelte-kit/vitest' : '.svelte-kit',
 			compilerOptions: {
-				// Components fetch through `client.liveQuery`, which is awaited at the top level of
+				// Components fetch through `client.subscribe`, which is awaited at the top level of
 				// `<script>`. Svelte only allows that in async mode.
 				experimental: { async: true }
 			},

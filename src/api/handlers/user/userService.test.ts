@@ -37,6 +37,18 @@ describe('profileArgsSchema', () => {
 		});
 	});
 
+	it('takes the birthday and the phone number as the text the scalars hand over', () => {
+		const { changes } = profileArgsSchema.parse({
+			id: 'u',
+			birthday: '2005-04-03',
+			phone: '+4930123456'
+		});
+		expect(changes).toMatchObject({
+			birthday: new Date('2005-04-03T00:00:00.000Z'),
+			phone: '+4930123456'
+		});
+	});
+
 	it('turns an address into its columns, with the country as alpha-3', () => {
 		const parsed = profileArgsSchema.parse({
 			id: 'u',

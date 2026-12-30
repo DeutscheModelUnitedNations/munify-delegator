@@ -1,15 +1,15 @@
-import type { EmailkindEnum, EmailstatusEnum } from '#lib/api/rumbleClient/client';
+import type { EmailKindEnum, EmailStatusEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import { getLocale } from '#lib/paraglide/runtime';
 import { emailKindTexts, emailStatusLabel } from '#lib/helpers/emailKindTexts';
 
 /** A mail the person is owed, as the user card lists it. */
 export interface OwedEmail {
-	kind: EmailkindEnum;
+	kind: EmailKindEnum;
 	subjectKey: string;
 	detail: string | null;
 	automatic: boolean;
-	lastStatus: EmailstatusEnum | null;
+	lastStatus: EmailStatusEnum | null;
 	lastAt: Date | null;
 }
 

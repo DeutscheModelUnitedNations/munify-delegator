@@ -26,8 +26,8 @@
 
 	const [conference, supervisors] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({ __args: { id: conferenceId }, postalLostAfterDays: true }),
-			client.liveQuery.conferenceSupervisors({
+			client.subscribe.conference({ __args: { id: conferenceId }, postalLostAfterDays: true }),
+			client.subscribe.conferenceSupervisors({
 				__args: {
 					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
 				},

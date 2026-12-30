@@ -19,11 +19,11 @@
 
 	const [read, conference, lastMatch] = $derived(
 		await Promise.all([
-			client.liveQuery.paymentTransactions({
+			client.subscribe.paymentTransactions({
 				__args: {
 					where: {
 						conference: { id: { eq: conferenceId } },
-						paymentFor: { participant: { paymentStatus: 'NEEDS_HUMAN_REVIEW' } }
+						paymentFor: { participant: { paymentStatus: { eq: 'NEEDS_HUMAN_REVIEW' } } }
 					},
 					orderBy: { createdAt: 'asc' }
 				},
@@ -43,9 +43,9 @@
 					purpose: true
 				}
 			}),
-			client.liveQuery.conference({ __args: { id: conferenceId }, currency: true }),
+			client.subscribe.conference({ __args: { id: conferenceId }, currency: true }),
 			// when the bank payment sync last matched a transfer of this conference
-			client.liveQuery.bankTransfers({
+			client.subscribe.bankTransfers({
 				__args: {
 					where: { paymentTransaction: { conference: { id: { eq: conferenceId } } } },
 					orderBy: { createdAt: 'desc' },
@@ -62,7 +62,7 @@
 	const users = $derived(
 		paymentIds.length === 0
 			? []
-			: await client.liveQuery.users({
+			: await client.subscribe.users({
 					__args: {
 						where: {
 							paymentTransactionsReferences: { paymentTransaction: { id: { in: paymentIds } } }

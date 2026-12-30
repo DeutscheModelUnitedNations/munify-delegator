@@ -1,5 +1,5 @@
 import { db, schema } from '#api/db/db';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { apiError, isForeignKeyViolation, isUniqueViolationOn } from '#api/services/errors';
 import { surveyQuestionPubsub } from '#api/pubsub';
 import { m } from '#lib/paraglide/messages';

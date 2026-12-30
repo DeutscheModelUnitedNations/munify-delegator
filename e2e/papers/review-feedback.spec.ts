@@ -2,6 +2,7 @@ import pg from 'pg';
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { reviewFeedbackFixture as fixture } from '../seed/reviewFeedback';
+import { codeOf } from '../support/errors';
 
 // The author rates the review of their paper in one click, adds a reason, and the rating is final;
 // it is stored with the reviewer but no paper, review or author. Project management reads the
@@ -130,8 +131,8 @@ test.describe('review helpfulness survey', () => {
 					variables: { r: fixture.reviewId, f: foreign.id }
 				}
 			});
-			const json: { errors?: { extensions?: { code?: string } }[] } = await res.json();
-			expect(json.errors?.[0]?.extensions?.code, JSON.stringify(json)).toBe('CONFLICT');
+			const json: { errors?: { extensions?: object }[] } = await res.json();
+			expect(codeOf(json), JSON.stringify(json)).toBe('CONFLICT');
 			const [row] = await sql<{ tags: string[] }>(
 				'SELECT tags::text[] AS tags FROM review_feedback WHERE id = $1',
 				[foreign.id]

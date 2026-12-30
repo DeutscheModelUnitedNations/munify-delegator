@@ -98,9 +98,9 @@ describe('filters grant nothing to anonymous requests', () => {
 	});
 
 	test('systemAdmin', () => {
-		expect(systemAdmin(anonymous)).toBeUndefined();
-		expect(systemAdmin(user)).toBeUndefined();
-		expect(systemAdmin(admin)).toBe('allow');
+		expect(systemAdmin({ context: anonymous })).toBeUndefined();
+		expect(systemAdmin({ context: user })).toBeUndefined();
+		expect(systemAdmin({ context: admin })).toBe('allow');
 	});
 
 	test('but the public conferences', () => {
@@ -336,7 +336,7 @@ describe('an AI assistant (MCP) reaches only the conference of its tool call', (
 		expect(isTeamMemberOf({ ctx: assistant, facts, roles: ['PARTICIPANT_CARE'] })).toEqual({
 			id: { in: ['c1'] }
 		});
-		expect(systemAdmin(assistant)).toBeUndefined();
+		expect(systemAdmin({ context: assistant })).toBeUndefined();
 	});
 
 	test('rules about the caller’s own part grant nothing: they could only reach other conferences', () => {

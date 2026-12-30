@@ -5,7 +5,7 @@ import type { CallerFacts } from '#api/services/authHelper/callerFacts';
 import { createCallerFactsCache } from '#api/services/authHelper/callerFactsCache';
 
 const { findFirst, findUser, assertTeamPermission, assertAllowed, rules } = vi.hoisted(() => ({
-	/** The rules as `abilityBuilder.conferenceParticipant.allow(...).when(rule)` received them. */
+	/** The rules as `abilities.conferenceParticipant.allow(...).when(rule)` received them. */
 	rules: [] as unknown[],
 	findFirst: vi.fn(),
 	findUser: vi.fn(),
@@ -32,7 +32,7 @@ vi.mock('#api/services/authHelper/utils', async (original) => ({
 	assertAllowed
 }));
 vi.mock('#api/rumble', () => ({
-	abilityBuilder: {
+	abilities: {
 		conferenceParticipant: { allow: () => ({ when: (rule: unknown) => rules.push(rule) }) }
 	}
 }));
@@ -64,7 +64,6 @@ describe('the postal progress of others', () => {
 		const all = { ...NO_CALLER_FACTS, ...facts };
 		const cache = createCallerFactsCache();
 		cache.loading = Promise.resolve(all);
-		cache.current = all;
 		// TYPE-SAFETY-EXCEPTION: the rules read only who the caller is and their facts.
 		const ctx = {
 			hasRole: () => false,
@@ -74,7 +73,7 @@ describe('the postal progress of others', () => {
 		const grants: { where: object; columns?: Record<string, boolean> }[] = [];
 		for (const rule of rules) {
 			if (typeof rule !== 'function') continue;
-			const grant = await rule(ctx);
+			const grant = await rule({ context: ctx });
 			if (grant && typeof grant === 'object') grants.push(grant);
 		}
 		return grants;
@@ -234,7 +233,6 @@ describe('assertCanReportPostalSent', () => {
 		};
 		const cache = createCallerFactsCache();
 		cache.loading = Promise.resolve(facts);
-		cache.current = facts;
 		// TYPE-SAFETY-EXCEPTION: the check reads only who the caller is and their facts.
 		return { ...caller(options), callerFactsCache: cache } as unknown as ApiContext;
 	}

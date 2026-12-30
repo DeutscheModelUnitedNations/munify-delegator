@@ -44,14 +44,14 @@
 		await Promise.all([
 			fetchAssignmentDraft(conferenceId),
 			fetchAssignmentRoles(conferenceId),
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				assignmentReleased: true
 			}),
 			fetchSeatedApplications(conferenceId),
 			// every required or prioritizing application, also those the board does not hold: a
 			// required one there has no seat
-			client.liveQuery.assignmentReviews({
+			client.subscribe.assignmentReviews({
 				__args: {
 					where: {
 						conferenceId: { eq: conferenceId },

@@ -1,5 +1,5 @@
 import { fetchAllRows } from '#lib/api/allRows';
-import { client, type MediaconsentstatusEnum } from '#lib/api/rumbleClient/client';
+import { client, type MediaConsentStatusEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import formatNames from '#lib/helpers/formatNames';
 import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
@@ -53,7 +53,7 @@ function sortableBadge({
 	complete
 }: {
 	user: BadgeUser;
-	mediaConsentStatus: MediaconsentstatusEnum;
+	mediaConsentStatus: MediaConsentStatusEnum;
 	seat: BadgeSeat;
 	label: string;
 	complete: boolean;
@@ -165,7 +165,7 @@ async function nationBadgeRows({ conferenceId, startConference }: BadgeSource) {
 			__args: {
 				where: {
 					conference: { id: { eq: conferenceId } },
-					delegation: { assignedRole: { kind: 'NATION' } }
+					delegation: { assignedRole: { kind: { eq: 'NATION' } } }
 				},
 				orderBy: { id: 'asc' },
 				...page
@@ -204,7 +204,7 @@ async function nonStateActorBadgeRows({ conferenceId, startConference }: BadgeSo
 			__args: {
 				where: {
 					conference: { id: { eq: conferenceId } },
-					delegation: { assignedRole: { kind: 'NON_STATE_ACTOR' } }
+					delegation: { assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } } }
 				},
 				orderBy: { id: 'asc' },
 				...page
@@ -392,7 +392,7 @@ export async function placardData(conferenceId: string) {
 			}
 		}),
 		client.query.conferenceRoles({
-			__args: { where: { conferenceId: { eq: conferenceId }, kind: 'NON_STATE_ACTOR' } },
+			__args: { where: { conferenceId: { eq: conferenceId }, kind: { eq: 'NON_STATE_ACTOR' } } },
 			name: true
 		})
 	]);

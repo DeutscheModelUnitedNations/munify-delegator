@@ -9,13 +9,13 @@ export async function fetchSurveys({
 	userId: string;
 }) {
 	const [questions, answers] = await Promise.all([
-		client.liveQuery.surveyQuestions({
+		client.subscribe.surveyQuestions({
 			__args: { where: { conferenceId: { eq: conferenceId }, hidden: { eq: false } } },
 			id: true,
 			title: true,
 			options: { id: true, title: true, countSurveyAnswers: true, upperLimit: true }
 		}),
-		client.liveQuery.surveyAnswers({
+		client.subscribe.surveyAnswers({
 			__args: {
 				where: {
 					user: { id: { eq: userId } },

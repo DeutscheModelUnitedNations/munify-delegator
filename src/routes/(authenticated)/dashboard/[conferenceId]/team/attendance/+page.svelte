@@ -70,7 +70,7 @@
 
 	/** The sessions anyone on the team has open, to continue in. */
 	const openSessions = $derived(
-		await client.liveQuery.attendanceSessions({
+		await client.subscribe.attendanceSessions({
 			__args: { where: { conferenceId: { eq: conferenceId }, endedAt: { isNull: true } } },
 			id: true,
 			occasion: true,

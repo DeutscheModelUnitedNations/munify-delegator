@@ -1,4 +1,4 @@
-import { GraphQLError } from 'graphql';
+import { RumbleError } from '@m1212e/rumble/error';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 import { createCounter, createFailureLimiter } from './failureLimit';
@@ -15,7 +15,7 @@ const LIMIT = 10;
 const WINDOW_SECONDS = 10 * 60;
 
 function isNotFound(error: unknown) {
-	return error instanceof GraphQLError && error.extensions.code === 'NOT_FOUND';
+	return error instanceof RumbleError && error.code === 'NOT_FOUND';
 }
 
 /**

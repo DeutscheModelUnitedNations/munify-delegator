@@ -25,7 +25,7 @@
 
 	// The file names and one button per option; the rows themselves are fetched on click.
 	const survey = $derived(
-		await client.liveQuery.surveyQuestion({
+		await client.subscribe.surveyQuestion({
 			__args: { id: surveyId },
 			id: true,
 			title: true,

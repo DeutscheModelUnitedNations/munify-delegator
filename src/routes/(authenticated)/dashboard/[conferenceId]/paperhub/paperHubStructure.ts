@@ -9,7 +9,7 @@ import { client } from '#lib/api/rumbleClient/client';
 
 /** The committees and their agenda items, in the order the team created them. Live. */
 export function fetchPaperHubCommittees(conferenceId: string) {
-	return client.liveQuery.committees({
+	return client.subscribe.committees({
 		__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { createdAt: 'asc' } },
 		name: true,
 		abbreviation: true,
@@ -18,17 +18,19 @@ export function fetchPaperHubCommittees(conferenceId: string) {
 }
 
 /** A committee's papers, by agenda item, as the grouped paper queries answer them. */
-interface LoadedCommitteeGroup<P> {
-	agendaItems: { agendaItem: { id: string }; papers: P[] }[];
+interface LoadedCommitteeGroup {
+	agendaItems: readonly { agendaItem: { id: string }; papers: readonly unknown[] }[];
 }
 
-export interface TopicPapers<A, P> {
+type PaperOf<G extends LoadedCommitteeGroup> = G['agendaItems'][number]['papers'][number];
+
+interface TopicPapers<A, P> {
 	agendaItem: A;
 	/** Undefined while the papers load; empty once loaded for a topic nobody wrote on. */
 	papers: P[] | undefined;
 }
 
-export interface CommitteePapers<C, A, P> {
+interface CommitteePapers<C, A, P> {
 	committee: C;
 	agendaItems: TopicPapers<A, P>[];
 	/** All papers of the committee; undefined while they load. */
@@ -42,16 +44,16 @@ export interface CommitteePapers<C, A, P> {
  */
 export function committeesWithPapers<
 	C extends { id: string; agendaItems: readonly { id: string }[] },
-	P
+	G extends LoadedCommitteeGroup
 >({
 	committees,
 	grouped
 }: {
 	committees: readonly C[];
-	grouped: readonly LoadedCommitteeGroup<P>[] | undefined;
-}): CommitteePapers<C, C['agendaItems'][number], P>[] {
+	grouped: readonly G[] | undefined;
+}): CommitteePapers<C, C['agendaItems'][number], PaperOf<G>>[] {
 	const byAgendaItem = grouped
-		? new Map(
+		? new Map<string, readonly PaperOf<G>[]>(
 				grouped.flatMap((group) =>
 					group.agendaItems.map(({ agendaItem, papers }) => [agendaItem.id, papers] as const)
 				)
@@ -61,7 +63,7 @@ export function committeesWithPapers<
 	return committees.map((committee) => {
 		const agendaItems = committee.agendaItems.map((agendaItem) => ({
 			agendaItem,
-			papers: byAgendaItem ? (byAgendaItem.get(agendaItem.id) ?? []) : undefined
+			papers: byAgendaItem ? [...(byAgendaItem.get(agendaItem.id) ?? [])] : undefined
 		}));
 		return {
 			committee,

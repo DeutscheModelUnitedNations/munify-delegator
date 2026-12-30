@@ -26,7 +26,7 @@ export async function fetchSurveyResults({
 
 	const [survey, answers, delegationMembers, singleParticipants, membersOpen, singlesOpen] =
 		await Promise.all([
-			client.liveQuery.surveyQuestion({
+			client.subscribe.surveyQuestion({
 				__args: { id: surveyId },
 				options: {
 					id: true,
@@ -39,7 +39,7 @@ export async function fetchSurveyResults({
 			fetchAllLive({
 				count: () => client.query.surveyAnswersCount({ __args: { where: answered } }),
 				page: (page) =>
-					client.liveQuery.surveyAnswers({
+					client.subscribe.surveyAnswers({
 						__args: { where: answered, orderBy: { id: 'asc' }, ...page },
 						createdAt: true,
 						option: { id: true },
@@ -49,7 +49,7 @@ export async function fetchSurveyResults({
 			fetchAllLive({
 				count: () => client.query.delegationMembersCount({ __args: { where: members } }),
 				page: (page) =>
-					client.liveQuery.delegationMembers({
+					client.subscribe.delegationMembers({
 						__args: { where: members, orderBy: { id: 'asc' }, ...page },
 						user: answeringUser
 					})
@@ -57,13 +57,13 @@ export async function fetchSurveyResults({
 			fetchAllLive({
 				count: () => client.query.singleParticipantsCount({ __args: { where: singles } }),
 				page: (page) =>
-					client.liveQuery.singleParticipants({
+					client.subscribe.singleParticipants({
 						__args: { where: singles, orderBy: { id: 'asc' }, ...page },
 						user: answeringUser
 					})
 			}),
-			liveCount(client.liveQuery.delegationMembersCount({ __args: { where: members } })),
-			liveCount(client.liveQuery.singleParticipantsCount({ __args: { where: singles } }))
+			liveCount(client.subscribe.delegationMembersCount({ __args: { where: members } })),
+			liveCount(client.subscribe.singleParticipantsCount({ __args: { where: singles } }))
 		]);
 
 	// Getters over the live results, so whoever reads them follows the changes.

@@ -1,9 +1,9 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
 import type { TeamRole } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	isSystemAdmin,
@@ -13,24 +13,24 @@ import {
 	PROJECT_MANAGEMENT_ROLES,
 	systemAdmin
 } from '#api/services/authHelper/rules';
-import { assertAllowed } from '#api/services/authHelper/utils';
+import { assertAllowed, allowed } from '#api/services/authHelper/utils';
 
 export function registerTeamMemberAbilities() {
 	// The linked CHASE mirrors it (`docs/plans/chase-link.md`), with only these columns.
-	abilityBuilder.teamMember.allow('read').when(
+	abilities.teamMember.allow('read').when(
 		linkedChase({
 			where: { conference: MIRRORED_CONFERENCE },
 			columns: { id: true, conferenceId: true, userId: true, role: true }
 		})
 	);
 
-	abilityBuilder.teamMember.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.teamMember.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Every team member reads the memberships of their conference.
-	abilityBuilder.teamMember.allow('read').when(liveWhere(isTeamMemberOfConference));
+	abilities.teamMember.allow('read').when(liveWhere(isTeamMemberOfConference));
 
 	// Project management updates and deletes anybody on its team (a role change, a removal).
-	abilityBuilder.teamMember
+	abilities.teamMember
 		.allow(['update', 'delete'])
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PROJECT_MANAGEMENT_ROLES }))
@@ -38,7 +38,7 @@ export function registerTeamMemberAbilities() {
 
 	// Team coordinators update and delete anybody on their team but project management. Which role
 	// someone may be given is checked on top (`assertCanGrantTeamRole`).
-	abilityBuilder.teamMember.allow(['update', 'delete']).when(
+	abilities.teamMember.allow(['update', 'delete']).when(
 		liveWhere((args) => {
 			const team = isTeamMemberOfConference({ ...args, roles: ['TEAM_COORDINATOR'] });
 			return team && { ...team, role: { ne: 'PROJECT_MANAGEMENT' as const } };
@@ -62,7 +62,7 @@ export async function assertCanChangeTeamRole({
 	role: TeamRole;
 }) {
 	const member = await db.query.teamMember.findFirst({
-		...(await ctx.abilities.teamMember.filter('update')).merge({ where: { id } }).query.single,
+		where: await allowed({ ctx, table: 'teamMember', action: 'update', where: { id } }),
 		columns: { conferenceId: true }
 	});
 	if (!member) throw apiError({ code: 'NOT_FOUND', message: m.updateNotFoundOrForbidden() });

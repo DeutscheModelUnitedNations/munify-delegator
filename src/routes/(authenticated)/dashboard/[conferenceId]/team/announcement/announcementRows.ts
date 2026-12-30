@@ -2,7 +2,7 @@ import { client } from '#lib/api/rumbleClient/client';
 
 /** The conference's announcements as the team's page lists and edits them, newest first. */
 export function fetchAnnouncements(conferenceId: string) {
-	return client.liveQuery.announcements({
+	return client.subscribe.announcements({
 		__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { createdAt: 'desc' } },
 		id: true,
 		title: true,

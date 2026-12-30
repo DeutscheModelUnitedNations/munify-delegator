@@ -6,11 +6,11 @@ import { client } from '#lib/api/rumbleClient/client';
  * widgets only count them.
  */
 export function fetchPaymentsInReview(conferenceId: string) {
-	return client.liveQuery.paymentTransactions({
+	return client.subscribe.paymentTransactions({
 		__args: {
 			where: {
 				conference: { id: { eq: conferenceId } },
-				paymentFor: { participant: { paymentStatus: 'NEEDS_HUMAN_REVIEW' } }
+				paymentFor: { participant: { paymentStatus: { eq: 'NEEDS_HUMAN_REVIEW' } } }
 			}
 		},
 		amount: true,

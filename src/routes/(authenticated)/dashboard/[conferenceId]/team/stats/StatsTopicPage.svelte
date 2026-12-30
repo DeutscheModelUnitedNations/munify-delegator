@@ -31,7 +31,7 @@
 	);
 
 	// Every widget fetches its statistics with the filter in its query, so a filter change refetches
-	// them all; `$effect.pending()` reports that refetch. They use `query`, not `liveQuery`: the
+	// them all; `$effect.pending()` reports that refetch. They use `query`, not `subscribe`: the
 	// statistics come from materialized views, which no mutation publishes to.
 	const isLoading = $derived($effect.pending() > 0);
 

@@ -33,7 +33,7 @@
 
 	const scanCount = $derived(
 		(
-			await client.liveQuery.postalScans({
+			await client.subscribe.postalScans({
 				__args: { where: { conferenceParticipantId: { eq: conferenceParticipantId } } },
 				fields: true
 			})

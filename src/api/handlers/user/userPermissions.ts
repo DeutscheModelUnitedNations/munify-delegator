@@ -1,7 +1,8 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { m } from '#lib/paraglide/messages';
 import { forgetReturnPath } from './impersonationReturn';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { ofParticipants } from '#api/db/participantRows';
 import {
 	caredForUser,
 	idIn,
@@ -20,7 +21,12 @@ import {
 	type TeamRole
 } from '#api/services/authHelper/rules';
 import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
-import { assertAllowed, callerAsThemselves, callerUserId } from '#api/services/authHelper/utils';
+import {
+	assertAllowed,
+	callerAsThemselves,
+	callerUserId,
+	allowedSql
+} from '#api/services/authHelper/utils';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import type { OIDCSession } from '@m1212e/sveltekit-oidc';
@@ -112,44 +118,45 @@ function teammatesOf({ ctx, facts, roles }: RuleArgs & { roles?: readonly TeamRo
 export function registerUserAbilities() {
 	// The linked CHASE mirrors the team of every conference it mirrors, and the participants once the
 	// assignment is released: their name and email only (`docs/plans/chase-link.md`).
-	abilityBuilder.user.allow('read').when(
+	const mirrored = { id: true, email: true, givenName: true, familyName: true };
+	abilities.user
+		.allow('read')
+		.when(
+			linkedChase({ where: { teamMember: { conference: MIRRORED_CONFERENCE } }, columns: mirrored })
+		);
+	abilities.user.allow('read').when(
 		linkedChase({
-			where: {
-				OR: [
-					{ teamMember: { conference: MIRRORED_CONFERENCE } },
-					{ conferenceParticipants: { conference: RELEASED_MIRRORED_CONFERENCE } }
-				]
-			},
-			columns: { id: true, email: true, givenName: true, familyName: true }
+			where: { conferenceParticipants: { conference: RELEASED_MIRRORED_CONFERENCE } },
+			columns: mirrored
 		})
 	);
 
-	abilityBuilder.user.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.user.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Everyone reads their own account, but for the care notes about them, and updates it.
-	abilityBuilder.user.allow('read').when((ctx) => {
+	abilities.user.allow('read').when(({ context: ctx }) => {
 		const id = callerUserId(ctx);
 		return id ? { where: { id }, columns: WITHOUT_CARE_NOTES } : undefined;
 	});
-	abilityBuilder.user.allow('update').when((ctx) => {
+	abilities.user.allow('update').when(({ context: ctx }) => {
 		const id = callerUserId(ctx);
 		return id ? { where: { id } } : undefined;
 	});
 
 	// Participant care (project management and participant care) reads the participants and waiting
 	// list entrants of its conferences in full; not the team (`isCaredForUser`).
-	abilityBuilder.user.allow('read').when(liveWhere(isCaredForUser));
+	abilities.user.allow('read').when(liveWhere(isCaredForUser));
 
 	// Participant care reads the other account of a possible duplicate of someone in its care: while
 	// the pair is open or confirmed its identity and care notes (the reason the pair is shown), no
 	// contact details; once dismissed only the identity, so the dismissal can still be undone.
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const where = duplicateOfCaredForUser({ ctx, facts, status: ['OPEN', 'CONFIRMED'] });
 			return where ? { where, columns: { ...IDENTITY, globalNotes: true } } : undefined;
 		})
 	);
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const where = duplicateOfCaredForUser({ ctx, facts, status: ['DISMISSED'] });
 			return where ? { where, columns: IDENTITY } : undefined;
@@ -157,7 +164,7 @@ export function registerUserAbilities() {
 	);
 
 	// Supervisors read the delegates and single participants they supervise, all but the care notes.
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const registered = facts.supervised.filter(
 				(person) => person.delegationMemberId || person.singleParticipantId
@@ -169,7 +176,7 @@ export function registerUserAbilities() {
 
 	// Team admins (project management and team coordinators) read their conference's team, all but
 	// the care notes: the team members page lists address, gender and food preference for planning.
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const where = teammatesOf({ ctx, facts, roles: TEAM_ADMIN_ROLES });
 			return where ? { where, columns: WITHOUT_CARE_NOTES } : undefined;
@@ -177,7 +184,7 @@ export function registerUserAbilities() {
 	);
 
 	// Team members read the identity and phone number of everybody on a team they share.
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const where = teammatesOf({ ctx, facts });
 			return where ? { where, columns: { ...IDENTITY, phone: true } } : undefined;
@@ -185,7 +192,7 @@ export function registerUserAbilities() {
 	);
 
 	// Delegates read their co-delegates' names and email addresses, to get in touch.
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const userIds = facts.delegationMates.map((mate) => mate.userId);
 			const where = callersPeople({ ctx, userIds });
@@ -194,7 +201,7 @@ export function registerUserAbilities() {
 	);
 
 	// Delegates and single participants read the names and email addresses of their supervisors.
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const userIds = facts.ownSupervisors.map((supervisor) => supervisor.userId);
 			const where = callersPeople({ ctx, userIds });
@@ -203,7 +210,7 @@ export function registerUserAbilities() {
 	);
 
 	// Supervisors read the names and email addresses of the co-supervisors of their students.
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const userIds = facts.coSupervisors.map((supervisor) => supervisor.userId);
 			const where = callersPeople({ ctx, userIds });
@@ -214,7 +221,7 @@ export function registerUserAbilities() {
 	// Supervisors read the names of the authors of the submitted papers of the delegations they
 	// supervise a member of. A paper's `author` is non-nullable, so without this one paper by a
 	// co-delegate they do not supervise fails their whole paper overview (`findSupervisedPapers`).
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const where = callersPeople({ ctx, userIds: facts.supervisedPaperAuthorUserIds });
 			return where ? { where, columns: NAME } : undefined;
@@ -224,7 +231,7 @@ export function registerUserAbilities() {
 	// The paper roles (everybody on the team but plain members) read the names of the authors of
 	// their conference's papers. A paper's `author` is non-nullable, so without this one paper by
 	// someone they may not otherwise read fails the whole review page.
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const ids = teamConferenceIds({ ctx, facts, roles: PAPER_ROLES });
 			if (!ids) return undefined;
@@ -235,7 +242,7 @@ export function registerUserAbilities() {
 
 	// Authors read the names of whoever reviewed their papers. A review's `reviewer` is non-nullable,
 	// so without this the paper's history fails for an author who may not otherwise read the reviewer.
-	abilityBuilder.user.allow('read').when(
+	abilities.user.allow('read').when(
 		liveRule(({ ctx, facts }) => {
 			const userIds = facts.authoredPapers.flatMap((paper) => paper.reviewerIds);
 			const where = callersPeople({ ctx, userIds });
@@ -300,20 +307,32 @@ export async function deletableParticipation({
 }) {
 	const scope = { conferenceId, userId };
 	// the registrations name the conference and the user through the person's part in it
-	const throughParticipant = { participant: scope };
+	const throughParticipant = ofParticipants(scope);
 	return {
-		delegationMember: (await ctx.abilities.delegationMember.filter('delete')).merge({
+		delegationMember: await allowedSql({
+			ctx,
+			table: 'delegationMember',
+			action: 'delete',
 			where: throughParticipant
-		}).sql.where,
-		singleParticipant: (await ctx.abilities.singleParticipant.filter('delete')).merge({
+		}),
+		singleParticipant: await allowedSql({
+			ctx,
+			table: 'singleParticipant',
+			action: 'delete',
 			where: throughParticipant
-		}).sql.where,
-		conferenceSupervisor: (await ctx.abilities.conferenceSupervisor.filter('delete')).merge({
+		}),
+		conferenceSupervisor: await allowedSql({
+			ctx,
+			table: 'conferenceSupervisor',
+			action: 'delete',
 			where: throughParticipant
-		}).sql.where,
-		conferenceParticipant: (await ctx.abilities.conferenceParticipant.filter('delete')).merge({
+		}),
+		conferenceParticipant: await allowedSql({
+			ctx,
+			table: 'conferenceParticipant',
+			action: 'delete',
 			where: scope
-		}).sql.where
+		})
 	};
 }
 

@@ -35,7 +35,7 @@ const SOURCES: {
 }[] = [
 	{
 		id: 'openDuplicates',
-		fields: `openDuplicates: possibleDuplicates(where: { status: OPEN, OR: [{ user: ${takesPart} }, { candidate: ${takesPart} }] }) { id }`,
+		fields: `openDuplicates: possibleDuplicates(where: { status: { eq: OPEN }, OR: [{ user: ${takesPart} }, { candidate: ${takesPart} }] }) { id }`,
 		count: (data) => idList.parse(data.openDuplicates).length
 	},
 	{
@@ -46,11 +46,8 @@ const SOURCES: {
 	},
 	{
 		id: 'possiblyLostPost',
-		fields:
-			'lostPost: getConferenceStatistics(conferenceId: $conferenceId) { postalShipments { possiblyLost } }',
-		count: (data) =>
-			z.object({ postalShipments: z.object({ possiblyLost: z.number() }) }).parse(data.lostPost)
-				.postalShipments.possiblyLost
+		fields: 'lostPost: getPostalShipmentStatistics(conferenceId: $conferenceId) { possiblyLost }',
+		count: (data) => z.object({ possiblyLost: z.number() }).parse(data.lostPost).possiblyLost
 	},
 	{
 		id: 'waitingList',
@@ -61,7 +58,7 @@ const SOURCES: {
 	{
 		id: 'failedEmails',
 		fields:
-			'failedEmails: emailLogs(where: { conferenceId: { eq: $conferenceId }, status: FAILED }) { id }',
+			'failedEmails: emailLogs(where: { conferenceId: { eq: $conferenceId }, status: { eq: FAILED } }) { id }',
 		count: (data) => idList.parse(data.failedEmails).length
 	},
 	{
@@ -85,19 +82,19 @@ const SOURCES: {
 	{
 		id: 'draftAnnouncements',
 		fields:
-			'draftAnnouncements: announcements(where: { conferenceId: { eq: $conferenceId }, status: DRAFT }) { id }',
+			'draftAnnouncements: announcements(where: { conferenceId: { eq: $conferenceId }, status: { eq: DRAFT } }) { id }',
 		count: (data) => idList.parse(data.draftAnnouncements).length
 	},
 	{
 		id: 'papersAwaitingReview',
 		fields:
-			'submittedPapers: papersCount(where: { conference: { id: { eq: $conferenceId } }, status: SUBMITTED }) revisedPapers: papersCount(where: { conference: { id: { eq: $conferenceId } }, status: REVISED })',
+			'submittedPapers: papersCount(where: { conference: { id: { eq: $conferenceId } }, status: { eq: SUBMITTED } }) revisedPapers: papersCount(where: { conference: { id: { eq: $conferenceId } }, status: { eq: REVISED } })',
 		count: (data) => z.number().parse(data.submittedPapers) + z.number().parse(data.revisedPapers)
 	},
 	{
 		id: 'reviewHelpNeeded',
 		fields:
-			'reviewHelpNeeded: committeeAgendaItems(where: { committee: { conferenceId: { eq: $conferenceId } }, reviewHelpStatus: HELP_NEEDED }) { id }',
+			'reviewHelpNeeded: committeeAgendaItems(where: { committee: { conferenceId: { eq: $conferenceId } }, reviewHelpStatus: { eq: HELP_NEEDED } }) { id }',
 		count: (data) => idList.parse(data.reviewHelpNeeded).length
 	}
 ];

@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { client, type EmailkindEnum } from '#lib/api/rumbleClient/client';
+	import { client, type EmailKindEnum } from '#lib/api/rumbleClient/client';
 	import { fetchTeamAccess } from '#lib/api/teamAccess';
 	import { fetchChatCounts } from '#lib/api/chats';
 	import { fetchOpenEmails } from '#lib/api/openEmails';
@@ -30,7 +30,7 @@
 	} = $props();
 
 	/** Every kind the team sends, apart from those that go out where they happen */
-	const SENT_KINDS: EmailkindEnum[] = EMAIL_GROUPS.flatMap((group) => group.kinds).filter(
+	const SENT_KINDS: EmailKindEnum[] = EMAIL_GROUPS.flatMap((group) => group.kinds).filter(
 		(kind) => !isAlwaysSent(kind)
 	);
 
@@ -42,8 +42,8 @@
 
 	const papersWith = (status: 'SUBMITTED' | 'REVISED') =>
 		liveCount(
-			client.liveQuery.papersCount({
-				__args: { where: { conference: { id: { eq: conferenceId } }, status } }
+			client.subscribe.papersCount({
+				__args: { where: { conference: { id: { eq: conferenceId } }, status: { eq: status } } }
 			})
 		);
 
@@ -67,22 +67,22 @@
 			fetchChatCounts(conferenceId),
 			mayAskFor({ id: 'openDuplicates', access })
 				? liveCount(
-						client.liveQuery.possibleDuplicatesCount({
-							__args: { where: { ...duplicatesOfConference(conferenceId), status: 'OPEN' } }
+						client.subscribe.possibleDuplicatesCount({
+							__args: { where: { ...duplicatesOfConference(conferenceId), status: { eq: 'OPEN' } } }
 						})
 					)
 				: none,
 			mayAskFor({ id: 'schoolSuggestions', access })
 				? liveCount(
-						client.liveQuery.schoolSuggestionsCount({
+						client.subscribe.schoolSuggestionsCount({
 							__args: { where: { conferenceId: { eq: conferenceId }, dismissed: { eq: false } } }
 						})
 					)
 				: none,
 			mayAskFor({ id: 'draftAnnouncements', access })
 				? liveCount(
-						client.liveQuery.announcementsCount({
-							__args: { where: { conferenceId: { eq: conferenceId }, status: 'DRAFT' } }
+						client.subscribe.announcementsCount({
+							__args: { where: { conferenceId: { eq: conferenceId }, status: { eq: 'DRAFT' } } }
 						})
 					)
 				: none,
@@ -93,11 +93,11 @@
 			mayAskFor({ id: 'papersAwaitingReview', access }) ? papersWith('REVISED') : none,
 			mayAskFor({ id: 'reviewHelpNeeded', access })
 				? liveCount(
-						client.liveQuery.committeeAgendaItemsCount({
+						client.subscribe.committeeAgendaItemsCount({
 							__args: {
 								where: {
 									committee: { conferenceId: { eq: conferenceId } },
-									reviewHelpStatus: 'HELP_NEEDED'
+									reviewHelpStatus: { eq: 'HELP_NEEDED' }
 								}
 							}
 						})
@@ -105,7 +105,7 @@
 				: none,
 			mayAskFor({ id: 'waitingList', access })
 				? liveCount(
-						client.liveQuery.waitingListEntriesCount({
+						client.subscribe.waitingListEntriesCount({
 							__args: {
 								where: {
 									conferenceId: { eq: conferenceId },
@@ -118,19 +118,16 @@
 				: none,
 			mayAskFor({ id: 'failedEmails', access })
 				? liveCount(
-						client.liveQuery.emailLogsCount({
-							__args: { where: { conferenceId: { eq: conferenceId }, status: 'FAILED' } }
+						client.subscribe.emailLogsCount({
+							__args: { where: { conferenceId: { eq: conferenceId }, status: { eq: 'FAILED' } } }
 						})
 					)
 				: none,
 			// worked out on asking, like the mails
 			mayAskFor({ id: 'possiblyLostPost', access })
 				? client.query
-						.getConferenceStatistics({
-							__args: { conferenceId },
-							postalShipments: { possiblyLost: true }
-						})
-						.then((stats) => stats?.postalShipments?.possiblyLost ?? 0)
+						.getPostalShipmentStatistics({ __args: { conferenceId }, possiblyLost: true })
+						.then((shipments) => shipments?.possiblyLost ?? 0)
 				: 0
 		])
 	);

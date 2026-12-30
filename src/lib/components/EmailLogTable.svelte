@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type {
-		EmailkindEnum,
-		EmailstatusEnum,
-		EmailtriggerEnum
+		EmailKindEnum,
+		EmailStatusEnum,
+		EmailTriggerEnum
 	} from '#lib/api/rumbleClient/client';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { m } from '#lib/paraglide/messages';
@@ -14,15 +14,15 @@
 	interface Props {
 		entries: readonly {
 			id: string;
-			kind: EmailkindEnum;
-			status: EmailstatusEnum;
+			kind: EmailKindEnum;
+			status: EmailStatusEnum;
 			email?: string | null;
 			error?: string | null;
 			createdAt: Date;
 			sentAt?: Date | null;
 			/** Left out where the table is about one person anyway; none for a team invitation */
 			user?: { id: string; givenName: string; familyName: string } | null;
-			trigger?: EmailtriggerEnum;
+			trigger?: EmailTriggerEnum;
 			sentBy?: { givenName: string; familyName: string } | null;
 		}[];
 		empty: string;

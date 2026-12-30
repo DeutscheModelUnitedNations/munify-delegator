@@ -113,7 +113,7 @@ reviewed-paper notices link to; tour anchor `paperhub.team.reviewed-by-me`.
 ## Review Helpfulness Survey
 
 `paperhub/[paperId]/ReviewHelpfulnessSurvey.svelte` (props `reviewId`, `surveyState`) sits under
-each review with feedback in `PaperHistory` for the paper's authors (`Paperreview.helpfulnessFeedback`,
+each review with feedback in `PaperHistory` for the paper's authors (`PaperReview.helpfulnessFeedback`,
 `OPEN`/`RATED`; `NOT_ASKED` renders nothing). One click on five labelled buttons (1–5, `aria-label`
 "n von 5: label") rates it; then optional tag chips (`aria-pressed`) with Skip/Send; `RATED` shows
 only a thank-you, never the value. Its statistics: `team/stats/widgets/ReviewFeedbackStats.svelte`

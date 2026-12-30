@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
 vi.mock('#api/db/db', () => ({ db: {} }));
-vi.mock('#api/rumble', () => ({ abilityBuilder: {} }));
+vi.mock('#api/rumble', () => ({ abilities: {} }));
 const { assertCanCreatePaper, paperWriteRefusal } = await import('./paperPermissions');
 const { db } = await import('#api/db/db');
 

@@ -24,7 +24,7 @@
 
 	const [conference, surveys, answers] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				unlockPayments: true,
 				unlockPostals: true,
@@ -33,7 +33,7 @@
 				timezone: true
 			}),
 			surveyUserId
-				? client.liveQuery.surveyQuestions({
+				? client.subscribe.surveyQuestions({
 						__args: {
 							where: {
 								conferenceId: { eq: conferenceId },
@@ -48,7 +48,7 @@
 					})
 				: [],
 			surveyUserId
-				? client.liveQuery.surveyAnswers({
+				? client.subscribe.surveyAnswers({
 						__args: {
 							where: {
 								question: { conferenceId: { eq: conferenceId }, hidden: { eq: false } },

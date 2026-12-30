@@ -24,7 +24,7 @@ export async function fetchNewPaperContext({
 	typeParam: string | null;
 }) {
 	const [delegationMembers, conferenceAgendaItems] = await Promise.all([
-		client.liveQuery.delegationMembers({
+		client.subscribe.delegationMembers({
 			__args: {
 				where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
 			},
@@ -35,7 +35,7 @@ export async function fetchNewPaperContext({
 				assignedRole: { kind: true, name: true, nation: { alpha3Code: true } }
 			}
 		}),
-		client.liveQuery.committeeAgendaItems({
+		client.subscribe.committeeAgendaItems({
 			__args: { where: { committee: { conferenceId: { eq: conferenceId } } } },
 			id: true,
 			title: true,

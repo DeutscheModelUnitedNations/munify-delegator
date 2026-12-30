@@ -23,8 +23,11 @@ const accountFields = { givenName: true, familyName: true, globalNotes: true } a
 
 /** The selection that brings a person's confirmed linked accounts along. */
 export const confirmedLinkedAccounts = {
-	duplicatesAsUser: { __args: { where: { status: 'CONFIRMED' } }, candidate: accountFields },
-	duplicatesAsCandidate: { __args: { where: { status: 'CONFIRMED' } }, user: accountFields }
+	duplicatesAsUser: {
+		__args: { where: { status: { eq: 'CONFIRMED' } } },
+		candidate: accountFields
+	},
+	duplicatesAsCandidate: { __args: { where: { status: { eq: 'CONFIRMED' } } }, user: accountFields }
 } as const;
 
 /** The notes on the accounts confirmed to be the same person, with whose account carries them. */

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
-	import { client, type McpcalloutcomeEnum } from '#lib/api/rumbleClient/client';
+	import { client, type McpCallOutcomeEnum } from '#lib/api/rumbleClient/client';
 	import AiAuditRow from './AiAuditRow.svelte';
 	import { formatAuditTime } from './auditEntry';
 
@@ -14,7 +14,7 @@
 			id: string;
 			createdAt: Date;
 			tool: string;
-			outcome: McpcalloutcomeEnum;
+			outcome: McpCallOutcomeEnum;
 			message: string | null;
 			arguments: unknown;
 			conferenceId: string;
@@ -39,7 +39,7 @@
 			? new Map<string, { title: string; timezone: string }>()
 			: new Map(
 					(
-						await client.liveQuery.conferences({
+						await client.subscribe.conferences({
 							__args: { where: { id: { in: conferenceIds.split(',') } } },
 							title: true,
 							timezone: true

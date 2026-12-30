@@ -27,7 +27,7 @@
 
 	const [conference, committees, calendarDays, agendaItems, checkSessions, chaseLinks] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				state: true,
 				applicationDeadline: true,
@@ -42,21 +42,21 @@
 				assignmentReleased: true
 			}),
 			// The committees' own seats: non-state actors have seats before any committee does
-			client.liveQuery.committees({
+			client.subscribe.committees({
 				__args: { where: { conferenceId: { eq: conferenceId } } },
 				numOfSeatsPerDelegation: true,
 				roles: { id: true }
 			}),
-			client.liveQuery.calendarDays({
+			client.subscribe.calendarDays({
 				__args: { where: { conferenceId: { eq: conferenceId } } },
 				date: true
 			}),
-			client.liveQuery.committeeAgendaItems({
+			client.subscribe.committeeAgendaItems({
 				__args: { where: { committee: { conferenceId: { eq: conferenceId } } } },
 				discussionPoints: true
 			}),
-			client.liveQuery.attendanceSessions({
-				__args: { where: { conferenceId: { eq: conferenceId }, mode: 'CHECK' } },
+			client.subscribe.attendanceSessions({
+				__args: { where: { conferenceId: { eq: conferenceId }, mode: { eq: 'CHECK' } } },
 				startedAt: true
 			}),
 			fetchChaseLinks()
@@ -75,12 +75,12 @@
 	// Read only while a CHASE is linked: the working papers that would reach it
 	const papers = $derived(
 		chaseLink
-			? await client.liveQuery.papers({
+			? await client.subscribe.papers({
 					__args: {
 						where: {
-							type: 'WORKING_PAPER',
+							type: { eq: 'WORKING_PAPER' },
 							delegation: { conferenceId: { eq: conferenceId } },
-							versions: { status: 'ACCEPTED' }
+							versions: { status: { eq: 'ACCEPTED' } }
 						}
 					},
 					id: true,

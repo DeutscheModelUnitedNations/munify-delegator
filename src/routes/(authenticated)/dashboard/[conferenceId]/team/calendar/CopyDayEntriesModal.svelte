@@ -18,7 +18,7 @@
 	let { conferenceId, dayId, dayName, entryCount, onClose }: Props = $props();
 
 	const otherDays = $derived(
-		await client.liveQuery.calendarDays({
+		await client.subscribe.calendarDays({
 			__args: {
 				where: { conferenceId: { eq: conferenceId }, id: { ne: dayId } },
 				orderBy: { date: 'asc' }

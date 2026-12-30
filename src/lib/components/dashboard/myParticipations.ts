@@ -15,7 +15,7 @@ export async function fetchMyParticipations(userId: string) {
 	// checked against that table's read rules, and the user table's are costly to resolve.
 	const byUser = { participant: { userId: { eq: userId } } };
 	const [delegationMembers, singleParticipants, supervisors, teamMembers] = await Promise.all([
-		client.liveQuery.delegationMembers({
+		client.subscribe.delegationMembers({
 			__args: { where: byUser },
 			conference: { id: true },
 			isHeadDelegate: true,
@@ -30,17 +30,17 @@ export async function fetchMyParticipations(userId: string) {
 				}
 			}
 		}),
-		client.liveQuery.singleParticipants({
+		client.subscribe.singleParticipants({
 			__args: { where: byUser },
 			conference: { id: true },
 			applied: true,
 			assignedRole: { name: true, icon: true }
 		}),
-		client.liveQuery.conferenceSupervisors({
+		client.subscribe.conferenceSupervisors({
 			__args: { where: byUser },
 			conference: { id: true }
 		}),
-		client.liveQuery.teamMembers({
+		client.subscribe.teamMembers({
 			__args: { where: { userId: { eq: userId } } },
 			conferenceId: true,
 			role: true

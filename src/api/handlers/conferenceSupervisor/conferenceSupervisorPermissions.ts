@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	caredForVia,
@@ -9,7 +9,7 @@ import {
 	systemAdmin,
 	teamConference
 } from '#api/services/authHelper/rules';
-import { callerUserId } from '#api/services/authHelper/utils';
+import { callerUserId, allowed } from '#api/services/authHelper/utils';
 import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
 import {
 	fetchParticipationsAndTeamMembership,
@@ -27,7 +27,7 @@ const WITHOUT_CONNECTION_CODE = { connectionCode: false };
 export function registerConferenceSupervisorAbilities() {
 	// The linked CHASE mirrors it (`docs/plans/chase-link.md`): only these columns, and people only
 	// once the assignment is released.
-	abilityBuilder.conferenceSupervisor.allow('read').when(
+	abilities.conferenceSupervisor.allow('read').when(
 		linkedChase({
 			where: { conference: RELEASED_MIRRORED_CONFERENCE },
 			columns: { id: true, conferenceParticipantId: true }
@@ -35,16 +35,16 @@ export function registerConferenceSupervisorAbilities() {
 	);
 
 	// System admins read, update and delete every supervisor.
-	abilityBuilder.conferenceSupervisor.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.conferenceSupervisor.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Participant care (project management and participant care) reads, updates and deletes the
 	// supervisors of its conference (through the supervisor's part in it, which holds the conference).
-	abilityBuilder.conferenceSupervisor
+	abilities.conferenceSupervisor
 		.allow(['read', 'update', 'delete'])
 		.when(liveWhere((args) => caredForVia(args, 'participant')));
 
 	// Delegates and single participants read their own supervisors, without the connection code.
-	abilityBuilder.conferenceSupervisor.allow('read').when(
+	abilities.conferenceSupervisor.allow('read').when(
 		liveRule(({ ctx, facts }) =>
 			callerUserId(ctx)
 				? {
@@ -56,7 +56,7 @@ export function registerConferenceSupervisorAbilities() {
 	);
 
 	// Everyone reads, updates and deletes their own supervisor row.
-	abilityBuilder.conferenceSupervisor
+	abilities.conferenceSupervisor
 		.allow(['read', 'update', 'delete'])
 		.when(
 			liveWhere(({ ctx, facts }) =>
@@ -68,7 +68,7 @@ export function registerConferenceSupervisorAbilities() {
 
 	// Supervisors read the co-supervisors of their students, without the connection code: the group
 	// payment page splits a fee between them.
-	abilityBuilder.conferenceSupervisor.allow('read').when(
+	abilities.conferenceSupervisor.allow('read').when(
 		liveRule(({ ctx, facts }) =>
 			callerUserId(ctx)
 				? {
@@ -192,8 +192,7 @@ export async function assertCanRotateSupervisorConnectionCode({
 	id: string;
 }) {
 	const supervisor = await db.query.conferenceSupervisor.findFirst({
-		...(await ctx.abilities.conferenceSupervisor.filter('update')).merge({ where: { id } }).query
-			.single,
+		where: await allowed({ ctx, table: 'conferenceSupervisor', action: 'update', where: { id } }),
 		columns: { id: true }
 	});
 	if (!supervisor) {

@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
-	import type { UnassignedscanreasonEnum } from '#lib/api/rumbleClient/client';
+	import type { UnassignedScanReasonEnum } from '#lib/api/rumbleClient/client';
 	import ConfirmDeleteModal from '#lib/components/ConfirmDeleteModal.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import OpenedScan from '#lib/components/postal/OpenedScan.svelte';
@@ -18,7 +18,7 @@
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
 
 	const queue = $derived(
-		await client.liveQuery.myUnassignedScans({
+		await client.subscribe.myUnassignedScans({
 			total: true,
 			scans: {
 				createdAt: true,
@@ -35,7 +35,7 @@
 	);
 	const { total, scans } = $derived(queue);
 
-	const reasonText: Record<UnassignedscanreasonEnum, () => string> = {
+	const reasonText: Record<UnassignedScanReasonEnum, () => string> = {
 		noCode: () => m.unassignedScanReasonNoCode(),
 		otherCode: () => m.unassignedScanReasonOtherCode(),
 		notRegistered: () => m.unassignedScanReasonNotRegistered(),

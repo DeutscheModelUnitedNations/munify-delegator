@@ -2,8 +2,8 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { m } from '#lib/paraglide/messages';
 	import type {
-		AdministrativestatusEnum,
-		MediaconsentstatusEnum
+		AdministrativeStatusEnum,
+		MediaConsentStatusEnum
 	} from '#lib/api/rumbleClient/client';
 	import formatNames from '#lib/helpers/formatNames';
 	import StatusWidget from '#lib/components/ParticipantStatusWidget.svelte';
@@ -63,7 +63,7 @@
 		title={m.userAgreement()}
 		icon="ph-signature"
 		status={status?.termsAndConditions ?? 'PENDING'}
-		changeStatus={async (newStatus: AdministrativestatusEnum) =>
+		changeStatus={async (newStatus: AdministrativeStatusEnum) =>
 			await change({ termsAndConditions: newStatus })}
 	/>
 	{#if guardianNeeded}
@@ -71,7 +71,7 @@
 			title={m.guardianAgreement()}
 			icon="ph-shield-star"
 			status={status?.guardianConsent ?? 'PENDING'}
-			changeStatus={async (newStatus: AdministrativestatusEnum) =>
+			changeStatus={async (newStatus: AdministrativeStatusEnum) =>
 				await change({ guardianConsent: newStatus })}
 		/>
 	{:else}
@@ -81,13 +81,13 @@
 		title={m.mediaAgreement()}
 		icon="ph-camera"
 		status={status?.mediaConsent ?? 'PENDING'}
-		changeStatus={async (newStatus: AdministrativestatusEnum) =>
+		changeStatus={async (newStatus: AdministrativeStatusEnum) =>
 			await change({ mediaConsent: newStatus })}
 	/>
 	<ParticipantStatusMediaWidget
 		title={m.mediaConsentStatus()}
 		status={status?.mediaConsentStatus ?? 'NOT_SET'}
-		changeStatus={async (newStatus: MediaconsentstatusEnum) =>
+		changeStatus={async (newStatus: MediaConsentStatusEnum) =>
 			await change({ mediaConsentStatus: newStatus })}
 		hotkeys={{ NOT_ALLOWED: 'alt+1', PARTIALLY_ALLOWED: 'alt+2', ALLOWED_ALL: 'alt+3' }}
 	/>

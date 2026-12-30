@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperStatusEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { getPaperStatusIcon } from '#lib/utils/enumIcons';
 	import NoReviewPanel from './NoReviewPanel.svelte';
@@ -12,8 +12,8 @@
 	 * (reason, the paper that counts instead) while the two shrink. Picking one of them goes back.
 	 */
 	interface Props {
-		transitions: { value: PaperstatusEnum; label: string }[];
-		selected: PaperstatusEnum;
+		transitions: { value: PaperStatusEnum; label: string }[];
+		selected: PaperStatusEnum;
 		noReview: EditorNoReview;
 		/** The delegation's other papers, one of which a duplicate names. */
 		duplicateCandidates: DuplicateCandidate[];
@@ -30,7 +30,7 @@
 
 	const noReviewOpen = $derived(selected === 'NOT_REVIEWED');
 
-	function buttonClass(value: PaperstatusEnum) {
+	function buttonClass(value: PaperStatusEnum) {
 		const size = noReviewOpen ? 'btn-sm' : '';
 		if (selected !== value) return `btn-outline ${size}`;
 		return `${value === 'CHANGES_REQUESTED' ? 'btn-warning' : 'btn-success'} ${size}`;

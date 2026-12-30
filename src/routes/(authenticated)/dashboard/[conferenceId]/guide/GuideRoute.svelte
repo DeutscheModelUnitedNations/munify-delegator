@@ -16,7 +16,7 @@
 	const search = queryParameters({ entry: true });
 
 	const conference = $derived(
-		await client.liveQuery.conference({ __args: { id: conferenceId }, title: true })
+		await client.subscribe.conference({ __args: { id: conferenceId }, title: true })
 	);
 
 	const hrefOf = ({ pageId: id, key }: { pageId: string; key?: string }) =>

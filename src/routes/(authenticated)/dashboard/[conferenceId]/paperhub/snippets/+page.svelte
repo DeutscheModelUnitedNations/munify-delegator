@@ -46,7 +46,7 @@
 	} from '#lib/components/paper/editor/contentValidation';
 
 	const snippets = $derived(
-		await client.liveQuery.myReviewerSnippets({
+		await client.subscribe.myReviewerSnippets({
 			id: true,
 			name: true,
 			content: true,

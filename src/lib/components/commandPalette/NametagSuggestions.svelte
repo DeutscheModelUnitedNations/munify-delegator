@@ -18,7 +18,7 @@
 
 	/** Who just scanned the QR code at participant care's counter, the latest first, live. */
 	const live = $derived(
-		await client.liveQuery.nametagOpenings({
+		await client.subscribe.nametagOpenings({
 			__args: {
 				where: { conferenceParticipant: { conferenceId: { eq: conferenceId } } },
 				orderBy: { openedAt: 'desc' },

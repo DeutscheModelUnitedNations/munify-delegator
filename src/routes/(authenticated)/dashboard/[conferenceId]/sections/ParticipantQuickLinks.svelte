@@ -66,7 +66,7 @@
 		{/if}
 	{:else if delegationMember}
 		{#if delegationId}
-			{@const delegation = await client.liveQuery.delegation({
+			{@const delegation = await client.subscribe.delegation({
 				__args: { id: delegationId },
 				members: { assignedCommittee: { id: true } }
 			})}
@@ -84,7 +84,7 @@
 			/>
 		{/if}
 	{:else if supervisorId}
-		{@const supervisor = await client.liveQuery.conferenceSupervisor({
+		{@const supervisor = await client.subscribe.conferenceSupervisor({
 			__args: { id: supervisorId },
 			plansOwnAttendenceAtConference: true,
 			supervisedDelegationMembers: { delegation: { assignedRole: { id: true } } },

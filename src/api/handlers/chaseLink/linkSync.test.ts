@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createPubSub } from 'graphql-yoga';
 import type { GraphQLError } from 'graphql';
 
 const config = vi.hoisted(() => ({ current: undefined as { remoteUrl: string } | undefined }));
-vi.mock('#api/rumble', () => ({
-	instanceSignals: createPubSub<{ linkSyncRequested: [request: { at: string }] }>()
-}));
+vi.mock('#api/instanceSignals', async () => {
+	const { createSignals } = await import('#api/signals');
+	return {
+		instanceSignals: createSignals<{ linkSyncRequested: { at: string } }>({ channel: 'test' })
+	};
+});
 vi.mock('./linkAuth', () => ({
 	LINK_TOKEN_HEADER: 'x-munify-link-token',
 	linkConfig: () => config.current,
@@ -13,7 +15,7 @@ vi.mock('./linkAuth', () => ({
 }));
 
 const { followSyncRequests, requestLinkSync, requestRemoteLinkSync } = await import('./linkSync');
-const { instanceSignals } = await import('#api/rumble');
+const { instanceSignals } = await import('#api/instanceSignals');
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 

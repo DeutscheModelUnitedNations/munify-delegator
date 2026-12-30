@@ -1,5 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { yoga } from '#api/yoga';
+import { print } from 'graphql';
+import { apiContext, r } from '#api/rumble';
 import { SCHEDULE, scheduleOfResult } from './feedScheduleQuery';
 
 /**
@@ -17,13 +18,10 @@ export async function feedSchedule({
 	conferenceId: string;
 	userId: string;
 }) {
-	const envelop = yoga.getEnveloped(event);
-	const result = await envelop.execute({
-		schema: envelop.schema,
-		document: SCHEDULE,
-		variableValues: { conferenceId, userId },
-		contextValue: await envelop.contextFactory()
-	});
-	if (Symbol.asyncIterator in result) throw new Error('Incremental delivery is not supported');
-	return scheduleOfResult(result);
+	return scheduleOfResult(
+		await r.execute(
+			{ query: print(SCHEDULE), variables: { conferenceId, userId } },
+			apiContext(event)
+		)
+	);
 }

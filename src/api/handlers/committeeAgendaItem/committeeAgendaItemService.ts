@@ -1,5 +1,5 @@
 import { db, schema } from '#api/db/db';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { whereRows } from '#api/db/whereRows';
 import { committeeAgendaItemPubsub, paperPubsub } from '#api/pubsub';
 

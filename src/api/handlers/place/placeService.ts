@@ -1,5 +1,5 @@
 import { db, schema } from '#api/db/db';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { whereRows } from '#api/db/whereRows';
 import { calendarEntryPubsub, placePubsub } from '#api/pubsub';
 import { ensureUploadComplete } from '#api/handlers/storedFile/storedFileService';

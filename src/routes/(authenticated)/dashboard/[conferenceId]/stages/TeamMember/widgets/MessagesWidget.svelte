@@ -35,7 +35,7 @@
 			fetchAllLive({
 				count: () => client.query.chatsCount({ __args: { where } }),
 				page: (page) =>
-					client.liveQuery.chats({
+					client.subscribe.chats({
 						__args: { where, orderBy: { id: 'asc' }, ...page },
 						kind: true,
 						inbox: true,
@@ -49,9 +49,9 @@
 					})
 			}),
 			caresForParticipants
-				? client.liveQuery.chatReports({
+				? client.subscribe.chatReports({
 						__args: {
-							where: { conferenceId: { eq: conferenceId }, status: 'OPEN' },
+							where: { conferenceId: { eq: conferenceId }, status: { eq: 'OPEN' } },
 							orderBy: { createdAt: 'asc' }
 						},
 						createdAt: true

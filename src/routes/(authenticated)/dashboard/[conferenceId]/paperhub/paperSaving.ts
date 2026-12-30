@@ -1,7 +1,7 @@
 import { toast } from 'svelte-sonner';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
-import { client, type PapertypeEnum } from '#lib/api/rumbleClient/client';
+import { client, type PaperTypeEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import { apiErrorMessageOf } from '#lib/api/errorCodes';
 import { markErrorShown } from '#lib/utils/toast';
@@ -35,7 +35,7 @@ export interface NewPaper {
 	conferenceId: string;
 	/** Missing when the author's delegation could not be found; the save is refused then. */
 	delegationId: string | undefined;
-	type: PapertypeEnum;
+	type: PaperTypeEnum;
 	content: unknown;
 	agendaItemId: string | undefined;
 }

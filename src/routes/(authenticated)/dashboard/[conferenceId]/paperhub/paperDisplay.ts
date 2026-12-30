@@ -1,6 +1,6 @@
 import { errorToastMessage } from '#lib/utils/toast';
 import { get } from 'svelte/store';
-import type { PapertypeEnum } from '#lib/api/rumbleClient/client';
+import type { PaperTypeEnum } from '#lib/api/rumbleClient/client';
 import {
 	validateResolution,
 	createEmptyResolution,
@@ -26,7 +26,7 @@ export interface PaperDelegationRole {
  */
 export interface PaperIdentity {
 	id: string;
-	type: PapertypeEnum;
+	type: PaperTypeEnum;
 	agendaItem: {
 		title: string;
 		committee: { abbreviation: string; name: string; resolutionHeadline?: string | null };
@@ -159,7 +159,7 @@ export function loadPaperIntoEditor({
 }
 
 /** The editor content of the paper currently loaded, from the store matching its type. */
-export function currentEditorContent(type: PapertypeEnum) {
+export function currentEditorContent(type: PaperTypeEnum) {
 	return type === 'WORKING_PAPER' ? resolutionStore.snapshot : get(editorContentStore);
 }
 

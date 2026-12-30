@@ -1,4 +1,4 @@
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { abilities, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	GUIDE_ROLES,
@@ -13,13 +13,13 @@ import { liveWhere } from '#api/services/authHelper/callerFacts';
  * lead). Participants read what it shows through `myGuide`, never the table.
  */
 export function registerGuideOutlineAbilities() {
-	abilityBuilder.guideOutline.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.guideOutline
+	abilities.guideOutline.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.guideOutline
 		.allow(['read', 'update'])
 		.when(liveWhere((args) => isTeamMemberOfConference({ ...args, roles: GUIDE_ROLES })));
 
-	abilityBuilder.guideOutlineVersion.allow('read').when(systemAdmin);
-	abilityBuilder.guideOutlineVersion.allow('read').when(
+	abilities.guideOutlineVersion.allow('read').when(systemAdmin);
+	abilities.guideOutlineVersion.allow('read').when(
 		liveWhere((args) =>
 			hop(isTeamMemberOfConference({ ...args, roles: GUIDE_ROLES }), (guideOutline) => ({
 				guideOutline

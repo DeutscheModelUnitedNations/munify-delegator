@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { waitingListEntryPubsub } from '#api/pubsub';
 import { resolveSchoolChoice, type SchoolChoice } from '#api/handlers/school/schoolService';
 

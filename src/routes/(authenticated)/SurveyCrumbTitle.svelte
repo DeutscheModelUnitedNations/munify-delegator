@@ -6,7 +6,7 @@
 
 	// Primitive in, own query out: the crumb is the only thing that waits for the title.
 	const survey = $derived(
-		await client.liveQuery.surveyQuestion({ __args: { id: surveyId }, title: true })
+		await client.subscribe.surveyQuestion({ __args: { id: surveyId }, title: true })
 	);
 </script>
 

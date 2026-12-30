@@ -1,7 +1,7 @@
 <script lang="ts">
 	import HeadDelegateMark from './HeadDelegateMark.svelte';
 	import { m } from '#lib/paraglide/messages';
-	import type { AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
+	import type { AdministrativeStatusEnum } from '#lib/api/rumbleClient/client';
 	import type { Snippet } from 'svelte';
 	import {
 		participantFacingStatus,
@@ -14,8 +14,8 @@
 		email?: string;
 		headDelegate?: boolean;
 		committee?: string;
-		postalSatus?: AdministrativestatusEnum;
-		paymentStatus?: AdministrativestatusEnum;
+		postalSatus?: AdministrativeStatusEnum;
+		paymentStatus?: AdministrativeStatusEnum;
 		downloadPostalDocuments?: () => Promise<void>;
 		withPostalStatus?: boolean;
 		withPaymentStatus?: boolean;

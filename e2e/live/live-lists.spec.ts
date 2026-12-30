@@ -15,9 +15,7 @@ async function graphql(page: Page, query: string) {
 	return (await res.json()) as { data?: Record<string, unknown> };
 }
 
-// A live list has to follow rows that somebody else creates and deletes. The query and the
-// subscription of a live query are separate fields to graphcache, so this only works because
-// `liveQueryUpdates` ($lib/api/cacheUpdates.ts) writes each subscription result onto the query.
+// A live list has to follow rows that somebody else creates and deletes.
 test('a live list shows rows created and deleted elsewhere', async ({ page }) => {
 	test.setTimeout(90_000);
 	await loginAs(page, fixedTestUser(E2E_SEAT_PM_ID), {
@@ -107,5 +105,43 @@ test('the team members table shows someone added and removed elsewhere', async (
 		await expect(row).toHaveCount(0, { timeout: 15_000 });
 	} finally {
 		await remove();
+	}
+});
+
+// Counts have a subscription of the app's own (`implementCount`): what waits on the overview follows
+// a draft somebody else writes and takes away again.
+test('the overview counts drafts written and deleted elsewhere', async ({ page }) => {
+	test.setTimeout(90_000);
+	await loginAs(page, fixedTestUser(E2E_SEAT_PM_ID), {
+		startUrl: `/dashboard/${E2E_SEAT_CONFERENCE_ID}`
+	});
+	const tile = page.getByRole('link', { name: /Ankündigungen im Entwurf/ });
+	await expect(page.locator('#main-content')).toBeVisible({ timeout: 20_000 });
+
+	const idOf = (value: unknown) =>
+		typeof value === 'object' && value && 'id' in value ? String(value.id) : '';
+	const drafts: string[] = [];
+	const deleteDrafts = async () => {
+		for (const id of drafts.splice(0)) {
+			await graphql(page, `mutation { deleteAnnouncement(id: "${id}") }`);
+		}
+	};
+
+	try {
+		// a change made before the count is subscribed to is lost, so write until the page shows one
+		await expect(async () => {
+			await deleteDrafts();
+			const created = await graphql(
+				page,
+				`mutation { createAnnouncement(conferenceId: "${E2E_SEAT_CONFERENCE_ID}", title: "Live", body: "Live", audiences: [{ kind: EVERYONE }]) { id } }`
+			);
+			drafts.push(idOf(created.data?.createAnnouncement));
+			await expect(tile).toBeVisible({ timeout: 3_000 });
+		}).toPass({ timeout: 30_000 });
+
+		await deleteDrafts();
+		await expect(tile).toHaveCount(0, { timeout: 15_000 });
+	} finally {
+		await deleteDrafts();
 	}
 });

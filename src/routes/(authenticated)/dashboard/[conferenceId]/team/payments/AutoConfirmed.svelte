@@ -17,16 +17,16 @@
 	let { conferenceId, currency }: Props = $props();
 
 	const where = $derived({
-		result: 'RECEIVED' as const,
+		result: { eq: 'RECEIVED' as const },
 		paymentTransaction: { conference: { id: { eq: conferenceId } } }
 	});
 </script>
 
 <PagedList
 	pageSize={25}
-	count={() => client.liveQuery.bankTransfersCount({ __args: { where } })}
+	count={() => client.subscribe.bankTransfersCount({ __args: { where } })}
 	page={(page) =>
-		client.liveQuery.bankTransfers({
+		client.subscribe.bankTransfers({
 			__args: { where, orderBy: { bookedAt: 'desc', id: 'desc' }, ...page },
 			externalId: true,
 			amount: true,

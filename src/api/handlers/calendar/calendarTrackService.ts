@@ -1,5 +1,5 @@
 import { db, type Transaction, schema } from '#api/db/db';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { whereRows } from '#api/db/whereRows';
 import { replaceLinks } from '#api/db/replaceLinks';
 import { calendarDayPubsub, calendarEntryPubsub, calendarTrackPubsub } from '#api/pubsub';

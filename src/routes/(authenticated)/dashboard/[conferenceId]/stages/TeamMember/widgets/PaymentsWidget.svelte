@@ -33,7 +33,7 @@
 				}
 			}),
 			fetchPaymentsInReview(conferenceId),
-			client.liveQuery.bankTransfers({
+			client.subscribe.bankTransfers({
 				__args: {
 					where: { paymentTransaction: { conference: { id: { eq: conferenceId } } } },
 					orderBy: { createdAt: 'desc' },

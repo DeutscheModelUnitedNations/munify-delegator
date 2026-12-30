@@ -22,7 +22,7 @@
 
 	const [conference, teamAccess, canSeePaperHub] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				state: true,
 				linkToTeamWiki: true,

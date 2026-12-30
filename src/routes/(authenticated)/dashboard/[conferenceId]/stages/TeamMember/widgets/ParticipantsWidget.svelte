@@ -23,7 +23,7 @@
 
 	const [conference, stats] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				state: true,
 				totalSeats: true,

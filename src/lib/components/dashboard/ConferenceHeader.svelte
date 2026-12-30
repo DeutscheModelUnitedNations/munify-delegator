@@ -1,12 +1,12 @@
 <script lang="ts">
-	import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+	import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 	import { formatDateRange, getStateColor, translateState } from './conferenceHeader';
 	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
 		title: string;
 		longTitle?: string | null;
-		state: ConferencestateEnum;
+		state: ConferenceStateEnum;
 		startDate?: Date | null;
 		endDate?: Date | null;
 		emblemUrl?: string | null;

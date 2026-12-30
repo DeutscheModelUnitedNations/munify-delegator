@@ -1,4 +1,4 @@
-import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 import type { WaitingListStatus } from '#lib/helpers/waitingListStatus';
 import { m } from '#lib/paraglide/messages';
 
@@ -13,7 +13,7 @@ export const getRegistrationStatus = ({
 	conferenceState,
 	applicationDeadline
 }: {
-	conferenceState: ConferencestateEnum;
+	conferenceState: ConferenceStateEnum;
 	applicationDeadline: Date;
 }): RegistrationStatus => {
 	if (conferenceState === 'PRE') {

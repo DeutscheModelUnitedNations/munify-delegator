@@ -22,7 +22,7 @@
 	 */
 
 	const conferences = $derived(
-		await client.liveQuery.myNotificationSettings({
+		await client.subscribe.myNotificationSettings({
 			conferenceId: true,
 			conferenceTitle: true,
 			slackWorkspaceName: true,

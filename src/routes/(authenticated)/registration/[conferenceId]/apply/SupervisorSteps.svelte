@@ -28,7 +28,8 @@
 			userId: true,
 			ageIssue: true,
 			invalidFields: true,
-			user: { givenName: true, familyName: true }
+			givenName: true,
+			familyName: true
 		})
 	);
 

@@ -1,4 +1,4 @@
-import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
+import type { PaperStatusEnum, PaperTypeEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import { getLocale } from '#lib/paraglide/runtime';
 import { translatePaperStatus, translatePaperType } from '#lib/utils/enumTranslations';
@@ -11,8 +11,8 @@ export interface DuplicateCandidate {
 
 interface DelegationPaper {
 	id: string;
-	type: PapertypeEnum;
-	status: PaperstatusEnum;
+	type: PaperTypeEnum;
+	status: PaperStatusEnum;
 	agendaItem: { title: string } | null;
 	firstSubmittedAt: Date | string | null;
 	versions: { version: number }[];

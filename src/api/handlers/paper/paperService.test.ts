@@ -18,7 +18,6 @@ import {
 	announcePaperRemoved,
 	authorStatusSchema,
 	editorDocumentSchema,
-	groupPapersByCommittee,
 	handsVersionIn,
 	newPaperRows,
 	pickNextPaper,
@@ -260,77 +259,6 @@ describe('reviewStatsFrom', () => {
 			followUpReviews: 0,
 			totalReviews: 0
 		});
-	});
-});
-
-describe('groupPapersByCommittee', () => {
-	const stamps = { createdAt: now, updatedAt: now };
-	const committee = (id: string): typeof schema.committee.$inferSelect => ({
-		id,
-		...stamps,
-		name: id,
-		abbreviation: id,
-		conferenceId: 'c',
-		numOfSeatsPerDelegation: 1,
-		resolutionHeadline: null,
-		regionalBaseline: 'UN_MEMBERS',
-		regionalBaselineTargets: []
-	});
-	const agendaItem = (id: string, of: typeof schema.committee.$inferSelect | null) => ({
-		id,
-		...stamps,
-		title: id,
-		teaserText: null,
-		committeeId: of?.id ?? 'gone',
-		reviewHelpStatus: 'UNSPECIFIED' as const,
-		discussionPoints: [],
-		committee: of
-	});
-	const paper = (id: string, item: ReturnType<typeof agendaItem> | null) => ({
-		id,
-		...stamps,
-		authorParticipantId: 'author',
-		delegationId: 'del',
-		status: 'SUBMITTED' as const,
-		agendaItemId: item?.id ?? null,
-		type: 'POSITION_PAPER' as const,
-		firstSubmittedAt: null,
-		agendaItem: item
-	});
-
-	test('nests papers by committee, then agenda item, in the order they come', () => {
-		const ga = committee('GA');
-		const sc = committee('SC');
-		const climate = agendaItem('climate', ga);
-		const water = agendaItem('water', ga);
-		const peace = agendaItem('peace', sc);
-		const groups = groupPapersByCommittee([
-			paper('p1', climate),
-			paper('p2', peace),
-			paper('p3', water),
-			paper('p4', climate)
-		]);
-		expect(
-			groups.map((group) => [
-				group.committee.id,
-				group.agendaItems.map((item) => [item.agendaItem.id, item.papers.map((p) => p.id)])
-			])
-		).toEqual([
-			[
-				'GA',
-				[
-					['climate', ['p1', 'p4']],
-					['water', ['p3']]
-				]
-			],
-			['SC', [['peace', ['p2']]]]
-		]);
-	});
-
-	test('skips papers without an agenda item or whose agenda item has no committee', () => {
-		expect(
-			groupPapersByCommittee([paper('intro', null), paper('orphan', agendaItem('x', null))])
-		).toEqual([]);
 	});
 });
 

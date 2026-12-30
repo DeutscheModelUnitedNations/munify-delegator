@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { participantFacingStatus } from '#lib/helpers/administrativeStatus';
-	import { client, type AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
+	import { client, type AdministrativeStatusEnum } from '#lib/api/rumbleClient/client';
 	import getSimplifiedPostalStatus from '#lib/helpers/getSimplifiedPostalStatus';
 	import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 
@@ -14,7 +14,7 @@
 
 	const [supervisor, conference] = $derived(
 		await Promise.all([
-			client.liveQuery.conferenceSupervisor({
+			client.subscribe.conferenceSupervisor({
 				__args: { id: supervisorId },
 				supervisedDelegationMembers: {
 					id: true,
@@ -35,7 +35,7 @@
 					}
 				}
 			}),
-			client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true })
+			client.subscribe.conference({ __args: { id: conferenceId }, startConference: true })
 		])
 	);
 	const conferenceStartDate = $derived(conference.startConference);
@@ -54,7 +54,7 @@
 
 	/** How many students' payment or postal status is done, pending, or has a problem. */
 	const countStatuses = (
-		statusOf: (member: (typeof members)[number]) => AdministrativestatusEnum
+		statusOf: (member: (typeof members)[number]) => AdministrativeStatusEnum
 	) => {
 		const counts = { DONE: 0, PENDING: 0, PROBLEM: 0 };
 		// supervisors see the team's review flags as still open

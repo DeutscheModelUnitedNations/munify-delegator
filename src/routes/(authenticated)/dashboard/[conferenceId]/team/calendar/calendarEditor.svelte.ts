@@ -2,7 +2,7 @@ import { errorToastMessage } from '#lib/utils/toast';
 import { formatClockMinutes } from '#lib/helpers/formatClock';
 import { SvelteMap } from 'svelte/reactivity';
 import { toast } from 'svelte-sonner';
-import { client, type CalendarentrycolorEnum } from '#lib/api/rumbleClient/client';
+import { client, type CalendarEntryColorEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import {
 	assignLanes,
@@ -39,7 +39,7 @@ interface EditorDayEntry {
 	startTime: Date;
 	endTime: Date;
 	icon: string | null;
-	color: CalendarentrycolorEnum;
+	color: CalendarEntryColorEnum;
 	room: string | null;
 	tracks: { id: string }[];
 	place: { name: string } | null;
@@ -51,7 +51,7 @@ interface EditorDayEntry {
 interface EditorEntry extends Placed {
 	name: string;
 	icon: string | null;
-	color: CalendarentrycolorEnum;
+	color: CalendarEntryColorEnum;
 	room: string | null;
 	placeName: string | null;
 	surveyOptionTitles: string[];
@@ -125,7 +125,7 @@ export function toEditorDay(day: {
 		startTime: Date | string;
 		endTime: Date | string;
 		icon?: string | null;
-		color: CalendarentrycolorEnum;
+		color: CalendarEntryColorEnum;
 		room?: string | null;
 		tracks: { id: string }[];
 		place?: { name: string } | null;

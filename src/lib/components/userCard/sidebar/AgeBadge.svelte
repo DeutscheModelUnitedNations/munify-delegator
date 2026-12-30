@@ -13,8 +13,8 @@
 
 	const [user, conference] = $derived(
 		await Promise.all([
-			client.liveQuery.user({ __args: { id: userId }, birthday: true }),
-			client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true })
+			client.subscribe.user({ __args: { id: userId }, birthday: true }),
+			client.subscribe.conference({ __args: { id: conferenceId }, startConference: true })
 		])
 	);
 	const age = $derived(

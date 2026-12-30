@@ -14,7 +14,7 @@ export function fetchMyOpenPayments({
 	conferenceId: string;
 	userId: string;
 }) {
-	return client.liveQuery.paymentTransactions({
+	return client.subscribe.paymentTransactions({
 		__args: {
 			where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } }, ...open },
 			orderBy: { createdAt: 'desc' },
@@ -35,7 +35,7 @@ export function fetchPaymentsCoveringMe({
 	conferenceId: string;
 	userId: string;
 }) {
-	return client.liveQuery.paymentTransactions({
+	return client.subscribe.paymentTransactions({
 		__args: {
 			where: {
 				conference: { id: { eq: conferenceId } },

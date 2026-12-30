@@ -17,7 +17,7 @@
 	let { userId, exportId, onDone }: Props = $props();
 
 	const exports = $derived(
-		await client.liveQuery.personalDataExports({ __args: { userId }, status: true })
+		await client.subscribe.personalDataExports({ __args: { userId }, status: true })
 	);
 	const status = $derived(exports.find((item) => item.id === exportId)?.status);
 

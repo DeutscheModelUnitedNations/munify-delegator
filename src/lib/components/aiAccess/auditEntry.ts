@@ -1,8 +1,8 @@
 import { m } from '#lib/paraglide/messages';
-import type { McpcalloutcomeEnum } from '#lib/api/rumbleClient/client';
+import type { McpCallOutcomeEnum } from '#lib/api/rumbleClient/client';
 
 /** How the AI access log shows how a call ended. */
-export function auditOutcomeBadge(outcome: McpcalloutcomeEnum) {
+export function auditOutcomeBadge(outcome: McpCallOutcomeEnum) {
 	switch (outcome) {
 		case 'OK':
 			return { class: 'badge-success', label: () => m.aiAccessOutcomeOk() };

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { E2E_FEATURES_CONFERENCE_ID, E2E_FEATURES_PM_ID } from '../seed/featureRequirements';
+import { codeOf } from '../support/errors';
 
 // A feature switch needs what it works with: payments the fee and the bank account, and so on
 // (`#lib/helpers/conferenceFeatures`). The settings cards keep such a switch off, and the API
@@ -8,7 +9,7 @@ import { E2E_FEATURES_CONFERENCE_ID, E2E_FEATURES_PM_ID } from '../seed/featureR
 
 type Result = {
 	data?: { updateConference?: { unlockPayments: boolean } | null } | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function update(page: Page, args: Record<string, unknown>): Promise<Result> {
@@ -66,7 +67,7 @@ test('the API refuses payments without bank details, and taking the IBAN away wh
 	page
 }) => {
 	const refused = await update(page, { on: true });
-	expect(refused.errors?.[0]?.extensions?.code, JSON.stringify(refused)).toBe('CONFLICT');
+	expect(codeOf(refused), JSON.stringify(refused)).toBe('CONFLICT');
 	expect(refused.errors?.[0]?.message).toMatch(/IBAN/);
 
 	const together = await update(page, { on: true, ...bankDetails });
@@ -74,7 +75,7 @@ test('the API refuses payments without bank details, and taking the IBAN away wh
 	expect(together.data?.updateConference?.unlockPayments).toBe(true);
 
 	const cleared = await update(page, { iban: null });
-	expect(cleared.errors?.[0]?.extensions?.code, JSON.stringify(cleared)).toBe('CONFLICT');
+	expect(codeOf(cleared), JSON.stringify(cleared)).toBe('CONFLICT');
 
 	// Off always passes, and with it the IBAN may go
 	const off = await update(page, { on: false, iban: null });

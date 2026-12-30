@@ -15,14 +15,17 @@ const conf = {
 // masks make statements that postgres costs far above `jit_above_cost`, so it compiled each one to
 // machine code before running it: a delegation's card took 6.7 s, of which 6.3 s was compiling and
 // 0.4 s running. None of these statements runs long enough to win that back.
-export const db = building ? drizzle.mock(conf) : connect();
+//
+// The build loads the API too. It has no database, and nothing in it asks one: a pool connects with
+// its first query (rumble takes no `drizzle.mock`).
+export const db = connect();
 
 function connect() {
 	const connected = drizzle({
 		// More than a handful: under load every request waits for a free connection, and the
 		// ability-filtered statements hold one for a while.
 		connection: {
-			connectionString: DATABASE_URL,
+			connectionString: building ? undefined : DATABASE_URL,
 			options: '-c jit=off',
 			max: DATABASE_POOL_SIZE
 		},

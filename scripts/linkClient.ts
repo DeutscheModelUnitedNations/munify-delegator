@@ -24,7 +24,8 @@ await generateFromSchema({
 	// unused: `chaseRemote.ts` builds a client per link from the generated schema and types
 	apiUrl: 'http://chase.invalid/api/graphql',
 	removeExisting: true,
-	autoIncludeIdField: true
+	autoIncludeIdField: true,
+	minifySchema: true
 });
 
 console.log(`Generated the CHASE client from ${source}`);

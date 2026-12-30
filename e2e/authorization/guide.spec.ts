@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { E2E_GUIDE, E2E_GUIDE_TEXT } from '../seed/guide';
+import { codeOf } from '../support/errors';
 
 // The preparation guide (src/api/handlers/guidePage/, guideOutline/, docs/plans/guide.md): pages
 // are written by `editGuide` (project management, content lead) of a conference they reach, shared
@@ -9,7 +10,7 @@ import { E2E_GUIDE, E2E_GUIDE_TEXT } from '../seed/guide';
 
 type GraphQLResult = {
 	data?: Record<string, unknown> | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
@@ -19,8 +20,6 @@ async function gql(page: Page, query: string, variables: Record<string, unknown>
 	});
 	return (await res.json()) as GraphQLResult;
 }
-
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 async function signedIn(browser: import('@playwright/test').Browser, id: string) {
 	const page = await (await browser.newContext()).newPage();

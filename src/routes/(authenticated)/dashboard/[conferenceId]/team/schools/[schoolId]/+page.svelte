@@ -19,7 +19,7 @@
 	const schoolId = untrack(() => params.schoolId);
 
 	const school = $derived(
-		await client.liveQuery.school({ __args: { id: schoolId }, name: true, city: true })
+		await client.subscribe.school({ __args: { id: schoolId }, name: true, city: true })
 	);
 
 	let confirmingDelete = $state(false);

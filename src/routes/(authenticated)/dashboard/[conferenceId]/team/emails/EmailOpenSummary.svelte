@@ -4,13 +4,13 @@
 	the button that skips all of them.
 -->
 <script lang="ts">
-	import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
+	import type { EmailKindEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { emailKindTexts } from '#lib/helpers/emailKindTexts';
 
 	interface Props {
-		owed: EmailkindEnum[];
-		openOf: (kind: EmailkindEnum) => number;
+		owed: EmailKindEnum[];
+		openOf: (kind: EmailKindEnum) => number;
 		disabled: boolean;
 		onskipall: () => void;
 	}

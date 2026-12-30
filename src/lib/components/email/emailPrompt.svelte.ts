@@ -1,4 +1,4 @@
-import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
+import type { EmailKindEnum } from '#lib/api/rumbleClient/client';
 import { fetchOpenEmails, type OpenEmails } from '#lib/api/openEmails';
 
 /**
@@ -18,7 +18,7 @@ export function createEmailPrompt() {
 			kinds
 		}: {
 			conferenceId: string;
-			kinds: readonly EmailkindEnum[];
+			kinds: readonly EmailKindEnum[];
 		}) {
 			const open = await fetchOpenEmails({ conferenceId, kinds });
 			if (open.length > 0) offered = { conferenceId, open };

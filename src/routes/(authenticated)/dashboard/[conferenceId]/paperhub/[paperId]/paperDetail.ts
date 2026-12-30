@@ -6,7 +6,7 @@ import { client } from '#lib/api/rumbleClient/client';
  * fetched by `PaperHistory`, which is the only place that shows it.
  */
 export function fetchPaperDetail(paperId: string) {
-	return client.liveQuery.paper({
+	return client.subscribe.paper({
 		__args: { id: paperId },
 		id: true,
 		type: true,

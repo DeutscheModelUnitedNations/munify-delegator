@@ -5,7 +5,7 @@ const committeeAgendaItems = vi.fn();
 const fetchWritablePaperTypes = vi.fn();
 
 vi.mock('#lib/api/rumbleClient/client', () => ({
-	client: { liveQuery: { delegationMembers, committeeAgendaItems } }
+	client: { subscribe: { delegationMembers, committeeAgendaItems } }
 }));
 vi.mock('../writablePaperTypes', () => ({ fetchWritablePaperTypes }));
 vi.mock('../paperDisplay', () => ({

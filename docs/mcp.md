@@ -144,7 +144,7 @@ dashboard gains a block no assistant block covers.
 (`SUBMITTED`, or `REVISED` after one), the longest waiting first (since their latest version): each
 with committee, agenda item, role, version, reviews so far, the caller's own review draft and its
 link in the paper hub, plus the papers by status and the waiting ones by committee. It reads what
-the paper hub reads (`findPapersGroupedByCommittee`, `findIntroductionPapers`,
+the paper hub reads (`findAgendaItemPapers`, `findIntroductionPapers`,
 `myPaperReviewDrafts`), so the read ability decides which papers it lists. Filters: committee,
 agenda item, type, status, role (alpha-3 code or name), without the caller's draft, without other
 reviewers' drafts. `othersWorkingOnIt` lists the other reviewers' drafts of the current version
@@ -159,7 +159,7 @@ A reviewer's snippets (`reviewer_snippet`) reach their own assistant only where 
 `aiReadable` on, per snippet in the app (off by default), and only while the tool call's conference
 is one where they review papers (`assistantSnippets` in `reviewerSnippetPermissions.ts`); the
 others do not exist for it, names included. `review_snippets` (`src/api/mcp/reviewSnippets.ts`)
-answers them as Markdown (`Reviewersnippet.markdown`; the editor JSON stays redacted) with their
+answers them as Markdown (`ReviewerSnippet.markdown`; the editor JSON stays redacted) with their
 `{{placeholders}}`. `createReviewerSnippet` and `updateReviewerSnippet` take `markdown` over MCP:
 what an assistant creates is `aiReadable`, it updates only readable ones, it never deletes one,
 and `aiReadable` is an app-only argument (`appOnlyArguments` in `mcpTool`, refused with FORBIDDEN
@@ -173,7 +173,7 @@ its reviews: date, status before and after, `byYou`, `publishedAs` (the team nam
 under) and the text as Markdown. An assistant can read it before reviewing a resubmission (the papierkorrektur skill does not ask for it yet), to check
 the new version against what was asked for. Reviews of other papers are read with `graphql_query`.
 
-The text is `Paperreview.maskedComments` (`#api/handlers/paperReview/reviewNameMask.ts`): `comments`
+The text is `PaperReview.maskedComments` (`#api/handlers/paperReview/reviewNameMask.ts`): `comments`
 with the names its reviewer greets or signs with replaced by `[redacted]`, computed per request
 from the reviewer's profile (given, family and preferred name) and `anonymousName`, which never
 leave the server. Matching is best effort and leans to masking too much: each name part alone,

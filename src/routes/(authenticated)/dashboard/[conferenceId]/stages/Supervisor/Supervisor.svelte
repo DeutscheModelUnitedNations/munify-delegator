@@ -50,7 +50,7 @@
 	 * decide what to show. Each card fetches the details of the students it lists.
 	 */
 	const supervisor = $derived(
-		await client.liveQuery.conferenceSupervisor({
+		await client.subscribe.conferenceSupervisor({
 			__args: { id: supervisorId },
 			id: true,
 			plansOwnAttendenceAtConference: true,

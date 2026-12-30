@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	assertTeamPermission,
 	isOwnParticipation,
@@ -16,13 +16,13 @@ import { scanSubjectProblem } from './scanSubject';
 
 /** The abilities of attendance entries and of the sessions they are recorded in. */
 export function registerAttendanceEntryAbilities() {
-	abilityBuilder.attendanceEntry.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.attendanceEntry.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Everyone reads their own attendance entries.
-	abilityBuilder.attendanceEntry.allow('read').when(liveWhere(isOwnParticipation));
+	abilities.attendanceEntry.allow('read').when(liveWhere(isOwnParticipation));
 
 	// Every team member reads those of their conference.
-	abilityBuilder.attendanceEntry.allow('read').when(
+	abilities.attendanceEntry.allow('read').when(
 		liveWhere((args) => {
 			const conferenceParticipant = isTeamMemberOfConference(args);
 			return hop(conferenceParticipant, (conferenceParticipant) => ({ conferenceParticipant }));
@@ -30,7 +30,7 @@ export function registerAttendanceEntryAbilities() {
 	);
 
 	// Participant care (project management and participant care) updates and deletes them.
-	abilityBuilder.attendanceEntry.allow(['update', 'delete']).when(
+	abilities.attendanceEntry.allow(['update', 'delete']).when(
 		liveWhere((args) => {
 			const conferenceParticipant = isTeamMemberOfConference({
 				...args,
@@ -43,8 +43,8 @@ export function registerAttendanceEntryAbilities() {
 	// Every team member reads their conference's sessions. Nobody but a system admin updates or
 	// deletes them through the ability: starting, renaming and ending go through
 	// `assertCanStartAttendanceSession` / `assertCanManageAttendanceSession`.
-	abilityBuilder.attendanceSession.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.attendanceSession.allow('read').when(liveWhere(isTeamMemberOfConference));
+	abilities.attendanceSession.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.attendanceSession.allow('read').when(liveWhere(isTeamMemberOfConference));
 }
 
 /**

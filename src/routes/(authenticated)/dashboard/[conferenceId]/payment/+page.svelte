@@ -13,7 +13,7 @@
 	const currentUser = $derived(await getCurrentUser());
 	const userId = $derived(currentUser.sub);
 	const myStatuses = $derived(
-		await client.liveQuery.conferenceParticipants({
+		await client.subscribe.conferenceParticipants({
 			__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
 			paymentStatus: true
 		})

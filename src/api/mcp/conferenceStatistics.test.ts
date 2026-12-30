@@ -27,9 +27,17 @@ describe('statisticsQuery', () => {
 	it('selects nested figures and the masked counts', () => {
 		const query = statisticsQuery({ schema, blocks: ['papers', 'dietAndGender'] });
 		expect(query).toContain('paperStats {');
-		expect(query).toContain('byCommittee { abbreviation committeeId count name }');
-		expect(query).toContain('gender { delegationMembers { diverse female male noStatement }');
+		expect(query).toContain('byCommittee { committeeId name abbreviation count }');
+		expect(query).toContain('delegationMembers { male female diverse noStatement }');
 		expect(query).not.toContain('registered');
+	});
+
+	it('asks for the postal documents with the formalities alone', () => {
+		const query = statisticsQuery({ schema, blocks: ['formalities'] });
+		expect(query).toMatch(
+			/getPostalShipmentStatistics\(conferenceId: \$conferenceId\) \{ expected/
+		);
+		expect(statisticsQuery({ schema, blocks: ['papers'] })).not.toContain('getPostalShipment');
 	});
 
 	it('offers every block of the dashboard, so a new one is not missed', () => {

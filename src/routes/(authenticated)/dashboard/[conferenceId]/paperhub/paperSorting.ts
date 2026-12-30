@@ -1,5 +1,5 @@
 import { SvelteMap } from 'svelte/reactivity';
-import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
+import type { PaperStatusEnum, PaperTypeEnum } from '#lib/api/rumbleClient/client';
 import { splitRole, type ConferenceRoleKind } from '#lib/helpers/conferenceRole';
 import { countsInPaperStatistics } from '#lib/helpers/paperStatistics';
 
@@ -13,8 +13,8 @@ export interface SortConfig {
 
 /** The fields of a paper row that the paper tables sort by. */
 export interface SortablePaper {
-	type: PapertypeEnum;
-	status: PaperstatusEnum;
+	type: PaperTypeEnum;
+	status: PaperStatusEnum;
 	createdAt: Date | null;
 	updatedAt: Date | null;
 	firstSubmittedAt: Date | null;
@@ -61,7 +61,7 @@ export function sortPapers<P extends SortablePaper>({
 }
 
 /** Where each status stands in the reviewers' default order: what waits for a review first. */
-const REVIEW_ORDER: Record<PaperstatusEnum, number> = {
+const REVIEW_ORDER: Record<PaperStatusEnum, number> = {
 	SUBMITTED: 0,
 	REVISED: 1,
 	CHANGES_REQUESTED: 2,
@@ -73,9 +73,9 @@ const REVIEW_ORDER: Record<PaperstatusEnum, number> = {
 
 /** The fields of a paper the reviewers' default order reads. */
 export interface ReviewOrderPaper {
-	status: PaperstatusEnum;
+	status: PaperStatusEnum;
 	firstSubmittedAt: Date | null;
-	versions: { createdAt: Date; status: PaperstatusEnum; editedByTeam: boolean }[];
+	versions: { createdAt: Date; status: PaperStatusEnum; editedByTeam: boolean }[];
 }
 
 /**

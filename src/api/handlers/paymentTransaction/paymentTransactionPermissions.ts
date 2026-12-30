@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	PARTICIPANT_CARE_ROLES,
 	hasTeamPermission,
@@ -11,8 +11,8 @@ import {
 	hop
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { callerAsThemselves } from '#api/services/authHelper/utils';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { callerAsThemselves, allowed } from '#api/services/authHelper/utils';
+import { assertFindFirstExists } from '#api/services/rows';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 
@@ -28,11 +28,11 @@ export const careOfThePayment = () =>
 
 /** The abilities of payment references. Nobody but a system admin deletes one. */
 export function registerPaymentTransactionAbilities() {
-	abilityBuilder.paymentTransaction.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.paymentTransaction.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Participant care (project management and participant care) reads and updates the payments of
 	// its conference (through the payer's part in it, which holds the conference).
-	abilityBuilder.paymentTransaction.allow(['read', 'update']).when(
+	abilities.paymentTransaction.allow(['read', 'update']).when(
 		liveWhere((args) => {
 			const payer = isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES });
 			return hop(payer, (payer) => ({ payer }));
@@ -42,7 +42,7 @@ export function registerPaymentTransactionAbilities() {
 	// The payer reads their own payments: `createPaymentTransaction` hands the new row back to them,
 	// and its transfer reference is the whole point of the payment pages. Whoever a payment covers
 	// reads it too, so their payment page says that somebody pays for them and how far that is.
-	abilityBuilder.paymentTransaction.allow('read').when(
+	abilities.paymentTransaction.allow('read').when(
 		liveWhere((args) => {
 			const ids = ownParticipantIds(args);
 			if (!ids) return undefined;
@@ -134,12 +134,11 @@ export async function assertCanUpdatePaymentTransaction({
 	ctx: ApiContext;
 	id: string;
 }) {
-	const updatable = (await ctx.abilities.paymentTransaction.filter('update')).merge({
-		where: { id }
-	});
-
 	return db.query.paymentTransaction
-		.findFirst({ ...updatable.query.single, with: { paymentFor: true } })
+		.findFirst({
+			where: await allowed({ ctx, table: 'paymentTransaction', action: 'update', where: { id } }),
+			with: { paymentFor: true }
+		})
 		.then(assertFindFirstExists);
 }
 

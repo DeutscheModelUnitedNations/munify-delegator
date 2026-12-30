@@ -1,18 +1,18 @@
 <script lang="ts">
-	import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperStatusEnum } from '#lib/api/rumbleClient/client';
 	import { getPaperStatusIcon } from '#lib/utils/enumIcons';
 	import { translatePaperStatus } from '#lib/utils/enumTranslations';
 	import Common from './Common.svelte';
 
 	interface Props {
-		status: PaperstatusEnum;
+		status: PaperStatusEnum;
 		size?: 'xs' | 'sm' | 'md';
 	}
 
 	let { status, size = 'sm' }: Props = $props();
 
 	/** Badge classes per status; drafts and anything unlisted get the ghost badge. */
-	const statusColors: Partial<Record<PaperstatusEnum, string>> = {
+	const statusColors: Partial<Record<PaperStatusEnum, string>> = {
 		SUBMITTED: 'badge-warning badge-soft',
 		REVISED: 'badge-info badge-soft',
 		CHANGES_REQUESTED: 'badge-error badge-soft',

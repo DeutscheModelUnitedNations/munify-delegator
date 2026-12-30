@@ -32,7 +32,7 @@
 
 	const [conference, surveys, progress] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				state: true,
 				applicationDeadline: true,
@@ -44,7 +44,7 @@
 				startConference: true,
 				endConference: true
 			}),
-			client.liveQuery.surveyQuestions({
+			client.subscribe.surveyQuestions({
 				__args: {
 					where: { conferenceId: { eq: conferenceId }, draft: { eq: false }, hidden: { eq: false } }
 				},

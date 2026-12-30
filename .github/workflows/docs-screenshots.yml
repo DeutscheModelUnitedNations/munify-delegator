@@ -42,7 +42,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun
       - run: cp .env.example .env
       # The seed uploads its files to the dev bucket (RustFS, as in `bun run dev:docker`)
@@ -57,7 +57,7 @@ jobs:
       # checks never run on them. Set a DOCS_SCREENSHOTS_TOKEN secret (a PAT or app token with
       # contents and pull-requests write) to get them. The repo also needs "Allow GitHub Actions
       # to create and approve pull requests" enabled.
-      - uses: peter-evans/create-pull-request@v7
+      - uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.DOCS_SCREENSHOTS_TOKEN || github.token }}
           branch: docs/screenshots

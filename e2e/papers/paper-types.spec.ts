@@ -7,6 +7,7 @@ import {
 	E2E_PAPER_TYPES_NSA_DELEGATE_ID,
 	E2E_PAPER_TYPES_PM_ID
 } from '../seed/paperTypes';
+import { codeOf } from '../support/errors';
 
 // Which papers delegates may start is set per conference and role kind (`#lib/helpers/paperTypes`).
 // The fixture conference starts with the defaults of a new one: a non-state actor writes position
@@ -17,7 +18,7 @@ const paperhub = `/dashboard/${E2E_PAPER_TYPES_CONFERENCE_ID}/paperhub`;
 
 type GqlResult<T> = {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql<T>(page: Page, query: string, variables: Record<string, unknown>) {
@@ -81,7 +82,7 @@ test('the working paper page says the conference takes none from the role', asyn
 test('the API refuses a type that is off', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_PAPER_TYPES_NSA_DELEGATE_ID), { startUrl: paperhub });
 	const refused = await createIntroductionPaper(page);
-	expect(refused.errors?.[0]?.extensions?.code, JSON.stringify(refused)).toBe('FORBIDDEN');
+	expect(codeOf(refused), JSON.stringify(refused)).toBe('FORBIDDEN');
 	expect(refused.errors?.[0]?.message).toMatch(/no new papers of this type/);
 });
 

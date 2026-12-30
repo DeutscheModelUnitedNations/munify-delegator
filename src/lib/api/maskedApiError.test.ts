@@ -17,7 +17,7 @@ describe('isMaskedApiError', () => {
 				new CombinedError({ graphQLErrors: [masked], networkError: new TypeError('Load failed') })
 			)
 		).toBe(false);
-		// the same code with a message of its own is not yoga's mask
+		// the same code with a message of its own is not rumble's mask
 		expect(
 			isMaskedApiError(
 				new CombinedError({

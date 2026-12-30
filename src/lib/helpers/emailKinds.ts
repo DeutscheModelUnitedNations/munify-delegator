@@ -1,4 +1,4 @@
-import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
+import type { EmailKindEnum } from '#lib/api/rumbleClient/client';
 
 /**
  * The automatic mails, shared by the API (`#api/handlers/email/dueEmails` decides who gets
@@ -61,7 +61,7 @@ const ALWAYS_SENT_KINDS = [
 	'SCAN_PROBLEM',
 	'ACCOUNT_CHANGED',
 	'TEAM_KICKOFF'
-] as const satisfies readonly EmailkindEnum[];
+] as const satisfies readonly EmailKindEnum[];
 export type AlwaysSentKind = (typeof ALWAYS_SENT_KINDS)[number];
 
 export const isAlwaysSent = (kind: string): kind is AlwaysSentKind =>
@@ -78,7 +78,7 @@ export const isSentOnSubmission = (kind: string) =>
  * The automatic mails without a switch, which the sweeps always send: an announcement's mail,
  * which the team decides on per announcement ("notify by mail").
  */
-const ALWAYS_AUTOMATIC_KINDS = ['ANNOUNCEMENT'] as const satisfies readonly EmailkindEnum[];
+const ALWAYS_AUTOMATIC_KINDS = ['ANNOUNCEMENT'] as const satisfies readonly EmailKindEnum[];
 
 export const isAlwaysAutomatic = (kind: string) =>
 	ALWAYS_AUTOMATIC_KINDS.some((always) => always === kind);
@@ -93,13 +93,13 @@ const ASSIGNMENT_RESULT_KINDS = [
 	'ASSIGNMENT_ACCEPTED',
 	'ASSIGNMENT_REJECTED',
 	'SUPERVISOR_ASSIGNMENT_SUMMARY'
-] as const satisfies readonly EmailkindEnum[];
+] as const satisfies readonly EmailKindEnum[];
 
 /** The mails releasing or applying the assignment can make due: the results and seats from the waiting list. */
 export const ASSIGNMENT_KINDS = [
 	...ASSIGNMENT_RESULT_KINDS,
 	'WAITING_LIST_SEATED'
-] as const satisfies readonly EmailkindEnum[];
+] as const satisfies readonly EmailKindEnum[];
 
 /** The mails changing one of these conference settings can make due. */
 const SETTING_EMAIL_KINDS = {
@@ -107,10 +107,10 @@ const SETTING_EMAIL_KINDS = {
 	unlockPayments: ['PAYMENT_UNLOCKED'],
 	state: ['CERTIFICATE_AVAILABLE'],
 	certificateBasePDF: ['CERTIFICATE_AVAILABLE']
-} as const satisfies Record<string, readonly EmailkindEnum[]>;
+} as const satisfies Record<string, readonly EmailKindEnum[]>;
 
 /** The mails a save of the conference settings may have made due, given the fields it changed. */
-export function settingsEmailKinds(changedFields: readonly string[]): EmailkindEnum[] {
+export function settingsEmailKinds(changedFields: readonly string[]): EmailKindEnum[] {
 	const kinds = Object.entries(SETTING_EMAIL_KINDS).flatMap(([field, of]) =>
 		changedFields.includes(field) ? of : []
 	);
@@ -129,7 +129,7 @@ export const REMINDER_KINDS = [
 	'CHASE_INTRO_REMINDER',
 	'PHONE_READY_REMINDER',
 	'SURVEY_REMINDER'
-] as const satisfies readonly EmailkindEnum[];
+] as const satisfies readonly EmailKindEnum[];
 
 /**
  * The kinds a person can owe several of at once, one per student, member, supervisor, paperwork
@@ -143,12 +143,12 @@ const BUNDLED_KINDS = [
 	'PAPERWORK_PROBLEM',
 	'SURVEY_PUBLISHED',
 	'SURVEY_REMINDER'
-] as const satisfies readonly EmailkindEnum[];
+] as const satisfies readonly EmailKindEnum[];
 
 export const isBundled = (kind: string) => BUNDLED_KINDS.some((bundled) => bundled === kind);
 
 /** The kinds that exist only while a CHASE instance is linked. */
-const CHASE_KINDS = ['CHASE_INTRO_REMINDER'] as const satisfies readonly EmailkindEnum[];
+const CHASE_KINDS = ['CHASE_INTRO_REMINDER'] as const satisfies readonly EmailKindEnum[];
 
 /** Whether the kind applies: a CHASE kind only while an instance is linked. */
 export const kindApplies = ({ kind, chaseLinked }: { kind: string; chaseLinked: boolean }) =>
@@ -182,6 +182,6 @@ export const EMAIL_GROUPS = [
 	{ id: 'supervisors', kinds: ['SUPERVISOR_STUDENT_LINKED', 'SUPERVISOR_CONNECTED'] },
 	{ id: 'team', kinds: ['TEAM_WELCOME', 'TEAM_INVITATION', 'TEAM_KICKOFF'] },
 	{ id: 'account', kinds: ['ACCOUNT_CHANGED'] }
-] as const satisfies readonly { id: string; kinds: readonly EmailkindEnum[] }[];
+] as const satisfies readonly { id: string; kinds: readonly EmailKindEnum[] }[];
 
 export type EmailGroupId = (typeof EMAIL_GROUPS)[number]['id'];

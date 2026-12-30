@@ -36,7 +36,7 @@
 
 	const where = $derived(duplicatesOfConference(conferenceId));
 	const fetchPairs = (page: PageArgs) =>
-		client.liveQuery.possibleDuplicates({
+		client.subscribe.possibleDuplicates({
 			__args: { where, orderBy: { id: 'asc' }, ...page },
 			id: true,
 			score: true,
@@ -52,7 +52,9 @@
 		});
 	const countOf = (status: 'CONFIRMED' | 'DISMISSED') =>
 		liveCount(
-			client.liveQuery.possibleDuplicatesCount({ __args: { where: { ...where, status } } })
+			client.subscribe.possibleDuplicatesCount({
+				__args: { where: { ...where, status: { eq: status } } }
+			})
 		);
 
 	const [readPairs, confirmedCount, dismissedCount] = $derived(

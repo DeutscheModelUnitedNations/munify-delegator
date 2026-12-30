@@ -29,7 +29,7 @@
 
 	const supervisors = $derived(
 		open
-			? await client.liveQuery.conferenceSupervisors({
+			? await client.subscribe.conferenceSupervisors({
 					__args: {
 						where: {
 							conference: { id: { eq: conferenceId } },

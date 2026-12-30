@@ -116,7 +116,7 @@ export function createRequestFailureLog({
 }
 
 /**
- * Logs a resolver error the API masks (`reportingMaskError`): yoga answers it as "Unexpected
+ * Logs a resolver error the API masks (`onError` in `#api/rumble`): rumble answers it as "Unexpected
  * error." and logs it only to `graphqlLogger`, which is kept out of Sentry, so this is where its
  * cause and the field it failed in are reported. A database outage is reported once per
  * `quietMs`, as in `createRequestFailureLog`.

@@ -17,7 +17,7 @@
 				__args: { conferenceId },
 				refreshedAt: true
 			}),
-			client.liveQuery.conference({ __args: { id: conferenceId }, assignmentReleased: true })
+			client.subscribe.conference({ __args: { id: conferenceId }, assignmentReleased: true })
 		])
 	);
 	const labels = $derived(roleSplitLabels(conference.assignmentReleased));

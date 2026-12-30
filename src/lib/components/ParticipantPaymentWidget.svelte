@@ -17,7 +17,7 @@
 
 	// The payments covering the person, and those they made for others.
 	const transactions = $derived(
-		await client.liveQuery.paymentTransactions({
+		await client.subscribe.paymentTransactions({
 			__args: {
 				where: {
 					conference: { id: { eq: conferenceId } },

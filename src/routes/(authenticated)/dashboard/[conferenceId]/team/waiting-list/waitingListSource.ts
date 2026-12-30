@@ -18,7 +18,7 @@ function fetchWaitingListPositions(conferenceId: string) {
 	return fetchAllLive({
 		count: () => client.query.waitingListEntriesCount({ __args: { where } }),
 		page: (page) =>
-			client.liveQuery.waitingListEntries({
+			client.subscribe.waitingListEntries({
 				__args: { where, orderBy: { createdAt: 'asc', id: 'asc' }, ...page },
 				id: true
 			})
@@ -40,8 +40,8 @@ async function rowsFor({
 }): Promise<() => WaitingListRow[]> {
 	if (ids.length === 0) return () => [];
 	const [conference, entries, readWaiting] = await Promise.all([
-		client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true }),
-		client.liveQuery.waitingListEntries({
+		client.subscribe.conference({ __args: { id: conferenceId }, startConference: true }),
+		client.subscribe.waitingListEntries({
 			__args: { where: { id: { in: ids } } },
 			id: true,
 			user: {
@@ -83,8 +83,8 @@ async function rowsFor({
 async function entryChanges(conferenceId: string): Promise<() => string> {
 	const where = { conferenceId: { eq: conferenceId } };
 	const [count, newest] = await Promise.all([
-		liveCount(client.liveQuery.waitingListEntriesCount({ __args: { where } })),
-		client.liveQuery.waitingListEntries({
+		liveCount(client.subscribe.waitingListEntriesCount({ __args: { where } })),
+		client.subscribe.waitingListEntries({
 			__args: { where, orderBy: { createdAt: 'desc', id: 'desc' }, limit: 1 },
 			id: true
 		})

@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	PARTICIPANT_CARE_ROLES,
 	assertTeamPermission,
@@ -7,18 +7,18 @@ import {
 	systemAdmin
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { assertAllowed } from '#api/services/authHelper/utils';
+import { assertAllowed, allowed } from '#api/services/authHelper/utils';
 import { calendarConference } from '#api/handlers/calendar/calendarDayPermissions';
 import { assertCanClaimFile } from '#api/handlers/storedFile/storedFilePermissions';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 
 export function registerPlaceAbilities() {
 	// Whoever reads the conference's schedule (`calendarConference`) reads its places.
-	abilityBuilder.place.allow('read').when(liveWhere(calendarConference));
-	abilityBuilder.place.allow(['update', 'delete']).when(systemAdmin);
+	abilities.place.allow('read').when(liveWhere(calendarConference));
+	abilities.place.allow(['update', 'delete']).when(systemAdmin);
 
 	// Participant care (project management and participant care) updates and deletes them.
-	abilityBuilder.place
+	abilities.place
 		.allow(['update', 'delete'])
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))
@@ -63,7 +63,7 @@ export async function assertCanUpdatePlace({
 }) {
 	const place = await db.query.place
 		.findFirst({
-			...(await ctx.abilities.place.filter('update')).merge({ where: { id } }).query.single,
+			where: await allowed({ ctx, table: 'place', action: 'update', where: { id } }),
 			columns: { conferenceId: true }
 		})
 		.then(assertFindFirstExists);

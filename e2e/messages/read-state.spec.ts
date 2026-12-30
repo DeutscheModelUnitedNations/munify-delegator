@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '../support/test';
-import { fixedTestUser, loginAs } from '../support/auth';
+import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { messagesFixture } from '../seed/messages';
 
 // Reading on purpose (docs/architecture/messages.md, "Reading"): a team inbox reads a chat only by
@@ -64,6 +64,7 @@ test('an inbox reads a chat only on purpose, and the participant learns of it', 
 	);
 	await expect(unreadBadge(carePage, /Deutschland · MRSR/)).toHaveText(/1/);
 	await carePage.reload();
+	await waitForHydration(carePage);
 	await expect(unreadBadge(carePage, /Deutschland · MRSR/)).toHaveText(/1/);
 
 	// "seen" reads it for the inbox and tells the participant, without a name
@@ -116,6 +117,8 @@ test('an inbox reads a chat only on purpose, and the participant learns of it', 
 test('an inbox marks a chat unread again, which takes its status back', async ({ browser }) => {
 	const carePage = await signedIn(browser, { id: care.id, startUrl: TEAM_MESSAGES });
 	await carePage.getByTestId('chat-archive-toggle').click();
+	// a URL parameter written before the navigation of the last one is through takes that one back
+	await expect(carePage).toHaveURL(/[?&]archive=1/);
 	await openChat(carePage, /Deutschland · MRSR/);
 	await carePage.getByTestId('chat-mark-unread').click();
 	await expect(carePage.getByTestId('chat-team-status')).toHaveAttribute('data-status', 'NONE');

@@ -21,7 +21,7 @@
 	let { canFollow }: Props = $props();
 
 	const webhooks = $derived(
-		await client.liveQuery.myNotificationWebhooks({
+		await client.subscribe.myNotificationWebhooks({
 			name: true,
 			kind: true,
 			url: true,

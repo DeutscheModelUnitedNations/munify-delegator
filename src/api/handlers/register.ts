@@ -80,11 +80,17 @@ import './userReferenceInPaymentTransaction/userReferenceInPaymentTransaction';
 import './waitingListEntry/waitingListEntry';
 
 import { building, dev } from '$app/env';
-import { buildSchema, clientCreator } from '#api/rumble';
+import { r } from '#api/rumble';
+import { registerLinkTableAbilities } from '#api/services/authHelper/linkTables';
 import { writeSchemaFile } from '#api/services/schemaFile';
 
+registerLinkTableAbilities();
+
+// Every handler has declared its part: a mistake in one stops start-up, not the first request.
+r.build();
+
 if (dev || building) {
-	await clientCreator({
+	await r.clientCreator({
 		outputPath: 'src/lib/api/rumbleClient',
 		apiUrl: '/api/graphql',
 		useExternalUrqlClient: '../client',
@@ -94,5 +100,7 @@ if (dev || building) {
 		autoIncludeIdField: true
 	});
 	// The linked CHASE generates its client of this API from it (`bun run link:client` there).
-	await writeSchemaFile({ schema: buildSchema(), path: 'schema.graphql' });
+	await writeSchemaFile({ sdl: r.sdl(), path: 'schema.graphql' });
 }
+
+export { r };

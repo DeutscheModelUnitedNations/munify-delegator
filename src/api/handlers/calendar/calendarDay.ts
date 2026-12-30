@@ -1,11 +1,12 @@
+import { toDate } from '#api/services/argSchemas';
+import { mutationField, implementObject, implementQuery } from '#api/rumble';
 import { db, schema } from '#api/db/db';
-import { object, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertCanCreateCalendarDay,
 	assertCanManageCalendarDay,
 	registerCalendarDayAbilities
 } from './calendarDayPermissions';
-import { assertFindFirstExists, assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { calendarDayPubsub } from '#api/pubsub';
 import { updateIfAllowed } from '#api/services/authHelper/utils';
 import { deleteCalendarDay } from './calendarDayService';
@@ -13,83 +14,70 @@ import { mcpTool } from '#api/mcp/mcpTool';
 
 registerCalendarDayAbilities();
 
-const CalendarDayRef = object({ table: 'calendarDay' });
-query({ table: 'calendarDay' });
+const CalendarDayRef = implementObject({ table: 'calendarDay' });
+implementQuery({ table: 'calendarDay' });
+mutationField('createCalendarDay', {
+	description: "Adds an empty day to the conference's schedule.",
+	type: CalendarDayRef,
+	args: { conferenceId: 'ID', name: 'String', date: 'Date' },
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanCreateCalendarDay({ ctx, conferenceId: args.conferenceId });
 
-/** The query for day `id` as the caller may read it, to return a row after writing it. */
-async function readableDayQuery({ ctx, id }: { ctx: ApiContext; id: string }) {
-	return (await ctx.abilities.calendarDay.filter('read')).merge({ where: { id } }).query.single;
-}
+		const created = await db
+			.insert(schema.calendarDay)
+			.values({
+				conferenceId: args.conferenceId,
+				name: args.name,
+				date: toDate(args.date)
+			})
+			.returning()
+			.then(assertFirstEntryExists);
 
-schemaBuilder.mutationFields((t) => ({
-	createCalendarDay: t.drizzleField({
-		extensions: mcpTool({ textArguments: ['name'] }),
-		description: "Adds an empty day to the conference's schedule.",
-		type: CalendarDayRef,
-		args: {
-			conferenceId: t.arg.id({ required: true }),
-			name: t.arg.string({ required: true }),
-			date: t.arg({ type: 'Date', required: true })
-		},
-		resolve: async (query, _root, args, ctx) => {
-			await assertCanCreateCalendarDay({ ctx, conferenceId: args.conferenceId });
+		calendarDayPubsub.created();
 
-			const created = await db
-				.insert(schema.calendarDay)
-				.values({
-					conferenceId: args.conferenceId,
-					name: args.name,
-					date: args.date
-				})
-				.returning()
-				.then(assertFirstEntryExists);
+		return created.id;
+	}
+});
 
-			calendarDayPubsub.created();
+mcpTool({ mutation: 'createCalendarDay', textArguments: ['name'] });
 
-			return db.query.calendarDay
-				.findFirst(query(await readableDayQuery({ ctx, id: created.id })))
-				.then(assertFindFirstExists);
-		}
-	}),
+mutationField('updateCalendarDay', {
+	description: 'Changes the given fields of a schedule day; the others stay as they are.',
+	type: CalendarDayRef,
+	args: {
+		id: 'ID',
+		name: { type: 'String', nullable: true },
+		date: { type: 'Date', nullable: true }
+	},
+	resolve: async ({ args, context: ctx }) => {
+		await updateIfAllowed({
+			ctx,
+			table: 'calendarDay',
+			id: args.id,
+			values: {
+				name: args.name ?? undefined,
+				date: toDate(args.date ?? undefined)
+			}
+		});
 
-	updateCalendarDay: t.drizzleField({
-		extensions: mcpTool({ textArguments: ['name'] }),
-		description: 'Changes the given fields of a schedule day; the others stay as they are.',
-		type: CalendarDayRef,
-		args: {
-			id: t.arg.id({ required: true }),
-			name: t.arg.string(),
-			date: t.arg({ type: 'Date' })
-		},
-		resolve: async (query, _root, args, ctx) => {
-			await updateIfAllowed({
-				ctx,
-				table: 'calendarDay',
-				id: args.id,
-				values: {
-					name: args.name ?? undefined,
-					date: args.date ?? undefined
-				}
-			});
+		calendarDayPubsub.updated(args.id);
 
-			calendarDayPubsub.updated(args.id);
+		return args.id;
+	}
+});
 
-			return db.query.calendarDay
-				.findFirst(query(await readableDayQuery({ ctx, id: args.id })))
-				.then(assertFindFirstExists);
-		}
-	}),
+mcpTool({ mutation: 'updateCalendarDay', textArguments: ['name'] });
 
-	deleteCalendarDay: t.field({
-		extensions: mcpTool(),
-		description:
-			"Deletes a schedule day together with its entries. The tracks are the conference's and stay; they no longer run on it. NOT_FOUND for a day the caller may not manage.",
-		type: 'Boolean',
-		args: { id: t.arg.id({ required: true }) },
-		resolve: async (_root, args, ctx) => {
-			await assertCanManageCalendarDay({ ctx, calendarDayId: args.id });
-			await deleteCalendarDay(args.id);
-			return true;
-		}
-	})
-}));
+mutationField('deleteCalendarDay', {
+	description:
+		"Deletes a schedule day together with its entries. The tracks are the conference's and stay; they no longer run on it. NOT_FOUND for a day the caller may not manage.",
+	type: 'Boolean',
+	args: { id: 'ID' },
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanManageCalendarDay({ ctx, calendarDayId: args.id });
+		await deleteCalendarDay(args.id);
+		return true;
+	}
+});
+
+mcpTool({ mutation: 'deleteCalendarDay' });

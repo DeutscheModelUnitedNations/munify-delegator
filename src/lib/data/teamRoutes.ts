@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages';
-import type { TeamroleEnum } from '#lib/api/rumbleClient/client';
+import type { TeamRoleEnum } from '#lib/api/rumbleClient/client';
 import { PAGE_SKELETON, type SkeletonLayout } from '#lib/components/navigation/skeletonShapes';
 import { TEAM_SKELETONS, teamSubpageSkeleton } from '#lib/data/teamSkeletons';
 import { hasAnyRole, isOnTeam, type TeamAccess } from '#lib/helpers/teamAccess';
@@ -48,7 +48,7 @@ export interface TeamRoute {
 	category: 'management' | 'tables' | 'workflows' | 'communication' | 'maintenance';
 	keywords: readonly string[];
 	/** Team roles that may open it. Absent: any team role. System admins always may. */
-	roles?: readonly TeamroleEnum[];
+	roles?: readonly TeamRoleEnum[];
 	/** Needs more than roles, such as the paper hub, which participants use too */
 	extraAccess?: (access: TeamAccess & { canSeePaperHub?: boolean }) => boolean;
 	/** What the page looks like, for the skeleton shown while it loads (`#lib/data/teamSkeletons`) */
@@ -600,7 +600,7 @@ export function conferenceSwitchPath({
 	/** The open page, relative to its conference's dashboard (`teamRelativePath`) */
 	relativePath: string;
 	/** The caller's team roles in every conference */
-	teamRoles: readonly { conferenceId: string; role: TeamroleEnum }[];
+	teamRoles: readonly { conferenceId: string; role: TeamRoleEnum }[];
 	isAdmin: boolean;
 }): `dashboard/${string}` {
 	const roles = teamRoles.filter((row) => row.conferenceId === targetId).map((row) => row.role);

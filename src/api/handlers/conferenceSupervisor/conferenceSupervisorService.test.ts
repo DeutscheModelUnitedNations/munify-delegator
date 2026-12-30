@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 
 // Nothing fills the app's variables in under vitest, and validating them refuses the empty set.
 vi.mock('$app/env/private', () => ({ DATABASE_URL: '', REDIS_URL: undefined }));
 
 const conference = vi.hoisted(() => ({
-	state: 'PREPARATION' as ConferencestateEnum,
+	state: 'PREPARATION' as ConferenceStateEnum,
 	// Long past: the registration window, grace period included, is closed.
 	applicationDeadline: new Date('2020-01-01T00:00:00Z'),
 	registrationDeadlineGracePeriodMinutes: 0,

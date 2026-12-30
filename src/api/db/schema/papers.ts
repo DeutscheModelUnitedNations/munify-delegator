@@ -306,7 +306,7 @@ export const reviewFeedback = snakeCase.table(
 
 /**
  * That a review was rated, and nothing else: which rating is in `reviewFeedback` cannot be told
- * from it. Read only by the paper's author, through `Paperreview.helpfulnessFeedback`.
+ * from it. Read only by the paper's author, through `PaperReview.helpfulnessFeedback`.
  */
 export const reviewFeedbackReceipt = snakeCase.table('review_feedback_receipt', {
 	paperReviewId: text()

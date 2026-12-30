@@ -6,7 +6,7 @@ import {
 	conferenceEmailSettingPubsub,
 	conferenceEmailTextPubsub
 } from '#api/pubsub';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import type { EmailKind } from './dueEmails';
 import type { Locale } from '#lib/paraglide/runtime';
 import { ALWAYS_AUTOMATIC_KINDS } from '#lib/helpers/emailKinds';

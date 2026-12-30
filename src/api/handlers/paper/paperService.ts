@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { type Transaction, db, schema } from '#api/db/db';
 import codenmz from '#lib/helpers/codenamize';
 import { m } from '#lib/paraglide/messages';
-import { assertFindFirstExists, assertFirstEntryExists } from '@m1212e/rumble';
-import { sql, type InferSelectModel } from 'drizzle-orm';
+import { assertFindFirstExists, assertFirstEntryExists } from '#api/services/rows';
+import { sql } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import { apiError } from '#api/services/errors';
 import {
@@ -253,56 +253,6 @@ export function announcePaperRemoved() {
 	paperVersionPubsub.removed();
 	paperReviewPubsub.removed();
 	paperReviewDraftPubsub.removed();
-}
-
-type CommitteeRow = InferSelectModel<typeof schema.committee>;
-type AgendaItemRow = InferSelectModel<typeof schema.committeeAgendaItem>;
-type PaperRow = InferSelectModel<typeof schema.paper>;
-
-export type AgendaItemGroup = { agendaItem: AgendaItemRow; papers: PaperRow[] };
-export type CommitteeGroup = { committee: CommitteeRow; agendaItems: AgendaItemGroup[] };
-
-/**
- * Groups a conference's submitted papers by committee, then by agenda item.
- *
- * Papers without an agenda item are skipped - those are introduction papers, which have their
- * own query. Grouping happens in memory rather than in SQL because the result is a nested shape
- * rather than an aggregate.
- */
-export function groupPapersByCommittee(
-	papers: (PaperRow & {
-		agendaItem: (AgendaItemRow & { committee: CommitteeRow | null }) | null;
-	})[]
-): CommitteeGroup[] {
-	const byCommittee = new Map<
-		string,
-		{ committee: CommitteeRow; items: Map<string, AgendaItemGroup> }
-	>();
-
-	for (const paper of papers) {
-		const agendaItem = paper.agendaItem;
-		const committee = agendaItem?.committee;
-		if (!agendaItem || !committee) continue;
-
-		let committeeGroup = byCommittee.get(committee.id);
-		if (!committeeGroup) {
-			committeeGroup = { committee, items: new Map() };
-			byCommittee.set(committee.id, committeeGroup);
-		}
-
-		let itemGroup = committeeGroup.items.get(agendaItem.id);
-		if (!itemGroup) {
-			itemGroup = { agendaItem, papers: [] };
-			committeeGroup.items.set(agendaItem.id, itemGroup);
-		}
-
-		itemGroup.papers.push(paper);
-	}
-
-	return [...byCommittee.values()].map((group) => ({
-		committee: group.committee,
-		agendaItems: [...group.items.values()]
-	}));
 }
 
 /**

@@ -9,7 +9,7 @@ const { pending } = vi.hoisted(() => ({ pending: [] as Pending[] }));
 
 vi.mock('#lib/api/rumbleClient/client', () => ({
 	client: {
-		liveQuery: {
+		subscribe: {
 			conference: async () => ({
 				committees: [
 					{

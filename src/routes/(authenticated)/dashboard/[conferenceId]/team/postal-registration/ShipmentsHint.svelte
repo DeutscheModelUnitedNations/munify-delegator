@@ -11,13 +11,15 @@
 	 */
 	let { conferenceId }: { conferenceId: string } = $props();
 
-	const stats = $derived(
-		await client.query.getConferenceStatistics({
+	const figures = $derived(
+		await client.query.getPostalShipmentStatistics({
 			__args: { conferenceId },
-			postalShipments: { inTransit: true, possiblyLost: true, lostAfterDays: true }
+			inTransit: true,
+			possiblyLost: true,
+			lostAfterDays: true
 		})
 	);
-	const shipments = $derived(shipmentsHintOf(stats?.postalShipments));
+	const shipments = $derived(shipmentsHintOf(figures));
 </script>
 
 {#if shipments}

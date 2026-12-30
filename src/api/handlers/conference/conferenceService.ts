@@ -1,6 +1,6 @@
 import { db, schema, type Transaction } from '#api/db/db';
 import { assertAgeRangeInOrder, assertConferenceDatesInOrder } from './conferenceSettings';
-import { assertFindFirstExists, assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFindFirstExists, assertFirstEntryExists } from '#api/services/rows';
 import { ConferenceSeedingSchema } from '#lib/seeding/seedSchema';
 import { m } from '#lib/paraglide/messages';
 import { and, eq, inArray, sql } from 'drizzle-orm';
@@ -300,7 +300,7 @@ export async function updateConference(args: ConferenceUpdateArgs) {
 	});
 	conferencePubsub.updated(args.id);
 	if (args.assignmentReleased !== undefined) await announceReleaseVisibility(args.id);
-	// whether authors are asked below each review (`Paperreview.helpfulnessFeedback`)
+	// whether authors are asked below each review (`PaperReview.helpfulnessFeedback`)
 	if (typeof args.reviewFeedbackSurvey === 'boolean') await announceReviewsOfConference(args.id);
 }
 

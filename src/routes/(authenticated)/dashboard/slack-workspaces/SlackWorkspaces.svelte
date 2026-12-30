@@ -10,7 +10,7 @@
 	import { m } from '#lib/paraglide/messages';
 
 	const workspaces = $derived(
-		await client.liveQuery.slackWorkspaces({
+		await client.subscribe.slackWorkspaces({
 			id: true,
 			name: true,
 			slackTeamName: true,

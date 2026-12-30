@@ -6,6 +6,7 @@ import {
 	E2E_ATTENDANCE_CONFERENCE_ID
 } from '../seed/attendance';
 import { E2E_PAPERS_CONFERENCE_ID, E2E_PAPERS_PEOPLE } from '../seed/conferencePapers';
+import { codeOf } from '../support/errors';
 
 // What identifies a participant is a signed code, and a scan has to be genuine to count: the
 // server checks the codes it is handed again, and a code's link (what a phone's camera app opens)
@@ -13,7 +14,7 @@ import { E2E_PAPERS_CONFERENCE_ID, E2E_PAPERS_PEOPLE } from '../seed/conferenceP
 
 type GraphQLResult = {
 	data?: Record<string, Record<string, unknown> | null> | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
@@ -84,7 +85,7 @@ test('the scanner lookup takes a genuine nametag code and refuses a tampered or 
 	expect(genuine.data?.scanLookup).toEqual({ found: true, userId: E2E_ATTENDANCE_ADA_ID });
 
 	const forged = await lookup(care, forgedSignature(code));
-	expect(forged.errors?.[0]?.extensions?.code).toBe('INVALID_INPUT');
+	expect(codeOf(forged)).toBe('INVALID_INPUT');
 	// garbled claims are no signed code at all, so the text is looked up as the user id it may be
 	const garbled = await lookup(care, tampered(code));
 	expect(garbled.errors, JSON.stringify(garbled)).toBeUndefined();
@@ -94,7 +95,7 @@ test('the scanner lookup takes a genuine nametag code and refuses a tampered or 
 	const documents = await documentCode(ada, E2E_ATTENDANCE_ADA_ID);
 	expect(documents.errors, JSON.stringify(documents)).toBeUndefined();
 	const wrongKind = await lookup(care, firstDocumentCode(documents));
-	expect(wrongKind.errors?.[0]?.extensions?.code).toBe('INVALID_INPUT');
+	expect(codeOf(wrongKind)).toBe('INVALID_INPUT');
 
 	// A printed nametag's barcode is the plain user id, which still counts
 	const printed = await lookup(care, E2E_ATTENDANCE_ADA_ID);
@@ -109,7 +110,7 @@ test("nobody but the holder and participant care gets a person's document code",
 	const own = await documentCode(ada, E2E_ATTENDANCE_ADA_ID);
 	expect(own.errors, JSON.stringify(own)).toBeUndefined();
 	const someoneElses = await documentCode(ada, E2E_ATTENDANCE_CARE_ID);
-	expect(someoneElses.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+	expect(codeOf(someoneElses)).toBe('FORBIDDEN');
 
 	const care = await (await browser.newContext()).newPage();
 	await loginAs(care, fixedTestUser(E2E_ATTENDANCE_CARE_ID));
@@ -136,8 +137,8 @@ test("a supervisor gets their students' document codes and certificates, nobody 
 	expect(studentCertificate.errors, JSON.stringify(studentCertificate)).toBeUndefined();
 
 	const forOther = await documentCode(teacher, single, E2E_PAPERS_CONFERENCE_ID);
-	expect(forOther.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
-	expect((await certificate(single)).errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+	expect(codeOf(forOther)).toBe('FORBIDDEN');
+	expect(codeOf(await certificate(single))).toBe('FORBIDDEN');
 });
 
 test('only those who edit the layouts get codes for a layout being edited (a test print)', async ({
@@ -162,7 +163,7 @@ test('only those who edit the layouts get codes for a layout being edited (a tes
 	// the holder may have her codes, but not for a layout of her own making
 	const ada = await (await browser.newContext()).newPage();
 	await loginAs(ada, fixedTestUser(E2E_ATTENDANCE_ADA_ID));
-	expect((await draft(ada, E2E_ATTENDANCE_ADA_ID)).errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+	expect(codeOf(await draft(ada, E2E_ATTENDANCE_ADA_ID))).toBe('FORBIDDEN');
 
 	// participant care edits the layouts: one code per page
 	const care = await (await browser.newContext()).newPage();

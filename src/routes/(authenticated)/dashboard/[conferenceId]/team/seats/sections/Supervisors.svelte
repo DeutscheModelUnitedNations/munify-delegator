@@ -21,12 +21,12 @@
 			fetchAllLive({
 				count: () => client.query.conferenceSupervisorsCount({ __args: { where } }),
 				page: (page) =>
-					client.liveQuery.conferenceSupervisors({
+					client.subscribe.conferenceSupervisors({
 						__args: { where, orderBy: { id: 'asc' }, ...page },
 						user: { id: true, givenName: true, familyName: true }
 					})
 			}),
-			liveCount(client.liveQuery.conferenceSupervisorsCount({ __args: { where } }))
+			liveCount(client.subscribe.conferenceSupervisorsCount({ __args: { where } }))
 		])
 	);
 

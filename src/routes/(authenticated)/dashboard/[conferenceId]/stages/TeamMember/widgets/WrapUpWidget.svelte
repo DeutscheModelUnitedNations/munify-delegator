@@ -27,7 +27,7 @@
 
 	const [conference, holderCount, emailStats, stats, inReview, thanks] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				endConference: true
 			}),
@@ -40,9 +40,9 @@
 			}),
 			fetchPaymentsInReview(conferenceId),
 			seesAnnouncements
-				? client.liveQuery.announcements({
+				? client.subscribe.announcements({
 						__args: {
-							where: { conferenceId: { eq: conferenceId }, status: 'PUBLISHED' },
+							where: { conferenceId: { eq: conferenceId }, status: { eq: 'PUBLISHED' } },
 							orderBy: { publishAt: 'desc' },
 							limit: 1
 						},

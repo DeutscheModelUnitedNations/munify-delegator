@@ -25,7 +25,7 @@
 	const papers = $derived(
 		itemId
 			? await liveCount(
-					client.liveQuery.papersCount({ __args: { where: { agendaItemId: { eq: itemId } } } })
+					client.subscribe.papersCount({ __args: { where: { agendaItemId: { eq: itemId } } } })
 				)
 			: { current: 0 }
 	);

@@ -18,9 +18,9 @@
 	<h2 class="text-lg font-bold">{m.emailSettingsLog()}</h2>
 	<p class="text-base-content/70 text-sm">{m.emailSettingsLogDescription()}</p>
 	<PagedList
-		count={() => client.liveQuery.emailLogsCount({ __args: { where } })}
+		count={() => client.subscribe.emailLogsCount({ __args: { where } })}
 		page={(page) =>
-			client.liveQuery.emailLogs({
+			client.subscribe.emailLogs({
 				__args: { where, orderBy: { createdAt: 'desc', id: 'desc' }, ...page },
 				kind: true,
 				status: true,

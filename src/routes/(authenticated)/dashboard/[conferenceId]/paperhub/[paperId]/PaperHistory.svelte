@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getLocale } from '#lib/paraglide/runtime';
-	import { client, type PaperstatusEnum } from '#lib/api/rumbleClient/client';
+	import { client, type PaperStatusEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import PaperEditor from '#lib/components/paper/editor/index';
 	import {
@@ -41,7 +41,7 @@
 	);
 
 	function fetchHistory(paperId: string) {
-		return client.liveQuery.paper({
+		return client.subscribe.paper({
 			__args: { id: paperId },
 			id: true,
 			versions: {
@@ -67,7 +67,7 @@
 
 	/** Who wrote each review and what: for the authors only (`showReviewText`). */
 	function fetchReviewTexts(paperId: string) {
-		return client.liveQuery.paper({
+		return client.subscribe.paper({
 			__args: { id: paperId },
 			versions: {
 				reviews: {
@@ -160,7 +160,7 @@
 	};
 </script>
 
-{#snippet statusBadge(status: PaperstatusEnum)}
+{#snippet statusBadge(status: PaperStatusEnum)}
 	<div class="badge {getStatusBadgeClass(status)} badge-sm gap-1">
 		<i aria-hidden="true" class="ph-duotone {getPaperStatusIcon(status)} text-xs"></i>
 		{translatePaperStatus(status)}

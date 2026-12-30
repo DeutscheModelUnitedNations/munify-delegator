@@ -18,8 +18,8 @@
 
 	const papersWith = (status: 'SUBMITTED' | 'REVISED') =>
 		liveCount(
-			client.liveQuery.papersCount({
-				__args: { where: { conference: { id: { eq: conferenceId } }, status } }
+			client.subscribe.papersCount({
+				__args: { where: { conference: { id: { eq: conferenceId } }, status: { eq: status } } }
 			})
 		);
 
@@ -41,12 +41,12 @@
 			}),
 			papersWith('SUBMITTED'),
 			papersWith('REVISED'),
-			client.liveQuery.myReviewStats({ __args: { conferenceId }, totalReviews: true }),
-			client.liveQuery.committeeAgendaItems({
+			client.query.myReviewStats({ __args: { conferenceId }, totalReviews: true }),
+			client.subscribe.committeeAgendaItems({
 				__args: {
 					where: {
 						committee: { conferenceId: { eq: conferenceId } },
-						reviewHelpStatus: 'HELP_NEEDED'
+						reviewHelpStatus: { eq: 'HELP_NEEDED' }
 					}
 				},
 				title: true,

@@ -1,5 +1,6 @@
 import { defineRelations } from 'drizzle-orm';
 import * as schema from './schema';
+import { participantLink } from './participantLink';
 
 /**
  * Relations are derived from prisma/schema.prisma rather than from drizzle-kit`s
@@ -10,7 +11,7 @@ import * as schema from './schema';
  * writes them by hand. Field names match the Prisma ones so GraphQL field names are
  * unchanged.
  */
-export const relations = defineRelations(schema, (r) => ({
+export const relations = defineRelations({ ...schema, participantLink }, (r) => ({
 	assignmentReview: {
 		conference: r.one.conference({
 			from: r.assignmentReview.conferenceId,
@@ -291,16 +292,16 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.committee.conferenceId
 		}),
 		conferenceSupervisors: r.many.conferenceSupervisor({
-			from: r.conference.id.through(r.conferenceParticipant.conferenceId),
-			to: r.conferenceSupervisor.conferenceParticipantId.through(r.conferenceParticipant.id)
+			from: r.conference.id.through(r.participantLink.conferenceId),
+			to: r.conferenceSupervisor.conferenceParticipantId.through(r.participantLink.id)
 		}),
 		conferenceParticipants: r.many.conferenceParticipant({
 			from: r.conference.id,
 			to: r.conferenceParticipant.conferenceId
 		}),
 		delegationMembers: r.many.delegationMember({
-			from: r.conference.id.through(r.conferenceParticipant.conferenceId),
-			to: r.delegationMember.conferenceParticipantId.through(r.conferenceParticipant.id)
+			from: r.conference.id.through(r.participantLink.conferenceId),
+			to: r.delegationMember.conferenceParticipantId.through(r.participantLink.id)
 		}),
 		delegations: r.many.delegation({
 			from: r.conference.id,
@@ -315,8 +316,8 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.paper.delegationId.through(r.delegation.id)
 		}),
 		paymentTransactions: r.many.paymentTransaction({
-			from: r.conference.id.through(r.conferenceParticipant.conferenceId),
-			to: r.paymentTransaction.payerParticipantId.through(r.conferenceParticipant.id)
+			from: r.conference.id.through(r.participantLink.conferenceId),
+			to: r.paymentTransaction.payerParticipantId.through(r.participantLink.id)
 		}),
 		places: r.many.place({
 			from: r.conference.id,
@@ -327,8 +328,8 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.resolution.conferenceId
 		}),
 		singleParticipants: r.many.singleParticipant({
-			from: r.conference.id.through(r.conferenceParticipant.conferenceId),
-			to: r.singleParticipant.conferenceParticipantId.through(r.conferenceParticipant.id)
+			from: r.conference.id.through(r.participantLink.conferenceId),
+			to: r.singleParticipant.conferenceParticipantId.through(r.participantLink.id)
 		}),
 		surveyQuestions: r.many.surveyQuestion({
 			from: r.conference.id,
@@ -410,14 +411,14 @@ export const relations = defineRelations(schema, (r) => ({
 	},
 	conferenceSupervisor: {
 		conference: r.one.conference({
-			from: r.conferenceSupervisor.conferenceParticipantId.through(r.conferenceParticipant.id),
-			to: r.conference.id.through(r.conferenceParticipant.conferenceId),
+			from: r.conferenceSupervisor.conferenceParticipantId.through(r.participantLink.id),
+			to: r.conference.id.through(r.participantLink.conferenceId),
 			optional: false
 		}),
 		// The person's own school; a supervisor registration keeps none of its own.
 		school: r.one.school({
-			from: r.conferenceSupervisor.conferenceParticipantId.through(r.conferenceParticipant.id),
-			to: r.school.id.through(r.conferenceParticipant.schoolId)
+			from: r.conferenceSupervisor.conferenceParticipantId.through(r.participantLink.id),
+			to: r.school.id.through(r.participantLink.schoolId)
 		}),
 		// Supervision links people (`conferenceParticipant`); these two read it as the registrations
 		// the supervised people hold, which is what most of the app wants to show.
@@ -439,8 +440,8 @@ export const relations = defineRelations(schema, (r) => ({
 			optional: false
 		}),
 		user: r.one.user({
-			from: r.conferenceSupervisor.conferenceParticipantId.through(r.conferenceParticipant.id),
-			to: r.user.id.through(r.conferenceParticipant.userId),
+			from: r.conferenceSupervisor.conferenceParticipantId.through(r.participantLink.id),
+			to: r.user.id.through(r.participantLink.userId),
 			optional: false
 		})
 	},
@@ -513,8 +514,8 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.committee.id
 		}),
 		conference: r.one.conference({
-			from: r.delegationMember.conferenceParticipantId.through(r.conferenceParticipant.id),
-			to: r.conference.id.through(r.conferenceParticipant.conferenceId),
+			from: r.delegationMember.conferenceParticipantId.through(r.participantLink.id),
+			to: r.conference.id.through(r.participantLink.conferenceId),
 			optional: false
 		}),
 		delegation: r.one.delegation({
@@ -529,8 +530,8 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 		// The person's own school, readable with the membership; the delegation keeps none.
 		school: r.one.school({
-			from: r.delegationMember.conferenceParticipantId.through(r.conferenceParticipant.id),
-			to: r.school.id.through(r.conferenceParticipant.schoolId)
+			from: r.delegationMember.conferenceParticipantId.through(r.participantLink.id),
+			to: r.school.id.through(r.participantLink.schoolId)
 		}),
 		// the person's supervisors, through their `conferenceParticipant`
 		supervisors: r.many.conferenceSupervisor({
@@ -538,8 +539,8 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.conferenceSupervisor.id.through(r.supervision.a)
 		}),
 		user: r.one.user({
-			from: r.delegationMember.conferenceParticipantId.through(r.conferenceParticipant.id),
-			to: r.user.id.through(r.conferenceParticipant.userId),
+			from: r.delegationMember.conferenceParticipantId.through(r.participantLink.id),
+			to: r.user.id.through(r.participantLink.userId),
 			optional: false
 		})
 	},
@@ -560,8 +561,8 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.committeeAgendaItem.id
 		}),
 		author: r.one.user({
-			from: r.paper.authorParticipantId.through(r.conferenceParticipant.id),
-			to: r.user.id.through(r.conferenceParticipant.userId),
+			from: r.paper.authorParticipantId.through(r.participantLink.id),
+			to: r.user.id.through(r.participantLink.userId),
 			optional: false
 		}),
 		conference: r.one.conference({
@@ -644,8 +645,8 @@ export const relations = defineRelations(schema, (r) => ({
 			optional: false
 		}),
 		conference: r.one.conference({
-			from: r.paymentTransaction.payerParticipantId.through(r.conferenceParticipant.id),
-			to: r.conference.id.through(r.conferenceParticipant.conferenceId),
+			from: r.paymentTransaction.payerParticipantId.through(r.participantLink.id),
+			to: r.conference.id.through(r.participantLink.conferenceId),
 			optional: false
 		}),
 		paymentFor: r.many.userReferenceInPaymentTransaction({
@@ -657,8 +658,8 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.bankTransfer.paymentTransactionId
 		}),
 		user: r.one.user({
-			from: r.paymentTransaction.payerParticipantId.through(r.conferenceParticipant.id),
-			to: r.user.id.through(r.conferenceParticipant.userId),
+			from: r.paymentTransaction.payerParticipantId.through(r.participantLink.id),
+			to: r.user.id.through(r.participantLink.userId),
 			optional: false
 		})
 	},
@@ -775,8 +776,8 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 		// The person's own school; the registration keeps none of its own.
 		school: r.one.school({
-			from: r.singleParticipant.conferenceParticipantId.through(r.conferenceParticipant.id),
-			to: r.school.id.through(r.conferenceParticipant.schoolId)
+			from: r.singleParticipant.conferenceParticipantId.through(r.participantLink.id),
+			to: r.school.id.through(r.participantLink.schoolId)
 		}),
 		// The team's review of the application, so the board can read it along with the participant.
 		assignmentReview: r.one.assignmentReview({
@@ -788,8 +789,8 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.conferenceRole.id
 		}),
 		conference: r.one.conference({
-			from: r.singleParticipant.conferenceParticipantId.through(r.conferenceParticipant.id),
-			to: r.conference.id.through(r.conferenceParticipant.conferenceId),
+			from: r.singleParticipant.conferenceParticipantId.through(r.participantLink.id),
+			to: r.conference.id.through(r.participantLink.conferenceId),
 			optional: false
 		}),
 		participant: r.one.conferenceParticipant({
@@ -803,8 +804,8 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.conferenceSupervisor.id.through(r.supervision.a)
 		}),
 		user: r.one.user({
-			from: r.singleParticipant.conferenceParticipantId.through(r.conferenceParticipant.id),
-			to: r.user.id.through(r.conferenceParticipant.userId),
+			from: r.singleParticipant.conferenceParticipantId.through(r.participantLink.id),
+			to: r.user.id.through(r.participantLink.userId),
 			optional: false
 		})
 	},
@@ -825,8 +826,8 @@ export const relations = defineRelations(schema, (r) => ({
 			optional: false
 		}),
 		user: r.one.user({
-			from: r.surveyAnswer.conferenceParticipantId.through(r.conferenceParticipant.id),
-			to: r.user.id.through(r.conferenceParticipant.userId),
+			from: r.surveyAnswer.conferenceParticipantId.through(r.participantLink.id),
+			to: r.user.id.through(r.participantLink.userId),
 			optional: false
 		})
 	},
@@ -1123,12 +1124,12 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.conferenceParticipant.userId
 		}),
 		conferenceSupervisor: r.many.conferenceSupervisor({
-			from: r.user.id.through(r.conferenceParticipant.userId),
-			to: r.conferenceSupervisor.conferenceParticipantId.through(r.conferenceParticipant.id)
+			from: r.user.id.through(r.participantLink.userId),
+			to: r.conferenceSupervisor.conferenceParticipantId.through(r.participantLink.id)
 		}),
 		delegationMemberships: r.many.delegationMember({
-			from: r.user.id.through(r.conferenceParticipant.userId),
-			to: r.delegationMember.conferenceParticipantId.through(r.conferenceParticipant.id)
+			from: r.user.id.through(r.participantLink.userId),
+			to: r.delegationMember.conferenceParticipantId.through(r.participantLink.id)
 		}),
 		invitationsAccepted: r.many.teamMemberInvitation({
 			from: r.user.id,
@@ -1139,22 +1140,20 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.teamMemberInvitation.invitedById
 		}),
 		ownPaymentTransactions: r.many.paymentTransaction({
-			from: r.user.id.through(r.conferenceParticipant.userId),
-			to: r.paymentTransaction.payerParticipantId.through(r.conferenceParticipant.id)
+			from: r.user.id.through(r.participantLink.userId),
+			to: r.paymentTransaction.payerParticipantId.through(r.participantLink.id)
 		}),
 		paperReviews: r.many.paperReview({
 			from: r.user.id,
 			to: r.paperReview.reviewerId
 		}),
 		papers: r.many.paper({
-			from: r.user.id.through(r.conferenceParticipant.userId),
-			to: r.paper.authorParticipantId.through(r.conferenceParticipant.id)
+			from: r.user.id.through(r.participantLink.userId),
+			to: r.paper.authorParticipantId.through(r.participantLink.id)
 		}),
 		paymentTransactionsReferences: r.many.userReferenceInPaymentTransaction({
-			from: r.user.id.through(r.conferenceParticipant.userId),
-			to: r.userReferenceInPaymentTransaction.conferenceParticipantId.through(
-				r.conferenceParticipant.id
-			)
+			from: r.user.id.through(r.participantLink.userId),
+			to: r.userReferenceInPaymentTransaction.conferenceParticipantId.through(r.participantLink.id)
 		}),
 		recordedAttendanceEntries: r.many.attendanceEntry({
 			from: r.user.id,
@@ -1165,12 +1164,12 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.reviewerSnippet.userId
 		}),
 		singleParticipant: r.many.singleParticipant({
-			from: r.user.id.through(r.conferenceParticipant.userId),
-			to: r.singleParticipant.conferenceParticipantId.through(r.conferenceParticipant.id)
+			from: r.user.id.through(r.participantLink.userId),
+			to: r.singleParticipant.conferenceParticipantId.through(r.participantLink.id)
 		}),
 		surveyAnswers: r.many.surveyAnswer({
-			from: r.user.id.through(r.conferenceParticipant.userId),
-			to: r.surveyAnswer.conferenceParticipantId.through(r.conferenceParticipant.id)
+			from: r.user.id.through(r.participantLink.userId),
+			to: r.surveyAnswer.conferenceParticipantId.through(r.participantLink.id)
 		}),
 		teamMember: r.many.teamMember({
 			from: r.user.id,
@@ -1194,9 +1193,9 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 		user: r.one.user({
 			from: r.userReferenceInPaymentTransaction.conferenceParticipantId.through(
-				r.conferenceParticipant.id
+				r.participantLink.id
 			),
-			to: r.user.id.through(r.conferenceParticipant.userId),
+			to: r.user.id.through(r.participantLink.userId),
 			optional: false
 		})
 	},

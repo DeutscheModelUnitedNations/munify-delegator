@@ -19,9 +19,9 @@
 </script>
 
 <PagedList
-	count={() => client.liveQuery.mcpAuditEntriesCount({ __args: { where } })}
+	count={() => client.subscribe.mcpAuditEntriesCount({ __args: { where } })}
 	page={(page) =>
-		client.liveQuery.mcpAuditEntries({
+		client.subscribe.mcpAuditEntries({
 			__args: { where, orderBy: { createdAt: 'desc', id: 'desc' }, ...page },
 			createdAt: true,
 			tool: true,

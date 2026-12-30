@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -13,31 +14,35 @@
 	let { conferenceId }: Props = $props();
 
 	const conference = $derived(
-		await client.liveQuery.conference({ __args: { id: conferenceId }, emailsPerSecond: true })
+		await client.subscribe.conference({ __args: { id: conferenceId }, emailsPerSecond: true })
 	);
-	const stored = $derived(conference.emailsPerSecond ?? null);
-	const storedText = $derived(stored === null ? '' : String(stored));
+	const storedText = $derived(String(conference.emailsPerSecond ?? ''));
 
 	/** What the team typed; follows the stored value until they type something of their own. */
 	let typed = $state<string>();
 	const shown = $derived(typed ?? storedText);
 	const invalid = $derived(typed !== undefined && parseEmailsPerSecond(typed) === undefined);
 
-	// a save (or another team member's) starts the field over from the stored value
+	/** The field follows the stored value again once that has caught up with what was typed. */
+	function followStored() {
+		if (typed === storedText) typed = undefined;
+	}
+
+	// not while typing: a save arrives here a moment later, when the field may hold the next entry
 	$effect(() => {
 		void storedText;
-		typed = undefined;
+		untrack(followStored);
 	});
 
-	/** Leaving the field (or Enter) saves a valid entry that differs from what is stored. */
+	/**
+	 * Leaving the field (or Enter) saves a valid entry. Not compared with the stored value: that
+	 * arrives a moment after a save, and until then an entry could look saved that is not.
+	 */
 	async function save() {
 		if (typed === undefined) return;
 		const after = parseEmailsPerSecond(typed);
 		if (after === undefined) return;
-		if (after === stored) {
-			typed = undefined;
-			return;
-		}
+		typed = after === null ? '' : String(after);
 		const promise = Promise.resolve(
 			client.mutate.setConferenceEmailsPerSecond({
 				__args: { conferenceId, emailsPerSecond: after }
@@ -69,6 +74,7 @@
 			aria-invalid={invalid}
 			oninput={(event) => (typed = event.currentTarget.value)}
 			onchange={save}
+			onblur={followStored}
 		/>
 		<span class="label">{m.emailsPerSecondUnit()}</span>
 	</label>

@@ -1,6 +1,6 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { apiError } from '#api/services/errors';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	CONFERENCE_CONTENT_ROLES,
@@ -40,16 +40,16 @@ const WITHOUT_UPLOADER = { uploadedById: false };
  * - an announcement's attachments: to its editors (readers get them through their feed).
  */
 export function registerStoredFileAbilities() {
-	abilityBuilder.storedFile.allow('read').when(systemAdmin);
+	abilities.storedFile.allow('read').when(systemAdmin);
 
 	// The uploader reads their own files, held by a row or not, with every column.
-	abilityBuilder.storedFile.allow('read').when((ctx) => {
+	abilities.storedFile.allow('read').when(({ context: ctx }) => {
 		const id = callerUserId(ctx);
 		return id ? { where: { uploadedById: id } } : undefined;
 	});
 
 	// Image, emblem and logo: whoever may read the conference.
-	abilityBuilder.storedFile.allow('read').when(
+	abilities.storedFile.allow('read').when(
 		liveRule((args) => {
 			const conference = readableConference(args);
 			return {
@@ -62,7 +62,7 @@ export function registerStoredFileAbilities() {
 	);
 
 	// Templates: the conference's participants and team.
-	abilityBuilder.storedFile.allow('read').when(
+	abilities.storedFile.allow('read').when(
 		liveRule((args) => {
 			const where = hop(hasPartIn(args), (conference) => ({
 				OR: [
@@ -78,7 +78,7 @@ export function registerStoredFileAbilities() {
 	);
 
 	// Site plans: whoever reads the conference's calendar.
-	abilityBuilder.storedFile.allow('read').when(
+	abilities.storedFile.allow('read').when(
 		liveRule((args) => {
 			const where = hop(calendarConference(args), (sitePlanOf) => ({ sitePlanOf }));
 			return where && { where, columns: WITHOUT_UPLOADER };
@@ -87,7 +87,7 @@ export function registerStoredFileAbilities() {
 
 	// An announcement's attachments: its editors. Its readers get the files with their feed
 	// (`announcementFeed`), which hands out the URLs itself.
-	abilityBuilder.storedFile.allow('read').when(
+	abilities.storedFile.allow('read').when(
 		liveRule((args) => {
 			const where = hop(
 				isTeamMemberOfConference({ ...args, roles: CONFERENCE_CONTENT_ROLES }),
@@ -98,7 +98,7 @@ export function registerStoredFileAbilities() {
 	);
 
 	// Scans of the application documents: participant care of the person's conference.
-	abilityBuilder.storedFile.allow('read').when(
+	abilities.storedFile.allow('read').when(
 		liveRule((args) => {
 			const where = hop(handledScans(args), (postalScanOf) => ({ postalScanOf }));
 			return where && { where, columns: WITHOUT_UPLOADER };
@@ -106,7 +106,7 @@ export function registerStoredFileAbilities() {
 	);
 
 	// Resolution PDFs: the conference's participants and team.
-	abilityBuilder.storedFile.allow('read').when(
+	abilities.storedFile.allow('read').when(
 		liveRule((args) => {
 			const where = hop(hasPartInConference(args), (resolutionOf) => ({ resolutionOf }));
 			return where && { where, columns: WITHOUT_UPLOADER };

@@ -30,12 +30,12 @@
 	const [delegates, papers] = $derived(
 		await Promise.all([
 			liveCount(
-				client.liveQuery.delegationMembersCount({
+				client.subscribe.delegationMembersCount({
 					__args: { where: { assignedCommitteeId: { eq: committeeId } } }
 				})
 			),
 			liveCount(
-				client.liveQuery.papersCount({
+				client.subscribe.papersCount({
 					__args: { where: { agendaItem: { committeeId: { eq: committeeId } } } }
 				})
 			)

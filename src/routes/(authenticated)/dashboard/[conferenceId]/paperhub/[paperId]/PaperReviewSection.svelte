@@ -2,7 +2,7 @@
 	import { errorToastMessage, markErrorShown } from '#lib/utils/toast';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
-	import { client, type PaperstatusEnum } from '#lib/api/rumbleClient/client';
+	import { client, type PaperStatusEnum } from '#lib/api/rumbleClient/client';
 	import { writable } from 'svelte/store';
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
@@ -65,7 +65,7 @@
 	interface Props {
 		paperId: string;
 		conferenceId: string;
-		currentStatus: PaperstatusEnum;
+		currentStatus: PaperStatusEnum;
 		/** The paper's latest version, which a draft may have been written before. */
 		latestVersion: number;
 		authorName?: string;
@@ -89,7 +89,7 @@
 
 	// The reviewer's own snippet library, for inserting boilerplate into review comments.
 	const snippets = $derived(
-		await client.liveQuery.myReviewerSnippets({ id: true, name: true, content: true })
+		await client.subscribe.myReviewerSnippets({ id: true, name: true, content: true })
 	);
 
 	let reviewed = $state(false);
@@ -108,12 +108,13 @@
 		startedAt: true,
 		paperVersion: { version: true }
 	} as const;
-	const storedDraft = $derived(
-		await client.liveQuery.myPaperReviewDraft({ __args: { paperId }, ...DRAFT_SELECTION })
+	const liveDraft = $derived(
+		await client.subscribe.myPaperReviewDraft({ __args: { paperId }, ...DRAFT_SELECTION })
 	);
+	const storedDraft = $derived(liveDraft.current);
 	// The stored draft, unless this editor discarded or sent it (`draftStillStored`): a live result
-	// does not reliably turn null again, nor catch up with this editor's last save before the draft
-	// went, and a later draft shows up as usual.
+	// turns null only a moment later, and may first catch up with this editor's last save. A later
+	// draft shows up as usual.
 	let goneUpdatedAt = $state<number | undefined>(undefined);
 	const storedUpdatedAt = $derived(
 		storedDraft ? new Date(storedDraft.updatedAt).getTime() : undefined
@@ -128,7 +129,7 @@
 	// their draft), and when the paper's reviews were sent, to tell whether one overtook this draft.
 	const [othersDrafts, reviewedPaper] = $derived(
 		await Promise.all([
-			client.liveQuery.reviewDraftsInProgress({
+			client.subscribe.reviewDraftsInProgress({
 				__args: { conferenceId, paperId },
 				reviewerId: true,
 				reviewerGivenName: true,
@@ -136,7 +137,7 @@
 				startedAt: true,
 				lastChangedAt: true
 			}),
-			client.liveQuery.paper({
+			client.subscribe.paper({
 				__args: { id: paperId },
 				versions: { reviews: { createdAt: true } },
 				// the papers a duplicate can name as the one that counts instead
@@ -260,7 +261,7 @@
 	);
 	// A draft's verdict, the browser's kept one included, wins over the editor's default.
 	const draftVerdict = startingVerdict({ stored: initialDraft, legacy: legacyDraft });
-	let selectedStatus = $state<PaperstatusEnum>(draftVerdict ?? untrack(() => currentStatus));
+	let selectedStatus = $state<PaperStatusEnum>(draftVerdict ?? untrack(() => currentStatus));
 	// Why the review sends the paper back without feedback, picked in the No review panel.
 	let noReview = $state<EditorNoReview>(
 		initialDraft
@@ -604,7 +605,7 @@
 	let showNextPaperModal = $state(false);
 
 	// Available status options for reviews (both options always available for reviewable statuses)
-	let availableTransitions = $derived.by((): { value: PaperstatusEnum; label: string }[] =>
+	let availableTransitions = $derived.by((): { value: PaperStatusEnum; label: string }[] =>
 		// Only allow reviews on papers that have been submitted
 		currentStatus === 'DRAFT'
 			? []

@@ -18,8 +18,8 @@
 	// the bins of the saved count, as the check-in page and the table signs show them
 	const [conference, bins] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({ __args: { id: conferenceId }, nametagBinCount: true }),
-			client.liveQuery.nametagBins({
+			client.subscribe.conference({ __args: { id: conferenceId }, nametagBinCount: true }),
+			client.query.nametagBins({
 				__args: { conferenceId },
 				index: true,
 				fromLetter: true,

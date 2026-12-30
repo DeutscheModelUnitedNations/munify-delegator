@@ -1,4 +1,4 @@
-import type { TeamroleEnum } from '#lib/api/rumbleClient/client';
+import type { TeamRoleEnum } from '#lib/api/rumbleClient/client';
 import {
 	CONFERENCE_CONTENT_ROLES,
 	PARTICIPANT_CARE_ROLES,
@@ -14,7 +14,7 @@ import {
  */
 export interface TeamAccess {
 	isAdmin: boolean;
-	roles: readonly TeamroleEnum[];
+	roles: readonly TeamRoleEnum[];
 }
 
 /** Someone with no part in the team at all */
@@ -29,7 +29,7 @@ export const hasAnyRole = ({
 	roles
 }: {
 	access: TeamAccess;
-	roles: readonly TeamroleEnum[];
+	roles: readonly TeamRoleEnum[];
 }) => access.isAdmin || roles.some((role) => access.roles.includes(role));
 
 /** Changing the conference itself: its settings and its committees' existence */

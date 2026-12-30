@@ -1,7 +1,7 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	isOwnUser,
 	isTeamMemberOfConference,
@@ -10,23 +10,23 @@ import {
 	teamConference
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { grantWhere } from '#api/services/authHelper/utils';
+import { grantWhere, allowed } from '#api/services/authHelper/utils';
 
 export function registerWaitingListEntryAbilities() {
 	// System admins read, update and delete every entry.
-	abilityBuilder.waitingListEntry.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.waitingListEntry.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Everyone reads their own entry, and updates or withdraws it until they are given a seat;
 	// hiding it is participant care's alone (`assertCanUpdateWaitingListEntry`).
-	abilityBuilder.waitingListEntry.allow('read').when((ctx) => grantWhere(isOwnUser(ctx)));
-	abilityBuilder.waitingListEntry.allow(['update', 'delete']).when((ctx) => {
+	abilities.waitingListEntry.allow('read').when(({ context: ctx }) => grantWhere(isOwnUser(ctx)));
+	abilities.waitingListEntry.allow(['update', 'delete']).when(({ context: ctx }) => {
 		const own = isOwnUser(ctx);
 		return own ? { where: { ...own, assignedAt: { isNull: true } } } : undefined;
 	});
 
 	// Participant care (project management and participant care) reads, updates and deletes the
 	// entries of its conference.
-	abilityBuilder.waitingListEntry
+	abilities.waitingListEntry
 		.allow(['read', 'update', 'delete'])
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))
@@ -51,8 +51,7 @@ export async function assertCanUpdateWaitingListEntry({
 	const entry =
 		hidden == null
 			? await db.query.waitingListEntry.findFirst({
-					...(await ctx.abilities.waitingListEntry.filter('update')).merge({ where: { id } }).query
-						.single,
+					where: await allowed({ ctx, table: 'waitingListEntry', action: 'update', where: { id } }),
 					columns: { id: true }
 				})
 			: await db.query.waitingListEntry.findFirst({

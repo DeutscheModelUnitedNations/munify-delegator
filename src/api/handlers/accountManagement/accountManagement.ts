@@ -1,5 +1,13 @@
+import { validated } from '#api/services/argSchemas';
+import {
+	queryField,
+	mutationField,
+	implementObject,
+	implementQuery,
+	objectType,
+	type ApiContext
+} from '#api/rumble';
 import { z } from 'zod';
-import { object, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertCanManageAccount,
 	canManageAccount,
@@ -20,75 +28,92 @@ registerAccountActionAbilities();
  * and the log of them. Never for an AI assistant.
  */
 
-object({ table: 'accountAction' });
-query({ table: 'accountAction' });
+implementObject({ table: 'accountAction' });
+implementQuery({ table: 'accountAction' });
 
-const AccountFactor = schemaBuilder.simpleObject('AccountFactor', {
+const AccountFactor = objectType('AccountFactor', {
 	description: 'A second factor of the login: a passkey, an authenticator app or backup codes.',
-	fields: (t) => ({
-		id: t.id(),
-		type: t.string({ description: 'Totp, WebAuthn (passkey), BackupCode, …' }),
-		name: t.string({ nullable: true, description: "A passkey's name." }),
-		agent: t.string({ nullable: true, description: 'The browser it was added with.' }),
-		createdAt: t.field({ type: 'DateTime', nullable: true }),
-		lastUsedAt: t.field({ type: 'DateTime', nullable: true }),
-		remainingCodes: t.int({ nullable: true, description: 'Backup codes not used yet.' })
-	})
+	fields: {
+		id: 'ID',
+		type: { type: 'String', description: 'Totp, WebAuthn (passkey), BackupCode, …' },
+		name: { type: 'String', nullable: true, description: "A passkey's name." },
+		agent: { type: 'String', nullable: true, description: 'The browser it was added with.' },
+		createdAt: { type: 'DateTime', nullable: true },
+		lastUsedAt: { type: 'DateTime', nullable: true },
+		remainingCodes: { type: 'Int', nullable: true, description: 'Backup codes not used yet.' }
+	}
 });
 
-const AccountSignIn = schemaBuilder.simpleObject('AccountSignIn', {
+const AccountSignIn = objectType('AccountSignIn', {
 	description: 'A sign-in attempt at the provider; where it came from is left out.',
-	fields: (t) => ({
-		id: t.id(),
-		key: t.string({ description: "The provider's log key, e.g. Interaction.SignIn.Submit." }),
-		at: t.field({ type: 'DateTime' }),
-		success: t.boolean(),
-		device: t.string({ nullable: true, description: 'Browser and system.' })
-	})
+	fields: {
+		id: 'ID',
+		key: { type: 'String', description: "The provider's log key, e.g. Interaction.SignIn.Submit." },
+		at: 'DateTime',
+		success: 'Boolean',
+		device: { type: 'String', nullable: true, description: 'Browser and system.' }
+	}
 });
 
-const ManagedAccount = schemaBuilder.simpleObject('ManagedAccount', {
+const ManagedAccount = objectType('ManagedAccount', {
 	description: "Somebody's login at the identity provider, as the team sees it.",
-	fields: (t) => ({
-		configured: t.boolean({
+	fields: {
+		configured: {
+			type: 'Boolean',
 			description: 'Whether the deployment can reach the provider; everything else is null without.'
-		}),
-		username: t.string({ nullable: true }),
-		email: t.string({ nullable: true, description: 'The address the login uses.' }),
-		hasPassword: t.boolean({ nullable: true }),
-		temporaryPasswords: t.boolean({
+		},
+		username: { type: 'String', nullable: true },
+		email: { type: 'String', nullable: true, description: 'The address the login uses.' },
+		hasPassword: { type: 'Boolean', nullable: true },
+		temporaryPasswords: {
+			type: 'Boolean',
 			nullable: true,
 			description:
 				'Whether a reset gives a temporary password (the provider can make it expire); a link to choose a new one is mailed otherwise.'
-		}),
-		isSuspended: t.boolean({ nullable: true }),
-		lastSignInAt: t.field({ type: 'DateTime', nullable: true }),
-		createdAt: t.field({ type: 'DateTime', nullable: true }),
-		factors: t.field({ type: [AccountFactor], nullable: true }),
-		identities: t.stringList({ nullable: true, description: 'Linked social logins (google, …).' }),
-		ssoIdentities: t.stringList({ nullable: true, description: 'Linked single sign-on issuers.' }),
-		signIns: t.field({ type: [AccountSignIn], nullable: true })
-	})
+		},
+		isSuspended: { type: 'Boolean', nullable: true },
+		lastSignInAt: { type: 'DateTime', nullable: true },
+		createdAt: { type: 'DateTime', nullable: true },
+		factors: { type: [AccountFactor], nullable: true },
+		identities: {
+			type: ['String'],
+			nullable: true,
+			description: 'Linked social logins (google, …).'
+		},
+		ssoIdentities: {
+			type: ['String'],
+			nullable: true,
+			description: 'Linked single sign-on issuers.'
+		},
+		signIns: { type: [AccountSignIn], nullable: true }
+	}
 });
 
-const AccountActionResult = schemaBuilder.simpleObject('AccountActionResult', {
-	fields: (t) => ({
-		complete: t.boolean({
+const AccountActionResult = objectType('AccountActionResult', {
+	fields: {
+		complete: {
+			type: 'Boolean',
 			description:
 				'False where the provider stopped halfway: what it changed is logged and a mail telling of it is attempted (mailSent), the rest is not done.'
-		}),
-		mailSent: t.boolean(),
-		resetLinkSent: t.boolean({
+		},
+		mailSent: 'Boolean',
+		resetLinkSent: {
+			type: 'Boolean',
 			description:
 				'Whether the reset used a link to choose a new password instead of a temporary password; mailSent says whether the mail with it went out.'
-		}),
-		mailError: t.string({ nullable: true, description: 'Why the mail service did not send it.' }),
-		temporaryPassword: t.string({
+		},
+		mailError: {
+			type: 'String',
+			nullable: true,
+			description: 'Why the mail service did not send it.'
+		},
+		temporaryPassword: {
+			type: 'String',
 			nullable: true,
 			description:
 				'The new temporary password of a reset, answered this once to read out should the mail not arrive.'
-		})
-	})
+		}
+	}
 });
 
 const accountArgsSchema = z.looseObject({ reason: accountActionReasonSchema });
@@ -123,110 +148,115 @@ const ACCESS_NOTE =
 
 const CHANGE_NOTE = `Logged with the reason; a mail to the person (ACCOUNT_CHANGED) is attempted every time, mailSent and mailError say whether it went out (a failed mail does not undo the change). ${ACCESS_NOTE} FORBIDDEN too where the deployment has no Management API credentials; CONFLICT when the provider refuses before anything changed (complete: false where it stops halfway).`;
 
-schemaBuilder.queryFields((t) => ({
-	canManageAccount: t.field({
-		description: "Whether the caller may manage this person's login from this conference.",
-		type: 'Boolean',
-		args: { conferenceId: t.arg.id({ required: true }), userId: t.arg.id({ required: true }) },
-		resolve: (_root, args, ctx) => canManageAccount({ ctx, ...args })
-	}),
+queryField('canManageAccount', {
+	description: "Whether the caller may manage this person's login from this conference.",
+	type: 'Boolean',
+	args: { conferenceId: 'ID', userId: 'ID' },
+	resolve: ({ args, context: ctx }) => canManageAccount({ ctx, ...args })
+});
 
-	managedAccount: t.field({
-		description: `What the identity provider holds of the person's login: password, second factors, linked logins, suspension and recent sign-ins (without addresses). Read from the provider on every call, not live; configured: false where the deployment has no Management API credentials. ${ACCESS_NOTE} CONFLICT when the provider cannot be read.`,
-		type: ManagedAccount,
-		args: {
-			conferenceId: t.arg.id({ required: true }),
-			userId: t.arg.id({ required: true }),
-			revision: t.arg.int({
-				description: 'Ignored; a new value makes the client ask again after a change.'
-			})
-		},
-		resolve: async (_root, args, ctx) => {
-			await assertCanManageAccount({ ctx, conferenceId: args.conferenceId, userId: args.userId });
-			const account = await readManagedAccount(args.userId);
-			return account.configured
-				? account
-				: {
-						configured: false,
-						username: null,
-						email: null,
-						hasPassword: null,
-						temporaryPasswords: null,
-						isSuspended: null,
-						lastSignInAt: null,
-						createdAt: null,
-						factors: null,
-						identities: null,
-						ssoIdentities: null,
-						signIns: null
-					};
+queryField('managedAccount', {
+	description: `What the identity provider holds of the person's login: password, second factors, linked logins, suspension and recent sign-ins (without addresses). Read from the provider on every call, not live; configured: false where the deployment has no Management API credentials. ${ACCESS_NOTE} CONFLICT when the provider cannot be read.`,
+	type: ManagedAccount,
+	args: {
+		conferenceId: 'ID',
+		userId: 'ID',
+		revision: {
+			type: 'Int',
+			nullable: true,
+			description: 'Ignored; a new value makes the client ask again after a change.'
 		}
-	})
-}));
+	},
+	resolve: async ({ args, context: ctx }) => {
+		await assertCanManageAccount({ ctx, conferenceId: args.conferenceId, userId: args.userId });
+		const account = await readManagedAccount(args.userId);
+		return account.configured
+			? account
+			: {
+					configured: false,
+					username: null,
+					email: null,
+					hasPassword: null,
+					temporaryPasswords: null,
+					isSuspended: null,
+					lastSignInAt: null,
+					createdAt: null,
+					factors: null,
+					identities: null,
+					ssoIdentities: null,
+					signIns: null
+				};
+	}
+});
 
-schemaBuilder.mutationFields((t) => {
-	/** The arguments every change takes: whose login, from which conference, why. */
-	const changeArgs = () => ({
-		conferenceId: t.arg.id({ required: true }),
-		userId: t.arg.id({ required: true }),
-		reason: t.arg.string({
-			required: true,
-			description: 'How the caller made sure it is the person asking, and what they asked for.'
-		})
-	});
-	return {
-		resetAccountPassword: t.field({
-			description: `Resets the password. Where the provider's password expiration policy is on, the login gets a new temporary password, which the provider asks to change at the next sign-in; the mail to the person carries it and it is answered once. Otherwise nothing changes at the provider and the person is mailed a link to choose a new password themselves (resetLinkSent). byLink names the method the caller confirmed (ManagedAccount.temporaryPasswords): CONFLICT when the policy changed since. ${CHANGE_NOTE}`,
-			type: AccountActionResult,
-			args: {
-				...changeArgs(),
-				byLink: t.arg.boolean({
-					description:
-						'The method the caller confirmed: true for the link, false for a temporary password.'
-				})
-			},
-			validate: accountArgsSchema,
-			resolve: (_root, args, ctx) =>
-				change({
-					ctx,
-					args,
-					action: { kind: 'PASSWORD_RESET', byLink: args.byLink ?? undefined }
-				})
-		}),
+/** The arguments every change takes: whose login, from which conference, why. */
+const changeArgs = {
+	conferenceId: 'ID',
+	userId: 'ID',
+	reason: {
+		type: 'String',
+		description: 'How the caller made sure it is the person asking, and what they asked for.'
+	}
+} as const;
 
-		removeAccountFactor: t.field({
-			description: `Removes a second factor (a passkey, the authenticator app, the backup codes); removing the last passkey or app removes the backup codes too. ${CHANGE_NOTE}`,
-			type: AccountActionResult,
-			args: { ...changeArgs(), factorId: t.arg.id({ required: true }) },
-			validate: accountArgsSchema,
-			resolve: (_root, args, ctx) =>
-				change({ ctx, args, action: { kind: 'FACTOR_REMOVED', factorId: args.factorId } })
-		}),
+mutationField('resetAccountPassword', {
+	description: `Resets the password. Where the provider's password expiration policy is on, the login gets a new temporary password, which the provider asks to change at the next sign-in; the mail to the person carries it and it is answered once. Otherwise nothing changes at the provider and the person is mailed a link to choose a new password themselves (resetLinkSent). byLink names the method the caller confirmed (ManagedAccount.temporaryPasswords): CONFLICT when the policy changed since. ${CHANGE_NOTE}`,
+	type: AccountActionResult,
+	args: {
+		...changeArgs,
+		byLink: {
+			type: 'Boolean',
+			nullable: true,
+			description:
+				'The method the caller confirmed: true for the link, false for a temporary password.'
+		}
+	},
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, whole: accountArgsSchema });
+		return change({
+			ctx,
+			args,
+			action: { kind: 'PASSWORD_RESET', byLink: args.byLink ?? undefined }
+		});
+	}
+});
 
-		unlinkAccountIdentity: t.field({
-			description: `Unlinks a social login (google, apple, …) from the account. ${CHANGE_NOTE}`,
-			type: AccountActionResult,
-			args: { ...changeArgs(), target: t.arg.string({ required: true }) },
-			validate: accountArgsSchema,
-			resolve: (_root, args, ctx) =>
-				change({ ctx, args, action: { kind: 'IDENTITY_UNLINKED', target: args.target } })
-		}),
+mutationField('removeAccountFactor', {
+	description: `Removes a second factor (a passkey, the authenticator app, the backup codes); removing the last passkey or app removes the backup codes too. ${CHANGE_NOTE}`,
+	type: AccountActionResult,
+	args: { ...changeArgs, factorId: 'ID' },
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, whole: accountArgsSchema });
+		return change({ ctx, args, action: { kind: 'FACTOR_REMOVED', factorId: args.factorId } });
+	}
+});
 
-		setAccountSuspended: t.field({
-			description: `Suspends the account (no sign-in anywhere, every session ended) or lifts the suspension. ${CHANGE_NOTE}`,
-			type: AccountActionResult,
-			args: { ...changeArgs(), suspended: t.arg.boolean({ required: true }) },
-			validate: accountArgsSchema,
-			resolve: (_root, args, ctx) =>
-				change({ ctx, args, action: { kind: args.suspended ? 'SUSPENDED' : 'UNSUSPENDED' } })
-		}),
+mutationField('unlinkAccountIdentity', {
+	description: `Unlinks a social login (google, apple, …) from the account. ${CHANGE_NOTE}`,
+	type: AccountActionResult,
+	args: { ...changeArgs, target: 'String' },
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, whole: accountArgsSchema });
+		return change({ ctx, args, action: { kind: 'IDENTITY_UNLINKED', target: args.target } });
+	}
+});
 
-		signOutAccountEverywhere: t.field({
-			description: `Ends every session of the account at the provider and revokes every app's grants; access tokens apps already hold run out on their own. ${CHANGE_NOTE}`,
-			type: AccountActionResult,
-			args: changeArgs(),
-			validate: accountArgsSchema,
-			resolve: (_root, args, ctx) => change({ ctx, args, action: { kind: 'SIGNED_OUT' } })
-		})
-	};
+mutationField('setAccountSuspended', {
+	description: `Suspends the account (no sign-in anywhere, every session ended) or lifts the suspension. ${CHANGE_NOTE}`,
+	type: AccountActionResult,
+	args: { ...changeArgs, suspended: 'Boolean' },
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, whole: accountArgsSchema });
+		return change({ ctx, args, action: { kind: args.suspended ? 'SUSPENDED' : 'UNSUSPENDED' } });
+	}
+});
+
+mutationField('signOutAccountEverywhere', {
+	description: `Ends every session of the account at the provider and revokes every app's grants; access tokens apps already hold run out on their own. ${CHANGE_NOTE}`,
+	type: AccountActionResult,
+	args: changeArgs,
+	resolve: ({ args: sent, context: ctx }) => {
+		const args = validated({ args: sent, whole: accountArgsSchema });
+		return change({ ctx, args, action: { kind: 'SIGNED_OUT' } });
+	}
 });

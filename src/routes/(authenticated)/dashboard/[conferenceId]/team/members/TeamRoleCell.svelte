@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { TeamroleEnum } from '#lib/api/rumbleClient/client';
+	import type { TeamRoleEnum } from '#lib/api/rumbleClient/client';
 	import { translateTeamRole } from '#lib/utils/enumTranslations';
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
 	import { toast } from 'svelte-sonner';
@@ -11,8 +11,8 @@
 	 * the member still holds.
 	 */
 	interface Props {
-		role: TeamroleEnum;
-		onChange: (role: TeamroleEnum) => Promise<unknown>;
+		role: TeamRoleEnum;
+		onChange: (role: TeamRoleEnum) => Promise<unknown>;
 	}
 
 	let { role, onChange }: Props = $props();

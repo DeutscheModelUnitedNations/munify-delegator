@@ -57,7 +57,7 @@
 	const itemId = $derived(item.id);
 	const papers = $derived(
 		await liveCount(
-			client.liveQuery.papersCount({ __args: { where: { agendaItemId: { eq: itemId } } } })
+			client.subscribe.papersCount({ __args: { where: { agendaItemId: { eq: itemId } } } })
 		)
 	);
 	const points = $derived(item.discussionPoints.length);

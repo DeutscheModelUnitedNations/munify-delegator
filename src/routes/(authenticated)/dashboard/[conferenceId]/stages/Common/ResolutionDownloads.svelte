@@ -8,7 +8,7 @@
 	let { conferenceId }: { conferenceId: string } = $props();
 
 	const resolutions = $derived(
-		await client.liveQuery.resolutions({
+		await client.subscribe.resolutions({
 			__args: {
 				where: { conferenceId: { eq: conferenceId } },
 				orderBy: { createdAt: 'asc' }

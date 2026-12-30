@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { client } from '#lib/api/rumbleClient/client';
-	import type { PostalscansourceEnum } from '#lib/api/rumbleClient/client';
+	import type { PostalScanSourceEnum } from '#lib/api/rumbleClient/client';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { m } from '#lib/paraglide/messages';
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
@@ -21,7 +21,7 @@
 	let { conferenceParticipantId }: { conferenceParticipantId: string } = $props();
 
 	const stored = $derived(
-		await client.liveQuery.postalScans({
+		await client.subscribe.postalScans({
 			__args: {
 				where: { conferenceParticipantId: { eq: conferenceParticipantId } },
 				orderBy: { createdAt: 'desc' }
@@ -36,7 +36,7 @@
 
 	const scans = $derived(inDocumentOrder(stored));
 
-	const sourceLabel: Record<PostalscansourceEnum, () => string> = {
+	const sourceLabel: Record<PostalScanSourceEnum, () => string> = {
 		UPLOAD: () => m.postalScanSourceUpload(),
 		FOLDER: () => m.postalScanSourceFolder(),
 		WEBDAV: () => m.postalScanSourceWebdav(),

@@ -11,5 +11,6 @@ src/lib/api/rumbleClient/**
 src/api/handlers/chaseLink/chaseClient/**
 schema.graphql
 # written by inlang on every run, and ignored by project.inlang/.gitignore
+project.inlang/.lix
 project.inlang/.meta.json
 project.inlang/README.md
