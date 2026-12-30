@@ -260,8 +260,9 @@ export async function publishAnnouncement({
 	if (published.length === 0)
 		throw apiError({ code: 'CONFLICT', message: m.announcementAlreadyPublished() });
 	announcementPubsub.updated(id);
-	// it comes into its readers' feeds, which list what is out
-	if (!scheduled) announcementPubsub.created();
+	// it leaves the drafts, and once it is out it comes into its readers' feeds: lists and counts of
+	// one status only hear of rows coming and going
+	announcementPubsub.created();
 }
 
 /** Takes an announcement down: back to a draft, or into the archive. */

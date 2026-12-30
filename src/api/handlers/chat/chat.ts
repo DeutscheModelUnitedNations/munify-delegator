@@ -1,6 +1,6 @@
 import { db } from '#api/db/db';
 import type * as schema from '#api/db/schema/index';
-import { enum_, object, query, schemaBuilder, type ApiContext } from '#api/rumble';
+import { enum_, object, countQuery, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { callerFacts, refreshCallerAbilities } from '#api/services/authHelper/callerFacts';
 import { isSystemAdmin } from '#api/services/authHelper/rules';
@@ -31,6 +31,7 @@ import {
 	assertTakesPartInChat,
 	assertWritingParticipant,
 	chatSide,
+	chatsReadBy,
 	groupIdsIn,
 	groupChatsReadBy,
 	knowsPeopleOf,
@@ -63,6 +64,7 @@ import {
 	setGroupMessageNotificationEmails,
 	setMessageNotificationEmails,
 	setMessagingSuspended,
+	summarizeChats,
 	unreadCount,
 	personOfParticipant,
 	earlierReportCount,
@@ -70,6 +72,7 @@ import {
 	teamChatTarget,
 	userNameOf,
 	type ChatRow,
+	type ChatSummaryCounts,
 	type InboxOption
 } from './chatService';
 
@@ -397,6 +400,7 @@ const ChatRef = object({
 	})
 });
 query({ table: 'chat' });
+countQuery({ table: 'chat' });
 
 /** The name of the team member who wrote a message from an inbox; null once the account is gone. */
 async function teamAuthorName(userId: string | null) {
@@ -560,7 +564,50 @@ function listenToFunctionsAndChats(
 const readableChatQuery = async ({ ctx, id }: { ctx: ApiContext; id: string }) =>
 	(await ctx.abilities.chat.filter('read')).merge({ where: { id } }).query.single;
 
+const ChatCounts = schemaBuilder.objectRef<ChatSummaryCounts>('ChatCounts');
+ChatCounts.implement({
+	description:
+		"What waits in the caller's chats of a conference, counted over all of them however many there are.",
+	// a new message, a chat read or a report settled is announced by the chat's id
+	subscribe: (subscriptions, counts) => {
+		for (const primaryKeyValue of counts.chatIds) {
+			chatPubsub.registerOnInstance({
+				instance: subscriptions,
+				action: 'updated',
+				primaryKeyValue
+			});
+		}
+	},
+	fields: (t) => ({
+		unread: t.exposeInt('unread', {
+			description: 'Unread messages in all chats the caller takes part in or answers.'
+		}),
+		unreadInTeam: t.exposeInt('unreadInTeam', {
+			description: 'Those of them in the inboxes and groups the caller answers for the team.'
+		}),
+		reported: t.exposeInt('reported', {
+			description: 'Chats between participants the caller only reads because they were reported.'
+		}),
+		latestUnreadChatIds: t.exposeIDList('latestUnreadChatIds', {
+			description: 'The two chats holding something unread that were written in last.'
+		})
+	})
+});
+
 schemaBuilder.queryFields((t) => ({
+	chatCounts: t.field({
+		description:
+			"How much waits in the caller's chats of a conference: unread messages, and chats reported to participant care.",
+		type: ChatCounts,
+		args: { conferenceId: t.arg.id({ required: true }) },
+		subscribe: listenToFunctionsAndChats,
+		resolve: async (_root, args, ctx) =>
+			summarizeChats({
+				userId: ctx.mustBeLoggedIn().sub,
+				chats: await chatsReadBy({ ctx, conferenceId: args.conferenceId, written: true })
+			})
+	}),
+
 	chatContacts: t.field({
 		description:
 			"The conference's seated people, by role, once the roles are released (empty before). For a delegation member or single participant: everybody they can open a direct chat with, while the conference lets participants write each other (`messagingEnabled`; empty otherwise). For a team member answering an inbox: everybody an inbox can write to (`chatInboxes` says which), whatever the switch says. FORBIDDEN for anybody else.",

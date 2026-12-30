@@ -1,5 +1,5 @@
 import { db, schema } from '#api/db/db';
-import { enum_, object, query, schemaBuilder, type ApiContext } from '#api/rumble';
+import { enum_, object, countQuery, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { whereRows } from '#api/db/whereRows';
 import {
@@ -64,6 +64,7 @@ const accessCardSchema = z
 	.nullish();
 
 query({ table: 'attendanceEntry' });
+countQuery({ table: 'attendanceEntry' });
 
 const EntranceSummaryRef = schemaBuilder.simpleObject('EntranceSummary', {
 	description: "The conference's entrance on one day, as counts.",

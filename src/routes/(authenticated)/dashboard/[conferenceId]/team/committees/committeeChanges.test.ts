@@ -71,24 +71,21 @@ describe('committeeDraftValid', () => {
 });
 
 describe('committeeDeletable / agendaItemsWithoutPoints', () => {
-	const item = (papers: number, points: string[]) => ({
+	const item = (points: string[]) => ({
 		id: 'i',
 		title: 't',
 		teaserText: null,
-		discussionPoints: points,
-		papers: Array.from({ length: papers }, (_, index) => ({ id: `p${index}` }))
+		discussionPoints: points
 	});
 
 	test('a committee with delegates or papers cannot be deleted', () => {
-		expect(committeeDeletable({ delegationMembers: [], agendaItems: [item(0, [])] })).toBe(true);
-		expect(committeeDeletable({ delegationMembers: [{ id: 'd' }], agendaItems: [] })).toBe(false);
-		expect(committeeDeletable({ delegationMembers: [], agendaItems: [item(1, [])] })).toBe(false);
+		expect(committeeDeletable({ delegates: 0, papers: 0 })).toBe(true);
+		expect(committeeDeletable({ delegates: 1, papers: 0 })).toBe(false);
+		expect(committeeDeletable({ delegates: 0, papers: 1 })).toBe(false);
 	});
 
 	test('counts the agenda items without points', () => {
-		expect(
-			agendaItemsWithoutPoints({ agendaItems: [item(0, []), item(0, ['a']), item(0, [])] })
-		).toBe(2);
+		expect(agendaItemsWithoutPoints({ agendaItems: [item([]), item(['a']), item([])] })).toBe(2);
 	});
 });
 

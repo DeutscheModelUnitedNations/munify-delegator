@@ -328,7 +328,7 @@ export async function decidePossibleDuplicate({
 				userId: schema.possibleDuplicate.userId,
 				candidateId: schema.possibleDuplicate.candidateId
 			});
-		if (!pair) return { pairIds: [id], userIds: [], created: false, removed: false };
+		if (!pair) return { pairIds: [id], userIds: [], removed: false };
 
 		const among = await linkedAccounts({ tx, accounts: [pair.userId, pair.candidateId] });
 		const pairs = await tx.query.possibleDuplicate.findMany({
@@ -349,13 +349,13 @@ export async function decidePossibleDuplicate({
 			pairIds: [id, ...changes.confirm, ...changes.reopen],
 			// what of each account the care team may read follows the decision
 			userIds: among,
-			created: changes.insert.length > 0,
 			removed: changes.remove.length > 0
 		};
 	});
 
 	possibleDuplicatePubsub.updated(touched.pairIds);
-	if (touched.created) possibleDuplicatePubsub.created();
+	// always: lists and counts of one status only hear of rows coming and going
+	possibleDuplicatePubsub.created();
 	if (touched.removed) possibleDuplicatePubsub.removed();
 	if (touched.userIds.length > 0) userPubsub.updated(touched.userIds);
 }

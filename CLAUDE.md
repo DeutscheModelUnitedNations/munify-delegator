@@ -268,6 +268,21 @@ bun run preview
   After a mutation you normally do nothing — the write publishes and live queries refresh.
   `invalidateAll()` is only for load data (almost none exists). Non-live components re-call their
   fetch; children notify parents via callbacks (`onUpdate`, `onSaved`).
+- **A list query answers at most `defaultLimit` rows (1000, `src/api/rumble.ts`) and says nothing
+  about the rest**, nested lists per parent and `ctx.abilities.….query.many` included. A list that
+  grows with a conference's people never relies on it:
+  - shown: a `DataGrid` with `createServerSource`, or `PagedList` (`#lib/components/table/`) for a
+    plain table or list; both page and count on the server;
+  - needed whole: `fetchAllRows` (once, an export) or `fetchAllLive` (live, to group or sort in the
+    browser), `#lib/api/allRows`, ordered by columns that end in a unique one;
+  - in a resolver working over all rows itself: `withoutLimit(…query.many)`
+    (`#api/services/authHelper/utils`).
+- **Totals come from the API's count queries** (`countQuery({ table })` in the handler →
+  `client.liveQuery.<plural>Count`), never from a loaded list's `length`. Wrap a live one in
+  `liveCount` (`#lib/api/liveCount`) and read `current` in a derived of its own: awaited bare it is a
+  plain number that never updates. Unread and reported chats: `fetchChatCounts`. A count hears only
+  rows created and removed, so a write moving a row into or out of what is counted (a status, `hidden`)
+  also publishes `created()` / `removed()`.
 - **Live queries survive a dropped stream** (server restart, rolling update): `reconnectExchange`
   (`#lib/api/reconnect`, before `fetchExchange`) keeps the stream's end from the client and
   resubscribes after 1 s, 2 s, 5 s, 10 s, then every 30 s (jittered); the new subscription delivers the

@@ -1,6 +1,6 @@
 import { schoolNameSchema } from '#lib/schemata/schoolChoice';
 import { db } from '#api/db/db';
-import { object, query, schemaBuilder, type ApiContext } from '#api/rumble';
+import { object, countQuery, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import {
 	connectParticipantToSupervisor,
 	disconnectParticipantFromSupervisor,
@@ -50,6 +50,7 @@ const ConferenceSupervisorRef = object({
 	})
 });
 query({ table: 'conferenceSupervisor' });
+countQuery({ table: 'conferenceSupervisor' });
 
 schemaBuilder.queryFields((t) => ({
 	supervisorSignupOpen: t.field({

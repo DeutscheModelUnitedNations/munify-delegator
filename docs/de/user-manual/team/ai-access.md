@@ -30,7 +30,7 @@ Steht dort stattdessen, dass noch kein MCP-Server eingerichtet ist, fehlt die Ei
 
 Unter **Wo dein Assistent arbeiten kann** stehen alle Konferenzen, in deren Team du bist, die neuesten zuerst, mit deinen Rollen dort und ob dein Assistent sie gerade erreicht (**Erreichbar**) oder nicht (**Ausgeschaltet**). Den Schalter daneben kann nur ändern, wer dort die Projektleitung innehat. Administrator\*innen des Systems sehen hier jede Konferenz und können jeden Schalter umlegen.
 
-Unter **Was dein Assistent getan hat** stehen, aufgeklappt, die letzten 200 Aufrufe deines Assistenten in allen Konferenzen, mit **Konferenz**, **Werkzeug**, **Ergebnis** und **Details**. Die Aufrufe anderer siehst du dort nicht.
+Unter **Was dein Assistent getan hat** stehen, aufgeklappt, alle Aufrufe deines Assistenten in allen Konferenzen, die neuesten zuerst und seitenweise, mit **Konferenz**, **Werkzeug**, **Ergebnis** und **Details**. Die Aufrufe anderer siehst du dort nicht.
 
 ## Was ein Assistent sieht {#what-an-assistant-sees}
 
@@ -94,6 +94,6 @@ Was Menschen außerhalb des Teams erreicht, führt ein Assistent nicht sofort au
 
 ## Das Protokoll {#the-log}
 
-Auf der Seite **KI-Protokoll** steht unter **Protokoll** jeder Aufruf eines Assistenten zu dieser Konferenz, die neuesten 200 zuerst: **Zeitpunkt**, **Person**, **Werkzeug**, **Ergebnis** (**Ausgeführt**, **Abgelehnt** oder **Fehler**) und **Details** mit den Angaben des Aufrufs. Neue Aufrufe erscheinen ohne Neuladen. Auch eine Vorschau steht dort, als **Ausgeführt**.
+Auf der Seite **KI-Protokoll** steht unter **Protokoll** jeder Aufruf eines Assistenten zu dieser Konferenz, die neuesten zuerst und seitenweise: **Zeitpunkt**, **Person**, **Werkzeug**, **Ergebnis** (**Ausgeführt**, **Abgelehnt** oder **Fehler**) und **Details** mit den Angaben des Aufrufs. Neue Aufrufe erscheinen ohne Neuladen. Auch eine Vorschau steht dort, als **Ausgeführt**.
 
 **Abgelehnt** heißt, dass DELEGATOR den Aufruf verweigert hat, etwa weil der Assistent nach geschwärzten Angaben filtern wollte, eine Eingabe ungültig war oder die Rollen der Person nicht reichten. **Fehler** heißt, dass etwas Unerwartetes schiefging. Fragen, die keine Konferenz betreffen, etwa welche Konferenzen erreichbar sind oder Suchen in diesem Handbuch, stehen nicht im Protokoll. Die Frage, wo etwas erledigt wird, steht dort, wenn sie die Konferenz nennt. Versucht jemand ohne Platz im Team, der nicht Administrator\*in des Systems ist, oder irgendjemand bei ausgeschaltetem Schalter, die Konferenz zu erreichen, lehnt DELEGATOR das ab, ohne es hier einzutragen.

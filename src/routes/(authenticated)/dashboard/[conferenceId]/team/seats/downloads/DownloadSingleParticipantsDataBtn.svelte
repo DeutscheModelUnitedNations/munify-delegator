@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fetchAllRows } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import GenericDownloadButton from './GenericDownloadButton.svelte';
@@ -8,17 +9,21 @@
 
 	const downloadSingleParticipantData = async () => {
 		const [participants, title] = await Promise.all([
-			client.query.singleParticipants({
-				__args: {
-					where: {
-						assignedRoleId: { isNotNull: true },
-						conference: { id: { eq: conferenceId } }
-					}
-				},
-				id: true,
-				assignedRole: { id: true, name: true },
-				user: { id: true, givenName: true, familyName: true, email: true }
-			}),
+			fetchAllRows((page) =>
+				client.query.singleParticipants({
+					__args: {
+						where: {
+							assignedRoleId: { isNotNull: true },
+							conference: { id: { eq: conferenceId } }
+						},
+						orderBy: { id: 'asc' },
+						...page
+					},
+					id: true,
+					assignedRole: { id: true, name: true },
+					user: { id: true, givenName: true, familyName: true, email: true }
+				})
+			),
 			fetchConferenceTitle(conferenceId)
 		]);
 

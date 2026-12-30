@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { fetchAllLive, type PageArgs } from '#lib/api/allRows';
+	import { liveCount } from '#lib/api/liveCount';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
@@ -32,9 +34,10 @@
 		role: true
 	} as const;
 
-	const pairs = $derived(
-		await client.liveQuery.possibleDuplicates({
-			__args: { where: duplicatesOfConference(conferenceId), orderBy: { score: 'desc' } },
+	const where = $derived(duplicatesOfConference(conferenceId));
+	const fetchPairs = (page: PageArgs) =>
+		client.liveQuery.possibleDuplicates({
+			__args: { where, orderBy: { id: 'asc' }, ...page },
 			id: true,
 			score: true,
 			reasons: true,
@@ -46,8 +49,23 @@
 			candidate: account,
 			userAttendances: attendance,
 			candidateAttendances: attendance
-		})
+		});
+	const countOf = (status: 'CONFIRMED' | 'DISMISSED') =>
+		liveCount(
+			client.liveQuery.possibleDuplicatesCount({ __args: { where: { ...where, status } } })
+		);
+
+	const [readPairs, confirmedCount, dismissedCount] = $derived(
+		await Promise.all([
+			fetchAllLive({
+				count: () => client.query.possibleDuplicatesCount({ __args: { where } }),
+				page: fetchPairs
+			}),
+			countOf('CONFIRMED'),
+			countOf('DISMISSED')
+		])
 	);
+	const pairs = $derived(readPairs().sort((a, b) => b.score - a.score));
 
 	const open = $derived(pairs.filter((pair) => pair.status === 'OPEN'));
 	// decided pairs before those the links made (`inferred`), each by score
@@ -200,7 +218,7 @@
 	{#if confirmed.length > 0}
 		<h3 class="mt-2 flex items-center gap-2 text-lg font-semibold">
 			<i aria-hidden="true" class="ph-duotone ph-link text-error"></i>
-			{m.possibleDuplicatesConfirmed({ count: confirmed.length })}
+			{m.possibleDuplicatesConfirmed({ count: confirmedCount.current })}
 		</h3>
 		<div class="grid gap-4 lg:grid-cols-2">
 			{#each confirmed as pair (pair.id)}
@@ -219,7 +237,7 @@
 				aria-expanded={dismissedOpen}
 				onclick={() => (dismissedOpen = !dismissedOpen)}
 			>
-				{m.possibleDuplicatesDismissed({ count: dismissed.length })}
+				{m.possibleDuplicatesDismissed({ count: dismissedCount.current })}
 			</button>
 			<div class="collapse-content grid gap-4 lg:grid-cols-2">
 				{#each dismissed as pair (pair.id)}

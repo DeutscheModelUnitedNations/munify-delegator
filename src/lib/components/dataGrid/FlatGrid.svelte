@@ -10,6 +10,7 @@
 	import { pageRequest } from './pageRequest';
 	import { readPage } from './readPage';
 	import GridTable from './table/GridTable.svelte';
+	import { currentPage } from '#lib/dataGrid/pagination';
 
 	/** The table without grouping: one page of rows and the pager. */
 	interface Props extends RowProps<Row> {
@@ -31,6 +32,13 @@
 	const read = $derived(await source.page(request));
 	// read here, not in the fetch, so the rows follow the live queries behind them
 	const page = $derived(readPage(read));
+
+	// a page past the end (rows were removed, or a link from when there were more) shows the last one
+	const reachable = $derived(currentPage({ wanted: pageIndex, total: page.total, pageSize }));
+	$effect(() => {
+		// no rows at all may also be a page still being read (see `readPage`)
+		if (page.total > 0 && reachable !== pageIndex) grid.setPage(reachable);
+	});
 
 	// the rows are plain copies here, so an effect may read them
 	let soleMatchDone = false;

@@ -1,5 +1,5 @@
 import { db } from '#api/db/db';
-import { object, query, schemaBuilder } from '#api/rumble';
+import { object, countQuery, query, schemaBuilder } from '#api/rumble';
 import {
 	distributeUnansweredSurvey,
 	upsertSurveyAnswer,
@@ -18,6 +18,7 @@ registerSurveyAnswerAbilities();
 
 const SurveyAnswerRef = object({ table: 'surveyAnswer' });
 query({ table: 'surveyAnswer' });
+countQuery({ table: 'surveyAnswer' });
 
 schemaBuilder.mutationFields((t) => ({
 	// There is no separate create: the first answer to a question and every later change to it are

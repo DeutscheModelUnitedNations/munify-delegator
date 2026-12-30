@@ -1,6 +1,6 @@
 import { db } from '#api/db/db';
 import { countQuery, enum_, object, query, schemaBuilder, type ApiContext } from '#api/rumble';
-import { callerUserId, deleteIfAllowed } from '#api/services/authHelper/utils';
+import { callerUserId, deleteIfAllowed, withoutLimit } from '#api/services/authHelper/utils';
 import {
 	announcePaperRemoved,
 	authorConferenceNumbers,
@@ -79,7 +79,7 @@ const paperStatusEnum = enum_({ tsName: 'paperStatus' });
 const readablePaper = async ({ ctx, id }: { ctx: ApiContext; id: string }) =>
 	(await ctx.abilities.paper.filter('read')).merge({ where: { id } }).query.single;
 
-/** The submitted papers of a conference matching `where`, as far as the caller may read them. */
+/** The submitted papers of a conference matching `where`, as far as the caller may read them: all of them. */
 const readableSubmittedPapers = async ({
 	ctx,
 	conferenceId,
@@ -89,9 +89,11 @@ const readableSubmittedPapers = async ({
 	conferenceId: string;
 	where?: object;
 }) =>
-	(await ctx.abilities.paper.filter('read')).merge({
-		where: { delegation: { conferenceId }, status: { ne: 'DRAFT' }, ...where }
-	}).query.many;
+	withoutLimit(
+		(await ctx.abilities.paper.filter('read')).merge({
+			where: { delegation: { conferenceId }, status: { ne: 'DRAFT' }, ...where }
+		}).query.many
+	);
 
 /** The submitted papers of a conference the caller may read, by committee and agenda item. */
 async function readablePapersGroupedByCommittee({

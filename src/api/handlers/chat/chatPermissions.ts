@@ -20,10 +20,10 @@ import {
 	liveWhere,
 	type CallerFacts
 } from '#api/services/authHelper/callerFacts';
-import { callerUserId } from '#api/services/authHelper/utils';
+import { callerUserId, withoutLimit } from '#api/services/authHelper/utils';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
-import { isGroupChat, type ChatInbox, type ChatSide } from '#lib/helpers/chat';
+import { isGroupChat, type ChatInbox, type ChatKind, type ChatSide } from '#lib/helpers/chat';
 import { hasAcceptedTerms } from '#api/handlers/messagingTerms/messagingTermsService';
 import type { ChatRow, InboxOption, TeamChatTarget } from './chatService';
 
@@ -447,6 +447,37 @@ export async function readableChat({ ctx, id }: { ctx: ApiContext; id: string })
 }
 
 /**
+ * Every chat of a conference the caller reads, with their side of it. `kinds` narrows it down,
+ * `written` to the chats holding a message.
+ */
+export async function chatsReadBy({
+	ctx,
+	conferenceId,
+	kinds,
+	written = false
+}: {
+	ctx: ApiContext;
+	conferenceId: string;
+	kinds?: ChatKind[];
+	written?: boolean;
+}) {
+	ctx.mustBeLoggedIn();
+	const chats = await db.query.chat.findMany(
+		withoutLimit(
+			(await ctx.abilities.chat.filter('read')).merge({
+				where: {
+					conferenceId,
+					...(kinds && { kind: { in: kinds } }),
+					...(written && { lastMessageAt: { isNotNull: true } })
+				}
+			}).query.many
+		)
+	);
+	const facts = await callerFacts(ctx);
+	return chats.map((chat) => ({ chat, side: chatSide({ ctx, facts, chat }) }));
+}
+
+/**
  * The groups of a conference the caller is in and reads for themselves: their delegation's, the
  * committee's or custom role's they are seated in, and for the team the groups it holds a function
  * in. Not those participant care only reviews.
@@ -458,14 +489,12 @@ export async function groupChatsReadBy({
 	ctx: ApiContext;
 	conferenceId: string;
 }) {
-	ctx.mustBeLoggedIn();
-	const chats = await db.query.chat.findMany(
-		(await ctx.abilities.chat.filter('read')).merge({
-			where: { conferenceId, kind: { in: ['DELEGATION', 'COMMITTEE', 'ROLE'] } }
-		}).query.many
-	);
-	const facts = await callerFacts(ctx);
-	return chats.filter((chat) => chatSide({ ctx, facts, chat }) !== 'REVIEW').map((chat) => chat.id);
+	const groups = await chatsReadBy({
+		ctx,
+		conferenceId,
+		kinds: ['DELEGATION', 'COMMITTEE', 'ROLE']
+	});
+	return groups.filter(({ side }) => side !== 'REVIEW').map(({ chat }) => chat.id);
 }
 
 /** `readableChat` for somebody who takes part in it: a party or the inbox. FORBIDDEN while only reviewing. */

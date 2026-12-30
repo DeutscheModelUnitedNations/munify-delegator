@@ -1188,6 +1188,63 @@ export async function unreadCount({
 	return (await unreadBatcher(key)) ?? 0;
 }
 
+/** How many of the chats holding something unread `summarizeChats` names. */
+const LATEST_UNREAD = 2;
+
+/** What waits in a person's chats, and the chats it was counted over. */
+export interface ChatSummaryCounts {
+	chatIds: string[];
+	unread: number;
+	unreadInTeam: number;
+	reported: number;
+	latestUnreadChatIds: string[];
+}
+
+/** Counts what waits in the chats a person reads, given with their side of each. */
+export async function summarizeChats({
+	userId,
+	chats
+}: {
+	userId: string;
+	chats: readonly {
+		side: ChatSide;
+		chat: Pick<ChatRow, 'id' | 'kind' | 'lastMessageAt'>;
+	}[];
+}): Promise<ChatSummaryCounts> {
+	const counted = await Promise.all(
+		chats.map(async ({ side, chat }) => ({
+			side,
+			chat,
+			unread: await unreadCount({ userId, side, chat })
+		}))
+	);
+	return tallyChats(counted);
+}
+
+/** The figures over a person's chats, given with the unread messages of each. */
+export function tallyChats(
+	counted: readonly {
+		side: ChatSide;
+		chat: Pick<ChatRow, 'id' | 'lastMessageAt'>;
+		unread: number;
+	}[]
+): ChatSummaryCounts {
+	const unreadIn = (rows: typeof counted) => rows.reduce((total, row) => total + row.unread, 0);
+	return {
+		chatIds: counted.map(({ chat }) => chat.id),
+		unread: unreadIn(counted),
+		unreadInTeam: unreadIn(counted.filter(({ side }) => side === 'TEAM')),
+		reported: counted.filter(({ side }) => side === 'REVIEW').length,
+		latestUnreadChatIds: counted
+			.filter(({ unread }) => unread > 0)
+			.sort(
+				(a, b) => (b.chat.lastMessageAt?.getTime() ?? 0) - (a.chat.lastMessageAt?.getTime() ?? 0)
+			)
+			.slice(0, LATEST_UNREAD)
+			.map(({ chat }) => chat.id)
+	};
+}
+
 const lastMessageBatcher = createBatcher(async (chatIds: string[]) => {
 	const { chatMessage } = schema;
 	const rows = await db

@@ -1818,6 +1818,27 @@ type ChatContact {
 }
 
 """
+What waits in the caller's chats of a conference, counted over all of them however many there are.
+"""
+type ChatCounts {
+  """The two chats holding something unread that were written in last."""
+  latestUnreadChatIds: [ID!]!
+
+  """
+  Chats between participants the caller only reads because they were reported.
+  """
+  reported: Int!
+
+  """Unread messages in all chats the caller takes part in or answers."""
+  unread: Int!
+
+  """
+  Those of them in the inboxes and groups the caller answers for the team.
+  """
+  unreadInTeam: Int!
+}
+
+"""
 The group of a committee or custom role the caller is in, as a participant seated there or for the team.
 """
 type ChatGroupOption {
@@ -8900,6 +8921,9 @@ type Query {
   """List all announcements"""
   announcements(limit: Int, offset: Int, orderBy: AnnouncementOrderInputArgument, search: AnnouncementSearchInputArgument, where: AnnouncementWhereInputArgument): [Announcement!]!
 
+  """Count all announcements"""
+  announcementsCount(where: AnnouncementWhereInputArgument): Int!
+
   """Get a single assignmentReview by ID"""
   assignmentReview(id: ID!): Assignmentreview!
 
@@ -8929,6 +8953,9 @@ type Query {
 
   """List all attendanceEntries"""
   attendanceEntries(limit: Int, offset: Int, orderBy: AttendanceentryOrderInputArgument, search: AttendanceentrySearchInputArgument, where: AttendanceentryWhereInputArgument): [Attendanceentry!]!
+
+  """Count all attendanceEntries"""
+  attendanceEntriesCount(where: AttendanceentryWhereInputArgument): Int!
 
   """Get a single attendanceEntry by ID"""
   attendanceEntry(id: ID!): Attendanceentry!
@@ -9000,6 +9027,11 @@ type Query {
   chatContacts(conferenceId: ID!): [ChatContact!]!
 
   """
+  How much waits in the caller's chats of a conference: unread messages, and chats reported to participant care.
+  """
+  chatCounts(conferenceId: ID!): ChatCounts!
+
+  """
   The groups of committees and custom roles of the conference the caller is in: as a participant the one of their committee or custom role, once their seat is released and while the conference opened the groups (`groupChatsEnabled`); for the team the ones of the committees they chair or advise and the custom roles they look after, any time. Open one with `openGroupChat`.
   """
   chatGroups(conferenceId: ID!): [ChatGroupOption!]!
@@ -9024,6 +9056,9 @@ type Query {
   """List all chats"""
   chats(limit: Int, offset: Int, orderBy: ChatOrderInputArgument, search: ChatSearchInputArgument, where: ChatWhereInputArgument): [Chat!]!
 
+  """Count all chats"""
+  chatsCount(where: ChatWhereInputArgument): Int!
+
   """
   Tells the invite form what will happen to each address before anything is sent: already on the team, already invited, a known account that would be added directly, or a new one. For whoever may invite to the conference (manageTeam).
   """
@@ -9042,6 +9077,9 @@ type Query {
 
   """List all committeeAgendaItems"""
   committeeAgendaItems(limit: Int, offset: Int, orderBy: CommitteeagendaitemOrderInputArgument, search: CommitteeagendaitemSearchInputArgument, where: CommitteeagendaitemWhereInputArgument): [Committeeagendaitem!]!
+
+  """Count all committeeAgendaItems"""
+  committeeAgendaItemsCount(where: CommitteeagendaitemWhereInputArgument): Int!
 
   """List all committees"""
   committees(limit: Int, offset: Int, orderBy: CommitteeOrderInputArgument, search: CommitteeSearchInputArgument, where: CommitteeWhereInputArgument): [Committee!]!
@@ -9078,6 +9116,9 @@ type Query {
   """List all conferenceParticipants"""
   conferenceParticipants(limit: Int, offset: Int, orderBy: ConferenceparticipantOrderInputArgument, search: ConferenceparticipantSearchInputArgument, where: ConferenceparticipantWhereInputArgument): [Conferenceparticipant!]!
 
+  """Count all conferenceParticipants"""
+  conferenceParticipantsCount(where: ConferenceparticipantWhereInputArgument): Int!
+
   """
   Flags participants whose age does not fit the role they registered for, plus those whose account data no longer satisfies the registration form. The same findings keep a delegation or single participant from sending their application (`applicationBlockers`); for supervisors they keep them from confirming they attend in person.
   """
@@ -9104,6 +9145,9 @@ type Query {
 
   """List all conferenceSupervisors"""
   conferenceSupervisors(limit: Int, offset: Int, orderBy: ConferencesupervisorOrderInputArgument, search: ConferencesupervisorSearchInputArgument, where: ConferencesupervisorWhereInputArgument): [Conferencesupervisor!]!
+
+  """Count all conferenceSupervisors"""
+  conferenceSupervisorsCount(where: ConferencesupervisorWhereInputArgument): Int!
 
   """List all conferences"""
   conferences(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
@@ -9183,6 +9227,9 @@ type Query {
   """List all delegationMembers"""
   delegationMembers(limit: Int, offset: Int, orderBy: DelegationmemberOrderInputArgument, search: DelegationmemberSearchInputArgument, where: DelegationmemberWhereInputArgument): [Delegationmember!]!
 
+  """Count all delegationMembers"""
+  delegationMembersCount(where: DelegationmemberWhereInputArgument): Int!
+
   """List all delegations"""
   delegations(limit: Int, offset: Int, orderBy: DelegationOrderInputArgument, search: DelegationSearchInputArgument, where: DelegationWhereInputArgument): [Delegation!]!
 
@@ -9194,6 +9241,9 @@ type Query {
 
   """List all emailLogs"""
   emailLogs(limit: Int, offset: Int, orderBy: EmaillogOrderInputArgument, search: EmaillogSearchInputArgument, where: EmaillogWhereInputArgument): [Emaillog!]!
+
+  """Count all emailLogs"""
+  emailLogsCount(where: EmaillogWhereInputArgument): Int!
 
   """
   A mail of `kind` as it would look, addressed to the caller with made-up details: in `locale` (else the caller's), with the text being edited when `draft` is set (else what is stored), and with `footer` as the footer when given (else the stored one; empty for none).
@@ -9378,6 +9428,9 @@ type Query {
 
   """List all mcpAuditEntries"""
   mcpAuditEntries(limit: Int, offset: Int, orderBy: McpauditentryOrderInputArgument, search: McpauditentrySearchInputArgument, where: McpauditentryWhereInputArgument): [Mcpauditentry!]!
+
+  """Count all mcpAuditEntries"""
+  mcpAuditEntriesCount(where: McpauditentryWhereInputArgument): Int!
 
   """Get a single mcpAuditEntry by ID"""
   mcpAuditEntry(id: ID!): Mcpauditentry!
@@ -9589,6 +9642,9 @@ type Query {
   """List all possibleDuplicates"""
   possibleDuplicates(limit: Int, offset: Int, orderBy: PossibleduplicateOrderInputArgument, search: PossibleduplicateSearchInputArgument, where: PossibleduplicateWhereInputArgument): [Possibleduplicate!]!
 
+  """Count all possibleDuplicates"""
+  possibleDuplicatesCount(where: PossibleduplicateWhereInputArgument): Int!
+
   """Get a single postalScan by ID"""
   postalScan(id: ID!): Postalscan!
 
@@ -9680,6 +9736,9 @@ type Query {
 
   """List all schoolSuggestions"""
   schoolSuggestions(limit: Int, offset: Int, orderBy: SchoolsuggestionOrderInputArgument, search: SchoolsuggestionSearchInputArgument, where: SchoolsuggestionWhereInputArgument): [Schoolsuggestion!]!
+
+  """Count all schoolSuggestions"""
+  schoolSuggestionsCount(where: SchoolsuggestionWhereInputArgument): Int!
 
   """List all schools"""
   schools(limit: Int, offset: Int, orderBy: SchoolOrderInputArgument, search: SchoolSearchInputArgument, where: SchoolWhereInputArgument): [School!]!
@@ -9794,6 +9853,9 @@ type Query {
   """List all singleParticipants"""
   singleParticipants(limit: Int, offset: Int, orderBy: SingleparticipantOrderInputArgument, search: SingleparticipantSearchInputArgument, where: SingleparticipantWhereInputArgument): [Singleparticipant!]!
 
+  """Count all singleParticipants"""
+  singleParticipantsCount(where: SingleparticipantWhereInputArgument): Int!
+
   """
   The Slack workspaces there are. For system admins; with `conferenceId` for that conference's project management, who pick one (FORBIDDEN otherwise).
   """
@@ -9809,6 +9871,9 @@ type Query {
 
   """List all surveyAnswers"""
   surveyAnswers(limit: Int, offset: Int, orderBy: SurveyanswerOrderInputArgument, search: SurveyanswerSearchInputArgument, where: SurveyanswerWhereInputArgument): [Surveyanswer!]!
+
+  """Count all surveyAnswers"""
+  surveyAnswersCount(where: SurveyanswerWhereInputArgument): Int!
 
   """Get a single surveyOption by ID"""
   surveyOption(id: ID!): Surveyoption!
@@ -12317,6 +12382,9 @@ type Subscription {
   """List all announcements"""
   announcements(limit: Int, offset: Int, orderBy: AnnouncementOrderInputArgument, search: AnnouncementSearchInputArgument, where: AnnouncementWhereInputArgument): [Announcement!]!
 
+  """Count all announcements"""
+  announcementsCount(where: AnnouncementWhereInputArgument): Int!
+
   """Get a single assignmentReview by ID"""
   assignmentReview(id: ID!): Assignmentreview!
 
@@ -12346,6 +12414,9 @@ type Subscription {
 
   """List all attendanceEntries"""
   attendanceEntries(limit: Int, offset: Int, orderBy: AttendanceentryOrderInputArgument, search: AttendanceentrySearchInputArgument, where: AttendanceentryWhereInputArgument): [Attendanceentry!]!
+
+  """Count all attendanceEntries"""
+  attendanceEntriesCount(where: AttendanceentryWhereInputArgument): Int!
 
   """Get a single attendanceEntry by ID"""
   attendanceEntry(id: ID!): Attendanceentry!
@@ -12401,6 +12472,9 @@ type Subscription {
   """List all chats"""
   chats(limit: Int, offset: Int, orderBy: ChatOrderInputArgument, search: ChatSearchInputArgument, where: ChatWhereInputArgument): [Chat!]!
 
+  """Count all chats"""
+  chatsCount(where: ChatWhereInputArgument): Int!
+
   """Get a single committee by ID"""
   committee(id: ID!): Committee!
 
@@ -12409,6 +12483,9 @@ type Subscription {
 
   """List all committeeAgendaItems"""
   committeeAgendaItems(limit: Int, offset: Int, orderBy: CommitteeagendaitemOrderInputArgument, search: CommitteeagendaitemSearchInputArgument, where: CommitteeagendaitemWhereInputArgument): [Committeeagendaitem!]!
+
+  """Count all committeeAgendaItems"""
+  committeeAgendaItemsCount(where: CommitteeagendaitemWhereInputArgument): Int!
 
   """List all committees"""
   committees(limit: Int, offset: Int, orderBy: CommitteeOrderInputArgument, search: CommitteeSearchInputArgument, where: CommitteeWhereInputArgument): [Committee!]!
@@ -12445,6 +12522,9 @@ type Subscription {
   """List all conferenceParticipants"""
   conferenceParticipants(limit: Int, offset: Int, orderBy: ConferenceparticipantOrderInputArgument, search: ConferenceparticipantSearchInputArgument, where: ConferenceparticipantWhereInputArgument): [Conferenceparticipant!]!
 
+  """Count all conferenceParticipants"""
+  conferenceParticipantsCount(where: ConferenceparticipantWhereInputArgument): Int!
+
   """Get a single conferenceRole by ID"""
   conferenceRole(id: ID!): Conferencerole!
 
@@ -12467,6 +12547,9 @@ type Subscription {
   """List all conferenceSupervisors"""
   conferenceSupervisors(limit: Int, offset: Int, orderBy: ConferencesupervisorOrderInputArgument, search: ConferencesupervisorSearchInputArgument, where: ConferencesupervisorWhereInputArgument): [Conferencesupervisor!]!
 
+  """Count all conferenceSupervisors"""
+  conferenceSupervisorsCount(where: ConferencesupervisorWhereInputArgument): Int!
+
   """List all conferences"""
   conferences(limit: Int, offset: Int, orderBy: ConferenceOrderInputArgument, search: ConferenceSearchInputArgument, where: ConferenceWhereInputArgument): [Conference!]!
 
@@ -12479,6 +12562,9 @@ type Subscription {
   """List all delegationMembers"""
   delegationMembers(limit: Int, offset: Int, orderBy: DelegationmemberOrderInputArgument, search: DelegationmemberSearchInputArgument, where: DelegationmemberWhereInputArgument): [Delegationmember!]!
 
+  """Count all delegationMembers"""
+  delegationMembersCount(where: DelegationmemberWhereInputArgument): Int!
+
   """List all delegations"""
   delegations(limit: Int, offset: Int, orderBy: DelegationOrderInputArgument, search: DelegationSearchInputArgument, where: DelegationWhereInputArgument): [Delegation!]!
 
@@ -12490,6 +12576,9 @@ type Subscription {
 
   """List all emailLogs"""
   emailLogs(limit: Int, offset: Int, orderBy: EmaillogOrderInputArgument, search: EmaillogSearchInputArgument, where: EmaillogWhereInputArgument): [Emaillog!]!
+
+  """Count all emailLogs"""
+  emailLogsCount(where: EmaillogWhereInputArgument): Int!
 
   """
   The guide pages reaching a conference, drafts and published (their draft's or their published scope reaches it), by title. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
@@ -12534,6 +12623,9 @@ type Subscription {
 
   """List all mcpAuditEntries"""
   mcpAuditEntries(limit: Int, offset: Int, orderBy: McpauditentryOrderInputArgument, search: McpauditentrySearchInputArgument, where: McpauditentryWhereInputArgument): [Mcpauditentry!]!
+
+  """Count all mcpAuditEntries"""
+  mcpAuditEntriesCount(where: McpauditentryWhereInputArgument): Int!
 
   """Get a single mcpAuditEntry by ID"""
   mcpAuditEntry(id: ID!): Mcpauditentry!
@@ -12657,6 +12749,9 @@ type Subscription {
   """List all possibleDuplicates"""
   possibleDuplicates(limit: Int, offset: Int, orderBy: PossibleduplicateOrderInputArgument, search: PossibleduplicateSearchInputArgument, where: PossibleduplicateWhereInputArgument): [Possibleduplicate!]!
 
+  """Count all possibleDuplicates"""
+  possibleDuplicatesCount(where: PossibleduplicateWhereInputArgument): Int!
+
   """Get a single postalScan by ID"""
   postalScan(id: ID!): Postalscan!
 
@@ -12700,6 +12795,9 @@ type Subscription {
   """List all schoolSuggestions"""
   schoolSuggestions(limit: Int, offset: Int, orderBy: SchoolsuggestionOrderInputArgument, search: SchoolsuggestionSearchInputArgument, where: SchoolsuggestionWhereInputArgument): [Schoolsuggestion!]!
 
+  """Count all schoolSuggestions"""
+  schoolSuggestionsCount(where: SchoolsuggestionWhereInputArgument): Int!
+
   """List all schools"""
   schools(limit: Int, offset: Int, orderBy: SchoolOrderInputArgument, search: SchoolSearchInputArgument, where: SchoolWhereInputArgument): [School!]!
 
@@ -12715,6 +12813,9 @@ type Subscription {
   """List all singleParticipants"""
   singleParticipants(limit: Int, offset: Int, orderBy: SingleparticipantOrderInputArgument, search: SingleparticipantSearchInputArgument, where: SingleparticipantWhereInputArgument): [Singleparticipant!]!
 
+  """Count all singleParticipants"""
+  singleParticipantsCount(where: SingleparticipantWhereInputArgument): Int!
+
   """
   The Slack workspaces there are. For system admins; with `conferenceId` for that conference's project management, who pick one (FORBIDDEN otherwise).
   """
@@ -12725,6 +12826,9 @@ type Subscription {
 
   """List all surveyAnswers"""
   surveyAnswers(limit: Int, offset: Int, orderBy: SurveyanswerOrderInputArgument, search: SurveyanswerSearchInputArgument, where: SurveyanswerWhereInputArgument): [Surveyanswer!]!
+
+  """Count all surveyAnswers"""
+  surveyAnswersCount(where: SurveyanswerWhereInputArgument): Int!
 
   """Get a single surveyOption by ID"""
   surveyOption(id: ID!): Surveyoption!

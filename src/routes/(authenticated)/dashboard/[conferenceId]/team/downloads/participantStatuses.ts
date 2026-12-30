@@ -1,3 +1,4 @@
+import { fetchAllRows } from '#lib/api/allRows';
 import { client } from '#lib/api/rumbleClient/client';
 
 /**
@@ -5,17 +6,19 @@ import { client } from '#lib/api/rumbleClient/client';
  * lists and the status export both join their rows against this.
  */
 export async function fetchParticipantStatusesByUser(conferenceId: string) {
-	const statuses = await client.query.conferenceParticipants({
-		__args: { where: { conferenceId: { eq: conferenceId } } },
-		id: true,
-		userId: true,
-		termsAndConditions: true,
-		guardianConsent: true,
-		mediaConsent: true,
-		mediaConsentStatus: true,
-		paymentStatus: true,
-		didAttend: true
-	});
+	const statuses = await fetchAllRows((page) =>
+		client.query.conferenceParticipants({
+			__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { id: 'asc' }, ...page },
+			id: true,
+			userId: true,
+			termsAndConditions: true,
+			guardianConsent: true,
+			mediaConsent: true,
+			mediaConsentStatus: true,
+			paymentStatus: true,
+			didAttend: true
+		})
+	);
 	return new Map(statuses.map((status) => [status.userId, status]));
 }
 

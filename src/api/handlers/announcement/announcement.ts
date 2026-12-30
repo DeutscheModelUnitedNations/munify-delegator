@@ -1,5 +1,5 @@
 import { db } from '#api/db/db';
-import { enum_, object, query, schemaBuilder, type ApiContext } from '#api/rumble';
+import { enum_, object, countQuery, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import { deleteIfAllowed } from '#api/services/authHelper/utils';
 import { assertTeamPermission } from '#api/services/authHelper/rules';
@@ -77,6 +77,7 @@ const AnnouncementRef = object({
 object({ table: 'announcementAudience' });
 object({ table: 'announcementAttachment' });
 query({ table: 'announcement' });
+countQuery({ table: 'announcement' });
 
 const AudienceInput = schemaBuilder.inputType('AnnouncementAudienceInput', {
 	description:

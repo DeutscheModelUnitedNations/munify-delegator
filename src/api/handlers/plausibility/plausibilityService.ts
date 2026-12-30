@@ -1,3 +1,4 @@
+import { withoutLimit } from '#api/services/authHelper/utils';
 import { db, schema } from '#api/db/db';
 import type { ApiContext } from '#api/rumble';
 import type { InferSelectModel } from 'drizzle-orm';
@@ -56,7 +57,9 @@ export async function findPlausibilityIssues({
 			range: { gte: band.gte, lte: band.lt === undefined ? undefined : band.lt - 1 },
 			startConference: conference.startConference
 		});
-		return db.query.user.findMany(readableUsers.merge({ where: { ...who, birthday } }).query.many);
+		return db.query.user.findMany(
+			withoutLimit(readableUsers.merge({ where: { ...who, birthday } }).query.many)
+		);
 	};
 
 	const [tooYoungUsers, tooOldUsers, shouldBeSupervisor, shouldNotBeSupervisor, candidates] =
@@ -66,15 +69,17 @@ export async function findPlausibilityIssues({
 			usersAged({ who: participating, band: bands.shouldBeSupervisor }),
 			usersAged({ who: supervising, band: bands.shouldNotBeSupervisor }),
 			db.query.user.findMany(
-				readableUsers.merge({
-					where: {
-						OR: [
-							{ singleParticipant: { participant: { conferenceId } } },
-							{ delegationMemberships: { participant: { conferenceId } } },
-							{ conferenceSupervisor: { participant: { conferenceId } } }
-						]
-					}
-				}).query.many
+				withoutLimit(
+					readableUsers.merge({
+						where: {
+							OR: [
+								{ singleParticipant: { participant: { conferenceId } } },
+								{ delegationMemberships: { participant: { conferenceId } } },
+								{ conferenceSupervisor: { participant: { conferenceId } } }
+							]
+						}
+					}).query.many
+				)
 			)
 		]);
 

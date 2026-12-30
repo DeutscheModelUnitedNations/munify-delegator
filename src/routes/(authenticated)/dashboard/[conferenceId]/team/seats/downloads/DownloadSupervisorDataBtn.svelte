@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import { fetchAllRows } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import GenericDownloadButton from './GenericDownloadButton.svelte';
@@ -9,11 +10,17 @@
 
 	const downloadSupervisorData = async () => {
 		const [supervisors, title] = await Promise.all([
-			client.query.conferenceSupervisors({
-				__args: { where: { conference: { id: { eq: conferenceId } } } },
-				id: true,
-				user: { id: true, givenName: true, familyName: true, email: true }
-			}),
+			fetchAllRows((page) =>
+				client.query.conferenceSupervisors({
+					__args: {
+						where: { conference: { id: { eq: conferenceId } } },
+						orderBy: { id: 'asc' },
+						...page
+					},
+					id: true,
+					user: { id: true, givenName: true, familyName: true, email: true }
+				})
+			),
 			fetchConferenceTitle(conferenceId)
 		]);
 

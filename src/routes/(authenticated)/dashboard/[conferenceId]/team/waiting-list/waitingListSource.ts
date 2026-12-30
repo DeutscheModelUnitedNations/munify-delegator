@@ -1,3 +1,5 @@
+import { fetchAllLive } from '#lib/api/allRows';
+import { liveCount } from '#lib/api/liveCount';
 import { client } from '#lib/api/rumbleClient/client';
 import { liveSnapshot } from '#lib/api/liveSnapshot';
 import { createServerSource } from '#lib/components/dataGrid/serverSource';
@@ -8,16 +10,18 @@ import { toWaitingListRow, waitingListPositions, type WaitingListRow } from './w
  * are read, so this stays cheap however long the list is.
  */
 function fetchWaitingListPositions(conferenceId: string) {
-	return client.liveQuery.waitingListEntries({
-		__args: {
-			where: {
-				conferenceId: { eq: conferenceId },
-				assignedAt: { isNull: true },
-				hidden: { eq: false }
-			},
-			orderBy: { createdAt: 'asc', id: 'asc' }
-		},
-		id: true
+	const where = {
+		conferenceId: { eq: conferenceId },
+		assignedAt: { isNull: true },
+		hidden: { eq: false }
+	} as const;
+	return fetchAllLive({
+		count: () => client.query.waitingListEntriesCount({ __args: { where } }),
+		page: (page) =>
+			client.liveQuery.waitingListEntries({
+				__args: { where, orderBy: { createdAt: 'asc', id: 'asc' }, ...page },
+				id: true
+			})
 	});
 }
 
@@ -35,7 +39,7 @@ async function rowsFor({
 	ids: string[];
 }): Promise<() => WaitingListRow[]> {
 	if (ids.length === 0) return () => [];
-	const [conference, entries, waiting] = await Promise.all([
+	const [conference, entries, readWaiting] = await Promise.all([
 		client.liveQuery.conference({ __args: { id: conferenceId }, startConference: true }),
 		client.liveQuery.waitingListEntries({
 			__args: { where: { id: { in: ids } } },
@@ -61,7 +65,7 @@ async function rowsFor({
 		fetchWaitingListPositions(conferenceId)
 	]);
 	return () => {
-		const positions = waitingListPositions(snapshotWaiting(waiting));
+		const positions = waitingListPositions(snapshotWaiting(readWaiting()));
 		const byId = new Map(
 			entries.map((entry) => [
 				entry.id,
@@ -77,16 +81,16 @@ async function rowsFor({
 
 /** The conference's waiting list entries, as a text that changes when one is added or removed. */
 async function entryChanges(conferenceId: string): Promise<() => string> {
-	const entries = await client.liveQuery.waitingListEntries({
-		// newest first: a list answers at most 1000 rows, and a new one has to be among them
-		__args: {
-			where: { conferenceId: { eq: conferenceId } },
-			orderBy: { createdAt: 'desc', id: 'desc' }
-		},
-		id: true
-	});
+	const where = { conferenceId: { eq: conferenceId } };
+	const [count, newest] = await Promise.all([
+		liveCount(client.liveQuery.waitingListEntriesCount({ __args: { where } })),
+		client.liveQuery.waitingListEntries({
+			__args: { where, orderBy: { createdAt: 'desc', id: 'desc' }, limit: 1 },
+			id: true
+		})
+	]);
 	// how many, and the newest: any row added or removed changes one of them
-	return () => `${entries.length}:${entries[0]?.id ?? ''}`;
+	return () => `${count.current}:${newest[0]?.id ?? ''}`;
 }
 
 /** The waiting list's rows: the API's table engine picks and orders the entries. */

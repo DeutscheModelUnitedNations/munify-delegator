@@ -1,4 +1,4 @@
-import { enum_, object, query, schemaBuilder } from '#api/rumble';
+import { enum_, object, countQuery, query, schemaBuilder } from '#api/rumble';
 import { MCP_RESOURCE } from '$app/env/private';
 import { conferencePubsub, teamMemberPubsub } from '#api/pubsub';
 import {
@@ -13,6 +13,7 @@ registerMcpAuditEntryAbilities();
 
 object({ table: 'mcpAuditEntry' });
 query({ table: 'mcpAuditEntry' });
+countQuery({ table: 'mcpAuditEntry' });
 
 const teamRoleEnum = enum_({ tsName: 'teamRole' });
 

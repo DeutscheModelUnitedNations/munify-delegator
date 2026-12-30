@@ -10,13 +10,12 @@
 	import { resolve } from '$app/paths';
 	import { client, type EmailkindEnum } from '#lib/api/rumbleClient/client';
 	import { fetchTeamAccess } from '#lib/api/teamAccess';
-	import { fetchChats } from '#lib/api/chats';
+	import { fetchChatCounts } from '#lib/api/chats';
 	import { fetchOpenEmails } from '#lib/api/openEmails';
-	import { sideOf } from '#lib/components/chat/chatLabels';
 	import DashboardLinkCard from '#lib/components/dashboard/DashboardLinkCard.svelte';
 	import { EMAIL_GROUPS, isAlwaysSent } from '#lib/helpers/emailKinds';
 	import { m } from '#lib/paraglide/messages';
-	import { asCount } from '#lib/api/queryHelpers';
+	import { liveCount } from '#lib/api/liveCount';
 	import { fetchCanOpenPaperHub } from '../../paperhub/myPaperHubRoles';
 	import { duplicatesOfConference } from '../../team/plausibility/possibleDuplicatesWhere';
 	import { mayAskFor, waitingItems, type WaitingCounts } from '#lib/data/teamWaiting';
@@ -42,12 +41,17 @@
 	});
 
 	const papersWith = (status: 'SUBMITTED' | 'REVISED') =>
-		client.liveQuery.papersCount({
-			__args: { where: { conference: { id: { eq: conferenceId } }, status } }
-		});
+		liveCount(
+			client.liveQuery.papersCount({
+				__args: { where: { conference: { id: { eq: conferenceId } }, status } }
+			})
+		);
+
+	/** Of what the caller may not ask for */
+	const none = { current: 0 };
 
 	const [
-		chats,
+		chatCounts,
 		duplicates,
 		suggestions,
 		drafts,
@@ -60,59 +64,65 @@
 		lostPost
 	] = $derived(
 		await Promise.all([
-			fetchChats({ conferenceId }),
+			fetchChatCounts(conferenceId),
 			mayAskFor({ id: 'openDuplicates', access })
-				? client.liveQuery.possibleDuplicates({
-						__args: { where: { ...duplicatesOfConference(conferenceId), status: 'OPEN' } },
-						id: true
-					})
-				: [],
+				? liveCount(
+						client.liveQuery.possibleDuplicatesCount({
+							__args: { where: { ...duplicatesOfConference(conferenceId), status: 'OPEN' } }
+						})
+					)
+				: none,
 			mayAskFor({ id: 'schoolSuggestions', access })
-				? client.liveQuery.schoolSuggestions({
-						__args: { where: { conferenceId: { eq: conferenceId }, dismissed: { eq: false } } },
-						id: true
-					})
-				: [],
+				? liveCount(
+						client.liveQuery.schoolSuggestionsCount({
+							__args: { where: { conferenceId: { eq: conferenceId }, dismissed: { eq: false } } }
+						})
+					)
+				: none,
 			mayAskFor({ id: 'draftAnnouncements', access })
-				? client.liveQuery.announcements({
-						__args: { where: { conferenceId: { eq: conferenceId }, status: 'DRAFT' } },
-						id: true
-					})
-				: [],
+				? liveCount(
+						client.liveQuery.announcementsCount({
+							__args: { where: { conferenceId: { eq: conferenceId }, status: 'DRAFT' } }
+						})
+					)
+				: none,
 			// empty for whoever may not send the conference's mails
 			fetchOpenEmails({ conferenceId, kinds: SENT_KINDS }),
 			// A first review and one after a revision; zero for whoever does not review
-			mayAskFor({ id: 'papersAwaitingReview', access }) ? papersWith('SUBMITTED') : 0,
-			mayAskFor({ id: 'papersAwaitingReview', access }) ? papersWith('REVISED') : 0,
+			mayAskFor({ id: 'papersAwaitingReview', access }) ? papersWith('SUBMITTED') : none,
+			mayAskFor({ id: 'papersAwaitingReview', access }) ? papersWith('REVISED') : none,
 			mayAskFor({ id: 'reviewHelpNeeded', access })
-				? client.liveQuery.committeeAgendaItems({
-						__args: {
-							where: {
-								committee: { conferenceId: { eq: conferenceId } },
-								reviewHelpStatus: 'HELP_NEEDED'
+				? liveCount(
+						client.liveQuery.committeeAgendaItemsCount({
+							__args: {
+								where: {
+									committee: { conferenceId: { eq: conferenceId } },
+									reviewHelpStatus: 'HELP_NEEDED'
+								}
 							}
-						},
-						id: true
-					})
-				: [],
+						})
+					)
+				: none,
 			mayAskFor({ id: 'waitingList', access })
-				? client.liveQuery.waitingListEntries({
-						__args: {
-							where: {
-								conferenceId: { eq: conferenceId },
-								assignedAt: { isNull: true },
-								hidden: { eq: false }
+				? liveCount(
+						client.liveQuery.waitingListEntriesCount({
+							__args: {
+								where: {
+									conferenceId: { eq: conferenceId },
+									assignedAt: { isNull: true },
+									hidden: { eq: false }
+								}
 							}
-						},
-						id: true
-					})
-				: [],
+						})
+					)
+				: none,
 			mayAskFor({ id: 'failedEmails', access })
-				? client.liveQuery.emailLogs({
-						__args: { where: { conferenceId: { eq: conferenceId }, status: 'FAILED' } },
-						id: true
-					})
-				: [],
+				? liveCount(
+						client.liveQuery.emailLogsCount({
+							__args: { where: { conferenceId: { eq: conferenceId }, status: 'FAILED' } }
+						})
+					)
+				: none,
 			// worked out on asking, like the mails
 			mayAskFor({ id: 'possiblyLostPost', access })
 				? client.query
@@ -126,21 +136,19 @@
 	);
 
 	const counts = $derived<WaitingCounts>({
-		unreadMessages: chats
-			.filter((chat) => sideOf(chat) === 'TEAM')
-			.reduce((total, chat) => total + chat.unreadCount, 0),
-		reportedChats: chats.filter((chat) => sideOf(chat) === 'REVIEW').length,
-		openDuplicates: duplicates.length,
-		schoolSuggestions: suggestions.length,
+		unreadMessages: chatCounts.unreadInTeam,
+		reportedChats: chatCounts.reported,
+		openDuplicates: duplicates.current,
+		schoolSuggestions: suggestions.current,
 		// the job sends the kinds switched to automatic on its own
 		openEmails: emails
 			.filter((open) => !open.automatic)
 			.reduce((total, open) => total + open.open, 0),
-		draftAnnouncements: drafts.length,
-		papersAwaitingReview: asCount(submitted) + asCount(revised),
-		reviewHelpNeeded: helpNeeded.length,
-		waitingList: waiting.length,
-		failedEmails: failed.length,
+		draftAnnouncements: drafts.current,
+		papersAwaitingReview: submitted.current + revised.current,
+		reviewHelpNeeded: helpNeeded.current,
+		waitingList: waiting.current,
+		failedEmails: failed.current,
 		possiblyLostPost: lostPost
 	});
 	const items = $derived(

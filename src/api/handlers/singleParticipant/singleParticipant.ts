@@ -1,6 +1,6 @@
 import { applicationFormSchema } from '#lib/schemata/applicationForm';
 import { db } from '#api/db/db';
-import { object, query, schemaBuilder, type ApiContext } from '#api/rumble';
+import { object, countQuery, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import { applicationArgs } from '#api/services/registration/applicationArgs';
 import {
 	createAssignedSingleParticipant,
@@ -40,6 +40,7 @@ const SingleParticipantRef = object({
 	})
 });
 query({ table: 'singleParticipant' });
+countQuery({ table: 'singleParticipant' });
 
 /**
  * The single participant `id` as far as the caller may read it once the mutation has written it

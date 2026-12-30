@@ -1,5 +1,5 @@
 import { db } from '#api/db/db';
-import { enum_, object, query, schemaBuilder, type ApiContext } from '#api/rumble';
+import { enum_, object, countQuery, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import {
 	changeParticipantSchool,
@@ -68,6 +68,7 @@ const BulkStatusUpdateResult = schemaBuilder.simpleObject(
 	}
 );
 query({ table: 'conferenceParticipant' });
+countQuery({ table: 'conferenceParticipant' });
 
 const administrativeStatusEnum = enum_({ tsName: 'administrativeStatus' });
 const mediaConsentStatusEnum = enum_({ tsName: 'mediaConsentStatus' });
