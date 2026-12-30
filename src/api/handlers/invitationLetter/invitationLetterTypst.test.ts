@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { compileTypst, copyBrandLogo } from '#api/services/typst';
 import { NAMES_IN_EVERY_SCRIPT } from '#lib/api/namesInEveryScript';
 import { overwriteGetLocale } from '#lib/paraglide/runtime';
-import { letterText } from './invitationLetterText';
+import { letterText, type LetterFacts } from './invitationLetterText';
 import { invitationLetterTypst } from './invitationLetterTypst';
 import { letterFixture } from './letterFixture';
 import { letterQrSvg } from './letterQr';
@@ -32,13 +32,16 @@ const people = [
 	role: null
 }));
 
-async function compile(locale: 'de' | 'en') {
+async function compile(
+	locale: 'de' | 'en',
+	named: LetterFacts['people'] = [...letterFixture().people, ...people]
+) {
 	overwriteGetLocale(() => locale);
 	const logo = await copyBrandLogo({ brand: 'munbw', dir });
 	const qr = letterQrSvg(`HTTPS://DELEGATOR.EXAMPLE/ID/${'0123456789ABCDEFGH'.repeat(40)}`);
 	await writeFile(join(dir, 'qr.svg'), qr.svg);
 	const source = invitationLetterTypst({
-		letter: letterText(letterFixture({ people: [...letterFixture().people, ...people] })),
+		letter: letterText(letterFixture({ people: named })),
 		branding: { brand: 'munbw', lang: locale, logo },
 		qr: {
 			path: 'qr.svg',
@@ -68,6 +71,13 @@ describe('invitationLetterTypst', () => {
 		},
 		60_000
 	);
+
+	test('compiles with two columns while nobody has a role', async () => {
+		const { source, pdf } = await compile('de', people.slice(0, 3));
+		expect(source).not.toContain('[*Rolle*]');
+		expect(source).toContain('columns: (1fr, 1.5fr)');
+		expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+	}, 60_000);
 
 	test('escapes what people typed', async () => {
 		overwriteGetLocale(() => 'de');
