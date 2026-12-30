@@ -8,7 +8,7 @@ import { urqlClient } from "../client";
 import { Client as UrqlClient, fetchExchange } from '@urql/core';
 import { cacheExchange } from '@urql/exchange-graphcache';
 import { schema } from './schema.js';
-import { makeMutation, makeSubscription, makeQuery, ResettableClient, rumbleExchange } from '@m1212e/rumble/client';
+import { ExportedClient, makeMutation, makeSubscription, makeQuery, ResettableClient, rumbleExchange } from '@m1212e/rumble/client';
 
 export type AccountAction = {
   id: ID,
@@ -17316,7 +17316,7 @@ export const defaultOptions: ConstructorParameters<typeof UrqlClient>[0] = {
   requestPolicy: "cache-and-network",
 };
 
-const clientOn = (urqlClient: UrqlClient | ResettableClient) => ({
+const clientOn = (urqlClient: UrqlClient | ResettableClient | ExportedClient) => ({
   /**
    * Runs a mutation. Pass its arguments under `__args` and pick the fields
    * to return.
@@ -17372,4 +17372,8 @@ const clientOn = (urqlClient: UrqlClient | ResettableClient) => ({
 export const createClient = (urqlClient: UrqlClient | ResettableClient) =>
   clientOn(urqlClient);
 
-export const client = createClient(urqlClient);
+/**
+ * The client of the page. Where there is none, as on a server, use
+ * `createClient`: this one is the same for all requests.
+ */
+export const client = clientOn(new ExportedClient(urqlClient));

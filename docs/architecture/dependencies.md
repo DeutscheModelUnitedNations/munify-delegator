@@ -43,3 +43,20 @@ which a bundle lacks. Its peer is `drizzle-orm` 1.0.0-rc.6, so `drizzle-orm`, `d
 - error codes are a closed set: `apiError` sends the app's own along in `columns`
   (`#lib/api/errorCodes`);
 - its counts have no subscription: `implementCount` in `src/api/rumble.ts` adds one.
+
+## `svelte` (exactly 5.60.2, by `overrides`)
+
+Newer releases let more of a page wait for the script's `await`s:
+
+- from 5.61.1 a component mounted while a later `await` is open renders nothing until it is through;
+- from 5.62.0 the compiler also makes parts wait that use nothing declared after an `await`, such as
+  `PageBoundary` in `ConferenceShell.svelte`, which breaks hydration when a link is clicked early.
+
+`SupervisorTable.dom.svelte.test.ts` and `pageBoundaryHydration.test.ts` fail while that is so. 5.62
+also deprecates `{@const}`, `class:`, `use:` and `{#await}`, which the app uses in some 160 files.
+
+## `@typescript/native` and `@sveltejs/ts-content-mapper`
+
+TypeScript 7.1 reads Svelte files through the content mapper named in `tsconfig.json`; without it
+`bun run check` stops with "No Svelte file is part of the TypeScript program". `typescript` stays at 6
+for the tools that need its JavaScript API.

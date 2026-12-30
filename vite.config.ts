@@ -95,7 +95,7 @@ const unitTestOptions = {
 function debugIds(): Plugin[] {
 	return sentryVitePlugin({
 		telemetry: false,
-		sourcemaps: { disable: 'disable-upload' },
+		sourcemaps: { upload: false },
 		release: { inject: false, create: false, finalize: false }
 	}).map((plugin) => ({ ...plugin, apply: 'build' }) as Plugin);
 }
@@ -177,7 +177,7 @@ export default defineConfig({
 			// directory, a test run rewrote it without them and the running server failed with env_invalid.
 			outDir: process.env.VITEST ? '.svelte-kit/vitest' : '.svelte-kit',
 			compilerOptions: {
-				// Components fetch through `client.liveQuery`, which is awaited at the top level of
+				// Components fetch through `client.subscribe`, which is awaited at the top level of
 				// `<script>`. Svelte only allows that in async mode.
 				experimental: { async: true }
 			},

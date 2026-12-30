@@ -16,6 +16,8 @@
 		"strict": true,
 		"target": "ESNext"
 	},
+	// How TypeScript 7 reads Svelte files (`bun run check`)
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
 	"extends": "$app/tsconfig",
 	"include": ["src", "vite.config.ts", "playwright.config.ts"]
 }
