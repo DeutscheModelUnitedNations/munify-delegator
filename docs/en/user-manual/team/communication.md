@@ -418,7 +418,7 @@ Many mail services accept only so many emails per second. Under **Sending speed*
 
 ### Log
 
-At the bottom, the **Log** shows the last 200 emails of the conference, automatic and sent by hand, with their status. Only participant care and project management see the log.
+At the bottom, the **Log** shows all emails of the conference, automatic and sent by hand, with their status, the latest first and a page at a time. Only participant care and project management see the log.
 
 ### After team actions
 

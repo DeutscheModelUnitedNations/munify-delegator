@@ -30,7 +30,7 @@ If the page says instead that no MCP server is set up yet, the server is missing
 
 **Where your assistant can work** lists every conference whose team you are on, newest first, with your roles there and whether your assistant reaches it right now (**Reachable**) or not (**Switched off**). Only whoever holds Project Management there can change the switch next to it. System administrators see every conference here and can flip every switch.
 
-**What your assistant did**, once opened, lists the latest 200 calls of your assistant in all conferences, with **Conference**, **Tool**, **Outcome** and **Details**. You do not see anybody else's calls there.
+**What your assistant did**, once opened, lists all calls of your assistant in all conferences, the latest first and a page at a time, with **Conference**, **Tool**, **Outcome** and **Details**. You do not see anybody else's calls there.
 
 ## What an assistant sees {#what-an-assistant-sees}
 
@@ -94,6 +94,6 @@ An assistant does not run right away what reaches people outside the team. That 
 
 ## The log {#the-log}
 
-On the **AI log** page, **Log** lists every call an assistant made about this conference, the latest 200 first: **Time**, **Person**, **Tool**, **Outcome** (**Done**, **Refused** or **Error**) and **Details** with what the call passed. New calls show up without reloading. A preview is listed too, as **Done**.
+On the **AI log** page, **Log** lists every call an assistant made about this conference, the latest first and a page at a time: **Time**, **Person**, **Tool**, **Outcome** (**Done**, **Refused** or **Error**) and **Details** with what the call passed. New calls show up without reloading. A preview is listed too, as **Done**.
 
 **Refused** means DELEGATOR declined the call, for example because the assistant tried to filter by redacted details, an input was invalid or the person's roles were not enough. **Error** means something unexpected went wrong. Questions about no conference, such as which conferences are reachable or searches in this manual, are not in the log. A question about where something is done is logged when it names the conference. When someone who is neither on the team nor a system administrator, or anyone while the switch is off, tries to reach the conference, DELEGATOR refuses without an entry here.

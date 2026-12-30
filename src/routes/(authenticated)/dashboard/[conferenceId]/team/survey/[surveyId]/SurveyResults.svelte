@@ -25,7 +25,9 @@
 
 	const results = $derived(await fetchSurveyResults({ conferenceId, surveyId }));
 	const survey = $derived(results.survey);
+	const answers = $derived(results.answers);
 	const notAnsweredParticipants = $derived(results.usersNotAnswered);
+	const notAnsweredCount = $derived(results.notAnsweredCount);
 
 	/** Seats still free across the options; an option without a limit never runs out. */
 	const freeSeats = $derived(
@@ -35,7 +37,7 @@
 			0
 		)
 	);
-	const leftOver = $derived(Math.max(0, notAnsweredParticipants.length - freeSeats));
+	const leftOver = $derived(Math.max(0, notAnsweredCount - freeSeats));
 
 	let distributeOpen = $state(false);
 	let distributing = $state(false);
@@ -59,21 +61,21 @@
 	);
 	let chartLabels = $derived(survey.options.map((o) => o.title));
 	let chartValues = $derived(survey.options.map((o) => o.countSurveyAnswers));
-	let totalAnswers = $derived(survey.surveyAnswers.length);
-	let totalEligible = $derived(totalAnswers + notAnsweredParticipants.length);
+	let totalAnswers = $derived(survey.options.reduce((sum, o) => sum + o.countSurveyAnswers, 0));
+	let totalEligible = $derived(totalAnswers + notAnsweredCount);
 	let participationRate = $derived(
 		totalEligible > 0 ? Math.round((totalAnswers / totalEligible) * 100) : 0
 	);
 
 	// Timeline chart data - cumulative answers over time per option
 	let timelineData = $derived.by(() => {
-		if (!survey.surveyAnswers.length || !survey.options.length) {
+		if (!answers.length || !survey.options.length) {
 			return { xAxisData: [] as string[], series: [] as { name: string; data: number[] }[] };
 		}
 
 		// Get all unique dates and sort them
 		const dateSet = new SvelteSet<string>();
-		for (const answer of survey.surveyAnswers) {
+		for (const answer of answers) {
 			const date = new Date(answer.createdAt).toLocaleDateString(getLocale());
 			dateSet.add(date);
 		}
@@ -83,7 +85,7 @@
 		const series = survey.options.map((option) => {
 			let cumulative = 0;
 			const data = sortedDates.map((date) => {
-				const answersOnDate = survey.surveyAnswers.filter(
+				const answersOnDate = answers.filter(
 					(a) =>
 						a.option.id === option.id &&
 						new Date(a.createdAt).toLocaleDateString(getLocale()) === date
@@ -98,10 +100,10 @@
 	});
 
 	const hasAnswers = $derived(chartValues.some((v) => v > 0));
-	const canDistribute = $derived(notAnsweredParticipants.length > 0 && survey.options.length > 0);
+	const canDistribute = $derived(notAnsweredCount > 0 && survey.options.length > 0);
 
 	const getParticipantsForOption = (optionId: string) => {
-		return survey.surveyAnswers
+		return answers
 			.filter((answer) => answer.option.id === optionId)
 			.map((answer) => answer.user)
 			.sort(compareByDisplayName);
@@ -191,7 +193,7 @@
 
 	<CollapsibleParticipantList
 		title={m.notAssignedParticipants()}
-		count={notAnsweredParticipants.length}
+		count={notAnsweredCount}
 		participants={notAnsweredParticipants}
 	/>
 </div>
@@ -223,7 +225,7 @@
 		onConfirm={distribute}
 		onClose={() => (distributeOpen = false)}
 	>
-		<p>{m.surveyDistributeDescription({ count: notAnsweredParticipants.length })}</p>
+		<p>{m.surveyDistributeDescription({ count: notAnsweredCount })}</p>
 		{#if leftOver > 0}
 			<div class="alert alert-warning">
 				<i aria-hidden="true" class="ph-duotone ph-warning"></i>

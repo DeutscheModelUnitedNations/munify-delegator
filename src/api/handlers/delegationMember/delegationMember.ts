@@ -1,6 +1,6 @@
 import { schoolNameSchema } from '#lib/schemata/schoolChoice';
 import { db } from '#api/db/db';
-import { object, query, schemaBuilder, type ApiContext } from '#api/rumble';
+import { object, countQuery, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import {
 	assignCommittees,
 	joinDelegationByEntryCode,
@@ -26,6 +26,7 @@ registerDelegationMemberAbilities();
 
 const DelegationMemberRef = object({ table: 'delegationMember' });
 query({ table: 'delegationMember' });
+countQuery({ table: 'delegationMember' });
 
 /** The delegation members `ids` as far as the caller may read them once the mutation has written. */
 async function readableMembers({ ctx, ids }: { ctx: ApiContext; ids: string[] }) {

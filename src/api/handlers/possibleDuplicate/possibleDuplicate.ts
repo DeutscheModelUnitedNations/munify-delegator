@@ -1,5 +1,5 @@
 import { db } from '#api/db/db';
-import { enum_, object, query, schemaBuilder } from '#api/rumble';
+import { enum_, object, countQuery, query, schemaBuilder } from '#api/rumble';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import {
 	attendancesOf,
@@ -52,6 +52,7 @@ const PossibleDuplicateRef = object({
 	})
 });
 query({ table: 'possibleDuplicate' });
+countQuery({ table: 'possibleDuplicate' });
 
 schemaBuilder.mutationFields((t) => ({
 	scanPossibleDuplicates: t.field({

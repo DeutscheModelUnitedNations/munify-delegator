@@ -418,7 +418,7 @@ Viele Mail-Dienste nehmen nur eine begrenzte Zahl an E-Mails pro Sekunde an. Unt
 
 ### Protokoll
 
-Ganz unten zeigt das **Protokoll** die letzten 200 E-Mails der Konferenz, automatische und von Hand verschickte, mit ihrem Status. Das Protokoll sehen nur die Teilnehmendenbetreuung und die Projektleitung.
+Ganz unten zeigt das **Protokoll** alle E-Mails der Konferenz, automatische und von Hand verschickte, mit ihrem Status, die neuesten zuerst und seitenweise. Das Protokoll sehen nur die Teilnehmendenbetreuung und die Projektleitung.
 
 ### Nach Aktionen des Teams
 

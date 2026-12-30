@@ -1,5 +1,5 @@
 import { db } from '#api/db/db';
-import { enum_, object, query, schemaBuilder, type ApiContext } from '#api/rumble';
+import { enum_, object, countQuery, query, schemaBuilder, type ApiContext } from '#api/rumble';
 import { assertFindFirstExists } from '@m1212e/rumble';
 import {
 	assertCanCreateAgendaItem,
@@ -20,6 +20,7 @@ export const CommitteeAgendaItemRef = object({
 	search: { columns: ['title', 'id'] }
 });
 query({ table: 'committeeAgendaItem' });
+countQuery({ table: 'committeeAgendaItem' });
 
 const reviewHelpStatusEnum = enum_({ tsName: 'reviewHelpStatus' });
 

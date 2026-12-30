@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import SeatsTableSection from '../SeatsTableSection.svelte';
+	import { fetchAllLive } from '#lib/api/allRows';
+	import { liveCount } from '#lib/api/liveCount';
 	import { client } from '#lib/api/rumbleClient/client';
 	import type { UserPreview } from '../userPreview';
 	import InitialsButton from '../InitialsButton.svelte';
@@ -13,17 +15,24 @@
 
 	let { conferenceId }: Props = $props();
 
-	const supervisorList = $derived(
-		await client.liveQuery.conferenceSupervisors({
-			__args: { where: { conference: { id: { eq: conferenceId } } } },
-			id: true,
-			user: { id: true, givenName: true, familyName: true }
-		})
+	const where = $derived({ conference: { id: { eq: conferenceId } } });
+	const [readSupervisors, count] = $derived(
+		await Promise.all([
+			fetchAllLive({
+				count: () => client.query.conferenceSupervisorsCount({ __args: { where } }),
+				page: (page) =>
+					client.liveQuery.conferenceSupervisors({
+						__args: { where, orderBy: { id: 'asc' }, ...page },
+						user: { id: true, givenName: true, familyName: true }
+					})
+			}),
+			liveCount(client.liveQuery.conferenceSupervisorsCount({ __args: { where } }))
+		])
 	);
 
 	// The order argument cannot reach through to the user's name, so this sorts here.
 	const supervisors = $derived(
-		[...supervisorList].sort((a, b) =>
+		readSupervisors().sort((a, b) =>
 			(a.user.familyName ?? '').localeCompare(b.user.familyName ?? '')
 		)
 	);
@@ -93,7 +102,7 @@
 				{/if}
 			</td>
 			<td>
-				{supervisors.length ?? 0}
+				{count.current}
 			</td>
 		</tr>
 	</tbody>

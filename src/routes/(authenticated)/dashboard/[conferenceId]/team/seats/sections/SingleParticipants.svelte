@@ -27,7 +27,10 @@
 
 	const singleParticipants = $derived(
 		await client.liveQuery.singleParticipants({
-			__args: { where: { conference: { id: { eq: conferenceId } } } },
+			// the seated ones only: applicants are many, and none of them is shown here
+			__args: {
+				where: { conference: { id: { eq: conferenceId } }, assignedRoleId: { isNotNull: true } }
+			},
 			id: true,
 			user: { id: true, givenName: true, familyName: true },
 			assignedRole: { id: true }

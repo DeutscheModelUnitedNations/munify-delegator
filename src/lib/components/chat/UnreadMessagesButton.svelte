@@ -6,16 +6,15 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { fetchChats } from '#lib/api/chats';
+	import { fetchChatCounts } from '#lib/api/chats';
 	import { m } from '#lib/paraglide/messages';
-	import { sideOf, unreadChats } from './chatLabels';
 
 	let { conferenceId }: { conferenceId: string } = $props();
 
-	const chats = $derived(await fetchChats({ conferenceId }));
-	const { unread, total } = $derived(unreadChats(chats));
+	const counts = $derived(await fetchChatCounts(conferenceId));
+	const total = $derived(counts.unread);
 	// a team member's unread chats are their inboxes'
-	const forTeam = $derived(unread.some((chat) => sideOf(chat) === 'TEAM'));
+	const forTeam = $derived(counts.unreadInTeam > 0);
 </script>
 
 {#if total > 0}

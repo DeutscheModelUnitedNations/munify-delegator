@@ -1,4 +1,4 @@
-import { enum_, object, query, schemaBuilder } from '#api/rumble';
+import { enum_, object, countQuery, query, schemaBuilder } from '#api/rumble';
 import {
 	assertCanManageEmails,
 	assertCanNotifyBadgeFound,
@@ -40,6 +40,7 @@ object({ table: 'conferenceEmailFooter' });
 query({ table: 'conferenceEmailFooter' });
 object({ table: 'emailLog' });
 query({ table: 'emailLog' });
+countQuery({ table: 'emailLog' });
 
 const EmailPreview = schemaBuilder.simpleObject('EmailPreview', {
 	fields: (t) => ({

@@ -7,9 +7,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { fetchChats } from '#lib/api/chats';
+	import { fetchChatCounts } from '#lib/api/chats';
 	import NavMenuButton from '#lib/components/navMenu/NavMenuButton.svelte';
-	import { sideOf } from '#lib/components/chat/chatLabels';
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { m } from '#lib/paraglide/messages';
 	import { fetchTeamInboxes, teamInboxesOf } from './messages/fetchTeamInboxes';
@@ -22,17 +21,15 @@
 	let { conferenceId, active = false }: Props = $props();
 
 	const me = await getCurrentUser();
-	const [chats, sources] = $derived(
+	const [counts, sources] = $derived(
 		await Promise.all([
-			fetchChats({ conferenceId }),
+			fetchChatCounts(conferenceId),
 			fetchTeamInboxes({ conferenceId, userId: me.sub })
 		])
 	);
 	const cares = $derived(teamInboxesOf(sources).cares);
-	const unread = $derived(
-		chats.reduce((total, chat) => total + (sideOf(chat) === 'TEAM' ? chat.unreadCount : 0), 0)
-	);
-	const reported = $derived(chats.filter((chat) => sideOf(chat) === 'REVIEW').length);
+	const unread = $derived(counts.unreadInTeam);
+	const reported = $derived(counts.reported);
 	const onReports = $derived(active && page.url.searchParams.get('view') === 'reports');
 </script>
 

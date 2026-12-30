@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
+	import { fetchAllLive } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
 	import formatNames from '#lib/helpers/formatNames';
@@ -15,9 +16,10 @@
 	const conferenceId = untrack(() => params.conferenceId);
 
 	const userSummary = { id: true, givenName: true, familyName: true } as const;
+	const openPairs = { ...duplicatesOfConference(conferenceId), status: 'OPEN' as const };
 	const accountName = { givenName: true, familyName: true } as const;
 
-	const [plausibility, duplicates, limits] = $derived(
+	const [plausibility, readOpenPairs, limits] = $derived(
 		await Promise.all([
 			client.liveQuery.conferencePlausibility({
 				__args: { conferenceId },
@@ -27,12 +29,14 @@
 				tooOldUsers: userSummary,
 				tooYoungUsers: userSummary
 			}),
-			client.liveQuery.possibleDuplicates({
-				__args: { where: duplicatesOfConference(conferenceId) },
-				id: true,
-				status: true,
-				user: accountName,
-				candidate: accountName
+			fetchAllLive({
+				count: () => client.query.possibleDuplicatesCount({ __args: { where: openPairs } }),
+				page: (page) =>
+					client.liveQuery.possibleDuplicates({
+						__args: { where: openPairs, orderBy: { id: 'asc' }, ...page },
+						user: accountName,
+						candidate: accountName
+					})
 			}),
 			client.liveQuery.conference({
 				__args: { id: conferenceId },
@@ -98,12 +102,10 @@
 	);
 
 	const duplicateEntries = $derived(
-		duplicates
-			.filter((pair) => pair.status === 'OPEN')
-			.map((pair) => ({
-				id: pair.id,
-				label: `${formatNames({ givenName: pair.user.givenName, familyName: pair.user.familyName })} ↔ ${formatNames({ givenName: pair.candidate.givenName, familyName: pair.candidate.familyName })}`
-			}))
+		readOpenPairs().map((pair) => ({
+			id: pair.id,
+			label: `${formatNames({ givenName: pair.user.givenName, familyName: pair.user.familyName })} ↔ ${formatNames({ givenName: pair.candidate.givenName, familyName: pair.candidate.familyName })}`
+		}))
 	);
 
 	/** A pair is decided further down, so its entry leads to the pair. */

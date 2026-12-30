@@ -1,4 +1,4 @@
-import { object, query, schemaBuilder } from '#api/rumble';
+import { object, countQuery, query, schemaBuilder } from '#api/rumble';
 import { ConferenceRef } from '#api/handlers/conference/conference';
 import { loadSchoolRegistrations, refreshSchoolSuggestions } from './schoolSuggestions';
 import {
@@ -28,6 +28,7 @@ registerSchoolSuggestionAbilities();
 object({ table: 'schoolSuggestion' });
 object({ table: 'schoolSuggestionVariant' });
 query({ table: 'schoolSuggestion' });
+countQuery({ table: 'schoolSuggestion' });
 
 /** A row of the school overview, with the rows it was counted from (not exposed). */
 type ConferenceSchoolsShape = SchoolRow & { sources: SchoolRowSources | undefined };
@@ -124,6 +125,8 @@ schemaBuilder.mutationFields((t) => ({
 				values: { dismissed: true }
 			});
 			schoolSuggestionPubsub.updated(args.id);
+			// it leaves the open ones, whose lists and counts only hear of rows coming and going
+			schoolSuggestionPubsub.removed();
 			return true;
 		}
 	})

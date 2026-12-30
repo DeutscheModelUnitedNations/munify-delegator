@@ -1368,6 +1368,13 @@ export type ChatContact = {
   userId: ID | null    
 };
 		
+export type ChatCounts = {
+  latestUnreadChatIds: ID[],
+  reported: Int,
+  unread: Int,
+  unreadInTeam: Int    
+};
+		
 export type ChatGroupOption = {
   asTeam: Boolean,
   chatId: ID | null,
@@ -6295,6 +6302,9 @@ export type Query = {
     search?: AnnouncementSearchInputArgument | null | undefined,
     where?: AnnouncementWhereInputArgument | null | undefined
   }) => Announcement[],
+  announcementsCount: (p?: {
+    where?: AnnouncementWhereInputArgument | null | undefined
+  }) => Int,
   assignmentReview: (p: {
     id: ID
   }) => Assignmentreview,
@@ -6345,6 +6355,9 @@ export type Query = {
     search?: AttendanceentrySearchInputArgument | null | undefined,
     where?: AttendanceentryWhereInputArgument | null | undefined
   }) => Attendanceentry[],
+  attendanceEntriesCount: (p?: {
+    where?: AttendanceentryWhereInputArgument | null | undefined
+  }) => Int,
   attendanceEntry: (p: {
     id: ID
   }) => Attendanceentry,
@@ -6423,6 +6436,9 @@ export type Query = {
   chatContacts: (p: {
     conferenceId: ID
   }) => ChatContact[],
+  chatCounts: (p: {
+    conferenceId: ID
+  }) => ChatCounts,
   chatGroups: (p: {
     conferenceId: ID
   }) => ChatGroupOption[],
@@ -6457,6 +6473,9 @@ export type Query = {
     search?: ChatSearchInputArgument | null | undefined,
     where?: ChatWhereInputArgument | null | undefined
   }) => Chat[],
+  chatsCount: (p?: {
+    where?: ChatWhereInputArgument | null | undefined
+  }) => Int,
   checkTeamInvitationEmails: (p: {
     conferenceId: ID,
     emails: String[]
@@ -6477,6 +6496,9 @@ export type Query = {
     search?: CommitteeagendaitemSearchInputArgument | null | undefined,
     where?: CommitteeagendaitemWhereInputArgument | null | undefined
   }) => Committeeagendaitem[],
+  committeeAgendaItemsCount: (p?: {
+    where?: CommitteeagendaitemWhereInputArgument | null | undefined
+  }) => Int,
   committees: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -6530,6 +6552,9 @@ export type Query = {
     search?: ConferenceparticipantSearchInputArgument | null | undefined,
     where?: ConferenceparticipantWhereInputArgument | null | undefined
   }) => Conferenceparticipant[],
+  conferenceParticipantsCount: (p?: {
+    where?: ConferenceparticipantWhereInputArgument | null | undefined
+  }) => Int,
   conferencePlausibility: (p: {
     conferenceId: ID
   }) => PlausibilityResult,
@@ -6557,6 +6582,9 @@ export type Query = {
     search?: ConferencesupervisorSearchInputArgument | null | undefined,
     where?: ConferencesupervisorWhereInputArgument | null | undefined
   }) => Conferencesupervisor[],
+  conferenceSupervisorsCount: (p?: {
+    where?: ConferencesupervisorWhereInputArgument | null | undefined
+  }) => Int,
   conferences: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -6600,6 +6628,9 @@ export type Query = {
     search?: DelegationmemberSearchInputArgument | null | undefined,
     where?: DelegationmemberWhereInputArgument | null | undefined
   }) => Delegationmember[],
+  delegationMembersCount: (p?: {
+    where?: DelegationmemberWhereInputArgument | null | undefined
+  }) => Int,
   delegations: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -6620,6 +6651,9 @@ export type Query = {
     search?: EmaillogSearchInputArgument | null | undefined,
     where?: EmaillogWhereInputArgument | null | undefined
   }) => Emaillog[],
+  emailLogsCount: (p?: {
+    where?: EmaillogWhereInputArgument | null | undefined
+  }) => Int,
   emailPreview: (p: {
     body?: String | null | undefined,
     conferenceId: ID,
@@ -6735,6 +6769,9 @@ export type Query = {
     search?: McpauditentrySearchInputArgument | null | undefined,
     where?: McpauditentryWhereInputArgument | null | undefined
   }) => Mcpauditentry[],
+  mcpAuditEntriesCount: (p?: {
+    where?: McpauditentryWhereInputArgument | null | undefined
+  }) => Int,
   mcpAuditEntry: (p: {
     id: ID
   }) => Mcpauditentry,
@@ -6870,6 +6907,9 @@ export type Query = {
     search?: PossibleduplicateSearchInputArgument | null | undefined,
     where?: PossibleduplicateWhereInputArgument | null | undefined
   }) => Possibleduplicate[],
+  possibleDuplicatesCount: (p?: {
+    where?: PossibleduplicateWhereInputArgument | null | undefined
+  }) => Int,
   postalScan: (p: {
     id: ID
   }) => Postalscan,
@@ -6953,6 +6993,9 @@ export type Query = {
     search?: SchoolsuggestionSearchInputArgument | null | undefined,
     where?: SchoolsuggestionWhereInputArgument | null | undefined
   }) => Schoolsuggestion[],
+  schoolSuggestionsCount: (p?: {
+    where?: SchoolsuggestionWhereInputArgument | null | undefined
+  }) => Int,
   schools: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -7013,6 +7056,9 @@ export type Query = {
     search?: SingleparticipantSearchInputArgument | null | undefined,
     where?: SingleparticipantWhereInputArgument | null | undefined
   }) => Singleparticipant[],
+  singleParticipantsCount: (p?: {
+    where?: SingleparticipantWhereInputArgument | null | undefined
+  }) => Int,
   slackWorkspaces: (p?: {
     conferenceId?: ID | null | undefined
   }) => SlackWorkspaceInfo[],
@@ -7029,6 +7075,9 @@ export type Query = {
     search?: SurveyanswerSearchInputArgument | null | undefined,
     where?: SurveyanswerWhereInputArgument | null | undefined
   }) => Surveyanswer[],
+  surveyAnswersCount: (p?: {
+    where?: SurveyanswerWhereInputArgument | null | undefined
+  }) => Int,
   surveyOption: (p: {
     id: ID
   }) => Surveyoption,
@@ -8510,6 +8559,9 @@ export type Subscription = {
     search?: AnnouncementSearchInputArgument | null | undefined,
     where?: AnnouncementWhereInputArgument | null | undefined
   }) => Announcement[],
+  announcementsCount: (p?: {
+    where?: AnnouncementWhereInputArgument | null | undefined
+  }) => Int,
   assignmentReview: (p: {
     id: ID
   }) => Assignmentreview,
@@ -8560,6 +8612,9 @@ export type Subscription = {
     search?: AttendanceentrySearchInputArgument | null | undefined,
     where?: AttendanceentryWhereInputArgument | null | undefined
   }) => Attendanceentry[],
+  attendanceEntriesCount: (p?: {
+    where?: AttendanceentryWhereInputArgument | null | undefined
+  }) => Int,
   attendanceEntry: (p: {
     id: ID
   }) => Attendanceentry,
@@ -8646,6 +8701,9 @@ export type Subscription = {
     search?: ChatSearchInputArgument | null | undefined,
     where?: ChatWhereInputArgument | null | undefined
   }) => Chat[],
+  chatsCount: (p?: {
+    where?: ChatWhereInputArgument | null | undefined
+  }) => Int,
   committee: (p: {
     id: ID
   }) => Committee,
@@ -8659,6 +8717,9 @@ export type Subscription = {
     search?: CommitteeagendaitemSearchInputArgument | null | undefined,
     where?: CommitteeagendaitemWhereInputArgument | null | undefined
   }) => Committeeagendaitem[],
+  committeeAgendaItemsCount: (p?: {
+    where?: CommitteeagendaitemWhereInputArgument | null | undefined
+  }) => Int,
   committees: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -8712,6 +8773,9 @@ export type Subscription = {
     search?: ConferenceparticipantSearchInputArgument | null | undefined,
     where?: ConferenceparticipantWhereInputArgument | null | undefined
   }) => Conferenceparticipant[],
+  conferenceParticipantsCount: (p?: {
+    where?: ConferenceparticipantWhereInputArgument | null | undefined
+  }) => Int,
   conferenceRole: (p: {
     id: ID
   }) => Conferencerole,
@@ -8736,6 +8800,9 @@ export type Subscription = {
     search?: ConferencesupervisorSearchInputArgument | null | undefined,
     where?: ConferencesupervisorWhereInputArgument | null | undefined
   }) => Conferencesupervisor[],
+  conferenceSupervisorsCount: (p?: {
+    where?: ConferencesupervisorWhereInputArgument | null | undefined
+  }) => Int,
   conferences: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -8756,6 +8823,9 @@ export type Subscription = {
     search?: DelegationmemberSearchInputArgument | null | undefined,
     where?: DelegationmemberWhereInputArgument | null | undefined
   }) => Delegationmember[],
+  delegationMembersCount: (p?: {
+    where?: DelegationmemberWhereInputArgument | null | undefined
+  }) => Int,
   delegations: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -8776,6 +8846,9 @@ export type Subscription = {
     search?: EmaillogSearchInputArgument | null | undefined,
     where?: EmaillogWhereInputArgument | null | undefined
   }) => Emaillog[],
+  emailLogsCount: (p?: {
+    where?: EmaillogWhereInputArgument | null | undefined
+  }) => Int,
   guideLibrary: (p: {
     conferenceId: ID
   }) => Guidepage[],
@@ -8818,6 +8891,9 @@ export type Subscription = {
     search?: McpauditentrySearchInputArgument | null | undefined,
     where?: McpauditentryWhereInputArgument | null | undefined
   }) => Mcpauditentry[],
+  mcpAuditEntriesCount: (p?: {
+    where?: McpauditentryWhereInputArgument | null | undefined
+  }) => Int,
   mcpAuditEntry: (p: {
     id: ID
   }) => Mcpauditentry,
@@ -8914,6 +8990,9 @@ export type Subscription = {
     search?: PossibleduplicateSearchInputArgument | null | undefined,
     where?: PossibleduplicateWhereInputArgument | null | undefined
   }) => Possibleduplicate[],
+  possibleDuplicatesCount: (p?: {
+    where?: PossibleduplicateWhereInputArgument | null | undefined
+  }) => Int,
   postalScan: (p: {
     id: ID
   }) => Postalscan,
@@ -8971,6 +9050,9 @@ export type Subscription = {
     search?: SchoolsuggestionSearchInputArgument | null | undefined,
     where?: SchoolsuggestionWhereInputArgument | null | undefined
   }) => Schoolsuggestion[],
+  schoolSuggestionsCount: (p?: {
+    where?: SchoolsuggestionWhereInputArgument | null | undefined
+  }) => Int,
   schools: (p?: {
     limit?: Int | null | undefined,
     offset?: Int | null | undefined,
@@ -8998,6 +9080,9 @@ export type Subscription = {
     search?: SingleparticipantSearchInputArgument | null | undefined,
     where?: SingleparticipantWhereInputArgument | null | undefined
   }) => Singleparticipant[],
+  singleParticipantsCount: (p?: {
+    where?: SingleparticipantWhereInputArgument | null | undefined
+  }) => Int,
   slackWorkspaces: (p?: {
     conferenceId?: ID | null | undefined
   }) => SlackWorkspaceInfo[],
@@ -9011,6 +9096,9 @@ export type Subscription = {
     search?: SurveyanswerSearchInputArgument | null | undefined,
     where?: SurveyanswerWhereInputArgument | null | undefined
   }) => Surveyanswer[],
+  surveyAnswersCount: (p?: {
+    where?: SurveyanswerWhereInputArgument | null | undefined
+  }) => Int,
   surveyOption: (p: {
     id: ID
   }) => Surveyoption,
@@ -10047,7 +10135,7 @@ export const client = {
    */
   liveQuery: makeLiveQuery<Query, false, 'id'>({
 	  urqlClient,
-	  availableSubscriptions: new Set(["accountAction", "accountActions", "agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "committee", "committeeAgendaItem", "committeeAgendaItems", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferences", "delegation", "delegationMember", "delegationMembers", "delegations", "delegationsCount", "emailLog", "emailLogs", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myReviewedPaperSetting", "myReviewedPapers", "myReviewerSnippets", "myScanners", "myUnassignedScans", "nametagOpening", "nametagOpenings", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "postalScan", "postalScans", "resolution", "resolutions", "reviewDraftsInProgress", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
+	  availableSubscriptions: new Set(["accountAction", "accountActions", "agreementDetail", "agreementDetails", "announcement", "announcementFeed", "announcements", "announcementsCount", "assignmentReview", "assignmentReviews", "assignmentReviewsCount", "assignmentSingleRole", "assignmentSingleRoles", "assignmentUnit", "assignmentUnits", "assignmentWeight", "assignmentWeights", "attendanceEntries", "attendanceEntriesCount", "attendanceEntry", "attendanceSession", "attendanceSessions", "bankTransfer", "bankTransfers", "bankTransfersCount", "calendarDay", "calendarDays", "calendarEntries", "calendarEntry", "calendarTrack", "calendarTracks", "chat", "chatMessage", "chatMessages", "chatReport", "chatReports", "chats", "chatsCount", "committee", "committeeAgendaItem", "committeeAgendaItems", "committeeAgendaItemsCount", "committees", "conference", "conferenceEmailFooter", "conferenceEmailFooters", "conferenceEmailSetting", "conferenceEmailSettings", "conferenceEmailText", "conferenceEmailTexts", "conferenceFeatureContent", "conferenceParticipant", "conferenceParticipants", "conferenceParticipantsCount", "conferenceRole", "conferenceRoles", "conferenceSeriesList", "conferenceSlackWorkspace", "conferenceSupervisor", "conferenceSupervisors", "conferenceSupervisorsCount", "conferences", "delegation", "delegationMember", "delegationMembers", "delegationMembersCount", "delegations", "delegationsCount", "emailLog", "emailLogs", "emailLogsCount", "guideLibrary", "guideOutlineOf", "guidePage", "guidePages", "guideReaderPage", "instanceLink", "instanceLinks", "mcpAuditEntries", "mcpAuditEntriesCount", "mcpAuditEntry", "myAiAssistantConferences", "myFollowableAgendaItems", "myGuide", "myNotificationSchedule", "myNotificationSettings", "myNotificationWebhooks", "myPaperReviewDraft", "myPaperReviewDrafts", "myReviewedPaperSetting", "myReviewedPapers", "myReviewerSnippets", "myScanners", "myUnassignedScans", "nametagOpening", "nametagOpenings", "nation", "nations", "paper", "papers", "papersCount", "paymentTransaction", "paymentTransactions", "personalDataExports", "place", "places", "possibleDuplicate", "possibleDuplicates", "possibleDuplicatesCount", "postalScan", "postalScans", "resolution", "resolutions", "reviewDraftsInProgress", "reviewerSnippet", "reviewerSnippets", "roleApplication", "roleApplications", "school", "schoolSuggestion", "schoolSuggestions", "schoolSuggestionsCount", "schools", "searchHistories", "searchHistory", "singleParticipant", "singleParticipants", "singleParticipantsCount", "slackWorkspaces", "surveyAnswer", "surveyAnswers", "surveyAnswersCount", "surveyOption", "surveyOptions", "surveyQuestion", "surveyQuestions", "tableView", "tableViewDefault", "tableViewDefaults", "tableViews", "teamFunction", "teamFunctions", "teamMember", "teamMemberInvitation", "teamMemberInvitations", "teamMembers", "teamMembersCount", "user", "users", "waitingListEntries", "waitingListEntriesCount", "waitingListEntry"]),
 		schema,
     autoIncludeIdField: 'id'
   }),

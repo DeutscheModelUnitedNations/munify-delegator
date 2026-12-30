@@ -95,6 +95,15 @@ test('a visitor gets an empty feed, not an error, and marks nothing read', async
 	});
 	expect(read.data?.markAnnouncementsRead).toEqual([]);
 
+	// nor are the header's unread chats an error for them
+	const chats = await gql<{ chatCounts: { unread: number; reported: number } }>(
+		page,
+		'query ($c: ID!) { chatCounts(conferenceId: $c) { unread reported } }',
+		{ c: CONFERENCE }
+	);
+	expect(chats.errors).toBeUndefined();
+	expect(chats.data?.chatCounts).toEqual({ unread: 0, reported: 0 });
+
 	// a conference page a visitor opens renders, with nothing of the announcements on it
 	const response = await page.goto(`/dashboard/${CONFERENCE}`);
 	expect(response?.status()).toBeLessThan(400);

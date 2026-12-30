@@ -5,15 +5,14 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { fetchChats } from '#lib/api/chats';
+	import { fetchChatCounts } from '#lib/api/chats';
 	import NavMenuButton from '#lib/components/navMenu/NavMenuButton.svelte';
-	import { unreadChats } from '#lib/components/chat/chatLabels';
 	import { m } from '#lib/paraglide/messages';
 
 	let { conferenceId, active = false }: { conferenceId: string; active?: boolean } = $props();
 
-	const chats = $derived(await fetchChats({ conferenceId }));
-	const unread = $derived(unreadChats(chats).total);
+	const counts = $derived(await fetchChatCounts(conferenceId));
+	const unread = $derived(counts.unread);
 </script>
 
 <NavMenuButton

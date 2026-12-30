@@ -47,20 +47,26 @@ test.describe('review helpfulness survey', () => {
 		});
 		const survey = page.getByTestId('review-helpfulness-survey');
 		await expect(survey).toBeVisible({ timeout: 30_000 });
-		// switched off behind the open page: the click is refused with the reason
-		await sql('UPDATE conference SET review_feedback_survey = false WHERE id = $1', [C]);
-		try {
-			await survey.getByRole('button', { name: /^3 (von|of) 5/ }).click();
-			await expect(
-				page.getByText(/fragt nicht nach bewertungen|does not ask for ratings/i)
-			).toBeVisible();
-			await expect(survey).toBeVisible();
-			await expect(page.getByTestId('review-helpfulness-tags')).toBeHidden();
-			const rows = await sql('SELECT 1 FROM review_feedback WHERE conference_id = $1', [C]);
-			expect(rows).toHaveLength(0);
-		} finally {
-			await sql('UPDATE conference SET review_feedback_survey = true WHERE id = $1', [C]);
-		}
+		// Switched off only while the server answers the click: the page is live, and a switch read by
+		// its subscription (which may still be starting) would take the question away before the click.
+		await page.route('**/api/graphql', async (route) => {
+			if (!route.request().postData()?.includes('rateReview')) return route.fallback();
+			await sql('UPDATE conference SET review_feedback_survey = false WHERE id = $1', [C]);
+			const response = await route
+				.fetch()
+				.finally(() =>
+					sql('UPDATE conference SET review_feedback_survey = true WHERE id = $1', [C])
+				);
+			await route.fulfill({ response });
+		});
+		await survey.getByRole('button', { name: /^3 (von|of) 5/ }).click();
+		await expect(
+			page.getByText(/fragt nicht nach bewertungen|does not ask for ratings/i)
+		).toBeVisible();
+		await expect(survey).toBeVisible();
+		await expect(page.getByTestId('review-helpfulness-tags')).toBeHidden();
+		const rows = await sql('SELECT 1 FROM review_feedback WHERE conference_id = $1', [C]);
+		expect(rows).toHaveLength(0);
 	});
 
 	test('the author rates the review and names a reason', async ({ page }) => {

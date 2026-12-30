@@ -161,3 +161,13 @@ export async function deleteIfAllowed<K extends TableWithId>({
 		});
 	}
 }
+
+/**
+ * A filter's list query (`….query.many`) without rumble's default limit, for a resolver that works
+ * over every row of a conference itself (groups, checks or counts them): cut off at the limit, its
+ * answer would be wrong without anybody noticing.
+ */
+export const withoutLimit = <Query extends object>(query: Query) => ({
+	...query,
+	limit: undefined
+});
